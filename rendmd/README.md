@@ -10,9 +10,10 @@ RendMD is a film-look path of the SP rend2 renderer: traced light, natural mater
 | `code/client` | `snd_world.cpp`: music, ambience and engines by place |
 | `code/game` | `func_door` keys `radius` and `soundSet` as a path; `npc_post`: sentries that stay calm until hurt |
 | `rendmd/gamedata` | settings files, scene settings of the maps, lava picture, `RendMD.bat` |
+| `rendmd/gamedata/MD` | ready packs with the baked light and materials: `RendMD_duel_dotf.pk3` (Duel of the Fates) and `RendMD_mustafar.pk3` (seven Mustafar maps). Copy them to `GameData/MD` |
 | `rendmd/tools` | light baker (`prep.py`, `bake.cpp`, `scene.py`), lava picture, `menu.py` (adds the settings pages to the game's menus) |
 
-Not in this repository: the baked light and material pictures of Duel of the Fates and Mustafar, the Tatooine map (only its light, haze and wind settings are here as an example), and the blade pictures by Zinney. Without his pictures the Clone Wars and Shadow Lord saber styles are drawn by RendMD's own code.
+Not in this repository: the Tatooine map (only its light, haze and wind settings are here as an example), and the blade pictures by Zinney. Without his pictures the Clone Wars and Shadow Lord saber styles are drawn by RendMD's own code.
 
 ## Build
 Same CMake project, target `MovieDuels-rdsp-rend2_x86_64`. Rename the DLL to `MovieDuels-RendMD-rend2_x86_64.dll` and start with
