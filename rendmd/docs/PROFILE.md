@@ -1,0 +1,35 @@
+# The profile of a map
+
+`profile.json` tells the tools how a map is lit. Units are map units, colours are linear light (not 0-255). `tools/maps/duel_dotf.json` uses nearly everything.
+
+## Light (needs `prep` and `bake` after a change)
+| key | meaning |
+|---|---|
+| `zones` | rooms, at most 4, the first that holds a point counts. `min`, `max` box. `lamp` colour of all lamps in it. `fill` faint light from nowhere, seen in the distance `fill_dist`: keeps corners from going black, stands for bounce the map cannot give. `dim` strength of the room's baked light in the renderer. `name` for the statistics |
+| `lamp_radiance` | how bright glowing textures are for the light, 7-9 |
+| `sky` | `shader`: part of the sky shader's name. `radiance`: light of the sky. Overcast 1, blue day 1-1.5, film daylight through a hangar door 3.6 4.1 4.9 |
+| `sun` | `yaw`, `pitch` towards the sun in degrees, `color`, `soft` width of the disc in degrees (soft edges of shadows). Leave out for none |
+| `emit` | surfaces that shine without a glow picture: `"part of shader name": [r,g,b]` or `{"rgb":[..],"min_y":5200}` to use it only north of a line |
+| `skip_shaders` | parts of names of surfaces that neither block nor give light: energy fields, glass, helpers |
+| `movers_open` | `targetname` of doors that count as open |
+| `area_lights` | lamps without a surface. Grid: `grid_min`, `grid_max`, `nx`, `ny`, `size`, `radiance`, shining down. Ring: `ring` [x,y], `radius`, `z`, `count`, `size`, `yaw0`, `down` 0-1, `radiance` |
+| `volume` | box and `step` of the light points for characters and haze. Cover where people walk, 64 units is fine, below 250,000 points |
+
+## Look (needs only `scene`)
+| key | meaning |
+|---|---|
+| `haze` | `[density, r, g, b]`. Open air 0.00001-0.00003, rooms leave it out (0.00006 and the room's own light). Lava maps need very thin haze |
+| `exposure` | stops, 1 is twice as bright |
+| `sky_tint` | colour the sky picture is multiplied with |
+| `embers` | `[number, minx, miny, minz, maxx, maxy, maxz]` |
+| `plasma`, `columns` | shader name and `[x, y, glass radius, core radius]` of glowing columns, at most 16 |
+| `glass` | shader of glass drawn as real glass |
+| `strip` | `"shader min_y"`: a white shader that is a light strip |
+| `drop` | parts of picture names of painted reflections to leave out, at most 8 |
+
+## Materials (needs `materials`)
+`materials`: `"part of texture path": "kind"` or an object with `kind` and own values. Kinds: `polished lacquer marble brick stone ground plaster panel satin metal pipe wood glass cloth other`. Values: `rough` and `metal` as [dark parts, light parts], `bump`, `groove`, `wear`, `detail`.
+
+## Other
+`comment`, `stats_z` [low, high]: heights that count for the statistics.
+`root` is set by `process_map.py`; for running `prep.py` by hand it is the unpacked game folder.

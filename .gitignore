@@ -185,3 +185,8 @@ pip-log.txt
 ## CLion
 #############
 .idea
+
+# RendMD map work
+rendmd/tools/work/
+rendmd/tools/bake
+__pycache__/

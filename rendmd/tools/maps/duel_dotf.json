@@ -295,5 +295,9 @@
   "t_floor_hallway_alpha",
   "t_floor_cir_alpha",
   "t_floor_corner_alpha"
+ ],
+ "stats_z": [
+  600,
+  1400
  ]
 }

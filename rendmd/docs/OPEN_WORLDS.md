@@ -1,0 +1,43 @@
+# Open worlds
+
+For maps of many square kilometres (made for Tatooine, 16 x 16 km). `rendmd/<map>/outdoor.cfg` switches it on. It needs the exe of this repository, and the geometry must come from your own converter: q3map2 does not write these files. `rendmd/gamedata/rendmd/tatooine` has the settings as an example, without the map.
+
+## Settings by hand
+**outdoor.cfg**
+```
+prefix <textures/map/>      shaders lit this way
+ground <name>  boulder <name>
+map <x> <y> <size>          corner and width the ground pictures cover
+town <x> <y> <size> <radius>
+bare <x> <y> <radius>       flat horizon here
+badlands <x> <y> <reach> <x of the river>
+wind <x> <y> <units a second> <gusts 0-1>
+windzone <x> <y> <full> <reach> <times>
+time <name> yaw pitch  sun rgb  sky rgb  zenith rgb  horizon rgb  haze rgb  density height  disc exposure  lamps stars moon pano
+```
+Up to four `time` lines, chosen by `rmd_time`. Wind moves mesh cloth, only out of doors.
+
+**places.cfg** live lights in rooms: `place <name> <reach> [stops]`, `at x y z yaw`, then in the room's own directions `light`, `beam`, `steam`, `haze`; `when <time names>`.
+**actors.cfg** figures: `model`, `actor`, `walk`, `speed`, `glm`. Pictures only, the game knows nothing of them.
+**rides.cfg** ships and vehicles on a fixed way: `ride`, `glow`, `dust`, `noise`, `k`.
+**sound.cfg** music and air by place: `layer`, `file`, `all`, `near`, `zone`, `roof`, `time`, `duck`. Long mp3 files.
+The full wording of each line is at the top of the code that reads it: `tr_outdoor.cpp` (outdoor, places, actors), `rmd_rides.h`, `code/client/snd_world.cpp`.
+
+## Entities
+- `func_door`: `radius` opens it when somebody comes that near, `soundSet` may be a path.
+- `npc_post`: somebody stands guard and stays calm until he or a comrade near him is hurt. `NPC_type`, `angle`, `radius` (there only while the player is that near, 4500), `wait` seconds until a fallen one is replaced (240). Hundreds are fine.
+
+## Files a converter writes
+**Ground pictures** in `rendmd/<map>/`: `sand clay gravel rock plaster` each `_a.png` (colour, height in alpha) and `_n.png` (normal xy, roughness, cavity), 1024 x 1024. `macro.png` (sky seen, horizon towards the sunset, normal xy), `splat.png` (sand, rock, salt, trodden), `wash.raw` (grey, where water ran), `town.png` (sky, distance to a wall, lamps). Sky: `stars.png`, `moon.png`, `sky_<time name>.png`.
+
+**The bsp** (RBSP): surfaces of type 3 with light in their corners.
+- colour 1: light of lamps, 9-9-9-5. colour 2: sky seen (0-255), class, lamp light at night (half float). colour 3: height over the ground in cm + 2048.
+- `lightmapOrigin`: range (0 = always), class, `52301` as the mark. Classes: 0 house, 1 room, 2 thing, 3 thing in a room, 4 plant, 5 rock, 7 ground.
+- `lightmapVecs`: two boxes (x, y, half width, distance), then a house number. The surface shows from the first distance to its box on, up to the second distance to its box: that is how a fine and a simple shape take turns. With a house number it is hidden while the camera is inside that house.
+
+**rooms.bin**: `RMRO`, number n, n x 16 floats (middle, three axes divided by half their length, light, sky), n int32 house numbers, n x 4 uint32 (cells x y z, first byte), number of bytes, a bit for each half metre that is really inside.
+**lamps.bin**: `RMLP`, number, 8 floats each (place, 1 when outdoors, colour, 0).
+**maps/<map>.hit**: collision, described at the top of `code/qcommon/cm_big.cpp`.
+
+## What makes it fast
+Ground in three sizes, houses in two, rooms only up to 80 m, small things 24-70 m. Shadows: near ones each frame, the widest map lies round the camera and is drawn every fifth frame, without rooms and small things. A bsp must stay under 2 GB.

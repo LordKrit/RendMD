@@ -6,7 +6,7 @@ T=np.frombuffer(s,'<f4',nt*30,o).reshape(nt,3,10); I=np.frombuffer(s,'<i4',nt*4,
 h=struct.unpack_from('<12i',r); P,S,D=h[2],h[3],h[4]
 v=np.frombuffer(r,'<u4',P*S*S,72).reshape(P,S,S); d=np.exp2((v>>27).astype(int)-24.0); L=np.stack([(v&511)*d,(v>>9&511)*d,(v>>18&511)*d],-1)
 ok=I[:,2]>=0; c=T[ok].mean(1); u=np.clip((c[:,5:7]*S).astype(int),0,S-1); val=L[I[ok,2],u[:,1],u[:,0]]; A=np.linalg.norm(np.cross(T[ok,1,:3]-T[ok,0,:3],T[ok,2,:3]-T[ok,0,:3]),axis=1)/2
-play=(c[:,2]>600)&(c[:,2]<1400)
+lo,hi=C.get('stats_z',[-1e9,1e9]); play=(c[:,2]>lo)&(c[:,2]<hi)   # heights that count, where people play
 for z in C['zones']:
     m=play&(c[:,:3]>=z['min']).all(1)&(c[:,:3]<z['max']).all(1)
     for n,q in(('floor',c[:,9]>.8),('wall',abs(c[:,9])<.4),('ceil',c[:,9]<-.8)):

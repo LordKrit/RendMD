@@ -1,7 +1,11 @@
 # RendMD
 
+New fork of Rend2 that features UE5 inspired post processing amongst other things.
+
+![Pit room of Duel of the Fates, before and after](rendmd/docs/img/dotf_pit.jpg)
+
 A film-look renderer for Movie Duels: traced light, natural materials, 3D sabers, air and dust, and open worlds with times of day.
-**Start with [rendmd/README.md](rendmd/README.md).** Everything else here is the Movie Duels SJE source it is built on, by [Jacesolaris and the Movie Duels team](https://github.com/Jacesolaris/MovieDuels-SJE-SP-MP-master). Its own readme follows.
+**Start with [rendmd/README.md](rendmd/README.md).** To give a map its own light: [Processing a map](rendmd/docs/PROCESS_A_MAP.md). Everything else here is the Movie Duels SJE source it is built on, by [Jacesolaris and the Movie Duels team](https://github.com/Jacesolaris/MovieDuels-SJE-SP-MP-master). Its own readme follows.
 
 ---
 

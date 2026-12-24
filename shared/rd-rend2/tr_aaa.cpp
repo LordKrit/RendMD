@@ -1,14 +1,14 @@
 /*
-"Cinematic" rend2 path, r_aaa. Runs only on the maps named in r_aaaMaps (default: duel_dotf); every other map takes the
-stock code untouched.
+RendMD: the cinematic path of rend2 (rmd_enable). Maps with rendmd/<map>/scene.cfg have data of their own, all others run with the light
+they came with (rmd_allMaps). Documentation: rendmd/README.md
 
-  materials   aaa/<map>/<texture>_n + _rmo override what the map's textures have (R_AAA_Material)
-  lighting    done in linear light; HDR reflection probes; reflections traced on screen in lightall.glsl against last
-              frame's picture, the probes fill in what the screen does not show; contact shadows
+  materials   rendmd/<map>/<texture>_n + _rmo override what the map's textures have (R_AAA_Material)
+  lighting    linear light; baked light from light.rmd; reflections traced on screen in lightall.glsl against last frame's picture,
+              reflection probes fill in what the screen does not show; contact shadows
   view        jittered every frame, resolved with motion vectors (temporal AA)
   post        haze and light scattering, TAA, motion blur, depth of field, bloom, filmic tone map
 
-Everything is a cvar (r_aaa*), read live unless marked "map load".
+Everything is a cvar (rmd_*), read live unless marked "map load".
 */
 #include <algorithm>
 #include <vector>

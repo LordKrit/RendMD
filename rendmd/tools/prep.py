@@ -29,7 +29,7 @@ def img(n):
         for q in(n,n.lower()):
             if os.path.exists(f'{R}/{q}{e}'): return Image.open(f'{R}/{q}{e}')
 def lin(a): return (np.asarray(a.convert('RGB'),np.float32)/255)**2.2
-mats=[]; glows=[]
+mats=[]; glows=[]; pics={}
 for n,sf,cf in SH:
     s=scripts.get(n.lower(),''); base=None; glow=None; first=None; trans=False; gb=None
     head=s.split('{')[0].lower(); stages=re.findall(r'\{([^{}]*)\}',s)
@@ -43,7 +43,7 @@ for n,sf,cf in SH:
     if first and not re.search(r'gl_one gl_zero|gl_dst_color|filter',first): trans=True
     if re.search(r'surfaceparm\s+(trans|nonopaque)',head) and (first or not stages): trans=True
     if first is None and gb and re.search(r'gl_one gl_one$|\badd\b|gl_src_alpha gl_one$',gb): trans=True; print('  only a glow in the air:',n)
-    a=img(base or n); alb=lin(a).mean((0,1)) if a else np.array([.25,.25,.25])
+    a=img(base or n); pics[n]=os.path.splitext(base or n)[0] if a and not trans else None; alb=lin(a).mean((0,1)) if a else np.array([.25,.25,.25])
     g=img(glow) if glow else None; gi=-1
     if g is not None: gi=len(glows); glows.append(lin(g.resize((128,128),Image.BOX)))
     low=n.lower(); skip=any(k.lower() in low for k in C['skip_shaders']) or bool(sf&0x200000)
@@ -90,6 +90,7 @@ for m in range(nm):
             tri.append((np.concatenate([a,b,c]),x[0],s,page,fl))
         if page<0 and not mats[x[0]][2]:
             for k in range(x[4]): vrecv.append((x[3]+k,*P[k,:3],*P[k,7:10]))
+used={SH[t[1]][0] for t in tri}; json.dump(sorted({v for k,v in pics.items() if v and k in used}),open(out+'.pictures.json','w'),indent=0)
 f=open(out,'wb'); pages=L[14][1]//49152
 f.write(struct.pack('<6i',0x31444D52,len(mats),len(glows),len(tri),len(vrecv),pages))
 for alb,gi,sk,sky,two,e,my in mats: f.write(struct.pack('<3f4i3ff',*alb,gi,sk,sky,two,*e,my))

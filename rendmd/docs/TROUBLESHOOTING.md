@@ -1,0 +1,20 @@
+# Troubleshooting
+
+| what you see | why, and what helps |
+|---|---|
+| The map looks as before | Start with `RendMD.bat`, not the launcher. Console: `RendMD: on for <map>, with its own light`? If it says "with the light the map came with", the pk3 is missing or its folder name is not the map's name |
+| `light.rmd does not fit this map` | The bsp in the game is another one than the baked one. Unpack again (delete `work/<map>/root`) and bake |
+| Blotchy or speckled walls | It is a draft. `--final` |
+| Black surfaces | They lie inside something for the baker: energy fields, helpers. Add their names to `skip_shaders`. Or a closed door blocks a room: `movers_open` |
+| A room is too dark | No lamp found there: see the `emits` list of prep. `emit`, `area_lights`, or more `fill` |
+| Everything is milky | `haze` density down, `--only scene` and `--only pack` |
+| Light in a colour nobody ordered | A glowing texture. Look for it in the `emits` list, skip it or change the zone's `lamp` |
+| Floors look wet | Roughness up: `materials`, kind `polished` in place of `lacquer`, or own `rough` |
+| Ripples on floors and metal | A painted reflection stage: `drop` |
+| Characters too dark or bright | `rmd_characterLight`. The `volume` box must reach where they stand |
+| A character's face looks wrong | Add it to `rendmd/leave_alone.cfg` |
+| `there is no maps/...bsp in base or MD` | Wrong name, or the map lies in another mod's folder: `--root` with an unpacked folder |
+| Textures "no picture" in the materials list | The texture is in no pk3 of base or MD, or smaller than 16 pixels |
+| Low frame rate | [SETTINGS.md](SETTINGS.md), at the end |
+
+The crash log of the game is `Documents\My Games\MovieDuels-UD9\crash-*.txt`.
