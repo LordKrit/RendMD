@@ -1,0 +1,1772 @@
+/*
+===========================================================================
+Copyright (C) 2016, SerenityJediEngine2027 contributors
+
+This file is part of the SerenityJediEngine2027 source code.
+
+SerenityJediEngine2027 is free software; you can redistribute it and/or modify it
+under the terms of the GNU General Public License version 2 as
+published by the Free Software Foundation.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program; if not, see <http://www.gnu.org/licenses/>.
+===========================================================================
+*/
+
+#include "tr_weather.h"
+#ifndef REND2_SP
+#include "qcommon/q_windgust.h"
+#endif
+#include <utility>
+#include <vector>
+#include <cmath>
+
+// Cached to save test tume
+int CurrentWeatherBrushIndex;
+
+extern	cvar_t* g_Weather;
+
+#ifndef REND2_SP
+// MP: the server time of the last scene with the world (the cgame's view: cg.time) for the changing winds; menu scenes
+// (a model drawn in the UI, RDF_NOWORLDMODEL) have a time of their own
+static int weatherWorldSceneTime = 0;
+
+void R_WeatherSceneTime(const int time)
+{
+	weatherWorldSceneTime = time;
+}
+
+// a new "wind" / "gustingwind" (q_windgust.h): its kind and its seed - how many winds of its kind came before it since
+// the last "clear", as the vanilla renderer and the game's copy of the weather count them
+static void R_WeatherSetGustKind(windObject_t* wo, const int kind)
+{
+	int before = 0;
+	for (int i = 0; i < tr.weatherSystem->activeWindObjects; i++)
+	{
+		if (&tr.weatherSystem->windSlots[i] != wo && tr.weatherSystem->windSlots[i].gustKind == kind)
+		{
+			before++;
+		}
+	}
+	wo->gustKind = kind;
+	wo->gustSeed = WindGust_Seed(kind, before);
+}
+#endif
+
+namespace
+{
+	const int CHUNK_COUNT = 9;  // in 3x3 arrangement
+	const float CHUNK_EXTENDS = 2000.f;
+	const float HALF_CHUNK_EXTENDS = CHUNK_EXTENDS * 0.5f;
+
+	struct rainVertex_t
+	{
+		vec3_t position;
+		vec3_t velocity;
+	};
+
+	void RB_UpdateWindObject(windObject_t* wo)
+	{
+		if (wo->targetVelocityTimeRemaining == 0)
+		{
+			if (Q_flrand(0.f, 1.f) < wo->chanceOfDeadTime)
+			{
+				wo->targetVelocityTimeRemaining = Q_flrand(wo->deadTimeMinMax[0], wo->deadTimeMinMax[1]);
+				VectorSet(wo->targetVelocity, 0.0f, 0.0f, 0.0f);
+			}
+			else
+			{
+				wo->targetVelocityTimeRemaining = Q_flrand(1000.f, 2500.f);
+				VectorSet(
+					wo->targetVelocity,
+					Q_flrand(wo->minVelocity[0], wo->maxVelocity[0]),
+					Q_flrand(wo->minVelocity[1], wo->maxVelocity[1]),
+					Q_flrand(wo->minVelocity[2], wo->maxVelocity[2]));
+			}
+			return;
+		}
+
+		wo->targetVelocityTimeRemaining--;
+		vec3_t deltaVelocity;
+		VectorSubtract(wo->targetVelocity, wo->currentVelocity, deltaVelocity);
+		float	DeltaVelocityLen = VectorNormalize(deltaVelocity);
+		if (DeltaVelocityLen > 10.f)
+		{
+			DeltaVelocityLen = 10.f;
+		}
+		VectorScale(deltaVelocity, DeltaVelocityLen, deltaVelocity);
+		VectorAdd(wo->currentVelocity, deltaVelocity, wo->currentVelocity);
+	}
+
+	void GenerateRainModel(weatherObject_t& ws, const int maxParticleCount)
+	{
+		std::vector<rainVertex_t> rainVertices(static_cast<size_t>(maxParticleCount) * CHUNK_COUNT);
+
+		for (size_t i = 0; i < rainVertices.size(); ++i)
+		{
+			rainVertex_t& vertex = rainVertices[i];
+			vertex.position[0] = Q_flrand(-HALF_CHUNK_EXTENDS, HALF_CHUNK_EXTENDS);
+			vertex.position[1] = Q_flrand(-HALF_CHUNK_EXTENDS, HALF_CHUNK_EXTENDS);
+			vertex.position[2] = Q_flrand(tr.world->bmodels[0].bounds[0][2], tr.world->bmodels[0].bounds[1][2]);
+			vertex.velocity[0] = 0.0f; //Q_flrand(0.0f, 0.0f);
+			vertex.velocity[1] = 0.0f; //Q_flrand(0.0f, 0.0f);
+			vertex.velocity[2] = 0.0f; //Q_flrand(-1.0f, 0.0f);
+		}
+
+		ws.lastVBO = R_CreateVBO(
+			nullptr,
+			sizeof(rainVertex_t) * rainVertices.size(),
+			VBO_USAGE_XFB, "Weather_ping");
+		ws.vbo = R_CreateVBO(
+			(byte*)rainVertices.data(),
+			sizeof(rainVertex_t) * rainVertices.size(),
+			VBO_USAGE_XFB, "Weather_pong");
+		ws.vboLastUpdateFrame = 0;
+
+		ws.attribsTemplate[0].index = ATTR_INDEX_POSITION;
+		ws.attribsTemplate[0].numComponents = 3;
+		ws.attribsTemplate[0].offset = offsetof(rainVertex_t, position);
+		ws.attribsTemplate[0].stride = sizeof(rainVertex_t);
+		ws.attribsTemplate[0].type = GL_FLOAT;
+		ws.attribsTemplate[0].vbo = nullptr;
+
+		ws.attribsTemplate[1].index = ATTR_INDEX_COLOR;
+		ws.attribsTemplate[1].numComponents = 3;
+		ws.attribsTemplate[1].offset = offsetof(rainVertex_t, velocity);
+		ws.attribsTemplate[1].stride = sizeof(rainVertex_t);
+		ws.attribsTemplate[1].type = GL_FLOAT;
+		ws.attribsTemplate[1].vbo = nullptr;
+	}
+
+	bool intersectPlane(const vec3_t n, const float dist, const vec3_t l0, const vec3_t l, float& t)
+	{
+		// assuming vectors are all normalized
+		float denom = DotProduct(n, l);
+		if (denom > 1e-6) {
+			t = -(DotProduct(l0, n) + dist) / denom;
+			return (t >= 0);
+		}
+
+		return false;
+	}
+
+	void GenerateDepthMap()
+	{
+		R_IssuePendingRenderCommands();
+		R_InitNextFrame();
+		RE_BeginFrame(STEREO_CENTER);
+
+		vec3_t mapSize;
+		vec3_t halfMapSize;
+		VectorSubtract(
+			tr.world->bmodels[0].bounds[0],
+			tr.world->bmodels[0].bounds[1],
+			mapSize);
+		VectorScale(mapSize, -0.5f, halfMapSize);
+		mapSize[2] = 0.0f;
+
+		const vec3_t forward = { 0.0f, 0.0f, -1.0f };
+		const vec3_t left = { 0.0f, 1.0f, 0.0f };
+		const vec3_t up = { -1.0f, 0.0f, 0.0f };
+
+		vec3_t viewOrigin;
+		VectorMA(tr.world->bmodels[0].bounds[1], 0.5f, mapSize, viewOrigin);
+		viewOrigin[2] = tr.world->bmodels[0].bounds[1][2];
+
+		orientationr_t orientation;
+		R_SetOrientationOriginAndAxis(orientation, viewOrigin, forward, left, up);
+
+		const vec3_t viewBounds[2] = {
+			{ 0.0f, -halfMapSize[1], -halfMapSize[0] },
+			{ halfMapSize[2] * 2.0f, halfMapSize[1], halfMapSize[0] }
+		};
+
+		R_SetupViewParmsForOrthoRendering(
+			tr.weatherDepthFbo->width,
+			tr.weatherDepthFbo->height,
+			tr.weatherDepthFbo,
+			VPF_DEPTHCLAMP | VPF_DEPTHSHADOW | VPF_ORTHOGRAPHIC | VPF_NOVIEWMODEL,
+			orientation,
+			viewBounds);
+		Matrix16Multiply(
+			tr.viewParms.projectionMatrix,
+			tr.viewParms.world.modelViewMatrix,
+			tr.weatherSystem->weatherMVP);
+
+		if (tr.weatherSystem->numWeatherBrushes > 0)
+		{
+			FBO_Bind(tr.weatherDepthFbo);
+
+			GL_SetViewportAndScissor(0, 0, tr.weatherDepthFbo->width, tr.weatherDepthFbo->height);
+			uint32_t glState = GLS_DEPTHMASK_TRUE;
+
+			if (tr.weatherSystem->weatherBrushType == WEATHER_BRUSHES_OUTSIDE) // used outside brushes
+			{
+				qglClearDepth(0.0f);
+				glState = GLS_DEPTHMASK_TRUE | GLS_DEPTHFUNC_GREATER;
+			}
+			else // used inside brushes
+			{
+				qglClearDepth(1.0f);
+			}
+
+			GL_State(glState);
+			qglClear(GL_DEPTH_BUFFER_BIT);
+			qglClearDepth(1.0f);
+
+			backEnd.currentEntity = &tr.worldEntity;
+
+			vec3_t stepSize = {
+				abs(mapSize[0]) / tr.weatherDepthFbo->width,
+				abs(mapSize[1]) / tr.weatherDepthFbo->height,
+				0.0,
+			};
+
+			vec3_t up = {
+				stepSize[0] * 1.05f,
+				0.0f,
+				0.0f
+			};
+			vec3_t left = {
+				0.0f,
+				stepSize[1] * 1.05f,
+				0.0f
+			};
+			vec3_t traceVec = {
+				0.0f,
+				0.0f,
+				-1.0f
+			};
+
+			for (int i = 0; i < tr.weatherSystem->numWeatherBrushes; i++)
+			{
+				RE_BeginFrame(STEREO_CENTER);
+
+				GL_State(glState);
+				qglEnable(GL_DEPTH_CLAMP);
+				GL_Cull(CT_TWO_SIDED);
+
+				weatherBrushes_t* currentWeatherBrush = &tr.weatherSystem->weatherBrushes[i];
+
+				// RBSP brushes actually store their bounding box in the first 6 planes! Nice
+				vec3_t mins = {
+					-currentWeatherBrush->planes[0][3],
+					-currentWeatherBrush->planes[2][3],
+					-currentWeatherBrush->planes[4][3],
+				};
+				vec3_t maxs = {
+					currentWeatherBrush->planes[1][3],
+					currentWeatherBrush->planes[3][3],
+					currentWeatherBrush->planes[5][3],
+				};
+
+				ivec2_t numSteps = {
+					int((maxs[0] - mins[0]) / stepSize[0]) + 2,
+					int((maxs[1] - mins[1]) / stepSize[1]) + 2
+				};
+
+				vec2_t rayOrigin = {
+					tr.world->bmodels[0].bounds[0][0] + (floorf((mins[0] - tr.world->bmodels[0].bounds[0][0]) / stepSize[0]) + 0.5f) * stepSize[0],
+					tr.world->bmodels[0].bounds[0][1] + (floorf((mins[1] - tr.world->bmodels[0].bounds[0][1]) / stepSize[1]) + 0.5f) * stepSize[1]
+				};
+
+				for (int y = 0; y < (int)numSteps[1]; y++)
+				{
+					for (int x = 0; x < (int)numSteps[0]; x++)
+					{
+						vec3_t rayPos = {
+							rayOrigin[0] + x * stepSize[0],
+							rayOrigin[1] + y * stepSize[1],
+							tr.world->bmodels[0].bounds[1][2]
+						};
+
+						// Find intersection point with the brush
+						float t = 0.0f;
+						for (int j = 0; j < currentWeatherBrush->numPlanes; j++)
+						{
+							vec3_t plane_normal{};
+							float plane_dist = 0.0f;
+							if (tr.weatherSystem->weatherBrushType == WEATHER_BRUSHES_OUTSIDE)
+							{
+								plane_normal[0] = currentWeatherBrush->planes[j][0];
+								plane_normal[1] = currentWeatherBrush->planes[j][1];
+								plane_normal[2] = currentWeatherBrush->planes[j][2];
+								plane_dist = -currentWeatherBrush->planes[j][3];
+							}
+							else
+							{
+								plane_normal[0] = -currentWeatherBrush->planes[j][0];
+								plane_normal[1] = -currentWeatherBrush->planes[j][1];
+								plane_normal[2] = -currentWeatherBrush->planes[j][2];
+								plane_dist = currentWeatherBrush->planes[j][3];
+							}
+
+							float dist = 0.0f;
+							if (intersectPlane(plane_normal, plane_dist, rayPos, traceVec, dist))
+								t = MAX(t, dist);
+						}
+
+						bool hit = true;
+						rayPos[2] -= t;
+
+						// Now test if the intersected point is actually on the brush
+						for (int j = 0; j < currentWeatherBrush->numPlanes; j++)
+						{
+							vec3_t normal = {
+								currentWeatherBrush->planes[j][0],
+								currentWeatherBrush->planes[j][1],
+								currentWeatherBrush->planes[j][2]
+							};
+							if (DotProduct(rayPos, normal) > currentWeatherBrush->planes[j][3] + 1e-3)
+								hit = false;
+						}
+
+						if (!hit)
+							continue;
+
+						// Just draw it when batch is full
+						if (tess.numVertexes + 4 >= SHADER_MAX_VERTEXES || tess.numIndexes + 6 >= SHADER_MAX_INDEXES)
+						{
+							RB_UpdateVBOs(ATTR_POSITION);
+							GLSL_VertexAttribsState(ATTR_POSITION, NULL);
+							GLSL_BindProgram(&tr.textureColorShader[TEXCOLORDEF_USE_VERTICES]);
+							GLSL_SetUniformMatrix4x4(
+								&tr.textureColorShader[TEXCOLORDEF_USE_VERTICES],
+								UNIFORM_MODELVIEWPROJECTIONMATRIX,
+								tr.weatherSystem->weatherMVP);
+							R_DrawElementsVBO(tess.numIndexes, tess.firstIndex, tess.minIndex, tess.maxIndex);
+
+							RB_CommitInternalBufferData();
+
+							tess.numIndexes = 0;
+							tess.numVertexes = 0;
+							tess.firstIndex = 0;
+							tess.multiDrawPrimitives = 0;
+							tess.externalIBO = nullptr;
+						}
+
+						int ndx = tess.numVertexes;
+
+						tess.indexes[tess.numIndexes] = ndx;
+						tess.indexes[tess.numIndexes + 1] = ndx + 1;
+						tess.indexes[tess.numIndexes + 2] = ndx + 3;
+
+						tess.indexes[tess.numIndexes + 3] = ndx + 3;
+						tess.indexes[tess.numIndexes + 4] = ndx + 1;
+						tess.indexes[tess.numIndexes + 5] = ndx + 2;
+
+						tess.xyz[ndx][0] = rayPos[0] - left[0];
+						tess.xyz[ndx][1] = rayPos[1] - left[1];
+						tess.xyz[ndx][2] = rayPos[2] - left[2];
+
+						tess.xyz[ndx + 1][0] = rayPos[0] + up[0];
+						tess.xyz[ndx + 1][1] = rayPos[1] + up[1];
+						tess.xyz[ndx + 1][2] = rayPos[2] + up[2];
+
+						tess.xyz[ndx + 2][0] = rayPos[0] + left[0];
+						tess.xyz[ndx + 2][1] = rayPos[1] + left[1];
+						tess.xyz[ndx + 2][2] = rayPos[2] + left[2];
+
+						tess.xyz[ndx + 3][0] = rayPos[0] - up[0];
+						tess.xyz[ndx + 3][1] = rayPos[1] - up[1];
+						tess.xyz[ndx + 3][2] = rayPos[2] - up[2];
+
+						tess.numVertexes += 4;
+						tess.numIndexes += 6;
+					}
+				}
+				R_NewFrameSync();
+			}
+
+			// draw remaining quads
+			RB_UpdateVBOs(ATTR_POSITION);
+			GLSL_VertexAttribsState(ATTR_POSITION, NULL);
+			GLSL_BindProgram(&tr.textureColorShader[TEXCOLORDEF_USE_VERTICES]);
+			GLSL_SetUniformMatrix4x4(
+				&tr.textureColorShader[TEXCOLORDEF_USE_VERTICES],
+				UNIFORM_MODELVIEWPROJECTIONMATRIX,
+				tr.weatherSystem->weatherMVP);
+			R_DrawElementsVBO(tess.numIndexes, tess.firstIndex, tess.minIndex, tess.maxIndex);
+
+			RB_CommitInternalBufferData();
+
+			tess.numIndexes = 0;
+			tess.numVertexes = 0;
+			tess.firstIndex = 0;
+			tess.multiDrawPrimitives = 0;
+			tess.externalIBO = nullptr;
+
+			qglDisable(GL_DEPTH_CLAMP);
+		}
+
+		RE_BeginFrame(STEREO_CENTER);
+
+		if (tr.weatherSystem->numWeatherBrushes > 0)
+			tr.viewParms.flags |= VPF_NOCLEAR;
+
+		tr.refdef.numDrawSurfs = 0;
+		tr.refdef.drawSurfs = backEndData->drawSurfs;
+
+		tr.refdef.num_entities = 0;
+		tr.refdef.entities = backEndData->entities;
+
+		tr.refdef.num_dlights = 0;
+		tr.refdef.dlights = backEndData->dlights;
+
+		tr.refdef.fistDrawSurf = 0;
+
+		tr.skyPortalEntities = 0;
+
+		tr.viewParms.targetFbo = tr.weatherDepthFbo;
+		tr.viewParms.currentViewParm = 0;
+		Com_Memcpy(&tr.cachedViewParms[0], &tr.viewParms, sizeof(viewParms_t));
+		tr.numCachedViewParms = 1;
+
+		RB_UpdateConstants(&tr.refdef);
+
+		R_GenerateDrawSurfs(&tr.viewParms, &tr.refdef);
+		R_SortAndSubmitDrawSurfs(tr.refdef.drawSurfs, tr.refdef.numDrawSurfs);
+
+		R_IssuePendingRenderCommands();
+		tr.refdef.numDrawSurfs = 0;
+		tr.numCachedViewParms = 0;
+
+		RE_EndScene();
+
+		R_NewFrameSync();
+	}
+
+	void RB_SimulateWeather(weatherObject_t* ws, vec2_t* zoneOffsets, int zoneIndex)
+	{
+		if (ws->vboLastUpdateFrame == backEndData->realFrameNumber ||
+			tr.weatherSystem->frozen)
+		{
+			// Already simulated for this frame
+			return;
+		}
+
+		// Intentionally switched. Previous frame's VBO would be in ws.vbo and
+		// this frame's VBO would be ws.lastVBO.
+		VBO_t* lastRainVBO = ws->vbo;
+		VBO_t* rainVBO = ws->lastVBO;
+
+		Allocator& frameAllocator = *backEndData->perFrameMemory;
+
+		DrawItem item = {};
+		item.renderState.transformFeedback = true;
+		item.transformFeedbackBuffer = { rainVBO->vertexesVBO, 0, rainVBO->vertexesSize };
+		item.program = &tr.weatherUpdateShader;
+
+		const size_t numAttribs = ARRAY_LEN(ws->attribsTemplate);
+		item.numAttributes = numAttribs;
+		item.attributes = ojkAllocArray<vertexAttribute_t>(
+			*backEndData->perFrameMemory, numAttribs);
+		if (!item.attributes)
+		{
+			return; // per-frame memory full: no update for this weather type this frame (2026-11-03)
+		}
+		memcpy(
+			item.attributes,
+			ws->attribsTemplate,
+			sizeof(*item.attributes) * numAttribs);
+		item.attributes[0].vbo = lastRainVBO;
+		item.attributes[1].vbo = lastRainVBO;
+
+		UniformDataWriter uniformDataWriter;
+		uniformDataWriter.Start(&tr.weatherUpdateShader);
+
+		const vec2_t mapZExtents = {
+			tr.world->bmodels[0].bounds[0][2],
+			tr.world->bmodels[0].bounds[1][2]
+		};
+		const float frictionInverse = 0.7f;
+		vec3_t envForce = {
+			tr.weatherSystem->windDirection[0] * frictionInverse,
+			tr.weatherSystem->windDirection[1] * frictionInverse,
+			-ws->gravity * frictionInverse
+		};
+		vec4_t randomOffset = {
+			Q_flrand(-4.0f, 4.0f),
+			Q_flrand(-4.0f, 4.0f),
+			Q_flrand(0.0f, 1.0f),
+			tr.world->bmodels[0].bounds[1][2] - backEnd.viewParms.ori.origin[2]
+		};
+		uniformDataWriter.SetUniformVec2(UNIFORM_MAPZEXTENTS, mapZExtents);
+		uniformDataWriter.SetUniformVec3(UNIFORM_ENVFORCE, envForce);
+		uniformDataWriter.SetUniformVec4(UNIFORM_RANDOMOFFSET, randomOffset);
+		uniformDataWriter.SetUniformVec2(UNIFORM_ZONEOFFSET, (float*)zoneOffsets, 9);
+		uniformDataWriter.SetUniformInt(UNIFORM_CHUNK_PARTICLES, ws->particleCount);
+
+		item.uniformData = uniformDataWriter.Finish(*backEndData->perFrameMemory);
+
+		const byte currentFrameScene = backEndData->currentFrame->currentScene;
+		const GLuint currentFrameUbo = backEndData->currentFrame->ubo[currentFrameScene];
+		const UniformBlockBinding uniformBlockBindings[] = {
+			{ currentFrameUbo, (size_t)tr.sceneUboOffset, UNIFORM_BLOCK_SCENE }
+		};
+		DrawItemSetUniformBlockBindings(
+			item, uniformBlockBindings, frameAllocator);
+
+		item.draw.type = DRAW_COMMAND_ARRAYS;
+		item.draw.numInstances = 1;
+		item.draw.primitiveType = GL_POINTS;
+		item.draw.params.arrays.numVertices = ws->particleCount * CHUNK_COUNT;
+
+		// This is a bit dodgy. Push this towards the front of the queue so we
+		// guarantee this happens before the actual drawing
+		const uint32_t key = RB_CreateSortKey(item, 0, SS_ENVIRONMENT);
+		RB_AddDrawItem(backEndData->currentPass, key, item);
+
+		ws->vboLastUpdateFrame = backEndData->realFrameNumber;
+		std::swap(ws->lastVBO, ws->vbo);
+	}
+}
+
+// Repeated weather makes it heavier: a map's Weather/<mapname>.cfg repeats a line for denser weather ("r_weather 4"
+// four times), and the vanilla renderer adds a particle cloud per command. Here each weather type is one slot, so a
+// slot switched on again while it is on gets its count times the number of times it was asked for (at most
+// R_WEATHER_MAX_STACK, and never more than its buffer holds). "clear" switches the slots off, so the count starts
+// over; the menu, the SP map start and the MP cgame all clear before they send their weather.
+static const int R_WEATHER_MAX_STACK = 3;
+static int weatherStack[NUM_WEATHER_TYPES];
+
+static int R_WeatherStackedCount(const int type, const int baseCount)
+{
+	const weatherObject_t& w = tr.weatherSystem->weatherSlots[type];
+	weatherStack[type] = w.active ? weatherStack[type] + 1 : 1;
+	const int stack = weatherStack[type] < R_WEATHER_MAX_STACK ? weatherStack[type] : R_WEATHER_MAX_STACK;
+	const int count = baseCount * stack;
+	return count < maxWeatherTypeParticles[type] ? count : maxWeatherTypeParticles[type];
+}
+
+void R_InitWeatherForMap()
+{
+	for (int i = 0; i < NUM_WEATHER_TYPES; i++)
+		if (tr.weatherSystem->weatherSlots[i].active)
+			GenerateRainModel(tr.weatherSystem->weatherSlots[i], maxWeatherTypeParticles[i]);
+	GenerateDepthMap();
+}
+
+void R_InitWeatherSystem()
+{
+	Com_Printf("Initializing weather system\n");
+	tr.weatherSystem =
+		(weatherSystem_t*)R_Malloc(sizeof(*tr.weatherSystem), TAG_R_TERRAIN, qtrue);
+	tr.weatherSystem->weatherSurface.surfaceType = SF_WEATHER;
+	tr.weatherSystem->frozen = false;
+	tr.weatherSystem->shaking = false;
+	tr.weatherSystem->activeWeatherTypes = 0;
+	tr.weatherSystem->constWindDirection[0] = .0f;
+	tr.weatherSystem->constWindDirection[1] = .0f;
+
+	CurrentWeatherBrushIndex = -1;
+
+	for (int i = 0; i < NUM_WEATHER_TYPES; i++)
+		tr.weatherSystem->weatherSlots[i].active = false;
+}
+
+void R_ShutdownWeatherSystem()
+{
+	if (tr.weatherSystem != nullptr)
+	{
+		Com_Printf("Shutting down weather system\n");
+
+		Z_Free(tr.weatherSystem);
+		tr.weatherSystem = nullptr;
+	}
+	else
+	{
+		ri.Printf(PRINT_DEVELOPER,
+			"Weather system shutdown requested, but it is already shut down.\n");
+	}
+}
+
+/*
+===============
+WE_ParseVector
+===============
+*/
+static qboolean WE_ParseVector(const char** text, int count, float* v) {
+	char* token = nullptr;
+	int		i = 0;
+
+	// FIXME: spaces are currently required after parens, should change parseext...
+	token = COM_ParseExt(text, qfalse);
+	if (strcmp(token, "(")) {
+		ri.Printf(PRINT_WARNING, "WARNING: missing parenthesis in weather effect\n");
+		return qfalse;
+	}
+
+	for (i = 0; i < count; i++) {
+		token = COM_ParseExt(text, qfalse);
+		if (!token[0]) {
+			ri.Printf(PRINT_WARNING, "WARNING: missing vector element in weather effect\n");
+			return qfalse;
+		}
+		v[i] = atof(token);
+	}
+
+	token = COM_ParseExt(text, qfalse);
+	if (strcmp(token, ")")) {
+		ri.Printf(PRINT_WARNING, "WARNING: missing parenthesis in weather effect\n");
+		return qfalse;
+	}
+
+	return qtrue;
+}
+
+void R_AddWeatherBrush(uint8_t numPlanes, vec4_t* planes)
+{
+	if (tr.weatherSystem->numWeatherBrushes >= (MAX_WEATHER_ZONES * 2))
+	{
+		ri.Printf(PRINT_WARNING, "Max weather brushes hit. Skipping new inside/outside brush\n");
+		return;
+	}
+	tr.weatherSystem->weatherBrushes[tr.weatherSystem->numWeatherBrushes].numPlanes = numPlanes;
+	memcpy(tr.weatherSystem->weatherBrushes[tr.weatherSystem->numWeatherBrushes].planes, planes, numPlanes * sizeof(vec4_t));
+
+	tr.weatherSystem->numWeatherBrushes++;
+}
+
+void R_LoadWeatherImages()
+{
+	if (!tr.weatherSystem)
+		return;
+
+	// Image flags and type
+	imgType_t type = IMGTYPE_COLORALPHA;
+	int flags = IMGFLAG_CLAMPTOEDGE;
+	if (tr.hdrLighting)
+		flags |= IMGFLAG_SRGB;
+
+	if (tr.weatherSystem->weatherSlots[WEATHER_RAIN].active)
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].drawImage = R_FindImageFile("gfx/world/rain.jpg", type, flags);
+	if (tr.weatherSystem->weatherSlots[WEATHER_SNOW].active)
+		tr.weatherSystem->weatherSlots[WEATHER_SNOW].drawImage = R_FindImageFile("gfx/effects/snowflake1", type, flags);
+	if (tr.weatherSystem->weatherSlots[WEATHER_SPACEDUST].active)
+		tr.weatherSystem->weatherSlots[WEATHER_SPACEDUST].drawImage = R_FindImageFile("gfx/effects/snowpuff1", type, flags);
+	if (tr.weatherSystem->weatherSlots[WEATHER_SAND].active)
+		tr.weatherSystem->weatherSlots[WEATHER_SAND].drawImage = R_FindImageFile("gfx/effects/alpha_smoke2b", type, flags);
+	if (tr.weatherSystem->weatherSlots[WEATHER_FOG].active)
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].drawImage = R_FindImageFile("gfx/effects/alpha_smoke2b", type, flags);
+}
+
+#ifndef REND2_SP
+static qboolean weatherCommandFromConsole; // "r_we" typed: print the command list for an unknown command
+#endif
+
+void RE_WorldEffectCommand(const char* command)
+{
+	if (!command)
+	{
+		return;
+	}
+#ifndef REND2_SP
+	COM_BeginParseSession("RE_WorldEffectCommand");
+#else
+	COM_BeginParseSession();
+#endif
+	const char* token = nullptr;//, *origCommand;
+
+	token = COM_ParseExt(&command, qfalse);
+
+	if (!token)
+	{
+		return;
+	}
+
+#ifdef REND2_SP
+	// SP: the preset is worked out below (spPreset: the number given, or the r_weather cvar for the bare command)
+#define WE_PRESET(n) (spPreset == (n))
+#else
+	// MP: a number is one of the numbered presets (the menu's r_weather values, see the cgame's CG_ApplyWeather).
+	// Named commands always do what they say: before, the r_weather cvar replaced most of them with its own preset,
+	// and r_weather 0 (the default) turned every map weather command into "clear".
+	if (!token[0])
+	{
+		return;
+	}
+	const int preset = token[0] >= '0' && token[0] <= '9' ? atoi(token) : -1;
+#define WE_PRESET(n) (preset == (n))
+
+	if (!tr.weatherSystem)
+	{
+		return;
+	}
+
+	// the wind commands below don't check for a free wind slot
+	if ((Q_stricmp(token, "wind") == 0 || Q_stricmp(token, "gustingwind") == 0 || preset == 8)
+		&& tr.weatherSystem->activeWindObjects >= MAX_WINDOBJECTS)
+	{
+		return;
+	}
+#endif
+
+#ifdef REND2_SP
+	// r_weather -1 is the menu's "Off" (the menu clears the weather first): the bare "r_weather"
+	// command that follows has nothing to add (it printed the list of valid commands)
+	if ((!token[0] || (token[0] >= '0' && token[0] <= '9') || token[0] == '-') && g_Weather->integer < 0)
+	{
+		COM_EndParseSession();
+		return;
+	}
+	// The preset: a number given with the command is used as it is - a map's Weather/<mapname>.cfg ("r_weather 6",
+	// exec'd at map start). It used to read the r_weather cvar instead, but "r_weather 6" runs the r_weather command,
+	// which does not set the cvar, and SV_Map_ sets the cvar to 0 for every new map: every map file became "clear".
+	// The bare command uses the cvar. Named commands have no preset (-1).
+	if (token[0] == '-')
+	{
+		COM_EndParseSession();
+		return;
+	}
+	const int spPreset = !token[0] ? g_Weather->integer : (token[0] >= '0' && token[0] <= '9' ? atoi(token) : -1);
+#endif
+
+	//Die - clean up the whole weather system -rww
+	if (Q_stricmp(token, "die") == 0)
+	{
+		for (int i = 0; i < NUM_WEATHER_TYPES; i++)
+			tr.weatherSystem->weatherSlots[i].active = false;
+		tr.weatherSystem->activeWeatherTypes = 0;
+		tr.weatherSystem->frozen = false;
+		tr.weatherSystem->pain = 0.0f;
+		return;
+	}
+
+	// Clear - Removes All Particle Clouds And Wind Zones
+	//----------------------------------------------------
+	else if (Q_stricmp(token, "clear") == 0)
+	{
+		for (int i = 0; i < NUM_WEATHER_TYPES; i++)
+			tr.weatherSystem->weatherSlots[i].active = false;
+		tr.weatherSystem->activeWeatherTypes = 0;
+		tr.weatherSystem->activeWindObjects = 0;
+		VectorClear(tr.weatherSystem->constWindDirection);	// constantwind adds up: a reloaded map doubled it
+		VectorClear(tr.weatherSystem->windDirection);
+		tr.weatherSystem->swirlSpeed = 0.0f;	// SJE r_weatherSwirlingWind
+		tr.weatherSystem->frozen = false;
+		tr.weatherSystem->pain = 0.0f;	// no acid rain left
+	}
+	else if (WE_PRESET(0))
+	{
+		for (int i = 0; i < NUM_WEATHER_TYPES; i++)
+			tr.weatherSystem->weatherSlots[i].active = false;
+		tr.weatherSystem->activeWeatherTypes = 0;
+		tr.weatherSystem->activeWindObjects = 0;
+		VectorClear(tr.weatherSystem->constWindDirection);	// constantwind adds up: a reloaded map doubled it
+		VectorClear(tr.weatherSystem->windDirection);
+		tr.weatherSystem->swirlSpeed = 0.0f;	// SJE r_weatherSwirlingWind
+		tr.weatherSystem->frozen = false;
+		tr.weatherSystem->pain = 0.0f;	// no acid rain left
+	}
+
+	// Freeze / UnFreeze - Stops All Particle Motion Updates
+	//--------------------------------------------------------
+	else if (Q_stricmp(token, "freeze") == 0)
+	{
+		tr.weatherSystem->frozen = !tr.weatherSystem->frozen;
+	}
+
+	//// Add a zone
+	////---------------
+	else if (Q_stricmp(token, "zone") == 0)
+	{
+		ri.Printf(PRINT_DEVELOPER, "Weather zones aren't used in rend2, but inside/outside brushes\n");
+	}
+
+	// Basic Wind
+	//------------
+	else if (Q_stricmp(token, "wind") == 0)
+	{
+		windObject_t* currentWindObject = &tr.weatherSystem->windSlots[tr.weatherSystem->activeWindObjects];
+		currentWindObject->chanceOfDeadTime = 0.3f;
+		currentWindObject->deadTimeMinMax[0] = 1000.0f;
+		currentWindObject->deadTimeMinMax[1] = 3000.0f;
+		currentWindObject->maxVelocity[0] = 1.5f;
+		currentWindObject->maxVelocity[1] = 1.5f;
+		currentWindObject->maxVelocity[2] = 0.01f;
+		currentWindObject->minVelocity[0] = -1.5f;
+		currentWindObject->minVelocity[1] = -1.5f;
+		currentWindObject->minVelocity[2] = -0.01f;
+		currentWindObject->targetVelocityTimeRemaining = 0;
+#ifndef REND2_SP
+		R_WeatherSetGustKind(currentWindObject, WINDGUST_WIND);
+#endif
+		tr.weatherSystem->activeWindObjects++;
+	}
+	else if (WE_PRESET(8))
+	{
+		windObject_t* currentWindObject = &tr.weatherSystem->windSlots[tr.weatherSystem->activeWindObjects];
+		currentWindObject->chanceOfDeadTime = 0.3f;
+		currentWindObject->deadTimeMinMax[0] = 1000.0f;
+		currentWindObject->deadTimeMinMax[1] = 3000.0f;
+		currentWindObject->maxVelocity[0] = 1.5f;
+		currentWindObject->maxVelocity[1] = 1.5f;
+		currentWindObject->maxVelocity[2] = 0.01f;
+		currentWindObject->minVelocity[0] = -1.5f;
+		currentWindObject->minVelocity[1] = -1.5f;
+		currentWindObject->minVelocity[2] = -0.01f;
+		currentWindObject->targetVelocityTimeRemaining = 0;
+#ifndef REND2_SP
+		R_WeatherSetGustKind(currentWindObject, WINDGUST_WIND);
+#endif
+		tr.weatherSystem->activeWindObjects++;
+	}
+
+	// Constant Wind
+	//---------------
+	else if (Q_stricmp(token, "constantwind") == 0)
+	{
+		vec3_t parsedWind;
+		vec3_t defaultWind = { 0.f, 0.8f, 0.f };
+		if (!WE_ParseVector(&command, 3, parsedWind))
+			VectorAdd(
+				tr.weatherSystem->constWindDirection,
+				defaultWind,
+				tr.weatherSystem->constWindDirection);
+		else
+			VectorMA(
+				tr.weatherSystem->constWindDirection,
+				0.001f,
+				parsedWind,
+				tr.weatherSystem->constWindDirection);
+	}
+
+	// Gusting Wind
+	//--------------
+	else if (Q_stricmp(token, "gustingwind") == 0)
+	{
+		windObject_t* currentWindObject = &tr.weatherSystem->windSlots[tr.weatherSystem->activeWindObjects];
+		currentWindObject->chanceOfDeadTime = 0.3f;
+		currentWindObject->deadTimeMinMax[0] = 2000.0f;
+		currentWindObject->deadTimeMinMax[1] = 4000.0f;
+		currentWindObject->maxVelocity[0] = 3.0f;
+		currentWindObject->maxVelocity[1] = 3.0f;
+		currentWindObject->maxVelocity[2] = 0.1f;
+		currentWindObject->minVelocity[0] = -3.0f;
+		currentWindObject->minVelocity[1] = -3.0f;
+		currentWindObject->minVelocity[2] = -0.1f;
+		currentWindObject->targetVelocityTimeRemaining = 0;
+#ifndef REND2_SP
+		// MP: the vanilla renderer's gusting wind (WindGust_Parms), the same on every client whichever renderer it has
+		R_WeatherSetGustKind(currentWindObject, WINDGUST_GUSTING);
+#endif
+		tr.weatherSystem->activeWindObjects++;
+	}
+
+	// Swirling Wind (SJE: fx_wind spawnflag 8 sends it; it used to be ignored): a wind that slowly turns round.
+	// r_weatherSwirlingWind 0 = ignored, as before
+	//---------------
+	else if (Q_stricmp(token, "swirlingwind") == 0)
+	{
+		static cvar_t* sw = nullptr;
+		if (!sw)
+		{
+#ifdef REND2_SP
+			sw = ri.Cvar_Get("r_weatherSwirlingWind", "1", CVAR_ARCHIVE_ND);
+#else
+			sw = ri.Cvar_Get("r_weatherSwirlingWind", "1", CVAR_ARCHIVE_ND, "fx_wind's swirling wind: a wind that slowly turns round (0 = ignored)");
+#endif
+		}
+		if (sw->integer)
+		{
+			tr.weatherSystem->swirlSpeed = 0.5f;	// 500 units/s
+			tr.weatherSystem->swirlAngle = Q_flrand(0.0f, 6.2831853f);
+			tr.weatherSystem->swirlTime = -1;
+#ifndef REND2_SP
+			tr.weatherSystem->swirlSeed = WindGust_Seed(WINDGUST_SWIRL, 0);	// one swirl here (a second one starts it again)
+#endif
+		}
+	}
+
+	// Create A Rain Storm
+	//---------------------
+	else if (Q_stricmp(token, "lightrain") == 0)
+	{
+		if (!tr.weatherSystem->weatherSlots[WEATHER_RAIN].active)
+			tr.weatherSystem->activeWeatherTypes++;
+
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].particleCount = R_WeatherStackedCount(WEATHER_RAIN, 1000);
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].active = true;
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].gravity = 2.0f;
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].fadeDistance = 6000.f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].size[0] = 1.5f;
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].size[1] = 14.0f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].velocityOrientationScale = 1.0f;
+
+		VectorSet4(tr.weatherSystem->weatherSlots[WEATHER_RAIN].color, 0.5f, 0.5f, 0.5f, 0.5f);
+		VectorScale(
+			tr.weatherSystem->weatherSlots[WEATHER_RAIN].color,
+			0.5f,
+			tr.weatherSystem->weatherSlots[WEATHER_RAIN].color);
+	}
+
+	// Create A Rain Storm
+	//---------------------
+	else if (Q_stricmp(token, "rain") == 0)
+	{
+		if (!tr.weatherSystem->weatherSlots[WEATHER_RAIN].active)
+			tr.weatherSystem->activeWeatherTypes++;
+
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].particleCount = R_WeatherStackedCount(WEATHER_RAIN, 2000);
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].active = true;
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].gravity = 2.0f;
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].fadeDistance = 6000.f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].size[0] = 1.5f;
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].size[1] = 14.0f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].velocityOrientationScale = 1.0f;
+
+		VectorSet4(tr.weatherSystem->weatherSlots[WEATHER_RAIN].color, 0.5f, 0.5f, 0.5f, 0.5f);
+		VectorScale(
+			tr.weatherSystem->weatherSlots[WEATHER_RAIN].color,
+			0.5f,
+			tr.weatherSystem->weatherSlots[WEATHER_RAIN].color);
+	}
+	else if (WE_PRESET(2))
+	{
+		if (!tr.weatherSystem->weatherSlots[WEATHER_RAIN].active)
+			tr.weatherSystem->activeWeatherTypes++;
+
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].particleCount = R_WeatherStackedCount(WEATHER_RAIN, 2000);
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].active = true;
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].gravity = 2.0f;
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].fadeDistance = 6000.f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].size[0] = 1.5f;
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].size[1] = 14.0f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].velocityOrientationScale = 1.0f;
+
+		VectorSet4(tr.weatherSystem->weatherSlots[WEATHER_RAIN].color, 0.5f, 0.5f, 0.5f, 0.5f);
+		VectorScale(
+			tr.weatherSystem->weatherSlots[WEATHER_RAIN].color,
+			0.5f,
+			tr.weatherSystem->weatherSlots[WEATHER_RAIN].color);
+	}
+
+	// Create A Rain Storm
+	//---------------------
+	else if (Q_stricmp(token, "acidrain") == 0)
+	{
+		if (!tr.weatherSystem->weatherSlots[WEATHER_RAIN].active)
+			tr.weatherSystem->activeWeatherTypes++;
+
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].particleCount = R_WeatherStackedCount(WEATHER_RAIN, 2000);
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].active = true;
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].gravity = 2.0f;
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].fadeDistance = 6000.0f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].size[0] = 2.0f;
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].size[1] = 14.0f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].velocityOrientationScale = 1.0f;
+
+		tr.weatherSystem->pain = 0.1f;	// acid rain hurts whoever stands outside in it (SP: g_active.cpp via WE_IsOutsideCausingPain)
+
+		VectorSet4(tr.weatherSystem->weatherSlots[WEATHER_RAIN].color, 0.34f, 0.7f, 0.34f, 0.7f);
+		VectorScale(
+			tr.weatherSystem->weatherSlots[WEATHER_RAIN].color,
+			0.7f,
+			tr.weatherSystem->weatherSlots[WEATHER_RAIN].color);
+	}
+	else if (WE_PRESET(7))
+	{
+		if (!tr.weatherSystem->weatherSlots[WEATHER_RAIN].active)
+			tr.weatherSystem->activeWeatherTypes++;
+
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].particleCount = R_WeatherStackedCount(WEATHER_RAIN, 2000);
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].active = true;
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].gravity = 2.0f;
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].fadeDistance = 6000.0f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].size[0] = 2.0f;
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].size[1] = 14.0f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].velocityOrientationScale = 1.0f;
+
+		tr.weatherSystem->pain = 0.1f;	// acid rain hurts whoever stands outside in it (SP: g_active.cpp via WE_IsOutsideCausingPain)
+
+		VectorSet4(tr.weatherSystem->weatherSlots[WEATHER_RAIN].color, 0.34f, 0.7f, 0.34f, 0.7f);
+		VectorScale(
+			tr.weatherSystem->weatherSlots[WEATHER_RAIN].color,
+			0.7f,
+			tr.weatherSystem->weatherSlots[WEATHER_RAIN].color);
+	}
+
+	// Create A Rain Storm
+	//---------------------
+	else if (Q_stricmp(token, "heavyrain") == 0)
+	{
+		if (!tr.weatherSystem->weatherSlots[WEATHER_RAIN].active)
+			tr.weatherSystem->activeWeatherTypes++;
+
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].particleCount = R_WeatherStackedCount(WEATHER_RAIN, 5000);
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].active = true;
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].gravity = 2.8f;
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].fadeDistance = 6000.0f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].size[0] = 1.5f;
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].size[1] = 14.0f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].velocityOrientationScale = 1.0f;
+
+		VectorSet4(tr.weatherSystem->weatherSlots[WEATHER_RAIN].color, 0.5f, 0.5f, 0.5f, 0.5f);
+		VectorScale(
+			tr.weatherSystem->weatherSlots[WEATHER_RAIN].color,
+			0.5f,
+			tr.weatherSystem->weatherSlots[WEATHER_RAIN].color);
+	}
+
+	// Create A Snow Storm
+	//---------------------
+	else if (Q_stricmp(token, "snow") == 0)
+	{
+		if (!tr.weatherSystem->weatherSlots[WEATHER_SNOW].active)
+			tr.weatherSystem->activeWeatherTypes++;
+
+		tr.weatherSystem->weatherSlots[WEATHER_SNOW].particleCount = R_WeatherStackedCount(WEATHER_SNOW, 1000);
+		tr.weatherSystem->weatherSlots[WEATHER_SNOW].active = true;
+		tr.weatherSystem->weatherSlots[WEATHER_SNOW].gravity = 0.3f;
+		tr.weatherSystem->weatherSlots[WEATHER_SNOW].fadeDistance = 6000.0f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_SNOW].size[0] = 1.5f;
+		tr.weatherSystem->weatherSlots[WEATHER_SNOW].size[1] = 1.5f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_SNOW].velocityOrientationScale = 0.0f;
+
+		VectorSet4(tr.weatherSystem->weatherSlots[WEATHER_SNOW].color, 0.75f, 0.75f, 0.75f, 0.75f);
+		VectorScale(tr.weatherSystem->weatherSlots[WEATHER_SNOW].color, 0.75f, tr.weatherSystem->weatherSlots[WEATHER_SNOW].color);
+	}
+	else if (WE_PRESET(1))
+	{
+		if (!tr.weatherSystem->weatherSlots[WEATHER_SNOW].active)
+			tr.weatherSystem->activeWeatherTypes++;
+
+		tr.weatherSystem->weatherSlots[WEATHER_SNOW].particleCount = R_WeatherStackedCount(WEATHER_SNOW, 1000);
+		tr.weatherSystem->weatherSlots[WEATHER_SNOW].active = true;
+		tr.weatherSystem->weatherSlots[WEATHER_SNOW].gravity = 0.3f;
+		tr.weatherSystem->weatherSlots[WEATHER_SNOW].fadeDistance = 6000.0f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_SNOW].size[0] = 1.5f;
+		tr.weatherSystem->weatherSlots[WEATHER_SNOW].size[1] = 1.5f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_SNOW].velocityOrientationScale = 0.0f;
+
+		VectorSet4(tr.weatherSystem->weatherSlots[WEATHER_SNOW].color, 0.75f, 0.75f, 0.75f, 0.75f);
+		VectorScale(tr.weatherSystem->weatherSlots[WEATHER_SNOW].color, 0.75f, tr.weatherSystem->weatherSlots[WEATHER_SNOW].color);
+	}
+
+	// Create A Some stuff
+	//---------------------
+	else if (Q_stricmp(token, "spacedust") == 0)
+	{
+		int count = 0;
+		token = COM_ParseExt(&command, qfalse);
+		count = atoi(token);
+
+		if (!tr.weatherSystem->weatherSlots[WEATHER_SPACEDUST].active)
+			tr.weatherSystem->activeWeatherTypes++;
+
+		tr.weatherSystem->weatherSlots[WEATHER_SPACEDUST].particleCount = R_WeatherStackedCount(WEATHER_SPACEDUST, 1200);
+		tr.weatherSystem->weatherSlots[WEATHER_SPACEDUST].active = true;
+		tr.weatherSystem->weatherSlots[WEATHER_SPACEDUST].gravity = 0.0f;
+		tr.weatherSystem->weatherSlots[WEATHER_SPACEDUST].fadeDistance = 3000.f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_SPACEDUST].size[0] = 2.5f;
+		tr.weatherSystem->weatherSlots[WEATHER_SPACEDUST].size[1] = 2.5f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_SPACEDUST].velocityOrientationScale = 0.0f;
+
+		VectorSet4(tr.weatherSystem->weatherSlots[WEATHER_SPACEDUST].color, 0.75f, 0.75f, 0.75f, 0.75f);
+		VectorScale(
+			tr.weatherSystem->weatherSlots[WEATHER_SPACEDUST].color,
+			0.75f,
+			tr.weatherSystem->weatherSlots[WEATHER_SPACEDUST].color);
+	}
+	else if (WE_PRESET(9))
+	{
+		int count = 0;
+		token = COM_ParseExt(&command, qfalse);
+		count = atoi(token);
+
+		if (!tr.weatherSystem->weatherSlots[WEATHER_SPACEDUST].active)
+			tr.weatherSystem->activeWeatherTypes++;
+
+		tr.weatherSystem->weatherSlots[WEATHER_SPACEDUST].particleCount = R_WeatherStackedCount(WEATHER_SPACEDUST, 1200);
+		tr.weatherSystem->weatherSlots[WEATHER_SPACEDUST].active = true;
+		tr.weatherSystem->weatherSlots[WEATHER_SPACEDUST].gravity = 0.0f;
+		tr.weatherSystem->weatherSlots[WEATHER_SPACEDUST].fadeDistance = 3000.f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_SPACEDUST].size[0] = 2.5f;
+		tr.weatherSystem->weatherSlots[WEATHER_SPACEDUST].size[1] = 2.5f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_SPACEDUST].velocityOrientationScale = 0.0f;
+
+		VectorSet4(tr.weatherSystem->weatherSlots[WEATHER_SPACEDUST].color, 0.75f, 0.75f, 0.75f, 0.75f);
+		VectorScale(
+			tr.weatherSystem->weatherSlots[WEATHER_SPACEDUST].color,
+			0.75f,
+			tr.weatherSystem->weatherSlots[WEATHER_SPACEDUST].color);
+	}
+
+	// Create A Sand Storm
+	//---------------------
+	else if (Q_stricmp(token, "sand") == 0)
+	{
+		if (!tr.weatherSystem->weatherSlots[WEATHER_SAND].active)
+			tr.weatherSystem->activeWeatherTypes++;
+
+		tr.weatherSystem->weatherSlots[WEATHER_SAND].particleCount = R_WeatherStackedCount(WEATHER_SAND, 1600);
+		tr.weatherSystem->weatherSlots[WEATHER_SAND].active = true;
+		tr.weatherSystem->weatherSlots[WEATHER_SAND].gravity = 0.0f;
+		tr.weatherSystem->weatherSlots[WEATHER_SAND].fadeDistance = 3000.f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_SAND].size[0] = 300.f;
+		tr.weatherSystem->weatherSlots[WEATHER_SAND].size[1] = 300.f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_SAND].velocityOrientationScale = 0.0f;
+
+		VectorSet4(tr.weatherSystem->weatherSlots[WEATHER_SAND].color, 0.9f, 0.6f, 0.0f, 0.5f);
+	}
+	else if (Q_stricmp(token, "Sandstorm") == 0)
+	{
+		if (!tr.weatherSystem->weatherSlots[WEATHER_SAND].active)
+			tr.weatherSystem->activeWeatherTypes++;
+
+		tr.weatherSystem->weatherSlots[WEATHER_SAND].particleCount = R_WeatherStackedCount(WEATHER_SAND, 1600);
+		tr.weatherSystem->weatherSlots[WEATHER_SAND].active = true;
+		tr.weatherSystem->weatherSlots[WEATHER_SAND].gravity = 0.0f;
+		tr.weatherSystem->weatherSlots[WEATHER_SAND].fadeDistance = 3000.f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_SAND].size[0] = 300.f;
+		tr.weatherSystem->weatherSlots[WEATHER_SAND].size[1] = 300.f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_SAND].velocityOrientationScale = 0.0f;
+
+		VectorSet4(tr.weatherSystem->weatherSlots[WEATHER_SAND].color, 0.9f, 0.6f, 0.0f, 0.5f);
+	}
+	else if (WE_PRESET(4))
+	{
+		if (!tr.weatherSystem->weatherSlots[WEATHER_SAND].active)
+			tr.weatherSystem->activeWeatherTypes++;
+
+		tr.weatherSystem->weatherSlots[WEATHER_SAND].particleCount = R_WeatherStackedCount(WEATHER_SAND, 1600);
+		tr.weatherSystem->weatherSlots[WEATHER_SAND].active = true;
+		tr.weatherSystem->weatherSlots[WEATHER_SAND].gravity = 0.0f;
+		tr.weatherSystem->weatherSlots[WEATHER_SAND].fadeDistance = 3000.f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_SAND].size[0] = 300.f;
+		tr.weatherSystem->weatherSlots[WEATHER_SAND].size[1] = 300.f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_SAND].velocityOrientationScale = 0.0f;
+
+		VectorSet4(tr.weatherSystem->weatherSlots[WEATHER_SAND].color, 0.9f, 0.6f, 0.0f, 0.5f);
+	}
+
+	// Create Blowing Clouds Of Fog
+	//------------------------------
+	else if (Q_stricmp(token, "fog") == 0)
+	{
+		if (!tr.weatherSystem->weatherSlots[WEATHER_FOG].active)
+			tr.weatherSystem->activeWeatherTypes++;
+
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].particleCount = R_WeatherStackedCount(WEATHER_FOG, 1600);
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].active = true;
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].gravity = 0.0f;
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].fadeDistance = 3000.f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].size[0] = 300.f;
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].size[1] = 300.f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].velocityOrientationScale = 0.0f;
+
+		VectorSet4(tr.weatherSystem->weatherSlots[WEATHER_FOG].color, 0.2f, 0.2f, 0.2f, 0.2f);
+		VectorScale(tr.weatherSystem->weatherSlots[WEATHER_FOG].color, 0.2f, tr.weatherSystem->weatherSlots[WEATHER_FOG].color);
+	}
+	else if (WE_PRESET(6))
+	{
+		if (!tr.weatherSystem->weatherSlots[WEATHER_FOG].active)
+			tr.weatherSystem->activeWeatherTypes++;
+
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].particleCount = R_WeatherStackedCount(WEATHER_FOG, 1600);
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].active = true;
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].gravity = 0.0f;
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].fadeDistance = 3000.f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].size[0] = 300.f;
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].size[1] = 300.f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].velocityOrientationScale = 0.0f;
+
+		VectorSet4(tr.weatherSystem->weatherSlots[WEATHER_FOG].color, 0.2f, 0.2f, 0.2f, 0.2f);
+		VectorScale(tr.weatherSystem->weatherSlots[WEATHER_FOG].color, 0.2f, tr.weatherSystem->weatherSlots[WEATHER_FOG].color);
+	}
+
+	// Create Heavy Rain Particle Cloud
+	//-----------------------------------
+	else if (Q_stricmp(token, "heavyrainfog") == 0)
+	{
+		if (!tr.weatherSystem->weatherSlots[WEATHER_FOG].active)
+			tr.weatherSystem->activeWeatherTypes++;
+
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].particleCount = R_WeatherStackedCount(WEATHER_FOG, 210);
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].active = true;
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].gravity = 0.0f;
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].fadeDistance = 2400.f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].size[0] = 300.f;
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].size[1] = 300.f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].velocityOrientationScale = 0.0f;
+
+		VectorSet4(tr.weatherSystem->weatherSlots[WEATHER_FOG].color, 0.3f, 0.3f, 0.3f, 0.3f);
+		VectorScale(tr.weatherSystem->weatherSlots[WEATHER_FOG].color, 0.3f, tr.weatherSystem->weatherSlots[WEATHER_FOG].color);
+	}
+	else if (WE_PRESET(5))
+	{
+		if (!tr.weatherSystem->weatherSlots[WEATHER_FOG].active)
+			tr.weatherSystem->activeWeatherTypes++;
+
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].particleCount = R_WeatherStackedCount(WEATHER_FOG, 210);
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].active = true;
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].gravity = 0.0f;
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].fadeDistance = 2400.f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].size[0] = 300.f;
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].size[1] = 300.f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].velocityOrientationScale = 0.0f;
+
+		VectorSet4(tr.weatherSystem->weatherSlots[WEATHER_FOG].color, 0.3f, 0.3f, 0.3f, 0.3f);
+		VectorScale(tr.weatherSystem->weatherSlots[WEATHER_FOG].color, 0.3f, tr.weatherSystem->weatherSlots[WEATHER_FOG].color);
+	}
+
+	// Create Blowing Clouds Of Fog
+	//------------------------------
+	else if (Q_stricmp(token, "light_fog") == 0)
+	{
+		if (!tr.weatherSystem->weatherSlots[WEATHER_FOG].active)
+			tr.weatherSystem->activeWeatherTypes++;
+
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].particleCount = R_WeatherStackedCount(WEATHER_FOG, 70);
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].active = true;
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].gravity = 0.0f;
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].fadeDistance = 2000.f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].size[0] = 300.f;
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].size[1] = 300.f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_FOG].velocityOrientationScale = 0.0f;
+
+		VectorSet4(tr.weatherSystem->weatherSlots[WEATHER_FOG].color, 0.19f, 0.6f, 0.7f, 0.12f);
+		VectorScale(tr.weatherSystem->weatherSlots[WEATHER_FOG].color, 0.12f, tr.weatherSystem->weatherSlots[WEATHER_FOG].color);
+	}
+
+	else if (Q_stricmp(token, "Lava") == 0)
+	{
+		if (!tr.weatherSystem->weatherSlots[WEATHER_SNOW].active)
+			tr.weatherSystem->activeWeatherTypes++;
+
+		tr.weatherSystem->weatherSlots[WEATHER_SNOW].particleCount = R_WeatherStackedCount(WEATHER_SNOW, 1000);
+		tr.weatherSystem->weatherSlots[WEATHER_SNOW].active = true;
+		tr.weatherSystem->weatherSlots[WEATHER_SNOW].gravity = 0.3f;
+		tr.weatherSystem->weatherSlots[WEATHER_SNOW].fadeDistance = 6000.0f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_SNOW].size[0] = 1.5f;
+		tr.weatherSystem->weatherSlots[WEATHER_SNOW].size[1] = 1.5f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_SNOW].velocityOrientationScale = 0.0f;
+
+		VectorSet4(tr.weatherSystem->weatherSlots[WEATHER_SNOW].color, 0.95f, 0.0f, 0.0f, 0.0f);
+		VectorScale(tr.weatherSystem->weatherSlots[WEATHER_SNOW].color, 0.95f, tr.weatherSystem->weatherSlots[WEATHER_SNOW].color);
+	}
+
+	else if (WE_PRESET(3))
+	{
+		if (!tr.weatherSystem->weatherSlots[WEATHER_SNOW].active)
+			tr.weatherSystem->activeWeatherTypes++;
+
+		tr.weatherSystem->weatherSlots[WEATHER_SNOW].particleCount = R_WeatherStackedCount(WEATHER_SNOW, 1000);
+		tr.weatherSystem->weatherSlots[WEATHER_SNOW].active = true;
+		tr.weatherSystem->weatherSlots[WEATHER_SNOW].gravity = 0.3f;
+		tr.weatherSystem->weatherSlots[WEATHER_SNOW].fadeDistance = 6000.0f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_SNOW].size[0] = 1.5f;
+		tr.weatherSystem->weatherSlots[WEATHER_SNOW].size[1] = 1.5f;
+
+		tr.weatherSystem->weatherSlots[WEATHER_SNOW].velocityOrientationScale = 0.0f;
+
+		VectorSet4(tr.weatherSystem->weatherSlots[WEATHER_SNOW].color, 0.95f, 0.0f, 0.0f, 0.0f);
+		VectorScale(tr.weatherSystem->weatherSlots[WEATHER_SNOW].color, 0.95f, tr.weatherSystem->weatherSlots[WEATHER_SNOW].color);
+	}
+
+	else if (Q_stricmp(token, "outsideshake") == 0)
+	{
+#ifdef REND2_SP
+		tr.weatherSystem->shaking = true;
+#else
+		ri.Printf(PRINT_DEVELOPER, "outsideshake isn't supported in MP\n");
+#endif
+	}
+	else if (Q_stricmp(token, "outsidepain") == 0)
+	{
+#ifdef REND2_SP
+		tr.weatherSystem->pain = !tr.weatherSystem->pain;
+#else
+		ri.Printf(PRINT_DEVELOPER, "outsidepain isn't supported in MP\n");
+#endif
+	}
+#ifndef REND2_SP
+	else if (!weatherCommandFromConsole)
+	{
+		// a map's weather name this renderer doesn't have (e.g. fx_lava's "lightlava"): ignore it
+		ri.Printf(PRINT_DEVELOPER, "RE_WorldEffectCommand: unknown weather command '%s' ignored\n", token);
+	}
+#else
+	else if (spPreset < 0)
+	{
+		// a name this renderer doesn't have (maps send e.g. fx_lava "lightlava"): ignore it. With r_weather 0
+		// it used to fall into the "clear" preset and wipe the weather the map had set up.
+		ri.Printf(PRINT_DEVELOPER, "RE_WorldEffectCommand: unknown weather command '%s' ignored\n", token);
+	}
+#endif
+	else
+	{
+		ri.Printf(PRINT_ALL, "Weather Effect: Please enter a valid command.\n");
+		ri.Printf(PRINT_ALL, "	die\n");
+		ri.Printf(PRINT_ALL, "	clear\n");
+		ri.Printf(PRINT_ALL, "	freeze\n");
+		ri.Printf(PRINT_ALL, "	zone (mins) (maxs)\n");
+		ri.Printf(PRINT_ALL, "	wind\n");
+		ri.Printf(PRINT_ALL, "	constantwind (velocity)\n");
+		ri.Printf(PRINT_ALL, "	gustingwind\n");
+		//ri.Printf(PRINT_ALL, "	windzone (mins) (maxs) (velocity)\n");
+		ri.Printf(PRINT_ALL, "	lightrain\n");
+		ri.Printf(PRINT_ALL, "	rain\n");
+		ri.Printf(PRINT_ALL, "	acidrain\n");
+		ri.Printf(PRINT_ALL, "	heavyrain\n");
+		ri.Printf(PRINT_ALL, "	snow\n");
+		ri.Printf(PRINT_ALL, "	spacedust (count)\n");
+		ri.Printf(PRINT_ALL, "	sand\n");
+		ri.Printf(PRINT_ALL, "	fog\n");
+		ri.Printf(PRINT_ALL, "	heavyrainfog\n");
+		ri.Printf(PRINT_ALL, "	light_fog\n");
+		ri.Printf(PRINT_ALL, "	outsideshake\n"); // not available in MP
+		ri.Printf(PRINT_ALL, "	outsidepain\n"); // not available in MP
+	}
+#undef WE_PRESET
+#ifdef REND2_SP
+	COM_EndParseSession();
+#endif
+	if (tr.world)
+		R_LoadWeatherImages();
+}
+
+void R_WorldEffect_f(void)
+{
+	char temp[2048] = { 0 };
+	ri.Cmd_ArgsBuffer(temp, sizeof(temp));
+#ifndef REND2_SP
+	weatherCommandFromConsole = qtrue;
+#endif
+	RE_WorldEffectCommand(temp);
+#ifndef REND2_SP
+	weatherCommandFromConsole = qfalse;
+#endif
+}
+
+void R_WeatherEffect_f(void)
+{
+	char temp[2048] = { 0 };
+	ri.Cmd_ArgsBuffer(temp, sizeof(temp));
+	RE_WorldEffectCommand(temp);
+}
+
+void R_SetWeatherEffect_f(void)
+{
+	char temp[2048] = { 0 };
+	ri.Cmd_ArgsBuffer(temp, sizeof(temp));
+	RE_WorldEffectCommand(temp);
+}
+
+void R_AddWeatherSurfaces()
+{
+	assert(tr.weatherSystem);
+
+	if (tr.weatherSystem->activeWeatherTypes == 0 &&
+		r_debugWeather->integer == 0)
+		return;
+
+	R_AddDrawSurf(
+		(surfaceType_t*)&tr.weatherSystem->weatherSurface,
+		REFENTITYNUM_WORLD,
+		tr.weatherInternalShader,
+		0, /* fogIndex */
+		qfalse, /* dlightMap */
+		qfalse, /* postRender */
+		0 /* cubemapIndex */
+	);
+}
+
+void RB_SurfaceWeather(srfWeather_t* surf)
+{
+	assert(tr.weatherSystem);
+
+	weatherSystem_t& ws = *tr.weatherSystem;
+	assert(surf == &ws.weatherSurface);
+
+	RB_EndSurface();
+
+	const float numMinZonesX = std::floor((abs(tr.world->bmodels[0].bounds[0][0]) / CHUNK_EXTENDS) + 0.5f);
+	const float numMinZonesY = std::floor((abs(tr.world->bmodels[0].bounds[0][1]) / CHUNK_EXTENDS) + 0.5f);
+	vec3_t viewOrigin;
+	VectorCopy(backEnd.viewParms.ori.origin, viewOrigin);
+	float centerZoneOffsetX =
+		std::floor((viewOrigin[0] / CHUNK_EXTENDS) + 0.5f);
+	float centerZoneOffsetY =
+		std::floor((viewOrigin[1] / CHUNK_EXTENDS) + 0.5f);
+
+	vec2_t zoneOffsets[9]{};
+	GLint  zoneMapping[9]{};
+	int		centerZoneIndex = 4; // x == 0 && y == 0 in the loop below
+	{
+		int chunkIndex = 0;
+		int currentIndex = 0;
+		for (int y = -1; y <= 1; ++y)
+		{
+			for (int x = -1; x <= 1; ++x, ++currentIndex)
+			{
+				chunkIndex = ((int(centerZoneOffsetX + numMinZonesX) + x + 1) % 3 + 3) % 3;
+				chunkIndex += (((int(centerZoneOffsetY + numMinZonesY) + y + 1) % 3 + 3) % 3) * 3;
+				VectorSet2(
+					zoneOffsets[chunkIndex],
+					x,
+					y);
+				zoneMapping[currentIndex] = chunkIndex;
+				if (x == 0 && y == 0)
+					centerZoneIndex = currentIndex;
+			}
+		}
+	}
+
+	// the global wind vector changes once a frame in R_UpdateWeatherWind (RE_BeginFrame)
+
+	Allocator& frameAllocator = *backEndData->perFrameMemory;
+
+	// Simulate and render all the weather zones
+	for (int weatherType = 0; weatherType < NUM_WEATHER_TYPES; weatherType++)
+	{
+		weatherObject_t* weatherObject = &ws.weatherSlots[weatherType];
+		if (!weatherObject->active)
+			continue;
+
+		// The particle VBO holds maxWeatherTypeParticles per chunk; never simulate or draw more than that.
+		if (weatherObject->particleCount > maxWeatherTypeParticles[weatherType])
+			weatherObject->particleCount = maxWeatherTypeParticles[weatherType];
+
+		if (weatherObject->vbo == nullptr)
+			GenerateRainModel(
+				tr.weatherSystem->weatherSlots[weatherType],
+				maxWeatherTypeParticles[weatherType]);
+
+		RB_SimulateWeather(weatherObject, &zoneOffsets[0], centerZoneIndex);
+
+		vec4_t viewInfo = {
+			weatherObject->size[0],
+			weatherObject->size[1],
+			weatherObject->velocityOrientationScale,
+			weatherObject->fadeDistance
+		};
+
+		int stateBits = weatherType == WEATHER_SAND ?
+			GLS_DEPTHFUNC_LESS | GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA :
+			GLS_DEPTHFUNC_LESS | GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE;
+
+		DrawItem item = {};
+
+		item.renderState.stateBits = stateBits;
+		// (2026-12-21) Fog lies hundreds of quads deep over every pixel, and each layer was blended into two RGBA16F
+		// buffers (times the MSAA samples): the picture and the glow attachment. The weather's glow is black, so added on
+		// top (GL_ONE, GL_ONE) it never changed that buffer: not writing it is the same picture for half the time. Sand
+		// blends with its alpha and dims the glow behind it: it still writes.
+		item.renderState.noGlowWrite = weatherType != WEATHER_SAND;
+		item.renderState.cullType = CT_TWO_SIDED;
+		item.renderState.depthRange = { 0.0f, 1.0f };
+		item.program = &tr.weatherShader;
+
+		const size_t numAttribs = ARRAY_LEN(weatherObject->attribsTemplate);
+		item.numAttributes = numAttribs;
+		item.attributes = ojkAllocArray<vertexAttribute_t>(
+			*backEndData->perFrameMemory, numAttribs);
+		if (!item.attributes)
+		{
+			continue; // per-frame memory full: skip this weather type (2026-11-03)
+		}
+		memcpy(
+			item.attributes,
+			weatherObject->attribsTemplate,
+			sizeof(*item.attributes) * numAttribs);
+		item.attributes[0].vbo = weatherObject->vbo;
+		item.attributes[1].vbo = weatherObject->vbo;
+
+		item.draw.type = DRAW_COMMAND_ARRAYS;
+		item.draw.numInstances = 1;
+		item.draw.primitiveType = GL_POINTS;
+		item.draw.params.arrays.numVertices = weatherObject->particleCount;
+
+		//TODO: Cull non visable zones
+		int currentIndex = 0;
+		for (int y = -1; y <= 1; ++y)
+		{
+			for (int x = -1; x <= 1; ++x, ++currentIndex)
+			{
+				const byte currentFrameScene = backEndData->currentFrame->currentScene;
+				const GLuint currentFrameUbo = backEndData->currentFrame->ubo[currentFrameScene];
+				const UniformBlockBinding uniformBlockBindings[] = {
+					{ currentFrameUbo, (size_t)tr.cameraUboOffsets[tr.viewParms.currentViewParm], UNIFORM_BLOCK_CAMERA }
+				};
+				DrawItemSetUniformBlockBindings(
+					item, uniformBlockBindings, frameAllocator);
+
+				UniformDataWriter uniformDataWriter;
+				uniformDataWriter.Start(&tr.weatherShader);
+				uniformDataWriter.SetUniformVec2(
+					UNIFORM_ZONEOFFSET,
+					(centerZoneOffsetX + x) * CHUNK_EXTENDS,
+					(centerZoneOffsetY + y) * CHUNK_EXTENDS);
+				uniformDataWriter.SetUniformVec4(UNIFORM_COLOR, weatherObject->color);
+				uniformDataWriter.SetUniformVec4(UNIFORM_VIEWINFO, viewInfo);
+				uniformDataWriter.SetUniformMatrix4x4(UNIFORM_SHADOWMVP, tr.weatherSystem->weatherMVP);
+				item.uniformData = uniformDataWriter.Finish(*backEndData->perFrameMemory);
+
+				SamplerBindingsWriter samplerBindingsWriter;
+				samplerBindingsWriter.AddStaticImage(tr.weatherDepthImage, TB_SHADOWMAP);
+				if (weatherObject->drawImage != NULL)
+					samplerBindingsWriter.AddStaticImage(weatherObject->drawImage, TB_DIFFUSEMAP);
+				else
+					samplerBindingsWriter.AddStaticImage(tr.whiteImage, TB_DIFFUSEMAP);
+
+				item.samplerBindings = samplerBindingsWriter.Finish(
+					frameAllocator, &item.numSamplerBindings);
+
+				item.draw.params.arrays.firstVertex = weatherObject->particleCount * zoneMapping[currentIndex];
+
+				uint32_t key = RB_CreateSortKey(item, 15, SS_SEE_THROUGH);
+				RB_AddDrawItem(backEndData->currentPass, key, item);
+			}
+		}
+	}
+}
+
+static bool IsInsideBrush(const weatherBrushes_t* Brush, const vec3_t pos)
+{
+	// RBSP brushes actually store their bounding box in the first 6 planes! Nice
+	const vec3_t mins = {
+		-Brush->planes[0][3],
+		-Brush->planes[2][3],
+		-Brush->planes[4][3],
+	};
+	const vec3_t maxs = {
+		Brush->planes[1][3],
+		Brush->planes[3][3],
+		Brush->planes[5][3],
+	};
+
+	return (pos[0] > mins[0] && pos[1] > mins[1] && pos[2] > mins[2]
+		&& pos[0] < maxs[0] && pos[1] < maxs[1] && pos[2] < maxs[2]);
+}
+
+// RE_BeginFrame, once a frame: the global wind vector. It used to change only while weather particles
+// were drawn (RB_SurfaceWeather, once per view), so wind with no rain or snow never blew mesh cloth
+// (tr_ghoul2.cpp MC_WeatherWind) and R_GetWindVector kept a stale value.
+void R_UpdateWeatherWind()
+{
+	if (!tr.weatherSystem)
+	{
+		return;
+	}
+	VectorCopy(tr.weatherSystem->constWindDirection, tr.weatherSystem->windDirection);
+	for (int i = 0; i < tr.weatherSystem->activeWindObjects; i++)
+	{
+		windObject_t* windObject = &tr.weatherSystem->windSlots[i];
+#ifndef REND2_SP
+		if (windObject->gustKind != WINDGUST_NONE)
+		{
+			// the gusts at this server time, the same on every client (q_windgust.h), in thousandths as the rest here
+			if (!tr.weatherSystem->frozen)
+			{
+				WindGust_At(windObject->gustKind, windObject->gustSeed, weatherWorldSceneTime, windObject->currentVelocity);
+				VectorScale(windObject->currentVelocity, 0.001f, windObject->currentVelocity);
+			}
+		}
+		else
+#endif
+			RB_UpdateWindObject(windObject);
+		VectorAdd(windObject->currentVelocity, tr.weatherSystem->windDirection, tr.weatherSystem->windDirection);
+	}
+	weatherSystem_t* ws = tr.weatherSystem;
+#ifndef REND2_SP
+	// MP: the swirl at this server time from its seed (q_windgust.h), the same on every client
+	if (ws->swirlSpeed > 0.0f && !ws->frozen)
+	{
+		vec3_t swirl;
+		WindGust_Swirl(ws->swirlSeed, weatherWorldSceneTime, swirl);
+		VectorMA(ws->windDirection, 0.001f, swirl, ws->windDirection);
+	}
+	else
+#endif
+		// SJE "swirlingwind": turns round about once in 25 s (faster and slower in turn), give or take a fifth of its speed
+		if (ws->swirlSpeed > 0.0f && !ws->frozen)
+		{
+			const int timeMs = tr.refdef.time;
+			float dt = ws->swirlTime < 0 ? 0.0f : (timeMs - ws->swirlTime) * 0.001f;
+			if (dt < 0.0f || dt > 0.25f)
+			{
+				dt = 0.0f;	// a reload, a pause, a jump in time: carry on from where it was
+			}
+			ws->swirlTime = timeMs;
+			const float t = timeMs * 0.001f;
+			ws->swirlAngle += dt * 0.25f * (1.0f + 0.5f * sinf(t * 0.13f));
+			if (ws->swirlAngle > 6.2831853f)
+			{
+				ws->swirlAngle -= 6.2831853f;
+			}
+			const float speed = ws->swirlSpeed * (1.0f + 0.2f * sinf(t * 0.21f + 1.0f));
+			ws->windDirection[0] += cosf(ws->swirlAngle) * speed;
+			ws->windDirection[1] += sinf(ws->swirlAngle) * speed;
+		}
+}
+
+// SJE mesh cloth (r_meshClothBreezeInside): inside a volume the map marks as inside - false on a map without weather
+// brushes (there R_IsOutside counts all of the map as outside, which says nothing about a room)
+bool R_IsInsideMarked(vec3_t pos)
+{
+	return tr.weatherSystem && tr.weatherSystem->numWeatherBrushes > 0 && !R_IsOutside(pos);
+}
+
+bool R_IsOutside(vec3_t pos)
+{
+	if (!tr.weatherSystem)
+	{
+		return false;
+	}
+
+	// A map without weather brushes says nothing about its rooms: all of it counted as outside, and the weather wind
+	// blew capes (and in SP braced characters) in every room. There: open sky straight above the point (as MP's game,
+	// bg_weather.c BG_WeatherPointOutside); in a wall or in water never. The weather particles keep the old rule.
+	if (tr.weatherSystem->numWeatherBrushes <= 0)
+	{
+		if (ri.CM_PointContents(pos, 0) & (CONTENTS_SOLID | CONTENTS_WATER | CONTENTS_SLIME | CONTENTS_LAVA))
+		{
+			return false;
+		}
+		return R_WeatherSkyAbove(pos);
+	}
+
+	// check cashed brush first
+	if (CurrentWeatherBrushIndex >= 0 && CurrentWeatherBrushIndex < tr.weatherSystem->numWeatherBrushes)
+	{
+		if (IsInsideBrush(&tr.weatherSystem->weatherBrushes[CurrentWeatherBrushIndex], pos))
+		{
+			return (tr.weatherSystem->weatherBrushType == WEATHER_BRUSHES_OUTSIDE);
+		}
+	}
+
+	// check all weather brushes
+	for (int i = 0; i < tr.weatherSystem->numWeatherBrushes; i++)
+	{
+		const weatherBrushes_t* WeatherBrush = &tr.weatherSystem->weatherBrushes[i];
+
+		if (IsInsideBrush(WeatherBrush, pos))
+		{
+			CurrentWeatherBrushIndex = i;
+			return (tr.weatherSystem->weatherBrushType == WEATHER_BRUSHES_OUTSIDE);
+		}
+	}
+
+	CurrentWeatherBrushIndex = -1;
+	return (tr.weatherSystem->weatherBrushType != WEATHER_BRUSHES_OUTSIDE);
+}
+
+bool R_IsShaking(vec3_t pos)
+{
+	return (tr.weatherSystem
+		&& tr.weatherSystem->shaking
+		&& R_IsOutside(pos));
+}
+
+bool R_GetWindVector(vec3_t windVector, vec3_t atPoint)
+{
+	// @TODO: need to process "Windzone" command
+
+	if (!tr.weatherSystem)
+	{
+		return false;
+	}
+
+	VectorCopy(tr.weatherSystem->windDirection, windVector);
+	VectorNormalize(windVector);
+	// everything is processed in RB_SurfaceWeather, no need to add something here
+	return (VectorLength(windVector) > 0.0f);
+}
+
+bool R_GetWindGusting(vec3_t atPoint)
+{
+	if (!tr.weatherSystem)
+		return false;
+
+	float windSpeed = VectorLength(tr.weatherSystem->windDirection);
+	return (windSpeed > 1.0f);
+}
+
+float R_IsOutsideCausingPain(vec3_t pos)
+{
+	return (R_IsOutside(pos) && tr.weatherSystem->pain);
+}
+
+float R_GetChanceOfSaberFizz()
+{
+	float	chance = 0.0f;
+	int		numWater = 0;
+	if (!tr.weatherSystem) // no weather system yet (called before the renderer has a map)
+	{
+		return 0.0f;
+	}
+	if (tr.weatherSystem->weatherSlots[WEATHER_RAIN].active)
+	{
+		chance += (tr.weatherSystem->weatherSlots[WEATHER_RAIN].gravity / 20.0f);
+		numWater++;
+	}
+	if (tr.weatherSystem->weatherSlots[WEATHER_SNOW].active)
+	{
+		chance += (tr.weatherSystem->weatherSlots[WEATHER_SNOW].gravity / 20.0f);
+		numWater++;
+	}
+	if (numWater)
+	{
+		return (chance / numWater);
+	}
+	return 0.0f;
+}
+
+bool R_IsRaining()
+{
+	if (!tr.weatherSystem)
+		return false;
+
+	return tr.weatherSystem->weatherSlots[WEATHER_RAIN].active;
+}
+
+bool R_IsPuffing()
+{
+	return false;
+}

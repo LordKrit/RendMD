@@ -1,0 +1,37 @@
+#include "resource.h"
+
+// the team's launcher icon (MovieDuels-SJE-Launcher-master Assets/MovieDuels-Launcher.ico, 2026-11-07: 16-256 px)
+IDI_LAUNCHER                ICON    "art/MovieDuels-Launcher.ico"
+
+// the team's launcher art (MovieDuels-SJE-Launcher-master/MovieDuels-Launcher/Assets), renamed without spaces
+IDR_IMG_BACKGROUND_PANEL    RCDATA  "art/background_panel.png"
+IDR_IMG_PLAY_BACKGROUND     RCDATA  "art/play_background.png"
+IDR_IMG_SINGLEPLAYER_GLOW   RCDATA  "art/singleplayer_glow.png"
+IDR_IMG_MULTIPLAYER_GLOW    RCDATA  "art/multiplayer_glow.png"
+IDR_IMG_PLAY_PANEL          RCDATA  "art/play_panel.png"
+IDR_IMG_LOGO_GLOW           RCDATA  "art/logo_glow.png"
+IDR_IMG_DOWNLOAD            RCDATA  "art/download_button.png"
+IDR_IMG_DOWNLOAD_READY      RCDATA  "art/download_ready_button.png"
+
+IDR_ICON_MODDB              RCDATA  "art/icon_moddb.png"
+IDR_ICON_DISCORD            RCDATA  "art/icon_discord.png"
+IDR_ICON_YOUTUBE            RCDATA  "art/icon_youtube.png"
+IDR_ICON_JKHUB              RCDATA  "art/icon_jkhub.png"
+IDR_ICON_NEXUS              RCDATA  "art/icon_nexus.png"
+
+IDR_SND_CLICK               RCDATA  "sound/button1.wav"
+IDR_SND_HOVER               RCDATA  "sound/menuroam.wav"
+IDR_SND_BACK                RCDATA  "sound/esc.wav"
+IDR_MUSIC                   RCDATA  "sound/Music.mp3"
+
+IDR_FONT_LABEL              RCDATA  "fonts/albertus-bold.ttf"
+
+IDR_TEXT_ABOUT              RCDATA  "texts/About.txt"
+IDR_TEXT_FAQ                RCDATA  "texts/FAQ.txt"
+IDR_TEXT_TEAM               RCDATA  "texts/Team.txt"
+IDR_TEXT_GAMEFILES          RCDATA  "texts/GameFiles.txt"
+IDR_TEXT_OLDGAMEFILES       RCDATA  "texts/OldGameFiles.txt"
+
+// the dedicated server batch file: built in so players do not see or edit it (its Launcher-Server.cfg is in
+// MD/Update9.pk3)
+IDR_SERVER_BAT              RCDATA  "texts/Launcher-Server.bat"
