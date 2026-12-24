@@ -21,8 +21,12 @@ namespace ojk
 		ISavedGame& operator=(
 			const ISavedGame& that) = delete;
 
+#if defined(__MINGW32__)
+		virtual void MsvcDtorSlot() {}
+#else
 		virtual ~ISavedGame()
 		{}
+#endif
 
 		// Reads a chunk from the file into the internal buffer.
 		// Returns true on success or false otherwise.

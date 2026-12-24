@@ -235,6 +235,20 @@ void CMod_LoadSubmodels(const lump_t* l, clipMap_t& cm)
 		//necessarily the world model.
 		if (i == 0 && &cm == &cmg)
 		{
+			// large maps: patches further out than a stock map reaches need their collision too (cm_polylib.h)
+			cm_mapBounds = 65535.0f;
+			for (j = 0; j < 3; j++)
+			{
+				const float reach = Q_max(Q_max(fabsf(out->mins[j]), fabsf(out->maxs[j])), out->maxs[j] - out->mins[j]);
+				if (reach > 60000.0f && reach < 4.0e6f)
+				{
+					cm_mapBounds = Q_max(cm_mapBounds, reach * 1.1f);
+				}
+			}
+			if (cm_mapBounds > 65535.0f)
+			{
+				Com_Printf("Large map: collision out to %.0f units\n", cm_mapBounds);
+			}
 			continue; // world model doesn't need other info
 		}
 
@@ -773,6 +787,7 @@ static void CM_LoadMap_Actual(const char* name, const qboolean clientload, int* 
 			memset(&cm, 0, sizeof cm);
 			CM_ClearLevelPatches();
 			Z_TagFree(TAG_BSP);
+			CM_BigFree();
 
 			if (!name[0])
 			{
@@ -881,6 +896,7 @@ static void CM_LoadMap_Actual(const char* name, const qboolean clientload, int* 
 		if (&cm == &cmg)
 		{
 			CM_InitBoxHull();
+			CM_BigLoad(name);
 
 			Q_strncpyz(gsCachedMapDiskImage, name, sizeof gsCachedMapDiskImage); // so the renderer can check it
 		}
@@ -954,6 +970,7 @@ void CM_ClearMap()
 
 	memset(&cmg, 0, sizeof cmg);
 	CM_ClearLevelPatches();
+	CM_BigFree();
 
 	for (int i = 0; i < NumSubBSP; i++)
 	{

@@ -43,7 +43,10 @@ constexpr auto SIDE_CROSS = 3;
 
 constexpr auto CLIP_EPSILON = 0.1f;
 
-constexpr auto MAX_MAP_BOUNDS = 65535;
+// how far out the collision of patches is built. Grows with the map (cm_load.cpp, large maps up to 512*1024 each way):
+// a stock-size map keeps the old value, a wider one would cost it accuracy
+extern float cm_mapBounds;
+#define MAX_MAP_BOUNDS cm_mapBounds
 
 // you can define on_epsilon in the makefile as tighter
 #ifndef	ON_EPSILON

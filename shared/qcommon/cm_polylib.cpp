@@ -28,6 +28,8 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 // counters are only bumped when running single threaded,
 // because they are an awefull coherence problem
+float cm_mapBounds = 65535.0f;
+
 int c_active_windings;
 int c_peak_windings;
 int c_winding_allocs;

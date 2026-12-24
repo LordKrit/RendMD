@@ -5386,8 +5386,11 @@ static void S_CheckDynamicMusicState()
 	S_HandleDynamicMusicStateChange();
 }
 
+bool S_World_Update();	// snd_world.cpp: maps with their own music and air
+float S_World_MusicVolume() { return S_MusicVolume(); }
 static void S_UpdateBackgroundTrack()
 {
+	if (S_World_Update()) return;
 	if (bMusic_IsDynamic)
 	{
 		if (s_debugdynamic->integer == 2)

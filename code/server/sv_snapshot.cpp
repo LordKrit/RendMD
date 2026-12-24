@@ -490,6 +490,21 @@ static void SV_AddEntitiesVisibleFromPoint(vec3_t origin, clientSnapshot_t* fram
 		}
 #endif // !JK2_MODE
 
+		// a map as wide as a planet has no walls that hide one part from another: far doors stay out
+		if (ent->bmodel && CM_BigActive())
+		{
+			vec3_t mid, half;
+			for (i = 0; i < 3; i++)
+			{
+				mid[i] = (ent->absmin[i] + ent->absmax[i]) * 0.5f;
+				half[i] = (ent->absmax[i] - ent->absmin[i]) * 0.5f;
+			}
+			if (Distance(mid, origin) > 6000.0f + 100.0f * VectorLength(half))
+			{
+				continue;
+			}
+		}
+
 		// ignore if not touching a PV leaf
 		// check area
 		if (!CM_AreasConnected(clientarea, svEnt->areanum))

@@ -321,6 +321,11 @@ void CM_TraceThroughPatchCollide(traceWork_t* tw, const patchCollide_s* pc);
 qboolean CM_PositionTestInPatchCollide(traceWork_t* tw, const struct patchCollide_s* pc);
 void CM_ClearLevelPatches();
 
+//cm_big.cpp: collision of open world maps (maps/<map>.hit)
+void CM_BigLoad(const char* bspName);
+void CM_BigFree();
+void CM_BigTrace(traceWork_t* tw);
+
 //cm_trace.cpp
 void CM_CalcExtents(const vec3_t start, const vec3_t end, const traceWork_t* tw, vec3pair_t bounds);
 bool CM_GenericBoxCollide(const vec3pair_t abounds, const vec3pair_t bbounds);

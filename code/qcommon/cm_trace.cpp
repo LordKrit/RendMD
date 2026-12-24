@@ -1010,6 +1010,7 @@ static void CM_BoxTraceActual(trace_t * results, const vec3_t start, const vec3_
 		else
 		{
 			CM_PositionTest(&tw);
+			CM_BigTrace(&tw);	// open world maps
 		}
 	}
 	else
@@ -1040,6 +1041,7 @@ static void CM_BoxTraceActual(trace_t * results, const vec3_t start, const vec3_
 		else
 		{
 			CM_TraceThroughTree(&tw, local, 0, 0, 1, tw.start, tw.end);
+			CM_BigTrace(&tw);	// open world maps
 		}
 	}
 

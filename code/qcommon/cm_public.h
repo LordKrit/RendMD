@@ -60,6 +60,7 @@ void CM_TransformedBoxTrace(trace_t* results, const vec3_t start, const vec3_t e
 byte* CM_ClusterPVS(int cluster);
 
 int CM_PointLeafnum(const vec3_t p);
+bool CM_BigActive();	// an open world map (cm_big.cpp)
 
 // only returns non-solid leafs
 // overflow if return listsize and if *lastLeaf != list[listsize-1]
