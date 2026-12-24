@@ -1,0 +1,108 @@
+{
+ "root": "path/to/unpacked/GameData",
+ "comment": "Mustafar: lava below, a low sun in the smoke",
+ "movers_open": [],
+ "skip_shaders": [
+  "heat_shield",
+  "deconfield",
+  "blueshield",
+  "system/",
+  "common/glass",
+  "holo",
+  "screen_field",
+  "force_field",
+  "fogs/"
+ ],
+ "zones": [
+  {
+   "name": "all",
+   "min": [
+    -20000,
+    -20000,
+    -20000
+   ],
+   "max": [
+    20000,
+    20000,
+    20000
+   ],
+   "lamp": [
+    1.0,
+    0.93,
+    0.86
+   ],
+   "fill": [
+    0.085,
+    0.06,
+    0.052
+   ],
+   "fill_dist": 300
+  }
+ ],
+ "lamp_radiance": 7.0,
+ "sky": {
+  "shader": "skies/",
+  "radiance": [
+   0.95,
+   0.47,
+   0.3
+  ]
+ },
+ "emit": {
+  "lava": [
+   4.6,
+   1.25,
+   0.16
+  ]
+ },
+ "area_lights": [],
+ "volume": {
+  "min": [
+   -8690.0,
+   -3050.0,
+   -130.0
+  ],
+  "max": [
+   8560.0,
+   3100.0,
+   1444.0
+  ],
+  "step": [
+   216.0,
+   96.0,
+   80.0
+  ]
+ },
+ "lava": true,
+ "haze": [
+  1.2e-05,
+  0.1,
+  0.045,
+  0.028
+ ],
+ "embers": [
+  70,
+  -8690.0,
+  -3050.0,
+  -130.0,
+  8560.0,
+  3100.0,
+  1444.0
+ ],
+ "sky_tint": [
+  0.95,
+  0.8,
+  0.52
+ ],
+ "exposure": 0.35,
+ "sun": {
+  "yaw": 94.5,
+  "pitch": 8.6,
+  "color": [
+   0.95,
+   0.44,
+   0.18
+  ],
+  "soft": 2.0
+ }
+}
