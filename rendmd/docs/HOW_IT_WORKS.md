@@ -1,6 +1,6 @@
 # How it works, for programmers
 
-Everything new sits behind `R_AAA()` (map runs in RendMD) and `R_OUT()` (open world). When both are false, stock rend2 code runs.
+Everything new sits behind `R_AAA()` (map runs in RendMD) and `R_OUT()` (open world). When both are false, stock rend2 code runs. `R_OUT_Map()` is true for an open world in any look and covers what has nothing to do with the look: ranges, small vertices, shadow distances, figures.
 
 | file | what |
 |---|---|

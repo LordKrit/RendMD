@@ -3059,7 +3059,7 @@ void R_GatherFrameViews(trRefdef_t* refdef)
 		}
 
 		// sun shadowmaps
-		if (R_SunMode() && r_depthPrepass->value && (r_forceSun->integer || tr.sunShadows || R_OUT()))
+		if (R_SunMode() && r_depthPrepass->value && (r_forceSun->integer || tr.sunShadows || R_OUT_Map()))
 		{
 			vec3_t lightViewAxis[3]{};
 			vec3_t lightOrigin;
@@ -3091,7 +3091,7 @@ void R_GatherFrameViews(trRefdef_t* refdef)
 				}
 
 				R_OUT_Splits(level, &splitZNear, &splitZFar);
-				if (level == 2 && R_OUT() && R_OUT_WideKept(refdef->vieworg, refdef->sunDir, refdef->sunShadowMvp[level]))
+				if (level == 2 && R_OUT_Map() && R_OUT_WideKept(refdef->vieworg, refdef->sunDir, refdef->sunShadowMvp[level]))
 					break;
 				VectorCopy(refdef->vieworg, lightOrigin);
 				// Make up a projection
@@ -3175,7 +3175,7 @@ void R_GatherFrameViews(trRefdef_t* refdef)
 					lightviewBounds[1][2] = radius;
 
 					VectorCopy(splitCenter, lightOrigin);
-					if (level == 2 && R_OUT())
+					if (level == 2 && R_OUT_Map())
 					{
 						VectorCopy(refdef->vieworg, lightOrigin);
 						for (int j = 0; j < 3; j++) { lightviewBounds[0][j] = -1.2f * splitZFar; lightviewBounds[1][j] = 1.2f * splitZFar; }
@@ -3210,7 +3210,7 @@ void R_GatherFrameViews(trRefdef_t* refdef)
 					tr.viewParms.projectionMatrix,
 					tr.viewParms.world.modelViewMatrix,
 					refdef->sunShadowMvp[level]);
-				if (level == 2 && R_OUT()) R_OUT_WideDrawn(refdef->vieworg, refdef->sunDir, refdef->sunShadowMvp[level]);
+				if (level == 2 && R_OUT_Map()) R_OUT_WideDrawn(refdef->vieworg, refdef->sunDir, refdef->sunShadowMvp[level]);
 
 				tr.viewParms.currentViewParm = tr.numCachedViewParms;
 				tr.viewParms.viewParmType = VPT_SUN_SHADOWS;

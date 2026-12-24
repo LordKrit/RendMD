@@ -22,6 +22,7 @@ The renderer also builds with MinGW-w64 (the DLLs we tested were built that way)
 Keep copies of the files you replace.
 
 1. Copy the renderer to `GameData/MovieDuels-RendMD-rend2_x86_64.dll`. **The name must contain `rend2`**, the game checks it. The normal renderers stay as they are.
+   - **Plain rend2 with the larger map limits:** copy the same DLL a second time as `MovieDuels-rdsp-rend2_x86_64.dll` (keep the old one). The look follows the name: with `RendMD` in the name of the renderer it is RendMD, under any other name it is rend2 without the RendMD look, and open worlds such as Tatooine load in it. `rmd_enable 2` forces the RendMD look under any name.
 2. Copy `rendmd/gamedata/RendMD.bat` to `GameData`.
 3. Make a pk3 (a zip with another ending) from `gfx`, `rendmd/leave_alone.cfg` and the `.cfg` files in `rendmd/gamedata`, name it `z_RendMD.pk3`, and put it in `GameData/MD`. For the settings pages run `python menu.py <folder with setup.menu and ingamesetup.menu from the MD pk3> <pk3 folder>/ui` and add the result.
 4. Copy `rendmd/gamedata/MD/*.pk3` to `GameData/MD`: baked light and materials for Duel of the Fates and Mustafar.

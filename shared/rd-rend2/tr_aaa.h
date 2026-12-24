@@ -52,6 +52,7 @@ void		R_OUT_Sun(vec4_t dir);
 float		R_OUT_Exposure();
 void		R_OUT_Surface(int index, int count, const float* lodbounds);
 bool		R_OUT_Vertex(const byte (*color)[4], float* out, uint32_t* night = nullptr);
+bool		R_OUT_Map();
 bool		R_OUT_Wind(const vec3_t p, int ms, vec3_t wind, float* gust);	// what moves cloth in an open world
 bool		R_OUT_Inside(const vec3_t p);
 bool		R_OUT_WideKept(const vec3_t eye, const vec3_t sun, float* mvp);

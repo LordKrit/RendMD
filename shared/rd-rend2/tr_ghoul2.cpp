@@ -5985,7 +5985,7 @@ static void MC_WeatherWind(const trRefEntity_t* ent, const void* key, const int 
 	vec3_t pos;
 	VectorCopy(ent->e.origin, pos);
 	pos[2] += 32.0f;	// the body, not the floor it stands on
-	const bool outside = R_OUT() ? !R_OUT_Inside(pos) : R_IsOutside(pos);
+	const bool outside = R_OUT_Map() ? !R_OUT_Inside(pos) : R_IsOutside(pos);
 
 	float wetTarget = 0.0f;
 	float waterZ = 0.0f;
@@ -6005,7 +6005,7 @@ static void MC_WeatherWind(const trRefEntity_t* ent, const void* key, const int 
 	prm.wet = ra->value > 0.0f ? wet * ra->value : 0.0f;
 
 	vec3_t air; float unsteady = 0.0f;
-	if (cv->value > 0.0f && R_OUT() && R_OUT_Wind(ent->e.origin, timeMs, air, &unsteady))
+	if (cv->value > 0.0f && R_OUT_Wind(ent->e.origin, timeMs, air, &unsteady))
 	{	// RendMD, an open world: its own wind (outdoor.cfg)
 		VectorMA(prm.wind, cv->value * outsideF, air, prm.wind);
 		prm.gust = unsteady;

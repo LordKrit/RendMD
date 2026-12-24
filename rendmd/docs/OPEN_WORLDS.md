@@ -2,6 +2,8 @@
 
 For maps of many square kilometres (made for Tatooine, 16 x 16 km). `rendmd/<map>/outdoor.cfg` switches it on. It needs the exe of this repository, and the geometry must come from your own converter: q3map2 does not write these files. `rendmd/gamedata/rendmd/tatooine` has the settings as an example, without the map.
 
+**In plain rend2** (see BUILD_AND_INSTALL.md) an open world loads as well, with ranges, levels of detail, wide sun shadows, people and wind for cloth. It uses the map's own textures and the finished colours of colour slot 0. Times of day, air, dust and ground materials belong to RendMD.
+
 ## Settings by hand
 **outdoor.cfg**
 ```

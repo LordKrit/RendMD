@@ -36,8 +36,9 @@ struct lamp_t { vec3_t at; float out; vec3_t c; float pad; };
 static std::vector<lamp_t> s_lamps; static std::vector<std::vector<int>> s_lampGrid;	// squares as the rooms'
 static std::vector<byte> s_macro; static int s_macroSize;	// sky on the processor, for characters
 
-bool R_OUT() { return s_o.on && R_AAA(); }
-int R_SunMode() { return R_OUT() ? 2 : r_sunlightMode->integer; }
+bool R_OUT() { return s_o.on && R_AAA(); }	// an open world with the RendMD look
+bool R_OUT_Map() { return s_o.on; }				// an open world in any look: ranges, small vertices, wide shadows, people. Plain rend2 can show it as well
+int R_SunMode() { return R_OUT_Map() ? 2 : r_sunlightMode->integer; }
 
 static int TimeNow() { return Com_Clampi(0, Q_max(0, s_o.times - 1), rmd_time ? rmd_time->integer : 0); }
 static const time_t_& Now() { return s_o.time[TimeNow()]; }
@@ -97,7 +98,7 @@ int R_OUT_ShaderKind(const char* name)
 float R_OUT_ShadowFar(const float usual) { return s_o.on ? Com_Clamp(3000.0f, 40000.0f, rmd_shadowFar->value) : usual; }
 bool R_OUT_Splits(const int level, float* n, float* f)
 {
-	if (!R_OUT()) return false;
+	if (!R_OUT_Map()) return false;
 	const float w = R_OUT_ShadowFar(0.0f), at[4] = { 4.0f, w * 0.065f, w * 0.27f, w };
 	*n = at[level]; *f = at[level + 1];
 	return true;
@@ -124,7 +125,7 @@ static float DimRoom(const float* c) { return 1.0f + 1.6f * expf(-(c[0] + c[1] +
 
 bool R_OUT_Vertex(const byte (*color)[4], float* out, uint32_t* night)
 {
-	if (!s_o.on) return false;
+	if (!R_OUT()) return false;	// plain rend2: the finished colour in slot 0
 	uint32_t v; memcpy(&v, color[1], 4);
 	const float d = ldexpf(1.0f, static_cast<int>(v >> 27) - 24);
 	out[0] = (v & 511) * d; out[1] = (v >> 9 & 511) * d; out[2] = (v >> 18 & 511) * d;
@@ -318,11 +319,43 @@ void R_OUT_Shutdown(const bool lost)
 
 void R_OUT_LoadPlaces(const char* map);
 static void LoadActors(const char* map); static void LoadRides(const char* map);
+static void LoadRooms(const char* map)
+{	// where the rooms are, whose they are and how light
+	void* buf = nullptr;
+	const int len = ri.FS_ReadFile(va("rendmd/%s/rooms.bin", map), &buf);
+	if (len > 8 && buf)
+	{
+		const int n = static_cast<int*>(buf)[1]; const float* f = static_cast<const float*>(buf) + 2;
+		if (len >= 8 + n * 64)
+		{
+			s_rooms.resize(n); memcpy(s_rooms.data(), f, static_cast<size_t>(n) * 64);
+			if (len >= 12 + n * 84)
+			{
+				const byte* q = static_cast<const byte*>(buf) + 8 + n * 64; uint32_t bits; memcpy(&bits, q + n * 20, 4);
+				if (static_cast<size_t>(len) >= 12 + static_cast<size_t>(n) * 84 + bits)
+				{
+					s_roomHouse.resize(n); memcpy(s_roomHouse.data(), q, n * 4); s_inside.resize(n); memcpy(s_inside.data(), q + n * 4, n * 16);
+					s_insideBits.assign(q + n * 20 + 4, q + n * 20 + 4 + bits);
+				}
+			}
+			s_gridN = 256; s_gridStep = s_o.map[2] / s_gridN; s_roomGrid.resize(static_cast<size_t>(s_gridN) * s_gridN);
+			for (int i = 0; i < n; i++)
+			{	// a room reaches into the squares round its middle
+				const int x = static_cast<int>((s_rooms[i].mid[0] - s_o.map[0]) / s_gridStep), y = static_cast<int>((s_rooms[i].mid[1] - s_o.map[1]) / s_gridStep);
+				for (int b = y - 1; b <= y + 1; b++) for (int a = x - 1; a <= x + 1; a++)
+					if (a >= 0 && b >= 0 && a < s_gridN && b < s_gridN) s_roomGrid[b * s_gridN + a].push_back(i);
+			}
+		}
+		ri.FS_FreeFile(buf);
+	}
+}
+
 void R_OUT_LoadWorld(const char* map)
 {
 	if (!s_o.on) return;
 	R_OUT_LoadPlaces(map);
 	LoadActors(map); LoadRides(map);
+	if (!R_AAA()) { LoadRooms(map); return; }	// plain rend2: no pictures of the ground, the map's own textures and colours
 	auto pic = [&](const char* name, int& w, int& h) { byte* p = nullptr; R_LoadImage(va("rendmd/%s/%s", map, name), &p, &w, &h); if (!p) ri.Printf(PRINT_WARNING, "RendMD: rendmd/%s/%s is missing\n", map, name); return p; };
 	if (s_tex[0]) { qglDeleteTextures(6, s_tex); memset(s_tex, 0, sizeof(s_tex)); }
 	qglDeleteTextures(6, s_sky); memset(s_sky, 0, sizeof(s_sky));
@@ -378,33 +411,8 @@ void R_OUT_LoadWorld(const char* map)
 	}
 	qglBindTexture(GL_TEXTURE_2D, 0); glState.currenttextures[0] = 0; qglBindTexture(GL_TEXTURE_2D_ARRAY, 0);
 
+	LoadRooms(map);
 	void* buf = nullptr;
-	const int len = ri.FS_ReadFile(va("rendmd/%s/rooms.bin", map), &buf);
-	if (len > 8 && buf)
-	{
-		const int n = static_cast<int*>(buf)[1]; const float* f = static_cast<const float*>(buf) + 2;
-		if (len >= 8 + n * 64)
-		{
-			s_rooms.resize(n); memcpy(s_rooms.data(), f, static_cast<size_t>(n) * 64);
-			if (len >= 12 + n * 84)
-			{
-				const byte* q = static_cast<const byte*>(buf) + 8 + n * 64; uint32_t bits; memcpy(&bits, q + n * 20, 4);
-				if (static_cast<size_t>(len) >= 12 + static_cast<size_t>(n) * 84 + bits)
-				{
-					s_roomHouse.resize(n); memcpy(s_roomHouse.data(), q, n * 4); s_inside.resize(n); memcpy(s_inside.data(), q + n * 4, n * 16);
-					s_insideBits.assign(q + n * 20 + 4, q + n * 20 + 4 + bits);
-				}
-			}
-			s_gridN = 256; s_gridStep = s_o.map[2] / s_gridN; s_roomGrid.resize(static_cast<size_t>(s_gridN) * s_gridN);
-			for (int i = 0; i < n; i++)
-			{	// a room reaches into the squares round its middle
-				const int x = static_cast<int>((s_rooms[i].mid[0] - s_o.map[0]) / s_gridStep), y = static_cast<int>((s_rooms[i].mid[1] - s_o.map[1]) / s_gridStep);
-				for (int b = y - 1; b <= y + 1; b++) for (int a = x - 1; a <= x + 1; a++)
-					if (a >= 0 && b >= 0 && a < s_gridN && b < s_gridN) s_roomGrid[b * s_gridN + a].push_back(i);
-			}
-		}
-		ri.FS_FreeFile(buf);
-	}
 	if (ri.FS_ReadFile(va("rendmd/%s/lamps.bin", map), &buf) > 8 && buf)
 	{
 		const int n = static_cast<int*>(buf)[1];
@@ -740,7 +748,7 @@ static void OnWay(const actor_t& a, float s, vec3_t o)
 
 void R_OUT_Actors(const refdef_t* fd)
 {
-	if (!R_OUT() || (s_actors.empty() && s_rides.empty()) || (fd->rdflags & (RDF_NOWORLDMODEL | RDF_SKYBOXPORTAL)) || rmd_actors->value <= 0.0f) return;
+	if (!R_OUT_Map() || (s_actors.empty() && s_rides.empty()) || (fd->rdflags & (RDF_NOWORLDMODEL | RDF_SKYBOXPORTAL)) || rmd_actors->value <= 0.0f) return;
 	const float see = Com_Clamp(0.1f, 4.0f, rmd_actors->value), t = fd->time * 0.001f;
 	AddRides(fd, see);
 	for (actor_t& a : s_actors)

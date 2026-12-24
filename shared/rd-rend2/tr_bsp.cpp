@@ -1277,7 +1277,7 @@ static void ParseTriSurf(const world_t* worldData, dsurface_t* ds, drawVert_t* v
 	cv->indexes = (glIndex_t*)Hunk_Alloc(numIndexes * sizeof(cv->indexes[0]), h_low);
 
 	cv->numVerts = numVerts;
-	const bool thin = R_OUT() && !surf->shader->isSky && !ShaderRequiresCPUDeforms(surf->shader);	// open worlds: millions of corners, so nothing is kept that is not needed
+	const bool thin = R_OUT_Map() && !surf->shader->isSky && !ShaderRequiresCPUDeforms(surf->shader);	// open worlds: millions of corners, so nothing is kept that is not needed
 	if (thin) cv->thin = (srfThin_t*)Hunk_Alloc(numVerts * sizeof(srfThin_t), h_low);
 	else cv->verts = (srfVert_t*)Hunk_Alloc(numVerts * sizeof(cv->verts[0]), h_low);
 
@@ -2335,7 +2335,11 @@ static void R_CreateWorldVBOs(world_t* worldData)
 					const drawVert_t& r = bspSurf->raw[i];
 					VectorCopy(r.xyz, vert.position); vert.normal = R_VboPackNormal(r.normal); vert.tangent = 0u; vert.lightDirection = vert.normal;
 					VectorCopy2(r.st, vert.texcoords[0]);
-					if (!R_OUT_Vertex(r.color, vert.colors[0], &vert.lightDirection)) VectorSet4(vert.colors[0], 1.0f, 1.0f, 1.0f, 1.0f);
+					if (!R_OUT_Vertex(r.color, vert.colors[0], &vert.lightDirection))
+					{
+						float c[4] = { static_cast<float>(r.color[0][0]), static_cast<float>(r.color[0][1]), static_cast<float>(r.color[0][2]), 1.0f };
+						R_ColorShiftLightingFloats(c, vert.colors[0], (r.color[2][1] == 1 || r.color[2][1] == 3 ? 2.0f : 1.0f) / 255.0f); vert.colors[0][3] = 1.0f;	// rooms and what stands in them
+					}
 					continue;
 				}
 
@@ -2359,7 +2363,7 @@ static void R_CreateWorldVBOs(world_t* worldData)
 			}
 		}
 
-		if (!R_OUT()) R_CalcMikkTSpaceBSPSurface(numIndexes / 3, verts, indexes);
+		if (!R_OUT_Map()) R_CalcMikkTSpaceBSPSurface(numIndexes / 3, verts, indexes);
 		else
 		{	// the exact way needs a gigabyte and half a minute for a landscape
 			vec4_t* sum = (vec4_t*)Hunk_AllocateTempMemory(numVerts * sizeof(vec4_t));
@@ -2387,7 +2391,7 @@ static void R_CreateWorldVBOs(world_t* worldData)
 
 		// open worlds have millions of corners and one set of colours: 48 bytes instead of 128
 		struct smallVertex_t { vec3_t position; uint32_t normal, tangent; vec2_t st; vec4_t color; uint32_t lightDirection; };
-		const bool small = R_OUT();
+		const bool small = R_OUT_Map();
 		if (small)
 		{
 			smallVertex_t* o = (smallVertex_t*)verts;	// each lands before the one it is read from
@@ -4878,7 +4882,7 @@ world_t* R_LoadBSP(const char* name, int* bspIndex)
 	R_CreateWorldVBOs(worldData);
 	if (r_mergeLeafSurfaces->integer)
 	{
-		if (!R_OUT()) R_MergeLeafSurfaces(worldData);
+		if (!R_OUT_Map()) R_MergeLeafSurfaces(worldData);
 	}
 
 	worldData->dataSize = (const byte*)Hunk_Alloc(0, h_low) - startMarker;

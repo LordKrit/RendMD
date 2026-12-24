@@ -939,7 +939,7 @@ void R_AddWorldSurfaces(viewParms_t* viewParms, trRefdef_t* refdef) {
 	{
 		if (tr.world->surfacesViewCount[i] != tr.viewCount)
 			continue;
-		if (R_OUT_Far(i, tr.world->surfaces[i].cullinfo.bounds) || (R_OUT() && (tr.viewParms.flags & VPF_DEPTHSHADOW) && tr.world->surfaces[i].shader->isSky))
+		if (R_OUT_Far(i, tr.world->surfaces[i].cullinfo.bounds) || (R_OUT_Map() && (tr.viewParms.flags & VPF_DEPTHSHADOW) && tr.world->surfaces[i].shader->isSky))
 			continue;
 
 		R_AddWorldSurface(

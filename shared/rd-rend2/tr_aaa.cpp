@@ -201,7 +201,10 @@ void R_AAA_Register()
 
 	const bool own = s_own = LoadScene(s_map);
 	R_OUT_Load(s_dataMap);
-	s_active = s_v[V_ON].cv->integer && s_map[0] && r_hdr->integer && r_depthPrepass->integer && (own || s_v[V_ALLMAPS].cv->integer);
+	// one DLL, two renderers: as MovieDuels-RendMD-rend2 it has the RendMD look, under any other name it is rend2 with larger maps
+	const char* self = ri.Cvar_VariableString("cl_renderer");
+	const bool plain = self && self[0] && !Q_stristr(self, "RendMD") && s_v[V_ON].cv->integer < 2;
+	s_active = !plain && s_v[V_ON].cv->integer && s_map[0] && r_hdr->integer && r_depthPrepass->integer && (own || s_v[V_ALLMAPS].cv->integer);
 	s_history = 0;
 	s_vpFrame = s_jitterFrame = -1;
 	s_taa[0] = s_taa[1] = s_work = nullptr;
@@ -434,7 +437,7 @@ static void FreeBake()
 	memset(&s_bake, 0, sizeof(s_bake));
 }
 
-void R_AAA_LoadOutdoor() { if (s_active) R_OUT_LoadWorld(s_dataMap); }
+void R_AAA_LoadOutdoor() { if (s_active || R_OUT_Map()) R_OUT_LoadWorld(s_dataMap); }
 void R_AAA_LoadBake()
 {
 	FreeBake();

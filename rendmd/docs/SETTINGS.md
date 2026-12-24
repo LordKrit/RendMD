@@ -6,7 +6,7 @@ In the game: Setup > Rend2 > pages "RendMD" and "RendMD Sabers" (made by `tools/
 
 | cvar | default | |
 |---|---|---|
-| `rmd_enable` | 1 | map. The whole path |
+| `rmd_enable` | 1 | map. The whole path. 2 = also when the renderer has another name than RendMD |
 | `rmd_reflections` | 0.85 | strength of traced reflections, 0 = reflection pictures only |
 | `rmd_reflectionSteps` | 24 | 8-48, finer costs frame rate |
 | `rmd_reflectionDistance` | 1800 | how far reflections reach |
