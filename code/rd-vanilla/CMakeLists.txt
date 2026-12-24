@@ -101,6 +101,8 @@ if(BuildSPRdVanilla OR BuildJK2SPRdVanilla)
 		"${SharedDir}/rd-vanilla/qgl.h"
 		"${SharedDir}/rd-vanilla/tr_arb.cpp"
 		"${SPDir}/rd-vanilla/tr_backend.cpp"
+		"${SPDir}/rd-vanilla/tr_bigworld.cpp"
+		"${SPDir}/rd-vanilla/tr_bigworld.h"
 		"${SPDir}/rd-vanilla/tr_bsp.cpp"
 		"${SPDir}/rd-vanilla/tr_cmds.cpp"
 		"${SPDir}/rd-vanilla/tr_curve.cpp"

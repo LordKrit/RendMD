@@ -2216,7 +2216,7 @@ static qboolean ParseShader(const char** text)
 			ParseMaterial(text);
 		}
 		// sun parms
-		else if (!Q_stricmp(token, "sun") || !Q_stricmp(token, "q3map_sun") || !Q_stricmp(token, "q3map_sunExt"))
+		else if (!Q_stricmp(token, "sun") || !Q_stricmp(token, "q3map_sun") || !Q_stricmp(token, "q3map_sunExt") || !Q_stricmp(token, "q3gl2_sun"))
 		{
 			token = COM_ParseExt(text, qfalse);
 			tr.sunLight[0] = atof(token);
@@ -2272,7 +2272,7 @@ static qboolean ParseShader(const char** text)
 			SkipRestOfLine(text);
 		}
 		// skip stuff that only the q3map needs
-		else if (!Q_stricmpn(token, "q3map", 5)) {
+		else if (!Q_stricmpn(token, "q3map", 5) || !Q_stricmpn(token, "q3gl2", 5)) {	// q3gl2: what only rend2 reads, a sky with such a line was lost
 			SkipRestOfLine(text);
 		}
 		// skip stuff that only q3map or the server needs

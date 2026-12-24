@@ -27,6 +27,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "../server/exe_headers.h"
 
 #include "tr_local.h"
+#include "tr_bigworld.h"
 
 #define MAX_VERTS_ON_POLY		64
 
@@ -181,7 +182,8 @@ void R_BoxSurfaces_r(const mnode_t* node, vec3_t mins, vec3_t maxs, surfaceType_
 			}
 		}
 		else if (*surf->data != SF_GRID
-			&& *surf->data != SF_TRIANGLES)
+			&& *surf->data != SF_TRIANGLES
+			&& !(*surf->data == SF_STATIC && !R_BigWorld_Far(reinterpret_cast<srfStatic_t*>(surf->data))))
 		{
 			surf->viewCount = tr.viewCount;
 		}
@@ -483,6 +485,44 @@ int R_MarkFragments(int num_points, const vec3_t* points, const vec3_t projectio
 					VectorMA(surf->verts[i1].xyz, MARKER_OFFSET, normal, clip_points[0][0]);
 					VectorMA(surf->verts[i2].xyz, MARKER_OFFSET, normal, clip_points[0][1]);
 					VectorMA(surf->verts[i3].xyz, MARKER_OFFSET, normal, clip_points[0][2]);
+
+					// add the fragments of this triangle
+					R_AddMarkFragments(3, clip_points,
+						num_planes, normals, dists,
+						max_points, point_buffer,
+						max_fragments, fragment_buffer,
+						&returned_points, &returned_fragments, mins, maxs);
+					if (returned_fragments == max_fragments)
+					{
+						return returned_fragments;	// not enough space for more fragments
+					}
+				}
+			}
+		}
+		else if (*surfaces[i] == SF_STATIC)
+		{
+			const srfStatic_t* const surf = reinterpret_cast<srfStatic_t*>(surfaces[i]);
+			if (R_MarkBoundsOutside(surf->bounds[0], surf->bounds[1], mark_mins, mark_maxs)) {
+				continue;
+			}
+
+			for (k = 0; k < surf->numIndexes; k += 3)
+			{
+				const float* v[3];
+				R_BigWorld_Triangle(surf, k, v);
+				if (R_MarkTriangleOutside(v[0], v[1], v[2], mark_mins, mark_maxs)) {
+					continue;
+				}
+				VectorSubtract(v[0], v[1], v1);
+				VectorSubtract(v[2], v[1], v2);
+				CrossProduct(v1, v2, normal);
+				VectorNormalizeFast(normal);
+				// check the normal of this triangle
+				if (DotProduct(normal, projection_dir) < -0.1)
+				{
+					VectorMA(v[0], MARKER_OFFSET, normal, clip_points[0][0]);
+					VectorMA(v[1], MARKER_OFFSET, normal, clip_points[0][1]);
+					VectorMA(v[2], MARKER_OFFSET, normal, clip_points[0][2]);
 
 					// add the fragments of this triangle
 					R_AddMarkFragments(3, clip_points,

@@ -28,6 +28,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "q_profile.h"
 
 #include "tr_local.h"
+#include "tr_bigworld.h"
 
 /*
 
@@ -2267,6 +2268,8 @@ void RB_StageIteratorGeneric()
 void RB_EndSurface()
 {
 	const shaderCommands_t* input = &tess;
+
+	RB_BigWorld_Flush();	// what lies on the graphics card with this shader
 
 	if (input->numIndexes == 0)
 	{

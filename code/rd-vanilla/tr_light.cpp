@@ -27,6 +27,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "../server/exe_headers.h"
 
 #include "tr_local.h"
+#include "tr_bigworld.h"
 
 #define	DLIGHT_AT_RADIUS		16
 // at the edge of a dlight's influence, this amount of light will be added
@@ -106,6 +107,9 @@ void R_DlightBmodel(const bmodel_t* bmodel, const qboolean NoLight) {
 		}
 		else if (*surf->data == SF_TRIANGLES) {
 			reinterpret_cast<srfTriangles_t*>(surf->data)->dlightBits = mask;
+		}
+		else if (*surf->data == SF_STATIC) {
+			reinterpret_cast<srfStatic_t*>(surf->data)->dlightBits = mask;
 		}
 	}
 }
@@ -507,6 +511,7 @@ void R_SetupEntityLighting(const trRefdef_t* refdef, trRefEntity_t* ent) {
 		else
 		{
 			R_SetupEntityLightingGrid(ent);
+			R_BigWorld_EntityLight(lightOrigin, ent);
 		}
 	}
 	else {

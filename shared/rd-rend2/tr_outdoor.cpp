@@ -142,6 +142,15 @@ bool R_OUT_Vertex(const byte (*color)[4], float* out, uint32_t* night)
 	return true;
 }
 
+void R_OUT_PlainLight(const byte (*color)[4], float* out)
+{	// plain rend2 has a live sun, so the baked one in slot 0 must stay out: sky and lamps alone, in the scale of slot 0
+	uint32_t v; memcpy(&v, color[1], 4);
+	const float d = ldexpf(1.0f, static_cast<int>(v >> 27) - 24), sky = color[2][0] / 255.0f, tint[3] = { 0.26f, 0.31f, 0.38f };
+	const bool sun = tr.sunShadows && R_SunMode();
+	for (int i = 0; i < 3; i++) out[i] = sun ? 255.0f * powf(Com_Clamp(0.0f, 1.0f, (sky * tint[i] + (v >> (9 * i) & 511) * d * 0.35f) * 0.62f), 1.0f / 2.2f) : color[0][i];
+	out[3] = 1.0f;
+}
+
 static float BoxWay(const float* b)
 {
 	const float x = Q_max(0.0f, fabsf(tr.refdef.vieworg[0] - b[0]) - b[2]), y = Q_max(0.0f, fabsf(tr.refdef.vieworg[1] - b[1]) - b[2]);

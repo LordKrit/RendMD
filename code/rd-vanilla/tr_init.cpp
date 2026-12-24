@@ -27,6 +27,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "../server/exe_headers.h"
 
 #include "tr_local.h"
+#include "tr_bigworld.h"
 #include "../rd-common/tr_common.h"
 #include "tr_stl.h"
 #include "rd-common/tr_font.h"
@@ -2063,6 +2064,7 @@ void R_SmpCaptureFrameState(smpFrameState_t* fs)
 	fs->sceneCount = tr.sceneCount;
 	fs->skyboxportal = skyboxportal;
 	fs->drawskyboxportal = drawskyboxportal;
+	fs->bigTime = R_BigWorld_Time();
 	memcpy(fs->styleColors, styleColors, sizeof(fs->styleColors));
 }
 
@@ -2079,6 +2081,7 @@ void RE_Shutdown(qboolean destroyWindow, qboolean restarting)
 	R_ShutdownRenderJobs();	// job workers first: they may be using cloth state
 	R_ImagePrefetch_RendererShutdown(static_cast<qboolean>(!destroyWindow && !restarting));	// a map load's flush keeps its prefetch
 	R_MeshClothShutdown();
+	R_BigWorld_Free();	// large map buffers
 	R_ShutdownFlarePbos(); // flare depth-read buffers (the GL context may go away below)
 	R_VideoCaptureShutdown(R_VideoReadbackGL()); // its pixel buffer objects (the GL context may go away below)
 	s_videoGLLoaded = false;

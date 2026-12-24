@@ -26,6 +26,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "../server/exe_headers.h"
 
 #include "tr_local.h"
+#include "tr_bigworld.h"
 
 /*
 
@@ -2309,5 +2310,6 @@ void (*rb_surfaceTable[SF_NUM_SURFACE_TYPES])(void*) = {
 	reinterpret_cast<void(*)(void*)>(RB_SurfaceGhoul),		// SF_MDX,
 	reinterpret_cast<void(*)(void*)>(RB_SurfaceFlare),		// SF_FLARE,
 	reinterpret_cast<void(*)(void*)>(RB_SurfaceEntity),		// SF_ENTITY
-	reinterpret_cast<void(*)(void*)>(RB_SurfaceDisplayList)	// SF_DISPLAY_LIST
+	reinterpret_cast<void(*)(void*)>(RB_SurfaceDisplayList),	// SF_DISPLAY_LIST
+	reinterpret_cast<void(*)(void*)>(RB_SurfaceStatic)		// SF_STATIC
 };

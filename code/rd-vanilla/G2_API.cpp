@@ -428,7 +428,7 @@ static size_t DeserializeGhoul2Info(const char* buffer, CGhoul2Info& g2Info)
 
 class Ghoul2InfoArray : public IGhoul2InfoArray
 {
-	std::vector<CGhoul2Info>	m_infos_[MAX_G2_MODELS];
+	g2vec<CGhoul2Info>	m_infos_[MAX_G2_MODELS];
 	int					m_ids_[MAX_G2_MODELS];
 	std::list<int>			m_free_indecies_;
 	void DeleteLow(const int idx)
@@ -549,7 +549,7 @@ public:
 		return static_cast<size_t>(buffer - base);
 	}
 
-	~Ghoul2InfoArray() override
+	~Ghoul2InfoArray()
 	{
 		if (m_free_indecies_.size() < MAX_G2_MODELS)
 		{
@@ -650,7 +650,7 @@ public:
 		// All good — perform deletion
 		DeleteLow(index);
 	}
-	std::vector<CGhoul2Info>& Get(const int handle) override
+	g2vec<CGhoul2Info>& Get(const int handle) override
 	{
 		// Validate handle
 		if (handle <= 0)
@@ -658,7 +658,7 @@ public:
 #ifdef _DEBUG
 			Com_Printf("^1ERROR: CGhoul2InfoArray::Get called with invalid handle %d\n", handle);
 #endif
-			static std::vector<CGhoul2Info> dummy;
+			static g2vec<CGhoul2Info> dummy;
 			return dummy;
 		}
 
@@ -671,7 +671,7 @@ public:
 			Com_Printf("^1ERROR: CGhoul2InfoArray::Get index %d out of range (MAX %d)\n",
 				index, MAX_G2_MODELS);
 #endif
-			static std::vector<CGhoul2Info> dummy;
+			static g2vec<CGhoul2Info> dummy;
 			return dummy;
 		}
 
@@ -682,14 +682,14 @@ public:
 			Com_Printf("^1ERROR: CGhoul2InfoArray::Get handle mismatch: got %d, expected %d\n",
 				handle, m_ids_[index]);
 #endif
-			static std::vector<CGhoul2Info> dummy;
+			static g2vec<CGhoul2Info> dummy;
 			return dummy;
 		}
 
 		// All good
 		return m_infos_[index];
 	}
-	const std::vector<CGhoul2Info>& Get(const int handle) const override
+	const g2vec<CGhoul2Info>& Get(const int handle) const override
 	{
 		assert(handle > 0);
 		assert(m_ids_[handle & G2_INDEX_MASK] == handle); // not a valid handle, could be old or garbage
@@ -697,7 +697,7 @@ public:
 	}
 
 #if G2API_DEBUG
-	std::vector<CGhoul2Info>& GetDebug(int handle)
+	g2vec<CGhoul2Info>& GetDebug(int handle)
 	{
 		assert(!(handle <= 0 || (handle & G2_INDEX_MASK) < 0 || (handle & G2_INDEX_MASK) >= MAX_G2_MODELS || m_ids_[handle & G2_INDEX_MASK] != handle));
 
@@ -707,7 +707,7 @@ public:
 	{
 		for (size_t j = 0; j < MAX_G2_MODELS; j++)
 		{
-			std::vector<CGhoul2Info>& ghoul2 = m_infos_[j];
+			g2vec<CGhoul2Info>& ghoul2 = m_infos_[j];
 			for (size_t i = 0; i < ghoul2.size(); i++)
 			{
 				if (G2_SetupModelPointers(&ghoul2[i]))

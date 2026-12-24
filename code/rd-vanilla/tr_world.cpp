@@ -24,6 +24,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "../server/exe_headers.h"
 
 #include "tr_local.h"
+#include "tr_bigworld.h"
 
 #include <map>
 
@@ -122,6 +123,11 @@ static qboolean	R_CullSurface(surfaceType_t* surface, const shader_t* shader) {
 
 	if (*surface == SF_TRIANGLES) {
 		return R_CullTriSurf(reinterpret_cast<srfTriangles_t*>(surface));
+	}
+
+	if (*surface == SF_STATIC) {
+		const srfStatic_t* s = reinterpret_cast<srfStatic_t*>(surface);
+		return static_cast<qboolean>(R_CullLocalBox(s->bounds) == CULL_OUT || R_BigWorld_Far(s));
 	}
 
 	if (*surface != SF_FACE) {
@@ -255,6 +261,9 @@ static int R_DlightSurface(const msurface_t* surf, int dlightBits) {
 	else if (*surf->data == SF_TRIANGLES) {
 		dlightBits = R_DlightTrisurf(reinterpret_cast<srfTriangles_t*>(surf->data), dlightBits);
 	}
+	else if (*surf->data == SF_STATIC) {
+		dlightBits = R_BigWorld_Dlights(reinterpret_cast<srfStatic_t*>(surf->data), dlightBits);
+	}
 	else {
 		dlightBits = 0;
 	}
@@ -314,6 +323,10 @@ static void R_AddWorldSurface(msurface_t* surf, int dlightBits, const qboolean n
 	// try to cull before dlighting or adding
 	if (R_CullSurface(surf->data, surf->shader)) {
 		return;
+	}
+
+	if (*surf->data == SF_STATIC) {
+		reinterpret_cast<srfStatic_t*>(surf->data)->dlightBits = 0;
 	}
 
 	// check for dlighting
@@ -445,6 +458,7 @@ void RE_GetBModelVerts(const int bmodelIndex, vec3_t* verts, vec3_t normal)
 	for (i = 0; i < bmodel->numSurfaces; i++)
 	{
 		surfs = bmodel->firstSurface + i;
+		if (*surfs->data != SF_FACE) continue; // (a soup has no four corners)
 		face = reinterpret_cast<srfSurfaceFace_t*>(surfs->data);
 
 		// It seems that the safest way to handle this is by finding the area of the faces
@@ -467,6 +481,13 @@ void RE_GetBModelVerts(const int bmodelIndex, vec3_t* verts, vec3_t normal)
 			maxDist[1] = dist;
 			maxIndx[1] = i;
 		}
+	}
+
+	if (!maxDist[0] && *bmodel->firstSurface->data != SF_FACE)
+	{
+		for (i = 0; i < 4; i++) VectorCopy(bmodel->bounds[i & 1], verts[i]);
+		VectorSet(normal, 0, 0, 1);
+		return;
 	}
 
 	// Hopefully we've found two best case candidates.  Now we should see which of these faces the viewer
@@ -857,5 +878,9 @@ void R_AddWorldSurfaces() {
 
 	s_voidSky = r_voidFog && r_voidFog->integer && tr.world->globalFog == -1;	// (see R_RecursiveWorldNode)
 
+	R_BigWorld_Time();
+	R_BigWorld_Sky();	// a large map's sky, wherever its faces lie in the tree
+
 	R_RecursiveWorldNode(tr.world->nodes, 31, (1 << tr.refdef.num_dlights) - 1);
+
 }

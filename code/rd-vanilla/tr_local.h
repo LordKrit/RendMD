@@ -565,6 +565,7 @@ typedef enum {
 	SF_FLARE,
 	SF_ENTITY,				// beams, rails, lightning, etc that can be determined by entity
 	SF_DISPLAY_LIST,
+	SF_STATIC,				// large maps: kept on the graphics card (tr_bigworld.cpp)
 
 	SF_NUM_SURFACE_TYPES,
 	SF_MAX = 0xffffffff			// ensures that sizeof( surfaceType_t ) == sizeof( int )
@@ -674,6 +675,17 @@ using srfTriangles_t = struct {
 
 	int				numVerts;
 	drawVert_t* verts;
+};
+
+// a triangle soup of a large map (tr_bigworld.cpp)
+using srfStatic_t = struct srfStatic_s {
+	surfaceType_t	surfaceType;
+	int				dlightBits;
+	vec3_t			bounds[2];
+	int				chunk, firstVert, numVerts, firstIndex, numIndexes;	// where it lies
+	float			range;			// seen this far, 0 = always
+	float			box[2][4];		// finer and simpler shape taking turns: x, y, half width, distance
+	int				cls, hide;		// kind; the building whose inside hides it
 };
 
 extern	void (*rb_surfaceTable[SF_NUM_SURFACE_TYPES])(void*);
@@ -816,7 +828,7 @@ using model_t = struct model_s {
 	bool			bspInstance;			// model is a bsp instance
 };
 
-#define	MAX_MOD_KNOWN	1024
+#define	MAX_MOD_KNOWN	8192	// large maps, was 1024
 
 void		R_ModelInit();
 model_t* R_GetModelByHandle(qhandle_t index);
@@ -828,7 +840,7 @@ void		R_ModelBounds(qhandle_t handle, vec3_t mins, vec3_t maxs);
 void		R_Modellist_f();
 
 //====================================================
-constexpr auto MAX_LIGHTMAPS = 256;
+constexpr auto MAX_LIGHTMAPS = 2048;	// large maps, was 256
 constexpr auto MAX_SKINS = 1024;
 
 constexpr auto MAX_DRAWSURFS = 0x40000;	// large maps, was 0x10000
@@ -914,12 +926,13 @@ using backEndCounters_t = struct {
 
 // r_smp: front end state the back end reads, as it was when the frame was handed over
 // (R_SmpCaptureFrameState). The front end changes the live values while the frame is drawn.
-using smpFrameState_t = struct {
+using smpFrameState_t = struct smpFrameState_s {
 	trRefdef_t	refdef;				// tr.refdef: the frame's last scene
 	int			frameCount;			// tr.frameCount
 	int			sceneCount;			// tr.sceneCount
 	int			skyboxportal;
 	int			drawskyboxportal;
+	int			bigTime;			// time of day on a large map
 	color4ub_t	styleColors[MAX_LIGHT_STYLES];
 };
 

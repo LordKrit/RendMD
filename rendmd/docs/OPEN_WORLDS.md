@@ -4,6 +4,12 @@ For maps of many square kilometres (made for Tatooine, 16 x 16 km). `rendmd/<map
 
 **In plain rend2** (see BUILD_AND_INSTALL.md) an open world loads as well, with ranges, levels of detail, wide sun shadows, people and wind for cloth. It uses the map's own textures and the finished colours of colour slot 0. Times of day, air, dust and ground materials belong to RendMD.
 
+**In the classic renderer** (`code/rd-vanilla/tr_bigworld.cpp`, single player) the same map loads too. Triangle soups of a large map stay on the graphics card (28 bytes a corner) and are drawn in one call for each shader; surfaces with a blaster's or saber's light on them still take the old way. Ranges, finer and simpler shapes, and outer walls hidden from inside work as in RendMD.
+- `rmd_time` 0 day, 1 sunset, 2 night: corner colours are put together from the parts below, and the sky shader `<name>_sunset` or `<name>_night` is used if the map has one.
+- `r_bigWorldRange` scales all distances, `r_bigWorld 0` draws the old way (slow, for comparison).
+- Maps without the mark `52301` use it as well above a million corners. A triangle surface may now have any number of corners. Limits: 2048 lightmaps (256), 8192 models (1024), 262144 surfaces in view.
+- Not in the classic renderer: figures, ships, live room lights, haze, dust.
+
 ## Settings by hand
 **outdoor.cfg**
 ```

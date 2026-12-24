@@ -2337,7 +2337,7 @@ static void R_CreateWorldVBOs(world_t* worldData)
 					VectorCopy2(r.st, vert.texcoords[0]);
 					if (!R_OUT_Vertex(r.color, vert.colors[0], &vert.lightDirection))
 					{
-						float c[4] = { static_cast<float>(r.color[0][0]), static_cast<float>(r.color[0][1]), static_cast<float>(r.color[0][2]), 1.0f };
+						float c[4]; R_OUT_PlainLight(r.color, c);
 						R_ColorShiftLightingFloats(c, vert.colors[0], (r.color[2][1] == 1 || r.color[2][1] == 3 ? 2.0f : 1.0f) / 255.0f); vert.colors[0][3] = 1.0f;	// rooms and what stands in them
 					}
 					continue;

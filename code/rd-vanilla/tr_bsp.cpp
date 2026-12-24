@@ -29,6 +29,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 #include "tr_common.h"
 #include "tr_local.h"
+#include "tr_bigworld.h"
 
 /*
 
@@ -534,6 +535,10 @@ static void ParseTriSurf(const dsurface_t* ds, mapVert_t* verts, msurface_t* sur
 		surf->shader = tr.defaultShader;
 	}
 
+	if (!index && R_BigWorld_Surface(ds, verts, indexes, surf)) {
+		return;	// a large map keeps it on the graphics card
+	}
+
 	const int numVerts = ds->numVerts;
 	const int numIndexes = ds->numIndexes;
 
@@ -657,7 +662,12 @@ static	void R_LoadSurfaces(const lump_t* surfs, const lump_t* verts, const lump_
 	//	bit hits the zone pretty bad (even the tagFree takes about 9 seconds for that many memblocks),
 	//	so special-case pre-alloc enough space for this data (the patches etc can stay as they are)...
 	//
-	int i_face_data_size_required = 0;
+	if (!index) {
+		char map[MAX_QPATH];
+		COM_StripExtension(worldData.baseName, map, sizeof map);
+		R_BigWorld_Begin(map, in, count, verts->filelen / sizeof * dv);
+	}
+	size_t i_face_data_size_required = 0;
 	for (i = 0; i < count; i++, in++)
 	{
 		switch (LittleLong in->surfaceType)
@@ -676,7 +686,7 @@ static	void R_LoadSurfaces(const lump_t* surfs, const lump_t* verts, const lump_
 	// since this ptr is to hunk data, I can pass it in and have it advanced without worrying about losing
 	//	the original alloc ptr...
 	//
-	byte* pFaceDataBuffer = static_cast<byte*>(R_Hunk_Alloc(i_face_data_size_required, qtrue));
+	byte* pFaceDataBuffer = static_cast<byte*>(R_Hunk_Alloc(static_cast<int>(i_face_data_size_required), qtrue));
 
 	// now do regular loop...
 	//
@@ -1237,6 +1247,7 @@ static void R_LoadEntities(const lump_t* l, world_t& worldData)
 
 	VectorSet(tr.sunAmbient, 1, 1, 1);
 	tr.distanceCull = 12000;//DEFAULT_DISTANCE_CULL;
+	bool cullGiven = false;
 	tr.distanceCullMap = tr.distanceCull;	// r_distanceCull: RE_BeginFrame takes this or the cvar
 
 	p = reinterpret_cast<char*>(fileBase + l->fileofs);
@@ -1273,6 +1284,7 @@ static void R_LoadEntities(const lump_t* l, world_t& worldData)
 				ri.Printf(PRINT_DEVELOPER, "WARNING: bad worldspawn value '%s'\n", value);
 			}
 			tr.distanceCullMap = tr.distanceCull;
+			cullGiven = true;
 			continue;
 		}
 		//check for linear fog -rww
@@ -1309,6 +1321,7 @@ static void R_LoadEntities(const lump_t* l, world_t& worldData)
 	}
 	//both default to 1 so no harm if not present.
 	VectorScale(tr.sunAmbient, ambient, tr.sunAmbient);
+	R_BigWorld_Upload(*w, cullGiven);
 
 	COM_EndParseSession();
 }
