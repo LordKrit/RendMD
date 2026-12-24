@@ -411,6 +411,7 @@ extern void CP_FindCombatPointWaypoints();
 extern qboolean InFront(vec3_t spot, vec3_t from, vec3_t fromAngles, float threshHold = 0.0f);
 
 extern void G_CivilianThink(void);
+extern void G_PostThink(void);
 extern void G_CivilianReset(void);
 void G_RunFrame(int level_time);
 extern void WP_SaberHolsterCheckGuns(gentity_t* ent);
@@ -4250,6 +4251,7 @@ void G_RunFrame(const int level_time)
 
 	AI_UpdateGroups();
 	G_CivilianThink(); // wandering civilians (2026-11-16, NPC_spawn)
+	G_PostThink(); // sentries of open worlds (npc_post, NPC_spawn)
 
 	//Look to clear out old events
 	ClearPlayerAlertEvents();

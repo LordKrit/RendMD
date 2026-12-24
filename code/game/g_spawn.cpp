@@ -625,6 +625,7 @@ void SP_misc_cubemap(gentity_t* ent);
 void SP_referenceTag(gentity_t* ent);
 
 void SP_NPC_spawner(gentity_t* self);
+void SP_npc_post(gentity_t* self);
 
 void SP_NPC_Vehicle(gentity_t* self);
 void SP_NPC_Player(gentity_t* self);
@@ -885,6 +886,7 @@ spawn_t spawns[] = {
 
 	//new NPC ents
 	{ "NPC_spawner", SP_NPC_spawner },
+	{ "npc_post", SP_npc_post },
 
 	{ "NPC_Vehicle", SP_NPC_Vehicle },
 	{ "NPC_Player", SP_NPC_Player },
@@ -1830,7 +1832,7 @@ static void G_ParsePrecaches()
 	{
 		const gentity_t* ent = &g_entities[i];
 
-		if VALIDSTRING(ent->soundSet)
+		if (VALIDSTRING(ent->soundSet) && !strchr(ent->soundSet, '/'))	// a path is not a set
 		{
 			(*as_preCacheMap)[static_cast<char*>(ent->soundSet)] = 1;
 		}

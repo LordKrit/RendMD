@@ -8551,11 +8551,175 @@ void G_CivilianThink(void)
 	}
 }
 
+static int postNextThink = 0;
+static void G_PostReset(void) { postNextThink = 0; }
+
 void G_CivilianReset(void)
 {
+	G_PostReset();
 	memset(civilianEnts, 0, sizeof civilianEnts);
 	civilianNextSpawn = 0;
 	civilianBadTypes = 0;
+}
+
+/*QUAKED npc_post (1 0 0) (-16 -16 -24) (16 16 40)
+A sentry of an open world (RendMD Tatooine). Somebody stands here and minds his own business until he is hurt; then he and
+the others near him fight for a while. He is there only while the player is within "radius", so a big map can have hundreds.
+"NPC_type"	who (default StormTrooper)
+"angle"		which way he looks
+"radius"	how far away he is seen from (default 4500)
+"wait"		seconds until another one takes the place of a dead one (default 240, never in sight)
+*/
+#define POST_NAME		"rmd_post"
+#define POST_ALARM		1100.0f
+
+void SP_npc_post(gentity_t* self)
+{
+	if (!self->NPC_type || !self->NPC_type[0])
+	{
+		self->NPC_type = G_NewString("StormTrooper");
+	}
+	Q_strlwr(self->NPC_type);
+	if (self->radius <= 0.0f)
+	{
+		self->radius = 4500.0f;
+	}
+	if (self->wait <= 0.0f)
+	{
+		self->wait = 240.0f;
+	}
+	self->count = 0;					// his entity number + 1
+	self->attackDebounceTime = 0;		// nobody new before this time
+	self->svFlags |= SVF_NOCLIENT;
+	G_SetOrigin(self, self->s.origin);
+	NPC_PrecacheByClassName(self->NPC_type);
+}
+
+static gentity_t* G_PostNPC(const gentity_t* post)
+{
+	gentity_t* npc = post->count > 0 && post->count <= ENTITYNUM_WORLD ? &g_entities[post->count - 1] : nullptr;
+	return npc && npc->inuse && npc->client && npc->NPC && npc->health > 0 && npc->targetname && !Q_stricmp(npc->targetname, POST_NAME) ? npc : nullptr;
+}
+
+static void G_PostStand(gentity_t* npc, const gentity_t* post, const gentity_t* player)
+{
+	const int n = npc->s.number;
+	const qboolean was = level.time < ambientAngryUntil[n] ? qtrue : qfalse;
+	G_AmbientNeutral(npc, n);
+	if (level.time < ambientAngryUntil[n])
+	{
+		npc->NPC->scriptFlags |= SCF_LOOK_FOR_ENEMIES | SCF_CHASE_ENEMIES;
+		for (int i = 1; i < globals.num_entities; i++)
+		{	// his friends help
+			gentity_t* other = &g_entities[i];
+			if (other == npc || !other->inuse || !other->client || !other->NPC || other->health <= 0 || !other->targetname || Q_stricmp(other->targetname, POST_NAME)
+				|| level.time < ambientAngryUntil[i] || !npc->enemy || DistanceSquared(other->currentOrigin, npc->currentOrigin) > POST_ALARM * POST_ALARM)
+			{
+				continue;
+			}
+			other->client->enemyTeam = npc->enemy->client ? npc->enemy->client->playerTeam : TEAM_PLAYER;
+			G_SetEnemy(other, npc->enemy);
+			ambientAngryUntil[i] = level.time + AMBIENT_ANGRY_TIME / 2;
+		}
+		return;
+	}
+	npc->NPC->scriptFlags &= ~(SCF_LOOK_FOR_ENEMIES | SCF_CHASE_ENEMIES);
+	npc->NPC->scriptFlags |= SCF_WALKING;
+	npc->NPC->defaultBehavior = BS_CINEMATIC;
+	npc->NPC->behaviorState = BS_CINEMATIC;
+	npc->NPC->tempBehavior = BS_DEFAULT;
+	if (was)
+	{
+		npc->NPC->goalEntity = nullptr;
+	}
+	vec3_t d;
+	VectorSubtract(post->s.origin, npc->currentOrigin, d);
+	d[2] = 0.0f;
+	if (VectorLength(d) > 56.0f)
+	{	// back to his place
+		vec3_t to;
+		VectorCopy(post->s.origin, to);
+		NPC_SetMoveGoal(npc, to, 24, qfalse, -1, nullptr);
+		return;
+	}
+	npc->NPC->goalEntity = nullptr;
+	float yaw = post->s.angles[YAW];
+	if (player && DistanceSquared(player->currentOrigin, npc->currentOrigin) < 190.0f * 190.0f)
+	{	// somebody comes very near: he looks at him
+		VectorSubtract(player->currentOrigin, npc->currentOrigin, d);
+		yaw = vectoyaw(d);
+	}
+	npc->NPC->desiredYaw = npc->NPC->lockedDesiredYaw = yaw;
+	npc->NPC->desiredPitch = npc->NPC->lockedDesiredPitch = 0.0f;
+}
+
+// every server frame, once a second: who stands where
+void G_PostThink(void)
+{
+	if (level.time < postNextThink && postNextThink - level.time < 2000)
+	{
+		return;
+	}
+	postNextThink = level.time + 700;
+	const gentity_t* player = &g_entities[0];
+	if (!player->inuse || !player->client || in_camera)
+	{
+		return;
+	}
+	int made = 0;
+	gentity_t* post = nullptr;
+	while ((post = G_Find(post, FOFS(classname), "npc_post")) != nullptr)
+	{
+		const float dist = Distance(player->currentOrigin, post->s.origin);
+		gentity_t* npc = G_PostNPC(post);
+		if (npc)
+		{
+			if (dist > post->radius * 1.25f && level.time >= ambientAngryUntil[npc->s.number] && Distance(player->currentOrigin, npc->currentOrigin) > post->radius)
+			{
+				G_FreeEntity(npc);
+				post->count = 0;
+				continue;
+			}
+			G_PostStand(npc, post, player);
+			continue;
+		}
+		if (post->count)
+		{	// he fell
+			post->count = 0;
+			post->attackDebounceTime = level.time + static_cast<int>(post->wait * 1000.0f);
+		}
+		float closest = 0.0f;
+		if (dist > post->radius || level.time < post->attackDebounceTime || made >= 3 || (post->attackDebounceTime && G_CivilianSeen(post->s.origin, 700.0f, &closest)))
+		{
+			continue;
+		}
+		gentity_t* spawner = G_Spawn();
+		if (!spawner)
+		{
+			return;
+		}
+		spawner->e_ThinkFunc = thinkF_G_FreeEntity;
+		spawner->nextthink = level.time + 100;
+		G_SetOrigin(spawner, post->s.origin);
+		VectorCopy(post->s.origin, spawner->s.origin);
+		spawner->s.angles[YAW] = post->s.angles[YAW];
+		gi.linkentity(spawner);
+		spawner->NPC_type = post->NPC_type;
+		spawner->NPC_targetname = G_NewString(POST_NAME);
+		spawner->count = 1;
+		spawner->delay = 0;
+		npc = NPC_Spawn_Do(spawner, qtrue);
+		if (!npc)
+		{	// somebody stands in the way: later
+			post->attackDebounceTime = level.time + 5000;
+			continue;
+		}
+		made++;
+		post->count = npc->s.number + 1;
+		ambientAngryUntil[npc->s.number] = 0;
+		ambientLastHealth[npc->s.number] = npc->health;
+		G_PostStand(npc, post, nullptr);
+	}
 }
 
 // The "SJE boss" (lightning absorb, boss saber reach, kick / push immunity ... in AI_Jedi.cpp, wp_saber.cpp,

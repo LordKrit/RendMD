@@ -63,9 +63,11 @@ G_SetLoopSound
 -------------------------
 */
 
+extern sfxHandle_t cgi_S_RegisterSound(const char* sample);
+
 void G_PlayDoorLoopSound(gentity_t* ent)
 {
-	if (VALIDSTRING(ent->soundSet) == false)
+	if (VALIDSTRING(ent->soundSet) == false || strchr(ent->soundSet, '/'))
 		return;
 
 	const sfxHandle_t sfx = CAS_GetBModelSound(ent->soundSet, BMS_MID);
@@ -90,7 +92,17 @@ void G_PlayDoorSound(gentity_t* ent, const int type)
 	if (VALIDSTRING(ent->soundSet) == false)
 		return;
 
-	const sfxHandle_t sfx = CAS_GetBModelSound(ent->soundSet, type);
+	sfxHandle_t sfx;
+	if (strchr(ent->soundSet, '/'))
+	{	// a path instead of the name of a set: sound/<path>_open.wav and sound/<path>_close.wav, one for each way
+		if (type != BMS_START)
+			return;
+		sfx = cgi_S_RegisterSound(va("sound/%s_%s.wav", ent->soundSet, ent->moverState == MOVER_1TO2 ? "open" : "close"));
+		if (sfx == 0)
+			return;
+	}
+	else
+		sfx = CAS_GetBModelSound(ent->soundSet, type);
 
 	if (sfx == -1)
 		return;
@@ -1478,8 +1490,21 @@ void Think_SpawnNewDoorTrigger(gentity_t* ent)
 		}
 	}
 
-	maxs[best] += 120.0f;
-	mins[best] -= 120.0f;
+	if (ent->radius > 0.0f)
+	{	// "radius": how near one has to come, measured from the middle of the door (doors that stand at an angle, great gates)
+		for (int i = 0; i < 2; i++)
+		{
+			const float mid = (mins[i] + maxs[i]) * 0.5f;
+			mins[i] = mid - ent->radius;
+			maxs[i] = mid + ent->radius;
+		}
+		mins[2] -= 40.0f;
+	}
+	else
+	{
+		maxs[best] += 120.0f;
+		mins[best] -= 120.0f;
+	}
 
 	// Create the trigger entity
 	other = G_Spawn();
@@ -1665,6 +1690,8 @@ INACTIVE	must be used by a target_activate before it can be used
 "color"		constantLight color
 "light"		constantLight radius
 "health"	if set, the door must be shot open
+"radius"	how near one has to come before it opens (default: 120 units to both sides)
+"soundset"	the name of a set, or a path: sound/<path>_open.wav, sound/<path>_close.wav
 "sounds" - sound door makes when opening/closing
 "linear"	set to 1 and it will move linearly rather than with acceleration (default is 0)
 0 - no sound (default)
