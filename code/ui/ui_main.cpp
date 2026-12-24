@@ -45,6 +45,7 @@ USER INTERFACE MAIN
 
 #include "../game/bg_public.h"
 #include "../game/anims.h"
+#include "ui/md_previewstance.h"
 extern stringID_table_t animTable[MAX_ANIMATIONS + 1];
 extern int AnimTable_GetID(const char* name); // cgame/animtable.h: fast name -> id for the cfg parsers
 
@@ -254,22 +255,22 @@ static constexpr charMD_t charMD[] = {
 	{ "Darth Revan",					"[KOTOR - Hooded Masked]",				"",				"md_revan",						"revan",				"model_default",				"revan",					"",						"red",			"",			1,		30,		ERA_SITH_EMPIRE,	BOTH_SABERSLOW_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/revan/misc/victory1.mp3",				"",		1.0f,	"@MD_CHAR_DESC_DARTH_REVAN",				qfalse },
 	{ "Darth Revan",					"[KOTOR - Hooded Unmasked]",			"",				"md_revan_nomask",				"revan",				"model_nomask",					"revan",					"",						"red",			"",			1,		30,		ERA_SITH_EMPIRE,	BOTH_SABERSLOW_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/revan/misc/victory1.mp3",				"",		1.0f,	"@MD_CHAR_DESC_DARTH_REVAN",				 qtrue },
 	{ "Darth Revan",					"[KOTOR - Unmasked]",					"",				"md_revan_nomask_nh",			"revan",				"model_nomask_nohood",			"revan",					"",						"red",			"",			1,		30,		ERA_SITH_EMPIRE,	BOTH_SABERSLOW_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/revan/misc/victory1.mp3",				"",		1.0f,	"@MD_CHAR_DESC_DARTH_REVAN",				 qtrue },
-	{ "Revan Reborn",					"[KOTOR - Hooded Masked]",				"",				"md_revanr",					"revan_reborn",			"model_default",				"revan",					"revan2",				"red",			"purple",	6,		64,		ERA_SITH_EMPIRE,	BOTH_STAND_BLOCKING_ON_DUAL,		BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/revan/misc/victory1.mp3",				"",		1.0f,	"@MD_CHAR_DESC_DARTH_REVAN",				 qtrue },
-	{ "Revan Reborn",					"[KOTOR - Hooded Unmasked]",			"",				"md_revanr_nomask",				"revan_reborn",			"model_nomask",					"revan",					"revan2",				"red",			"purple",	6,		64,		ERA_SITH_EMPIRE,	BOTH_STAND_BLOCKING_ON_DUAL,		BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/revan/misc/victory1.mp3",				"",		1.0f,	"@MD_CHAR_DESC_DARTH_REVAN",				 qtrue },
-	{ "Revan Reborn",					"[KOTOR - Unmasked]",					"",				"md_revanr_nomask_nh",			"revan_reborn",			"model_nomask_nohood",			"revan",					"revan2",				"red",			"purple",	6,		64,		ERA_SITH_EMPIRE,	BOTH_STAND_BLOCKING_ON_DUAL,		BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/revan/misc/victory1.mp3",				"",		1.0f,	"@MD_CHAR_DESC_DARTH_REVAN",				 qtrue },
+	{ "Revan Reborn",					"[KOTOR - Hooded Masked]",				"",				"md_revanr",					"revan_reborn",			"model_default",				"revan",					"revan2",				"red",			"purple",	6,		64,		ERA_SITH_EMPIRE,	BOTH_SABERDUAL_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/revan/misc/victory1.mp3",				"",		1.0f,	"@MD_CHAR_DESC_DARTH_REVAN",				 qtrue },
+	{ "Revan Reborn",					"[KOTOR - Hooded Unmasked]",			"",				"md_revanr_nomask",				"revan_reborn",			"model_nomask",					"revan",					"revan2",				"red",			"purple",	6,		64,		ERA_SITH_EMPIRE,	BOTH_SABERDUAL_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/revan/misc/victory1.mp3",				"",		1.0f,	"@MD_CHAR_DESC_DARTH_REVAN",				 qtrue },
+	{ "Revan Reborn",					"[KOTOR - Unmasked]",					"",				"md_revanr_nomask_nh",			"revan_reborn",			"model_nomask_nohood",			"revan",					"revan2",				"red",			"purple",	6,		64,		ERA_SITH_EMPIRE,	BOTH_SABERDUAL_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/revan/misc/victory1.mp3",				"",		1.0f,	"@MD_CHAR_DESC_DARTH_REVAN",				 qtrue },
 	{ "Darth Sion",						"[KOTOR]",								"",				"md_sion",						"sion",					"model_default",				"sion",						"",						"red",			"",			1,		30,		ERA_SITH_EMPIRE,	BOTH_SABERSLOW_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/sion/misc/taunt1.mp3",					"",		1.0f,	"@MD_CHAR_DESC_DARTH_SION",					qfalse },
 	{ "Darth Sion",						"[KOTOR - Alternative]",				"",				"md_sion_alt",					"sion",					"model_k2",						"sion",						"",						"red",			"",			1,		30,		ERA_SITH_EMPIRE,	BOTH_SABERSLOW_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/sion/misc/taunt1.mp3",					"",		1.0f,	"@MD_CHAR_DESC_DARTH_SION",					 qtrue },
 	{ "Darth Sion",						"[The Force Unleashed]",				"",				"md_sion_tfu",					"sion",					"model_tfu",					"sion",						"",						"red",			"",			1,		30,		ERA_SITH_EMPIRE,	BOTH_SABERSLOW_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/sion/misc/taunt1.mp3",					"",		1.0f,	"@MD_CHAR_DESC_DARTH_SION",					 qtrue },
 	{ "Darth Traya",					"[KOTOR - Sith]",						"",				"md_traya",						"traya",				"model_default",				"revan",					"",						"red",			"",			1,		30,		ERA_SITH_EMPIRE,	BOTH_SABERFAST_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/traya/misc/taunt2.mp3",				"",		1.0f,	"@MD_CHAR_DESC_DARTH_TRAYA",				qfalse },
-	{ "Darth Vindican",					"[KOTOR]",								"",				"md_vindican",					"vindican",				"model_default",				"phobos",					"",						"red",			"",			7,		128,	ERA_SITH_EMPIRE,	BOTH_STAND_BLOCKING_ON_STAFF,		BOTH_PAIN1,			BOTH_PAIN2,			"",													"",		1.0f,	"@MD_CHAR_DESC_DARTH_VINDICAN",				qfalse },
-	{ "Darth Vindican",					"[KOTOR - Hooded]",						"",				"md_vindican_hooded",			"vindican",				"model_hood",					"phobos",					"",						"red",			"",			7,		128,	ERA_SITH_EMPIRE,	BOTH_STAND_BLOCKING_ON_STAFF,		BOTH_PAIN1,			BOTH_PAIN2,			"",													"",		1.0f,	"@MD_CHAR_DESC_DARTH_VINDICAN",				 qtrue },
+	{ "Darth Vindican",					"[KOTOR]",								"",				"md_vindican",					"vindican",				"model_default",				"phobos",					"",						"red",			"",			7,		128,	ERA_SITH_EMPIRE,	BOTH_SABERSTAFF_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"",													"",		1.0f,	"@MD_CHAR_DESC_DARTH_VINDICAN",				qfalse },
+	{ "Darth Vindican",					"[KOTOR - Hooded]",						"",				"md_vindican_hooded",			"vindican",				"model_hood",					"phobos",					"",						"red",			"",			7,		128,	ERA_SITH_EMPIRE,	BOTH_SABERSTAFF_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"",													"",		1.0f,	"@MD_CHAR_DESC_DARTH_VINDICAN",				 qtrue },
 	{ "Davik Kang",						"[KOTOR]",								"",				"md_davik",						"davik",				"model_default",				"menu_wp_blaster_kotor",	"",						"",				"",			0,		0,		ERA_SITH_EMPIRE,	TORSO_WEAPONREST3,					BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/calonord/misc/anger1.mp3",				"",		1.0f,	"@MD_CHAR_DESC_DAVIK_KANG",					qfalse },
 	{ "Davik Kang",						"[KOTOR - Alternative]",				"",				"md_davik_alt",					"davik",				"model_armorold",				"menu_wp_blaster_kotor",	"",						"",				"",			0,		0,		ERA_SITH_EMPIRE,	TORSO_WEAPONREST3,					BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/calonord/misc/anger1.mp3",				"",		1.0f,	"@MD_CHAR_DESC_DAVIK_KANG",					 qtrue },
 	{ "Emperor Valkorion",				"[KOTOR]",								"",				"md_valkorion",					"valkorion",			"model_default",				"",							"",						"",				"",			0,		0,		ERA_SITH_EMPIRE,	BOTH_STAND4,						BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/valkorion/misc/taunt2.mp3",			"",		1.0f,	"@MD_CHAR_DESC_EMPEROR_VALKORION",			qfalse },
 	{ "HK 47",							"[KOTOR]",								"",				"md_hk47",						"hk47",					"model_default",				"menu_wp_blaster_kotor",	"",						"",				"",			0,		0,		ERA_SITH_EMPIRE,	TORSO_WEAPONREST3,					BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/hk47/misc/taunt2.mp3",					"",		1.0f,	"@MD_CHAR_DESC_HK47",						qfalse },
 	{ "Imperial Trooper",				"[KOTOR - Rifle]",						"",				"md_sithtrooper_tor",			"sithtrooper_tor",		"model_default",				"menu_wp_rebelrifle_kotor",	"",						"",				"",			0,		0,		ERA_SITH_EMPIRE,	TORSO_WEAPONREST3,					BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/sithtrooper_tor/misc/taunt2.mp3",		"",		1.0f,	"@MD_CHAR_DESC_IMPERIAL_TROOPER_KOTOR",		qfalse },
 	{ "Imperial Trooper",				"[KOTOR - Sniper]",						"",				"md_sithtrooper_tor_disruptor",	"sithtrooper_tor",		"model_default",				"menu_wp_disruptor_kotor",	"",						"",				"",			0,		0,		ERA_SITH_EMPIRE,	TORSO_WEAPONREST3,					BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/sithtrooper_tor/misc/taunt2.mp3",		"",		1.0f,	"@MD_CHAR_DESC_IMPERIAL_TROOPER_KOTOR",		 qtrue },
-	{ "Jorak Uln",						"[KOTOR]",								"",				"md_jorak",						"sith_officer",			"model_jorak",					"dual_5",					"",						"red",			"",			7,		128,	ERA_SITH_EMPIRE,	BOTH_STAND_BLOCKING_ON_STAFF,		BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/jorak/misc/taunt4.mp3",				"",		1.0f,	"@MD_CHAR_DESC_JORAK_ULN",					qfalse },
+	{ "Jorak Uln",						"[KOTOR]",								"",				"md_jorak",						"sith_officer",			"model_jorak",					"dual_5",					"",						"red",			"",			7,		128,	ERA_SITH_EMPIRE,	BOTH_SABERSTAFF_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/jorak/misc/taunt4.mp3",				"",		1.0f,	"@MD_CHAR_DESC_JORAK_ULN",					qfalse },
 	{ "Lord Scourge",					"[KOTOR]",								"",				"md_scourge",					"scourge",				"model_default",				"nihilus",					"",						"red",			"",			1,		30,		ERA_SITH_EMPIRE,	BOTH_SABERSLOW_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"",													"",		1.0f,	"@MD_CHAR_DESC_LORD_SCOURGE",				qfalse },
 	{ "Mandalore The Ultimate",			"[KOTOR]",								"",				"md_mandalore_ultimate",		"mandalore_ultimate",	"model_default",				"menu_wp_blaster_kotor",	"",						"",				"",			0,		0,		ERA_SITH_EMPIRE,	TORSO_WEAPONREST3,					BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/mandalore_ultimate/misc/taunt1.mp3",	"",		1.0f,	"@MD_CHAR_DESC_MANDALORE_ULTIMATE",			qfalse },
 	{ "Neo-Crusader",					"[KOTOR - Blue]",						"",				"md_neocrusader",				"neocrusader",			"model_default",				"menu_wp_blaster_kotor",	"",						"",				"",			0,		0,		ERA_SITH_EMPIRE,	TORSO_WEAPONREST3,					BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/sithtrooper2/misc/taunt1.mp3",			"",		1.0f,	"@MD_CHAR_DESC_NEO_CRUSADER",				qfalse },
@@ -290,7 +291,7 @@ static constexpr charMD_t charMD[] = {
 	{ "Sith Warrior",					"[KOTOR]",								"",				"sith_kotor3",					"jedi_kotor",			"model_sith2",					"single_2",					"",						"red",			"",			1,		14,		ERA_SITH_EMPIRE,	BOTH_SABERFAST_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/sith_acolyte/misc/taunt1.mp3",			"",		1.0f,	"@MD_CHAR_DESC_SITH_KOTOR",					 qtrue },
 	{ "Sith Warrior",					"[KOTOR]",								"",				"sith_kotor4",					"jedi_kotor",			"model_sith3",					"single_2",					"",						"red",			"",			1,		14,		ERA_SITH_EMPIRE,	BOTH_SABERFAST_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/sith_acolyte/misc/taunt1.mp3",			"",		1.0f,	"@MD_CHAR_DESC_SITH_KOTOR",					 qtrue },
 	{ "Thexan",							"[KOTOR]",								"",				"md_thexan",					"thexan",				"model_default",				"galenmarek_cjr",			"",						"yellow",		"",			1,		14,		ERA_SITH_EMPIRE,	BOTH_SABERFAST_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/thexan/misc/gloat1.mp3",				"",		1.0f,	"@MD_CHAR_DESC_THEXAN",						qfalse },
-	{ "Uthar Wynn",						"[KOTOR]",								"",				"md_uthar",						"sith_officer",			"model_uthar",					"dual_4",					"",						"red",			"",			7,		128,	ERA_SITH_EMPIRE,	BOTH_STAND_BLOCKING_ON_STAFF,		BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/uthar/misc/taunt1.mp3",				"",		1.0f,	"@MD_CHAR_DESC_UTHAR_WYNN",					qfalse },
+	{ "Uthar Wynn",						"[KOTOR]",								"",				"md_uthar",						"sith_officer",			"model_uthar",					"dual_4",					"",						"red",			"",			7,		128,	ERA_SITH_EMPIRE,	BOTH_SABERSTAFF_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/uthar/misc/taunt1.mp3",				"",		1.0f,	"@MD_CHAR_DESC_UTHAR_WYNN",					qfalse },
 	{ "Visas Marr",						"[KOTOR]",								"",				"md_visas",						"visas",				"model_default",				"dagan",					"",						"red",			"",			1,		14,		ERA_SITH_EMPIRE,	BOTH_SABERFAST_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/visas/misc/taunt3.mp3",				"",		1.0f,	"@MD_CHAR_DESC_VISAS_MARR",					qfalse },
 	{ "Visas Marr",						"[KOTOR - Alternative]",				"",				"md_visas_dark",				"visas",				"model_dark",					"dagan",					"",						"red",			"",			1,		14,		ERA_SITH_EMPIRE,	BOTH_SABERFAST_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/visas/misc/taunt3.mp3",				"",		1.0f,	"@MD_CHAR_DESC_VISAS_MARR",					 qtrue },
 	{ "Yuthura Ban",					"[KOTOR]",								"",				"md_yuthura",					"yuthura",				"model_default",				"single_1",					"",						"red",			"",			1,		14,		ERA_SITH_EMPIRE,	BOTH_SABERFAST_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/yuthura/misc/taunt2.mp3",				"",		1.0f,	"@MD_CHAR_DESC_YUTHURA_BAN",				qfalse },
@@ -428,7 +429,7 @@ static constexpr charMD_t charMD[] = {
 	{ "Jedi Brute",						"[Episode I-III]",						"",				"md_jbrute",					"jedibrute",			"model_default",				"dual_4",					"",						"green",		"",			7,		128,	ERA_REPUBLIC,		BOTH_STAND_BLOCKING_ON_STAFF,		BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/jedi_brute/misc/taunt1.mp3",			"",		1.0f,	"@MD_CHAR_DESC_JEDI_BRUTE",					 qtrue },
 	{ "Joi Her'era",					"[Movie Duels]",						"",				"md_joey",						"md_joey",				"model_default",				"boc",						"",						"purple",		"",			1,		14,		ERA_REPUBLIC,		BOTH_SABERFAST_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/joey/misc/victory2.mp3",				"",		1.0f,	"@MD_CHAR_DESC_JOEY",						 qtrue },
 	{ "Ti'Ori",							"[Movie Duels]",						"",				"theory",						"Theory",				"model_default",				"quigon",					"",						"green",		"",			1,		14,		ERA_REPUBLIC,		BOTH_SABERFAST_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/theory/misc/taunt2.mp3",				"",		1.0f,	"@MD_CHAR_DESC_THEORY",						 qtrue },
-	{ "Jedi Temple Guard",				"[The Clone Wars]",						"",				"md_templeguard",				"jtguard",				"model_default",				"temple_guard",				"",						"yellow",		"",			7,		128,	ERA_REPUBLIC,		BOTH_STAND_BLOCKING_ON_STAFF,		BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/jtguard/misc/taunt3.mp3",				"",		1.0f,	"@MD_CHAR_DESC_JEDI_TEMPLE_GUARD",			qfalse },
+	{ "Jedi Temple Guard",				"[The Clone Wars]",						"",				"md_templeguard",				"jtguard",				"model_default",				"temple_guard",				"",						"yellow",		"",			7,		128,	ERA_REPUBLIC,		BOTH_SABERSTAFF_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/jtguard/misc/taunt3.mp3",				"",		1.0f,	"@MD_CHAR_DESC_JEDI_TEMPLE_GUARD",			qfalse },
 	{ "Jedi Temple Guard",				"[Rebels]",								"",				"md_templeguard_rebels",		"GI_rebels",			"model_jtguard",				"temple_guard_reb",			"",						"yellow",		"",			7,		128,	ERA_REPUBLIC,		BOTH_STAND_BLOCKING_ON_STAFF,		BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/jtguard/misc/taunt3.mp3",				"",		1.0f,	"@MD_CHAR_DESC_JEDI_TEMPLE_GUARD",			 qtrue },
 	{ "Jocasta Nu",						"[Episode I-III]",						"",				"md_jocasta",					"jocasta",				"model_default",				"jocasta_nu",				"",						"blue",			"",			1,		6,		ERA_REPUBLIC,		BOTH_SABERFAST_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/jocasta/misc/taunt1.mp3",				"",		1.0f,	"@MD_CHAR_DESC_JOCASTA_NU",					qfalse },
 	{ "Kelnacca",						"[The Acolyte]",						"",				"md_kelnacca",					"kelnacca",				"model_default",				"kelnacca",					"",						"green",		"",			2,		12,		ERA_REPUBLIC,		BOTH_SABERSLOW_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/chewbacca/misc/taunt1.mp3",			"",		1.0f,	"@MD_CHAR_DESC_KELNACCA",					qfalse },
@@ -506,7 +507,7 @@ static constexpr charMD_t charMD[] = {
 	{ "Sarissa Jeng",					"[The Clone Wars]",						"",				"md_sarissa_jeng",				"sarissa_jeng",			"model_default",				"luminara",					"",						"blue",			"",			1,		14,		ERA_REPUBLIC,		BOTH_SABERFAST_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"",													"",		1.0f,	"@MD_CHAR_DESC_SARISSA_JENG",				qfalse },
 	{ "Shaak Ti",						"[Episode I-III]",						"",				"md_shaak_ti",					"shaak_ti",				"model_default",				"shaak",					"",						"blue",			"",			1,		14,		ERA_REPUBLIC,		BOTH_SABERFAST_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/shaak_ti/misc/taunt5.mp3",				"",		1.0f,	"@MD_CHAR_DESC_SHAAK_TI",					qfalse },
 	{ "Shaak Ti",						"[The Force Unleashed - Felucia]",		"",				"md_shaakti_tfu",				"shaakti_TFU",			"model_default",				"shaak",					"",						"blue",			"",			1,		14,		ERA_REPUBLIC,		BOTH_SABERFAST_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/shaak_ti/misc/taunt5.mp3",				"",		1.0f,	"@MD_CHAR_DESC_SHAAK_TI",					 qtrue },
-	{ "Shakkra Kien",					"[The Clone Wars]",						"",				"md_guardboss_jt",				"jtguard_boss",			"model_default",				"temple_guard",				"",						"orange",		"",			7,		128,	ERA_REPUBLIC,		BOTH_STAND_BLOCKING_ON_STAFF,		BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/jtguard/misc/taunt3.mp3",				"",		1.0f,	"@MD_CHAR_DESC_SHAKKRA_KIEN",				qfalse },
+	{ "Shakkra Kien",					"[The Clone Wars]",						"",				"md_guardboss_jt",				"jtguard_boss",			"model_default",				"temple_guard",				"",						"orange",		"",			7,		128,	ERA_REPUBLIC,		BOTH_SABERSTAFF_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/jtguard/misc/taunt3.mp3",				"",		1.0f,	"@MD_CHAR_DESC_SHAKKRA_KIEN",				qfalse },
 	{ "Sora Bulq",						"[The Clone Wars]",						"",				"md_sora",						"sora_bulq",			"model_default",				"saesee",					"",						"blue",			"",			1,		10,		ERA_REPUBLIC,		BOTH_SABERFAST_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/sora_bulq/misc/taunt2.mp3",			"",		1.0f,	"@MD_CHAR_DESC_SORA_BULQ",					qfalse },
 	{ "Serra Keto",						"[Episode III]",						"",				"md_serra",						"serraketo",			"model_default",				"quigon",					"quigon",				"green",		"green",	6,		64,		ERA_REPUBLIC,		BOTH_SABERDUAL_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/serraketo/misc/taunt4.mp3",			"",		1.0f,	"@MD_CHAR_DESC_SERRA_KETO",					qfalse },
 	{ "Sol",							"[The Acolyte]",						"",				"md_sol",						"sol",					"model_default",				"sol",						"",						"blue",			"",			2,		14,		ERA_REPUBLIC,		BOTH_SABERFAST_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/sol/misc/taunt1.mp3",					"",		1.0f,	"@MD_CHAR_DESC_SOL",						qfalse },
@@ -605,7 +606,7 @@ static constexpr charMD_t charMD[] = {
 
 	// Separatist Alliance
 	{ "Asajj Ventress",					"[The Clone Wars]",						"",				"md_ventress",					"asajj",				"model_default",				"ventress_tcw",				"ventress_tcw",			"red",			"red",		6,		64,		ERA_SEPARATIST,		BOTH_SABERDUAL_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/assajj/misc/taunt2.mp3",				"",		1.0f,	"@MD_CHAR_DESC_ASAJJ_VENTRESS",				qfalse },
-	{ "Asajj Ventress",					"[The Clone Wars - Staff]",				"",				"md_ven_dual",					"asajj",				"model_default",				"ventress_tcw_dual",		"",						"red",			"",			7,		128,	ERA_SEPARATIST,		BOTH_STAND_BLOCKING_ON_STAFF,		BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/assajj/misc/taunt2.mp3",				"",		1.0f,	"@MD_CHAR_DESC_ASAJJ_VENTRESS",				 qtrue },
+	{ "Asajj Ventress",					"[The Clone Wars - Staff]",				"",				"md_ven_dual",					"asajj",				"model_default",				"ventress_tcw_dual",		"",						"red",			"",			7,		128,	ERA_SEPARATIST,		BOTH_SABERSTAFF_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/assajj/misc/taunt2.mp3",				"",		1.0f,	"@MD_CHAR_DESC_ASAJJ_VENTRESS",				 qtrue },
 	{ "Asajj Ventress",					"[The Clone Wars - Nightsister]",		"",				"md_ven_ns",					"asajj",				"model_ns",						"ventress_tcw",				"ventress_tcw",			"red",			"red",		6,		64,		ERA_SEPARATIST,		BOTH_SABERDUAL_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/assajj/misc/taunt2.mp3",				"",		1.0f,	"@MD_CHAR_DESC_ASAJJ_VENTRESS",				 qtrue },
 	{ "Asajj Ventress",					"[The Clone Wars - Bounty Hunter]",		"",				"md_ven_bh",					"asajj_bh",				"model_default",				"ventress_tcw",				"ventress_tcw",			"red",			"red",		6,		64,		ERA_SEPARATIST,		BOTH_SABERDUAL_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/assajj/misc/taunt2.mp3",				"",		1.0f,	"@MD_CHAR_DESC_ASAJJ_VENTRESS",				 qtrue },
 	{ "Asajj Ventress",					"[The Clone Wars - Disguised]",			"",				"md_ven_dg",					"asajj_bh",				"model_disguise",				"ventress_tcw",				"ventress_tcw",			"red",			"red",		6,		64,		ERA_SEPARATIST,		BOTH_SABERDUAL_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/assajj/misc/taunt2.mp3",				"",		1.0f,	"@MD_CHAR_DESC_ASAJJ_VENTRESS",				 qtrue },
@@ -667,8 +668,8 @@ static constexpr charMD_t charMD[] = {
 	{ "Jango Fett",						"[Episode II - Dual Pistols]",			"",				"md_jango_dual",				"jangofett",			"model_default",				"menu_wp_jango",			"menu_wp_jango",		"",				"",			0,		0,		ERA_SEPARATIST,		BOTH_WEAPONREST2P,					BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/jango_bf2/misc/anger2.mp3",			"",		1.0f,	"@MD_CHAR_DESC_JANGO_FETT",					 qtrue },
 	{ "Jedi Hunter Droid",				"[The Clone Wars]",						"",				"jhd",							"jhd",					"model_default_cape",			"single_2",					"single_2",				"red",			"red",		6,		64,		ERA_SEPARATIST,		BOTH_SABERDUAL_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/jhd/misc/taunt1.mp3",					"",		1.0f,	"@MD_CHAR_DESC_JEDI_HUNTER_DROID",			qfalse },
 	{ "Jedi Hunter Droid",				"[The Clone Wars - Prototype]",			"",				"md_jhd_proto",					"jhd",					"model_alloy_cape",				"single_2",					"single_2",				"red",			"red",		6,		64,		ERA_SEPARATIST,		BOTH_SABERDUAL_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/jhd/misc/taunt1.mp3",					"",		1.0f,	"@MD_CHAR_DESC_JEDI_HUNTER_DROID",			 qtrue },
-	{ "Magnaguard",						"[Episode III - Grievous's Bodyguard]",	"",				"md_magnaguard",				"magnaguard",			"model_utapau",					"electrostaff",				"",						"",				"",			7,		128,	ERA_SEPARATIST,		BOTH_STAND_BLOCKING_ON_STAFF,		BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/magnaguard/misc/taunt3.mp3",			"",		1.0f,	"@MD_CHAR_DESC_MAGNAGUARD",					qfalse },
-	{ "Magnaguard",						"[The Clone Wars - Dooku's Bodyguard]",	"",				"md_magnaguard_tcw",			"magnaguard",			"model_tcw",					"magnaguard_staff2",		"",						"",				"",			7,		128,	ERA_SEPARATIST,		BOTH_STAND_BLOCKING_ON_STAFF,		BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/magnaguard/misc/taunt3.mp3",			"",		1.0f,	"@MD_CHAR_DESC_MAGNAGUARD",					 qtrue },
+	{ "Magnaguard",						"[Episode III - Grievous's Bodyguard]",	"",				"md_magnaguard",				"magnaguard",			"model_utapau",					"electrostaff",				"",						"",				"",			7,		128,	ERA_SEPARATIST,		BOTH_SABERSTAFF_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/magnaguard/misc/taunt3.mp3",			"",		1.0f,	"@MD_CHAR_DESC_MAGNAGUARD",					qfalse },
+	{ "Magnaguard",						"[The Clone Wars - Dooku's Bodyguard]",	"",				"md_magnaguard_tcw",			"magnaguard",			"model_tcw",					"magnaguard_staff2",		"",						"",				"",			7,		128,	ERA_SEPARATIST,		BOTH_SABERSTAFF_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/magnaguard/misc/taunt3.mp3",			"",		1.0f,	"@MD_CHAR_DESC_MAGNAGUARD",					 qtrue },
 	{ "Mandalorian",					"[The Clone Wars - Death Watch]",		"",				"md_mando_dw",					"deathwatch",			"model_default",				"menu_wp_clonepistol",		"menu_wp_clonepistol",	"",				"",			0,		0,		ERA_SEPARATIST,		BOTH_WEAPONREST2P,					BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/mando_dw/misc/victory1.mp3",			"",		1.0f,	"@MD_CHAR_DESC_DEATH_WATCH",				qfalse },
 	{ "Mandalorian",					"[The Clone Wars - Death Watch]",		"",				"md_mando_maul",				"deathwatch",			"model_red",					"menu_wp_clonepistol",		"menu_wp_clonepistol",	"",				"",			0,		0,		ERA_SEPARATIST,		BOTH_WEAPONREST2P,					BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/mando_maul/misc/taunt3.mp3",			"",		1.0f,	"@MD_CHAR_DESC_DEATH_WATCH_MAUL",			 qtrue },
 	{ "Mandalorian",					"[The Clone Wars - Death Watch Warrior]", "",			"md_mando_maul2",				"deathwatch",			"model_redhand",				"menu_wp_clonepistol",		"menu_wp_clonepistol",	"",				"",			0,		0,		ERA_SEPARATIST,		BOTH_WEAPONREST2P,					BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/mando_maul/misc/taunt3.mp3",			"",		1.0f,	"@MD_CHAR_DESC_DEATH_WATCH_MAUL",			 qtrue },
@@ -716,11 +717,11 @@ static constexpr charMD_t charMD[] = {
 	{ "Cade Skywalker",					"[Star Wars Legacy]",					"",				"md_cade",						"cade",					"model_default",				"anakin_ep3",				"",						"green",		"",			1,		14,		ERA_REBELS,			BOTH_SABERFAST_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/cade/misc/taunt6.mp3",					"",		1.0f,	"@MD_CHAR_DESC_CADE_SKYWALKER",				qfalse },
 	{ "Cal Kestis",						"[Jedi Fallen Order]",					"",				"cal_kestis",					"cal_kestis",			"model_default",				"cal",						"",						"blue",			"",			1,		14,		ERA_REBELS,			BOTH_SABERFAST_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/cal_kestis/misc/taunt2.mp3",			"",		1.0f,	"@MD_CHAR_DESC_CAL_KESTIS",					qfalse },
 	{ "Cal Kestis",						"[Jedi Fallen Order - Poncho]",			"",				"cal_kestis_cape",				"cal_kestis",			"model_cape",					"cal",						"",						"blue",			"",			1,		14,		ERA_REBELS,			BOTH_SABERFAST_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/cal_kestis/misc/taunt2.mp3",			"",		1.0f,	"@MD_CHAR_DESC_CAL_KESTIS",					 qtrue },
-	{ "Cal Kestis",						"[Jedi Fallen Order - Staff]",			"",				"cal_kestis_staff",				"cal_kestis",			"model_default2",				"cal_staff",				"",						"blue",			"",			7,		128,	ERA_REBELS,			BOTH_STAND_BLOCKING_ON_STAFF,		BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/cal_kestis/misc/taunt2.mp3",			"",		1.0f,	"@MD_CHAR_DESC_CAL_KESTIS",					 qtrue },
+	{ "Cal Kestis",						"[Jedi Fallen Order - Staff]",			"",				"cal_kestis_staff",				"cal_kestis",			"model_default2",				"cal_staff",				"",						"blue",			"",			7,		128,	ERA_REBELS,			BOTH_SABERSTAFF_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/cal_kestis/misc/taunt2.mp3",			"",		1.0f,	"@MD_CHAR_DESC_CAL_KESTIS",					 qtrue },
 	{ "Cal Kestis",						"[Jedi Fallen Order - Padawan]",		"",				"cal_kestis_jedi",				"cal_kestis_jedi",		"model_default",				"cal",						"",						"blue",			"",			1,		6,		ERA_REBELS,			BOTH_SABERFAST_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/cal_kestis/misc/taunt2.mp3",			"",		1.0f,	"@MD_CHAR_DESC_CAL_KESTIS",					 qtrue },
-	{ "Cal Kestis",						"[Jedi Fallen Order - Inquisitor]",		"",				"cal_inquisitor",				"cal_inquisitor",		"model_default",				"cal_staff",				"",						"red",			"",			7,		128,	ERA_REBELS,			BOTH_STAND_BLOCKING_ON_STAFF,		BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/cal_kestis/misc/taunt2.mp3",			"",		1.0f,	"@MD_CHAR_DESC_CAL_KESTIS",					 qtrue },
+	{ "Cal Kestis",						"[Jedi Fallen Order - Inquisitor]",		"",				"cal_inquisitor",				"cal_inquisitor",		"model_default",				"cal_staff",				"",						"red",			"",			7,		128,	ERA_REBELS,			BOTH_SABERSTAFF_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/cal_kestis/misc/taunt2.mp3",			"",		1.0f,	"@MD_CHAR_DESC_CAL_KESTIS",					 qtrue },
 	{ "Cal Kestis",						"[Jedi Survivor]",						"",				"cal_survivor",					"cal_survivor",			"model_default",				"cal_js",					"",						"blue",			"",			1,		14,		ERA_REBELS,			BOTH_SABERFAST_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/cal_kestis/misc/taunt2.mp3",			"",		1.0f,	"@MD_CHAR_DESC_CAL_KESTIS",					 qtrue },
-	{ "Cal Kestis",						"[Jedi Survivor - Staff]",				"",				"cal_survivor_staff",			"cal_survivor",			"model_default",				"cal_staff_js",				"",						"blue",			"",			7,		128,	ERA_REBELS,			BOTH_STAND_BLOCKING_ON_STAFF,		BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/cal_kestis/misc/taunt2.mp3",			"",		1.0f,	"@MD_CHAR_DESC_CAL_KESTIS",					 qtrue },
+	{ "Cal Kestis",						"[Jedi Survivor - Staff]",				"",				"cal_survivor_staff",			"cal_survivor",			"model_default",				"cal_staff_js",				"",						"blue",			"",			7,		128,	ERA_REBELS,			BOTH_SABERSTAFF_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/cal_kestis/misc/taunt2.mp3",			"",		1.0f,	"@MD_CHAR_DESC_CAL_KESTIS",					 qtrue },
 	{ "Caleb Dume",						"[Rebels]",								"",				"md_caleb",						"caleb_dume",			"model_default",				"kanan_tbb",				"",						"blue",			"",			1,		6,		ERA_REBELS,			BOTH_SABERFAST_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/caleb_dume/misc/taunt1.mp3",			"",		1.0f,	"@MD_CHAR_DESC_CALEB_DUME",					qfalse },
 	{ "Caleb Dume",						"[Rebels - Robed]",						"",				"md_caleb_robed",				"caleb_dume",			"model_robed",					"kanan_tbb",				"",						"blue",			"",			1,		6,		ERA_REBELS,			BOTH_SABERFAST_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/caleb_dume/misc/taunt1.mp3",			"",		1.0f,	"@MD_CHAR_DESC_CALEB_DUME",					 qtrue },
 	{ "Caleb Dume",						"[Rebels - Hooded]",					"",				"md_caleb_hooded",				"caleb_dume",			"model_hooded",					"kanan_tbb",				"",						"blue",			"",			1,		6,		ERA_REBELS,			BOTH_SABERFAST_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/caleb_dume/misc/taunt1.mp3",			"",		1.0f,	"@MD_CHAR_DESC_CALEB_DUME",					 qtrue },
@@ -758,7 +759,7 @@ static constexpr charMD_t charMD[] = {
 	{ "Hera Syndulla",					"[Rebels]",								"",				"md_hera",						"hera",					"model_default",				"menu_wp_blaster",			"",						"",				"",			0,		0,		ERA_REBELS,			TORSO_WEAPONREST3,					BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/hera/misc/victory2.mp3",				"",		1.0f,	"@MD_CHAR_DESC_HERA_SYNDULLA",				qfalse },
 	{ "Jan Ors",						"[Jedi Outcast]",						"",				"jan",							"jan",					"model_default",				"menu_wp_blaster",			"",						"",				"",			0,		0,		ERA_REBELS,			TORSO_WEAPONREST3,					BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/jan/misc/taunt1.mp3",					"",		1.0f,	"@MD_CHAR_DESC_JAN_ORS",					qfalse },
 	{ "Jan Ors",						"[Dark Forces II]",						"",				"md_jan_df2",					"jan",					"model_df2",					"menu_wp_blaster",			"",						"",				"",			0,		0,		ERA_REBELS,			TORSO_WEAPONREST3,					BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/jan/misc/taunt1.mp3",					"",		1.0f,	"@MD_CHAR_DESC_JAN_ORS",					 qtrue },
-	{ "Jaro Tapal",						"[Jedi Fallen Order]",					"",				"jaro_tapal",					"jaro_tapal",			"model_default",				"cal_staff",				"",						"blue",			"",			7,		128,	ERA_REBELS,			BOTH_STAND_BLOCKING_ON_STAFF,		BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/jarotapal/misc/taunt1.mp3",			"",		1.0f,	"@MD_CHAR_DESC_JARO_TAPAL",					qfalse },
+	{ "Jaro Tapal",						"[Jedi Fallen Order]",					"",				"jaro_tapal",					"jaro_tapal",			"model_default",				"cal_staff",				"",						"blue",			"",			7,		128,	ERA_REBELS,			BOTH_SABERSTAFF_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/jarotapal/misc/taunt1.mp3",			"",		1.0f,	"@MD_CHAR_DESC_JARO_TAPAL",					qfalse },
 	{ "Jawa",							"[Episode IV]",							"",				"jawa",							"jawa",					"model_default",				"",							"",						"",				"",			0,		0,		ERA_REBELS,			BOTH_MD_CIN_1,						BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/jawa/misc/anger2.mp3",					"",		0.7f,	"@MD_CHAR_DESC_JAWA",						qfalse },
 	{ "Jawa",							"[Episode IV - Weapon]",				"",				"jawa_armed",					"jawa",					"model_default",				"",							"",						"",				"",			0,		0,		ERA_REBELS,			BOTH_MD_CIN_1,						BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/jawa/misc/anger2.mp3",					"",		0.7f,	"@MD_CHAR_DESC_JAWA",						 qtrue },
 	{ "Jedi Knight",					"[Jedi Academy]",						"",				"jedi_hm1",						"jedi_hm",				"|head_A1|torso_A1|lower_D1",	"single_4",					"",						"blue",			"",			2,		14,		ERA_REBELS,			BOTH_SABERFAST_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/jedi1/misc/taunt1.mp3",				"",		1.0f,	"@MD_CHAR_DESC_JEDI_KNIGHT",				qfalse },
@@ -956,10 +957,10 @@ static constexpr charMD_t charMD[] = {
 	{ "Boba Fett",						"[The Mandalorian - New Armor No Helmet]",	"",			"boba_fett_nohelmet2",			"bobafett",				"model_nohelm2",				"menu_wp_boba",				"",						"",				"",			0,		0,		ERA_EMPIRE,			TORSO_WEAPONREST3,					BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/boba_fett/misc/anger1.mp3",			"",		1.0f,	"@MD_CHAR_DESC_BOBA_FETT",					 qtrue },
 	{ "Boc",							"[Dark Forces II]",						"",				"md_boc",						"boc",					"model_default",				"boc",						"boc",					"purple",		"purple",	6,		64,		ERA_EMPIRE,			BOTH_SABERDUAL_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/boc/misc/taunt1.mp3",					"",		1.0f,	"@MD_CHAR_DESC_BOC",						qfalse },
 	{ "Bossk",							"[Episode V]",							"",				"md_bossk",						"bossk",				"model_default",				"menu_wp_blaster",			"",						"",				"",			0,		0,		ERA_EMPIRE,			TORSO_WEAPONREST3,					BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/trandoshan/misc/taunt1.mp3",			"",		1.0f,	"@MD_CHAR_DESC_BOSSK",						qfalse },
-	{ "Dagan Gera",						"[Jedi Fallen Order]",					"",				"md_dagan",						"dagan_gera",			"model_default",				"dagan_staff",				"",						"red",			"",			7,		128,	ERA_EMPIRE,			BOTH_STAND_BLOCKING_ON,				BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/dagan/misc/taunt2.mp3",				"",		1.0f,	"@MD_CHAR_DESC_DAGAN_GERA",					qfalse },
-	{ "Dagan Gera",						"[Jedi Fallen Order - No Arm]",			"",				"md_dagan_noarm",				"dagan_gera",			"model_noarm",					"dagan_staff",				"",						"red",			"",			7,		128,	ERA_EMPIRE,			BOTH_STAND_BLOCKING_ON,				BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/dagan/misc/taunt2.mp3",				"",		1.0f,	"@MD_CHAR_DESC_DAGAN_GERA",					 qtrue },
+	{ "Dagan Gera",						"[Jedi Fallen Order]",					"",				"md_dagan",						"dagan_gera",			"model_default",				"dagan_staff",				"",						"red",			"",			7,		128,	ERA_EMPIRE,			BOTH_SABERSTAFF_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/dagan/misc/taunt2.mp3",				"",		1.0f,	"@MD_CHAR_DESC_DAGAN_GERA",					qfalse },
+	{ "Dagan Gera",						"[Jedi Fallen Order - No Arm]",			"",				"md_dagan_noarm",				"dagan_gera",			"model_noarm",					"dagan_staff",				"",						"red",			"",			7,		128,	ERA_EMPIRE,			BOTH_SABERSTAFF_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/dagan/misc/taunt2.mp3",				"",		1.0f,	"@MD_CHAR_DESC_DAGAN_GERA",					 qtrue },
 	{ "Dagan Gera",						"[Jedi Fallen Order - Shirtless]",		"",				"md_dagan_shirtless",			"dagan_gera_sl",		"model_default",				"dagan",					"",						"red",			"",			2,		12,		ERA_EMPIRE,			BOTH_STAND_BLOCKING_ON,				BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/dagan/misc/taunt2.mp3",				"",		1.0f,	"@MD_CHAR_DESC_DAGAN_GERA",					 qtrue },
-	{ "Dagan Gera",						"[Jedi Fallen Order - Jedi]",			"",				"md_dagan_jedi",				"dagan_gera",			"model_jedi",					"dagan",					"",						"yellow",		"",			1,		14,		ERA_EMPIRE,			BOTH_STAND_BLOCKING_ON,				BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/dagan/misc/taunt2.mp3",				"",		1.0f,	"@MD_CHAR_DESC_DAGAN_GERA",					 qtrue },
+	{ "Dagan Gera",						"[Jedi Fallen Order - Jedi]",			"",				"md_dagan_jedi",				"dagan_gera",			"model_jedi",					"dagan",					"",						"yellow",		"",			1,		14,		ERA_EMPIRE,			BOTH_SABERFAST_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/dagan/misc/taunt2.mp3",				"",		1.0f,	"@MD_CHAR_DESC_DAGAN_GERA",					 qtrue },
 	{ "Daine",							"[Episode IV]",							"",				"Daine",						"daine",				"model_default",				"",							"",						"",				"",			0,		0,		ERA_EMPIRE,			BOTH_STAND4,						BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/io2/misc/anger1.mp3",					"",		1.0f,	"@MD_CHAR_DESC_DAINE",						qfalse },
 	{ "Dark Trooper",					"[The Mandalorian]",					"",				"md_darktrooper",				"darktrooper_tv",		"model_default",				"menu_wp_blaster",			"",						"",				"",			0,		0,		ERA_EMPIRE,			BOTH_STAND1,						BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/3rd_dt/misc/taunt1.mp3",				"",		0.7f,	"@MD_CHAR_DESC_DARK_TROOPER",				qfalse },
 	{ "Darth Desolous",					"[The Force Unleashed]",				"",				"darthdesolous",				"darthdesolous",		"model_default",				"desolous",					"desolous_shield",		"red",			"",			6,		64,		ERA_EMPIRE,			BOTH_SABERFAST_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/darthdesolous/misc/taunt1.mp3",		"",		1.0f,	"@MD_CHAR_DESC_DARTH_DESOLOUS",				qfalse },
@@ -5924,8 +5925,8 @@ void UI_LoadMenus(const char* menuFile, const qboolean reset)
 	Com_Printf("----------------------- MovieDuels-SJE-SP -----------------------\n");
 	Com_Printf("-----------------------------------------------------------------\n");
 	Com_Printf("-------------------------- Update 9.0 ---------------------------\n");
-	Com_Printf("--------------------- Build Date 23/12/2026 ---------------------\n");// build date
-	Com_Printf("--------------------------- Build 12 ----------------------------\n");
+	Com_Printf("--------------------- Build Date 24/12/2026 ---------------------\n");// build date
+	Com_Printf("--------------------------- Build 13 ----------------------------\n");
 	Com_Printf("-----------------------------------------------------------------\n");
 	Com_Printf("-------------------------- Lightsaber ---------------------------\n");
 	Com_Printf("---------- An elegant weapon for a more civilized age -----------\n");
@@ -10040,6 +10041,48 @@ static void UI_UpdateCharacterSkin()
 #endif
 }
 
+// The character menu's preview, just loaded with its select animation: the character's own version of it, if the
+// animation set the model is on has one (2026-12-23: Anakin, Dooku, Vader... all stood in the general stance)
+static void UI_PlayOwnPreviewAnim(itemDef_t* item, const char* model_path)
+{
+	const auto model_ptr = static_cast<modelDef_t*>(item->typeData);
+	if (!model_ptr || !model_ptr->g2anim || !(item->flags & ITF_G2VALID) || !item->ghoul2.size())
+	{
+		return;
+	}
+
+	fileHandle_t f = 0;
+	char buf[136] = {};
+	char anim_name[MAX_QPATH] = {};
+	const int len = ui.FS_FOpenFile(model_path, &f, FS_READ);
+	if (!f)
+	{
+		return;
+	}
+	const int got = len < static_cast<int>(sizeof buf) ? len : static_cast<int>(sizeof buf);
+	if (got > 0)
+	{
+		ui.FS_Read(buf, got, f);
+	}
+	ui.FS_FCloseFile(f);
+	MD_GlmAnimName(buf, got, anim_name, sizeof anim_name);
+
+	const char* gla_name = re.G2API_GetGLAName(&item->ghoul2[0]);
+	int anim_index = -1;
+	if (!gla_name || !gla_name[0] || !UI_ParseAnimFileSet(gla_name, &anim_index) || anim_index < 0)
+	{
+		return;
+	}
+	const int own = MD_PreviewOwnAnim(model_ptr->g2anim, MD_StyleForAnimSet(anim_name),
+		ui_knownAnimFileSets[anim_index].animations, animTable);
+	if (own != model_ptr->g2anim)
+	{
+		model_ptr->g2anim = own;
+		uiInfo.movesBaseAnim = animTable[own].name; // Item_Model_Paint starts this one again
+		DC->g2hilev_SetAnim(&item->ghoul2[0], "model_root", own, qfalse);
+	}
+}
+
 #ifdef NEW_FEEDER_V7
 static void UI_UpdateCharacter(qboolean changedModel, qboolean newLoad)
 #else
@@ -10097,6 +10140,10 @@ static void UI_UpdateCharacter(const qboolean changedModel)
 
 	Com_sprintf(modelPath, sizeof modelPath, "models/players/%s/model.glm", Cvar_VariableString("ui_char_model"));
 	ItemParse_asset_model_go(item, modelPath);
+	if (!strcmp(menu->window.name, "ingamecharacter"))
+	{
+		UI_PlayOwnPreviewAnim(item, modelPath);
+	}
 
 	if (changedModel)
 	{

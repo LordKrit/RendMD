@@ -1154,7 +1154,7 @@ static void CG_General(centity_t* cent)
 		ent.hModel = 0;
 	}
 	else if (cent->currentState.modelGhoul2 >= G2_MODELPART_HEAD &&
-		cent->currentState.modelGhoul2 <= G2_MODELPART_RLEG &&
+		cent->currentState.modelGhoul2 <= G2_MODELPART_LHAND &&
 		/*cent->currentState.modelIndex < MAX_CLIENTS &&*/
 		cent->currentState.weapon == G2_MODEL_PART)
 	{
@@ -1175,14 +1175,16 @@ static void CG_General(centity_t* cent)
 		{
 			cl_ent = &cg_entities[cent->currentState.otherentityNum2];
 		}
+		// (2026-12-23) a cutscene's script cut it off, maybe off a living one (as SP G_DoDismembermentcin): no matter the setting
+		const qboolean by_script = CG_NPCLimbsCut(cl_ent) & 1 << (cent->currentState.modelGhoul2 - G2_MODELPART_HEAD) ? qtrue : qfalse;
 
-		if (!dismember_settings)
+		if (!dismember_settings && !by_script)
 		{
 			//This client does not wish to see dismemberment.
 			return;
 		}
 
-		if (dismember_settings < 2 && (cent->currentState.modelGhoul2 == G2_MODELPART_HEAD || cent->currentState.
+		if (dismember_settings < 2 && !by_script && (cent->currentState.modelGhoul2 == G2_MODELPART_HEAD || cent->currentState.
 			modelGhoul2 == G2_MODELPART_WAIST))
 		{
 			//dismember settings are not high enough to display decaps and torso slashes
@@ -1201,19 +1203,19 @@ static void CG_General(centity_t* cent)
 			int new_bolt = 0;
 			int limb_bit = (1 << (cent->currentState.modelGhoul2 - 10));
 
-			if (cl_ent && cl_ent->torsoBolt & limb_bit)
+			if (cl_ent && cl_ent->torsoBolt & limb_bit && !by_script)
 			{
 				//already have this limb missing!
 				return;
 			}
 
-			if (cl_ent && !(cl_ent->currentState.eFlags & EF_DEAD))
+			if (cl_ent && !(cl_ent->currentState.eFlags & EF_DEAD) && !by_script)
 			{
 				//death flag hasn't made it through yet for the limb owner, we cannot create the limb until he's flagged as dead
 				return;
 			}
 
-			if (cl_ent && (!BG_InDeathAnim(cl_ent->currentState.torsoAnim) || !BG_InDeathAnim(
+			if (cl_ent && !by_script && (!BG_InDeathAnim(cl_ent->currentState.torsoAnim) || !BG_InDeathAnim(
 				cl_ent->pe.torso.animationNumber)))
 			{
 				//don't make it unless we're in an actual death anim already
@@ -1283,6 +1285,16 @@ static void CG_General(centity_t* cent)
 				limb_tag_name = "*r_hand_cap_r_arm";
 				stub_tag_name = "*r_arm_cap_r_hand";
 			}
+			else if (cent->currentState.modelGhoul2 == G2_MODELPART_LHAND)
+			{
+				rotate_bone = "lhand";
+				BG_GetRootSurfNameWithVariant(cl_ent->ghoul2, "l_hand", limb_name, sizeof limb_name);
+				BG_GetRootSurfNameWithVariant(cl_ent->ghoul2, "l_arm", stub_name, sizeof stub_name);
+				Com_sprintf(limb_cap_name, sizeof limb_cap_name, "%s_cap_l_arm", limb_name);
+				Com_sprintf(stub_cap_name, sizeof stub_cap_name, "%s_cap_l_hand", stub_name);
+				limb_tag_name = "*l_hand_cap_l_arm";
+				stub_tag_name = "*l_arm_cap_l_hand";
+			}
 			else if (cent->currentState.modelGhoul2 == G2_MODELPART_LLEG)
 			{
 				rotate_bone = "ltibia";
@@ -1315,7 +1327,35 @@ static void CG_General(centity_t* cent)
 				stub_tag_name = "*hips_cap_r_leg";
 			}
 
-			if (cl_ent && cl_ent->ghoul2)
+			if (by_script && cl_ent->ghoul2 && !(cl_ent->currentState.eFlags & EF_DEAD))
+			{
+				// he lives on and keeps what is in his other hand (the weapons' slots: 1 the right one, 2 the left one) and on his
+				// back (3); what the limb's own hand holds goes with it. The limb is on again if his model had it off before.
+				const int part = cent->currentState.modelGhoul2;
+				const int held = part == G2_MODELPART_RARM || part == G2_MODELPART_RHAND ? 1 << 1
+					: part == G2_MODELPART_LARM || part == G2_MODELPART_LHAND ? 1 << 2
+					: part == G2_MODELPART_WAIST ? 1 << 1 | 1 << 2 : 0;
+
+				CG_LimbBodyForget(cent);
+				trap->G2API_DuplicateGhoul2Instance(cl_ent->ghoul2, &cent->ghoul2);
+				for (k = 3; k > 0 && cent->ghoul2; k--)
+				{
+					if (!(held & 1 << k) && trap->G2API_HasGhoul2ModelOnIndex(&cent->ghoul2, k))
+					{
+						trap->G2API_RemoveGhoul2Model(&cent->ghoul2, k);
+					}
+				}
+				if (cent->ghoul2 && trap->G2API_GetSurfaceRenderStatus(cent->ghoul2, 0, limb_name) == 0x00000100)
+				{
+					// (as his skin has it: it may have the surface itself off and show a part under it)
+					trap->G2API_SetSurfaceOnOff(cent->ghoul2, limb_name, 0);
+					if (cl_ent->npcClient && cl_ent->npcClient->torsoSkin > 0)
+					{
+						trap->G2API_SetSkin(cent->ghoul2, 0, cl_ent->npcClient->torsoSkin, cl_ent->npcClient->torsoSkin);
+					}
+				}
+			}
+			else if (cl_ent && cl_ent->ghoul2)
 			{
 				if (trap->G2API_HasGhoul2ModelOnIndex(&cl_ent->ghoul2, 2))
 				{

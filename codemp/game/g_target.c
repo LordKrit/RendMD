@@ -147,8 +147,11 @@ void SP_target_delay(gentity_t* ent)
 
 The activator is given this many points.
 */
-void Use_Target_Score(const gentity_t* ent, gentity_t* other, const gentity_t* activator)
+void Use_Target_Score(gentity_t* ent, gentity_t* other, const gentity_t* activator)
 {
+	// (2026-12-23) as SP: its script (md_am_sith: "ani1_door1" opens the door once the first droids are dead)
+	G_ActivateBehavior(ent, BSET_USE);
+
 	AddScore(activator, ent->count);
 }
 
@@ -2376,6 +2379,8 @@ static qboolean G_MissionLevelChange(const gentity_t* self, const qboolean newCa
 	return qtrue;
 }
 
+extern qboolean G_MissionSolo(void); // g_ICARUScb.c
+
 void target_level_change_use(gentity_t* self, gentity_t* other, gentity_t* activator)
 {
 	vmCvar_t mapname = { 0 };
@@ -2393,6 +2398,14 @@ void target_level_change_use(gentity_t* self, gentity_t* other, gentity_t* activ
 		// (devmap, setforceall 0) - so here too: nothing goes along, as a new campaign (2026-12-15)
 		if (!G_MissionLevelChange(self, self->message && !Q_stricmp(self->message, "+creditsingame") ? qtrue : qfalse))
 		{
+			if (G_MissionSolo())
+			{
+				// (2026-12-23) the last mission of its series, played alone: SP opens its end menu here, so back to the
+				// main menu. With no next map set, the map cycle started the same mission again. A server goes on.
+				Com_Printf("Missions: the last mission of this series, back to the main menu\n");
+				trap->SendConsoleCommand(EXEC_APPEND, "disconnect\n");
+				return;
+			}
 			ExitLevel();
 		}
 		return;
@@ -3161,6 +3174,36 @@ void G_MissionClearDown(const int clientNum)
 	memset(&missionDown[clientNum], 0, sizeof missionDown[clientNum]);
 }
 
+// a mission NPC for the checkpoint state (g_missionstate.c, 2026-12-23): how often he was revived in this life
+int G_MissionDownRevives(const int entNum)
+{
+	return entNum >= MAX_CLIENTS && entNum < MAX_GENTITIES && missionDownLevel == level.startTime
+		? missionDown[entNum].revives : 0;
+}
+
+// ... and back as he was at the checkpoint. Down again with the whole time: with the rest of it every return could be his
+// death before anybody is with him
+void G_MissionDownRestore(gentity_t* ent, const qboolean down, const int revives)
+{
+	if (level.gametype != GT_SINGLE_PLAYER || !ent || !ent->client || !ent->NPC || ent->s.number < MAX_CLIENTS)
+	{
+		return;
+	}
+	G_MissionDownInit();
+	missionDown_t* d = &missionDown[ent->s.number];
+	d->revives = revives > 0 ? revives : 0;
+	if (!down)
+	{
+		return;
+	}
+	d->downTime = level.time;
+	d->nextNote = 0;
+	ent->health = 1;
+	ent->client->ps.stats[STAT_HEALTH] = 1;
+	ent->flags |= FL_NOTARGET;
+	ent->enemy = NULL;
+}
+
 // a player in the game who is up (alive and not down)
 static qboolean G_MissionPlayerUp(const gentity_t* ent)
 {
@@ -3193,7 +3236,7 @@ qboolean G_MissionCriticalNPC(const gentity_t* ent)
 	static const char* const critical[] = {
 		"rosh_penin_noforce", "chewie", "chewie2", "jan", "jan2", "lando",
 		"prisoner", "prisoner2", "prisoner3", "prisoner4", "prisoner5", "prisoner6", "prisoner7", "prisoner8",
-		"elder", "elder2", "elder3", "elder4", "elder5", "elder6", "elder7", "elder8"
+		"elder", "elder2", "elder3", "elder4", "elder5", "elder6", "elder7", "elder8", "LukeJK2"
 	};
 
 	if (!g_missionNPCRevive.integer || !ent || !ent->inuse || !ent->NPC || !ent->client || !ent->NPC_type

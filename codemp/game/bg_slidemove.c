@@ -963,6 +963,17 @@ void PM_StepSlideMove(qboolean gravity)
 		return;
 	}
 
+#ifdef _GAME
+	if (pm->ps->clientNum >= MAX_CLIENTS && pm_entSelf->s.eType == ET_NPC && pm_entSelf->s.NPC_class != CLASS_VEHICLE
+		&& pm->ps->pm_type != PM_DEAD && !pm->ps->velocity[0] && !pm->ps->velocity[1])
+	{
+		// (2026-12-23) as SP: a move that was stopped dead is over. The step up went on with it and lifted who only stood:
+		// a rancor went up 56 units on the spot and fell down again. Not for bodies (their ragdoll leads them) and not for
+		// vehicles, a client moves those itself as well
+		return;
+	}
+#endif //_GAME
+
 	VectorCopy(pm->ps->origin, down_o);
 	VectorCopy(pm->ps->velocity, down_v);
 

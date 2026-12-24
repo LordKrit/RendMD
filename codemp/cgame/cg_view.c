@@ -379,6 +379,7 @@ static void CG_StepOffset(void)
 
 #define CAMERA_DAMP_INTERVAL	50
 
+#include "../../shared/game/md_camerawall.h"
 static vec3_t cameramins = { -CAMERA_SIZE, -CAMERA_SIZE, -CAMERA_SIZE };
 static vec3_t cameramaxs = { CAMERA_SIZE, CAMERA_SIZE, CAMERA_SIZE };
 vec3_t camerafwd, cameraup;
@@ -1783,6 +1784,10 @@ static void CG_OffsetThirdPersonView(void)
 	vectoangles(diff, cg.refdef.viewangles);
 
 	// Temp: just move the camera to the side a bit
+	// (2026-12-23) the side shift is for the picture only: the damping of the next frame goes on from behind him. It started from
+	// the shifted place, shifted it again, and with cg_thirdPersonCameraDamp below 1 the camera ran round and round him.
+	vec3_t behindLoc = { 0 };
+	VectorCopy(cameraCurLoc, behindLoc);
 
 	if (CG_CameraBlending())
 	{
@@ -1792,24 +1797,21 @@ static void CG_OffsetThirdPersonView(void)
 		//camera preset (DH 2026-11-04)
 		thirdPersonHorzOffset = CG_GraspBlendValue(CG_SaberLockBlendValue(CG_AimBlendValue(thirdPersonHorzOffset,
 			CG_AimShoulderOffset(cg_aimCamHorzOffset.value)), SABERLOCK_CAMERA_HORZ), GRASP_CAMERA_HORZ);
-		AnglesToAxis(cg.refdef.viewangles, cg.refdef.viewaxis);
-		{
-			// the side shift came after the wall traces: trace it too, so the camera stops at a wall instead of in it
-			vec3_t shifted = { 0 };
-			trace_t trace = { 0 };
-			VectorMA(cameraCurLoc, thirdPersonHorzOffset, cg.refdef.viewaxis[1], shifted);
-			CG_Trace(&trace, cameraCurLoc, cameramins, cameramaxs, shifted, cg.predictedPlayerState.clientNum, MASK_CAMERACLIP);
-			VectorCopy(trace.fraction < 1.0f ? trace.endpos : shifted, cameraCurLoc);
-		}
 	}
-	else if (thirdPersonHorzOffset != 0.0f)
+	if (thirdPersonHorzOffset != 0.0f)
 	{
+		// (2026-12-23) the preset's side offset too stops at a wall: the Battlefront camera went up to 20 units into it
 		AnglesToAxis(cg.refdef.viewangles, cg.refdef.viewaxis);
-		VectorMA(cameraCurLoc, thirdPersonHorzOffset, cg.refdef.viewaxis[1], cameraCurLoc);
+		CameraWall_SideStep(CG_Trace, cameraCurTarget, cameraCurLoc, cg.refdef.viewaxis[1], thirdPersonHorzOffset,
+			cg.predictedPlayerState.clientNum, MASK_CAMERACLIP);
 	}
 
 	// ...and of course we should copy the new view location to the proper spot too.
 	VectorCopy(cameraCurLoc, cg.refdef.vieworg);
+	if (!cg.predictedPlayerState.m_iVehicleNum)
+	{
+		VectorCopy(behindLoc, cameraCurLoc); // (no damping in a vehicle, and its crosshair needs the place of the picture)
+	}
 
 	cameraLastFrame = cg.time;
 }
@@ -2893,6 +2895,20 @@ static void CG_DownedLook(void)
 	cg.refdef.viewangles[YAW] = AngleNormalize360(cg.refdef.viewangles[YAW] + look[YAW]);
 }
 
+// (2026-12-23) the last step, with the angles, the shakes and the field of view of this picture
+static void CG_KeepPictureOutOfWalls(void)
+{
+	char z_near[32] = { 0 };
+
+	if (!cg.renderingThirdPerson)
+	{
+		return;
+	}
+	trap->Cvar_VariableStringBuffer("r_znear", z_near, sizeof z_near);
+	CameraWall_KeepPictureOut(CG_Trace, cg.refdef.vieworg, cg.refdef.viewaxis, cg.refdef.fov_x, cg.refdef.fov_y,
+		Com_Clamp(1.0f, 16.0f, atof(z_near)), cg.predictedPlayerState.clientNum, MASK_SOLID);
+}
+
 static int CG_CalcViewValues(void)
 {
 	memset(&cg.refdef, 0, sizeof cg.refdef);
@@ -3138,7 +3154,9 @@ static int CG_CalcViewValues(void)
 	}
 
 	// field of view
-	return CG_CalcFov();
+	const int in_water = CG_CalcFov();
+	CG_KeepPictureOutOfWalls();
+	return in_water;
 }
 
 /*

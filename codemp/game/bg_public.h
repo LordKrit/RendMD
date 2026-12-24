@@ -147,7 +147,7 @@ animFlags_t BG_AnimStyleFlags(int animStyle);
 #define DEFAULT_REDTEAM_NAME	"Empire"
 #define DEFAULT_BLUETEAM_NAME	"Rebellion"
 
-#define CURRENT_MD_CLIENTVERSION		"Day-23,Month-12,Year-26,BuildNum-12" // build date
+#define CURRENT_MD_CLIENTVERSION		"Day-24,Month-12,Year-26,BuildNum-13" // build date
 
 #define	STEPSIZE		18
 
@@ -295,6 +295,10 @@ Ghoul2 Insert End
 #define MAX_NPC_NAMES			96
 #define NPC_NAME_INDEX			0xff	// s.userInt1 of an NPC: 1 + the number of his name, 0 none
 #define NPC_NAME_OWN			0x100	// ... it is a name of his own (fullName), not that of his class
+// (2026-12-23) ... and the limbs a cutscene's script cut off him (SET_DISMEMBER_LIMB, g_ICARUScb.c Q3_DismemberLimbMP), for as long
+// as he is there: bit (G2_MODELPART_* - G2_MODELPART_HEAD) of these eight
+#define NPC_LIMBS_CUT_SHIFT		16
+#define NPC_LIMBS_CUT_MASK		(0xff << NPC_LIMBS_CUT_SHIFT)
 #define CS_MAX					(CS_NPC_NAMES + MAX_NPC_NAMES)
 
 #if (CS_MAX) > MAX_CONFIGSTRINGS
@@ -309,6 +313,7 @@ typedef enum {
 	G2_MODELPART_RHAND,
 	G2_MODELPART_LLEG,
 	G2_MODELPART_RLEG,
+	G2_MODELPART_LHAND, // (2026-12-23) only a cutscene's script cuts it off, as SP's HL_HAND_LT (g_ICARUScb.c Q3_DismemberLimbMP)
 	G2_MODELPART_SLICE = 20 // saber slice piece (g_combat.c G_SaberSlice): generic1 = bone, origin2 + angles2[0] = cut plane in that bone's space, angles2[1] + [2] = who goes with its cut-away side, frame = which of the body's cuts it is (+1)
 } g2ModelParts_t;
 
@@ -2336,6 +2341,7 @@ qboolean BG_LedgePullAnim(int anim); // modern ledge grab (g_ledgeGrabModern): a
 void BG_LedgeClimbDrawOffset(int anim, float q, float scale, float* up, float* fwd);
 qboolean BG_LedgeSetClimbAnim(int anim); // a climb of the two ledge sets (it ends on its origin)
 int BG_LedgeSetBlend(int old_anim, int new_anim); // msec to blend into a clip of the ledge sets (0: the usual)
+float BG_LedgeAnimSpeed(int effectFlags, int anim); // how much faster a ledge clip plays (PEF_LEDGEFAST)
 qboolean In_LedgeIdle(int anim);
 qboolean PM_InBackFlip(int anim);
 qboolean BG_DirectFlippingAnim(int anim);
@@ -2453,6 +2459,7 @@ qboolean BG_IsUsingMediumWeap(const playerState_t* ps);
 qboolean BG_IsUsingHeavyWeap(const playerState_t* ps);
 
 qboolean BG_IsItemSelectable(int item);
+qboolean BG_IsOutcastSPMap(const char* mapname); // bg_misc.c: a Jedi Outcast SP map
 qboolean BG_IsLMSGametype(int gametype);
 
 qboolean BG_HasYsalamiri(int gametype, const playerState_t* ps);
@@ -2550,7 +2557,6 @@ typedef struct bgWeatherState_s
 	qboolean raining; // lightrain / rain / heavyrain / acidrain
 	float saberFizzChance; // chance per 50 ms (one SP server frame) that a lit saber blade fizzes in the rain (as SP)
 	qboolean acidPain; // standing outside hurts: set by "acidrain", toggled by "outsidepain" (as SP vanilla)
-	qboolean lava; // lava weather
 	qboolean outsideShake; // the view shakes outside: toggled by "outsideshake" (SP: fx_rain's OUTSIDE_SHAKE, t1_rail)
 
 	// the winds, in the order they came (constantwind, wind, gustingwind, swirlingwind, windzone), as the renderers keep

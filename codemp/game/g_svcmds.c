@@ -25,6 +25,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 // this file holds commands that can be executed by the server console, but not remote clients
 
 #include "g_local.h"
+#include "g_things.h"	// (missionents put: a crate)
 #include "g_nav.h"	// (missionents npc: the waypoint net)
 
 /*
@@ -2100,6 +2101,10 @@ static void Svcmd_MissionEnts_f(void)
 		}
 		G_SetOrigin(ent, org);
 		trap->LinkEntity((sharedEntity_t*)ent);
+		if (!ent->client && G_ThingKind(ent) != THING_NONE)
+		{
+			G_ThingPut(ent, org); // (2026-12-23) a crate: as if somebody had carried it there
+		}
 		MissionEnts_Line(ent);
 		return;
 	}

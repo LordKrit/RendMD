@@ -25,6 +25,8 @@ qboolean G_ThingHoldGrip(gentity_t* ent, const gentity_t* holder, const vec3_t h
 	qboolean carry);
 qboolean G_ThingHeldBy(const gentity_t* ent, const gentity_t* holder);
 void G_ThingLetGo(gentity_t* ent);
+qboolean G_ThingInWay(const gentity_t* ent, const gentity_t* door, const vec3_t move); // of a door that shuts
+qboolean G_ThingRidesOn(const gentity_t* ent, const gentity_t* door);
 qboolean G_ThingGripEnd(gentity_t* ent, const gentity_t* holder);
 qboolean G_ThingRun(gentity_t* ent);
 qboolean G_ThingVelocity(const gentity_t* ent, vec3_t vel); // a thing held or in motion: its speed (qfalse: none, or at rest)

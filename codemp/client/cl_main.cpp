@@ -1539,7 +1539,7 @@ static void CL_BeginDownload(const char* localName, const char* remoteName)
 	clc.downloadBlock = 0; // Starting new file
 	clc.downloadCount = 0;
 
-	CL_AddReliableCommand(va("download %s", remoteName), qfalse);
+	CL_AddReliableCommand(va("download \"%s\"", remoteName), qfalse); // (in quotes: the name may have spaces)
 }
 
 /*

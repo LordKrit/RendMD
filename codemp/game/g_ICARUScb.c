@@ -3441,6 +3441,17 @@ Q3_SetOrigin
 Sets the origin of an entity directly
 =============
 */
+// (2026-12-23) a script's order counts from the next frame on, as in SP: there an NPC thinks in every frame of 50 ms, here every
+// 100 ms, and in between he goes on with his last step. An actor who was set down on his mark ran up to 16 units past it.
+static void Q3_ActorThinksAnew(const gentity_t* ent)
+{
+	if (ent->NPC && ent->health > 0 && ent->NPC->nextBStateThink > level.time
+		&& ent->NPC->nextBStateThink <= level.time + FRAMETIME)
+	{
+		ent->NPC->nextBStateThink = level.time;
+	}
+}
+
 static void Q3_SetOrigin(const int entID, vec3_t origin)
 {
 	gentity_t* ent = &g_entities[entID];
@@ -3472,6 +3483,7 @@ static void Q3_SetOrigin(const int entID, vec3_t origin)
 
 		ent->client->ps.eFlags ^= EF_TELEPORT_BIT;
 		G_MissionPlayerMoved(ent, before, origin);
+		Q3_ActorThinksAnew(ent);
 	}
 	else
 	{
@@ -3909,6 +3921,7 @@ static qboolean Q3_SetNavGoal(const int entID, const char* name)
 			ent->script_targetname);
 		return qfalse;
 	}
+	Q3_ActorThinksAnew(ent);
 	if (Q_stricmp("null", name) == 0
 		|| Q_stricmp("NULL", name) == 0)
 	{
@@ -3971,6 +3984,7 @@ typedef struct
 {
 	int anim[2]; // the held legs [0] / torso [1] anim + 1, 0 = none
 	int bState; // the behaviour state when it was held
+	int forcedTorso; // SP's forced torso anim (SET_ANIM_UPPER / BOTH_FORCED) holds until this level.time
 	int freeTime; // (the entity slot's freetime: reset when the slot is reused)
 	qboolean told; // (developer print done)
 } scriptHeldAnim_t;
@@ -3986,6 +4000,25 @@ static scriptHeldAnim_t* G_ScriptHeldAnim(const gentity_t* ent)
 		h->freeTime = ent->freetime;
 	}
 	return h;
+}
+
+// (2026-12-23) a script's forced torso anim is on: as in SP (PmoveSingle, forceUpperAnimTimer) nothing plays over it, a
+// force power's arm pose neither (bg_pmove.c, PM_Weapon)
+qboolean G_ScriptForcesTorsoAnim(const int entNum)
+{
+	const gentity_t* ent = &g_entities[entNum];
+
+	return ent->client && ent->NPC && G_ScriptHeldAnim(ent)->forcedTorso > level.time ? qtrue : qfalse;
+}
+
+static void G_ScriptForceTorsoAnim(const int entID, const int holdTime)
+{
+	const gentity_t* ent = &g_entities[entID];
+
+	if (ent->client && ent->NPC)
+	{
+		G_ScriptHeldAnim(ent)->forcedTorso = holdTime == -1 ? INT_MAX : level.time + holdTime;
+	}
 }
 
 // a script sets an anim / a hold time on an NPC: part 0 legs, 1 torso
@@ -4004,6 +4037,9 @@ static void G_ScriptHeldAnimSet(const gentity_t* ent, const int part, const qboo
 }
 
 extern void BG_SetTorsoAnimTimer(playerState_t* ps, int time);
+extern qboolean PM_HeldStanceGivesWay(int anim); // bg_pmove.c
+extern qboolean PM_WalkingAnim(int anim);
+extern qboolean PM_RunningAnim(int anim);
 
 // after the NPC's think: the held anims put back, or the hold ended
 void G_ScriptHeldAnimThink(gentity_t* ent)
@@ -4037,6 +4073,10 @@ void G_ScriptHeldAnimThink(gentity_t* ent)
 			BG_SetTorsoAnimTimer(ps, 0);
 		}
 		h->anim[0] = h->anim[1] = 0; // (the NPC reacts now, as in SP)
+		if (h->forcedTorso == INT_MAX)
+		{
+			h->forcedTorso = 0; // (2026-12-23) an endless forced one ends with it: his force powers have their arm poses again
+		}
 		return;
 	}
 	if (ps->groundEntityNum == ENTITYNUM_NONE)
@@ -4056,6 +4096,11 @@ void G_ScriptHeldAnimThink(gentity_t* ent)
 		{
 			continue;
 		}
+		if (!part && cur != held && PM_HeldStanceGivesWay(held) && (PM_WalkingAnim(cur) || PM_RunningAnim(cur)))
+		{// (2026-12-23) he walks out of the stance, as in SP: the hold of the legs is over
+			h->anim[part] = 0;
+			continue;
+		}
 		if (cur != held && timer > 0)
 		{// (2026-12-17) an anim with a hold time of its own (an action, set with SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD)
 			// ends the script's hold, as in SP, where only such sets get past a -1 hold: it plays out and the NPC goes on
@@ -4067,6 +4112,10 @@ void G_ScriptHeldAnimThink(gentity_t* ent)
 					part ? "torso" : "legs", GetStringForID(animTable, held), GetStringForID(animTable, cur), timer);
 			}
 			h->anim[part] = 0;
+			if (part && h->forcedTorso == INT_MAX)
+			{
+				h->forcedTorso = 0;
+			}
 			continue;
 		}
 		if (developer.integer && !h->told)
@@ -5131,6 +5180,34 @@ static void Q3_SetGreetAllies(const int entID, const qboolean greet)
 	}
 }
 
+// (2026-12-23) Where a figure's eyes are in the pose it plays, as SP (the client knows it there from drawing the head).
+// renderInfo.eyePoint is the body's origin and the standing height, wrong for one who sits, lies or kneels.
+extern void G_GetBoltPosition(gentity_t* self, int boltIndex, vec3_t pos, int modelIndex); // NPC_utils.c
+void G_PosedEyePoint(const gentity_t* ent, vec3_t point)
+{
+	const renderInfo_t* ri = &ent->client->renderInfo;
+
+	VectorCopy(ri->eyePoint, point);
+	if (ent->ghoul2 && ent->ghoul2 == ri->lastG2 && ri->headBolt >= 0)
+	{
+		G_GetBoltPosition((gentity_t*)ent, ri->headBolt, point, 0);
+	}
+}
+
+// (2026-12-23) The same for the actors of a cutscene, a small or big one too: his model is drawn lower or higher, its
+// feet stay on the ground (cg_players.c). Duelists judge the height of a blow without it (AI_Jedi.c,
+// jedi_saber_block_go): they are asked more often than in SP, and with it small ones duck far more than there.
+void G_ActorEyePoint(const gentity_t* ent, vec3_t point)
+{
+	const renderInfo_t* ri = &ent->client->renderInfo;
+
+	G_PosedEyePoint(ent, point);
+	if (ent->ghoul2 && ent->ghoul2 == ri->lastG2 && ri->headBolt >= 0 && ent->modelScale[2] > 0.0f)
+	{
+		point[2] += 24.0f * (ent->modelScale[2] - 1.0f);
+	}
+}
+
 /*
 ============
 Q3_SetViewTarget
@@ -5182,7 +5259,7 @@ static void Q3_SetViewTarget(const int entID, const char* name)
 
 	if (viewtarget->client && !skippingCutscene)
 	{
-		VectorCopy(viewtarget->client->renderInfo.eyePoint, viewspot);
+		G_ActorEyePoint(viewtarget, viewspot);
 	}
 	else
 	{
@@ -5553,7 +5630,7 @@ Their force powers (DH 2026-12-13): the story's gear is the weapons and items on
 the characters they play (g_missionCharForce 1), as on every other mission map, with the campaign's mind trick on top
 (G_MissionGiveMindTrick). Only with g_missionCharForce 0 the scripts set the force powers and their levels too, as
 SP's story does for Kyle (G_MissionStoryForce).
-g_missionStoryGear 0 (the default) = Jedi Outcast's maps (g_main.c G_IsOutcastSPMap, the list that also sets
+g_missionStoryGear 0 (the default) = Jedi Outcast's maps (bg_misc.c BG_IsOutcastSPMap, the list that also sets
 com_outcast) and t2_dpred (G_MissionStoryGearMap) go as SP's story, on Jedi Academy's and MD's other maps each player
 keeps what he picked; 1 = every mission
 map as SP's story; -1 = none. (0 is the automatic one: the cvar is archived, the configs already hold its old "0".)
@@ -6510,6 +6587,21 @@ void G_MissionGiveMindTrick(gentity_t* ent)
 		ps->fd.forcePowerLevel[FP_TELEPATHY] = level.missionMindTrick;
 	}
 	ps->fd.forcePowersKnown |= 1 << FP_TELEPATHY;
+}
+
+/*
+The light amp goggles (Jace 2026-12-23, item 750): in a mission on a Jedi Outcast map every player has them on every
+spawn, solo and co-op, whatever the gear settings are - as SP, whose player there has INV_LIGHTAMP_GOGGLES in place of the
+binoculars. MP's binoculars slot is the goggles on these maps (level.laGogglesMap; the client: cgs.laGogglesMap).
+*/
+void G_MissionGiveGoggles(gentity_t* ent)
+{
+	if (!level.laGogglesMap || !ent->inuse || !ent->client || ent->NPC || ent->r.svFlags & SVF_BOT
+		|| ent->client->sess.sessionTeam == TEAM_SPECTATOR)
+	{
+		return;
+	}
+	G_GiveHoldable(ent, HI_BINOCULARS);
 }
 
 static void SetSpawnForcePower(const int forcePower, const int forceLevel)
@@ -8025,6 +8117,9 @@ Q3_SetSolid
 ?
 ============
 */
+extern qboolean G_PlayerAtCamera(const gentity_t* ent); // g_camera.c
+extern void UpdatePlayerCameraContents(const gentity_t* ent, int contents);
+
 static qboolean Q3_SetSolid(const int entID, const qboolean solid)
 {
 	gentity_t* ent = &g_entities[entID];
@@ -8032,6 +8127,13 @@ static qboolean Q3_SetSolid(const int entID, const qboolean solid)
 	if (!ent || !ent->inuse)
 	{
 		G_DebugPrint(WL_WARNING, "Q3_SetSolid: invalid entID %d\n", entID);
+		return qtrue;
+	}
+
+	if (G_PlayerAtCamera(ent))
+	{
+		// a player held at the camera of a cutscene is no body there: from its end on (2026-12-23)
+		UpdatePlayerCameraContents(ent, solid ? CONTENTS_BODY : CONTENTS_CORPSE);
 		return qtrue;
 	}
 
@@ -9155,6 +9257,23 @@ static void Q3_SetSaberActive(const int entID, const qboolean active)
 	}
 }
 
+// (2026-12-23) SET_SABER1 none: SP takes the first saber out of his hand (WP_RemoveSaber), MP's game can't be without one
+// and kept it - the dead Barriss at the end of md_twj_jedi lay there with a lit one. The cgame alone knows (from the
+// saber's configstring) and draws no first saber then
+#define NPC_SABER_NONE "@none"
+
+static qboolean Q3_NPCFirstSaberGone(const gentity_t* ent)
+{
+	char s[MAX_STRING_CHARS] = { 0 };
+
+	if (ent->s.number < MAX_CLIENTS || ent->s.eType != ET_NPC || !ent->s.npcSaber1)
+	{
+		return qfalse;
+	}
+	trap->GetConfigstring(CS_MODELS + ent->s.npcSaber1, s, sizeof s);
+	return !strcmp(s, NPC_SABER_NONE) ? qtrue : qfalse;
+}
+
 // SP's SET_SABER1BLADEON / OFF and SET_SABER2BLADEON / OFF (not in MP's set list, 2026-11-19: the JA scripts turn NPC
 // sabers on and off with them, yavin1, taspir2, t2_rogue, kor2). MP has no per-blade state, only ps.saberHolstered (0
 // all on, 1 the second blade or the second saber off, 2 all off): the first blade of the first saber is the whole saber,
@@ -9178,6 +9297,15 @@ static void Q3_SetSaberBladeActive(const int entID, const int saberNum, const in
 	cl = ent->client;
 
 	second = saberNum == 1 || bladeNum > 0 ? qtrue : qfalse;
+	if (Q3_NPCFirstSaberGone(ent))
+	{
+		// the second saber is all he has: it alone goes on and off
+		if (saberNum == 1 && cl->saber[1].model[0] && cl->ps.weapon == WP_SABER)
+		{
+			Q3_SetSaberActive(entID, active);
+		}
+		return;
+	}
 	if (!second)
 	{
 		Q3_SetSaberActive(entID, active);
@@ -9914,7 +10042,11 @@ static void Q3_SetNPCSaber(gentity_t* ent, const int saberNum, const char* saber
 		return; // (a player's sabers are his own in Missions: G_MissionKeepsPlayer)
 	}
 	WP_SetSaber(ent->s.number, client->saber, saberNum, saberName);
-	if (client->saber[0].model[0])
+	if (saberNum == 0 && (!Q_stricmp("none", saberName) || !Q_stricmp("remove", saberName)))
+	{
+		ent->s.npcSaber1 = G_model_index(NPC_SABER_NONE);
+	}
+	else if (client->saber[0].model[0] && (saberNum == 0 || !Q3_NPCFirstSaberGone(ent)))
 	{
 		ent->s.npcSaber1 = NPC_SaberConfigIndex(ent, 0);
 	}
@@ -9945,6 +10077,10 @@ static void Q3_SetNPCSaberColor(gentity_t* ent, const int saberNum, const int se
 	{
 		return;
 	}
+	if (!saberNum && Q3_NPCFirstSaberGone(ent))
+	{
+		return;
+	}
 	const saber_colors_t color = TranslateSaberColor(colorName);
 	for (int i = second ? 1 : 0; i < (second ? 2 : MAX_BLADES); i++)
 	{
@@ -9963,7 +10099,10 @@ static void Q3_SetNPCSaberColor(gentity_t* ent, const int saberNum, const int se
 	}
 }
 
-// SET_DISMEMBER_LIMB (as SP's Q3_DismemberLimb): SP's hit location names to MP's model parts, the cut at the limb's height
+extern void G_GetDismemberBolt(gentity_t* self, vec3_t bolt_point, int limbType); // g_combat.c
+
+// SET_DISMEMBER_LIMB (as SP's Q3_DismemberLimb): SP's hit location names to MP's model parts, the cut at the limb's joint
+// (one whose skeleton is not a man's: at the limb's height)
 static void Q3_DismemberLimbMP(gentity_t* ent, const char* hitLocName)
 {
 	static const struct
@@ -9976,7 +10115,7 @@ static void Q3_DismemberLimbMP(gentity_t* ent, const char* hitLocName)
 		{ "HL_HEAD", G2_MODELPART_HEAD, 0.9f },
 		{ "HL_WAIST", G2_MODELPART_WAIST, 0.5f },{ "HL_BACK", G2_MODELPART_WAIST, 0.5f },{ "HL_CHEST", G2_MODELPART_WAIST, 0.5f },
 		{ "HL_ARM_LT", G2_MODELPART_LARM, 0.7f },{ "HL_CHEST_LT", G2_MODELPART_LARM, 0.7f },{ "HL_BACK_RT", G2_MODELPART_LARM, 0.7f },
-		{ "HL_HAND_LT", G2_MODELPART_LARM, 0.55f }, // (MP has no left hand part)
+		{ "HL_HAND_LT", G2_MODELPART_LHAND, 0.55f },
 		{ "HL_ARM_RT", G2_MODELPART_RARM, 0.7f },{ "HL_CHEST_RT", G2_MODELPART_RARM, 0.7f },{ "HL_BACK_LT", G2_MODELPART_RARM, 0.7f },
 		{ "HL_HAND_RT", G2_MODELPART_RHAND, 0.55f },
 		{ "HL_LEG_LT", G2_MODELPART_LLEG, 0.25f },{ "HL_FOOT_LT", G2_MODELPART_LLEG, 0.1f },
@@ -9995,6 +10134,23 @@ static void Q3_DismemberLimbMP(gentity_t* ent, const char* hitLocName)
 		{
 			VectorCopy(ent->r.currentOrigin, point);
 			point[2] += ent->r.mins[2] + (ent->r.maxs[2] - ent->r.mins[2]) * limbs[i].height;
+			if (ent->s.eType == ET_NPC && (BG_AnimSetIsHumanoidLike(ent->localAnimIndex)
+				|| ent->client->NPC_class == CLASS_PROTOCOL || ent->client->NPC_class == CLASS_WAMPA)) // (those G_Dismember cuts)
+			{
+				// (2026-12-23) off for good, he may live on: the clients put a living one's limb back otherwise
+				// (cg_players.c CG_NPCLimbsCut)
+				const int bit = 1 << (limbs[i].part - G2_MODELPART_HEAD + NPC_LIMBS_CUT_SHIFT);
+
+				if (ent->s.userInt1 & bit)
+				{
+					return; // (SP G_Dismember: already lost this limb)
+				}
+				ent->s.userInt1 |= bit;
+				if (BG_AnimSetIsHumanoidLike(ent->localAnimIndex))
+				{
+					G_GetDismemberBolt(ent, point, limbs[i].part); // (it flew up out of the middle of his body)
+				}
+			}
 			G_Dismember(ent, ent, point, limbs[i].part);
 			return;
 		}
@@ -11725,10 +11881,12 @@ qboolean Q3_Set(const int taskID, const int entID, const char* type_name, const 
 		break;
 	case SET_ANIM_HOLDTIME_UPPER_FORCED:
 		Q3_SetAnimHoldTime(entID, atoi(data), qfalse);
+		G_ScriptForceTorsoAnim(entID, atoi(data));
 		break;
 	case SET_ANIM_HOLDTIME_BOTH_FORCED:
 		Q3_SetAnimHoldTime(entID, atoi(data), qfalse);
 		Q3_SetAnimHoldTime(entID, atoi(data), qtrue);
+		G_ScriptForceTorsoAnim(entID, atoi(data));
 		break;
 	case SET_ANIM_SPEED_LOWER_FORCED:
 	case SET_ANIM_SPEED_UPPER_FORCED:
@@ -11891,6 +12049,13 @@ qboolean Q3_Set(const int taskID, const int entID, const char* type_name, const 
 		}
 		break;
 
+	case SET_SABERCOLLISIONS: // the blades of a cutscene's actors spark on each other (2026-12-22: did nothing), as SP
+		if (ent->client)
+		{
+			ent->client->saberCollisions = Q_stricmp("true", data) ? qfalse : qtrue;
+		}
+		break;
+
 	case SET_CONSOLE_COMMAND:
 		Q3_ConsoleCommandMP(data);
 		break;
@@ -11937,7 +12102,6 @@ qboolean Q3_Set(const int taskID, const int entID, const char* type_name, const 
 		// cutscene duel clash instead of cutting): MP blades that cross clash anyway - measured in the md_afif2 intro
 		// duel, a clash about every 1.7 s in MP and every 1.6 s in SP. SET_AUTOBLOCKING_OFF (SP: an NPC in a cutscene takes
 		// no block stance, parries and dodges nothing): that is the NPC's AI in MP, which does not run in BS_CINEMATIC
-	case SET_SABERCOLLISIONS:
 	case SET_AUTOBLOCKING_OFF:
 		break;
 

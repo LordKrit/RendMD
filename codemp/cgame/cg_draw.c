@@ -8157,6 +8157,13 @@ void CG_DrawInventorySelect_sidehoz(void)
 	}
 }
 
+// the name an inventory item is looked up by: the binoculars are the light amp goggles in a mission on a Jedi Outcast
+// map (cgs.laGogglesMap, item 750)
+static char* CG_HoldableName(const int item_ndex)
+{
+	return cgs.laGogglesMap && bg_itemlist[item_ndex].giTag == HI_BINOCULARS ? "item_la_goggles" : bg_itemlist[item_ndex].classname;
+}
+
 void CG_DrawInventorySelect_sidetexthoz(void)
 {
 	// don't display if dead
@@ -8200,7 +8207,7 @@ void CG_DrawInventorySelect_sidetexthoz(void)
 		if (item_ndex >= 0 && bg_itemlist[item_ndex].classname)
 		{
 			vec4_t text_color = { .312f, .75f, .621f, 1.0f };
-			CG_Text_Paint(9, 464, 0.5f, text_color, CG_GetStringEdString("SP_INGAME", bg_itemlist[item_ndex].classname), 0, 0, ITEM_TEXTSTYLE_SHADOWED, FONT_SMALL);
+			CG_Text_Paint(9, 464, 0.5f, text_color, CG_GetStringEdString("SP_INGAME", CG_HoldableName(item_ndex)), 0, 0, ITEM_TEXTSTYLE_SHADOWED, FONT_SMALL);
 		}
 	}
 }
@@ -8287,7 +8294,7 @@ void CG_DrawInventorySelect_sidetextvert(void)
 		if (item_ndex >= 0 && bg_itemlist[item_ndex].classname)
 		{
 			vec4_t text_color = { .312f, .75f, .621f, 1.0f };
-			CG_Text_Paint(9, 463, 0.5f, text_color, CG_GetStringEdString("SP_INGAME", bg_itemlist[item_ndex].classname), 0, 0, ITEM_TEXTSTYLE_SHADOWED, FONT_SMALL);
+			CG_Text_Paint(9, 463, 0.5f, text_color, CG_GetStringEdString("SP_INGAME", CG_HoldableName(item_ndex)), 0, 0, ITEM_TEXTSTYLE_SHADOWED, FONT_SMALL);
 		}
 	}
 }
@@ -8442,7 +8449,7 @@ static void CG_DrawInventorySelect(void)
 			char text[1024] = { 0 };
 			char upper_key[1024] = { 0 };
 
-			strcpy(upper_key, bg_itemlist[item_ndex].classname);
+			strcpy(upper_key, CG_HoldableName(item_ndex));
 
 			if (trap->SE_GetStringTextString(va("MD_MP_GAME_%s", Q_strupr(upper_key)), text, sizeof text)
 				|| trap->SE_GetStringTextString(va("MD_MENU_MP_%s", Q_strupr(upper_key)), text, sizeof text))
@@ -8451,7 +8458,7 @@ static void CG_DrawInventorySelect(void)
 			}
 			else
 			{
-				CG_DrawProportionalString(320, y + 45, bg_itemlist[item_ndex].classname, UI_CENTER | UI_SMALLFONT,
+				CG_DrawProportionalString(320, y + 45, CG_HoldableName(item_ndex), UI_CENTER | UI_SMALLFONT,
 					text_color);
 			}
 		}
@@ -10266,9 +10273,16 @@ static float cg_draw_radar(float y)
 				color[0] = color[1] = color[2] = color[3] = 1.0f;
 
 				// generic enemy index specifies a shader to use for the radar entity.
-				if (cent->currentState.genericenemyindex)
+				if (cent->currentState.genericenemyindex > 0 && cent->currentState.genericenemyindex < MAX_ICONS)
 				{
 					shader = cgs.gameIcons[cent->currentState.genericenemyindex];
+				}
+				else if (cent->currentState.genericenemyindex)
+				{
+					// (2026-12-23) not an icon: a homing missile has its owner's number + MAX_GENTITIES here, and is a general
+					// entity from its hit on. Read as an icon that was far behind the list, in the players' saber data
+					// ("R_GetShaderByHandle: out of range hShader '1076677837'" = a blade radius of 2.7). It has no icon
+					shader = 0;
 				}
 				else
 				{

@@ -321,6 +321,9 @@ typedef struct
 	int jumpTime; // When The Last Jump Started
 	int jumpBackupTime; // If Active, Then The Guy Should Backup Before Jumping
 	int jumpNextCheckTime; // The Minimal Next Time To Check For A Jump
+	int blockedSince; // missions: since when he does not get on (NPC_BlockedJump), 0 = he does
+	int blockedLast; // ... and when he tried last
+	int blockedJumps; // ... and how often he jumped since
 
 	short genericBolt1; // For bolts special to an entity
 	short genericBolt2;
@@ -381,6 +384,7 @@ typedef struct
 	int missionEnemyCheck; // the next look for a closer one
 	int scriptEnemy; // the enemy a script's SET_ENEMY gave him (entity number + 1) ...
 	qboolean scriptEnemyAnyPlayer; // ... as "player" / "kyle": SP's one player, MP takes the first one there is
+	qboolean jetJump; // MP missions: a jump lit his jets, they go off near the ground (NPC_JetJumpThink, 2026-12-23)
 } gNPC_t;
 
 void NPC_InitGame(void);

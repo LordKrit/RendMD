@@ -414,6 +414,8 @@ extern void G_CivilianThink(void);
 extern void G_PostThink(void);
 extern void G_CivilianReset(void);
 void G_RunFrame(int level_time);
+extern void G_RefreshPlayerStandIns(); // g_client.cpp: a scene's figure for the player has his look
+extern void G_ForgetPlayerStandIns();
 extern void WP_SaberHolsterCheckGuns(gentity_t* ent);
 void G_EnforceUpdateSettings();
 static void G_LatchAnimationStyle();
@@ -1179,6 +1181,11 @@ static void InitGame(const char* mapname, const char* spawntarget, const int che
 
 	giMapChecksum = checkSum;
 	g_eSavedGameJustLoaded = e_saved_game_just_loaded;
+	G_ForgetPlayerStandIns();
+	for (int i = 0; i < MAX_GENTITIES; i++)
+	{
+		G_ForceCrushForget(i); // (g_combat.cpp: the last level's)
+	}
 	g_qbLoadTransition = qbLoadTransition;
 
 	gi.Printf("------- Game Initialization -------\n");
@@ -4217,6 +4224,7 @@ void G_RunFrame(const int level_time)
 	G_EnforceUpdateSettings();
 	G_CheckAnimationStyleChange();
 	G_ApplyPlayerAnimationStyle();
+	G_RefreshPlayerStandIns();
 
 	gentity_t* ent = nullptr;
 	int ents_inuse = 0; // someone's gonna be pissed I put this here...

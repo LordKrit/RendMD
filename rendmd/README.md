@@ -1,6 +1,6 @@
 # RendMD for Movie Duels
 
-RendMD is a film-look path of the SP rend2 renderer: traced light, natural materials, 3D sabers, air and dust, and open worlds with times of day. It is built as its own renderer DLL, so the official renderers stay as they are. The source starts at `9d04227` (23 Dec 2026) of `MovieDuels-SJE-MP-Rend2-master`.
+RendMD is a film-look path of the SP rend2 renderer: traced light, natural materials, 3D sabers, air and dust, and open worlds with times of day. It is built as its own renderer DLL, so the official renderers stay as they are. The source follows `1f49843` (Update 9, 24 Dec 2026) of `MovieDuels-SJE-MP-Rend2-master`.
 
 ## Where things are
 | Folder | What |
@@ -12,7 +12,7 @@ RendMD is a film-look path of the SP rend2 renderer: traced light, natural mater
 | `code/game` | `func_door` keys `radius` and `soundSet` as a path; `npc_post`: sentries that stay calm until hurt |
 | `rendmd/gamedata` | settings files, scene settings of the maps, lava picture, `RendMD.bat` |
 | `rendmd/gamedata/MD` | ready packs with the baked light and materials: `RendMD_duel_dotf.pk3` (Duel of the Fates) and `RendMD_mustafar.pk3` (seven Mustafar maps). Copy them to `GameData/MD` |
-| `rendmd/tools` | `process_map.py` does a whole map; its steps `prep.py`, `bake`, `stats.py`, `scene.py`, `materials.py`; `lava.cpp`; `menu.py` (settings pages) |
+| `rendmd/tools` | `process_map.py` does a whole map; its steps `prep.py`, `bake`, `stats.py`, `scene.py`, `materials.py`; `bake_wide.cpp` (baker for maps with a landscape kilometres wide); `lava.cpp`; `menu.py` (settings pages) |
 
 Not in this repository: the Tatooine map (only its light, haze and wind settings are here as an example), and the blade pictures by Zinney. Without his pictures the Clone Wars and Shadow Lord saber styles are drawn by RendMD's own code.
 

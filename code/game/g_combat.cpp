@@ -60,6 +60,7 @@ constexpr auto TURN_OFF = 0x00000100;
 
 extern qboolean rosh_twin_present();
 extern void G_CheckCharmed(gentity_t* self);
+extern void G_CheckFeared(gentity_t* self);
 extern qboolean Wampa_CheckDropVictim(gentity_t* self, qboolean exclude_me);
 extern qboolean rocket_trooper_player(const gentity_t* self);
 extern int G_ShipSurfaceForSurfName(const char* surfaceName);
@@ -3584,9 +3585,16 @@ struct NoSliceDyingGuard // restores s_noSliceDying when the function that set i
 	NoSliceDyingGuard& operator=(const NoSliceDyingGuard&) = delete;
 };
 
+#include "../../shared/game/md_forcecrush.h"
+
 static qboolean G_SaberSliceExcluded(const gentity_t* ent)
 {
 	if (ent == s_noSliceDying)
+	{
+		return qtrue;
+	}
+	// a droid without limbs that the Force crushed is drawn dented, on its side: a cut would not be where the blade was
+	if (G_ForceCrushed(ent) && ForceCrush_BoxSide(ent->client->NPC_class))
 	{
 		return qtrue;
 	}
@@ -3628,6 +3636,396 @@ static int G_SaberSliceHasBone(void* ghl, const char* name)
 }
 
 #include "g_limbbody.h" // the cut-off parts as bodies (g_limbBody)
+
+/*
+==============================================================================
+Force Crush (2026-12-23, shared/game/md_forcecrush.h): the force grip crushes a droid instead of choking it
+==============================================================================
+*/
+extern qboolean g_standard_humanoid(gentity_t* self);
+
+struct forceCrush_t
+{
+	qboolean held; // in the grip of one who crushes it, or it died of that
+	int snaps; // so many of its limbs gave way
+	int from; // and before the last one did (let go: 'held' is over, but not its snaps)
+	int last; // when the last one did
+	int next; // when the next one does
+	int health; // what it had when it was taken
+	qboolean gun; // no droid, a turret or a portable sentry (G_ForceCrushGun)
+};
+static forceCrush_t s_forceCrush[MAX_GENTITIES];
+
+void G_ForceCrushForget(const int num)
+{
+	if (num >= 0 && num < MAX_GENTITIES)
+	{
+		s_forceCrush[num] = {};
+	}
+}
+
+qboolean G_ForceCrushing(const gentity_t* droid)
+{
+	return droid && droid->client && s_forceCrush[droid->s.number].held ? qtrue : qfalse;
+}
+
+// died of it: it stays lying as the wreck it is, no explosion on top
+qboolean G_ForceCrushed(const gentity_t* droid)
+{
+	return G_ForceCrushing(droid) && droid->health <= 0 ? qtrue : qfalse;
+}
+
+// for the cgame: does its back give way with its limbs (md_forcecrush.h)?
+qboolean G_ForceCrushBack(const gentity_t* droid, vec3_t back, vec3_t head)
+{
+	const forceCrush_t* c = &s_forceCrush[droid->s.number];
+	if (!c->held || !c->snaps || !c->last)
+	{
+		return qfalse;
+	}
+	ForceCrush_Back(c->snaps, level.time - c->last, back, head);
+	return qtrue;
+}
+
+// for the cgame: how a droid without limbs is drawn, dented or as the wreck on its side (md_forcecrush.h)
+qboolean G_ForceCrushBox(const gentity_t* droid, vec3_t angles, vec3_t scale, float* up)
+{
+	const forceCrush_t* c = &s_forceCrush[droid->s.number];
+	if (!c->last || !droid->client || !ForceCrush_BoxSide(droid->client->NPC_class)
+		|| !c->held && level.time - c->last > FORCECRUSH_BLEND)
+	{
+		return qfalse;
+	}
+	*up = ForceCrush_Box(droid->client->NPC_class, c->from, c->snaps, level.time - c->last,
+		droid->health > 0 ? -1 : level.time - droid->s.time, angles, scale);
+	return qtrue;
+}
+
+// may self crush this one? The droids the grip took before are crushed by everyone, the others (it could not take them at
+// all) by the player. Not behind its shield (the Mark I's flag only means that blaster shots bounce off), and not the seeker
+// that flies with him. A droid of his own side: by the grip's own rule, as people (ForceGrip: not while he has an enemy).
+qboolean G_ForceCrushable(const gentity_t* self, const gentity_t* droid)
+{
+	if (!droid->client || !droid->NPC || !droid->s.number || droid->health <= 0 || G_ControlledByPlayer(droid)
+		|| droid->flags & FL_SHIELDED && droid->client->NPC_class != CLASS_MARK1
+		|| droid->client->ps.powerups[PW_GALAK_SHIELD]
+		|| droid->client->NPC_class == CLASS_PROBE && g_standard_humanoid(const_cast<gentity_t*>(droid))) // (VjunGuard: a man)
+	{
+		return qfalse;
+	}
+	if (droid->client->playerTeam == self->client->playerTeam
+		&& (droid->client->NPC_class == CLASS_SEEKER || droid->client->NPC_class == CLASS_REMOTE))
+	{
+		return qfalse;
+	}
+	switch (droid->client->NPC_class)
+	{
+	case CLASS_BATTLEDROID:
+	case CLASS_SBD:
+		return qtrue;
+	case CLASS_GONK:
+	case CLASS_R2D2:
+	case CLASS_R5D2:
+	case CLASS_MARK1:
+	case CLASS_MARK2:
+	case CLASS_MOUSE:
+	case CLASS_PROTOCOL:
+	case CLASS_SABER_DROID:
+	case CLASS_ASSASSIN_DROID:
+	case CLASS_DROIDEKA:
+	case CLASS_PROBE:
+	case CLASS_SEEKER:
+	case CLASS_REMOTE:
+	case CLASS_SENTRY:
+	case CLASS_INTERROGATOR:
+		return !self->s.number || G_ControlledByPlayer(self) ? qtrue : qfalse;
+	default:
+		if (droid->playerModel < 0 || droid->playerModel >= droid->ghoul2.size()
+			|| !ForceCrush_DroidModel(droid->ghoul2[droid->playerModel].mFileName))
+		{
+			return qfalse;
+		}
+		// (a saber user's class pushes a level 1 grip away, ForceGrip)
+		return self->client->ps.forcePowerLevel[FP_GRIP] < FORCE_LEVEL_2
+			&& (droid->client->NPC_class == CLASS_REBORN || droid->client->NPC_class == CLASS_SHADOWTROOPER) ? qfalse : qtrue;
+	}
+}
+
+// bends the joints that give way with number 'snap' (all: every joint back to how it was)
+static void G_ForceCrushPose(gentity_t* droid, const int snap, const qboolean back)
+{
+	if (droid->playerModel < 0 || droid->playerModel >= droid->ghoul2.size())
+	{
+		return;
+	}
+	CGhoul2Info* ghl = &droid->ghoul2[droid->playerModel];
+	const qboolean limbs = SaberSlice_FindSeg(SABERSLICE_BONE_RTIBIA, G_SaberSliceHasBone, ghl)
+		|| SaberSlice_FindSeg(SABERSLICE_BONE_EXTRA1, G_SaberSliceHasBone, ghl) ? qtrue : qfalse;
+	const qboolean box = ForceCrush_BoxSide(droid->client->NPC_class) ? qtrue : qfalse;
+	for (int i = 0; i < FORCECRUSH_JOINTS; i++)
+	{
+		const saberSliceSeg_t* seg = SaberSlice_FindSeg(forceCrushJoints[i].slot, G_SaberSliceHasBone, ghl);
+		vec3_t bend = {};
+		if (!seg || (forceCrushJoints[i].when ? box : limbs) || !ForceCrush_Bend(i, snap, bend)
+			|| !back && forceCrushJoints[i].when && forceCrushJoints[i].when != snap)
+		{
+			continue;
+		}
+		if (back)
+		{
+			VectorClear(bend);
+		}
+		gi.G2API_SetBoneAngles(ghl, seg->bone, bend, BONE_ANGLES_POSTMULT, POSITIVE_X, NEGATIVE_Y, NEGATIVE_Z, nullptr,
+			FORCECRUSH_BLEND, level.time);
+	}
+}
+
+void G_ForceCrushStart(gentity_t* droid)
+{
+	forceCrush_t* c = &s_forceCrush[droid->s.number];
+	c->held = qtrue;
+	c->snaps = c->from = 0;
+	c->last = 0;
+	c->next = level.time + FORCECRUSH_LIFT;
+	c->health = droid->health;
+	G_SoundOnEnt(droid, CHAN_BODY, "sound/movers/objects/walkway_creak.mp3");
+}
+
+// let go: one that still lives gets its limbs straight again
+void G_ForceCrushEnd(gentity_t* droid)
+{
+	if (G_ForceCrushing(droid) && droid->health > 0)
+	{
+		forceCrush_t* c = &s_forceCrush[droid->s.number];
+		G_ForceCrushPose(droid, FORCECRUSH_LIMBS, qtrue);
+		c->held = qfalse;
+		c->from = c->snaps;
+		c->snaps = 0;
+		c->last = c->last ? level.time : 0;
+	}
+}
+
+// every frame it is held. qfalse: it is a wreck now
+qboolean G_ForceCrushThink(gentity_t* self, gentity_t* droid, const int grip_level)
+{
+	forceCrush_t* c = &s_forceCrush[droid->s.number];
+
+	if (droid->health <= 0)
+	{
+		return qfalse;
+	}
+	droid->painDebounceTime = level.time + 2000;
+	if (g_standard_humanoid(droid) && grip_level > FORCE_LEVEL_1)
+	{
+		NPC_SetAnim(droid, SETANIM_BOTH, BOTH_SWIM_IDLE1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD); // limp
+	}
+	if (level.time < c->next)
+	{
+		return qtrue;
+	}
+	c->last = level.time;
+	c->next = level.time + ForceCrush_Time(grip_level);
+	c->from = c->snaps++;
+
+	// where: at the joint that gives way, on a droid without limbs anywhere on its body
+	vec3_t spot = {}, out = { 0, 0, 1 };
+	const saberSliceSeg_t* seg = nullptr;
+	for (int i = 0; i < FORCECRUSH_JOINTS && !seg; i++)
+	{
+		if (forceCrushJoints[i].when == (c->snaps - 1) % FORCECRUSH_LIMBS + 1)
+		{
+			seg = SaberSlice_FindSeg(forceCrushJoints[i].slot, G_SaberSliceHasBone, &droid->ghoul2[droid->playerModel]);
+		}
+	}
+	if (!seg || !G_SaberSliceBonePos(droid, seg->bone, spot))
+	{
+		VectorCopy(droid->currentOrigin, spot);
+		spot[0] += Q_flrand(-0.6f, 0.6f) * droid->maxs[0];
+		spot[1] += Q_flrand(-0.6f, 0.6f) * droid->maxs[1];
+		spot[2] += Q_flrand(-0.3f, 0.6f) * droid->maxs[2];
+	}
+	VectorSubtract(spot, droid->currentOrigin, out);
+	VectorNormalize(out);
+	if (grip_level > FORCE_LEVEL_1)
+	{
+		G_PlayEffect(G_EffectIndex("force/crush_snap"), spot, out);
+		G_ForceCrushPose(droid, c->snaps, qfalse);
+	}
+	else
+	{
+		c->last = 0; // (a weak grip bends nothing)
+	}
+	G_PlayEffect(G_EffectIndex("sparks/spark_exp_nosnd"), spot, out);
+	G_SoundOnEnt(droid, CHAN_BODY, c->snaps & 1 ? "sound/movers/platforms/garbage_crush.mp3" : "sound/movers/objects/beamcreak.mp3");
+
+	int damage = ForceCrush_Damage(c->health, grip_level);
+	if (grip_level > FORCE_LEVEL_1 && c->snaps >= ForceCrush_Snaps(grip_level) && c->health <= FORCECRUSH_STRONG
+		&& !(droid->flags & (FL_GODMODE | FL_UNDYING)))
+	{
+		// the last one: a wreck, whatever the difficulty and the place it hits take off the damage
+		droid->health = 1;
+		damage = 20;
+	}
+	G_Damage(droid, self, self, out, spot, damage, DAMAGE_NO_ARMOR | DAMAGE_NO_KNOCKBACK, MOD_CRUSH);
+	return droid->inuse && droid->health > 0 ? qtrue : qfalse;
+}
+
+// --- The guns (g_turret.cpp G_ForceCrushGun): the grip wrenches one around where it hangs until it blows up. ---
+extern qboolean G_ForceCrushGun(const gentity_t* self, const gentity_t* gun);
+extern void G_ForceCrushGunPose(gentity_t* gun, int snaps);
+
+static void ForceCrush_GunMiddle(const gentity_t* gun, vec3_t middle)
+{
+	for (int i = 0; i < 3; i++)
+	{
+		middle[i] = gun->currentOrigin[i] + (gun->mins[i] + gun->maxs[i]) * 0.5f;
+	}
+}
+
+// is it in his reach, with nothing in between?
+qboolean G_ForceCrushGunSeen(const gentity_t* self, const gentity_t* gun)
+{
+	vec3_t middle = {};
+	trace_t tr;
+	ForceCrush_GunMiddle(gun, middle);
+	if (Distance(self->client->renderInfo.eyePoint, middle) > FORCECRUSH_GUN_DIST)
+	{
+		return qfalse;
+	}
+	gi.trace(&tr, self->client->renderInfo.eyePoint, vec3_origin, vec3_origin, middle, self->s.number, MASK_SHOT,
+		static_cast<EG2_Collision>(0), 0);
+	return tr.fraction == 1.0f || tr.entityNum == gun->s.number ? qtrue : qfalse;
+}
+
+// the gun he looks at, or the one nearest to his aim as long as there is nobody straight ahead and no enemy nearer to it
+gentity_t* G_ForceCrushGunAim(const gentity_t* self)
+{
+	const float* eye = self->client->renderInfo.eyePoint;
+	vec3_t forward = {}, end = {}, dir = {};
+	trace_t tr;
+	gentity_t* best = nullptr;
+	float best_dot = FORCECRUSH_GUN_AIM;
+
+	AngleVectors(self->client->ps.viewangles, forward, nullptr, nullptr);
+	VectorMA(eye, FORCECRUSH_GUN_DIST, forward, end);
+	gi.trace(&tr, eye, vec3_origin, vec3_origin, end, self->s.number, MASK_SHOT, static_cast<EG2_Collision>(0), 0);
+	if (tr.fraction < 1.0f && tr.entityNum < ENTITYNUM_WORLD)
+	{
+		if (g_entities[tr.entityNum].client)
+		{
+			return nullptr;
+		}
+		if (G_ForceCrushGun(self, &g_entities[tr.entityNum]))
+		{
+			return &g_entities[tr.entityNum];
+		}
+	}
+	if (self->enemy && self->enemy->client && self->enemy->health > 0)
+	{
+		VectorSubtract(self->enemy->client->renderInfo.torsoPoint, eye, dir);
+		VectorNormalize(dir);
+		if (DotProduct(dir, forward) > best_dot)
+		{
+			best_dot = DotProduct(dir, forward);
+		}
+	}
+	for (int i = 1; i < globals.num_entities; i++)
+	{
+		gentity_t* ent = &g_entities[i];
+		if (!PInUse(i) || ent->client || !G_ForceCrushGun(self, ent))
+		{
+			continue;
+		}
+		ForceCrush_GunMiddle(ent, dir);
+		VectorSubtract(dir, eye, dir);
+		VectorNormalize(dir);
+		if (DotProduct(dir, forward) > best_dot && G_ForceCrushGunSeen(self, ent))
+		{
+			best_dot = DotProduct(dir, forward);
+			best = ent;
+		}
+	}
+	return best;
+}
+
+void G_ForceCrushGunStart(gentity_t* gun)
+{
+	forceCrush_t* c = &s_forceCrush[gun->s.number];
+	*c = {};
+	c->gun = qtrue;
+	c->next = level.time + FORCECRUSH_LIFT;
+	c->health = gun->health;
+	// it stops turning
+	EvaluateTrajectory(&gun->s.apos, level.time, gun->currentAngles);
+	G_SetAngles(gun, gun->currentAngles);
+	gun->s.loopSound = 0;
+	G_Sound(gun, G_SoundIndex("sound/movers/objects/walkway_creak.mp3"));
+}
+
+qboolean G_ForceCrushingGun(const gentity_t* gun)
+{
+	return s_forceCrush[gun->s.number].gun;
+}
+
+// let go: qfalse, it was no gun. One that is still whole aims again.
+qboolean G_ForceCrushGunEnd(gentity_t* gun)
+{
+	if (!G_ForceCrushingGun(gun) && (gun->client || gun->s.weapon != WP_TURRET || !gun->ghoul2.size())) // (or: from a savegame)
+	{
+		return qfalse;
+	}
+	G_ForceCrushForget(gun->s.number);
+	if (gun->inuse && gun->health > 0)
+	{
+		G_ForceCrushGunPose(gun, 0);
+	}
+	return qtrue;
+}
+
+// every frame it is held. qfalse: it is gone
+qboolean G_ForceCrushGunThink(gentity_t* self, gentity_t* gun, const int grip_level)
+{
+	forceCrush_t* c = &s_forceCrush[gun->s.number];
+	vec3_t spot = {}, out = {};
+
+	if (!gun->inuse || gun->health <= 0)
+	{
+		return qfalse;
+	}
+	if (gun->nextthink > 0 && gun->nextthink < level.time + 200)
+	{
+		gun->nextthink = level.time + 200; // it does not aim and shoot meanwhile
+	}
+	if (level.time < c->next)
+	{
+		return qtrue;
+	}
+	c->next = level.time + ForceCrush_Time(grip_level);
+	c->snaps++;
+
+	ForceCrush_GunMiddle(gun, spot);
+	for (int i = 0; i < 3; i++)
+	{
+		spot[i] += Q_flrand(-0.4f, 0.4f) * (gun->maxs[i] - gun->mins[i]);
+	}
+	VectorSubtract(self->client->renderInfo.eyePoint, spot, out);
+	VectorNormalize(out);
+	if (grip_level > FORCE_LEVEL_1)
+	{
+		G_PlayEffect(G_EffectIndex("force/crush_snap"), spot, out);
+		G_ForceCrushGunPose(gun, c->snaps);
+	}
+	G_Sound(gun, G_SoundIndex(c->snaps & 1 ? "sound/movers/platforms/garbage_crush.mp3" : "sound/movers/objects/beamcreak.mp3"));
+
+	int damage = ForceCrush_Damage(c->health, grip_level);
+	if (grip_level > FORCE_LEVEL_1 && c->snaps >= ForceCrush_Snaps(grip_level) && c->health <= FORCECRUSH_STRONG)
+	{
+		gun->health = 1; // the last one, as for the droids
+		damage = 20;
+	}
+	G_Damage(gun, self, self, out, spot, damage, DAMAGE_NO_ARMOR | DAMAGE_NO_KNOCKBACK, MOD_CRUSH);
+	return gun->inuse && gun->health > 0 ? qtrue : qfalse;
+}
 
 // g_main.cpp (the body's ragdoll): what cut 'cut' of 'ent' did to each of 'bones', by the cut's owners (g_limbbody.h "a
 // cut's owners"): 0 it stays whole, 1 the plane itself cuts it, 2 it went with the piece, -1 the skeleton has no such
@@ -6711,6 +7109,7 @@ void player_die(gentity_t* self, gentity_t* inflictor, gentity_t* attacker,
 		}
 
 		G_CheckCharmed(self);
+		G_CheckFeared(self);
 
 		// Assassin droid / droideka shields
 		if (self->client &&
@@ -7929,7 +8328,8 @@ void player_die(gentity_t* self, gentity_t* inflictor, gentity_t* attacker,
 			droid_cut_stays = gi.cvar("g_droidCutStays", "1", CVAR_ARCHIVE);
 		}
 		const class_t droid_class = self->client->NPC_class;
-		if (!(droid_cut_stays->integer && self->saberSliceCount > 0
+		if (!G_ForceCrushed(self) // (a crushed droid is a wreck, 2026-12-23)
+			&& !(droid_cut_stays->integer && self->saberSliceCount > 0
 			&& (droid_class == CLASS_PROTOCOL || droid_class == CLASS_R2D2 || droid_class == CLASS_R5D2 || droid_class == CLASS_GONK
 				|| droid_class == CLASS_MOUSE)))
 		{
@@ -7940,7 +8340,7 @@ void player_die(gentity_t* self, gentity_t* inflictor, gentity_t* attacker,
 	// probe wreck (SJE port, DH 2026-11-16): the probe's own body goes behind its explosion, its burnt wreck model
 	// (G_SpawnProbeWreck in DeathFX) lies on the floor. Hidden and not solid now; DeadThink frees a hidden body once
 	// no death script runs. A probe that holds a key keeps its body.
-	if (self->client->NPC_class == CLASS_PROBE && !self->message)
+	if (self->client->NPC_class == CLASS_PROBE && !self->message && !G_ForceCrushed(self))
 	{
 		self->takedamage = qfalse;
 		self->client->ps.eFlags |= EF_NODRAW;
@@ -12393,7 +12793,7 @@ static int G_NPCReviveMax()
 }
 
 // the NPCs a mission fails without (as SJE's FL_GODMODE list in NPC_stats.cpp)
-qboolean G_NPCIsMissionCritical(const gentity_t* ent)
+static qboolean G_NPCIsMissionCritical(const gentity_t* ent)
 {
 	if (!ent || !ent->NPC || !ent->client || !ent->NPC_type || ent->client->playerTeam != TEAM_PLAYER)
 	{
@@ -12409,7 +12809,7 @@ qboolean G_NPCIsMissionCritical(const gentity_t* ent)
 		static const char* const outcast[] = {
 			"jan", "jan2", "lando",
 			"prisoner", "prisoner2", "prisoner3", "prisoner4", "prisoner5", "prisoner6", "prisoner7", "prisoner8",
-			"elder", "elder2", "elder3", "elder4", "elder5", "elder6", "elder7", "elder8"
+			"elder", "elder2", "elder3", "elder4", "elder5", "elder6", "elder7", "elder8", "LukeJK2"
 		};
 		for (const char* name : outcast)
 		{
@@ -12483,6 +12883,57 @@ void G_NPCForgetDown(const int entNum)
 	if (entNum > 0 && entNum < MAX_GENTITIES)
 	{
 		memset(&s_npcDown[entNum], 0, sizeof s_npcDown[entNum]);
+	}
+}
+
+/*
+(2026-12-23) The saved game: who is down was only in s_npcDown, which is not saved. Saved while he lay there, he came
+back on his feet with his 1 health and FL_NOTARGET, for good. WriteLevel puts it into two free bytes of his client,
+ReadLevel takes it from there: he lies there again, with the seconds he had left.
+*/
+void G_NPCDownSave()
+{
+	for (int i = 1; i < globals.num_entities && i < MAX_GENTITIES; i++)
+	{
+		const gentity_t* ent = &g_entities[i];
+		if (!ent->inuse || !ent->NPC || !ent->client)
+		{
+			continue;
+		}
+		const npcDown_t* d = &s_npcDown[i];
+		const qboolean his = d->npc == ent->NPC ? qtrue : qfalse;
+		int seconds = 0;
+		if (G_NPCDownedTime(i))
+		{
+			seconds = (NPC_DOWN_BLEED - (level.time - d->downTime) + 999) / 1000;
+			seconds = seconds < 1 ? 1 : seconds;
+		}
+		ent->client->downSeconds = seconds;
+		ent->client->downRevives = !his ? 0 : d->revives > 100 ? 100 : d->revives;
+	}
+}
+
+void G_NPCDownLoad()
+{
+	memset(s_npcDown, 0, sizeof s_npcDown);
+	for (int i = 1; i < globals.num_entities && i < MAX_GENTITIES; i++)
+	{
+		const gentity_t* ent = &g_entities[i];
+		if (!ent->inuse || !ent->NPC || !ent->client || ent->client->downSeconds <= 0 && ent->client->downRevives <= 0)
+		{
+			continue;
+		}
+		npcDown_t* d = G_NPCDownSlot(ent);
+		if (!d)
+		{
+			continue;
+		}
+		d->revives = ent->client->downRevives > 0 ? ent->client->downRevives : 0;
+		if (ent->client->downSeconds > 0 && ent->health > 0)
+		{
+			d->downTime = level.time - (NPC_DOWN_BLEED - ent->client->downSeconds * 1000);
+			d->downTime = d->downTime ? d->downTime : 1;
+		}
 	}
 }
 

@@ -384,6 +384,12 @@ int Cvar_VariableIntegerValue(const char* var_name);
 
 char* Cvar_VariableString(const char* var_name);
 void Cvar_VariableStringBuffer(const char* var_name, char* buffer, int bufsize);
+
+// what the menus use: a renderer option with CVAR_LATCH waits for the renderer's next start, and they read what waits
+void Cvar_UI_Set(const char* var_name, const char* value);
+void Cvar_UI_SetValue(const char* var_name, float value);
+float Cvar_UI_VariableValue(const char* var_name);
+void Cvar_UI_VariableStringBuffer(const char* var_name, char* buffer, int bufsize);
 // returns an empty string if not defined
 
 int Cvar_Flags(const char* var_name);

@@ -2087,6 +2087,7 @@ typedef struct cgs_s {
 
 	char			mapname[MAX_QPATH];
 	char			rawmapname[MAX_QPATH];
+	qboolean		laGogglesMap; // a mission on a Jedi Outcast map: the binoculars item is the light amp goggles (item 750)
 	//	char			redTeam[MAX_QPATH];
 	//	char			blueTeam[MAX_QPATH];
 
@@ -2380,6 +2381,7 @@ const char* CG_PlaceString(int rank);
 void CG_EntityEvent(centity_t* cent, vec3_t position);
 void CG_PainEvent(centity_t* cent, int health);
 void CG_ReattachLimb(centity_t* source);
+int CG_NPCLimbsCut(const centity_t* cent); // the limbs a script cut off him (cg_players.c)
 fxHandle_t CG_SaberBlockEffectForMode(void);
 fxHandle_t CG_SaberCutEffectForMode(void);
 fxHandle_t CG_SaberBloodEffectForMode(void);

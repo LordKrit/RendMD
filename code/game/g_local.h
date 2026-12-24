@@ -580,6 +580,21 @@ void player_die(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, cons
 void AddScore(const gentity_t* ent, const int score);
 qboolean SpotWouldTelefrag(const gentity_t* spot, team_t checkteam);
 void G_RemoveWeaponModels(gentity_t* ent);
+
+// Force Crush, the force grip on a droid (2026-12-23, g_combat)
+qboolean G_ForceCrushable(const gentity_t* self, const gentity_t* droid);
+qboolean G_ForceCrushing(const gentity_t* droid);
+qboolean G_ForceCrushed(const gentity_t* droid);
+qboolean G_ForceCrushThink(gentity_t* self, gentity_t* droid, int grip_level);
+void G_ForceCrushStart(gentity_t* droid);
+void G_ForceCrushEnd(gentity_t* droid);
+void G_ForceCrushForget(int num);
+gentity_t* G_ForceCrushGunAim(const gentity_t* self); // the guns: turrets, portable sentries
+qboolean G_ForceCrushGunSeen(const gentity_t* self, const gentity_t* gun);
+void G_ForceCrushGunStart(gentity_t* gun);
+qboolean G_ForceCrushingGun(const gentity_t* gun);
+qboolean G_ForceCrushGunThink(gentity_t* self, gentity_t* gun, int grip_level);
+qboolean G_ForceCrushGunEnd(gentity_t* gun);
 void G_RemoveHolsterModels(gentity_t* ent);
 
 //

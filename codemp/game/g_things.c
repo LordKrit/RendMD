@@ -42,6 +42,7 @@ TR_STATIONARY.
 #include "../../shared/game/md_physics.h"
 #include "../../shared/game/md_brushcrates.h"
 #include "../../shared/game/md_closedmodel.h"
+#include "../../shared/game/md_doorcrate.h"
 
 extern void misc_model_breakable_gravity_init(gentity_t* ent, qboolean dropToFloor);
 extern void DoImpact(gentity_t* self, gentity_t* other, qboolean damageSelf);
@@ -174,6 +175,55 @@ static thing_t* Thing_Get(const gentity_t* ent)
 		return NULL;
 	}
 	return t;
+}
+
+static qboolean Thing_DoorContact(const vec3_t mins, const vec3_t maxs, const void* door)
+{
+	return trap->EntityContact(mins, maxs, (const sharedEntity_t*)door, qfalse) ? qtrue : qfalse;
+}
+
+// Is it in the way of a door (or a part of one) that goes from where it is by 'move'? Only a thing somebody has moved: one the
+// map put there and nobody touched never was in a door's way. No pick-up item.
+qboolean G_ThingInWay(const gentity_t* ent, const gentity_t* door, const vec3_t move)
+{
+	turnedBox_t box;
+	int i;
+
+	if (!Thing_Get(ent) || ent->s.eType == ET_ITEM || G_ThingKind(ent) == THING_NONE)
+	{
+		return qfalse;
+	}
+	if (!TB_Make(&box, ent->r.currentOrigin, ent->r.mins, ent->r.maxs, ent->s.userVec1, ent->s.userVec2))
+	{
+		AxisClear(box.axis); // (upright)
+		for (i = 0; i < 3; i++)
+		{
+			box.middle[i] = ent->r.currentOrigin[i] + 0.5f * (ent->r.mins[i] + ent->r.maxs[i]);
+			box.half[i] = 0.5f * (ent->r.maxs[i] - ent->r.mins[i]);
+		}
+	}
+	return DoorCrate_Meets(&box, move, Thing_DoorContact, door);
+}
+
+// does it stand on this door, a lift's floor (or on a thing that does)? It goes with it then (Thing_Ride).
+qboolean G_ThingRidesOn(const gentity_t* ent, const gentity_t* door)
+{
+	int i;
+
+	for (i = 0; i < THING_STACK_MAX; i++)
+	{
+		const thing_t* t = Thing_Get(ent);
+		if (!t || t->groundEnt < 0 || t->groundEnt >= ENTITYNUM_WORLD)
+		{
+			return qfalse;
+		}
+		ent = &g_entities[t->groundEnt];
+		if (ent == door)
+		{
+			return qtrue;
+		}
+	}
+	return qfalse;
 }
 
 static int Thing_Mask(const gentity_t* ent)
@@ -1573,6 +1623,19 @@ static void Jolt_Forget(const int n)
 		MDP_Remove(n);
 	}
 	memset(&s_jolt[n], 0, sizeof s_jolt[n]);
+}
+
+// a thing is set down somewhere else at once, as if somebody had carried it there (the console's "missionents put")
+void G_ThingPut(gentity_t* ent, const vec3_t org)
+{
+	Jolt_Forget(ent->s.number);
+	memset(&s_things[ent->s.number], 0, sizeof s_things[ent->s.number]);
+	G_SetOrigin(ent, org);
+	trap->LinkEntity((sharedEntity_t*)ent);
+	if (G_ThingClaim(ent))
+	{
+		Thing_Wake(ent, &s_things[ent->s.number]);
+	}
 }
 
 // Knocked down as a man by a car in a game of today (DH 2026-12-11: "wenn ich eine Kiste auf den Gegner werfe, soll er darunter

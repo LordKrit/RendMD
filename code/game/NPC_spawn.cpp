@@ -1406,6 +1406,12 @@ int NPC_WeaponsForTeam(const team_t team, const int spawnflags, const char* npc_
 		{
 			return WP_NONE;
 		}
+		if (Q_stricmp("ragnos", npc_type) == 0)
+		{
+			// the ghost (WP_NONE in his file, 2026-12-23): the blaster he got as an enemy hung in the air once he was
+			// gone, in the middle scene of kor2's light side
+			return WP_NONE;
+		}
 		if (Q_stricmp("granshooter", npc_type) == 0)
 		{
 			return 1 << WP_BLASTER;

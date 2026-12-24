@@ -197,6 +197,7 @@ void CG_ParseServerinfo(void) {
 
 	Com_sprintf(cgs.mapname, sizeof(cgs.mapname), "maps/%s.bsp", mapname);
 	Com_sprintf(cgs.rawmapname, sizeof(cgs.rawmapname), "maps/%s", mapname);
+	cgs.laGogglesMap = cgs.gametype == GT_SINGLE_PLAYER && BG_IsOutcastSPMap(mapname) ? qtrue : qfalse;
 	//	Q_strncpyz( cgs.redTeam, Info_ValueForKey( info, "g_redTeam" ), sizeof(cgs.redTeam) );
 	//	trap->Cvar_Set("g_redTeam", cgs.redTeam);
 	//	Q_strncpyz( cgs.blueTeam, Info_ValueForKey( info, "g_blueTeam" ), sizeof(cgs.blueTeam) );

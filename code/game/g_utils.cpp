@@ -812,6 +812,7 @@ void G_InitGentity(gentity_t* e, const qboolean b_free_g2)
 	e->m_iIcarusID = IIcarusInterface::ICARUS_INVALID;
 	e->classname = "noclass";
 	e->s.number = e - g_entities;
+	G_ForceCrushForget(e->s.number);
 
 	// remove any ghoul2 models here in case we're reusing
 	if (b_free_g2 && e->ghoul2.IsValid())
@@ -1168,6 +1169,7 @@ Marks the entity as free
 extern void G_ForgetAlertOwner(const gentity_t* owner);
 
 extern void G_NPCForgetDown(int entNum); // g_combat.cpp (2026-12-17)
+extern void NPC_LeaveTroop(const gentity_t* actor); // AI_HazardTrooper.c
 
 void G_FreeEntity(gentity_t* ent)
 {
@@ -1214,6 +1216,12 @@ void G_FreeEntity(gentity_t* ent)
 	//free this stuff now, rather than waiting until the level ends.
 	if (ent->NPC)
 	{
+		// (2026-12-23) a living squad trooper who is taken away (a script's remove) leaves his squad first, as one who
+		// dies does (player_die): the squad's next order went to the freed NPC and crashed the game
+		if (ent->NPC->troop && ent->client)
+		{
+			NPC_LeaveTroop(ent);
+		}
 		gi.Free(ent->NPC);
 
 		if (ent->client->clientInfo.customBasicSoundDir && gi.bIsFromZone(

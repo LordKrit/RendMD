@@ -2674,7 +2674,24 @@ void G_InitPlayerFromCvars(gentity_t* ent)
 
 extern void NPC_GetSurfaceParms(const char* npc_name, char* surf_off, int off_size, char* surf_on, int on_size);
 
-// Gives ent (a force projection) the player's look as it is right now: his model and skin (from his ghoul2 model,
+extern float pm_setAnimStartQ;
+
+// how far through its anim a bone of ent's is (0..1; -1: it plays none)
+static float G_BoneAnimPlayed(gentity_t* ent, const int bone)
+{
+	float current = 0.0f, speed = 0.0f;
+	int start = 0, end = 0, flags = 0;
+
+	if (ent->playerModel < 0 || ent->ghoul2.size() <= ent->playerModel || bone < 0
+		|| !gi.G2API_GetBoneAnimIndex(&ent->ghoul2[ent->playerModel], bone, cg.time ? cg.time : level.time, &current,
+			&start, &end, &flags, &speed, nullptr) || end <= start)
+	{
+		return -1.0f;
+	}
+	return Com_Clamp(0.0f, 1.0f, (current - start) / (end - start));
+}
+
+// Gives ent (a force projection, a scene's stand-in) the player's look as it is right now: his model and skin (from his ghoul2 model,
 // so also after a character change in game or a save game load), the surfaces his NPC file turns on / off, his
 // tint, scale, sounds, animation style and sabers. qfalse if the player has no model to copy.
 qboolean G_InitPlayerLookFromPlayer(gentity_t* ent)
@@ -2738,6 +2755,7 @@ qboolean G_InitPlayerLookFromPlayer(gentity_t* ent)
 		NPC_GetSurfaceParms(pl->NPC_type, surf_off, sizeof surf_off, surf_on, sizeof surf_on);
 	}
 
+	const float legs_q = G_BoneAnimPlayed(ent, ent->rootBone), torso_q = G_BoneAnimPlayed(ent, ent->lowerLumbarBone);
 	G_RemovePlayerModel(ent);
 	G_RemoveWeaponModels(ent);
 	G_RemoveHolsterModels(ent);
@@ -2781,9 +2799,228 @@ qboolean G_InitPlayerLookFromPlayer(gentity_t* ent)
 	ent->client->ps.saberStylesKnown |= pl->client->ps.saberStylesKnown;
 
 	G_AddWeaponModels(ent);
+	// the anims he is in go on, also one a scene holds: with its timer still up the new model took none and stood in its
+	// bind pose
+	const int legs_timer = ent->client->ps.legsAnimTimer, torso_timer = ent->client->ps.torsoAnimTimer;
+	ent->client->ps.legsAnimTimer = ent->client->ps.torsoAnimTimer = 0;
+	pm_setAnimStartQ = legs_q;
 	NPC_SetAnim(ent, SETANIM_LEGS, ent->client->ps.legsAnim, SETANIM_FLAG_NORMAL | SETANIM_FLAG_RESTART);
+	pm_setAnimStartQ = torso_q;
 	NPC_SetAnim(ent, SETANIM_TORSO, ent->client->ps.torsoAnim, SETANIM_FLAG_NORMAL | SETANIM_FLAG_RESTART);
+	pm_setAnimStartQ = -1.0f;
+	ent->client->ps.legsAnimTimer = legs_timer;
+	ent->client->ps.torsoAnimTimer = torso_timer;
 	return qtrue;
+}
+
+/*
+-------------------------
+The scenes of Jedi Academy's and Jedi Outcast's missions show the character that is played (2026-12-23)
+
+A scene has its own figure for the player: an NPC of the type "player" (Jedi Academy), "kyle" or "kylejk2" (Jedi
+Outcast's maps). The first took the look of the character chosen for a new game, the others were always Kyle - with
+another character picked in the game the scenes went on without him. They have his look now, and get his new one when he
+changes. Still themselves: with the new game's character, and with one whose skeleton has none of the scenes' anims
+(a droideka, a walker he drives).
+-------------------------
+*/
+static qboolean G_IsOutcastMap()
+{
+	static const char* maps[] =
+	{
+		"kejim_post", "kejim_base", "artus_mine", "artus_detention", "artus_topside", "valley", "yavin_temple",
+		"yavin_trial", "ns_streets", "ns_hideout", "ns_starpad", "bespin_undercity", "bespin_streets", "bespin_platform",
+		"cairn_bay", "cairn_assembly", "cairn_reactor", "cairn_dock1", "doom_comm", "doom_detention", "doom_shields",
+		"yavin_swamp", "yavin_canyon", "yavin_courtyard", "yavin_final", "demo"
+	};
+	const char* map = level.mapname;
+
+	if (!Q_stricmpn(map, "maps/", 5))
+	{
+		map += 5;
+	}
+	for (const char* name : maps)
+	{
+		const int len = static_cast<int>(strlen(name));
+		if (!Q_stricmpn(map, name, len) && (!map[len] || map[len] == '.'))
+		{
+			return qtrue;
+		}
+	}
+	return qfalse;
+}
+
+static qboolean G_IsAcademyMap()
+{
+	static const char* maps[] = { "yavin1", "yavin1b", "yavin2", "hoth2", "hoth3", "kor1", "kor2", "taspir1", "taspir2",
+		"vjun1", "vjun2", "vjun3", "academy1", "academy2", "academy3", "academy4", "academy5", "academy6", "t1_danger",
+		"t1_fatal", "t1_inter", "t1_rail", "t1_sour", "t1_surprise", "t2_dpred", "t2_rancor", "t2_rogue", "t2_trip",
+		"t2_wedge", "t3_bounty", "t3_byss", "t3_hevil", "t3_rift", "t3_stamp" };
+
+	for (const char* name : maps)
+	{
+		if (!Q_stricmp(level.mapname, name))
+		{
+			return qtrue;
+		}
+	}
+	return qfalse;
+}
+
+// The character picked in the game goes along to the next level of the two games' missions (2026-12-23): the level
+// change knew his weapons, force powers and sabers, but not who he is, and he was Jaden or Kyle again. (The missions of
+// Movie Duels set their characters themselves.) His name goes to the server in the cvar md_playersave_character, which puts
+// it at the end of the level change's string (sv_ccmds.cpp SV_Player_EndOfLevelSave: "... @name"), the autosave's as well.
+
+// is this the new game's character: "player", and "Player1".."Player3", the clothes the Jedi Outcast levels give him?
+static qboolean G_IsNewGameCharacter(const char* type)
+{
+	return !type || !type[0] || !Q_stricmpn(type, "player", 6)
+		&& (!type[6] || type[6] >= '0' && type[6] <= '9' && !type[7]) ? qtrue : qfalse;
+}
+
+static char s_playerKept[MAX_QPATH] = { '*' }; // the name the server knows
+static char s_playerLook[MAX_QPATH * 2] = {}; // the look the scenes' figures have
+qboolean G_PlayerHasOwnCharacter();
+
+// a level starts, also from a savegame: nothing of the last one holds (the game library may stay loaded)
+void G_ForgetPlayerStandIns()
+{
+	s_playerKept[0] = '*';
+	s_playerKept[1] = '\0';
+	s_playerLook[0] = '\0';
+}
+
+static void G_KeepPlayerCharacter()
+{
+	const gentity_t* pl = &g_entities[0];
+
+	if (!pl->inuse || !pl->client || !pl->NPC_type || pl->client->NPC_class == CLASS_ATST
+		|| pl->client->NPC_class == CLASS_VEHICLE)
+	{
+		return; // (not the walker he drives)
+	}
+	const char* name = G_IsNewGameCharacter(pl->NPC_type) ? "" : pl->NPC_type;
+	if (Q_stricmp(s_playerKept, name) && strlen(name) < sizeof s_playerKept)
+	{
+		Q_strncpyz(s_playerKept, name, sizeof s_playerKept);
+		gi.cvar_set("md_playersave_character", name);
+	}
+}
+
+void G_ReloadSaberData(const gentity_t* ent);
+
+static qboolean G_RestorePlayerCharacter(gentity_t* ent)
+{
+	char last_level[MAX_STRING_CHARS] = {};
+
+	gi.Cvar_VariableStringBuffer(sCVARNAME_PLAYERSAVE, last_level, sizeof last_level);
+	const char* name = strrchr(last_level, '@');
+	if (!name || !name[1] || !G_IsAcademyMap() && !G_IsOutcastMap())
+	{
+		return qfalse; // (a level started anew: the new game's character)
+	}
+	G_ChangePlayerModel(ent, name + 1);
+	s_playerLook[0] = '\0'; // (the scenes' figures of this level are there already)
+	// his character file gave him its weapons, force powers and sabers: back to what he had
+	Player_RestoreFromPrevLevel(ent);
+	saber_colors_t colors[MAX_SABERS][MAX_BLADES] = {};
+	for (int i = 0; i < MAX_SABERS * MAX_BLADES; i++)
+	{
+		colors[i / MAX_BLADES][i % MAX_BLADES] = ent->client->ps.saber[i / MAX_BLADES].blade[i % MAX_BLADES].color;
+	}
+	G_ReloadSaberData(ent);
+	for (int i = 0; i < MAX_SABERS * MAX_BLADES; i++)
+	{
+		ent->client->ps.saber[i / MAX_BLADES].blade[i % MAX_BLADES].color = colors[i / MAX_BLADES][i % MAX_BLADES];
+	}
+	G_RemoveWeaponModels(ent);
+	G_RemoveHolsterModels(ent);
+	G_AddWeaponModels(ent);
+	return qtrue;
+}
+
+// is this NPC a scene's figure for the player?
+qboolean G_IsPlayerStandIn(const gentity_t* ent, const char* type)
+{
+	if (!ent || ent->s.number == 0 || !type)
+	{
+		return qfalse;
+	}
+	return !Q_stricmp(type, "player")
+		|| (!Q_stricmp(type, "kyle") || !Q_stricmp(type, "kylejk2")) && G_IsOutcastMap() ? qtrue : qfalse;
+}
+
+// a script dresses the player as the new game's character (SET_PLAYERMODEL): not one who picked another
+qboolean G_KeepsOwnCharacter(const gentity_t* ent, const char* new_model)
+{
+	return ent && !ent->s.number && G_IsNewGameCharacter(new_model) && (G_IsAcademyMap() || G_IsOutcastMap())
+		&& G_PlayerHasOwnCharacter() ? qtrue : qfalse;
+}
+
+// has the player another character than the one of the new game, one the scenes can show?
+qboolean G_PlayerHasOwnCharacter()
+{
+	const gentity_t* pl = &g_entities[0];
+
+	if (!pl->inuse || !pl->client || G_IsNewGameCharacter(pl->NPC_type)
+		|| pl->playerModel < 0 || pl->ghoul2.size() <= pl->playerModel)
+	{
+		return qfalse;
+	}
+	const char* gla_name = gi.G2API_GetGLAName(&g_entities[0].ghoul2[pl->playerModel]);
+	char skeleton[MAX_QPATH] = {};
+	if (gla_name)
+	{
+		// (models/players/_humanoid/_humanoid: the name without its folders)
+		const char* slash = strrchr(gla_name, '/');
+		Q_strncpyz(skeleton, slash ? slash + 1 : gla_name, sizeof skeleton);
+		COM_StripExtension(skeleton, skeleton, sizeof skeleton);
+	}
+	return !Q_stricmpn(skeleton, "_humanoid", 9) && Q_stricmp(skeleton, "_humanoid_deka") ? qtrue : qfalse;
+}
+
+// every frame: a new character of the player's - the scenes' figures for him take his look over
+void G_RefreshPlayerStandIns()
+{
+	char look[MAX_QPATH * 2] = {};
+
+	G_KeepPlayerCharacter();
+	if (!G_PlayerHasOwnCharacter())
+	{
+		if (!s_playerLook[0] || !g_entities[0].inuse || !g_entities[0].NPC_type || !G_IsNewGameCharacter(g_entities[0].NPC_type))
+		{
+			return;
+		}
+	}
+	else
+	{
+		const CGhoul2Info& g2 = g_entities[0].ghoul2[g_entities[0].playerModel];
+		Com_sprintf(look, sizeof look, "%s*%d*%s", g_entities[0].NPC_type, g2.mCustomSkin, g2.mFileName);
+	}
+	if (!Q_stricmp(look, s_playerLook))
+	{
+		return;
+	}
+	Q_strncpyz(s_playerLook, look, sizeof s_playerLook);
+
+	for (int i = 1; i < globals.num_entities; i++)
+	{
+		gentity_t* ent = &g_entities[i];
+		if (!PInUse(i) || !ent->client || !ent->NPC || ent->health <= 0 || ent->playerModel < 0
+			|| !G_IsPlayerStandIn(ent, ent->NPC_type))
+		{
+			continue;
+		}
+		if (look[0])
+		{
+			G_InitPlayerLookFromPlayer(ent);
+		}
+		else if (!Q_stricmp(ent->NPC_type, "player"))
+		{
+			G_InitPlayerFromCvars(ent); // (the new game's character again)
+		}
+	}
 }
 
 static qboolean AllowedDualPistol(const gentity_t* ent)
@@ -3922,6 +4159,7 @@ qboolean ClientSpawn(gentity_t* ent, SavedGameJustLoaded_e e_saved_game_just_loa
 			client->ps.weapons[WP_MELEE] = 1;
 			client->ps.weapons[WP_BRYAR_PISTOL] = 1;
 			client->ps.weapons[WP_STUN_BATON] = 1;
+			client->ps.inventory[INV_LIGHTAMP_GOGGLES] = 1; // every player on Jedi Outcast's maps (item 750)
 
 			if (g_SerenityJediEngineMode->integer)
 			{
@@ -4037,6 +4275,7 @@ qboolean ClientSpawn(gentity_t* ent, SavedGameJustLoaded_e e_saved_game_just_loa
 
 		// restore some player data
 		Player_RestoreFromPrevLevel(ent);
+		const qboolean own_character = G_RestorePlayerCharacter(ent);
 
 		// FIXME: put this BEFORE the Player_RestoreFromPrevLevel check above?
 		if (e_saved_game_just_loaded == eNO)
@@ -4057,7 +4296,10 @@ qboolean ClientSpawn(gentity_t* ent, SavedGameJustLoaded_e e_saved_game_just_loa
 				ent->reloadTime = 0;
 				ent->client->ps.muzzleOverheatTime = 0;
 			}
-			G_InitPlayerFromCvars(ent);
+			if (!own_character)
+			{
+				G_InitPlayerFromCvars(ent);
+			}
 
 			// -----------------------------------------------------------------------------
 			// Apply animation style after NPC_ParseParms
@@ -4091,7 +4333,11 @@ qboolean ClientSpawn(gentity_t* ent, SavedGameJustLoaded_e e_saved_game_just_loa
 		else
 		{
 			// autoload
-			if (ent->NPC_type && Q_stricmp(ent->NPC_type, "player"))
+			if (own_character)
+			{
+				// (he has everything)
+			}
+			else if (ent->NPC_type && Q_stricmp(ent->NPC_type, "player"))
 			{
 				// FIXME: game doesn't like it when you pass ent->NPC_type into this func. Insert all kinds of noises here --eez
 				char bleh[MAX_SPAWN_VARS_CHARS] = {};

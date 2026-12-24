@@ -37482,6 +37482,35 @@ static float PM_LedgePullEndFwd(const int anim, const vec3_t hang, const vec3_t 
 	return LEDGE_CLIMB_END_FWD;
 }
 
+// (2026-12-23) A Force user with Force Jump 2 or more is quicker on a ledge: the grab, a step to the side and the pull
+// up play at LEDGE_FAST times their speed, the long climbs onto a ledge with no wall under it (3.9 s) at
+// LEDGE_FAST_FREE_CLIMB times it. The hang itself keeps its speed. The timers, the body's way and the clip all take
+// their speed from here.
+constexpr auto LEDGE_FAST = 1.5f;
+constexpr auto LEDGE_FAST_FREE_CLIMB = 2.0f;
+
+float BG_LedgeAnimSpeed(const gentity_t* gent, const int anim)
+{
+	if (!gent || !gent->client || !PM_InLedgeMove(anim) || !PM_LedgeModern()
+		|| !(gent->client->ps.forcePowersKnown & 1 << FP_LEVITATION)
+		|| gent->client->ps.forcePowerLevel[FP_LEVITATION] < FORCE_LEVEL_2)
+	{
+		return 1.0f;
+	}
+	switch (PM_LedgeBaseAnim(anim))
+	{
+	case BOTH_LEDGE_FREE_CLIMB1:
+	case BOTH_LEDGE_FREE_CLIMB2:
+		return LEDGE_FAST_FREE_CLIMB;
+	case BOTH_LEDGE_HOLD:
+	case BOTH_LEDGE_WALL_IDLE:
+	case BOTH_LEDGE_FREE_IDLE:
+		return 1.0f;
+	default:
+		return LEDGE_FAST;
+	}
+}
+
 // the legs anim's length as its timer counts it down (a held anim's timer starts at (frames - 1) * frame time)
 static float PM_LedgeAnimDur(const playerState_t* ps)
 {
@@ -37492,7 +37521,8 @@ static float PM_LedgeAnimDur(const playerState_t* ps)
 	}
 	const animation_t& anim = level.knownAnimFileSets[pm->gent->client->clientInfo.animFileIndex].animations[ps->legsAnim];
 	const float time_scale_mod = pm_get_time_scale_mod(pm->gent);
-	return (anim.numFrames - 1) * fabsf(static_cast<float>(anim.frameLerp)) / (time_scale_mod > 0.0f ? time_scale_mod : 1.0f);
+	return (anim.numFrames - 1) * fabsf(static_cast<float>(anim.frameLerp)) / (time_scale_mod > 0.0f ? time_scale_mod : 1.0f)
+		/ BG_LedgeAnimSpeed(pm->gent, ps->legsAnim);
 }
 
 // 0..1 through the legs anim, msec later
@@ -37510,7 +37540,7 @@ static float PM_LedgeAnimProgress(const playerState_t* ps, const int msec)
 // a grab of the sets, so far through it that both hands hold the edge: it counts as hanging
 static qboolean PM_LedgeGrabFree(const playerState_t* ps, const ledgeGrab_t* grab)
 {
-	return PM_LedgeAnimDur(ps) - ps->legsAnimTimer >= grab->free_ms ? qtrue : qfalse;
+	return PM_LedgeAnimDur(ps) - ps->legsAnimTimer >= grab->free_ms / BG_LedgeAnimSpeed(pm->gent, ps->legsAnim) ? qtrue : qfalse;
 }
 
 // the ledge of the wall a trace ahead has met ('wall'): its top lo..hi above the origin, deep and level enough to be held

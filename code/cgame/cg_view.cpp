@@ -645,6 +645,7 @@ constexpr auto CAMERA_DAMP_INTERVAL = 50;
 
 constexpr auto CAMERA_CROUCH_NUDGE = 6;
 
+#include "../../shared/game/md_camerawall.h"
 static vec3_t cameramins = { -CAMERA_SIZE, -CAMERA_SIZE, -CAMERA_SIZE };
 static vec3_t cameramaxs = { CAMERA_SIZE, CAMERA_SIZE, CAMERA_SIZE };
 vec3_t camerafwd, cameraup, camerahorizdir;
@@ -1887,30 +1888,19 @@ static void CG_OffsetThirdPersonView()
 		horz = cg_thirdPersonHorzOffset.value;
 	}
 
+	// (2026-12-23) the side shift is for the picture only: the damping of the next frame goes on from behind him. It started from
+	// the shifted place, shifted it again, and with cg_thirdPersonCameraDamp below 1 the camera ran round and round him.
+	vec3_t behindLoc = {};
+	VectorCopy(cameraCurLoc, behindLoc);
+
 	if (fabs(horz) > 0.0001f)
 	{
 		// build view axis from final view angles
 		AnglesToAxis(cg.refdefViewAngles, cg.refdef.viewaxis);
 
-		// desired camera location after applying horizontal offset
-		vec3_t desiredCamLoc = {};
-		VectorMA(cameraCurLoc, horz, cg.refdef.viewaxis[1], desiredCamLoc);
-
-		// trace from the camera target to the desired location so we don't end inside walls
-		trace_t trace;
-		CG_Trace(&trace, cameraCurTarget, cameramins, cameramaxs, desiredCamLoc,
+		// (2026-12-23) as far as the wall beside it, as in multiplayer: it was pulled up to the player's back there
+		CameraWall_SideStep(CG_Trace, cameraCurTarget, cameraCurLoc, cg.refdef.viewaxis[1], horz,
 			cg.predictedPlayerState.clientNum, MASK_CAMERACLIP);
-
-		if (trace.fraction < 1.0f)
-		{
-			// hit something — clamp camera to safe position
-			VectorCopy(trace.endpos, cameraCurLoc);
-		}
-		else
-		{
-			// clear path — use desired location
-			VectorCopy(desiredCamLoc, cameraCurLoc);
-		}
 	}
 
 	// (DH 2026-12-11) A map can have empty space that its compiler sealed off as "outside the level" although no
@@ -1944,6 +1934,10 @@ static void CG_OffsetThirdPersonView()
 
 	// Copy final camera position
 	VectorCopy(cameraCurLoc, cg.refdef.vieworg);
+	if (fabs(horz) > 0.0001f)
+	{
+		VectorCopy(behindLoc, cameraCurLoc);
+	}
 
 	// Water adjustment
 	if (camWaterAdjust)
@@ -2711,6 +2705,20 @@ static void CG_WalkerViewOrigin(const centity_t* walker, const qboolean boarding
 	view_org[2] = smoothed_height + smoothed[2];
 }
 
+// (2026-12-23) the last step, with the angles, the shakes and the field of view of this picture
+static void CG_KeepPictureOutOfWalls()
+{
+	char z_near[32] = {};
+
+	if (!cg.renderingThirdPerson)
+	{
+		return;
+	}
+	gi.Cvar_VariableStringBuffer("r_znear", z_near, sizeof z_near);
+	CameraWall_KeepPictureOut(CG_Trace, cg.refdef.vieworg, cg.refdef.viewaxis, cg.refdef.fov_x, cg.refdef.fov_y,
+		Com_Clamp(1.0f, 16.0f, atof(z_near)), cg.predictedPlayerState.clientNum, MASK_SOLID);
+}
+
 /*
 ===============
 CG_CalcViewValues
@@ -2968,7 +2976,9 @@ static qboolean CG_CalcViewValues()
 	}
 
 	// field of view
-	return CG_CalcFov();
+	const qboolean in_water = CG_CalcFov();
+	CG_KeepPictureOutOfWalls();
+	return in_water;
 }
 
 /*

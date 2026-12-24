@@ -3906,6 +3906,19 @@ static void CG_G2PlayerAngles(centity_t* cent, vec3_t legs[], vec3_t angles)
 			}
 
 			CG_G2ClientSpineAngles(cent, view_angles, angles, thoracic_angles, ul_angles, ll_angles);
+
+			// a droid crushed by the Force: its back gives way (2026-12-23)
+			extern qboolean G_ForceCrushBack(const gentity_t* droid, vec3_t back, vec3_t head);
+			vec3_t back = {}, head = {};
+			if (cent->gent->client && cent->gent->client->ps.eFlags & EF_FORCE_GRIPPED && G_ForceCrushBack(cent->gent, back, head))
+			{
+				BG_G2SetBoneAngles(cent, cent->gent->lowerLumbarBone, back, BONE_ANGLES_POSTMULT, POSITIVE_X, NEGATIVE_Y,
+					NEGATIVE_Z, cgs.model_draw);
+				BG_G2SetBoneAngles(cent, cent->gent->upperLumbarBone, back, BONE_ANGLES_POSTMULT, POSITIVE_X, NEGATIVE_Y,
+					NEGATIVE_Z, cgs.model_draw);
+				BG_G2SetBoneAngles(cent, cent->gent->craniumBone, head, BONE_ANGLES_POSTMULT, POSITIVE_X, NEGATIVE_Y,
+					NEGATIVE_Z, cgs.model_draw);
+			}
 		}
 
 		vec3_t trailing_legs_angles = { 0.0f, 0.0f, 0.0f };
@@ -19111,6 +19124,34 @@ extern void G_JoltRagDraw(gentity_t* ent, float* origin, const float* angles);
 extern qboolean G_RagGripSwingPlace(const gentity_t* ent, vec3_t place);
 extern qboolean PM_KickingAnim(int anim);
 
+#include "../../shared/game/md_forcecrush.h"
+
+// a droid without limbs, crushed by the Force: drawn dented, and as a wreck on its side (2026-12-23, md_forcecrush.h).
+// 'body': the angles it is drawn with, 'model_scale': the scale its axes have already (0: none)
+static void CG_ForceCrushBox(const centity_t* cent, const vec3_t body, const vec3_t model_scale, refEntity_t* ent)
+{
+	extern qboolean G_ForceCrushBox(const gentity_t* droid, vec3_t angles, vec3_t scale, float* up);
+	vec3_t lean = {}, dent = {};
+	float up = 0.0f;
+
+	if (!cent->gent || !G_ForceCrushBox(cent->gent, lean, dent, &up))
+	{
+		return;
+	}
+	VectorAdd(lean, body, lean);
+	AnglesToAxis(lean, ent->axis);
+	for (int i = 0; i < 3; i++)
+	{
+		VectorScale(ent->axis[i], dent[i] * (model_scale[i] ? model_scale[i] : 1.0f), ent->axis[i]);
+	}
+	ent->nonNormalizedAxes = qtrue;
+	const float middle = ForceCrush_BoxMiddle(cent->gent->client->NPC_class);
+	ent->origin[0] += middle * ent->axis[2][0];
+	ent->origin[1] += middle * ent->axis[2][1];
+	ent->origin[2] += up * (model_scale[2] ? model_scale[2] : 1.0f);
+	VectorCopy(ent->origin, ent->oldorigin);
+}
+
 void CG_Player(centity_t* cent)
 {
 	clientInfo_t* ci = nullptr;
@@ -19537,6 +19578,7 @@ void CG_Player(centity_t* cent)
 			cent->gent->client->ps.legsYaw = tempAngles[YAW];
 		}
 		ScaleModelAxis(&ent);
+		CG_ForceCrushBox(cent, tempAngles, ent.modelScale, &ent);
 		// the feet of a standing figure onto the ground under them (cg_footIK)
 		CG_FootIK(cent, tempAngles[YAW]);
 
@@ -21009,6 +21051,7 @@ void CG_Player(centity_t* cent)
 				legs.origin[2] += 24 * (cent->currentState.modelScale[2] - 1);
 			}
 		}
+		CG_ForceCrushBox(cent, cent->lerpAngles, cent->currentState.modelScale, &legs); // (a mouse, a remote)
 
 		VectorCopy(legs.origin, legs.lightingOrigin);
 		legs.shadowPlane = shadow_plane;

@@ -31,9 +31,9 @@ This file is part of Jedi Academy.
 
 #define VERSION_MAJOR_RELEASE		26  // Build year
 #define VERSION_MINOR_RELEASE		12  // Build month
-#define VERSION_INTERNAL_BUILD		12  // Build number
+#define VERSION_INTERNAL_BUILD		13  // Build number
 
-#define VERSION_STRING				"Day-23,Month-12,Year-26,BuildNum-12" // build date
-#define VERSION_STRING_DOTTED		"Day-23.Month-12.Year-26.BuildNum-12" // build date
+#define VERSION_STRING				"Day-24,Month-12,Year-26,BuildNum-13" // build date
+#define VERSION_STRING_DOTTED		"Day-24.Month-12.Year-26.BuildNum-13" // build date
 
 #endif // __AUTO_VERSION_HEADER

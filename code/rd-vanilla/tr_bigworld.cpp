@@ -29,7 +29,7 @@ using color_t = uint32_t;
 struct chunk_t
 {
 	std::vector<corner_t> verts; std::vector<color_t> color[3];	// day, sunset, night
-	std::vector<uint16_t> small; std::vector<uint32_t> wide;	// one of the two, by the largest surface
+	std::vector<uint16_t> narrow; std::vector<uint32_t> wide;	// one of the two, by the largest surface
 	GLuint vbo, ibo, cbo; bool isWide;
 };
 static std::vector<chunk_t> s_chunks;
@@ -177,7 +177,7 @@ bool R_BigWorld_Surface(const void* surface, const void* corners, const int* ind
 	const bool wide = ds->numVerts > 65535;
 	if (s_chunks.empty() || s_chunks.back().isWide != wide || s_chunks.back().verts.size() + ds->numVerts > CHUNK_VERTS)
 	{
-		if (!s_chunks.empty()) { chunk_t& c = s_chunks.back(); c.verts.shrink_to_fit(); for (auto& q : c.color) q.shrink_to_fit(); c.small.shrink_to_fit(); c.wide.shrink_to_fit(); }
+		if (!s_chunks.empty()) { chunk_t& c = s_chunks.back(); c.verts.shrink_to_fit(); for (auto& q : c.color) q.shrink_to_fit(); c.narrow.shrink_to_fit(); c.wide.shrink_to_fit(); }
 		s_chunks.emplace_back(); s_chunks.back().isWide = wide; s_chunks.back().vbo = s_chunks.back().ibo = s_chunks.back().cbo = 0;
 		if (s_big) { s_chunks.back().verts.reserve(CHUNK_VERTS); for (int i = 0; i < s_times; i++) s_chunks.back().color[i].reserve(CHUNK_VERTS); }
 	}
@@ -185,7 +185,7 @@ bool R_BigWorld_Surface(const void* surface, const void* corners, const int* ind
 	srfStatic_t s{};
 	s.surfaceType = SF_STATIC; s.chunk = static_cast<int>(s_chunks.size()) - 1;
 	s.firstVert = static_cast<int>(c.verts.size()); s.numVerts = ds->numVerts;
-	s.firstIndex = static_cast<int>(wide ? c.wide.size() : c.small.size()); s.numIndexes = ds->numIndexes;
+	s.firstIndex = static_cast<int>(wide ? c.wide.size() : c.narrow.size()); s.numIndexes = ds->numIndexes;
 	if (marked) { s.range = ds->lightmapOrigin[0]; s.cls = static_cast<int>(ds->lightmapOrigin[1]); memcpy(s.box, ds->lightmapVecs, sizeof(s.box)); s.hide = static_cast<int>(ds->lightmapVecs[2][2]); }
 
 	// the same steps as R_ColorShiftLightingBytes and rgbGen vertex
@@ -215,7 +215,7 @@ bool R_BigWorld_Surface(const void* surface, const void* corners, const int* ind
 	for (int i = 0; i < ds->numIndexes; i++)
 	{
 		if (in[i] < 0 || in[i] >= ds->numVerts) Com_Error(ERR_DROP, "Bad index in triangle surface");
-		if (wide) c.wide.push_back(in[i]); else c.small.push_back(static_cast<uint16_t>(in[i]));
+		if (wide) c.wide.push_back(in[i]); else c.narrow.push_back(static_cast<uint16_t>(in[i]));
 	}
 	s_corners += ds->numVerts; s_surfs.push_back(s);
 	out->data = reinterpret_cast<surfaceType_t*>(&s_surfs.back());
@@ -242,10 +242,10 @@ void R_BigWorld_Upload(const world_t& w, const bool cullGiven)
 		while (qglGetError() != GL_NO_ERROR) {}
 		for (chunk_t& c : s_chunks)
 		{
-			const size_t v = c.verts.size() * sizeof(corner_t), n = c.isWide ? c.wide.size() * 4 : c.small.size() * 2;
+			const size_t v = c.verts.size() * sizeof(corner_t), n = c.isWide ? c.wide.size() * 4 : c.narrow.size() * 2;
 			s_gl.Gen(1, &c.vbo); s_gl.Bind(GL_ARRAY_BUFFER_ARB, c.vbo); s_gl.Data(GL_ARRAY_BUFFER_ARB, v, c.verts.data(), GL_STATIC_DRAW_ARB);
 			s_gl.Gen(1, &c.ibo); s_gl.Bind(GL_ELEMENT_ARRAY_BUFFER_ARB, c.ibo);
-			s_gl.Data(GL_ELEMENT_ARRAY_BUFFER_ARB, n, c.isWide ? static_cast<const void*>(c.wide.data()) : c.small.data(), GL_STATIC_DRAW_ARB);
+			s_gl.Data(GL_ELEMENT_ARRAY_BUFFER_ARB, n, c.isWide ? static_cast<const void*>(c.wide.data()) : c.narrow.data(), GL_STATIC_DRAW_ARB);
 			const size_t q = c.verts.size() * sizeof(color_t);
 			s_gl.Gen(1, &c.cbo); s_gl.Bind(GL_ARRAY_BUFFER_ARB, c.cbo); s_gl.Data(GL_ARRAY_BUFFER_ARB, q, c.color[0].data(), GL_STATIC_DRAW_ARB);
 			bytes += v + n + q;
@@ -330,7 +330,7 @@ int R_BigWorld_Dlights(srfStatic_t* s, int bits)
 void R_BigWorld_Triangle(const srfStatic_t* s, const int first, const float* v[3])
 {
 	const chunk_t& c = s_chunks[s->chunk];
-	for (int j = 0; j < 3; j++) v[j] = c.verts[s->firstVert + (c.isWide ? c.wide[s->firstIndex + first + j] : c.small[s->firstIndex + first + j])].xyz;
+	for (int j = 0; j < 3; j++) v[j] = c.verts[s->firstVert + (c.isWide ? c.wide[s->firstIndex + first + j] : c.narrow[s->firstIndex + first + j])].xyz;
 }
 
 // ---------------------------------------------------------------- drawing
@@ -355,7 +355,7 @@ void RB_SurfaceStatic(const srfStatic_t* s)
 	}
 	const chunk_t& c = s_chunks[s->chunk];
 	const corner_t* v = &c.verts[s->firstVert]; const color_t* q = &c.color[RB_SMP(bigTime, s_time)][s->firstVert];
-	const auto index = [&](const int i) { return static_cast<int>(c.isWide ? c.wide[s->firstIndex + i] : c.small[s->firstIndex + i]); };
+	const auto index = [&](const int i) { return static_cast<int>(c.isWide ? c.wide[s->firstIndex + i] : c.narrow[s->firstIndex + i]); };
 	if (s->numVerts < SHADER_MAX_VERTEXES && s->numIndexes < SHADER_MAX_INDEXES)
 	{
 		RB_CHECKOVERFLOW(s->numVerts, s->numIndexes);

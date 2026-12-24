@@ -267,6 +267,7 @@ extern void Mark1_dying(gentity_t* self);
 extern void NPC_BSCinematic();
 extern int GetTime(int lastTime);
 extern void G_CheckCharmed(gentity_t* self);
+extern void G_CheckFeared(gentity_t* self);
 extern qboolean Boba_Flying(const gentity_t* self);
 extern qboolean RT_Flying(const gentity_t* self);
 extern qboolean jedi_cultist_destroyer(const gentity_t* self);
@@ -391,7 +392,7 @@ static void CorpsePhysics(gentity_t* self)
 		sloped = qtrue;
 	}
 
-	if (self->client->NPC_class == CLASS_PROBE && self->health <= 0)
+	if (self->client->NPC_class == CLASS_PROBE && self->health <= 0 && !G_ForceCrushed(self)) // (crushed: G_ForceCrushBox)
 	{
 		// a dead probe droid has no death anim: it tips over onto its side over 0.7 s (DH 2026-11-16)
 		float t = static_cast<float>(level.time - self->s.time) / 700.0f;
@@ -650,7 +651,7 @@ static qboolean G_DroidCutStays(const gentity_t* ent)
 	{
 		droid_cut_stays = gi.cvar("g_droidCutStays", "1", CVAR_ARCHIVE);
 	}
-	return static_cast<qboolean>(ent && droid_cut_stays->integer && ent->saberSliceCount > 0);
+	return static_cast<qboolean>(ent && (droid_cut_stays->integer && ent->saberSliceCount > 0 || G_ForceCrushed(ent)));
 }
 
 static int BodyRemovalPadTime(const gentity_t* ent)
@@ -762,6 +763,7 @@ extern qboolean Boba_Flying(const gentity_t* self);
 extern void Boba_Update(void);
 extern qboolean Boba_Flee(void);
 extern qboolean Boba_TacticsLocked(void);
+extern qboolean BG_SabersOff(const playerState_t* ps);
 
 //Local Variables
 npcStatic_t NPCS;
@@ -811,12 +813,40 @@ qboolean NPC_IsOversized(const gentity_t* self)
 // (a gap means a new body in the slot)
 static int droidDeadSince[MAX_GENTITIES], droidDeadLast[MAX_GENTITIES];
 
+extern void G_JoltRagBox(gentity_t* ent, qboolean fresh); // g_ragphys.c
+extern void G_GetBoltPosition(gentity_t* self, int bolt_index, vec3_t pos, int modelIndex);
+
+// (2026-12-23) as SP: a body's box ends 4 above the eyes, where they lie, but never below -8. renderInfo.eyePoint is here
+// always the eye height of somebody who stands (w_saber.c) and Pmove gives a dead NPC the standing box, so an unseen box as
+// high as he had stood was left over every body: whoever aimed across it aimed at the box, and a gun in it did not shoot
+// from its muzzle
+static float NPC_BodyTop(gentity_t* ent)
+{
+	const renderInfo_t* ri = &ent->client->renderInfo;
+	float eyes = ri->eyePoint[2];
+
+	if (ent->ghoul2 && ri->lastG2 == ent->ghoul2 && ri->headBolt >= 0)
+	{
+		vec3_t head = { 0 };
+
+		G_GetBoltPosition(ent, ri->headBolt, head, 0);
+		if (head[2] < eyes)
+		{
+			eyes = head[2];
+		}
+	}
+	const float top = eyes - ent->r.currentOrigin[2] + 4.0f;
+	return top < -8.0f ? -8.0f : top;
+}
+
 static void CorpsePhysics(gentity_t* self)
 {
 	// run the bot through the server like it was a real client
 	memset(&NPCS.ucmd, 0, sizeof NPCS.ucmd);
 	ClientThink(self->s.number, &NPCS.ucmd);
 	VectorCopy(self->s.origin, self->s.origin2);
+	self->r.maxs[2] = NPC_BodyTop(self); // (Pmove: the standing box again)
+	G_JoltRagBox(self, qtrue); // (a ragdoll of the physics: and its parts)
 
 	if (self->client->NPC_class == CLASS_GALAKMECH)
 	{
@@ -1000,11 +1030,7 @@ void NPC_RemoveBody(gentity_t* ent)
 			G_FreeEntity(ent);
 			return;
 		}
-		ent->r.maxs[2] = ent->client->renderInfo.eyePoint[2] - ent->r.currentOrigin[2] + 4;
-		if (ent->r.maxs[2] < -8)
-		{
-			ent->r.maxs[2] = -8;
-		}
+		ent->r.maxs[2] = NPC_BodyTop(ent);
 
 		if (ent->NPC->aiFlags & NPCAI_HEAL_ROSH)
 		{
@@ -1060,7 +1086,7 @@ static int BodyRemovalPadTime(const gentity_t* ent)
 	if (!ent || !ent->client)
 		return 0;
 
-	if (g_droidCutStays.integer && ent->saberSliceCount > 0)
+	if (g_droidCutStays.integer && ent->saberSliceCount > 0 || G_ForceCrushed(ent))
 	{
 		// a droid that a saber has cut apart stays lying like any cut body (a mouse, a gonk, an astromech: their body's
 		// time is 0 below) - DH 2026-12-02, as SP
@@ -1547,7 +1573,7 @@ static int G_DroidCorpseDisintegrate(gentity_t* ent)
 	{
 		return DROID_CORPSE_NONE;
 	}
-	if (g_droidCutStays.integer && ent->saberSliceCount > 0 && !(ent->client->ps.eFlags & EF_DISINTEGRATION))
+	if ((g_droidCutStays.integer && ent->saberSliceCount > 0 || G_ForceCrushed(ent)) && !(ent->client->ps.eFlags & EF_DISINTEGRATION))
 	{
 		return DROID_CORPSE_NONE; // cut apart by a saber: its halves lie, it is removed like any other body (DH 2026-12-02)
 	}
@@ -1608,11 +1634,7 @@ static void DeadThink(void)
 
 	const float oldMaxs2 = NPCS.NPC->r.maxs[2];
 
-	NPCS.NPC->r.maxs[2] = NPCS.NPC->client->renderInfo.eyePoint[2] - NPCS.NPC->r.currentOrigin[2] + 4;
-	if (NPCS.NPC->r.maxs[2] < -8)
-	{
-		NPCS.NPC->r.maxs[2] = -8;
-	}
+	NPCS.NPC->r.maxs[2] = NPC_BodyTop(NPCS.NPC);
 
 	if (NPCS.NPC->r.maxs[2] > oldMaxs2)
 	{
@@ -4858,6 +4880,8 @@ void NPC_Think(gentity_t* ent) //, int msec )
 		g_entities[0].nearAllies = ent->s.number;
 	}
 
+	G_CheckFeared(ent);
+
 	// (2026-12-17) a mission NPC that is down lies there until the player revives it (g_combat.cpp G_NPCDownThink)
 	if (G_NPCDownThink(ent))
 	{
@@ -5271,6 +5295,21 @@ qboolean NPC_IsOversized(const gentity_t* self)
 extern void NPC_WPPatrol_Think(gentity_t* self); // codemp/game/NPC_AI_Path.c
 extern void NPC_WPAfterBehavior(gentity_t* self, usercmd_t* cmd); // codemp/game/NPC_AI_Path.c
 extern void NPC_MissionCloserEnemy(void); // NPC_utils.c
+extern qboolean G_IsMission(void); // g_ICARUScb.c
+
+// missions: SP's tusken rifle shoots with the alt fire and hits with the butt with the main one, MP's the other way round
+// (FireWeapon). The AI is SP's: its sniper swung the butt at an enemy across the map and never shot (2026-12-23)
+static void NPC_TuskenRifleButtons(usercmd_t* cmd)
+{
+	const int fire = cmd->buttons & (BUTTON_ATTACK | BUTTON_ALT_ATTACK);
+
+	if (fire && NPCS.NPC->client->ps.weapon == WP_TUSKEN_RIFLE && G_IsMission())
+	{
+		// (the alt fire comes with both buttons, NPC_ApplyScriptFlags)
+		cmd->buttons ^= fire;
+		cmd->buttons |= fire & BUTTON_ALT_ATTACK ? BUTTON_ATTACK : BUTTON_ALT_ATTACK;
+	}
+}
 
 static void NPC_ExecuteBState(const gentity_t* self) //, int msec )
 {
@@ -5422,6 +5461,8 @@ static void NPC_ExecuteBState(const gentity_t* self) //, int msec )
 	}
 	//============================================================================
 	NPC_CheckAttackScript();
+	NPC_TuskenRifleButtons(&NPCS.NPCInfo->last_ucmd);
+	NPC_TuskenRifleButtons(&NPCS.ucmd);
 	NPC_KeepCurrentFacing();
 
 	if (!NPCS.NPC->next_roff_time || NPCS.NPC->next_roff_time < level.time)
@@ -5495,6 +5536,40 @@ static void G_DroidSounds(gentity_t* self)
 }
 
 /*
+Missions, as SP (NPC_HandleAIFlags, SCF_FLY_WITH_JET): jets a jump has lit go off near the ground, right after a take-off
+too, so the jump comes down where it should. He has no weight with them on and went on into the sky. Every frame, as SP's
+NPCs think that often: at MP's next think, 100 ms later, he is too high already. (2026-12-23)
+*/
+extern qboolean JET_Flying(const gentity_t* self);
+extern void jet_fly_stop(gentity_t* self);
+
+static void NPC_JetJumpThink(void)
+{
+	vec3_t ground = { 0 };
+	trace_t trace = { 0 };
+
+	if (!NPCS.NPCInfo->jetJump || NPCS.NPCInfo->aiFlags & NPCAI_FLY)
+	{
+		return; // (NPCAI_FLY: a rocket trooper flies on)
+	}
+	if (!JET_Flying(NPCS.NPC))
+	{
+		NPCS.NPCInfo->jetJump = qfalse;
+		return;
+	}
+	VectorCopy(NPCS.NPC->r.currentOrigin, ground);
+	ground[2] -= 60.0f;
+	trap->Trace(&trace, NPCS.NPC->r.currentOrigin, vec3_origin, vec3_origin, ground, NPCS.NPC->s.number,
+		NPCS.NPC->clipmask, qfalse, 0, 0);
+	if (NPCS.NPC->client->ps.groundEntityNum != ENTITYNUM_NONE
+		|| trace.allsolid || trace.startsolid || trace.fraction <= 0.9f)
+	{
+		NPCS.NPCInfo->jetJump = qfalse;
+		jet_fly_stop(NPCS.NPC);
+	}
+}
+
+/*
 ===============
 NPC_Think
 
@@ -5547,6 +5622,14 @@ void NPC_Think(gentity_t* self)
 	{
 		//YOU ARE BREAKING MY PREDICTION. Bad clear.
 		VectorClear(self->client->ps.moveDir);
+	}
+
+	if (self->NPC && self->client && self->NPC->charmedTime && self->NPC->charmedTime < level.time
+		&& (self->client->ps.weapon == WP_SABER || self->client->NPC_class == CLASS_REBORN))
+	{
+		// (2026-12-23) the charm of force insanity (level 3) is over. NPC_RunBehavior does not ask this for the saber users:
+		// they fought for the other side for good. Only for them, whom the mind trick cannot charm: it stays as it was
+		G_CheckCharmed(self);
 	}
 
 	// (2026-12-17) a mission NPC that is down lies there until revived (g_target.c G_MissionDownNPCThink)
@@ -5644,6 +5727,8 @@ void NPC_Think(gentity_t* self)
 		return;
 	}
 
+	NPC_JetJumpThink();
+
 	if (NPCS.NPCInfo->nextBStateThink <= level.time)
 	{
 #if	AI_TIMERS
@@ -5655,9 +5740,12 @@ void NPC_Think(gentity_t* self)
 			return;
 		}
 
-		if (NPCS.NPC->s.weapon == WP_SABER && g_npcspskill.integer >= 2 && NPCS.NPCInfo->rank > RANK_LT_JG)
+		// (2026-12-23) whoever has his saber lit decides at every think (50 ms) on every skill and rank, as in SP. At every
+		// second one he had no attack button in between (last_ucmd): his next swing was often due just then and did not come
+		if (NPCS.NPC->s.weapon == WP_SABER && NPCS.NPC->client
+			&& (!BG_SabersOff(&NPCS.NPC->client->ps) || g_npcspskill.integer >= 2 && NPCS.NPCInfo->rank > RANK_LT_JG))
 		{
-			//Jedi think faster on hard difficulty, except low-rank (reborn)
+			//Jedi think faster
 			NPCS.NPCInfo->nextBStateThink = level.time + FRAMETIME / 2;
 		}
 		else

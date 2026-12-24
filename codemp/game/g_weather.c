@@ -23,7 +23,8 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 // - acid rain, as MD SP (g_active.cpp P_WorldEffects + g_combat.cpp's MOD_SLIME branch): 1 damage (MOD_SLIME) every
 //   200 + 10000 * random * fizz chance ms (0.2 - 1.2 s in rain), acid_fizz on the body, NPCs that know Protect raise it
 //   instead. Off with g_acidRainDamage 0.
-// - lava weather (new, SP has none): 1 - 2 damage (MOD_LAVA) every 1 - 3 s. Off with g_lavaWeatherDamage 0.
+// - lava weather hurts nobody, as in SP (2026-12-23). It took 1 - 2 health every 1 - 3 s from everybody out in the open on
+//   the Mustafar maps, and in md_am_sith it killed the droids with 25 health before the player got to them.
 //
 // The weather is the server's own: the "*..." CS_EFFECTS strings it sends to the clients, tracked as they are created
 // (that is what the clients' renderers get, in the same order), so it doesn't depend on any renderer or on r_weather,
@@ -38,15 +39,11 @@ extern void WP_ForcePowerStart(const gentity_t* self, forcePowers_t forcePower, 
 #define WEATHER_OUTSIDE_CHECK_MIN	300
 #define WEATHER_OUTSIDE_CHECK_RAND	200
 
-#define WEATHER_LAVA_DELAY_MIN		1000
-#define WEATHER_LAVA_DELAY_MAX		3000
-
 typedef struct gWeatherEnt_s
 {
 	int nextOutsideCheck;
 	qboolean outside;
 	int nextAcidTime;
-	int nextLavaTime;
 } gWeatherEnt_t;
 
 static bgWeatherState_t g_weatherState;
@@ -102,7 +99,7 @@ SERVER WEATHER
 
 The weather everybody gets is the "*<command>" strings in the CS_EFFECTS configstrings. Clients run them in index
 order (live as they change, all of them when they connect: CG_ApplyWeather), and the game runs them through
-bg_weather.c for the acid rain / lava weather damage (G_WeatherRescan).
+bg_weather.c for the acid rain damage (G_WeatherRescan).
 
 The game sets the weather from the map's Weather/<mapname>.cfg file (G_WeatherLoadMapDefault, at map start) and with
 the "weather" command (G_WeatherCommand_f, server console or an allowed client). The strings it creates for this are
@@ -409,9 +406,8 @@ static void G_WeatherUsage(const gentity_t* ent)
 			Q_strcat(list, sizeof list, va(" [%s]", s + 1));
 		}
 	}
-	const char* state = va("Server weather:%s\nacid rain %s (g_acidRainDamage %d), lava %s (g_lavaWeatherDamage %d)%s\n",
+	const char* state = va("Server weather:%s\nacid rain %s (g_acidRainDamage %d)%s\n",
 		list[0] ? list : " none", g_weatherState.acidPain ? "on" : "off", g_acidRainDamage.integer,
-		g_weatherState.lava ? "on" : "off", g_lavaWeatherDamage.integer,
 		ent && ent->client
 		? (BG_WeatherPointOutside(ent->r.currentOrigin, ent->s.number) ? ", you are outside" : ", you are inside")
 		: "");
@@ -600,9 +596,8 @@ void G_WeatherDamageCheck(gentity_t* ent)
 	}
 
 	const qboolean acid = g_weatherState.acidPain && g_acidRainDamage.integer ? qtrue : qfalse;
-	const qboolean lava = g_weatherState.lava && g_lavaWeatherDamage.integer ? qtrue : qfalse;
 
-	if (!acid && !lava)
+	if (!acid)
 	{
 		return;
 	}
@@ -624,29 +619,14 @@ void G_WeatherDamageCheck(gentity_t* ent)
 
 	gWeatherEnt_t* we = &g_weatherEnts[ent->s.number];
 
-	// lava: the first hit comes after a random delay, not the moment the weather starts / the entity spawns
-	if (lava && !we->nextLavaTime)
-	{
-		we->nextLavaTime = level.time + Q_irand(WEATHER_LAVA_DELAY_MIN, WEATHER_LAVA_DELAY_MAX);
-	}
-
 	// timers left over from an earlier level time (map_restart keeps nothing, but be safe)
 	if (we->nextAcidTime - level.time > 15000)
 	{
 		we->nextAcidTime = 0;
 	}
-	if (we->nextLavaTime - level.time > WEATHER_LAVA_DELAY_MAX)
-	{
-		we->nextLavaTime = level.time + Q_irand(WEATHER_LAVA_DELAY_MIN, WEATHER_LAVA_DELAY_MAX);
-	}
 
 	// as SP: acid waits for the pain debounce too
-	const qboolean acid_due = acid && we->nextAcidTime <= level.time && ent->pain_debounce_time <= level.time
-		? qtrue
-		: qfalse;
-	const qboolean lava_due = lava && we->nextLavaTime <= level.time ? qtrue : qfalse;
-
-	if (!acid_due && !lava_due)
+	if (we->nextAcidTime > level.time || ent->pain_debounce_time > level.time)
 	{
 		return;
 	}
@@ -656,37 +636,27 @@ void G_WeatherDamageCheck(gentity_t* ent)
 		return;
 	}
 
-	if (acid_due)
+	// as SP: 200 + 10000 * random * chance of saber fizz (0.1 in acid rain: 0.2 - 1.2 s)
+	const float fizz_chance = g_weatherState.saberFizzChance > 0.0f ? g_weatherState.saberFizzChance : 0.1f;
+	we->nextAcidTime = level.time + 200 + (int)(10000.0f * flrand(0.0f, 1.0f) * fizz_chance);
+
+	if (ent->NPC && ent->client->ps.fd.forcePowersKnown & 1 << FP_PROTECT
+		&& (ent->client->ps.fd.forcePowersActive & 1 << FP_PROTECT || WP_ForcePowerUsable(ent, FP_PROTECT)))
 	{
-		// as SP: 200 + 10000 * random * chance of saber fizz (0.1 in acid rain: 0.2 - 1.2 s)
-		const float fizz_chance = g_weatherState.saberFizzChance > 0.0f ? g_weatherState.saberFizzChance : 0.1f;
-		we->nextAcidTime = level.time + 200 + (int)(10000.0f * flrand(0.0f, 1.0f) * fizz_chance);
-
-		if (ent->NPC && ent->client->ps.fd.forcePowersKnown & 1 << FP_PROTECT
-			&& (ent->client->ps.fd.forcePowersActive & 1 << FP_PROTECT || WP_ForcePowerUsable(ent, FP_PROTECT)))
+		// as SP: NPCs that know Protect raise it instead of taking the damage (when they can)
+		if (!(ent->client->ps.fd.forcePowersActive & 1 << FP_PROTECT))
 		{
-			// as SP: NPCs that know Protect raise it instead of taking the damage (when they can)
-			if (!(ent->client->ps.fd.forcePowersActive & 1 << FP_PROTECT))
-			{
-				WP_ForcePowerStart(ent, FP_PROTECT, 0);
-			}
-		}
-		else
-		{
-			// half the hits fizz: it is a temp entity per hit, and the screen flash / pain already show it
-			if (Q_irand(0, 1))
-			{
-				G_WeatherAcidFizz(ent);
-			}
-
-			G_Damage(ent, NULL, NULL, NULL, NULL, 1, 0, MOD_SLIME);
+			WP_ForcePowerStart(ent, FP_PROTECT, 0);
 		}
 	}
-
-	if (lava_due && ent->inuse && ent->health > 0)
+	else
 	{
-		we->nextLavaTime = level.time + Q_irand(WEATHER_LAVA_DELAY_MIN, WEATHER_LAVA_DELAY_MAX);
+		// half the hits fizz: it is a temp entity per hit, and the screen flash / pain already show it
+		if (Q_irand(0, 1))
+		{
+			G_WeatherAcidFizz(ent);
+		}
 
-		G_Damage(ent, NULL, NULL, NULL, NULL, Q_irand(1, 2), DAMAGE_NO_ARMOR | DAMAGE_NO_KNOCKBACK, MOD_LAVA);
+		G_Damage(ent, NULL, NULL, NULL, NULL, 1, 0, MOD_SLIME);
 	}
 }

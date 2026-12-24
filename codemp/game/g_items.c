@@ -594,6 +594,13 @@ void ItemUse_Binoculars(const gentity_t* ent)
 		return;
 	}
 
+	if (level.laGogglesMap)
+	{
+		// Missions on a Jedi Outcast map (item 750): this item is the light amp goggles, as SP's inventory there
+		G_MissionToggleGoggles(ent);
+		return;
+	}
+
 	if (ent->client->ps.zoomMode == 0) // not zoomed or currently zoomed with the disruptor
 	{
 		ent->client->ps.zoomMode = 2;
@@ -1453,6 +1460,19 @@ static void MapSentry_Die(gentity_t* self, gentity_t* inflictor, gentity_t* atta
 			MOD_UNKNOWN);
 	}
 	G_FreeEntity(self);
+}
+
+// Force Crush (2026-12-23, g_combat.c): may he crush this portable sentry? Not his own or his team's, nor one that a map gave
+// to the players' side.
+qboolean G_ForceCrushSentry(const gentity_t* self, const gentity_t* gun)
+{
+	if (gun->die == turret_die)
+	{
+		const gentity_t* owner = &g_entities[gun->genericValue3];
+		return owner != self && (g_friendlyFire.integer || !owner->inuse || !owner->client || !OnSameTeam(self, owner))
+			? qtrue : qfalse;
+	}
+	return gun->die == MapSentry_Die && gun->genericValue11 != G_MissionSideTeam() ? qtrue : qfalse;
 }
 
 void SP_misc_sentry_turret(gentity_t* base)

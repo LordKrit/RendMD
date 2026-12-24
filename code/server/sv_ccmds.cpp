@@ -380,6 +380,12 @@ void SV_Player_EndOfLevelSave()
 			pState->saberLockEnemy,
 			pState->saberLockTime
 		);
+		// who he is (2026-12-23), last: the game's md_playersave_character (g_client.cpp G_KeepPlayerCharacter). Here it
+		// also goes into the autosave.
+		if (Cvar_VariableString("md_playersave_character")[0])
+		{
+			s = va("%s @%s", s, Cvar_VariableString("md_playersave_character"));
+		}
 #endif
 		Cvar_Set(sCVARNAME_PLAYERSAVE, s);
 

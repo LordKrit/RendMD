@@ -5305,7 +5305,9 @@ void ChangeWeapon(const gentity_t* ent, int new_weapon)
 		else
 		{
 			ent->NPC->aiFlags &= ~NPCAI_BURST_WEAPON;
-			if (g_npcspskill.integer == 0)
+			if (ent->client->NPC_class == CLASS_JANGODUAL)
+				ent->NPC->burstSpacing = g_npcspskill.integer == 0 ? 1000 : g_npcspskill.integer == 1 ? 800 : 600; // (SP: WP_DUAL_PISTOL)
+			else if (g_npcspskill.integer == 0)
 				ent->NPC->burstSpacing = 1500; //attack debounce
 			else if (g_npcspskill.integer == 1)
 				ent->NPC->burstSpacing = 1150; //attack debounce

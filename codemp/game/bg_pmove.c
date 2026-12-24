@@ -86,10 +86,15 @@ extern qboolean PM_ForceAnim(int anim);
 extern qboolean BG_SprintAnim(int anim);
 qboolean PM_CrouchAnim(const int anim);
 extern qboolean in_camera;
+extern qboolean PM_SuperBreakLoseAnim(int anim); // bg_panimate.c
+extern qboolean PM_SuperBreakWinAnim(int anim);
 extern qboolean PM_InRoll(const playerState_t* ps);
 extern qboolean PM_InAirKickingAnim(int anim);
 extern qboolean PM_InCartwheel(int anim);
 extern qboolean PM_InButterfly(int anim);
+#ifdef _GAME
+extern qboolean G_ScriptForcesTorsoAnim(int entNum); // g_ICARUScb.c
+#endif
 extern vmCvar_t bg_fighterAltControl;
 extern vmCvar_t g_candojumpdash;
 extern vmCvar_t g_candodoublejump;
@@ -4500,6 +4505,7 @@ static void PM_pitch_roll_for_slope(const bgEntity_t* forwhom, vec3_t pass_slope
 #define		FLY_VEHICLE	2
 #define		FLY_HOVER	3
 static int pm_flying = FLY_NONE;
+static qboolean waterForceJump = qfalse; // an NPC in the middle of a force jump in water (PmoveSingle)
 
 static void PM_SetSpecialMoveValues(void)
 {
@@ -5394,7 +5400,7 @@ static void PM_Friction(void)
 	}
 
 	// apply water friction even if just wading
-	if (pm->waterlevel)
+	if (pm->waterlevel && !waterForceJump)
 	{
 		drop += speed * pm_waterfriction * pm->waterlevel * pml.frametime;
 	}
@@ -7210,6 +7216,55 @@ static float PM_LedgePullEndFwd(const int anim, const vec3_t hang, const vec3_t 
 	return LEDGE_CLIMB_END_FWD;
 }
 
+// (2026-12-23) A Force user with Force Jump 2 or more is quicker on a ledge: the grab, a step to the side and the pull
+// up play at LEDGE_FAST times their speed, the long climbs onto a ledge with no wall under it (3.9 s) at
+// LEDGE_FAST_FREE_CLIMB times it. The hang itself keeps its speed. The timers, the body's way and the clip all take
+// their speed from here;
+// every client knows who is quick by PEF_LEDGEFAST (PM_LedgeFastFlag).
+#define LEDGE_FAST				1.5f
+#define LEDGE_FAST_FREE_CLIMB	2.0f
+
+float BG_LedgeAnimSpeed(const int effectFlags, const int anim)
+{
+	if (!(effectFlags & 1 << PEF_LEDGEFAST) || !PM_InLedgeMove(anim))
+	{
+		return 1.0f;
+	}
+	switch (anim)
+	{
+	case BOTH_LEDGE_FREE_CLIMB1:
+	case BOTH_LEDGE_FREE_CLIMB2:
+		return LEDGE_FAST_FREE_CLIMB;
+	case BOTH_LEDGE_HOLD:
+	case BOTH_LEDGE_HOLD_IDLE:
+	case BOTH_LEDGE_WALL_IDLE:
+	case BOTH_LEDGE_FREE_IDLE:
+		return 1.0f;
+	default:
+		return LEDGE_FAST;
+	}
+}
+
+static void PM_LedgeFastFlag(void)
+{
+	if (PM_LedgeModern() && pm->ps->fd.forcePowersKnown & 1 << FP_LEVITATION
+		&& pm->ps->fd.forcePowerLevel[FP_LEVITATION] >= FORCE_LEVEL_2)
+	{
+		pm->ps->PlayerEffectFlags |= 1 << PEF_LEDGEFAST;
+	}
+	else
+	{
+		pm->ps->PlayerEffectFlags &= ~(1 << PEF_LEDGEFAST);
+	}
+}
+
+// the legs anim's length at the speed it plays: (frames - 1) * frame time
+static float PM_LedgeAnimDur(const playerState_t* ps)
+{
+	return (pm->animations[ps->legsAnim].numFrames - 1) * fabs((float)pm->animations[ps->legsAnim].frameLerp)
+		/ BG_LedgeAnimSpeed(ps->PlayerEffectFlags, ps->legsAnim);
+}
+
 // 0..1 through the legs anim (a held anim's timer counts down from (frames - 1) * frame time), msec later
 static float PM_LedgeAnimProgress(const playerState_t* ps, const int msec)
 {
@@ -7219,7 +7274,7 @@ static float PM_LedgeAnimProgress(const playerState_t* ps, const int msec)
 	{
 		return 1.0f;
 	}
-	dur = (pm->animations[ps->legsAnim].numFrames - 1) * fabs((float)pm->animations[ps->legsAnim].frameLerp);
+	dur = PM_LedgeAnimDur(ps);
 	if (dur <= 0.0f)
 	{
 		return 1.0f;
@@ -7234,8 +7289,8 @@ static qboolean PM_LedgeGrabFree(const playerState_t* ps, const ledgeGrab_t* gra
 	{
 		return qtrue;
 	}
-	return (pm->animations[ps->legsAnim].numFrames - 1) * fabs((float)pm->animations[ps->legsAnim].frameLerp)
-		- ps->legsTimer >= grab->free_ms ? qtrue : qfalse;
+	return PM_LedgeAnimDur(ps) - ps->legsTimer
+		>= grab->free_ms / BG_LedgeAnimSpeed(ps->PlayerEffectFlags, ps->legsAnim) ? qtrue : qfalse;
 }
 
 // the ledge of the wall a trace ahead has met ('wall'): its top lo..hi above the origin, deep and level enough to be held
@@ -7603,8 +7658,7 @@ static void PM_LedgeMoveModern(playerState_t* ps, usercmd_t* ucmd)
 	// hanging: the ledge again, every move (while the body still comes to the hang spot: a wider window)
 	if (anim == BOTH_LEDGE_GRAB || grab)
 	{
-		const float elapsed = PM_LedgeAnimProgress(ps, 0) * (pm->animations
-			? (pm->animations[ps->legsAnim].numFrames - 1) * fabs((float)pm->animations[ps->legsAnim].frameLerp) : 0.0f);
+		const float elapsed = pm->animations ? PM_LedgeAnimProgress(ps, 0) * PM_LedgeAnimDur(ps) : 0.0f;
 		if (elapsed < LEDGE_ALIGN_MS)
 		{
 			aligned = qfalse;
@@ -8191,8 +8245,8 @@ static qboolean PM_InForceFall()
 	const int FFDebounce = pm->ps->fd.forcePowerDebounce[FP_LEVITATION] - pm->ps->fd.forcePowerLevel[FP_LEVITATION] *
 		100;
 
-	// can player force fall?
-	if (PM_CanForceFall())
+	// can player force fall? (not in a cutscene, as SP)
+	if (!in_camera && PM_CanForceFall())
 	{
 		PM_SetAnim(SETANIM_BOTH, BOTH_FORCEINAIR1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 
@@ -9807,7 +9861,7 @@ static qboolean PM_CheckMantle(const vec3_t fwd)
 	PM_SetAnim(SETANIM_BOTH, BOTH_LEDGE_MERCPULL, SETANIM_FLAG_RESTART | SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 	pm->ps->pm_flags |= PMF_STUCK_TO_WALL;
 	// the rest of the clip (PM_LedgeAnimProgress reads the progress off the timer)
-	dur = (pm->animations[pm->ps->legsAnim].numFrames - 1) * fabs((float)pm->animations[pm->ps->legsAnim].frameLerp);
+	dur = PM_LedgeAnimDur(pm->ps);
 	pm->ps->legsTimer = pm->ps->torsoTimer = (int)(dur * (1.0f - q) + 0.5f);
 	pm->ps->weaponTime = pm->ps->legsTimer;
 	PM_AddEventWithParm(EV_LEDGE_MANTLE, (int)(q * 255.0f + 0.5f)); // (and the grab's sound, as EV_JUMP)
@@ -15078,7 +15132,8 @@ static int BG_FrameCvarInt(const char* name, int* cacheTime, int* cacheValue, co
 static qboolean PM_FootIKStands(void)
 {
 	static int cacheTime = -1, cacheValue = 1;
-	if (BG_FrameCvarInt("bg_footIK", &cacheTime, &cacheValue, 1) <= 0)
+	// (2026-12-23) none in a cutscene (CG_FootIKMode), there he has the slope pose, as SP
+	if (in_camera || BG_FrameCvarInt("bg_footIK", &cacheTime, &cacheValue, 1) <= 0)
 	{
 		return qfalse;
 	}
@@ -16908,13 +16963,14 @@ static int PM_SPGetWalkWithSaberOnAnim(const qboolean is_holding_block_button)
 	// ---------------------------
 	if (pm->ps->fd.saberAnimLevel == SS_DUAL)
 	{
-		if ((qfalse) ||
+		if (in_camera ||
 			(PM_MoveIsNPC()) ||
 			(is_holding_block_button == qtrue))
 		{// in camera or npc or holding block button, use default dual walk
 			// SP: only an NPC walks with the plain clip here; the player, block held, with the AMD one - but for Galen
 			// and Ahsoka (SP: their NPC class; MP has neither class: Galen's animation set stands for him)
-			if (PM_MoveIsNPC() || flags.isGalenMarek == qtrue)
+			// (2026-12-22) in a cutscene an NPC with the AMD one too, as SP
+			if (PM_MoveIsNPC() ? !in_camera : flags.isGalenMarek == qtrue)
 			{
 				return BOTH_WALK_DUAL;
 			}
@@ -17023,12 +17079,13 @@ static int PM_SPGetWalkWithSaberOnAnim(const qboolean is_holding_block_button)
 	// ---------------------------
 	else if (pm->ps->fd.saberAnimLevel == SS_STAFF)
 	{
-		if ((qfalse) ||
+		if (in_camera ||
 			(PM_MoveIsNPC()) ||
 			(is_holding_block_button == qtrue))
 		{// in camera or npc or holding block button, use default staff walk
-			// SP: only an NPC walks with the plain clip here; the player, block held, with the AMD one
-			return PM_MoveIsNPC() ? BOTH_WALK_STAFF : BOTH_WALK_STAFF_AMD;
+			// SP: only an NPC walks with the plain clip here (not in a cutscene, 2026-12-22); the player, block held, with
+			// the AMD one
+			return PM_MoveIsNPC() && !in_camera ? BOTH_WALK_STAFF : BOTH_WALK_STAFF_AMD;
 		}
 		else
 		{
@@ -17114,12 +17171,14 @@ static int PM_SPGetWalkWithSaberOnAnim(const qboolean is_holding_block_button)
 	// ---------------------------
 	else
 	{ // SINGLE SABER WALK
-		if ((qfalse) ||
+		if (in_camera ||
 			(PM_MoveIsNPC()))
 		{// in camera or npc
 			// (2026-12-14) as SP PM_GetWalkWithSaberOnAnim: an NPC with one saber walks with BOTH_WALK2 in
 			// realistic blocking, else with BOTH_WALK1_MDA. BOTH_WALK1 (the unarmed walk) was played here
-			return realisticBlocking ? BOTH_WALK2 : BOTH_WALK1_MDA;
+			// (2026-12-22) as SP: BOTH_WALK1_MDA for a player in a cutscene and for Vader there
+			return realisticBlocking && PM_MoveIsNPC()
+				&& !(in_camera && pm_entSelf->s.NPC_class == CLASS_VADER) ? BOTH_WALK2 : BOTH_WALK1_MDA;
 		}
 		else
 		{
@@ -17910,6 +17969,18 @@ static int PM_SPStrafeLegsAnim(const qboolean is_holding_block_button)
 	}
 	// which side: the move's while it goes sideways at all (a reversal: the old side until he has turned), else the keys'
 	const float side = moving && fabsf(velSide) >= 60.0f ? velSide : (pm->cmd.rightmove ? (float)pm->cmd.rightmove : velSide);
+	// (2026-12-23) a cutscene (its camera), a scripted NPC: none, a cutscene looks as it was made (as SP)
+	if (in_camera)
+	{
+		return -1;
+	}
+#ifdef _GAME
+	if (pm->ps->clientNum >= MAX_CLIENTS && g_entities[pm->ps->clientNum].NPC
+		&& g_entities[pm->ps->clientNum].NPC->behaviorState == BS_CINEMATIC)
+	{
+		return -1;
+	}
+#endif
 	if (PM_MoveClass(CLASS_ATST, -1) || PM_MoveClass(CLASS_RANCOR, BCLASS_RANCOR) || PM_MoveClass(CLASS_WAMPA, BCLASS_WAMPA)
 		|| PM_MoveClass(CLASS_DROIDEKA, BCLASS_DROIDEKA) || PM_MoveClass(CLASS_GALAKMECH, -1) || PM_MoveClass(CLASS_SBD, BCLASS_SBD)
 		|| PM_MoveClass(CLASS_JAWA, BCLASS_JAWA) || PM_MoveClass(CLASS_HAZARD_TROOPER, -1) || PM_MoveClass(CLASS_SAND_CREATURE, -1)
@@ -18201,6 +18272,18 @@ static void PM_JumpIntoAirLoop(void)
 	PM_SetAnim(parts, loop_base, SETANIM_FLAG_OVERRIDE);
 }
 
+// (2026-12-23) The stances whose legs give way to a walk or a run in single player even when a script holds them with a hold time of
+// -1 (PM_Footsteps there, its PM_SaberStanceAnim): the list here lacked the blocking and the saber-on stances, so a temple guard who
+// walks up with his blade raised (md_tfoaj) slid over the floor on standing legs.
+qboolean PM_HeldStanceGivesWay(const int anim)
+{
+	extern stringID_table_t animTable[MAX_ANIMATIONS + 1];
+
+	return PM_SaberStanceAnim(anim) || anim == BOTH_STAND9 || anim == BOTH_STANDYODA_STICK
+		|| anim >= 0 && anim < MAX_ANIMATIONS && animTable[anim].name && (!strncmp(animTable[anim].name, "BOTH_STAND_BLOCKING_ON", 22)
+			|| !strncmp(animTable[anim].name, "BOTH_STAND_SABER_ON", 19)) ? qtrue : qfalse;
+}
+
 static int pm_rollCmdAnim = -1; // the roll clip whose move command PmoveSingle put into pm->cmd in this move, or -1
 
 static void PM_Footsteps(void)
@@ -18463,6 +18546,11 @@ static void PM_Footsteps(void)
 		return;
 	}
 
+	if (pm->ps->legsTimer == -1 && PM_HeldStanceGivesWay(pm->ps->legsAnim))
+	{
+		setAnimFlags |= SETANIM_FLAG_OVERRIDE; // (he moves out of a stance a script holds)
+	}
+
 	if (pm->ps->pm_flags & PMF_DUCKED)
 	{// ducked
 		int rolled = 0;
@@ -18601,6 +18689,16 @@ static void PM_Footsteps(void)
 					anim = backwards ? BOTH_WALKBACK1 : BOTH_WALK1;
 				}
 				PM_RemoveSprintFlag(qtrue);
+				const int ready = WeaponReadyAnim[pm->ps->weapon];
+				if (pm->ps->clientNum >= MAX_CLIENTS && (ready == TORSO_WEAPONREADY2 || ready == TORSO_WEAPONREADY3))
+				{// (2026-12-23) SP: an NPC holds his gun up over the walk and the run; here both arms swung with the legs
+					torsoFollows = qfalse;
+					if (pm->ps->weaponstate == WEAPON_READY && pm->ps->weaponTime <= 0 && pm->ps->torsoTimer <= 0
+						&& BG_UnstyleAnim(pm->ps->torsoAnim) != ready)
+					{
+						PM_StartGunTorsoPose(ready);
+					}
+				}
 			}
 			else if (running && PM_MoveClass(CLASS_WAMPA, BCLASS_WAMPA))
 			{
@@ -20438,13 +20536,31 @@ static int PM_TwoHandedPushAnim(void)
 	return BOTH_2HANDPUSH;
 }
 
+// (2026-12-23) SP's PM_TorsoAnimation has one switch for the player and the NPCs: also a trooper on patrol carries his gun
+// in the weapon's rest pose and keeps the aim pose while it is busy, over any legs. In MP the upper body of every NPC with
+// a gun played the walk / the run with the legs, both arms swinging with the rifle in one hand. In the missions the NPCs
+// follow the rules below as well. (Not Galak in his armour and the super battle droid: they have their own.)
+static qboolean PM_SPGunNPC(void)
+{
+	return pm->ps->clientNum >= MAX_CLIENTS && pm->gametype == GT_SINGLE_PLAYER
+		&& !PM_MoveClass(CLASS_GALAKMECH, -1) && !PM_MoveClass(CLASS_SBD, BCLASS_SBD)
+		&& !PM_MoveClass(CLASS_VEHICLE, -1) ? qtrue : qfalse;
+}
+
+// (MP's AI holds the walk button also while he stands; SP's only while he walks)
+static qboolean PM_SPGunNPCWalks(void)
+{
+	return pm->cmd.buttons & BUTTON_WALKING && (pm->cmd.forwardmove || pm->cmd.rightmove) ? qtrue : qfalse;
+}
+
 // SP remembers how a figure shot last (gent->alt_fire: an alt shot sets it, a primary shot clears it) and aims the
 // blaster's group from the hip (BOTH_ATTACK3) after an alt shot - also much later, when he ducks or runs with the gun
 // busy -, from the shoulder (BOTH_ATTACK4) after a primary one. MP always aimed from the shoulder. MP's memory is the
 // lowest bit of the playerstate's lastShotTime (PM_Weapon), so the server and the client's prediction agree on it.
 static qboolean PM_SPGunLastShotAlt(void)
 {
-	return pm->ps->clientNum < MAX_CLIENTS && pm->ps->lastShotTime > 0 && pm->ps->lastShotTime & 1 ? qtrue : qfalse;
+	return (pm->ps->clientNum < MAX_CLIENTS || PM_SPGunNPC()) && pm->ps->lastShotTime > 0
+		&& pm->ps->lastShotTime & 1 ? qtrue : qfalse;
 }
 
 // SP PM_TorsoAnimation for a player with a gun (third person, AMD mode): the aim pose it holds while the gun is busy
@@ -20452,6 +20568,34 @@ static qboolean PM_SPGunLastShotAlt(void)
 // -1: not ported (MP keeps its own poses: dual pistols, Tusken / Noghri weapons, which MP uses as melee weapons...)
 static void PM_SPGunTorsoPoses(const int weapon, int* aim, int* rest)
 {
+	if (PM_SPGunNPC())
+	{// the weapons only NPCs carry, and two pistols
+		if (PM_MoveDualPistols() && PM_MovePistol(weapon) && weapon != WP_STUN_BATON)
+		{
+			*aim = BOTH_ATTACK_DUAL;
+			*rest = PM_SPGunNPCWalks() ? TORSO_WEAPONIDLE2P : TORSO_WEAPONIDLE2;
+			return;
+		}
+		switch (weapon)
+		{
+		case WP_NOGHRI_STICK:
+			*aim = TORSO_WEAPONREADY3;
+			*rest = TORSO_WEAPONIDLE3;
+			return;
+		case WP_TUSKEN_RIFLE:
+			*aim = TORSO_WEAPONREADY4;
+			*rest = TORSO_WEAPONREADY4;
+			return;
+		case WP_THERMAL:
+		case WP_TRIP_MINE:
+		case WP_DET_PACK:
+			*aim = -1;
+			*rest = -1;
+			return;
+		default:
+			break;
+		}
+	}
 	switch (weapon)
 	{
 	case WP_BRYAR_PISTOL:
@@ -20541,13 +20685,14 @@ static qboolean PM_SPGunWalkKeepsTorso(void)
 // MP's torso timer is not used for the hold (it holds back other things here): per client, the time the pose rules
 // started the aim pose and the last move they asked for it. (Game and cgame each keep their own; both see the same
 // commands.)
-static int s_gunAimSince[MAX_CLIENTS];
-static int s_gunAimAsked[MAX_CLIENTS];
+static int s_gunAimSince[MAX_GENTITIES];
+static int s_gunAimAsked[MAX_GENTITIES];
 static int pm_gunTorsoBefore = -1; // the torso anim PM_Weapon found when it came to its poses in this move
 
 static qboolean PM_SPGunAimHolds(const int aim)
 {
-	return aim == BOTH_ATTACKJANGO || aim == BOTH_ATTACK3 || aim == BOTH_ATTACK4 || aim == TORSO_WEAPONREADY4 ? qtrue : qfalse;
+	return aim == BOTH_ATTACKJANGO || aim == BOTH_ATTACK3 || aim == BOTH_ATTACK4 || aim == TORSO_WEAPONREADY4
+		|| aim == BOTH_ATTACK_DUAL ? qtrue : qfalse;
 }
 
 static qboolean PM_SPGunAimHeld(void)
@@ -20556,7 +20701,8 @@ static qboolean PM_SPGunAimHeld(void)
 	const int num = pm->ps->clientNum;
 	const int torso = pm->ps->torsoAnim;
 
-	if (num < 0 || num >= MAX_CLIENTS || !pm->animations || torso < 0 || torso >= MAX_ANIMATIONS)
+	if (num < 0 || num >= MAX_CLIENTS && !PM_SPGunNPC() || num >= MAX_GENTITIES
+		|| !pm->animations || torso < 0 || torso >= MAX_ANIMATIONS)
 	{
 		return qfalse;
 	}
@@ -20623,11 +20769,12 @@ static int PM_SPGunTorsoPoseFor(const int legsAnim)
 	{
 		return aim;
 	}
-	if (PM_RunningAnim(legsAnim))
-	{
+	if (PM_RunningAnim(legsAnim) && pm->ps->clientNum < MAX_CLIENTS)
+	{// (SP: only the player's upper body plays the run)
 		return legsAnim;
 	}
-	if (rest == TORSO_WEAPONREST3 && pm->cmd.buttons & BUTTON_WALKING)
+	if (rest == TORSO_WEAPONREST3 && pm->cmd.buttons & BUTTON_WALKING
+		&& (pm->ps->clientNum < MAX_CLIENTS || PM_SPGunNPCWalks()))
 	{// SP (the blaster's group): with the walk key held the rifle is carried in TORSO_WEAPONIDLE3, not in the rest pose
 		return TORSO_WEAPONIDLE3;
 	}
@@ -20647,6 +20794,13 @@ static int PM_SPGunTorsoPose(void)
 // plays (MD's aim mode - walk + block -, a zoomed disruptor, two pistols and the jetpack flight keep MP's poses)
 static qboolean PM_SPGunTorsoOwnedFor(const int legsAnim)
 {
+	if (PM_SPGunNPC())
+	{// (a figure whose set lacks the pose keeps MP's)
+		const int pose = PM_SPGunTorsoPoseFor(legsAnim);
+
+		return pm->ps->pm_type != PM_JETPACK && pose >= 0 && pm->animations && pm->animations[pose].numFrames > 0
+			? qtrue : qfalse;
+	}
 	return !PM_IsRocketTrooper() && pm->ps->clientNum < MAX_CLIENTS && pm->ps->pm_type != PM_JETPACK
 		&& !(pm->cmd.buttons & BUTTON_WALKING && pm->cmd.buttons & BUTTON_BLOCK && !PM_SPGunNoAimMode(pm->ps->weapon))
 		&& (pm->ps->weapon != WP_DISRUPTOR || pm->ps->zoomMode != 1)
@@ -21215,7 +21369,16 @@ static void PM_Weapon(void)
 			break;
 		}
 
-		if (!seperateOnTorso)
+		// (2026-12-23) a script's forced torso anim stays over a force power's arm pose, as in SP: the emperor of
+		// md_ithote_sith raises his hands for the lightning as his script says
+		qboolean scriptPose = qfalse;
+#ifdef _GAME
+		scriptPose = (pm->ps->forceHandExtend == HANDEXTEND_FORCE_HOLD || pm->ps->forceHandExtend == HANDEXTEND_FORCEPUSH
+				|| pm->ps->forceHandExtend == HANDEXTEND_FORCEPULL)
+			&& pm_entSelf && G_ScriptForcesTorsoAnim(pm_entSelf->s.number) ? qtrue : qfalse;
+#endif
+
+		if (!seperateOnTorso && !scriptPose)
 		{
 			//of seperateOnTorso, handle it after setting the legs
 			const int torsoAnimBefore = pm->ps->torsoAnim;
@@ -21994,7 +22157,7 @@ static void PM_Weapon(void)
 	else if ((BG_UnstyleAnim(pm->ps->torsoAnim) == TORSO_WEAPONREADY4 || BG_UnstyleAnim(pm->ps->torsoAnim) == BOTH_ATTACK4) &&
 		(pm->ps->weapon != WP_DISRUPTOR || pm->ps->zoomMode != 1) &&
 		!PM_BotHoldsGunAim() && // a bot holds the aim after a shot
-		!(pm->ps->clientNum < MAX_CLIENTS && PM_SPGunTorsoPose() >= 0)) // SP's aim pose holds while the gun is busy (batch 3)
+		!((pm->ps->clientNum < MAX_CLIENTS || PM_SPGunNPC()) && PM_SPGunTorsoPose() >= 0)) // SP's aim pose holds while the gun is busy (batch 3)
 	{
 		if (pm->ps->weapon == WP_EMPLACED_GUN)
 		{
@@ -27140,6 +27303,7 @@ static void PmoveSingle(pmove_t* pmove)
 
 	//set up these "global" bg ents
 	pm_entSelf = PM_BGEntForNum(pm->ps->clientNum);
+	waterForceJump = qfalse;
 	if (!pm_entSelf)
 	{
 		// every client and NPC has one; the code below reads it without checking
@@ -27168,6 +27332,7 @@ static void PmoveSingle(pmove_t* pmove)
 
 	gPMDoSlowFall = PM_DoSlowFall();
 
+	PM_LedgeFastFlag();
 	PM_SaberBlasterFilterCmd(); // SS_BLASTER
 	PM_CheckGunnerAimRelease(); // the aiming camera goes when walk + block are let go (2026-10-31)
 
@@ -27189,6 +27354,10 @@ static void PmoveSingle(pmove_t* pmove)
 		}
 	}
 
+	// (2026-12-23) an actor of a cutscene goes where his script sends him, whatever animation it gives him, as SP: there only
+	// the end of a super break holds him. He stood still through a step back from a saber lock and through a leap
+	const qboolean sceneActor = in_camera && pm->ps->clientNum >= MAX_CLIENTS ? qtrue : qfalse;
+
 	if (pm->ps->pm_type == PM_FLOAT)
 	{
 		//You get no control over where you go in grip movement
@@ -27198,8 +27367,9 @@ static void PmoveSingle(pmove_t* pmove)
 	{
 		stiffenedUp = qtrue;
 	}
-	else if (PM_SaberLockBreakAnim(pm->ps->legsAnim)
-		|| PM_SaberLockBreakAnim(pm->ps->torsoAnim)
+	else if (!sceneActor && (PM_SaberLockBreakAnim(pm->ps->legsAnim)
+		|| PM_SaberLockBreakAnim(pm->ps->torsoAnim))
+		|| sceneActor && (PM_SuperBreakLoseAnim(pm->ps->torsoAnim) || PM_SuperBreakWinAnim(pm->ps->torsoAnim))
 		|| pm->ps->saberLockTime >= pm->cmd.serverTime)
 	{
 		//can't move or turn
@@ -27240,14 +27410,14 @@ static void PmoveSingle(pmove_t* pmove)
 		}
 		stiffenedUp = qtrue;
 	}
-	else if (pm->ps->legsAnim == BOTH_A2_STABBACK1 ||
+	else if (!sceneActor && (pm->ps->legsAnim == BOTH_A2_STABBACK1 ||
 		pm->ps->legsAnim == BOTH_A2_STABBACK1B ||
 		pm->ps->legsAnim == BOTH_ATTACK_BACK ||
 		pm->ps->legsAnim == BOTH_CROUCHATTACKBACK1 ||
 		BG_StyleSaberAnimToBase(pm->ps->legsAnim, SS_DESANN) == BOTH_FORCELEAP2_T__B_ ||
 		pm->ps->legsAnim == BOTH_FORCELEAP_PALP ||
 		pm->ps->legsAnim == BOTH_JUMPFLIPSTABDOWN ||
-		pm->ps->legsAnim == BOTH_JUMPFLIPSLASHDOWN1)
+		pm->ps->legsAnim == BOTH_JUMPFLIPSLASHDOWN1))
 	{
 		stiffenedUp = qtrue;
 	}
@@ -27998,6 +28168,12 @@ static void PmoveSingle(pmove_t* pmove)
 	PM_SetWaterLevel();
 	pml.previous_waterlevel = pmove->waterlevel;
 
+	// Missions, as SP: water does not slow an NPC who is force jumping, nor does he swim. His jump out of the water got
+	// no higher than the water. (Not a vehicle: the client moves the one its player rides ahead of the server.)
+	// (2026-12-23)
+	waterForceJump = pm->gametype == GT_SINGLE_PLAYER && pm->waterlevel && pm->ps->clientNum >= MAX_CLIENTS
+		&& pm_entSelf->s.NPC_class != CLASS_VEHICLE && pm->ps->fd.forceJumpZStart ? qtrue : qfalse;
+
 	if (pm->cmd.upmove < 0
 		&& pm->ps->clientNum < MAX_CLIENTS
 		&& pm->ps->pm_type == PM_NORMAL
@@ -28395,7 +28571,7 @@ static void PmoveSingle(pmove_t* pmove)
 				PM_GrappleMove();
 				PM_AirMove();
 			}
-			else if (pm->waterlevel > 1)
+			else if (pm->waterlevel > 1 && !waterForceJump)
 			{
 				if (pm->watertype & CONTENTS_LADDER)
 				{

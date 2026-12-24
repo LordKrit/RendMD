@@ -964,6 +964,7 @@ void G_InitGentity(gentity_t* e)
 	e->inuse = qtrue;
 	e->classname = "noclass";
 	e->s.number = e - g_entities;
+	G_ForceCrushForget(e->s.number);
 	e->r.ownerNum = ENTITYNUM_NONE;
 	e->s.modelGhoul2 = 0;
 
@@ -1518,9 +1519,11 @@ void G_FreeEntity(gentity_t* ed)
 	{
 		int i = 0;
 
-		while (i < MAX_CLIENTS)
+		// (2026-12-23) its owner as well: he can be an NPC, that is no player slot. He kept the number of a sound long gone,
+		// and his next sound on that channel freed whatever had taken the slot since - another NPC, a saber, an item
+		while (i <= MAX_CLIENTS)
 		{
-			const gentity_t* ent = &g_entities[i];
+			const gentity_t* ent = &g_entities[i < MAX_CLIENTS ? i : ed->s.trickedentindex];
 
 			if (ent && ent->inuse && ent->client)
 			{
@@ -1921,12 +1924,8 @@ void G_Sound(gentity_t* ent, const int channel, const int soundIndex)
 		if (g_entities[ent->client->ps.fd.killSoundEntIndex[channel - 50]].inuse &&
 			ent->client->ps.fd.killSoundEntIndex[channel - 50] > MAX_CLIENTS)
 		{
+			// (2026-12-23) this frees the old sound. Whatever is still in the slot after it is something else, not ours to free
 			G_MuteSound(ent->client->ps.fd.killSoundEntIndex[channel - 50], CHAN_VOICE);
-			if (ent->client->ps.fd.killSoundEntIndex[channel - 50] > MAX_CLIENTS && g_entities[ent->client->ps.fd.
-				killSoundEntIndex[channel - 50]].inuse)
-			{
-				G_FreeEntity(&g_entities[ent->client->ps.fd.killSoundEntIndex[channel - 50]]);
-			}
 			ent->client->ps.fd.killSoundEntIndex[channel - 50] = 0;
 		}
 

@@ -640,6 +640,15 @@ static void NPC_SetMiscDefaultData(gentity_t* ent)
 		ent->flags |= FL_NO_IMPACT_DMG;
 		ent->NPC->scriptFlags |= SCF_NAV_CAN_JUMP; // These jokers can jump
 	}
+	// Missions, as SP: "anyone who has any force jump can jump", and the jetpack classes - he uses the map's jump links
+	// (NPC_JumpRoute_Direction, NPC_move.c). Free play: only the howlers and rocket troopers, as before. (2026-12-22)
+	if (level.gametype == GT_SINGLE_PLAYER
+		&& (ent->client->ps.fd.forcePowersKnown && ent->client->ps.fd.forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_0
+			|| ent->client->NPC_class == CLASS_BOBAFETT || ent->client->NPC_class == CLASS_MANDO
+			|| ent->client->NPC_class == CLASS_JANGO || ent->client->NPC_class == CLASS_JANGODUAL))
+	{
+		ent->NPC->scriptFlags |= SCF_NAV_CAN_JUMP;
+	}
 	// Reborn, Calo Nord and Boc are sub-bosses, as SP (b558763: they were full bosses by accident). 2026-12-16
 	if (ent->client->NPC_class == CLASS_REBORN
 		|| ent->client->NPC_class == CLASS_CALONORD
@@ -1190,6 +1199,12 @@ int NPC_WeaponsForTeam(const npcteam_t team, const int spawnflags, const char* N
 		}
 		if (Q_strncmp("ugnaught", NPC_type, 8) == 0)
 		{
+			return WP_NONE;
+		}
+		if (Q_stricmp("ragnos", NPC_type) == 0)
+		{
+			// the ghost (WP_NONE in his file, 2026-12-23): the blaster he got as an enemy hung in the air once he was
+			// gone, in the middle scene of kor2's light side
 			return WP_NONE;
 		}
 		if (Q_stricmp("granshooter", NPC_type) == 0)
@@ -2185,7 +2200,7 @@ void NPC_NameUpdate(gentity_t* ent)
 	{
 		return;
 	}
-	ent->s.userInt1 = 0;
+	ent->s.userInt1 &= NPC_LIMBS_CUT_MASK;
 	if (ent->fullName && ent->fullName[0] && Q_stricmp(ent->fullName, NPC_DEFAULT_FULLNAME))
 	{
 		name = ent->fullName;
@@ -2212,7 +2227,7 @@ void NPC_NameUpdate(gentity_t* ent)
 		{
 			continue;
 		}
-		ent->s.userInt1 = i + 1 | own;
+		ent->s.userInt1 |= i + 1 | own;
 		return;
 	}
 }
@@ -2402,9 +2417,16 @@ void NPC_Begin(gentity_t* ent)
 
 	NPC_SetFX_SpawnStates(ent);
 
-	if (ent->client->ps.weapon == WP_NONE)
+	if (ent->client->ps.weapon == WP_NONE
+		&& ent->client->NPC_class != CLASS_PROTOCOL
+		&& ent->client->NPC_class != CLASS_R2D2
+		&& ent->client->NPC_class != CLASS_R5D2
+		&& ent->client->NPC_class != CLASS_GONK
+		&& ent->client->NPC_class != CLASS_MOUSE)
 	{
 		//not set by the NPCs.cfg
+		// (unarmed droids keep WP_NONE, as SP (2026-12-23): NPC_WeaponsForTeam gives every NPCTEAM_PLAYER NPC a
+		// blaster, so md_c3po_char walked about with one)
 		NPC_SetWeapons(ent);
 	}
 	//select the weapon
@@ -4727,7 +4749,7 @@ static char* NPC_OutcastType(char* type)
 		return type;
 	}
 	trap->Cvar_VariableStringBuffer("mapname", mapname, sizeof mapname);
-	if (!G_IsOutcastSPMap(mapname))
+	if (!BG_IsOutcastSPMap(mapname))
 	{
 		return type;
 	}

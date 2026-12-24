@@ -487,6 +487,9 @@ void CG_InterpolatePlayerState(const qboolean grab_angles)
 		// (2026-12-14) not in a vehicle: the camera follows this origin, the ship is drawn at its own interpolated one -
 		// smoothed, the pilot fell behind his ship by a frame-time dependent amount and the ship shook in the picture
 		&& !out->m_iVehicleNum
+		// (2026-12-22) nor from the place a teleport left: he slid over the map to the new one for some frames (of 200 units
+		// the first 100 in one frame, then 50, ..), and his cape was torn after him
+		&& !cg.thisFrameTeleport
 		)
 	{
 		// 0 = no smoothing, 1 = no movement
@@ -532,6 +535,7 @@ void CG_InterpolatePlayerState(const qboolean grab_angles)
 		if (cg.validPPS &&
 			cg_smoothPlayerPlat.value > 0.0f &&
 			cg_smoothPlayerPlat.value < 1.0f
+			&& !cg.thisFrameTeleport
 			)
 		{
 			// 0 = no smoothing, 1 = no movement

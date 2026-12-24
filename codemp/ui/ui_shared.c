@@ -8770,6 +8770,34 @@ static qboolean ItemParse_horizontalscroll(itemDef_t* item, int handle)
 	return qtrue;
 }
 
+// which member of typeData an item of this type has (0: none)
+static int Item_TypeDataKind(const int type)
+{
+	switch (type)
+	{
+	case ITEM_TYPE_LISTBOX:
+		return 1;
+	case ITEM_TYPE_TEXT:
+	case ITEM_TYPE_EDITFIELD:
+	case ITEM_TYPE_NUMERICFIELD:
+	case ITEM_TYPE_YESNO:
+	case ITEM_TYPE_BIND:
+	case ITEM_TYPE_SLIDER:
+	case ITEM_TYPE_INTSLIDER:
+	case ITEM_TYPE_SLIDER_ROTATE:
+		return 2;
+	case ITEM_TYPE_MULTI:
+		return 3;
+	case ITEM_TYPE_MODEL:
+	case ITEM_TYPE_MODEL_ITEM:
+		return 4;
+	case ITEM_TYPE_TEXTSCROLL:
+		return 5;
+	default:
+		return 0;
+	}
+}
+
 /*
 ===============
 ItemParse_type
@@ -8778,9 +8806,18 @@ ItemParse_type
 */
 static qboolean ItemParse_type(itemDef_t* item, const int handle)
 {
+	const int before = item->type;
+
 	if (!PC_Int_Parse(handle, &item->type))
 	{
 		return qfalse;
+	}
+	// (2026-12-23) "font" or "cvar" above "type" had made the few bytes of a text already, and a list box kept them: its
+	// doubleClick lay in the item after it. A double click on the colours, heads, torsos or legs of the JKA character
+	// menu ran a colour as a script (crash).
+	if (item->typeData.data != NULL && Item_TypeDataKind(item->type) != Item_TypeDataKind(before))
+	{
+		item->typeData.data = NULL;
 	}
 	Item_ValidateTypeData(item);
 	return qtrue;

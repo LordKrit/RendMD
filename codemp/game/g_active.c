@@ -701,7 +701,7 @@ static void P_WorldEffects(gentity_t* ent)
 	}
 
 	//
-	// acid rain / lava weather while standing outside (g_weather.c; as SP's WE_IsOutsideCausingPain check)
+	// acid rain while standing outside (g_weather.c; as SP's WE_IsOutsideCausingPain check)
 	// (2026-12-14) an NPC's is done in G_RunFrame. The rest - poison, stun, the amputation bleed, space - counts for
 	// NPCs too, as in SP (G_NPCWorldEffects)
 	//
@@ -1936,7 +1936,7 @@ static void ClientTimerActions(gentity_t* ent, const int msec)
 					else
 						WP_SaberFatigueRegenerate(&client->ps, 1);
 			}
-			else if (isBot)
+			else if (isBot || ent->NPC) // (2026-12-23) NPCs too, as SP: they never recovered and staggered at every parry
 			{
 				// half speed: this runs once a second (ClientTimerActions), so regenerate every 2nd second.
 				// 2026-11-10 (audit): was (level.time & 1), but level.time moves in whole frames, so it was always
@@ -4941,6 +4941,91 @@ static qboolean G_VaderBreathWatching(const gentity_t* ent)
 		|| client->ps.pm_type == PM_SPECTATOR) ? qtrue : qfalse;
 }
 
+extern const char* G_PlayerModelString(int clientNum, const char* userinfo);
+
+/*
+===========================
+Starkiller's breath behind a closed helmet or mask (2026-12-23)
+
+The Sith Stalker armor, Lord Starkiller, Lord Starkiller on Tatooine and Deak Starkiller breathe as Vader does (the
+same setting, the same rules when not), each with the breath of his mask: slow and deep at rest, quicker on the run,
+heavy in a fight or a sprint, hurt when a third of his health or less is left. Not the outfits with only a hood, nor
+the skins without the mask. The breath has its own channel: it cuts off no word of his, and no word cuts it off.
+===========================
+*/
+static qboolean G_MaskedStarkiller(const gentity_t* ent)
+{
+	static const char* masked[] = { "sithstalker", "lord_stk", "lord_stk_tat", "starkiller_mcquarrie" };
+	char model[MAX_QPATH] = { 0 }; // "folder/skin" (a player), "models/players/folder/model.glm*skin" (an NPC)
+	char* folder = model;
+	char* rest = NULL;
+
+	if (ent->s.number < MAX_CLIENTS)
+	{
+		char userinfo[MAX_INFO_STRING] = { 0 };
+
+		trap->GetUserinfo(ent->s.number, userinfo, sizeof userinfo);
+		Q_strncpyz(model, G_PlayerModelString(ent->s.number, userinfo), sizeof model);
+	}
+	else
+	{
+		trap->GetConfigstring(CS_MODELS + ent->s.modelIndex, model, sizeof model);
+		if (Q_stricmpn(model, "models/players/", 15))
+		{
+			return qfalse;
+		}
+		folder = model + 15;
+	}
+	rest = strchr(folder, '/');
+	if (rest)
+	{
+		*rest++ = 0;
+	}
+	{
+		const int len = (int)strlen(folder);
+
+		if (len > 3 && !Q_stricmp(folder + len - 3, "_mp"))
+		{// (an MP copy of the model)
+			folder[len - 3] = 0;
+		}
+	}
+	for (size_t i = 0; i < ARRAY_LEN(masked); i++)
+	{
+		if (!Q_stricmp(folder, masked[i]))
+		{
+			return rest && strstr(rest, "nomask") ? qfalse : qtrue;
+		}
+	}
+	return qfalse;
+}
+
+static void G_StarkillerBreath(gentity_t* ent)
+{
+	gclient_t* client = ent->client;
+
+	if (ent->health <= client->ps.stats[STAT_MAX_HEALTH] / 3)
+	{
+		G_Sound(ent, CHAN_AUTO, G_SoundIndex("sound/chars/starkiller/breath/hurt1.wav"));
+		client->VaderBreathTime = level.time + 2300;
+	}
+	else if (PM_SaberInAttack(client->ps.saberMove)
+		|| client->ps.PlayerEffectFlags & (1 << PEF_SPRINTING | 1 << PEF_WEAPONSPRINTING))
+	{
+		G_Sound(ent, CHAN_AUTO, G_SoundIndex(va("sound/chars/starkiller/breath/heavy%d.wav", Q_irand(1, 2))));
+		client->VaderBreathTime = level.time + 2700;
+	}
+	else if (PM_RunningAnim(client->ps.legsAnim))
+	{
+		G_Sound(ent, CHAN_AUTO, G_SoundIndex(va("sound/chars/starkiller/breath/run%d.wav", Q_irand(1, 4))));
+		client->VaderBreathTime = level.time + 2700;
+	}
+	else
+	{
+		G_Sound(ent, CHAN_AUTO, G_SoundIndex(va("sound/chars/starkiller/breath/slow%d.wav", Q_irand(1, 4))));
+		client->VaderBreathTime = level.time + 4300;
+	}
+}
+
 static void CG_BreathPuffsVader(gentity_t* ent)
 {
 	gclient_t* client = ent->client;
@@ -4970,6 +5055,12 @@ static void CG_BreathPuffsVader(gentity_t* ent)
 		PM_LungeAnim(client->ps.torsoAnim) ||
 		PM_RollingAnim(client->ps.legsAnim))
 	{
+		return;
+	}
+
+	if (G_MaskedStarkiller(ent))
+	{
+		G_StarkillerBreath(ent);
 		return;
 	}
 
@@ -5812,6 +5903,16 @@ static void ClientThink_real(gentity_t* ent)
 		G_ScriptVaderBreath(ent, qtrue);
 	}
 
+	// (2026-12-23) an NPC that is frozen or dead thinks with an empty command. Its time, 0, was always behind his own
+	// clock, so he was given 100 ms for every 50 that passed. His clock then stayed ahead of every later command too: once
+	// a script had frozen him he walked, struck and fell twice as fast from then on. Now an empty command gets the time
+	// the others have (NPC_Think), and a clock that is ahead is set back, as in SP. Vehicles go by their rider's clock.
+	const qboolean npc_own_clock = isNPC && client->NPC_class != CLASS_VEHICLE ? qtrue : qfalse;
+	if (npc_own_clock && !ucmd->serverTime)
+	{
+		ucmd->serverTime = level.time - 50;
+	}
+
 	// sanity check the command time to prevent speedup cheating
 	if (ucmd->serverTime > level.time + 200)
 	{
@@ -5824,7 +5925,14 @@ static void ClientThink_real(gentity_t* ent)
 
 	if (isNPC && ucmd->serverTime - client->ps.commandTime < 1)
 	{
-		ucmd->serverTime = client->ps.commandTime + 100;
+		if (npc_own_clock)
+		{
+			client->ps.commandTime = ucmd->serverTime - 1;
+		}
+		else
+		{
+			ucmd->serverTime = client->ps.commandTime + 100;
+		}
 	}
 
 	msec = ucmd->serverTime - client->ps.commandTime;
@@ -6202,7 +6310,10 @@ static void ClientThink_real(gentity_t* ent)
 
 					client->ps.speed = ent->NPC->currentSpeed;
 
-					if (1)
+					// (2026-12-23) not a cutscene's actor who goes straight to his mark (NPC_SceneStraightWay): SP has this rule
+					// only for an NPC in a vehicle. He stood till he had turned to within 45 degrees, and walked slower after
+					if (!(level.gametype == GT_SINGLE_PLAYER && ent->NPC->behaviorState == BS_CINEMATIC
+						&& !VectorCompare(client->ps.moveDir, vec3_origin)))
 					{
 						//Slow down on turns - don't orbit!!!
 						float turndelta = 0;

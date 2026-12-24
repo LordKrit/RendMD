@@ -315,6 +315,7 @@ if(BuildSPEngine OR BuildJK2SPEngine)
 		"${SPDir}/ui/ui_atoms.cpp"
 		"${SPDir}/ui/ui_pazaak.cpp"
 		"${SharedDir}/ui/ui_pazaak.h"
+		"${SharedDir}/ui/md_previewstance.h"
 		"${SPDir}/ui/pazaak_core.cpp"
 		"${SPDir}/ui/pazaak_core.h"
 		"${SPDir}/ui/ui_connect.cpp"

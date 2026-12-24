@@ -5114,7 +5114,7 @@ void G_UpdateClientAnims(gentity_t* self, float animSpeedScale)
 	if (self->client->legsAnimExecute != legsAnim || self->client->legsLastFlip != self->client->ps.legsFlip)
 	{
 		animSpeed = 50.0f / G_EntAnims(self)[legsAnim].frameLerp;
-		lAnimSpeedScale = animSpeed *= animSpeedScale;
+		lAnimSpeedScale = animSpeed *= animSpeedScale * BG_LedgeAnimSpeed(self->client->ps.PlayerEffectFlags, legsAnim);
 		if (self->client->ps.userFloat3 > 0.0f)
 		{// a script's anim speed for the legs (SET_ANIM_SPEED_LOWER_FORCED), as the cgame plays it
 			lAnimSpeedScale = animSpeed *= self->client->ps.userFloat3;
@@ -5139,8 +5139,9 @@ void G_UpdateClientAnims(gentity_t* self, float animSpeedScale)
 		else
 		{
 			firstFrame = G_EntAnims(self)[legsAnim].firstFrame;
-			lastFrame = G_EntAnims(self)[legsAnim].firstFrame + bgAllAnims[self->localAnimIndex].
-				anims[legsAnim].numFrames;
+			// (2026-12-23) its own number of frames too, as the torso below: a style's clip took the common one's, ended too early
+			// or ran on into the next clip
+			lastFrame = G_EntAnims(self)[legsAnim].firstFrame + G_EntAnims(self)[legsAnim].numFrames;
 		}
 
 		aFlags |= BONE_ANIM_BLEND;
@@ -5182,7 +5183,7 @@ tryTorso:
 		PM_SaberStartTransAnim(self->s.number, self->client->ps.fd.saberAnimLevel, self->client->ps.weapon, f, &animSpeedScale, self->client->ps.userInt3);
 
 		animSpeed = 50.0f / G_EntAnims(self)[f].frameLerp;
-		lAnimSpeedScale = animSpeed *= animSpeedScale;
+		lAnimSpeedScale = animSpeed *= animSpeedScale * BG_LedgeAnimSpeed(self->client->ps.PlayerEffectFlags, f);
 		if (self->client->ps.userFloat2 > 0.0f)
 		{// a script's anim speed for the torso (SET_ANIM_SPEED_UPPER_FORCED), as the cgame plays it
 			lAnimSpeedScale = animSpeed *= self->client->ps.userFloat2;
@@ -5694,6 +5695,7 @@ extern void G_MissionApplyLoadout(gentity_t* ent);
 extern qboolean G_MissionLateStart(const gentity_t* ent);
 extern void G_MissionStoryGearSpawn(gentity_t* ent, const gentity_t* spot);
 extern void G_MissionGiveMindTrick(gentity_t* ent);
+extern void G_MissionGiveGoggles(gentity_t* ent);
 
 void ClientSpawn(gentity_t* ent)
 {
@@ -8685,6 +8687,8 @@ spawn_done:
 		G_MissionStoryGearSpawn(ent, spawnPoint);
 		// and the mind trick this map's scripts gave (g_ICARUScb.c), also after a death
 		G_MissionGiveMindTrick(ent);
+		// and on Jedi Outcast's maps the light amp goggles (item 750)
+		G_MissionGiveGoggles(ent);
 	}
 
 	// run a client frame to drop exactly to the floor,
@@ -8790,6 +8794,8 @@ void G_ClearTeamVote(const gentity_t* ent, const int team)
 
 extern void G_ForgetAlertOwner(const gentity_t* owner);
 
+extern void G_PlayerLeavesCamera(int clientNum);
+
 void ClientDisconnect(const int clientNum)
 {
 	// cleanup if we are kicking a bot that
@@ -8808,6 +8814,7 @@ void ClientDisconnect(const int clientNum)
 		return;
 	}
 
+	G_PlayerLeavesCamera(clientNum); // (a cutscene: g_camera.c)
 	G_ClearViewEntity(ent); // (a droid he steered goes on by itself)
 	G_ForgetAlertOwner(ent); // JA:R fix: drop this client's alerts before the slot is reused
 	{

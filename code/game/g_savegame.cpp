@@ -1246,6 +1246,9 @@ static void ReadGEntities(const qboolean qbAutosave)
 }
 
 extern void CG_WriteTheEvilCGHackStuff();
+extern void G_NPCDownSave(); // (g_combat.cpp: the mission NPCs that are down)
+extern void G_NPCDownLoad();
+
 void WriteLevel(const qboolean qbAutosave)
 {
 	// the MP map powerups are not saved: write the real force levels (2026-12-03, g_items.cpp)
@@ -1266,6 +1269,7 @@ void WriteLevel(const qboolean qbAutosave)
 	FX_Write();
 
 	/////////////
+	G_NPCDownSave();
 	WriteGEntities(qbAutosave);
 	Quake3Game()->VariableSave();
 	G_LoadSave_WriteMiscData();
@@ -1337,6 +1341,7 @@ void ReadLevel(const qboolean qbAutosave, const qboolean qb_load_transition)
 	FX_Read();
 
 	ReadGEntities(qbAutosave);
+	G_NPCDownLoad();
 	Quake3Game()->VariableLoad();
 	G_LoadSave_ReadMiscData();
 	CG_ReadTheEvilCGHackStuff();

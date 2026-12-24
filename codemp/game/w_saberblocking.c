@@ -89,7 +89,18 @@ extern void g_do_m_block_response(const gentity_t* speaker_npc_self);
 extern qboolean Rosh_BeingHealed(const gentity_t* self);
 //////////Defines////////////////
 
-static void sab_beh_saber_should_be_disarmed_attacker(gentity_t* attacker, const gentity_t* blocker)
+extern qboolean G_IsMission(void); // g_ICARUScb.c
+extern qboolean WP_SaberDisarmProtected(gentity_t* self); // w_saber.c
+
+// (2026-12-23) Missions, as SP (g_spskill): on the easier skills whoever is worn out, player or NPC, keeps his saber the
+// first time. From g_npcspskill 2 on, and outside Missions on every skill, it flies at once.
+static qboolean sab_beh_disarm_protected(gentity_t* ent)
+{
+	return G_IsMission() && g_npcspskill.integer < 2 && WP_SaberDisarmProtected(ent) ? qtrue : qfalse;
+}
+
+// qfalse: he keeps it for now (sab_beh_disarm_protected)
+static qboolean sab_beh_saber_should_be_disarmed_attacker(gentity_t* attacker, const gentity_t* blocker)
 {
 	static trace_t tr;
 	memset(&tr, 0, sizeof(tr));
@@ -97,11 +108,15 @@ static void sab_beh_saber_should_be_disarmed_attacker(gentity_t* attacker, const
 	// Validate saber entity
 	int saberEntNum = attacker->client->ps.saberEntityNum;
 	if (saberEntNum < 0 || saberEntNum >= ENTITYNUM_WORLD)
-		return;
+		return qtrue;
 
 	// Only disarm if the saber is allowed to be disarmed
 	if (!(attacker->client->saber[0].saberFlags & SFL_NOT_DISARMABLE))
 	{
+		if (sab_beh_disarm_protected(attacker))
+		{
+			return qfalse;
+		}
 		G_Stagger(attacker);
 
 		WP_ButterFingers(
@@ -111,6 +126,7 @@ static void sab_beh_saber_should_be_disarmed_attacker(gentity_t* attacker, const
 			&tr
 		);
 	}
+	return qtrue;
 }
 
 static void SabBeh_SaberShouldBeDisarmedBlocker(gentity_t* blocker, const gentity_t* attacker)
@@ -131,6 +147,10 @@ static void SabBeh_SaberShouldBeDisarmedBlocker(gentity_t* blocker, const gentit
 
 	if (!(blocker->client->saber[0].saberFlags & SFL_NOT_DISARMABLE))
 	{
+		if (sab_beh_disarm_protected(blocker))
+		{
+			return;
+		}
 		G_Stagger(blocker);
 
 		WP_ButterFingers(
@@ -292,6 +312,12 @@ static qboolean sab_beh_ai_controlled(const gentity_t* ent)
 	return ent->r.svFlags & SVF_BOT || ent->s.eType == ET_NPC ? qtrue : qfalse;
 }
 
+// (2026-12-23) Only an NPC his own AI moves: bots keep MP's reactions, NPCs get SP's
+static qboolean sab_beh_npc_only(const gentity_t* ent)
+{
+	return ent->NPC && !G_ControlledByPlayer(ent) ? qtrue : qfalse;
+}
+
 // SP sab_beh_add_mishap_attacker: on a mishap roll, a stagger or a disarm (an AI attacker: 20% stagger, 80% disarm)
 static void sab_beh_add_mishap_attacker(gentity_t* attacker, const gentity_t* blocker)
 {
@@ -416,7 +442,16 @@ static void sab_beh_animate_small_bounce(gentity_t* attacker)
 		attacker->health <= 0)
 		return;
 
-	// NPC version
+	if (sab_beh_npc_only(attacker))
+	{
+		// (2026-12-23) SP SabBeh_AnimateSmallBounce: he bounces off out of his own swing
+		attacker->client->ps.userInt3 |= (1 << FLAG_SLOWBOUNCE);
+		attacker->client->ps.saberBounceMove = PM_SaberBounceForAttack(attacker->client->ps.saberMove);
+		attacker->client->ps.saberBlocked = BLOCKED_ATK_BOUNCE;
+		return;
+	}
+
+	// bot version
 	if (attacker->r.svFlags & SVF_BOT)
 	{
 		attacker->client->ps.userInt3 |= (1 << FLAG_SLOWBOUNCE);
@@ -441,6 +476,19 @@ static void sab_beh_animate_small_bounce(gentity_t* attacker)
 		LS_D1_BR + (quad - Q_BR);
 
 	attacker->client->ps.saberBlocked = BLOCKED_ATK_BOUNCE;
+}
+
+// (2026-12-23) Two swings that meet: an NPC plays a bounce clip and stands ready again, as SP (sab_beh_animate_attack_bounce)
+static void sab_beh_animate_clash_bounce(gentity_t* ent)
+{
+	if (!sab_beh_npc_only(ent))
+	{
+		sab_beh_animate_small_bounce(ent);
+	}
+	else if (!ent->client->ps.saberInFlight && ent->health > 0)
+	{
+		G_BounceAttacker(ent);
+	}
 }
 
 //
@@ -518,7 +566,7 @@ static qboolean sab_beh_attack_blocked(gentity_t* attacker, gentity_t* blocker, 
 	//
 	if (attacker->client->ps.saberFatigueChainCount >= MISHAPLEVEL_MAX)
 	{
-		if (attacker->r.svFlags & SVF_BOT) // NPC only
+		if (sab_beh_ai_controlled(attacker)) // NPC / bot, as SP (an NPC took the player's branch: 2026-12-23)
 		{
 			// 20% chance to mishap, 80% heavy bounce
 			if (!Q_irand(0, 4))
@@ -556,7 +604,7 @@ static qboolean sab_beh_attack_blocked(gentity_t* attacker, gentity_t* blocker, 
 	//
 	if (attacker->client->ps.saberFatigueChainCount >= MISHAPLEVEL_HUDFLASH)
 	{
-		if (!(attacker->r.svFlags & SVF_BOT))
+		if (!sab_beh_ai_controlled(attacker)) // NPC / bot, as SP (an NPC staggered every time: 2026-12-23)
 		{
 			sab_beh_animate_heavy_slow_bounce_attacker(attacker);
 		}
@@ -597,8 +645,8 @@ static qboolean sab_beh_attack_blocked(gentity_t* attacker, gentity_t* blocker, 
 	//
 	if (force_mishap)
 	{
-		sab_beh_animate_small_bounce(attacker);
-		sab_beh_animate_small_bounce(blocker);
+		sab_beh_animate_clash_bounce(attacker);
+		sab_beh_animate_clash_bounce(blocker);
 
 		if (d_attackinfo.integer || g_DebugSaberCombat.integer)
 		{
@@ -1605,11 +1653,8 @@ static qboolean sab_beh_attack_vs_block_body(
 			// stagger and a big stamina (fatigue) loss; item 318: he is disarmed too. sab_beh_block_vs_attack ran the perfect
 			// parry bonus.
 			// item 318 (DH): the attacker is disarmed (a saber that can't be disarmed: the stagger only)
-			if (!(attacker->client->saber[0].saberFlags & SFL_NOT_DISARMABLE) && !attacker->client->ps.saberInFlight)
-			{
-				sab_beh_saber_should_be_disarmed_attacker(attacker, blocker); // stagger + saber knocked out of his hand
-			}
-			else
+			if ((attacker->client->saber[0].saberFlags & SFL_NOT_DISARMABLE) || attacker->client->ps.saberInFlight
+				|| !sab_beh_saber_should_be_disarmed_attacker(attacker, blocker)) // stagger + saber knocked out of his hand
 			{
 				WP_SaberStaggerOnce(attacker);
 			}
@@ -1986,7 +2031,7 @@ qboolean sab_beh_block_vs_attack(
 			// Very low BP (<= 10)
 			if (blocker->client->ps.fd.blockPoints <= BLOCKPOINTS_TEN)
 			{
-				if (blocker->r.svFlags & SVF_BOT)
+				if (sab_beh_ai_controlled(blocker)) // NPC / bot, as SP (an NPC lost his saber every time: 2026-12-23)
 				{
 					sab_beh_add_mishap_blocker(blocker, attacker);
 				}
@@ -2067,7 +2112,7 @@ qboolean sab_beh_block_vs_attack(
 
 					blocker->client->ps.userInt3 |= (1 << FLAG_PERFECTBLOCK);
 
-					if (blocker->r.svFlags & SVF_BOT)
+					if (sab_beh_ai_controlled(blocker))
 					{
 						g_do_m_block_response(blocker);
 					}
@@ -2133,7 +2178,7 @@ qboolean sab_beh_block_vs_attack(
 						WP_SaberBlockNonRandom_MD(blocker, hit_loc, qfalse); // SP WP_SaberParry (MD modes)
 					}
 
-					if (attacker->r.svFlags & SVF_BOT)
+					if (sab_beh_ai_controlled(attacker))
 					{
 						sab_beh_add_balance(attacker, MPCOST_MBLOCKED); //SAC Punish attacker
 					}
@@ -2181,7 +2226,7 @@ qboolean sab_beh_block_vs_attack(
 					CGCam_BlockShakeMP(blocker->s.origin, blocker, 0.45f, 100);
 				}
 
-				if (!(blocker->r.svFlags & SVF_BOT))
+				if (!sab_beh_ai_controlled(blocker))
 				{
 					WP_SaberBlockerBlockPoints(blocker, WP_ClassBlockPointCost(blocker, BLOCKPOINTS_FIVE, qfalse));
 				}
@@ -2272,7 +2317,7 @@ qboolean sab_beh_block_vs_attack(
 				{
 					WP_SaberMBlockDirectionNPC(blocker, hit_loc, qfalse); // SP WP_SaberNPCMBlock
 
-					if (blocker->r.svFlags & SVF_BOT)
+					if (sab_beh_ai_controlled(blocker))
 					{
 						g_do_m_block_response(blocker);
 					}
@@ -2320,7 +2365,7 @@ qboolean sab_beh_block_vs_attack(
 			{
 				sab_beh_add_mishap_blocker(blocker, attacker);
 
-				if (!(blocker->r.svFlags & SVF_BOT))
+				if (!sab_beh_ai_controlled(blocker))
 				{
 					WP_SaberBlockerBlockPoints(blocker, WP_ClassBlockPointCost(blocker, BLOCKPOINTS_TEN, qfalse));
 				}

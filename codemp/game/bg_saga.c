@@ -134,7 +134,7 @@ stringID_table_t WPTable[] =
 	// SP weapons MP does not have, by the weapon MP's own definition of the same NPCs carries (SP's .npc files
 	// are read in a mission, NPC_stats.c; kept behind the real names, so a number still gives the real name)
 	{ "WP_DUAL_CLONEPISTOL", WP_CLONEPISTOL },
-	{ "WP_DUAL_PISTOL", WP_BRYAR_PISTOL },
+	{ "WP_DUAL_PISTOL", WP_JANGO }, // SP's pair of Westars: Jango's pistol, model and numbers (2026-12-23, was the bryar)
 	{ "WP_JAWA", WP_BRYAR_PISTOL },
 	{ "WP_RAPID_FIRE_CONC", WP_CONCUSSION },
 	{ "WP_SBD_BLASTER", WP_BRYAR_OLD },

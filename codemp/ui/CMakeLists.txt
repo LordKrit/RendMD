@@ -73,6 +73,7 @@ set(MPUIUIFiles
 	"${MPDir}/ui/ui_atoms.c"
 	"${MPDir}/ui/ui_pazaak.c"
 	"${SharedDir}/ui/ui_pazaak.h"
+	"${SharedDir}/ui/md_previewstance.h"
 	"${MPDir}/ui/ui_cvar.c"
 	"${MPDir}/ui/ui_force.c"
 	"${MPDir}/ui/ui_gameinfo.c"

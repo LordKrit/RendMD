@@ -40,6 +40,7 @@ g_thingPhysics 2 a thing that lay aslant gets the upright box round it as its bo
 #include "../../shared/game/md_physics.h"
 #include "../../shared/game/md_brushcrates.h"
 #include "../../shared/game/md_closedmodel.h"
+#include "../../shared/game/md_doorcrate.h"
 
 extern void misc_model_breakable_gravity_init(gentity_t* ent, qboolean drop_to_floor);
 extern void DoImpact(gentity_t* self, gentity_t* other, qboolean damage_self, const trace_t* trace);
@@ -185,6 +186,55 @@ static thing_t* Thing_Get(const gentity_t* ent)
 		return nullptr;
 	}
 	return t;
+}
+
+static qboolean Thing_DoorContact(const vec3_t mins, const vec3_t maxs, const void* door)
+{
+	return gi.EntityContact(mins, maxs, static_cast<const gentity_t*>(door)) ? qtrue : qfalse;
+}
+
+// Is it in the way of a door (or a part of one) that goes from where it is by 'move'? Only a thing somebody has moved: one the
+// map put there and nobody touched never was in a door's way. No pick-up item.
+qboolean G_ThingInWay(const gentity_t* ent, const gentity_t* door, const vec3_t move)
+{
+	turnedBox_t box;
+	int i;
+
+	if (!Thing_Get(ent) || ent->s.eType == ET_ITEM || G_ThingKind(ent) == THING_NONE)
+	{
+		return qfalse;
+	}
+	if (!TB_Make(&box, ent->currentOrigin, ent->mins, ent->maxs, ent->s.userVec1, ent->s.userVec2))
+	{
+		AxisClear(box.axis); // (upright)
+		for (i = 0; i < 3; i++)
+		{
+			box.middle[i] = ent->currentOrigin[i] + 0.5f * (ent->mins[i] + ent->maxs[i]);
+			box.half[i] = 0.5f * (ent->maxs[i] - ent->mins[i]);
+		}
+	}
+	return DoorCrate_Meets(&box, move, Thing_DoorContact, door);
+}
+
+// does it stand on this door, a lift's floor (or on a thing that does)? It goes with it then (Thing_Ride).
+qboolean G_ThingRidesOn(const gentity_t* ent, const gentity_t* door)
+{
+	int i;
+
+	for (i = 0; i < THING_STACK_MAX; i++)
+	{
+		const thing_t* t = Thing_Get(ent);
+		if (!t || t->groundEnt < 0 || t->groundEnt >= ENTITYNUM_WORLD)
+		{
+			return qfalse;
+		}
+		ent = &g_entities[t->groundEnt];
+		if (ent == door)
+		{
+			return qtrue;
+		}
+	}
+	return qfalse;
 }
 
 static int Thing_Mask(const gentity_t* ent)

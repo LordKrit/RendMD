@@ -60,6 +60,7 @@ USER INTERFACE MAIN
 #include "menudef.h"
 #include <search.h>
 #include "ui_mdchars.h"
+#include "ui/md_previewstance.h"
 #include "game/bg_classmodel.h" // SJE->MD parity (2026-10-13): BG_ModelBlocked, BG_ClassModelBotclass (the server's class table)
 
 extern void UI_SaberAttachToChar(itemDef_t* item);
@@ -727,23 +728,54 @@ static void MD_UpdateCharacterSkin(itemDef_t* item)
 	UI_MDSaberAttachToChar(item);
 }
 
-// The character's select animation (the same as SP: MP uses the master _humanoid with the SP animations).
+int UI_ParseAnimationFile(const char* filename, animation_t* animset, qboolean is_humanoid);
+
+// The character's select animation (the same as SP: MP uses the master _humanoid with the SP animations), in the
+// character's own version if the animation set his model is on has one (2026-12-23, as SP UI_PlayOwnPreviewAnim).
 // Animations an animation set lacks are replaced in ItemParse_asset_model_go (UI_MPFallbackAnim).
 static int MD_SelectAnimation(const int index)
 {
-	return charMD[index].selectAnimation;
+	const int anim = charMD[index].selectAnimation;
+	char path[MAX_QPATH] = { 0 }, buf[136] = { 0 }, animName[MAX_QPATH] = { 0 };
+	fileHandle_t f = 0;
+
+	Com_sprintf(path, sizeof path, "models/players/%s/model.glm", charMD[index].model);
+	const int len = trap->FS_Open(path, &f, FS_READ);
+	if (!f)
+	{
+		return anim;
+	}
+	const int got = len < (int)sizeof buf ? len : (int)sizeof buf;
+	if (got > 0)
+	{
+		trap->FS_Read(buf, got, f);
+	}
+	trap->FS_Close(f);
+	MD_GlmAnimName(buf, got, animName, sizeof animName);
+
+	const int style = MD_StyleForAnimSet(animName);
+	char* slash = strrchr(animName, '/');
+	if (!style || !slash)
+	{
+		return anim;
+	}
+	Q_strncpyz(slash, "/animation.cfg", (int)(sizeof animName - (slash - animName)));
+	const int animIndex = UI_ParseAnimationFile(animName, NULL, qfalse);
+	return animIndex < 0 ? anim : MD_PreviewOwnAnim(anim, style, bgAllAnims[animIndex].anims, animTable);
 }
 
 // The preview's animation: the character's select animation, started again when another variant is picked.
 static void MD_UpdateCharacterAnim(itemDef_t* item)
 {
+	const int anim = MD_SelectAnimation(uiVariantIndex);
+
 	if (uiVariantIndex != mdAnimSelected)
 	{
 		mdAnimSelected = uiVariantIndex;
-		uiInfo.movesBaseAnim = animTable[MD_SelectAnimation(uiVariantIndex)].name;
+		uiInfo.movesBaseAnim = animTable[anim].name;
 		uiInfo.moveAnimTime = 0;
 	}
-	ItemParse_model_g2anim_go(item, animTable[MD_SelectAnimation(uiVariantIndex)].name);
+	ItemParse_model_g2anim_go(item, animTable[anim].name);
 }
 
 const char* forcepowerDesc[NUM_FORCE_POWERS] =
@@ -2593,8 +2625,8 @@ void UI_LoadMenus(const char* menuFile, const qboolean reset)
 	Com_Printf("----------------------- MovieDuels-SJE-MP -----------------------\n");
 	Com_Printf("-----------------------------------------------------------------\n");
 	Com_Printf("-------------------------- Update 9.0 ---------------------------\n");
-	Com_Printf("--------------------- Build Date 23/12/2026 ---------------------\n");// build date
-	Com_Printf("--------------------------- Build 12 ----------------------------\n");
+	Com_Printf("--------------------- Build Date 24/12/2026 ---------------------\n");// build date
+	Com_Printf("--------------------------- Build 13 ----------------------------\n");
 	Com_Printf("-----------------------------------------------------------------\n");
 	Com_Printf("-------------------------- Lightsaber ---------------------------\n");
 	Com_Printf("---------- An elegant weapon for a more civilized age -----------\n");

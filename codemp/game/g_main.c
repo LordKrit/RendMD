@@ -465,29 +465,6 @@ static void G_ApplyPlayerAnimationStyle(void)
 	}
 }
 
-// Jedi Outcast's SP maps (level.is_outcast_map), 2026-11-18: also asked before the level is set up (NPC_stats.c)
-qboolean G_IsOutcastSPMap(const char* mapname)
-{
-	static const char* maps[] =
-	{
-		"kejim_post", "kejim_base", "artus_mine", "artus_detention", "artus_topside", "valley", "yavin_temple",
-		"yavin_trial", "ns_streets", "ns_hideout", "ns_starpad", "bespin_undercity", "bespin_streets", "bespin_platform",
-		"cairn_bay", "cairn_assembly", "cairn_reactor", "cairn_dock1", "doom_comm", "doom_detention", "doom_shields",
-		"yavin_swamp", "yavin_canyon", "yavin_courtyard", "yavin_final", "dtention", "fuelstat", "gromas", "jabship",
-		"narshada", "robotics", "secbase", "sewers", "talay", "testbase", "demo"
-	};
-	int i = 0;
-
-	for (i = 0; i < (int)ARRAY_LEN(maps); i++)
-	{
-		if (!Q_stricmp(mapname, maps[i]))
-		{
-			return qtrue;
-		}
-	}
-	return qfalse;
-}
-
 extern void G_FighterRoute_Load(void);
 extern void Pilot_Reset(void);
 
@@ -783,7 +760,7 @@ void G_InitGame(int levelTime, int randomSeed, int restart)
 
 		trap->Cvar_VariableStringBuffer("g_missionGametypeFix", tried, sizeof tried);
 		// (not one with ext_data/mp_ents/<map>.ent in FFA / TEAM: its entities are made for them, g_spawn.c)
-		if (level.gametype != GT_SINGLE_PLAYER && (level.sp_map || G_IsOutcastSPMap(sje_mapname) || academy)
+		if (level.gametype != GT_SINGLE_PLAYER && (level.sp_map || BG_IsOutcastSPMap(sje_mapname) || academy)
 			&& !G_MPEntsExist(sje_mapname))
 		{
 			if (Q_stricmp(tried, sje_mapname))
@@ -805,10 +782,12 @@ void G_InitGame(int levelTime, int randomSeed, int restart)
 		}
 	}
 
-	if (G_IsOutcastSPMap(sje_mapname))
+	if (BG_IsOutcastSPMap(sje_mapname))
 	{
 		level.is_outcast_map = qtrue;
 	}
+	// Missions on Jedi Outcast's maps: every player has the light amp goggles (g_ICARUScb.c G_MissionGiveGoggles)
+	level.laGogglesMap = level.gametype == GT_SINGLE_PLAYER && BG_IsOutcastSPMap(sje_mapname) ? qtrue : qfalse;
 
 	if (Q_stricmp(sje_mapname, "ctf_bespin") == 0 || Q_stricmp(sje_mapname, "ctf_imperial") == 0 ||
 		Q_stricmp(sje_mapname, "ctf_ns_streets") == 0 || Q_stricmp(sje_mapname, "ctf_yavin") == 0 ||
@@ -5407,7 +5386,7 @@ void G_RunFrame(const int levelTime)
 			// an NPC's block points come back as SP's: one every 2 seconds (it ran the player's 10 a second, 2026-12-14)
 			WP_NPCBlockPointsRegen(ent);
 
-			// acid rain / lava weather damage (players get it in P_WorldEffects, NPCs all of it but this)
+			// acid rain damage (players get it in P_WorldEffects, NPCs all of it but this)
 			G_WeatherDamageCheck(ent);
 			G_NPCWorldEffects(ent); // (2026-12-14) as SP: an NPC drowns in deep water (it never did in MP)
 		}

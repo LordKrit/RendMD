@@ -363,6 +363,10 @@ public:
 	int currentSpeed;
 	char last_forwardmove;
 	char last_rightmove;
+	// (2026-12-23) force fear: the sides this NPC had before it, + 1 (0: not feared), NPC_utils.c G_FearSides. These two
+	// bytes were padding, in the saved game too: saves made before load as they did
+	char fearedPlayerTeam;
+	char fearedEnemyTeam;
 	vec3_t lastClearOrigin;
 	int shoveCount;
 
@@ -513,7 +517,8 @@ public:
 		saved_game.write<int32_t>(currentSpeed);
 		saved_game.write<int8_t>(last_forwardmove);
 		saved_game.write<int8_t>(last_rightmove);
-		saved_game.skip(2);
+		saved_game.write<int8_t>(fearedPlayerTeam);
+		saved_game.write<int8_t>(fearedEnemyTeam);
 		saved_game.write<float>(lastClearOrigin);
 		saved_game.write<int32_t>(shoveCount);
 		saved_game.write<int32_t>(blockedDebounceTime);
@@ -636,7 +641,8 @@ public:
 		saved_game.read<int32_t>(currentSpeed);
 		saved_game.read<int8_t>(last_forwardmove);
 		saved_game.read<int8_t>(last_rightmove);
-		saved_game.skip(2);
+		saved_game.read<int8_t>(fearedPlayerTeam);
+		saved_game.read<int8_t>(fearedEnemyTeam);
 		saved_game.read<float>(lastClearOrigin);
 		saved_game.read<int32_t>(shoveCount);
 		saved_game.read<int32_t>(blockedDebounceTime);

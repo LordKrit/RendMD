@@ -7719,6 +7719,8 @@ static void BG_SetAnimFinal(playerState_t* ps, const animation_t* animations, co
 
 	// Allow saber system to adjust animation speed
 	PM_SaberStartTransAnim(ps->clientNum, ps->fd.saberAnimLevel, ps->weapon, anim, &editAnimSpeed, ps->userInt3);
+	const float ledgeSpeed = BG_LedgeAnimSpeed(ps->PlayerEffectFlags, anim); // quicker on a ledge with Force Jump 2 or more
+	editAnimSpeed *= ledgeSpeed;
 
 	// Set torso anim
 	if ((setAnimParts & SETANIM_TORSO) != 0)
@@ -7780,6 +7782,7 @@ static void BG_SetAnimFinal(playerState_t* ps, const animation_t* animations, co
 				{// the long leap start anim is timed at its played speed (SP: under force speed)
 					ps->torsoTimer = (int)(ps->torsoTimer / editAnimSpeed);
 				}
+				ps->torsoTimer = (int)(ps->torsoTimer / ledgeSpeed);
 			}
 		}
 	}
@@ -7837,6 +7840,7 @@ setAnimLegs:
 				{// the long leap start anim is timed at its played speed (SP: under force speed)
 					ps->legsTimer = (int)(ps->legsTimer / editAnimSpeed);
 				}
+				ps->legsTimer = (int)(ps->legsTimer / ledgeSpeed);
 			}
 
 			// Running/walking anims get shortened under Force Speed

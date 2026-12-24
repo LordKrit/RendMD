@@ -4007,6 +4007,41 @@ void FS_PureServerSetLoadedPaks(const char* pakSums, const char* pakNames) {
 
 /*
 =====================
+FS_NextPakName
+
+(2026-12-23) The next name of a list as FS_ReferencedPakNames makes it: "<game>/<name>", one space between two of them.
+A word without a '/' belongs to the name before it, so a pk3 may have spaces in its name. Split at each space,
+"my edits.pk3" was asked for as "MD/my.pk3", and the names after it no longer stood at their checksums.
+Returns the rest of the list, nullptr = no more names.
+=====================
+*/
+const char* FS_NextPakName(const char* list, char* name, const int size) {
+	if (*list == ' ') {
+		list++; // (the one between two names)
+	}
+	if (!*list) {
+		return nullptr;
+	}
+
+	const char* end = list + strcspn(list, " ");
+
+	while (*end) {
+		const char* word = end + strspn(end, " ");
+		const char* stop = word + strcspn(word, " /");
+
+		if (*stop == '/') {
+			end = word - 1; // the next name starts there
+			break;
+		}
+		end = stop;
+	}
+
+	Q_strncpyz(name, list, Q_min(size, static_cast<int>(end - list) + 1));
+	return end;
+}
+
+/*
+=====================
 FS_PureServerSetReferencedPaks
 
 The checksums and names of the pk3 files referenced at the server
@@ -4036,16 +4071,11 @@ void FS_PureServerSetReferencedPaks(const char* pakSums, const char* pakNames) {
 		fs_serverReferencedPakNames[i] = nullptr;
 	}
 
-	if (pakNames && *pakNames) {
-		Cmd_TokenizeString(pakNames);
+	if (pakNames) {
+		char name[MAX_OSPATH];
 
-		d = Cmd_Argc();
-		if (d > c) {
-			d = c;
-		}
-
-		for (i = 0; i < d; i++) {
-			fs_serverReferencedPakNames[i] = CopyString(Cmd_Argv(i));
+		while (d < c && (pakNames = FS_NextPakName(pakNames, name, sizeof name)) != nullptr) {
+			fs_serverReferencedPakNames[d++] = CopyString(name);
 		}
 	}
 
