@@ -6,6 +6,7 @@ RendMD is a film-look path of the SP rend2 renderer: traced light, natural mater
 | Folder | What |
 |---|---|
 | `shared/rd-rend2`, `code/rd-rend2` | the renderer. New: `tr_aaa.*`, `tr_aaa_saber.inl`, `tr_outdoor.cpp`, `rmd_rides.h`, `tr_abi_msvc.cpp` |
+| `code/rd-vanilla` | the classic renderer, able to show large maps: `tr_bigworld.*` |
 | `code/qcommon`, `code/server`, `shared/qcommon` | larger world limits and `cm_big.cpp` (collision for open worlds, `maps/<map>.hit`) |
 | `code/client` | `snd_world.cpp`: music, ambience and engines by place |
 | `code/game` | `func_door` keys `radius` and `soundSet` as a path; `npc_post`: sentries that stay calm until hurt |
@@ -33,8 +34,8 @@ Not in this repository: the Tatooine map (only its light, haze and wind settings
 ![Generator room](docs/img/dotf_generator.jpg)
 
 ## Tested, and not tested
-Tested: `process_map.py` from a real game folder on a map nobody had touched (`duel_theed`). Rendered offline through software OpenGL (duel maps, Tatooine, sabers, faces, switching renderers). An earlier state runs in the real game with Visual Studio builds of the exe and game. This source: the renderer and changed game files compile with MinGW.
-Not tested: the newest changes (levels of detail, wind, `npc_post`) inside a running game, the MP renderer (nothing is wired up there), AMD and Intel cards, long sessions.
+Tested: `process_map.py` from a real game folder on a map nobody had touched (`duel_theed`). Rendered offline through software OpenGL (duel maps, Tatooine, sabers, faces, switching renderers). An earlier state runs in the real game with Visual Studio builds of the exe and game. This source: the renderers and changed game files compile with MinGW. Tatooine loads offline in RendMD, plain rend2 and the classic renderer.
+Not tested: the newest changes (levels of detail, wind, `npc_post`, large maps in plain rend2 and in the classic renderer) inside a running game, the MP renderer (nothing is wired up there), AMD and Intel cards, long sessions.
 
 ## Credits
 - Based on OpenJK and Movie Duels SJE, licence as in `LICENSE.txt`.
