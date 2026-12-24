@@ -48,6 +48,7 @@ In the game: Setup > Rend2 > pages "RendMD" and "RendMD Sabers" (made by `tools/
 | `rmd_time` | 0 | open worlds: time of day by number (Tatooine: 0 day, 1 sunset, 2 night) |
 | `rmd_lod` | 1 | open worlds: scales the distances where simpler shapes take over, 0.25-4 |
 | `rmd_shadowFar` | 13000 | map. Open worlds: reach of sun shadows |
+| `rmd_roomLights` | 1 | lamps of a room: 0 out, 1 on, between = dimmed. At once, fades in a third of a second. Only on maps with `light_off.rmd`. Not kept, every map starts with 1. `exec lights_off`, `exec lights_on`, `bind <key> "toggle rmd_roomLights"` |
 | `rmd_actors` | 1 | open worlds: how far people and vehicles are seen, 0 none |
 
 RendMD needs `r_hdr 1` and `r_depthPrepass 1` (the defaults). Without them it stays off.

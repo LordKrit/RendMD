@@ -996,6 +996,8 @@ static void ParseFace(const world_t* worldData, dsurface_t* ds, drawVert_t* vert
 		}
 	}
 
+	R_AAA_BakeSurface(LittleLong(ds->firstVert), numVerts, cv);
+
 	// copy triangles
 	badTriangles = 0;
 	indexes += LittleLong(ds->firstIndex);
@@ -1361,6 +1363,8 @@ static void ParseTriSurf(const world_t* worldData, dsurface_t* ds, drawVert_t* v
 				R_AAA_BakeVertex(LittleLong(ds->firstVert) + i, cv->verts[i].vertexColors[0]);
 		}
 	}
+
+	R_AAA_BakeSurface(LittleLong(ds->firstVert), numVerts, cv);
 
 	// copy triangles
 	badTriangles = 0;
@@ -3685,6 +3689,14 @@ static void R_RenderAllCubemaps()
 	}
 }
 
+static void R_RenderOneCubemap(int i, bool bounce)
+{
+	for (int j = 0; j < 6; j++)
+		R_RenderCubemapSide(i, j, bounce);
+	R_AddConvolveCubemapCmd(&tr.cubemaps[i], tr.cubemaps[i].image ? i : i + 1000);
+	R_IssuePendingRenderCommands();
+}
+
 static void R_LoadWeatherZones(world_t* worldData, lump_t* brushesLump, lump_t* sidesLump)
 {
 	dbrush_t* brushes = nullptr;
@@ -4966,5 +4978,6 @@ void RE_LoadWorldMap(const char* name) {
 	if (r_cubeMapping->integer && tr.numCubemaps)
 	{
 		R_RenderAllCubemaps();
+		if (r_cubeMappingBounces->integer >= 0) R_AAA_RoomProbes(R_RenderOneCubemap);
 	}
 }

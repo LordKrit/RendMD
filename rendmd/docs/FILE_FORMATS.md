@@ -6,6 +6,7 @@ All in `rendmd/<map>/` inside a pk3, `<map>` without its folder (`maps/mp/ffa1.b
 |---|---|---|
 | `scene.cfg` | switches the map on | `scene.py` or by hand |
 | `light.rmd` | traced light | `bake` |
+| `light_off.rmd` | the same with the lamps of one room out, optional | `room_lights.py` |
 | `<texture path>_n.jpg` | normal picture, green up as rend2 has it | `materials.py` or yours |
 | `<texture path>_rmo.jpg` | red roughness, green metal, blue cavity | `materials.py` or yours |
 | `outdoor.cfg` and others | open worlds | see OPEN_WORLDS.md |
@@ -39,3 +40,22 @@ Names are parts of names. With `use`, nothing else in the file counts.
 | volume x 8 uint32 | light from +x -x +y -y +z -z, light of the strongest direction, that direction (3 bytes) and 255 when the point is not inside a wall |
 
 It replaces the map's lightmaps and must have the same number of pages: after a new compile of the map, bake again.
+
+## light_off.rmd: a room that can go dark (`rmd_roomLights`)
+Only what differs from `light.rmd`. Little endian.
+
+| bytes | content |
+|---|---|
+| 8 int32 | `0x4F4C4D52`, version 1, S, D (as in `light.rmd`), blocks, vertices, volume cells, 0 |
+| 6 float | the room, corner to corner. `misc_cubemap` probes in it are drawn a second time in the dark at map load |
+| 64 char | part of the names of the shaders whose `glow` stages belong to the lamps |
+| blocks x 3 int32 | light page, column, row in blocks of 32 x 32 |
+| blocks x 32 x 32 uint32 | light without the lamps |
+| blocks x (32 D/S)^2 x 3 bytes | its direction |
+| vertices int32, then uint32 | number of a bsp vertex, its light |
+| cells int32, then cells x 8 uint32 | number of a cell of the volume, its light |
+
+How to make one:
+1. Give the lamps of the room shaders of their own (`textures/<map>/suite_lamp`), so lamps elsewhere stay on.
+2. Bake the same scene twice: as usual, and without those lamps (leave their glow pictures, lamps and fill light of the room out). Lights that should stay on, such as a hologram, stay in.
+3. `python room_lights.py scene.bin light.rmd dark.rmd light_off.rmd <map>/suite_ x0 y0 z0 x1 y1 z1`, and put `light_off.rmd` next to `light.rmd`.

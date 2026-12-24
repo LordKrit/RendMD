@@ -14,6 +14,10 @@ void		R_AAA_LoadOutdoor();
 void		R_AAA_LoadBake();			// rendmd/<map>/light.rmd: lightmaps, vertex light, light volume
 bool		R_AAA_BakeActive();
 bool		R_AAA_BakeVertex(int vertex, float* rgb);
+bool		R_AAA_HasRoomLights();		// rendmd/<map>/light_off.rmd, rmd_roomLights
+void		R_AAA_BakeSurface(int firstVert, int numVerts, struct srfBspSurface_s* cv);
+void		R_AAA_RoomProbes(void (*render)(int cubemap, bool bounce));
+void		R_AAA_RoomLights();			// once a frame
 bool		R_AAA_BakeEntity(const vec3_t point, trRefEntity_t* ent);
 void		R_AAA_Body(const vec3_t bounds, const vec4_t* spheres, int count);	// a character this frame
 void		R_AAA_Sabers(trRefdef_t* rd);	// finds the blades in the scene, replaces their pictures and light

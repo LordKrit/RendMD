@@ -18,6 +18,7 @@ ROWS=[
  ('Motion Blur:','rmd_motionBlur',[('@MENUS_OFF',0),('Light',.25),('Film',.5),('Strong',1)],'Blur of fast movement.'),
  ('Lens Blur:','rmd_lensBlur',[('@MENUS_OFF',0),('Light',.5),('Film',1),('Strong',2)],'Out of focus background. The lens follows the nearest character. For screenshots and filming.'),
  ('Smooth Edges (TAA):','rmd_taa',[('@MENUS_OFF',0),('@MENUS_ON',1)],'Temporal anti-aliasing.'),
+ ('Room Lights:','rmd_roomLights',[('@MENUS_OFF',0),('Low',.15),('Half',.4),('@MENUS_ON',1)],'Lamps of the room, for filming in the dark. Works at once, on maps made for it.'),
  ('Exposure:','rmd_exposure',[('Darker',-.5),('Normal',0),('Brighter',.5),('Brightest',1)],'Overall brightness of the picture.'),
  ('Film Grain:','rmd_grain',[('@MENUS_OFF',0),('Light',.35),('Strong',.8)],'Fine film grain.'),
  ('Vignette:','rmd_vignette',[('@MENUS_OFF',0),('Light',.25),('Strong',.5)],'Darker corners.'),

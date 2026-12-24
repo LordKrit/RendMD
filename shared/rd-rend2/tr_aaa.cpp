@@ -112,6 +112,7 @@ struct scene_t { bool own; int zones, columns, drops; vec4_t zmin[4], zmax[4], l
 static scene_t s_scene;
 static struct { vec4_t box[8]; float z[8]; int n; } s_heat;	// lava seen from above: rectangle and height
 
+static cvar_t* s_roomLights;			// rmd_roomLights: lamps of a room, 1 on, 0 out (light_off.rmd)
 static char s_dataMap[64];			// whose light.rmd: maps that are the same place share one
 static bool LoadScene(const char* map)
 {
@@ -189,6 +190,8 @@ void R_AAA_Register()
 {
 	for (auto& v : s_v)
 		v.cv = ri.Cvar_Get(v.name, v.def, CVAR_ARCHIVE);
+	s_roomLights = ri.Cvar_Get("rmd_roomLights", "1", 0);	// not kept: a map always starts with its lamps on
+	if (s_levelMap[0]) ri.Cvar_Set("rmd_roomLights", "1");
 
 	// a level load names its map before the renderer restarts; a vid_restart in a running map does not
 	if (s_levelMap[0])
@@ -431,8 +434,261 @@ static void Unpack(const uint32_t v, float* o)
 	o[0] = (v & 511) * d; o[1] = (v >> 9 & 511) * d; o[2] = (v >> 18 & 511) * d;
 }
 
+/*
+========================================================================
+rendmd/<map>/light_off.rmd (made by rendmd/tools/room_lights.py): the same light with the lamps of a room out.
+It holds only what differs: 32 x 32 blocks of the light pictures, corners, cells of the light volume, and a part of the
+names of the shaders whose glow belongs to those lamps. rmd_roomLights goes from one to the other while the map runs.
+========================================================================
+*/
+static struct dim_t
+{
+	bool on; int S, D, perX; image_t* light, * dir;
+	std::vector<int> tile, cellId;				// page, x, y in blocks; cell numbers
+	std::vector<uint32_t> lit, dark, cellLit, cellDark;
+	std::vector<byte> dirLit, dirDark;
+	std::vector<std::pair<int, uint32_t>> vert;	// corner of the map, dark light; sorted
+	struct surf_t { int first; srfBspSurface_t* cv; };
+	std::vector<surf_t> surfs;
+	struct corner_t { GLuint vbo; size_t at; float lit[3], dark[3]; };
+	std::vector<corner_t> corners;
+	std::vector<image_t*> probeLit, probeDark;
+	char glow[64]; vec3_t lo, hi;
+	float now, from, to; int start; bool cornersDone, probesDark;
+} s_dim;
+static std::vector<float> s_room;
+static constexpr int DIM_TILE = 32;
+
+bool R_AAA_HasRoomLights() { return s_active && s_dim.on; }
+void R_AAA_BakeSurface(const int firstVert, const int numVerts, srfBspSurface_t* cv)
+{
+	if (!s_dim.on) return;
+	const auto a = std::lower_bound(s_dim.vert.begin(), s_dim.vert.end(), std::make_pair(firstVert, 0u));
+	if (a != s_dim.vert.end() && a->first < firstVert + numVerts) s_dim.surfs.push_back({ firstVert, cv });
+}
+
+static uint32_t Pack(const float* c)
+{
+	const float m = Q_max(c[0], Q_max(c[1], c[2]));
+	if (m <= 1e-7f) return 0;
+	int e; frexpf(m * 1.001f, &e);	// m < 2^e
+	e = Q_max(e, -15);
+	const float k = ldexpf(1.0f, 9 - e);
+	const auto q = [k](const float x) { return static_cast<uint32_t>(Q_min(511.0f, Q_max(0.0f, x) * k + 0.5f)); };
+	return q(c[0]) | q(c[1]) << 9 | q(c[2]) << 18 | static_cast<uint32_t>(e + 15) << 27;
+}
+
+static uint32_t Mix(const uint32_t dark, const uint32_t lit, const float f)
+{
+	if (dark == lit || f >= 1.0f) return lit;
+	if (f <= 0.0f) return dark;
+	float a[3], b[3]; Unpack(dark, a); Unpack(lit, b);
+	for (int j = 0; j < 3; j++) a[j] += (b[j] - a[j]) * f;
+	return Pack(a);
+}
+
+static void RoomTexture(const uint32_t* c, const int first, const int count)
+{	// what the haze takes from the light volume
+	for (int i = first; i < first + count; i++)
+	{
+		float sum[3] = {}, t[3];
+		for (int k = 0; k < 7; k++) { Unpack(c[i * 8 + k], t); for (int j = 0; j < 3; j++) sum[j] += t[j] * (k < 6 ? 1.0f / 6.0f : 0.25f); }
+		for (int j = 0; j < 3; j++) s_room[i * 3 + j] = c[i * 8 + 7] >> 24 ? Q_min(sum[j], 4.0f) : 0.0f;
+	}
+}
+
+static void LoadDim(const byte* px, const byte* dp, const int pages, const int S, const int D, const int perX, const int cells)
+{
+	void* buf = nullptr;
+	const int len = ri.FS_ReadFile(va("rendmd/%s/light_off.rmd", s_dataMap), &buf);
+	if (len < 128 || !buf) return;
+	const byte* b = static_cast<const byte*>(buf);
+	const int* h = reinterpret_cast<const int*>(b);	// magic, version, S, D, blocks, corners, cells, 0, lo[3], hi[3], name[64]
+	const int T = DIM_TILE, U = S ? T * D / S : 0, nt = h[4], nv = h[5], nc = h[6];
+	const size_t need = 120 + static_cast<size_t>(nt) * (12 + T * T * 4 + U * U * 3) + static_cast<size_t>(nv) * 8 + static_cast<size_t>(nc) * 36;
+	bool ok = h[0] == 0x4F4C4D52 && h[1] == 1 && h[2] == S && h[3] == D && nt >= 0 && nv >= 0 && nc >= 0 && static_cast<size_t>(len) == need;
+	const int* t = reinterpret_cast<const int*>(b + 120);
+	for (int i = 0; ok && i < nt; i++) ok = t[i * 3] >= 0 && t[i * 3] < pages && t[i * 3 + 1] >= 0 && t[i * 3 + 1] < S / T && t[i * 3 + 2] >= 0 && t[i * 3 + 2] < S / T;
+	const byte* q = b + 120 + static_cast<size_t>(nt) * 12;
+	const byte* const qv = q + static_cast<size_t>(nt) * (T * T * 4 + U * U * 3), * const qc = qv + static_cast<size_t>(nv) * 8;
+	for (int i = 0; ok && i < nc; i++) ok = reinterpret_cast<const int*>(qc)[i] >= 0 && reinterpret_cast<const int*>(qc)[i] < cells;
+	if (!ok)
+	{
+		ri.Printf(PRINT_WARNING, "RendMD: light_off.rmd does not fit this map\n");
+		ri.FS_FreeFile(buf);
+		return;
+	}
+	s_dim.S = S; s_dim.D = D; s_dim.perX = perX;
+	s_dim.tile.assign(t, t + nt * 3);
+	s_dim.dark.resize(static_cast<size_t>(nt) * T * T); memcpy(s_dim.dark.data(), q, s_dim.dark.size() * 4);
+	s_dim.dirDark.assign(q + s_dim.dark.size() * 4, qv);
+	s_dim.lit.resize(s_dim.dark.size()); s_dim.dirLit.resize(s_dim.dirDark.size());
+	for (int i = 0; i < nt; i++)
+	{
+		const byte* a = px + static_cast<size_t>(t[i * 3]) * S * S * 4, * d = dp + static_cast<size_t>(t[i * 3]) * D * D * 3;
+		for (int y = 0; y < T; y++) memcpy(&s_dim.lit[(static_cast<size_t>(i) * T + y) * T], a + ((static_cast<size_t>(t[i * 3 + 2]) * T + y) * S + t[i * 3 + 1] * T) * 4, T * 4);
+		for (int y = 0; y < U; y++) memcpy(&s_dim.dirLit[(static_cast<size_t>(i) * U + y) * U * 3], d + ((static_cast<size_t>(t[i * 3 + 2]) * U + y) * D + t[i * 3 + 1] * U) * 3, U * 3);
+	}
+	s_dim.vert.resize(nv);
+	for (int i = 0; i < nv; i++) s_dim.vert[i] = { reinterpret_cast<const int*>(qv)[i], reinterpret_cast<const uint32_t*>(qv)[nv + i] };
+	std::sort(s_dim.vert.begin(), s_dim.vert.end());
+	s_dim.cellId.assign(reinterpret_cast<const int*>(qc), reinterpret_cast<const int*>(qc) + nc);
+	s_dim.cellDark.resize(static_cast<size_t>(nc) * 8); memcpy(s_dim.cellDark.data(), qc + static_cast<size_t>(nc) * 4, static_cast<size_t>(nc) * 32);
+	s_dim.cellLit.resize(s_dim.cellDark.size());
+	for (int i = 0; i < nc; i++) memcpy(&s_dim.cellLit[static_cast<size_t>(i) * 8], s_bake.cells + static_cast<size_t>(s_dim.cellId[i]) * 8, 32);
+	for (int i = 0; i < 3; i++) { s_dim.lo[i] = reinterpret_cast<const float*>(b)[8 + i]; s_dim.hi[i] = reinterpret_cast<const float*>(b)[11 + i]; }
+	memcpy(s_dim.glow, b + 56, 64); s_dim.glow[63] = '\0';
+	s_dim.now = s_dim.from = s_dim.to = 1.0f;
+	s_dim.on = true;
+	ri.Printf(PRINT_ALL, "RendMD: rmd_roomLights works here, %d blocks, %d corners, %d cells\n", nt, nv, nc);
+	ri.FS_FreeFile(buf);
+}
+
+// f: 1 lamps on, 0 out
+static void SetRoomLights(const float f)
+{
+	const int T = DIM_TILE, U = s_dim.S ? T * s_dim.D / s_dim.S : 0;
+	s_dim.now = f;
+	R_IssuePendingRenderCommands();
+	if (!s_dim.tile.empty())
+	{
+		uint32_t block[DIM_TILE * DIM_TILE]; byte dir[DIM_TILE * DIM_TILE * 3];
+		qglPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+		GL_SelectTexture(TB_LIGHTMAP);
+		const int nt = static_cast<int>(s_dim.tile.size()) / 3;
+		qglBindTexture(GL_TEXTURE_2D, s_dim.light->texnum);
+		for (int i = 0; i < nt; i++)
+		{
+			const uint32_t* a = &s_dim.dark[static_cast<size_t>(i) * T * T], * b = &s_dim.lit[static_cast<size_t>(i) * T * T];
+			for (int k = 0; k < T * T; k++) block[k] = Mix(a[k], b[k], f);
+			const int* t = &s_dim.tile[i * 3];
+			qglTexSubImage2D(GL_TEXTURE_2D, 0, t[0] % s_dim.perX * s_dim.S + t[1] * T, t[0] / s_dim.perX * s_dim.S + t[2] * T, T, T, GL_RGB, 0x8C3E, block);
+		}
+		qglBindTexture(GL_TEXTURE_2D, s_dim.dir->texnum);
+		for (int i = 0; i < nt; i++)
+		{
+			const byte* a = &s_dim.dirDark[static_cast<size_t>(i) * U * U * 3], * b = &s_dim.dirLit[static_cast<size_t>(i) * U * U * 3];
+			for (int k = 0; k < U * U * 3; k++) dir[k] = static_cast<byte>(a[k] + (b[k] - a[k]) * f + 0.5f);
+			const int* t = &s_dim.tile[i * 3];
+			qglTexSubImage2D(GL_TEXTURE_2D, 0, t[0] % s_dim.perX * s_dim.D + t[1] * U, t[0] / s_dim.perX * s_dim.D + t[2] * U, U, U, GL_RGB, GL_UNSIGNED_BYTE, dir);
+		}
+		glState.currenttextures[TB_LIGHTMAP] = s_dim.dir->texnum;
+		qglPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+		GL_SelectTexture(0);
+	}
+	if (!s_dim.cornersDone)
+	{	// the corners have their places in the buffers only once the world is there
+		s_dim.cornersDone = true;
+		for (const auto& u : s_dim.surfs)
+		{
+			if (!u.cv->vbo) continue;
+			auto a = std::lower_bound(s_dim.vert.begin(), s_dim.vert.end(), std::make_pair(u.first, 0u));
+			for (; a != s_dim.vert.end() && a->first < u.first + u.cv->numVerts; ++a)
+			{
+				const int i = a->first - u.first;
+				dim_t::corner_t c;
+				c.vbo = u.cv->vbo->vertexesVBO; c.at = u.cv->vbo->offsets[ATTR_INDEX_COLOR] + static_cast<size_t>(u.cv->vbo->strides[ATTR_INDEX_COLOR]) * (u.cv->firstVert + i);
+				VectorCopy(u.cv->verts[i].vertexColors[0], c.lit); Unpack(a->second, c.dark);
+				s_dim.corners.push_back(c);
+			}
+		}
+		std::sort(s_dim.corners.begin(), s_dim.corners.end(), [](const dim_t::corner_t& a, const dim_t::corner_t& b) { return a.vbo != b.vbo ? a.vbo < b.vbo : a.at < b.at; });
+	}
+	for (size_t i = 0; i < s_dim.corners.size(); )
+	{
+		size_t e = i; while (e < s_dim.corners.size() && s_dim.corners[e].vbo == s_dim.corners[i].vbo) e++;
+		const size_t from = s_dim.corners[i].at, size = s_dim.corners[e - 1].at + 12 - from;
+		qglBindBuffer(GL_ARRAY_BUFFER, s_dim.corners[i].vbo);
+		byte* m = static_cast<byte*>(qglMapBufferRange(GL_ARRAY_BUFFER, from, size, GL_MAP_WRITE_BIT));
+		if (m)
+		{
+			for (; i < e; i++)
+			{
+				const auto& c = s_dim.corners[i]; float o[3];
+				for (int j = 0; j < 3; j++) o[j] = c.dark[j] + (c.lit[j] - c.dark[j]) * f;
+				memcpy(m + (c.at - from), o, 12);
+			}
+			qglUnmapBuffer(GL_ARRAY_BUFFER);
+		}
+		i = e;
+	}
+	qglBindBuffer(GL_ARRAY_BUFFER, 0);
+	glState.currentVBO = nullptr;
+
+	for (size_t i = 0; i < s_dim.cellId.size(); i++)
+	{
+		uint32_t* o = s_bake.cells + static_cast<size_t>(s_dim.cellId[i]) * 8;
+		const uint32_t* a = &s_dim.cellDark[i * 8], * b = &s_dim.cellLit[i * 8];
+		for (int k = 0; k < 7; k++) o[k] = Mix(a[k], b[k], f);
+		o[7] = f < 0.5f ? a[7] : b[7];
+		RoomTexture(s_bake.cells, s_dim.cellId[i], 1);
+	}
+	if (!s_dim.cellId.empty() && s_texRoom)
+	{
+		GL_SelectTexture(5);
+		qglBindTexture(GL_TEXTURE_3D, s_texRoom);
+		qglTexImage3D(GL_TEXTURE_3D, 0, GL_R11F_G11F_B10F, s_bake.vol[0], s_bake.vol[1], s_bake.vol[2], 0, GL_RGB, GL_FLOAT, s_room.data());
+		GL_SelectTexture(0);
+	}
+	if (s_dim.glow[0])
+		for (int i = 0; i < tr.numShaders; i++)
+		{
+			shader_t* sh = tr.shaders[i];
+			if (!sh || !Q_stristr(sh->name, s_dim.glow)) continue;
+			for (int k = 0; k < MAX_SHADER_STAGES; k++)
+			{
+				shaderStage_t* st = sh->stages[k];
+				if (!st || !st->active || !st->glow) continue;
+				st->rgbGen = CGEN_CONST;
+				VectorSet(st->constantColor, f * tr.identityLight, f * tr.identityLight, f * tr.identityLight);
+			}
+		}
+	const bool dark = f < 0.5f;
+	if (dark != s_dim.probesDark && !s_dim.probeDark.empty())
+	{	// what floors and metal mirror
+		s_dim.probesDark = dark;
+		for (int i = 0; i < tr.numCubemaps && i < static_cast<int>(s_dim.probeDark.size()); i++)
+			if (s_dim.probeDark[i]) tr.cubemaps[i].image = dark ? s_dim.probeDark[i] : s_dim.probeLit[i];
+	}
+}
+
+// at the end of the load: the reflection pictures of the room are drawn a second time in the dark
+void R_AAA_RoomProbes(void (*render)(int cubemap, bool bounce))
+{
+	if (!R_AAA_HasRoomLights()) return;
+	const int n = Q_min(tr.numCubemaps, 128);
+	s_dim.probeLit.assign(n, nullptr); s_dim.probeDark.assign(n, nullptr);
+	std::vector<int> mine;
+	for (int i = 0; i < n; i++)
+	{
+		const float* o = tr.cubemaps[i].origin; bool in = tr.cubemaps[i].image != nullptr;
+		for (int j = 0; j < 3; j++) in = in && o[j] >= s_dim.lo[j] && o[j] <= s_dim.hi[j];
+		if (in) mine.push_back(i);
+	}
+	SetRoomLights(0.0f);
+	for (const int i : mine) { s_dim.probeLit[i] = tr.cubemaps[i].image; tr.cubemaps[i].image = nullptr; render(i, false); }
+	for (const int i : mine) render(i, true);
+	for (const int i : mine) { s_dim.probeDark[i] = tr.cubemaps[i].image; }
+	s_dim.probesDark = true;
+	SetRoomLights(1.0f);
+	ri.Printf(PRINT_ALL, "RendMD: %d reflection pictures of the dark room\n", static_cast<int>(mine.size()));
+}
+
+// once a frame
+void R_AAA_RoomLights()
+{
+	if (!R_AAA_HasRoomLights() || !tr.world || !s_roomLights) return;
+	const float want = Com_Clamp(0.0f, 1.0f, s_roomLights->value);
+	const int ms = ri.Milliseconds();
+	if (want != s_dim.to) { s_dim.from = s_dim.now; s_dim.to = want; s_dim.start = ms; }
+	if (s_dim.now == s_dim.to) return;
+	const float t = Com_Clamp(0.0f, 1.0f, (ms - s_dim.start) / 350.0f);	// a lamp takes a moment to die
+	SetRoomLights(t >= 1.0f ? s_dim.to : s_dim.from + (s_dim.to - s_dim.from) * t);
+}
+
 static void FreeBake()
 {
+	s_dim = dim_t{};
 	free(s_bake.cells); free(s_bake.vertId); free(s_bake.vertCol);
 	memset(&s_bake, 0, sizeof(s_bake));
 }
@@ -499,22 +755,17 @@ void R_AAA_LoadBake()
 		tr.deluxemaps = static_cast<image_t**>(Hunk_Alloc(tr.numLightmaps * sizeof(image_t*), h_low));
 	tr.deluxemaps[0] = dir;
 	tr.worldDeluxeMapping = qtrue;
+	s_dim.light = light; s_dim.dir = dir;
 	}
 
 	const byte* v = dp + static_cast<size_t>(pages) * D * D * 3;
 	{	// light of the rooms for the haze
-		const uint32_t* c = reinterpret_cast<const uint32_t*>(v + verts * 8);
-		std::vector<float> room(static_cast<size_t>(cells) * 3);
-		for (int i = 0; i < cells; i++)
-		{
-			float sum[3] = {}, t[3];
-			for (int k = 0; k < 7; k++) { Unpack(c[i * 8 + k], t); for (int j = 0; j < 3; j++) sum[j] += t[j] * (k < 6 ? 1.0f / 6.0f : 0.25f); }
-			for (int j = 0; j < 3; j++) room[i * 3 + j] = c[i * 8 + 7] >> 24 ? Q_min(sum[j], 4.0f) : 0.0f;
-		}
+		s_room.resize(static_cast<size_t>(cells) * 3);
+		RoomTexture(reinterpret_cast<const uint32_t*>(v + verts * 8), 0, cells);
 		if (!s_texRoom) qglGenTextures(1, &s_texRoom);
 		GL_SelectTexture(5);
 		qglBindTexture(GL_TEXTURE_3D, s_texRoom);
-		qglTexImage3D(GL_TEXTURE_3D, 0, GL_R11F_G11F_B10F, h[6], h[7], h[8], 0, GL_RGB, GL_FLOAT, room.data());
+		qglTexImage3D(GL_TEXTURE_3D, 0, GL_R11F_G11F_B10F, h[6], h[7], h[8], 0, GL_RGB, GL_FLOAT, s_room.data());
 		qglTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
 		qglTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 		qglTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAX_LEVEL, 0);
@@ -534,6 +785,7 @@ void R_AAA_LoadBake()
 	s_sorted.assign(s_bake.vertId, s_bake.vertId + verts);
 	std::sort(s_sorted.begin(), s_sorted.end());
 	s_bake.on = true;
+	LoadDim(px, dp, pages, S, D, perX, cells);
 	ri.Printf(PRINT_ALL, "RendMD: baked light, %d pages of %d, volume %d x %d x %d\n", pages, S, h[6], h[7], h[8]);
 	ri.FS_FreeFile(buf);
 }
