@@ -1,3 +1,10 @@
+# RendMD
+
+A film-look renderer for Movie Duels: traced light, natural materials, 3D sabers, air and dust, and open worlds with times of day.
+**Start with [rendmd/README.md](rendmd/README.md).** Everything else here is the Movie Duels SJE source it is built on, by [Jacesolaris and the Movie Duels team](https://github.com/Jacesolaris/MovieDuels-SJE-SP-MP-master). Its own readme follows.
+
+---
+
 # Movie Duels
 
 Movie Duels is a remastered edition of the original, 2009 “Movie Duels 2” mod for Jedi Knight: Jedi Academy, with updated missions, maps, models, sounds, and various other improvements.
