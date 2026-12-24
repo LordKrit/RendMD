@@ -1676,6 +1676,7 @@ static void R_Register(void)
 	r_cameraExposure = ri_Cvar_Get_NoComm("r_cameraExposure", "0.2", CVAR_ARCHIVE | CVAR_CHEAT, "");
 
 	r_depthPrepass = ri_Cvar_Get_NoComm("r_depthPrepass", "1", CVAR_ARCHIVE, "");
+	ri.Cvar_Get("r_holograms", "2", CVAR_ROM);	// tells the hologram add-on that see-through characters work here (R_IsHologram)
 	r_ssao = ri_Cvar_Get_NoComm("r_ssao", "1", CVAR_LATCH | CVAR_ARCHIVE, "");
 	r_ambientCube = ri_Cvar_Get_NoComm("r_ambientCube", "1", CVAR_ARCHIVE, "directional ambient + floor bounce on models from the light grid (strength 0..2, 0 = off)");
 	r_aoHorizon = ri_Cvar_Get_NoComm("r_aoHorizon", "1", CVAR_ARCHIVE, "1 = horizon-based ambient occlusion (needs r_ssao 1), 0 = stock rend2 SSAO");
@@ -1988,7 +1989,7 @@ static void R_InitBackEndFrameData()
 
 	// For temporal data we need ubo buffers between frames for
 	// reading last frame data without fear of writing next frames data into them
-	bool reserveTemporalUbo = (r_smaa->integer == 2
+	bool reserveTemporalUbo = (r_smaa->integer == 2 || R_AAA()
 		// || r_smaa->integer == 4
 		// || r_taa->integer
 		// || r_ssr->integer
@@ -2303,6 +2304,7 @@ void R_Init(void)
 	R_ImageLoader_Init();
 	R_NoiseInit();
 	R_Register();
+	R_AAA_Register();
 	R_MeshClothLoadConfig();
 
 	max_polys = Q_max(r_maxpolys->integer, DEFAULT_MAX_POLYS); // default is the minimum; the cvar can only raise it
@@ -2409,6 +2411,8 @@ void RE_Shutdown(qboolean destroyWindow, qboolean restarting)
 	R_VideoEncoderShutdown(); // the recording workers (a recording's frames were flushed when its file closed)
 
 	ri.Printf(PRINT_ALL, "RE_Shutdown( %i )\n", destroyWindow);
+	R_OUT_FreeActors();	// before the ghoul2 list is kept for the next renderer
+	R_AAA_Shutdown(destroyWindow == qtrue);
 
 	for (size_t i = 0; i < numCommands; i++)
 		ri.Cmd_RemoveCommand(commands[i].cmd);
@@ -2533,6 +2537,7 @@ static void RE_SetRefractionProperties(float distortionAlpha, float distortionSt
 
 static void C_LevelLoadBegin(const char* psMapName, ForceReload_e eForceReload, qboolean bAllowScreenDissolve)
 {
+	R_AAA_LevelLoadBegin(psMapName);
 	// this map's JPGs/PNGs decoded ahead on the job workers from the start of the load (the game's entities load many)
 	R_ImagePrefetch_Begin(psMapName, "r2_sp", qtrue);
 	static char sPrevMapName[MAX_QPATH] = { 0 };
@@ -2609,7 +2614,12 @@ GetRefAPI
 
 @@@@@@@@@@@@@@@@@@@@@
 */
-extern "C" Q_EXPORT refexport_t* QDECL GetRefAPI(const int api_version, const refimport_t* refimp)
+#ifdef __MINGW32__
+extern "C" __declspec(dllexport) refexport_t* QDECL GetRefAPI(
+#else
+extern "C" Q_EXPORT refexport_t* QDECL GetRefAPI(
+#endif
+	const int api_version, const refimport_t* refimp)
 {
 	static refexport_t	re;
 

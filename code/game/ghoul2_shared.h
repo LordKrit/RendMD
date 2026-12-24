@@ -454,9 +454,42 @@ struct boltInfo_t
 
 #define MAX_GHOUL_COUNT_BITS 8 // bits required to send across the MAX_G2_MODELS inside of the networking - this is the only restriction on ghoul models possible per entity
 
-using surfaceInfo_v = std::vector<surfaceInfo_t>;
-using boneInfo_v = std::vector<boneInfo_t>;
-using boltInfo_v = std::vector<boltInfo_t>;
+#if defined(__MINGW32__)
+// The renderer DLL is built with GCC but the exe and game with MSVC: the Ghoul2 vectors are resized and freed on both
+// sides, so they are allocated the way MSVC's std::allocator does (4096 bytes and more: 32-byte aligned, the raw
+// pointer kept just below the block) on the process heap (see operator new in tr_abi_msvc.cpp).
+template <class T> struct MsvcAlloc
+{
+	using value_type = T;
+	MsvcAlloc() noexcept = default;
+	template <class U> MsvcAlloc(const MsvcAlloc<U>&) noexcept {}
+	T* allocate(const size_t n)
+	{
+		const size_t bytes = n * sizeof(T);
+		if (bytes < 4096)
+			return static_cast<T*>(::operator new(bytes));
+		void* raw = ::operator new(bytes + 39);
+		void** p = reinterpret_cast<void**>((reinterpret_cast<uintptr_t>(raw) + 39) & ~static_cast<uintptr_t>(31));
+		p[-1] = raw;
+		return reinterpret_cast<T*>(p);
+	}
+	void deallocate(T* p, const size_t n) noexcept
+	{
+		if (n * sizeof(T) < 4096)
+			::operator delete(p);
+		else
+			::operator delete(reinterpret_cast<void**>(p)[-1]);
+	}
+	template <class U> bool operator==(const MsvcAlloc<U>&) const noexcept { return true; }
+	template <class U> bool operator!=(const MsvcAlloc<U>&) const noexcept { return false; }
+};
+template <class T> using g2vec = std::vector<T, MsvcAlloc<T>>;
+#else
+template <class T> using g2vec = std::vector<T>;
+#endif
+using surfaceInfo_v = g2vec<surfaceInfo_t>;
+using boneInfo_v = g2vec<boneInfo_t>;
+using boltInfo_v = g2vec<boltInfo_t>;
 using mdxaBone_v = std::vector<mdxaBone_t>;
 
 // defines for stuff to go into the mflags
@@ -631,12 +664,16 @@ class CGhoul2Info_v;
 class IGhoul2InfoArray
 {
 public:
+#if defined(__MINGW32__)
+	virtual void MsvcDtorSlot() {}	// MSVC gives a virtual destructor one vtable slot, GCC two
+#else
 	virtual ~IGhoul2InfoArray() = default;
+#endif
 	virtual int New() = 0;
 	virtual void Delete(int handle) = 0;
 	virtual bool IsValid(int handle) const = 0;
-	virtual std::vector<CGhoul2Info>& Get(int handle) = 0;
-	virtual const std::vector<CGhoul2Info>& Get(int handle) const = 0;
+	virtual g2vec<CGhoul2Info>& Get(int handle) = 0;
+	virtual const g2vec<CGhoul2Info>& Get(int handle) const = 0;
 };
 
 #ifdef RENDERER
@@ -731,28 +768,28 @@ class CGhoul2Info_v
 		mItem = 0;
 	}
 
-	std::vector<CGhoul2Info>& Array()
+	g2vec<CGhoul2Info>& Array()
 	{
 		if (!InfoArray().IsValid(mItem))
 		{
 #ifdef _DEBUG
 			Com_Printf("^1ERROR: CGhoul2InfoArray::Array() called with invalid mItem\n");
 #endif
-			static std::vector<CGhoul2Info> dummy;
+			static g2vec<CGhoul2Info> dummy;
 			return dummy;
 		}
 
 		return InfoArray().Get(mItem);
 	}
 
-	const std::vector<CGhoul2Info>& Array() const
+	const g2vec<CGhoul2Info>& Array() const
 	{
 		if (!InfoArray().IsValid(mItem))
 		{
 #ifdef _DEBUG
 			Com_Printf("^1ERROR: CGhoul2InfoArray::Array() const called with invalid mItem\n");
 #endif
-			static std::vector<CGhoul2Info> dummy;
+			static g2vec<CGhoul2Info> dummy;
 			return dummy;
 		}
 

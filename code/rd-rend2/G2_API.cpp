@@ -403,7 +403,7 @@ static size_t DeserializeGhoul2Info(const char* buffer, CGhoul2Info& g2Info) // 
 
 class Ghoul2InfoArray : public IGhoul2InfoArray
 {
-	std::vector<CGhoul2Info> m_infos_[MAX_G2_MODELS];
+	g2vec<CGhoul2Info> m_infos_[MAX_G2_MODELS];
 	int m_ids_[MAX_G2_MODELS];
 	std::list<int> m_free_indecies_;
 	void DeleteLow(int idx)
@@ -441,90 +441,146 @@ public:
 		}
 	}
 
+	// What is handed to the next renderer when it is switched in the menu (vid_restart), and what is taken over
+	// from the last one. The renderers do not all have the same number of slots: Movie Duels had 1024 up to 17 Dec 2026,
+	// 65536 since. A handle is slot + generation * slots, so the list is translated: the handles the
+	// game holds stay what they are. The number of slots of the other side is read from its data.
+	static constexpr int SLOTS_INSTALLED = 65536;
+	int m_slots_ = SLOTS_INSTALLED;
+
+	// where each live handle goes in a list of `slots` slots; two that would share one cannot both go
+	std::vector<int> Layout(const int slots) const
+	{
+		std::vector<int> at(slots, -1);
+		std::vector<bool> isFree(MAX_G2_MODELS, false);
+		for (const int f : m_free_indecies_) isFree[f] = true;
+		int lost = 0;
+		for (int i = 0; i < MAX_G2_MODELS; i++)
+		{
+			if (isFree[i]) continue;
+			int& to = at[m_ids_[i] & (slots - 1)];
+			if (to < 0) to = i;
+			else if (m_infos_[to].size() == 0) to = i;
+			else if (m_infos_[i].size()) lost++;
+		}
+		if (lost) Com_Printf(S_COLOR_YELLOW "WARNING: %d models do not fit into the next renderer\n", lost);
+		return at;
+	}
+
 	size_t GetSerializedSize() const
 	{
-		size_t size = 0;
-
-		size += sizeof(int); // size of m_free_indecies_ linked list
-		size += m_free_indecies_.size() * sizeof(int);
-
-		size += sizeof(m_ids_);
-
-		for (size_t i = 0; i < MAX_G2_MODELS; i++)
+		const std::vector<int> at = Layout(m_slots_);
+		size_t size = sizeof(int) + sizeof(int) * m_slots_ + sizeof(int) * m_slots_;	// free slots, ids, sizes
+		for (const int i : at)
 		{
-			size += sizeof(int); // size of the m_infos_[i] vector
-
-			for (size_t j = 0; j < m_infos_[i].size(); j++)
-			{
-				size += GetSizeOfGhoul2Info(m_infos_[i][j]);
-			}
+			if (i < 0) { size += sizeof(int); continue; }
+			for (size_t j = 0; j < m_infos_[i].size(); j++) size += GetSizeOfGhoul2Info(m_infos_[i][j]);
 		}
-
 		return size;
 	}
 
 	size_t Serialize(char* buffer) const
 	{
-		char* base = buffer;
+		const std::vector<int> at = Layout(m_slots_);
+		char* const base = buffer;
+		auto put = [&buffer](const int v) { *(int*)buffer = v; buffer += sizeof(int); };
 
-		// Free indices
-		*(int*)buffer = m_free_indecies_.size();
-		buffer += sizeof(int);
+		// Free slots
+		put(static_cast<int>(std::count(at.begin(), at.end(), -1)));
+		for (int i = 0; i < m_slots_; i++) if (at[i] < 0) put(i);
 
-		std::copy(m_free_indecies_.begin(), m_free_indecies_.end(), (int*)buffer);
-		buffer += sizeof(int) * m_free_indecies_.size();
-
-		// IDs
-		memcpy(buffer, m_ids_, sizeof(m_ids_));
-		buffer += sizeof(m_ids_);
+		// IDs. A free slot gets one that no handle ever had
+		int last = 0;
+		for (int i = 0; i < MAX_G2_MODELS; i++) last = Q_max(last, m_ids_[i]);
+		const int fresh = (last / m_slots_ + 1) * m_slots_;
+		for (int i = 0; i < m_slots_; i++) put(at[i] < 0 ? fresh + i : m_ids_[at[i]]);
 
 		// Ghoul2 infos
-		for (size_t i = 0; i < MAX_G2_MODELS; i++)
+		for (const int i : at)
 		{
-			*(int*)buffer = m_infos_[i].size();
-			buffer += sizeof(int);
+			const int n = i < 0 ? 0 : static_cast<int>(m_infos_[i].size());
+			put(n);
+			for (int j = 0; j < n; j++) buffer += SerializeGhoul2Info(buffer, m_infos_[i][j]);
+		}
+		return static_cast<size_t>(buffer - base);
+	}
 
-			for (size_t j = 0; j < m_infos_[i].size(); j++)
+	// does the data hold a list of this many slots, to the last byte?
+	static bool Fits(const char* const base, const size_t size, const int slots)
+	{
+		size_t at = 0;
+		auto count = [&](int& v) { if (at + sizeof(int) > size) return false; v = *(const int*)(base + at); at += sizeof(int); return v >= 0; };
+		int n;
+		if (!count(n) || n > slots) return false;
+		at += sizeof(int) * n;
+		for (int i = 0; i < slots; i++) if (!count(n) || (n & (slots - 1)) != i) return false;
+		constexpr size_t block = offsetof(CGhoul2Info, mTransformedVertsArray) - offsetof(CGhoul2Info, mModelindex);
+		static_assert(block == 0x78 && sizeof(surfaceInfo_t) == 24 && sizeof(boltInfo_t) == 16 && sizeof(boneInfo_t) == 0x2f8, "not what the other renderers write");
+		for (int i = 0; i < slots; i++)
+		{
+			int models;
+			if (!count(models) || models > 4096) return false;
+			for (int j = 0; j < models; j++)
 			{
-				buffer += SerializeGhoul2Info(buffer, m_infos_[i][j]);
+				at += block;
+				for (const size_t each : { sizeof(surfaceInfo_t), sizeof(boneInfo_t), sizeof(boltInfo_t) })
+				{
+					if (!count(n)) return false;
+					at += each * n;
+				}
 			}
 		}
-
-		return static_cast<size_t>(buffer - base);
+		return at == size;
 	}
 
 	size_t Deserialize(const char* buffer, size_t size)
 	{
-		const char* base = buffer;
-		size_t count = 0;
+		int slots = 0;
+		for (int n = 256; n <= MAX_G2_MODELS && !slots; n *= 2) if (Fits(buffer, size, n)) slots = n;
+		if (!slots)
+		{
+			Com_Printf(S_COLOR_RED "ERROR: the models of the last renderer cannot be read, they are left out\n");
+			return size;
+		}
+		m_slots_ = slots;	// hand it back in the same form
 
-		// Free indices
-		count = *(int*)buffer;
-		buffer += sizeof(int);
-
-		m_free_indecies_.assign((int*)buffer, (int*)buffer + count);
-		buffer += sizeof(int) * count;
-
-		// IDs
-		memcpy(m_ids_, buffer, sizeof(m_ids_));
-		buffer += sizeof(m_ids_);
-
-		// Ghoul2 infos
-		for (size_t i = 0; i < MAX_G2_MODELS; i++)
+		const char* const base = buffer;
+		const int freeCount = *(const int*)buffer;
+		const int* const freeSlots = (const int*)(buffer + sizeof(int));
+		const int* const ids = freeSlots + freeCount;
+		buffer = (const char*)(ids + slots);
+		std::vector<bool> isFree(slots, false);
+		int last = 0;
+		for (int i = 0; i < freeCount; i++) if (freeSlots[i] >= 0 && freeSlots[i] < slots) isFree[freeSlots[i]] = true;
+		for (int i = 0; i < slots; i++) last = Q_max(last, ids[i]);
+		const int fresh = (last / MAX_G2_MODELS + 1) * MAX_G2_MODELS;
+		for (int i = 0; i < MAX_G2_MODELS; i++)
 		{
 			m_infos_[i].clear();
-
-			count = *(int*)buffer;
-			buffer += sizeof(int);
-
-			m_infos_[i].resize(count);
-
-			for (size_t j = 0; j < count; j++)
-			{
-				buffer += DeserializeGhoul2Info(buffer, m_infos_[i][j]);
-			}
+			m_ids_[i] = fresh + i;
 		}
 
+		std::vector<bool> used(MAX_G2_MODELS, false);
+		for (int i = 0; i < slots; i++)
+		{
+			const int count = *(const int*)buffer;
+			buffer += sizeof(int);
+			const int to = ids[i] & G2_INDEX_MASK;
+			if (!isFree[i])
+			{
+				m_ids_[to] = ids[i];
+				used[to] = true;
+			}
+			g2vec<CGhoul2Info> none;
+			g2vec<CGhoul2Info>& info = isFree[i] ? none : m_infos_[to];
+			info.resize(count);
+			for (int j = 0; j < count; j++) buffer += DeserializeGhoul2Info(buffer, info[j]);
+		}
+
+		// new models first go where they fit when the list is handed on
+		m_free_indecies_.clear();
+		for (int i = 0; i < slots; i++) if (isFree[i]) m_free_indecies_.push_back(i);
+		for (int i = 0; i < MAX_G2_MODELS; i++) if (!used[i] && !(i < slots && isFree[i])) m_free_indecies_.push_back(i);
 		return static_cast<size_t>(buffer - base);
 	}
 
@@ -537,15 +593,11 @@ public:
 			sprintf(mess, "************************\nLeaked %ld ghoul2info slots\n", MAX_G2_MODELS - m_free_indecies_.size());
 			Com_DPrintf(mess);
 #endif
+			std::vector<bool> isFree(MAX_G2_MODELS, false);
+			for (const int f : m_free_indecies_) isFree[f] = true;
 			for (int i = 0; i < MAX_G2_MODELS; i++)
 			{
-				std::list<int>::iterator j;
-				for (j = m_free_indecies_.begin(); j != m_free_indecies_.end(); ++j)
-				{
-					if (*j == i)
-						break;
-				}
-				if (j == m_free_indecies_.end())
+				if (!isFree[i])
 				{
 #if G2API_DEBUG
 					sprintf(mess, "Leaked Info idx=%d id=%d sz=%ld\n", i, m_ids_[i], m_infos_[i].size());
@@ -607,7 +659,7 @@ public:
 			DeleteLow(handle & G2_INDEX_MASK);
 		}
 	}
-	std::vector<CGhoul2Info>& Get(int handle)
+	g2vec<CGhoul2Info>& Get(int handle)
 	{
 		assert(handle > 0); //null handle
 		assert((handle & G2_INDEX_MASK) >= 0 && (handle & G2_INDEX_MASK) < MAX_G2_MODELS); //junk handle
@@ -616,7 +668,7 @@ public:
 
 		return m_infos_[handle & G2_INDEX_MASK];
 	}
-	const std::vector<CGhoul2Info>& Get(int handle) const
+	const g2vec<CGhoul2Info>& Get(int handle) const
 	{
 		assert(handle > 0);
 		assert(m_ids_[handle & G2_INDEX_MASK] == handle); // not a valid handle, could be old or garbage
@@ -624,7 +676,7 @@ public:
 	}
 
 #if G2API_DEBUG
-	std::vector<CGhoul2Info>& GetDebug(int handle)
+	g2vec<CGhoul2Info>& GetDebug(int handle)
 	{
 		// Validate handle
 		if (handle <= 0)
@@ -632,7 +684,7 @@ public:
 #ifdef _DEBUG
 			Com_Printf("^1ERROR: GetDebug called with invalid handle %d\n", handle);
 #endif
-			static std::vector<CGhoul2Info> dummy;
+			static g2vec<CGhoul2Info> dummy;
 			return dummy;
 		}
 
@@ -645,7 +697,7 @@ public:
 			Com_Printf("^1ERROR: GetDebug index %d out of range (MAX %d)\n",
 				index, MAX_G2_MODELS);
 #endif
-			static std::vector<CGhoul2Info> dummy;
+			static g2vec<CGhoul2Info> dummy;
 			return dummy;
 		}
 
@@ -656,7 +708,7 @@ public:
 			Com_Printf("^1ERROR: GetDebug handle mismatch: got %d, expected %d\n",
 				handle, m_ids_[index]);
 #endif
-			static std::vector<CGhoul2Info> dummy;
+			static g2vec<CGhoul2Info> dummy;
 			return dummy;
 		}
 
@@ -693,7 +745,7 @@ IGhoul2InfoArray& TheGhoul2InfoArray()
 }
 
 #if G2API_DEBUG
-std::vector<CGhoul2Info>& DebugG2Info(int handle)
+g2vec<CGhoul2Info>& DebugG2Info(int handle)
 {
 	return ((Ghoul2InfoArray*)(&TheGhoul2InfoArray()))->GetDebug(handle);
 }

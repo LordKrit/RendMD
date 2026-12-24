@@ -1156,9 +1156,12 @@ void R_AddDrawSurf(surfaceType_t* surface, const shader_t* shader, int fogIndex,
 	int			index = 0;
 	const shader_t* drawShader = (shader->remappedShader) ? shader->remappedShader : shader;
 
-	// instead of checking for overflow, we just mask the index
-	// so it wraps around
-	index = tr.refdef.numDrawSurfs & DRAWSURF_MASK;
+	// full: leave the rest out. It used to wrap around and overwrite the surfaces of the views before
+	if (tr.refdef.numDrawSurfs >= MAX_DRAWSURFS)
+	{
+		return;
+	}
+	index = tr.refdef.numDrawSurfs;
 
 	if (tr.refdef.doLAGoggles)
 	{

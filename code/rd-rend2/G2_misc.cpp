@@ -196,11 +196,7 @@ public:
 	const int			entNum;
 	const int			modelIndex;
 	const skin_t* skin;
-#ifdef _WIN32
-	const struct shader_t* cust_shader;
-#else
 	const shader_t* cust_shader;
-#endif
 	intptr_t* TransformedVertsArray;
 	const EG2_Collision	eG2TraceType;
 	bool				hitOne;
@@ -814,11 +810,10 @@ struct SVertexTemp
 };
 
 #define MAX_GORE_VERTS (3000)
-// Work space for one surface. It was 3000 verts / 6000 indexes, but Ghoul2 surfaces load up to
-// SHADER_MAX_VERTEXES (4000) verts, so a gore hit on a bigger surface wrote past the end.
-// MAX_GORE_VERTS / MAX_GORE_INDECIES stay as they are (rend2 sizes its gore buffers from them).
-#define G2_GORE_WORK_VERTS (SHADER_MAX_VERTEXES)
-#define G2_GORE_WORK_INDEXES (SHADER_MAX_INDEXES)
+// Work space for one surface: sized for the largest Ghoul2 surface (MovieDuels high-poly models; it was
+// 3000 verts / 6000 indexes, and a saber hit on a bigger surface wrote past the end).
+#define G2_GORE_WORK_VERTS (MDXM_MAX_SURFACE_VERTS)
+#define G2_GORE_WORK_INDEXES (3 * MDXM_MAX_SURFACE_TRIANGLES)
 static SVertexTemp GoreVerts[G2_GORE_WORK_VERTS];
 static int GoreIndexCopy[G2_GORE_WORK_VERTS];
 static int GoreTouch = 1;
@@ -890,9 +885,9 @@ static void G2_GorePolys(const mdxmSurface_t* surface, CTraceSurface& TS, const 
 	float* verts = (float*)TS.TransformedVertsArray[surface->thisSurfaceIndex];
 	int numVerts = surface->numVerts;
 	int flags = 15;
-	if (numVerts > G2_GORE_WORK_VERTS || surface->numTriangles * 3 > G2_GORE_WORK_INDEXES)
+	if (numVerts > G2_GORE_WORK_VERTS || surface->numTriangles > MDXM_MAX_SURFACE_TRIANGLES)
 	{
-		return; // bigger than the work space: no gore rather than writing past it
+		return; // larger than any loadable surface: no gore rather than overrunning the work space
 	}
 	for (j = 0; j < numVerts; j++)
 	{
@@ -989,7 +984,6 @@ static void G2_GorePolys(const mdxmSurface_t* surface, CTraceSurface& TS, const 
 
 		int k = 0;
 
-		assert(newNumTris * 3 + 3 <= G2_GORE_WORK_INDEXES);
 		for (k = 0; k < 3; k++)
 		{
 			if (GoreVerts[tris[j].indexes[k]].touch == GoreTouch)

@@ -78,8 +78,8 @@ typedef unsigned int glIndex_t;
 
 #define	MAX_FBOS      512
 #define MAX_VISCOUNTS 5
-#define MAX_VBOS      4096
-#define MAX_IBOS      4096
+#define MAX_VBOS      16384	// large maps, was 4096
+#define MAX_IBOS      16384
 #define MAX_G2_BONES  256
 #define MAX_GPU_FOGS  24
 
@@ -185,6 +185,7 @@ extern cvar_t* r_ssao;
 extern cvar_t* r_ambientCube;	// directional ambient + floor bounce on models (KatarnEngine)
 extern cvar_t* r_aoHorizon;	// horizon-based SSAO (KatarnEngine)
 extern cvar_t* r_reshadeDepth;	// copy the world depth to the window for ReShade (KatarnEngine)
+float R_NearClip(bool world);	// large maps: a little further out, for the depth buffer
 extern cvar_t* r_distanceCull;	// view distance override, 0 = map / automatic (KatarnEngine)
 
 extern cvar_t* r_normalMapping;
@@ -467,6 +468,7 @@ typedef struct dlight_s {
 	vec3_t	transformed;		// origin in local coordinate system
 	int		additive;			// texture detail is lost tho when the lightmap is dark
 	int		noShadow;			// r_dlightShadowMax: this light casts no shadow this frame (R_GatherFrameViews)
+	int		blade;				// RendMD: 1 + the saber blade this light is
 } dlight_t;
 
 // a trRefEntity_t has all the information passed in by
@@ -475,6 +477,7 @@ typedef struct trRefEntity_s {
 	refEntity_t	e;
 
 	float		axisLength;		// compensate for non-normalized axis
+	int			rmdHidden;		// RendMD draws this one itself (tr_aaa.cpp)
 
 	qboolean	needDlights;	// true for bmodels that touch a dlight
 	qboolean	lightingCalculated;
@@ -769,6 +772,23 @@ struct SurfaceSpriteBlock
 	float pad0[2];
 };
 
+// "cinematic" path constants (tr_aaa.cpp)
+struct aaaConst_t	// appended to the Camera uniform block
+{
+	matrix_t prevViewProjection;	// last frame's main view, without jitter
+	vec4_t params0;					// x path on, y reflections, z contact shadows, w map light boost
+	vec4_t params1;					// x saber boost, y noise frame, z reflection steps, w reflection distance
+	vec4_t params2;					// x linear z scale, y z bias, z history mips, w reflection strength
+	vec4_t params3;					// x film lighting of the rooms, y seconds, z bodies, w strength of their shadows
+	vec4_t params4;					// x zones, y columns, z light strips above this y, w baked light
+	vec4_t zoneMin[4], zoneMax[4], zoneLamp[4];
+	vec4_t columns[16];				// x y, glass radius, core radius
+	vec4_t bodies[6];				// characters: bounding sphere
+	vec4_t spheres[48];				// 8 for each: position, radius
+	vec4_t bladeA[8];				// lit saber blades: base, light strength
+	vec4_t bladeB[8];				// tip, reach
+	vec4_t outdoor[6];				// open worlds, tr_outdoor.cpp
+};
 struct CameraBlock
 {
 	matrix_t viewProjectionMatrix;
@@ -781,6 +801,7 @@ struct CameraBlock
 	float pad2;
 	vec3_t viewUp;
 	float pad3;
+	aaaConst_t aaa;
 };
 
 struct SceneBlock
@@ -959,6 +980,9 @@ constexpr int TB_SLICEBLOODMAP = 11;
 constexpr int TB_SLICEGLOWMAP = 12;
 // grass cutting (tr_surface.cpp, tr_grasscut.h): the cut grid the surface sprite shader reads
 constexpr int TB_GRASSCUTMAP = 13;
+constexpr int TB_AAAHISTORYMAP = 14;	// last frame's HDR view with mips (tr_aaa.cpp)
+constexpr int TB_OUTDOOR = 16;			// 6 pictures of the ground of open worlds (tr_outdoor.cpp)
+constexpr int TB_AAADEPTHMAP = 15;		// this frame's depth prepass
 
 typedef enum
 {
@@ -1087,6 +1111,8 @@ typedef struct shader_s {
 
 	int			surfaceFlags;			// if explicitlyDefined, this will have SURF_* flags
 	int			contentFlags;
+	int			aaaKind;				// r_aaa: 1 the plasma in the generator columns, 2 their glass, 3 the light strips down the pit
+	int			aaaLast;				// its last stage
 	qboolean	noSsr;					// r_ssr material mask (Jace 2026-11-04): matte ground (grass, sand, mud...), never gets r_ssr reflections
 
 	qboolean	entityMergable;			// merge across entites optimizable (smoke, blood)
@@ -1632,6 +1658,9 @@ typedef enum
 	UNIFORM_SSRNOREFLECT,
 	UNIFORM_GODRAYSUN,
 	UNIFORM_GODRAYPARAMS,
+	UNIFORM_AAAHISTORYMAP,
+	UNIFORM_AAADEPTHMAP,
+	UNIFORM_OUTALB, UNIFORM_OUTNRM, UNIFORM_OUTMACRO, UNIFORM_OUTSPLAT, UNIFORM_OUTWASH, UNIFORM_OUTTOWN,
 
 	UNIFORM_COUNT
 } uniform_t;
@@ -1963,6 +1992,8 @@ typedef struct srfG2GoreSurface_s
 } srfG2GoreSurface_t;
 #endif
 
+struct srfThin_t { vec3_t xyz; uint32_t normal; };
+
 // srfBspSurface_t covers SF_GRID, SF_TRIANGLES, SF_POLY, and SF_VBO_MESH
 typedef struct srfBspSurface_s
 {
@@ -1984,7 +2015,9 @@ typedef struct srfBspSurface_s
 
 	// vertexes
 	int             numVerts;
-	srfVert_t* verts;
+	srfVert_t* verts;				// NULL in open worlds, which keep only this:
+	struct srfThin_t* thin;
+	const drawVert_t* raw;	// the file, while it loads
 
 	// BSP VBO offsets
 	int             firstVert;
@@ -2405,7 +2438,7 @@ void R_Modellist_f(void);
 #define	MAX_DRAWIMAGES			2048
 #define	MAX_SKINS				1024
 
-#define	MAX_DRAWSURFS			0x10000
+#define	MAX_DRAWSURFS			0x40000	// large maps, was 0x10000
 #define	DRAWSURF_MASK			(MAX_DRAWSURFS-1)
 
 #define MAX_INSTANCES			256
@@ -3131,6 +3164,9 @@ void R_AddPolygonSurfaces(const trRefdef_t* refdef);
 void R_DecomposeSort(uint32_t sort, int* entityNum, shader_t** shader, int* cubemap, int* postRender);
 uint32_t R_CreateSortKey(int entityNum, int sortedShaderIndex, int cubemapIndex, int postRender);
 void R_AddDrawSurf(surfaceType_t* surface, int entityNum, const shader_t* shader, int fogIndex, const  int dlightMap, int postRender, int cubemap);
+// holograms (console command holo): the add-on marks its draw calls like this and puts the direction and strength of the
+// character's own lamp into lightingOrigin
+bool R_IsHologram(const trRefEntity_t* refEntity);
 bool R_IsPostRenderEntity(const trRefEntity_t* refEntity);
 
 void R_CalcMikkTSpaceBSPSurface(int numSurfaces, packedVertex_t* vertices, glIndex_t* indices);
@@ -4003,7 +4039,7 @@ struct gpuFrame_t
 
 // all of the information needed by the back end must be
 // contained in a backEndData_t.
-#define PER_FRAME_MEMORY_BYTES (64 * 1024 * 1024) // was 32 MB: a view of the whole map (no vis, e.g. from outside the world) ran out (2026-11-03)
+#define PER_FRAME_MEMORY_BYTES (192 * 1024 * 1024) // large maps, was 64. // was 32 MB: a view of the whole map (no vis, e.g. from outside the world) ran out (2026-11-03)
 class Allocator;
 struct Pass;
 typedef struct backEndData_s {
@@ -4277,5 +4313,7 @@ uint32_t RB_CreateSortKey(const DrawItem& item, int stage, int layer);
 uint32_t RB_CreateSkySortKey(const DrawItem& item, int stage, int skyNumber, int layer);
 void RB_AddDrawItem(Pass* pass, uint32_t sortKey, const DrawItem& drawItem);
 DepthRange RB_GetDepthRange(const trRefEntity_t* re, const shader_t* shader);
+
+#include "tr_aaa.h"
 
 #endif //TR_LOCAL_H

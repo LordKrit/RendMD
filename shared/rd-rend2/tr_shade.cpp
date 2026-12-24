@@ -1735,6 +1735,11 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 			break;
 		}
 
+		if (stage > 0 && input->shader->aaaKind == 5 && R_AAA() && R_AAA_LavaImage() && input->xstages[0]->glslShaderGroup != tr.lightallShader)
+		{
+			continue;	// lava: the first stage draws it all
+		}
+
 		if (pStage->ss)
 		{
 			continue;
@@ -2058,21 +2063,30 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 			int i = 0;
 			vec4_t enableTextures = {};
 			enableTextures[0] = (float)pStage->glow;
+			if (input->shader->aaaKind == 3 && R_AAA_Film())
+				enableTextures[0] = 2.0f;	// the light strips down the pit
+			else if (input->shader->aaaKind >= 6 && !pStage->glow && R_OUT())
+			{	// 8 ground, 9 stone, 10 walls, 11 the other things of an open world
+				const int m = input->shader->surfaceFlags & MATERIAL_MASK;
+				enableTextures[0] = input->shader->aaaKind + (input->shader->aaaKind == 8 && m != MATERIAL_PLASTER && m != MATERIAL_ROCK && m != MATERIAL_TILES ? 3.0f : 2.0f);
+			}
 
 			bool enableCubeMaps = (r_cubeMapping->integer
 				&& !(tr.viewParms.flags & VPF_NOCUBEMAPS)
 				&& input->cubemapIndex > 0
 				&& pStage->rgbGen != CGEN_LIGHTMAPSTYLE);
-			bool enableDLights = (tess.dlightBits
+			const bool holo = R_IsHologram(backEnd.currentEntity);
+			if (holo) enableCubeMaps = false;
+			bool enableDLights = (tess.dlightBits && !holo
 				&& (pStage->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK)
 				&& !(tess.shader->surfaceFlags & (SURF_NODLIGHT | SURF_SKY))
 				&& pStage->rgbGen != CGEN_LIGHTMAPSTYLE);
 
 			if (pStage->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK &&
-				r_sunlightMode->integer)
+				R_SunMode())
 			{
 				samplerBindingsWriter.AddStaticImage(tr.sunShadowArrayImage, TB_SHADOWMAP);
-				if (backEnd.viewParms.flags & VPF_USESUNLIGHT && !backEnd.projection2D)
+				if (backEnd.viewParms.flags & VPF_USESUNLIGHT && !backEnd.projection2D && !holo)
 				{// 2D pics keep the last 3D view's flags; sunlight there has no ambient and draws them black
 				 // (the light amp goggles and binoculars window) - from MD9 (SJE/MD9 shared renderer (2026-11-05))
 					enableTextures[2] = 1.0f;
@@ -2187,6 +2201,12 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 
 			uniformDataWriter.SetUniformVec4(UNIFORM_ENABLETEXTURES, enableTextures);
 		}
+		else if (stage == 0 && input->shader->aaaKind == 5 && R_AAA() && R_AAA_LavaImage())
+		{
+			samplerBindingsWriter.AddStaticImage(R_AAA_LavaImage(), 0);
+			vec4_t enableTextures = { 7.0f };
+			uniformDataWriter.SetUniformVec4(UNIFORM_ENABLETEXTURES, enableTextures);
+		}
 		else if (pStage->bundle[1].image[0] != 0)
 		{
 			samplerBindingsWriter.AddAnimatedImage(&pStage->bundle[0], 0);
@@ -2204,6 +2224,12 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 			samplerBindingsWriter.AddAnimatedImage(&pStage->bundle[0], 0);
 			vec4_t enableTextures = {};
 			enableTextures[0] = (float)pStage->glow;
+			if (input->shader->aaaKind == 4 && R_AAA())
+				enableTextures[0] = 6.0f;	// a saber cut
+			else if (input->shader->aaaKind && input->shader->aaaKind < 3 && R_AAA_Film())
+				enableTextures[0] = input->shader->aaaKind == 1 ? 3.0f : stage == input->shader->aaaLast ? 4.0f : 5.0f;
+			if (R_IsHologram(backEnd.currentEntity) && R_AAA_Linear())
+				enableTextures[0] = 9.0f;	// made for the screen: into linear light
 			uniformDataWriter.SetUniformVec4(UNIFORM_ENABLETEXTURES, enableTextures);
 		}
 
@@ -2246,7 +2272,7 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 		if (input->shader->sort == SS_ENVIRONMENT)
 			key = RB_CreateSkySortKey(item, stage + 1, input->shader->isSky ? backEnd.skyNumber : 0, input->shader->sort);
 		else
-			key = RB_CreateSortKey(item, stage, input->shader->sort);
+			key = RB_CreateSortKey(item, stage, R_IsHologram(backEnd.currentEntity) && input->shader->sort < 8 ? 9 : input->shader->sort);
 
 		RB_AddDrawItem(backEndData->currentPass, key, item);
 
@@ -2358,7 +2384,7 @@ void RB_StageIteratorGeneric(void)
 		{
 			fog = tr.world->fogs + input->fogNum;
 		}
-		if (fog && tess.shader->fogPass && r_drawfog->integer)
+		if (fog && tess.shader->fogPass && r_drawfog->integer && !R_IsHologram(backEnd.currentEntity))
 			RB_FogPass(input, &vertexArrays);
 
 		//

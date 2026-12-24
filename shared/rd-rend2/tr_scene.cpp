@@ -102,6 +102,7 @@ void R_AddPolygonSurfaces(const trRefdef_t* refdef)
 	for (i = 0, poly = refdef->polys; i < refdef->numPolys; i++, poly++)
 	{
 		shader_t* sh = R_GetShaderByHandle(poly->hShader);
+		if (R_AAA_HidePoly(sh)) continue;
 		R_AddDrawSurf((surfaceType_t*)poly, REFENTITYNUM_WORLD, sh, poly->fogIndex & fogMask, qfalse, qfalse, 0);
 	}
 }
@@ -291,6 +292,7 @@ static void RE_AddDynamicLightToScene(const vec3_t org, const float intensity, c
 	}
 
 	dl->additive = additive;
+	dl->blade = 0;
 }
 
 /*
@@ -364,6 +366,8 @@ void RE_BeginScene(const refdef_t* fd)
 	tr.refdef.sunAmbCol[3] = 1.0f;
 
 	VectorCopy(tr.sunDirection, tr.refdef.sunDir);
+	R_OUT_Sun(tr.refdef.sunDir);
+	if (R_OUT()) VectorCopy(tr.refdef.sunDir, tr.sunDirection);
 	if ((fd->rdflags & RDF_NOWORLDMODEL) || !(r_depthPrepass->value)) {
 		tr.refdef.colorScale = 1.0f;
 		VectorSet(tr.refdef.sunCol, 0, 0, 0);
@@ -373,7 +377,7 @@ void RE_BeginScene(const refdef_t* fd)
 	{
 		tr.refdef.colorScale = r_forceSun->integer ? r_forceSunMapLightScale->value : tr.mapLightScale;
 
-		if (r_sunlightMode->integer == 1)
+		if (R_SunMode() == 1)
 		{
 			tr.refdef.sunCol[0] =
 				tr.refdef.sunCol[1] =
@@ -471,6 +475,7 @@ void RE_BeginScene(const refdef_t* fd)
 	tr.refdef.num_entities = r_numentities - r_firstSceneEntity;
 	tr.refdef.entities = &backEndData->entities[r_firstSceneEntity];
 
+	if (!(fd->rdflags & RDF_NOWORLDMODEL)) r_numdlights += R_OUT_Lights(&backEndData->dlights[r_numdlights], MAX_DLIGHTS - 8 - r_numdlights, fd->vieworg, fd->time);
 	tr.refdef.num_dlights = r_numdlights - r_firstSceneDlight;
 	tr.refdef.dlights = &backEndData->dlights[r_firstSceneDlight];
 
@@ -503,6 +508,7 @@ void RE_BeginScene(const refdef_t* fd)
 		r_vertexLight->integer == 1) {
 		tr.refdef.num_dlights = 0;
 	}
+	R_AAA_Sabers(&tr.refdef);
 
 	if (fd->rdflags & RDF_SKYBOXPORTAL)
 	{
@@ -586,7 +592,9 @@ void RE_RenderScene(const refdef_t* fd)
 		ri.Error(ERR_DROP, "R_RenderScene: NULL worldmodel");
 	}
 
+	R_OUT_Actors(fd);
 	RE_BeginScene(fd);
+	R_OUT_Dust(fd, tr.refdef.entities, tr.refdef.num_entities);
 
 	// Store skyportal info and don't render yet
 	if (tr.refdef.rdflags & RDF_SKYBOXPORTAL)
@@ -599,7 +607,7 @@ void RE_RenderScene(const refdef_t* fd)
 		parms.viewportHeight = fd->height;
 		parms.isPortal = qfalse;
 		parms.isSkyPortal = qfalse;
-		parms.zNear = r_znear->value;
+		parms.zNear = R_NearClip(!(fd->rdflags & RDF_NOWORLDMODEL));
 
 		parms.fovX = fd->fov_x;
 		parms.fovY = fd->fov_y;

@@ -3024,6 +3024,8 @@ image_t* R_FindImageFile(const char* name, imgType_t type, int flags)
 
 	if ((image = R_GetLoadedImage(name, flags)) != NULL)
 		return image;
+	if ((image = R_OUT_Picture(name, type, flags)) != NULL)
+		return image;
 
 	//
 	// load the pic from disk
@@ -3519,8 +3521,9 @@ static void R_CreateBuiltinImages(void)
 		IMGTYPE_COLORALPHA, IMGFLAG_NO_COMPRESSION | IMGFLAG_CLAMPTOEDGE,
 		GL_DEPTH_COMPONENT24);
 
+	R_AAA_InitImages(width, height, hdrFormat);
 	bool needVelocityBuffer = (
-		r_smaa->integer == 2
+		r_smaa->integer == 2 || R_AAA()
 		// || r_smaa->integer == 4
 		// || r_ssr->integer
 		// || r_motionBlur->integer
@@ -3606,6 +3609,13 @@ static void R_CreateBuiltinImages(void)
 			IMGFLAG_NO_COMPRESSION | IMGFLAG_CLAMPTOEDGE, GL_R32F);
 	}
 
+	if (!tr.hdrDepthImage && R_AAA())
+	{
+		tr.hdrDepthImage = R_CreateImage(
+			"*hdrDepth", NULL, width, height, IMGTYPE_COLORALPHA,
+			IMGFLAG_NO_COMPRESSION | IMGFLAG_CLAMPTOEDGE, GL_R32F);
+	}
+
 	// always made, so cg_shadows 2/3 character shadows work after switching shadows on in game (DH 2026-10-26)
 	{
 		tr.pshadowArrayImage = R_Create2DImageArray(
@@ -3619,7 +3629,7 @@ static void R_CreateBuiltinImages(void)
 			GL_DEPTH_COMPONENT16);
 	}
 
-	if (r_sunlightMode->integer)
+	if (R_SunMode())
 	{
 		tr.sunShadowArrayImage = R_Create2DImageArray(
 			va("*sunShadowmapArray"),

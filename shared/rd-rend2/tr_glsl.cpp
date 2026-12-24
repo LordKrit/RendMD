@@ -175,6 +175,14 @@ static uniformInfo_t uniformsInfo[] =
 	{ "u_SsrNoReflect",	GLSL_FLOAT, 1 },
 	{ "u_GodRaySun",		GLSL_VEC4, 1 },
 	{ "u_GodRayParams",	GLSL_VEC4, 1 },
+	{ "u_AAAHistoryMap",	GLSL_INT, 1 },
+	{ "u_AAADepthMap",	GLSL_INT, 1 },
+	{ "u_OutAlb",		GLSL_INT, 1 },
+	{ "u_OutNrm",		GLSL_INT, 1 },
+	{ "u_OutMacro",		GLSL_INT, 1 },
+	{ "u_OutSplat",		GLSL_INT, 1 },
+	{ "u_OutWash",		GLSL_INT, 1 },
+	{ "u_OutTown",		GLSL_INT, 1 },
 };
 
 static void GLSL_PrintProgramInfoLog(GLuint object, qboolean developerOnly)
@@ -365,10 +373,12 @@ static size_t GLSL_GetShaderHeader(
 		va("#ifndef colorGen_t\n"
 			"#define colorGen_t\n"
 			"#define CGEN_LIGHTING_DIFFUSE %i\n"
+			"#define CGEN_LIGHTING_DIFFUSE_ENTITY %i\n"
 			"#define CGEN_DISINTEGRATION_1 %i\n"
 			"#define CGEN_DISINTEGRATION_2 %i\n"
 			"#endif\n",
 			CGEN_LIGHTING_DIFFUSE,
+			CGEN_LIGHTING_DIFFUSE_ENTITY,
 			CGEN_DISINTEGRATION_1,
 			CGEN_DISINTEGRATION_2));
 
@@ -1895,8 +1905,11 @@ static int GLSL_LoadGPUProgramLightAll(
 		LoadProgramSource("lightall", allocator, fallback_lightallProgram);
 	const bool useFastLight =
 		(!r_normalMapping->integer && !r_specularMapping->integer);
+	const bool rmdFew = ri.Cvar_VariableIntegerValue("rmd_few") != 0;	// tests of maps without characters: a tenth of the variants
 	for (int i = 0; i < LIGHTDEF_COUNT; i++)
 	{
+		if (rmdFew && (i & (LIGHTDEF_USE_PARALLAXMAP | LIGHTDEF_USE_CLOTH_BRDF | LIGHTDEF_USE_SPEC_GLOSS | LIGHTDEF_USE_TCGEN_AND_TCMOD | LIGHTDEF_USE_GLOW_BUFFER)))
+			continue;
 		int lightType = i & LIGHTDEF_LIGHTTYPE_MASK;
 
 		// skip impossible combos
@@ -1990,14 +2003,14 @@ static int GLSL_LoadGPUProgramLightAll(
 			}
 		}
 
-		if (r_sunlightMode->integer)
+		if (R_SunMode())
 		{
 			Q_strcat(name, sizeof(name), "_SUN");
 			Q_strcat(extradefines, sizeof(extradefines), "#define USE_SHADOWMAP\n");
 
-			if (r_sunlightMode->integer == 1)
+			if (R_SunMode() == 1)
 				Q_strcat(extradefines, sizeof(extradefines), "#define SHADOWMAP_MODULATE\n");
-			else if (r_sunlightMode->integer == 2)
+			else if (R_SunMode() == 2)
 				Q_strcat(extradefines, sizeof(extradefines), "#define USE_PRIMARY_LIGHT\n");
 
 			if (r_shadowFilter->integer >= 1)
@@ -2011,7 +2024,7 @@ static int GLSL_LoadGPUProgramLightAll(
 				va("#define r_shadowMapSize %d\n", r_shadowMapSize->integer));
 			Q_strcat(
 				extradefines, sizeof(extradefines),
-				va("#define r_shadowCascadeZFar %f\n", r_shadowCascadeZFar->value));
+				va("#define r_shadowCascadeZFar %f\n", R_OUT_ShadowFar(r_shadowCascadeZFar->value)));
 		}
 
 		if (i & LIGHTDEF_USE_TCGEN_AND_TCMOD)
@@ -2070,6 +2083,9 @@ static int GLSL_LoadGPUProgramLightAll(
 		GLSL_SetUniformInt(&tr.lightallShader[i], UNIFORM_ENVBRDFMAP, TB_ENVBRDFMAP);
 		GLSL_SetUniformInt(&tr.lightallShader[i], UNIFORM_SHADOWMAP2, TB_SHADOWMAPARRAY);
 		GLSL_SetUniformInt(&tr.lightallShader[i], UNIFORM_SSAOMAP, TB_SSAOMAP);
+		GLSL_SetUniformInt(&tr.lightallShader[i], UNIFORM_AAAHISTORYMAP, TB_AAAHISTORYMAP);
+		GLSL_SetUniformInt(&tr.lightallShader[i], UNIFORM_AAADEPTHMAP, TB_AAADEPTHMAP);
+		for (int u = 0; u < 6; u++) GLSL_SetUniformInt(&tr.lightallShader[i], UNIFORM_OUTALB + u, TB_OUTDOOR + u);
 		GLSL_SetUniformInt(&tr.lightallShader[i], UNIFORM_SLICECAPSMAP, TB_SLICECAPSMAP);
 		GLSL_SetUniformInt(&tr.lightallShader[i], UNIFORM_SLICEBLOODMAP, TB_SLICEBLOODMAP);
 		GLSL_SetUniformInt(&tr.lightallShader[i], UNIFORM_SLICEGLOWMAP, TB_SLICEGLOWMAP);
@@ -3170,6 +3186,9 @@ shaderProgram_t* GLSL_GetGenericShaderProgram(int stage)
 
 	switch (pStage->rgbGen)
 	{
+	case CGEN_LIGHTING_DIFFUSE_ENTITY:
+		if (!R_IsHologram(backEnd.currentEntity))
+			break;
 	case CGEN_LIGHTING_DIFFUSE:
 		shaderAttribs |= GENERICDEF_USE_RGBAGEN;
 		break;

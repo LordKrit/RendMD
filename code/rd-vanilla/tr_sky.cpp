@@ -599,7 +599,7 @@ void R_BuildCloudData(const shaderCommands_t* input)
 
 void R_InitSkyTexCoords(const float height_cloud)
 {
-	constexpr float radius_world = MAX_WORLD_COORD;
+	constexpr float radius_world = 64 * 1024;	// fixed: the look of the clouds hangs on it
 	vec3_t v;
 
 	// init zfar so MakeSkyVec works even though

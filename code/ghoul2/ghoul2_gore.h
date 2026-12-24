@@ -108,7 +108,11 @@ struct SRagDollEffectorCollision
 class CRagDollUpdateParams
 {
 public:
+#if defined(__MINGW32__)
+	virtual void MsvcDtorSlot() {}
+#else
 	virtual ~CRagDollUpdateParams() = default;
+#endif
 	vec3_t angles = { 0.0f, 0.0f, 0.0f };
 	vec3_t position = { 0.0f, 0.0f, 0.0f };
 	vec3_t scale = { 0.0f, 0.0f, 0.0f };

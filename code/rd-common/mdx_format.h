@@ -43,6 +43,12 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 #define MAX_TAGNAME_BYTES	32	// matches MDR, can be changed if nec.
 
+// Largest Ghoul2 mesh surface (MovieDuels high-poly models). rend2 draws Ghoul2 surfaces straight from
+// their own vertex/index buffers (32-bit indexes), so it is not bound by SHADER_MAX_VERTEXES; the CPU
+// paths that copy a whole surface (gore, mesh cloth, collision) are sized from these.
+#define MDXM_MAX_SURFACE_VERTS		65535
+#define MDXM_MAX_SURFACE_TRIANGLES	(2 * MDXM_MAX_SURFACE_VERTS)
+
 //
 // normal version numbers...
 //
@@ -177,7 +183,7 @@ using mdxaBone_t = struct mdxaBone_t
 
 // mdxHeader_t  - this contains the header for the file, with sanity checking and version checking, plus number of lod's to be expected
 //
-using mdxmHeader_t = struct
+using mdxmHeader_t = struct mdxmHeader_t
 {
 	//
 	// ( first 3 fields are same format as MD3/MDR so we can apply easy model-format-type checks )
@@ -202,7 +208,7 @@ using mdxmHeader_t = struct
 
 // for each surface (doesn't actually need a struct for this, just makes source clearer)
 // {
-using mdxmHierarchyOffsets_t = struct
+using mdxmHierarchyOffsets_t = struct mdxmHierarchyOffsets_t
 {
 	int offsets[1]; // variable sized (mdxmHeader_t->numSurfaces), each offset points to a mdxmSurfHierarchy_t below
 };
@@ -212,7 +218,7 @@ using mdxmHierarchyOffsets_t = struct
 // {
 // mdxmSurfHierarchy_t - contains hierarchical info for surfaces...
 
-using mdxmSurfHierarchy_t = struct
+using mdxmSurfHierarchy_t = struct mdxmSurfHierarchy_t
 {
 	char name[MAX_QPATH];
 	unsigned int flags;
@@ -228,14 +234,14 @@ using mdxmSurfHierarchy_t = struct
 // {
 // mdxLOD_t - this contains the header for this LOD. Contains num of surfaces, offset to surfaces and offset to next LOD. Surfaces are shader sorted, so each surface = 1 shader
 
-using mdxmLOD_t = struct
+using mdxmLOD_t = struct mdxmLOD_t
 {
 	// (used to contain numSurface/ofsSurfaces fields, but these are same per LOD level now)
 	//
 	int ofsEnd; // offset to next LOD
 };
 
-using mdxmLODSurfOffset_t = struct
+using mdxmLODSurfOffset_t = struct mdxmLODSurfOffset_t
 {
 	// added in GLM version 3 for ingame use at Jake's request
 	int offsets[1]; // variable sized (mdxmHeader_t->numSurfaces), each offset points to surfaces below
@@ -245,7 +251,7 @@ using mdxmLODSurfOffset_t = struct
 // {
 // mdxSurface_t - reuse of header format containing surface name, number of bones, offset to poly data and number of polys, offset to vertex information, and number of verts. NOTE offsets are relative to this header.
 
-using mdxmSurface_t = struct
+using mdxmSurface_t = struct mdxmSurface_t
 {
 	int ident;
 	// this one field at least should be kept, since the game-engine may switch-case (but currently=0 in carcass)
@@ -276,7 +282,7 @@ using mdxmSurface_t = struct
 // {
 // mdxTriangle_t - contains indexes into verts. One struct entry per poly.
 
-using mdxmTriangle_t = struct
+using mdxmTriangle_t = struct mdxmTriangle_t
 {
 	int indexes[3];
 };
@@ -390,7 +396,7 @@ using mdxaHeader_t = struct mdxaHeader_t
 
 // for each bone... (doesn't actually need a struct for this, just makes source clearer)
 // {
-using mdxaSkelOffsets_t = struct
+using mdxaSkelOffsets_t = struct mdxaSkelOffsets_t
 {
 	int offsets[1]; // variable sized (mdxaHeader_t->numBones), each offset points to an mdxaSkel_t below
 };
@@ -400,7 +406,7 @@ using mdxaSkelOffsets_t = struct
 // {
 // mdxaSkel_t - contains hierarchical info only...
 
-using mdxaSkel_t = struct
+using mdxaSkel_t = struct mdxaSkel_t
 {
 	char name[MAX_QPATH]; // name of bone
 	unsigned int flags;
@@ -422,7 +428,7 @@ using mdxaSkel_t = struct
 // (iFrameNum * mdxaHeader_t->numBones * 3) + (iBoneNum * 3)
 //
 //  then read the int at that location and AND it with 0x00FFFFFF. I use the struct below simply for easy searches
-using mdxaIndex_t = struct
+using mdxaIndex_t = struct mdxaIndex_t
 {
 	byte iIndex[3];
 };

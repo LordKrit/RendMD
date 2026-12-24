@@ -467,13 +467,19 @@ int R_MarkFragments(int numPoints, const vec3_t* points, const vec3_t projection
 				}
 			}
 		}
-		else if (*surfaces[i] == SF_TRIANGLES && r_marksOnTriangleMeshes->integer) {
+		else if (*surfaces[i] == SF_TRIANGLES && (r_marksOnTriangleMeshes->integer || ((srfBspSurface_t*)surfaces[i])->thin)) {
 			srfBspSurface_t* surf = (srfBspSurface_t*)surfaces[i];
 
 			for (k = 0, tri = surf->indexes; k < surf->numIndexes; k += 3, tri += 3)
 			{
 				for (j = 0; j < 3; j++)
 				{
+					if (surf->thin)
+					{	// open worlds: marks lie on the outdoor ground too
+						vec4_t n; R_VboUnpackNormal(n, surf->thin[tri[j]].normal);
+						VectorMA(surf->thin[tri[j]].xyz, MARKER_OFFSET, n, clipPoints[0][j]);
+						continue;
+					}
 					v = surf->verts[tri[j]].xyz;
 					VectorMA(v, MARKER_OFFSET, surf->verts[tri[j]].normal, clipPoints[0][j]);
 				}

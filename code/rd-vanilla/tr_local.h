@@ -831,7 +831,7 @@ void		R_Modellist_f();
 constexpr auto MAX_LIGHTMAPS = 256;
 constexpr auto MAX_SKINS = 1024;
 
-constexpr auto MAX_DRAWSURFS = 0x10000;
+constexpr auto MAX_DRAWSURFS = 0x40000;	// large maps, was 0x10000
 #define	DRAWSURF_MASK			(MAX_DRAWSURFS-1)
 
 /*

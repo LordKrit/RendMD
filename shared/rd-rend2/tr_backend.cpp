@@ -1655,6 +1655,10 @@ static void RB_SubmitDrawSurfsForDepthFill(
 			// Don't draw yet, let's see what's to come
 			continue;
 		}
+		if (entityNum != REFENTITYNUM_WORLD && tr.refdef.entities[entityNum].e.shaderRGBA[3] < 255 && R_IsHologram(&tr.refdef.entities[entityNum]))
+		{
+			continue;	// see-through: what is behind him has to be drawn
+		}
 
 		if (shader->depthPrepass == DEPTHPREPASS_SIMPLE)
 			shader = tr.defaultShader;
@@ -2541,7 +2545,7 @@ static const void* RB_PrefilterEnvMap(const void* data) {
 static void RB_RenderSSAO()
 {
 	const float zmax = backEnd.viewParms.zFar;
-	const float zmin = r_znear->value;
+	const float zmin = backEnd.viewParms.zNear;
 	const vec4_t viewInfo = { zmax / zmin, zmax, 0.0f, 0.0f };
 	// r_aoHorizon (KatarnEngine): horizon-based AO; the shader takes it when z/w hold the projection scale
 	vec4_t aoViewInfo = { zmax / zmin, zmax, 0.0f, 0.0f };
@@ -2645,7 +2649,7 @@ static void RB_RenderDepthOnly(drawSurf_t* drawSurfs, int numDrawSurfs)
 			glConfig.vidHeight, 0);
 	}
 
-	if (R_SsaoActive() &&
+	if ((R_SsaoActive() || R_AAA()) &&
 		!(backEnd.viewParms.flags & VPF_DEPTHSHADOW) &&
 		!(tr.viewParms.isSkyPortal))
 	{
@@ -2654,6 +2658,7 @@ static void RB_RenderDepthOnly(drawSurf_t* drawSurfs, int numDrawSurfs)
 		FBO_t* oldFbo = glState.currentFBO;
 		FBO_FastBlitFromTexture(tr.renderDepthImage, tr.hdrDepthFbo, NULL, NULL, 0);
 		FBO_Bind(oldFbo);
+		RB_AAA_BindInputs();
 	}
 }
 
@@ -2779,6 +2784,9 @@ static void RB_UpdateCameraConstants(gpuFrame_t* frame)
 		VectorCopy(viewBasis[2], cameraBlock.viewUp);
 		VectorCopy(tr.cachedViewParms[i].ori.origin, cameraBlock.viewOrigin);
 
+		R_AAA_FillCamera(&cameraBlock.aaa, &tr.cachedViewParms[i],
+			backEnd.viewParms.viewParmType == VPT_MAIN && !tr.cachedViewParms[i].targetFbo && !(tr.refdef.rdflags & RDF_NOWORLDMODEL));
+
 		if (backEnd.viewParms.viewParmType == VPT_MAIN && frame->currentScene == 0)
 			memcpy(frame->viewProjectionMatrix, cameraBlock.viewProjectionMatrix, sizeof(matrix_t));
 
@@ -2799,7 +2807,7 @@ static void RB_UpdateTemporalConstants(gpuFrame_t* frame, gpuFrame_t* previousFr
 	memcpy(tempBlock.previousViewProjectionMatrix, previousFrame->viewProjectionMatrix, sizeof(matrix_t));
 	tempBlock.previousTime = previousFrame->time;
 
-	if (r_smaa->integer == 2)
+	if (r_smaa->integer == 2 && !R_AAA())
 	{
 		const vec2_t jitterPos[2] =
 		{
@@ -2813,6 +2821,10 @@ static void RB_UpdateTemporalConstants(gpuFrame_t* frame, gpuFrame_t* previousFr
 		tempBlock.currentJitter[1] = jitterPos[jitterCur][1];
 		tempBlock.previousJitter[0] = jitterPos[jitterPrev][0];
 		tempBlock.previousJitter[1] = jitterPos[jitterPrev][1];
+	}
+	else if (R_AAA())
+	{
+		R_AAA_Jitter(tempBlock.currentJitter, tempBlock.previousJitter);
 	}
 	tr.temporalInfoUboOffset = RB_AppendConstantsData(
 		frame, &tempBlock, sizeof(tempBlock));
@@ -2850,8 +2862,8 @@ static void RB_UpdateLightsConstants(gpuFrame_t* frame, const trRefdef_t* refdef
 
 	lightsBlock.numLights = MIN(refdef->num_dlights, MAX_DLIGHTS);
 	// menu model views (RDF_NOWORLDMODEL) keep the menu's own light strength (DH 2026-10-27)
-	const float dlightIntensity = (refdef->rdflags & RDF_NOWORLDMODEL) || r_dlightIntensity->value <= 0.0f
-		? 1.0f : r_dlightIntensity->value;
+	const float dlightIntensity = (refdef->rdflags & RDF_NOWORLDMODEL)
+		? 1.0f : (r_dlightIntensity->value <= 0.0f ? 1.0f : r_dlightIntensity->value) * R_AAA_LightScale();
 	for (int i = 0; i < lightsBlock.numLights; ++i)
 	{
 		const dlight_t* dlight = refdef->dlights + i;
@@ -2862,7 +2874,7 @@ static void RB_UpdateLightsConstants(gpuFrame_t* frame, const trRefdef_t* refdef
 			dlight->origin[0],
 			dlight->origin[1],
 			dlight->origin[2],
-			dlight->noShadow ? 0.0f : 1.0f);	// w: has a shadow map this frame (r_dlightShadowMax)
+			(dlight->noShadow ? 0.0f : 1.0f) + 2.0f * dlight->blade);	// w: has a shadow map this frame (r_dlightShadowMax), RendMD: + 2 x (1 + saber blade)
 		VectorScale(dlight->color, dlightIntensity, lightData->color);
 		lightData->radius = dlight->radius;
 	}
@@ -3663,7 +3675,10 @@ static const void* RB_PostProcess(const void* data)
 	}
 #endif
 
-	if (r_dynamicGlow->integer)
+	// the cinematic path (r_aaa) does its own anti-aliasing, bloom and tone map
+	const bool aaa = RB_AAA_PostProcess(srcFbo, dstBox);
+
+	if (r_dynamicGlow->integer && !aaa)
 	{
 		GL_Cull(CT_TWO_SIDED);
 		RB_BloomDownscale(tr.glowImage, tr.glowFboScaled[0]);
@@ -3695,7 +3710,7 @@ static const void* RB_PostProcess(const void* data)
 	srcBox[2] = backEnd.viewParms.viewportWidth;
 	srcBox[3] = backEnd.viewParms.viewportHeight;
 
-	if (r_smaa->integer)
+	if (r_smaa->integer && !aaa)
 	{
 		GL_Cull(CT_TWO_SIDED);
 		GL_State(GLS_DEPTHTEST_DISABLE);
@@ -3755,7 +3770,10 @@ static const void* RB_PostProcess(const void* data)
 
 	if (srcFbo)
 	{
-		if (r_hdr->integer && (r_toneMap->integer || r_forceToneMap->integer))
+		if (aaa)
+		{
+		}
+		else if (r_hdr->integer && (r_toneMap->integer || r_forceToneMap->integer))
 		{
 			autoExposure = (qboolean)(r_autoExposure->integer || r_forceAutoExposure->integer);
 			RB_ToneMap(srcFbo, srcBox, NULL, dstBox, autoExposure);
@@ -3849,7 +3867,7 @@ static const void* RB_PostProcess(const void* data)
 	}
 #endif
 
-	if (r_dynamicGlow->integer != 0)
+	if (r_dynamicGlow->integer != 0 && !aaa)
 	{
 		// Composite the glow/bloom texture
 		int blendFunc = 0;
@@ -3881,7 +3899,7 @@ static const void* RB_PostProcess(const void* data)
 	// r_ssr: screen space reflections (ReShade style, colour + depth only) of the finished
 	// 3D view, after tone map, SMAA and glow so saber glow shows up in the reflections.
 	// The view is copied into the r_sharpen image (free until the sharpen pass below).
-	if (r_ssr->integer > 0 && tr.sharpenFbo && tr.ssrShader.program && tr.renderFbo && tr.renderDepthImage
+	if (!aaa && r_ssr->integer > 0 && tr.sharpenFbo && tr.ssrShader.program && tr.renderFbo && tr.renderDepthImage
 		&& !(backEnd.refdef.rdflags & RDF_NOWORLDMODEL) && !(backEnd.viewParms.flags & VPF_DEPTHSHADOW))
 	{
 		const float* proj = backEnd.viewParms.projectionMatrix;
@@ -3915,7 +3933,7 @@ static const void* RB_PostProcess(const void* data)
 
 	// r_godRays: screen space light shafts. Bright sky pixels (depth 1) are blurred towards the
 	// sun's screen position at half resolution (quarterFbo[0], free at this point) and added on top.
-	if (r_godRays->integer > 0 && r_godRaysStrength->value > 0.0f && tr.sharpenFbo && tr.quarterFbo[0]
+	if (!R_OUT() && r_godRays->integer > 0 && r_godRaysStrength->value > 0.0f && tr.sharpenFbo && tr.quarterFbo[0]
 		&& tr.godRaysShader.program && tr.renderFbo && tr.renderDepthImage
 		&& !(backEnd.refdef.rdflags & RDF_NOWORLDMODEL) && !(backEnd.viewParms.flags & VPF_DEPTHSHADOW))
 	{

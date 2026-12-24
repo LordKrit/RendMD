@@ -22,7 +22,10 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #include "tr_local.h"
 
-void RB_ToneMap(FBO_t* hdrFbo, vec4i_t hdrBox, FBO_t* ldrFbo, vec4i_t ldrBox, int autoExposure)
+// auto exposure: the scene brightness levels (1x1, tr.calcLevelsImage)
+bool r_levelsSnap = false;	// r_aaa: take the brightness of this frame at once (first frames of a map)
+
+void RB_UpdateLevels(FBO_t* hdrFbo, vec4i_t hdrBox, int autoExposure)
 {
 	vec4i_t srcBox{}, dstBox{};
 	vec4_t color{};
@@ -30,7 +33,7 @@ void RB_ToneMap(FBO_t* hdrFbo, vec4i_t hdrBox, FBO_t* ldrFbo, vec4i_t ldrBox, in
 
 	if (autoExposure)
 	{
-		if (lastFrameCount == 0 || tr.frameCount < lastFrameCount || tr.frameCount - lastFrameCount > 5)
+		if (r_levelsSnap || lastFrameCount == 0 || tr.frameCount < lastFrameCount || tr.frameCount - lastFrameCount > 5)
 		{
 			// determine average log luminance
 			FBO_t* srcFbo = nullptr, * dstFbo = nullptr, * tmp = nullptr;
@@ -70,9 +73,17 @@ void RB_ToneMap(FBO_t* hdrFbo, vec4i_t hdrBox, FBO_t* ldrFbo, vec4i_t ldrBox, in
 			color[1] =
 			color[2] = 1.0f;
 
-		color[3] = Com_Clamp(0.0f, 1.0f, 0.001f * backEnd.refdef.frameTime);
+		color[3] = r_levelsSnap ? 1.0f : Com_Clamp(0.0f, 1.0f, 0.001f * backEnd.refdef.frameTime);
 		FBO_Blit(tr.targetLevelsFbo, srcBox, NULL, tr.calcLevelsFbo, NULL, NULL, color, GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA);
 	}
+
+}
+
+void RB_ToneMap(FBO_t* hdrFbo, vec4i_t hdrBox, FBO_t* ldrFbo, vec4i_t ldrBox, int autoExposure)
+{
+	vec4_t color{};
+
+	RB_UpdateLevels(hdrFbo, hdrBox, autoExposure);
 
 	// tonemap
 	color[0] =
@@ -335,6 +346,7 @@ void RB_SunRays(FBO_t* srcFbo, vec4i_t srcBox, FBO_t* dstFbo, vec4i_t dstBox)
 	matrix_t mvp;
 	vec4_t pos, hpos;
 
+	if (R_OUT()) return;	// an open world has its own sky and air
 	dot = DotProduct(tr.sunDirection, backEnd.viewParms.ori.axis[0]);
 	if (dot < cutoff)
 		return;

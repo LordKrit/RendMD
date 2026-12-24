@@ -603,7 +603,7 @@ void R_SetupEntityLighting(const trRefdef_t* refdef, trRefEntity_t* ent)
 	else
 	{
 		// only do min lighting when there is no hdr light data
-		if (tr.hdrLighting != qtrue)
+		if (tr.hdrLighting != qtrue || R_AAA_Linear())
 		{
 			if (ent->e.renderfx & RF_MINLIGHT)
 			{
@@ -639,6 +639,20 @@ void R_SetupEntityLighting(const trRefdef_t* refdef, trRefEntity_t* ent)
 		}
 	}
 
+	const bool holo = R_IsHologram(ent);
+	if (holo)
+	{	// only his own lamp
+		const float power = VectorLength(ent->e.lightingOrigin), least = ent->e.renderfx & RF_MINLIGHT ? 0.33f : 0.04f;
+		const bool skin = !ent->e.customShader;
+		VectorNormalize2(ent->e.lightingOrigin, ent->lightDir);
+		for (i = 0; i < 3; i++)
+		{
+			ent->ambientLight[i] = 255.0f * (skin ? R_AAA_ToLinear(least) : least);
+			ent->directedLight[i] = 255.0f * (skin ? R_AAA_ToLinear(power * ent->e.shaderRGBA[i] / 255.0f) : power);
+		}
+		ent->ambientCube[0][3] = 0.0f;
+	}
+
 	d = VectorLength(ent->directedLight);
 	VectorScale(ent->lightDir, d, lightDir);
 
@@ -657,6 +671,22 @@ void R_SetupEntityLighting(const trRefdef_t* refdef, trRefEntity_t* ent)
 	}
 
 	R_FinishEntityAmbientCube(ent);
+	vec3_t chest;
+	VectorSet(chest, lightOrigin[0], lightOrigin[1], lightOrigin[2] + 12.0f);
+	if (holo)
+		;
+	else if (!(refdef->rdflags & RDF_NOWORLDMODEL) && R_AAA_BakeEntity(chest, ent))
+		VectorCopy(ent->lightDir, lightDir);
+	else if (R_AAA_Linear() && !(refdef->rdflags & RDF_NOWORLDMODEL))
+	{
+		for (i = 0; i < 3; i++)
+		{
+			ent->ambientLight[i] = 255.0f * R_AAA_ToLinear(ent->ambientLight[i] / 255.0f);
+			ent->directedLight[i] = 255.0f * R_AAA_ToLinear(ent->directedLight[i] / 255.0f);
+			for (int f = 0; f < 6; f++)
+				ent->ambientCube[f][i] = 255.0f * R_AAA_ToLinear(ent->ambientCube[f][i] / 255.0f);
+		}
+	}
 
 	// save out the byte packet version
 	((byte*)&ent->ambientLightInt)[0] = Q_ftol(ent->ambientLight[0]);
@@ -687,7 +717,8 @@ int R_LightForPoint(vec3_t point, vec3_t ambientLight, vec3_t directedLight, vec
 
 	Com_Memset(&ent, 0, sizeof(ent));
 	VectorCopy(point, ent.e.origin);
-	R_SetupEntityLightingGrid(&ent, tr.world);
+	if (!R_AAA_BakeEntity(point, &ent))
+		R_SetupEntityLightingGrid(&ent, tr.world);
 	VectorCopy(ent.ambientLight, ambientLight);
 	VectorCopy(ent.directedLight, directedLight);
 	VectorCopy(ent.lightDir, lightDir);

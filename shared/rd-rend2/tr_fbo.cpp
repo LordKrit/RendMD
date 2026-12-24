@@ -429,7 +429,11 @@ void FBO_Init(void)
 	if (multisample < 2)
 		multisample = 0;
 
-	if (multisample != r_ext_framebuffer_multisample->integer)
+	if (R_AAA() && !ri.Cvar_VariableIntegerValue("rmd_msaa"))
+	{
+		multisample = 0;	// temporal AA does this job; the saved GPU time pays for the new effects
+	}
+	else if (multisample != r_ext_framebuffer_multisample->integer)
 	{
 		ri.Cvar_SetValue("r_ext_framebuffer_multisample", (float)multisample);
 	}
@@ -504,6 +508,8 @@ void FBO_Init(void)
 			R_CheckFBO(tr.glowFboScaled[i]);
 		}
 	}
+
+	R_AAA_InitFBOs();
 
 	if (tr.velocityImage != nullptr)
 	{
@@ -749,6 +755,15 @@ void FBO_Init(void)
 		FBO_SetupDrawBuffers();
 
 		R_CheckFBO(tr.screenSsaoFbo);
+	}
+
+	if (tr.hdrDepthImage && !tr.hdrDepthFbo)
+	{
+		tr.hdrDepthFbo = FBO_Create("_hdrDepth", tr.hdrDepthImage->width, tr.hdrDepthImage->height);
+		FBO_Bind(tr.hdrDepthFbo);
+		FBO_AttachTextureImage(tr.hdrDepthImage, 0);
+		FBO_SetupDrawBuffers();
+		R_CheckFBO(tr.hdrDepthFbo);
 	}
 
 	if (tr.renderCubeImage != NULL)

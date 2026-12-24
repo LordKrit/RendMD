@@ -1302,6 +1302,8 @@ static qboolean ParseStage(shaderStage_t* stage, const char** text)
 
 				Q_strncpyz(bufferBaseColorTextureName, token, sizeof(bufferBaseColorTextureName));
 				stage->bundle[0].image[0] = R_FindImageFile(bufferBaseColorTextureName, type, flags);
+				if (!stage->bundle[0].image[0] && R_AAA_Film() && R_AAA_ShaderKind(shader.name))
+					stage->bundle[0].image[0] = tr.whiteImage;	// the columns are drawn by the shader, not by their pictures
 
 				if (!stage->bundle[0].image[0])
 				{
@@ -3153,6 +3155,9 @@ static void CollapseStagesToLightall(shaderStage_t* stage, shaderStage_t* lightm
 		stage->bundle[TB_DELUXEMAP] = lightmap->bundle[TB_DELUXEMAP];
 	}
 
+	if ((lightmap || useLightVector || useLightVertex) && stage->bundle[TB_DIFFUSEMAP].image[0])
+		R_AAA_Material(stage, stage->bundle[TB_DIFFUSEMAP].image[0]->imgName, stage->bundle[TB_DIFFUSEMAP].image[0]->flags, &defs);
+
 	if (r_normalMapping->integer)
 	{
 		image_t* diffuseImg = nullptr;
@@ -4142,6 +4147,17 @@ static shader_t* FinishShader(void)
 		shader.sort = SS_ENVIRONMENT;
 	}
 
+	if (R_AAA())
+	{	// RendMD: stages with painted reflections or fake gloss go, the light does that here
+		for (int i = MAX_SHADER_STAGES - 1; i > 0; i--)
+		{
+			if (!R_AAA_DropStage(&stages[i], shader.name))
+				continue;
+			memmove(&stages[i], &stages[i + 1], sizeof(shaderStage_t) * (MAX_SHADER_STAGES - i - 1));
+			memset(&stages[MAX_SHADER_STAGES - 1], 0, sizeof(shaderStage_t));
+		}
+	}
+	shader.aaaKind = R_AAA_ShaderKind(shader.name);
 	shader.noSsr = R_ShaderIsMatteGround(&shader); // r_ssr material mask (Jace 2026-11-04)
 
 	//
@@ -4413,6 +4429,7 @@ static shader_t* FinishShader(void)
 	// compute number of passes
 	//
 	shader.numUnfoggedPasses = stage;
+	shader.aaaLast = stage - 1;
 
 	// fogonly shaders don't have any normal passes
 	if (stage == 0 && !shader.isSky)
@@ -4567,6 +4584,8 @@ static inline const int* R_FindLightmaps(const int* lightmapIndexes)
 	// do the lightmaps exist?
 	for (int i = 0; i < MAXLIGHTMAPS; i++)
 	{
+		if (lightmapIndexes[i] < 0)
+			continue;	// an unused style: the list has nothing in front of its first entry (whole maps fell back to vertex light)
 		if (lightmapIndexes[i] >= tr.numLightmaps || tr.lightmaps[lightmapIndexes[i]] == NULL)
 			return lightmapsVertex;
 	}
