@@ -2062,13 +2062,15 @@ static void DrawBlades(const GLuint target, const float focus)
 		int bx[4];
 		if (f <= 0.01f || !ScreenBox(&k.at, 1, 70.0f, bx)) continue;
 		if (!p) { p = Use(P_CLASH); qglUniformMatrix4fv(p->m0, 1, GL_FALSE, s_curInvVP); }
+		// once the blades part the ball shrinks and is gone in a few frames, it must not hang in the air
+		const float left = expf(-Q_max(0, now - k.seen - 17) * 0.040f);
 		float c[4];
 		for (int r = 0; r < 4; r++) c[r] = s_curVP[r] * k.at[0] + s_curVP[4 + r] * k.at[1] + s_curVP[8 + r] * k.at[2] + s_curVP[12 + r];
 		GL_SetViewportAndScissor(0, 0, s_width, s_height);
 		qglScissor(bx[0], bx[1], bx[2], bx[3]);
 		U(p->p[0], eye[0], eye[1], eye[2]);
-		U(p->p[1], k.at[0], k.at[1], k.at[2], 2.6f + 3.4f * Q_min(f, 1.4f));
-		U(p->p[2], k.color[0], k.color[1], k.color[2], 0.45f + 0.75f * f);
+		U(p->p[1], k.at[0], k.at[1], k.at[2], (2.6f + 3.4f * Q_min(f, 1.4f)) * (0.35f + 0.65f * left));
+		U(p->p[2], k.color[0], k.color[1], k.color[2], (0.45f + 0.75f * f) * left);
 		U(p->p[3], c[0] / Q_max(c[3], 0.1f) * 0.5f + 0.5f, c[1] / Q_max(c[3], 0.1f) * 0.5f + 0.5f, static_cast<float>(s_width) / s_height, Q_min(f, 1.0f));
 		Draw();
 	}
