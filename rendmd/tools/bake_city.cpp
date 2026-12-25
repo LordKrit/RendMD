@@ -2,6 +2,7 @@
 // SITES=<file> names the places; outside them patches, smoothing and ray lengths grow with the distance. Hundreds of thousands of
 // lit windows are gathered in a tree, so far lamps count as groups. Writes the first light volume into light.rmd; the others go to
 // <out>.vol, see docs/FILE_FORMATS.md, light_vol.rmd. SKYMAP=<64x32 floats rgb> gives the light of the sky.
+// VONLY=1 writes only the light of the corners (int count, ids, rgb9e5), to renew it in a finished light.rmd.
 #include <string>
 // RendMD light baker: path traced lightmaps, directions, vertex light and a light volume for characters.
 // bake scene.bin out.rmd [quality 1=normal] [scale 4]
@@ -141,6 +142,8 @@ int main(int ac,char**av){{FILE*q=fopen(getenv("SITES"),"r");int n;if(!q||fscanf
  vector<Out>D1(R1.size()),I1(R1.size()),VD(VR.size()),VI(VR.size());direct(R1,(int)(48*Q),D1,true);direct(VR,(int)(64*Q),VD,false);printf("direct 1x, rays %.0fM\n",rays/1e6);
  CA.S=S1;auto refresh=[&](bool ind){vector<V>c((size_t)pages*S1*S1),d(c.size());vector<char>ok(c.size());for(size_t i=0;i<R1.size();i++){size_t q=((size_t)R1[i].pg*S1+R1[i].y)*S1+R1[i].x;if(ind&&!I1[i].ok)continue;c[q]=D1[i].c+I1[i].c;ok[q]=1;}dilate(S1,c,d,ok,3);CA.c=c;V s;for(size_t i=0;i<VR.size();i++)s+=VD[i].c+VI[i].c;s=s*(1.f/max<size_t>(1,VR.size()));fill(triV.begin(),triV.end(),s);for(size_t i=0;i<VT3.size();i++)if(VT3[i][0]>=0){V q;for(int k=0;k<3;k++)q+=VD[VT3[i][k]].c+VI[VT3[i][k]].c;triV[i]=q*(1/3.f);}};
  refresh(false);for(int b=0;b<4;b++){gather(R1,(int)(64*Q),I1,true);gather(VR,(int)((b==3?160:48)*Q),VI,true);refresh(true);double a=0;for(auto&o:I1)a+=lum(o.c);printf("bounce %d mean %.4f rays %.0fM\n",b+1,a/I1.size(),rays/1e6);}
+ // VONLY: the light of the corners alone, for a finished bake whose lightmaps stay
+ if(getenv("VONLY")){FILE*o=fopen(av[2],"wb");int n=VR.size();fwrite(&n,4,1,o);fwrite(vid.data(),4,vid.size(),o);vector<uint32_t>px(n);for(int q=0;q<n;q++)px[q]=rgb9e5(VD[q].c+VI[q].c);fwrite(px.data(),4,n,o);fclose(o);printf("corners only, rays %.0fM\n",rays/1e6);return 0;}
  // final gather at 2x
  int S2=256;vector<Rc>R2;vector<int>O2;raster(S2,R2,O2);vector<Out>I2(R2.size());gather(R2,(int)(200*Q),I2,true);smoothpass(S2,R2,O2,I2,.6f,1);smoothpass(S2,R2,O2,I2,.45f,2);smoothpass(S2,R2,O2,I2,.35f,4);printf("indirect 2x %zu rays %.0fM\n",R2.size(),rays/1e6);
  vector<V>c2((size_t)pages*S2*S2),d2(c2.size());vector<char>k2(c2.size());for(size_t i=0;i<R2.size();i++)if(I2[i].ok){size_t q=((size_t)R2[i].pg*S2+R2[i].y)*S2+R2[i].x;c2[q]=I2[i].c;d2[q]=I2[i].dir;k2[q]=1;}dilate(S2,c2,d2,k2,4);
