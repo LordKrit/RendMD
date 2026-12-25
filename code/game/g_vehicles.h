@@ -427,6 +427,9 @@ using vehicleInfo_t = struct vehicleInfo_t
 
 	// Whether this vehicle is currently inhabited (by anyone) or not.
 	bool (*Inhabited)(Vehicle_t* p_veh);
+
+	// at the end, so that everything above keeps its place for modules built apart
+	qboolean hoverCar; // a VH_FIGHTER that flies as a hover car: stops in the air, rises, sinks, floats without a driver (FighterNPC.cpp)
 };
 
 #define	VFOFS(x) offsetof(vehicleInfo_t, x)

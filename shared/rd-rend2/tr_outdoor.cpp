@@ -361,9 +361,9 @@ static void LoadRooms(const char* map)
 
 void R_OUT_LoadWorld(const char* map)
 {
+	LoadActors(map); LoadRides(map);	// people and ships live on any map that has the files, not only in open worlds
 	if (!s_o.on) return;
 	R_OUT_LoadPlaces(map);
-	LoadActors(map); LoadRides(map);
 	if (!R_AAA()) { LoadRooms(map); return; }	// plain rend2: no pictures of the ground, the map's own textures and colours
 	auto pic = [&](const char* name, int& w, int& h) { byte* p = nullptr; R_LoadImage(va("rendmd/%s/%s", map, name), &p, &w, &h); if (!p) ri.Printf(PRINT_WARNING, "RendMD: rendmd/%s/%s is missing\n", map, name); return p; };
 	if (s_tex[0]) { qglDeleteTextures(6, s_tex); memset(s_tex, 0, sizeof(s_tex)); }
@@ -757,7 +757,7 @@ static void OnWay(const actor_t& a, float s, vec3_t o)
 
 void R_OUT_Actors(const refdef_t* fd)
 {
-	if (!R_OUT_Map() || (s_actors.empty() && s_rides.empty()) || (fd->rdflags & (RDF_NOWORLDMODEL | RDF_SKYBOXPORTAL)) || rmd_actors->value <= 0.0f) return;
+	if ((s_actors.empty() && s_rides.empty()) || (fd->rdflags & (RDF_NOWORLDMODEL | RDF_SKYBOXPORTAL)) || rmd_actors->value <= 0.0f) return;
 	const float see = Com_Clamp(0.1f, 4.0f, rmd_actors->value), t = fd->time * 0.001f;
 	AddRides(fd, see);
 	for (actor_t& a : s_actors)

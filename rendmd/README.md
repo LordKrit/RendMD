@@ -9,10 +9,10 @@ RendMD is a film-look path of the SP rend2 renderer: traced light, natural mater
 | `code/rd-vanilla` | the classic renderer, able to show large maps: `tr_bigworld.*` |
 | `code/qcommon`, `code/server`, `shared/qcommon` | larger world limits and `cm_big.cpp` (collision for open worlds, `maps/<map>.hit`) |
 | `code/client` | `snd_world.cpp`: music, ambience and engines by place |
-| `code/game` | `func_door` keys `radius` and `soundSet` as a path; `npc_post`: sentries that stay calm until hurt |
+| `code/game` | `func_door` keys `radius` and `soundSet` as a path; `npc_post`: sentries that stay calm until hurt; `hoverCar` vehicles |
 | `rendmd/gamedata` | settings files, scene settings of the maps, lava picture, `RendMD.bat` |
 | `rendmd/gamedata/MD` | ready packs with the baked light and materials: `RendMD_duel_dotf.pk3` (Duel of the Fates) and `RendMD_mustafar.pk3` (seven Mustafar maps). Copy them to `GameData/MD` |
-| `rendmd/tools` | `process_map.py` does a whole map; its steps `prep.py`, `bake`, `stats.py`, `scene.py`, `materials.py`; `bake_wide.cpp` (baker for maps with a landscape kilometres wide); `lava.cpp`; `menu.py` (settings pages) |
+| `rendmd/tools` | `process_map.py` does a whole map; its steps `prep.py`, `bake`, `stats.py`, `scene.py`, `materials.py`; `bake_wide.cpp` (baker for maps with a landscape kilometres wide); `bake_city.cpp` (baker for a city with several places to visit); `lava.cpp`; `menu.py` (settings pages) |
 
 Not in this repository: the Tatooine map (only its light, haze and wind settings are here as an example), and the blade pictures by Zinney. Without his pictures the Clone Wars and Shadow Lord saber styles are drawn by RendMD's own code.
 
@@ -24,6 +24,7 @@ Not in this repository: the Tatooine map (only its light, haze and wind settings
 | [Building and installing](docs/BUILD_AND_INSTALL.md) | |
 | [Settings](docs/SETTINGS.md) | all `rmd_` cvars |
 | [Open worlds](docs/OPEN_WORLDS.md) | landscapes, times of day, wind, figures, sound by place |
+| [Hover cars](docs/HOVER_CARS.md) | taxis and airspeeders that stop in the air: one line in a `.veh` file |
 | [File formats](docs/FILE_FORMATS.md) | |
 | [How it works](docs/HOW_IT_WORKS.md) | for programmers, with the traps |
 | [Troubleshooting](docs/TROUBLESHOOTING.md) | |

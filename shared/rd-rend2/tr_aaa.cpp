@@ -426,6 +426,10 @@ rendmd/<map>/light.rmd (made by rendmd/bake.cpp): light traced offline
 */
 static std::vector<int> s_sorted;
 static struct { bool on; int vol[3]; vec3_t org, step; uint32_t* cells; int verts; int* vertId; uint32_t* vertCol; } s_bake;
+// more light volumes, for maps with several places far from each other (light_vol.rmd)
+struct bakeVol_t { int n[3]; vec3_t org, step; std::vector<uint32_t> cells; };
+static std::vector<bakeVol_t> s_bakeVols;
+static void LoadBakeVolumes();
 bool R_AAA_BakeActive() { return s_active && s_bake.on; }
 
 static void Unpack(const uint32_t v, float* o)
@@ -691,9 +695,10 @@ static void FreeBake()
 	s_dim = dim_t{};
 	free(s_bake.cells); free(s_bake.vertId); free(s_bake.vertCol);
 	memset(&s_bake, 0, sizeof(s_bake));
+	s_bakeVols.clear();
 }
 
-void R_AAA_LoadOutdoor() { if (s_active || R_OUT_Map()) R_OUT_LoadWorld(s_dataMap); }
+void R_AAA_LoadOutdoor() { R_OUT_LoadWorld(s_dataMap); }
 void R_AAA_LoadBake()
 {
 	FreeBake();
@@ -786,8 +791,38 @@ void R_AAA_LoadBake()
 	std::sort(s_sorted.begin(), s_sorted.end());
 	s_bake.on = true;
 	LoadDim(px, dp, pages, S, D, perX, cells);
+	LoadBakeVolumes();
 	ri.Printf(PRINT_ALL, "RendMD: baked light, %d pages of %d, volume %d x %d x %d\n", pages, S, h[6], h[7], h[8]);
 	ri.FS_FreeFile(buf);
+}
+
+/*
+rendmd/<map>/light_vol.rmd: further light volumes. int magic, int count, then for each: float org[3], step[3], int n[3], n[0]*n[1]*n[2] cells
+of 8 uint32 as in light.rmd
+*/
+static void LoadBakeVolumes()
+{
+	void* buf = nullptr;
+	const int len = ri.FS_ReadFile(va("rendmd/%s/light_vol.rmd", s_dataMap), &buf);
+	if (len < 8 || !buf)
+		return;
+	const byte* b = static_cast<const byte*>(buf), * end = b + len;
+	int head[2]; memcpy(head, b, 8); b += 8;
+	bool ok = head[0] == 0x564C4D52 && head[1] >= 0 && head[1] <= 256;
+	for (int i = 0; ok && i < head[1]; i++)
+	{
+		bakeVol_t v;
+		if (end - b < 36) { ok = false; break; }
+		memcpy(v.org, b, 12); memcpy(v.step, b + 12, 12); memcpy(v.n, b + 24, 12); b += 36;
+		for (int k = 0; k < 3; k++) ok = ok && v.n[k] > 0 && v.n[k] <= 4096 && v.step[k] > 0.0f;
+		const size_t size = ok ? static_cast<size_t>(v.n[0]) * v.n[1] * v.n[2] * 32 : 0;
+		if (!ok || static_cast<size_t>(end - b) < size) { ok = false; break; }
+		v.cells.resize(size / 4); memcpy(v.cells.data(), b, size); b += size;
+		s_bakeVols.push_back(std::move(v));
+	}
+	ri.FS_FreeFile(buf);
+	if (!ok) { s_bakeVols.clear(); ri.Printf(PRINT_WARNING, "RendMD: light_vol.rmd is damaged\n"); return; }
+	ri.Printf(PRINT_ALL, "RendMD: %d more light volumes\n", static_cast<int>(s_bakeVols.size()));
 }
 
 // light of a vertex lit surface; the ids are sorted by surface, so the next one asked for is usually the next one
@@ -843,18 +878,35 @@ bool R_AAA_BakeEntity(const vec3_t point, trRefEntity_t* ent)
 	if (R_OUT_Entity(point, ent)) return true;
 	if (!s_bake.on)
 		return false;
+	// the volume round the point; between them the nearest, the finer one where two overlap
+	const int* n = s_bake.vol; const float* org = s_bake.org, * step = s_bake.step; const uint32_t* cells = s_bake.cells;
+	if (!s_bakeVols.empty())
+	{
+		auto away = [&point](const int* vn, const float* vo, const float* vs)
+		{
+			float d = 0.0f;
+			for (int i = 0; i < 3; i++) { const float o = Q_max(0.0f, Q_max(vo[i] - point[i], point[i] - vo[i] - (vn[i] - 1) * vs[i])); d += o * o; }
+			return d;
+		};
+		float best = away(n, org, step);
+		for (const bakeVol_t& v : s_bakeVols)
+		{
+			const float d = away(v.n, v.org, v.step);
+			if (d < best || (d == best && v.step[0] < step[0])) { best = d; n = v.n; org = v.org; step = v.step; cells = v.cells.data(); }
+		}
+	}
 	int at[3]; float fr[3];
 	for (int i = 0; i < 3; i++)
 	{
-		const float x = Com_Clamp(0.0f, s_bake.vol[i] - 1.001f, (point[i] - s_bake.org[i]) / s_bake.step[i]);
+		const float x = Com_Clamp(0.0f, n[i] - 1.001f, (point[i] - org[i]) / step[i]);
 		at[i] = static_cast<int>(x); fr[i] = x - at[i];
 	}
 	float cube[6][3] = {}, dc[3] = {}, dir[3] = {}, total = 0.0f;
 	for (int c = 0; c < 8; c++)
 	{
 		const int x = at[0] + (c & 1), y = at[1] + (c >> 1 & 1), z = at[2] + (c >> 2);
-		if (x >= s_bake.vol[0] || y >= s_bake.vol[1] || z >= s_bake.vol[2]) continue;
-		const uint32_t* q = s_bake.cells + (static_cast<size_t>(z * s_bake.vol[1] + y) * s_bake.vol[0] + x) * 8;
+		if (x >= n[0] || y >= n[1] || z >= n[2]) continue;
+		const uint32_t* q = cells + (static_cast<size_t>(z * n[1] + y) * n[0] + x) * 8;
 		if (!(q[7] >> 24)) continue;	// inside a wall
 		const float w = (c & 1 ? fr[0] : 1 - fr[0]) * (c & 2 ? fr[1] : 1 - fr[1]) * (c & 4 ? fr[2] : 1 - fr[2]) + 1e-5f;
 		float t[3];

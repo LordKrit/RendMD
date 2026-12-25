@@ -29,6 +29,7 @@ Up to four `time` lines, chosen by `rmd_time`. Wind moves mesh cloth, only out o
 **actors.cfg** figures: `model`, `actor`, `walk`, `speed`, `glm`. Pictures only, the game knows nothing of them.
 **rides.cfg** ships and vehicles on a fixed way: `ride`, `glow`, `dust`, `noise`, `k`.
 **sound.cfg** music and air by place: `layer`, `file`, `all`, `near`, `zone`, `roof`, `time`, `duck`. Long mp3 files.
+`actors.cfg` and `rides.cfg` work on **every** map, also without `outdoor.cfg`. On such a map ships and figures take their light from `light.rmd` and `light_vol.rmd`.
 The full wording of each line is at the top of the code that reads it: `tr_outdoor.cpp` (outdoor, places, actors), `rmd_rides.h`, `code/client/snd_world.cpp`.
 
 ## Entities

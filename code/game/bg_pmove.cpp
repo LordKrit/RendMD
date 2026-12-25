@@ -322,7 +322,8 @@ qboolean BG_UnrestrainedPitchRoll(const playerState_t* ps, const Vehicle_t* p_ve
 		&& ps->m_iVehicleNum //in a vehicle
 		&& p_veh //valid vehicle data pointer
 		&& p_veh->m_pVehicleInfo //valid vehicle info
-		&& p_veh->m_pVehicleInfo->type == VH_FIGHTER) //fighter
+		&& p_veh->m_pVehicleInfo->type == VH_FIGHTER //fighter
+		&& !p_veh->m_pVehicleInfo->hoverCar) //(a hover car keeps its horizon)
 	{
 		//can roll and pitch without limitation!
 		return qtrue;
@@ -686,7 +687,10 @@ qboolean PM_ClientImpact(const trace_t* trace, const qboolean damage_self)
 		}
 	}
 
-	if (VectorLength(pm->ps->velocity) * (pm->gent->mass / 10) >= 100 && (pm->gent->client->NPC_class == CLASS_VEHICLE
+	// (2026-12-25) a hover car (sky taxi, FighterNPC.cpp) scrapes along a wall; it is no missile and does not blow up there
+	const bool scrapes = other_entity_num == ENTITYNUM_WORLD && pm->gent->client->NPC_class == CLASS_VEHICLE
+		&& pm->gent->m_pVehicle && pm->gent->m_pVehicle->m_pVehicleInfo && pm->gent->m_pVehicle->m_pVehicleInfo->hoverCar;
+	if (!scrapes && VectorLength(pm->ps->velocity) * (pm->gent->mass / 10) >= 100 && (pm->gent->client->NPC_class == CLASS_VEHICLE
 		|| pm->ps->lastOnGround + 100 < level.time))
 		//was 300 ||(other->material>=MAT_GLASS&&pm->gent->lastImpact+100<=level.time))
 	{

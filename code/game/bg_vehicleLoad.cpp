@@ -696,6 +696,7 @@ vehField_t vehicleFields[] =
 	{ "maxPassengers", VFOFS(maxPassengers), VF_INT },
 	// The max number of passengers this vehicle may have (Default = 0).
 	{ "hideRider", VFOFS(hideRider), VF_BOOL }, // rider (and passengers?) should not be drawn
+	{ "hoverCar", VFOFS(hoverCar), VF_BOOL }, // a fighter that flies as a hover car (sky taxi, airspeeder), see FighterNPC.cpp
 	{ "killRiderOnDeath", VFOFS(killRiderOnDeath), VF_BOOL }, //if rider is on vehicle when it dies, they should die
 	{ "flammable", VFOFS(flammable), VF_BOOL }, //whether or not the vehicle should catch on fire before it explodes
 	{ "explosionDelay", VFOFS(explosionDelay), VF_INT }, //how long the vehicle should be on fire/dying before it explodes

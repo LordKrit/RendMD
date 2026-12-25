@@ -123,8 +123,11 @@ static bool BG_FighterUpdate(Vehicle_t* p_veh, const usercmd_t* pUcmd, vec3_t tr
 		const vec3_t end, int passEntityNum, int content_mask))
 {
 	vec3_t bottom = {};
-	// Make sure the riders are not visible or collide able.
-	p_veh->m_pVehicleInfo->Ghost(p_veh, p_veh->m_pPilot);
+	// Make sure the riders are not visible or collide able (in an open hover car they are seen).
+	if (!p_veh->m_pVehicleInfo->hoverCar || p_veh->m_pVehicleInfo->hideRider)
+	{
+		p_veh->m_pVehicleInfo->Ghost(p_veh, p_veh->m_pPilot);
+	}
 	// check the client, not &client->ps (which can never be NULL; a NULL client crashed first)
 	if (!p_veh->m_pParentEntity || !p_veh->m_pParentEntity->client)
 	{
@@ -132,8 +135,8 @@ static bool BG_FighterUpdate(Vehicle_t* p_veh, const usercmd_t* pUcmd, vec3_t tr
 	}
 	playerState_t* parent_ps = &p_veh->m_pParentEntity->client->ps;
 
-	// If we have a pilot, take out gravity (it's a flying craft...).
-	if (p_veh->m_pPilot)
+	// If we have a pilot, take out gravity (it's a flying craft...). A hover car floats without one, too.
+	if (p_veh->m_pPilot || p_veh->m_pVehicleInfo->hoverCar)
 	{
 		parent_ps->gravity = 0;
 		p_veh->m_pParentEntity->svFlags |= SVF_CUSTOM_GRAVITY;
@@ -384,6 +387,142 @@ static void FighterArcadeOrient(Vehicle_t* p_veh, const playerState_t* rider_ps,
 		FIGHTER_ARCADE_TURN_GAIN, dt);
 }
 
+// ---------------------------------------------------------------- hover cars (2026-12-25): .veh key "hoverCar 1" on a VH_FIGHTER
+/*
+Sky taxis and airspeeders, as on Coruscant. Not a fighter that must keep flying and has to land, but a car in the air:
+  forward / back    faster / brake, then slowly backwards (speedMin below 0); without a key it rolls out and stands in the air
+  jump / crouch     up / down
+  left / right      sideways, the mouse turns; looking up or down climbs or dives while it moves (pitchLimit)
+  alt attack        turboSpeed while held
+Standing still or empty it floats: a slow rise and fall, and a little sway. It never drops, has no gear and does not land.
+Every other fighter flies as before.
+*/
+constexpr float HOVERCAR_FLOAT_HEIGHT = 3.6f; // units up and down
+constexpr float HOVERCAR_FLOAT_RATE = 1.55f; // radians a second of that
+constexpr float HOVERCAR_SWAY = 1.3f; // degrees
+constexpr float HOVERCAR_CLIMB = 0.36f; // part of speedMax it rises and sinks with
+constexpr float HOVERCAR_SIDE = 0.24f; // and moves sideways with
+
+static qboolean HoverCar(const Vehicle_t* p_veh)
+{
+	return static_cast<qboolean>(p_veh->m_pVehicleInfo && p_veh->m_pVehicleInfo->hoverCar);
+}
+
+static float HoverCarClock(const Vehicle_t* p_veh)
+{
+	return level.time * 0.001f * HOVERCAR_FLOAT_RATE + p_veh->m_pParentEntity->s.number * 1.7f; // no two in step
+}
+
+static void HoverCarMove(Vehicle_t* p_veh, playerState_t* ps)
+{
+	const vehicleInfo_t* info = p_veh->m_pVehicleInfo;
+	const float dt = Com_Clamp(0.0f, 0.1f, p_veh->m_fTimeModifier / 60.0f);
+	const qboolean driven = static_cast<qboolean>(p_veh->m_pPilot != nullptr && p_veh->m_iBoarding <= 0);
+	const usercmd_t& cmd = p_veh->m_ucmd;
+	vec3_t fwd, right, side;
+
+	ps->gravity = 0;
+	if (dt <= 0.0f)
+	{
+		return;
+	}
+	AngleVectors(p_veh->m_vOrientation, fwd, nullptr, nullptr);
+	VectorSet(side, 0.0f, p_veh->m_vOrientation[YAW], 0.0f);
+	AngleVectors(side, nullptr, right, nullptr);
+
+	// how fast: accelerations are units per second and 1/60 s, as everywhere in the .veh files
+	const float along = DotProduct(ps->velocity, fwd);
+	float speed = static_cast<float>(ps->speed);
+	const qboolean boost = static_cast<qboolean>(driven && info->turboSpeed > 0.0f && cmd.buttons & BUTTON_ALT_ATTACK && cmd.forwardmove > 0);
+	const float top = boost ? info->turboSpeed : info->speedMax;
+
+	if (fabsf(speed) > 80.0f && fabsf(along) < fabsf(speed) * 0.6f)
+	{
+		// something is in the way: do not push on with the old speed
+		speed = along * speed > 0.0f ? along : 0.0f;
+	}
+	if (driven && cmd.forwardmove > 0)
+	{
+		const float step = info->acceleration * 60.0f * dt * (speed < 0.0f || boost ? 2.0f : 1.0f);
+		speed = speed > top ? Q_max(top, speed - info->braking * 30.0f * dt) : Q_min(top, speed + step);
+	}
+	else if (driven && cmd.forwardmove < 0)
+	{
+		const float step = (speed > 0.0f ? info->braking : info->acceleration * 0.5f) * 60.0f * dt;
+		speed = speed > 0.0f ? Q_max(0.0f, speed - step) : Q_max(Q_min(0.0f, info->speedMin), speed - step);
+	}
+	else
+	{
+		const float step = info->decelIdle * 60.0f * dt;
+		speed = speed > 0.0f ? Q_max(0.0f, speed - step) : Q_min(0.0f, speed + step);
+	}
+	// ps.speed is a whole number: round away from where it was, or small steps would never add up
+	const float before = static_cast<float>(ps->speed);
+	ps->speed = static_cast<int>(speed > before ? ceilf(speed) : floorf(speed));
+
+	// up, down and sideways come and go softly; standing in the air it floats
+	const float calm = 1.0f - Com_Clamp(0.0f, 1.0f, fabsf(speed) / Q_max(1.0f, info->speedMax * 0.4f));
+	float up = driven ? Com_Clamp(-1.0f, 1.0f, cmd.upmove / 127.0f) * info->speedMax * HOVERCAR_CLIMB : 0.0f;
+	const float aside = driven ? Com_Clamp(-1.0f, 1.0f, cmd.rightmove / 127.0f) * info->speedMax * HOVERCAR_SIDE : 0.0f;
+	vec3_t rest;
+	VectorMA(ps->velocity, -along, fwd, rest);
+	const float blend = 1.0f - expf(-3.2f * dt);
+	const float bob = HOVERCAR_FLOAT_HEIGHT * HOVERCAR_FLOAT_RATE * cosf(HoverCarClock(p_veh)) * (0.35f + 0.65f * calm);
+	const float wasBob = HOVERCAR_FLOAT_HEIGHT * HOVERCAR_FLOAT_RATE * cosf(HoverCarClock(p_veh) - dt * HOVERCAR_FLOAT_RATE) * (0.35f + 0.65f * calm);
+	const float wasUp = rest[2] - wasBob, wasSide = DotProduct(rest, right);
+
+	if (p_veh->m_LandTrace.fraction < 1.0f && up < 0.0f)
+	{
+		// over a floor it settles down gently and stays a hand's breadth above it
+		up *= Com_Clamp(0.0f, 1.0f, (p_veh->m_LandTrace.fraction - 0.12f) * 1.6f);
+	}
+	else if (p_veh->m_LandTrace.fraction < 0.12f && up <= 0.0f)
+	{
+		up = 20.0f;
+	}
+	VectorScale(fwd, speed, ps->velocity);
+	VectorMA(ps->velocity, wasSide + (aside - wasSide) * blend, right, ps->velocity);
+	ps->velocity[2] += wasUp + (up - wasUp) * blend + bob;
+
+	if (boost)
+	{
+		ps->eFlags |= EF_JETPACK_ACTIVE; // the cgame draws the turbo exhaust
+	}
+	else
+	{
+		ps->eFlags &= ~EF_JETPACK_ACTIVE;
+	}
+}
+
+static void HoverCarOrient(Vehicle_t* p_veh, const playerState_t* ps, const playerState_t* rider_ps)
+{
+	const vehicleInfo_t* info = p_veh->m_pVehicleInfo;
+	const float dt = Com_Clamp(0.0f, 0.1f, p_veh->m_fTimeModifier / 60.0f);
+	const qboolean driven = static_cast<qboolean>(p_veh->m_pPilot != nullptr);
+	const float rate = Q_max(20.0f, info->turningSpeed * FIGHTER_ARCADE_TURN_FACTOR);
+	const float moving = Com_Clamp(0.0f, 1.0f, fabsf(static_cast<float>(ps->speed)) / Q_max(1.0f, info->speedMax * 0.35f));
+	const float clock = HoverCarClock(p_veh), sway = HOVERCAR_SWAY * (1.0f - 0.7f * moving);
+
+	if (dt <= 0.0f)
+	{
+		return;
+	}
+	float pitch = 0.0f, roll = 0.0f;
+	if (driven)
+	{
+		const float was = p_veh->m_vOrientation[YAW];
+		p_veh->m_vOrientation[YAW] = FighterArcadeApproach(was, rider_ps->viewangles[YAW], rate, 5.0f, dt);
+		pitch = Com_Clamp(-info->pitchLimit, info->pitchLimit, AngleNormalize180(rider_ps->viewangles[PITCH])) * moving;
+		// leans into the turn, and a little into a move sideways
+		roll = -AngleSubtract(p_veh->m_vOrientation[YAW], was) / dt / rate * info->rollLimit * (0.25f + 0.75f * moving)
+			+ p_veh->m_ucmd.rightmove / 127.0f * info->rollLimit * 0.35f;
+	}
+	pitch += sway * 0.6f * sinf(clock * 0.83f + 1.0f);
+	roll = Com_Clamp(-info->rollLimit, info->rollLimit, roll) + sway * sinf(clock * 0.61f);
+	p_veh->m_vOrientation[PITCH] = FighterArcadeApproach(p_veh->m_vOrientation[PITCH], pitch, 45.0f, 3.5f, dt);
+	p_veh->m_vOrientation[ROLL] = FighterArcadeApproach(p_veh->m_vOrientation[ROLL], roll, 90.0f, 3.5f, dt);
+}
+
 #ifdef QAGAME//only do this check on GAME side, because if it's CGAME, it's being predicted, and it's only predicted if the local client is the driver
 
 static qboolean FighterIsInSpace(const gentity_t* g_parent)
@@ -501,6 +640,12 @@ static void ProcessMoveCommands(Vehicle_t* p_veh)
 #else
 	playerState_t* parent_ps = &parent->client->ps;
 #endif
+
+	if (HoverCar(p_veh))
+	{
+		HoverCarMove(p_veh, parent_ps);
+		return;
+	}
 
 	if (parent_ps->hyperSpaceTime && curTime - parent_ps->hyperSpaceTime < HYPERSPACE_TIME)
 	{
@@ -1440,6 +1585,12 @@ static void ProcessOrientCommands(Vehicle_t* p_veh)
 	is_dead = static_cast<qboolean>(parent_ps->stats[STAT_HEALTH] <= 0);
 #endif
 
+	if (HoverCar(p_veh) && !is_dead)
+	{
+		HoverCarOrient(p_veh, parent_ps, rider_ps);
+		return;
+	}
+
 	if (parent_ps->hyperSpaceTime
 		&& curTime - parent_ps->hyperSpaceTime < HYPERSPACE_TIME)
 	{
@@ -1782,6 +1933,10 @@ static void AnimateVehicle(Vehicle_t* p_veh)
 	playerState_t* parent_ps = &p_veh->m_pParentEntity->client->ps;
 	const int curTime = level.time;
 
+	if (HoverCar(p_veh))
+	{
+		return; // no wings, no gear
+	}
 	if (parent_ps->hyperSpaceTime && curTime - parent_ps->hyperSpaceTime < HYPERSPACE_TIME)
 	{
 		//Going to Hyperspace
@@ -1882,7 +2037,20 @@ static void AnimateVehicle(Vehicle_t* p_veh)
 
 // This function makes sure that the rider's in this vehicle are properly animated.
 static void AnimateRiders(Vehicle_t* p_veh)
-{}
+{
+	// in an open hover car the driver sits on the bench: riderAnim of the .veh file, BOTH_SIT1 without one
+	if (!HoverCar(p_veh) || p_veh->m_pVehicleInfo->hideRider || !p_veh->m_pPilot || !p_veh->m_pPilot->client)
+	{
+		return;
+	}
+	const int anim = p_veh->m_pVehicleInfo->riderAnim > 0 ? p_veh->m_pVehicleInfo->riderAnim : BOTH_SIT1;
+	if (p_veh->m_pPilot->client->ps.legsAnim != anim || p_veh->m_pPilot->client->ps.torsoAnim != anim
+		|| p_veh->m_pPilot->client->ps.legsAnimTimer < 200)
+	{
+		NPC_SetAnim(p_veh->m_pPilot, SETANIM_BOTH, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 300);
+	}
+	p_veh->m_pPilot->client->ps.legsAnimTimer = p_veh->m_pPilot->client->ps.torsoAnimTimer = 1000;
+}
 
 #endif //game-only
 

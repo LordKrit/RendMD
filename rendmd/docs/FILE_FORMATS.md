@@ -6,6 +6,7 @@ All in `rendmd/<map>/` inside a pk3, `<map>` without its folder (`maps/mp/ffa1.b
 |---|---|---|
 | `scene.cfg` | switches the map on | `scene.py` or by hand |
 | `light.rmd` | traced light | `bake` |
+| `light_vol.rmd` | more light volumes, for maps with places far apart, optional | `bake_city` |
 | `light_off.rmd` | the same with the lamps of one room out, optional | `room_lights.py` |
 | `<texture path>_n.jpg` | normal picture, green up as rend2 has it | `materials.py` or yours |
 | `<texture path>_rmo.jpg` | red roughness, green metal, blue cavity | `materials.py` or yours |
@@ -40,6 +41,17 @@ Names are parts of names. With `use`, nothing else in the file counts.
 | volume x 8 uint32 | light from +x -x +y -y +z -z, light of the strongest direction, that direction (3 bytes) and 255 when the point is not inside a wall |
 
 It replaces the map's lightmaps and must have the same number of pages: after a new compile of the map, bake again.
+
+## light_vol.rmd: more light volumes
+The volume in `light.rmd` lights characters and ships. A map with several places far from each other needs one for each: a single volume would be too coarse or too large. Little endian.
+
+| Bytes | Content |
+|---|---|
+| 2 int32 | `0x564C4D52`, number of volumes (up to 256) |
+| for each: 3 float, 3 float, 3 int32 | corner, step, cells nx ny nz |
+| nx x ny x nz x 8 uint32 | cells as in `light.rmd`, x fastest |
+
+A character takes the volume it stands in, the finer one where two overlap, and the nearest one between them. `bake_city.cpp` makes them: `SITES=<file>` names the places (`count`, then `x y z radius`) and the further volumes (`count`, then `corner step cells`); all in map units.
 
 ## light_off.rmd: a room that can go dark (`rmd_roomLights`)
 Only what differs from `light.rmd`. Little endian.
