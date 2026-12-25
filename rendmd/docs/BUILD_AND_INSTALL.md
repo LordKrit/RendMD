@@ -17,6 +17,8 @@ cmake --build build --config Release --target MovieDuels-rdsp-rend2_x86_64 Movie
 
 The renderer also builds with MinGW-w64 (the DLLs we tested were built that way). `tr_abi_msvc.cpp` and the `__MINGW32__` parts make such a DLL fit an exe from Visual Studio, and do nothing otherwise. The exe and the game are built with Visual Studio.
 
+MinGW: link the renderer DLL with `-static`. Without it the DLL asks for `libwinpthread-1.dll` and the game cannot load it (check with `objdump -p <dll> | grep "DLL Name"`: only KERNEL32, msvcrt and OPENGL32).
+
 `bake.exe` for the tools: `g++ -O3 -ffast-math -std=c++17 -static -o bake.exe bake.cpp -lpthread`
 
 ## Install
