@@ -1260,11 +1260,16 @@ float AAABladeShadow(vec3 P, vec3 n, vec3 A, vec3 B, vec3 mid, float reach, int 
 	float eye = length(P - mid), sum = 0.0, j = AAANoise(float(id) + 21.0);
 	vec3 V = P + n * (0.6 + eye * 0.012) - mid, ax = normalize(B - A), dir = V / max(length(V), 0.1);
 	vec3 along = ax - dir * dot(ax, dir), side = cross(dir, along);
-	float far = max(abs(V.x), max(abs(V.y), abs(V.z))) * 0.988 - 0.4, z = getLightDepth(vec3(max(far, 1.0), 0.0, 0.0), reach);
+	float far = max(abs(V.x), max(abs(V.y), abs(V.z))), facing = dot(V, n);
 	for (int k = 0; k < 8; k++)
 	{
 		float a = (float(k) + j) / 8.0, s = (a - 0.5) * 0.24, w = (fract(a * 5.0 + j) - 0.5) * 0.05;
 		vec3 q = dir + along * s + side * w;
+		// each lookup is measured against the surface where that ray meets it, not against the point in the middle: with one
+		// depth for all of them a floor shaded itself in the side faces of the cube and not in the one below, a bright square
+		float qn = dot(q, n), here = far;
+		if (facing < 0.0 && qn < 0.0) { vec3 hit = q * (facing / qn); here = min(far, max(abs(hit.x), max(abs(hit.y), abs(hit.z)))); }
+		float z = getLightDepth(vec3(max(here * 0.988 - 0.4, 1.0), 0.0, 0.0), reach);
 		sum += texture(u_ShadowMap2, vec4(sampleCube(-q) + vec3(0.0, 0.0, float(id) * 6.0), z));
 	}
 	return sum / 8.0;

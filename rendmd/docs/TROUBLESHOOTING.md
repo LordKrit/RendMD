@@ -11,6 +11,7 @@
 | Light in a colour nobody ordered | A glowing texture. Look for it in the `emits` list, skip it or change the zone's `lamp` |
 | Floors look wet | Roughness up: `materials`, kind `polished` in place of `lacquer`, or own `rough` |
 | Ripples on floors and metal | A painted reflection stage: `drop` |
+| A bright square on the floor under a saber | A DLL from before 25 Dec 2026, afternoon: the floor shaded itself in the side faces of the blade's shadow map. Fixed in `AAABladeShadow` (`lightall.glsl`) |
 | Characters too dark or bright | `rmd_characterLight`. The `volume` box must reach where they stand |
 | A character's face looks wrong | Add it to `rendmd/leave_alone.cfg` |
 | `there is no maps/...bsp in base or MD` | Wrong name, or the map lies in another mod's folder: `--root` with an unpacked folder |
