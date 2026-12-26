@@ -153,41 +153,44 @@ def p_duel_jt_outside(m,C):
         for x in(8320+3968*i,-5696-3968*i):
             if -28000<x<32000: C['spots']+=[[x,6790,770,0,.30,1,60,*k((1.0,.66,.30),170)]]
 def p_duel_jt_library(m,C):
-    C['zones']=[Z('archive',[-99999]*3,[99999]*3,(.62,.95,1.0),(.026,.038,.048))]; C['sky']=dict(shader='sky',radiance=[0,0,0]); C['emit']={'book_new1':[.12,.31,.46],'book_broken1':[.055,.145,.21]}
+    C['exposure']=.45; C['zones']=[Z('archive',[-99999]*3,[99999]*3,(.62,.95,1.0),(.034,.050,.062))]; C['sky']=dict(shader='sky',radiance=[0,0,0]); C['emit']={'book_new1':[.12,.31,.46],'book_broken1':[.055,.145,.21]}
     C['volume']=dict(min=[-910,-550,10],max=[780,1660,800],step=[64,64,64]); C['retex']=[['textures/common/dark_dust','none']]; archive_lamps(C['spots'])
-    for x,y in((-64,1100),(-64,-330)): C['spots'].append([x,y,540 if y>0 else 262,0,0,-1,60,*k((.80,.92,1),9)])
+    for x,y in((-64,1100),(-64,-330)): C['spots'].append([x,y,540 if y>0 else 262,0,0,-1,60,*k((.80,.92,1),15)])
 def training(m,C,day):
-    C['zones']=[Z('training',[-99999]*3,[99999]*3,(1,.76,.46) if not day else (1,.86,.66),(.026,.026,.028) if not day else (.05,.05,.052))]
-    C['sky']=dict(shader='sky',radiance=[1.05,1.15,1.35] if day else [.11,.16,.29]); C['sun']=dict(yaw=60,pitch=38,color=[3.2,2.7,2.0] if day else [.08,.12,.24],soft=1.2 if day else 2.2)
-    C['volume']=dict(min=[-950,-980,0],max=[850,720,900],step=[64,64,64]); training_lamps(C['spots'],C,60,-5612,288,1 if not day else .8)
-    if day: C['haze']=[1.6e-05,.10,.095,.085]
+    C['zones']=[Z('training',[-99999]*3,[99999]*3,(1,.76,.46) if not day else (1,.86,.66),(.026,.026,.028) if not day else (.125,.120,.115))]
+    C['sky']=dict(shader='sky',radiance=[2.6,2.8,3.1] if day else [.11,.16,.29]); C['sun']=dict(yaw=60,pitch=38,color=[6.5,5.6,4.2] if day else [.08,.12,.24],soft=1.2 if day else 2.2)
+    C['volume']=dict(min=[-950,-980,0],max=[850,720,900],step=[64,64,64]); training_lamps(C['spots'],C,60,-5612,288,1 if not day else 1.9)
+    if day: C['haze']=[1.6e-05,.10,.095,.085]; C['exposure']=1.1; C['sky_tint']=[.62,.62,.62]              # the bright sky would close the eye
 def p_duel_jt_training(m,C): training(m,C,True)
 def p_md_ladder_jt(m,C): training(m,C,False)
 def p_duel_jt_tfu(m,C):
     """the temple in ruins, years later: grey daylight through the broken roofs, hardly any lamp still burns"""
-    C['zones']=[Z('ruined hall',(-2900,-4700,-200),(900,-2280,900),(1,.80,.55),(.040,.043,.048)),
-     Z('passage',(-560,-2280,-200),(420,-320,900),(1,.78,.5),(.032,.034,.038)),
-     Z('archive',(-960,-320,-60),(840,1665,900),(.62,.95,1.0),(.026,.036,.044)),
-     Z('corridor',(-420,1665,-300),(300,4760,420),(1,.76,.5),(.034,.034,.036)),
-     Z('computer hall',(-2800,4100,-300),(-420,7000,560),(.86,.94,1),(.032,.036,.042)),
+    C['zones']=[Z('ruined hall',(-2900,-4700,-200),(900,-2280,900),(1,.80,.55),(.12,.13,.15),500),
+     Z('passage',(-560,-2280,-200),(420,-320,900),(1,.78,.5),(.085,.088,.095),400),
+     Z('archive',(-960,-320,-60),(840,1665,900),(.62,.95,1.0),(.034,.048,.058)),
+     Z('corridor',(-420,1665,-300),(300,4760,420),(1,.76,.5),(.085,.085,.090),400),
+     Z('computer hall',(-2800,4100,-300),(-420,7000,560),(.86,.94,1),(.055,.062,.072)),
      Z('beacon',(-4000,5200,120),(-2200,7400,900),(.55,1,.82),(.014,.026,.022)),
      Z('rest',[-99999]*3,[99999]*3,(.9,.95,1),(.03,.032,.036))]
-    C['sky']=dict(shader='sky',radiance=[1.1,1.2,1.35]); C['sun']=dict(yaw=35,pitch=48,color=[2.6,2.35,1.9],soft=1.2); C['haze']=[2.6e-05,.075,.078,.080]
+    C['sky']=dict(shader='sky',radiance=[1.8,1.95,2.2]); C['sun']=dict(yaw=35,pitch=48,color=[4.0,3.6,2.9],soft=1.2); C['haze']=[2.6e-05,.075,.078,.080]
     C['emit']={'book_new1':[.10,.26,.38],'book_broken1':[.035,.09,.13],'/code':[.10,.34,.24]}
     C['volume']=dict(min=[-2750,-4600,-110],max=[780,1660,690],step=[80,80,80]); C['volumes']=[dict(min=[-430,1600,-150],max=[310,4750,330],step=[72,72,72]),dict(min=[-3860,4180,-120],max=[-430,7260,520],step=[80,80,72])]
-    C['retex']=[['textures/common/dark_dust','none'],['textures/ep3_jeditemple/blue_dust','none']]; P=C['spots']; archive_lamps(P)
+    C['exposure']=.4; C['retex']=[['textures/common/dark_dust','none'],['textures/ep3_jeditemple/blue_dust','none']]; P=C['spots']; archive_lamps(P)
+    for q in('lamp4','lamp2','lamp_gul'):                                                                               # the few wall lamps that still burn
+        for p,sz in m.lamps(q):
+            if p[1]<-300 and max(sz)<60: P+=lamp(p,k(CANDLE,280))
     for x in range(-2560,-900,150): P.append([x,5488,346,0,0,-1,26,*k((.78,.90,1),16)])
     for y in range(4260,6800,150): P.append([-1808,y,346,0,0,-1,26,*k((.78,.90,1),16)])
 def p_duel_jeditemple(m,C):
     """rooms of md_jt in other places, with a hangar, gardens and the reactor below"""
     C['zones']=[Z('hall',(-2400,-4330,380),(2880,-1470,1200),(1,.62,.28),(.034,.039,.052)),
      Z('archive',(-2660,470,440),(-1210,2560,1300),(.62,.95,1.0),(.016,.025,.032)),
-     Z('hangar',(-1800,3080,200),(1600,6000,1700),(.95,.97,1),(.030,.027,.024),500),
+     Z('hangar',(-1800,3080,200),(1600,6000,1700),(.95,.97,1),(.085,.080,.076),700),
      Z('council tower',(1900,150,2700),(4000,2100,3700),(1,.84,.62),(.036,.040,.052)),
      Z('lab',(-1100,740,400),(-440,1660,900),(.30,.34,.36),(.020,.023,.026)),
      Z('school',(380,520,380),(1120,1340,1000),(1,.80,.55),(.030,.034,.042)),
-     Z('reactor',(-1200,-5000,-700),(1000,-3400,-60),(.62,1,.86),(.018,.028,.025)),
-     Z('below',(-3000,-5000,-1400),(3200,3000,250),(1,.74,.44),(.022,.024,.030)),
+     Z('reactor',(-1200,-5000,-700),(1000,-3400,-60),(.62,1,.86),(.030,.048,.042)),
+     Z('below',(-3000,-5000,-1400),(3200,3000,250),(1,.74,.44),(.050,.052,.060)),
      Z('rest',[-99999]*3,[99999]*3,(1,.74,.44),(.022,.021,.021))]
     C['sky']=dict(shader='skies/',radiance=[.15,.21,.36]); C['sun']=dict(yaw=24,pitch=52,color=[.055,.085,.17],soft=2.6)
     C['emit']={'building_ext2test':[.12,.31,.46],'beaconstack':[.35,1.15,.85],'whitelampglow':[2.6,2.2,1.7]}
@@ -199,8 +202,8 @@ def p_duel_jeditemple(m,C):
         if 15<s[2]<60 and max(s[0],s[1])<40: P+=lamp(p,k((.45,.70,1.0),90))
     hall_lamps(P,2552,768,-186)
     for i in range(12):                                                                                                 # hangar: amber light up the walls, as in the film
-        a=np.radians(15+30*i); x,y=-163+1130*np.cos(a),4310+1060*np.sin(a); P.append([round(float(x)),round(float(y)),470,round(float(np.cos(a)*.3),2),round(float(np.sin(a)*.3),2),1,44,*k((1,.55,.22),30)])
-    C['area_lights']=[dict(ring=[2938,1106],radius=150,z=3412,count=10,size=34,yaw0=0,down=.98,radiance=[9,8.2,7.2]),dict(ring=[-163,4310],radius=520,z=1180,count=10,size=70,yaw0=0,down=.98,radiance=[4.2,4.1,3.9])]
+        a=np.radians(15+30*i); x,y=-163+1130*np.cos(a),4310+1060*np.sin(a); P.append([round(float(x)),round(float(y)),524,round(float(np.cos(a)*.3),2),round(float(np.sin(a)*.3),2),1,44,*k((1,.55,.22),130)])
+    C['area_lights']=[dict(ring=[2938,1106],radius=150,z=3412,count=10,size=34,yaw0=0,down=.98,radiance=[9,8.2,7.2]),dict(ring=[-163,4310],radius=480,z=1076,count=10,size=72,yaw0=18,down=.98,radiance=[15,15.4,16]),dict(ring=[-163,4310],radius=860,z=840,count=12,size=60,yaw0=0,down=.98,radiance=[10,10.4,11])]
 if __name__=='__main__':
     if sys.argv[1]=='materials': materials(*sys.argv[2:4])
     else: profile(*sys.argv[2:5])

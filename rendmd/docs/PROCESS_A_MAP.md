@@ -87,7 +87,8 @@ What we learned from Duel of the Fates:
 - **Glowing columns, light strips, glass:** `columns`, `plasma`, `strip`, `glass`, see PROFILE.md.
 - **Two maps in the same place** (a mission in two halves): process one. For the other write `rendmd/<other map>/scene.cfg` with the single line `use <first map>`. Both must be made from the same light pages. For shared material pictures use `materials <folder>` (`materials_from` in the profile).
 - **Many maps of one building:** `tools/maps/jedi_temple.py` writes the profiles of the ten Jedi Temple maps from shared parts (hall, archive, corridors) and one set of surfaces for all.
-- **Two surfaces on the same spot of a light page** (common in old maps): `bake` averages them, so none turns black.
+- **Two surfaces on the same spot of a light page** (common in old maps): `bake` averages them, so none turns black. On wide maps thin edges (steps) can get the light of a lit neighbour that way: bake with size 2 instead of 1.
+- **A room looks too dark although `stats` shows enough light:** a bright sky in the window closes the automatic exposure. Set `exposure` (0.4 to 1.1) and a darker `sky_tint`, no new bake needed.
 - **Maps lit by vertices only** work, prep and bake handle them.
 - **Whole landscapes** are another path: [OPEN_WORLDS.md](OPEN_WORLDS.md).
 
