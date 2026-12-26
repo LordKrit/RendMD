@@ -111,10 +111,15 @@ rendmd/<map>/scene.cfg: what this map has. The file switches the path on for the
   haze <density> r g b   embers <n> minx miny minz maxx maxy maxz   exposure <stops>
   sky <r g b>        colour the sky picture is multiplied with
   drop <image>                                               painted reflection stages to leave out (part of the image name)
+  retex <shader> <new shader> [units]  [minx miny minz maxx maxy maxz]   other pictures on the map's surfaces, only in this look.
+                     new shader "none" hides them. units: size of one repeat, laid straight over the world; 0 or missing keeps the map's own layout
+  materials <folder>                                         rendmd/<folder> is looked through for _n and _rmo after rendmd/<map>
 ========================================================================
 */
-struct scene_t { bool own; int zones, columns, drops; vec4_t zmin[12], zmax[12], lamp[12], col[16]; char plasma[64], glass[64], strip[64], drop[8][64]; float stripY; char lava[64]; vec4_t haze; vec3_t emberMin, emberMax; int embers; float exposure; vec4_t sky; };
+struct scene_t { bool own; int zones, columns, drops; vec4_t zmin[12], zmax[12], lamp[12], col[16]; char plasma[64], glass[64], strip[64], drop[8][64]; float stripY; char lava[64]; vec4_t haze; vec3_t emberMin, emberMax; int embers; float exposure; vec4_t sky; char materials[64]; };
 static scene_t s_scene;
+struct retex_t { char from[64], to[64]; float units; vec3_t lo, hi; };
+static std::vector<retex_t> s_retex;
 static struct { vec4_t box[8]; float z[8]; int n; } s_heat;	// lava seen from above: rectangle and height
 
 static cvar_t* s_roomLights;			// rmd_roomLights: lamps of a room, 1 on, 0 out (light_off.rmd)
@@ -122,6 +127,7 @@ static char s_dataMap[64];			// whose light.rmd: maps that are the same place sh
 static bool LoadScene(const char* map)
 {
 	memset(&s_scene, 0, sizeof(s_scene));
+	s_retex.clear();
 	Q_strncpyz(s_dataMap, map, sizeof(s_dataMap));
 	void* buf = nullptr;
 	if (ri.FS_ReadFile(va("rendmd/%s/scene.cfg", map), &buf) <= 0 || !buf)
@@ -157,12 +163,48 @@ static bool LoadScene(const char* map)
 		else if (!Q_stricmp(key, "embers")) { s_scene.embers = static_cast<int>(f(0)); VectorSet(s_scene.emberMin, f(1), f(2), f(3)); VectorSet(s_scene.emberMax, f(4), f(5), f(6)); }
 		else if (!Q_stricmp(key, "glass")) Q_strncpyz(s_scene.glass, arg[0], 64);
 		else if (!Q_stricmp(key, "strip")) { Q_strncpyz(s_scene.strip, arg[0], 64); s_scene.stripY = f(1); }
+		else if (!Q_stricmp(key, "materials")) Q_strncpyz(s_scene.materials, arg[0], 64);
+		else if (!Q_stricmp(key, "retex") && n >= 2)
+		{
+			retex_t r; Q_strncpyz(r.from, arg[0], 64); Q_strncpyz(r.to, arg[1], 64); r.units = f(2);
+			for (int i = 0; i < 3; i++) { r.lo[i] = n > 8 ? f(3 + i) : -1e9f; r.hi[i] = n > 8 ? f(6 + i) : 1e9f; }
+			s_retex.push_back(r);
+		}
 		else if (!Q_stricmp(key, "drop") && s_scene.drops < 8) Q_strncpyz(s_scene.drop[s_scene.drops++], arg[0], 64);
 	}
 	RMD_EndParse();
 	ri.FS_FreeFile(buf);
 	s_scene.own = true;
 	return true;
+}
+
+// a surface of the map gets another shader (retex in scene.cfg): its name, or null. Works on the map as it lies in memory, before it is read
+const char* R_AAA_Retex(const char* shader, drawVert_t* v, const int count)
+{
+	if (!s_active || s_retex.empty() || count <= 0) return nullptr;
+	const retex_t* r = nullptr;
+	vec3_t mid = { 0, 0, 0 }, n = { 0, 0, 0 };
+	for (const retex_t& q : s_retex)
+	{
+		if (Q_stricmp(q.from, shader)) continue;
+		if (!r) for (int i = 0; i < count; i++) for (int j = 0; j < 3; j++) { mid[j] += v[i].xyz[j] / count; n[j] += v[i].normal[j]; }
+		r = &q;
+		if (mid[0] >= q.lo[0] && mid[1] >= q.lo[1] && mid[2] >= q.lo[2] && mid[0] < q.hi[0] && mid[1] < q.hi[1] && mid[2] < q.hi[2]) break;
+		r = nullptr; VectorClear(mid); VectorClear(n);
+	}
+	if (!r) return nullptr;
+	if (!Q_stricmp(r->to, "none"))
+	{	// shrunk to a point
+		for (int i = 1; i < count; i++) VectorCopy(v[0].xyz, v[i].xyz);
+		return nullptr;
+	}
+	if (r->units > 0.0f)
+	{
+		const float x = fabsf(n[0]), y = fabsf(n[1]), z = fabsf(n[2]);
+		const int a = z >= x && z >= y ? 0 : x >= y ? 1 : 0, b = z >= x && z >= y ? 1 : 2;
+		for (int i = 0; i < count; i++) { v[i].st[0] = v[i].xyz[a] / r->units; v[i].st[1] = -v[i].xyz[b] / r->units; }
+	}
+	return r->to;
 }
 
 int R_AAA_ShaderKind(const char* name)
@@ -519,7 +561,13 @@ bool R_AAA_Material(shaderStage_t* stage, const char* diffuseName, const int fla
 	if (s_own && r_normalMapping->integer && !stage->bundle[TB_NORMALMAP].image[0])	// only maps with data of their own have pictures there
 	{
 		Com_sprintf(name, sizeof(name), "rendmd/%s/%s_n", s_map, base);
-		if (image_t* img = R_FindImageFile(name, IMGTYPE_NORMAL, dataFlags))
+		image_t* img = R_FindImageFile(name, IMGTYPE_NORMAL, dataFlags);
+		if (!img && s_scene.materials[0])
+		{
+			Com_sprintf(name, sizeof(name), "rendmd/%s/%s_n", s_scene.materials, base);
+			img = R_FindImageFile(name, IMGTYPE_NORMAL, dataFlags);
+		}
+		if (img)
 		{
 			stage->bundle[TB_NORMALMAP] = stage->bundle[0];
 			stage->bundle[TB_NORMALMAP].numImageAnimations = 0;
@@ -534,6 +582,11 @@ bool R_AAA_Material(shaderStage_t* stage, const char* diffuseName, const int fla
 		{
 			Com_sprintf(name, sizeof(name), "rendmd/%s/%s_rmo", s_map, base);
 			R_LoadPackedMaterialImage(stage, name, dataFlags);
+			if (!stage->bundle[TB_ORMSMAP].image[0] && s_scene.materials[0])
+			{
+				Com_sprintf(name, sizeof(name), "rendmd/%s/%s_rmo", s_scene.materials, base);
+				R_LoadPackedMaterialImage(stage, name, dataFlags);
+			}
 		}
 		if (!stage->bundle[TB_ORMSMAP].image[0])
 		{

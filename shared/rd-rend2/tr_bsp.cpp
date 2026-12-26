@@ -820,6 +820,9 @@ static void R_LoadVisibility(world_t* worldData, lump_t* l)
 ShaderForShaderNum
 ===============
 */
+#ifdef REND2_RENDMD
+static const char* s_retexName;	// the surface being read gets this shader (R_AAA_Retex)
+#endif /* REND2_RENDMD */
 static shader_t* ShaderForShaderNum(const world_t* worldData, int shaderNum, const int* lightmapNums, const byte* lightmapStyles, const byte* vertexStyles)
 {
 	shader_t* shader = nullptr;
@@ -865,6 +868,10 @@ static shader_t* ShaderForShaderNum(const world_t* worldData, int shaderNum, con
 		}
 	}
 
+#ifdef REND2_RENDMD
+	if (s_retexName) shader = R_FindShader(s_retexName, lightmapNums, safeStyles, qtrue);
+	else
+#endif /* REND2_RENDMD */
 	shader = R_FindShader(dsh->shader, lightmapNums, safeStyles, qtrue);
 
 	// if the shader had errors, just use default shader
@@ -2608,6 +2615,9 @@ static	void R_LoadSurfaces(world_t* worldData, lump_t* surfs, lump_t* verts, lum
 	in = (dsurface_t*)(fileBase + surfs->fileofs);
 	out = worldData->surfaces;
 	for (i = 0; i < count; i++, in++, out++) {
+#ifdef REND2_RENDMD
+		s_retexName = worldData == &s_worldData ? R_AAA_Retex(worldData->shaders[LittleLong(in->shaderNum)].shader, dv + LittleLong(in->firstVert), LittleLong(in->numVerts)) : nullptr;
+#endif /* REND2_RENDMD */
 		switch (LittleLong(in->surfaceType)) {
 		case MST_PATCH:
 			ParseMesh(worldData, in, dv, tangentSpace, hdrVertColors, out);

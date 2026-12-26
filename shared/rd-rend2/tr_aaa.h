@@ -45,6 +45,7 @@ float		R_AAA_ToLinear(float v);	// display value -> linear, unchanged when the p
 int			R_AAA_ShaderKind(const char* name);	// 1 plasma, 2 its glass, 3 light strip (scene.cfg)
 bool		R_AAA_DropStage(const shaderStage_t* stage, const char* shaderName);
 void		R_AAA_LoadOutdoor();
+const char* R_AAA_Retex(const char* shader, drawVert_t* v, int count);	// scene.cfg: another shader for a surface of the map
 void		R_AAA_LoadBake();			// rendmd/<map>/light.rmd: lightmaps, vertex light, light volume
 bool		R_AAA_BakeActive();
 bool		R_AAA_BakeVertex(int vertex, float* rgb);

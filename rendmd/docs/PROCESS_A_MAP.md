@@ -85,7 +85,9 @@ What we learned from Duel of the Fates:
 ## Special things
 - **Lava:** every shader with `lava` in its name is drawn as flowing lava, gives light, and heats the air. The first profile sets this up. Add `embers`.
 - **Glowing columns, light strips, glass:** `columns`, `plasma`, `strip`, `glass`, see PROFILE.md.
-- **Two maps in the same place** (a mission in two halves): process one. For the other write `rendmd/<other map>/scene.cfg` with the single line `use <first map>`. Both must be made from the same light pages. Material pictures are not shared, copy them.
+- **Two maps in the same place** (a mission in two halves): process one. For the other write `rendmd/<other map>/scene.cfg` with the single line `use <first map>`. Both must be made from the same light pages. For shared material pictures use `materials <folder>` (`materials_from` in the profile).
+- **Many maps of one building:** `tools/maps/jedi_temple.py` writes the profiles of the ten Jedi Temple maps from shared parts (hall, archive, corridors) and one set of surfaces for all.
+- **Two surfaces on the same spot of a light page** (common in old maps): `bake` averages them, so none turns black.
 - **Maps lit by vertices only** work, prep and bake handle them.
 - **Whole landscapes** are another path: [OPEN_WORLDS.md](OPEN_WORLDS.md).
 

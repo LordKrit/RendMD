@@ -6,6 +6,8 @@ for c in C.get('columns',[]): o.append('column %g %g %g %g'%tuple(c))
 for k in('plasma','glass','strip'):
     if k in C: o.append(k+' '+C[k])
 for d in C.get('drop',[]): o.append('drop '+d)
+for q in C.get('retex',[]): o.append('retex '+' '.join(str(x) for x in q))
+if 'materials_from' in C: o.append('materials '+C['materials_from'])
 if 'haze' in C: o.append('haze %g %g %g %g'%tuple(C['haze']))
 if 'embers' in C: o.append('embers %g %g %g %g %g %g %g'%tuple(C['embers']))
 if 'sky_tint' in C: o.append('sky %g %g %g'%tuple(C['sky_tint']))

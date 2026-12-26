@@ -6,7 +6,7 @@ All in `rendmd/<map>/` inside a pk3, `<map>` without its folder (`maps/mp/ffa1.b
 |---|---|---|
 | `scene.cfg` | switches the map on | `scene.py` or by hand |
 | `light.rmd` | traced light | `bake` |
-| `light_vol.rmd` | more light volumes, for maps with places far apart, optional | `bake_city` |
+| `light_vol.rmd` | more light volumes, for maps with places far apart, optional | `bake` (`volumes` in the profile), `bake_city` |
 | `light_off.rmd` | the same with the lamps of one room out, optional | `room_lights.py` |
 | `<texture path>_n.jpg` | normal picture, green up as rend2 has it | `materials.py` or yours |
 | `<texture path>_rmo.jpg` | red roughness, green metal, blue cavity | `materials.py` or yours |
@@ -26,9 +26,11 @@ embers <n> minx miny minz maxx maxy maxz
 exposure <stops>
 sky r g b
 drop <picture>
+retex <shader> <new shader|none> [units] [minx miny minz maxx maxy maxz]
+materials <folder>
 use <map>
 ```
-Names are parts of names. With `use`, nothing else in the file counts.
+Names are parts of names, except for `retex`, which wants the whole shader name. `materials` is a second folder in `rendmd/` for `_n` and `_rmo` pictures, used by maps that share them. With `use`, nothing else in the file counts.
 
 ## light.rmd (little endian)
 | bytes | content |

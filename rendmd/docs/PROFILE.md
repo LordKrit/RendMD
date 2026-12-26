@@ -15,6 +15,8 @@
 | `area_lights` | lamps without a surface. Grid: `grid_min`, `grid_max`, `nx`, `ny`, `size`, `radiance`, shining down. Ring: `ring` [x,y], `radius`, `z`, `count`, `size`, `yaw0`, `down` 0-1, `radiance` |
 | `spots` | single lamps without a surface, for statues lit from below or a beam through a door: `[x, y, z, dirx, diry, dirz, edge length, r, g, b]` each |
 | `volume` | box and `step` of the light points for characters and haze. Cover where people walk, 64 units is fine, below 250,000 points |
+| `volumes` | further boxes like `volume`, for rooms far apart or that need finer steps. They end up in `light_vol.rmd` |
+| `retex` | `[shader, new shader or "none", texture size in units, optional box]`: another picture on the map's own surfaces, or none at all (`none` hides an old painted light or fog sheet). Goes into `scene.cfg` too. Meant for repairs: give a map surfaces with `_n` and `_rmo`, not with new pictures |
 
 ## Look (needs only `scene`)
 | key | meaning |
@@ -29,7 +31,9 @@
 | `drop` | parts of picture names of painted reflections to leave out, at most 8 |
 
 ## Materials (needs `materials`)
-`materials`: `"part of texture path": "kind"` or an object with `kind` and own values. Kinds: `polished lacquer marble brick stone ground plaster panel satin metal pipe wood glass cloth other`. Values: `rough` and `metal` as [dark parts, light parts], `bump`, `groove`, `wear`, `detail`.
+`materials`: `"part of texture path": "kind"` or an object with `kind` and own values. Kinds: `polished lacquer marble brick stone ground plaster panel satin metal pipe wood glass cloth other`. `materials_from`: name of a folder in `rendmd/` where the renderer looks when the map's own folder has no picture. Maps that share textures then need them once (the Jedi Temple maps use `jedi_temple`).
+
+Values: `rough` and `metal` as [dark parts, light parts], `bump`, `groove`, `wear`, `detail`.
 
 ## Other
 `comment`, `stats_z` [low, high]: heights that count for the statistics.

@@ -102,7 +102,7 @@ if __name__=='__main__':
     if do('profile') and not os.path.exists(P): say('2 first profile'); json.dump(first_profile(root,M),open(P,'w'),indent=1); say('  written:',P)
     C=json.load(open(P)); C['root']=root; U=os.path.join(W,'profile_used.json'); json.dump(C,open(U,'w'),indent=1)
     if do('prep'): say('3 prep'); run(PY,os.path.join(HERE,'prep.py'),M,U,sc)
-    if do('bake'): q=a.quality or(1 if a.final else .2); s=a.scale or(4 if a.final else 2); say('4 light, quality %g, size %d'%(q,s)); run(baker(),sc,li,q,s)
+    if do('bake'): q=a.quality or(1 if a.final else .2); s=a.scale or(4 if a.final else 2); say('4 light, quality %g, size %d'%(q,s)); run(baker(),sc,li,q,s); v=li+'.vol'; w=os.path.join(out,'light_vol.rmd'); os.path.exists(w) and os.remove(w); os.path.exists(v) and os.replace(v,w)
     if do('stats'): say('5 mean light'); run(PY,os.path.join(HERE,'stats.py'),sc,li,U)
     if do('scene'): say('6 scene.cfg'); run(PY,os.path.join(HERE,'scene.py'),U,os.path.join(out,'scene.cfg'))
     if a.only=='materials' or(a.materials and not a.only): say('7 materials'); run(PY,os.path.join(HERE,'materials.py'),root,sc+'.pictures.json',out,U)

@@ -21,7 +21,7 @@ This repository is that build (`a57167c` of `MovieDuels-SJE-MP-Rend2-master`) pl
 | `code/client`, `shared/client` | `snd_world.cpp`: music, ambience and engines by place |
 | `shared/game` | inside `#ifdef SP_GAME`: `func_door` keys `radius` and `soundSet` as a path; `npc_post`: sentries that stay calm until hurt; `hoverCar` vehicles |
 | `rendmd/gamedata` | settings files, scene settings of the maps, lava picture, `RendMD.bat` |
-| `rendmd/gamedata/MD` | ready packs with the baked light and materials: `RendMD_duel_dotf.pk3` (Duel of the Fates) and `RendMD_mustafar.pk3` (seven Mustafar maps). Copy them to `GameData/MD` |
+| `rendmd/gamedata/MD` | ready packs with the baked light and materials: `RendMD_duel_dotf.pk3` (Duel of the Fates) and `RendMD_mustafar.pk3` (seven Mustafar maps), `RendMD_md_jt.pk3`, `RendMD_md_jt2.pk3`, `RendMD_md_jt_prologue.pk3`, `RendMD_md_jt_intro.pk3` (Knightfall, all four need `RendMD_jedi_temple.pk3` with the surfaces). Copy them to `GameData/MD` |
 | `rendmd/tools` | `process_map.py` does a whole map; its steps `prep.py`, `bake`, `stats.py`, `scene.py`, `materials.py`; `bake_wide.cpp` (baker for maps with a landscape kilometres wide); `bake_city.cpp` (baker for a city with several places to visit); `lava.cpp`; `menu.py` (second settings page) |
 
 Not in this repository: the Tatooine map (only its light, haze and wind settings are here as an example), and the blade pictures by Zinney. Without his pictures the Clone Wars and Shadow Lord saber styles are drawn by RendMD's own code.
@@ -43,6 +43,8 @@ Not in this repository: the Tatooine map (only its light, haze and wind settings
 *Duel of the Fates in RendMD. Left with the light the map came with, right processed.*
 
 ![Generator room](docs/img/dotf_generator.jpg)
+
+![Knightfall: the Jedi Temple at night](docs/img/knightfall.jpg)
 
 ## Tested, and not tested
 Tested: `process_map.py` from a real game folder on a map nobody had touched (`duel_theed`). Rendered offline through software OpenGL (duel maps, Tatooine, sabers, faces, switching renderers). An earlier state runs in the real game with Visual Studio builds of the exe and game. This source: the renderers and changed game files compile with MinGW. After the move to the build of 25 December: Mustafar, a Coruscant map with ships and Cato Neimoidia with its room lights look the same offline as before, and plain rend2 still shows the large map.

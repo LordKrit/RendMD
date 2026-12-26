@@ -29,6 +29,15 @@ def img(n):
         for q in(n,n.lower()):
             if os.path.exists(f'{R}/{q}{e}'): return Image.open(f'{R}/{q}{e}')
 def lin(a): return (np.asarray(a.convert('RGB'),np.float32)/255)**2.2
+# retex: [shader, new shader, units, box...]: other pictures for the map's surfaces, as in scene.cfg
+RT=C.get('retex',[]); base_n=len(SH); RI={}
+for q in RT:
+    if q[1].lower()!='none' and q[1].lower() not in RI: RI[q[1].lower()]=len(SH); SH.append((q[1],0,0))
+def retex(n,P):
+    mid=P[:,:3].mean(0)
+    for q in RT:
+        b=q[3:9] if len(q)>8 else None
+        if q[0].lower()==n.lower() and(b is None or all(b[k]<=mid[k]<b[3+k] for k in range(3))): return q
 mats=[]; glows=[]; pics={}
 for n,sf,cf in SH:
     s=scripts.get(n.lower(),''); base=None; glow=None; first=None; trans=False; gb=None
@@ -80,6 +89,10 @@ for m in range(nm):
         o=L[13][0]+148*s; x=struct.unpack_from('<7i',d,o); page=struct.unpack_from('<i',d,o+36)[0]; w,h=struct.unpack_from('<2i',d,o+140)
         if x[2] not in(1,2,3): continue
         v=V[x[3]:x[3]+x[4]]; P=np.concatenate([v['p']+O,v['st'],v['lm'][:,0],v['n']],1)
+        mi=x[0]; q=retex(SH[mi][0],P) if RT else None
+        if q:
+            if q[1].lower()=='none': continue
+            mi=RI[q[1].lower()]
         if x[2]==2: T=patch(P,w,h)
         else: T=[(P[a],P[b],P[c]) for a,b,c in I[x[5]:x[5]+x[6]].reshape(-1,3)]
         fl=int(m in op)
@@ -87,8 +100,8 @@ for m in range(nm):
             # winding: make the geometric normal follow the vertex normals
             gn=np.cross(b[:3]-a[:3],c[:3]-a[:3])
             if gn@(a[7:10]+b[7:10]+c[7:10])<0: b,c=c,b
-            tri.append((np.concatenate([a,b,c]),x[0],s,page,fl))
-        if page<0 and not mats[x[0]][2]:
+            tri.append((np.concatenate([a,b,c]),mi,s,page,fl))
+        if page<0 and not mats[mi][2]:
             for k in range(x[4]): vrecv.append((x[3]+k,*P[k,:3],*P[k,7:10]))
 used={SH[t[1]][0] for t in tri}; json.dump(sorted({v for k,v in pics.items() if v and k in used}),open(out+'.pictures.json','w'),indent=0)
 f=open(out,'wb'); pages=L[14][1]//49152
@@ -120,6 +133,8 @@ for x,y,z,nx,ny,nz,size,r,g,b in C.get('spots',[]):   # single lamps: place, dir
 f.write(struct.pack('<i',len(A))); 
 for a in A: f.write(struct.pack('<10f',*a))
 vo=C['volume']; n=[int((vo['max'][k]-vo['min'][k])/vo['step'][k])+1 for k in range(3)]; f.write(struct.pack('<6f3i',*vo['min'],*vo['step'],*n))
+X=C.get('volumes',[]); f.write(struct.pack('<i',len(X)))      # further light volumes, rooms far apart
+for v in X: f.write(struct.pack('<6f3i',*v['min'],*v['step'],*[int((v['max'][k]-v['min'][k])/v['step'][k])+1 for k in range(3)]))
 print('tris',len(tri),'mats',len(mats),'glow',len(glows),'vertex lit',len(vrecv),'pages',pages,'volume',n,'area lights',len(A))
 for (n,_,_),m in zip(SH,mats):
     if m[1]>=0 or m[3] or any(m[5]): print('  emits',n,'glow' if m[1]>=0 else '', 'sky' if m[3] else '',m[5] if any(m[5]) else '', 'SKIPPED' if m[2] else '')
