@@ -42,6 +42,7 @@ struct blade_t
 {
 	vec3_t base, dir; float len;
 	vec3_t wasBase, wasDir; bool swept;	// where it was when the shutter opened
+	int stroke;				// one of Zinney's strokes behind it (1 lord 2 tcw 3 rough), 0 = blurred like film
 	vec3_t color; bool dark, nearHack;
 	vec3_t edge;			// the way a flat blade's edge points
 	const bladeStyle_t* st; float radius, glow, power;
@@ -260,7 +261,9 @@ void R_AAA_Sabers(trRefdef_t* rd)
 		b.track = best;
 
 		// where it was when the shutter opened (film: 1/48 s)
-		const float shutter = (b.st->zinney ? 62.0f : 20.8f) * Com_Clamp(0.0f, 4.0f, V(V_SABERBLUR)), when = now - shutter;
+		const int pick = static_cast<int>(V(V_SABERTRAIL));
+		b.stroke = !s_zinney[0] || b.dark ? 0 : pick == 1 ? 2 : pick == 2 ? 1 : b.st->zinney == 3 ? 1 : b.st->zinney == 1 ? 2 : b.st->zinney ? 3 : 0;
+		const float shutter = (b.stroke ? 62.0f : 20.8f) * Com_Clamp(0.0f, 4.0f, V(V_SABERBLUR)), when = now - shutter;
 		b.swept = false;
 		VectorCopy(b.base, b.wasBase); VectorCopy(b.dir, b.wasDir);
 		for (int j = 1; j < k.n && shutter > 0.0f; j++)
@@ -276,7 +279,7 @@ void R_AAA_Sabers(trRefdef_t* rd)
 			b.swept = true;
 			if (k.h[j].time <= when) break;
 		}
-		if (Distance(b.wasBase, b.base) + b.len * Distance(b.wasDir, b.dir) < 0.15f || DotProduct(b.wasDir, b.dir) < (b.st->zinney ? -0.8f : -0.2f))
+		if (Distance(b.wasBase, b.base) + b.len * Distance(b.wasDir, b.dir) < 0.15f || DotProduct(b.wasDir, b.dir) < (b.stroke ? -0.8f : -0.2f))
 			b.swept = false;
 
 		{	// the game does not say how a blade is turned: its edge leads the swing, and stays that way when it rests
@@ -500,7 +503,7 @@ void main()
 		bu = mix(p3.xyz, b, u); du = normalize(mix(p4.xyz, d, u));
 	}
 	// a drawn style keeps its blade sharp and paints a stroke behind it
-	float stroke = 0.0, strokeGlow = 0.0; bool drawn = p10.y > 0.5;
+	float stroke = 0.0, strokeGlow = 0.0; bool drawn = p10.y > 0.5, inked = p10.x > 0.5;
 	if (drawn)
 	{
 		if (p3.w > 0.5)
@@ -512,16 +515,8 @@ void main()
 				stroke = smoothstep(0.42, 0.58, m[c]); strokeGlow = gm[c];
 			}
 		}
+		s0 = s1; t0_ = t1; x0 = x1; bu = b; du = d;
 	}
-	// the light a swing leaves behind: thin, in the blade's colour, brightest at the blade and gone where the shutter opened.
-	// the blade itself is only drawn where it is now, so it keeps its width however fast it moves and however slow the game runs
-	float trail = 0.0;
-	if (!drawn && p3.w > 0.5 && x0 * x1 < 0.0)
-	{
-		float sg, tg, xg; Line(bu, du, rd, sg, tg, xg);
-		if (tg > 1.0) trail = u * u * smoothstep(0.0, 2.0 * R, abs(x0)) * smoothstep(0.0, 0.35 * L, sg) * smoothstep(L, L - min(5.0 * R, 0.3 * L), sg);
-	}
-	s0 = s1; t0_ = t1; x0 = x1; bu = b; du = d;
 	gSide = x1;
 	float s, t, x; Line(bu, du, rd, s, t, x);
 	float tn, hn = Near(bu, du, rd, tn);
@@ -539,15 +534,23 @@ void main()
 		if (e < px * 0.5) cov *= 1.0;
 	}
 	// seen along its axis: the thickest slice
-	if (!drawn)
+	if (!inked && (p3.w < 0.5 || drawn))
 	{
 		float sb = L - min(p6.y, L * 0.5); vec3 v = b + d * sb - p0.xyz; float tb = dot(v, rd);
 		if (tb > 0.0) { float rb = Rad(sb), hb = length(v - rd * tb); float c = clamp((rb - hb) / soft * 0.5 + 0.5, 0.0, 1.0); if (c > cov) cov = c; }
 	}
 	hot = 1.0 - smoothstep(p6.w, 1.05, hn / max(r, 0.05));
 
-	vec2 g = Halo(hn - R); float k = p8.x > 0.0 ? 0.75 + 0.5 * N1(s * 0.4 - p8.y * 33.0) : 1.0;
-	g.x = max(g.x, trail * p7.y * 0.22);
+	// halo, averaged over the shutter
+	vec2 g = vec2(0.0); float k = p8.x > 0.0 ? 0.75 + 0.5 * N1(s * 0.4 - p8.y * 33.0) : 1.0;
+	if (p3.w > 0.5 && !drawn)
+	{
+		float n = Noise(gl_FragCoord.xy), tt; const int M = 7;
+		for (int i = 0; i < M; i++) { float f = (float(i) + n) / float(M); g += Halo(Near(mix(p3.xyz, b, f), normalize(mix(p4.xyz, d, f)), rd, tt) - R); }
+		g /= float(M);
+	}
+	else
+		g = Halo(hn - R);
 	if (drawn) { g.x = max(g.x, strokeGlow * p7.y * 0.9); g.y = max(g.y, strokeGlow * p7.w); }
 	g *= k * p8.w;
 
@@ -562,7 +565,7 @@ void main()
 		vec4 a = m0 * vec4(uv * 2.0 - 1.0, min(z, 0.999999) * 2.0 - 1.0, 1.0); float dist = z >= 0.999999 ? 1e6 : length(a.xyz / a.w - p0.xyz);
 		vc += w * smoothstep(-0.7, 0.5, dist - tn); vg += w * smoothstep(-4.0 - hn, 3.0, dist - tn);
 	}
-	hot *= sqrt(clamp(cov, 0.0, 1.0));
+	hot *= sqrt(clamp(cov, 0.0, 1.0));	// a fast swing thins the light out: the colour shows
 	if (drawn) { if (stroke > cov) hot = 1.0; cov = max(cov, stroke * 0.92); }
 	vec3 white = mix(vec3(1.0), p5.rgb, 0.10), deep = pow(p5.rgb, vec3(1.7));
 	vec3 core = p9.w > 0.5 ? mix(vec3(1.6, 1.8, 2.1), vec3(0.0), hot) : mix(p5.rgb * 1.35 + 0.05, white, hot) * p5.w;

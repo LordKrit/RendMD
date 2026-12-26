@@ -10,6 +10,7 @@ ROWS=[
  ('Blade Width:','rmd_saberWidth',[('Thin',.8),('Normal',1),('Wide',1.25)],'Width of the solid 3D blades.'),
  ('Saber Glow:','rmd_saberGlow',[('Soft',.6),('Normal',1),('Strong',1.5)],'Coloured glow around the solid 3D blades.'),
  ('Swing Blur:','rmd_saberBlur',[('@MENUS_OFF',0),('Light',.5),('Film',1),('Long',2)],'Blur of a solid 3D blade along its swing.'),
+ ('Swing Trail:','rmd_saberTrail',[('Film blur',0),('Clone Wars (Zinney)',1),('Shadow Lord (Zinney)',2)],'What a swing leaves behind: the blade blurred like film, or a stroke drawn by Zinney. For the solid 3D blades.'),
  ('Saber Light Reach:','rmd_saberReach',[('Near',260),('Normal',420),('Far',640)],'How far the light of a blade goes. Far costs frame rate.'),
  ('Clash Flash:','rmd_clash',[('@MENUS_OFF',0),('Soft',.6),('Normal',1),('Strong',1.5)],'Flash, sparks and light when blades meet.'),
  ('Reflections:','rmd_reflections',[('@MENUS_OFF',0),('Soft',.5),('Normal',.85),('Strong',1)],'How strong polished floors and metal mirror the room.'),

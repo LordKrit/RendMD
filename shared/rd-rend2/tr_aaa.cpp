@@ -23,7 +23,7 @@ enum
 {
 	V_ON, V_SSR, V_SSRSTEPS, V_SSRDIST, V_CONTACT, V_EMISSIVE, V_SABER, V_SABERLIGHT, V_FILM, V_HERO, V_BODY, V_TAA, V_BLOOM, V_MBLUR, V_DOF, V_DOFFOCUS,
 	V_FOG, V_SCATTER, V_EXPOSURE, V_CONTRAST, V_SATURATION, V_VIGNETTE, V_GRAIN, V_DEBUG, V_MATERIALS, V_MSAA,
-	V_ALLMAPS, V_SABER3D, V_SABERSTYLE, V_SABERWIDTH, V_SABERGLOW, V_SABERBLUR, V_SABERREACH, V_SABERSHADOWS, V_CLASH, V_FACES, V_HEAT, V_DUST, V_GLARE, V_PRESET, V_MAPFOG, V_MAPFOGCOLOR, V_COUNT
+	V_ALLMAPS, V_SABER3D, V_SABERSTYLE, V_SABERWIDTH, V_SABERGLOW, V_SABERBLUR, V_SABERTRAIL, V_SABERREACH, V_SABERSHADOWS, V_CLASH, V_FACES, V_HEAT, V_DUST, V_GLARE, V_PRESET, V_MAPFOG, V_MAPFOGCOLOR, V_COUNT
 };
 static struct { const char* name; const char* def; cvar_t* cv; } s_v[V_COUNT] = {
 	{ "rmd_enable", "1", nullptr },					// map load: the whole path
@@ -53,11 +53,12 @@ static struct { const char* name; const char* def; cvar_t* cv; } s_v[V_COUNT] = 
 	{ "rmd_materials", "1", nullptr },			// map load
 	{ "rmd_msaa", "0", nullptr },				// map load: keep MSAA next to the temporal AA
 	{ "rmd_allMaps", "1", nullptr },			// map load: maps without data of their own as well, with the light they were made with
-	{ "rmd_3dSabers", "0", nullptr },			// blades as solid rods, 0 = the game's pictures
+	{ "rmd_3dSabers", "1", nullptr },			// blades as solid rods, 0 = the game's pictures
 	{ "rmd_saberStyle", "0", nullptr },		// 0 = the film chosen in the saber menu, 1 TPM .. 9 TROS, 10 BetterSabers, 11 TCW, 12 Shadow Lord, 13 TCW rough (Zinney), 14 Rebels
 	{ "rmd_saberWidth", "1", nullptr },
 	{ "rmd_saberGlow", "1", nullptr },
 	{ "rmd_saberBlur", "1", nullptr },			// 1 = blurred along the swing like film
+	{ "rmd_saberTrail", "0", nullptr },		// 0 = the blade blurs like film (Zinney's blades have his strokes), 1 Zinney's Clone Wars stroke behind every blade, 2 his Shadow Lord stroke
 	{ "rmd_saberReach", "260", nullptr },		// how far a blade lights the room
 	{ "rmd_saberShadows", "0", nullptr },		// blades that throw real shadows, nearest first
 	{ "rmd_clash", "1", nullptr },				// flash where blades meet
@@ -285,6 +286,16 @@ static void LeaveFilm()
 	ri.Printf(PRINT_ALL, REND_LOOK_NAME ": the look Film is gone, now High\n");
 }
 
+// The solid blades and their swing blur were on before RendMD9 and went off with it. On again, once: whoever wants the game's pictures
+// switches them off in the menu and they stay off.
+static void SabersBack()
+{
+	const cvar_t* done = RMD_Cvar("rmd_sabersBack", "0", CVAR_ARCHIVE);
+	if (done->integer) return;
+	ri.Cvar_Set("rmd_sabersBack", "1");
+	ri.Cvar_Set("rmd_3dSabers", "1");
+}
+
 // A new version of a look: the file sets rmd_looks to a higher number than the saved settings have. Whoever plays with that look gets
 // its new values, once when the game starts. Custom keeps everything. (Version 2, 2026-12-25: sabers light the room.)
 static void NewLooks()
@@ -358,7 +369,7 @@ void R_AAA_Register()
 	const char* self = ri.Cvar_VariableString("cl_renderer");
 	const bool plain = self && self[0] && !Q_stristr(self, REND_LOOK_NAME) && s_v[V_ON].cv->integer < 2;
 	s_lookMine = !plain;
-	if (s_lookMine) { LeaveFilm(); NewLooks(); }
+	if (s_lookMine) { LeaveFilm(); NewLooks(); SabersBack(); }
 	s_active = !plain && s_v[V_ON].cv->integer && s_map[0] && r_hdr->integer && r_depthPrepass->integer && (own || s_v[V_ALLMAPS].cv->integer);
 	s_history = 0;
 	s_vpFrame = s_jitterFrame = -1;
@@ -2407,7 +2418,7 @@ static void DrawBlades(const GLuint target, const float focus)
 		U(p->p[9], focus, s_height * 0.014f * dof, dof > 0.0f ? 1.6f : 0.0f, b.dark ? 1.0f : 0.0f);
 		const bool drawn = st.zinney && s_zinney[0];
 		const float fps = st.zinney == 3 && b.color[0] > 0.9f && b.color[1] < 0.1f ? 40.0f : 17.7f;	// as in his shaders
-		U(p->p[10], !drawn ? 0.0f : st.zinney == 1 ? 9.0f : 1.0f + static_cast<int>(now * 0.001f * fps + b.track * 3) % 8, !drawn ? 0.0f : st.zinney == 3 ? 1.0f : st.zinney == 1 ? 2.0f : 3.0f);
+		U(p->p[10], !drawn ? 0.0f : st.zinney == 1 ? 9.0f : 1.0f + static_cast<int>(now * 0.001f * fps + b.track * 3) % 8, static_cast<float>(b.stroke));
 		Draw();
 	}
 	p = nullptr;
