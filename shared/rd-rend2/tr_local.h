@@ -792,7 +792,7 @@ struct aaaConst_t	// appended to the Camera uniform block
 	vec4_t params2;					// x linear z scale, y z bias, z history mips, w reflection strength
 	vec4_t params3;					// x film lighting of the rooms, y seconds, z bodies, w strength of their shadows
 	vec4_t params4;					// x zones, y columns, z light strips above this y, w baked light
-	vec4_t zoneMin[4], zoneMax[4], zoneLamp[4];
+	vec4_t zoneMin[12], zoneMax[12], zoneLamp[12];
 	vec4_t columns[16];				// x y, glass radius, core radius
 	vec4_t bodies[6];				// characters: bounding sphere
 	vec4_t spheres[48];				// 8 for each: position, radius

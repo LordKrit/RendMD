@@ -1,5 +1,5 @@
 #pragma once
-#include "tr_local.h"
+#include "../../shared/rd-vanilla/tr_local.h"
 #ifdef SP_GAME
 // large maps: surfaces kept on the graphics card (tr_bigworld.cpp)
 void R_BigWorld_Free();

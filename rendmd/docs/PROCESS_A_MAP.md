@@ -32,7 +32,7 @@ Times on a slow computer with 2 cores: Theed (300,000 triangles, 104 light pages
 The first profile is a guess: one lamp colour for the whole map, sky and sun from the map's sky shader. The film look comes from your changes to `work/<map>/profile.json`. The script never overwrites it. All keys are in [PROFILE.md](PROFILE.md); `tools/maps/` has the finished ones for Duel of the Fates and Mustafar.
 
 1. **Look at the list that step 3 (prep) prints.** Each line `emits <shader>` is something that gives light. Is a lamp missing? Its shader has no glow stage: give it light in `emit`. Does something shine that should not? Put a part of its name in `skip_shaders`.
-2. **Split the map into rooms** (`zones`, at most 4) and give each its lamp colour and fill light. Use film stills. `viewpos` in the console tells you where you stand.
+2. **Split the map into rooms** (`zones`, at most 12) and give each its lamp colour and fill light. Use film stills. `viewpos` in the console tells you where you stand.
 3. **Set sun and sky.** `yaw` and `pitch` point to the sun. It must agree with the sun painted on the sky picture.
 4. **Doors that are open during play** go in `movers_open` (their `targetname`), or they block the light.
 5. **Area lights** help where a film set had soft light from above and the map has no lamp.

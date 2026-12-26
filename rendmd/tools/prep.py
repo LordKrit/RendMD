@@ -115,6 +115,8 @@ for a in C.get('area_lights',[]):
         for i in range(a['nx']):
             for j in range(a['ny']):
                 A.append((a['grid_min'][0]+(a['grid_max'][0]-a['grid_min'][0])*(i+.5)/a['nx'],a['grid_min'][1]+(a['grid_max'][1]-a['grid_min'][1])*(j+.5)/a['ny'],a['grid_min'][2],0,0,-1,a['size']**2,*a['radiance']))
+for x,y,z,nx,ny,nz,size,r,g,b in C.get('spots',[]):   # single lamps: place, direction they shine, edge length, light
+    k=math.sqrt(nx*nx+ny*ny+nz*nz); A.append((x,y,z,nx/k,ny/k,nz/k,size**2,r,g,b))
 f.write(struct.pack('<i',len(A))); 
 for a in A: f.write(struct.pack('<10f',*a))
 vo=C['volume']; n=[int((vo['max'][k]-vo['min'][k])/vo['step'][k])+1 for k in range(3)]; f.write(struct.pack('<6f3i',*vo['min'],*vo['step'],*n))

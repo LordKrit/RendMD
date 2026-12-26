@@ -5,7 +5,7 @@
 ## Light (needs `prep` and `bake` after a change)
 | key | meaning |
 |---|---|
-| `zones` | rooms, at most 4, the first that holds a point counts. `min`, `max` box. `lamp` colour of all lamps in it. `fill` faint light from nowhere, seen in the distance `fill_dist`: keeps corners from going black, stands for bounce the map cannot give. `dim` strength of the room's baked light in the renderer. `name` for the statistics |
+| `zones` | rooms, at most 12, the first that holds a point counts. `min`, `max` box. `lamp` colour of all lamps in it. `fill` faint light from nowhere, seen in the distance `fill_dist`: keeps corners from going black, stands for bounce the map cannot give. `dim` strength of the room's baked light in the renderer. `name` for the statistics |
 | `lamp_radiance` | how bright glowing textures are for the light, 7-9 |
 | `sky` | `shader`: part of the sky shader's name. `radiance`: light of the sky. Overcast 1, blue day 1-1.5, film daylight through a hangar door 3.6 4.1 4.9 |
 | `sun` | `yaw`, `pitch` towards the sun in degrees, `color`, `soft` width of the disc in degrees (soft edges of shadows). Leave out for none |
@@ -13,6 +13,7 @@
 | `skip_shaders` | parts of names of surfaces that neither block nor give light: energy fields, glass, helpers |
 | `movers_open` | `targetname` of doors that count as open |
 | `area_lights` | lamps without a surface. Grid: `grid_min`, `grid_max`, `nx`, `ny`, `size`, `radiance`, shining down. Ring: `ring` [x,y], `radius`, `z`, `count`, `size`, `yaw0`, `down` 0-1, `radiance` |
+| `spots` | single lamps without a surface, for statues lit from below or a beam through a door: `[x, y, z, dirx, diry, dirz, edge length, r, g, b]` each |
 | `volume` | box and `step` of the light points for characters and haze. Cover where people walk, 64 units is fine, below 250,000 points |
 
 ## Look (needs only `scene`)

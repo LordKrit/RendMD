@@ -113,7 +113,7 @@ rendmd/<map>/scene.cfg: what this map has. The file switches the path on for the
   drop <image>                                               painted reflection stages to leave out (part of the image name)
 ========================================================================
 */
-struct scene_t { bool own; int zones, columns, drops; vec4_t zmin[4], zmax[4], lamp[4], col[16]; char plasma[64], glass[64], strip[64], drop[8][64]; float stripY; char lava[64]; vec4_t haze; vec3_t emberMin, emberMax; int embers; float exposure; vec4_t sky; };
+struct scene_t { bool own; int zones, columns, drops; vec4_t zmin[12], zmax[12], lamp[12], col[16]; char plasma[64], glass[64], strip[64], drop[8][64]; float stripY; char lava[64]; vec4_t haze; vec3_t emberMin, emberMax; int embers; float exposure; vec4_t sky; };
 static scene_t s_scene;
 static struct { vec4_t box[8]; float z[8]; int n; } s_heat;	// lava seen from above: rectangle and height
 
@@ -143,7 +143,7 @@ static bool LoadScene(const char* map)
 			ri.FS_FreeFile(buf);
 			return LoadScene(other);
 		}
-		if (!Q_stricmp(key, "zone") && s_scene.zones < 4)
+		if (!Q_stricmp(key, "zone") && s_scene.zones < 12)
 		{
 			const int z = s_scene.zones++;
 			VectorSet4(s_scene.zmin[z], f(0), f(1), f(2), 0); VectorSet4(s_scene.zmax[z], f(3), f(4), f(5), 0); VectorSet4(s_scene.lamp[z], f(6), f(7), f(8), n > 9 ? f(9) : 1.0f);

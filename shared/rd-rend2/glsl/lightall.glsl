@@ -45,9 +45,9 @@ layout(std140) uniform Camera
 	vec4 u_AAA2;	// depth scale, depth bias, history mips, reflection strength
 	vec4 u_AAA3;	// film lighting of the rooms, seconds, bodies, strength of their shadows
 	vec4 u_AAA4;	// zones, columns, light strips above this y, baked light
-	vec4 u_AAAZoneMin[4];
-	vec4 u_AAAZoneMax[4];
-	vec4 u_AAAZoneLamp[4];
+	vec4 u_AAAZoneMin[12];
+	vec4 u_AAAZoneMax[12];
+	vec4 u_AAAZoneLamp[12];
 	vec4 u_AAAColumn[16];
 	vec4 u_AAABody[6];
 	vec4 u_AAASphere[48];
@@ -471,9 +471,9 @@ layout(std140) uniform Camera
 	vec4 u_AAA2;	// depth scale, depth bias, history mips, reflection strength
 	vec4 u_AAA3;	// film lighting of the rooms, seconds, bodies, strength of their shadows
 	vec4 u_AAA4;	// zones, columns, light strips above this y, baked light
-	vec4 u_AAAZoneMin[4];
-	vec4 u_AAAZoneMax[4];
-	vec4 u_AAAZoneLamp[4];
+	vec4 u_AAAZoneMin[12];
+	vec4 u_AAAZoneMax[12];
+	vec4 u_AAAZoneLamp[12];
 	vec4 u_AAAColumn[16];
 	vec4 u_AAABody[6];
 	vec4 u_AAASphere[48];
