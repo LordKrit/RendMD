@@ -50,7 +50,6 @@ ICARUS_Instance::ICARUS_Instance(void)
 	memset(gTaskManagers, 0, sizeof gTaskManagers);
 
 #ifdef _DEBUG
-
 	m_DEBUG_NumSequencerAlloc = 0;
 	m_DEBUG_NumSequencerFreed = 0;
 	m_DEBUG_NumSequencerResidual = 0;
@@ -58,7 +57,6 @@ ICARUS_Instance::ICARUS_Instance(void)
 	m_DEBUG_NumSequenceAlloc = 0;
 	m_DEBUG_NumSequenceFreed = 0;
 	m_DEBUG_NumSequenceResidual = 0;
-
 #endif
 }
 
@@ -95,9 +93,7 @@ int ICARUS_Instance::Free(void)
 		delete* sri;
 
 #ifdef _DEBUG
-
 		m_DEBUG_NumSequencerResidual++;
-
 #endif
 	}
 
@@ -115,9 +111,7 @@ int ICARUS_Instance::Free(void)
 		delete* si;
 
 #ifdef _DEBUG
-
 		m_DEBUG_NumSequenceResidual++;
-
 #endif
 	}
 
@@ -137,7 +131,6 @@ int ICARUS_Instance::Delete(void)
 	Free();
 
 #ifdef _DEBUG
-
 	Com_OPrintf("\nICARUS Instance Debug Info:\n---------------------------\n");
 
 	Com_OPrintf("Sequencers Allocated:\t%d\n", m_DEBUG_NumSequencerAlloc);
@@ -153,7 +146,6 @@ int ICARUS_Instance::Delete(void)
 	Com_OPrintf("Sequences Residual:\t\t%d\n\n", m_DEBUG_NumSequenceResidual);
 
 	Com_OPrintf("\n");
-
 #endif
 
 	delete this;
@@ -179,9 +171,7 @@ CSequencer* ICARUS_Instance::GetSequencer(const int ownerID)
 	STL_INSERT(m_sequencers, sequencer);
 
 #ifdef _DEBUG
-
 	m_DEBUG_NumSequencerAlloc++;
-
 #endif
 
 	return sequencer;
@@ -212,9 +202,7 @@ void ICARUS_Instance::DeleteSequencer(CSequencer* sequencer)
 	delete sequencer;
 
 #ifdef _DEBUG
-
 	m_DEBUG_NumSequencerFreed++;
-
 #endif
 }
 
@@ -235,9 +223,7 @@ CSequence* ICARUS_Instance::GetSequence(void)
 	STL_INSERT(m_sequences, sequence);
 
 #ifdef _DEBUG
-
 	m_DEBUG_NumSequenceAlloc++;
-
 #endif
 
 	return sequence;
@@ -274,9 +260,7 @@ void ICARUS_Instance::DeleteSequence(CSequence* sequence)
 	delete sequence;
 
 #ifdef _DEBUG
-
 	m_DEBUG_NumSequenceFreed++;
-
 #endif
 }
 
@@ -401,7 +385,6 @@ int ICARUS_Instance::SaveSignals(void)
 	signal_m::iterator si;
 	STL_ITERATE(si, m_signals)
 	{
-		//m_interface->I_WriteSaveData( 'ISIG', &numSignals, sizeof( numSignals ) );
 		const char* name = (*si).first.c_str();
 
 		//Make sure this is a valid string

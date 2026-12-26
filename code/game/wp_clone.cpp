@@ -26,13 +26,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "wp_saber.h"
 #include "w_local.h"
 
-//---------------
-//	DC-15 Carbine
-//---------------
-
-extern cvar_t* g_SerenityJediEngineMode;
-extern qboolean NPC_IsMando(const gentity_t* self);
-extern qboolean G_ControlledByPlayer(const gentity_t* self);
 //---------------------------------------------------------
 void WP_FireCloneMissile(gentity_t* ent, vec3_t start, vec3_t dir, const qboolean alt_fire)
 //---------------------------------------------------------
@@ -105,12 +98,6 @@ void WP_FireCloneMissile(gentity_t* ent, vec3_t start, vec3_t dir, const qboolea
 	// we don't want it to bounce forever
 	missile->bounceCount = 8;
 }
-
-extern qboolean WalkCheck(const gentity_t* self);
-extern qboolean PM_CrouchAnim(const int anim);
-extern qboolean G_ControlledByPlayer(const gentity_t* self);
-extern qboolean PM_RunningAnim(int anim);
-extern qboolean PM_WalkingAnim(int anim);
 
 //---------------------------------------------------------
 void WP_FireClone(gentity_t* ent, const qboolean alt_fire)

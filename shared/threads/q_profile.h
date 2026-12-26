@@ -24,7 +24,6 @@ game only records while the viewer is connected.
 #pragma once
 
 #if defined( TRACY_ENABLE ) && defined( __cplusplus )
-
 #include "tracy/Tracy.hpp"
 #include <cstring>
 
@@ -36,14 +35,11 @@ game only records while the viewer is connected.
 #define PROFILE_ZONE_IF( name, cond )	ZoneNamedN( PROFILE_CAT( profZone_, __LINE__ ), name, ( cond ) )
 #define PROFILE_THREAD( name )		tracy::SetThreadName( name )
 #define PROFILE_TEXT( str )			do { const char *profText_ = ( str ); if ( profText_ ) { ZoneText( profText_, strlen( profText_ ) ); } } while ( 0 )
-
 #else
-
 #define PROFILE_ENABLED				0
 #define PROFILE_FRAME()				do {} while ( 0 )
 #define PROFILE_ZONE( name )		do {} while ( 0 )
 #define PROFILE_ZONE_IF( name, cond )	do {} while ( 0 )
 #define PROFILE_THREAD( name )		do {} while ( 0 )
 #define PROFILE_TEXT( str )			do {} while ( 0 )
-
 #endif

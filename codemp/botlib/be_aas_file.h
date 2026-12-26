@@ -44,5 +44,4 @@ qboolean AAS_WriteAASFile(char* filename);
 //dumps the loaded AAS data
 void AAS_DumpAASData();
 //print AAS file information
-void AAS_FileInfo();
 #endif //AASINTERN

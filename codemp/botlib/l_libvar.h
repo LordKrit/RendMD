@@ -60,10 +60,7 @@ libvar_t* LibVar(char* var_name, char* value);
 //creates the library variable if not existing already and returns the value
 float LibVarValue(char* var_name, char* value);
 //creates the library variable if not existing already and returns the value string
-char* LibVarString(char* var_name, char* value);
 //sets the library variable
 void LibVarSet(char* var_name, char* value);
 //returns true if the library variable has been modified
-qboolean LibVarChanged(char* var_name);
 //sets the library variable to unmodified
-void LibVarSetNotModified(char* var_name);

@@ -29,7 +29,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "snd_ambient.h"
 #include "FXExport.h"
 #include "FxUtil.h"
-#include <ghoul2/G2_gore.h>
+#include <ghoul2/ghoul2_gore.h>
 
 extern IHeapAllocator* G2VertSpaceClient;
 extern botlib_export_t* botlib_export;
@@ -144,17 +144,6 @@ void CGVM_EventHandling(const int type)
 	VMSwap v(cgvm);
 
 	cge->EventHandling(type);
-}
-
-int CGVM_PointContents(void)
-{
-	if (cgvm->isLegacy)
-	{
-		return VM_Call(cgvm, CG_POINT_CONTENTS);
-	}
-	VMSwap v(cgvm);
-
-	return cge->PointContents();
 }
 
 void CGVM_GetLerpOrigin(void)
@@ -330,18 +319,6 @@ void CGVM_AutomapInput(void)
 	VMSwap v(cgvm);
 
 	cge->AutomapInput();
-}
-
-void CGVM_MiscEnt(void)
-{
-	if (cgvm->isLegacy)
-	{
-		VM_Call(cgvm, CG_MISC_ENT);
-		return;
-	}
-	VMSwap v(cgvm);
-
-	cge->MiscEnt();
 }
 
 void CGVM_CameraShake(void)
@@ -635,9 +612,6 @@ static int CL_G2API_InitGhoul2Model(void** ghoul2Ptr, const char* fileName, cons
 	const qhandle_t customSkin, const qhandle_t customShader, const int modelFlags,
 	const int lodBias)
 {
-#ifdef _FULL_G2_LEAK_CHECKING
-	g_G2AllocServer = 0;
-#endif
 	return re->G2API_InitGhoul2Model(reinterpret_cast<CGhoul2Info_v**>(ghoul2Ptr), fileName, modelIndex, customSkin, customShader,
 		modelFlags, lodBias);
 }
@@ -672,9 +646,6 @@ static void CL_G2API_CollisionDetectCache(CollisionRecord_t* collRecMap, void* g
 
 static void CL_G2API_CleanGhoul2Models(void** ghoul2Ptr)
 {
-#ifdef _FULL_G2_LEAK_CHECKING
-	g_G2AllocServer = 0;
-#endif
 	re->G2API_CleanGhoul2Models(reinterpret_cast<CGhoul2Info_v**>(ghoul2Ptr));
 }
 
@@ -751,9 +722,6 @@ static void CL_G2API_CopySpecificGhoul2Model(void* g2_from, const int modelFrom,
 
 static void CL_G2API_DuplicateGhoul2Instance(void* g2_from, void** g2_to)
 {
-#ifdef _FULL_G2_LEAK_CHECKING
-	g_G2AllocServer = 0;
-#endif
 	if (!g2_from || !g2_to) return;
 	re->G2API_DuplicateGhoul2Instance(*static_cast<CGhoul2Info_v*>(g2_from), reinterpret_cast<CGhoul2Info_v**>(g2_to));
 }
@@ -765,9 +733,6 @@ static qboolean CL_G2API_HasGhoul2ModelOnIndex(void* ghlInfo, const int modelInd
 
 static qboolean CL_G2API_RemoveGhoul2Model(void* ghlInfo, const int modelIndex)
 {
-#ifdef _FULL_G2_LEAK_CHECKING
-	g_G2AllocServer = 0;
-#endif
 	return re->G2API_RemoveGhoul2Model(static_cast<CGhoul2Info_v**>(ghlInfo), modelIndex);
 }
 
@@ -1942,7 +1907,6 @@ intptr_t CL_CgameSystemCalls(intptr_t* args)
 		return 0;
 
 	case CG_R_WEATHER_CONTENTS_OVERRIDE:
-		//contentOverride = args[1];
 		return 0;
 
 	case CG_RE_WorldEffectCommand:

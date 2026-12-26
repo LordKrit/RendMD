@@ -113,7 +113,6 @@ public:
 	virtual bool IsThisDefinition(void* theDefinition);
 
 protected:
-	bool InitBaseStream();
 
 	CParseStream* m_next;
 };
@@ -274,7 +273,6 @@ public:
 	const char* GetName();
 
 protected:
-	void InitBaseSymbol(const char* symbolName);
 
 	char* m_symbolName;
 };
@@ -289,9 +287,6 @@ public:
 	static CDirectiveSymbol* Create(const char* symbolName);
 	void Delete() override;
 
-	void SetValue(const char* value);
-	const char* GetValue();
-
 protected:
 	void Init(const char* symbolName);
 
@@ -304,8 +299,6 @@ public:
 	CIntSymbol();
 	static CIntSymbol* Create(const char* symbolName, int value);
 	void Delete() override;
-
-	int GetValue();
 
 protected:
 	void Init(const char* symbolName, int value);
@@ -320,12 +313,6 @@ public:
 	~CSymbolTable();
 	static CSymbolTable* Create();
 	void Delete();
-
-	bool AddSymbol(CSymbol* theSymbol);
-	CSymbol* FindSymbol(const char* symbolName);
-	CSymbol* ExtractSymbol(const char* symbolName);
-	void RemoveSymbol(const char* symbolName);
-	void DiscardSymbols();
 
 protected:
 	void Init();
@@ -343,11 +330,6 @@ public:
 	void SetNext(CSymbolLookup* next);
 	void SetParent(CSymbolLookup* parent);
 	CSymbolLookup* GetParent();
-	void SetValue(int value);
-	int GetValue();
-	byte GetByte();
-	CSymbolLookup** GetChildAddress();
-	CSymbolLookup* GetChild();
 
 protected:
 	void Init(byte theByte);
@@ -394,11 +376,7 @@ protected:
 
 using LPTokenizerErrorProc = void (*)(const char* errString);
 
-#ifdef USES_MODULES
-class CTokenizer : public CModule
-#else
 class CTokenizer
-#endif
 {
 public:
 	CTokenizer();
@@ -411,19 +389,7 @@ public:
 
 	CToken* GetToken(unsigned onFlags = 0, unsigned offFlags = 0);
 	CToken* GetToken(keywordArray_t* keywords, unsigned onFlags, unsigned offFlags);
-	void PutBackToken(CToken* theToken, bool commented = false, const char* addedChars = nullptr,
-		bool bIgnoreThisTokenType = false);
-	bool RequireToken(int tokenType);
-	void ScanUntilToken(int tokenType);
-	void SkipToLineEnd();
-	CToken* GetToEndOfLine(int tokenType = TK_IDENTIFIER);
 
-	keywordArray_t* SetKeywords(keywordArray_t* theKeywords);
-	void SetSymbols(keywordArray_t* theSymbols);
-	void SetAdditionalErrors(keywordArray_t* theErrors);
-	void SetErrorProc(LPTokenizerErrorProc errorProc);
-	void AddParseStream(byte* data, long datasize);
-	bool AddParseFile(const char* filename);
 	unsigned int ParseRGB();
 	long GetRemainingSize();
 
@@ -433,30 +399,9 @@ public:
 	void GetCurFilename(char** filename);
 	int GetCurLine();
 
-	const char* LookupToken(int tokenID, keywordArray_t* theTable = nullptr);
-
 protected:
-	void SetError(int theError, const char* errString);
 	virtual void Init(unsigned dwFlags = 0);
-	CToken* FetchToken();
-	bool AddDefineSymbol(CDirectiveSymbol* definesymbol);
 	bool NextChar(byte& theByte);
-	byte Escapement();
-	void InsertSymbol(const char* theSymbol, int theValue);
-	void PutBackChar(byte theByte, int curLine = 0, const char* filename = nullptr);
-	CToken* TokenFromName(const char* name);
-	CToken* HandleDirective();
-	CToken* HandleSlash();
-	CToken* HandleString();
-	CToken* HandleQuote();
-	CToken* HandleIdentifier(byte theByte);
-	CToken* HandleNumeric(byte theByte);
-	CToken* HandleFloat(bool thesign = false, long value = 0);
-	CToken* HandleDecimal(bool thesign = false);
-	CToken* HandleSymbol(byte theByte);
-	CToken* HandleHex(bool thesize);
-	CToken* HandleOctal(bool thesize);
-	int DirectiveFromName(const char* name);
 
 	CParseStream* m_curParseStream;
 	keywordArray_t* m_keywords;

@@ -10,15 +10,10 @@ qboolean showDisplay = qfalse;
 
 int drawBoxesTime = 0;
 int selectedAI = ENTITYNUM_NONE;
-
-extern stringID_table_t BSTable[];
-extern stringID_table_t BSETTable[];
 extern stringID_table_t teamTable[];
 extern stringID_table_t NPCClassTable[];
 extern stringID_table_t RankTable[];
 extern stringID_table_t MoveTypeTable[];
-extern stringID_table_t FPTable[];
-extern cvar_t* com_kotor;
 
 constexpr auto OL_S = 0.5f;
 constexpr auto OL_Y = 30;
@@ -746,14 +741,6 @@ static void Workshop_Set_Aiflags_f(gentity_t* ent)
 	g_entities[selectedAI].NPC->aiFlags = scriptFlags;
 }
 
-// Set weapon
-extern stringID_table_t WPTable[];
-extern void ChangeWeapon(const gentity_t* ent, int new_weapon);
-extern int WP_SaberInitBladeData(gentity_t* ent);
-extern void G_CreateG2AttachedWeaponModel(gentity_t* ent, const char* ps_weapon_model, const int bolt_num, const int weapon_num);
-extern void WP_SaberAddG2SaberModels(gentity_t* ent, int specific_saber_num = -1);
-extern void WP_SaberAddHolsteredG2SaberModels(gentity_t* ent, int specific_saber_num = -1);
-
 static void Workshop_Set_Weapon_f(gentity_t* ent)
 {
 	if (gi.argc() != 2)
@@ -890,11 +877,9 @@ static void Workshop_Set_Leader_f(gentity_t* ent)
 		if (!Q_stricmp(gi.argv(1), "me"))
 		{
 			g_entities[selectedAI].client->leader = g_entities;
-			//g_entities[selectedAI].client->team_leader = g_entities;
 			return;
 		}
 		g_entities[selectedAI].client->leader = &g_entities[atoi(gi.argv(1))];
-		//g_entities[selectedAI].client->team_leader = &g_entities[atoi(gi.argv(1))];
 	}
 
 	vec3_t src = {}, dest = {}, vf = {};
@@ -1010,8 +995,6 @@ static void Workshop_Set_BSetScript_f(gentity_t* ent)
 	gentity_t* selected = &g_entities[selectedAI];
 	selected->behaviorSet[bset] = G_NewString(path);
 }
-
-extern void Q3_SetParm(int entID, int parmNum, const char* parmValue);
 
 static void Workshop_Set_Parm_f(gentity_t* ent)
 {
@@ -1166,10 +1149,6 @@ static void Workshop_Set_Scale_f(gentity_t* ent)
 	selected->s.radius = sqrt(selected->maxs[0] * selected->maxs[0] + selected->maxs[1] * selected->maxs[1]);
 }
 
-// Mind control an NPC
-extern qboolean G_ClearViewEntity(gentity_t* ent);
-extern void G_SetViewEntity(gentity_t* self, gentity_t* view_entity);
-
 static void Workshop_MindControl_f(gentity_t* ent)
 {
 	gentity_t* selected = &g_entities[selectedAI];
@@ -1266,11 +1245,6 @@ static void Workshop_Stamina_f(gentity_t* ent)
 	}
 }
 
-extern void WP_RemoveSaber(gentity_t* ent, int saberNum);
-extern qboolean WP_SaberParseParms(const char* SaberName, saberInfo_t* saber, qboolean setColors = qtrue);
-extern qboolean WP_UseFirstValidSaberStyle(const gentity_t* ent, int* saberAnimLevel);
-extern void WP_SaberSetDefaults(saberInfo_t* saber, qboolean set_colors = qtrue);
-
 static int WP_SetSaberNPCModel(gclient_t* client, const class_t npcClass)
 {
 	if (client)
@@ -1319,44 +1293,6 @@ static int WP_SetSaberNPCModel(gclient_t* client, const class_t npcClass)
 	}
 }
 
-static void WP_RemovenpcSaber(gentity_t* ent, const int saberNum)
-{
-	gentity_t* selected = &g_entities[selectedAI];
-
-	if (!selected || !selected->client)
-	{
-		return;
-	}
-	//reset everything for this saber just in case
-	WP_SaberSetDefaults(&selected->client->ps.saber[saberNum]);
-
-	selected->client->ps.dualSabers = qfalse;
-	selected->client->ps.saber[saberNum].Deactivate();
-	selected->client->ps.saber[saberNum].SetLength(0.0f);
-	if (selected->weaponModel[saberNum] > 0)
-	{
-		gi.G2API_SetSkin(&selected->ghoul2[selected->weaponModel[saberNum]], -1, 0);
-		gi.G2API_RemoveGhoul2Model(selected->ghoul2, selected->weaponModel[saberNum]);
-		selected->weaponModel[saberNum] = -1;
-	}
-	if (selected->client->ps.saberAnimLevel == SS_DUAL || selected->client->ps.saberAnimLevel == SS_STAFF)
-	{
-		//change to the style to the default
-		for (int i = SS_NONE + 1; i < SS_NUM_SABER_STYLES; i++)
-		{
-			if (selected->client->ps.saberStylesKnown & 1 << i)
-			{
-				selected->client->ps.saberAnimLevel = i;
-				if (selected->s.number < MAX_CLIENTS)
-				{
-					cg.saberAnimLevelPending = selected->client->ps.saberAnimLevel;
-				}
-				break;
-			}
-		}
-	}
-}
-
 static void WP_SetSaberNPCEntModelSkin(gentity_t* ent, gentity_t* saberent)
 {
 	const gentity_t* selected = &g_entities[selectedAI];
@@ -1400,54 +1336,6 @@ static void WP_SetSaberNPCEntModelSkin(gentity_t* ent, gentity_t* saberent)
 			// put it in the config strings
 			// and set the ghoul2 model to use it
 			gi.G2API_SetSkin(&saberent->ghoul2[0], G_SkinIndex(selected->client->ps.saber[0].skin), saberSkin);
-			saberent->s.modelindex2 = saberSkin;
-		}
-	}
-}
-
-static void WP_SetSecondSaberNPCEntModelSkin(gentity_t* ent, gentity_t* saberent)
-{
-	const gentity_t* selected = &g_entities[selectedAI];
-	int saberModel = 0;
-	qboolean newModel = qfalse;
-
-	if (!selected->client->ps.saber[1].model)
-	{
-		saberModel = WP_SetSaberNPCModel(selected->client, selected->client->NPC_class);
-	}
-	else
-	{
-		//got saberModel from NPCs.cfg
-		saberModel = G_ModelIndex(selected->client->ps.saber[1].model);
-	}
-	if (saberModel && saberent->s.modelindex != saberModel)
-	{
-		if (saberent->playerModel >= 0)
-		{
-			//remove the old one, if there is one
-			gi.G2API_RemoveGhoul2Model(saberent->ghoul2, saberent->playerModel);
-		}
-		//add the new one
-		saberent->playerModel = gi.G2API_InitGhoul2Model(saberent->ghoul2, selected->client->ps.saber[1].model,
-			saberModel, NULL_HANDLE, NULL_HANDLE, 0, 0);
-		saberent->s.modelindex = saberModel;
-		newModel = qtrue;
-	}
-	//set skin, too
-	if (selected->client->ps.saber[1].skin == nullptr)
-	{
-		gi.G2API_SetSkin(&saberent->ghoul2[0], -1, 0);
-	}
-	else
-	{
-		//if this saber has a customSkin, use it
-		// lets see if it's out there
-		const int saberSkin = gi.RE_RegisterSkin(selected->client->ps.saber[1].skin);
-		if (saberSkin && (newModel || saberent->s.modelindex2 != saberSkin))
-		{
-			// put it in the config strings
-			// and set the ghoul2 model to use it
-			gi.G2API_SetSkin(&saberent->ghoul2[0], G_SkinIndex(selected->client->ps.saber[1].skin), saberSkin);
 			saberent->s.modelindex2 = saberSkin;
 		}
 	}
@@ -1620,10 +1508,6 @@ static void Workshop_Set_SaberSingle_f(gentity_t* ent)
 	WP_RemoveSaber(selected, 1);
 	WP_UseFirstValidSaberStyle(selected, &selected->client->ps.saberAnimLevel);
 }
-
-extern saber_colors_t TranslateSaberColor(const char* name);
-extern cvar_t* g_NPCsabercolor;
-extern cvar_t* g_NPCsabertwocolor;
 
 static void Workshop_Set_SaberColor_f(gentity_t* ent)
 {

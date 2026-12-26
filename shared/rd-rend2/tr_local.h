@@ -78,8 +78,13 @@ typedef unsigned int glIndex_t;
 
 #define	MAX_FBOS      512
 #define MAX_VISCOUNTS 5
+#ifndef REND2_RENDMD
+#define MAX_VBOS      4096
+#define MAX_IBOS      4096
+#else /* REND2_RENDMD */
 #define MAX_VBOS      16384	// large maps, was 4096
 #define MAX_IBOS      16384
+#endif /* REND2_RENDMD */
 #define MAX_G2_BONES  256
 #define MAX_GPU_FOGS  24
 
@@ -185,7 +190,9 @@ extern cvar_t* r_ssao;
 extern cvar_t* r_ambientCube;	// directional ambient + floor bounce on models (KatarnEngine)
 extern cvar_t* r_aoHorizon;	// horizon-based SSAO (KatarnEngine)
 extern cvar_t* r_reshadeDepth;	// copy the world depth to the window for ReShade (KatarnEngine)
+#ifdef REND2_RENDMD
 float R_NearClip(bool world);	// large maps: a little further out, for the depth buffer
+#endif /* REND2_RENDMD */
 extern cvar_t* r_distanceCull;	// view distance override, 0 = map / automatic (KatarnEngine)
 
 extern cvar_t* r_normalMapping;
@@ -468,7 +475,9 @@ typedef struct dlight_s {
 	vec3_t	transformed;		// origin in local coordinate system
 	int		additive;			// texture detail is lost tho when the lightmap is dark
 	int		noShadow;			// r_dlightShadowMax: this light casts no shadow this frame (R_GatherFrameViews)
-	int		blade;				// RendMD: 1 + the saber blade this light is
+#ifdef REND2_RENDMD
+	int		blade;				// RendMD9: 1 + the saber blade this light is
+#endif /* REND2_RENDMD */
 } dlight_t;
 
 // a trRefEntity_t has all the information passed in by
@@ -477,7 +486,9 @@ typedef struct trRefEntity_s {
 	refEntity_t	e;
 
 	float		axisLength;		// compensate for non-normalized axis
-	int			rmdHidden;		// RendMD draws this one itself (tr_aaa.cpp)
+#ifdef REND2_RENDMD
+	int			rmdHidden;		// RendMD9 draws this one itself (tr_aaa.cpp)
+#endif /* REND2_RENDMD */
 
 	qboolean	needDlights;	// true for bmodels that touch a dlight
 	qboolean	lightingCalculated;
@@ -531,7 +542,6 @@ typedef struct IBO_s
 {
 	uint32_t        indexesVBO;
 	size_t          indexesSize;	// amount of memory data allocated for all triangles in bytes
-	//  uint32_t        ofsIndexes;
 } IBO_t;
 
 //===============================================================================
@@ -772,6 +782,7 @@ struct SurfaceSpriteBlock
 	float pad0[2];
 };
 
+#ifdef REND2_RENDMD
 // "cinematic" path constants (tr_aaa.cpp)
 struct aaaConst_t	// appended to the Camera uniform block
 {
@@ -789,6 +800,7 @@ struct aaaConst_t	// appended to the Camera uniform block
 	vec4_t bladeB[8];				// tip, reach
 	vec4_t outdoor[6];				// open worlds, tr_outdoor.cpp
 };
+#endif /* REND2_RENDMD */
 struct CameraBlock
 {
 	matrix_t viewProjectionMatrix;
@@ -801,7 +813,9 @@ struct CameraBlock
 	float pad2;
 	vec3_t viewUp;
 	float pad3;
+#ifdef REND2_RENDMD
 	aaaConst_t aaa;
+#endif /* REND2_RENDMD */
 };
 
 struct SceneBlock
@@ -830,7 +844,12 @@ struct LightsBlock
 	matrix_t shadowVP3;
 
 	int numLights;
+#ifndef REND2_RENDMD
 	float pad0[3];
+#else /* REND2_RENDMD */
+	float rend2Exposure, rend2White;	// R_AAA_Rend2Tone
+	float pad0;
+#endif /* REND2_RENDMD */
 
 	Light lights[MAX_DLIGHTS];
 };
@@ -980,9 +999,11 @@ constexpr int TB_SLICEBLOODMAP = 11;
 constexpr int TB_SLICEGLOWMAP = 12;
 // grass cutting (tr_surface.cpp, tr_grasscut.h): the cut grid the surface sprite shader reads
 constexpr int TB_GRASSCUTMAP = 13;
+#ifdef REND2_RENDMD
 constexpr int TB_AAAHISTORYMAP = 14;	// last frame's HDR view with mips (tr_aaa.cpp)
 constexpr int TB_OUTDOOR = 16;			// 6 pictures of the ground of open worlds (tr_outdoor.cpp)
 constexpr int TB_AAADEPTHMAP = 15;		// this frame's depth prepass
+#endif /* REND2_RENDMD */
 
 typedef enum
 {
@@ -1111,8 +1132,11 @@ typedef struct shader_s {
 
 	int			surfaceFlags;			// if explicitlyDefined, this will have SURF_* flags
 	int			contentFlags;
+#ifdef REND2_RENDMD
 	int			aaaKind;				// r_aaa: 1 the plasma in the generator columns, 2 their glass, 3 the light strips down the pit
 	int			aaaLast;				// its last stage
+	bool		aaaBlade;				// a picture of a saber: blade, glow, trail, flare
+#endif /* REND2_RENDMD */
 	qboolean	noSsr;					// r_ssr material mask (Jace 2026-11-04): matte ground (grass, sand, mud...), never gets r_ssr reflections
 
 	qboolean	entityMergable;			// merge across entites optimizable (smoke, blood)
@@ -1658,9 +1682,11 @@ typedef enum
 	UNIFORM_SSRNOREFLECT,
 	UNIFORM_GODRAYSUN,
 	UNIFORM_GODRAYPARAMS,
+#ifdef REND2_RENDMD
 	UNIFORM_AAAHISTORYMAP,
 	UNIFORM_AAADEPTHMAP,
 	UNIFORM_OUTALB, UNIFORM_OUTNRM, UNIFORM_OUTMACRO, UNIFORM_OUTSPLAT, UNIFORM_OUTWASH, UNIFORM_OUTTOWN,
+#endif /* REND2_RENDMD */
 
 	UNIFORM_COUNT
 } uniform_t;
@@ -1955,9 +1981,6 @@ typedef struct
 	vec3_t          lightdir;
 	vec4_t			vertexColors[MAXLIGHTMAPS];
 
-#if DEBUG_OPTIMIZEVERTICES
-	unsigned int    id;
-#endif
 } srfVert_t;
 
 #ifdef _G2_GORE
@@ -1992,8 +2015,10 @@ typedef struct srfG2GoreSurface_s
 } srfG2GoreSurface_t;
 #endif
 
+#ifdef REND2_RENDMD
 struct srfThin_t { vec3_t xyz; uint32_t normal; };
 
+#endif /* REND2_RENDMD */
 // srfBspSurface_t covers SF_GRID, SF_TRIANGLES, SF_POLY, and SF_VBO_MESH
 typedef struct srfBspSurface_s
 {
@@ -2015,9 +2040,13 @@ typedef struct srfBspSurface_s
 
 	// vertexes
 	int             numVerts;
+#ifndef REND2_RENDMD
+	srfVert_t* verts;
+#else /* REND2_RENDMD */
 	srfVert_t* verts;				// NULL in open worlds, which keep only this:
 	struct srfThin_t* thin;
 	const drawVert_t* raw;	// the file, while it loads
+#endif /* REND2_RENDMD */
 
 	// BSP VBO offsets
 	int             firstVert;
@@ -2438,7 +2467,11 @@ void R_Modellist_f(void);
 #define	MAX_DRAWIMAGES			2048
 #define	MAX_SKINS				1024
 
+#ifndef REND2_RENDMD
+#define	MAX_DRAWSURFS			0x10000
+#else /* REND2_RENDMD */
 #define	MAX_DRAWSURFS			0x40000	// large maps, was 0x10000
+#endif /* REND2_RENDMD */
 #define	DRAWSURF_MASK			(MAX_DRAWSURFS-1)
 
 #define MAX_INSTANCES			256
@@ -2695,6 +2728,9 @@ typedef struct trGlobals_s {
 
 	image_t* renderImage;
 	image_t* glowImage;
+#ifdef REND2_RENDMD
+	image_t* bladeImage;			// flat saber blades, not in the scene (rmd_3dSabers 0, see R_AAA_BladeLayer)
+#endif /* REND2_RENDMD */
 	image_t* ssrMaskImage;			// r_ssr material mask (Jace 2026-11-04): 1 = no screen space reflections here (grass, sand, mud...)
 	image_t* glowImageScaled[6];
 	image_t* velocityImage;
@@ -3153,7 +3189,6 @@ void R_SetupViewParmsForOrthoRendering(
 void R_SortAndSubmitDrawSurfs(drawSurf_t* drawSurfs, int numDrawSurfs);
 
 void R_RenderView(const viewParms_t* parms);
-void R_RenderDlightCubemaps();
 void R_SetupPshadowMaps(trRefdef_t* refdef);
 void R_RenderCubemapSide(int cubemapIndex, int cubemapSide, bool bounce);
 void R_GatherFrameViews(trRefdef_t* refdef);
@@ -3164,18 +3199,17 @@ void R_AddPolygonSurfaces(const trRefdef_t* refdef);
 void R_DecomposeSort(uint32_t sort, int* entityNum, shader_t** shader, int* cubemap, int* postRender);
 uint32_t R_CreateSortKey(int entityNum, int sortedShaderIndex, int cubemapIndex, int postRender);
 void R_AddDrawSurf(surfaceType_t* surface, int entityNum, const shader_t* shader, int fogIndex, const  int dlightMap, int postRender, int cubemap);
+#ifdef REND2_RENDMD
 // holograms (console command holo): the add-on marks its draw calls like this and puts the direction and strength of the
 // character's own lamp into lightingOrigin
 bool R_IsHologram(const trRefEntity_t* refEntity);
+#endif /* REND2_RENDMD */
 bool R_IsPostRenderEntity(const trRefEntity_t* refEntity);
 
 void R_CalcMikkTSpaceBSPSurface(int numSurfaces, packedVertex_t* vertices, glIndex_t* indices);
 void R_CalcMikkTSpaceMD3Surface(int numSurfaces, mdvVertex_t* verts, uint32_t* tangents, mdvSt_t* texcoords, glIndex_t* indices);
 void R_CalcMikkTSpaceGlmSurface(int numSurfaces, mdxmVertex_t* vertices, mdxmVertexTexCoord_t* textureCoordinates, uint32_t* tangents, glIndex_t* indices);
 
-void R_CalcTexDirs(vec3_t sdir, vec3_t tdir, const vec3_t v1, const vec3_t v2,
-	const vec3_t v3, const vec2_t w1, const vec2_t w2, const vec2_t w3);
-void R_CalcTbnFromNormalAndTexDirs(vec3_t tangent, vec3_t bitangent, vec3_t normal, vec3_t sdir, vec3_t tdir);
 qboolean R_CalcTangentVectors(srfVert_t* dv[3]);
 
 #define	CULL_IN		0		// completely unclipped
@@ -3191,7 +3225,6 @@ int R_CullLocalPointAndRadius(const vec3_t pt, const float radius);
 
 void R_SetupProjection(viewParms_t* dest, float zProj, float zFar, qboolean computeFrustum);
 void R_RotateForEntity(const trRefEntity_t* ent, const viewParms_t* viewParms, orientationr_t* ori);
-void R_BindAnimatedImageToTMU(textureBundle_t* bundle, int tmu);
 
 /*
 ** GL wrapper/helper functions
@@ -3290,6 +3323,7 @@ void RE_HunkClearCrap(void);
 extern const int lightmapsNone[MAXLIGHTMAPS];
 extern const int lightmaps2d[MAXLIGHTMAPS];
 extern const int lightmapsVertex[MAXLIGHTMAPS];
+const int* R_ModelLightmaps(const char* model); // (the light of the shaders of a model file: tr_shader.cpp)
 extern const int lightmapsFullBright[MAXLIGHTMAPS];
 extern const byte stylesDefault[MAXLIGHTMAPS];
 
@@ -3343,14 +3377,11 @@ struct shaderCommands_s
 	vec2_t		texCoords[SHADER_MAX_VERTEXES][NUM_TESS_TEXCOORDS] QALIGN(16);
 	vec4_t		vertexColors[SHADER_MAX_VERTEXES] QALIGN(16);
 	uint32_t    lightdir[SHADER_MAX_VERTEXES] QALIGN(16);
-	//int			vertexDlightBits[SHADER_MAX_VERTEXES] QALIGN(16);
 
 	IBO_t* externalIBO;
 	qboolean    useInternalVBO;
 
 	stageVars_t	svars QALIGN(16);
-
-	//color4ub_t	constantColor255[SHADER_MAX_VERTEXES] QALIGN(16);
 
 	shader_t* shader;
 	float		shaderTime;
@@ -3438,7 +3469,6 @@ FLARES
 void R_ClearFlares(void);
 
 void RB_AddFlare(void* surface, int fogNum, vec3_t point, vec3_t color, vec3_t normal);
-void RB_AddDlightFlares(void);
 void RB_RenderFlares(void);
 
 /*
@@ -3544,7 +3574,6 @@ void			RB_UpdateGoreVertexData(struct gpuFrame_t* currentFrame, srfG2GoreSurface
 void			RB_CommitInternalBufferData();
 
 void			RB_BindUniformBlock(GLuint ubo, uniformBlock_t block, size_t offset);
-size_t			RB_BindAndUpdateFrameUniformBlock(uniformBlock_t block, void* data);
 void			RB_AddShaderToShaderInstanceUBO(shader_t* shader);
 size_t			RB_AddShaderInstanceBlock(void* data);
 void			RB_UpdateConstants(const trRefdef_t* refdef);
@@ -3752,8 +3781,6 @@ void R_ShutdownRenderJobs();
 void RB_TransformBones(const trRefEntity_t* ent, const trRefdef_t* refdef, int currentFrameNum, gpuFrame_t* frame);
 int RB_GetBoneUboOffset(CRenderableSurface* surf);
 int RB_GetPreviousBoneUboOffset(CRenderableSurface* surf);
-void RB_SetBoneUboOffset(CRenderableSurface* surf, int offset, int currentFrameNum);
-void RB_FillBoneBlock(CRenderableSurface* surf, mat3x4_t* outMatrices);
 /*
 Ghoul2 Insert End
 */
@@ -4039,7 +4066,11 @@ struct gpuFrame_t
 
 // all of the information needed by the back end must be
 // contained in a backEndData_t.
+#ifndef REND2_RENDMD
+#define PER_FRAME_MEMORY_BYTES (64 * 1024 * 1024) // was 32 MB: a view of the whole map (no vis, e.g. from outside the world) ran out (2026-11-03)
+#else /* REND2_RENDMD */
 #define PER_FRAME_MEMORY_BYTES (192 * 1024 * 1024) // large maps, was 64. // was 32 MB: a view of the whole map (no vis, e.g. from outside the world) ran out (2026-11-03)
+#endif /* REND2_RENDMD */
 class Allocator;
 struct Pass;
 typedef struct backEndData_s {
@@ -4200,6 +4231,9 @@ struct RenderState
 	bool ssrMaskBlend; // r_ssr (2026-11-17): a blended saber blade draw that still adds its brightness to the SSR mask
 	bool glowStage; // the shader stage is a "glow" stage (writes its colour to the glow attachment, 2026-12-03)
 	bool noGlowWrite; // the draw leaves the glow attachment alone (additive weather, 2026-12-21)
+#ifdef REND2_RENDMD
+	int bladeLayer; // 0 the draw is not on the layer of the flat sabers, 1 a saber, 2 smoke and the like in front of one
+#endif /* REND2_RENDMD */
 };
 
 struct DrawItem
@@ -4225,11 +4259,6 @@ struct DrawItem
 	DrawCommand draw;
 };
 
-void DrawItemSetSamplerBindings(
-	DrawItem& drawItem,
-	const SamplerBinding* bindings,
-	uint32_t count,
-	Allocator& allocator);
 void DrawItemSetUniformBlockBindings(
 	DrawItem& drawItem,
 	const UniformBlockBinding* bindings,
@@ -4313,7 +4342,9 @@ uint32_t RB_CreateSortKey(const DrawItem& item, int stage, int layer);
 uint32_t RB_CreateSkySortKey(const DrawItem& item, int stage, int skyNumber, int layer);
 void RB_AddDrawItem(Pass* pass, uint32_t sortKey, const DrawItem& drawItem);
 DepthRange RB_GetDepthRange(const trRefEntity_t* re, const shader_t* shader);
+#ifdef REND2_RENDMD
 
 #include "tr_aaa.h"
+#endif /* REND2_RENDMD */
 
 #endif //TR_LOCAL_H

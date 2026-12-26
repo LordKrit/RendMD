@@ -63,5 +63,4 @@ void FBO_Blit(FBO_t* src, vec4i_t srcBox, vec2_t srcTexScale, FBO_t* dst, vec4i_
 
 void FBO_FastBlit(FBO_t* src, vec4i_t srcBox, FBO_t* dst, vec4i_t dstBox, int buffers, int filter);
 void FBO_FastBlitIndexed(FBO_t* src, FBO_t* dst, int srcReadBuffer, int dstDrawBuffer, int buffers, int filter);
-
 #endif

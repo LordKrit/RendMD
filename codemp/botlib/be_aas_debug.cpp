@@ -38,7 +38,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "l_memory.h"
 #include "l_script.h"
 #include "l_precomp.h"
-#include "l_struct.h"
 #include "l_libvar.h"
 #include "aasfile.h"
 #include "botlib.h"
@@ -71,13 +70,6 @@ void AAS_ClearShownPolygons()
 		debugpolygons[i] = 0;
 	} //end for
 //*/
-/*
-	for (i = 0; i < MAX_DEBUGPOLYGONS; i++)
-	{
-		botimport.DebugPolygonDelete(i);
-		debugpolygons[i] = 0;
-	} //end for
-*/
 } //end of the function AAS_ClearShownPolygons
 //===========================================================================
 //
@@ -109,7 +101,6 @@ void AAS_ClearShownDebugLines()
 	{
 		if (debuglines[i])
 		{
-			//botimport.DebugLineShow(debuglines[i], NULL, NULL, LINECOLOR_NONE);
 			botimport.DebugLineDelete(debuglines[i]);
 			debuglines[i] = 0;
 			debuglinevisible[i] = qfalse;
@@ -391,94 +382,6 @@ static void AAS_ShowFacePolygon(const int facenum, const int color, const int fl
 // Returns:					-
 // Changes Globals:		-
 //===========================================================================
-void AAS_ShowArea(const int areanum, const int groundfacesonly)
-{
-	int areaedges[MAX_DEBUGLINES];
-	int n = 0, color = 0, line = 0;
-
-	//
-	int numareaedges = 0;
-	//
-	if (areanum < 0 || areanum >= aasworld.numareas)
-	{
-		botimport.Print(PRT_ERROR, "area %d out of range [0, %d]\n",
-			areanum, aasworld.numareas);
-		return;
-	} //end if
-	//pointer to the convex area
-	const aas_area_t* area = &aasworld.areas[areanum];
-	//walk through the faces of the area
-	for (int i = 0; i < area->numfaces; i++)
-	{
-		const int facenum = abs(aasworld.faceindex[area->firstface + i]);
-		//check if face number is in range
-		if (facenum >= aasworld.numfaces)
-		{
-			botimport.Print(PRT_ERROR, "facenum %d out of range\n", facenum);
-		} //end if
-		const aas_face_t* face = &aasworld.faces[facenum];
-		//ground faces only
-		if (groundfacesonly)
-		{
-			if (!(face->faceflags & (FACE_GROUND | FACE_LADDER))) continue;
-		} //end if
-		//walk through the edges of the face
-		for (int j = 0; j < face->numedges; j++)
-		{
-			//edge number
-			const int edgenum = abs(aasworld.edgeindex[face->firstedge + j]);
-			//check if edge number is in range
-			if (edgenum >= aasworld.numedges)
-			{
-				botimport.Print(PRT_ERROR, "edgenum %d out of range\n", edgenum);
-			} //end if
-			//check if the edge is stored already
-			for (n = 0; n < numareaedges; n++)
-			{
-				if (areaedges[n] == edgenum) break;
-			} //end for
-			if (n == numareaedges && numareaedges < MAX_DEBUGLINES)
-			{
-				areaedges[numareaedges++] = edgenum;
-			} //end if
-		} //end for
-		//AAS_ShowFace(facenum);
-	} //end for
-	//draw all the edges
-	for (n = 0; n < numareaedges; n++)
-	{
-		for (line = 0; line < MAX_DEBUGLINES; line++)
-		{
-			if (!debuglines[line])
-			{
-				debuglines[line] = botimport.DebugLineCreate();
-				debuglinevisible[line] = qfalse;
-				numdebuglines++;
-			} //end if
-			if (!debuglinevisible[line])
-			{
-				break;
-			} //end else
-		} //end for
-		if (line >= MAX_DEBUGLINES) return;
-		const aas_edge_t* edge = &aasworld.edges[areaedges[n]];
-		if (color == LINECOLOR_RED) color = LINECOLOR_BLUE;
-		else if (color == LINECOLOR_BLUE) color = LINECOLOR_GREEN;
-		else if (color == LINECOLOR_GREEN) color = LINECOLOR_YELLOW;
-		else color = LINECOLOR_RED;
-		botimport.DebugLineShow(debuglines[line],
-			aasworld.vertexes[edge->v[0]],
-			aasworld.vertexes[edge->v[1]],
-			color);
-		debuglinevisible[line] = qtrue;
-	} //end for*/
-} //end of the function AAS_ShowArea
-//===========================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
 void AAS_ShowAreaPolygons(const int areanum, const int color, const int groundfacesonly)
 {
 	//
@@ -600,7 +503,6 @@ void AAS_ShowReachability(aas_reachability_t* reach)
 	aas_clientmove_t move;
 
 	AAS_ShowAreaPolygons(reach->areanum, 5, qtrue);
-	//AAS_ShowArea(reach->areanum, qtrue);
 	AAS_DrawArrow(reach->start, reach->end, LINECOLOR_BLUE, LINECOLOR_YELLOW);
 	//
 	if ((reach->traveltype & TRAVELTYPE_MASK) == TRAVEL_JUMP ||
@@ -742,12 +644,6 @@ void AAS_FloodAreas_r(const int areanum, const int cluster, int* done)
 			continue;
 		if (AAS_AreaCluster(nextareanum) != cluster)
 			continue;
-		/*
-		if ((reach->traveltype & TRAVELTYPE_MASK) == TRAVEL_WALKOFFLEDGE)
-		{
-			AAS_DebugLine(reach->start, reach->end, 1);
-		}
-		*/
 		AAS_FloodAreas_r(nextareanum, cluster, done);
 	}
 }

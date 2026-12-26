@@ -140,7 +140,6 @@ static const char* bloomBrightPassPxShader =
 "END\n";
 /***********************************************************************************************************/
 
-#define GL_PROGRAM_ERROR_STRING_ARB						0x8874
 #define GL_PROGRAM_ERROR_POSITION_ARB					0x864B
 
 void ARB_InitGPUShaders()
@@ -164,7 +163,6 @@ void ARB_InitGPUShaders()
 			static_cast<GLsizei>(strlen((char*)g_strGlowVShaderARB)),
 			g_strGlowVShaderARB);
 
-		// const GLubyte *strErr = qglGetString(GL_PROGRAM_ERROR_STRING_ARB);
 		int i_err_pos = 0;
 		qglGetIntegerv(GL_PROGRAM_ERROR_POSITION_ARB, &i_err_pos);
 		assert(i_err_pos == -1);
@@ -245,7 +243,6 @@ void ARB_InitGPUShaders()
 			static_cast<GLsizei>(strlen((char*)g_strGlowPShaderARB)),
 			g_strGlowPShaderARB);
 
-		// const GLubyte *strErr = qglGetString(GL_PROGRAM_ERROR_STRING_ARB);
 		int i_err_pos = 0;
 		qglGetIntegerv(GL_PROGRAM_ERROR_POSITION_ARB, &i_err_pos);
 		assert(i_err_pos == -1);

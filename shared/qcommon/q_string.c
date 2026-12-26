@@ -15,13 +15,6 @@
 #endif
 #include <stdarg.h>
 
-int Q_isprint(const int c)
-{
-	if (c >= 0x20 && c <= 0x7E)
-		return 1;
-	return 0;
-}
-
 int Q_isprintext(const int c)
 {
 	if (c >= 0x20 && c <= 0x7E)
@@ -36,27 +29,6 @@ int Q_isgraph(const int c)
 	if (c >= 0x21 && c <= 0x7E)
 		return 1;
 	if (c >= 0x80 && c <= 0xFE)
-		return 1;
-	return 0;
-}
-
-int Q_islower(const int c)
-{
-	if (c >= 'a' && c <= 'z')
-		return 1;
-	return 0;
-}
-
-int Q_isupper(const int c)
-{
-	if (c >= 'A' && c <= 'Z')
-		return 1;
-	return 0;
-}
-
-int Q_isalpha(const int c)
-{
-	if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))
 		return 1;
 	return 0;
 }
@@ -216,7 +188,6 @@ void Q_strcat(char* dest, const int size, const char* src)
 	const int l1 = strlen(dest);
 	if (l1 >= size)
 	{
-		//Com_Error( ERR_FATAL, "Q_strcat: already overflowed" );
 		return;
 	}
 	if (strlen(src) + 1 > (size_t)((size_t)size - l1))
@@ -258,29 +229,6 @@ const char* Q_stristr(const char* s, const char* find)
 		s--;
 	}
 	return s;
-}
-
-int Q_PrintStrlen(const char* string)
-{
-	if (!string)
-	{
-		return 0;
-	}
-
-	int len = 0;
-	const char* p = string;
-	while (*p)
-	{
-		if (Q_IsColorString(p))
-		{
-			p += 2;
-			continue;
-		}
-		p++;
-		len++;
-	}
-
-	return len;
 }
 
 /*
@@ -436,7 +384,6 @@ const char* Q_strchrs(const char* string, const char* search)
 }
 
 #if defined(_MSC_VER)
-
 /*
 ====================
 Q_vsnprintf
@@ -466,5 +413,4 @@ int Q_vsnprintf(char* str, size_t size, const char* format, va_list argptr)
 	}
 	return retval;
 }
-
 #endif

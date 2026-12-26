@@ -34,8 +34,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 // bot route (ai_wpnav.c)
 extern wpobject_t* gWPArray[MAX_WPARRAY_SIZE];
-extern int gWPNum;
-extern void LoadPath_ThisLevel(void);
 
 #define NPCPATH_MAX_NODES		64		// waypoints kept per NPC (replanned when used up)
 #define NPCPATH_REPLAN_TIME		3000	// ms before a path is planned again anyway
@@ -730,6 +728,7 @@ void NPC_WPAfterBehavior(gentity_t* self, usercmd_t* cmd)
 		AngleVectors(ang, fwd, right, NULL);
 		cmd->forwardmove = (signed char)(DotProduct(away, fwd) * 127.0f);
 		cmd->rightmove = (signed char)(DotProduct(away, right) * 127.0f);
+		VectorClear(self->client->ps.moveDir); // (the keys count)
 		return;
 	}
 
@@ -742,6 +741,7 @@ void NPC_WPAfterBehavior(gentity_t* self, usercmd_t* cmd)
 		npcPath_t* p = &s_npcPath[n];
 		cmd->forwardmove = 0;
 		cmd->rightmove = 0;
+		VectorClear(self->client->ps.moveDir);
 		if (cmd->upmove > 0)
 		{
 			cmd->upmove = 0;

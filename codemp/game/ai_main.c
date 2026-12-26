@@ -21,6 +21,8 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 ===========================================================================
 */
 
+#include "game/shr_names.h"
+
 /*****************************************************************************
  * name:		ai_main.c
  *
@@ -55,7 +57,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include <qcommon/q_string.h>
 #include "bg_saga.h"
 #include "g_pazaak.h"
-extern qboolean BG_SaberIsCrossguard(const saberInfo_t* saber); // bg_saberLoad.c
 //
 
 #define BOT_THINK_TIME (1000.0f / (float)bot_fps.integer)
@@ -84,7 +85,6 @@ int walktime[MAX_CLIENTS];
 int next_kick[MAX_CLIENTS];
 int next_gloat[MAX_CLIENTS];
 int next_flourish[MAX_CLIENTS];
-#define	APEX_HEIGHT		200.0f
 //data stuff
 qboolean bot_will_fall[MAX_CLIENTS];
 vec3_t jumpPos[MAX_CLIENTS];
@@ -101,24 +101,14 @@ int numbots;
 float floattime;
 //time to do a regular update
 float regularupdate_time;
-extern qboolean PM_SaberInMassiveBounce(const int anim);
-extern qboolean PM_SaberInBashedAnim(const int anim);
-extern qboolean PM_InKnockDown(const playerState_t* ps);
 int bot_get_weapon_range(const bot_state_t* bs);
 int pass_loved_one_check(const bot_state_t* bs, const gentity_t* ent);
-void ExitLevel(void);
-extern qboolean G_HeavyMelee(const gentity_t* attacker);
-void siege_defend_from_attackers(bot_state_t* bs);
 void request_siege_assistance(bot_state_t* bs, const int base_class);
 qboolean switch_siege_ideal_class(const bot_state_t* bs, const char* idealclass);
 extern int rebel_attackers;
 extern int imperial_attackers;
 void bot_behave_attack_basic(bot_state_t* bs, const gentity_t* target);
 extern void G_SoundOnEnt(gentity_t* ent, soundChannel_t channel, const char* sound_path);
-extern qboolean PM_SaberInBounce(int move);
-extern qboolean PM_SaberInReturn(int move);
-extern qboolean PM_SaberInStart(int move);
-extern qboolean PM_SaberInTransition(int move);
 extern void NPC_SetAnim(gentity_t* ent, int setAnimParts, int anim, int setAnimFlags);
 qboolean AttackLocalBreakable(bot_state_t* bs);
 boteventtracker_t gBotEventTracker[MAX_CLIENTS];
@@ -128,8 +118,6 @@ vmCvar_t bot_selfPreserve;	// hurt bots go for health / shield pickups (they nev
 vmCvar_t bot_missionRevive;	// Missions: bots revive downed teammates
 vmCvar_t bot_focusFire;		// bots prefer the enemy their squad leader fights (default 0)
 extern qboolean G_PointInBounds(vec3_t point, vec3_t mins, vec3_t maxs);
-extern siegeClass_t* BG_GetClassOnBaseClass(int team, short classIndex, short cntIndex);
-extern void G_AddVoiceEvent(const gentity_t* self, int event, int speak_debounce_time);
 int numberof_siege_specific_class(int team, const char* classname);
 void bot_aim_leading(bot_state_t* bs, vec3_t headlevel, float lead_amount);
 float bot_weapon_can_lead(const bot_state_t* bs);
@@ -142,13 +130,8 @@ static qboolean bot_is_boba_class(const bot_state_t* bs);
 void adjustfor_strafe(const bot_state_t* bs, vec3_t move_dir);
 void bot_behave_attack(bot_state_t* bs);
 extern const gbuyable_t bg_buylist[];
-extern qboolean IsSurrendering(const gentity_t* self);
-extern qboolean IsRespecting(const gentity_t* self);
-extern qboolean IsCowering(const gentity_t* self);
-extern qboolean IsAnimRequiresResponce(const gentity_t* self);
+extern qboolean IsRESPECTING(const gentity_t* self);
 qboolean G_ThereIsAMaster(void);
-void bot_behave_attack_move(bot_state_t* bs);
-extern qboolean PM_SaberInSmashdown(saberMoveName_t saberMove);
 
 //rww - new bot cvars..
 vmCvar_t bot_forcepowers;
@@ -171,7 +154,6 @@ vmCvar_t bot_sjeai;			// bitmask of SJE bot AI additions (default 1023 = all):
 extern int SHR_ReadMove(const gentity_t* watcher, const gentity_t* target, float lookahead, vec3_t predicted);
 extern int SHR_SwingThreat(const gentity_t* self, const gentity_t* attacker, float reach);
 extern int SHR_CounterSaberStyle(int enemy_style);
-extern qboolean G_ValidSaberStyle(const gentity_t* ent, int saber_style);
 vmCvar_t bot_idlewalk;		// 1: bots walk while they have no enemy, like singleplayer NPCs
 vmCvar_t bot_vehicles;		// 1: bots get on swoops (and the like) near them to go after their enemy, like singleplayer NPCs
 vmCvar_t bot_pvstype;
@@ -208,16 +190,6 @@ gentity_t* eFlagBlue;
 gentity_t* droppedBlueFlag;
 extern teamgame_t teamgame; // g_team.c (CTF flag status)
 
-char* ctfStateNames[] = {
-	"CTFSTATE_NONE",
-	"CTFSTATE_ATTACKER",
-	"CTFSTATE_DEFENDER",
-	"CTFSTATE_RETRIEVAL",
-	"CTFSTATE_GUARDCARRIER",
-	"CTFSTATE_GETFLAGHOME",
-	"CTFSTATE_MAXCTFSTATES"
-};
-
 char* ctfStateDescriptions[] = {
 	"I'm not occupied",
 	"I'm attacking the enemy's base",
@@ -239,8 +211,6 @@ char* teamplayStateDescriptions[] = {
 	"I'm assisting my commanding",
 	"I'm attempting to regroup and form a new squad"
 };
-
-#define DEFEND_MINDISTANCE	200
 
 static int force_jump_needed(vec3_t startvect, vec3_t endvect)
 {
@@ -569,56 +539,6 @@ static qboolean visible(const gentity_t* self, const gentity_t* other)
 	return qfalse;
 }
 
-static gentity_t* find_closest_human_player(vec3_t position, const int enemy_team)
-{
-	float bestdist = 9999;
-	gentity_t* closestplayer = NULL;
-	for (int i = 0; i < MAX_CLIENTS; i++)
-	{
-		gentity_t* player = &g_entities[i];
-		if (!player || !player->client || !player->inuse)
-		{
-			//player not active
-			continue;
-		}
-
-		if (player->r.svFlags & SVF_BOT)
-		{
-			//player bot.
-			continue;
-		}
-
-		if (player->client->playerTeam != enemy_team)
-		{
-			//this player isn't on the team I hate.
-			continue;
-		}
-
-		if (player->health <= 0 || player->s.eFlags & EF_DEAD)
-		{
-			//player is dead, don t use
-			continue;
-		}
-
-		const float dist = Distance(player->client->ps.origin, position);
-		if (dist < bestdist)
-		{
-			closestplayer = player;
-			bestdist = dist;
-		}
-	}
-
-	return closestplayer;
-}
-
-static float vector_distancebot(vec3_t v1, vec3_t v2)
-{
-	vec3_t dir = { 0, 0, 0 };
-
-	VectorSubtract(v2, v1, dir);
-	return VectorLength(dir);
-}
-
 static qboolean check_fall_by_vectors(vec3_t origin, vec3_t angles, const gentity_t* ent)
 {
 	// Check a little in front of us.
@@ -693,37 +613,6 @@ static qboolean check_fall_by_vectors(vec3_t origin, vec3_t angles, const gentit
 
 	last_checkfall_result[ent->s.number] = qfalse;
 	return qfalse; // All is ok!
-}
-
-static void set_enemy_path(bot_state_t* bs)
-{
-	// For aborted jumps.
-	vec3_t fwd = { 0 }, b_angle = { 0 };
-
-	bs->goalAngles[PITCH] = 0;
-	bs->goalAngles[ROLL] = 0;
-
-	VectorCopy(bs->goalAngles, b_angle);
-
-	AngleVectors(b_angle, fwd, NULL, NULL);
-
-	if (!bs->currentEnemy // No enemy!
-		|| check_fall_by_vectors(bs->origin, b_angle, &g_entities[bs->entityNum]) == qtrue) // We're gonna fall!!! (angles, not fwd: 2026-11-25)
-	{
-		if (bs->wpCurrent)
-		{
-			// Fall back to the old waypoint info... Should be already set.
-		}
-		else
-		{
-			bs->beStill = level.time + 1000;
-		}
-	}
-	else
-	{
-		// Set enemy as our goal.
-		VectorCopy(bs->currentEnemy->r.currentOrigin, bs->goalPosition);
-	}
 }
 
 // ------------------------------------------------------------
@@ -1007,35 +896,6 @@ static void ai_mod_jump(bot_state_t* bs)
 	}
 }
 
-static void bot_straight_tp_order_check(gentity_t* ent, const int ordernum, bot_state_t* bs)
-{
-	switch (ordernum)
-	{
-	case 0:
-		if (bs->squadLeader == ent)
-		{
-			bs->teamplayState = 0;
-			bs->squadLeader = NULL;
-		}
-		break;
-	case TEAMPLAYSTATE_FOLLOWING:
-		bs->teamplayState = ordernum;
-		bs->isSquadLeader = 0;
-		bs->squadLeader = ent;
-		bs->wpDestSwitchTime = 0;
-		break;
-	case TEAMPLAYSTATE_ASSISTING:
-		bs->teamplayState = ordernum;
-		bs->isSquadLeader = 0;
-		bs->squadLeader = ent;
-		bs->wpDestSwitchTime = 0;
-		break;
-	default:
-		bs->teamplayState = ordernum;
-		break;
-	}
-}
-
 static void bot_select_weapon(const int client, const int weapon)
 {
 	if (weapon <= WP_NONE)
@@ -1043,116 +903,6 @@ static void bot_select_weapon(const int client, const int weapon)
 		return;
 	}
 	trap->EA_SelectWeapon(client, weapon);
-}
-
-static void BotReportStatus(const bot_state_t* bs)
-{
-	if (level.gametype == GT_TEAM)
-	{
-		trap->EA_SayTeam(bs->client, teamplayStateDescriptions[bs->teamplayState]);
-	}
-	else if (level.gametype == GT_SIEGE)
-	{
-		trap->EA_SayTeam(bs->client, siegeStateDescriptions[bs->siegeState]);
-	}
-	else if (level.gametype == GT_CTF || level.gametype == GT_CTY)
-	{
-		trap->EA_SayTeam(bs->client, ctfStateDescriptions[bs->ctfState]);
-	}
-}
-
-//accept a team order from a player
-void bot_order(gentity_t* ent, const int clientNum, const int ordernum)
-{
-	int state_min = 0;
-	int state_max = 0;
-
-	if (!ent || !ent->client || !ent->client->sess.teamLeader)
-	{
-		return;
-	}
-
-	if (clientNum != -1 && !botstates[clientNum])
-	{
-		return;
-	}
-
-	if (clientNum != -1 && !OnSameTeam(ent, &g_entities[clientNum]))
-	{
-		return;
-	}
-
-	if (level.gametype != GT_CTF && level.gametype != GT_CTY && level.gametype != GT_SIEGE && level.gametype != GT_TEAM)
-	{
-		return;
-	}
-
-	if (level.gametype == GT_CTF || level.gametype == GT_CTY)
-	{
-		state_min = CTFSTATE_NONE;
-		state_max = CTFSTATE_MAXCTFSTATES;
-	}
-	else if (level.gametype == GT_SIEGE)
-	{
-		state_min = SIEGESTATE_NONE;
-		state_max = SIEGESTATE_MAXSIEGESTATES;
-	}
-	else if (level.gametype == GT_TEAM)
-	{
-		state_min = TEAMPLAYSTATE_NONE;
-		state_max = TEAMPLAYSTATE_MAXTPSTATES;
-	}
-
-	if (ordernum < state_min && ordernum != -1 || ordernum >= state_max)
-	{
-		return;
-	}
-
-	if (clientNum != -1)
-	{
-		if (ordernum == -1)
-		{
-			BotReportStatus(botstates[clientNum]);
-		}
-		else
-		{
-			bot_straight_tp_order_check(ent, ordernum, botstates[clientNum]);
-			botstates[clientNum]->state_Forced = ordernum;
-			botstates[clientNum]->chatObject = ent;
-			botstates[clientNum]->chatAltObject = NULL;
-			if (BotDoChat(botstates[clientNum], "OrderAccepted", 1))
-			{
-				botstates[clientNum]->chatTeam = 1;
-			}
-		}
-	}
-	else
-	{
-		int i = 0;
-		while (i < MAX_CLIENTS)
-		{
-			if (botstates[i] && OnSameTeam(ent, &g_entities[i]))
-			{
-				if (ordernum == -1)
-				{
-					BotReportStatus(botstates[i]);
-				}
-				else
-				{
-					bot_straight_tp_order_check(ent, ordernum, botstates[i]);
-					botstates[i]->state_Forced = ordernum;
-					botstates[i]->chatObject = ent;
-					botstates[i]->chatAltObject = NULL;
-					if (BotDoChat(botstates[i], "OrderAccepted", 0))
-					{
-						botstates[i]->chatTeam = 1;
-					}
-				}
-			}
-
-			i++;
-		}
-	}
 }
 
 //See if bot is mind tricked by the client in question
@@ -1234,51 +984,6 @@ static int bot_ai_get_client_state(const int clientNum, playerState_t* state)
 }
 
 /*
-==================
-BotAI_GetEntityState
-==================
-*/
-static int bot_ai_get_entity_state(const int entityNum, entityState_t* state)
-{
-	const gentity_t* ent = &g_entities[entityNum];
-	memset(state, 0, sizeof(entityState_t));
-	if (!ent->inuse) return qfalse;
-	if (!ent->r.linked) return qfalse;
-	if (ent->r.svFlags & SVF_NOCLIENT) return qfalse;
-	memcpy(state, &ent->s, sizeof(entityState_t));
-	return qtrue;
-}
-
-/*
-==================
-BotAI_GetSnapshotEntity
-==================
-*/
-static int BotAI_GetSnapshotEntity(const int clientNum, const int sequence, entityState_t* state)
-{
-	const int entNum = trap->BotGetSnapshotEntity(clientNum, sequence);
-	if (entNum == -1)
-	{
-		memset(state, 0, sizeof(entityState_t));
-		return -1;
-	}
-
-	bot_ai_get_entity_state(entNum, state);
-
-	return sequence + 1;
-}
-
-/*
-==============
-BotEntityInfo
-==============
-*/
-static void BotEntityInfo(const int entnum, aas_entityinfo_t* info)
-{
-	trap->AAS_EntityInfo(entnum, info);
-}
-
-/*
 ==============
 AngleDifference
 ==============
@@ -1295,30 +1000,6 @@ static float angle_difference(const float ang1, const float ang2)
 		if (diff < -180.0) diff += 360.0;
 	}
 	return diff;
-}
-
-/*
-==============
-BotChangeViewAngle
-==============
-*/
-static float bot_change_view_angle(float angle, float ideal_angle, const float speed)
-{
-	angle = AngleMod(angle);
-	ideal_angle = AngleMod(ideal_angle);
-
-	// Compute shortest angular difference in range [-180, 180]
-	float delta = AngleMod(ideal_angle - angle);
-	if (delta > 180.0f)
-		delta -= 360.0f;
-
-	// Clamp to turn speed
-	if (delta > speed)
-		delta = speed;
-	else if (delta < -speed)
-		delta = -speed;
-
-	return AngleMod(angle + delta);
 }
 
 /*
@@ -1626,7 +1307,6 @@ static void Bot_TooCloseShove(bot_state_t* bs, bot_input_t* bi)
 // Saber tactics (g_saberAITactics 1, 2026-11-09, the same rule as the saber NPCs' Jedi_MeleeGoodMoment): against a
 // human player a saber bot kicks only when he turtles (guard up, not swinging) or is low on block points. Bots and NPCs
 // as targets are unchanged. Bot_TooCloseShove (stuck blade to blade) is not gated: it has its own 4 - 7 s wait.
-extern qboolean WP_SaberAIEnemyTurtling(const gentity_t* enemy); // w_saberblocking.c
 static qboolean Bot_SaberKickGoodMoment(const bot_state_t* bs)
 {
 	const gentity_t* enemy = bs->currentEnemy;
@@ -1645,11 +1325,6 @@ static qboolean Bot_SaberKickGoodMoment(const bot_state_t* bs)
 	return WP_SaberAIEnemyTurtling(enemy);
 }
 
-// Saber bots get the saber NPCs' defend-first and recover (2026-11-09, DH: "add this to mp bots also"), under the same
-// cvars (g_saberAIDefend, g_saberAIRecover) and with the same numbers as NPC_AI_Jedi.c (Jedi_DefendFirst,
-// Jedi_RecoverBackOff). Feints: bg_saber.c / WP_SaberAIFeintWanted (g_saberAITactics) now take bots too.
-extern qboolean PM_SaberInSpecialAttack(int anim);
-extern void WP_ActivateSaber(gentity_t* self);
 #define BOT_MEDITATE_MAX		8000	// ms a recovering bot meditates at most
 static int s_botDefendRoll[MAX_CLIENTS];
 static int s_botDefendHold[MAX_CLIENTS];
@@ -1679,11 +1354,6 @@ static float Bot_SaberAIEnemyDist(const bot_state_t* bs)
 	return bs->frame_Enemy_Len - (blade + self->r.maxs[0] * 1.5f + 16.0f);
 }
 
-// g_saberAIDefend: while the enemy swings his saber at me from close in, guard (a bot that isn't attacking blocks)
-// instead of swinging back into his attack. Always against a swing spammer (fatigue at the HUD flash level); otherwise by
-// skill, 50/65/80/90%, re-rolled every 400 ms. A riposte window (perfect parry) or a saber lock still attacks.
-extern qboolean WP_SaberAISpamming(const gentity_t* enemy); // w_saberblocking.c (saber read pack, 2026-11-22)
-extern qboolean WP_SaberClashParryHold(gentity_t* self, const gentity_t* enemy); // w_saberblocking.c (g_saberClashParry, 2026-12-12)
 static qboolean Bot_SaberDefendFirst(const bot_state_t* bs)
 {
 	static const int hold_chance[4] = { 50, 65, 80, 90 };
@@ -1755,7 +1425,7 @@ static qboolean Bot_SaberRecovering(const bot_state_t* bs)
 		&& (s_botRecoverUntil[bs->client] > level.time || s_botMeditateUntil[bs->client] > level.time) ? qtrue : qfalse;
 }
 
-// Swinging, in a special attack or a kick: busy (as Jedi_SaberBusy)
+// Swinging, in a special attack or a kick: busy (as jedi_saber_busy)
 static qboolean Bot_SaberBusy(const gclient_t* cl)
 {
 	return PM_SaberInAttack(cl->ps.saberMove) || PM_SaberInStart(cl->ps.saberMove)
@@ -2353,9 +2023,6 @@ static void bot_droid_input(const bot_state_t* bs, bot_input_t* bi)
 
 extern qboolean WP_SaberBotBlockedWait(const gentity_t* bot); // w_saberblocking.c (2026-11-10)
 
-qboolean Bot_StabDownWanted(const int client); // item 368, below
-qboolean Bot_DFAWanted(const int client); // item 369, below
-
 // Missions (GT_SINGLE_PLAYER, bot_missionRevive 1, 2026-11-22): a bot goes to the nearest downed teammate within 1536
 // units and holds USE next to him until he is up (g_target.c: USE held 3 s within 96 units). Not while he is downed
 // himself, or while an enemy is in sight within 768 units (he fights first).
@@ -2628,7 +2295,7 @@ static void remove_color_escape_sequences(char* text)
 =====================================================================================================================
 Ragnos' scepter for the Possessed Tavion bot (2026-10-23)
 
-SP's WP_SCEPTER (code/game/AI_Jedi.cpp: Tavion_StartScepterBeam, Tavion_StartScepterSlam, Tavion_ScepterDamage,
+SP's WP_SCEPTER (code/game/AI_Jedi.cpp: tavion_start_scepter_beam, tavion_start_scepter_slam, tavion_scepter_damage,
 Tavion_ScepterSlam and the BOTH_SCEPTER_* / BOTH_TAVION_SCEPTERGROUND steps of the Jedi special anims) for MP bots.
 
 MP has no free weapon number for it (MovieDuels' weapon bits are all used), so here the scepter is not a weapon:
@@ -2661,10 +2328,6 @@ without the model they are her left hand and her view.
 #define SCEPTER_BEAM_CHANCE		8			// 1 chance in 8 per roll
 #define SCEPTER_COOLDOWN		6000		// ms of sword only after an attack ends
 #define SCEPTER_BEAM_TURN		90.0f		// degrees a second her aim (and the beam) turns after her enemy while she attacks
-
-extern void G_Knockdown(gentity_t* self, gentity_t* attacker, const vec3_t push_dir, float strength, const qboolean breakSaberLock);
-extern qboolean G_EntIsBreakable(int entityNum);
-extern qboolean PM_InRoll(const playerState_t* ps);
 
 static int scepterNextCheck[MAX_CLIENTS];		// next attack roll
 static int scepterCooldown[MAX_CLIENTS];		// sword only until then (SCEPTER_COOLDOWN after her last attack)
@@ -3179,14 +2842,14 @@ static void bot_scepter_try_attack(bot_state_t* bs, gentity_t* self)
 
 	if (enemyDist <= SCEPTER_SLAM_DIST)
 	{
-		// SP's Tavion_StartScepterSlam
+		// SP's tavion_start_scepter_slam
 		G_SoundOnEnt(self, CHAN_ITEM, "sound/weapons/scepter/slam_warmup.wav");
 		bot_scepter_set_anim(self, BOTH_TAVION_SCEPTERGROUND, 0);
 		scepterSlamDone[n] = qfalse;
 	}
 	else
 	{
-		// SP's Tavion_StartScepterBeam
+		// SP's tavion_start_scepter_beam
 		G_SoundOnEnt(self, CHAN_ITEM, "sound/weapons/scepter/beam_warmup.wav");
 		bot_scepter_set_anim(self, BOTH_SCEPTER_START, 200);
 		scepterNextDamage[n] = 0;
@@ -3384,7 +3047,7 @@ void G_ScepterSpawnCheck(gentity_t* ent)
 }
 
 // the scepter's tip (tip qtrue, and where the beam goes) or handle, for an NPC that holds it (AI_Jedi.c
-// Tavion_ScepterDamage / Tavion_ScepterSlam, 2026-12-15)
+// tavion_scepter_damage / Tavion_ScepterSlam, 2026-12-15)
 qboolean G_ScepterBolt(gentity_t* self, const int time, const qboolean tip, vec3_t org, vec3_t dir)
 {
 	return bot_scepter_bolt(self, time, tip, org, dir);
@@ -3392,7 +3055,7 @@ qboolean G_ScepterBolt(gentity_t* self, const int time, const qboolean tip, vec3
 
 // NPC_Begin (2026-12-15, SP -> MP item 6): an NPC whose file lists SP's WP_SCEPTER (NPC_stats.c: EF2_SCEPTER) holds it
 // as SP's NPC_spawn.cpp gives it: in her left hand, if that hand is free. Her attacks are SP's NPC AI's (AI_Jedi.c
-// Jedi_CombatDistance, Jedi_InSpecialMove); the model, its tip and the effects are the bot's above
+// Jedi_CombatDistance, jedi_in_special_move); the model, its tip and the effects are the bot's above
 void G_ScepterNPCSetup(gentity_t* ent)
 {
 	if (!ent || !ent->client || !(ent->client->ps.eFlags2 & EF2_SCEPTER))
@@ -4524,15 +4187,6 @@ static int find_on_route(const int wp_num, int route[MAX_WPARRAY_SIZE])
 	return -1;
 }
 
-//Copy Route
-static void copy_route(bot_route_t routesource, bot_route_t routedest)
-{
-	for (int i = 0; i < MAX_WPARRAY_SIZE; i++)
-	{
-		routedest[i] = routesource[i];
-	}
-}
-
 //Find the ideal (shortest) route between the start wp and the end wp
 //badwp is for situations where you need to recalc a path when you dynamically discover
 //that a wp is bad (door locked, blocked, etc).
@@ -4723,23 +4377,6 @@ int get_nearest_visible_wp(vec3_t org, const int ignore)
 	}
 
 	return bestindex;
-}
-
-//visually scanning in the given direction.
-static void bot_behave_visual_scan(bot_state_t* bs)
-{
-	VectorCopy(bs->VisualScanDir, bs->goalAngles);
-	bs->wpCurrent = NULL;
-}
-
-//Just stand still
-static void bot_be_still(bot_state_t* bs)
-{
-	VectorCopy(bs->origin, bs->goalPosition);
-	bs->beStill = level.time + BOT_THINK_TIME;
-	VectorClear(bs->DestPosition);
-	bs->DestIgnore = -1;
-	bs->wpCurrent = NULL;
 }
 
 //just like GetNearestVisibleWP except with a bad waypoint input
@@ -5031,7 +4668,7 @@ static qboolean use_forceon_local(bot_state_t* bs, vec3_t origin, const qboolean
 			vectoangles(view_dir, ang);
 			VectorCopy(ang, bs->goalAngles);
 
-			if (in_field_of_vision(bs->viewangles, 5, ang))
+			if (In_field_of_vision(bs->viewangles, 5, ang))
 			{
 				//use the force
 				if (pull)
@@ -5865,31 +5502,6 @@ static float total_trail_distance(const int start, const int end)
 			}
 		}
 
-#if 0 //disabled force jump checks for now
-		if (gWPArray[beginat]->forceJumpTo)
-		{
-			if (gWPArray[beginat - 1] && gWPArray[beginat - 1]->origin[2] + 64 < gWPArray[beginat]->origin[2])
-			{
-				gdif = gWPArray[beginat]->origin[2] - gWPArray[beginat - 1]->origin[2];
-			}
-
-			if (gdif)
-			{
-				if (bs && bs->cur_ps.fd.forcePowerLevel[FP_LEVITATION] < gWPArray[beginat]->forceJumpTo)
-				{
-					return -1;
-				}
-			}
-		}
-
-		if (bs->wpCurrent && gWPArray[windex]->forceJumpTo &&
-			gWPArray[windex]->origin[2] > (bs->wpCurrent->origin[2] + 64) &&
-			bs->cur_ps.fd.forcePowerLevel[FP_LEVITATION] < gWPArray[windex]->forceJumpTo)
-		{
-			return -1;
-		}
-#endif
-
 		distancetotal += gWPArray[beginat]->disttonext;
 
 		beginat++;
@@ -5972,16 +5584,9 @@ static void check_for_shorter_routes(bot_state_t* bs, const int newwpindex)
 		if (fj)
 		{
 			//do we have to force jump to get to this neighbor?
-#ifndef FORCEJUMP_INSTANTMETHOD
 			bs->forceJumpChargeTime = level.time + 1000;
 			bs->beStill = level.time + 1000;
 			bs->forceJumping = bs->forceJumpChargeTime;
-#else
-			bs->beStill = level.time + 500;
-			bs->jumpTime = level.time + fj * 1200;
-			bs->jDelay = level.time + 200;
-			bs->forceJumping = bs->jumpTime;
-#endif
 		}
 	}
 }
@@ -6019,193 +5624,6 @@ static void find_origins(const gentity_t* ent, vec3_t origin)
 	}
 }
 
-static float target_distances(const bot_state_t* bs, const gentity_t* target, vec3_t targetorigin)
-{
-	if (strcmp(target->classname, "misc_siege_item") == 0
-		|| strcmp(target->classname, "func_breakable") == 0
-		|| target->client && target->client->NPC_class == CLASS_RANCOR)
-	{
-		vec3_t enemy_origin = { 0 };
-		//flatten origin heights and measure
-		VectorCopy(targetorigin, enemy_origin);
-		if (fabs(enemy_origin[2] - bs->eye[2]) < 150)
-		{
-			//don't flatten unless you're on the same relative plane
-			enemy_origin[2] = bs->eye[2];
-		}
-
-		if (target->client && target->client->NPC_class == CLASS_RANCOR)
-		{
-			//Rancors are big and stuff
-			return Distance(bs->eye, enemy_origin) - 60;
-		}
-		if (strcmp(target->classname, "misc_siege_item") == 0)
-		{
-			//assume this is a misc_siege_item.  These have absolute based mins/maxs.
-			//Scale for the entity's bounding box
-			float adjustor = 0.0f;
-			const float x = fabs(bs->eye[0] - enemy_origin[0]);
-			const float y = fabs(bs->eye[1] - enemy_origin[1]);
-			const float z = fabs(bs->eye[2] - enemy_origin[2]);
-
-			//find the general direction of the impact to determine which bbox length to
-			//scale with
-			if (x > y && x > z)
-			{
-				//x
-				adjustor = target->r.maxs[0];
-			}
-			else if (y > x && y > z)
-			{
-				//y
-				adjustor = target->r.maxs[1];
-			}
-			else
-			{
-				//z
-				adjustor = target->r.maxs[2];
-			}
-
-			return Distance(bs->eye, enemy_origin) - adjustor + 15;
-		}
-		if (strcmp(target->classname, "func_breakable") == 0)
-		{
-			//Scale for the entity's bounding box
-			float adjustor = 0.0f;
-
-			//find the smallest min/max and use that.
-			if (target->r.absmax[0] - enemy_origin[0] < target->r.absmax[1] - enemy_origin[1])
-			{
-				adjustor = target->r.absmax[0] - enemy_origin[0];
-			}
-			else
-			{
-				adjustor = target->r.absmax[1] - enemy_origin[1];
-			}
-
-			return Distance(bs->eye, enemy_origin) - adjustor + 15;
-		}
-		//func_breakable
-		return Distance(bs->eye, enemy_origin);
-	}
-	//standard stuff
-	return Distance(bs->eye, targetorigin);
-}
-
-static qboolean isa_heavy_weapon(const bot_state_t* bs, const int weapon)
-{
-	//right now we only show positive for weapons that can do this in primary fire mode
-	switch (weapon)
-	{
-	case WP_MELEE:
-		if (G_HeavyMelee(&g_entities[bs->client]))
-		{
-			return qtrue;
-		}
-		break;
-
-	case WP_SABER:
-	case WP_ROCKET_LAUNCHER:
-	case WP_THERMAL:
-	case WP_DET_PACK:
-	case WP_CONCUSSION:
-	case WP_FLECHETTE:
-		return qtrue;
-	default:;
-	}
-
-	return qfalse;
-}
-
-static int favorite_weapons(const bot_state_t* bs, const gentity_t* target, const qboolean have_check,
-	const qboolean ammo_check,
-	const int ignore_weaps)
-{
-	int bestweight = -1;
-	int bestweapon = 0;
-
-	for (int i = 0; i < WP_NUM_OWNABLE_WEAPONS; i++)
-	{
-		if (have_check &&
-			!(BG_HasWeapon(bs->cur_ps.stats, i)))
-		{
-			//check to see if we actually have this weapon.
-			continue;
-		}
-
-		if (ammo_check &&
-			bs->cur_ps.ammo[weaponData[i].ammoIndex] < weaponData[i].energyPerShot)
-		{
-			//check to see if we have enough ammo for this weapon.
-			continue;
-		}
-
-		if (WP_MASK_HAS(ignore_weaps, i))
-		{
-			//check to see if this weapon is on our ignored weapons list
-			continue;
-		}
-
-		if (target && target->inuse)
-		{
-			//do additional weapon checks based on our target's attributes.
-			if (target->flags & FL_DMG_BY_HEAVY_WEAP_ONLY)
-			{
-				//don't use weapons that can't damage this target
-				if (!isa_heavy_weapon(bs, i))
-				{
-					continue;
-				}
-			}
-
-			//try to use explosives on breakables if we can.
-			if (strcmp(target->classname, "func_breakable") == 0)
-			{
-				if (i == WP_DET_PACK)
-				{
-					bestweight = 100;
-					bestweapon = i;
-				}
-				else if (i == WP_THERMAL)
-				{
-					bestweight = 99;
-					bestweapon = i;
-				}
-				else if (i == WP_ROCKET_LAUNCHER)
-				{
-					bestweight = 99;
-					bestweapon = i;
-				}
-				else if (bs->botWeaponWeights[i] > bestweight)
-				{
-					bestweight = bs->botWeaponWeights[i];
-					bestweapon = i;
-				}
-			}
-			else
-			{
-				//no special requirements for this target.
-				if (bs->botWeaponWeights[i] > bestweight)
-				{
-					bestweight = bs->botWeaponWeights[i];
-					bestweapon = i;
-				}
-			}
-		}
-		else
-		{
-			//no target
-			if (bs->botWeaponWeights[i] > bestweight)
-			{
-				bestweight = bs->botWeaponWeights[i];
-				bestweapon = i;
-			}
-		}
-	}
-
-	return bestweapon;
-}
-
 //Find the number of players useing this basic class on team.
 static int numberof_siege_basic_classes(const int team, const int base_class)
 {
@@ -6225,63 +5643,6 @@ static int numberof_siege_basic_classes(const int team, const int base_class)
 		}
 	}
 	return num_players;
-}
-
-static qboolean have_heavy_weapons(const int weapons)
-{
-	if (WP_MASK_HAS(weapons, WP_SABER)
-		|| WP_MASK_HAS(weapons, WP_ROCKET_LAUNCHER)
-		|| WP_MASK_HAS(weapons, WP_THERMAL)
-		|| WP_MASK_HAS(weapons, WP_TRIP_MINE)
-		|| WP_MASK_HAS(weapons, WP_DET_PACK)
-		|| WP_MASK_HAS(weapons, WP_CONCUSSION)
-		|| WP_MASK_HAS(weapons, WP_FLECHETTE))
-	{
-		return qtrue;
-	}
-	return qfalse;
-}
-
-static int find_heavy_weapon_classse(const int team, const int index, const qboolean saber)
-{
-	int num_heavy_weap_classes = 0;
-
-	const siegeTeam_t* stm = BG_SiegeFindThemeForTeam(team);
-	if (!stm)
-	{
-		return -1;
-	}
-
-	// Loop through all the classes for this team
-	for (int i = 0; i < stm->numClasses; i++)
-	{
-		if (!saber)
-		{
-			if (have_heavy_weapons(stm->classes[i]->weapons))
-			{
-				if (index == num_heavy_weap_classes)
-				{
-					return stm->classes[i]->playerClass;
-				}
-				num_heavy_weap_classes++;
-			}
-		}
-		else
-		{
-			//look for saber
-			if (WP_MASK_HAS(stm->classes[i]->weapons, WP_SABER))
-			{
-				if (index == num_heavy_weap_classes)
-				{
-					return stm->classes[i]->playerClass;
-				}
-				num_heavy_weap_classes++;
-			}
-		}
-	}
-
-	//no heavy weapons/saber carrying units at this index
-	return -1;
 }
 
 void request_siege_assistance(bot_state_t* bs, const int base_class)
@@ -6351,50 +5712,6 @@ void request_siege_assistance(bot_state_t* bs, const int base_class)
 	}
 }
 
-//Should we switch classes to destroy this breakable or just call for help?
-//saber = saber only destroyable?
-static void should_switcha_siege_classes(bot_state_t* bs, const qboolean saber)
-{
-	int i = 0;
-
-	int class_num = find_heavy_weapon_classse(g_entities[bs->client].client->sess.siegeDesiredTeam, i, saber);
-	while (class_num != -1)
-	{
-		const int x = numberof_siege_basic_classes(g_entities[bs->client].client->sess.siegeDesiredTeam, class_num);
-		if (x)
-		{
-			//request assistance for this class since we already have someone
-			//playing that class
-			request_siege_assistance(bs, SPC_DEMOLITIONIST);
-			return;
-		}
-
-		//ok, noone is using that class check for the next
-		//indexed heavy weapon class
-		i++;
-		class_num = find_heavy_weapon_classse(g_entities[bs->client].client->sess.siegeDesiredTeam, i, saber);
-	}
-
-	//ok, noone else is using a siege class with a heavyweapon.  Switch to
-	//one ourselves
-	i--;
-	class_num = find_heavy_weapon_classse(g_entities[bs->client].client->sess.siegeDesiredTeam, i, saber);
-
-	if (class_num == -1)
-	{
-		//what the?!
-		//G_Printf("couldn't find a siege class with a heavy weapon in ShouldSwitchaSiegeClasses().\n");
-	}
-	else
-	{
-		//switch to this class
-		siegeClass_t* hold_class = BG_GetClassOnBaseClass(g_entities[bs->client].client->sess.siegeDesiredTeam,
-			class_num,
-			0);
-		trap->EA_Command(bs->client, va("siegeclass \"%s\"\n", hold_class->name));
-	}
-}
-
 //check/select the chosen weapon
 int bot_select_choice_weapon(bot_state_t* bs, const int weapon, const int doselection)
 {
@@ -6452,104 +5769,6 @@ int bot_select_choice_weapon(bot_state_t* bs, const int weapon, const int dosele
 	// Bot does not have the weapon
 	// ------------------------------------------------------------
 	return 0; // explicit qfalse
-}
-
-static qboolean attack_local_breakables(bot_state_t* bs)
-{
-	gentity_t* test = NULL;
-	const gentity_t* valid = NULL;
-	qboolean defend = qfalse;
-	vec3_t testorigin = { 0 };
-
-	while ((test = G_Find(test, FOFS(classname), "func_breakable")) != NULL)
-	{
-		find_origins(test, testorigin);
-
-		if (target_distances(bs, test, testorigin) < 300)
-		{
-			if (test->teamnodmg && test->teamnodmg == g_entities[bs->client].client->sess.sessionTeam)
-			{
-				//on a team that can't damage this breakable, as such defend it from immediate harm
-				defend = qtrue;
-			}
-
-			valid = test;
-			break;
-		}
-
-		//reset for next check
-		VectorClear(testorigin);
-	}
-
-	if (valid)
-	{
-		//due to crazy stack overflow issues, just attack wildly while moving towards the
-		//breakable
-		trace_t tr = { 0 };
-		const int desiredweap = favorite_weapons(bs, valid, qtrue, qtrue, 0);
-
-		//visual check
-		trap->Trace(&tr, bs->eye, NULL, NULL, testorigin, bs->client, MASK_SOLID, qfalse, 0, 0);
-
-		if (tr.entityNum == test->s.number || tr.fraction == 1.0)
-		{
-			//we can see the breakable
-			//doing special wp move
-			bs->wpSpecial = qtrue;
-
-			if (defend)
-			{
-				//defend this target since we can assume that the other team is going to try to
-				//destroy this thingy
-				siege_defend_from_attackers(bs);
-			}
-			else if (test->flags & FL_DMG_BY_HEAVY_WEAP_ONLY && !isa_heavy_weapon(bs, desiredweap))
-			{
-				//we currently don't have a heavy weap that we can use to destroy this target
-				if (have_heavy_weapons(bs->cur_ps.stats[STAT_WEAPONS]))
-				{
-					//we have a weapon that could destroy this target but we don't have ammo
-					//RAFIXME:  at this point we should have the bot go look for some ammo
-					//but for now just defend this area.
-					siege_defend_from_attackers(bs);
-				}
-				else if (level.gametype == GT_SIEGE)
-				{
-					//ok, check to see if we should switch classes if noone else can blast this
-					should_switcha_siege_classes(bs, qfalse);
-					siege_defend_from_attackers(bs);
-				}
-				else
-				{
-					//go hunting for a weapon that can destroy this object
-					//RAFIXME:  Add this code
-					siege_defend_from_attackers(bs);
-				}
-			}
-			else if (test->flags & FL_DMG_BY_SABER_ONLY && !(BG_HasWeapon(bs->cur_ps.stats, WP_SABER)))
-			{
-				//This is only damaged by sabers and we don't have a saber
-				should_switcha_siege_classes(bs, qtrue);
-				siege_defend_from_attackers(bs);
-			}
-			else
-			{
-				//ATTACK!
-				//determine which weapon you want to use
-				if (desiredweap != bs->virtualWeapon)
-				{
-					//need to switch to desired weapon
-					bot_select_choice_weapon(bs, desiredweap, qtrue);
-				}
-				//set visible flag so we'll attack this.
-				bs->frame_Enemy_Vis = 1;
-				trap->EA_Attack(bs->client);
-			}
-
-			return qtrue;
-		}
-	}
-	return qfalse;
 }
 
 static qboolean use_forceon_locals(bot_state_t* bs, vec3_t origin, const qboolean pull)
@@ -6678,7 +5897,7 @@ static qboolean use_forceon_locals(bot_state_t* bs, vec3_t origin, const qboolea
 			vectoangles(view_dir, ang);
 			VectorCopy(ang, bs->goalAngles);
 
-			if (in_field_of_vision(bs->viewangles, 5, ang))
+			if (In_field_of_vision(bs->viewangles, 5, ang))
 			{
 				//use the force
 				if (pull)
@@ -6884,7 +6103,6 @@ static void wp_constant_routine(bot_state_t* bs)
 		}
 	}
 
-#ifndef FORCEJUMP_INSTANTMETHOD
 	if (bs->wpCurrent->flags & WPFLAG_JUMP)
 	{
 		//jump while traveling to this point
@@ -6940,7 +6158,6 @@ static void wp_constant_routine(bot_state_t* bs)
 			return;
 		}
 	}
-#endif
 
 	if (bs->wpCurrent->forceJumpTo)
 	{
@@ -7002,21 +6219,6 @@ static void WPTouchRoutine(bot_state_t* bs)
 		bs->noUseTime = level.time + 4000;
 	}
 
-#ifdef FORCEJUMP_INSTANTMETHOD
-	if ((bs->wpCurrent->flags & WPFLAG_JUMP) && bs->wpCurrent->forceJumpTo)
-	{ //jump if we're flagged to but not if this indicates a force jump point. Force jumping is
-	  //handled elsewhere.
-		if (bs->cur_ps.stats[STAT_HOLDABLE_ITEMS] & (1 << HI_JETPACK))
-		{
-			bs->cur_ps.eFlags = PM_JETPACK;
-			bs->cur_ps.eFlags |= EF_JETPACK_ACTIVE;
-			bs->cur_ps.eFlags |= EF_JETPACK_FLAMING;
-			bs->cur_ps.eFlags |= EF3_JETPACK_HOVER;
-			bs->jumpHoldTime = ((float)bs->forceJumpChargeTime + (float)level.time) * 0.5f + 50000.0f;
-		}
-		bs->jumpTime = level.time + 100;
-	}
-#else
 	if (bs->wpCurrent->flags & WPFLAG_JUMP && !bs->wpCurrent->forceJumpTo)
 	{
 		//jump if we're flagged to but not if this indicates a force jump point. Force jumping is
@@ -7031,7 +6233,6 @@ static void WPTouchRoutine(bot_state_t* bs)
 		}
 		bs->jumpTime = level.time + 100;
 	}
-#endif
 
 	if (bs->isCamper && bot_camp.integer && (bot_is_a_chicken_wuss(bs) || BotCTFGuardDuty(bs) || bs->isCamper == 2) && (
 		bs
@@ -7333,8 +6534,6 @@ static int bot_trace_duck(const bot_state_t* bs, vec3_t traceto)
 //check of the potential enemy is a valid one
 static qboolean bot_vehicle_with_enemy(const bot_state_t* bs, const gentity_t* veh);
 
-extern qboolean G_IsForceProjection(const gentity_t* ent); // w_force.c
-
 // a Force Projection copy (an NPC, w_force.c) is fought like a player, unless it is this bot's own or (team games) its
 // team mate's
 static qboolean bot_projection_enemy(const bot_state_t* bs, const gentity_t* en)
@@ -7456,7 +6655,7 @@ static int pass_standard_enemy_checks(const bot_state_t* bs, const gentity_t* en
 		return 0;
 	}
 
-	if (IsRespecting(en))
+	if (IsRESPECTING(en))
 	{
 		// Ignore players surrendering
 		return 0;
@@ -7728,7 +6927,7 @@ static int bot_can_hear(const bot_state_t* bs, const gentity_t* en, const float 
 		minlen = 256;
 		break;
 	case EV_FIRE_WEAPON:
-	case EV_ALTFIRE:
+	case EV_ALT_FIRE:
 	case EV_SABER_ATTACK:
 		minlen = 512;
 		break;
@@ -7783,46 +6982,6 @@ static void update_event_tracker(void)
 
 		i++;
 	}
-}
-
-//check if said angles are within our fov
-int in_field_of_vision(vec3_t viewangles, const float fov, vec3_t angles)
-{
-	for (int i = 0; i < 2; i++)
-	{
-		const float angle = AngleMod(viewangles[i]);
-		angles[i] = AngleMod(angles[i]);
-		float diff = angles[i] - angle;
-		if (angles[i] > angle)
-		{
-			if (diff > 180.0)
-			{
-				diff -= 360.0;
-			}
-		}
-		else
-		{
-			if (diff < -180.0)
-			{
-				diff += 360.0;
-			}
-		}
-		if (diff > 0)
-		{
-			if (diff > fov * 0.5)
-			{
-				return 0;
-			}
-		}
-		else
-		{
-			if (diff < -fov * 0.5)
-			{
-				return 0;
-			}
-		}
-	}
-	return 1;
 }
 
 //We cannot hurt the ones we love. Unless of course this
@@ -7943,7 +7102,7 @@ static void enemy_visual_update(bot_state_t* bs)
 	trap->Trace(&tr, bs->eye, NULL, NULL, enemy_origin, bs->client, MASK_PLAYERSOLID, qfalse, 0, 0);
 
 	// hearing him only counts when nothing is in the way: no seeing through walls (DH 2026-10-24)
-	if (tr.entityNum == bs->currentEnemy->s.number && (in_field_of_vision(bs->viewangles, 90, a) && !bot_mind_tricked(
+	if (tr.entityNum == bs->currentEnemy->s.number && (In_field_of_vision(bs->viewangles, 90, a) && !bot_mind_tricked(
 		bs->client, bs->currentEnemy->s.number)
 		|| bot_can_hear(bs, bs->currentEnemy, dist)))
 	{
@@ -8207,7 +7366,7 @@ static int scan_for_enemies(bot_state_t* bs)
 			}
 
 			const float pick = distcheck + bot_target_spread(bs, &g_entities[i]); // bot_sjeai 128: share out the enemies
-			if (pick < closest && (in_field_of_vision(bs->viewangles, 90, a) && !bot_mind_tricked(bs->client, i) ||
+			if (pick < closest && (In_field_of_vision(bs->viewangles, 90, a) && !bot_mind_tricked(bs->client, i) ||
 				bot_can_hear(bs, &g_entities[i], distcheck)) && bot_enemy_in_sight(bs, g_entities[i].client->ps.origin))
 			{
 				if (bot_mind_tricked(bs->client, i))
@@ -8258,7 +7417,7 @@ static int scan_for_enemies(bot_state_t* bs)
 		vectoangles(a, a);
 
 		if (distcheck < closest && (!has_enemy_dist || distcheck < has_enemy_dist - 128) && !no_attack_non_jm
-			&& (in_field_of_vision(bs->viewangles, 90, a) || bot_can_hear(bs, copy, distcheck))
+			&& (In_field_of_vision(bs->viewangles, 90, a) || bot_can_hear(bs, copy, distcheck))
 			&& bot_enemy_in_sight(bs, copy->client->ps.origin))
 		{
 			closest = distcheck;
@@ -8338,7 +7497,7 @@ static void advanced_scanfor_enemies(bot_state_t* bs)
 			vectoangles(a, a);
 			a[PITCH] = a[ROLL] = 0;
 
-			if (distcheck < closestdist && (in_field_of_vision(bs->viewangles, 90, a)
+			if (distcheck < closestdist && (In_field_of_vision(bs->viewangles, 90, a)
 				&& !bot_mind_tricked(bs->client, i)
 				|| bot_can_hear(bs, &g_entities[i], distcheck))
 				&& bot_enemy_in_sight(bs, enemy_origin))
@@ -8522,7 +7681,7 @@ static void advanced_scanfor_enemies(bot_state_t* bs)
 					request_siege_assistance(bs, REPLY_YES);
 			}
 
-			if (distcheck < closestdist && (in_field_of_vision(bs->viewangles, 90, a) && !bot_mind_tricked(
+			if (distcheck < closestdist && (In_field_of_vision(bs->viewangles, 90, a) && !bot_mind_tricked(
 				bs->client, i)
 				|| bot_can_hear(bs, &g_entities[i], distcheck)) && bot_enemy_in_sight(bs, g_entities[i].client->ps.origin))
 			{
@@ -8792,7 +7951,6 @@ static gentity_t* get_nearest_bad_thing(bot_state_t* bs)
 				{
 					//it's a projectile so push it away
 					bs->doForcePush = level.time + 700;
-					//trap->Print("PUSH PROJECTILE\n");
 				}
 			}
 			else
@@ -9282,7 +8440,6 @@ static int ctf_takes_priority(bot_state_t* bs)
 	int enemy_flag = 0;
 	int my_flag = 0;
 	int enemy_has_our_flag = 0;
-	//int weHaveEnemyFlag = 0;
 	int num_on_my_team = 0;
 	int num_on_enemy_team = 0;
 	int num_attackers = 0;
@@ -9290,11 +8447,6 @@ static int ctf_takes_priority(bot_state_t* bs)
 	int i = 0;
 	int dosw = 0;
 	wpobject_t* dest_sw = NULL;
-#ifdef BOT_CTF_DEBUG
-	vec3_t t;
-
-	trap->Print("CTFSTATE: %s\n", ctfStateNames[bs->ctfState]);
-#endif
 
 	if (level.gametype != GT_CTF && level.gametype != GT_CTY)
 	{
@@ -9349,16 +8501,6 @@ static int ctf_takes_priority(bot_state_t* bs)
 		return 0;
 	}
 
-#ifdef BOT_CTF_DEBUG
-	VectorCopy(flagRed->origin, t);
-	t[2] += 128;
-	G_TestLine(flagRed->origin, t, 0x0000ff, 500);
-
-	VectorCopy(flagBlue->origin, t);
-	t[2] += 128;
-	G_TestLine(flagBlue->origin, t, 0x0000ff, 500);
-#endif
-
 	if (droppedRedFlag && droppedRedFlag->flags & FL_DROPPED_ITEM)
 	{
 		get_new_flag_point(flagRed, droppedRedFlag, TEAM_RED);
@@ -9395,11 +8537,6 @@ static int ctf_takes_priority(bot_state_t* bs)
 
 		if (bot_ctf_team_member(ent)) // CTF (2026-11-26): not empty client slots or spectators
 		{
-			/*if (ent->client->ps.powerups[enemyFlag] && OnSameTeam(&g_entities[bs->client], ent))
-			{
-				weHaveEnemyFlag = 1;
-			}
-			else */
 			if (ent->client->ps.powerups[my_flag] && !OnSameTeam(&g_entities[bs->client], ent))
 			{
 				enemy_has_our_flag = 1;
@@ -9631,7 +8768,6 @@ hasPoint:
 
 	if (bs->touchGoal)
 	{
-		//trap->Print("Please, master, let me touch it!\n");
 		VectorCopy(dif, bs->goalPosition);
 	}
 
@@ -10432,7 +9568,6 @@ static void get_ideal_destination(bot_state_t* bs)
 
 	if (!bs->wpDestination && bs->wpDestSwitchTime < level.time)
 	{
-		//trap->Print("I need something to do\n");
 		idleWP = get_best_idle_goal(bs);
 
 		if (idleWP != -1 && gWPArray[idleWP] && gWPArray[idleWP]->inuse)
@@ -11556,13 +10691,6 @@ static qboolean bot_behave_check_use_crouch_attack(bot_state_t* bs)
 	return qtrue;
 }
 
-// 2026-11-15 (DH, item 368, g_saberAIStabDown 1): saber bots go in for the ground stab on a knocked-down enemy, as the
-// saber NPCs do since item 367 (NPC_AI_Jedi.c Jedi_TryStabDownEnemy). A new knockdown is noticed after a reaction time
-// by bot skill (1-2: 0.9 s, 3: 0.6 s, 4: 0.4 s, 5: 0.25 s, + 0-0.2 s); the bot walks straight at him and, within 64
-// units and facing him, attacks with forward held and no sideways move (bot_update_input), which bg_saber.c turns into
-// the stab (Jedi_StabDownWanted -> Bot_StabDownWanted skips the random quadrant attack). One try, then 1.5 - 2.5 s.
-extern qboolean PM_InGetUp(const playerState_t* ps);
-
 static int s_botStabDownGo[MAX_CLIENTS];
 static int s_botStabDownSeen[MAX_CLIENTS];
 static int s_botStabDownReact[MAX_CLIENTS];
@@ -11673,17 +10801,6 @@ static qboolean Bot_TryStabDown(bot_state_t* bs, const gentity_t* target)
 	return qtrue;
 }
 
-// 2026-11-15 (DH, item 369, g_saberAIDFA 1): saber bots use the DFA jump attacks (overhead slash / flip slash / flip
-// stab) at good moments, as the saber NPCs do (NPC_AI_Jedi.c Jedi_TryDFA): 16 - 112 units edge to edge, same level,
-// clear path, and the enemy open (Jedi_DFAEnemyOpening: guard broken, staggered, swing bounced, low block points,
-// worn out, back turned, recovering, no saber; never into his swing, never at a fresh blocker). A new opening is
-// noticed after a reaction time by bot skill (1: 0.7 s .. 5: 0.25 s, + 0-0.15 s), then one roll by opening quality x
-// bot skill; a failed roll waits 1.5 - 2.5 s, a DFA 4 - 12 s. The bot attacks with forward held and nothing else
-// (bot_update_input) and bg_saber.c PM_NPCSmartDFAMove gives the DFA for its style.
-extern qboolean PM_StaggerAnim(int anim);
-extern qboolean PM_SaberInTransitionAny(int move);
-extern qboolean PM_SaberInBrokenParry(int move);
-extern qboolean Jedi_DFAStyle(const gentity_t* self); // NPC_AI_Jedi.c
 extern int Jedi_DFAEnemyOpening(gentity_t* self, gentity_t* enemy, const char** why); // NPC_AI_Jedi.c
 extern qboolean Jedi_DFAPathClear(gentity_t* self, const gentity_t* enemy); // NPC_AI_Jedi.c
 
@@ -11875,7 +10992,7 @@ void bot_behave_attack_basic(bot_state_t* bs, const gentity_t* target)
 	}
 
 	if (bs->cur_ps.fd.forcePower > 60 && bs->cur_ps.weapon == WP_SABER && dist < 128
-		&& in_field_of_vision(bs->viewangles, 90, ang) && Bot_KataReady(bs)) // the kata cooldown (was a kata whenever possible)
+		&& In_field_of_vision(bs->viewangles, 90, ang) && Bot_KataReady(bs)) // the kata cooldown (was a kata whenever possible)
 	{
 		//KATA!
 		trap->EA_Attack(bs->client);
@@ -11934,7 +11051,7 @@ void bot_behave_attack_basic(bot_state_t* bs, const gentity_t* target)
 	adjustfor_strafe(bs, move_dir);
 
 	if (bs->cur_ps.weapon == bs->virtualWeapon
-		&& bs->virtualWeapon == WP_SABER && in_field_of_vision(bs->viewangles, 100, ang))
+		&& bs->virtualWeapon == WP_SABER && In_field_of_vision(bs->viewangles, 100, ang))
 	{
 		//we're using a lightsaber
 		if (PM_SaberInIdle(bs->cur_ps.saberMove)
@@ -11956,8 +11073,8 @@ void bot_behave_attack_basic(bot_state_t* bs, const gentity_t* target)
 	}
 
 	if (bs->frame_Enemy_Vis && bs->cur_ps.weapon == bs->virtualWeapon
-		&& (in_field_of_vision(bs->viewangles, 30, ang)
-			|| bs->virtualWeapon == WP_SABER && in_field_of_vision(bs->viewangles, 100, ang)))
+		&& (In_field_of_vision(bs->viewangles, 30, ang)
+			|| bs->virtualWeapon == WP_SABER && In_field_of_vision(bs->viewangles, 100, ang)))
 	{
 		//not switching weapons so attack
 		trap->EA_Attack(bs->client);
@@ -12036,20 +11153,6 @@ static void BotStartBackOff(bot_state_t* bs)
 	// defending: no attacks while backing off
 	bs->saberDefending = 1;
 }
-
-static qboolean InFront_MP(const vec3_t from, const vec3_t to,
-	const vec3_t viewangles, float dotMin)
-{
-	vec3_t fwd = { 0 }, dir = { 0 };
-	AngleVectors(viewangles, fwd, NULL, NULL);
-
-	VectorSubtract(to, from, dir);
-	VectorNormalize(dir);
-
-	return (DotProduct(dir, fwd) > dotMin);
-}
-
-extern void ForceDashAnimDash(gentity_t* self);
 static void JediDirectionalDashDodge(bot_state_t* bs, const vec3_t enemyPos)
 {
 	gentity_t* self = &g_entities[bs->client];
@@ -12219,7 +11322,7 @@ static int bot_sp_power(bot_state_t* bs, vec3_t toEnemyAngles)
 		return level.time - cl->repulseChargeStart < 1300 && dist > 96 ? FP_REPULSE : -1;
 	}
 	if (!enemy || !enemy->client || enemy->health <= 0 || s_botNextSPPower[bs->client] > level.time
-		|| !in_field_of_vision(bs->viewangles, 30, toEnemyAngles))
+		|| !In_field_of_vision(bs->viewangles, 30, toEnemyAngles))
 	{
 		return -1;
 	}
@@ -12681,9 +11784,9 @@ static void saber_combat_handling(bot_state_t* bs)
 	// ATTACK TRIGGER
 	// -------------------------------------------------
 	const qboolean enemyInFOV =
-		((in_field_of_vision(bs->viewangles, 30, ang) ||
+		((In_field_of_vision(bs->viewangles, 30, ang) ||
 			(bs->virtualWeapon == WP_SABER &&
-				in_field_of_vision(bs->viewangles, 100, ang))) ? qtrue : qfalse);
+				In_field_of_vision(bs->viewangles, 100, ang))) ? qtrue : qfalse);
 
 	if (bs->frame_Enemy_Vis &&
 		!stepping_out &&
@@ -12782,9 +11885,6 @@ static void Enhanced_saber_combat_handling(bot_state_t* bs)
 		if (VectorNormalize(back) > 0.001f)
 		{
 			VectorMA(bs->origin, 64.0f, back, bs->goalPosition);
-#ifdef _DEBUG
-			//Com_Printf("Enhanced_close\n");
-#endif
 		}
 
 		bs->beStill = level.time + 100;
@@ -12803,9 +11903,6 @@ static void Enhanced_saber_combat_handling(bot_state_t* bs)
 			JediDirectionalDashAttack(bs, enemyPos);
 			Bot_CountDash(bs);
 			bs->DashInTime = level.time + Q_irand(3000, 5000);
-#ifdef _DEBUG
-			//Com_Printf("Enhanced_dash_to_attack\n");
-#endif
 		}
 		else
 		{
@@ -12815,9 +11912,6 @@ static void Enhanced_saber_combat_handling(bot_state_t* bs)
 			if (VectorNormalize(fwd_to_enemy) > 0.001f)
 			{
 				VectorMA(bs->origin, 64.0f, fwd_to_enemy, bs->goalPosition);
-#ifdef _DEBUG
-				//Com_Printf("Enhanced_far\n");
-#endif
 			}
 		}
 	}
@@ -12893,9 +11987,9 @@ static void Enhanced_saber_combat_handling(bot_state_t* bs)
 	// ATTACK TRIGGER
 	// -------------------------------------------------
 	const qboolean enemyInFOV =
-		(in_field_of_vision(bs->viewangles, 30, ang) ||
+		(In_field_of_vision(bs->viewangles, 30, ang) ||
 			(bs->virtualWeapon == WP_SABER &&
-				in_field_of_vision(bs->viewangles, 100, ang)))
+				In_field_of_vision(bs->viewangles, 100, ang)))
 		? qtrue : qfalse;
 
 	if (bs->frame_Enemy_Vis == qtrue &&
@@ -13975,7 +13069,7 @@ static int combat_bot_ai(bot_state_t* bs)
 			fovcheck *= 2.0f;
 		}
 
-		if (in_field_of_vision(bs->viewangles, fovcheck, a))
+		if (In_field_of_vision(bs->viewangles, fovcheck, a))
 		{
 			if (bs->cur_ps.weapon == WP_THERMAL)
 			{
@@ -14812,28 +13906,6 @@ bot_select_ideal_weapon
 ==================
 */
 
-static qboolean bot_weapon_selectable(const bot_state_t* bs, const int weapon)
-{
-	// ------------------------------------------------------------
-	// WP_NONE is never selectable
-	// ------------------------------------------------------------
-	if (weapon == WP_NONE)
-	{
-		return qfalse;
-	}
-
-	// ------------------------------------------------------------
-	// Check if bot has the weapon and enough ammo
-	// ------------------------------------------------------------
-	if (bs->cur_ps.ammo[weaponData[weapon].ammoIndex] >= weaponData[weapon].energyPerShot &&
-		(BG_HasWeapon(bs->cur_ps.stats, weapon)))
-	{
-		return qtrue;
-	}
-
-	return qfalse;
-}
-
 static int bot_select_ideal_weapon(bot_state_t* bs)
 {
 	int bestweight = -1;
@@ -14899,19 +13971,6 @@ static int bot_select_ideal_weapon(bot_state_t* bs)
 	{
 		bs->virtualWeapon = bestweapon;
 		bot_select_weapon(bs->client, bestweapon);
-		return 1;
-	}
-
-	return 0;
-}
-
-//override our standard weapon choice with a melee weapon
-static int bot_select_melee(bot_state_t* bs)
-{
-	if (bs->cur_ps.weapon != 1 && bs->virtualWeapon != 1)
-	{
-		bs->virtualWeapon = 1;
-		bot_select_weapon(bs->client, 1);
 		return 1;
 	}
 
@@ -15892,9 +14951,6 @@ static int bot_weapon_blockable(const int weapon)
 		return 1;
 	}
 }
-
-void Cmd_EngageDuel_f(gentity_t* ent);
-void Cmd_ToggleSaber_f(gentity_t* ent);
 
 //movement overrides
 void bot_set_forced_movement(const int bot, const int forward, const int right, const int up)
@@ -16957,8 +16013,6 @@ static void bot_boba_flight_cmd(bot_state_t* bs, usercmd_t* ucmd)
 		break;
 	}
 }
-
-extern saberInfo_t* BG_MySaber(int clientNum, int saberNum);
 void bot_check_speak(gentity_t* self, const qboolean moving);
 void bot_social_think(bot_state_t* bs);
 extern void AngleClamp(vec3_t ang);
@@ -17076,7 +16130,6 @@ straight to, 220+ from his enemy, from which the enemy can't be seen (camp / sni
 there 2.5 s (careful 4 s), hiding and stepping out to shoot in turns, then fights as normal for 4 s at least.
 An aggressive gunner instead goes in on an enemy below 35 health. Not while carrying a flag.
 */
-#define BOT_STYLE_STEADY		0
 #define BOT_STYLE_CAREFUL		1
 #define BOT_STYLE_AGGRESSIVE	2
 static int bot_cover_wp[MAX_CLIENTS];		// cover waypoint (+1, 0 = none)
@@ -17368,7 +16421,7 @@ static qboolean bot_holocron_goal(bot_state_t* bs)
 
 			vectoangles(dir, ang);
 
-			if (!in_field_of_vision(bs->viewangles, 180, ang) ||
+			if (!In_field_of_vision(bs->viewangles, 180, ang) ||
 				!org_visible(bs->eye, ent->r.currentOrigin, c))
 			{
 				continue;
@@ -17531,7 +16584,6 @@ static void bot_force_tactics(bot_state_t* bs, int* use_force, int* hostile)
 
 void standard_bot_ai(bot_state_t* bs)
 {
-	const int saberNum = 0;
 	int doing_fallback = 0;
 	int fj_halt = 0;
 	vec3_t a = { 0 };
@@ -17918,7 +16970,6 @@ void standard_bot_ai(bot_state_t* bs)
 
 	fj_halt = 0;
 
-#ifndef FORCEJUMP_INSTANTMETHOD
 	if (bs->forceJumpChargeTime > level.time)
 	{
 		use_the_force = 1;
@@ -17926,9 +16977,6 @@ void standard_bot_ai(bot_state_t* bs)
 	}
 
 	if (bs->currentEnemy && bs->currentEnemy->client && bs->frame_Enemy_Vis && bs->forceJumpChargeTime < level.time)
-#else
-	if (bs->currentEnemy && bs->currentEnemy->client && bs->frame_Enemy_Vis)
-#endif
 	{
 		// Compute angle to enemy once
 		vec3_t toEnemyAngles = { 0 };
@@ -17963,7 +17011,7 @@ void standard_bot_ai(bot_state_t* bs)
 		else if ((forceOnlyDark || forceOnlyLight) && bs->cur_ps.fd.forcePowersKnown & (1 << FP_PUSH) &&
 			bs->frame_Enemy_Len < FORCE_BCLASS_FORCE_NO_SABER_CLOSE &&
 			level.clients[bs->client].ps.fd.forcePower > 30 &&
-			in_field_of_vision(bs->viewangles, 50, toEnemyAngles))
+			In_field_of_vision(bs->viewangles, 50, toEnemyAngles))
 		{
 			level.clients[bs->client].ps.fd.forcePowerSelected = FP_PUSH;
 			use_the_force = 1;
@@ -17978,7 +17026,7 @@ void standard_bot_ai(bot_state_t* bs)
 			// Maintain active grip
 			if ((bs->cur_ps.fd.forcePowersKnown & (1 << FP_GRIP)) &&
 				(bs->cur_ps.fd.forcePowersActive & (1 << FP_GRIP)) &&
-				in_field_of_vision(bs->viewangles, 50, toEnemyAngles))
+				In_field_of_vision(bs->viewangles, 50, toEnemyAngles))
 			{
 				level.clients[bs->client].ps.fd.forcePowerSelected = FP_GRIP;
 				use_the_force = 1;
@@ -17989,7 +17037,7 @@ void standard_bot_ai(bot_state_t* bs)
 				level.time >= s_botNextLightning[bs->client] && // cooldown between uses
 				bs->frame_Enemy_Len < FORCE_BCLASS_FORCE_NO_SABER &&
 				level.clients[bs->client].ps.fd.forcePower > 50 &&
-				in_field_of_vision(bs->viewangles, 50, toEnemyAngles))
+				In_field_of_vision(bs->viewangles, 50, toEnemyAngles))
 			{
 				level.clients[bs->client].ps.fd.forcePowerSelected = FP_LIGHTNING;
 				s_botNextLightning[bs->client] = level.time + Q_irand(BOT_LIGHTNING_MIN_DELAY, BOT_LIGHTNING_MAX_DELAY);
@@ -18000,7 +17048,7 @@ void standard_bot_ai(bot_state_t* bs)
 				level.time >= s_botNextLightning[bs->client] && // cooldown between uses
 				bs->frame_Enemy_Len < FORCE_LIGHTNING_RADIUS &&
 				level.clients[bs->client].ps.fd.forcePower > 50 &&
-				in_field_of_vision(bs->viewangles, 50, toEnemyAngles))
+				In_field_of_vision(bs->viewangles, 50, toEnemyAngles))
 			{
 				level.clients[bs->client].ps.fd.forcePowerSelected = FP_LIGHTNING;
 				s_botNextLightning[bs->client] = level.time + Q_irand(BOT_LIGHTNING_MIN_DELAY, BOT_LIGHTNING_MAX_DELAY);
@@ -18012,7 +17060,7 @@ void standard_bot_ai(bot_state_t* bs)
 				bs->frame_Enemy_Len < FORCE_BCLASS_FORCE_NO_SABER &&
 				level.clients[bs->client].ps.fd.forcePower >
 				forcePowerNeeded[level.clients[bs->client].ps.fd.forcePowerLevel[FP_GRIP]][FP_GRIP] &&
-				in_field_of_vision(bs->viewangles, 50, toEnemyAngles))
+				In_field_of_vision(bs->viewangles, 50, toEnemyAngles))
 			{
 				level.clients[bs->client].ps.fd.forcePowerSelected = FP_GRIP;
 				use_the_force = 1;
@@ -18022,7 +17070,7 @@ void standard_bot_ai(bot_state_t* bs)
 				bs->frame_Enemy_Len < MAX_GRIP_DISTANCE &&
 				level.clients[bs->client].ps.fd.forcePower >
 				forcePowerNeeded[level.clients[bs->client].ps.fd.forcePowerLevel[FP_GRIP]][FP_GRIP] &&
-				in_field_of_vision(bs->viewangles, 50, toEnemyAngles))
+				In_field_of_vision(bs->viewangles, 50, toEnemyAngles))
 			{
 				level.clients[bs->client].ps.fd.forcePowerSelected = FP_GRIP;
 				use_the_force = 1;
@@ -18053,7 +17101,7 @@ void standard_bot_ai(bot_state_t* bs)
 			else if (forceOnlyDark && Q_irand(0, 3) && (bs->cur_ps.fd.forcePowersKnown & (1 << FP_DRAIN)) &&
 				bs->frame_Enemy_Len < FORCE_BCLASS_FORCE_NO_SABER &&
 				level.clients[bs->client].ps.fd.forcePower > 50 &&
-				in_field_of_vision(bs->viewangles, 50, toEnemyAngles) &&
+				In_field_of_vision(bs->viewangles, 50, toEnemyAngles) &&
 				bs->currentEnemy->client->ps.fd.forcePower > 10 &&
 				bs->currentEnemy->client->ps.fd.forceSide == FORCE_LIGHTSIDE)
 			{
@@ -18064,7 +17112,7 @@ void standard_bot_ai(bot_state_t* bs)
 			else if ((bs->cur_ps.fd.forcePowersKnown & (1 << FP_DRAIN)) &&
 				bs->frame_Enemy_Len < MAX_DRAIN_DISTANCE &&
 				level.clients[bs->client].ps.fd.forcePower > 50 &&
-				in_field_of_vision(bs->viewangles, 50, toEnemyAngles) &&
+				In_field_of_vision(bs->viewangles, 50, toEnemyAngles) &&
 				bs->currentEnemy->client->ps.fd.forcePower > 10 &&
 				bs->currentEnemy->client->ps.fd.forceSide == FORCE_LIGHTSIDE)
 			{
@@ -18104,7 +17152,7 @@ void standard_bot_ai(bot_state_t* bs)
 				bs->frame_Enemy_Len < FORCE_BCLASS_FORCE_NO_SABER &&
 				level.clients[bs->client].ps.fd.forcePower >
 				forcePowerNeeded[level.clients[bs->client].ps.fd.forcePowerLevel[FP_TELEPATHY]][FP_TELEPATHY] &&
-				in_field_of_vision(bs->viewangles, 50, toEnemyAngles) &&
+				In_field_of_vision(bs->viewangles, 50, toEnemyAngles) &&
 				!(bs->currentEnemy->client->ps.fd.forcePowersActive & (1 << FP_SEE)))
 			{
 				level.clients[bs->client].ps.fd.forcePowerSelected = FP_TELEPATHY;
@@ -18115,7 +17163,7 @@ void standard_bot_ai(bot_state_t* bs)
 				bs->frame_Enemy_Len < MAX_TRICK_DISTANCE &&
 				level.clients[bs->client].ps.fd.forcePower >
 				forcePowerNeeded[level.clients[bs->client].ps.fd.forcePowerLevel[FP_TELEPATHY]][FP_TELEPATHY] &&
-				in_field_of_vision(bs->viewangles, 50, toEnemyAngles) &&
+				In_field_of_vision(bs->viewangles, 50, toEnemyAngles) &&
 				!(bs->currentEnemy->client->ps.fd.forcePowersActive & (1 << FP_SEE)))
 			{
 				level.clients[bs->client].ps.fd.forcePowerSelected = FP_TELEPATHY;
@@ -18169,7 +17217,7 @@ void standard_bot_ai(bot_state_t* bs)
 			//try neutral powers
 			if (bs->cur_ps.fd.forcePowersKnown & 1 << FP_PUSH && bs->cur_ps.fd.forceGripBeingGripped > level.time &&
 				level.clients[bs->client].ps.fd.forcePower > forcePowerNeeded[level.clients[bs->client].ps.fd.
-				forcePowerLevel[FP_PUSH]][FP_PUSH] && in_field_of_vision(bs->viewangles, 50, a_fo))
+				forcePowerLevel[FP_PUSH]][FP_PUSH] && In_field_of_vision(bs->viewangles, 50, a_fo))
 			{
 				level.clients[bs->client].ps.fd.forcePowerSelected = FP_PUSH;
 				use_the_force = 1;
@@ -18197,7 +17245,7 @@ void standard_bot_ai(bot_state_t* bs)
 					: rand() % 10 < 5 && bs->doForcePushPullSpamTime > level.time)
 				{
 					if (bs->cur_ps.fd.forcePowersKnown & 1 << FP_PULL && bs->frame_Enemy_Len < 256 && level.clients[
-						bs->client].ps.fd.forcePower > 75 && in_field_of_vision(bs->viewangles, 50, a_fo))
+						bs->client].ps.fd.forcePower > 75 && In_field_of_vision(bs->viewangles, 50, a_fo))
 					{
 						level.clients[bs->client].ps.fd.forcePowerSelected = FP_PULL;
 						use_the_force = 1;
@@ -18210,7 +17258,7 @@ void standard_bot_ai(bot_state_t* bs)
 				else
 				{
 					if (bs->cur_ps.fd.forcePowersKnown & 1 << FP_PUSH && bs->frame_Enemy_Len < 256 && level.clients[
-						bs->client].ps.fd.forcePower > 75 && in_field_of_vision(bs->viewangles, 50, a_fo))
+						bs->client].ps.fd.forcePower > 75 && In_field_of_vision(bs->viewangles, 50, a_fo))
 					{
 						level.clients[bs->client].ps.fd.forcePowerSelected = FP_PUSH;
 						use_the_force = 1;
@@ -18517,7 +17565,7 @@ void standard_bot_ai(bot_state_t* bs)
 
 			VectorSubtract(bs->currentEnemy->client->ps.origin, bs->eye, e_ang_vec);
 
-			if (in_field_of_vision(bs->viewangles, 100, e_ang_vec))
+			if (In_field_of_vision(bs->viewangles, 100, e_ang_vec))
 			{
 				if (bs->currentEnemy->client->ps.duelIndex == bs->client &&
 					bs->currentEnemy->client->ps.duelTime > level.time &&
@@ -19268,9 +18316,6 @@ void standard_bot_ai(bot_state_t* bs)
 				}
 
 				saber_combat_handling(bs);
-#ifdef _DEBUG
-				//Com_Printf("Basic_saber_combat_handling");
-#endif
 
 				if (bs->frame_Enemy_Len < 80)
 				{
@@ -19279,7 +18324,7 @@ void standard_bot_ai(bot_state_t* bs)
 			}
 			else if (bs->saberThrowTime < level.time && !bs->cur_ps.saberInFlight &&
 				bs->cur_ps.fd.forcePowersKnown & 1 << FP_SABERTHROW &&
-				in_field_of_vision(bs->viewangles, 30, a_fo) &&
+				In_field_of_vision(bs->viewangles, 30, a_fo) &&
 				(bs->frame_Enemy_Len > 512 && bs->frame_Enemy_Len < BOT_SABER_THROW_RANGE))
 			{
 				bs->doAltAttack = 1;
@@ -19370,7 +18415,7 @@ void standard_bot_ai(bot_state_t* bs)
 			vectoangles(a, a);
 			VectorCopy(a, bs->goalAngles);
 
-			if (in_field_of_vision(bs->viewangles, 30, a) &&
+			if (In_field_of_vision(bs->viewangles, 30, a) &&
 				entity_visible_box(bs->origin, NULL, NULL, dif, bs->client, bs->shootGoal->s.number))
 			{
 				bs->doAttack = 1;
@@ -19528,12 +18573,10 @@ void standard_bot_ai(bot_state_t* bs)
 #endif
 	}
 
-#ifndef FORCEJUMP_INSTANTMETHOD
 	if (bs->forceJumpChargeTime > level.time)
 	{
 		bs->jumpTime = 0;
 	}
-#endif
 
 	if (bs->jumpPrep > level.time)
 	{
@@ -19611,7 +18654,7 @@ void standard_bot_ai(bot_state_t* bs)
 				bs->goalAngles[PITCH] -= Q_irand(0, 3);
 			}
 
-			if (in_field_of_vision(bs->viewangles, 30, a) &&
+			if (In_field_of_vision(bs->viewangles, 30, a) &&
 				entity_visible_box(bs->origin, NULL, NULL, bs->dangerousObject->r.currentOrigin, bs->client,
 					bs->dangerousObject->s.number))
 			{
@@ -19782,7 +18825,6 @@ void standard_bot_ai(bot_state_t* bs)
 		// Bot must have the required Force Jump level
 		if (bs->cur_ps.fd.forcePowerLevel[FP_LEVITATION] >= fj_halt)
 		{
-#ifndef FORCEJUMP_INSTANTMETHOD
 			if (bs->forceJumpChargeTime > level.time)
 			{
 				level.clients[bs->client].ps.fd.forcePowerSelected = FP_LEVITATION;
@@ -19790,14 +18832,11 @@ void standard_bot_ai(bot_state_t* bs)
 			}
 			else
 			{
-#endif
 				if (bot_forcepowers.integer && !g_forcePowerDisable.integer)
 				{
 					trap->EA_ForcePower(bs->client);
 				}
-#ifndef FORCEJUMP_INSTANTMETHOD
 			}
-#endif
 		}
 	}
 
@@ -19806,12 +18845,10 @@ void standard_bot_ai(bot_state_t* bs)
 
 void Enhanced_bot_ai(bot_state_t* bs)
 {
-	const int saberNum = 0;
 	int doing_fallback = 0;
 	int fj_halt = 0;
 	vec3_t a = { 0 };
 	vec3_t ang = { 0 };
-	vec3_t a_fo = { 0 };
 	float reaction = 0.0f;
 	int meleestrafe = 0;
 	int use_the_force = 0;
@@ -19821,7 +18858,6 @@ void Enhanced_bot_ai(bot_state_t* bs)
 	vec3_t move_dir = { 0 };
 	const saberInfo_t* saber1 = BG_MySaber(bs->client, 0);
 	const saberInfo_t* saber2 = BG_MySaber(bs->client, 1);
-	qboolean highLevelThink = (qboolean)(bs->highThinkTime < level.time);
 	gentity_t* botEnt = &g_entities[bs->client];
 
 	qboolean dualSabers = qfalse;
@@ -20178,7 +19214,6 @@ void Enhanced_bot_ai(bot_state_t* bs)
 
 	fj_halt = 0;
 
-#ifndef FORCEJUMP_INSTANTMETHOD
 	if (bs->forceJumpChargeTime > level.time)
 	{
 		use_the_force = 1;
@@ -20186,9 +19221,6 @@ void Enhanced_bot_ai(bot_state_t* bs)
 	}
 
 	if (bs->currentEnemy && bs->currentEnemy->client && bs->frame_Enemy_Vis && bs->forceJumpChargeTime < level.time)
-#else
-	if (bs->currentEnemy && bs->currentEnemy->client && bs->frame_Enemy_Vis)
-#endif
 	{
 		// Compute angle to enemy once
 		vec3_t toEnemyAngles = { 0 };
@@ -20223,7 +19255,7 @@ void Enhanced_bot_ai(bot_state_t* bs)
 		else if ((forceOnlyDark || forceOnlyLight) && bs->cur_ps.fd.forcePowersKnown & (1 << FP_PUSH) &&
 			bs->frame_Enemy_Len < FORCE_BCLASS_FORCE_NO_SABER_CLOSE &&
 			level.clients[bs->client].ps.fd.forcePower > 50 &&
-			in_field_of_vision(bs->viewangles, 30, toEnemyAngles))
+			In_field_of_vision(bs->viewangles, 30, toEnemyAngles))
 		{
 			level.clients[bs->client].ps.fd.forcePowerSelected = FP_PUSH;
 			use_the_force = 1;
@@ -20238,7 +19270,7 @@ void Enhanced_bot_ai(bot_state_t* bs)
 			// Maintain active grip
 			if ((bs->cur_ps.fd.forcePowersKnown & (1 << FP_GRIP)) &&
 				(bs->cur_ps.fd.forcePowersActive & (1 << FP_GRIP)) &&
-				in_field_of_vision(bs->viewangles, 50, toEnemyAngles))
+				In_field_of_vision(bs->viewangles, 50, toEnemyAngles))
 			{
 				level.clients[bs->client].ps.fd.forcePowerSelected = FP_GRIP;
 				use_the_force = 1;
@@ -20249,7 +19281,7 @@ void Enhanced_bot_ai(bot_state_t* bs)
 				level.time >= s_botNextLightning[bs->client] && // cooldown between uses
 				bs->frame_Enemy_Len < FORCE_BCLASS_FORCE_NO_SABER &&
 				level.clients[bs->client].ps.fd.forcePower > 50 &&
-				in_field_of_vision(bs->viewangles, 50, toEnemyAngles))
+				In_field_of_vision(bs->viewangles, 50, toEnemyAngles))
 			{
 				level.clients[bs->client].ps.fd.forcePowerSelected = FP_LIGHTNING;
 				s_botNextLightning[bs->client] = level.time + Q_irand(BOT_LIGHTNING_MIN_DELAY, BOT_LIGHTNING_MAX_DELAY);
@@ -20260,7 +19292,7 @@ void Enhanced_bot_ai(bot_state_t* bs)
 				level.time >= s_botNextLightning[bs->client] && // cooldown between uses
 				bs->frame_Enemy_Len < FORCE_LIGHTNING_RADIUS &&
 				level.clients[bs->client].ps.fd.forcePower > 50 &&
-				in_field_of_vision(bs->viewangles, 50, toEnemyAngles))
+				In_field_of_vision(bs->viewangles, 50, toEnemyAngles))
 			{
 				level.clients[bs->client].ps.fd.forcePowerSelected = FP_LIGHTNING;
 				s_botNextLightning[bs->client] = level.time + Q_irand(BOT_LIGHTNING_MIN_DELAY, BOT_LIGHTNING_MAX_DELAY);
@@ -20272,7 +19304,7 @@ void Enhanced_bot_ai(bot_state_t* bs)
 				bs->frame_Enemy_Len < FORCE_BCLASS_FORCE_NO_SABER &&
 				level.clients[bs->client].ps.fd.forcePower >
 				forcePowerNeeded[level.clients[bs->client].ps.fd.forcePowerLevel[FP_GRIP]][FP_GRIP] &&
-				in_field_of_vision(bs->viewangles, 50, toEnemyAngles))
+				In_field_of_vision(bs->viewangles, 50, toEnemyAngles))
 			{
 				level.clients[bs->client].ps.fd.forcePowerSelected = FP_GRIP;
 				use_the_force = 1;
@@ -20282,7 +19314,7 @@ void Enhanced_bot_ai(bot_state_t* bs)
 				bs->frame_Enemy_Len < MAX_GRIP_DISTANCE &&
 				level.clients[bs->client].ps.fd.forcePower >
 				forcePowerNeeded[level.clients[bs->client].ps.fd.forcePowerLevel[FP_GRIP]][FP_GRIP] &&
-				in_field_of_vision(bs->viewangles, 50, toEnemyAngles))
+				In_field_of_vision(bs->viewangles, 50, toEnemyAngles))
 			{
 				level.clients[bs->client].ps.fd.forcePowerSelected = FP_GRIP;
 				use_the_force = 1;
@@ -20313,7 +19345,7 @@ void Enhanced_bot_ai(bot_state_t* bs)
 			else if (forceOnlyDark && Q_irand(0, 3) && (bs->cur_ps.fd.forcePowersKnown & (1 << FP_DRAIN)) &&
 				bs->frame_Enemy_Len < FORCE_BCLASS_FORCE_NO_SABER &&
 				level.clients[bs->client].ps.fd.forcePower > 50 &&
-				in_field_of_vision(bs->viewangles, 50, toEnemyAngles) &&
+				In_field_of_vision(bs->viewangles, 50, toEnemyAngles) &&
 				bs->currentEnemy->client->ps.fd.forcePower > 10 &&
 				bs->currentEnemy->client->ps.fd.forceSide == FORCE_LIGHTSIDE)
 			{
@@ -20324,7 +19356,7 @@ void Enhanced_bot_ai(bot_state_t* bs)
 			else if ((bs->cur_ps.fd.forcePowersKnown & (1 << FP_DRAIN)) &&
 				bs->frame_Enemy_Len < MAX_DRAIN_DISTANCE &&
 				level.clients[bs->client].ps.fd.forcePower > 50 &&
-				in_field_of_vision(bs->viewangles, 50, toEnemyAngles) &&
+				In_field_of_vision(bs->viewangles, 50, toEnemyAngles) &&
 				bs->currentEnemy->client->ps.fd.forcePower > 10 &&
 				bs->currentEnemy->client->ps.fd.forceSide == FORCE_LIGHTSIDE)
 			{
@@ -20364,7 +19396,7 @@ void Enhanced_bot_ai(bot_state_t* bs)
 				bs->frame_Enemy_Len < FORCE_BCLASS_FORCE_NO_SABER &&
 				level.clients[bs->client].ps.fd.forcePower >
 				forcePowerNeeded[level.clients[bs->client].ps.fd.forcePowerLevel[FP_TELEPATHY]][FP_TELEPATHY] &&
-				in_field_of_vision(bs->viewangles, 50, toEnemyAngles) &&
+				In_field_of_vision(bs->viewangles, 50, toEnemyAngles) &&
 				!(bs->currentEnemy->client->ps.fd.forcePowersActive & (1 << FP_SEE)))
 			{
 				level.clients[bs->client].ps.fd.forcePowerSelected = FP_TELEPATHY;
@@ -20375,7 +19407,7 @@ void Enhanced_bot_ai(bot_state_t* bs)
 				bs->frame_Enemy_Len < MAX_TRICK_DISTANCE &&
 				level.clients[bs->client].ps.fd.forcePower >
 				forcePowerNeeded[level.clients[bs->client].ps.fd.forcePowerLevel[FP_TELEPATHY]][FP_TELEPATHY] &&
-				in_field_of_vision(bs->viewangles, 50, toEnemyAngles) &&
+				In_field_of_vision(bs->viewangles, 50, toEnemyAngles) &&
 				!(bs->currentEnemy->client->ps.fd.forcePowersActive & (1 << FP_SEE)))
 			{
 				level.clients[bs->client].ps.fd.forcePowerSelected = FP_TELEPATHY;
@@ -20434,7 +19466,7 @@ void Enhanced_bot_ai(bot_state_t* bs)
 				bs->cur_ps.fd.forceGripBeingGripped > level.time &&
 				level.clients[bs->client].ps.fd.forcePower >
 				forcePowerNeeded[level.clients[bs->client].ps.fd.forcePowerLevel[FP_PUSH]][FP_PUSH] &&
-				in_field_of_vision(bs->viewangles, 50, toEnemyAngles))
+				In_field_of_vision(bs->viewangles, 50, toEnemyAngles))
 			{
 				level.clients[bs->client].ps.fd.forcePowerSelected = FP_PUSH;
 				use_the_force = 1;
@@ -20471,7 +19503,7 @@ void Enhanced_bot_ai(bot_state_t* bs)
 						(bs->cur_ps.fd.forcePowersKnown & (1 << FP_PULL)) &&
 						bs->frame_Enemy_Len < 256 &&
 						level.clients[bs->client].ps.fd.forcePower > 75 &&
-						in_field_of_vision(bs->viewangles, 50, toEnemyAngles))
+						In_field_of_vision(bs->viewangles, 50, toEnemyAngles))
 					{
 						level.clients[bs->client].ps.fd.forcePowerSelected = FP_PULL;
 						use_the_force = 1;
@@ -20484,7 +19516,7 @@ void Enhanced_bot_ai(bot_state_t* bs)
 					if ((bs->cur_ps.fd.forcePowersKnown & (1 << FP_PUSH)) &&
 						bs->frame_Enemy_Len < 256 &&
 						level.clients[bs->client].ps.fd.forcePower > 75 &&
-						in_field_of_vision(bs->viewangles, 50, toEnemyAngles))
+						In_field_of_vision(bs->viewangles, 50, toEnemyAngles))
 					{
 						level.clients[bs->client].ps.fd.forcePowerSelected = FP_PUSH;
 						use_the_force = 1;
@@ -20787,7 +19819,7 @@ void Enhanced_bot_ai(bot_state_t* bs)
 
 			VectorSubtract(bs->currentEnemy->client->ps.origin, bs->eye, e_ang_vec);
 
-			if (in_field_of_vision(bs->viewangles, 100, e_ang_vec))
+			if (In_field_of_vision(bs->viewangles, 100, e_ang_vec))
 			{
 				if (bs->currentEnemy->client->ps.duelIndex == bs->client &&
 					bs->currentEnemy->client->ps.duelTime > level.time &&
@@ -21479,16 +20511,10 @@ void Enhanced_bot_ai(bot_state_t* bs)
 					bs->cur_ps.stats[STAT_HEALTH] < 50) //  also trigger on low health for desperation moves
 				{// bots will only use Enhanced Saber AI if they are fighting a player or are low on health, to save CPU
 					Enhanced_saber_combat_handling(bs);
-#ifdef _DEBUG
-					//Com_Printf("Enhanced_saber_combat_handling");
-#endif
 				}
 				else
 				{
 					saber_combat_handling(bs);
-#ifdef _DEBUG
-					//Com_Printf("saber_combat_handling");
-#endif
 				}
 
 				if (bs->frame_Enemy_Len < 80.0f)
@@ -21501,7 +20527,7 @@ void Enhanced_bot_ai(bot_state_t* bs)
 				bs->saberThrowTime < level.time &&
 				!bs->cur_ps.saberInFlight &&
 				(bs->cur_ps.fd.forcePowersKnown & (1 << FP_SABERTHROW)) &&
-				in_field_of_vision(bs->viewangles, 30, toEnemy) &&
+				In_field_of_vision(bs->viewangles, 30, toEnemy) &&
 				bs->frame_Enemy_Len > 200.0f && bs->frame_Enemy_Len <= 512.0f &&
 				bs->currentEnemy->client &&
 				(PM_InKnockDown(&bs->currentEnemy->client->ps) ||
@@ -21514,7 +20540,7 @@ void Enhanced_bot_ai(bot_state_t* bs)
 			else if (bs->saberThrowTime < level.time &&
 				!bs->cur_ps.saberInFlight &&
 				(bs->cur_ps.fd.forcePowersKnown & (1 << FP_SABERTHROW)) &&
-				in_field_of_vision(bs->viewangles, 30, toEnemy) &&
+				In_field_of_vision(bs->viewangles, 30, toEnemy) &&
 				bs->frame_Enemy_Len > 512.0f &&
 				bs->frame_Enemy_Len < BOT_SABER_THROW_RANGE)
 			{
@@ -21607,7 +20633,7 @@ void Enhanced_bot_ai(bot_state_t* bs)
 			vectoangles(a, a);
 			VectorCopy(a, bs->goalAngles);
 
-			if (in_field_of_vision(bs->viewangles, 30, a) &&
+			if (In_field_of_vision(bs->viewangles, 30, a) &&
 				entity_visible_box(bs->origin, NULL, NULL, dif, bs->client, bs->shootGoal->s.number))
 			{
 				bs->doAttack = 1;
@@ -21816,13 +20842,11 @@ void Enhanced_bot_ai(bot_state_t* bs)
 	// -----------------------------------------------------
 	// FORCE JUMP CHARGE CANCEL (Rule #6)
 	// -----------------------------------------------------
-#ifndef FORCEJUMP_INSTANTMETHOD
 	if (bs->forceJumpChargeTime > level.time)
 	{
 		// While charging force jump, normal jump is disabled
 		bs->jumpTime = 0;
 	}
-#endif
 
 	// -----------------------------------------------------
 	// PREP CANCELS FORCE JUMP (Rule #6)
@@ -21936,7 +20960,7 @@ void Enhanced_bot_ai(bot_state_t* bs)
 			AngleClamp(bs->goalAngles);
 
 			// Visibility check
-			if (in_field_of_vision(bs->viewangles, 30, diff) &&
+			if (In_field_of_vision(bs->viewangles, 30, diff) &&
 				entity_visible_box(bs->origin, NULL, NULL,
 					bs->dangerousObject->r.currentOrigin,
 					bs->client,
@@ -22113,7 +21137,6 @@ void Enhanced_bot_ai(bot_state_t* bs)
 		// Bot must have the required Force Jump level
 		if (bs->cur_ps.fd.forcePowerLevel[FP_LEVITATION] >= fj_halt)
 		{
-#ifndef FORCEJUMP_INSTANTMETHOD
 			if (bs->forceJumpChargeTime > level.time)
 			{
 				level.clients[bs->client].ps.fd.forcePowerSelected = FP_LEVITATION;
@@ -22121,14 +21144,11 @@ void Enhanced_bot_ai(bot_state_t* bs)
 			}
 			else
 			{
-#endif
 				if (bot_forcepowers.integer && !g_forcePowerDisable.integer)
 				{
 					trap->EA_ForcePower(bs->client);
 				}
-#ifndef FORCEJUMP_INSTANTMETHOD
 			}
-#endif
 		}
 	}
 
@@ -22697,18 +21717,6 @@ void trace_move(bot_state_t* bs, vec3_t move_dir, const int target_num)
 	// Caller will decide what to do next.
 }
 
-//---------------------------------------------------------------------------------------------------------------------
-// Bot talk and taunts (2026-11-16, DH): bots use the NPC chatter (NPC.c, after Jedi Knight Galaxies) and taunt enemy bots.
-// - Two bots on the same side (in FFA: any two) with no enemy in sight, close together (384 units, in view: bots seldom
-//   stand still), talk: they take turns every 3.5-6 s with the talk anims, one or two exchanges. A bot whose class has a
-//   chatter voice set (stormtroopers, Rodians...) says those lines; any other bot its own character's MP voice command
-//   lines: the first asks (req_assist, tac_follow, spot_troops...), the other answers (reply_yes, reply_go...).
-//   A bot whose voice has neither only gestures along (two such bots don't talk). 40-60 s rest afterwards.
-// - A bot that sees an enemy bot 300-1500 units away taunts it now and then (G_SetTauntAnim: taunt, flourish or gloat,
-//   with the character's taunt sound), and the other one taunts back a moment later. 25-45 s between taunts.
-// g_botChatter 1 (0 = off). Humans are never picked.
-//---------------------------------------------------------------------------------------------------------------------
-extern void G_SetTauntAnim(gentity_t* ent, int taunt);
 extern qboolean NPC_ChatterRandomLine(gentity_t* ent, char* out, int out_size);
 
 static qboolean bot_social_idle(const gentity_t* ent)
@@ -23407,11 +22415,11 @@ void bot_behave_attack_move(bot_state_t* bs)
 	const qboolean correctWeapon = (bs->cur_ps.weapon == bs->virtualWeapon) ? qtrue : qfalse;
 
 	const qboolean inFOV_Narrow =
-		(in_field_of_vision(bs->viewangles, 30, ang) == qtrue) ? qtrue : qfalse;
+		(In_field_of_vision(bs->viewangles, 30, ang) == qtrue) ? qtrue : qfalse;
 
 	const qboolean inFOV_Wide =
 		((bs->virtualWeapon == WP_SABER) &&
-			(in_field_of_vision(bs->viewangles, 100, ang) == qtrue))
+			(In_field_of_vision(bs->viewangles, 100, ang) == qtrue))
 		? qtrue
 		: qfalse;
 
@@ -23549,7 +22557,7 @@ static void bot_saber_blaster(const bot_state_t* bs, usercmd_t* ucmd)
 	const int client = bs->client;
 	const playerState_t* ps = &g_entities[client].client->ps;
 
-	if (G_SaberBlasterAIKeep(&g_entities[client]))
+	if (WP_SaberBlasterAIKeep(&g_entities[client]))
 	{//a Kyle bot (g_saberAIBlaster, 2026-11-15, item 371): pistol out of saber reach, saber close up, with a reaction
 		// time and a gap between the two distances (g_weapon.c G_SaberBlasterAI); bot skill 1..5 -> 0..3
 		const int skill = bs->settings.skill <= 1.0f ? 0 : bs->settings.skill <= 2.0f ? 1 : bs->settings.skill <= 3.0f ? 2 : 3;
@@ -24292,7 +23300,7 @@ int bot_ai_setup(const int restart)
 	trap->Cvar_Register(&bot_jumpSafeDrop, "bot_jumpSafeDrop", "512", CVAR_ARCHIVE);	// ... or further down than this
 	trap->Cvar_Register(&bot_selfPreserve, "bot_selfPreserve", "1", CVAR_ARCHIVE);	// hurt bots go for health / shields
 	trap->Cvar_Register(&bot_missionRevive, "bot_missionRevive", "1", CVAR_ARCHIVE);	// Missions: bots revive downed teammates
-	trap->Cvar_Register(&bot_focusFire, "bot_focusFire", "0", CVAR_ARCHIVE);	// bots prefer their squad leader's enemy
+	trap->Cvar_Register(&bot_focusFire, "bot_focusFire", "1", CVAR_ARCHIVE);	// bots prefer their squad leader's enemy
 	trap->Cvar_Register(&bot_movers, "bot_movers", "1", CVAR_ARCHIVE);	// bots wait for lifts and ride them, and let jump pads fly them
 	trap->Cvar_Register(&bot_aimBallistic, "bot_aimBallistic", "1", CVAR_ARCHIVE);	// bots lead by their shot's flight time
 	trap->Cvar_Register(&bot_aimHold, "bot_aimHold", "1", CVAR_ARCHIVE);	// bots fire only when their gun points at the target

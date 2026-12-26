@@ -82,11 +82,6 @@ static void NAV_CvarInit()
 	d_patched = Cvar_Get("d_patched", "0", CVAR_CHEAT);
 }
 
-static void NAV_Free()
-{
-	navigator.Free();
-}
-
 static vec3_t wpMaxs = { 16, 16, 32 };
 static vec3_t wpMins = { -16, -16, -24 + STEPSIZE }; //WTF:  was 16??!!!
 
@@ -266,13 +261,6 @@ Draw
 void CNode::Draw(qboolean showRadius)
 {
 	//rwwFIXMEFIXME: ...
-	/*
-	CG_DrawNode( m_position, NODE_NORMAL );
-	if( showRadius )
-	{
-		CG_DrawRadius( m_position, m_radius, NODE_NORMAL );
-	}
-	*/
 }
 
 /*
@@ -517,12 +505,6 @@ CNavigator
 CNavigator::CNavigator(void)
 	: pathsCalculated(qfalse)   // Explicit initialization (fixes C26495)
 {
-#if 0 // RAVEN... why u make it so hard to double link list cvars
-	if (!d_altRoutes || !d_patched)
-	{
-		NAV_CvarInit();
-	}
-#endif
 }
 
 CNavigator::~CNavigator(void) = default;
@@ -894,7 +876,6 @@ void CNavigator::CalculatePath(CNode* node) const
 	//Now flood fill all the others
 	while (!pathList->Empty())
 	{
-		//minDist = Q3_INFINITE;
 		const CEdge* test = pathList->Pop();
 
 		CNode* testNode = m_nodes[(*test).m_first];
@@ -932,9 +913,6 @@ CalculatePaths
 */
 void CNavigator::CalculatePaths(const qboolean recalc)
 {
-#if _HARD_CONNECT
-#else
-#endif
 
 	for (const auto& node : m_nodes)
 	{
@@ -973,7 +951,6 @@ void CNavigator::ShowNodes(void)
 		(*ni)->GetPosition(position);
 
 		constexpr qboolean showRadius = qfalse;
-		//if( NAVDEBUG_showRadius )
 		{
 			dist = DistanceSquared(SV_GentityNum(0)->r.currentOrigin, position);
 		}
@@ -1027,8 +1004,6 @@ void CNavigator::ShowEdges(void)
 			//Already drawn?
 			if (drawMap[(*ni)->GetID()].find(id) != drawMap[(*ni)->GetID()].end())
 				continue;
-
-			//BYTE flags = (*ni)->GetEdgeFlags( i );
 
 			const CNode* node = m_nodes[id];
 
@@ -1142,7 +1117,6 @@ void CNavigator::CheckBlockedEdges(void)
 }
 
 #if _HARD_CONNECT
-
 /*
 -------------------------
 HardConnect
@@ -1176,7 +1150,6 @@ void CNavigator::HardConnect(const int first, const int second) const
 	start->AddEdge(second, cost, flags);
 	end->AddEdge(first, cost, flags);
 }
-
 #endif
 
 /*
@@ -1282,7 +1255,6 @@ CollectNearestNodes
 
 constexpr auto NODE_COLLECT_MAX = 16;		//Maximum # of nodes collected at any time
 constexpr auto NODE_COLLECT_RADIUS = 512;		//Default radius to search for nodes in
-#define NODE_COLLECT_RADIUS_SQR		( NODE_COLLECT_RADIUS * NODE_COLLECT_RADIUS )
 // Missions (2026-12-10): SP's NAV::GetNearestNode looks for a waypoint up to VIEW_RANGE (550) away. At the top of
 // ns_starpad's start lift the first waypoint is 521 away: SP found it, here no node was found at all, so Lando
 // never left the lift for his navgoal. The 16 nearest are kept either way, so a node inside 512 still wins.
@@ -1381,7 +1353,6 @@ int CNavigator::GetBestPathBetweenEnts(sharedEntity_t* ent, sharedEntity_t* goal
 	int pathCost = 0, bestCost = Q3_INFINITE;
 	int nextNode = NODE_NONE, bestNode = NODE_NONE;
 	int nodeFlags = 0;
-	//	bool				recalc = false;
 
 	ent->waypoint = NODE_NONE;
 	goal->waypoint = NODE_NONE;
@@ -1452,7 +1423,6 @@ int CNavigator::GetBestPathBetweenEnts(sharedEntity_t* ent, sharedEntity_t* goal
 			nodeFlags = node->GetFlags();
 			if (nodeFlags & NF_RECALC)
 			{
-				//Com_Printf( S_COLOR_CYAN"%d recalcing paths from node %d\n", svs.time, nodeNum );
 				CalculatePath(node);
 			}
 		}
@@ -1468,7 +1438,6 @@ int CNavigator::GetBestPathBetweenEnts(sharedEntity_t* ent, sharedEntity_t* goal
 				nodeFlags = node2->GetFlags();
 				if (nodeFlags & NF_RECALC)
 				{
-					//Com_Printf( S_COLOR_CYAN"%d recalcing paths from node %d\n", svs.time, nodeNum2 );
 					CalculatePath(node2);
 				}
 			}
@@ -1641,16 +1610,6 @@ int CNavigator::GetNearestNode(sharedEntity_t* ent, const int lastID, const int 
 		}
 
 		//Do we need a clear line of sight?
-		/*
-			if ( flags & NF_CLEAR_LOS )
-			{
-				if ( TestNodeLOS( ent, position ) == false )
-				{
-					nodeChecked[(*nci).nodeID][ent->s.number] = CHECKED_FAILED;
-					continue;
-				}
-			}
-			*/
 		SetCheckedNode((*nci).nodeID, ent->s.number, CHECKED_PASSED);
 
 		if (targetID != WAYPOINT_NONE)
@@ -1894,23 +1853,6 @@ void CNavigator::ClearFailedEdge(failedEdge_t* failedEdge) const
 	}
 
 	//clear the edge failed flags
-	/*
-	CNode *node = m_nodes[failedEdge->startID];
-	int edgeNum = node->GetEdgeNumToNode( failedEdge->endID );
-	int	flags;
-	if ( edgeNum != -1 )
-	{
-		flags = node->GetEdgeFlags( edgeNum )&~EFLAG_FAILED;
-		node->SetEdgeFlags( edgeNum, flags );
-	}
-	node = m_nodes[failedEdge->endID];
-	edgeNum = node->GetEdgeNumToNode( failedEdge->startID );
-	if ( edgeNum != -1 )
-	{
-		flags = node->GetEdgeFlags( edgeNum )&~EFLAG_FAILED;
-		node->SetEdgeFlags( edgeNum, flags );
-	}
-	*/
 	//clear failedEdge info
 	SetEdgeCost(failedEdge->startID, failedEdge->endID, -1);
 	failedEdge->startID = failedEdge->endID = WAYPOINT_NONE;
@@ -1951,26 +1893,6 @@ int CNavigator::EdgeFailed(const int startID, const int endID)
 	return -1;
 
 	//Old way (linear search)
-	/*
-	for ( int j = 0; j < MAX_FAILED_EDGES; j++ )
-	{
-		if ( failedEdges[j].startID == startID )
-		{
-			if ( failedEdges[j].endID == endID )
-			{
-				return j;
-			}
-		}
-		else if ( failedEdges[j].startID == endID )
-		{
-			if ( failedEdges[j].endID == startID )
-			{
-				return j;
-			}
-		}
-	}
-	return -1;
-	*/
 }
 
 void CNavigator::AddFailedEdge(int entID, int startID, int endID)
@@ -2070,23 +1992,6 @@ void CNavigator::AddFailedEdge(int entID, int startID, int endID)
 			failedEdges[j].entID = entID;
 
 			//set the edge failed flags
-			/*
-			CNode *node = m_nodes[startID];
-			int edgeNum = node->GetEdgeNumToNode( endID );
-			int	flags;
-			if ( edgeNum != -1 )
-			{
-				flags = node->GetEdgeFlags( edgeNum )|EFLAG_FAILED;
-				node->SetEdgeFlags( edgeNum, flags );
-			}
-			node = m_nodes[endID];
-			edgeNum = node->GetEdgeNumToNode( startID );
-			if ( edgeNum != -1 )
-			{
-				flags = node->GetEdgeFlags( edgeNum )|EFLAG_FAILED;
-				node->SetEdgeFlags( edgeNum, flags );
-			}
-			*/
 
 			//stuff the index to this one in our lookup map
 
@@ -2122,7 +2027,6 @@ qboolean CNavigator::CheckFailedEdge(failedEdge_t* failedEdge) const
 			vec3_t start, end, mins, maxs;
 			int ignore = 0, clipmask = 0;
 			const sharedEntity_t* ent = SV_GentityNum(failedEdge->entID);
-			//(failedEdge->entID<ENTITYNUM_WORLD)?&g_entities[failedEdge->entID]:NULL;
 			int hitEntNum = 0;
 
 			if (!ent || /*!ent->inuse || !ent->client || ent->health <= 0*/ ent->s.eType != ET_PLAYER && ent->s.eType !=
@@ -2153,9 +2057,6 @@ qboolean CNavigator::CheckFailedEdge(failedEdge_t* failedEdge) const
 			m_nodes[failedEdge->endID]->GetPosition(end);
 
 			//See if it's NAV_ClearPath...
-#if 0
-			hitEntNum = NAVNEW_ClearPathBetweenPoints(start, end, mins, maxs, ignore, clipmask | CONTENTS_MONSTERCLIP | CONTENTS_BOTCLIP);//NOTE: should we really always include monsterclip (physically blocks NPCs) and botclip (do not enter)?
-#else
 			trace_t trace;
 
 			//Test if they're even conceivably close to one another
@@ -2173,7 +2074,6 @@ qboolean CNavigator::CheckFailedEdge(failedEdge_t* failedEdge) const
 				return qfalse;
 			}
 			hitEntNum = trace.entityNum;
-#endif
 			//if we did hit something, see if it's just an auto-door and allow it
 			if (hitEntNum != ENTITYNUM_NONE && GVM_NAV_EntIsUnlockedDoor(hitEntNum))
 			{

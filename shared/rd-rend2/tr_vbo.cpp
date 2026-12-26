@@ -128,8 +128,10 @@ VBO_t* R_CreateVBO(byte* vertexes, size_t vertexesSize, vboUsage_t usage, const 
 				GL_MAP_PERSISTENT_BIT |
 				GL_MAP_COHERENT_BIT;
 		}
+#ifdef REND2_RENDMD
 		else if (R_AAA_HasRoomLights())
 			creationFlags = GL_MAP_WRITE_BIT;	// rmd_roomLights changes the light of corners
+#endif /* REND2_RENDMD */
 
 		qglBufferStorage(GL_ARRAY_BUFFER, vertexesSize, vertexes, creationFlags);
 	}
@@ -227,7 +229,6 @@ void R_BindVBO(VBO_t* vbo)
 {
 	if (!vbo)
 	{
-		//R_BindNullVBO();
 		ri.Error(ERR_DROP, "R_BindVBO: NULL vbo");
 		return;
 	}
@@ -280,7 +281,6 @@ void R_BindIBO(IBO_t* ibo)
 {
 	if (!ibo)
 	{
-		//R_BindNullIBO();
 		ri.Error(ERR_DROP, "R_BindIBO: NULL ibo");
 		return;
 	}
@@ -848,25 +848,6 @@ void RB_BindUniformBlock(GLuint ubo, uniformBlock_t block, size_t offset)
 		currentBinding->offset = offset;
 		currentBinding->size = blockInfo->size;
 	}
-}
-
-size_t RB_BindAndUpdateFrameUniformBlock(uniformBlock_t block, void* data)
-{
-	const uniformBlockInfo_t* blockInfo = uniformBlocksInfo + block;
-	gpuFrame_t* thisFrame = backEndData->currentFrame;
-	const byte currentFrameScene = thisFrame->currentScene;
-	const size_t offset = thisFrame->uboWriteOffset[currentFrameScene];
-
-	RB_BindUniformBlock(thisFrame->ubo[currentFrameScene], block, offset);
-
-	qglBufferSubData(GL_UNIFORM_BUFFER,
-		thisFrame->uboWriteOffset[currentFrameScene], blockInfo->size, data);
-
-	const int alignment = glRefConfig.uniformBufferOffsetAlignment - 1;
-	const size_t alignedBlockSize = (blockInfo->size + alignment) & ~alignment;
-	thisFrame->uboWriteOffset[currentFrameScene] += alignedBlockSize;
-
-	return offset;
 }
 
 size_t RB_AddShaderInstanceBlock(void* data)

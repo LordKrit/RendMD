@@ -39,5 +39,4 @@ using gameinfo_import_t = struct
 };
 
 void GI_Init();
-
 #endif

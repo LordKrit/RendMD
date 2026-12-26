@@ -79,28 +79,6 @@ const char* TeamName(const int team)
 	return "FREE";
 }
 
-const char* OtherTeamName(const int team)
-{
-	if (team == TEAM_RED)
-		return "BLUE";
-	if (team == TEAM_BLUE)
-		return "RED";
-	if (team == TEAM_SPECTATOR)
-		return "SPECTATOR";
-	return "FREE";
-}
-
-const char* TeamColorString(const int team)
-{
-	if (team == TEAM_RED)
-		return S_COLOR_RED;
-	if (team == TEAM_BLUE)
-		return S_COLOR_BLUE;
-	if (team == TEAM_SPECTATOR)
-		return S_COLOR_YELLOW;
-	return S_COLOR_WHITE;
-}
-
 //plIndex used to print pl->client->pers.netname
 //teamIndex used to print team name
 static void PrintCTFMessage(int plIndex, int teamIndex, const int ctfMessage)
@@ -660,7 +638,6 @@ void Team_ReturnFlag(const int team)
 	Team_ReturnFlagSound(Team_ResetFlag(team), team);
 	if (team == TEAM_FREE)
 	{
-		//PrintMsg(NULL, "The flag has returned!\n" );
 	}
 	else
 	{
@@ -993,7 +970,6 @@ int Pickup_Team(gentity_t* ent, const gentity_t* other)
 	}
 	else
 	{
-		//		PrintMsg ( other, "Don't know what team the flag is on.\n");
 		return 0;
 	}
 	// GT_CTF
@@ -1506,7 +1482,6 @@ gentity_t* SelectCTFSpawnPoint(const team_t team, const int teamstate, vec3_t or
 
 static vec3_t playerMins = { -15, -15, DEFAULT_MINS_2 };
 static vec3_t playerMaxs = { 15, 15, DEFAULT_MAXS_2 };
-extern qboolean CheckforGoodSpawnPoint(vec3_t location, qboolean playersolidcheck);
 
 //checks to see if a certain location would telefrag.
 static qboolean PointWouldTelefrag(vec3_t point)

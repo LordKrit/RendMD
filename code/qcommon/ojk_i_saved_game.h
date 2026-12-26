@@ -21,7 +21,7 @@ namespace ojk
 		ISavedGame& operator=(
 			const ISavedGame& that) = delete;
 
-#if defined(__MINGW32__)
+#if defined(__MINGW32__) && defined(RENDERER)
 		virtual void MsvcDtorSlot() {}
 #else
 		virtual ~ISavedGame()
@@ -90,5 +90,4 @@ namespace ojk
 		virtual void throw_error() = 0;
 	}; // ISavedGame
 } // ojk
-
 #endif // OJK_I_SAVED_GAME_INCLUDED

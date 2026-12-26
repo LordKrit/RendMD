@@ -38,10 +38,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "l_memory.h"
 #include "l_script.h"
 #include "l_precomp.h"
-#include "l_struct.h"
-#ifndef BSPC
 #include "l_libvar.h"
-#endif
 #include "aasfile.h"
 #include "botlib.h"
 #include "be_aas.h"
@@ -50,10 +47,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "be_aas_def.h"
 
 extern botlib_import_t botimport;
-
-//#define AAS_SAMPLE_DEBUG
-
-constexpr auto BBOX_NORMAL_EPSILON = 0.001;
 
 #define ON_EPSILON					0 //0.0005
 
@@ -104,11 +97,7 @@ void AAS_InitAASLinkHeap(void)
 	//if there's no link heap present
 	if (!aasworld.linkheap)
 	{
-#ifdef BSPC
-		max_aaslinks = 6144;
-#else
 		max_aaslinks = static_cast<int>(LibVarValue("max_aaslinks", "6144"));
-#endif
 		if (max_aaslinks < 0) max_aaslinks = 0;
 		aasworld.linkheapsize = max_aaslinks;
 		aasworld.linkheap = static_cast<aas_link_t*>(GetHunkMemory(max_aaslinks * sizeof(aas_link_t)));
@@ -151,9 +140,7 @@ aas_link_t* AAS_AllocAASLink(void)
 	aas_link_t* link = aasworld.freelinks;
 	if (!link)
 	{
-#ifndef BSPC
 		if (botDeveloper)
-#endif
 		{
 			botimport.Print(PRT_FATAL, "empty aas link heap\n");
 		} //end if
@@ -227,22 +214,7 @@ int AAS_PointAreaNum(vec3_t point)
 	int nodenum = 1;
 	while (nodenum > 0)
 	{
-		//		botimport.Print(PRT_MESSAGE, "[%d]", nodenum);
-#ifdef AAS_SAMPLE_DEBUG
-		if (nodenum >= aasworld.numnodes)
-		{
-			botimport.Print(PRT_ERROR, "nodenum = %d >= aasworld.numnodes = %d\n", nodenum, aasworld.numnodes);
-			return 0;
-		} //end if
-#endif //AAS_SAMPLE_DEBUG
 		node = &aasworld.nodes[nodenum];
-#ifdef AAS_SAMPLE_DEBUG
-		if (node->planenum < 0 || node->planenum >= aasworld.numplanes)
-		{
-			botimport.Print(PRT_ERROR, "node->planenum = %d >= aasworld.numplanes = %d\n", node->planenum, aasworld.numplanes);
-			return 0;
-		} //end if
-#endif //AAS_SAMPLE_DEBUG
 		plane = &aasworld.planes[node->planenum];
 		dist = DotProduct(point, plane->normal) - plane->dist;
 		if (dist > 0) nodenum = node->children[0];
@@ -250,9 +222,6 @@ int AAS_PointAreaNum(vec3_t point)
 	} //end while
 	if (!nodenum)
 	{
-#ifdef AAS_SAMPLE_DEBUG
-		botimport.Print(PRT_MESSAGE, "in solid\n");
-#endif //AAS_SAMPLE_DEBUG
 		return 0;
 	} //end if
 	return -nodenum;
@@ -346,55 +315,6 @@ int AAS_PointPresenceType(vec3_t point)
 	if (!areanum) return PRESENCE_NONE;
 	return aasworld.areasettings[areanum].presencetype;
 } //end of the function AAS_PointPresenceType
-//===========================================================================
-// calculates the minimum distance between the origin of the box and the
-// given plane when both will collide on the given side of the plane
-//
-// normal	=	normal vector of plane to calculate distance from
-// mins		=	minimums of box relative to origin
-// maxs		=	maximums of box relative to origin
-// side		=	side of the plane we want to calculate the distance from
-//					0 normal vector side
-//					1 not normal vector side
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
-float AAS_BoxOriginDistanceFromPlane(vec3_t normal, vec3_t mins, vec3_t maxs, const int side)
-{
-	vec3_t v1, v2;
-	int i = 0;
-
-	//swap maxs and mins when on the other side of the plane
-	if (side)
-	{
-		//get a point of the box that would be one of the first
-		//to collide with the plane
-		for (i = 0; i < 3; i++)
-		{
-			if (normal[i] > BBOX_NORMAL_EPSILON) v1[i] = maxs[i];
-			else if (normal[i] < -BBOX_NORMAL_EPSILON) v1[i] = mins[i];
-			else v1[i] = 0;
-		} //end for
-	} //end if
-	else
-	{
-		//get a point of the box that would be one of the first
-		//to collide with the plane
-		for (i = 0; i < 3; i++)
-		{
-			if (normal[i] > BBOX_NORMAL_EPSILON) v1[i] = mins[i];
-			else if (normal[i] < -BBOX_NORMAL_EPSILON) v1[i] = maxs[i];
-			else v1[i] = 0;
-		} //end for
-	} //end else
-	//
-	VectorCopy(normal, v2);
-	VectorInverse(v2);
-	//	VectorNegate(normal, v2);
-	return DotProduct(v1, v2);
-} //end of the function AAS_BoxOriginDistanceFromPlane
 //===========================================================================
 //
 // Parameter:				-
@@ -496,13 +416,6 @@ aas_trace_t AAS_TraceClientBBox(vec3_t start, vec3_t end, const int presencetype
 		//if it is an area
 		if (nodenum < 0)
 		{
-#ifdef AAS_SAMPLE_DEBUG
-			if (-nodenum > aasworld.numareasettings)
-			{
-				botimport.Print(PRT_ERROR, "AAS_TraceBoundingBox: -nodenum out of range\n");
-				return trace;
-			} //end if
-#endif //AAS_SAMPLE_DEBUG
 			//botimport.Print(PRT_MESSAGE, "areanum = %d, must be %d\n", -nodenum, AAS_PointAreaNum(start));
 			//if can't enter the area because it hasn't got the right presence type
 			if (!(aasworld.areasettings[-nodenum].presencetype & presencetype))
@@ -529,7 +442,6 @@ aas_trace_t AAS_TraceClientBBox(vec3_t start, vec3_t end, const int presencetype
 				VectorCopy(tstack_p->start, trace.endpos);
 				trace.ent = 0;
 				trace.area = -nodenum;
-				//				VectorSubtract(end, start, v1);
 				trace.planenum = tstack_p->planenum;
 				//always take the plane with normal facing towards the trace start
 				plane = &aasworld.planes[trace.planenum];
@@ -580,20 +492,12 @@ aas_trace_t AAS_TraceClientBBox(vec3_t start, vec3_t end, const int presencetype
 			VectorCopy(tstack_p->start, trace.endpos);
 			trace.ent = 0;
 			trace.area = 0;	//hit solid leaf
-			//			VectorSubtract(end, start, v1);
 			trace.planenum = tstack_p->planenum;
 			//always take the plane with normal facing towards the trace start
 			plane = &aasworld.planes[trace.planenum];
 			if (DotProduct(v1, plane->normal) > 0) trace.planenum ^= 1;
 			return trace;
 		} //end if
-#ifdef AAS_SAMPLE_DEBUG
-		if (nodenum > aasworld.numnodes)
-		{
-			botimport.Print(PRT_ERROR, "AAS_TraceBoundingBox: nodenum out of range\n");
-			return trace;
-		} //end if
-#endif //AAS_SAMPLE_DEBUG
 		//the node to test against
 		aasnode = &aasworld.nodes[nodenum];
 		//start point of current line to test against node
@@ -603,7 +507,6 @@ aas_trace_t AAS_TraceClientBBox(vec3_t start, vec3_t end, const int presencetype
 		//the current node plane
 		plane = &aasworld.planes[aasnode->planenum];
 
-		//		switch(plane->type)
 		{/*FIXME: wtf doesn't this work? obviously the axial node planes aren't always facing positive!!!
 			//check for axial planes
 			case PLANE_X:
@@ -628,7 +531,6 @@ aas_trace_t AAS_TraceClientBBox(vec3_t start, vec3_t end, const int presencetype
 			{
 				front = DotProduct(cur_start, plane->normal) - plane->dist;
 				back = DotProduct(cur_end, plane->normal) - plane->dist;
-				//				break;
 			} //end default
 		} //end switch
 		// bk010221 - old location of FPE hack and divide by zero expression
@@ -675,8 +577,6 @@ aas_trace_t AAS_TraceClientBBox(vec3_t start, vec3_t end, const int presencetype
 				frac = 0.001f; //0
 			else if (frac > 1)
 				frac = 0.999f; //1
-			//frac = front / (front-back);
-			//
 			cur_mid[0] = cur_start[0] + (cur_end[0] - cur_start[0]) * frac;
 			cur_mid[1] = cur_start[1] + (cur_end[1] - cur_start[1]) * frac;
 			cur_mid[2] = cur_start[2] + (cur_end[2] - cur_start[2]) * frac;
@@ -711,7 +611,6 @@ aas_trace_t AAS_TraceClientBBox(vec3_t start, vec3_t end, const int presencetype
 			} //end if
 		} //end else
 	} //end while
-//	return trace;
 } //end of the function AAS_TraceClientBBox
 //===========================================================================
 // recursive subdivision of the line by the BSP tree.
@@ -759,14 +658,6 @@ int AAS_TraceAreas(vec3_t start, vec3_t end, int* areas, vec3_t* points, const i
 		//if it is an area
 		if (nodenum < 0)
 		{
-#ifdef AAS_SAMPLE_DEBUG
-			if (-nodenum > aasworld.numareasettings)
-			{
-				botimport.Print(PRT_ERROR, "AAS_TraceAreas: -nodenum = %d out of range\n", -nodenum);
-				return numareas;
-			} //end if
-#endif //AAS_SAMPLE_DEBUG
-			//botimport.Print(PRT_MESSAGE, "areanum = %d, must be %d\n", -nodenum, AAS_PointAreaNum(start));
 			areas[numareas] = -nodenum;
 			if (points) VectorCopy(tstack_p->start, points[numareas]);
 			numareas++;
@@ -778,13 +669,6 @@ int AAS_TraceAreas(vec3_t start, vec3_t end, int* areas, vec3_t* points, const i
 		{
 			continue;
 		} //end if
-#ifdef AAS_SAMPLE_DEBUG
-		if (nodenum > aasworld.numnodes)
-		{
-			botimport.Print(PRT_ERROR, "AAS_TraceAreas: nodenum out of range\n");
-			return numareas;
-		} //end if
-#endif //AAS_SAMPLE_DEBUG
 		//the node to test against
 		aasnode = &aasworld.nodes[nodenum];
 		//start point of current line to test against node
@@ -794,7 +678,6 @@ int AAS_TraceAreas(vec3_t start, vec3_t end, int* areas, vec3_t* points, const i
 		//the current node plane
 		plane = &aasworld.planes[aasnode->planenum];
 
-		//		switch(plane->type)
 		{/*FIXME: wtf doesn't this work? obviously the node planes aren't always facing positive!!!
 			//check for axial planes
 			case PLANE_X:
@@ -819,7 +702,6 @@ int AAS_TraceAreas(vec3_t start, vec3_t end, int* areas, vec3_t* points, const i
 			{
 				front = DotProduct(cur_start, plane->normal) - plane->dist;
 				back = DotProduct(cur_end, plane->normal) - plane->dist;
-				//				break;
 			} //end default
 		} //end switch
 
@@ -861,8 +743,6 @@ int AAS_TraceAreas(vec3_t start, vec3_t end, int* areas, vec3_t* points, const i
 			else frac = front / (front - back);
 			if (frac < 0) frac = 0;
 			else if (frac > 1) frac = 1;
-			//frac = front / (front-back);
-			//
 			cur_mid[0] = cur_start[0] + (cur_end[0] - cur_start[0]) * frac;
 			cur_mid[1] = cur_start[1] + (cur_end[1] - cur_start[1]) * frac;
 			cur_mid[2] = cur_start[2] + (cur_end[2] - cur_start[2]) * frac;
@@ -897,7 +777,6 @@ int AAS_TraceAreas(vec3_t start, vec3_t end, int* areas, vec3_t* points, const i
 			} //end if
 		} //end else
 	} //end while
-//	return numareas;
 } //end of the function AAS_TraceAreas
 //===========================================================================
 // a simple cross product
@@ -924,9 +803,6 @@ qboolean AAS_InsideFace(aas_face_t* face, vec3_t pnormal, vec3_t point, const fl
 {
 	int firstvertex = 0, edgenum = 0;
 	aas_edge_t* edge = nullptr;
-#ifdef AAS_SAMPLE_DEBUG
-	int lastvertex = 0;
-#endif //AAS_SAMPLE_DEBUG
 
 	if (!aasworld.loaded) return qfalse;
 
@@ -944,13 +820,6 @@ qboolean AAS_InsideFace(aas_face_t* face, vec3_t pnormal, vec3_t point, const fl
 		//edge vector
 		VectorSubtract(aasworld.vertexes[edge->v[!firstvertex]], v0, edgevec);
 		//
-#ifdef AAS_SAMPLE_DEBUG
-		if (lastvertex && lastvertex != edge->v[firstvertex])
-		{
-			botimport.Print(PRT_MESSAGE, "winding not counter clockwise\n");
-		} //end if
-		lastvertex = edge->v[!firstvertex];
-#endif //AAS_SAMPLE_DEBUG
 		//vector from first edge point to point possible in face
 		VectorSubtract(point, v0, pointvec);
 		//get a vector pointing inside the face orthogonal to both the
@@ -1003,50 +872,6 @@ qboolean AAS_PointInsideFace(const int facenum, vec3_t point, const float epsilo
 	} //end for
 	return qtrue;
 } //end of the function AAS_PointInsideFace
-//===========================================================================
-// returns the ground face the given point is above in the given area
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
-aas_face_t* AAS_AreaGroundFace(const int areanum, vec3_t point)
-{
-	constexpr vec3_t up = { 0, 0, 1 };
-
-	if (!aasworld.loaded) return nullptr;
-
-	const aas_area_t* area = &aasworld.areas[areanum];
-	for (int i = 0; i < area->numfaces; i++)
-	{
-		const int facenum = aasworld.faceindex[area->firstface + i];
-		aas_face_t* face = &aasworld.faces[abs(facenum)];
-		//if this is a ground face
-		if (face->faceflags & FACE_GROUND)
-		{
-			vec3_t normal;
-			//get the up or down normal
-			if (aasworld.planes[face->planenum].normal[2] < 0) VectorNegate(up, normal);
-			else VectorCopy(up, normal);
-			//check if the point is in the face
-			if (AAS_InsideFace(face, normal, point, 0.01f)) return face;
-		} //end if
-	} //end for
-	return nullptr;
-} //end of the function AAS_AreaGroundFace
-//===========================================================================
-// returns the face the trace end position is situated in
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
-void AAS_FacePlane(const int facenum, vec3_t normal, float* dist)
-{
-	const aas_plane_t* plane = &aasworld.planes[aasworld.faces[facenum].planenum];
-	VectorCopy(plane->normal, normal);
-	*dist = plane->dist;
-} //end of the function AAS_FacePlane
 //===========================================================================
 // returns the face the trace end position is situated in
 //
@@ -1144,30 +969,6 @@ int AAS_BoxOnPlaneSide2(vec3_t absmins, vec3_t absmaxs, aas_plane_t* p)
 // Changes Globals:		-
 //===========================================================================
 //int AAS_BoxOnPlaneSide(vec3_t absmins, vec3_t absmaxs, aas_plane_t *p)
-#define AAS_BoxOnPlaneSide(absmins, absmaxs, p) (\
-	( (p)->type < 3) ?\
-	(\
-		( (p)->dist <= (absmins)[(p)->type]) ?\
-		(\
-			1\
-		)\
-		:\
-		(\
-			( (p)->dist >= (absmaxs)[(p)->type]) ?\
-			(\
-				2\
-			)\
-			:\
-			(\
-				3\
-			)\
-		)\
-	)\
-	:\
-	(\
-		AAS_BoxOnPlaneSide2((absmins), (absmaxs), (p))\
-	)\
-) //end of the function AAS_BoxOnPlaneSide
 //===========================================================================
 // remove the links to this entity from all areas
 //

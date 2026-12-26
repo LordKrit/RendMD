@@ -145,9 +145,7 @@ extern "C" {
 	extern vec4_t g_color_table[Q_COLOR_BITS + 1];
 	extern vec4_t colorTable[CT_MAX];
 
-	unsigned ColorBytes3(float r, float g, float b);
 	unsigned ColorBytes4(float r, float g, float b, float a);
-	float NormalizeColor(const vec3_t in, vec3_t out);
 
 #if defined(__cplusplus)
 } // extern "C"

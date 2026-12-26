@@ -22,9 +22,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 #include "game/g_npcshared.h"
 
-extern qboolean NPC_CheckSurrender(void);
-extern void NPC_BehaviorSet_Default(int b_state);
-
 void NPC_BSCivilian_Default(const int b_state)
 {
 	if (NPCS.NPC->enemy

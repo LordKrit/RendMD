@@ -38,7 +38,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "l_memory.h"
 #include "l_script.h"
 #include "l_precomp.h"
-#include "l_struct.h"
 #include "l_utils.h"
 #include "l_log.h"
 #include "aasfile.h"
@@ -47,8 +46,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "be_aas_funcs.h"
 #include "be_interface.h"
 #include "be_aas_def.h"
-
-#define MASK_SOLID		CONTENTS_PLAYERCLIP
 
  //FIXME: these might change
 enum {
@@ -98,7 +95,7 @@ int AAS_UpdateEntity(const int entnum, const bot_entitystate_t* state)
 	ent->i.solid = state->solid;
 	ent->i.groundent = state->groundent;
 	ent->i.modelIndex = state->modelIndex;
-	ent->i.model_index2 = state->model_index2;
+	ent->i.modelindex2 = state->modelindex2;
 	ent->i.frame = state->frame;
 	ent->i.event = state->event;
 	ent->i.eventParm = state->eventParm;
@@ -197,23 +194,6 @@ void AAS_EntityInfo(const int entnum, aas_entityinfo_t* info)
 // Returns:					-
 // Changes Globals:		-
 //===========================================================================
-void AAS_EntityOrigin(const int entnum, vec3_t origin)
-{
-	if (entnum < 0 || entnum >= aasworld.maxentities)
-	{
-		botimport.Print(PRT_FATAL, "AAS_EntityOrigin: entnum %d out of range\n", entnum);
-		VectorClear(origin);
-		return;
-	} //end if
-
-	VectorCopy(aasworld.entities[entnum].i.origin, origin);
-} //end of the function AAS_EntityOrigin
-//===========================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
 int AAS_Entitymodel_index(const int entnum)
 {
 	if (entnum < 0 || entnum >= aasworld.maxentities)
@@ -285,42 +265,6 @@ int AAS_OriginOfMoverWithModelNum(const int modelnum, vec3_t origin)
 // Returns:					-
 // Changes Globals:		-
 //===========================================================================
-void AAS_EntitySize(const int entnum, vec3_t mins, vec3_t maxs)
-{
-	if (!aasworld.initialized) return;
-
-	if (entnum < 0 || entnum >= aasworld.maxentities)
-	{
-		botimport.Print(PRT_FATAL, "AAS_EntitySize: entnum %d out of range\n", entnum);
-		return;
-	} //end if
-
-	const aas_entity_t* ent = &aasworld.entities[entnum];
-	VectorCopy(ent->i.mins, mins);
-	VectorCopy(ent->i.maxs, maxs);
-} //end of the function AAS_EntitySize
-//===========================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
-void AAS_EntityBSPData(const int entnum, bsp_entdata_t* entdata)
-{
-	const aas_entity_t* ent = &aasworld.entities[entnum];
-	VectorCopy(ent->i.origin, entdata->origin);
-	VectorCopy(ent->i.angles, entdata->angles);
-	VectorAdd(ent->i.origin, ent->i.mins, entdata->absmins);
-	VectorAdd(ent->i.origin, ent->i.maxs, entdata->absmaxs);
-	entdata->solid = ent->i.solid;
-	entdata->modelnum = ent->i.modelIndex - 1;
-} //end of the function AAS_EntityBSPData
-//===========================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
 void AAS_ResetEntityLinks()
 {
 	for (int i = 0; i < aasworld.maxentities; i++)
@@ -363,48 +307,6 @@ void AAS_UnlinkInvalidEntities()
 		} //end for
 	} //end for
 } //end of the function AAS_UnlinkInvalidEntities
-//===========================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
-int AAS_NearestEntity(vec3_t origin, const int modelIndex)
-{
-	int bestentnum = 0;
-	float bestdist = 99999;
-	for (int i = 0; i < aasworld.maxentities; i++)
-	{
-		vec3_t dir;
-		const aas_entity_t* ent = &aasworld.entities[i];
-		if (ent->i.modelIndex != modelIndex) continue;
-		VectorSubtract(ent->i.origin, origin, dir);
-		if (fabs(dir[0]) < 40)
-		{
-			if (fabs(dir[1]) < 40)
-			{
-				const float dist = VectorLength(dir);
-				if (dist < bestdist)
-				{
-					bestdist = dist;
-					bestentnum = i;
-				} //end if
-			} //end if
-		} //end if
-	} //end for
-	return bestentnum;
-} //end of the function AAS_NearestEntity
-//===========================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
-int AAS_BestReachableEntityArea(const int entnum)
-{
-	const aas_entity_t* ent = &aasworld.entities[entnum];
-	return AAS_BestReachableLinkArea(ent->areas);
-} //end of the function AAS_BestReachableEntityArea
 //===========================================================================
 //
 // Parameter:			-

@@ -59,8 +59,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 int OtherTeam(int team);
 const char* TeamName(int team);
-const char* OtherTeamName(int team);
-const char* TeamColorString(int team);
 void AddTeamScore(vec3_t origin, int team, int score);
 
 void Team_DroppedFlagThink(const gentity_t* ent);

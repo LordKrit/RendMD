@@ -218,7 +218,6 @@ int R_ComputeLOD(trRefEntity_t* ent) {
 		}
 		else
 		{
-			//frame = ( md3Frame_t * ) ( ( ( unsigned char * ) tr.currentModel->md3[0] ) + tr.currentModel->md3[0]->ofsFrames );
 			frame = tr.currentModel->data.mdv[0]->frames;
 
 			frame += ent->e.frame;

@@ -71,9 +71,6 @@ int gSiegeBeginTime = Q3_INFINITE;
 
 int g_preroundState = 0; //default to starting as spec (1 is starting ingame)
 
-void LogExit(const char* string);
-void SetTeamQuick(const gentity_t* ent, const int team, const qboolean doBegin);
-
 static char gParseObjectives[MAX_SIEGE_INFO_SIZE];
 char gObjectiveCfgStr[1024];
 
@@ -602,7 +599,6 @@ static void BroadcastObjectiveCompletion(const int team, const int objective, co
 	}
 
 	SiegeBroadcast_OBJECTIVECOMPLETE(team, client, objective);
-	//trap->Print("Broadcast goal completion team %i objective %i final %i\n", team, objective, final);
 }
 
 static void AddSiegeWinningTeamPoints(const int team, const int winner)
@@ -699,8 +695,6 @@ static void SiegeRoundComplete(const int winningteam, int winningclient)
 	vec3_t nomatter = { 0 };
 	char teamstr[1024] = { 0 };
 	int original_winning_client = winningclient;
-
-	//trap->Print("Team %i won\n", winningteam);
 
 	if (winningclient != ENTITYNUM_NONE && g_entities[winningclient].client &&
 		g_entities[winningclient].client->sess.sessionTeam != winningteam)
@@ -1607,7 +1601,6 @@ static void SiegeItemThink(gentity_t* ent)
 					G_SetOrigin(ent, carrier->client->ps.origin);
 				}
 
-				//G_SetOrigin(ent, carrier->client->ps.origin);
 				ent->epVelocity[0] = Q_irand(-80, 80);
 				ent->epVelocity[1] = Q_irand(-80, 80);
 				ent->epVelocity[2] = Q_irand(40, 80);
@@ -1836,7 +1829,6 @@ static void SiegeItemUse(gentity_t* ent, gentity_t* other, gentity_t* activator)
 				}
 			}
 			G_SetOrigin(ent, trace_point);
-			//G_SetOrigin(ent, targ->r.currentOrigin);
 			trap->LinkEntity((sharedEntity_t*)ent);
 		}
 	}
@@ -1972,7 +1964,7 @@ void SP_misc_siege_item(gentity_t* ent)
 		ent->s.genericenemyindex = G_IconIndex(s);
 	}
 
-	ent->s.modelIndex = G_model_index(ent->model);
+	ent->s.modelIndex = G_ModelIndex(ent->model);
 
 	//Is the model a ghoul2 model?
 	if (ent->model && strlen(ent->model) >= 4 && !Q_stricmp(&ent->model[strlen(ent->model) - 4], ".glm"))

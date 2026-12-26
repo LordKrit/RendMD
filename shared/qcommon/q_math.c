@@ -155,44 +155,6 @@ void ByteToDir(const int b, vec3_t dir)
 	VectorCopy(bytedirs[b], dir);
 }
 
-/*
-** NormalToLatLong
-**
-** We use two byte encoded normals in some space critical applications.
-** Lat = 0 at (1,0,0) to 360 (-1,0,0), encoded in 8-bit sine table format
-** Lng = 0 at (0,0,1) to 180 (0,0,-1), encoded in 8-bit sine table format
-**
-*/
-//rwwRMG - added
-void NormalToLatLong(const vec3_t normal, byte bytes[2])
-{
-	// check for singularities
-	if (!normal[0] && !normal[1])
-	{
-		if (normal[2] > 0.0f)
-		{
-			bytes[0] = 0;
-			bytes[1] = 0;		// lat = 0, long = 0
-		}
-		else
-		{
-			bytes[0] = 128;
-			bytes[1] = 0;		// lat = 0, long = 128
-		}
-	}
-	else
-	{
-		int a = (int)(RAD2DEG((float)atan2(normal[1], normal[0])) * (255.0f / 360.0f));
-		a &= 0xff;
-
-		int b = (int)(RAD2DEG((float)acos(normal[2])) * (255.0f / 360.0f));
-		b &= 0xff;
-
-		bytes[0] = b;	// longitude
-		bytes[1] = a;	// lattitude
-	}
-}
-
 ///////////////////////////////////////////////////////////////////////////
 //
 //      RANDOM NUMBER GENERATION
@@ -288,23 +250,6 @@ int Q_irand2(const int min, const int max)
 	return rand() % (max - min + 1) + min;
 }
 
-/*
-erandom
-
-This function produces a random number with a exponential
-distribution and the specified mean value.
-*/
-float erandom(const float mean)
-{
-	float	r = 0.0f;
-
-	do {
-		r = Q_flrand(0.0f, 1.0f);
-	} while (r == 0.0);
-
-	return -mean * logf(r);
-}
-
 ///////////////////////////////////////////////////////////////////////////
 //
 //      MATH UTILITIES
@@ -332,17 +277,6 @@ signed char ClampCharMove(const int i)
 	return i;
 }
 
-signed short ClampShort(const int i)
-{
-	if (i < -32768) {
-		return -32768;
-	}
-	if (i > 0x7fff) {
-		return 0x7fff;
-	}
-	return i;
-}
-
 int Com_Clampi(const int min, const int max, const int value)
 {
 	if (value < min)
@@ -364,24 +298,6 @@ float Com_Clamp(const float min, const float max, const float value) {
 		return max;
 	}
 	return value;
-}
-
-int Com_AbsClampi(const int min, const int max, const int value)
-{
-	if (value < 0)
-	{
-		return Com_Clampi(-max, -min, value);
-	}
-	return Com_Clampi(min, max, value);
-}
-
-float Com_AbsClamp(const float min, const float max, const float value)
-{
-	if (value < 0.0f)
-	{
-		return Com_Clamp(-max, -min, value);
-	}
-	return Com_Clamp(min, max, value);
 }
 
 float Q_rsqrt(const float number)
@@ -475,15 +391,6 @@ qboolean Q_isnan(float f)
 #else
 	return (qboolean)(isnan(f) != 0);
 #endif
-}
-
-int Q_log2(int val)
-{
-	int answer = 0;
-	while ((val >>= 1) != 0) {
-		answer++;
-	}
-	return answer;
 }
 
 float LerpAngle(const float from, float to, const float frac)
@@ -676,15 +583,6 @@ void vectoangles(const vec3_t value1, vec3_t angles) {
 	angles[ROLL] = 0;
 }
 
-vec_t GetYawForDirection(const vec3_t p1, const vec3_t p2) {
-	vec3_t v, angles;
-
-	VectorSubtract(p2, p1, v);
-	vectoangles(v, angles);
-
-	return angles[YAW];
-}
-
 void GetAnglesForDirection(const vec3_t p1, const vec3_t p2, vec3_t out) {
 	vec3_t v;
 
@@ -790,71 +688,6 @@ qboolean G_FindClosestPointOnLineSegment(const vec3_t start, const vec3_t end, c
 
 	//perpendicular intersection is between the 2 endpoints
 	return qtrue;
-}
-
-float G_PointDistFromLineSegment(const vec3_t start, const vec3_t end, const vec3_t from)
-{
-	vec3_t	vecStart2From, vecStart2End, vecEnd2Start, vecEnd2From, intersection;
-
-	//Find the perpendicular vector to vec from start to end
-	VectorSubtract(from, start, vecStart2From);
-	VectorSubtract(end, start, vecStart2End);
-	VectorSubtract(from, end, vecEnd2From);
-	VectorSubtract(start, end, vecEnd2Start);
-
-	float dot = DotProductNormalize(vecStart2From, vecStart2End);
-
-	const float distStart2From = Distance(start, from);
-	const float distEnd2From = Distance(end, from);
-
-	if (dot <= 0)
-	{
-		//The perpendicular would be beyond or through the start point
-		return distStart2From;
-	}
-
-	if (dot == 1)
-	{
-		//parallel, closer of 2 points will be the target
-		return distStart2From < distEnd2From ? distStart2From : distEnd2From;
-	}
-
-	//Try other end
-
-	dot = DotProductNormalize(vecEnd2From, vecEnd2Start);
-
-	if (dot <= 0)
-	{//The perpendicular would be beyond or through the end point
-		return distEnd2From;
-	}
-
-	if (dot == 1)
-	{//parallel, closer of 2 points will be the target
-		return distStart2From < distEnd2From ? distStart2From : distEnd2From;
-	}
-
-	//		      /|
-	//		  c  / |
-	//		    /  |a
-	//	theta  /)__|
-	//		      b
-	//cos(theta) = b / c
-	//solve for b
-	//b = cos(theta) * c
-
-	//angle between vecs end2from and end2start, should be between 0 and 90
-	const float theta = 90 * (1 - dot);//theta
-
-	//Get length of side from End2Result using sine of theta
-	const float cos_theta = cosf(DEG2RAD(theta));//cos(theta)
-	const float distEnd2Result = cos_theta * distEnd2From;//b
-
-	//Extrapolate to find result
-	VectorNormalize(vecEnd2Start);
-	VectorMA(end, distEnd2Result, vecEnd2Start, intersection);
-
-	//perpendicular intersection is between the 2 endpoints, return dist to it from from
-	return Distance(intersection, from);
 }
 
 void MatrixMultiply(float in1[3][3], float in2[3][3], float out[3][3]) {
@@ -1034,38 +867,9 @@ void AnglesToAxis(const vec3_t angles, matrix3_t axis) {
 ///////////////////////////////////////////////////////////////////////////
 vec2_t		vec2_zero = { 0,0 };
 
-void VectorAdd2(const vec2_t vec1, const vec2_t vec2, vec2_t vecOut)
-{
-	vecOut[0] = vec1[0] + vec2[0];
-	vecOut[1] = vec1[1] + vec2[1];
-}
-
-void VectorSubtract2(const vec2_t vec1, const vec2_t vec2, vec2_t vecOut)
-{
-	vecOut[0] = vec1[0] - vec2[0];
-	vecOut[1] = vec1[1] - vec2[1];
-}
-
-void VectorScale2(const vec2_t vecIn, const float scale, vec2_t vecOut)
-{
-	vecOut[0] = vecIn[0] * scale;
-	vecOut[1] = vecIn[1] * scale;
-}
-
-void VectorMA2(const vec2_t vec1, const float scale, const vec2_t vec2, vec2_t vecOut)
-{
-	vecOut[0] = vec1[0] + scale * vec2[0];
-	vecOut[1] = vec1[1] + scale * vec2[1];
-}
-
 void VectorSet2(vec2_t vec, const float x, const float y)
 {
 	vec[0] = x; vec[1] = y;
-}
-
-void VectorClear2(vec2_t vec)
-{
-	vec[0] = vec[1] = 0.0f;
 }
 
 void VectorCopy2(const vec2_t vecIn, vec2_t vecOut)
@@ -1200,14 +1004,6 @@ void VectorAdvance(const vec3_t veca, const float scale, const vec3_t vecb, vec3
 	vecc[0] = veca[0] + scale * (vecb[0] - veca[0]);
 	vecc[1] = veca[1] + scale * (vecb[1] - veca[1]);
 	vecc[2] = veca[2] + scale * (vecb[2] - veca[2]);
-}
-
-void VectorInc(vec3_t vec) {
-	vec[0] += 1.0f; vec[1] += 1.0f; vec[2] += 1.0f;
-}
-
-void VectorDec(vec3_t vec) {
-	vec[0] -= 1.0f; vec[1] -= 1.0f; vec[2] -= 1.0f;
 }
 
 void VectorInverse(vec3_t vec) {
@@ -1418,20 +1214,6 @@ void VectorSet4(vec4_t vec, const float x, const float y, const float z, const f
 	vec[0] = x; vec[1] = y; vec[2] = z; vec[3] = w;
 }
 
-void VectorClear4(vec4_t vec)
-{
-	vec[0] = vec[1] = vec[2] = vec[3] = 0;
-}
-
-///////////////////////////////////////////////////////////////////////////
-//
-//      VEC5
-//
-///////////////////////////////////////////////////////////////////////////
-void VectorSet5(vec5_t vec, const float x, const float y, const float z, const float w, const float u) {
-	vec[0] = x; vec[1] = y; vec[2] = z; vec[3] = w; vec[4] = u;
-}
-
 #ifdef MD_MP_BUILD
 // MP only (SP has its own ShortestLineSegBewteen2LineSegs in code/qcommon/tri_coll_test.cpp)
 float ShortestLineSegBewteen2LineSegs(vec3_t start1, vec3_t end1, vec3_t start2, vec3_t end2, vec3_t close_pnt1, vec3_t close_pnt2)
@@ -1587,13 +1369,5 @@ float VectorDistance(vec3_t v1, vec3_t v2)
 
 	VectorSubtract(v2, v1, dir);
 	return VectorLength(dir);
-}
-
-float Distance2(const vec3_t p1, const vec3_t p2)
-{
-	vec3_t	v;
-
-	VectorSubtract(p2, p1, v);
-	return VectorLength(v);
 }
 #endif // MD_MP_BUILD

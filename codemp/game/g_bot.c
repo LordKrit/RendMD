@@ -33,9 +33,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include <qcommon/q_shared.h>
 #include <stdlib.h>
 
-#define BOT_BEGIN_DELAY_BASE		2000
-#define BOT_BEGIN_DELAY_INCREMENT	1500
-
 #define BOT_SPAWN_QUEUE_DEPTH	16
 
 static struct botSpawnQueue_s
@@ -45,14 +42,6 @@ static struct botSpawnQueue_s
 } botSpawnQueue[BOT_SPAWN_QUEUE_DEPTH];
 
 vmCvar_t bot_minplayers;
-
-static float trap_Cvar_VariableValue(const char* var_name)
-{
-	char buf[MAX_CVAR_VALUE_STRING] = { 0 };
-
-	trap->Cvar_VariableStringBuffer(var_name, buf, sizeof buf);
-	return atof(buf);
-}
 
 /*
 ===============
@@ -390,35 +379,6 @@ G_LoadArenas
 
 void g_load_arenas(void)
 {
-#if 0
-	int         numdirs;
-	char        filename[MAX_QPATH];
-	char        dirlist[1024];
-	char* dirptr;
-	int         i, n;
-	int         dirlen;
-
-	level.arenas.num = 0;
-
-	// get all arenas from .arena files
-	numdirs = trap->FS_GetFileList("scriptsmp", ".arena", dirlist, 1024);
-	dirptr = dirlist;
-	for (i = 0; i < numdirs; i++, dirptr += dirlen + 1)
-	{
-		dirlen = strlen(dirptr);
-		Q_strncpyz(filename, "scriptsmp/", sizeof(filename));
-		strcat(filename, dirptr);
-		G_LoadArenasFromFile(filename);
-	}
-
-	for (n = 0; n < level.arenas.num; n++)
-	{
-		Info_SetValueForKey(level.arenas.infos[n], "num", va("%i", n));
-	}
-
-	G_RefreshNextMap(level.gametype, qfalse);
-
-#else
 
 	// Large buffer moved to static storage to avoid stack overflow
 	static char s_filelist[MAPSBUFSIZE];
@@ -453,41 +413,10 @@ void g_load_arenas(void)
 	}
 
 	G_RefreshNextMap(level.gametype, qfalse);
-#endif
 }
 
 void g_load_sp_arenas(void)
 {
-#if 0
-	int   numdirs;
-	char  filename[MAX_QPATH];
-	char  dirlist[1024];
-	char* dirptr;
-	int   i, n;
-	int   dirlen;
-
-	level.arenas.num = 0;
-
-	// get all arenas from .arena files
-	numdirs = trap->FS_GetFileList("scripts", ".arena", dirlist, sizeof(dirlist));
-	dirptr = dirlist;
-
-	for (i = 0; i < numdirs; i++, dirptr += dirlen + 1)
-	{
-		dirlen = strlen(dirptr);
-		Q_strncpyz(filename, "scripts/", sizeof(filename));
-		strcat(filename, dirptr);
-		G_LoadArenasFromFile(filename);
-	}
-
-	for (n = 0; n < level.arenas.num; n++)
-	{
-		Info_SetValueForKey(level.arenas.infos[n], "num", va("%i", n));
-	}
-
-	G_RefreshNextMap(level.gametype, qfalse);
-
-#else
 
 	// Large buffer moved to static storage to avoid stack overflow
 	static char s_filelist[MAPSBUFSIZE];
@@ -528,7 +457,6 @@ void g_load_sp_arenas(void)
 	}
 
 	G_RefreshNextMap(level.gametype, qfalse);
-#endif
 }
 
 /*
@@ -548,33 +476,6 @@ const char* G_GetArenaInfoByMap(const char* map)
 
 	return NULL;
 }
-
-#if 0
-/*
-=================
-PlayerIntroSound
-=================
-*/
-static void PlayerIntroSound(const char* modelAndSkin) {
-	char	model[MAX_QPATH];
-	char* skin;
-
-	Q_strncpyz(model, modelAndSkin, sizeof(model));
-	skin = Q_strrchr(model, '/');
-	if (skin) {
-		*skin++ = '\0';
-	}
-	else {
-		skin = model;
-	}
-
-	if (Q_stricmp(skin, "default") == 0) {
-		skin = model;
-	}
-
-	trap->SendConsoleCommand(EXEC_APPEND, va("play sound/player/announce/%s.wav\n", skin));
-}
-#endif
 
 // the team a bot's faction puts it on in team games ("faction red" / "faction blue" in its bot file), TEAM_FREE: none
 static int G_BotFactionTeam(const char* botinfo)
@@ -1382,62 +1283,6 @@ void Svcmd_BotList_f(void)
 	}
 }
 
-#if 0
-/*
-===============
-G_SpawnBots
-===============
-*/
-static void G_SpawnBots(char* botList, int baseDelay)
-{
-	char* bot;
-	char* p;
-	float		skill;
-	int			delay;
-	char		bots[MAX_INFO_VALUE];
-
-	skill = trap->Cvar_VariableIntegerValue("g_spSkill"); // bot skill 1-5 (was g_npcspskill, the NPC difficulty 0-3)
-	if (skill < 1) {
-		trap->Cvar_Set("g_spSkill", "1");
-		skill = 1;
-	}
-	else if (skill > 5) {
-		trap->Cvar_Set("g_spSkill", "5");
-		skill = 5;
-	}
-
-	Q_strncpyz(bots, botList, sizeof(bots));
-	p = &bots[0];
-	delay = baseDelay;
-	while (*p) {
-		//skip spaces
-		while (*p && *p == ' ') {
-			p++;
-		}
-		if (!*p) {
-			break;
-		}
-
-		// mark start of bot name
-		bot = p;
-
-		// skip until space of null
-		while (*p && *p != ' ') {
-			p++;
-		}
-		if (*p) {
-			*p++ = 0;
-		}
-
-		// we must add the bot this way, calling G_AddBot directly at this stage
-		// does "Bad Things"
-		trap->SendConsoleCommand(EXEC_INSERT, va("addbot \"%s\" %f free %i\n", bot, skill, delay));
-
-		delay += BOT_BEGIN_DELAY_INCREMENT;
-	}
-}
-#endif
-
 // a bot whose name is already loaded (from another bot file, or the other bot folder) is skipped: the first one
 // wins, as the name lookups always did, and the lists show it once (2026-10-13)
 static void G_DropRepeatedBots(const int first, const char* filename)
@@ -1608,21 +1453,6 @@ static void G_LoadBots(void)
 
 /*
 ===============
-G_GetBotInfoByNumber
-===============
-*/
-char* G_GetBotInfoByNumber(const int num)
-{
-	if (num < 0 || num >= level.bots.num)
-	{
-		trap->Print(S_COLOR_RED "Invalid bot number: %i\n", num);
-		return NULL;
-	}
-	return level.bots.infos[num];
-}
-
-/*
-===============
 G_GetBotInfoByName
 ===============
 */
@@ -1640,8 +1470,6 @@ char* G_GetBotInfoByName(const char* name)
 	return NULL;
 }
 
-//rww - pd
-void LoadPath_ThisLevel(void);
 //end rww
 
 /*

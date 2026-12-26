@@ -1,5 +1,5 @@
 // Things that travel through a map on their own: rendmd/<map>/rides.cfg
-// The picture (RendMD) and the sound (the engine) read the same file and the same clock, so they agree without talking.
+// The picture (RendMD9) and the sound (the engine) read the same file and the same clock, so they agree without talking.
 //
 //   ride  <name> <model.md3> <size> <seen from> <seconds of a round> <seconds ahead at the start>
 //     glow  <model.md3>                       drawn as light, as bright as "power"

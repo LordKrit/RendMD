@@ -9,20 +9,26 @@ set(MPRend2IncludeDirectories
 	"${MPDir}"
 	"${MPDir}/rd-rend2"
 	"${GSLIncludeDirectory}"
+	"${SharedDir}/game"
+	"${SharedDir}/cgame"
+	"${SharedDir}/ui"
+	"${SharedDir}/client"
+	"${SharedDir}/qcommon"
+	"${SharedDir}/icarus"
+	"${SharedDir}/rd-common"
 	)
 
 set(MPRend2Files
 	"${SharedDir}/rd-rend2/iqm.h"
-	"${SharedDir}/rd-rend2/glext.h"
 	"${SharedDir}/rd-rend2/qgl.h"
 	"${SharedDir}/rd-rend2/stb_image.h"
-	"${MPDir}/rd-rend2/G2_API.cpp"
-	"${MPDir}/rd-rend2/G2_bolts.cpp"
-	"${MPDir}/rd-rend2/G2_bones.cpp"
+	"${SharedDir}/rd-common/G2_API.cpp"
+	"${SharedDir}/rd-common/G2_bolts.cpp"
+	"${SharedDir}/rd-common/G2_bones.cpp"
 	"${SharedDir}/rd-rend2/G2_gore_r2.cpp"
 	"${SharedDir}/rd-rend2/G2_gore_r2.h"
-	"${MPDir}/rd-rend2/G2_misc.cpp"
-	"${MPDir}/rd-rend2/G2_surfaces.cpp"
+	"${SharedDir}/rd-common/G2_misc.cpp"
+	"${SharedDir}/rd-common/G2_surfaces.cpp"
 	"${SharedDir}/rd-rend2/tr_allocator.cpp"
 	"${SharedDir}/rd-rend2/tr_allocator.h"
 	"${SharedDir}/rd-rend2/tr_animation.cpp"
@@ -48,7 +54,7 @@ set(MPRend2Files
 	"${SharedDir}/rd-rend2/tr_glsl_parse.cpp"
 	"${SharedDir}/rd-rend2/tr_image.cpp"
 	"${SharedDir}/rd-rend2/tr_image_stb.cpp"
-	"${MPDir}/rd-rend2/tr_init.cpp"
+	"${SharedDir}/rd-rend2/tr_init.cpp"
 	"${SharedDir}/rd-rend2/tr_light.cpp"
 	"${SharedDir}/rd-rend2/tr_local.h"
 	"${SharedDir}/rd-rend2/tr_main.cpp"
@@ -87,30 +93,30 @@ set(MPRend2Files ${MPRend2Files} ${MPRend2MikktFiles})
 
 set(MPRend2Ghoul2Files
 	"${MPDir}/ghoul2/g2_local.h"
-	"${MPDir}/ghoul2/ghoul2_shared.h"
+	"${SharedDir}/game/ghoul2_shared.h"
 	"${MPDir}/ghoul2/G2_gore.cpp"
-	"${MPDir}/ghoul2/G2_gore.h")
+	"${SharedDir}/ghoul2/ghoul2_gore.h")
 source_group("ghoul2" FILES ${MPRend2Ghoul2Files})
 set(MPRend2Files ${MPRend2Files} ${MPRend2Ghoul2Files})
 
 set(MPRend2RdCommonFiles
-	"${MPDir}/rd-common/mdx_format.h"
-	"${MPDir}/rd-common/tr_common.h"
-	"${MPDir}/rd-common/tr_font.cpp"
+	"${SharedDir}/rd-common/mdx_format.h"
+	"${SharedDir}/rd-common/tr_common.h"
+	"${SharedDir}/rd-common/tr_font.cpp"
 	"${SharedDir}/rd-common/tr_font.h"
 	"${SharedDir}/rd-common/tr_image_load.cpp"
-	"${MPDir}/rd-common/tr_image_jpg.cpp"
+	"${SharedDir}/rd-common/tr_image_jpg.cpp"
 	"${SharedDir}/rd-common/tr_image_tga.cpp"
 	"${SharedDir}/rd-common/tr_image_png.cpp"
 	"${SharedDir}/rd-common/tr_noise.cpp"
-	"${MPDir}/rd-common/tr_public.h"
-	"${MPDir}/rd-common/tr_types.h")
+	"${SharedDir}/rd-common/tr_public.h"
+	"${SharedDir}/rd-common/tr_types.h")
 source_group("rd-common" FILES ${MPRend2RdCommonFiles})
 set(MPRend2Files ${MPRend2Files} ${MPRend2RdCommonFiles})
 
 set(MPRend2CommonFiles
-	"${MPDir}/qcommon/matcomp.cpp"
-	"${MPDir}/qcommon/q_shared.cpp"
+	"${SharedDir}/qcommon/matcomp.cpp"
+	"${SharedDir}/qcommon/q_shared.c"
 	"${SharedCommonFiles}")
 source_group("common" FILES ${MPRend2CommonFiles})
 set(MPRend2Files ${MPRend2Files} ${MPRend2CommonFiles})
@@ -178,7 +184,7 @@ else(WIN32)
 	endif()
 endif()
 
-set_target_properties(${MPRend2} PROPERTIES COMPILE_DEFINITIONS "${SharedDefines}")
+set_target_properties(${MPRend2} PROPERTIES COMPILE_DEFINITIONS "${SharedDefines};REND2")
 
 # Hide symbols not explicitly marked public.
 set_property(TARGET ${MPRend2} APPEND PROPERTY COMPILE_OPTIONS ${MovieDuels_VISIBILITY_FLAGS})
@@ -227,3 +233,44 @@ add_custom_command(
 	DEPENDS
 		MovieDuels-glsl-MP ${MPRend2GLSLFiles})
 endif()
+
+# RendMD renderer (rend_name.h): the same files with REND2_RENDMD and two more
+add_library(${MPRendLook} SHARED ${MPRend2Files}
+	"${SharedDir}/rd-rend2/tr_aaa.cpp" "${SharedDir}/rd-rend2/tr_aaa.h" "${SharedDir}/rd-rend2/rend_name.h" "${SharedDir}/rd-rend2/tr_aaa_saber.inl" "${SharedDir}/rd-rend2/tr_outdoor.cpp")
+
+if(NOT MSVC)
+	# remove "lib" prefix for .so/.dylib files
+	set_target_properties(${MPRendLook} PROPERTIES PREFIX "")
+endif()
+
+if(WIN32)
+	install(TARGETS ${MPRendLook}
+		RUNTIME
+		DESTINATION ${JKAInstallDir}
+		COMPONENT ${JKAMPClientComponent})
+else(WIN32)
+	if(MakeApplicationBundles AND BuildMPEngine)
+		install(TARGETS ${MPRendLook}
+			LIBRARY
+			DESTINATION "${JKAInstallDir}/${MPEngine}.app/Contents/MacOS/"
+			COMPONENT ${JKAMPClientComponent})
+	else()
+		install(TARGETS ${MPRendLook}
+			LIBRARY
+			DESTINATION ${JKAInstallDir}
+			COMPONENT ${JKAMPClientComponent})
+	endif()
+endif()
+
+set_target_properties(${MPRendLook} PROPERTIES COMPILE_DEFINITIONS "${SharedDefines};REND2;REND2_RENDMD")
+
+# Hide symbols not explicitly marked public.
+set_property(TARGET ${MPRendLook} APPEND PROPERTY COMPILE_OPTIONS ${MovieDuels_VISIBILITY_FLAGS})
+set_target_properties(${MPRendLook} PROPERTIES INCLUDE_DIRECTORIES "${MPRend2IncludeDirectories}")
+set_target_properties(${MPRendLook} PROPERTIES PROJECT_LABEL "MP ${RendLookName} Renderer")
+target_link_libraries(${MPRendLook} ${MPRend2Libraries})
+target_include_directories(${MPRendLook} PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
+add_dependencies(${MPRendLook} ${MPRend2})	# both use the generated glsl_shaders.cpp: one makes it, then the other
+
+# compiled as C++ here (the game modules build it as C)
+set_source_files_properties("${SharedDir}/qcommon/q_shared.c" PROPERTIES LANGUAGE CXX)

@@ -291,7 +291,6 @@ extern void G_CreateG2AttachedWeaponModel(gentity_t* ent, const char* ps_weapon_
 extern void WP_SaberAddG2SaberModels(gentity_t* ent, int specific_saber_num = -1);
 extern void WP_SaberAddHolsteredG2SaberModels(gentity_t* ent, int specific_saber_num = -1);
 extern qboolean WP_SaberParseParms(const char* SaberName, saberInfo_t* saber, qboolean setColors = qtrue);
-extern qboolean WP_BreakSaber(gentity_t* ent, const char* surfName, saberType_t saberType = SABER_NONE);
 extern void ForceThrow_JKA(gentity_t* self, qboolean pull, qboolean fake = qfalse);
 extern void ForceThrow_MD(gentity_t* self, qboolean pull, qboolean fake = qfalse);
 extern void ForceRepulse(gentity_t* self, qboolean pull, qboolean fake = qfalse);
@@ -331,10 +330,6 @@ using swingType_t = enum swingType_t
 // Why am I inflicting this on you?  Well, it's better than hardcoded states.
 // Ideally this will be replaced with an external file or more sophisticated move-picker
 // once the game gets out of prototype stage. <- HAHA!
-
-#ifdef LS_NONE
-#undef LS_NONE
-#endif
 
 using saberMoveName_t = enum saberMoveName_t
 {
@@ -622,5 +617,4 @@ using saber_moveData_t = struct saber_moveData_t
 };
 
 extern saber_moveData_t saberMoveData[LS_MOVE_MAX];
-
 #endif	// __WP_SABER_H

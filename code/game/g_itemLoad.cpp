@@ -29,8 +29,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 constexpr auto PICKUPSOUND = "sound/weapons/w_pkup.wav";
 
-extern gitem_t bg_itemlist[];
-
 struct itemParms_s
 {
 	int itemNum;
@@ -283,7 +281,6 @@ static void IT_Name(const char** hold_buf)
 	}
 
 	itemParms.itemNum = itemNum;
-	//	++bg_numItems;
 
 	IT_SetDefaults();
 }
@@ -307,7 +304,6 @@ static void IT_ClassName(const char** hold_buf)
 
 	bg_itemlist[itemParms.itemNum].classname = G_NewString(token_str);
 
-	//	Q_strncpyz(bg_itemlist[itemParms.itemNum].classname,token_str,len);
 }
 
 static void IT_WorldModel(const char** hold_buf)
@@ -761,7 +757,6 @@ static void IT_ParseParms(const char* buffer)
 {
 	const char* hold_buf = nullptr;
 
-	//	bg_numItems = 0;
 	hold_buf = buffer;
 	COM_BeginParseSession();
 
@@ -777,7 +772,6 @@ static void IT_ParseParms(const char* buffer)
 
 	COM_EndParseSession();
 
-	//	--bg_numItems;
 }
 
 void IT_LoadItemParms()
@@ -790,16 +784,11 @@ void IT_LoadItemParms()
 
 	gi.FS_FreeFile(buffer); //let go of the buffer
 }
-
-extern void cgi_Cvar_Register(vmCvar_t* vmCvar, const char* varName, const char* defaultValue, int flags);
 extern cvar_t* g_AllowWeather;
-extern cvar_t* com_rend2;
 
 void IT_LoadWeatherParms(void)
 {
 	vmCvar_t mapname = {};
-	//const char* info = CG_ConfigString(CS_SERVERINFO);
-	//const char* s = Info_ValueForKey(info, "mapname");
 
 	//if (com_rend2->integer == 1 &&
 	//	(strcmp(s, "yavin1") == 0

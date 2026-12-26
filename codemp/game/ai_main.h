@@ -213,7 +213,6 @@ typedef struct botattachment_s
 typedef struct nodeobject_s
 {
 	vec3_t origin;
-	//	int index;
 	float weight;
 	int flags;
 	int neighbornum;
@@ -429,9 +428,7 @@ typedef struct bot_state_s
 
 	char forceinfo[MAX_FORCE_INFO_SIZE];
 
-#ifndef FORCEJUMP_INSTANTMETHOD
 	int forceJumpChargeTime;
-#endif
 
 	int doForcePush;
 

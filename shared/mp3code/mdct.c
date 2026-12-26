@@ -65,12 +65,12 @@ static const IMDCT_INIT_BLOCK imdct_info_6 =
 { mdct6_3v, mdct6_3v2, &coef87 };
 
 /*====================================================================*/
-const IMDCT_INIT_BLOCK* imdct_init_addr_18()
+const IMDCT_INIT_BLOCK* imdct_init_addr_18(void)
 {
 	return &imdct_info_18;
 }
 
-const IMDCT_INIT_BLOCK* imdct_init_addr_6()
+const IMDCT_INIT_BLOCK* imdct_init_addr_6(void)
 {
 	return &imdct_info_6;
 }

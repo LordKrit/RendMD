@@ -279,12 +279,10 @@ using cgMedia_t = struct
 
 	qhandle_t crosshairShader[NUM_CROSSHAIRS];
 	qhandle_t backTileShader;
-	//	qhandle_t	noammoShader;
 
 	qhandle_t numberShaders[11];
 	qhandle_t smallnumberShaders[11];
 	qhandle_t chunkyNumberShaders[11];
-	//qhandle_t load_SerenitySaberSystems;
 
 	qhandle_t loadTick;
 	qhandle_t loadTickCap;
@@ -681,6 +679,7 @@ using cgMedia_t = struct
 	sfxHandle_t flechetteStickSound;
 	sfxHandle_t detPackStickSound;
 	sfxHandle_t tripMineStickSound;
+	sfxHandle_t tripMineBeamSound;
 
 	sfxHandle_t selectSound;
 	sfxHandle_t selectSound2;
@@ -689,7 +688,6 @@ using cgMedia_t = struct
 	sfxHandle_t overchargeLoopSound;
 	sfxHandle_t overchargeEndSound;
 
-	//	sfxHandle_t	useNothingSound;
 	sfxHandle_t footsteps[FOOTSTEP_TOTAL][4];
 
 	sfxHandle_t hitsound;
@@ -703,7 +701,6 @@ using cgMedia_t = struct
 	sfxHandle_t atstWaterInSound[2];
 	sfxHandle_t atstWaterOutSound[2];
 
-	//	sfxHandle_t talkSound;
 	sfxHandle_t noAmmoSound;
 
 	sfxHandle_t landSound;
@@ -882,5 +879,4 @@ using cgs_t = struct cgs_t
 };
 
 extern cgs_t cgs;
-
 #endif //__CG_MEDIA_H_

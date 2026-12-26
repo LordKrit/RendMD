@@ -23,7 +23,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "game/g_npcshared.h"
 
 gentity_t* CreateMissile(vec3_t org, vec3_t dir, float vel, int life, gentity_t* owner, qboolean alt_fire);
-extern gitem_t* SHR_FindItemForAmmo(ammo_t ammo);
 
 #define MIN_DISTANCE 256
 #define MIN_DISTANCE_SQR	( MIN_DISTANCE * MIN_DISTANCE )
@@ -84,7 +83,6 @@ void sentry_use(gentity_t* self, gentity_t* other, gentity_t* activator)
 
 	self->flags &= ~FL_SHIELDED;
 	NPC_SetAnim(self, SETANIM_BOTH, BOTH_POWERUP1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-	//	self->NPC->localState = LSTATE_WAKEUP;
 	self->NPC->localState = LSTATE_ACTIVE;
 }
 

@@ -22,10 +22,14 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #include "tr_local.h"
 
+#ifndef REND2_RENDMD
+void RB_ToneMap(FBO_t* hdrFbo, vec4i_t hdrBox, FBO_t* ldrFbo, vec4i_t ldrBox, int autoExposure)
+#else /* REND2_RENDMD */
 // auto exposure: the scene brightness levels (1x1, tr.calcLevelsImage)
 bool r_levelsSnap = false;	// r_aaa: take the brightness of this frame at once (first frames of a map)
 
 void RB_UpdateLevels(FBO_t* hdrFbo, vec4i_t hdrBox, int autoExposure)
+#endif /* REND2_RENDMD */
 {
 	vec4i_t srcBox{}, dstBox{};
 	vec4_t color{};
@@ -33,7 +37,11 @@ void RB_UpdateLevels(FBO_t* hdrFbo, vec4i_t hdrBox, int autoExposure)
 
 	if (autoExposure)
 	{
+#ifndef REND2_RENDMD
+		if (lastFrameCount == 0 || tr.frameCount < lastFrameCount || tr.frameCount - lastFrameCount > 5)
+#else /* REND2_RENDMD */
 		if (r_levelsSnap || lastFrameCount == 0 || tr.frameCount < lastFrameCount || tr.frameCount - lastFrameCount > 5)
+#endif /* REND2_RENDMD */
 		{
 			// determine average log luminance
 			FBO_t* srcFbo = nullptr, * dstFbo = nullptr, * tmp = nullptr;
@@ -73,10 +81,15 @@ void RB_UpdateLevels(FBO_t* hdrFbo, vec4i_t hdrBox, int autoExposure)
 			color[1] =
 			color[2] = 1.0f;
 
+#ifndef REND2_RENDMD
+		color[3] = Com_Clamp(0.0f, 1.0f, 0.001f * backEnd.refdef.frameTime);
+#else /* REND2_RENDMD */
 		color[3] = r_levelsSnap ? 1.0f : Com_Clamp(0.0f, 1.0f, 0.001f * backEnd.refdef.frameTime);
+#endif /* REND2_RENDMD */
 		FBO_Blit(tr.targetLevelsFbo, srcBox, NULL, tr.calcLevelsFbo, NULL, NULL, color, GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA);
 	}
 
+#ifdef REND2_RENDMD
 }
 
 void RB_ToneMap(FBO_t* hdrFbo, vec4i_t hdrBox, FBO_t* ldrFbo, vec4i_t ldrBox, int autoExposure)
@@ -85,6 +98,7 @@ void RB_ToneMap(FBO_t* hdrFbo, vec4i_t hdrBox, FBO_t* ldrFbo, vec4i_t ldrBox, in
 
 	RB_UpdateLevels(hdrFbo, hdrBox, autoExposure);
 
+#endif /* REND2_RENDMD */
 	// tonemap
 	color[0] =
 		color[1] =
@@ -346,7 +360,9 @@ void RB_SunRays(FBO_t* srcFbo, vec4i_t srcBox, FBO_t* dstFbo, vec4i_t dstBox)
 	matrix_t mvp;
 	vec4_t pos, hpos;
 
+#ifdef REND2_RENDMD
 	if (R_OUT()) return;	// an open world has its own sky and air
+#endif /* REND2_RENDMD */
 	dot = DotProduct(tr.sunDirection, backEnd.viewParms.ori.axis[0]);
 	if (dot < cutoff)
 		return;
@@ -444,80 +460,6 @@ void RB_SunRays(FBO_t* srcFbo, vec4i_t srcBox, FBO_t* dstFbo, vec4i_t dstBox)
 
 		FBO_Blit(tr.quarterFbo[0], NULL, texScale, dstFbo, dstBox, &tr.textureColorShader[TEXCOLORDEF_USE_VERTICES], color, GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE);
 	}
-}
-
-static void RB_BlurAxis(FBO_t* srcFbo, FBO_t* dstFbo, float strength, qboolean horizontal)
-{
-	float dx = 0.0f, dy = 0.0f;
-	float xmul = 0.0f, ymul = 0.0f;
-	float weights[3] = {
-		0.227027027f,
-		0.316216216f,
-		0.070270270f,
-	};
-	float offsets[3] = {
-		0.f,
-		1.3846153846f,
-		3.2307692308f,
-	};
-
-	xmul = horizontal;
-	ymul = 1.f - xmul;
-
-	xmul *= strength;
-	ymul *= strength;
-
-	{
-		vec4i_t srcBox{}, dstBox{};
-		vec4_t color{};
-		vec2_t texScale{};
-
-		texScale[0] =
-			texScale[1] = 1.0f;
-
-		VectorSet4(color, weights[0], weights[0], weights[0], 1.0f);
-		VectorSet4(srcBox, 0, 0, srcFbo->width, srcFbo->height);
-		VectorSet4(dstBox, 0, 0, dstFbo->width, dstFbo->height);
-		FBO_Blit(srcFbo, srcBox, texScale, dstFbo, dstBox, &tr.textureColorShader[TEXCOLORDEF_USE_VERTICES], color, 0);
-
-		VectorSet4(color, weights[1], weights[1], weights[1], 1.0f);
-		dx = offsets[1] * xmul;
-		dy = offsets[1] * ymul;
-		VectorSet4(srcBox, dx, dy, srcFbo->width, srcFbo->height);
-		FBO_Blit(srcFbo, srcBox, texScale, dstFbo, dstBox, &tr.textureColorShader[TEXCOLORDEF_USE_VERTICES], color, GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE);
-		VectorSet4(srcBox, -dx, -dy, srcFbo->width, srcFbo->height);
-		FBO_Blit(srcFbo, srcBox, texScale, dstFbo, dstBox, &tr.textureColorShader[TEXCOLORDEF_USE_VERTICES], color, GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE);
-
-		VectorSet4(color, weights[2], weights[2], weights[2], 1.0f);
-		dx = offsets[2] * xmul;
-		dy = offsets[2] * ymul;
-		VectorSet4(srcBox, dx, dy, srcFbo->width, srcFbo->height);
-		FBO_Blit(srcFbo, srcBox, texScale, dstFbo, dstBox, &tr.textureColorShader[TEXCOLORDEF_USE_VERTICES], color, GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE);
-		VectorSet4(srcBox, -dx, -dy, srcFbo->width, srcFbo->height);
-		FBO_Blit(srcFbo, srcBox, texScale, dstFbo, dstBox, &tr.textureColorShader[TEXCOLORDEF_USE_VERTICES], color, GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE);
-	}
-}
-
-void RB_HBlur(FBO_t* srcFbo, FBO_t* dstFbo, float strength)
-{
-	RB_BlurAxis(srcFbo, dstFbo, strength, qtrue);
-}
-
-void RB_VBlur(FBO_t* srcFbo, FBO_t* dstFbo, float strength)
-{
-	RB_BlurAxis(srcFbo, dstFbo, strength, qfalse);
-}
-
-void RB_GaussianBlur(FBO_t* srcFbo, FBO_t* intermediateFbo, FBO_t* dstFbo, float spread)
-{
-	// Blur X
-	vec2_t scale{};
-	VectorSet2(scale, spread, spread);
-
-	FBO_Blit(srcFbo, NULL, scale, intermediateFbo, NULL, &tr.gaussianBlurShader[0], NULL, GLS_SRCBLEND_ONE | GLS_DSTBLEND_ZERO);
-
-	// Blur Y
-	FBO_Blit(intermediateFbo, NULL, scale, dstFbo, NULL, &tr.gaussianBlurShader[1], NULL, GLS_SRCBLEND_ONE | GLS_DSTBLEND_ZERO);
 }
 
 void RB_BloomDownscale(image_t* sourceImage, FBO_t* destFBO)

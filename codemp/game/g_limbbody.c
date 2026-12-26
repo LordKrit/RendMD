@@ -1223,7 +1223,7 @@ static void LB_Out(gentity_t* ent, lbBody_t* b)
 	if (b->rideEnt != ENTITYNUM_NONE && g_entities[b->rideEnt].inuse && g_entities[b->rideEnt].r.bmodel)
 	{
 		vec3_t then;
-		BG_EvaluateTrajectory(&g_entities[b->rideEnt].s.pos, level.time + LB_THINK_MS, then);
+		EvaluateTrajectory(&g_entities[b->rideEnt].s.pos, level.time + LB_THINK_MS, then);
 		VectorSubtract(then, b->rideOrg, b->rideLead);
 	}
 	VectorAdd(origin, b->rideLead, ent->s.pos.trDelta);
@@ -1261,7 +1261,7 @@ static qboolean LB_RideAt(const int num, vec3_t at)
 	VectorCopy(g_entities[num].r.currentOrigin, at);
 	if (g_entities[num].r.bmodel)
 	{
-		BG_EvaluateTrajectory(&g_entities[num].s.pos, level.time, at);
+		EvaluateTrajectory(&g_entities[num].s.pos, level.time, at);
 	}
 	return qtrue;
 }

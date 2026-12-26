@@ -44,7 +44,6 @@ void AAS_FreeRoutingCaches(void);
 //returns the travel time from start to end in the given area
 unsigned short int AAS_AreaTravelTime(int areanum, vec3_t start, vec3_t end);
 //
-void AAS_CreateAllRoutingCache(void);
 void AAS_WriteRouteCache(void);
 //
 void AAS_RoutingInfo(void);
@@ -59,7 +58,6 @@ int AAS_NextAreaReachability(int areanum, int reachnum);
 //returns the reachability with the given index
 void AAS_ReachabilityFromNum(int num, aas_reachability_s* reach);
 //returns a random goal area and goal origin
-int AAS_RandomGoalArea(int areanum, int travelflags, int* goalareanum, vec3_t goalorigin);
 //enable or disable an area for routing
 int AAS_EnableRoutingArea(int areanum, int enable);
 //returns the travel time within the given area from start to end

@@ -27,5 +27,4 @@ using eventType_t = enum //# eventType_e
 {
 	EV_BAD = 0,
 };
-
 #endif	//__EVENTS__

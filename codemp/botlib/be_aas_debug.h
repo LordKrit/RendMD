@@ -52,7 +52,6 @@ void AAS_ShowBoundingBox(vec3_t origin, vec3_t mins, vec3_t maxs);
 //show a face
 void AAS_ShowFace(int facenum);
 //show an area
-void AAS_ShowArea(int areanum, int groundfacesonly);
 //
 void AAS_ShowAreaPolygons(int areanum, int color, int groundfacesonly);
 //draw a cros

@@ -208,23 +208,10 @@ static void bitget_init_end(unsigned char* buf_end)
 }
 
 /*------------- get n bits from bitstream -------------*/
-int bitget_bits_used()
+int bitget_bits_used(void)
 {
 	const int n = ((bitdat.bs_ptr - bitdat.bs_ptr0) << 3) - bitdat.bits;
 	return n;
-}
-
-/*------------- check for n bits in bitbuf -------------*/
-void bitget_check(const int n)
-{
-	if (bitdat.bits < n)
-	{
-		while (bitdat.bits <= 24)
-		{
-			bitdat.bitbuf = (bitdat.bitbuf << 8) | *bitdat.bs_ptr++;
-			bitdat.bits += 8;
-		}
-	}
 }
 
 /*------------- get n bits from bitstream -------------*/
@@ -240,24 +227,6 @@ unsigned int bitget(const int n)
 		}
 	}
 	bitdat.bits -= n;
-	const unsigned int x = bitdat.bitbuf >> bitdat.bits;
-	bitdat.bitbuf -= x << bitdat.bits;
-	return x;
-}
-
-/*------------- get 1 bit from bitstream -------------*/
-unsigned int bitget_1bit()
-{
-	if (bitdat.bits <= 0)
-	{
-		/* refill bit buf if necessary */
-		while (bitdat.bits <= 24)
-		{
-			bitdat.bitbuf = (bitdat.bitbuf << 8) | *bitdat.bs_ptr++;
-			bitdat.bits += 8;
-		}
-	}
-	bitdat.bits--;
 	const unsigned int x = bitdat.bitbuf >> bitdat.bits;
 	bitdat.bitbuf -= x << bitdat.bits;
 	return x;
@@ -399,7 +368,7 @@ static void Xform_dual_mono(void* pcm, const int igr)
 
 /*--------------------------------------------------------------------*/
 /*====================================================================*/
-static int unpack_side_MPEG1()
+static int unpack_side_MPEG1(void)
 {
 	int ch = 0;
 	int side_bytes = 0;

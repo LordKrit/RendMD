@@ -125,7 +125,6 @@ int RE_SavePNG(const char* filename, const byte* buf, const size_t width, const 
 
 	/* Write the image data to "fp". */
 
-//	png_init_io (png_ptr, fp);
 	png_set_write_fn(png_ptr, &fp, user_write_data, user_flush_data);
 	png_set_rows(png_ptr, info_ptr, row_pointers);
 	png_write_png(png_ptr, info_ptr, PNG_TRANSFORM_IDENTITY, nullptr);

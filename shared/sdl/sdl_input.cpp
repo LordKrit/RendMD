@@ -891,7 +891,7 @@ void IN_Init(void* windowData)
 	// joystick variables
 	in_keyboardDebug = Cvar_Get("in_keyboardDebug", "0", CVAR_ARCHIVE_ND);
 
-	in_joystick = Cvar_Get("in_joystick", "0", CVAR_ARCHIVE_ND | CVAR_LATCH);
+	in_joystick = Cvar_Get("in_joystick", "1", CVAR_ARCHIVE_ND | CVAR_LATCH);
 	// which kind of controller is in use (IN_ControllerType), for the button names in the menus
 	Cvar_Get("in_controllerType", "", CVAR_ROM);
 

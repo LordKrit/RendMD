@@ -1,18 +1,28 @@
 # RendMD for Movie Duels
 
-RendMD is a film-look path of the SP rend2 renderer: traced light, natural materials, 3D sabers, air and dust, and open worlds with times of day. It is built as its own renderer DLL, so the official renderers stay as they are. The source follows `1f49843` (Update 9, 24 Dec 2026) of `MovieDuels-SJE-MP-Rend2-master`.
+RendMD is the film-look renderer of Movie Duels: traced light, natural materials, 3D sabers, air and dust, and open worlds with times of day. Since Update 9 of 25 December 2026 it is a normal part of the game: "RendMD" in the launcher and in Setup, `MovieDuels-rdsp-RendMD9` in single player and `MovieDuels-rdmp-RendMD9` in multiplayer.
+
+This repository is that build (`a57167c` of `MovieDuels-SJE-MP-Rend2-master`) plus what is newer here:
+
+- lamps of a room that go out (`rmd_roomLights`, `light_off.rmd`)
+- several places with fine light in one map (`light_vol.rmd`), ships and figures on every map
+- saber light without a bright square on the floor
+- large maps in RendMD, plain rend2 and the classic renderer, their collision and sound
+- hover cars, calm sentries, door keys
+- a second settings page with what the game's own RendMD page leaves out
+- the tools that give a map its light
 
 ## Where things are
 | Folder | What |
 |---|---|
-| `shared/rd-rend2`, `code/rd-rend2` | the renderer. New: `tr_aaa.*`, `tr_aaa_saber.inl`, `tr_outdoor.cpp`, `rmd_rides.h`, `tr_abi_msvc.cpp` |
-| `code/rd-vanilla` | the classic renderer, able to show large maps: `tr_bigworld.*` |
-| `code/qcommon`, `code/server`, `shared/qcommon` | larger world limits and `cm_big.cpp` (collision for open worlds, `maps/<map>.hit`) |
-| `code/client` | `snd_world.cpp`: music, ambience and engines by place |
-| `code/game` | `func_door` keys `radius` and `soundSet` as a path; `npc_post`: sentries that stay calm until hurt; `hoverCar` vehicles |
+| `shared/rd-rend2` | the renderer. RendMD's own files: `tr_aaa.*`, `tr_aaa_saber.inl`, `tr_outdoor.cpp`, `rmd_rides.h`; its parts in other files are inside `#ifdef REND2_RENDMD`. `rend_name.h` holds its name. `tr_abi_msvc.cpp` is for MinGW builds |
+| `shared/rd-vanilla`, `code/rd-vanilla` | the classic renderer, able to show large maps: `code/rd-vanilla/tr_bigworld.*` |
+| `shared/qcommon`, `shared/server`, `code/qcommon` | larger world limits and `cm_big.cpp` (collision for open worlds, `maps/<map>.hit`) |
+| `code/client`, `shared/client` | `snd_world.cpp`: music, ambience and engines by place |
+| `shared/game` | inside `#ifdef SP_GAME`: `func_door` keys `radius` and `soundSet` as a path; `npc_post`: sentries that stay calm until hurt; `hoverCar` vehicles |
 | `rendmd/gamedata` | settings files, scene settings of the maps, lava picture, `RendMD.bat` |
 | `rendmd/gamedata/MD` | ready packs with the baked light and materials: `RendMD_duel_dotf.pk3` (Duel of the Fates) and `RendMD_mustafar.pk3` (seven Mustafar maps). Copy them to `GameData/MD` |
-| `rendmd/tools` | `process_map.py` does a whole map; its steps `prep.py`, `bake`, `stats.py`, `scene.py`, `materials.py`; `bake_wide.cpp` (baker for maps with a landscape kilometres wide); `bake_city.cpp` (baker for a city with several places to visit); `lava.cpp`; `menu.py` (settings pages) |
+| `rendmd/tools` | `process_map.py` does a whole map; its steps `prep.py`, `bake`, `stats.py`, `scene.py`, `materials.py`; `bake_wide.cpp` (baker for maps with a landscape kilometres wide); `bake_city.cpp` (baker for a city with several places to visit); `lava.cpp`; `menu.py` (second settings page) |
 
 Not in this repository: the Tatooine map (only its light, haze and wind settings are here as an example), and the blade pictures by Zinney. Without his pictures the Clone Wars and Shadow Lord saber styles are drawn by RendMD's own code.
 
@@ -35,10 +45,11 @@ Not in this repository: the Tatooine map (only its light, haze and wind settings
 ![Generator room](docs/img/dotf_generator.jpg)
 
 ## Tested, and not tested
-Tested: `process_map.py` from a real game folder on a map nobody had touched (`duel_theed`). Rendered offline through software OpenGL (duel maps, Tatooine, sabers, faces, switching renderers). An earlier state runs in the real game with Visual Studio builds of the exe and game. This source: the renderers and changed game files compile with MinGW. Tatooine loads offline in RendMD, plain rend2 and the classic renderer.
-Not tested: the newest changes (levels of detail, wind, `npc_post`, large maps in plain rend2 and in the classic renderer) inside a running game, the MP renderer (nothing is wired up there), AMD and Intel cards, long sessions.
+Tested: `process_map.py` from a real game folder on a map nobody had touched (`duel_theed`). Rendered offline through software OpenGL (duel maps, Tatooine, sabers, faces, switching renderers). An earlier state runs in the real game with Visual Studio builds of the exe and game. This source: the renderers and changed game files compile with MinGW. After the move to the build of 25 December: Mustafar, a Coruscant map with ships and Cato Neimoidia with its room lights look the same offline as before, and plain rend2 still shows the large map.
+Not tested: this merged source inside a running game, a Visual Studio build of it, the multiplayer renderer built from it (our additions are single player), AMD and Intel cards, long sessions.
 
 ## Credits
 - Based on OpenJK and Movie Duels SJE, licence as in `LICENSE.txt`.
+- **Jacesolaris** and **DennisHerrm** took RendMD into Movie Duels: faster defaults, the looks Fast and High, multiplayer, map fog, natural floors, flat sabers as in rend2, protection against crashes, the settings page and the launcher choice.
 - The Clone Wars and Shadow Lord saber styles follow the saber pack by **Zinney**; the pictures are not included.
 - `minimp3.h` is public domain (CC0), by lieff.

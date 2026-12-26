@@ -38,5 +38,4 @@ using dynamicMusic_t = enum //# dynamicMusic_e
 	//# force the boss battle music to play (if there is any)
 	DM_DEATH //# force the "player dead" music to play
 };
-
 #endif//#ifndef __DMSTATES_H__

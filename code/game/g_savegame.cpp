@@ -35,7 +35,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 extern void G_LoadSave_WriteMiscData();
 extern void G_LoadSave_ReadMiscData();
-extern void G_ReloadSaberData(const gentity_t* ent);
 extern void FX_Read();
 extern void FX_Write();
 
@@ -1358,8 +1357,6 @@ void ReadLevel(const qboolean qbAutosave, const qboolean qb_load_transition)
 		INT_ID('D', 'O', 'N', 'E'),
 		iDONE);
 }
-
-extern int killPlayerTimer;
 
 qboolean GameAllowedToSaveHere()
 {

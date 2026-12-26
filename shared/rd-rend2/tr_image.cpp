@@ -24,7 +24,6 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "q_profile.h"
 #include "q_jobs.h"
 #include <vector>
-#include "glext.h"
 #include "tr_smaa.h"
 
 static byte			 s_intensitytable[256];
@@ -638,11 +637,6 @@ static void DoFCBI(byte* in, byte* out, int width, int height, int component)
 		line3 = in + ((y + 1) * width + (x - 3)) * 4 + component;
 		line4 = in + ((y + 3) * width + (x - 1)) * 4 + component;
 
-		//                                   COPYSAMPLE(sa, line1); line1 += 8;
-		//COPYSAMPLE(sc, line2); line2 += 8; COPYSAMPLE(sd, line2); line2 += 8; COPYSAMPLE(se, line2); line2 += 8;
-		//COPYSAMPLE(sg, line3); line3 += 8; COPYSAMPLE(sh, line3); line3 += 8; COPYSAMPLE(si, line3); line3 += 8;
-		//                                   COPYSAMPLE(sk, line4); line4 += 8;
-
 		sa = *line1; line1 += 8;
 		sc = *line2; line2 += 8; sd = *line2; line2 += 8; se = *line2; line2 += 8;
 		sg = *line3; line3 += 8; sh = *line3; line3 += 8; si = *line3; line3 += 8;
@@ -693,8 +687,6 @@ static void DoFCBI(byte* in, byte* out, int width, int height, int component)
 			{
 				int NWdd = 0, NEdd = 0;
 
-				//NEdd = abs(sg + sd + sb - 3 * (se + sh) + sk + si + sf);
-				//NWdd = abs(sa + se + sj - 3 * (sd + si) + sc + sh + sl);
 				NEdd = abs(sg + sb - 3 * NEp + sk + sf + NWp);
 				NWdd = abs(sa + sj - 3 * NWp + sc + sl + NEp);
 
@@ -705,11 +697,6 @@ static void DoFCBI(byte* in, byte* out, int width, int height, int component)
 			}
 
 			outbyte += 8;
-
-			//                    COPYSAMPLE(sa, sb);
-			//COPYSAMPLE(sc, sd); COPYSAMPLE(sd, se); COPYSAMPLE(se, sf);
-			//COPYSAMPLE(sg, sh); COPYSAMPLE(sh, si); COPYSAMPLE(si, sj);
-			//                    COPYSAMPLE(sk, sl);
 
 			sa = sb;
 			sc = sd; sd = se; se = sf;
@@ -769,7 +756,6 @@ static void DoFCBI(byte* in, byte* out, int width, int height, int component)
 		byte sa = 0, sb = 0, sc = 0, sd = 0, se = 0, sf = 0, sg = 0, sh = 0, si = 0, sj = 0, sk = 0, sl = 0;
 		byte* line1 = nullptr, * line2 = nullptr, * line3 = nullptr, * line4 = nullptr, * line5 = nullptr;
 
-		//x = (y + 1) % 2;
 		x = (y + 1) % 2 + 2;
 
 		// optimization one
@@ -785,12 +771,6 @@ static void DoFCBI(byte* in, byte* out, int width, int height, int component)
 		line4 = in + ((y + 1) * width + (x - 2)) * 4 + component;
 		line5 = in + ((y + 2) * width + (x - 1)) * 4 + component;
 
-		//                 COPYSAMPLE(sa, line1); line1 += 8;
-		//COPYSAMPLE(sc, line2); line2 += 8; COPYSAMPLE(sd, line2); line2 += 8;
-		//                 COPYSAMPLE(sf, line3); line3 += 8;
-		//COPYSAMPLE(sh, line4); line4 += 8; COPYSAMPLE(si, line4); line4 += 8;
-		//                 COPYSAMPLE(sk, line5); line5 += 8;
-
 		sa = *line1; line1 += 8;
 		sc = *line2; line2 += 8; sd = *line2; line2 += 8;
 		sf = *line3; line3 += 8;
@@ -803,24 +783,12 @@ static void DoFCBI(byte* in, byte* out, int width, int height, int component)
 		{
 			int hd = 0, vd = 0, hp = 0, vp = 0;
 
-			//            SAMPLE2(sa, x-1, y-2); SAMPLE2(sb, x+1, y-2);
-			//SAMPLE2(sc, x-2, y-1); SAMPLE2(sd, x,   y-1); SAMPLE2(se, x+2, y-1);
-			//            SAMPLE2(sf, x-1, y  ); SAMPLE2(sg, x+1, y  );
-			//SAMPLE2(sh, x-2, y+1); SAMPLE2(si, x,   y+1); SAMPLE2(sj, x+2, y+1);
-			//            SAMPLE2(sk, x-1, y+2); SAMPLE2(sl, x+1, y+2);
-
 			// optimization one
 			//SAMPLE2(sb, x+1, y-2);
 			//SAMPLE2(se, x+2, y-1);
 			//SAMPLE2(sg, x+1, y  );
 			//SAMPLE2(sj, x+2, y+1);
 			//SAMPLE2(sl, x+1, y+2);
-
-			//COPYSAMPLE(sb, line1); line1 += 8;
-			//COPYSAMPLE(se, line2); line2 += 8;
-			//COPYSAMPLE(sg, line3); line3 += 8;
-			//COPYSAMPLE(sj, line4); line4 += 8;
-			//COPYSAMPLE(sl, line5); line5 += 8;
 
 			sb = *line1; line1 += 8;
 			se = *line2; line2 += 8;
@@ -844,9 +812,6 @@ static void DoFCBI(byte* in, byte* out, int width, int height, int component)
 			{
 				int hdd = 0, vdd = 0;
 
-				//hdd = abs(sc[i] + sd[i] + se[i] - 3 * (sf[i] + sg[i]) + sh[i] + si[i] + sj[i]);
-				//vdd = abs(sa[i] + sf[i] + sk[i] - 3 * (sd[i] + si[i]) + sb[i] + sg[i] + sl[i]);
-
 				hdd = abs(sc + se - 3 * hp + sh + sj + vp);
 				vdd = abs(sa + sk - 3 * vp + sb + sl + hp);
 
@@ -858,11 +823,6 @@ static void DoFCBI(byte* in, byte* out, int width, int height, int component)
 
 			outbyte += 8;
 
-			//          COPYSAMPLE(sa, sb);
-			//COPYSAMPLE(sc, sd); COPYSAMPLE(sd, se);
-			//          COPYSAMPLE(sf, sg);
-			//COPYSAMPLE(sh, si); COPYSAMPLE(si, sj);
-			//          COPYSAMPLE(sk, sl);
 			sa = sb;
 			sc = sd; sd = se;
 			sf = sg;
@@ -1173,8 +1133,6 @@ static void FCBIByBlock(byte* data, int width, int height, qboolean clampToEdge,
 
 			fullworkwidth = workwidth + WORKBLOCK_BORDER * 2;
 			fullworkheight = workheight + WORKBLOCK_BORDER * 2;
-
-			//memset(workdata, 0, WORKBLOCK_REALSIZE * WORKBLOCK_REALSIZE * 4);
 
 			// fill in work block
 			for (y2 = 0; y2 < fullworkheight; y2 += 2)
@@ -1603,9 +1561,6 @@ static void RawImage_ScaleToPower2(byte** data, int* inout_width, int* inout_hei
 		scaled_width < r_imageUpsampleMaxSize->integer && scaled_height < r_imageUpsampleMaxSize->integer)
 	{
 		int finalwidth = 0, finalheight = 0;
-		//int startTime, endTime;
-
-		//startTime = ri.Milliseconds();
 
 		finalwidth = scaled_width << r_imageUpsample->integer;
 		finalheight = scaled_height << r_imageUpsample->integer;
@@ -1661,10 +1616,6 @@ static void RawImage_ScaleToPower2(byte** data, int* inout_width, int* inout_hei
 		{
 			FillInNormalizedZ(*resampledBuffer, *resampledBuffer, scaled_width, scaled_height);
 		}
-
-		//endTime = ri.Milliseconds();
-
-		//ri.Printf(PRINT_ALL, "upsampled %dx%d to %dx%d in %dms\n", width, height, scaled_width, scaled_height, endTime - startTime);
 
 		*data = *resampledBuffer;
 		width = scaled_width;
@@ -1740,11 +1691,6 @@ static GLenum RawImage_GetFormat(const byte* data, int numPixels, qboolean light
 	}
 	else if (lightMap)
 	{
-#if 0
-		if (r_greyscale->integer)
-			internalFormat = GL_LUMINANCE;
-		else
-#endif
 			internalFormat = GL_RGBA;
 	}
 	else
@@ -1757,18 +1703,6 @@ static GLenum RawImage_GetFormat(const byte* data, int numPixels, qboolean light
 		// select proper internal format
 		if (samples == 3)
 		{
-#if 0
-			if (r_greyscale->integer)
-			{
-				if (r_texturebits->integer == 16)
-					internalFormat = GL_LUMINANCE8;
-				else if (r_texturebits->integer == 32)
-					internalFormat = GL_LUMINANCE16;
-				else
-					internalFormat = GL_LUMINANCE;
-			}
-			else
-#endif
 			{
 				if (!forceNoCompression && (glRefConfig.textureCompression & TCR_BPTC))
 				{
@@ -1798,18 +1732,6 @@ static GLenum RawImage_GetFormat(const byte* data, int numPixels, qboolean light
 		}
 		else if (samples == 4)
 		{
-#if 0
-			if (r_greyscale->integer)
-			{
-				if (r_texturebits->integer == 16)
-					internalFormat = GL_LUMINANCE8_ALPHA8;
-				else if (r_texturebits->integer == 32)
-					internalFormat = GL_LUMINANCE16_ALPHA16;
-				else
-					internalFormat = GL_LUMINANCE_ALPHA;
-			}
-			else
-#endif
 			{
 				if (!forceNoCompression && (glRefConfig.textureCompression & TCR_BPTC))
 				{
@@ -2052,7 +1974,6 @@ Upload32
 
 ===============
 */
-extern qboolean charSet;
 static void Upload32(byte* data, int width, int height, imgType_t type, int flags, qboolean lightMap, GLenum internalFormat, int* pUploadWidth, int* pUploadHeight)
 {
 	byte* scaledBuffer = NULL;
@@ -2151,7 +2072,6 @@ static void Upload32(byte* data, int width, int height, imgType_t type, int flag
 		if (!(flags & IMGFLAG_MIPMAP))
 		{
 			RawImage_UploadTexture(data, 0, 0, scaled_width, scaled_height, internalFormat, type, flags, qfalse);
-			//qglTexImage2D (GL_TEXTURE_2D, 0, internalFormat, scaled_width, scaled_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
 			*pUploadWidth = scaled_width;
 			*pUploadHeight = scaled_height;
 
@@ -2256,7 +2176,6 @@ static void EmptyTexture(int width, int height, imgType_t type, int flags,
 	case GL_DEPTH_COMPONENT16:
 	case GL_DEPTH_COMPONENT24:
 	case GL_DEPTH_COMPONENT32:
-		//qglTexParameterf(GL_TEXTURE_2D, GL_DEPTH_TEXTURE_MODE, GL_LUMINANCE );
 		qglTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 		qglTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 		break;
@@ -2288,43 +2207,6 @@ static image_t* R_AllocImage()
 
 	return result;
 }
-
-#if 0
-static void R_FreeImage(image_t* imageToFree)
-{
-	if (imageToFree)
-	{
-		// Images aren't deleted individually very often. Not a
-		// problem to do this really...
-		if (imageToFree == tr.images)
-		{
-			tr.images = imageToFree->poolNext;
-			imageToFree->poolNext = tr.imagesFreeList;
-			tr.imagesFreeList = imageToFree;
-
-			tr.numImages--;
-		}
-		else
-		{
-			image_t* image = tr.images;
-			while (image)
-			{
-				if (image->poolNext == imageToFree)
-				{
-					image->poolNext = imageToFree->poolNext;
-					imageToFree->poolNext = tr.imagesFreeList;
-					tr.imagesFreeList = imageToFree;
-
-					tr.numImages--;
-					break;
-				}
-
-				image = image->poolNext;
-			}
-		}
-	}
-}
-#endif
 
 /*
 ================
@@ -2670,7 +2552,6 @@ void R_UpdateSubImage(image_t* image, byte* pic, int x, int y, int width, int he
 			scaled_x = x * scaled_width / width;
 			scaled_y = y * scaled_height / height;
 			RawImage_UploadTexture(data, scaled_x, scaled_y, scaled_width, scaled_height, image->internalFormat, image->type, image->flags, qtrue);
-			//qglTexSubImage2D( GL_TEXTURE_2D, 0, scaled_x, scaled_y, scaled_width, scaled_height, GL_RGBA, GL_UNSIGNED_BYTE, data );
 
 			GL_CheckErrors();
 			goto done;
@@ -3024,8 +2905,10 @@ image_t* R_FindImageFile(const char* name, imgType_t type, int flags)
 
 	if ((image = R_GetLoadedImage(name, flags)) != NULL)
 		return image;
+#ifdef REND2_RENDMD
 	if ((image = R_OUT_Picture(name, type, flags)) != NULL)
 		return image;
+#endif /* REND2_RENDMD */
 
 	//
 	// load the pic from disk
@@ -3485,6 +3368,12 @@ static void R_CreateBuiltinImages(void)
 		"*glow", NULL, width, height, IMGTYPE_COLORALPHA,
 		IMGFLAG_NO_COMPRESSION | IMGFLAG_CLAMPTOEDGE, hdrFormat);
 
+#ifdef REND2_RENDMD
+	tr.bladeImage = R_CreateImage(
+		"*blade", NULL, width, height, IMGTYPE_COLORALPHA,
+		IMGFLAG_NO_COMPRESSION | IMGFLAG_CLAMPTOEDGE, hdrFormat);
+#endif /* REND2_RENDMD */
+
 	// r_ssr material mask (Jace 2026-11-04): third output of the render FBO, written by opaque world surfaces
 	tr.ssrMaskImage = R_CreateImage(
 		"*ssrMask", NULL, width, height, IMGTYPE_COLORALPHA,
@@ -3521,9 +3410,15 @@ static void R_CreateBuiltinImages(void)
 		IMGTYPE_COLORALPHA, IMGFLAG_NO_COMPRESSION | IMGFLAG_CLAMPTOEDGE,
 		GL_DEPTH_COMPONENT24);
 
+#ifdef REND2_RENDMD
 	R_AAA_InitImages(width, height, hdrFormat);
+#endif /* REND2_RENDMD */
 	bool needVelocityBuffer = (
+#ifndef REND2_RENDMD
+		r_smaa->integer == 2
+#else /* REND2_RENDMD */
 		r_smaa->integer == 2 || R_AAA()
+#endif /* REND2_RENDMD */
 		// || r_smaa->integer == 4
 		// || r_ssr->integer
 		// || r_motionBlur->integer
@@ -3609,6 +3504,7 @@ static void R_CreateBuiltinImages(void)
 			IMGFLAG_NO_COMPRESSION | IMGFLAG_CLAMPTOEDGE, GL_R32F);
 	}
 
+#ifdef REND2_RENDMD
 	if (!tr.hdrDepthImage && R_AAA())
 	{
 		tr.hdrDepthImage = R_CreateImage(
@@ -3616,6 +3512,7 @@ static void R_CreateBuiltinImages(void)
 			IMGFLAG_NO_COMPRESSION | IMGFLAG_CLAMPTOEDGE, GL_R32F);
 	}
 
+#endif /* REND2_RENDMD */
 	// always made, so cg_shadows 2/3 character shadows work after switching shadows on in game (DH 2026-10-26)
 	{
 		tr.pshadowArrayImage = R_Create2DImageArray(
@@ -3629,7 +3526,11 @@ static void R_CreateBuiltinImages(void)
 			GL_DEPTH_COMPONENT16);
 	}
 
+#ifndef REND2_RENDMD
+	if (r_sunlightMode->integer)
+#else /* REND2_RENDMD */
 	if (R_SunMode())
+#endif /* REND2_RENDMD */
 	{
 		tr.sunShadowArrayImage = R_Create2DImageArray(
 			va("*sunShadowmapArray"),

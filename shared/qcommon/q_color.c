@@ -116,17 +116,6 @@ vec4_t colorTable[CT_MAX] =
 	{ 0.549f, .854f, 1.0f, 1.0f }, //	CT_TITLE
 };
 
-unsigned ColorBytes3(const float r, const float g, const float b)
-{
-	unsigned i = 0;
-
-	((byte*)&i)[0] = (byte)(r * 255);
-	((byte*)&i)[1] = (byte)(g * 255);
-	((byte*)&i)[2] = (byte)(b * 255);
-
-	return i;
-}
-
 unsigned ColorBytes4(const float r, const float g, const float b, const float a)
 {
 	unsigned i = 0;
@@ -137,29 +126,4 @@ unsigned ColorBytes4(const float r, const float g, const float b, const float a)
 	((byte*)&i)[3] = (byte)(a * 255);
 
 	return i;
-}
-
-float NormalizeColor(const vec3_t in, vec3_t out)
-{
-	float max = in[0];
-	if (in[1] > max)
-	{
-		max = in[1];
-	}
-	if (in[2] > max)
-	{
-		max = in[2];
-	}
-
-	if (!max)
-	{
-		VectorClear(out);
-	}
-	else
-	{
-		out[0] = in[0] / max;
-		out[1] = in[1] / max;
-		out[2] = in[2] / max;
-	}
-	return max;
 }

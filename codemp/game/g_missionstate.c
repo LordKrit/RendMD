@@ -56,9 +56,7 @@ g_missionCheckpointState 0: none of this.
 
 // Use_* / think / die functions compared against
 extern void Think_Target_Delay(gentity_t* ent);
-extern void trigger_push_net(gentity_t* self);
 extern void G_MissionDoorRestore(gentity_t* ent, int state);
-extern const char* G_MissionCampaign(const char* map);
 extern qboolean G_MissionSceneUnsettled(void);
 extern void G_MissionCheckpointWrite(const vec3_t spot, float yaw, int stateId);
 extern int G_MissionVarCount(void);
@@ -67,15 +65,8 @@ extern void G_MissionVarSet(const char* name, const char* data);
 extern void NPC_Spawn(gentity_t* ent, const gentity_t* other, gentity_t* activator);
 extern void NPC_Spawn_Go(gentity_t* ent);
 extern void NPC_ShySpawn(gentity_t* ent);
-extern gentity_t* NPC_Spawn_Do(gentity_t* ent);
-extern void NPC_Begin(gentity_t* ent);
-extern void G_VehicleSpawn(gentity_t* self);
 extern void misc_model_breakable_die(gentity_t* self, const gentity_t* inflictor, gentity_t* attacker, int damage,
 	int meansOfDeath);
-extern void turretG2_die(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, int damage, int meansOfDeath);
-extern void turretG2_set_models(gentity_t* self, qboolean dying);
-extern void health_think(gentity_t* ent);
-extern void ammo_think(gentity_t* ent);
 extern qboolean G_MissionBBrushDying(const gentity_t* ent);
 extern void G_MissionBBrushResume(gentity_t* ent, int ms);
 
@@ -344,7 +335,7 @@ static qboolean MS_Rest(const trajectory_t* tr, const vec3_t current, vec3_t out
 		return qtrue;
 	case TR_LINEAR_STOP:
 	case TR_NONLINEAR_STOP:
-		BG_EvaluateTrajectory(tr, tr->trTime + tr->trDuration, out);
+		EvaluateTrajectory(tr, tr->trTime + tr->trDuration, out);
 		return qtrue;
 	default:
 		return qfalse;
@@ -352,11 +343,11 @@ static qboolean MS_Rest(const trajectory_t* tr, const vec3_t current, vec3_t out
 }
 
 // a misc_model_breakable / misc_exploding_crate broken and still standing: misc_model_breakable_die took its die away
-// and shows its damaged model (model_index2; a crate's is none). (Not SVF_BROKEN: 0x200000000 does not fit MP's int
+// and shows its damaged model (modelindex2; a crate's is none). (Not SVF_BROKEN: 0x200000000 does not fit MP's int
 // svFlags, so the "svFlags |= SVF_BROKEN" of misc_model_breakable_die sets nothing.)
 static qboolean MS_Broken(const gentity_t* ent)
 {
-	return !ent->die && ent->health <= 0 && !ent->takedamage && ent->s.modelIndex == ent->s.model_index2
+	return !ent->die && ent->health <= 0 && !ent->takedamage && ent->s.modelIndex == ent->s.modelindex2
 		&& (MS_ClassIs(ent, "misc_model_breakable") || MS_ClassIs(ent, "misc_exploding_crate")) ? qtrue : qfalse;
 }
 
@@ -994,7 +985,7 @@ static qboolean MS_ApplyDead(gentity_t* ent, const msRec_t* r)
 		ent->takedamage = qfalse;
 		ent->think = NULL;
 		ent->nextthink = -1;
-		ent->s.modelIndex = ent->s.model_index2;
+		ent->s.modelIndex = ent->s.modelindex2;
 		if (ent->r.linked)
 		{
 			trap->LinkEntity((sharedEntity_t*)ent);
@@ -1016,7 +1007,7 @@ static qboolean MS_ApplyDead(gentity_t* ent, const msRec_t* r)
 		{
 			ent->s.frame = 1;
 		}
-		if (ent->s.model_index2)
+		if (ent->s.modelindex2)
 		{
 			turretG2_set_models(ent, qtrue);
 		}

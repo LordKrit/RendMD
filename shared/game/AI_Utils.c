@@ -20,9 +20,27 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 ===========================================================================
 */
 
+#include "game/shr_names.h"
+
 #include "game/g_npcshared.h"
 
-#ifndef SP_GAME // MP-only helpers used by the MP versions below
+#ifdef SP_GAME
+#include "game/b_local.h"
+#include "game/g_nav.h"
+#include "game/g_navigator.h"
+#include <string.h>
+#include "game/ai.h"
+#include "game/bg_public.h"
+#include "game/b_public.h"
+#include "game/g_local.h"
+#include "game/g_public.h"
+#include "game/g_shared.h"
+#include "game/teams.h"
+#include "game/weapons.h"
+#include <qcommon/q_shared.h>
+#include <qcommon/q_math.h>
+#include <qcommon/q_platform.h>
+#else
 float DistancetoClosestPlayer(vec3_t position, const int enemy_team)
 {
 	//returns the distance to the closest human player on this team
@@ -145,44 +163,12 @@ qboolean InPlayersFOV(vec3_t position, const int enemy_team, const int h_fov,
 }
 #endif
 
-#ifndef SP_GAME // file-level declarations of the MP versions below
-extern void G_TestLine(vec3_t start, vec3_t end, int color, int time);
-#endif
-
-#ifndef SP_GAME // MP-only helpers used by the MP versions below
-
-#endif
-
-#ifndef SP_GAME // file-level declarations of the MP versions below
-
-#endif
-#ifdef SP_GAME // the SP file's own includes
-#include "game/b_local.h"
-#include "game/g_nav.h"
-#include "game/g_navigator.h"
-#include <string.h>
-#include "game/ai.h"
-#include "game/bg_public.h"
-#include "game/b_public.h"
-#include "game/g_local.h"
-#include "game/g_public.h"
-#include "game/g_shared.h"
-#include "game/teams.h"
-#include "game/weapons.h"
-#include <qcommon/q_shared.h>
-#include <qcommon/q_math.h>
-#include <qcommon/q_platform.h>
-#endif
-
 // These utilities are meant for strictly non-player, non-team NPCs.
 // These functions are in their own file because they are only intended
 // for use with NPCs who's logic has been overriden from the original
 // AI code, and who's code resides in files with the AI_ prefix.
 
-#define MAX_RADIUS_ENTS 128
-#define DEFAULT_RADIUS 45
-
-#ifdef SP_GAME // MP: vmCvar_t of the same name
+#ifdef SP_GAME
 extern cvar_t* d_noGroupAI;
 #endif
 qboolean AI_ValidateGroupMember(const AIGroupInfo_t* group, const gentity_t* member);
@@ -190,113 +176,6 @@ qboolean AI_ValidateGroupMember(const AIGroupInfo_t* group, const gentity_t* mem
 int GetTime(int lastTime)
 {
 	return level.time - lastTime;
-}
-/*
--------------------------
-AI_GetGroupSize
--------------------------
-*/
-
-#ifdef SP_GAME
-int AI_GetGroupSize(vec3_t origin, const int radius, const team_t player_team, const gentity_t* avoid)
-{
-	gentity_t* radius_ents[MAX_RADIUS_ENTS] = { NULL };
-	vec3_t mins{}, maxs{};
-	int real_count = 0;
-
-	//Setup the bbox to search in
-	for (int i = 0; i < 3; i++)
-	{
-		mins[i] = origin[i] - radius;
-		maxs[i] = origin[i] + radius;
-	}
-
-	//Get the number of entities in a given space
-	const int num_ents = gi.EntitiesInBox(mins, maxs, radius_ents, MAX_RADIUS_ENTS);
-
-	//Cull this list
-	for (int j = 0; j < num_ents; j++)
-	{
-		if (!radius_ents[j])
-			continue;
-		//Validate clients
-		if (radius_ents[j]->client == NULL)
-			continue;
-
-		//Skip the requested avoid ent if present
-		if (avoid != NULL && radius_ents[j] == avoid)
-			continue;
-
-		//Must be on the same team
-		if (radius_ents[j]->client->playerTeam != player_team)
-			continue;
-
-		//Must be alive
-		if (radius_ents[j]->health <= 0)
-			continue;
-
-		real_count++;
-	}
-
-	return real_count;
-}
-#else // MP keeps its own version of this function
-int AI_GetGroupSize(vec3_t origin, const int radius, const team_t playerTeam, const gentity_t* avoid)
-{
-	int radius_ents[MAX_RADIUS_ENTS] = { 0 };
-	vec3_t mins = { 0 }, maxs = { 0 };
-	int real_count = 0;
-
-	//Setup the bbox to search in
-	for (int i = 0; i < 3; i++)
-	{
-		mins[i] = origin[i] - radius;
-		maxs[i] = origin[i] + radius;
-	}
-
-	//Get the number of entities in a given space
-	const int num_ents = trap->EntitiesInBox(mins, maxs, radius_ents, MAX_RADIUS_ENTS);
-
-	//Cull this list
-	for (int j = 0; j < num_ents; j++)
-	{
-		const gentity_t* check = &g_entities[radius_ents[j]];
-
-		//Validate clients
-		if (check->client == NULL)
-			continue;
-
-		//Skip the requested avoid ent if present
-		if (avoid != NULL && check == avoid)
-			continue;
-
-		//Must be on the same team
-		if (check->client->playerTeam != (npcteam_t)playerTeam)
-			continue;
-
-		//Must be alive
-		if (check->health <= 0)
-			continue;
-
-		real_count++;
-	}
-
-	return real_count;
-}
-#endif
-
-//Overload
-
-#ifdef SP_GAME
-int AI_GetGroupSize(gentity_t* ent, const int radius)
-#else // MP name of the same function
-int AI_GetGroupSize2(gentity_t* ent, const int radius)
-#endif
-{
-	if (ent == NULL || ent->client == NULL)
-		return -1;
-
-	return AI_GetGroupSize(ent->SHR_currentOrigin, radius, (team_t)ent->client->playerTeam, ent);
 }
 
 static void AI_SetClosestBuddy(AIGroupInfo_t* group)
@@ -321,16 +200,22 @@ static void AI_SetClosestBuddy(AIGroupInfo_t* group)
 	}
 }
 
-#ifdef SP_GAME
 static void AI_SortGroupByPathCostToEnemy(AIGroupInfo_t* group)
 {
+#ifndef SP_GAME
+	AIGroupMember_t best_members[MAX_GROUP_MEMBERS] = { 0 };
+#endif
 	int i = 0;
 	qboolean sort = qfalse;
 
 	if (group->enemy != NULL)
 	{
 		//FIXME: just use enemy->waypoint?
+#ifdef SP_GAME
 		group->enemyWP = NAV::GetNearestNode(group->enemy);
+#else
+		group->enemyWP = NAV_FindClosestWaypointForEnt(group->enemy, WAYPOINT_NONE);
+#endif
 	}
 	else
 	{
@@ -347,98 +232,22 @@ static void AI_SortGroupByPathCostToEnemy(AIGroupInfo_t* group)
 		}
 		else
 		{
+#ifdef SP_GAME
 			//FIXME: just use member->waypoint?
 			// JA:R fix: the member's own nav node, not the enemy's (every cost was the same)
 			group->member[i].waypoint = NAV::GetNearestNode(&g_entities[group->member[i].number]);
-			if (group->member[i].waypoint != WAYPOINT_NONE)
-			{
-				group->member[i].pathCostToEnemy = NAV::EstimateCostToGoal(group->member[i].waypoint, group->enemyWP);
-				//at least one of us has a path, so do sorting
-				sort = qtrue;
-			}
-			else
-			{
-				group->member[i].pathCostToEnemy = Q3_INFINITE;
-			}
-		}
-	}
-	//Now sort
-	if (sort)
-	{
-		int j = 0;
-		AIGroupMember_t best_members[MAX_GROUP_MEMBERS]{};
-		//initialize bestMembers data
-		for (j = 0; j < group->numGroup; j++)
-		{
-			best_members[j].number = ENTITYNUM_NONE;
-		}
-
-		for (i = 0; i < group->numGroup; i++)
-		{
-			for (j = 0; j < group->numGroup; j++)
-			{
-				if (best_members[j].number != ENTITYNUM_NONE)
-				{
-					if (group->member[i].pathCostToEnemy < best_members[j].pathCostToEnemy)
-					{
-						// shift down safely
-						for (int k = group->numGroup - 1; k > j; k--)
-						{
-							memcpy(&best_members[k], &best_members[k - 1], sizeof(best_members[k]));
-						}
-
-						memcpy(&best_members[j], &group->member[i], sizeof(best_members[j]));
-						break;
-					}
-				}
-				else
-				{
-					memcpy(&best_members[j], &group->member[i], sizeof(best_members[j]));
-					break;
-				}
-			}
-		}
-
-		//Okay, now bestMembers is a sorted list, just copy it into group->members
-		for (i = 0; i < group->numGroup; i++)
-		{
-			memcpy(&group->member[i], &best_members[i], sizeof group->member[i]);
-		}
-	}
-}
-#else // MP keeps its own version of this function
-static void AI_SortGroupByPathCostToEnemy(AIGroupInfo_t* group)
-{
-	AIGroupMember_t best_members[MAX_GROUP_MEMBERS] = { 0 };
-	int i = 0;
-	qboolean sort = qfalse;
-
-	if (group->enemy != NULL)
-	{
-		//FIXME: just use enemy->waypoint?
-		group->enemyWP = NAV_FindClosestWaypointForEnt(group->enemy, WAYPOINT_NONE);
-	}
-	else
-	{
-		group->enemyWP = WAYPOINT_NONE;
-	}
-
-	for (i = 0; i < group->numGroup; i++)
-	{
-		if (group->enemyWP == WAYPOINT_NONE)
-		{
-			//FIXME: just use member->waypoint?
-			group->member[i].waypoint = WAYPOINT_NONE;
-			group->member[i].pathCostToEnemy = Q3_INFINITE;
-		}
-		else
-		{
+#else
 			//FIXME: just use member->waypoint?
 			// JA:R fix: the member's own waypoint, not the enemy's (every cost was the same)
 			group->member[i].waypoint = NAV_FindClosestWaypointForEnt(&g_entities[group->member[i].number], WAYPOINT_NONE);
+#endif
 			if (group->member[i].waypoint != WAYPOINT_NONE)
 			{
+#ifdef SP_GAME
+				group->member[i].pathCostToEnemy = NAV::EstimateCostToGoal(group->member[i].waypoint, group->enemyWP);
+#else
 				group->member[i].pathCostToEnemy = trap->Nav_GetPathCost(group->member[i].waypoint, group->enemyWP);
+#endif
 				//at least one of us has a path, so do sorting
 				sort = qtrue;
 			}
@@ -452,6 +261,9 @@ static void AI_SortGroupByPathCostToEnemy(AIGroupInfo_t* group)
 	if (sort)
 	{
 		int j = 0;
+#ifdef SP_GAME
+		AIGroupMember_t best_members[MAX_GROUP_MEMBERS]{};
+#endif
 		//initialize bestMembers data
 		for (j = 0; j < group->numGroup; j++)
 		{
@@ -467,20 +279,20 @@ static void AI_SortGroupByPathCostToEnemy(AIGroupInfo_t* group)
 					//slot occupied
 					if (group->member[i].pathCostToEnemy < best_members[j].pathCostToEnemy)
 					{
-						//this guy has a shorter path than the one currenly in this spot, bump him and put myself in here
-						// JA:R fix: this loop never ran (k = numGroup; k < j), so members were overwritten and lost
+						// shift down safely
 						for (int k = group->numGroup - 1; k > j; k--)
 						{
-							memcpy(&best_members[k], &best_members[k - 1], sizeof best_members[k]);
+							memcpy(&best_members[k], &best_members[k - 1], sizeof(best_members[k]));
 						}
-						memcpy(&best_members[j], &group->member[i], sizeof best_members[j]);
+
+						memcpy(&best_members[j], &group->member[i], sizeof(best_members[j]));
 						break;
 					}
 				}
 				else
 				{
 					//slot unoccupied, reached end of list, throw self in here
-					memcpy(&best_members[j], &group->member[i], sizeof best_members[j]);
+					memcpy(&best_members[j], &group->member[i], sizeof(best_members[j]));
 					break;
 				}
 			}
@@ -493,7 +305,6 @@ static void AI_SortGroupByPathCostToEnemy(AIGroupInfo_t* group)
 		}
 	}
 }
-#endif
 
 static qboolean AI_FindSelfInPreviousGroup(const gentity_t* self)
 {
@@ -568,7 +379,6 @@ static qboolean AI_TryJoinPreviousGroup(gentity_t* self)
 	return qfalse;
 }
 
-#ifdef SP_GAME
 static qboolean AI_GetNextEmptyGroup(gentity_t* self)
 {
 	if (AI_FindSelfInPreviousGroup(self))
@@ -584,66 +394,48 @@ static qboolean AI_GetNextEmptyGroup(gentity_t* self)
 	}
 
 	//okay, make a whole new one, then
+#ifdef SP_GAME
 	for (auto& group : level.groups)
 	{
 		if (!group.numGroup)
 		{
 			//make a new one
 			self->NPC->group = &group;
-			return qtrue;
-		}
-	}
-
-	//if ( i >= MAX_FRAME_GROUPS )
-	{
-		//WTF?  Out of groups!
-		self->NPC->group = NULL;
-		return qfalse;
-	}
-}
-#else // MP keeps its own version of this function
-static qboolean AI_GetNextEmptyGroup(gentity_t* self)
-{
-	if (AI_FindSelfInPreviousGroup(self))
-	{
-		//already in one, no need to make a new one
-		return qfalse;
-	}
-
-	if (AI_TryJoinPreviousGroup(self))
-	{
-		//try to just put us in one that already exists
-		return qfalse;
-	}
-
-	//okay, make a whole new one, then
+#else
 	for (int i = 0; i < MAX_FRAME_GROUPS; i++)
 	{
 		if (!level.groups[i].numGroup)
 		{
 			//make a new one
 			self->NPC->group = &level.groups[i];
+#endif
 			return qtrue;
 		}
 	}
 
-	//if ( i >= MAX_FRAME_GROUPS )
 	{
 		//WTF?  Out of groups!
 		self->NPC->group = NULL;
 		return qfalse;
 	}
 }
-#endif
 
-#ifdef SP_GAME
 static qboolean AI_ValidateNoEnemyGroupMember(const AIGroupInfo_t* group, const gentity_t* member)
 {
+#ifdef SP_GAME
 	if (!group)
 	{
 		return qfalse;
 	}
 	vec3_t center = { 0 };
+#else
+	vec3_t center = { 0 };
+
+	if (!group)
+	{
+		return qfalse;
+	}
+#endif
 	if (group->commander)
 	{
 		VectorCopy(group->commander->SHR_currentOrigin, center);
@@ -662,50 +454,14 @@ static qboolean AI_ValidateNoEnemyGroupMember(const AIGroupInfo_t* group, const 
 	{
 		return qfalse;
 	}
-	if (!gi.inPVS(member->SHR_currentOrigin, center))
+	if (!SHR_InPVS(member->SHR_currentOrigin, center))
 	{
 		//not within PVS of the group enemy
 		return qfalse;
 	}
 	return qtrue;
 }
-#else // MP keeps its own version of this function
-static qboolean AI_ValidateNoEnemyGroupMember(const AIGroupInfo_t* group, const gentity_t* member)
-{
-	vec3_t center = { 0 };
 
-	if (!group)
-	{
-		return qfalse;
-	}
-	if (group->commander)
-	{
-		VectorCopy(group->commander->r.currentOrigin, center);
-	}
-	else
-	{
-		//hmm, just pick the first member
-		if (group->member[0].number < 0 || group->member[0].number >= ENTITYNUM_WORLD)
-		{
-			return qfalse;
-		}
-		VectorCopy(g_entities[group->member[0].number].r.currentOrigin, center);
-	}
-	//FIXME: maybe it should be based on the center of the mass of the group, not the commander?
-	if (DistanceSquared(center, member->r.currentOrigin) > 147456/*384*384*/)
-	{
-		return qfalse;
-	}
-	if (!trap->InPVS(member->r.currentOrigin, center))
-	{
-		//not within PVS of the group enemy
-		return qfalse;
-	}
-	return qtrue;
-}
-#endif
-
-#ifdef SP_GAME
 qboolean AI_ValidateGroupMember(const AIGroupInfo_t* group, const gentity_t* member)
 {
 	//Validate ents
@@ -739,6 +495,7 @@ qboolean AI_ValidateGroupMember(const AIGroupInfo_t* group, const gentity_t* mem
 	if (member->health <= 0)
 		return qfalse;
 
+#ifdef SP_GAME
 	//can't be in an emplaced gun
 	if (member->s.eFlags & EF_LOCKED_TO_WEAPON)
 		return qfalse;
@@ -783,72 +540,7 @@ qboolean AI_ValidateGroupMember(const AIGroupInfo_t* group, const gentity_t* mem
 		member->client->NPC_class == CLASS_MARK1 ||
 		member->client->NPC_class == CLASS_MARK2)
 	{
-		//these kinds of enemies don't actually use this group AI
-		return qfalse;
-	}
-
-	//should have same enemy
-	if (member->enemy != group->enemy)
-	{
-		if (member->enemy != NULL)
-		{
-			//he's fighting someone else, leave him out
-			return qfalse;
-		}
-		if (!gi.inPVS(member->SHR_currentOrigin, group->enemy->SHR_currentOrigin))
-		{
-			//not within PVS of the group enemy
-			return qfalse;
-		}
-	}
-	else if (group->enemy == NULL)
-	{
-		//if the group is a patrol group, only take those within the room and radius
-		if (!AI_ValidateNoEnemyGroupMember(group, member))
-		{
-			return qfalse;
-		}
-	}
-	//must be actually in combat mode
-	if (!TIMER_Done(member, "interrogating"))
-		return qfalse;
-	//FIXME: need to have a route to enemy and/or clear shot?
-	return qtrue;
-}
-#else // MP keeps its own version of this function
-qboolean AI_ValidateGroupMember(const AIGroupInfo_t* group, const gentity_t* member)
-{
-	//Validate ents
-	if (member == NULL)
-		return qfalse;
-
-	//Validate clients
-	if (member->client == NULL)
-		return qfalse;
-
-	//Validate NPCs
-	if (member->NPC == NULL)
-		return qfalse;
-
-	//must be aware
-	if (member->NPC->confusionTime > level.time)
-		return qfalse;
-
-	//must be allowed to join groups
-	if (member->NPC->scriptFlags & SCF_NO_GROUPS)
-		return qfalse;
-
-	//Must not be in another group
-	if (member->NPC->group != NULL && member->NPC->group != group)
-	{
-		//FIXME: if that group's enemy is mine, why not absorb that group into mine?
-		return qfalse;
-	}
-
-	//Must be alive
-	if (member->health <= 0)
-		return qfalse;
-
+#else
 	//can't be in an emplaced gun
 	//	if( member->s.eFlags & EF_LOCKED_TO_WEAPON )
 	//		return qfalse;
@@ -884,6 +576,7 @@ qboolean AI_ValidateGroupMember(const AIGroupInfo_t* group, const gentity_t* mem
 		member->client->NPC_class == CLASS_MARK1 ||
 		member->client->NPC_class == CLASS_MARK2)
 	{
+#endif
 		//these kinds of enemies don't actually use this group AI
 		return qfalse;
 	}
@@ -896,7 +589,7 @@ qboolean AI_ValidateGroupMember(const AIGroupInfo_t* group, const gentity_t* mem
 			//he's fighting someone else, leave him out
 			return qfalse;
 		}
-		if (!trap->InPVS(member->r.currentOrigin, group->enemy->r.currentOrigin))
+		if (!SHR_InPVS(member->SHR_currentOrigin, group->enemy->SHR_currentOrigin))
 		{
 			//not within PVS of the group enemy
 			return qfalse;
@@ -916,17 +609,14 @@ qboolean AI_ValidateGroupMember(const AIGroupInfo_t* group, const gentity_t* mem
 	//FIXME: need to have a route to enemy and/or clear shot?
 	return qtrue;
 }
-#endif
 
 /*
 -------------------------
 AI_GetGroup
 -------------------------
 */
-#ifdef SP_GAME
 void AI_GetGroup(gentity_t* self)
 {
-	//int	waiters[MAX_WAITERS];
 
 	if (!self || !self->NPC)
 	{
@@ -968,7 +658,9 @@ void AI_GetGroup(gentity_t* self)
 
 	self->NPC->group->enemy = self->enemy;
 	self->NPC->group->team = (team_t)self->client->playerTeam;
+#ifdef SP_GAME
 	self->NPC->group->faction = self->client->friendlyfaction;
+#endif
 	self->NPC->group->processed = qfalse;
 	self->NPC->group->commander = self;
 	self->NPC->group->memberValidateTime = level.time + 2000;
@@ -981,105 +673,20 @@ void AI_GetGroup(gentity_t* self)
 		VectorCopy(self->NPC->group->enemy->SHR_currentOrigin, self->NPC->group->enemyLastSeenPos);
 	}
 
-	//	for ( i = 0, member = &SHR_PLAYER0; i < globals.num_entities ; i++, member++)
-	for (int i = 0; i < globals.num_entities; i++)
+	for (int i = 0; i < SHR_num_entities; i++)
 	{
+#ifdef SP_GAME
 		if (!PInUse(i))
 			continue;
+#endif
 		gentity_t* member = &g_entities[i];
 
-		if (!AI_ValidateGroupMember(self->NPC->group, member))
-		{
-			//FIXME: keep track of those who aren't angry yet and see if we should wake them after we assemble the core group
-			continue;
-		}
-
-		//store it
-		AI_InsertGroupMember(self->NPC->group, member);
-
-		if (self->NPC->group->numGroup >= MAX_GROUP_MEMBERS - 1)
-		{
-			//full
-			break;
-		}
-	}
-
-	if (self->NPC->group->numGroup <= 0)
-	{
-		//none in group
-		self->NPC->group = NULL;
-		return;
-	}
-
-	AI_SortGroupByPathCostToEnemy(self->NPC->group);
-	AI_SetClosestBuddy(self->NPC->group);
-}
-#else // MP keeps its own version of this function
-void AI_GetGroup(gentity_t* self)
-{
-	//int	waiters[MAX_WAITERS];
-
-	if (!self || !self->NPC)
-	{
-		return;
-	}
-
-	if (d_noGroupAI.integer)
-	{
-		self->NPC->group = NULL;
-		return;
-	}
-
-	if (!self->client)
-	{
-		self->NPC->group = NULL;
-		return;
-	}
-
-	if (self->NPC->scriptFlags & SCF_NO_GROUPS)
-	{
-		self->NPC->group = NULL;
-		return;
-	}
-
-	if (self->enemy && (!self->enemy->client || level.time - self->NPC->enemyLastSeenTime > 7000))
-	{
-		self->NPC->group = NULL;
-		return;
-	}
-
-	if (!AI_GetNextEmptyGroup(self))
-	{
-		//either no more groups left or we're already in a group built earlier
-		return;
-	}
-
-	//create a new one
-	memset(self->NPC->group, 0, sizeof(AIGroupInfo_t));
-
-	self->NPC->group->enemy = self->enemy;
-	self->NPC->group->team = (team_t)self->client->playerTeam;
-	self->NPC->group->processed = qfalse;
-	self->NPC->group->commander = self;
-	self->NPC->group->memberValidateTime = level.time + 2000;
-	self->NPC->group->activeMemberNum = 0;
-
-	if (self->NPC->group->enemy)
-	{
-		self->NPC->group->lastSeenEnemyTime = level.time;
-		self->NPC->group->lastClearShotTime = level.time;
-		VectorCopy(self->NPC->group->enemy->r.currentOrigin, self->NPC->group->enemyLastSeenPos);
-	}
-
-	//	for ( i = 0, member = &g_entities[0]; i < globals.num_entities ; i++, member++)
-	for (int i = 0; i < level.num_entities; i++)
-	{
-		gentity_t* member = &g_entities[i];
-
+#ifndef SP_GAME
 		if (!member->inuse)
 		{
 			continue;
 		}
+#endif
 
 		if (!AI_ValidateGroupMember(self->NPC->group, member))
 		{
@@ -1126,7 +733,6 @@ void AI_GetGroup(gentity_t* self)
 	AI_SortGroupByPathCostToEnemy(self->NPC->group);
 	AI_SetClosestBuddy(self->NPC->group);
 }
-#endif
 
 static void AI_SetNewGroupCommander(AIGroupInfo_t* group)
 {
@@ -1200,15 +806,17 @@ static int AI_CasualtyReactOn(void)
 	static cvar_t* cv = NULL;
 	if (!cv)
 	{
-		cv = gi.cvar("g_squadCasualtyReact", "1", CVAR_ARCHIVE);
-	}
-	return cv ? cv->integer : 0;
 #else
 	static vmCvar_t cv;
 	static qboolean registered = qfalse;
 	if (!registered)
 	{
-		trap->Cvar_Register(&cv, "g_squadCasualtyReact", "1", CVAR_ARCHIVE);
+#endif
+		SHR_CVAR_REGISTER(cv, "g_squadCasualtyReact", "1", CVAR_ARCHIVE);
+#ifdef SP_GAME
+	}
+	return cv ? cv->integer : 0;
+#else
 		registered = qtrue;
 	}
 	else
@@ -1218,10 +826,6 @@ static int AI_CasualtyReactOn(void)
 	return cv.integer;
 #endif
 }
-
-#ifdef SP_GAME
-extern void G_AddVoiceEvent(const gentity_t* self, int event, int speak_debounce_time);
-#endif
 static void AI_GroupCasualtyReact(const gentity_t* self, AIGroupInfo_t* group)
 {
 	qboolean shouted = qfalse;
@@ -1387,7 +991,6 @@ void AI_GroupUpdateSquadstates(AIGroupInfo_t* group, const gentity_t* member, co
 	}
 }
 
-#ifdef SP_GAME
 static qboolean AI_RefreshGroup(AIGroupInfo_t* group)
 {
 	gentity_t* member = NULL;
@@ -1408,207 +1011,6 @@ static qboolean AI_RefreshGroup(AIGroupInfo_t* group)
 			{
 				//combining the members would fit in one group
 				qboolean delete_when_done = qtrue;
-				//combine the members of mine into theirs
-				for (int j = 0; j < group->numGroup; j++)
-				{
-					member = &g_entities[group->member[j].number];
-					if (level.groups[i].enemy == NULL)
-					{
-						//special case for groups without enemies, must be in range
-						if (!AI_ValidateNoEnemyGroupMember(&level.groups[i], member))
-						{
-							delete_when_done = qfalse;
-							continue;
-						}
-					}
-					//remove this member from this group
-					AI_DeleteGroupMember(group, j);
-					//keep marker at same place since we deleted this guy and shifted everyone up one
-					j--;
-					//add them to the earlier group
-					AI_InsertGroupMember(&level.groups[i], member);
-				}
-				//return and delete this group
-				if (delete_when_done)
-				{
-					return qfalse;
-				}
-			}
-		}
-	}
-	//clear numStates
-	for (i = 0; i < NUM_SQUAD_STATES; i++)
-	{
-		group->numState[i] = 0;
-	}
-
-	//go through group and validate each membership
-	group->commander = NULL;
-	for (i = 0; i < group->numGroup; i++)
-	{
-		member = &g_entities[group->member[i].number];
-
-		//Must be alive
-		if (member->health <= 0)
-		{
-			AI_DeleteGroupMember(group, i);
-			//keep marker at same place since we deleted this guy and shifted everyone up one
-			i--;
-		}
-		else if (group->memberValidateTime < level.time && !AI_ValidateGroupMember(group, member))
-		{
-			//remove this one from the group
-			AI_DeleteGroupMember(group, i);
-			//keep marker at same place since we deleted this guy and shifted everyone up one
-			i--;
-		}
-		else
-		{
-			//membership is valid
-			//keep track of squadStates
-			group->numState[member->NPC->squadState]++;
-			if (!group->commander || member->NPC->rank > group->commander->NPC->rank)
-			{
-				//keep track of highest rank
-				group->commander = member;
-			}
-		}
-	}
-	if (group->memberValidateTime < level.time)
-	{
-		group->memberValidateTime = level.time + Q_irand(500, 2500);
-	}
-
-	//calc the morale of this group
-	group->morale = group->moraleAdjust;
-	for (i = 0; i < group->numGroup; i++)
-	{
-		member = &g_entities[group->member[i].number];
-		if (member->NPC->rank < RANK_ENSIGN)
-		{
-			//grunts
-			group->morale++;
-		}
-		else
-		{
-			group->morale += member->NPC->rank;
-		}
-		if (group->commander && SHR_CVAR(debugNPCAI).integer)
-		{
-			G_DebugLine(group->commander->SHR_currentOrigin, member->SHR_currentOrigin, FRAMETIME, 0x00ff00ff);
-		}
-	}
-	if (group->enemy)
-	{
-		//modify morale based on enemy health and weapon
-		if (group->enemy->health < 10)
-		{
-			group->morale += 10;
-		}
-		else if (group->enemy->health < 25)
-		{
-			group->morale += 5;
-		}
-		else if (group->enemy->health < 50)
-		{
-			group->morale += 2;
-		}
-		switch (group->enemy->s.weapon)
-		{
-		case WP_SABER:
-			group->morale -= 5;
-			break;
-		case WP_SBD_BLASTER:
-		case WP_BRYAR_PISTOL:
-		case WP_BLASTER_PISTOL:
-		case WP_DUAL_PISTOL:
-		case WP_DUAL_CLONEPISTOL:
-		case WP_DROIDEKA:
-		case WP_JAWA:
-			group->morale += 3;
-			break;
-		case WP_DISRUPTOR:
-			group->morale += 2;
-			break;
-		case WP_REPEATER:
-			group->morale -= 1;
-			break;
-		case WP_FLECHETTE:
-			group->morale -= 2;
-			break;
-		case WP_ROCKET_LAUNCHER:
-			group->morale -= 10;
-			break;
-		case WP_CONCUSSION:
-			group->morale -= 12;
-			break;
-		case WP_THERMAL:
-			group->morale -= 5;
-			break;
-		case WP_TRIP_MINE:
-			group->morale -= 3;
-			break;
-		case WP_DET_PACK:
-			group->morale -= 10;
-			break;
-		case WP_MELEE: // Any ol' melee attack
-			group->morale += 20;
-			break;
-		case WP_STUN_BATON:
-			group->morale += 10;
-			break;
-		case WP_EMPLACED_GUN:
-			group->morale -= 8;
-			break;
-		case WP_ATST_MAIN:
-			group->morale -= 8;
-			break;
-		case WP_ATST_SIDE:
-			group->morale -= 20;
-			break;
-		default:;
-		}
-	}
-	if (group->moraleDebounce < level.time)
-	{
-		//slowly degrade whatever moraleAdjusters we may have
-		if (group->moraleAdjust > 0)
-		{
-			group->moraleAdjust--;
-		}
-		else if (group->moraleAdjust < 0)
-		{
-			group->moraleAdjust++;
-		}
-		group->moraleDebounce = level.time + 1000; //FIXME: define?
-	}
-	//mark this group as not having been run this frame
-	group->processed = qfalse;
-
-	return (qboolean)(group->numGroup > 0);
-}
-#else // MP keeps its own version of this function
-qboolean AI_RefreshGroup(AIGroupInfo_t* group)
-{
-	gentity_t* member = NULL;
-	int i = 0; //, j;
-
-	//see if we should merge with another group
-	for (i = 0; i < MAX_FRAME_GROUPS; i++)
-	{
-		if (&level.groups[i] == group)
-		{
-			break;
-		}
-		// JA:R fix: never merge squads of different teams, or into an empty slot
-		if (level.groups[i].enemy == group->enemy && level.groups[i].team == group->team && level.groups[i].numGroup > 0)
-		{
-			//2 groups with same enemy
-			if (level.groups[i].numGroup + group->numGroup < MAX_GROUP_MEMBERS - 1)
-			{
-				//combining the members would fit in one group
-				qboolean delete_when_done = qtrue;
-
 				//combine the members of mine into theirs
 				for (int j = 0; j < group->numGroup; j++)
 				{
@@ -1699,23 +1101,6 @@ qboolean AI_RefreshGroup(AIGroupInfo_t* group)
 	{
 		group->memberValidateTime = level.time + Q_irand(500, 2500);
 	}
-	//Now add any new guys as long as we're not full
-	/*
-	for ( i = 0, member = &g_entities[0]; i < globals.num_entities && group->numGroup < (MAX_GROUP_MEMBERS - 1); i++, member++)
-	{
-		if ( !AI_ValidateGroupMember( group, member ) )
-		{//FIXME: keep track of those who aren't angry yet and see if we should wake them after we assemble the core group
-			continue;
-		}
-		if ( member->NPC->group == group )
-		{//DOH, already in our group
-			continue;
-		}
-
-		//store it
-		AI_InsertGroupMember( group, member );
-	}
-	*/
 
 	//calc the morale of this group
 	group->morale = group->moraleAdjust;
@@ -1731,10 +1116,15 @@ qboolean AI_RefreshGroup(AIGroupInfo_t* group)
 		{
 			group->morale += member->NPC->rank;
 		}
+#ifdef SP_GAME
+		if (group->commander && SHR_CVAR(debugNPCAI).integer)
+		{
+			G_DebugLine(group->commander->SHR_currentOrigin, member->SHR_currentOrigin, FRAMETIME, 0x00ff00ff);
+#else
 		if (group->commander && d_npcai.integer)
 		{
-			//G_DebugLine( group->commander->r.currentOrigin, member->r.currentOrigin, FRAMETIME, 0x00ff00ff, qtrue );
 			G_TestLine(group->commander->r.currentOrigin, member->r.currentOrigin, 0x00000ff, FRAMETIME);
+#endif
 		}
 	}
 	if (group->enemy)
@@ -1757,7 +1147,17 @@ qboolean AI_RefreshGroup(AIGroupInfo_t* group)
 		case WP_SABER:
 			group->morale -= 5;
 			break;
+#ifdef SP_GAME
+		case WP_SBD_BLASTER:
 		case WP_BRYAR_PISTOL:
+		case WP_BLASTER_PISTOL:
+		case WP_DUAL_PISTOL:
+		case WP_DUAL_CLONEPISTOL:
+		case WP_DROIDEKA:
+		case WP_JAWA:
+#else
+		case WP_BRYAR_PISTOL:
+#endif
 			group->morale += 3;
 			break;
 		case WP_DISRUPTOR:
@@ -1771,6 +1171,11 @@ qboolean AI_RefreshGroup(AIGroupInfo_t* group)
 			break;
 		case WP_ROCKET_LAUNCHER:
 			group->morale -= 10;
+#ifdef SP_GAME
+			break;
+		case WP_CONCUSSION:
+			group->morale -= 12;
+#endif
 			break;
 		case WP_THERMAL:
 			group->morale -= 5;
@@ -1789,14 +1194,16 @@ qboolean AI_RefreshGroup(AIGroupInfo_t* group)
 			break;
 		case WP_EMPLACED_GUN:
 			group->morale -= 8;
+#ifdef SP_GAME
+			break;
+		case WP_ATST_MAIN:
+			group->morale -= 8;
+			break;
+		case WP_ATST_SIDE:
+			group->morale -= 20;
+#endif
 			break;
 		default:;
-			//		case WP_ATST_MAIN:
-			//			group->morale -= 8;
-			//			break;
-			//		case WP_ATST_SIDE:
-			//			group->morale -= 20;
-			//			break;
 		}
 	}
 	if (group->moraleDebounce < level.time)
@@ -1815,9 +1222,8 @@ qboolean AI_RefreshGroup(AIGroupInfo_t* group)
 	//mark this group as not having been run this frame
 	group->processed = qfalse;
 
-	return group->numGroup > 0;
+	return (qboolean)(group->numGroup > 0);
 }
-#endif
 
 void AI_UpdateGroups(void)
 {
@@ -1878,155 +1284,6 @@ void AI_GetGroup( AIGroupInfo_t &group, gentity_t *ent, int radius )
 */
 
 /*
--------------------------
-AI_DistributeAttack
--------------------------
-*/
-
-#ifdef SP_GAME
-gentity_t* AI_DistributeAttack(const gentity_t* attacker, gentity_t* enemy, const team_t team, const int threshold)
-{
-	//Don't take new targets
-	if (NPCS.NPC->SHR_svFlags & SVF_LOCKEDENEMY)
-		return enemy;
-
-	const int num_surrounding = AI_GetGroupSize(enemy->SHR_currentOrigin, 48, team, attacker);
-
-	//First, see if we should look for the player
-	if (enemy != &SHR_PLAYER0)
-	{
-		const int aroundPlayer = AI_GetGroupSize(SHR_PLAYER0.SHR_currentOrigin, 48, team, attacker);
-
-		//See if we're above our threshold
-		if (aroundPlayer < threshold)
-		{
-			return &SHR_PLAYER0;
-		}
-	}
-
-	//See if our current enemy is still ok
-	if (num_surrounding < threshold)
-		return enemy;
-
-	//Otherwise we need to take a new enemy if possible
-	vec3_t mins{}, maxs{};
-
-	//Setup the bbox to search in
-	for (int i = 0; i < 3; i++)
-	{
-		mins[i] = enemy->SHR_currentOrigin[i] - 512;
-		maxs[i] = enemy->SHR_currentOrigin[i] + 512;
-	}
-
-	//Get the number of entities in a given space
-	gentity_t* radius_ents[MAX_RADIUS_ENTS] = { NULL };
-
-	const int num_ents = gi.EntitiesInBox(mins, maxs, radius_ents, MAX_RADIUS_ENTS);
-
-	//Cull this list
-	for (int j = 0; j < num_ents; j++)
-	{
-		if (!radius_ents[j])
-			continue;
-		//Validate clients
-		if (radius_ents[j]->client == NULL)
-			continue;
-
-		//Skip the requested avoid ent if present
-		if (radius_ents[j] == enemy)
-			continue;
-
-		//Must be on the same team
-		if (radius_ents[j]->client->playerTeam != enemy->client->playerTeam)
-			continue;
-
-		//Must be alive
-		if (radius_ents[j]->health <= 0)
-			continue;
-
-		//Must not be overwhelmed
-		if (AI_GetGroupSize(radius_ents[j]->SHR_currentOrigin, 48, team, attacker) > threshold)
-			continue;
-
-		return radius_ents[j];
-	}
-
-	return NULL;
-}
-#else // MP keeps its own version of this function
-gentity_t* AI_DistributeAttack(const gentity_t* attacker, gentity_t* enemy, const team_t team, const int threshold)
-{
-	int radius_ents[MAX_RADIUS_ENTS] = { 0 };
-	vec3_t mins = { 0 }, maxs = { 0 };
-
-	//Don't take new targets
-	//	if ( NPC->svFlags & SVF_LOCKEDENEMY )
-	//		return enemy;
-
-	const int num_surrounding = AI_GetGroupSize(enemy->r.currentOrigin, 48, team, attacker);
-
-	//First, see if we should look for the player
-	if (enemy != &g_entities[0])
-	{
-		//rwwFIXMEFIXME: care about all clients not just 0
-		const int around_player = AI_GetGroupSize(g_entities[0].r.currentOrigin, 48, team, attacker);
-
-		//See if we're above our threshold
-		if (around_player < threshold)
-		{
-			return &g_entities[0];
-		}
-	}
-
-	//See if our current enemy is still ok
-	if (num_surrounding < threshold)
-		return enemy;
-
-	//Otherwise we need to take a new enemy if possible
-
-	//Setup the bbox to search in
-	for (int i = 0; i < 3; i++)
-	{
-		mins[i] = enemy->r.currentOrigin[i] - 512;
-		maxs[i] = enemy->r.currentOrigin[i] + 512;
-	}
-
-	//Get the number of entities in a given space
-	const int num_ents = trap->EntitiesInBox(mins, maxs, radius_ents, MAX_RADIUS_ENTS);
-
-	//Cull this list
-	for (int j = 0; j < num_ents; j++)
-	{
-		gentity_t* check = &g_entities[radius_ents[j]];
-
-		//Validate clients
-		if (check->client == NULL)
-			continue;
-
-		//Skip the requested avoid ent if present
-		if (check == enemy)
-			continue;
-
-		//Must be on the same team
-		if (check->client->playerTeam != enemy->client->playerTeam)
-			continue;
-
-		//Must be alive
-		if (check->health <= 0)
-			continue;
-
-		//Must not be overwhelmed
-		if (AI_GetGroupSize(check->r.currentOrigin, 48, team, attacker) > threshold)
-			continue;
-
-		return check;
-	}
-
-	return NULL;
-}
-#endif
-
-/*
 ==================
 Fight reading shared by the NPC Jedi (SP and MP) and the MP bots (2026-11-25, bot / NPC plan phase 2)
 
@@ -2044,8 +1301,6 @@ Bot_SelectOptimalSaberStyle; GPLv2), written again for SJE.
 		medium against fast / Tavion, strong against medium). 0 = none (staff, duals, others).
 ==================
 */
-extern qboolean PM_SaberInAttack(int move);
-extern qboolean PM_SaberInStart(int move);
 
 #define SHR_MR_SAMPLE_MS	100
 #define SHR_MR_FLIP_MS		1500

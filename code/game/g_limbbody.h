@@ -36,7 +36,7 @@ Included by g_combat.cpp only, after the saber slice helpers.
 */
 #pragma once
 #include <vector>
-#include "rd-vanilla/tr_saberslice.h" // the cut rules themselves: who goes with the cut-away side of a cut ("a cut's owners", below)
+#include "rd-common/tr_saberslice.h" // the cut rules themselves: who goes with the cut-away side of a cut ("a cut's owners", below)
 
 constexpr int LIMB_BODY_POINTS = 16; // (a trunk with both arms, neck, head and the two joints of its spine: 14)
 constexpr int LIMB_BODY_COUNT = 64;

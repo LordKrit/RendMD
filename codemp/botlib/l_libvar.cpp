@@ -198,17 +198,6 @@ libvar_t* LibVar(char* var_name, char* value)
 // Returns:					-
 // Changes Globals:		-
 //===========================================================================
-char* LibVarString(char* var_name, char* value)
-{
-	const libvar_t* v = LibVar(var_name, value);
-	return v->string;
-} //end of the function LibVarString
-//===========================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
 float LibVarValue(char* var_name, char* value)
 {
 	const libvar_t* v = LibVar(var_name, value);
@@ -239,33 +228,3 @@ void LibVarSet(char* var_name, char* value)
 	//variable is modified
 	v->modified = qtrue;
 } //end of the function LibVarSet
-//===========================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
-qboolean LibVarChanged(char* var_name)
-{
-	const libvar_t* v = LibVarGet(var_name);
-	if (v)
-	{
-		return v->modified;
-	} //end if
-	return qfalse;
-	//end else
-} //end of the function LibVarChanged
-//===========================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
-void LibVarSetNotModified(char* var_name)
-{
-	libvar_t* v = LibVarGet(var_name);
-	if (v)
-	{
-		v->modified = qfalse;
-	} //end if
-} //end of the function LibVarSetNotModified

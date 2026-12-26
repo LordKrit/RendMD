@@ -23,5 +23,6 @@ Path tracer on the bsp's own light pages: direct light, four bounces, final gath
 - `R_CreateImage` makes textures with fixed storage. Delete and create the GL texture again for other formats.
 - `vid_restart` hands the ghoul2 list from one renderer DLL to the next. Renderers may have another number of slots, `G2_API.cpp` translates.
 - libstdc++ keeps a DLL loaded once a `thread_local` with a destructor was used. `tr_abi_msvc.cpp` prevents it, or a renderer change loads the old one again.
-- The renderer's name must contain `rend2`.
+- The game knows the renderer by its name: it must contain `rend2` or `REND_LOOK_NAME` (`rend_name.h`, now `RendMD9`).
+- Files in `shared/` compile twice: as C++ for single player (`SP_GAME`, `REND2_SP`) and as C for multiplayer. What only single player has goes inside `#ifdef SP_GAME`; what plain rend2 must not get goes inside `#ifdef REND2_RENDMD`.
 - The plastic look of characters came from bumps made of painted shading (`r_genNormalMaps`), one shine for all materials, and old environment stages.

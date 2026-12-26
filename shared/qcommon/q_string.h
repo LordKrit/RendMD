@@ -6,12 +6,8 @@
 extern "C" {
 #endif
 
-	int Q_isprint(int c);
 	int Q_isprintext(int c);
 	int Q_isgraph(int c);
-	int Q_islower(int c);
-	int Q_isupper(int c);
-	int Q_isalpha(int c);
 	qboolean Q_isanumber(const char* s);
 	qboolean Q_isintegral(float f);
 
@@ -30,7 +26,6 @@ extern "C" {
 	const char* Q_stristr(const char* s, const char* find);
 
 	// strlen that discounts Quake color sequences
-	int Q_PrintStrlen(const char* string);
 
 	// removes color sequences from string
 	char* Q_CleanStr(char* string);

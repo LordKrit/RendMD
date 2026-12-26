@@ -263,7 +263,6 @@ tbool genTangSpace(const SMikkTSpaceContext* pContext, const float fAngularThres
 	// make a welded index list of identical positions and attributes (pos, norm, texc)
 	//printf("gen welded index list begin\n");
 	GenerateSharedVerticesIndexList(piTriListIn, pContext, iNrTrianglesIn);
-	//printf("gen welded index list end\n");
 
 	// Mark all degenerate triangles
 	iTotTris = iNrTrianglesIn;
@@ -294,7 +293,6 @@ tbool genTangSpace(const SMikkTSpaceContext* pContext, const float fAngularThres
 	// evaluate triangle level attributes and neighbor list
 	//printf("gen neighbors list begin\n");
 	InitTriInfo(pTriInfos, piTriListIn, pContext, iNrTrianglesIn);
-	//printf("gen neighbors list end\n");
 
 	// based on the 4 rules, identify groups based on connectivity
 	iNrMaxGroups = iNrTrianglesIn * 3;
@@ -308,10 +306,8 @@ tbool genTangSpace(const SMikkTSpaceContext* pContext, const float fAngularThres
 		free(pTriInfos);
 		return TFALSE;
 	}
-	//printf("gen 4rule groups begin\n");
 	iNrActiveGroups =
 		Build4RuleGroups(pTriInfos, pGroups, piGroupTrianglesBuffer, piTriListIn, iNrTrianglesIn);
-	//printf("gen 4rule groups end\n");
 
 	//
 
@@ -336,7 +332,6 @@ tbool genTangSpace(const SMikkTSpaceContext* pContext, const float fAngularThres
 	// every resulting subgroup
 	//printf("gen tspaces begin\n");
 	bRes = GenerateTSpaces(psTspace, pTriInfos, pGroups, iNrActiveGroups, piTriListIn, fThresCos, pContext);
-	//printf("gen tspaces end\n");
 
 	// clean up
 	free(pGroups);
@@ -613,7 +608,6 @@ static void MergeVertsFast(int piTriList_in_and_out[], STmpVert pTmpVert[], cons
 				const SVec3 vT2 = GetTexCoord(pContext, index2);
 				i2rec = i2;
 
-				//if (vP==vP2 && vN==vN2 && vT==vT2)
 				if (vP.x == vP2.x && vP.y == vP2.y && vP.z == vP2.z &&
 					vN.x == vN2.x && vN.y == vN2.y && vN.z == vN2.z &&
 					vT.x == vT2.x && vT.y == vT2.y && vT.z == vT2.z)
@@ -966,7 +960,6 @@ static void InitTriInfo(STriInfo pTriInfos[], const int piTriListIn[], const SMi
 		const SVec3 d2 = vsub(v3, v1);
 
 		const float fSignedAreaSTx2 = t21x * t31y - t21y * t31x;
-		//assert(fSignedAreaSTx2!=0);
 		SVec3 vOs = vsub(vscale(t31y, d1), vscale(t21y, d2));	// eq 18
 		SVec3 vOt = vadd(vscale(-t31x, d1), vscale(t21x, d2)); // eq 19
 
@@ -1010,7 +1003,6 @@ static void InitTriInfo(STriInfo pTriInfos[], const int piTriListIn[], const SMi
 				// if this happens the quad has extremely bad mapping!!
 				if (bOrientA != bOrientB)
 				{
-					//printf("found quad with bad mapping\n");
 					tbool bChooseOrientFirstTri = TFALSE;
 					if ((pTriInfos[t + 1].iFlag & GROUP_WITH_ANY) != 0) bChooseOrientFirstTri = TTRUE;
 					else if (CalcTexArea(pContext, &piTriListIn[t * 3 + 0]) >= CalcTexArea(pContext, &piTriListIn[(t + 1) * 3 + 0]))
@@ -1285,7 +1277,6 @@ static tbool GenerateTSpaces(STSpace psTspace[], const STriInfo pTriInfos[], con
 
 			// assign tangent space index
 			assert(bFound || l == iUniqueSubGroups);
-			//piTempTangIndices[f*3+index] = iUniqueTspaces+l;
 
 			// if no match was found we allocate a new subgroup
 			if (!bFound)
@@ -1509,7 +1500,6 @@ static void BuildNeighborsFast(STriInfo pTriInfos[], SEdge* pEdges, const int pi
 		{
 			const int iL = iCurStartIndex;
 			const int iR = i - 1;
-			//const int iElems = i-iL;
 			iCurStartIndex = i;
 			QuickSortEdges(pEdges, iL, iR, 1, uSeed);	// sort channel 1 which is i1
 		}
@@ -1525,7 +1515,6 @@ static void BuildNeighborsFast(STriInfo pTriInfos[], SEdge* pEdges, const int pi
 		{
 			const int iL = iCurStartIndex;
 			const int iR = i - 1;
-			//const int iElems = i-iL;
 			iCurStartIndex = i;
 			QuickSortEdges(pEdges, iL, iR, 2, uSeed);	// sort channel 2 which is f
 		}
@@ -1556,7 +1545,6 @@ static void BuildNeighborsFast(STriInfo pTriInfos[], SEdge* pEdges, const int pi
 				t = pEdges[j].f;
 				// flip i0_B and i1_B
 				GetEdge(&i1_B, &i0_B, &edgenum_B, &piTriListIn[t * 3], pEdges[j].i0, pEdges[j].i1);	// resolve index ordering and edge_num
-				//assert(!(i0_A==i1_B && i1_A==i0_B));
 				bUnassigned_B = pTriInfos[t].FaceNeighbors[edgenum_B] == -1 ? TTRUE : TFALSE;
 				if (i0_A == i0_B && i1_A == i1_B && bUnassigned_B)
 					bNotFound = TFALSE;
@@ -1568,7 +1556,6 @@ static void BuildNeighborsFast(STriInfo pTriInfos[], SEdge* pEdges, const int pi
 			{
 				int t = pEdges[j].f;
 				pTriInfos[f].FaceNeighbors[edgenum_A] = t;
-				//assert(pTriInfos[t].FaceNeighbors[edgenum_B]==-1);
 				pTriInfos[t].FaceNeighbors[edgenum_B] = f;
 			}
 		}
@@ -1601,7 +1588,6 @@ static void BuildNeighborsSlow(STriInfo pTriInfos[], const int piTriListIn[], co
 							// in rev order
 							const int i1_B = piTriListIn[t * 3 + j];
 							const int i0_B = piTriListIn[t * 3 + (j < 2 ? (j + 1) : 0)];
-							//assert(!(i0_A==i1_B && i1_A==i0_B));
 							if (i0_A == i0_B && i1_A == i1_B)
 								bFound = TTRUE;
 							else
@@ -1616,7 +1602,6 @@ static void BuildNeighborsSlow(STriInfo pTriInfos[], const int piTriListIn[], co
 				if (bFound)
 				{
 					pTriInfos[f].FaceNeighbors[i] = t;
-					//assert(pTriInfos[t].FaceNeighbors[j]==-1);
 					pTriInfos[t].FaceNeighbors[j] = f;
 				}
 			}

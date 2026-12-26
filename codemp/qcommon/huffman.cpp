@@ -332,7 +332,6 @@ int Huff_Receive(node_t* node, int* ch, byte* fin)
 	if (!node)
 	{
 		return 0;
-		//		Com_Error(ERR_DROP, "Illegal tree!\n");
 	}
 	return *ch = node->symbol;
 }
@@ -480,8 +479,6 @@ void Huff_Decompress(msg_t* mbuf, const int offset)
 	mbuf->cursize = cch + offset;
 	Com_Memcpy(mbuf->data + offset, seq, cch);
 }
-
-extern int oldsize;
 
 void Huff_Compress(msg_t* mbuf, const int offset)
 {

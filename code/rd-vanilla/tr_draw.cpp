@@ -52,10 +52,6 @@ void RE_StretchRaw(const int x, const int y, const int w, const int h, int cols,
 	// we definately want to sync every frame for the cinematics
 	qglFinish();
 
-#ifdef TIMEBIND
-	int start, end;
-	start = end = 0;	// only to stop compiler whining, don't need to be initialised
-#endif
 	// make sure rows and cols are powers of 2
 	if (cols & cols - 1 || rows & rows - 1)
 	{
@@ -70,12 +66,6 @@ void RE_StretchRaw(const int x, const int y, const int w, const int h, int cols,
 	{
 		tr.scratchImage[client]->width = cols;
 		tr.scratchImage[client]->height = rows;
-#ifdef TIMEBIND
-		if (r_ignore->integer)
-		{
-			start = ri.Milliseconds();
-		}
-#endif
 
 		qglTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, cols, rows, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
 
@@ -84,13 +74,6 @@ void RE_StretchRaw(const int x, const int y, const int w, const int h, int cols,
 		qglTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, glConfig.clampToEdgeAvailable ? GL_CLAMP_TO_EDGE : GL_CLAMP);
 		qglTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, glConfig.clampToEdgeAvailable ? GL_CLAMP_TO_EDGE : GL_CLAMP);
 
-#ifdef TIMEBIND
-		if (r_ignore->integer)
-		{
-			end = ri.Milliseconds();
-			ri.Printf(PRINT_ALL, "qglTexImage2D %i, %i: %i msec\n", cols, rows, end - start);
-		}
-#endif
 	}
 	else
 	{
@@ -99,22 +82,8 @@ void RE_StretchRaw(const int x, const int y, const int w, const int h, int cols,
 			// otherwise, just subimage upload it so that drivers can tell we are going to be changing
 			// it and don't try and do a texture compression
 
-#ifdef TIMEBIND
-			if (r_ignore->integer)
-			{
-				start = ri.Milliseconds();
-			}
-#endif
-
 			qglTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, cols, rows, GL_RGBA, GL_UNSIGNED_BYTE, data);
 
-#ifdef TIMEBIND
-			if (r_ignore->integer)
-			{
-				end = ri.Milliseconds();
-				ri.Printf(PRINT_ALL, "qglTexSubImage2D %i, %i: %i msec\n", cols, rows, end - start);
-			}
-#endif
 		}
 	}
 
@@ -404,7 +373,6 @@ static void RE_Blit(const float fX0, const float fY0, const float fX1, const flo
 	// some junk they had at the top of other StretchRaw code...
 	//
 	R_IssuePendingRenderCommands();
-	//	qglFinish();
 
 	GL_Bind(pImage);
 	GL_State(iGLState);
@@ -480,16 +448,11 @@ qboolean RE_ProcessDissolve(void)
 
 		int i_dissolve_percentage = (ri.Milliseconds() - Dissolve.iStartTime) * 100 / (1000.0f * fDISSOLVE_SECONDS);
 
-		//		ri.Printf(PRINT_ALL,"iDissolvePercentage %d\n",iDissolvePercentage);
-
 		if (i_dissolve_percentage <= 100)
 		{
 			extern void	RB_SetGL2D(void);
 			RB_SetGL2D();
 
-			//			GLdouble glD;
-			//			qglGetDoublev(GL_DEPTH_CLEAR_VALUE,&glD);
-			//			qglClearColor(0,0,0,1);
 			qglClearDepth(1.0f);
 			qglClear(GL_DEPTH_BUFFER_BIT);
 
@@ -746,7 +709,6 @@ qboolean RE_InitDissolve(const qboolean bForceCircularExtroWipe)
 {
 	R_IssuePendingRenderCommands();
 
-	//	ri.Printf( PRINT_ALL, "RE_InitDissolve()\n");
 	qboolean bReturn = qfalse;
 
 	if (//Dissolve.iStartTime == 0	// no point in interruping an existing one
@@ -893,21 +855,9 @@ qboolean RE_InitDissolve(const qboolean bForceCircularExtroWipe)
 
 			// pick dissolve type...
 			//
-#if 0
-			// cycles through every dissolve type, for testing...
-			//
-			static Dissolve_e eDissolve = (Dissolve_e)0;
-			Dissolve.eDissolveType = eDissolve;
-			eDissolve = (Dissolve_e)(eDissolve + 1);
-			if (eDissolve == eDISSOLVE_RAND_LIMIT)
-				eDissolve = (Dissolve_e)(eDissolve + 1);
-			if (eDissolve >= eDISSOLVE_NUMBEROF)
-				eDissolve = (Dissolve_e)0;
-#else
 			// final (& random) version...
 			//
 			Dissolve.eDissolveType = static_cast<Dissolve_e>(Q_irand(0, eDISSOLVE_RAND_LIMIT - 1));
-#endif
 
 			if (bForceCircularExtroWipe)
 			{

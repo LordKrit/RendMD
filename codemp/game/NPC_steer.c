@@ -11,9 +11,11 @@ A C port of the SP STEER / NAV functions (g_navigator.cpp) that SP's flee and an
 As SP: STEER_Activate starts a frame of steering for an NPC (its position, velocity, max speed - run or walk -, the
 clients around it), each steering call adds a force towards / away from something (Seek, Flee, Persue, Evade,
 Separation, Wander, FollowLeader, AvoidCollisions), and STEER_DeActivate caps that force, applies it to the velocity
-and turns the result into the NPC's move direction, yaw and usercmd (forward / right / walking), and into
-NPCAI_BLOCKED when collision avoidance found something in the way. The per-NPC data lives here (SP kept some in
+and turns the result into the NPC's speed (ps.speed), move direction, yaw and usercmd (forward / right / walking), and
+into NPCAI_BLOCKED when collision avoidance found something in the way. The per-NPC data lives here (SP kept some in
 gentity_t: lastMoveTime, followPos, resultspeed, avoid sides).
+Every NPC on his way to a goal is steered (NPC_MoveToGoal). His speed stays the one the steering gave him until the next
+time, as in SP: NPC_Think puts it back, ClientThink_real keeps it in ps.basespeed, pmove moves him along ps.moveDir.
 SP's own navigator (paths of nodes, floating / jump edges) does not exist in MP; the NAV_ helpers use MP's waypoint
 graph (trap->Nav_*) and NPC_MoveToGoal for paths instead, and give WAYPOINT_NONE / qfalse on maps without nav.
 -------------------------
@@ -24,8 +26,6 @@ graph (trap->Nav_*) and NPC_MoveToGoal for paths instead, and give WAYPOINT_NONE
 #define STEER_MAX_FORCE		150.0f
 #define STEER_SIDE_LOCKED	2000
 #define STEER_MIN_WALK_NORMAL	0.7f // (bg_local.h MIN_WALK_NORMAL)
-
-extern qboolean G_EntIsBreakable(int entityNum);
 
 typedef enum
 {
@@ -41,8 +41,7 @@ typedef struct
 	float speed, maxSpeed, radius;
 	int ignoreEntity;
 	qboolean blocked;
-	int blockedEntity;
-	vec3_t blockedPosition;
+	vec3_t blockedPosition; // (NPCInfo->blockedEntity is the rancor's: what he smashes)
 	gentity_t* neighbors[STEER_MAX_NEIGHBORS];
 	int numNeighbors;
 } steerUser_t;
@@ -54,7 +53,6 @@ typedef struct
 	int lastPosTime;
 	vec3_t followPos;
 	int followPosRecalcTime;
-	float resultSpeed;
 	steerSide_t avoidSide;
 	steerSide_t lastAvoidSteerSide;
 	int lastAvoidSteerSideDebouncer;
@@ -135,6 +133,12 @@ static qboolean STEER_MoveTrace(const gentity_t* actor, const vec3_t pos)
 	return steerMoveTrace.fraction >= 1.0f && !steerMoveTrace.startsolid ? qtrue : qfalse;
 }
 
+// SP: moveType MT_FLYSWIM. Here whoever takes off with a jetpack has only the flag
+static qboolean STEER_Flies(const gentity_t* actor)
+{
+	return actor->client->moveType == MT_FLYSWIM || actor->client->ps.eFlags2 & EF2_FLYING ? qtrue : qfalse;
+}
+
 qboolean STEER_Active(const gentity_t* actor)
 {
 	return actor && steerUsers[actor->s.number].active ? qtrue : qfalse;
@@ -175,19 +179,14 @@ void STEER_Activate(gentity_t* actor)
 	{
 		su->maxSpeed = actor->NPC->stats.walkSpeed;
 	}
-	if (su->maxSpeed <= 0.0f)
-	{
-		su->maxSpeed = 150.0f;
-	}
 	su->radius = RadiusFromBounds(actor->r.mins, actor->r.maxs);
 	su->ignoreEntity = ENTITYNUM_NONE;
-	su->blockedEntity = ENTITYNUM_NONE;
 
 	// the clients around it
 	const float range = su->radius + STEER_NEIGHBOR_RANGE;
 	for (int i = 0; i < 3; i++)
 	{
-		const float r = i == 2 && actor->client->moveType != MT_FLYSWIM ? su->radius * 2.0f : range;
+		const float r = i == 2 && !STEER_Flies(actor) ? su->radius * 2.0f : range;
 		mins[i] = su->position[i] - r;
 		maxs[i] = su->position[i] + r;
 	}
@@ -204,6 +203,7 @@ void STEER_Activate(gentity_t* actor)
 
 	VectorClear(su->steering);
 	VectorClear(actor->client->ps.moveDir);
+	actor->client->ps.speed = 0;
 }
 
 void STEER_DeActivate(gentity_t* actor, usercmd_t* ucmd)
@@ -227,8 +227,8 @@ void STEER_DeActivate(gentity_t* actor, usercmd_t* ucmd)
 		su->speed = 0.0f;
 	}
 
-	// velocity to move direction, angles and the usercmd
-	if (actor->NPC->jumpState != JS_JUMPING && actor->NPC->jumpState != JS_LANDING)
+	// velocity to move direction, angles and the usercmd (nobody steers him in a jump)
+	if (!NPC_Jumping())
 	{
 		vec3_t moveDir = { 0 }, angles = { 0 };
 		VectorCopy(su->velocity, moveDir);
@@ -243,8 +243,8 @@ void STEER_DeActivate(gentity_t* actor, usercmd_t* ucmd)
 			VectorClear(moveDir);
 		}
 
-		actor->NPC->aiFlags |= NPCAI_NO_SLOWDOWN;
 		VectorCopy(moveDir, actor->client->ps.moveDir);
+		actor->client->ps.speed = su->speed;
 		VectorCopy(angles, actor->NPC->lastPathAngles);
 		actor->NPC->desiredPitch = 0.0f;
 		actor->NPC->desiredYaw = AngleNormalize360(angles[YAW]);
@@ -264,7 +264,7 @@ void STEER_DeActivate(gentity_t* actor, usercmd_t* ucmd)
 			{
 				ucmd->buttons &= ~BUTTON_WALKING;
 			}
-			if (actor->client->moveType == MT_FLYSWIM)
+			if (STEER_Flies(actor))
 			{
 				ucmd->forwardmove = 0;
 				ucmd->rightmove = 0;
@@ -276,10 +276,17 @@ void STEER_DeActivate(gentity_t* actor, usercmd_t* ucmd)
 			ucmd->forwardmove = 0;
 			ucmd->rightmove = 0;
 			ucmd->upmove = 0;
-			if (actor->client->moveType == MT_FLYSWIM)
+			if (STEER_Flies(actor))
 			{
 				VectorClear(actor->client->ps.velocity);
 			}
+		}
+
+		// slower if he goes backwards
+		if (ucmd->forwardmove < 0)
+		{
+			actor->client->ps.speed *= 0.75f;
+			su->speed *= 0.75f;
 		}
 
 		// blocked?
@@ -290,17 +297,14 @@ void STEER_DeActivate(gentity_t* actor, usercmd_t* ucmd)
 				actor->NPC->aiFlags |= NPCAI_BLOCKED;
 				actor->NPC->blockedDebounceTime = level.time;
 			}
-			actor->NPC->blockedEntity = su->blockedEntity != ENTITYNUM_NONE ? &g_entities[su->blockedEntity] : NULL;
 			VectorCopy(su->blockedPosition, actor->NPC->blockedDest);
 		}
 		else if (actor->NPC->aiFlags & NPCAI_BLOCKED)
 		{
 			actor->NPC->aiFlags &= ~NPCAI_BLOCKED;
 			actor->NPC->blockedDebounceTime = 0;
-			actor->NPC->blockedEntity = NULL;
 		}
 	}
-	d->resultSpeed = su->speed;
 	su->active = qfalse;
 }
 
@@ -597,7 +601,6 @@ static qboolean STEER_TestCollision(gentity_t* actor, steerUser_t* su, const vec
 			VectorMA(contactPoint, projectSpeed * weight * 0.5f, along, contactPoint);
 			STEER_Seek(actor, contactPoint, weight, 1.0f, 0.0f); // (SP passed the weight as the slowing distance)
 			su->blocked = qtrue;
-			su->blockedEntity = contactNum;
 			VectorCopy(su->seekLocation, su->blockedPosition);
 		}
 		else
@@ -683,8 +686,8 @@ qboolean STEER_Reached(const gentity_t* actor, const vec3_t target, const float 
 
 // a goal a script or the AI sent him to: as STEER_Reached, but a place he stands under or over counts up to 12 units away
 // from his box, as it always did here. t1_surprise's astromech drops onto the lids of its shaft, its goal hangs above
-// them: SP's NPC, who thinks every 50 ms, is there while he drops; here he thinks every 100 ms, was past it already and
-// turned on the spot for good, and the mission stood still (2026-12-22)
+// them: SP's NPC is there while he drops; here he was past it already between two decisions and turned on the spot for
+// good, and the mission stood still (2026-12-22)
 qboolean STEER_ReachedGoal(const gentity_t* actor, const vec3_t target, const float targetRadius)
 {
 	if (STEER_Reached(actor, target, targetRadius))
@@ -879,9 +882,9 @@ int NAV_ChooseFarthestNeighbor(gentity_t* actor, const vec3_t target, const floa
 	return best;
 }
 
-// SP NAV::GoTo: the way there along the waypoint graph, as a steering force. MP's NPC_MoveToGoal finds the direction (it
-// leaves it in lastPathAngles); its goal, the temp goal and its usercmd are put back as they were (STEER_DeActivate makes
-// the usercmd)
+// SP NAV::GoTo: the way there along the waypoint graph, as a steering force. MP's NPC_MoveToGoal finds the direction (while
+// he is being steered it only leaves it in lastPathAngles); its goal, the temp goal and its usercmd are put back as they
+// were (STEER_DeActivate makes the usercmd)
 qboolean NAV_GoToPos(gentity_t* actor, const vec3_t position, const float radius)
 {
 	vec3_t pos = { 0 }, savedOrigin = { 0 }, dir = { 0 };
@@ -892,8 +895,6 @@ qboolean NAV_GoToPos(gentity_t* actor, const vec3_t position, const float radius
 	gentity_t* tempGoal = NPCS.NPCInfo->tempGoal;
 	gentity_t* savedGoal = NPCS.NPCInfo->goalEntity;
 	const float savedRadius = NPCS.NPCInfo->goalRadius;
-	const float savedDistToGoal = NPCS.NPCInfo->distToGoal;
-	const qboolean savedCombatMove = NPCS.NPCInfo->combatMove;
 	const usercmd_t savedCmd = NPCS.ucmd;
 	VectorCopy(tempGoal->r.currentOrigin, savedOrigin);
 	const int savedWaypoint = tempGoal->waypoint;
@@ -907,8 +908,6 @@ qboolean NAV_GoToPos(gentity_t* actor, const vec3_t position, const float radius
 	AngleVectors(NPCS.NPCInfo->lastPathAngles, dir, NULL, NULL);
 
 	NPCS.ucmd = savedCmd;
-	NPCS.NPCInfo->combatMove = savedCombatMove;
-	NPCS.NPCInfo->distToGoal = savedDistToGoal;
 	NPCS.NPCInfo->goalEntity = savedGoal;
 	NPCS.NPCInfo->goalRadius = savedRadius;
 	VectorCopy(savedOrigin, tempGoal->r.currentOrigin);

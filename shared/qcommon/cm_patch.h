@@ -23,8 +23,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 #pragma once
 
-//#define	CULL_BBOX
-
 /*
 
 This file does not reference any globals, and has these entry points:

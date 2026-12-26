@@ -20,34 +20,17 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 ===========================================================================
 */
 
-#include "game/g_npcshared.h"
+#include "game/shr_names.h"
 
-extern void G_AddVoiceEvent(const gentity_t* self, int event, int speak_debounce_time);
-extern void NPC_TempLookTarget(const gentity_t* self, int lookEntNum, int minLookTime, int maxLookTime);
-extern qboolean G_ExpandPointToBBox(vec3_t point, const vec3_t mins, const vec3_t maxs, int ignore, int clipmask);
-extern qboolean FlyingCreature(const gentity_t* ent);
-extern void Saboteur_Cloak(gentity_t* self);
+#include "game/g_npcshared.h"
 
 #define SPF_NO_HIDE 2
 
-#define MAX_VIEW_DIST 1024
-#define MAX_VIEW_SPEED 250
-#define MAX_LIGHT_INTENSITY 255
-#define MIN_LIGHT_THRESHOLD 0.1
-
-#define DISTANCE_SCALE 0.25f
-#define DISTANCE_THRESHOLD 0.075f
-#define SPEED_SCALE 0.25f
-#define FOV_SCALE 0.5f
-#define LIGHT_SCALE 0.25f
-
 #define REALIZE_THRESHOLD 0.6f
-#define CAUTIOUS_THRESHOLD	( REALIZE_THRESHOLD * 0.75 )
 
-#ifdef SP_GAME // until AI_Tusken is shared
+#ifdef SP_GAME
 extern void NPC_Tusken_Taunt(void);
 #endif
-qboolean NPC_CheckPlayerTeamStealth(void);
 
 static qboolean enemyLOS;
 static qboolean enemyCS;
@@ -64,66 +47,11 @@ enum
 	LSTATE_INVESTIGATE,
 };
 
-static void Sniper_ClearTimers(const gentity_t* ent)
-{
-	TIMER_Set(ent, "chatter", 0);
-	TIMER_Set(ent, "duck", 0);
-	TIMER_Set(ent, "stand", 0);
-	TIMER_Set(ent, "shuffleTime", 0);
-	TIMER_Set(ent, "sleepTime", 0);
-	TIMER_Set(ent, "enemyLastVisible", 0);
-	TIMER_Set(ent, "roamTime", 0);
-	TIMER_Set(ent, "hideTime", 0);
-	TIMER_Set(ent, "attackDelay", 0); //FIXME: Slant for difficulty levels
-	TIMER_Set(ent, "stick", 0);
-	TIMER_Set(ent, "scoutTime", 0);
-	TIMER_Set(ent, "flee", 0);
-	TIMER_Set(ent, "taunting", 0);
-}
-
-static void NPC_Sniper_PlayConfusionSound(gentity_t* self)
-{
-	//FIXME: make this a custom sound in sound set
-	if (self->health > 0)
-	{
-		G_AddVoiceEvent(self, Q_irand(EV_CONFUSE1, EV_CONFUSE3), 2000);
-	}
-	//reset him to be totally unaware again
-	TIMER_Set(self, "enemyLastVisible", 0);
-	TIMER_Set(self, "flee", 0);
-	self->NPC->squadState = SQUAD_IDLE;
-	self->NPC->tempBehavior = BS_DEFAULT;
-
-	//self->NPC->behaviorState = BS_PATROL;
-	G_ClearEnemy(self); //FIXME: or just self->enemy = NULL;?
-
-	self->NPC->investigateCount = 0;
-}
-
 /*
 -------------------------
 NPC_ST_Pain
 -------------------------
 */
-
-void NPC_Sniper_Pain(SHR_PAIN_PARAMS)
-{
-	self->NPC->localState = LSTATE_UNDERFIRE;
-
-	if (self && self->client->NPC_class == CLASS_SABOTEUR)
-	{
-		Saboteur_Decloak(self, 2000);
-	}
-	TIMER_Set(self, "duck", -1);
-	TIMER_Set(self, "stand", 2000);
-
-	NPC_Pain(SHR_PAIN_PASS);
-
-	if (self && self->health > 0 && !damage)
-	{
-		G_AddVoiceEvent(self, Q_irand(EV_PUSHED1, EV_PUSHED3), 3000);
-	}
-}
 
 /*
 -------------------------
@@ -236,7 +164,6 @@ static void NPC_BSSniper_Patrol(void)
 			//There is an event to look at
 			if (alert_event >= 0) //&& level.alertEvents[alert_event].ID != NPCInfo->lastAlertID )
 			{
-				//NPCInfo->lastAlertID = level.alertEvents[alert_event].ID;
 				if (level.alertEvents[alert_event].level == AEL_DISCOVERED)
 				{
 					if (level.alertEvents[alert_event].owner &&
@@ -246,7 +173,6 @@ static void NPC_BSSniper_Patrol(void)
 					{
 						//an enemy
 						G_SetEnemy(NPCS.NPC, level.alertEvents[alert_event].owner);
-						//NPCInfo->enemyLastSeenTime = level.time;
 						TIMER_Set(NPCS.NPC, "attackDelay",
 							Q_irand((6 - NPCS.NPCInfo->stats.aim) * 100, (6 - NPCS.NPCInfo->stats.aim) * 500));
 					}
@@ -362,7 +288,6 @@ static void Sniper_CheckMoveState(void)
 				}
 				TIMER_Set(NPCS.NPC, "duck", (SHR_MAXHEALTH(NPCS.NPC) - NPCS.NPC->health) * 100);
 				TIMER_Set(NPCS.NPC, "hideTime", Q_irand(3000, 7000));
-				//newSquadState = SQUAD_COVER;
 				break;
 			case SQUAD_TRANSITION: //was heading for a combat point
 				TIMER_Set(NPCS.NPC, "hideTime", Q_irand(2000, 4000));
@@ -490,7 +415,6 @@ static void Sniper_CheckFireState(void)
 			NPCS.NPCInfo->desiredPitch = angles[PITCH];
 
 			shoot = qtrue;
-			//faceEnemy = qfalse;
 		}
 		return;
 	}
@@ -795,13 +719,6 @@ static void NPC_BSSniper_Attack(void)
 			}
 		}
 	}
-	/*
-	else if ( gi.inPVS( NPC->enemy->currentOrigin, NPC->currentOrigin ) )
-	{
-		NPCInfo->enemyLastSeenTime = level.time;
-		faceEnemy = qtrue;
-	}
-	*/
 
 	if (enemyLOS)
 	{
@@ -825,10 +742,11 @@ static void NPC_BSSniper_Attack(void)
 	}
 	else if (NPCS.NPC->client->ps.weapon == WP_TUSKEN_RIFLE && !Q_irand(0, 100))
 	{
+#ifdef SP_GAME
 		//start a taunt
-#ifdef SP_GAME // until AI_Tusken is shared
 		NPC_Tusken_Taunt();
 #endif
+		//start a taunt
 		TIMER_Set(NPCS.NPC, "duck", -1);
 		doMove = qfalse;
 	}

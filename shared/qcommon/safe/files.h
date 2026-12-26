@@ -62,9 +62,9 @@ namespace FS
 
 	FileBuffer ReadFile(gsl::czstring path);
 
+#if !defined(SP_GAME) || defined(_JK2EXE)
 	// FileList only available in Client; Library exclusively uses FS_GetFileList(), which by supplying a buffer avoids dynamic allocations.
 	// TODO: investigate making FS_ListFiles available in Library Code?
-#if !defined( SP_GAME )
 	class FileList
 	{
 		friend FileList ListFiles(const char*, const char*);

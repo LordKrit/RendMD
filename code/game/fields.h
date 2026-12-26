@@ -90,7 +90,6 @@ using save_field_t = struct
 	size_t iOffset;
 	fieldtypeSAVE_t eFieldType;
 };
-
 #endif	// #ifndef FIELDS_H
 
 //////////////////////// eof //////////////////////////

@@ -38,7 +38,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "l_memory.h"
 #include "l_script.h"
 #include "l_precomp.h"
-#include "l_struct.h"
 #include "aasfile.h"
 #include "botlib.h"
 #include "be_aas.h"
@@ -48,10 +47,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "be_aas_bsp.h"
 
 extern botlib_import_t botimport;
-
-//#define TRACE_DEBUG
-
-#define ON_EPSILON		0.005
 
 constexpr auto MAX_BSPENTITIES = 2048;
 
@@ -92,56 +87,6 @@ using bsp_t = struct bsp_s
 //global bsp
 bsp_t bspworld;
 
-#ifdef BSP_DEBUG
-typedef struct cname_s
-{
-	int value;
-	char* name;
-} cname_t;
-
-cname_t contentnames[] =
-{
-	{ CONTENTS_SOLID,"CONTENTS_SOLID" },
-	{ CONTENTS_WINDOW,"CONTENTS_WINDOW" },
-	{ CONTENTS_AUX,"CONTENTS_AUX" },
-	{ CONTENTS_LAVA,"CONTENTS_LAVA" },
-	{ CONTENTS_SLIME,"CONTENTS_SLIME" },
-	{ CONTENTS_WATER,"CONTENTS_WATER" },
-	{ CONTENTS_MIST,"CONTENTS_MIST" },
-	{ LAST_VISIBLE_CONTENTS,"LAST_VISIBLE_CONTENTS" },
-
-	{ CONTENTS_AREAPORTAL,"CONTENTS_AREAPORTAL" },
-	{ CONTENTS_PLAYERCLIP,"CONTENTS_PLAYERCLIP" },
-	{ CONTENTS_MONSTERCLIP,"CONTENTS_MONSTERCLIP" },
-	{ CONTENTS_CURRENT_0,"CONTENTS_CURRENT_0" },
-	{ CONTENTS_CURRENT_90,"CONTENTS_CURRENT_90" },
-	{ CONTENTS_CURRENT_180,"CONTENTS_CURRENT_180" },
-	{ CONTENTS_CURRENT_270,"CONTENTS_CURRENT_270" },
-	{ CONTENTS_CURRENT_UP,"CONTENTS_CURRENT_UP" },
-	{ CONTENTS_CURRENT_DOWN,"CONTENTS_CURRENT_DOWN" },
-	{ CONTENTS_ORIGIN,"CONTENTS_ORIGIN" },
-	{ CONTENTS_MONSTER,"CONTENTS_MONSTER" },
-	{ CONTENTS_DEADMONSTER,"CONTENTS_DEADMONSTER" },
-	{ CONTENTS_DETAIL,"CONTENTS_DETAIL" },
-	{ CONTENTS_TRANSLUCENT,"CONTENTS_TRANSLUCENT" },
-	{ CONTENTS_LADDER,"CONTENTS_LADDER" },
-	{ 0, 0 }
-};
-
-void PrintContents(int contents)
-{
-	int i;
-
-	for (i = 0; contentnames[i].value; i++)
-	{
-		if (contents & contentnames[i].value)
-		{
-			botimport.Print(PRT_MESSAGE, "%s\n", contentnames[i].name);
-		} //end if
-	} //end for
-} //end of the function PrintContents
-
-#endif // BSP_DEBUG
 //===========================================================================
 // traces axial boxes of any size through the world
 //
@@ -187,28 +132,6 @@ qboolean AAS_EntityCollision(const int entnum,
 	return qfalse;
 } //end of the function AAS_EntityCollision
 //===========================================================================
-// returns true if in Potentially Hearable Set
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
-qboolean AAS_inPVS(vec3_t p1, vec3_t p2)
-{
-	return static_cast<qboolean>(botimport.inPVS(p1, p2));
-} //end of the function AAS_InPVS
-//===========================================================================
-// returns true if in Potentially Visible Set
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
-qboolean AAS_inPHS(vec3_t p1, vec3_t p2)
-{
-	return qtrue;
-} //end of the function AAS_inPHS
-//===========================================================================
 //
 // Parameter:				-
 // Returns:					-
@@ -237,16 +160,6 @@ bsp_link_t* AAS_BSPLinkEntity(vec3_t absmins, vec3_t absmaxs, int entnum, int mo
 {
 	return nullptr;
 } //end of the function AAS_BSPLinkEntity
-//===========================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
-int AAS_BoxEntities(vec3_t absmins, vec3_t absmaxs, int* list, int maxcount)
-{
-	return 0;
-} //end of the function AAS_BoxEntities
 //===========================================================================
 //
 // Parameter:			-
@@ -444,16 +357,6 @@ void AAS_ParseBSPEntities()
 	} //end while
 	FreeScript(script);
 } //end of the function AAS_ParseBSPEntities
-//===========================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
-int AAS_BSPTraceLight(vec3_t start, vec3_t end, vec3_t endpos, int* red, int* green, int* blue)
-{
-	return 0;
-} //end of the function AAS_BSPTraceLight
 //===========================================================================
 //
 // Parameter:				-

@@ -124,5 +124,4 @@ typedef struct iqmbounds
 	float bbmin[3], bbmax[3];
 	float xyradius, radius;
 } iqmBounds_t;
-
 #endif

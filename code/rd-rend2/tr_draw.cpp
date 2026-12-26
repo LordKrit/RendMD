@@ -275,7 +275,6 @@ static void RE_Blit(const float fX0, const float fY0, const float fX1, const flo
 	GL_Cull(CT_TWO_SIDED);
 	GL_BindToTMU(pImage, TB_COLORMAP);
 
-	//shaderProgram_t *shaderProgram = atest ? &tr.genericShader[GENERICDEF_USE_ALPHA_TEST] : &tr.genericShader[0];
 	shaderProgram_t* shaderProgram = &tr.genericShader[0];
 	GLSL_BindProgram(shaderProgram);
 
@@ -343,16 +342,11 @@ qboolean RE_ProcessDissolve(void)
 
 		int iDissolvePercentage = ((ri.Milliseconds() - Dissolve.iStartTime) * 100) / (1000.0f * fDISSOLVE_SECONDS);
 
-		//		ri.Printf(PRINT_ALL,"iDissolvePercentage %d\n",iDissolvePercentage);
-
 		if (iDissolvePercentage <= 100)
 		{
 			extern void	RB_SetGL2D(void);
 			RB_SetGL2D();
 
-			//			GLdouble glD;
-			//			qglGetDoublev(GL_DEPTH_CLEAR_VALUE,&glD);
-			//			qglClearColor(0,0,0,1);
 			qglClearDepth(1.0f);
 			qglClear(GL_DEPTH_BUFFER_BIT);
 
@@ -613,7 +607,6 @@ qboolean RE_InitDissolve(const qboolean bForceCircularExtroWipe)
 {
 	R_IssuePendingRenderCommands();
 
-	//	ri.Printf( PRINT_ALL, "RE_InitDissolve()\n");
 	qboolean bReturn = qfalse;
 
 	if (//Dissolve.iStartTime == 0	// no point in interruping an existing one
@@ -758,21 +751,9 @@ qboolean RE_InitDissolve(const qboolean bForceCircularExtroWipe)
 
 			// pick dissolve type...
 			//
-#if 0
-			// cycles through every dissolve type, for testing...
-			//
-			static Dissolve_e eDissolve = (Dissolve_e)0;
-			Dissolve.eDissolveType = eDissolve;
-			eDissolve = (Dissolve_e)(eDissolve + 1);
-			if (eDissolve == eDISSOLVE_RAND_LIMIT)
-				eDissolve = (Dissolve_e)(eDissolve + 1);
-			if (eDissolve >= eDISSOLVE_NUMBEROF)
-				eDissolve = (Dissolve_e)0;
-#else
 			// final (& random) version...
 			//
 			Dissolve.eDissolveType = (Dissolve_e)Q_irand(0, eDISSOLVE_RAND_LIMIT - 1);
-#endif
 
 			if (bForceCircularExtroWipe)
 			{

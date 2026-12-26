@@ -20,14 +20,16 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 ===========================================================================
 */
 
+#include "game/shr_names.h"
+
 // AI_Animal for both games. SP's version is built on C++ classes that the MP game rewrote in C, so this file
 // still holds both complete versions; was code/game/AI_Animal.cpp and codemp/game/NPC_AI_Animal.c.
 
 #include "game/g_npcshared.h"
 
-#ifdef SP_GAME
-
+// leave this line at the top of all AI_xxxx.cpp files for PCH reasons...
 #include "game/b_local.h"
+#ifdef SP_GAME
 #include "game/g_navigator.h"
 
 #if !defined(RAVL_VEC_INC)
@@ -46,340 +48,9 @@ constexpr auto MAX_PACKS = 10;
 
 constexpr auto LEAVE_PACK_DISTANCE = 1000;
 constexpr auto JOIN_PACK_DISTANCE = 800;
-constexpr auto WANDER_RANGE = 1000;
-constexpr auto FRIGHTEN_DISTANCE = 300;
-
-extern qboolean G_PlayerSpawned();
 
 ratl::vector_vs<gentity_t*, MAX_PACKS> mPacks;
-
-////////////////////////////////////////////////////////////////////////////////////////
-// Update The Packs, Delete Dead Leaders, Join / Split Packs, Find MY Leader
-////////////////////////////////////////////////////////////////////////////////////////
-static gentity_t* NPC_AnimalUpdateLeader()
-{
-	// NPC must exist and must have a client
-	if (!NPC || !NPC->client)
-	{
-		return NULL;
-	}
-
-	gentity_t* closest_leader = NULL;
-	float closest_dist = 0.0f;
-	int my_leader_num = -1;
-
-	for (int i = 0; i < mPacks.size(); )
-	{
-		gentity_t* ent = mPacks[i];
-
-		// Remove dead or invalid leaders
-		if (!ent || ent->health <= 0)
-		{
-			if (NPC->client->leader == ent)
-			{
-				NPC->client->leader = NULL;
-			}
-
-			mPacks.erase_swap(i);
-			continue; // do NOT increment i after erase_swap
-		}
-
-		// Skip self
-		if (ent == NPC)
-		{
-			my_leader_num = i;
-			i++;
-			continue;
-		}
-
-		// Compute distance
-		float dist = Distance(ent->currentOrigin, NPC->currentOrigin);
-
-		if (!closest_leader || dist < closest_dist)
-		{
-			closest_leader = ent;
-			closest_dist = dist;
-		}
-
-		i++;
-	}
-
-	// Join a nearby leader
-	if (closest_leader && closest_dist < JOIN_PACK_DISTANCE)
-	{
-		// If I was a leader, remove myself from the pack list
-		if (NPC->client->leader == NPC && my_leader_num >= 0 && my_leader_num < mPacks.size())
-		{
-			mPacks.erase_swap(my_leader_num);
-		}
-
-		NPC->client->leader = closest_leader;
-	}
-
-	// If I have a leader, validate it
-	if (NPC->client->leader)
-	{
-		gentity_t* L = NPC->client->leader;
-
-		// Leader dead or removed?
-		if (!L->inuse || L->health <= 0)
-		{
-			NPC->client->leader = NULL;
-		}
-		// Leader has a leader? Follow the chain
-		else if (L->client && L->client->leader != L)
-		{
-			NPC->client->leader = L->client->leader;
-		}
-		// Leader too far away?
-		else if (Distance(L->currentOrigin, NPC->currentOrigin) > LEAVE_PACK_DISTANCE)
-		{
-			NPC->client->leader = NULL;
-		}
-	}
-	else
-	{
-		// No leader → become one
-		if (!mPacks.full())
-		{
-			NPC->client->leader = NPC;
-			mPacks.push_back(NPC);
-		}
-	}
-
-	return NPC->client->leader;
-}
-
-/*
--------------------------
-NPC_BSAnimal_Default
--------------------------
-*/
-void NPC_BSAnimal_Default()
-{
-	if (!NPC || !NPC->client)
-	{
-		return;
-	}
-
-	// Update Some Positions
-	//-----------------------
-	const CVec3 current_location(NPC->currentOrigin);
-
-	// Update The Leader
-	//-------------------
-	gentity_t* leader = NPC_AnimalUpdateLeader();
-
-	// Select Closest Threat Location
-	//--------------------------------
-	CVec3 threat_location{};
-	const qboolean player_spawned = G_PlayerSpawned();
-	if (player_spawned)
-	{
-		//player is actually in the level now
-		threat_location = player->currentOrigin;
-	}
-	const int alert_event = NPC_CheckAlertEvents(qtrue, qtrue, -1, qfalse, AEL_MINOR, qfalse);
-	if (alert_event >= 0)
-	{
-		const alertEvent_t* event = &level.alertEvents[alert_event];
-		if (event->owner != NPC && Distance(event->position, current_location.v) < event->radius)
-		{
-			threat_location = event->position;
-		}
-	}
-
-	const bool evade_threat = level.time < NPCInfo->investigateSoundDebounceTime;
-	const bool charmed_docile = level.time < NPCInfo->confusionTime;
-	const bool charmed_approach = level.time < NPCInfo->charmedTime;
-
-	STEER::Activate(NPC);
-	{
-		// Charmed Approach - Walk TOWARD The Threat Location
-		//----------------------------------------------------
-		if (charmed_approach)
-		{
-			NAV::GoTo(NPC, NPCInfo->investigateGoal);
-		}
-
-		// Charmed Docile - Stay Put
-		//---------------------------
-		else if (charmed_docile)
-		{
-			NAV::ClearPath(NPC);
-			STEER::Stop(NPC);
-		}
-
-		// Run Away From This Threat
-		//---------------------------
-		else if (evade_threat)
-		{
-			NAV::ClearPath(NPC);
-			STEER::Flee(NPC, NPCInfo->investigateGoal);
-		}
-
-		// Normal Behavior
-		//-----------------
-		else
-		{
-			// Follow Our Pack Leader!
-			//-------------------------
-			if (leader && leader != NPC)
-			{
-				constexpr float follow_dist = 100.0f;
-				const float cur_dist = Distance(NPC->currentOrigin, leader->followPos);
-
-				// Update The Leader's Follow Position
-				//-------------------------------------
-				STEER::FollowLeader(NPC, leader, follow_dist);
-
-				const bool in_seek_range = cur_dist < follow_dist * 10.0f;
-				const bool on_nbr_points =
-					NAV::OnNeighboringPoints(NAV::GetNearestNode(NPC), leader->followPosWaypoint);
-				const bool leader_stop = level.time - leader->lastMoveTime > 500;
-
-				// If Close Enough, Dump Any Existing Path
-				//-----------------------------------------
-				if (in_seek_range || on_nbr_points)
-				{
-					NAV::ClearPath(NPC);
-
-					// If The Leader Isn't Moving, Stop
-					//----------------------------------
-					if (leader_stop)
-					{
-						STEER::Stop(NPC);
-					}
-
-					// Otherwise, Try To Get To The Follow Position
-					//----------------------------------------------
-					else
-					{
-						STEER::Seek(NPC, leader->followPos, fabsf(follow_dist) / 2.0f/*slowing distance*/,
-							1.0f/*wight*/,
-							leader->resultspeed);
-					}
-				}
-
-				// Otherwise, Get A Path To The Follow Position
-				//----------------------------------------------
-				else
-				{
-					NAV::GoTo(NPC, leader->followPosWaypoint);
-				}
-				STEER::Separation(NPC, 4.0f);
-				STEER::AvoidCollisions(NPC, leader);
-			}
-
-			// Leader AI - Basically Wander
-			//------------------------------
-			else
-			{
-				// Are We Doing A Path?
-				//----------------------
-				bool has_path = NAV::HasPath(NPC);
-				if (has_path)
-				{
-					has_path = NAV::UpdatePath(NPC);
-					if (has_path)
-					{
-						STEER::Path(NPC); // Follow The Path
-						STEER::AvoidCollisions(NPC);
-					}
-				}
-
-				if (!has_path)
-				{
-					// If Debounce Time Has Expired, Choose A New Sub State
-					//------------------------------------------------------
-					if (NPCInfo->investigateDebounceTime < level.time)
-					{
-						// Clear Out Flags From The Previous Substate
-						//--------------------------------------------
-						NPCInfo->aiFlags &= ~NPCAI_OFF_PATH;
-						NPCInfo->aiFlags &= ~NPCAI_WALKING;
-
-						// Pick Another Spot
-						//-------------------
-						const int NEXTSUBSTATE = Q_irand(0, 10);
-
-						const bool random_path_node = NEXTSUBSTATE < 8; //(NEXTSUBSTATE<9);
-						const bool pathless_wander = NEXTSUBSTATE < 9; //false;
-
-						// Random Path Node
-						//------------------
-						if (random_path_node)
-						{
-							// Sometimes, Walk
-							//-----------------
-							if (Q_irand(0, 1) == 0)
-							{
-								NPCInfo->aiFlags |= NPCAI_WALKING;
-							}
-
-							NPCInfo->investigateDebounceTime = level.time + Q_irand(3000, 10000);
-							NAV::FindPath(NPC, NAV::ChooseRandomNeighbor(NAV::GetNearestNode(NPC)));
-							//, mHome.v, WANDER_RANGE));
-						}
-
-						// Pathless Wandering
-						//--------------------
-						else if (pathless_wander)
-						{
-							// Sometimes, Walk
-							//-----------------
-							if (Q_irand(0, 1) == 0)
-							{
-								NPCInfo->aiFlags |= NPCAI_WALKING;
-							}
-
-							NPCInfo->investigateDebounceTime = level.time + Q_irand(3000, 10000);
-							NPCInfo->aiFlags |= NPCAI_OFF_PATH;
-						}
-
-						// Just Stand Here
-						//-----------------
-						else
-						{
-							NPCInfo->investigateDebounceTime = level.time + Q_irand(2000, 6000);
-							//NPC_SetAnim(NPC, SETANIM_BOTH, ((Q_irand(0, 1)==0)?(BOTH_GUARD_LOOKAROUND1):(BOTH_GUARD_IDLE1)), SETANIM_FLAG_NORMAL);
-						}
-					}
-
-					// Ok, So We Don't Have A Path, And Debounce Time Is Still Active, So We Are Either Wandering Or Looking Around
-					//--------------------------------------------------------------------------------------------------------------
-					else
-					{
-						//	if (DistFromHome>(WANDER_RANGE))
-						//	{
-						//		STEER::Seek(NPC, mHome);
-						//	}
-						//	else
-						{
-							if (NPCInfo->aiFlags & NPCAI_OFF_PATH)
-							{
-								STEER::Wander(NPC);
-								STEER::AvoidCollisions(NPC);
-							}
-							else
-							{
-								STEER::Stop(NPC);
-							}
-						}
-					}
-				}
-			}
-		}
-	}
-	STEER::DeActivate(NPC, &ucmd);
-
-	NPC_UpdateAngles(qtrue, qtrue);
-}
-
-#else // MP game
-
-// leave this line at the top of all AI_xxxx.cpp files for PCH reasons...
-#include "game/b_local.h"
+#else
 #include "game/NPC_steer.h"
 
 /*
@@ -449,6 +120,7 @@ static qboolean NPC_AnimalUpdatePath(gentity_t* ent)
 	}
 	return qtrue;
 }
+#endif
 
 ////////////////////////////////////////////////////////////////////////////////////////
 // Update The Packs, Delete Dead Leaders, Join / Split Packs, Find MY Leader
@@ -456,21 +128,32 @@ static qboolean NPC_AnimalUpdatePath(gentity_t* ent)
 static gentity_t* NPC_AnimalUpdateLeader(void)
 {
 	// NPC must exist and must have a client
-	if (!NPCS.NPC || !NPCS.NPC->client)
+	if (!SHR_NPC || !SHR_NPC->client)
 	{
 		return NULL;
 	}
+#ifndef SP_GAME
 	if (mPacksLevelStart != level.startTime)
 	{
 		memset(mPacks, 0, sizeof mPacks);
 		mNumPacks = 0;
 		mPacksLevelStart = level.startTime;
 	}
+#endif
 
-	gentity_t* closestLeader = NULL;
-	float closestDist = 0.0f;
-	int myLeaderNum = -1;
+	gentity_t* closest_leader = NULL;
+	float closest_dist = 0.0f;
+	int my_leader_num = -1;
 
+#ifdef SP_GAME
+	for (int i = 0; i < mPacks.size(); )
+	{
+		gentity_t* ent = mPacks[i];
+
+		// Remove dead or invalid leaders
+		if (!ent || ent->health <= 0)
+		{
+#else
 	for (int i = 0; i < mNumPacks;)
 	{
 		gentity_t* ent = mPacks[i];
@@ -478,79 +161,105 @@ static gentity_t* NPC_AnimalUpdateLeader(void)
 		// Remove dead or invalid leaders
 		if (!ent || !ent->inuse || !ent->client || ent->health <= 0)
 		{
-			if (NPCS.NPC->client->leader == ent)
+#endif
+			if (SHR_NPC->client->leader == ent)
 			{
-				NPCS.NPC->client->leader = NULL;
+				SHR_NPC->client->leader = NULL;
 			}
 
+#ifdef SP_GAME
+			mPacks.erase_swap(i);
+#else
 			NPC_AnimalPackRemove(i);
+#endif
 			continue; // do NOT increment i after erase_swap
 		}
 
 		// Skip self
-		if (ent == NPCS.NPC)
+		if (ent == SHR_NPC)
 		{
-			myLeaderNum = i;
+			my_leader_num = i;
 			i++;
 			continue;
 		}
 
 		// Compute distance
-		const float dist = Distance(ent->r.currentOrigin, NPCS.NPC->r.currentOrigin);
+		float dist = Distance(ent->SHR_currentOrigin, SHR_NPC->SHR_currentOrigin);
 
-		if (!closestLeader || dist < closestDist)
+		if (!closest_leader || dist < closest_dist)
 		{
-			closestLeader = ent;
-			closestDist = dist;
+			closest_leader = ent;
+			closest_dist = dist;
 		}
 
 		i++;
 	}
 
 	// Join a nearby leader
-	if (closestLeader && closestDist < JOIN_PACK_DISTANCE)
+	if (closest_leader && closest_dist < JOIN_PACK_DISTANCE)
 	{
 		// If I was a leader, remove myself from the pack list
-		if (NPCS.NPC->client->leader == NPCS.NPC && myLeaderNum >= 0 && myLeaderNum < mNumPacks)
+#ifdef SP_GAME
+		if (NPC->client->leader == NPC && my_leader_num >= 0 && my_leader_num < mPacks.size())
 		{
-			NPC_AnimalPackRemove(myLeaderNum);
+			mPacks.erase_swap(my_leader_num);
+#else
+		if (NPCS.NPC->client->leader == NPCS.NPC && my_leader_num >= 0 && my_leader_num < mNumPacks)
+		{
+			NPC_AnimalPackRemove(my_leader_num);
+#endif
 		}
 
-		NPCS.NPC->client->leader = closestLeader;
+		SHR_NPC->client->leader = closest_leader;
 	}
 
 	// If I have a leader, validate it
-	if (NPCS.NPC->client->leader)
+	if (SHR_NPC->client->leader)
 	{
-		gentity_t* L = NPCS.NPC->client->leader;
+		gentity_t* L = SHR_NPC->client->leader;
 
 		// Leader dead or removed?
 		if (!L->inuse || L->health <= 0)
 		{
-			NPCS.NPC->client->leader = NULL;
+			SHR_NPC->client->leader = NULL;
 		}
 		// Leader has a leader? Follow the chain
+#ifdef SP_GAME
+		else if (L->client && L->client->leader != L)
+		{
+#else
 		else if (L->client && L->client->leader && L->client->leader != L)
 		{
-			NPCS.NPC->client->leader = L->client->leader;
+#endif
+			SHR_NPC->client->leader = L->client->leader;
 		}
 		// Leader too far away?
-		else if (Distance(L->r.currentOrigin, NPCS.NPC->r.currentOrigin) > LEAVE_PACK_DISTANCE)
+		else if (Distance(L->SHR_currentOrigin, SHR_NPC->SHR_currentOrigin) > LEAVE_PACK_DISTANCE)
 		{
-			NPCS.NPC->client->leader = NULL;
+			SHR_NPC->client->leader = NULL;
 		}
 	}
 	else
 	{
+#ifdef SP_GAME
+		// No leader → become one
+		if (!mPacks.full())
+		{
+#else
 		// No leader - become one
 		if (mNumPacks < MAX_PACKS)
 		{
-			NPCS.NPC->client->leader = NPCS.NPC;
+#endif
+			SHR_NPC->client->leader = SHR_NPC;
+#ifdef SP_GAME
+			mPacks.push_back(NPC);
+#else
 			mPacks[mNumPacks++] = NPCS.NPC;
+#endif
 		}
 	}
 
-	return NPCS.NPC->client->leader;
+	return SHR_NPC->client->leader;
 }
 
 /*
@@ -560,34 +269,86 @@ NPC_BSAnimal_Default
 */
 void NPC_BSAnimal_Default(void)
 {
-	if (!NPCS.NPC || !NPCS.NPC->client)
+	if (!SHR_NPC || !SHR_NPC->client)
 	{
 		return;
 	}
+
+#ifdef SP_GAME
+	// Update Some Positions
+	//-----------------------
+	const CVec3 current_location(NPC->currentOrigin);
+#endif
 
 	// Update The Leader
 	//-------------------
 	gentity_t* leader = NPC_AnimalUpdateLeader();
 
+#ifdef SP_GAME
+	// Select Closest Threat Location
+	//--------------------------------
+	CVec3 threat_location{};
+	const qboolean player_spawned = G_PlayerSpawned();
+	if (player_spawned)
+	{
+		//player is actually in the level now
+		threat_location = player->currentOrigin;
+	}
+	const int alert_event = NPC_CheckAlertEvents(qtrue, qtrue, -1, qfalse, AEL_MINOR, qfalse);
+	if (alert_event >= 0)
+	{
+		const alertEvent_t* event = &level.alertEvents[alert_event];
+		if (event->owner != NPC && Distance(event->position, current_location.v) < event->radius)
+		{
+			threat_location = event->position;
+		}
+	}
+#else
 	// (SP worked out the closest threat here too, but never used it)
 	NPC_CheckAlertEvents(qtrue, qtrue, -1, qfalse, AEL_MINOR);
+#endif
 
-	const qboolean evadeThreat = level.time < NPCS.NPCInfo->investigateSoundDebounceTime ? qtrue : qfalse;
-	const qboolean charmedDocile = level.time < NPCS.NPCInfo->confusionTime ? qtrue : qfalse;
-	const qboolean charmedApproach = level.time < NPCS.NPCInfo->charmedTime ? qtrue : qfalse;
+	const SHR_bool evade_threat = level.time < SHR_NPCInfo->investigateSoundDebounceTime;
+	const SHR_bool charmed_docile = level.time < SHR_NPCInfo->confusionTime;
+	const SHR_bool charmed_approach = level.time < SHR_NPCInfo->charmedTime;
 
+#ifdef SP_GAME
+	STEER::Activate(NPC);
+	{
+		// Charmed Approach - Walk TOWARD The Threat Location
+		//----------------------------------------------------
+		if (charmed_approach)
+		{
+			NAV::GoTo(NPC, NPCInfo->investigateGoal);
+		}
+
+		// Charmed Docile - Stay Put
+		//---------------------------
+		else if (charmed_docile)
+		{
+			NAV::ClearPath(NPC);
+			STEER::Stop(NPC);
+		}
+
+		// Run Away From This Threat
+		//---------------------------
+		else if (evade_threat)
+		{
+			NAV::ClearPath(NPC);
+			STEER::Flee(NPC, NPCInfo->investigateGoal);
+#else
 	STEER_Activate(NPCS.NPC);
 	{
 		// Charmed Approach - Walk TOWARD The Threat Location
 		//----------------------------------------------------
-		if (charmedApproach)
+		if (charmed_approach)
 		{
 			NAV_GoToPos(NPCS.NPC, NPCS.NPCInfo->investigateGoal, ANIMAL_PATH_REACHED);
 		}
 
 		// Charmed Docile - Stay Put
 		//---------------------------
-		else if (charmedDocile)
+		else if (charmed_docile)
 		{
 			NPC_AnimalClearPath(NPCS.NPC);
 			STEER_Stop(NPCS.NPC);
@@ -595,10 +356,11 @@ void NPC_BSAnimal_Default(void)
 
 		// Run Away From This Threat
 		//---------------------------
-		else if (evadeThreat)
+		else if (evade_threat)
 		{
 			NPC_AnimalClearPath(NPCS.NPC);
 			STEER_Flee(NPCS.NPC, NPCS.NPCInfo->investigateGoal, 1.0f);
+#endif
 		}
 
 		// Normal Behavior
@@ -607,27 +369,90 @@ void NPC_BSAnimal_Default(void)
 		{
 			// Follow Our Pack Leader!
 			//-------------------------
-			if (leader && leader != NPCS.NPC)
+			if (leader && leader != SHR_NPC)
 			{
-				const float followDist = 100.0f;
-				const float curDist = Distance(NPCS.NPC->r.currentOrigin, STEER_FollowPos(leader));
+#ifdef SP_GAME
+				constexpr float follow_dist = 100.0f;
+				const float cur_dist = Distance(NPC->currentOrigin, leader->followPos);
 
 				// Update The Leader's Follow Position
 				//-------------------------------------
-				STEER_FollowLeader(NPCS.NPC, leader, followDist);
+				STEER::FollowLeader(NPC, leader, follow_dist);
+#else
+				const float follow_dist = 100.0f;
+				const float cur_dist = Distance(NPCS.NPC->r.currentOrigin, STEER_FollowPos(leader));
 
-				const qboolean inSeekRange = curDist < followDist * 10.0f ? qtrue : qfalse;
-				const qboolean leaderStop = level.time - STEER_LastMoveTime(leader) > 500 ? qtrue : qfalse;
+				// Update The Leader's Follow Position
+				//-------------------------------------
+				STEER_FollowLeader(NPCS.NPC, leader, follow_dist);
+#endif
+
+				const SHR_bool in_seek_range = cur_dist < follow_dist * 10.0f;
+#ifdef SP_GAME
+				const bool on_nbr_points =
+					NAV::OnNeighboringPoints(NAV::GetNearestNode(NPC), leader->followPosWaypoint);
+				const bool leader_stop = level.time - leader->lastMoveTime > 500;
 
 				// If Close Enough, Dump Any Existing Path
 				//-----------------------------------------
-				if (inSeekRange)
+				if (in_seek_range || on_nbr_points)
+				{
+					NAV::ClearPath(NPC);
+
+					// If The Leader Isn't Moving, Stop
+					//----------------------------------
+					if (leader_stop)
+					{
+						STEER::Stop(NPC);
+					}
+
+					// Otherwise, Try To Get To The Follow Position
+					//----------------------------------------------
+					else
+					{
+						STEER::Seek(NPC, leader->followPos, fabsf(follow_dist) / 2.0f/*slowing distance*/,
+							1.0f/*wight*/,
+							leader->resultspeed);
+					}
+				}
+
+				// Otherwise, Get A Path To The Follow Position
+				//----------------------------------------------
+				else
+				{
+					NAV::GoTo(NPC, leader->followPosWaypoint);
+				}
+				STEER::Separation(NPC, 4.0f);
+				STEER::AvoidCollisions(NPC, leader);
+			}
+
+			// Leader AI - Basically Wander
+			//------------------------------
+			else
+			{
+				// Are We Doing A Path?
+				//----------------------
+				bool has_path = NAV::HasPath(NPC);
+				if (has_path)
+				{
+					has_path = NAV::UpdatePath(NPC);
+					if (has_path)
+					{
+						STEER::Path(NPC); // Follow The Path
+						STEER::AvoidCollisions(NPC);
+					}
+#else
+				const qboolean leader_stop = level.time - STEER_LastMoveTime(leader) > 500 ? qtrue : qfalse;
+
+				// If Close Enough, Dump Any Existing Path
+				//-----------------------------------------
+				if (in_seek_range)
 				{
 					NPC_AnimalClearPath(NPCS.NPC);
 
 					// If The Leader Isn't Moving, Stop
 					//----------------------------------
-					if (leaderStop)
+					if (leader_stop)
 					{
 						STEER_Stop(NPCS.NPC);
 					}
@@ -636,7 +461,7 @@ void NPC_BSAnimal_Default(void)
 					//----------------------------------------------
 					else
 					{
-						STEER_Seek(NPCS.NPC, STEER_FollowPos(leader), fabsf(followDist) / 2.0f/*slowing distance*/,
+						STEER_Seek(NPCS.NPC, STEER_FollowPos(leader), fabsf(follow_dist) / 2.0f/*slowing distance*/,
 							1.0f/*wight*/,
 							STEER_ResultSpeed(leader));
 					}
@@ -658,65 +483,70 @@ void NPC_BSAnimal_Default(void)
 			{
 				// Are We Doing A Path?
 				//----------------------
-				qboolean hasPath = NPC_AnimalHasPath(NPCS.NPC);
-				if (hasPath)
+				qboolean has_path = NPC_AnimalHasPath(NPCS.NPC);
+				if (has_path)
 				{
-					hasPath = NPC_AnimalUpdatePath(NPCS.NPC); // Follow The Path
+					has_path = NPC_AnimalUpdatePath(NPCS.NPC); // Follow The Path
+#endif
 				}
 
-				if (!hasPath)
+				if (!has_path)
 				{
 					// If Debounce Time Has Expired, Choose A New Sub State
 					//------------------------------------------------------
-					if (NPCS.NPCInfo->investigateDebounceTime < level.time)
+					if (SHR_NPCInfo->investigateDebounceTime < level.time)
 					{
 						// Clear Out Flags From The Previous Substate
 						//--------------------------------------------
-						NPCS.NPCInfo->aiFlags &= ~NPCAI_OFF_PATH;
-						NPCS.NPCInfo->aiFlags &= ~NPCAI_WALKING;
+						SHR_NPCInfo->aiFlags &= ~NPCAI_OFF_PATH;
+						SHR_NPCInfo->aiFlags &= ~NPCAI_WALKING;
 
 						// Pick Another Spot
 						//-------------------
 						const int NEXTSUBSTATE = Q_irand(0, 10);
 
-						const qboolean randomPathNode = NEXTSUBSTATE < 8 ? qtrue : qfalse; //(NEXTSUBSTATE<9);
-						const qboolean pathlessWander = NEXTSUBSTATE < 9 ? qtrue : qfalse; //false;
+						const SHR_bool random_path_node = NEXTSUBSTATE < 8; //(NEXTSUBSTATE<9);
+						const SHR_bool pathless_wander = NEXTSUBSTATE < 9; //qfalse;
 
 						// Random Path Node
 						//------------------
-						if (randomPathNode)
+						if (random_path_node)
 						{
 							// Sometimes, Walk
 							//-----------------
 							if (Q_irand(0, 1) == 0)
 							{
-								NPCS.NPCInfo->aiFlags |= NPCAI_WALKING;
+								SHR_NPCInfo->aiFlags |= NPCAI_WALKING;
 							}
 
-							NPCS.NPCInfo->investigateDebounceTime = level.time + Q_irand(3000, 10000);
+							SHR_NPCInfo->investigateDebounceTime = level.time + Q_irand(3000, 10000);
+#ifdef SP_GAME
+							NAV::FindPath(NPC, NAV::ChooseRandomNeighbor(NAV::GetNearestNode(NPC)));
+#else
 							NPC_AnimalFindPath(NPCS.NPC, NAV_ChooseRandomNeighbor(NAV_NearestNode(NPCS.NPC)));
+#endif
 						}
 
 						// Pathless Wandering
 						//--------------------
-						else if (pathlessWander)
+						else if (pathless_wander)
 						{
 							// Sometimes, Walk
 							//-----------------
 							if (Q_irand(0, 1) == 0)
 							{
-								NPCS.NPCInfo->aiFlags |= NPCAI_WALKING;
+								SHR_NPCInfo->aiFlags |= NPCAI_WALKING;
 							}
 
-							NPCS.NPCInfo->investigateDebounceTime = level.time + Q_irand(3000, 10000);
-							NPCS.NPCInfo->aiFlags |= NPCAI_OFF_PATH;
+							SHR_NPCInfo->investigateDebounceTime = level.time + Q_irand(3000, 10000);
+							SHR_NPCInfo->aiFlags |= NPCAI_OFF_PATH;
 						}
 
 						// Just Stand Here
 						//-----------------
 						else
 						{
-							NPCS.NPCInfo->investigateDebounceTime = level.time + Q_irand(2000, 6000);
+							SHR_NPCInfo->investigateDebounceTime = level.time + Q_irand(2000, 6000);
 						}
 					}
 
@@ -724,8 +554,27 @@ void NPC_BSAnimal_Default(void)
 					//--------------------------------------------------------------------------------------------------------------
 					else
 					{
-						if (NPCS.NPCInfo->aiFlags & NPCAI_OFF_PATH)
+#ifdef SP_GAME
 						{
+#endif
+							if (SHR_NPCInfo->aiFlags & NPCAI_OFF_PATH)
+							{
+#ifdef SP_GAME
+								STEER::Wander(NPC);
+								STEER::AvoidCollisions(NPC);
+							}
+							else
+							{
+								STEER::Stop(NPC);
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	STEER::DeActivate(NPC, &ucmd);
+#else
 							STEER_Wander(NPCS.NPC);
 							STEER_AvoidCollisions(NPCS.NPC, NULL);
 						}
@@ -739,8 +588,7 @@ void NPC_BSAnimal_Default(void)
 		}
 	}
 	STEER_DeActivate(NPCS.NPC, &NPCS.ucmd);
+#endif
 
 	NPC_UpdateAngles(qtrue, qtrue);
 }
-
-#endif

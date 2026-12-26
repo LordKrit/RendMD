@@ -41,7 +41,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "l_log.h"
 #include "l_script.h"
 #include "l_precomp.h"
-#include "l_struct.h"
 #include "aasfile.h"
 #include "botlib.h"
 #include "be_aas.h"
@@ -51,7 +50,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "be_ai_goal.h"
 #include "be_ai_move.h"
 
- //#define DEBUG_AI_GOAL
 #ifdef RANDOMIZE
 #define UNDECIDEDFUZZY
 #endif //RANDOMIZE
@@ -140,26 +138,6 @@ using iteminfo_t = struct iteminfo_s
 	int number;							//number of the item info
 };
 
-#define ITEMINFO_OFS(x)	offsetof(iteminfo_t, x)
-
-fielddef_t iteminfo_fields[] =
-{
-{ "name", ITEMINFO_OFS(name), FT_STRING },
-{ "model", ITEMINFO_OFS(model), FT_STRING },
-{ "modelIndex", ITEMINFO_OFS(modelIndex), FT_INT },
-{ "type", ITEMINFO_OFS(type), FT_INT },
-{ "index", ITEMINFO_OFS(index), FT_INT },
-{ "respawntime", ITEMINFO_OFS(respawntime), FT_FLOAT },
-{ "mins", ITEMINFO_OFS(mins), FT_FLOAT | FT_ARRAY, 3 },
-{ "maxs", ITEMINFO_OFS(maxs), FT_FLOAT | FT_ARRAY, 3 },
-{ nullptr, 0, 0 }
-};
-
-structdef_t iteminfo_struct =
-{
-	sizeof(iteminfo_t), iteminfo_fields
-};
-
 using itemconfig_t = struct itemconfig_s
 {
 	int numiteminfo;
@@ -242,11 +220,7 @@ void BotInterbreedGoalFuzzyLogic(const int parent1, const int parent2, const int
 //===========================================================================
 void BotSaveGoalFuzzyLogic(int goalstate, char* filename)
 {
-	//bot_goalstate_t *gs;
 
-	//gs = BotGoalStateFromHandle(goalstate);
-
-	//WriteWeightConfig(filename, gs->itemweightconfig);
 } //end of the function BotSaveGoalFuzzyLogic
 //===========================================================================
 //
@@ -260,82 +234,6 @@ void BotMutateGoalFuzzyLogic(const int goalstate, float range)
 
 	EvolveWeightConfig(gs->itemweightconfig);
 } //end of the function BotMutateGoalFuzzyLogic
-//===========================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
-itemconfig_t* LoadItemConfig(char* filename)
-{
-	token_t token;
-	char path[MAX_PATH];
-
-	int max_iteminfo = static_cast<int>(LibVarValue("max_iteminfo", "256"));
-	if (max_iteminfo < 0)
-	{
-		botimport.Print(PRT_ERROR, "max_iteminfo = %d\n", max_iteminfo);
-		max_iteminfo = 256;
-		LibVarSet("max_iteminfo", "256");
-	}
-
-	strncpy(path, filename, MAX_PATH);
-	PC_SetBaseFolder(BOTFILESBASEFOLDER);
-	source_t* source = LoadSourceFile(path);
-	if (!source) {
-		botimport.Print(PRT_ERROR, "counldn't load %s\n", path);
-		return nullptr;
-	} //end if
-	//initialize item config
-	const auto ic = static_cast<itemconfig_t*>(GetClearedHunkMemory(sizeof(itemconfig_t) +
-		max_iteminfo * sizeof(iteminfo_t)));
-	ic->iteminfo = reinterpret_cast<iteminfo_t*>(reinterpret_cast<char*>(ic) + sizeof(itemconfig_t));
-	ic->numiteminfo = 0;
-	//parse the item config file
-	while (PC_ReadToken(source, &token))
-	{
-		if (strcmp(token.string, "iteminfo") == 0)
-		{
-			if (ic->numiteminfo >= max_iteminfo)
-			{
-				SourceError(source, "more than %d item info defined", max_iteminfo);
-				FreeMemory(ic);
-				FreeSource(source);
-				return nullptr;
-			} //end if
-			iteminfo_t* ii = &ic->iteminfo[ic->numiteminfo];
-			Com_Memset(ii, 0, sizeof(iteminfo_t));
-			if (!PC_ExpectTokenType(source, TT_STRING, 0, &token))
-			{
-				FreeMemory(ic);
-				FreeSource(source);
-				return nullptr;
-			} //end if
-			StripDoubleQuotes(token.string);
-			strncpy(ii->classname, token.string, sizeof ii->classname - 1);
-			if (!ReadStructure(source, &iteminfo_struct, reinterpret_cast<char*>(ii)))
-			{
-				FreeMemory(ic);
-				FreeSource(source);
-				return nullptr;
-			} //end if
-			ii->number = ic->numiteminfo;
-			ic->numiteminfo++;
-		} //end if
-		else
-		{
-			SourceError(source, "unknown definition %s", token.string);
-			FreeMemory(ic);
-			FreeSource(source);
-			return nullptr;
-		} //end else
-	} //end while
-	FreeSource(source);
-	//
-	if (!ic->numiteminfo) botimport.Print(PRT_WARNING, "no item info loaded\n");
-	botimport.Print(PRT_MESSAGE, "loaded %s\n", path);
-	return ic;
-} //end of the function LoadItemConfig
 //===========================================================================
 // index to find the weight function of an iteminfo
 //
@@ -491,7 +389,6 @@ void BotInitInfoEntities(void)
 		{
 			const auto cs = static_cast<campspot_t*>(GetClearedMemory(sizeof(campspot_t)));
 			AAS_VectorForBSPEpairKey(ent, "origin", cs->origin);
-			//cs->origin[2] += 16;
 			AAS_ValueForBSPEpairKey(ent, "message", cs->name, sizeof cs->name);
 			AAS_FloatForBSPEpairKey(ent, "range", &cs->range);
 			AAS_FloatForBSPEpairKey(ent, "weight", &cs->weight);
@@ -506,7 +403,6 @@ void BotInitInfoEntities(void)
 			} //end if
 			cs->next = campspots;
 			campspots = cs;
-			//AAS_DrawPermanentCross(cs->origin, 4, LINECOLOR_YELLOW);
 			numcampspots++;
 		} //end else if
 	} //end for
@@ -592,7 +488,6 @@ void BotInitLevelItems(void)
 					//if the item is not reachable from a jumppad
 					goalareanum = AAS_BestReachableFromJumpPadArea(origin, ic->iteminfo[i].mins, ic->iteminfo[i].maxs);
 					Log_Write("item %s reachable from jumppad area %d\r\n", ic->iteminfo[i].classname, goalareanum);
-					//botimport.Print(PRT_MESSAGE, "item %s reachable from jumppad area %d\r\n", ic->iteminfo[i].classname, goalareanum);
 					if (!goalareanum) continue;
 				} //end if
 			} //end if
@@ -861,7 +756,6 @@ int BotGetLevelItemGoal(const int index, const char* name, bot_goal_t* goal)
 			goal->number = li->number;
 			goal->flags = GFL_ITEM;
 			if (li->timeout) goal->flags |= GFL_DROPPED;
-			//botimport.Print(PRT_MESSAGE, "found li %s\n", itemconfig->iteminfo[li->iteminfo].name);
 			return li->number;
 		} //end if
 	} //end for
@@ -917,44 +811,6 @@ int BotGetNextCampSpotGoal(int num, bot_goal_t* goal)
 	} //end for
 	return 0;
 } //end of the function BotGetNextCampSpotGoal
-//===========================================================================
-//
-// Parameter:			-
-// Returns:				-
-// Changes Globals:		-
-//===========================================================================
-void BotFindEntityForLevelItem(levelitem_t* li)
-{
-	aas_entityinfo_t entinfo;
-
-	const itemconfig_t* ic = itemconfig;
-	if (!itemconfig) return;
-	for (int ent = AAS_NextEntity(0); ent; ent = AAS_NextEntity(ent))
-	{
-		//get the model index of the entity
-		const int modelIndex = AAS_Entitymodel_index(ent);
-		//
-		if (!modelIndex) continue;
-		//get info about the entity
-		AAS_EntityInfo(ent, &entinfo);
-		//if the entity is still moving
-		if (entinfo.origin[0] != entinfo.lastvisorigin[0] ||
-			entinfo.origin[1] != entinfo.lastvisorigin[1] ||
-			entinfo.origin[2] != entinfo.lastvisorigin[2]) continue;
-		//
-		if (ic->iteminfo[li->iteminfo].modelIndex == modelIndex)
-		{
-			vec3_t dir;
-			//check if the entity is very close
-			VectorSubtract(li->origin, entinfo.origin, dir);
-			if (VectorLength(dir) < 30)
-			{
-				//found an entity for this level item
-				li->entityNum = ent;
-			} //end if
-		} //end if
-	} //end for
-} //end of the function BotFindEntityForLevelItem
 //===========================================================================
 //
 // Parameter:			-
@@ -1118,16 +974,7 @@ void BotUpdateEntityItems(void)
 		li->timeout = AAS_Time() + 30;
 		//add the level item to the list
 		AddLevelItemToList(li);
-		//botimport.Print(PRT_MESSAGE, "found new level item %s\n", ic->iteminfo[i].classname);
 	} //end for
-	/*
-	for (li = levelitems; li; li = li->next)
-	{
-		if (!li->entityNum)
-		{
-			BotFindEntityForLevelItem(li);
-		} //end if
-	} //end for*/
 } //end of the function BotUpdateEntityItems
 //===========================================================================
 //
@@ -1692,30 +1539,6 @@ void BotFreeGoalState(const int handle)
 	FreeMemory(botgoalstates[handle]);
 	botgoalstates[handle] = nullptr;
 } //end of the function BotFreeGoalState
-//===========================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
-int BotSetupGoalAI(void)
-{
-	//check if teamplay is on
-	g_gametype = LibVarValue("g_gametype", "0");
-	//item configuration file
-	char* filename = LibVarString("itemconfig", "items.c");
-	//load the item configuration
-	itemconfig = LoadItemConfig(filename);
-	if (!itemconfig)
-	{
-		botimport.Print(PRT_FATAL, "couldn't load item config\n");
-		return BLERR_CANNOTLOADITEMCONFIG;
-	} //end if
-	//
-	droppedweight = LibVar("droppedweight", "1000");
-	//everything went ok
-	return BLERR_NOERROR;
-} //end of the function BotSetupGoalAI
 //===========================================================================
 //
 // Parameter:			-

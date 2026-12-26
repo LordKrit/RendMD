@@ -20,16 +20,17 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 ===========================================================================
 */
 
+#include "game/shr_names.h"
+
 // NPC_senses for both games. SP's version is built on C++ classes that the MP game rewrote in C, so this file
 // still holds both complete versions; was code/game/NPC_senses.cpp and codemp/game/NPC_senses.c.
 
 #include "game/g_npcshared.h"
 
-#ifdef SP_GAME
-
 //NPC_senses.cpp
 
 #include "game/b_local.h"
+#ifdef SP_GAME
 #include "cgame/cg_local.h"
 #include "game/g_navigator.h"
 #ifdef _DEBUG
@@ -50,15 +51,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "game/g_public.h"
 #include "game/g_shared.h"
 #include <qcommon/q_platform.h>
-
-extern int eventClearTime;
-#else // MP game
-
-//NPC_senses.cpp
-
-#include "game/b_local.h"
-
-extern int eventClearTime;
 #endif
 qboolean G_ClearLineOfSight(const vec3_t point1, const vec3_t point2, const int ignore, const int clipmask)
 {
@@ -129,10 +121,17 @@ qboolean CanSee(const gentity_t* ent)
 
 	return qfalse;
 }
-#ifdef SP_GAME
 
+#ifdef SP_GAME
 qboolean InFront(vec3_t spot, vec3_t from, vec3_t fromAngles, const float threshHold = 0.0f)
 {
+#else
+/*
+NPC_CheckVisibility
+*/
+qboolean InFront(vec3_t spot, vec3_t from, vec3_t fromAngles, const float thresh_hold)
+{
+#endif
 	vec3_t dir = { 0 }, forward = { 0 }, angles = { 0 };
 
 	VectorSubtract(spot, from, dir);
@@ -141,11 +140,15 @@ qboolean InFront(vec3_t spot, vec3_t from, vec3_t fromAngles, const float thresh
 
 	VectorCopy(fromAngles, angles);
 	angles[0] = 0;
-	AngleVectors(angles, forward, nullptr, nullptr);
+	AngleVectors(angles, forward, NULL, NULL);
 
 	const float dot = DotProduct(dir, forward);
 
+#ifdef SP_GAME
 	return static_cast<qboolean>(dot > threshHold);
+#else
+	return dot > thresh_hold;
+#endif
 }
 
 /*
@@ -156,10 +159,16 @@ IDEA: further off to side of FOV range, higher chance of failing even if technic
 */
 
 //Position compares
-
+#ifdef SP_GAME
 qboolean InFOV(const vec3_t spot, vec3_t from, vec3_t fromAngles, const int hFOV, const int vFOV)
 {
 	vec3_t deltaVector = { 0 }, angles = { 0 }, deltaAngles{};
+
+	VectorSubtract(spot, from, deltaVector);
+#else
+qboolean InFOV3(vec3_t spot, vec3_t from, vec3_t fromAngles, const int hFOV, const int vFOV)
+{
+	vec3_t deltaVector = { 0 }, angles = { 0 }, deltaAngles = { 0 };
 
 	VectorSubtract(spot, from, deltaVector);
 	vectoangles(deltaVector, angles);
@@ -175,6 +184,93 @@ qboolean InFOV(const vec3_t spot, vec3_t from, vec3_t fromAngles, const int hFOV
 	return qfalse;
 }
 
+//NPC to position
+
+qboolean InFOV2(vec3_t origin, const gentity_t* from, const int hFOV, const int vFOV)
+{
+	vec3_t fromAngles = { 0 }, eyes = { 0 };
+
+	if (from->client)
+	{
+		VectorCopy(from->client->ps.viewangles, fromAngles);
+	}
+	else
+	{
+		VectorCopy(from->s.angles, fromAngles);
+	}
+
+	CalcEntitySpot(from, SPOT_HEAD, eyes);
+
+	return InFOV3(origin, eyes, fromAngles, hFOV, vFOV);
+}
+
+//Entity to entity
+
+qboolean InFOV(const gentity_t* ent, const gentity_t* from, const int hFOV, const int vFOV)
+{
+	vec3_t eyes = { 0 };
+	vec3_t spot = { 0 };
+	vec3_t deltaVector = { 0 };
+	vec3_t angles = { 0 }, fromAngles = { 0 };
+	vec3_t deltaAngles = { 0 };
+
+	if (from->client)
+	{
+		if (!VectorCompare(from->client->renderInfo.eyeAngles, vec3_origin))
+		{
+			//Actual facing of tag_head!
+			VectorCopy(from->client->renderInfo.eyeAngles, fromAngles);
+		}
+		else
+		{
+			VectorCopy(from->client->ps.viewangles, fromAngles);
+		}
+	}
+	else
+	{
+		VectorCopy(from->s.angles, fromAngles);
+	}
+
+	CalcEntitySpot(from, SPOT_HEAD_LEAN, eyes);
+
+	CalcEntitySpot(ent, SPOT_ORIGIN, spot);
+	VectorSubtract(spot, eyes, deltaVector);
+
+	vectoangles(deltaVector, angles);
+	deltaAngles[PITCH] = AngleDelta(fromAngles[PITCH], angles[PITCH]);
+	deltaAngles[YAW] = AngleDelta(fromAngles[YAW], angles[YAW]);
+	if (fabs(deltaAngles[PITCH]) <= vFOV && fabs(deltaAngles[YAW]) <= hFOV)
+	{
+		return qtrue;
+	}
+
+	CalcEntitySpot(ent, SPOT_HEAD, spot);
+	VectorSubtract(spot, eyes, deltaVector);
+	vectoangles(deltaVector, angles);
+	deltaAngles[PITCH] = AngleDelta(fromAngles[PITCH], angles[PITCH]);
+	deltaAngles[YAW] = AngleDelta(fromAngles[YAW], angles[YAW]);
+	if (fabs(deltaAngles[PITCH]) <= vFOV && fabs(deltaAngles[YAW]) <= hFOV)
+	{
+		return qtrue;
+	}
+
+	CalcEntitySpot(ent, SPOT_LEGS, spot);
+	VectorSubtract(spot, eyes, deltaVector);
+#endif
+	vectoangles(deltaVector, angles);
+
+	deltaAngles[PITCH] = AngleDelta(fromAngles[PITCH], angles[PITCH]);
+	deltaAngles[YAW] = AngleDelta(fromAngles[YAW], angles[YAW]);
+
+	if (fabs(deltaAngles[PITCH]) <= vFOV && fabs(deltaAngles[YAW]) <= hFOV)
+	{
+		return qtrue;
+	}
+
+	return qfalse;
+}
+
+#ifdef SP_GAME
 //NPC to position
 
 qboolean InFOV(const vec3_t origin, const gentity_t* from, const int hFOV, const int vFOV)
@@ -323,6 +419,7 @@ qboolean InFOV(const gentity_t* ent, const gentity_t* from, const int hFOV, cons
 
 	return qfalse;
 }
+#endif
 
 qboolean InVisrange(const gentity_t* ent)
 {
@@ -331,9 +428,9 @@ qboolean InVisrange(const gentity_t* ent)
 	vec3_t eyes = { 0 };
 	vec3_t spot = { 0 };
 	vec3_t deltaVector = { 0 };
-	const float visrange = NPCInfo->stats.visrange * NPCInfo->stats.visrange;
+	const float visrange = SHR_NPCInfo->stats.visrange * SHR_NPCInfo->stats.visrange;
 
-	CalcEntitySpot(NPC, SPOT_HEAD_LEAN, eyes);
+	CalcEntitySpot(SHR_NPC, SPOT_HEAD_LEAN, eyes);
 
 	CalcEntitySpot(ent, SPOT_ORIGIN, spot);
 	VectorSubtract(spot, eyes, deltaVector);
@@ -375,183 +472,20 @@ qboolean NPC_SeesThroughWalls(const gentity_t* self)
 	{
 		return qfalse;
 	}
+#ifdef SP_GAME
 	return (self->client->ps.forcePowersKnown & (1 << FP_SEE)) && self->client->ps.forcePowerLevel[FP_SEE] >= 3
 		? qtrue
 		: qfalse;
-}
-
-/*
-NPC_CheckVisibility
-*/
-
-#else // MP game
-
-qboolean InFront(vec3_t spot, vec3_t from, vec3_t from_angles, const float thresh_hold)
-{
-	vec3_t dir = { 0 }, forward = { 0 }, angles = { 0 };
-
-	VectorSubtract(spot, from, dir);
-	dir[2] = 0;
-	VectorNormalize(dir);
-
-	VectorCopy(from_angles, angles);
-	angles[0] = 0;
-	AngleVectors(angles, forward, NULL, NULL);
-
-	const float dot = DotProduct(dir, forward);
-
-	return dot > thresh_hold;
-}
-
-/*
-InFOV
-
-IDEA: further off to side of FOV range, higher chance of failing even if technically in FOV,
-	keep core of 50% to sides as always succeeding
-*/
-
-//Position compares
-
-qboolean InFOV3(vec3_t spot, vec3_t from, vec3_t fromAngles, const int hFOV, const int vFOV)
-{
-	vec3_t deltaVector = { 0 }, angles = { 0 }, deltaAngles = { 0 };
-
-	VectorSubtract(spot, from, deltaVector);
-	vectoangles(deltaVector, angles);
-
-	deltaAngles[PITCH] = AngleDelta(fromAngles[PITCH], angles[PITCH]);
-	deltaAngles[YAW] = AngleDelta(fromAngles[YAW], angles[YAW]);
-
-	if (fabs(deltaAngles[PITCH]) <= vFOV && fabs(deltaAngles[YAW]) <= hFOV)
-	{
-		return qtrue;
-	}
-
-	return qfalse;
-}
-
-//NPC to position
-
-qboolean InFOV2(vec3_t origin, const gentity_t* from, const int hFOV, const int vFOV)
-{
-	vec3_t fromAngles = { 0 }, eyes = { 0 };
-
-	if (from->client)
-	{
-		VectorCopy(from->client->ps.viewangles, fromAngles);
-	}
-	else
-	{
-		VectorCopy(from->s.angles, fromAngles);
-	}
-
-	CalcEntitySpot(from, SPOT_HEAD, eyes);
-
-	return InFOV3(origin, eyes, fromAngles, hFOV, vFOV);
-}
-
-//Entity to entity
-
-qboolean InFOV(const gentity_t* ent, const gentity_t* from, const int hFOV, const int vFOV)
-{
-	vec3_t eyes = { 0 };
-	vec3_t spot = { 0 };
-	vec3_t deltaVector = { 0 };
-	vec3_t angles = { 0 }, fromAngles = { 0 };
-	vec3_t deltaAngles = { 0 };
-
-	if (from->client)
-	{
-		if (!VectorCompare(from->client->renderInfo.eyeAngles, vec3_origin))
-		{
-			//Actual facing of tag_head!
-			VectorCopy(from->client->renderInfo.eyeAngles, fromAngles);
-		}
-		else
-		{
-			VectorCopy(from->client->ps.viewangles, fromAngles);
-		}
-	}
-	else
-	{
-		VectorCopy(from->s.angles, fromAngles);
-	}
-
-	CalcEntitySpot(from, SPOT_HEAD_LEAN, eyes);
-
-	CalcEntitySpot(ent, SPOT_ORIGIN, spot);
-	VectorSubtract(spot, eyes, deltaVector);
-
-	vectoangles(deltaVector, angles);
-	deltaAngles[PITCH] = AngleDelta(fromAngles[PITCH], angles[PITCH]);
-	deltaAngles[YAW] = AngleDelta(fromAngles[YAW], angles[YAW]);
-	if (fabs(deltaAngles[PITCH]) <= vFOV && fabs(deltaAngles[YAW]) <= hFOV)
-	{
-		return qtrue;
-	}
-
-	CalcEntitySpot(ent, SPOT_HEAD, spot);
-	VectorSubtract(spot, eyes, deltaVector);
-	vectoangles(deltaVector, angles);
-	deltaAngles[PITCH] = AngleDelta(fromAngles[PITCH], angles[PITCH]);
-	deltaAngles[YAW] = AngleDelta(fromAngles[YAW], angles[YAW]);
-	if (fabs(deltaAngles[PITCH]) <= vFOV && fabs(deltaAngles[YAW]) <= hFOV)
-	{
-		return qtrue;
-	}
-
-	CalcEntitySpot(ent, SPOT_LEGS, spot);
-	VectorSubtract(spot, eyes, deltaVector);
-	vectoangles(deltaVector, angles);
-	deltaAngles[PITCH] = AngleDelta(fromAngles[PITCH], angles[PITCH]);
-	deltaAngles[YAW] = AngleDelta(fromAngles[YAW], angles[YAW]);
-	if (fabs(deltaAngles[PITCH]) <= vFOV && fabs(deltaAngles[YAW]) <= hFOV)
-	{
-		return qtrue;
-	}
-
-	return qfalse;
-}
-
-qboolean InVisrange(const gentity_t* ent)
-{
-	//FIXME: make a calculate visibility for ents that takes into account
-	//lighting, movement, turning, crouch/stand up, other anims, hide brushes, etc.
-	vec3_t eyes = { 0 };
-	vec3_t spot = { 0 };
-	vec3_t deltaVector = { 0 };
-	const float visrange = NPCS.NPCInfo->stats.visrange * NPCS.NPCInfo->stats.visrange * 2;
-
-	CalcEntitySpot(NPCS.NPC, SPOT_HEAD_LEAN, eyes);
-
-	CalcEntitySpot(ent, SPOT_ORIGIN, spot);
-	VectorSubtract(spot, eyes, deltaVector);
-
-	if (VectorLengthSquared(deltaVector) > visrange)
-	{
-		return qfalse;
-	}
-
-	return qtrue;
-}
-
-// Force Sight level 3 lets an NPC sense enemies through walls; everyone else needs a clear line of sight (DH 2026-10-24)
-qboolean NPC_SeesThroughWalls(const gentity_t* self)
-{
-	if (!self || !self->client)
-	{
-		return qfalse;
-	}
+#else
 	return (self->client->ps.fd.forcePowersKnown & (1 << FP_SEE)) && self->client->ps.fd.forcePowerLevel[FP_SEE] >= FORCE_LEVEL_3
 		? qtrue
 		: qfalse;
+#endif
 }
 
 /*
 NPC_CheckVisibility
 */
-
-#endif
 visibility_t NPC_CheckVisibility(const gentity_t* ent, const int flags)
 {
 	// flags should never be 0
@@ -667,7 +601,6 @@ typedef struct followerFight_s
 } followerFight_t;
 
 static followerFight_t follower_fights[MAX_GENTITIES];
-extern qboolean G_ControlledByPlayer(const gentity_t* self);
 
 static qboolean NPC_FollowsPlayer(void)
 {
@@ -904,16 +837,20 @@ qboolean NPC_FollowerGivesUp(void)
 	return qfalse;
 }
 
-#ifdef SP_GAME
-
 /*
 -------------------------
 NPC_CheckSoundEvents
 -------------------------
 */
+#ifdef SP_GAME
 static int G_CheckSoundEvents(gentity_t* self, float maxHearDist, const int ignoreAlert, const qboolean mustHaveOwner,
 	const int minAlertLevel, const qboolean onGroundOnly)
 {
+#else
+static int G_CheckSoundEvents(gentity_t* self, float maxHearDist, const int ignoreAlert, const qboolean mustHaveOwner,
+	const int minAlertLevel)
+{
+#endif
 	int bestEvent = -1;
 	int bestAlert = -1;
 	int bestTime = -1;
@@ -934,19 +871,23 @@ static int G_CheckSoundEvents(gentity_t* self, float maxHearDist, const int igno
 		//must have an owner?
 		if (mustHaveOwner && !level.alertEvents[i].owner)
 			continue;
+#ifdef SP_GAME
 		//must be on the ground?
 		if (onGroundOnly && !level.alertEvents[i].onGround)
 			continue;
+#endif
 
 		//Must be within range
-		const float dist = DistanceSquared(level.alertEvents[i].position, self->currentOrigin);
+		const float dist = DistanceSquared(level.alertEvents[i].position, self->SHR_currentOrigin);
 
 		//can't hear it
 		if (dist > maxHearDist)
 			continue;
 
+#ifdef SP_GAME
 		if (self->client && self->client->NPC_class != CLASS_SAND_CREATURE)
 		{
+#endif
 			//sand creatures hear all in within their earshot, regardless of quietness and alert sound radius!
 			const float radius = level.alertEvents[i].radius * level.alertEvents[i].radius;
 			if (dist > radius)
@@ -955,11 +896,18 @@ static int G_CheckSoundEvents(gentity_t* self, float maxHearDist, const int igno
 			if (level.alertEvents[i].addLight)
 			{
 				//a quiet sound, must have LOS to hear it
+#ifdef SP_GAME
 				if (G_ClearLOS(self, level.alertEvents[i].position) == qfalse)
 				{
 					//no LOS, didn't hear it
 					continue;
 				}
+#else
+			if (G_ClearLOS5(self, level.alertEvents[i].position) == qfalse)
+			{
+				//no LOS, didn't hear it
+				continue;
+#endif
 			}
 		}
 
@@ -980,11 +928,17 @@ static int G_CheckSoundEvents(gentity_t* self, float maxHearDist, const int igno
 
 static float G_GetLightLevel(vec3_t pos, vec3_t fromDir)
 {
+#ifdef SP_GAME
 	vec3_t ambient = { 0 }, directed = { 0 }, lightDir = { 0 };
 
 	cgi_R_GetLighting(pos, ambient, directed, lightDir);
 
 	const float lightLevel = VectorLength(ambient) + VectorLength(directed) * DotProduct(lightDir, fromDir);
+#else
+	//rwwFIXMEFIXME: ...this is evil. We can possibly read from the server BSP data, or load the lightmap along
+	//with collision data and whatnot, but is it worth it?
+	const float lightLevel = 255;
+#endif
 
 	return lightLevel;
 }
@@ -1018,7 +972,7 @@ static int G_CheckSightEvents(gentity_t* self, const int hFOV, const int vFOV, f
 			continue;
 
 		//Must be within range
-		const float dist = DistanceSquared(level.alertEvents[i].position, self->currentOrigin);
+		const float dist = DistanceSquared(level.alertEvents[i].position, self->SHR_currentOrigin);
 
 		//can't see it
 		if (dist > maxSeeDist)
@@ -1029,11 +983,19 @@ static int G_CheckSightEvents(gentity_t* self, const int hFOV, const int vFOV, f
 			continue;
 
 		//Must be visible
+#ifdef SP_GAME
 		if (InFOV(level.alertEvents[i].position, self, hFOV, vFOV) == qfalse)
 			continue;
 
 		if (G_ClearLOS(self, level.alertEvents[i].position) == qfalse)
 			continue;
+#else
+		if (InFOV2(level.alertEvents[i].position, self, hFOV, vFOV) == qfalse)
+			continue;
+
+		if (G_ClearLOS5(self, level.alertEvents[i].position) == qfalse)
+			continue;
+#endif
 
 		//FIXME: possibly have the light level at this point affect the
 		//			visibility/alert level of this event?  Would also
@@ -1057,6 +1019,7 @@ static int G_CheckSightEvents(gentity_t* self, const int hFOV, const int vFOV, f
 	return bestEvent;
 }
 
+#ifdef SP_GAME
 static qboolean G_RememberAlertEvent(const gentity_t* self, const int alertIndex)
 {
 	if (!self || !self->NPC)
@@ -1130,228 +1093,7 @@ int G_CheckAlertEvents(gentity_t* self, const qboolean checkSight, const qboolea
 	{
 		//get sound event
 		bestSoundEvent = G_CheckSoundEvents(self, maxHearDist, ignoreAlert, mustHaveOwner, minAlertLevel, onGroundOnly);
-		//get sound event alert level
-		if (bestSoundEvent >= 0)
-		{
-			bestSoundAlert = level.alertEvents[bestSoundEvent].level;
-		}
-	}
-
-	if (checkSight)
-	{
-		int bestSightEvent = 0;
-		//get sight event
-		if (self->NPC)
-		{
-			bestSightEvent = G_CheckSightEvents(self, self->NPC->stats.hfov, self->NPC->stats.vfov, maxSeeDist,
-				ignoreAlert, mustHaveOwner, minAlertLevel);
-		}
-		else
-		{
-			bestSightEvent = G_CheckSightEvents(self, 80, 80, maxSeeDist, ignoreAlert, mustHaveOwner, minAlertLevel);
-			//FIXME: look at cg_view to get more accurate numbers?
-		}
-		//get sight event alert level
-		if (bestSightEvent >= 0)
-		{
-			bestSightAlert = level.alertEvents[bestSightEvent].level;
-		}
-
-		//return the one that has a higher alert (or sound if equal)
-		//FIXME:	This doesn't take the distance of the event into account
-
-		if (bestSightEvent >= 0 && bestSightAlert > bestSoundAlert)
-		{
-			//valid best sight event, more important than the sound event
-			//get the light level of the alert event for this checker
-			vec3_t eyePoint = { 0 }, sightDir = { 0 };
-			//get eye point
-			CalcEntitySpot(self, SPOT_HEAD_LEAN, eyePoint);
-			VectorSubtract(level.alertEvents[bestSightEvent].position, eyePoint, sightDir);
-			level.alertEvents[bestSightEvent].light = level.alertEvents[bestSightEvent].addLight + G_GetLightLevel(
-				level.alertEvents[bestSightEvent].position, sightDir);
-			//return the sight event
-			if (G_RememberAlertEvent(self, bestSightEvent))
-			{
-				return bestSightEvent;
-			}
-		}
-	}
-	//return the sound event
-	if (G_RememberAlertEvent(self, bestSoundEvent))
-	{
-		return bestSoundEvent;
-	}
-	//no event or no new event
-	return -1;
-}
-
-int NPC_CheckAlertEvents(const qboolean checkSight, const qboolean checkSound,
-	const int ignoreAlert, const qboolean mustHaveOwner,
-	const int minAlertLevel, const qboolean onGroundOnly)
-{
-	if (!NPC || !NPCInfo)
-		return -1;
-
-	return G_CheckAlertEvents(
-		NPC,
-		checkSight,
-		checkSound,
-		NPCInfo->stats.visrange,
-		NPCInfo->stats.earshot,
-		ignoreAlert,
-		mustHaveOwner,
-		minAlertLevel,
-		onGroundOnly
-	);
-}
-
-extern void WP_ForcePowerStop(gentity_t* self, forcePowers_t force_power);
-
-#else // MP game
-
-/*
--------------------------
-NPC_CheckSoundEvents
--------------------------
-*/
-static int G_CheckSoundEvents(gentity_t* self, float maxHearDist, const int ignoreAlert, const qboolean mustHaveOwner,
-	const int minAlertLevel)
-{
-	int bestEvent = -1;
-	int bestAlert = -1;
-	int bestTime = -1;
-
-	maxHearDist *= maxHearDist;
-
-	for (int i = 0; i < level.numAlertEvents; i++)
-	{
-		//are we purposely ignoring this alert? (JA:R fix: compare the alert ID, as SP does)
-		if (level.alertEvents[i].ID == ignoreAlert)
-			continue;
-		//We're only concerned about sounds
-		if (level.alertEvents[i].type != AET_SOUND)
-			continue;
-		//must be at least this noticable
-		if (level.alertEvents[i].level < minAlertLevel)
-			continue;
-		//must have an owner?
-		if (mustHaveOwner && !level.alertEvents[i].owner)
-			continue;
-		//Must be within range
-		const float dist = DistanceSquared(level.alertEvents[i].position, self->r.currentOrigin);
-
-		//can't hear it
-		if (dist > maxHearDist)
-			continue;
-
-		const float radius = level.alertEvents[i].radius * level.alertEvents[i].radius;
-		if (dist > radius)
-			continue;
-
-		if (level.alertEvents[i].addLight)
-		{
-			//a quiet sound, must have LOS to hear it
-			if (G_ClearLOS5(self, level.alertEvents[i].position) == qfalse)
-			{
-				//no LOS, didn't hear it
-				continue;
-			}
-		}
-
-		//See if this one takes precedence over the previous one
-		if (level.alertEvents[i].level >= bestAlert //higher alert level
-			|| level.alertEvents[i].level == bestAlert && level.alertEvents[i].timestamp >= bestTime)
-			//same alert level, but this one is newer
-		{
-			//NOTE: equal is better because it's later in the array
-			bestEvent = i;
-			bestAlert = level.alertEvents[i].level;
-			bestTime = level.alertEvents[i].timestamp;
-		}
-	}
-
-	return bestEvent;
-}
-
-static float G_GetLightLevel(vec3_t pos, vec3_t from_dir)
-{
-	//rwwFIXMEFIXME: ...this is evil. We can possibly read from the server BSP data, or load the lightmap along
-	//with collision data and whatnot, but is it worth it?
-	const float lightLevel = 255;
-
-	return lightLevel;
-}
-
-/*
--------------------------
-NPC_CheckSightEvents
--------------------------
-*/
-static int G_CheckSightEvents(gentity_t* self, const int hFOV, const int vFOV, float max_see_dist,
-	const int ignoreAlert,
-	const qboolean mustHaveOwner, const int minAlertLevel)
-{
-	int bestEvent = -1;
-	int bestAlert = -1;
-	int bestTime = -1;
-
-	max_see_dist *= max_see_dist;
-	for (int i = 0; i < level.numAlertEvents; i++)
-	{
-		//are we purposely ignoring this alert? (JA:R fix: compare the alert ID, as SP does)
-		if (level.alertEvents[i].ID == ignoreAlert)
-			continue;
-		//We're only concerned about sounds
-		if (level.alertEvents[i].type != AET_SIGHT)
-			continue;
-		//must be at least this noticable
-		if (level.alertEvents[i].level < minAlertLevel)
-			continue;
-		//must have an owner?
-		if (mustHaveOwner && !level.alertEvents[i].owner)
-			continue;
-
-		//Must be within range
-		const float dist = DistanceSquared(level.alertEvents[i].position, self->r.currentOrigin);
-
-		//can't see it
-		if (dist > max_see_dist)
-			continue;
-
-		const float radius = level.alertEvents[i].radius * level.alertEvents[i].radius;
-		if (dist > radius)
-			continue;
-
-		//Must be visible
-		if (InFOV2(level.alertEvents[i].position, self, hFOV, vFOV) == qfalse)
-			continue;
-
-		if (G_ClearLOS5(self, level.alertEvents[i].position) == qfalse)
-			continue;
-
-		//FIXME: possibly have the light level at this point affect the
-		//			visibility/alert level of this event?  Would also
-		//			need to take into account how bright the event
-		//			itself is.  A lightsaber would stand out more
-		//			in the dark... maybe pass in a light level that
-		//			is added to the actual light level at this position?
-
-		//See if this one takes precedence over the previous one
-		if (level.alertEvents[i].level >= bestAlert //higher alert level
-			|| level.alertEvents[i].level == bestAlert && level.alertEvents[i].timestamp >= bestTime)
-			//same alert level, but this one is newer
-		{
-			//NOTE: equal is better because it's later in the array
-			bestEvent = i;
-			bestAlert = level.alertEvents[i].level;
-			bestTime = level.alertEvents[i].timestamp;
-		}
-	}
-
-	return bestEvent;
-}
-
+#else
 /*
 -------------------------
 NPC_CheckAlertEvents
@@ -1405,12 +1147,23 @@ int G_CheckAlertEvents(gentity_t* self,
 	const int bestSoundEvent = checkSound
 		? G_CheckSoundEvents(self, maxHearDist, ignoreAlert, mustHaveOwner, minAlertLevel)
 		: -1;
+#endif
+		//get sound event alert level
+		if (bestSoundEvent >= 0)
+		{
+			bestSoundAlert = level.alertEvents[bestSoundEvent].level;
+		}
 
-	if (bestSoundEvent >= 0)
-	{
-		bestSoundAlert = level.alertEvents[bestSoundEvent].level;
+#ifdef SP_GAME
 	}
 
+	if (checkSight)
+	{
+		int bestSightEvent = 0;
+		//get sight event
+		if (self->NPC)
+		{
+#else
 	// ----------------------------------------------------------------------
 	// Sight event
 	// ----------------------------------------------------------------------
@@ -1420,45 +1173,77 @@ int G_CheckAlertEvents(gentity_t* self,
 	}
 	else if (self->NPC != NULL)
 	{
-		bestSightEvent = G_CheckSightEvents(self,
-			self->NPC->stats.hfov,
-			self->NPC->stats.vfov,
-			maxSeeDist,
-			ignoreAlert,
-			mustHaveOwner,
-			minAlertLevel);
-	}
-	else
-	{
-		bestSightEvent = G_CheckSightEvents(self,
-			80,
-			80,
-			maxSeeDist,
-			ignoreAlert,
-			mustHaveOwner,
-			minAlertLevel);
-	}
+#endif
+			bestSightEvent = G_CheckSightEvents(self, self->NPC->stats.hfov, self->NPC->stats.vfov, maxSeeDist,
+				ignoreAlert, mustHaveOwner, minAlertLevel);
+		}
+		else
+		{
+			bestSightEvent = G_CheckSightEvents(self, 80, 80, maxSeeDist, ignoreAlert, mustHaveOwner, minAlertLevel);
+			//FIXME: look at cg_view to get more accurate numbers?
+		}
+		//get sight event alert level
+		if (bestSightEvent >= 0)
+		{
+			bestSightAlert = level.alertEvents[bestSightEvent].level;
+		}
 
-	if (bestSightEvent >= 0)
-	{
-		bestSightAlert = level.alertEvents[bestSightEvent].level;
-	}
+		//return the one that has a higher alert (or sound if equal)
+		//FIXME:	This doesn't take the distance of the event into account
 
-	// ----------------------------------------------------------------------
-	// Choose sight event if its alert level is higher
-	// ----------------------------------------------------------------------
-	if (bestSightEvent >= 0 && bestSightAlert > bestSoundAlert)
-	{
+		if (bestSightEvent >= 0 && bestSightAlert > bestSoundAlert)
+		{
+#ifdef SP_GAME
+			//valid best sight event, more important than the sound event
+			//get the light level of the alert event for this checker
+			vec3_t eyePoint = { 0 }, sightDir = { 0 };
+#else
 		vec3_t eyePoint = { 0 };
 		vec3_t sightDir = { 0 };
+#endif
+			//get eye point
+			CalcEntitySpot(self, SPOT_HEAD_LEAN, eyePoint);
+			VectorSubtract(level.alertEvents[bestSightEvent].position, eyePoint, sightDir);
+			level.alertEvents[bestSightEvent].light = level.alertEvents[bestSightEvent].addLight + G_GetLightLevel(
+				level.alertEvents[bestSightEvent].position, sightDir);
 
-		CalcEntitySpot(self, SPOT_HEAD_LEAN, eyePoint);
-		VectorSubtract(level.alertEvents[bestSightEvent].position, eyePoint, sightDir);
+#ifdef SP_GAME
+			//return the sight event
+			if (G_RememberAlertEvent(self, bestSightEvent))
+			{
+				return bestSightEvent;
+			}
+		}
+	}
+	//return the sound event
+	if (G_RememberAlertEvent(self, bestSoundEvent))
+	{
+		return bestSoundEvent;
+	}
+	//no event or no new event
+	return -1;
+}
 
-		level.alertEvents[bestSightEvent].light =
-			level.alertEvents[bestSightEvent].addLight +
-			G_GetLightLevel(level.alertEvents[bestSightEvent].position, sightDir);
+int NPC_CheckAlertEvents(const qboolean checkSight, const qboolean checkSound,
+	const int ignoreAlert, const qboolean mustHaveOwner,
+	const int minAlertLevel, const qboolean onGroundOnly)
+{
+	if (!NPC || !NPCInfo)
+		return -1;
 
+	return G_CheckAlertEvents(
+		NPC,
+		checkSight,
+		checkSound,
+		NPCInfo->stats.visrange,
+		NPCInfo->stats.earshot,
+		ignoreAlert,
+		mustHaveOwner,
+		minAlertLevel,
+		onGroundOnly
+	);
+}
+#else
 		if (G_NewAlertEvent(self, bestSightEvent) >= 0)
 		{
 			return bestSightEvent;
@@ -1478,8 +1263,8 @@ int NPC_CheckAlertEvents(const qboolean checkSight, const qboolean checkSound, c
 	return G_CheckAlertEvents(NPCS.NPC, checkSight, checkSound, NPCS.NPCInfo->stats.visrange,
 		NPCS.NPCInfo->stats.earshot, ignoreAlert, mustHaveOwner, minAlertLevel);
 }
-
 #endif
+
 qboolean G_CheckForDanger(const gentity_t* self, const int alert_event)
 {
 	//FIXME: more bStates need to call this?
@@ -1535,16 +1320,6 @@ qboolean NPC_CheckForDanger(const int alert_event)
 	//FIXME: more bStates need to call this?
 	return G_CheckForDanger(NPCS.NPC, alert_event);
 }
-#ifdef SP_GAME
-
-/*
--------------------------
-AddSoundEvent
--------------------------
-*/
-qboolean RemoveOldestAlert();
-
-#else // MP game
 
 /*
 -------------------------
@@ -1553,7 +1328,6 @@ AddSoundEvent
 */
 qboolean RemoveOldestAlert(void);
 
-#endif
 void AddSoundEvent(gentity_t* owner, vec3_t position, const float radius,
 	const alertEventLevel_e alertLevel,
 	const qboolean needLOS,
@@ -1646,6 +1420,27 @@ void AddSightEvent(gentity_t* owner, vec3_t position, const float radius,
 
 	level.numAlertEvents++;
 }
+
+#ifndef SP_GAME
+// A beam seen along its way, as SP's disruptor and concussion rifle show it (wp_disruptor.cpp): a sight event every 64
+// units (2026-12-24)
+void AddBeamSightEvents(gentity_t* owner, const vec3_t from, const vec3_t to)
+{
+	vec3_t dir = { 0 }, spot = { 0 };
+
+	VectorSubtract(to, from, dir);
+
+	const float length = VectorNormalize(dir);
+
+	for (float dist = 0; dist < length; dist += 64)
+	{
+		VectorMA(from, dist, dir, spot);
+		AddSightEvent(owner, spot, 256, AEL_DISCOVERED, 50);
+	}
+	VectorMA(from, length - 4, dir, spot);
+	AddSightEvent(owner, spot, 256, AEL_DISCOVERED, 50);
+}
+#endif
 
 /*
 -------------------------
@@ -1748,7 +1543,6 @@ qboolean RemoveOldestAlert(void)
 	//return true is have room for one now
 	return (qboolean)(level.numAlertEvents < MAX_ALERT_EVENTS);
 }
-#ifdef SP_GAME
 
 /*
 -------------------------
@@ -1763,41 +1557,48 @@ qboolean G_ClearLOS(gentity_t* self, const vec3_t start, const vec3_t end)
 	int traceCount = 0;
 
 	// First trace: ignore nothing, hit anything opaque
-	gi.trace(
+	SHR_Trace(
 		&tr,
 		start,
-		nullptr,
-		nullptr,
+		NULL,
+		NULL,
 		end,
 		ENTITYNUM_NONE,
-		CONTENTS_OPAQUE,
-		static_cast<EG2_Collision>(0),
-		0
+		CONTENTS_OPAQUE
 	);
 
 	// Allow up to 3 glass brushes to be ignored
 	while (tr.fraction < 1.0f && traceCount < 3)
 	{
+		// Can see through up to 3 panes of glass
 		if (tr.entityNum < ENTITYNUM_WORLD)
 		{
+#ifdef SP_GAME
 			gentity_t* hit = &g_entities[tr.entityNum];
 
 			// If the hit entity is a glass brush, trace again past it
 			if (hit->inuse && (hit->svFlags & SVF_GLASS_BRUSH))
 			{
 				traceCount++;
+#else
+			// FIX: remove meaningless &g_entities[...] != NULL check
+			if (g_entities[tr.entityNum].r.svFlags & SVF_GLASS_BRUSH)
+			{
+#endif
 
-				gi.trace(
+				SHR_Trace(
 					&tr,
 					tr.endpos,
-					nullptr,
-					nullptr,
+					NULL,
+					NULL,
 					end,
 					tr.entityNum,      // ignore this glass brush
-					MASK_OPAQUE,
-					static_cast<EG2_Collision>(0),
-					0
+					MASK_OPAQUE
 				);
+
+#ifndef SP_GAME
+				traceCount++;
+#endif
 
 				continue;
 			}
@@ -1812,8 +1613,13 @@ qboolean G_ClearLOS(gentity_t* self, const vec3_t start, const vec3_t end)
 }
 
 //Entity to position
+#ifdef SP_GAME
 qboolean G_ClearLOS(gentity_t* self, const gentity_t* ent, const vec3_t end)
 {
+#else
+qboolean G_ClearLOS2(gentity_t* self, const gentity_t* ent, const vec3_t end)
+{
+#endif
 	vec3_t eyes = { 0 };
 
 	CalcEntitySpot(ent, SPOT_HEAD_LEAN, eyes);
@@ -1822,8 +1628,13 @@ qboolean G_ClearLOS(gentity_t* self, const gentity_t* ent, const vec3_t end)
 }
 
 //Position to entity
+#ifdef SP_GAME
 qboolean G_ClearLOS(gentity_t* self, const vec3_t start, const gentity_t* ent)
 {
+#else
+qboolean G_ClearLOS3(gentity_t* self, const vec3_t start, const gentity_t* ent)
+{
+#endif
 	vec3_t spot = { 0 };
 
 	//Look for the chest first
@@ -1842,133 +1653,33 @@ qboolean G_ClearLOS(gentity_t* self, const vec3_t start, const gentity_t* ent)
 }
 
 //NPC's eyes to entity
+#ifdef SP_GAME
 qboolean G_ClearLOS(gentity_t* self, const gentity_t* ent)
 {
+#else
+qboolean G_ClearLOS4(gentity_t* self, gentity_t* ent)
+{
+#endif
 	vec3_t eyes = { 0 };
 
 	//Calculate my position
 	CalcEntitySpot(self, SPOT_HEAD_LEAN, eyes);
 
+#ifdef SP_GAME
 	return G_ClearLOS(self, eyes, ent);
 }
 
 //NPC's eyes to position
 qboolean G_ClearLOS(gentity_t* self, const vec3_t end)
 {
-	vec3_t eyes = { 0 };
-
-	//Calculate the my position
-	CalcEntitySpot(self, SPOT_HEAD_LEAN, eyes);
-
-	return G_ClearLOS(self, eyes, end);
-}
-
-/*
--------------------------
-NPC_GetFOVPercentage
--------------------------
-*/
-
-#else // MP game
-
-/*
--------------------------
-G_ClearLOS
--------------------------
-*/
-
-// Position to position
-qboolean G_ClearLOS(gentity_t* self, const vec3_t start, const vec3_t end)
-{
-	trace_t tr = { 0 };
-	int traceCount = 0;
-
-	// Initial trace
-	trap->Trace(&tr,
-		start,
-		NULL,
-		NULL,
-		end,
-		ENTITYNUM_NONE,
-		CONTENTS_OPAQUE,
-		qfalse,
-		0,
-		0);
-
-	while (tr.fraction < 1.0f && traceCount < 3)
-	{
-		// Can see through up to 3 panes of glass
-		if (tr.entityNum < ENTITYNUM_WORLD)
-		{
-			// FIX: remove meaningless &g_entities[...] != NULL check
-			if (g_entities[tr.entityNum].r.svFlags & SVF_GLASS_BRUSH)
-			{
-				trap->Trace(&tr,
-					tr.endpos,
-					NULL,
-					NULL,
-					end,
-					tr.entityNum,
-					MASK_OPAQUE,
-					qfalse,
-					0,
-					0);
-
-				traceCount++;
-				continue;
-			}
-		}
-
-		return qfalse;
-	}
-
-	return (tr.fraction == 1.0f) ? qtrue : qfalse;
-}
-
-//Entity to position
-qboolean G_ClearLOS2(gentity_t* self, const gentity_t* ent, const vec3_t end)
-{
-	vec3_t eyes = { 0 };
-
-	CalcEntitySpot(ent, SPOT_HEAD_LEAN, eyes);
-
-	return G_ClearLOS(self, eyes, end);
-}
-
-//Position to entity
-qboolean G_ClearLOS3(gentity_t* self, const vec3_t start, const gentity_t* ent)
-{
-	vec3_t spot = { 0 };
-
-	//Look for the chest first
-	CalcEntitySpot(ent, SPOT_ORIGIN, spot);
-
-	if (G_ClearLOS(self, start, spot))
-		return qtrue;
-
-	//Look for the head next
-	CalcEntitySpot(ent, SPOT_HEAD_LEAN, spot);
-
-	if (G_ClearLOS(self, start, spot))
-		return qtrue;
-
-	return qfalse;
-}
-
-//NPC's eyes to entity
-qboolean G_ClearLOS4(gentity_t* self, gentity_t* ent)
-{
-	vec3_t eyes = { 0 };
-
-	//Calculate my position
-	CalcEntitySpot(self, SPOT_HEAD_LEAN, eyes);
-
+#else
 	return G_ClearLOS3(self, eyes, ent);
 }
 
 //NPC's eyes to position
 qboolean G_ClearLOS5(gentity_t* self, const vec3_t end)
 {
+#endif
 	vec3_t eyes = { 0 };
 
 	//Calculate the my position
@@ -1982,8 +1693,6 @@ qboolean G_ClearLOS5(gentity_t* self, const vec3_t end)
 NPC_GetFOVPercentage
 -------------------------
 */
-
-#endif
 float NPC_GetHFOVPercentage(vec3_t spot, vec3_t from, vec3_t facing, const float hFOV)
 {
 	vec3_t deltaVector = { 0 }, angles = { 0 };
@@ -2021,25 +1730,22 @@ float NPC_GetVFOVPercentage(vec3_t spot, vec3_t from, vec3_t facing, const float
 
 	return (vFOV - delta) / vFOV;
 }
+
 #ifdef SP_GAME
-
 constexpr auto MAX_INTEREST_DIST = 256 * 256;
+#else
 /*
 -------------------------
 NPC_FindLocalInterestPoint
 -------------------------
 */
-
-#else // MP game
-
 #define MAX_INTEREST_DIST	( 256 * 256 )
+#endif
 /*
 -------------------------
 NPC_FindLocalInterestPoint
 -------------------------
 */
-
-#endif
 int G_FindLocalInterestPoint(gentity_t* self)
 {
 	int bestPoint = ENTITYNUM_NONE;
@@ -2107,61 +1813,7 @@ void SP_target_interest(gentity_t* self)
 
 	G_FreeEntity(self);
 }
-#ifndef SP_GAME // MP only
 
+#ifndef SP_GAME
 gentity_t* player;
-
-void G_CheckSpecialPersistentEvents(gentity_t* ent)
-{
-	//special-case alerts that would be a pain in the ass to have the ent's think funcs generate
-	//performs special case sight/sound events
-	if (ent == NULL)
-	{
-		return;
-	}
-	if (ent->s.eType == ET_MISSILE && ent->s.weapon == WP_THERMAL && ent->s.pos.trType == TR_STATIONARY)
-	{
-		if (eventClearTime == level.time + ALERT_CLEAR_TIME)
-		{
-			//events were just cleared out so add me again
-			AddSoundEvent(&g_entities[ent->s.owner], ent->r.currentOrigin, ent->splashRadius * 2, AEL_DANGER, qfalse,
-				qtrue);
-			AddSightEvent(&g_entities[ent->s.owner], ent->r.currentOrigin, ent->splashRadius * 2, AEL_DANGER, 0);
-		}
-	}
-
-	if (ent->forcePushTime >= level.time)
-	{
-		//being pushed
-		if (eventClearTime == level.time + ALERT_CLEAR_TIME)
-		{
-			//events were just cleared out so add me again
-			//NOTE: presumes the player did the pushing, this is not always true, but shouldn't really matter?
-			//if ( ent->item && ent->item->giTag == INV_SECURITY_KEY )
-			//{
-			//AddSightEvent( player, ent->r.currentOrigin, 128, AEL_DISCOVERED, 0);//security keys are more important
-			//}
-			//else
-			//{
-			AddSightEvent(player, ent->r.currentOrigin, 128, AEL_SUSPICIOUS, 0);
-			//hmm... or should this always be discovered?
-			//}
-		}
-	}
-
-	if (ent->r.contents == CONTENTS_LIGHTSABER && !Q_stricmp("lightsaber", ent->classname))
-	{
-		//lightsaber
-		if (g_entities[ent->s.owner].inuse && g_entities[ent->s.owner].client)
-		{
-			if (!g_entities[ent->s.owner].client->ps.saberHolstered)
-			{
-				//it's on
-				//sight event
-				AddSightEvent(&g_entities[ent->s.owner], ent->r.currentOrigin, 512, AEL_DISCOVERED, 0);
-			}
-		}
-	}
-}
-
 #endif

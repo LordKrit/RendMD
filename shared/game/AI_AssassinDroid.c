@@ -20,16 +20,14 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 ===========================================================================
 */
 
+#include "game/shr_names.h"
+
 #include "game/g_npcshared.h"
 
-#ifndef SP_GAME // file-level declarations of the MP versions below
+#ifndef SP_GAME
 #define TURN_ON					0x00000000
-void Droideka_ShieldOn(gentity_t* self);
-void Droideka_ShieldOff(gentity_t* self);
 #define TURN_OFF				0x00000100
-#endif
 
-#ifndef SP_GAME // MP-only helpers used by the MP versions below
 qboolean Droideka_IsNPC(const gentity_t* ent)
 {
 	if (!ent || !ent->client || !ent->NPC)
@@ -41,7 +39,7 @@ qboolean Droideka_IsNPC(const gentity_t* ent)
 		: qfalse;
 }
 
-void Droideka_ShieldUpdate(void)
+void deka_bubble_shield_update(void)
 {
 	gentity_t* self = NPCS.NPC;
 
@@ -118,10 +116,6 @@ void Droideka_ShieldOff(gentity_t* self)
 }
 #endif
 
-#ifndef SP_GAME // file-level declarations of the MP versions below
-
-#endif
-
 #define ASSASSIN_SHIELD_SIZE 75
 #define TURN_ON 0x00000000
 #define TURN_OFF 0x00000100
@@ -130,11 +124,11 @@ void Droideka_ShieldOff(gentity_t* self)
 //
 ////////////////////////////////////////////////////////////////////////////////////////
 #ifdef SP_GAME
-static bool BubbleShield_IsOn(void)
+static bool BubbleShield_IsOn()
 {
 	return NPCS.NPC->flags & FL_SHIELDED;
 }
-#else // MP keeps its own version of this function
+#else
 static qboolean BubbleShield_IsOn(const gentity_t* self)
 {
 	return self->flags & FL_SHIELDED;
@@ -154,7 +148,7 @@ void BubbleShield_TurnOn(void)
 		SHR_SetSurfaceOnOff(NPCS.NPC, "force_shield", TURN_ON);
 	}
 }
-#else // MP keeps its own version of this function
+#else
 static void BubbleShield_TurnOn(gentity_t* self)
 {
 	if (!BubbleShield_IsOn(self))
@@ -179,7 +173,7 @@ static void BubbleShield_TurnOff(void)
 		SHR_SetSurfaceOnOff(NPCS.NPC, "force_shield", TURN_OFF);
 	}
 }
-#else // MP keeps its own version of this function
+#else
 void BubbleShield_TurnOff(gentity_t* self)
 {
 	if (BubbleShield_IsOn(self))
@@ -194,7 +188,6 @@ void BubbleShield_TurnOff(gentity_t* self)
 ////////////////////////////////////////////////////////////////////////////////////////
 // Push A Particular Ent
 ////////////////////////////////////////////////////////////////////////////////////////
-#ifdef SP_GAME
 static void BubbleShield_PushEnt(gentity_t* pushed, vec3_t smack_dir)
 {
 	G_Damage(pushed, NPCS.NPC, NPCS.NPC, smack_dir, NPCS.NPC->SHR_currentOrigin, (SHR_SPSKILL + 1) * Q_irand(5, 10), DAMAGE_NO_KNOCKBACK, MOD_ELECTROCUTE);
@@ -202,61 +195,45 @@ static void BubbleShield_PushEnt(gentity_t* pushed, vec3_t smack_dir)
 
 	// Make Em Electric
 	//------------------
+#ifdef SP_GAME
 	pushed->s.powerups |= 1 << PW_SHOCKED;
 	if (pushed->client)
 	{
 		pushed->client->ps.powerups[PW_SHOCKED] = level.time + 1000;
-	}
-}
-#else // MP keeps its own version of this function
-static void BubbleShield_PushEnt(gentity_t* pushed, vec3_t smack_dir)
-{
-	G_Damage(pushed, NPCS.NPC, NPCS.NPC, smack_dir, NPCS.NPC->r.currentOrigin,
-		(g_npcspskill.integer + 1) * Q_irand(5, 10), DAMAGE_NO_KNOCKBACK, MOD_ELECTROCUTE);
-	G_Throw(pushed, smack_dir, 10);
-
-	// Make Em Electric
-	//------------------
+#else
 	if (pushed->client)
 	{
 		pushed->client->ps.electrifyTime = level.time + 1000;
+#endif
 	}
 }
-#endif
-
-extern void G_BlastDown(gentity_t* self, gentity_t* attacker, const vec3_t push_dir, float strength);
-#ifdef SP_GAME // SP only: the MP game has no version of this
-static void deka_bubble_shield_push_ent(gentity_t* pushed, vec3_t smack_dir)
-{
-	G_Damage(pushed, NPCS.NPC, NPCS.NPC, smack_dir, NPCS.NPC->SHR_currentOrigin, Q_irand(10, 20), DAMAGE_EXTRA_KNOCKBACK, MOD_ELECTROCUTE);
-	G_BlastDown(pushed, NPCS.NPC, smack_dir, 50);
-
-	// Make Em Electric
-	//------------------
-	pushed->s.powerups |= 1 << PW_SHOCKED;
-	if (pushed->client)
-	{
-		pushed->client->ps.powerups[PW_SHOCKED] = level.time + 3000;
-	}
-}
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////////////
 // Go Through All The Ents Within The Radius Of The Shield And Push Them
 ////////////////////////////////////////////////////////////////////////////////////////
-#ifdef SP_GAME
 static void BubbleShield_PushRadiusEnts(void)
 {
+#ifdef SP_GAME
 	gentity_t* radius_ents[128] = { NULL };
+#else
+	// static: too big for the stack, and BG_Alloc is never freed: asked for on every call, this ran the pool dry
+	static int entity_list[MAX_GENTITIES];
+#endif
 	const float radius = ASSASSIN_SHIELD_SIZE;
+#ifdef SP_GAME
 	vec3_t mins{}, maxs{};
+#else
+	vec3_t mins = { 0, 0, 0 }, maxs = { 0, 0, 0 };
+#endif
 
+	// Compute bounding box around NPC
 	for (int i = 0; i < 3; i++)
 	{
 		mins[i] = NPCS.NPC->SHR_currentOrigin[i] - radius;
 		maxs[i] = NPCS.NPC->SHR_currentOrigin[i] + radius;
 	}
 
+#ifdef SP_GAME
 	const int num_ents = gi.EntitiesInBox(mins, maxs, radius_ents, 128);
 	for (int ent_index = 0; ent_index < num_ents; ent_index++)
 	{
@@ -285,29 +262,7 @@ static void BubbleShield_PushRadiusEnts(void)
 		// Do The Vector Distance Test
 		//-----------------------------
 		VectorSubtract(radius_ents[ent_index]->SHR_currentOrigin, NPCS.NPC->SHR_currentOrigin, smack_dir);
-		const float smack_dist = VectorNormalize(smack_dir);
-		if (smack_dist < radius)
-		{
-			BubbleShield_PushEnt(radius_ents[ent_index], smack_dir);
-		}
-	}
-}
-#else // MP keeps its own version of this function
-static void BubbleShield_PushRadiusEnts(void)
-{
-	// static: too big for the stack, and BG_Alloc is never freed: asked for on every call, this ran the pool dry
-	static int entity_list[MAX_GENTITIES];
-
-	const float radius = ASSASSIN_SHIELD_SIZE;
-	vec3_t mins = { 0, 0, 0 }, maxs = { 0, 0, 0 };
-
-	// Compute bounding box around NPC
-	for (int i = 0; i < 3; i++)
-	{
-		mins[i] = NPCS.NPC->r.currentOrigin[i] - radius;
-		maxs[i] = NPCS.NPC->r.currentOrigin[i] + radius;
-	}
-
+#else
 	// Query entities inside bounding box
 	const int num_ents = trap->EntitiesInBox(mins, maxs, entity_list, MAX_GENTITIES);
 
@@ -346,67 +301,20 @@ static void BubbleShield_PushRadiusEnts(void)
 		// Compute direction from NPC to entity
 		vec3_t smack_dir = { 0 };
 		VectorSubtract(radius_ent->r.currentOrigin, NPCS.NPC->r.currentOrigin, smack_dir);
-
-		const float smackDist = VectorNormalize(smack_dir);
+#endif
+		const float smack_dist = VectorNormalize(smack_dir);
 
 		// Inside radius → push entity
-		if (smackDist < radius)
-		{
-			BubbleShield_PushEnt(radius_ent, smack_dir);
-		}
-	}
-}
-#endif
-
-#ifdef SP_GAME // SP only: the MP game has no version of this
-static void deka_bubble_shield_push_radius_ents(void)
-{
-	gentity_t* radius_ents[128] = { NULL };
-	const float radius = ASSASSIN_SHIELD_SIZE;
-	vec3_t mins{}, maxs{};
-
-	for (int i = 0; i < 3; i++)
-	{
-		mins[i] = NPCS.NPC->SHR_currentOrigin[i] - radius;
-		maxs[i] = NPCS.NPC->SHR_currentOrigin[i] + radius;
-	}
-
-	const int num_ents = gi.EntitiesInBox(mins, maxs, radius_ents, 128);
-	for (int ent_index = 0; ent_index < num_ents; ent_index++)
-	{
-		vec3_t smack_dir = { 0 };
-		// Only Clients
-		//--------------
-		if (!radius_ents[ent_index] || !radius_ents[ent_index]->client)
-		{
-			continue;
-		}
-
-		// Don't Push Away Other Assassin Droids
-		//---------------------------------------
-		if (radius_ents[ent_index]->client->NPC_class == NPCS.NPC->client->NPC_class)
-		{
-			continue;
-		}
-
-		// Should Have Already Pushed The Enemy If He Touched Us
-		//-------------------------------------------------------
-		if (NPCS.NPC->enemy && NPCS.NPCInfo->touchedByPlayer == NPCS.NPC->enemy && radius_ents[ent_index] == NPCS.NPC->enemy)
-		{
-			continue;
-		}
-
-		// Do The Vector Distance Test
-		//-----------------------------
-		VectorSubtract(radius_ents[ent_index]->SHR_currentOrigin, NPCS.NPC->SHR_currentOrigin, smack_dir);
-		const float smack_dist = VectorNormalize(smack_dir);
 		if (smack_dist < radius)
 		{
-			deka_bubble_shield_push_ent(radius_ents[ent_index], smack_dir);
+#ifdef SP_GAME
+			BubbleShield_PushEnt(radius_ents[ent_index], smack_dir);
+#else
+			BubbleShield_PushEnt(radius_ent, smack_dir);
+#endif
 		}
 	}
 }
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////////////
 //
@@ -472,7 +380,56 @@ void bubble_shield_update(void)
 		BubbleShield_PushRadiusEnts();
 	}
 }
-#else // MP keeps its own version of this function
+
+//extern cvar_t* g_allowgunnerbash;
+//extern cvar_t* g_SerenityJediEngineMode;
+void deka_bubble_shield_update(void)
+{
+	// Turn shield off if NPC is dead
+	if (NPCS.NPC->health <= 0)
+	{
+		BubbleShield_TurnOff();
+		return;
+	}
+
+	// Turn shield off if NPC is stunned
+	if (NPCS.NPC->client->ps.powerups[PW_STUNNED])
+	{
+		BubbleShield_TurnOff();
+		return;
+	}
+
+	// Turn shield off if ShieldsUp timer is done
+	if (BubbleShield_IsOn() && TIMER_Done(NPCS.NPC, "ShieldsUp"))
+	{
+		BubbleShield_TurnOff();
+		TIMER_Set(NPCS.NPC, "ShieldsDown", 2500); // 2.5 second cooldown
+		return;
+	}
+
+	// Turn shield OFF if shield health is 0
+	if (BubbleShield_IsOn() && NPCS.NPC->client->ps.stats[STAT_ARMOR] <= 0)
+	{
+		BubbleShield_TurnOff();
+		TIMER_Set(NPCS.NPC, "ShieldsDown", 2500); // 2.5 second cooldown
+		return;
+	}
+
+	// Turn shield on at full health once ShieldsDown timer is done
+	if (!BubbleShield_IsOn() && TIMER_Done(NPCS.NPC, "ShieldsDown") && (level.time - NPCS.NPCInfo->enemyLastSeenTime < 1000))
+	{
+		NPCS.NPC->client->ps.stats[STAT_ARMOR] = 100;
+		BubbleShield_TurnOn();
+		TIMER_Set(NPCS.NPC, "ShieldsUp", Q_irand(6000, 8000)); // Shield stays up for 6-8 seconds
+
+		// Update shader value
+		NPCS.NPC->client->renderInfo.customRGBA[0] =
+			NPCS.NPC->client->renderInfo.customRGBA[1] =
+			NPCS.NPC->client->renderInfo.customRGBA[2] =
+			NPCS.NPC->client->renderInfo.customRGBA[3] = NPCS.NPC->client->ps.stats[STAT_ARMOR];
+	}
+}
+#else
 void bubble_shield_update(void)
 {
 	// (2026-12-23) the cycle of MD9's SP (above): up 3-5 seconds with 100 armor when he sees his enemy, then 2 seconds down
@@ -530,51 +487,3 @@ void bubble_shield_update(void)
 
 //extern cvar_t* g_allowgunnerbash;
 //extern cvar_t* g_SerenityJediEngineMode;
-#ifdef SP_GAME // SP only: the MP game has no version of this
-void deka_bubble_shield_update(void)
-{
-	// Turn shield off if NPC is dead
-	if (NPCS.NPC->health <= 0)
-	{
-		BubbleShield_TurnOff();
-		return;
-	}
-
-	// Turn shield off if NPC is stunned
-	if (NPCS.NPC->client->ps.powerups[PW_STUNNED])
-	{
-		BubbleShield_TurnOff();
-		return;
-	}
-
-	// Turn shield off if ShieldsUp timer is done
-	if (BubbleShield_IsOn() && TIMER_Done(NPCS.NPC, "ShieldsUp"))
-	{
-		BubbleShield_TurnOff();
-		TIMER_Set(NPCS.NPC, "ShieldsDown", 2500); // 2.5 second cooldown
-		return;
-	}
-
-	// Turn shield OFF if shield health is 0
-	if (BubbleShield_IsOn() && NPCS.NPC->client->ps.stats[STAT_ARMOR] <= 0)
-	{
-		BubbleShield_TurnOff();
-		TIMER_Set(NPCS.NPC, "ShieldsDown", 2500); // 2.5 second cooldown
-		return;
-	}
-
-	// Turn shield on at full health once ShieldsDown timer is done
-	if (!BubbleShield_IsOn() && TIMER_Done(NPCS.NPC, "ShieldsDown") && (level.time - NPCS.NPCInfo->enemyLastSeenTime < 1000))
-	{
-		NPCS.NPC->client->ps.stats[STAT_ARMOR] = 100;
-		BubbleShield_TurnOn();
-		TIMER_Set(NPCS.NPC, "ShieldsUp", Q_irand(6000, 8000)); // Shield stays up for 6-8 seconds
-
-		// Update shader value
-		NPCS.NPC->client->renderInfo.customRGBA[0] =
-			NPCS.NPC->client->renderInfo.customRGBA[1] =
-			NPCS.NPC->client->renderInfo.customRGBA[2] =
-			NPCS.NPC->client->renderInfo.customRGBA[3] = NPCS.NPC->client->ps.stats[STAT_ARMOR];
-	}
-}
-#endif

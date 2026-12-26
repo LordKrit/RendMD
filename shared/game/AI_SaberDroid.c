@@ -20,16 +20,13 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 ===========================================================================
 */
 
+#include "game/shr_names.h"
+
 #include "game/g_npcshared.h"
+
 #ifdef SP_GAME
 extern void WP_DeactivateSaber(const gentity_t* self, qboolean clear_length);
 #endif
-
-#ifndef SP_GAME // file-level declarations of the MP versions below
-extern void WP_ActivateSaber(gentity_t* self);
-#endif
-
-extern void NPC_AngerSound(void);
 
 static qboolean enemyLOS;
 static qboolean enemyCS;
@@ -116,7 +113,6 @@ static void NPC_BSSaberDroid_Patrol(void)
 			//There is an event to look at
 			if (alert_event >= 0) //&& level.alertEvents[alert_event].ID != NPCInfo->lastAlertID )
 			{
-				//NPCInfo->lastAlertID = level.alertEvents[alert_event].ID;
 				if (level.alertEvents[alert_event].level >= AEL_DISCOVERED)
 				{
 					if (level.alertEvents[alert_event].owner &&
@@ -126,7 +122,6 @@ static void NPC_BSSaberDroid_Patrol(void)
 					{
 						//an enemy
 						G_SetEnemy(NPCS.NPC, level.alertEvents[alert_event].owner);
-						//NPCInfo->enemyLastSeenTime = level.time;
 						TIMER_Set(NPCS.NPC, "attackDelay", Q_irand(500, 2500));
 					}
 				}
@@ -261,8 +256,6 @@ int SaberDroid_PowerLevelForSaberAnim(const gentity_t* self)
 NPC_BSSaberDroid_Attack
 -------------------------
 */
-
-#ifdef SP_GAME
 static void NPC_SaberDroid_PickAttack(void)
 {
 	int attack_anim = Q_irand(0, 3);
@@ -272,25 +265,26 @@ static void NPC_SaberDroid_PickAttack(void)
 	default:
 		attack_anim = BOTH_A2_TR_BL;
 		NPCS.NPC->client->ps.saberMove = LS_A_TR2BL;
-		NPCS.NPC->client->ps.saberAnimLevel = SS_MEDIUM;
+		NPCS.NPC->client->ps.SHR_saberAnimLevel = SS_MEDIUM;
 		break;
 	case 1:
 		attack_anim = BOTH_A1_BL_TR;
 		NPCS.NPC->client->ps.saberMove = LS_A_BL2TR;
-		NPCS.NPC->client->ps.saberAnimLevel = SS_FAST;
+		NPCS.NPC->client->ps.SHR_saberAnimLevel = SS_FAST;
 		break;
 	case 2:
 		attack_anim = BOTH_A1__L__R;
 		NPCS.NPC->client->ps.saberMove = LS_A_L2R;
-		NPCS.NPC->client->ps.saberAnimLevel = SS_FAST;
+		NPCS.NPC->client->ps.SHR_saberAnimLevel = SS_FAST;
 		break;
 	case 3:
 		attack_anim = BOTH_A3__L__R;
 		NPCS.NPC->client->ps.saberMove = LS_A_L2R;
-		NPCS.NPC->client->ps.saberAnimLevel = SS_STRONG;
+		NPCS.NPC->client->ps.SHR_saberAnimLevel = SS_STRONG;
 		break;
 	}
 	NPCS.NPC->client->ps.saberBlocking = saberMoveData[NPCS.NPC->client->ps.saberMove].blocking;
+#ifdef SP_GAME
 	if (saberMoveData[NPCS.NPC->client->ps.saberMove].trailLength > 0)
 	{
 		NPCS.NPC->client->ps.SaberActivateTrail(saberMoveData[NPCS.NPC->client->ps.saberMove].trailLength);
@@ -300,6 +294,7 @@ static void NPC_SaberDroid_PickAttack(void)
 	{
 		NPCS.NPC->client->ps.SaberDeactivateTrail(0);
 	}
+#endif
 
 	NPC_SetAnim(NPCS.NPC, SETANIM_BOTH, attack_anim, SETANIM_FLAG_HOLD | SETANIM_FLAG_OVERRIDE);
 	NPCS.NPC->client->ps.torsoAnim = NPCS.NPC->client->ps.legsAnim;
@@ -307,42 +302,6 @@ static void NPC_SaberDroid_PickAttack(void)
 	NPCS.NPC->client->ps.weaponTime = NPCS.NPC->client->ps.SHR_torsoAnimTimer = NPCS.NPC->client->ps.SHR_legsAnimTimer;
 	NPCS.NPC->client->ps.weaponstate = WEAPON_FIRING;
 }
-#else // MP keeps its own version of this function
-void NPC_SaberDroid_PickAttack(void)
-{
-	int attackAnim = Q_irand(0, 3);
-	switch (attackAnim)
-	{
-	case 0:
-	default:
-		attackAnim = BOTH_A2_TR_BL;
-		NPCS.NPC->client->ps.saberMove = LS_A_TR2BL;
-		NPCS.NPC->client->ps.fd.saberAnimLevel = SS_MEDIUM;
-		break;
-	case 1:
-		attackAnim = BOTH_A1_BL_TR;
-		NPCS.NPC->client->ps.saberMove = LS_A_BL2TR;
-		NPCS.NPC->client->ps.fd.saberAnimLevel = SS_FAST;
-		break;
-	case 2:
-		attackAnim = BOTH_A1__L__R;
-		NPCS.NPC->client->ps.saberMove = LS_A_L2R;
-		NPCS.NPC->client->ps.fd.saberAnimLevel = SS_FAST;
-		break;
-	case 3:
-		attackAnim = BOTH_A3__L__R;
-		NPCS.NPC->client->ps.saberMove = LS_A_L2R;
-		NPCS.NPC->client->ps.fd.saberAnimLevel = SS_STRONG;
-		break;
-	}
-	NPCS.NPC->client->ps.saberBlocking = saberMoveData[NPCS.NPC->client->ps.saberMove].blocking;
-	NPC_SetAnim(NPCS.NPC, SETANIM_BOTH, attackAnim, SETANIM_FLAG_HOLD | SETANIM_FLAG_OVERRIDE);
-	NPCS.NPC->client->ps.torsoAnim = NPCS.NPC->client->ps.legsAnim;
-	//need to do this because we have no anim split but saber code checks torsoAnim
-	NPCS.NPC->client->ps.weaponTime = NPCS.NPC->client->ps.torsoTimer = NPCS.NPC->client->ps.legsTimer;
-	NPCS.NPC->client->ps.weaponstate = WEAPON_FIRING;
-}
-#endif
 
 static void NPC_BSSaberDroid_Attack(void)
 {
@@ -475,7 +434,6 @@ static void NPC_BSSaberDroid_Attack(void)
 	}
 }
 
-#ifdef SP_GAME
 void NPC_BSSD_Default(void)
 {
 	if (!NPCS.NPC->enemy)
@@ -486,39 +444,14 @@ void NPC_BSSD_Default(void)
 	else //if ( NPC->enemy )
 	{
 		//have an enemy
+#ifdef SP_GAME
 		if (!SHR_SaberActive(&NPCS.NPC->client->ps))
 		{
 			NPCS.NPC->client->ps.SaberActivate();
 			if (NPCS.NPC->client->ps.legsAnim == BOTH_TURNOFF
 				|| (NPCS.NPC->client->ps.legsAnim == BOTH_STAND1 || NPCS.NPC->client->ps.legsAnim == BOTH_STAND1_BDROID))
 			{
-				NPC_SetAnim(NPCS.NPC, SETANIM_BOTH, BOTH_TURNON, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-			}
-		}
-
-		NPC_BSSaberDroid_Attack();
-		TIMER_Set(NPCS.NPC, "inactiveDelay", Q_irand(2000, 4000));
-	}
-	if (!NPCS.NPC->client->ps.weaponTime)
-	{
-		NPCS.NPC->client->ps.saberMove = LS_READY;
-		NPCS.NPC->client->ps.saberBlocking = saberMoveData[LS_READY].blocking;
-		NPCS.NPC->client->ps.SaberDeactivateTrail(0);
-		NPCS.NPC->client->ps.saberAnimLevel = SS_MEDIUM;
-		NPCS.NPC->client->ps.weaponstate = WEAPON_READY;
-	}
-}
-#else // MP keeps its own version of this function
-void NPC_BSSD_Default(void)
-{
-	if (!NPCS.NPC->enemy)
-	{
-		//don't have an enemy, look for one
-		NPC_BSSaberDroid_Patrol();
-	}
-	else //if ( NPC->enemy )
-	{
-		//have an enemy
+#else
 		if (NPCS.NPC->client->ps.saberHolstered == 2)
 		{
 			//turn saber on
@@ -526,6 +459,7 @@ void NPC_BSSD_Default(void)
 			if (NPCS.NPC->client->ps.legsAnim == BOTH_TURNOFF
 				|| NPCS.NPC->client->ps.legsAnim == BOTH_STAND1)
 			{
+#endif
 				NPC_SetAnim(NPCS.NPC, SETANIM_BOTH, BOTH_TURNON, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 			}
 		}
@@ -538,9 +472,11 @@ void NPC_BSSD_Default(void)
 		//we're not attacking.
 		NPCS.NPC->client->ps.saberMove = LS_READY;
 		NPCS.NPC->client->ps.saberBlocking = saberMoveData[LS_READY].blocking;
+#ifdef SP_GAME
+		NPCS.NPC->client->ps.SaberDeactivateTrail(0);
+#endif
 		//RAFIXME - since this is saber trail code, I think this needs to be ported to cgame.
-		NPCS.NPC->client->ps.fd.saberAnimLevel = SS_MEDIUM;
+		NPCS.NPC->client->ps.SHR_saberAnimLevel = SS_MEDIUM;
 		NPCS.NPC->client->ps.weaponstate = WEAPON_READY;
 	}
 }
-#endif

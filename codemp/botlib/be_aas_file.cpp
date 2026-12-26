@@ -38,7 +38,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "l_memory.h"
 #include "l_script.h"
 #include "l_precomp.h"
-#include "l_struct.h"
 #include "l_libvar.h"
 #include "l_utils.h"
 #include "aasfile.h"
@@ -47,8 +46,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "be_aas_funcs.h"
 #include "be_interface.h"
 #include "be_aas_def.h"
-
- //#define AASFILEDEBUG
 
  //===========================================================================
  //
@@ -241,50 +238,6 @@ void AAS_DumpAASData()
 // Returns:					-
 // Changes Globals:		-
 //===========================================================================
-#ifdef AASFILEDEBUG
-void AAS_FileInfo(void)
-{
-	int i, n, optimized;
-
-	botimport.Print(PRT_MESSAGE, "version = %d\n", AASVERSION);
-	botimport.Print(PRT_MESSAGE, "numvertexes = %d\n", aasworld.numvertexes);
-	botimport.Print(PRT_MESSAGE, "numplanes = %d\n", aasworld.numplanes);
-	botimport.Print(PRT_MESSAGE, "numedges = %d\n", aasworld.numedges);
-	botimport.Print(PRT_MESSAGE, "edgeindexsize = %d\n", aasworld.edgeindexsize);
-	botimport.Print(PRT_MESSAGE, "numfaces = %d\n", aasworld.numfaces);
-	botimport.Print(PRT_MESSAGE, "faceindexsize = %d\n", aasworld.faceindexsize);
-	botimport.Print(PRT_MESSAGE, "numareas = %d\n", aasworld.numareas);
-	botimport.Print(PRT_MESSAGE, "numareasettings = %d\n", aasworld.numareasettings);
-	botimport.Print(PRT_MESSAGE, "reachabilitysize = %d\n", aasworld.reachabilitysize);
-	botimport.Print(PRT_MESSAGE, "numnodes = %d\n", aasworld.numnodes);
-	botimport.Print(PRT_MESSAGE, "numportals = %d\n", aasworld.numportals);
-	botimport.Print(PRT_MESSAGE, "portalindexsize = %d\n", aasworld.portalindexsize);
-	botimport.Print(PRT_MESSAGE, "numclusters = %d\n", aasworld.numclusters);
-	//
-	for (n = 0, i = 0; i < aasworld.numareasettings; i++)
-	{
-		if (aasworld.areasettings[i].areaflags & AREA_GROUNDED) n++;
-	} //end for
-	botimport.Print(PRT_MESSAGE, "num grounded areas = %d\n", n);
-	//
-	botimport.Print(PRT_MESSAGE, "planes size %d bytes\n", aasworld.numplanes * sizeof(aas_plane_t));
-	botimport.Print(PRT_MESSAGE, "areas size %d bytes\n", aasworld.numareas * sizeof(aas_area_t));
-	botimport.Print(PRT_MESSAGE, "areasettings size %d bytes\n", aasworld.numareasettings * sizeof(aas_areasettings_t));
-	botimport.Print(PRT_MESSAGE, "nodes size %d bytes\n", aasworld.numnodes * sizeof(aas_node_t));
-	botimport.Print(PRT_MESSAGE, "reachability size %d bytes\n", aasworld.reachabilitysize * sizeof(aas_reachability_t));
-	botimport.Print(PRT_MESSAGE, "portals size %d bytes\n", aasworld.numportals * sizeof(aas_portal_t));
-	botimport.Print(PRT_MESSAGE, "clusters size %d bytes\n", aasworld.numclusters * sizeof(aas_cluster_t));
-
-	optimized = aasworld.numplanes * sizeof(aas_plane_t) +
-		aasworld.numareas * sizeof(aas_area_t) +
-		aasworld.numareasettings * sizeof(aas_areasettings_t) +
-		aasworld.numnodes * sizeof(aas_node_t) +
-		aasworld.reachabilitysize * sizeof(aas_reachability_t) +
-		aasworld.numportals * sizeof(aas_portal_t) +
-		aasworld.numclusters * sizeof(aas_cluster_t);
-	botimport.Print(PRT_MESSAGE, "optimzed size %d KB\n", optimized >> 10);
-} //end of the function AAS_FileInfo
-#endif //AASFILEDEBUG
 //===========================================================================
 // allocate memory and read a lump of a AAS file
 //
@@ -483,9 +436,6 @@ int AAS_LoadAASFile(char* filename)
 	//close the file
 	botimport.FS_FCloseFile(fp);
 	//
-#ifdef AASFILEDEBUG
-	AAS_FileInfo();
-#endif //AASFILEDEBUG
 	//
 	return BLERR_NOERROR;
 } //end of the function AAS_LoadAASFile

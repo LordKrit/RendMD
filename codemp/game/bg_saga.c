@@ -308,7 +308,6 @@ char* BG_GetNextValueGroup(char* inbuf, char* outbuf)
 	//Verify that we ended up on the closing bracket.
 	if (inbuf[i] != '}')
 	{
-		//Com_Error(ERR_DROP, "BG_GetNextValueGroup couldn't find a define group's closing bracket");
 		Com_Printf("BG_GetNextValueGroup couldn't find a define group's closing bracket");
 		return NULL;
 	}
@@ -1218,7 +1217,6 @@ static void BG_SiegeParseClassFile(const char* filename, siegeClassDesc_t* descB
 		assert(bgSiegeClasses[bgNumSiegeClasses].classShader);
 		if (!bgSiegeClasses[bgNumSiegeClasses].classShader)
 		{
-			//Com_Error( ERR_DROP, "ERROR: could not find class_shader %s for class %s\n", parseBuf, bgSiegeClasses[bgNumSiegeClasses].name );
 			Com_Printf("ERROR: could not find class_shader %s for class %s\n", parseBuf,
 				bgSiegeClasses[bgNumSiegeClasses].name);
 		}

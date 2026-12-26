@@ -1,12 +1,46 @@
 #pragma once
+#include "rend_name.h"
 // "Cinematic" rend2 path (r_aaa), only on the maps named in r_aaaMaps (default duel_dotf). See tr_aaa.cpp.
 
+// the renderer interfaces of SP and MP differ here
+inline cvar_t* RMD_Cvar(const char* name, const char* def, const int flags)
+{
+#ifdef SP_GAME
+	return ri.Cvar_Get(name, def, flags);
+#else
+	return ri.Cvar_Get(name, def, flags, REND_LOOK_NAME);
+#endif
+}
+inline void RMD_BeginParse()
+{
+#ifdef SP_GAME
+	COM_BeginParseSession();
+#else
+	COM_BeginParseSession(REND_LOOK_NAME);
+#endif
+}
+inline void RMD_EndParse()
+{
+#ifdef SP_GAME
+	COM_EndParseSession();	// MP has no sessions to end
+#endif
+}
 void		R_AAA_LevelLoadBegin(const char* mapName);
+cvar_t*	R_AAA_DlightMode(cvar_t* mode);	// r_dlightMode as this renderer uses it
 void		R_AAA_Register();			// cvars; decides whether the map being loaded uses the path
 void		R_AAA_Shutdown(bool contextLost);
 bool		R_AAA();					// path on for the current map
 void		R_AAA_CubemapPass(int begin);
 bool		R_AAA_Linear();				// lighting done in linear light
+void		R_AAA_LitBody(const trRefEntity_t* ent);	// light on a character near the camera, for the automatic brightness
+void		R_AAA_CheckLook();			// once a frame: rmd_preset names a look only while the values are that look's
+float		R_AAA_PaintedScale();		// brings a picture to the screen as bright as it was painted, whatever the automatic brightness does
+bool		R_AAA_SaberPicture(const shader_t* sh);
+bool		R_AAA_FlatSabers();			// blades are the game's pictures (rmd_3dSabers 0)
+bool		R_AAA_BladeLayer();			// ... and go on their own layer in this view, finished as rend2 does it
+void		R_AAA_BladeDrawn();
+void		R_AAA_Rend2Tone(float* exposure, float* white);	// how rend2 would show this scene
+void		R_AAA_FogColor(vec4_t color);	// the map's fog for the shaders
 float		R_AAA_ToLinear(float v);	// display value -> linear, unchanged when the path is off
 int			R_AAA_ShaderKind(const char* name);	// 1 plasma, 2 its glass, 3 light strip (scene.cfg)
 bool		R_AAA_DropStage(const shaderStage_t* stage, const char* shaderName);
@@ -56,7 +90,6 @@ void		R_OUT_Sun(vec4_t dir);
 float		R_OUT_Exposure();
 void		R_OUT_Surface(int index, int count, const float* lodbounds);
 bool		R_OUT_Vertex(const byte (*color)[4], float* out, uint32_t* night = nullptr);
-void R_OUT_PlainLight(const byte (*color)[4], float* out);	// plain rend2, corner light without the sun
 bool		R_OUT_Map();
 bool		R_OUT_Wind(const vec3_t p, int ms, vec3_t wind, float* gust);	// what moves cloth in an open world
 bool		R_OUT_Inside(const vec3_t p);

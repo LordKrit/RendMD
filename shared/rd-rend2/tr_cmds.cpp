@@ -468,7 +468,6 @@ void RE_StretchPic(const float x, const float y, const float w, const float h, c
 	cmd->t2 = t2;
 }
 
-#define MODE_RED_CYAN	1
 #define MODE_RED_BLUE	2
 #define MODE_RED_GREEN	3
 #define MODE_GREEN_MAGENTA 4
@@ -858,9 +857,14 @@ void RE_EndFrame(int* frontEndMsec, int* backEndMsec) {
 	cmd->commandId = RC_SWAP_BUFFERS;
 
 	R_IssueRenderCommands(qtrue);
+#ifdef REND2_RENDMD
 	R_AAA_RoomLights();
+#endif /* REND2_RENDMD */
 
 	R_InitNextFrame();
+#ifdef REND2_RENDMD
+	R_AAA_CheckLook();
+#endif /* REND2_RENDMD */
 
 	if (frontEndMsec) {
 		*frontEndMsec = tr.frontEndMsec;

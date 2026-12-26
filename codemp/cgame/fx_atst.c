@@ -24,7 +24,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "cg_local.h"
 
 static fxHandle_t atstMainShot, atstMainWallImpact, atstMainFleshImpact, atstMainDroidImpact;
-static fxHandle_t atstSideMainShot, atstSideMainImpact, atstSideAltShot, atstSideAltExplosion;
+fxHandle_t atstSideMainShot, atstSideMainImpact, atstSideAltShot, atstSideAltExplosion;
 
 void FX_ATSTRegister(const int weapon)
 {
@@ -44,7 +44,7 @@ void FX_ATSTRegister(const int weapon)
 	}
 }
 
-static void FX_ATSTShot(const centity_t* cent, const fxHandle_t fx)
+void FX_ATSTShot(const centity_t* cent, const fxHandle_t fx)
 {
 	vec3_t forward = { 0 };
 
@@ -58,16 +58,6 @@ static void FX_ATSTShot(const centity_t* cent, const fxHandle_t fx)
 void FX_ATSTMainProjectileThink(centity_t* cent, const struct weaponInfo_s* weapon)
 {
 	FX_ATSTShot(cent, atstMainShot);
-}
-
-void FX_ATSTSideMainProjectileThink(centity_t* cent, const struct weaponInfo_s* weapon)
-{
-	FX_ATSTShot(cent, atstSideMainShot);
-}
-
-void FX_ATSTSideAltProjectileThink(centity_t* cent, const struct weaponInfo_s* weapon)
-{
-	FX_ATSTShot(cent, atstSideAltShot);
 }
 
 void FX_ATSTHitWall(const int weapon, vec3_t origin, vec3_t normal, const qboolean alt_fire)

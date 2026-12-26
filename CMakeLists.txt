@@ -168,6 +168,12 @@ set(MPUI "MovieDuels-ui${Architecture}")
 
 set(MPRend2 "MovieDuels-rdmp-rend2_${Architecture}")
 set(SPRend2 "MovieDuels-rdsp-rend2_${Architecture}")
+# the same files built with REND2_RENDMD: the "RendMD" renderer. Its name must stay in the dll's name (the renderer, the launcher and the cgame look for it)
+file(STRINGS "${CMAKE_SOURCE_DIR}/shared/rd-rend2/rend_name.h" RendLookName REGEX "^#define REND_LOOK_NAME")
+string(REGEX REPLACE ".*\"([A-Za-z0-9]+)\".*" "\\1" RendLookName "${RendLookName}")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/shared/rd-rend2/rend_name.h")
+set(MPRendLook "MovieDuels-rdmp-${RendLookName}_${Architecture}")
+set(SPRendLook "MovieDuels-rdsp-${RendLookName}_${Architecture}")
 
 set(JK2SPEngine "MovieDuels_JO2026-SP.${Architecture}")
 set(JK2SPGame "MovieDuels_JO2026-game${Architecture}")
@@ -406,7 +412,6 @@ set(SharedCommonSafeFiles
 	"${SharedDir}/qcommon/safe/string.cpp"
 	"${SharedDir}/qcommon/safe/string.h"
 	"${SharedDir}/qcommon/safe/sscanf.h"
-	"${SharedDir}/qcommon/safe/limited_vector.h"
 	)
 
 

@@ -22,7 +22,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 */
 
 // sv_bot.c
-#include "server.h"
+#include "server/server.h"
 #include "botlib/botlib.h"
 #include "qcommon/cm_public.h"
 #include "server/sv_gameapi.h"
@@ -268,7 +268,6 @@ void BotDrawDebugPolygons(void (*drawPoly)(int color, int numPoints, const float
 		const bot_debugpoly_t* poly = &debugpolygons[i];
 		if (!poly->inuse) continue;
 		drawPoly(poly->color, poly->numPoints, (float*)poly->points);
-		//Com_Printf("poly %i, numpoints = %d\n", i, poly->numPoints);
 	}
 }
 
@@ -428,28 +427,6 @@ static void BotImport_BSPModelMinsMaxsOrigin(const int modelnum, vec3_t angles, 
 
 /*
 ==================
-BotImport_GetMemoryGame
-==================
-*/
-void* Bot_GetMemoryGame(const int size)
-{
-	void* ptr = Z_Malloc(size, TAG_BOTGAME, qtrue);
-
-	return ptr;
-}
-
-/*
-==================
-BotImport_FreeMemoryGame
-==================
-*/
-void Bot_FreeMemoryGame(void* ptr)
-{
-	Z_Free(ptr);
-}
-
-/*
-==================
 BotImport_GetMemory
 ==================
 */
@@ -570,9 +547,7 @@ static void BotImport_DebugLineShow(const int line, vec3_t start, vec3_t end, co
 
 	VectorCopy(start, points[0]);
 	VectorCopy(start, points[1]);
-	//points[1][2] -= 2;
 	VectorCopy(end, points[2]);
-	//points[2][2] -= 2;
 	VectorCopy(end, points[3]);
 
 	VectorSubtract(end, start, dir);
@@ -614,45 +589,6 @@ void SV_BotFrame(const int time)
 	if (!svs.gameStarted)
 		return;
 	GVM_BotAIStartFrame(time);
-}
-
-/*
-===============
-SV_BotLibSetup
-===============
-*/
-static int SV_BotLibSetup(void)
-{
-	if (!bot_enable)
-	{
-		return 0;
-	}
-
-	if (!botlib_export)
-	{
-		Com_Printf(S_COLOR_RED "Error: SV_BotLibSetup without SV_BotInitBotLib\n");
-		return -1;
-	}
-
-	return botlib_export->BotLibSetup();
-}
-
-/*
-===============
-SV_ShutdownBotLib
-
-Called when either the entire server is being killed, or
-it is changing to a different game directory.
-===============
-*/
-static int SV_BotLibShutdown(void)
-{
-	if (!botlib_export)
-	{
-		return -1;
-	}
-
-	return botlib_export->BotLibShutdown();
 }
 
 /*
@@ -785,28 +721,6 @@ int SV_BotGetConsoleMessage(const int client, char* buf, const int size)
 	Q_strncpyz(buf, cl->reliableCommands[index], size);
 	return qtrue;
 }
-
-#if 0
-/*
-==================
-EntityInPVS
-==================
-*/
-static int EntityInPVS(int client, int entityNum) {
-	client_t* cl;
-	clientSnapshot_t* frame;
-	int					i;
-
-	cl = &svs.clients[client];
-	frame = &cl->frames[cl->netchan.outgoingSequence & PACKET_MASK];
-	for (i = 0; i < frame->num_entities; i++) {
-		if (svs.snapshotEntities[(frame->first_entity + i) % svs.numSnapshotEntities].number == entityNum) {
-			return qtrue;
-		}
-	}
-	return qfalse;
-}
-#endif
 
 /*
 ==================

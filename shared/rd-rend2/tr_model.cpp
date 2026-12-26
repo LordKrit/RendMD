@@ -114,7 +114,6 @@ static qhandle_t R_RegisterMD3(const char* name, model_t* mod)
 	}
 
 #ifdef _DEBUG
-	//ri.Printf(PRINT_WARNING, "R_RegisterMD3: couldn't load %s\n", name);
 #endif
 
 	mod->type = MOD_BAD;
@@ -798,19 +797,11 @@ static qboolean R_LoadMDXM_Server(model_t* mod, void* buffer, const char* mod_na
 		return qtrue;	// All done. Stop, go no further, do not LittleLong(), do not pass Go...
 	}
 
-#ifndef JK2_MODE
 	bool isAnOldModelFile = false;
 	if (mdxm->numBones == 72 && strstr(mdxm->animName, "_humanoid"))
 	{
 		isAnOldModelFile = true;
 	}
-#else
-	bool isANewModelFile = false;
-	if (mdxm->numBones == 53 && strstr(mdxm->animName, "_humanoid"))
-	{
-		isANewModelFile = true;
-	}
-#endif
 
 	surfInfo = reinterpret_cast<mdxmSurfHierarchy_t*>(reinterpret_cast<byte*>(mdxm) + mdxm->ofsSurfHierarchy);
 	for (i = 0; i < mdxm->numSurfaces; i++)
@@ -836,7 +827,6 @@ static qboolean R_LoadMDXM_Server(model_t* mod, void* buffer, const char* mod_na
 	lod = reinterpret_cast<mdxmLOD_t*>(reinterpret_cast<byte*>(mdxm) + mdxm->ofsLODs);
 	for (l = 0; l < mdxm->numLODs; l++)
 	{
-		//int	triCount = 0;
 
 		LL(lod->ofsEnd);
 		// swap all the surfaces
@@ -864,7 +854,6 @@ static qboolean R_LoadMDXM_Server(model_t* mod, void* buffer, const char* mod_na
 
 			// register the shaders
 
-#ifndef JK2_MODE
 			if (isAnOldModelFile)
 			{
 				auto boneRef = reinterpret_cast<int*>(reinterpret_cast<byte*>(surf) + surf->ofsBoneReferences);
@@ -881,24 +870,6 @@ static qboolean R_LoadMDXM_Server(model_t* mod, void* buffer, const char* mod_na
 					}
 				}
 			}
-#else
-			if (isANewModelFile)
-			{
-				auto boneRef = reinterpret_cast<int*>(reinterpret_cast<byte*>(surf) + surf->ofsBoneReferences);
-				for (j = 0; j < surf->numBoneReferences; j++)
-				{
-					assert(boneRef[j] >= 0 && boneRef[j] < 53);
-					if (boneRef[j] >= 0 && boneRef[j] < 53)
-					{
-						boneRef[j] = NewToOldRemapTable[boneRef[j]];
-					}
-					else
-					{
-						boneRef[j] = 0;
-					}
-				}
-			}
-#endif
 			// find the next surface
 			surf = reinterpret_cast<mdxmSurface_t*>(reinterpret_cast<byte*>(surf) + surf->ofsEnd);
 		}
@@ -1268,7 +1239,7 @@ static qboolean R_LoadMD3(model_t* mod, int lod, void* buffer, const char* modNa
 		{
 			shader_t* sh = nullptr;
 
-			sh = R_FindShader(md3Shader->name, lightmapsNone, stylesDefault, qtrue);
+			sh = R_FindShader(md3Shader->name, R_ModelLightmaps(modName), stylesDefault, qtrue);
 			if (sh->defaultShader)
 			{
 				*shaderIndex = 0;
@@ -1945,11 +1916,6 @@ void R_Modellist_f(void)
 	}
 	ri.Printf(PRINT_ALL, "%8i : Total models\n", total);
 
-#if	0		// not working right with new hunk
-	if (tr.world) {
-		ri.Printf(PRINT_ALL, "\n%8i : %s\n", tr.world->dataSize, tr.world->name);
-	}
-#endif
 }
 
 //=============================================================================

@@ -30,7 +30,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "snd_ambient.h"
 #include "FXExport.h"
 #include "FxUtil.h"
-#include <ghoul2/G2_gore.h>
+#include <ghoul2/ghoul2_gore.h>
 
 extern IHeapAllocator* G2VertSpaceClient;
 extern botlib_export_t* botlib_export;
@@ -365,9 +365,6 @@ static int CL_G2API_InitGhoul2Model(void** ghoul2Ptr, const char* fileName, cons
 		return 0;
 	}
 
-#ifdef _FULL_G2_LEAK_CHECKING
-	g_G2AllocServer = 0;
-#endif
 	return re->G2API_InitGhoul2Model(reinterpret_cast<CGhoul2Info_v**>(ghoul2Ptr), fileName, modelIndex, customSkin, customShader,
 		modelFlags, lodBias);
 }
@@ -461,9 +458,6 @@ static void CL_G2API_CleanGhoul2Models(void** ghoul2Ptr)
 		return;
 	}
 
-#ifdef _FULL_G2_LEAK_CHECKING
-	g_G2AllocServer = 0;
-#endif
 	re->G2API_CleanGhoul2Models(reinterpret_cast<CGhoul2Info_v**>(ghoul2Ptr));
 }
 
@@ -630,9 +624,6 @@ static void CL_G2API_DuplicateGhoul2Instance(void* g2_from, void** g2_to)
 		return;
 	}
 
-#ifdef _FULL_G2_LEAK_CHECKING
-	g_G2AllocServer = 0;
-#endif
 	re->G2API_DuplicateGhoul2Instance(*static_cast<CGhoul2Info_v*>(g2_from), reinterpret_cast<CGhoul2Info_v**>(g2_to));
 }
 
@@ -653,9 +644,6 @@ static qboolean CL_G2API_RemoveGhoul2Model(void* ghlInfo, const int modelIndex)
 		return qfalse;
 	}
 
-#ifdef _FULL_G2_LEAK_CHECKING
-	g_G2AllocServer = 0;
-#endif
 	return re->G2API_RemoveGhoul2Model(static_cast<CGhoul2Info_v**>(ghlInfo), modelIndex);
 }
 
@@ -1292,9 +1280,6 @@ intptr_t CL_UISystemCalls(intptr_t* args)
 			static_cast<qhandle_t*>(VMA(8)), static_cast<float*>(VMA(9)));
 
 	case UI_G2_INITGHOUL2MODEL:
-#ifdef _FULL_G2_LEAK_CHECKING
-		g_G2AllocServer = 0;
-#endif
 		return re->G2API_InitGhoul2Model(static_cast<CGhoul2Info_v**>(VMA(1)), static_cast<const char*>(VMA(2)),
 			args[3], args[4], args[5], args[6], args[7]);
 
@@ -1310,11 +1295,7 @@ intptr_t CL_UISystemCalls(intptr_t* args)
 			args[10], args[11]);
 
 	case UI_G2_CLEANMODELS:
-#ifdef _FULL_G2_LEAK_CHECKING
-		g_G2AllocServer = 0;
-#endif
 		re->G2API_CleanGhoul2Models(static_cast<CGhoul2Info_v**>(VMA(1)));
-		//	re->G2API_CleanGhoul2Models((CGhoul2Info_v **)args[1]);
 		return 0;
 
 	case UI_G2_PLAYANIM:
@@ -1346,7 +1327,6 @@ intptr_t CL_UISystemCalls(intptr_t* args)
 	}
 
 	case UI_G2_GETGLANAME:
-		//	return (int)G2API_GetGLAName(*((CGhoul2Info_v *)VMA(1)), args[2]);
 	{
 		const auto point = static_cast<char*>(VMA(3));
 		const char* local = re->G2API_GetGLAName(*reinterpret_cast<CGhoul2Info_v*>(args[1]), args[2]);
@@ -1365,22 +1345,14 @@ intptr_t CL_UISystemCalls(intptr_t* args)
 		return 0;
 
 	case UI_G2_DUPLICATEGHOUL2INSTANCE:
-#ifdef _FULL_G2_LEAK_CHECKING
-		g_G2AllocServer = 0;
-#endif
 		re->G2API_DuplicateGhoul2Instance(*reinterpret_cast<CGhoul2Info_v*>(args[1]), static_cast<CGhoul2Info_v**>(VMA(2)));
 		return 0;
 
 	case UI_G2_HASGHOUL2MODELONINDEX:
 		return re->G2API_HasGhoul2ModelOnIndex(static_cast<CGhoul2Info_v**>(VMA(1)), args[2]);
-		//return (int)G2API_HasGhoul2ModelOnIndex((CGhoul2Info_v **)args[1], args[2]);
 
 	case UI_G2_REMOVEGHOUL2MODEL:
-#ifdef _FULL_G2_LEAK_CHECKING
-		g_G2AllocServer = 0;
-#endif
 		return re->G2API_RemoveGhoul2Model(static_cast<CGhoul2Info_v**>(VMA(1)), args[2]);
-		//return (int)G2API_RemoveGhoul2Model((CGhoul2Info_v **)args[1], args[2]);
 
 	case UI_G2_ADDBOLT:
 		return re->G2API_AddBolt(*reinterpret_cast<CGhoul2Info_v*>(args[1]), args[2], static_cast<const char*>(VMA(3)));

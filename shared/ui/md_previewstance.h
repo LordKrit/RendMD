@@ -46,5 +46,4 @@ static inline int MD_PreviewOwnAnim(const int anim, const int style, const anima
 	}
 	return anim;
 }
-
 #endif // MD_PREVIEWSTANCE_H

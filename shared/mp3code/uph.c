@@ -183,7 +183,7 @@ static void bitget_purge(int n)
 */
 /*------------- get 1 bit from bitstream NO CHECK -------------*/
 /* unused
-static unsigned int bitget_1bit()
+static unsigned int bitget_1bit(void)
 {
    unsigned int x;
 

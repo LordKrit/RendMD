@@ -571,22 +571,6 @@ static char* UI_GetBotInfoByNumber(int num) {
 
 /*
 ===============
-UI_GetBotInfoByName
-===============
-*/
-static char* UI_GetBotInfoByName(const char* name) {
-	for (int n = 0; n < ui_numBots; n++) {
-		const char* value = Info_ValueForKey(ui_botInfos[n], "name");
-		if (!Q_stricmp(value, name)) {
-			return ui_botInfos[n];
-		}
-	}
-
-	return NULL;
-}
-
-/*
-===============
 UI_GetBotInfoByModel
 
 The bot (botfiles/*.bot) that uses this player model ("model" or "model/skin"): the exact model first, then

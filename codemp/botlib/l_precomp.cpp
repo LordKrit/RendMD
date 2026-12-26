@@ -36,26 +36,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
  //Notes:			fix: PC_StringizeTokens
 
- //#define SCREWUP
- //#define BOTLIB
- //#define QUAKE
- //#define QUAKEC
- //#define MEQCC
-
-#ifdef SCREWUP
-#include <stdio.h>
-#include <stdlib.h>
-#include <limits.h>
-#include <string.h>
-#include <stdarg.h>
-#include <time.h>
-#include "l_memory.h"
-#include "l_script.h"
-#include "l_precomp.h"
-
-typedef enum { qfalse, qtrue }	qboolean;
-#endif //SCREWUP
-
 #ifdef BOTLIB
 #include "qcommon/q_shared.h"
 #include "botlib.h"
@@ -65,38 +45,6 @@ typedef enum { qfalse, qtrue }	qboolean;
 #include "l_precomp.h"
 #include "l_log.h"
 #endif //BOTLIB
-
-#ifdef MEQCC
-#include "qcc.h"
-#include "time.h"   //time & ctime
-#include "math.h"   //fabs
-#include "l_memory.h"
-#include "l_script.h"
-#include "l_precomp.h"
-#include "l_log.h"
-
-#define qtrue	true
-#define qfalse	false
-#endif //MEQCC
-
-#ifdef BSPC
-//include files for usage in the BSP Converter
-#include "../bspc/qbsp.h"
-#include "../bspc/l_log.h"
-#include "../bspc/l_mem.h"
-#include "l_precomp.h"
-
-#define qtrue	true
-#define qfalse	false
-#define Q_stricmp	stricmp
-
-#endif //BSPC
-
-#if defined(QUAKE) && !defined(BSPC)
-#include "l_utils.h"
-#endif //QUAKE
-
-//#define DEBUG_EVAL
 
 constexpr auto MAX_DEFINEPARMS = 128;
 
@@ -110,8 +58,6 @@ using directive_t = struct directive_s
 };
 
 constexpr auto DEFINEHASHSIZE = 1024;
-
-constexpr auto TOKEN_HEAP_SIZE = 4096;
 
 int numtokens;
 /*
@@ -145,12 +91,6 @@ void QDECL SourceError(source_t* source, char* str, ...)
 #ifdef BOTLIB
 	botimport.Print(PRT_ERROR, "file %s, line %d: %s\n", source->scriptstack->filename, source->scriptstack->line, text);
 #endif	//BOTLIB
-#ifdef MEQCC
-	printf("error: file %s, line %d: %s\n", source->scriptstack->filename, source->scriptstack->line, text);
-#endif //MEQCC
-#ifdef BSPC
-	Log_Print("error: file %s, line %d: %s\n", source->scriptstack->filename, source->scriptstack->line, text);
-#endif //BSPC
 } //end of the function SourceError
 //===========================================================================
 //
@@ -169,12 +109,6 @@ void QDECL SourceWarning(source_t* source, char* str, ...)
 #ifdef BOTLIB
 	botimport.Print(PRT_WARNING, "file %s, line %d: %s\n", source->scriptstack->filename, source->scriptstack->line, text);
 #endif //BOTLIB
-#ifdef MEQCC
-	printf("warning: file %s, line %d: %s\n", source->scriptstack->filename, source->scriptstack->line, text);
-#endif //MEQCC
-#ifdef BSPC
-	Log_Print("warning: file %s, line %d: %s\n", source->scriptstack->filename, source->scriptstack->line, text);
-#endif //BSPC
 } //end of the function ScriptWarning
 //============================================================================
 //
@@ -243,18 +177,6 @@ void PC_PushScript(source_t* source, script_t* script)
 //============================================================================
 void PC_InitTokenHeap(void)
 {
-	/*
-	int i;
-
-	if (tokenheapinitialized) return;
-	freetokens = NULL;
-	for (i = 0; i < TOKEN_HEAP_SIZE; i++)
-	{
-		token_heap[i].next = freetokens;
-		freetokens = &token_heap[i];
-	} //end for
-	tokenheapinitialized = qtrue;
-	*/
 } //end of the function PC_InitTokenHeap
 //============================================================================
 //
@@ -264,18 +186,11 @@ void PC_InitTokenHeap(void)
 //============================================================================
 token_t* PC_CopyToken(token_t* token)
 {
-	//	t = (token_t *) malloc(sizeof(token_t));
 	const auto t = static_cast<token_t*>(GetMemory(sizeof(token_t)));
-	//	t = freetokens;
 	if (!t)
 	{
-#ifdef BSPC
-		Error("out of token space");
-#else
 		Com_Error(ERR_FATAL, "out of token space");
-#endif
 	} //end if
-//	freetokens = freetokens->next;
 	Com_Memcpy(t, token, sizeof(token_t));
 	t->next = nullptr;
 	numtokens++;
@@ -289,10 +204,7 @@ token_t* PC_CopyToken(token_t* token)
 //============================================================================
 void PC_FreeToken(token_t* token)
 {
-	//free(token);
 	FreeMemory(token);
-	//	token->next = freetokens;
-	//	freetokens = token;
 	numtokens--;
 } //end of the function PC_FreeToken
 //============================================================================
@@ -564,8 +476,6 @@ int PC_NameHash(char* name)
 	for (int i = 0; name[i] != '\0'; i++)
 	{
 		hash += name[i] * (119 + i);
-		//hash += (name[i] << 7) + i;
-		//hash += (name[i] << (i&15));
 	} //end while
 	hash = (hash ^ hash >> 10 ^ hash >> 20) & DEFINEHASHSIZE - 1;
 	return hash;
@@ -672,44 +582,6 @@ void PC_FreeDefine(define_t* define)
 // Returns:					-
 // Changes Globals:		-
 //============================================================================
-void PC_AddBuiltinDefines(source_t* source)
-{
-	constexpr struct builtin
-	{
-		char* string;
-		int mBuiltin;
-	} builtin[] = { // bk001204 - brackets
-		{ "__LINE__",	BUILTIN_LINE },
-		{ "__FILE__",	BUILTIN_FILE },
-		{ "__DATE__",	BUILTIN_DATE },
-		{ "__TIME__",	BUILTIN_TIME },
-		//		{ "__STDC__", BUILTIN_STDC },
-				{ nullptr, 0 }
-	};
-
-	for (int i = 0; builtin[i].string; i++)
-	{
-		auto define = static_cast<define_t*>(GetMemory(sizeof(define_t)));
-		Com_Memset(define, 0, sizeof(define_t));
-		define->name = static_cast<char*>(GetMemory(strlen(builtin[i].string) + 1));
-		strcpy(define->name, builtin[i].string);
-		define->flags |= DEFINE_FIXED;
-		define->builtin = builtin[i].mBuiltin;
-		//add the define to the source
-#if DEFINEHASHING
-		PC_AddDefineToHash(define, source->definehash);
-#else
-		define->next = source->defines;
-		source->defines = define;
-#endif //DEFINEHASHING
-	} //end for
-} //end of the function PC_AddBuiltinDefines
-//============================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//============================================================================
 int PC_ExpandBuiltinDefine(source_t* source, token_t* deftoken, define_t* define,
 	token_t** firsttoken, token_t** lasttoken)
 {
@@ -809,16 +681,6 @@ static int PC_ExpandDefine(source_t* source, token_t* deftoken, define_t* define
 			return qfalse;
 		}
 
-#ifdef DEBUG_EVAL
-		for (i = 0; i < define->numparms; i++)
-		{
-			Log_Write("define parms %d:", i);
-			for (pt = parms[i]; pt; pt = pt->next)
-			{
-				Log_Write("%s", pt->string);
-			}
-		}
-#endif
 	}
 
 	// empty list at first
@@ -1006,9 +868,6 @@ int PC_Directive_include(source_t* source)
 	script_t* script;
 	token_t token;
 	char path[MAX_PATH];
-#ifdef QUAKE
-	foundfile_t file;
-#endif //QUAKE
 
 	if (source->skip > 0) return qtrue;
 	//
@@ -1064,23 +923,10 @@ int PC_Directive_include(source_t* source)
 		SourceError(source, "#include without file name");
 		return qfalse;
 	} //end else
-#ifdef QUAKE
 	if (!script)
 	{
-		Com_Memset(&file, 0, sizeof(foundfile_t));
-		script = LoadScriptFile(path);
-		if (script) strncpy(script->filename, path, MAX_PATH);
-	} //end if
-#endif //QUAKE
-	if (!script)
-	{
-#ifdef SCREWUP
-		SourceWarning(source, "file %s not found", path);
-		return qtrue;
-#else
 		SourceError(source, "file %s not found", path);
 		return qfalse;
-#endif //SCREWUP
 	} //end if
 	PC_PushScript(source, script);
 	return qtrue;
@@ -1157,7 +1003,6 @@ int PC_Directive_undef(source_t* source)
 		return qfalse;
 	} //end if
 #if DEFINEHASHING
-
 	hash = PC_NameHash(token.string);
 	for (lastdefine = nullptr, define = source->definehash[hash]; define; define = define->hashnext)
 	{
@@ -1403,29 +1248,6 @@ define_t* PC_DefineFromString(char* string)
 	return nullptr;
 } //end of the function PC_DefineFromString
 //============================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//============================================================================
-int PC_AddDefine(source_t* source, char* string)
-{
-	if (addGlobalDefine)
-	{
-		return PC_AddGlobalDefine(string);
-	}
-
-	define_t* define = PC_DefineFromString(string);
-	if (!define) return qfalse;
-#if DEFINEHASHING
-	PC_AddDefineToHash(define, source->definehash);
-#else //DEFINEHASHING
-	define->next = source->defines;
-	source->defines = define;
-#endif //DEFINEHASHING
-	return qtrue;
-} //end of the function PC_AddDefine
-//============================================================================
 // add a globals define that will be added to all opened sources
 //
 // Parameter:				-
@@ -1444,27 +1266,6 @@ int PC_AddGlobalDefine(char* string)
 #endif
 	return qtrue;
 } //end of the function PC_AddGlobalDefine
-//============================================================================
-// remove the given global define
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//============================================================================
-int PC_RemoveGlobalDefine(char* name)
-{
-#if !DEFINEHASHING
-	define_t* define;
-
-	define = PC_FindDefine(globaldefines, name);
-	if (define)
-	{
-		PC_FreeDefine(define);
-		return qtrue;
-	} //end if
-#endif
-	return qfalse;
-} //end of the function PC_RemoveGlobalDefine
 //============================================================================
 // remove all globals defines
 //
@@ -1798,7 +1599,6 @@ int PC_EvaluateTokens(source_t* source, token_t* tokens, signed long int* intval
 				error = 1;
 				break;
 			} //end if
-			//v = (value_t *) GetClearedMemory(sizeof(value_t));
 			AllocValue(v);
 #if DEFINEHASHING
 			if (PC_FindHashedDefine(source->definehash, t->string))
@@ -1843,7 +1643,6 @@ int PC_EvaluateTokens(source_t* source, token_t* tokens, signed long int* intval
 				error = 1;
 				break;
 			} //end if
-			//v = (value_t *) GetClearedMemory(sizeof(value_t));
 			AllocValue(v);
 			if (negativevalue)
 			{
@@ -1975,7 +1774,6 @@ int PC_EvaluateTokens(source_t* source, token_t* tokens, signed long int* intval
 			} //end switch
 			if (!error && !negativevalue)
 			{
-				//o = (operator_t *) GetClearedMemory(sizeof(operator_t));
 				AllocOperator(o);
 				o->mOperator = t->subtype;
 				o->priority = PC_OperatorPriority(t->subtype);
@@ -2045,18 +1843,6 @@ int PC_EvaluateTokens(source_t* source, token_t* tokens, signed long int* intval
 		if (error) break;
 		v1 = v;
 		v2 = v->next;
-#ifdef DEBUG_EVAL
-		if (integer)
-		{
-			Log_Write("operator %s, value1 = %d", PunctuationFromNum(source->scriptstack, o->mOperator), v1->intvalue);
-			if (v2) Log_Write("value2 = %d", v2->intvalue);
-		} //end if
-		else
-		{
-			Log_Write("operator %s, value1 = %f", PunctuationFromNum(source->scriptstack, o->mOperator), v1->floatvalue);
-			if (v2) Log_Write("value2 = %f", v2->floatvalue);
-		} //end else
-#endif //DEBUG_EVAL
 		switch (o->mOperator)
 		{
 		case P_LOGIC_NOT:		v1->intvalue = !v1->intvalue;
@@ -2144,10 +1930,6 @@ int PC_EvaluateTokens(source_t* source, token_t* tokens, signed long int* intval
 		} //end if
 		default:;
 		} //end switch
-#ifdef DEBUG_EVAL
-		if (integer) Log_Write("result value = %d", v1->intvalue);
-		else Log_Write("result value = %f", v1->floatvalue);
-#endif //DEBUG_EVAL
 		if (error) break;
 		//if not an operator with arity 1
 		if (o->mOperator != P_LOGIC_NOT
@@ -2160,7 +1942,6 @@ int PC_EvaluateTokens(source_t* source, token_t* tokens, signed long int* intval
 			else firstvalue = v->next;
 			if (v->next) v->next->prev = v->prev;
 			else lastvalue = v->prev;
-			//FreeMemory(v);
 			FreeValue(v);
 		} //end if
 		//remove the operator
@@ -2168,7 +1949,6 @@ int PC_EvaluateTokens(source_t* source, token_t* tokens, signed long int* intval
 		else firstoperator = o->next;
 		if (o->next) o->next->prev = o->prev;
 		else lastoperator = o->prev;
-		//FreeMemory(o);
 		FreeOperator(o);
 	} //end while
 	if (firstvalue)
@@ -2179,13 +1959,11 @@ int PC_EvaluateTokens(source_t* source, token_t* tokens, signed long int* intval
 	for (o = firstoperator; o; o = lastoperator)
 	{
 		lastoperator = o->next;
-		//FreeMemory(o);
 		FreeOperator(o);
 	} //end for
 	for (v = firstvalue; v; v = lastvalue)
 	{
 		lastvalue = v->next;
-		//FreeMemory(v);
 		FreeValue(v);
 	} //end for
 	if (!error) return qtrue;
@@ -2274,21 +2052,11 @@ int PC_Evaluate(source_t* source, signed long int* intvalue,
 	//
 	if (!PC_EvaluateTokens(source, firsttoken, intvalue, floatvalue, integer)) return qfalse;
 	//
-#ifdef DEBUG_EVAL
-	Log_Write("eval:");
-#endif //DEBUG_EVAL
 	for (t = firsttoken; t; t = nexttoken)
 	{
-#ifdef DEBUG_EVAL
-		Log_Write(" %s", t->string);
-#endif //DEBUG_EVAL
 		nexttoken = t->next;
 		PC_FreeToken(t);
 	} //end for
-#ifdef DEBUG_EVAL
-	if (integer) Log_Write("eval result: %d", *intvalue);
-	else Log_Write("eval result: %f", *floatvalue);
-#endif //DEBUG_EVAL
 	//
 	return qtrue;
 } //end of the function PC_Evaluate
@@ -2382,21 +2150,11 @@ int PC_DollarEvaluate(source_t* source, signed long int* intvalue,
 	//
 	if (!PC_EvaluateTokens(source, firsttoken, intvalue, floatvalue, integer)) return qfalse;
 	//
-#ifdef DEBUG_EVAL
-	Log_Write("$eval:");
-#endif //DEBUG_EVAL
 	for (t = firsttoken; t; t = nexttoken)
 	{
-#ifdef DEBUG_EVAL
-		Log_Write(" %s", t->string);
-#endif //DEBUG_EVAL
 		nexttoken = t->next;
 		PC_FreeToken(t);
 	} //end for
-#ifdef DEBUG_EVAL
-	if (integer) Log_Write("$eval result: %d", *intvalue);
-	else Log_Write("$eval result: %f", *floatvalue);
-#endif //DEBUG_EVAL
 	//
 	return qtrue;
 } //end of the function PC_DollarEvaluate
@@ -2710,59 +2468,6 @@ int PC_ReadDollarDirective(source_t* source)
 	return qfalse;
 } //end of the function PC_ReadDirective
 
-#ifdef QUAKEC
-//============================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//============================================================================
-int BuiltinFunction(source_t* source)
-{
-	token_t token;
-
-	if (!PC_ReadSourceToken(source, &token)) return qfalse;
-	if (token.type == TT_NUMBER)
-	{
-		PC_UnreadSourceToken(source, &token);
-		return qtrue;
-	} //end if
-	else
-	{
-		PC_UnreadSourceToken(source, &token);
-		return qfalse;
-	} //end else
-} //end of the function BuiltinFunction
-//============================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//============================================================================
-int QuakeCMacro(source_t* source)
-{
-	int i;
-	token_t token;
-
-	if (!PC_ReadSourceToken(source, &token)) return qtrue;
-	if (token.type != TT_NAME)
-	{
-		PC_UnreadSourceToken(source, &token);
-		return qtrue;
-	} //end if
-	//find the precompiler directive
-	for (i = 0; dollardirectives[i].name; i++)
-	{
-		if (!strcmp(dollardirectives[i].name, token.string))
-		{
-			PC_UnreadSourceToken(source, &token);
-			return qfalse;
-		} //end if
-	} //end for
-	PC_UnreadSourceToken(source, &token);
-	return qtrue;
-} //end of the function QuakeCMacro
-#endif //QUAKEC
 //============================================================================
 //
 // Parameter:				-
@@ -2791,9 +2496,6 @@ int PC_ReadToken(source_t* source, token_t* token)
 
 		if (token->type == TT_PUNCTUATION && *token->string == '#')
 		{
-#ifdef QUAKEC
-			if (!BuiltinFunction(source))
-#endif //QUAKC
 			{
 				//read the precompiler directive
 				if (!PC_ReadDirective(source)) return qfalse;
@@ -2802,9 +2504,6 @@ int PC_ReadToken(source_t* source, token_t* token)
 		} //end if
 		if (token->type == TT_PUNCTUATION && *token->string == '$')
 		{
-#ifdef QUAKEC
-			if (!QuakeCMacro(source))
-#endif //QUAKEC
 			{
 				//read the precompiler directive
 				if (!PC_ReadDollarDirective(source)) return qfalse;
@@ -2974,86 +2673,10 @@ int PC_CheckTokenString(source_t* source, char* string)
 // Returns:					-
 // Changes Globals:		-
 //============================================================================
-int PC_CheckTokenType(source_t* source, const int type, const int subtype, token_t* token)
-{
-	token_t tok;
-
-	if (!PC_ReadToken(source, &tok)) return qfalse;
-	//if the type matches
-	if (tok.type == type &&
-		(tok.subtype & subtype) == subtype)
-	{
-		Com_Memcpy(token, &tok, sizeof(token_t));
-		return qtrue;
-	} //end if
-	//
-	PC_UnreadSourceToken(source, &tok);
-	return qfalse;
-} //end of the function PC_CheckTokenType
-//============================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//============================================================================
-int PC_SkipUntilString(source_t* source, char* string)
-{
-	token_t token;
-
-	while (PC_ReadToken(source, &token))
-	{
-		if (strcmp(token.string, string) == 0) return qtrue;
-	} //end while
-	return qfalse;
-} //end of the function PC_SkipUntilString
-//============================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//============================================================================
-void PC_UnreadLastToken(source_t* source)
-{
-	PC_UnreadSourceToken(source, &source->token);
-} //end of the function PC_UnreadLastToken
-//============================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//============================================================================
 void PC_UnreadToken(source_t* source, token_t* token)
 {
 	PC_UnreadSourceToken(source, token);
 } //end of the function PC_UnreadToken
-//============================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//============================================================================
-void PC_SetIncludePath(source_t* source, char* path)
-{
-	Q_strncpyz(source->includepath, path, MAX_PATH - 1);
-
-	const size_t len = strlen(source->includepath);
-	//add trailing path seperator
-	if (len > 0 && source->includepath[len - 1] != '\\' &&
-		source->includepath[len - 1] != '/')
-	{
-		strcat(source->includepath, PATHSEPERATOR_STR);
-	} //end if
-} //end of the function PC_SetIncludePath
-//============================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//============================================================================
-void PC_SetPunctuations(source_t* source, punctuation_t* p)
-{
-	source->punctuations = p;
-} //end of the function PC_SetPunctuations
 //============================================================================
 //
 // Parameter:			-
@@ -3095,36 +2718,6 @@ source_t* LoadSourceFile(const char* filename)
 	PC_AddGlobalDefinesToSource(source);
 	return source;
 } //end of the function LoadSourceFile
-//============================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//============================================================================
-source_t* LoadSourceMemory(char* ptr, const int length, char* name)
-{
-	PC_InitTokenHeap();
-
-	script_t* script = LoadScriptMemory(ptr, length, name);
-	if (!script) return nullptr;
-	script->next = nullptr;
-
-	const auto source = static_cast<source_t*>(GetMemory(sizeof(source_t)));
-	Com_Memset(source, 0, sizeof(source_t));
-
-	strncpy(source->filename, name, MAX_PATH);
-	source->scriptstack = script;
-	source->tokens = nullptr;
-	source->defines = nullptr;
-	source->indentstack = nullptr;
-	source->skip = 0;
-
-#if DEFINEHASHING
-	source->definehash = static_cast<define_s**>(GetClearedMemory(DEFINEHASHSIZE * sizeof(define_t*)));
-#endif //DEFINEHASHING
-	PC_AddGlobalDefinesToSource(source);
-	return source;
-} //end of the function LoadSourceMemory
 //============================================================================
 //
 // Parameter:				-

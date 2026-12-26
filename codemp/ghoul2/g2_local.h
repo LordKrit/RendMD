@@ -24,7 +24,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 // defines to setup the
 
-#include "ghoul2/ghoul2_shared.h"
+#include "game/ghoul2_shared.h"
 
 //rww - RAGDOLL_BEGIN
 class CRagDollUpdateParams;
@@ -45,8 +45,8 @@ public:
 	virtual int New() = 0;
 	virtual void Delete(int handle) = 0;
 	virtual bool IsValid(int handle) const = 0;
-	virtual std::vector<CGhoul2Info>& Get(int handle) = 0;
-	virtual const std::vector<CGhoul2Info>& Get(int handle) const = 0;
+	virtual g2vec<CGhoul2Info>& Get(int handle) = 0;
+	virtual const g2vec<CGhoul2Info>& Get(int handle) const = 0;
 };
 
 IGhoul2InfoArray& TheGhoul2InfoArray();
@@ -75,13 +75,13 @@ class CGhoul2Info_v
 		}
 	}
 
-	std::vector<CGhoul2Info>& Array()
+	g2vec<CGhoul2Info>& Array()
 	{
 		assert(InfoArray().IsValid(mItem));
 		return InfoArray().Get(mItem);
 	}
 
-	const std::vector<CGhoul2Info>& Array() const
+	const g2vec<CGhoul2Info>& Array() const
 	{
 		assert(InfoArray().IsValid(mItem));
 		return InfoArray().Get(mItem);

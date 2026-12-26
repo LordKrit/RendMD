@@ -20,9 +20,11 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 ===========================================================================
 */
 
+#include "game/shr_names.h"
+
 #include "game/g_npcshared.h"
 
-#ifndef SP_GAME // MP-only helpers used by the MP versions below
+#ifndef SP_GAME
 void Wampa_SetBolts(gentity_t* self)
 {
 	if (self && self->client)
@@ -37,47 +39,11 @@ void Wampa_SetBolts(gentity_t* self)
 		ri->footRBolt = trap->G2API_AddBolt(self->ghoul2, 0, "*r_leg_foot");
 	}
 }
-#endif
 
-#ifndef SP_GAME
 static qboolean Wampa_CheckDropVictim(gentity_t* self);
 static qboolean Wampa_TryGrab(void);
-#endif
-
-#ifndef SP_GAME // file-level declarations of the MP versions below
-
-#endif
-
-#ifndef SP_GAME // file-level declarations of the MP versions below
-
-#endif
-
-#ifndef SP_GAME // file-level declarations of the MP versions below
-
-#endif
-
-#ifndef SP_GAME // file-level declarations of the MP versions below
-
-#endif
-
-#ifndef SP_GAME // file-level declarations of the MP versions below
-
-#endif
-
-#ifndef SP_GAME // file-level declarations of the MP versions below
-extern void G_Dismember(const gentity_t* ent, const gentity_t* enemy, vec3_t point, int limb_type);
 static gentity_t* G_MonsterVictim(const gentity_t* self);
-#endif
 
-#ifndef SP_GAME // MP-only helpers used by the MP versions below
-
-#endif
-
-#ifndef SP_GAME // file-level declarations of the MP versions below
-
-#endif
-
-#ifndef SP_GAME // MP-only helpers used by the MP versions below
 static qboolean Wampa_GrabThink(void)
 {
 	gentity_t* self = NPCS.NPC;
@@ -194,40 +160,22 @@ static qboolean Wampa_GrabThink(void)
 	NPC_UpdateAngles(qtrue, qtrue);
 	return qtrue;
 }
-#endif
 
-#ifndef SP_GAME // file-level declarations of the MP versions below
-extern void G_Dismember(const gentity_t* ent, const gentity_t* enemy, vec3_t point, int limb_type);
-#endif
-
-#ifndef SP_GAME // MP-only helpers used by the MP versions below
-
-#endif
-
-#ifndef SP_GAME // MP functions defined further down
 static qboolean G_MonsterCanGrab(const gentity_t* self, const gentity_t* targ);
 static gentity_t* G_MonsterVictim(const gentity_t* self);
 static void G_MonsterTakeVictim(gentity_t* self, gentity_t* victim);
 static void G_MonsterBoltOrg(gentity_t* self, const char* boltName, vec3_t out);
-void G_MonsterReleaseVictim(gentity_t* self, qboolean dropAnim);
-int G_MonsterPlayerClass(const gentity_t* ent);
 #endif
 
 // These define the working combat range for these suckers
 #define MIN_DISTANCE 48
-#define MIN_DISTANCE_SQR	( MIN_DISTANCE * MIN_DISTANCE )
 
 #define MAX_DISTANCE 1024
-#define MAX_DISTANCE_SQR	( MAX_DISTANCE * MAX_DISTANCE )
 
 #define LSTATE_CLEAR 0
 #define LSTATE_WAITING 1
 
 float enemyDist = 0;
-#ifdef SP_GAME // C++ reference parameter
-extern qboolean nav_check_ahead(const gentity_t* self, vec3_t end, trace_t& trace, int clipmask);
-#endif
-extern cvar_t* g_dismemberment;
 /*
 -------------------------
 NPC_Wampa_Precache
@@ -298,7 +246,6 @@ static void Wampa_Patrol(void)
 Wampa_Move
 -------------------------
 */
-#ifdef SP_GAME
 static void Wampa_Move(const qboolean visible)
 {
 	if (NPCS.NPCInfo->localState != LSTATE_WAITING)
@@ -306,14 +253,19 @@ static void Wampa_Move(const qboolean visible)
 		NPCS.NPCInfo->goalEntity = NPCS.NPC->enemy;
 
 		trace_t trace = { qfalse };
+#ifdef SP_GAME
 		if (!nav_check_ahead(NPCS.NPC, NPCS.NPCInfo->goalEntity->SHR_currentOrigin, trace, NPCS.NPC->clipmask | CONTENTS_BOTCLIP))
 		{
+#else
+		if (!nav_check_ahead(NPCS.NPC, NPCS.NPCInfo->goalEntity->r.currentOrigin, &trace, NPCS.NPC->clipmask | CONTENTS_BOTCLIP))
+		{
+#endif
 			if (!NPC_MoveToGoal(qfalse))
 			{
-				STEER::Activate(NPCS.NPC);
-				STEER::Seek(NPCS.NPC, NPCS.NPCInfo->goalEntity->SHR_currentOrigin);
-				STEER::AvoidCollisions(NPCS.NPC, NULL);
-				STEER::DeActivate(NPCS.NPC, &NPCS.ucmd);
+				STEER_Activate(NPCS.NPC);
+				STEER_Seek(NPCS.NPC, NPCS.NPCInfo->goalEntity->SHR_currentOrigin, 0.0f, 1.0f, 0.0f);
+				STEER_AvoidCollisions(NPCS.NPC, NULL);
+				STEER_DeActivate(NPCS.NPC, &NPCS.ucmd);
 			}
 		}
 		NPCS.NPCInfo->goalRadius = MIN_DISTANCE; //MAX_DISTANCE;	// just get us within combat range
@@ -363,86 +315,49 @@ static void Wampa_Move(const qboolean visible)
 				TIMER_Set(NPCS.NPC, "walk", Q_irand(6000, 12000));
 			}
 		}
-	}
-}
-#else // MP keeps its own version of this function
-static void Wampa_Move(const qboolean visible)
-{
-	if (NPCS.NPCInfo->localState != LSTATE_WAITING)
-	{
-		NPCS.NPCInfo->goalEntity = NPCS.NPC->enemy;
 
-		if (NPCS.NPC->enemy)
-		{
-			//pick correct movement speed and anim
-			//run by default
-			NPCS.ucmd.buttons &= ~BUTTON_WALKING;
-			if (!TIMER_Done(NPCS.NPC, "runfar")
-				|| !TIMER_Done(NPCS.NPC, "runclose"))
-			{
-				//keep running with this anim & speed for a bit
-			}
-			else if (!TIMER_Done(NPCS.NPC, "walk"))
-			{
-				//keep walking for a bit
-				NPCS.ucmd.buttons |= BUTTON_WALKING;
-			}
-			else if (visible && enemyDist > 384 && NPCS.NPCInfo->stats.runSpeed == 180)
-			{
-				//fast run, all fours
-				NPCS.NPCInfo->stats.runSpeed = 300;
-				TIMER_Set(NPCS.NPC, "runfar", Q_irand(2000, 4000));
-			}
-			else if (enemyDist > 256 && NPCS.NPCInfo->stats.runSpeed == 300)
-			{
-				//slow run, upright
-				NPCS.NPCInfo->stats.runSpeed = 180;
-				TIMER_Set(NPCS.NPC, "runclose", Q_irand(3000, 5000));
-			}
-			else if (enemyDist < 128)
-			{
-				//walk
-				NPCS.NPCInfo->stats.runSpeed = 180;
-				NPCS.ucmd.buttons |= BUTTON_WALKING;
-				TIMER_Set(NPCS.NPC, "walk", Q_irand(4000, 6000));
-			}
-		}
-
+#ifndef SP_GAME
 		if (NPCS.NPCInfo->stats.runSpeed == 300)
 		{
 			//need to use the alternate run - hunched over on all fours
 			NPCS.NPC->client->ps.eFlags2 |= EF2_USE_ALT_ANIM;
 		}
-		NPC_MoveToGoal(qtrue);
-		NPCS.NPCInfo->goalRadius = MAX_DISTANCE; // just get us within combat range
+#endif
 	}
 }
-#endif
 
-//---------------------------------------------------------
-extern void G_Knockdown(gentity_t* self, gentity_t* attacker, const vec3_t push_dir, float strength, const qboolean breakSaberLock);
 extern qboolean G_DoDismemberment(gentity_t* self, vec3_t point, int mod, int hit_loc, qboolean force);
-#ifdef SP_GAME // MP declares its own (entity numbers)
-extern int NPC_GetEntsNearBolt(gentity_t** radius_ents, float radius, int bolt_index, vec3_t bolt_org);
-#endif
 
 // blood marks on the body where a wampa claw hit, dark blood smoke, blood drops and an impact sound
 // (effects/md/wampa_claw_hit.efx; DH 2026-11-11). Played from 16 units outside the victim's chest on the wampa's
 // side, pointing in, so the effect's ghoul2 decals trace onto the body.
 extern void G_GetBoltPosition(gentity_t* self, int bolt_index, vec3_t pos, int modelIndex);
-extern cvar_t* g_Bloodmist;
-#ifdef SP_GAME // SP only: the MP game has no version of this
+
+// (2026-12-16) SP's Wampa_ClawHitEffect: effects/md/wampa_claw_hit 16 units outside the victim's chest on the wampa's
+// side, pointing in (its ghoul2 decals trace onto the body), with g_Bloodmist 1 as SP
 static void Wampa_ClawHitEffect(gentity_t* victim)
 {
+#ifdef SP_GAME
 	if (!victim || !victim->client || !NPCS.NPC || !g_Bloodmist || SHR_CVAR(g_Bloodmist).integer != 1)
 	{
+#else
+	if (!victim || !victim->client || !NPCS.NPC || trap->Cvar_VariableIntegerValue("g_Bloodmist") != 1)
+	{
+#endif
 		return; // the blood effect only with g_Bloodmist 1 (DH), like the dismemberment blood in g_combat.cpp
 	}
 	vec3_t center = { 0 }, dir = { 0 }, org = { 0 };
+#ifdef SP_GAME
 	// the chest bone where the model has one (a held victim hangs head down from the hand, so its box says little)
 	if (victim->chestBolt != -1 && victim->ghoul2.size() && victim->playerModel >= 0)
 	{
 		G_GetBoltPosition(victim, victim->chestBolt, center, victim->playerModel);
+#else
+	const int chest = victim->ghoul2 ? trap->G2API_AddBolt(victim->ghoul2, 0, "*chestg") : -1;
+	if (chest >= 0)
+	{
+		G_GetBoltPosition(victim, chest, center, 0);
+#endif
 	}
 	else
 	{
@@ -458,9 +373,7 @@ static void Wampa_ClawHitEffect(gentity_t* victim)
 	VectorMA(center, -16.0f, dir, org); // just outside the chest: the smoke and drops start on the body
 	SHR_PlayEffect("md/wampa_claw_hit", org, dir);
 }
-#endif
 
-#ifdef SP_GAME
 static void Wampa_Slash(const int bolt_index, const qboolean backhand)
 {
 	gentity_t* radius_ents[128] = { NULL };
@@ -510,10 +423,13 @@ static void Wampa_Slash(const int bolt_index, const qboolean backhand)
 			const qboolean wampa_knockdown = radius_ents[i]->health > 0
 				&& health_after < health_before
 				&& radius_ents[i] != NPCS.NPC->activator
-				&& !(radius_ents[i]->client->ps.eFlags & (EF_HELD_BY_WAMPA | EF_HELD_BY_RANCOR | EF_HELD_BY_SAND_CREATURE))
+				&& !SHR_HELD_BY_MONSTER(radius_ents[i])
 				&& radius_ents[i]->client->NPC_class != CLASS_WAMPA
 				&& radius_ents[i]->client->NPC_class != CLASS_RANCOR
 				&& radius_ents[i]->client->NPC_class != CLASS_ATST
+#ifndef SP_GAME
+				&& BG_KnockDownable(&radius_ents[i]->client->ps)
+#endif
 				&& !(radius_ents[i]->flags & FL_NO_KNOCKBACK) ? qtrue : qfalse;
 			if (backhand)
 			{
@@ -543,6 +459,7 @@ static void Wampa_Slash(const int bolt_index, const qboolean backhand)
 				if (!Q_irand(0, 1))
 				{
 					//bite something off
+#ifdef SP_GAME
 					int hit_loc = 0;
 					if (SHR_CVAR(g_dismemberment).integer < 4)
 					{
@@ -552,19 +469,26 @@ static void Wampa_Slash(const int bolt_index, const qboolean backhand)
 					{
 						hit_loc = Q_irand(HL_WAIST, HL_HEAD);
 					}
-					if (hit_loc == HL_HEAD)
+#else
+					const int hit_loc = Q_irand(G2_MODELPART_HEAD, G2_MODELPART_RLEG);
+#endif
+					if (hit_loc == SHR_HL_HEAD)
 					{
 						NPC_SetAnim(radius_ents[i], SETANIM_BOTH, BOTH_DEATH17,
 							SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 					}
-					else if (hit_loc == HL_WAIST)
+					else if (hit_loc == SHR_HL_WAIST)
 					{
 						NPC_SetAnim(radius_ents[i], SETANIM_BOTH, BOTH_DEATHBACKWARD2,
 							SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 					}
-					radius_ents[i]->client->dismembered = false;
 					//FIXME: the limb should just disappear, cuz I ate it
+#ifdef SP_GAME
+					radius_ents[i]->client->dismembered = false;
 					G_DoDismemberment(radius_ents[i], radius_ents[i]->SHR_currentOrigin, MOD_SABER, hit_loc, qtrue);
+#else
+					G_Dismember(radius_ents[i], NPCS.NPC, radius_ents[i]->r.currentOrigin, hit_loc);
+#endif
 				}
 			}
 			else if (wampa_knockdown)
@@ -582,172 +506,54 @@ static void Wampa_Slash(const int bolt_index, const qboolean backhand)
 		}
 	}
 }
-#else // MP keeps its own version of this function
-// (2026-12-16) SP's Wampa_ClawHitEffect: effects/md/wampa_claw_hit 16 units outside the victim's chest on the wampa's
-// side, pointing in (its ghoul2 decals trace onto the body), with g_Bloodmist 1 as SP
-static void Wampa_ClawHitEffectMP(gentity_t* victim)
-{
-	if (!victim || !victim->client || !NPCS.NPC || trap->Cvar_VariableIntegerValue("g_Bloodmist") != 1)
-	{
-		return;
-	}
-	vec3_t center = { 0 }, dir = { 0 }, org = { 0 };
-	const int chest = victim->ghoul2 ? trap->G2API_AddBolt(victim->ghoul2, 0, "*chestg") : -1;
-	if (chest >= 0)
-	{
-		G_GetBoltPosition(victim, chest, center, 0);
-	}
-	else
-	{
-		VectorCopy(victim->r.currentOrigin, center);
-		center[2] = (victim->r.absmin[2] + victim->r.absmax[2]) * 0.5f + 8.0f;
-	}
-	VectorSubtract(center, NPCS.NPC->r.currentOrigin, dir);
-	dir[2] = 0.0f;
-	if (VectorNormalize(dir) < 1.0f)
-	{
-		AngleVectors(NPCS.NPC->r.currentAngles, dir, NULL, NULL);
-	}
-	VectorMA(center, -16.0f, dir, org);
-	G_PlayEffectID(G_EffectIndex("md/wampa_claw_hit"), org, dir);
-}
-
-static void Wampa_Slash(const int boltIndex, const qboolean backhand)
-{
-	int radius_ent_nums[128] = { 0 };
-	const float radius = 88;
-	const float radiusSquared = radius * radius;
-	vec3_t bolt_org = { 0 };
-	const int damage = backhand ? Q_irand(10, 15) : Q_irand(20, 30);
-
-	const int num_ents = NPC_GetEntsNearBolt(radius_ent_nums, radius, boltIndex, bolt_org);
-
-	for (int i = 0; i < num_ents; i++)
-	{
-		gentity_t* radius_ent = &g_entities[radius_ent_nums[i]];
-		if (!radius_ent->inuse)
-		{
-			continue;
-		}
-
-		if (radius_ent == NPCS.NPC)
-		{
-			//Skip the wampa ent
-			continue;
-		}
-
-		if (radius_ent->client == NULL)
-		{
-			//must be a client
-			continue;
-		}
-
-		if (DistanceSquared(radius_ent->r.currentOrigin, bolt_org) <= radiusSquared)
-		{
-			//smack
-			// (2026-12-16) as SP: the armour soaks it up (a hit it takes is still a hit), the blood effect where it hit,
-			// and every swing that does damage knocks the victim down (strength 300)
-			const int health_before = radius_ent->health + radius_ent->client->ps.stats[STAT_ARMOR];
-			G_Damage(radius_ent, NPCS.NPC, NPCS.NPC, vec3_origin, radius_ent->r.currentOrigin, damage,
-				backhand ? 0 : DAMAGE_NO_KNOCKBACK, MOD_MELEE);
-			const int health_after = radius_ent->health + radius_ent->client->ps.stats[STAT_ARMOR];
-			if (health_after < health_before)
-			{
-				Wampa_ClawHitEffectMP(radius_ent);
-			}
-			const qboolean wampa_knockdown = radius_ent->health > 0
-				&& health_after < health_before
-				&& radius_ent != NPCS.NPC->activator
-				&& !(radius_ent->client->ps.eFlags2 & EF2_HELD_BY_MONSTER)
-				&& radius_ent->client->NPC_class != CLASS_WAMPA
-				&& radius_ent->client->NPC_class != CLASS_RANCOR
-				&& radius_ent->client->NPC_class != CLASS_ATST
-				&& !(radius_ent->flags & FL_NO_KNOCKBACK)
-				&& BG_KnockDownable(&radius_ent->client->ps) ? qtrue : qfalse;
-			if (backhand)
-			{
-				//actually push the enemy
-				vec3_t push_dir = { 0 };
-				vec3_t angs = { 0 };
-				VectorCopy(NPCS.NPC->client->ps.viewangles, angs);
-				angs[YAW] += flrand(25, 50);
-				angs[PITCH] = flrand(-25, -15);
-				AngleVectors(angs, push_dir, NULL, NULL);
-				if (radius_ent->client->NPC_class != CLASS_WAMPA
-					&& radius_ent->client->NPC_class != CLASS_RANCOR
-					&& radius_ent->client->NPC_class != CLASS_ATST
-					&& !(radius_ent->flags & FL_NO_KNOCKBACK))
-				{
-					G_Throw(radius_ent, push_dir, 65);
-					if (wampa_knockdown)
-					{
-						//do pain on enemy (SP knockdown and getup, the same as SP)
-						G_Knockdown(radius_ent, NPCS.NPC, push_dir, 300, qtrue);
-					}
-				}
-			}
-			else if (radius_ent->health <= 0 && radius_ent->client)
-			{
-				//killed them, chance of dismembering
-				if (!Q_irand(0, 1))
-				{
-					//bite something off
-					const int hit_loc = Q_irand(G2_MODELPART_HEAD, G2_MODELPART_RLEG);
-					if (hit_loc == G2_MODELPART_HEAD)
-					{
-						NPC_SetAnim(radius_ent, SETANIM_BOTH, BOTH_DEATH17, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-					}
-					else if (hit_loc == G2_MODELPART_WAIST)
-					{
-						NPC_SetAnim(radius_ent, SETANIM_BOTH, BOTH_DEATHBACKWARD2,
-							SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-					}
-					G_Dismember(radius_ent, NPCS.NPC, radius_ent->r.currentOrigin, hit_loc);
-				}
-			}
-			else if (wampa_knockdown)
-			{
-				//a normal hit that did damage knocks down too (as SP, 2026-12-16; MP: one in 4, strength 35)
-				vec3_t push_dir = { 0 };
-				vec3_t angs = { 0 };
-				VectorCopy(NPCS.NPC->client->ps.viewangles, angs);
-				angs[YAW] += flrand(25, 50);
-				angs[PITCH] = flrand(-25, -15);
-				AngleVectors(angs, push_dir, NULL, NULL);
-				G_Knockdown(radius_ent, NPCS.NPC, push_dir, 300, qtrue);
-			}
-			G_Sound(radius_ent, CHAN_WEAPON, G_SoundIndex("sound/chars/rancor/swipehit.wav"));
-		}
-	}
-}
-#endif
 
 //------------------------------
-#ifdef SP_GAME
 static void Wampa_Attack(const float distance, const qboolean do_charge)
 {
 	if (!TIMER_Exists(NPCS.NPC, "attacking"))
 	{
+#ifdef SP_GAME
 		if (!Q_irand(0, 3) && !do_charge)
 		{
+#else
+		// with the grab on, SP's odds: a double slash one time in four, so up close it mostly grabs. MP's 2 in 3 (Raven's MP
+		// wampa, which had no grab) left the grab only 1 in 3 up close: "wampas can't pick up player 1 or 2"
+		// (2026-12-12, DH). g_monsterGrab 0 keeps the old MP attacks
+		if ((g_monsterGrab.integer ? !Q_irand(0, 3) : Q_irand(0, 2)) && !do_charge)
+		{
+#endif
 			//double slash
 			NPC_SetAnim(NPCS.NPC, SETANIM_BOTH, BOTH_ATTACK1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 			TIMER_Set(NPCS.NPC, "attack_dmg", 750);
 		}
 		else if (do_charge || distance > 270 && distance < 430 && !Q_irand(0, 1))
 		{
+#ifndef SP_GAME
+			//leap
+			vec3_t fwd = { 0 }, yawAng = { 0 };
+			VectorSet(yawAng, 0, NPCS.NPC->client->ps.viewangles[YAW], 0);
+#endif
 			//leap
 			NPC_SetAnim(NPCS.NPC, SETANIM_BOTH, BOTH_ATTACK2, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 			TIMER_Set(NPCS.NPC, "attack_dmg", 500);
+#ifdef SP_GAME
 			vec3_t fwd = { 0 };
 			const vec3_t yaw_ang = { 0, NPCS.NPC->client->ps.viewangles[YAW], 0 };
 			AngleVectors(yaw_ang, fwd, NULL, NULL);
+#else
+			AngleVectors(yawAng, fwd, NULL, NULL);
+#endif
 			VectorScale(fwd, distance * 1.5f, NPCS.NPC->client->ps.velocity);
 			NPCS.NPC->client->ps.velocity[2] = 150;
 			NPCS.NPC->client->ps.groundEntityNum = ENTITYNUM_NONE;
 		}
+#ifdef SP_GAME
 		else if (distance < 100) //&& !Q_irand( 0, 4 ) )
 		{
+#else
+		else if (distance < 100 && g_monsterGrab.integer && !NPCS.NPC->client->monsterHold)
+		{
+#endif
 			//grab
 			NPC_SetAnim(NPCS.NPC, SETANIM_BOTH, BOTH_HOLD_START, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 			NPCS.NPC->client->ps.SHR_legsAnimTimer += 200;
@@ -774,16 +580,16 @@ static void Wampa_Attack(const float distance, const qboolean do_charge)
 		switch (NPCS.NPC->client->ps.legsAnim)
 		{
 		case BOTH_ATTACK1:
-			Wampa_Slash(NPCS.NPC->handRBolt, qfalse);
+			Wampa_Slash(NPCS.NPC->SHR_handRBolt, qfalse);
 			//do second hit
 			TIMER_Set(NPCS.NPC, "attack_dmg2", 100);
 			break;
 		case BOTH_ATTACK2:
-			Wampa_Slash(NPCS.NPC->handRBolt, qfalse);
+			Wampa_Slash(NPCS.NPC->SHR_handRBolt, qfalse);
 			TIMER_Set(NPCS.NPC, "attack_dmg2", 100);
 			break;
 		case BOTH_ATTACK3:
-			Wampa_Slash(NPCS.NPC->handLBolt, qtrue);
+			Wampa_Slash(NPCS.NPC->SHR_handLBolt, qtrue);
 			break;
 		default:;
 		}
@@ -793,10 +599,10 @@ static void Wampa_Attack(const float distance, const qboolean do_charge)
 		switch (NPCS.NPC->client->ps.legsAnim)
 		{
 		case BOTH_ATTACK1:
-			Wampa_Slash(NPCS.NPC->handLBolt, qfalse);
+			Wampa_Slash(NPCS.NPC->SHR_handLBolt, qfalse);
 			break;
 		case BOTH_ATTACK2:
-			Wampa_Slash(NPCS.NPC->handLBolt, qfalse);
+			Wampa_Slash(NPCS.NPC->SHR_handLBolt, qfalse);
 			break;
 		default:;
 		}
@@ -812,99 +618,6 @@ static void Wampa_Attack(const float distance, const qboolean do_charge)
 		Wampa_Move(qtrue);
 	}
 }
-#else // MP keeps its own version of this function
-static void Wampa_Attack(const float distance, const qboolean do_charge)
-{
-	if (!TIMER_Exists(NPCS.NPC, "attacking"))
-	{
-		// with the grab on, SP's odds: a double slash one time in four, so up close it mostly grabs. MP's 2 in 3 (Raven's MP
-		// wampa, which had no grab) left the grab only 1 in 3 up close: "wampas can't pick up player 1 or 2"
-		// (2026-12-12, DH). g_monsterGrab 0 keeps the old MP attacks
-		if ((g_monsterGrab.integer ? !Q_irand(0, 3) : Q_irand(0, 2)) && !do_charge)
-		{
-			//double slash
-			NPC_SetAnim(NPCS.NPC, SETANIM_BOTH, BOTH_ATTACK1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-			TIMER_Set(NPCS.NPC, "attack_dmg", 750);
-		}
-		else if (do_charge || distance > 270 && distance < 430 && !Q_irand(0, 1))
-		{
-			//leap
-			vec3_t fwd = { 0 }, yawAng = { 0 };
-			VectorSet(yawAng, 0, NPCS.NPC->client->ps.viewangles[YAW], 0);
-			NPC_SetAnim(NPCS.NPC, SETANIM_BOTH, BOTH_ATTACK2, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-			TIMER_Set(NPCS.NPC, "attack_dmg", 500);
-			AngleVectors(yawAng, fwd, NULL, NULL);
-			VectorScale(fwd, distance * 1.5f, NPCS.NPC->client->ps.velocity);
-			NPCS.NPC->client->ps.velocity[2] = 150;
-			NPCS.NPC->client->ps.groundEntityNum = ENTITYNUM_NONE;
-		}
-		else if (distance < 100 && g_monsterGrab.integer && !NPCS.NPC->client->monsterHold)
-		{
-			//grab (SP; NPC_BSWampa_Default takes him at the end of the swipe)
-			NPC_SetAnim(NPCS.NPC, SETANIM_BOTH, BOTH_HOLD_START, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-			NPCS.NPC->client->ps.legsTimer += 200;
-			TIMER_Set(NPCS.NPC, "attack_dmg", 250);
-		}
-		else
-		{
-			//backhand
-			NPC_SetAnim(NPCS.NPC, SETANIM_BOTH, BOTH_ATTACK3, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-			TIMER_Set(NPCS.NPC, "attack_dmg", 250);
-		}
-
-		TIMER_Set(NPCS.NPC, "attacking", NPCS.NPC->client->ps.legsTimer + Q_flrand(0.0f, 1.0f) * 200);
-		//allow us to re-evaluate our running speed/anim
-		TIMER_Set(NPCS.NPC, "runfar", -1);
-		TIMER_Set(NPCS.NPC, "runclose", -1);
-		TIMER_Set(NPCS.NPC, "walk", -1);
-	}
-
-	// Need to do delayed damage since the attack animations encapsulate multiple mini-attacks
-
-	if (TIMER_Done2(NPCS.NPC, "attack_dmg", qtrue))
-	{
-		switch (NPCS.NPC->client->ps.legsAnim)
-		{
-		case BOTH_ATTACK1:
-			Wampa_Slash(NPCS.NPC->client->renderInfo.handRBolt, qfalse);
-			//do second hit
-			TIMER_Set(NPCS.NPC, "attack_dmg2", 100);
-			break;
-		case BOTH_ATTACK2:
-			Wampa_Slash(NPCS.NPC->client->renderInfo.handRBolt, qfalse);
-			TIMER_Set(NPCS.NPC, "attack_dmg2", 100);
-			break;
-		case BOTH_ATTACK3:
-			Wampa_Slash(NPCS.NPC->client->renderInfo.handLBolt, qtrue);
-			break;
-		default:;
-		}
-	}
-	else if (TIMER_Done2(NPCS.NPC, "attack_dmg2", qtrue))
-	{
-		switch (NPCS.NPC->client->ps.legsAnim)
-		{
-		case BOTH_ATTACK1:
-			Wampa_Slash(NPCS.NPC->client->renderInfo.handLBolt, qfalse);
-			break;
-		case BOTH_ATTACK2:
-			Wampa_Slash(NPCS.NPC->client->renderInfo.handLBolt, qfalse);
-			break;
-		default:;
-		}
-	}
-
-	// Just using this to remove the attacking flag at the right time
-	TIMER_Done2(NPCS.NPC, "attacking", qtrue);
-
-	if (NPCS.NPC->client->ps.legsAnim == BOTH_ATTACK1 && distance > NPCS.NPC->r.maxs[0] + MIN_DISTANCE)
-	{
-		//okay to keep moving
-		NPCS.ucmd.buttons |= BUTTON_WALKING;
-		Wampa_Move(qtrue);
-	}
-}
-#endif
 
 //----------------------------------
 static void Wampa_Combat(void)
@@ -994,11 +707,12 @@ void NPC_Wampa_Pain(SHR_PAIN_PARAMS)
 	}
 #ifdef SP_GAME
 	if (self->count)
+	{
 #else
 	// MP: holding someone is monsterHold, not count (2026-12-15: hit while holding, it let go only by chance)
 	if (self->client && self->client->monsterHold)
-#endif
 	{
+#endif
 		//FIXME: need pain anim
 		NPC_SetAnim(self, SETANIM_BOTH, BOTH_STAND2TO1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 		TIMER_Set(self, "takingPain", self->client->ps.SHR_legsAnimTimer);
@@ -1082,9 +796,9 @@ void NPC_Wampa_Pain(SHR_PAIN_PARAMS)
 	}
 }
 
-#ifdef SP_GAME
 void Wampa_DropVictim(gentity_t* self)
 {
+#ifdef SP_GAME
 	if (!self)
 	{
 		return;
@@ -1148,6 +862,14 @@ void Wampa_DropVictim(gentity_t* self)
 		}
 		else
 		{
+#else
+	gentity_t* vic = G_MonsterVictim(self);
+
+	TIMER_Set(self, "attacking", -level.time);
+	G_MonsterReleaseVictim(self, qtrue); // (the drop anim, and BOTH_RELEASED on a living victim)
+	if (vic && vic->health <= 0)
+	{
+#endif
 			// Victim died while being held
 			if (self->enemy == vic)
 			{
@@ -1155,8 +877,9 @@ void Wampa_DropVictim(gentity_t* self)
 			}
 
 			// Allow corpse to be walked through
-			vic->clipmask &= ~CONTENTS_BODY;
+		vic->clipmask &= ~CONTENTS_BODY; // (the corpse can be walked through)
 		}
+#ifdef SP_GAME
 	}
 
 	// Clear activator reference
@@ -1165,26 +888,7 @@ void Wampa_DropVictim(gentity_t* self)
 	// Reset grab count
 	self->count = 0;
 }
-#else // MP keeps its own version of this function
-static void Wampa_DropVictim(gentity_t* self)
-{
-	gentity_t* vic = G_MonsterVictim(self);
 
-	TIMER_Set(self, "attacking", -level.time);
-	G_MonsterReleaseVictim(self, qtrue); // (the drop anim, and BOTH_RELEASED on a living victim)
-	if (vic && vic->health <= 0)
-	{
-		if (self->enemy == vic)
-		{
-			self->enemy = NULL;
-		}
-		vic->clipmask &= ~CONTENTS_BODY; // (the corpse can be walked through)
-	}
-	self->client->monsterDropTime = 0;
-}
-#endif
-
-#ifdef SP_GAME
 qboolean Wampa_CheckDropVictim(gentity_t* self, const qboolean exclude_me)
 {
 	if (!self
@@ -1203,7 +907,7 @@ qboolean Wampa_CheckDropVictim(gentity_t* self, const qboolean exclude_me)
 	trace_t trace = { qfalse };
 	if (exclude_me)
 	{
-		gi.unlinkentity(self);
+		SHR_UnlinkEntity(self);
 	}
 	SHR_Trace(&trace, start, mins, maxs, end, self->activator->s.number, self->activator->clipmask);
 	if (exclude_me)
@@ -1217,17 +921,10 @@ qboolean Wampa_CheckDropVictim(gentity_t* self, const qboolean exclude_me)
 	}
 	if (exclude_me)
 	{
-		//victim stuck in wall
-		if (self->NPC)
-		{
-			//turn
-			self->NPC->desiredYaw += Q_irand(-30, 30);
-			self->NPC->lockedDesiredYaw = self->NPC->desiredYaw;
-		}
-	}
-	return qfalse;
+#else
+	self->client->monsterDropTime = 0;
 }
-#else // MP keeps its own version of this function
+
 static qboolean Wampa_CheckDropVictim(gentity_t* self)
 {
 	gentity_t* vic = G_MonsterVictim(self);
@@ -1244,7 +941,7 @@ static qboolean Wampa_CheckDropVictim(gentity_t* self)
 	VectorSet(maxs, vic->r.maxs[0] + 1, vic->r.maxs[1] + 1, 1);
 	VectorSet(start, vic->r.currentOrigin[0], vic->r.currentOrigin[1], vic->r.absmin[2]);
 	VectorSet(end, vic->r.currentOrigin[0], vic->r.currentOrigin[1], vic->r.absmax[2] - 1);
-	trap->UnlinkEntity((sharedEntity_t*)self);
+	SHR_UnlinkEntity(self);
 	trap->Trace(&trace, start, mins, maxs, end, vic->s.number, vic->clipmask, qfalse, 0, 0);
 	trap->LinkEntity((sharedEntity_t*)self);
 
@@ -1257,19 +954,19 @@ static qboolean Wampa_CheckDropVictim(gentity_t* self)
 		Wampa_DropVictim(self);
 		return qtrue;
 	}
-	// victim stuck in a wall: turn
-	if (self->NPC)
-	{
-		self->NPC->desiredYaw += Q_irand(-30, 30);
-		self->NPC->lockedDesiredYaw = self->NPC->desiredYaw;
+#endif
+		//victim stuck in wall
+		if (self->NPC)
+		{
+			//turn
+			self->NPC->desiredYaw += Q_irand(-30, 30);
+			self->NPC->lockedDesiredYaw = self->NPC->desiredYaw;
+#ifdef SP_GAME
+		}
 	}
 	return qfalse;
 }
-#endif
 
-extern float NPC_EnemyRangeFromBolt(int bolt_index);
-
-#ifdef SP_GAME
 static qboolean Wampa_TryGrab(void)
 {
 	const float radius = 64.0f;
@@ -1317,13 +1014,41 @@ static qboolean Wampa_TryGrab(void)
 		NPCS.NPC->enemy->activator = NPCS.NPC; // kind of dumb, but when we are locked to the Rancor, we are owned by it.
 		NPCS.NPC->activator = NPCS.NPC->enemy; //remember him
 		NPCS.NPC->count = 1; //in my hand
+#else
+	}
+	return qfalse;
+}
+
+static qboolean Wampa_TryGrab(void)
+{
+	gentity_t* radius = NPCS.NPC->enemy;
+	vec3_t hand = { 0 };
+
+	if (!radius || !radius->client || radius->health <= 0)
+	{
+		return qfalse;
+	}
+	G_MonsterBoltOrg(NPCS.NPC, "*r_hand", hand);
+	const float enemy_dist = Distance(hand, radius->r.currentOrigin);
+
+	if (enemy_dist <= 64.0f && !NPCS.NPC->client->monsterHold && G_MonsterCanGrab(NPCS.NPC, radius))
+	{
+		//grab
+		G_MonsterTakeVictim(NPCS.NPC, radius);
+		NPCS.NPC->client->monsterDropTime = 0;
+#endif
 		//wait to attack
 		TIMER_Set(NPCS.NPC, "attacking", NPCS.NPC->client->ps.SHR_legsAnimTimer + Q_irand(500, 2500));
+#ifdef SP_GAME
 		NPC_SetAnim(NPCS.NPC->enemy, SETANIM_BOTH, BOTH_GRABBED, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+#else
+		NPC_SetAnim(radius, SETANIM_BOTH, BOTH_GRABBED, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+#endif
 		NPC_SetAnim(NPCS.NPC, SETANIM_BOTH, BOTH_HOLD_END, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 		TIMER_Set(NPCS.NPC, "takingPain", -level.time);
 		return qtrue;
 	}
+#ifdef SP_GAME
 	if (enemy_dist < radius * 2.0f)
 	{
 		//smack
@@ -1331,10 +1056,24 @@ static qboolean Wampa_TryGrab(void)
 		//actually push the enemy
 		vec3_t push_dir = { 0 };
 		vec3_t angs = { 0 };
+#else
+	if (enemy_dist < 128.0f)
+	{
+		//smack
+		vec3_t push_dir = { 0 }, angs = { 0 };
+		G_Sound(radius, CHAN_AUTO, G_SoundIndex("sound/chars/rancor/swipehit.wav"));
+#endif
+		//actually push the enemy
 		VectorCopy(NPCS.NPC->client->ps.viewangles, angs);
+#ifdef SP_GAME
 		angs[YAW] += Q_flrand(25, 50);
 		angs[PITCH] = Q_flrand(-25, -15);
+#else
+		angs[YAW] += flrand(25, 50);
+		angs[PITCH] = flrand(-25, -15);
+#endif
 		AngleVectors(angs, push_dir, NULL, NULL);
+#ifdef SP_GAME
 		if (NPCS.NPC->enemy->client->NPC_class != CLASS_RANCOR
 			&& NPCS.NPC->enemy->client->NPC_class != CLASS_ATST
 			&& !(NPCS.NPC->enemy->flags & FL_NO_KNOCKBACK))
@@ -1344,70 +1083,31 @@ static qboolean Wampa_TryGrab(void)
 			{
 				//do pain on enemy
 				G_Knockdown(NPCS.NPC->enemy, NPCS.NPC, push_dir, 300, qtrue);
-			}
-		}
-	}
-	return qfalse;
-}
-#else // MP keeps its own version of this function
-static qboolean Wampa_TryGrab(void)
-{
-	gentity_t* enemy = NPCS.NPC->enemy;
-	vec3_t hand = { 0 };
-
-	if (!enemy || !enemy->client || enemy->health <= 0)
-	{
-		return qfalse;
-	}
-	G_MonsterBoltOrg(NPCS.NPC, "*r_hand", hand);
-	const float enemyDist = Distance(hand, enemy->r.currentOrigin);
-
-	if (enemyDist <= 64.0f && !NPCS.NPC->client->monsterHold && G_MonsterCanGrab(NPCS.NPC, enemy))
-	{
-		//grab
-		G_MonsterTakeVictim(NPCS.NPC, enemy);
-		NPCS.NPC->client->monsterDropTime = 0;
-		//wait to attack
-		TIMER_Set(NPCS.NPC, "attacking", NPCS.NPC->client->ps.legsTimer + Q_irand(500, 2500));
-		NPC_SetAnim(enemy, SETANIM_BOTH, BOTH_GRABBED, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-		NPC_SetAnim(NPCS.NPC, SETANIM_BOTH, BOTH_HOLD_END, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-		TIMER_Set(NPCS.NPC, "takingPain", -level.time);
-		return qtrue;
-	}
-	if (enemyDist < 128.0f)
-	{
-		//smack
-		vec3_t pushDir = { 0 }, angs = { 0 };
-		G_Sound(enemy, CHAN_AUTO, G_SoundIndex("sound/chars/rancor/swipehit.wav"));
-		//actually push the enemy
-		VectorCopy(NPCS.NPC->client->ps.viewangles, angs);
-		angs[YAW] += flrand(25, 50);
-		angs[PITCH] = flrand(-25, -15);
-		AngleVectors(angs, pushDir, NULL, NULL);
-		if (enemy->client->NPC_class != CLASS_RANCOR
-			&& enemy->client->NPC_class != CLASS_ATST
-			&& !(enemy->flags & FL_NO_KNOCKBACK))
+#else
+		if (radius->client->NPC_class != CLASS_RANCOR
+			&& radius->client->NPC_class != CLASS_ATST
+			&& !(radius->flags & FL_NO_KNOCKBACK))
 		{
-			G_Throw(enemy, pushDir, Q_irand(30, 70));
-			if (enemy->health > 0)
+			G_Throw(radius, push_dir, Q_irand(30, 70));
+			if (radius->health > 0)
 			{
 				//do pain on enemy
-				G_Knockdown(enemy, NPCS.NPC, pushDir, 300, qtrue);
+				G_Knockdown(radius, NPCS.NPC, push_dir, 300, qtrue);
+#endif
 			}
 		}
 	}
 	return qfalse;
 }
-#endif
 
 /*
 -------------------------
 NPC_BSWampa_Default
 -------------------------
 */
-#ifdef SP_GAME
 void NPC_BSWampa_Default(void)
 {
+#ifdef SP_GAME
 	//NORMAL ANIMS
 	//	stand1 = normal stand
 	//	walk1 = normal, non-angry walk
@@ -1570,7 +1270,24 @@ void NPC_BSWampa_Default(void)
 		}
 
 		NPC_UpdateAngles(qtrue, qtrue);
-		return;
+#else
+	NPCS.NPC->client->ps.eFlags2 &= ~EF2_USE_ALT_ANIM;
+	//NORMAL ANIMS
+	//	stand1 = normal stand
+	//	walk1 = normal, non-angry walk
+	//	walk2 = injured
+	//	run1 = far away run
+	//	run2 = close run
+	//VICTIM ANIMS
+	//	grabswipe = melee1 - sweep out and grab
+	//	stand2 attack = attack4 - while holding victim, swipe at him
+	//	walk3_drag = walk5 - walk with drag
+	//	stand2 = hold victim
+	//	stand2to1 = drop victim
+	if (Wampa_GrabThink())
+	{
+#endif
+		return; // (grabbing / holding someone, above)
 	}
 
 	if (NPCS.NPCInfo->localState == LSTATE_WAITING
@@ -1588,6 +1305,7 @@ void NPC_BSWampa_Default(void)
 	}
 	if (NPCS.NPC->enemy)
 	{
+#ifdef SP_GAME
 		if (NPCS.NPC->enemy->client //enemy is a client
 			&& (NPCS.NPC->enemy->client->NPC_class == CLASS_UGNAUGHT || NPCS.NPC->enemy->client->NPC_class == CLASS_JAWA)
 			//enemy is a lowly jawa or ugnaught
@@ -1598,6 +1316,7 @@ void NPC_BSWampa_Default(void)
 			//they should be scared of ME and no-one else
 			G_SetEnemy(NPCS.NPC->enemy, NPCS.NPC);
 		}
+#endif
 		if (!TIMER_Done(NPCS.NPC, "attacking"))
 		{
 			//in middle of attack
@@ -1610,7 +1329,11 @@ void NPC_BSWampa_Default(void)
 		}
 		if (TIMER_Done(NPCS.NPC, "angrynoise"))
 		{
+#ifdef SP_GAME
 			SHR_SoundOnEnt(NPCS.NPC, CHAN_AUTO, va("sound/chars/wampa/misc/anger%d.wav", Q_irand(1, 2)));
+#else
+			G_Sound(NPCS.NPC, CHAN_VOICE, G_SoundIndex(va("sound/chars/wampa/misc/anger%d.wav", Q_irand(1, 2))));
+#endif
 
 			TIMER_Set(NPCS.NPC, "angrynoise", Q_irand(5000, 10000));
 		}
@@ -1625,8 +1348,13 @@ void NPC_BSWampa_Default(void)
 		}
 		else
 		{
+#ifdef SP_GAME
 			if (NPC_ValidEnemy(NPCS.NPC->enemy) == qfalse)
 			{
+#else
+			if (ValidEnemy(NPCS.NPC->enemy) == qfalse)
+			{
+#endif
 				TIMER_Remove(NPCS.NPC, "lookForNewEnemy"); //make them look again right now
 				if (!NPCS.NPC->enemy->inuse || level.time - NPCS.NPC->enemy->s.time > Q_irand(10000, 15000))
 				{
@@ -1634,6 +1362,21 @@ void NPC_BSWampa_Default(void)
 					NPCS.NPC->enemy = NULL;
 					Wampa_Patrol();
 					NPC_UpdateAngles(qtrue, qtrue);
+#ifndef SP_GAME
+					//just lost my enemy
+					if (NPCS.NPC->spawnflags & 2)
+					{
+						//search around me if I don't have an enemy
+						NPC_BSSearchStart(NPCS.NPC->waypoint, BS_SEARCH);
+						NPCS.NPCInfo->tempBehavior = BS_DEFAULT;
+					}
+					else if (NPCS.NPC->spawnflags & 1)
+					{
+						//wander if I don't have an enemy
+						NPC_BSSearchStart(NPCS.NPC->waypoint, BS_WANDER);
+						NPCS.NPCInfo->tempBehavior = BS_DEFAULT;
+					}
+#endif
 					return;
 				}
 			}
@@ -1649,11 +1392,13 @@ void NPC_BSWampa_Default(void)
 					//picked up a new enemy!
 					NPCS.NPC->lastEnemy = NPCS.NPC->enemy;
 					G_SetEnemy(NPCS.NPC, new_enemy);
+#ifdef SP_GAME
 					if (NPCS.NPC->enemy != NPCS.NPC->lastEnemy)
 					{
 						//clear this so that we only sniff the player the first time we pick them up
 						NPCS.NPC->useDebounceTime = 0;
 					}
+#endif
 					//hold this one for at least 5-15 seconds
 					TIMER_Set(NPCS.NPC, "lookForNewEnemy", Q_irand(5000, 15000));
 				}
@@ -1673,132 +1418,7 @@ void NPC_BSWampa_Default(void)
 
 		TIMER_Set(NPCS.NPC, "idlenoise", Q_irand(2000, 4000));
 	}
-	if (NPCS.NPCInfo->scriptFlags & SCF_LOOK_FOR_ENEMIES)
-	{
-		Wampa_Patrol();
-	}
-	else
-	{
-		Wampa_Idle();
-	}
-
-	NPC_UpdateAngles(qtrue, qtrue);
-}
-#else // MP keeps its own version of this function
-void NPC_BSWampa_Default(void)
-{
-	NPCS.NPC->client->ps.eFlags2 &= ~EF2_USE_ALT_ANIM;
-	//NORMAL ANIMS
-	//	stand1 = normal stand
-	//	walk1 = normal, non-angry walk
-	//	walk2 = injured
-	//	run1 = far away run
-	//	run2 = close run
-	//VICTIM ANIMS
-	//	grabswipe = melee1 - sweep out and grab
-	//	stand2 attack = attack4 - while holding victim, swipe at him
-	//	walk3_drag = walk5 - walk with drag
-	//	stand2 = hold victim
-	//	stand2to1 = drop victim
-	if (Wampa_GrabThink())
-	{
-		return; // (grabbing / holding someone, above)
-	}
-	if (NPCS.NPCInfo->localState == LSTATE_WAITING && TIMER_Done2(NPCS.NPC, "takingPain", qtrue))
-	{
-		//was not doing anything because we were taking pain, but pain is done now, so clear it...
-		NPCS.NPCInfo->localState = LSTATE_CLEAR;
-	}
-	if (!TIMER_Done(NPCS.NPC, "rageTime"))
-	{
-		//do nothing but roar first time we see an enemy
-		NPC_FaceEnemy(qtrue);
-		return;
-	}
-	if (NPCS.NPC->enemy)
-	{
-		if (!TIMER_Done(NPCS.NPC, "attacking"))
-		{
-			//in middle of attack
-			//face enemy
-			NPC_FaceEnemy(qtrue);
-			//continue attack logic
-			enemyDist = Distance(NPCS.NPC->r.currentOrigin, NPCS.NPC->enemy->r.currentOrigin);
-			Wampa_Attack(enemyDist, qfalse);
-			return;
-		}
-		if (TIMER_Done(NPCS.NPC, "angrynoise"))
-		{
-			G_Sound(NPCS.NPC, CHAN_VOICE, G_SoundIndex(va("sound/chars/wampa/misc/anger%d.wav", Q_irand(1, 2))));
-
-			TIMER_Set(NPCS.NPC, "angrynoise", Q_irand(5000, 10000));
-		}
-		//else, if he's in our hand, we eat, else if he's on the ground, we keep attacking his dead body for a while
-		if (NPCS.NPC->enemy->client && NPCS.NPC->enemy->client->NPC_class == CLASS_WAMPA)
-		{
-			//got mad at another Wampa, look for a valid enemy
-			if (TIMER_Done(NPCS.NPC, "wampaInfight"))
-			{
-				NPC_CheckEnemyExt(qtrue);
-			}
-		}
-		else
-		{
-			if (ValidEnemy(NPCS.NPC->enemy) == qfalse)
-			{
-				TIMER_Remove(NPCS.NPC, "lookForNewEnemy"); //make them look again right now
-				if (!NPCS.NPC->enemy->inuse || level.time - NPCS.NPC->enemy->s.time > Q_irand(10000, 15000))
-				{
-					//it's been a while since the enemy died, or enemy is completely gone, get bored with him
-					NPCS.NPC->enemy = NULL;
-					Wampa_Patrol();
-					NPC_UpdateAngles(qtrue, qtrue);
-					//just lost my enemy
-					if (NPCS.NPC->spawnflags & 2)
-					{
-						//search around me if I don't have an enemy
-						NPC_BSSearchStart(NPCS.NPC->waypoint, BS_SEARCH);
-						NPCS.NPCInfo->tempBehavior = BS_DEFAULT;
-					}
-					else if (NPCS.NPC->spawnflags & 1)
-					{
-						//wander if I don't have an enemy
-						NPC_BSSearchStart(NPCS.NPC->waypoint, BS_WANDER);
-						NPCS.NPCInfo->tempBehavior = BS_DEFAULT;
-					}
-					return;
-				}
-			}
-			if (TIMER_Done(NPCS.NPC, "lookForNewEnemy"))
-			{
-				gentity_t* sav_enemy = NPCS.NPC->enemy; //FIXME: what about NPC->lastEnemy?
-				NPCS.NPC->enemy = NULL;
-				gentity_t* newEnemy = NPC_CheckEnemy(NPCS.NPCInfo->confusionTime < level.time, qfalse, qfalse);
-				NPCS.NPC->enemy = sav_enemy;
-				if (newEnemy && newEnemy != sav_enemy)
-				{
-					//picked up a new enemy!
-					NPCS.NPC->lastEnemy = NPCS.NPC->enemy;
-					G_SetEnemy(NPCS.NPC, newEnemy);
-					//hold this one for at least 5-15 seconds
-					TIMER_Set(NPCS.NPC, "lookForNewEnemy", Q_irand(5000, 15000));
-				}
-				else
-				{
-					//look again in 2-5 secs
-					TIMER_Set(NPCS.NPC, "lookForNewEnemy", Q_irand(2000, 5000));
-				}
-			}
-		}
-		Wampa_Combat();
-		return;
-	}
-	if (TIMER_Done(NPCS.NPC, "idlenoise"))
-	{
-		G_Sound(NPCS.NPC, CHAN_AUTO, G_SoundIndex("sound/chars/wampa/misc/anger3.wav"));
-
-		TIMER_Set(NPCS.NPC, "idlenoise", Q_irand(2000, 4000));
-	}
+#ifndef SP_GAME
 	if (NPCS.NPC->spawnflags & 2)
 	{
 		//search around me if I don't have an enemy
@@ -1837,19 +1457,21 @@ void NPC_BSWampa_Default(void)
 	}
 	else
 	{
-		if (NPCS.NPCInfo->scriptFlags & SCF_LOOK_FOR_ENEMIES)
-		{
-			Wampa_Patrol();
+#endif
+	if (NPCS.NPCInfo->scriptFlags & SCF_LOOK_FOR_ENEMIES)
+	{
+		Wampa_Patrol();
+	}
+	else
+	{
+		Wampa_Idle();
+#ifndef SP_GAME
 		}
-		else
-		{
-			Wampa_Idle();
-		}
+#endif
 	}
 
 	NPC_UpdateAngles(qtrue, qtrue);
 }
-#endif
 
 #ifndef SP_GAME
 // MP only: players playing as a wampa or rancor (no SP counterpart), kept from codemp/game/NPC_AI_Wampa.c
@@ -1865,8 +1487,6 @@ void NPC_BSWampa_Default(void)
 // ---------------------------------------------------------------------------------------------------------------
 #define MONSTER_HOLD_HAND	1
 #define MONSTER_HOLD_MOUTH	2
-
-extern void G_GetBoltPosition(gentity_t* self, int boltIndex, vec3_t pos, int modelIndex);
 
 int G_MonsterPlayerClass(const gentity_t* ent)
 {

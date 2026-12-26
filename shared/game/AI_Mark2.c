@@ -25,13 +25,9 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #define AMMO_POD_HEALTH 1
 #define TURN_OFF 0x00000100
 
-#define VELOCITY_DECAY 0.25
 #define MAX_DISTANCE 256
-#define MAX_DISTANCE_SQR	( MAX_DISTANCE * MAX_DISTANCE )
 #define MIN_DISTANCE 24
 #define MIN_DISTANCE_SQR	( MIN_DISTANCE * MIN_DISTANCE )
-
-extern gitem_t* SHR_FindItemForAmmo(ammo_t ammo);
 
 //Local state enums
 enum

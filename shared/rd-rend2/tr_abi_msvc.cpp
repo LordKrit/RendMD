@@ -3,7 +3,7 @@
 #ifdef __MINGW32__
 #include <windows.h>
 #include <new>
-#include "../../code/ghoul2/ghoul2_gore.h"
+#include "ghoul2/ghoul2_gore.h"
 
 // ucrtbase's malloc is HeapAlloc on the process heap: memory from here can be freed by the MSVC modules and back
 void* operator new(size_t n)

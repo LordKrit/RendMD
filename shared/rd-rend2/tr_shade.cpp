@@ -50,18 +50,6 @@ void R_DrawElementsVBO(int numIndexes, glIndex_t firstIndex, glIndex_t minIndex,
 	GL_DrawIndexed(GL_TRIANGLES, numIndexes, GL_INDEX_TYPE, offset, 1, 0);
 }
 
-#if 0
-static void R_DrawMultiElementsVBO(int multiDrawPrimitives, glIndex_t* multiDrawMinIndex, glIndex_t* multiDrawMaxIndex,
-	GLsizei* multiDrawNumIndexes, glIndex_t** multiDrawFirstIndex)
-{
-	GL_MultiDrawIndexed(
-		GL_TRIANGLES,
-		multiDrawNumIndexes,
-		multiDrawFirstIndex,
-		multiDrawPrimitives);
-}
-#endif
-
 /*
 =============================================================
 
@@ -71,62 +59,6 @@ SURFACE SHADERS
 */
 
 shaderCommands_t	tess;
-
-/*
-=================
-R_BindAnimatedImageToTMU
-
-=================
-*/
-void R_BindAnimatedImageToTMU(textureBundle_t* bundle, int tmu) {
-	int		index = 0;
-
-	if (bundle->isVideoMap) {
-		int oldtmu = glState.currenttmu;
-		GL_SelectTexture(tmu);
-		ri.CIN_RunCinematic(bundle->videoMapHandle);
-		ri.CIN_UploadCinematic(bundle->videoMapHandle);
-		GL_SelectTexture(oldtmu);
-		return;
-	}
-
-	if (bundle->numImageAnimations <= 1) {
-		GL_BindToTMU(bundle->image[0], tmu);
-		return;
-	}
-
-	if (backEnd.currentEntity->e.renderfx & RF_SETANIMINDEX)
-	{
-		index = backEnd.currentEntity->e.skinNum;
-	}
-	else
-	{
-		// it is necessary to do this messy calc to make sure animations line up
-		// exactly with waveforms of the same frequency
-		index = Q_ftol(tess.shaderTime * bundle->imageAnimationSpeed * FUNCTABLE_SIZE);
-		index >>= FUNCTABLE_SIZE2;
-
-		if (index < 0) {
-			index = 0;	// may happen with shader time offsets
-		}
-	}
-
-	if (bundle->oneShotAnimMap)
-	{
-		if (index >= bundle->numImageAnimations)
-		{
-			// stick on last frame
-			index = bundle->numImageAnimations - 1;
-		}
-	}
-	else
-	{
-		// loop
-		index %= bundle->numImageAnimations;
-	}
-
-	GL_BindToTMU(bundle->image[index], tmu);
-}
 
 /*
 ==============
@@ -165,9 +97,6 @@ void RB_BeginSurface(shader_t* shader, int fogNum, int cubemapIndex)
 		tess.currentStageIteratorFunc = RB_StageIteratorGeneric;
 	}
 }
-
-extern float EvalWaveForm(const waveForm_t* wf);
-extern float EvalWaveFormClamped(const waveForm_t* wf);
 
 static void ComputeTexMods(shaderStage_t* pStage, int bundleNum, float* outMatrix, float* outOffTurb)
 {
@@ -474,19 +403,6 @@ static void ComputeShaderColors(shaderStage_t* pStage, vec4_t baseColor, vec4_t 
 	}
 
 	// FIXME: find some way to implement this.
-#if 0
-	// if in greyscale rendering mode turn all color values into greyscale.
-	if (r_greyscale->integer)
-	{
-		int scale;
-
-		for (i = 0; i < tess.numVertexes; i++)
-		{
-			scale = (tess.svars.colors[i][0] + tess.svars.colors[i][1] + tess.svars.colors[i][2]) / 3;
-			tess.svars.colors[i][0] = tess.svars.colors[i][1] = tess.svars.colors[i][2] = scale;
-		}
-	}
-#endif
 }
 
 static void ComputeFogColorMask(shaderStage_t* pStage, vec4_t fogColorMask)
@@ -1191,10 +1107,6 @@ static void RB_FogPass(shaderCommands_t* input, const VertexArraysProperties* ve
 		input->shader->sort != SS_FOG)
 		shaderBits |= FOGDEF_USE_FALLBACK_GLOBAL_FOG;
 
-	/*if (input->numPasses > 0)
-		if (input->xstages[0]->alphaTestType != ALPHA_TEST_NONE)
-			shaderBits |= FOGDEF_USE_ALPHA_TEST;*/
-
 	shaderProgram_t* sp = tr.fogShader + shaderBits;
 
 	backEnd.pc.c_fogDraws++;
@@ -1354,7 +1266,6 @@ static unsigned int RB_CalcShaderVertexAttribs(const shader_t* shader)
 #ifdef REND2_SP_MD3
 	if (glState.vertexAnimation)
 	{
-		//vertexAttribs &= ~ATTR_COLOR;
 		vertexAttribs |= ATTR_POSITION2;
 		if (vertexAttribs & ATTR_NORMAL)
 		{
@@ -1398,16 +1309,6 @@ static shaderProgram_t* SelectShaderProgram(int stageIndex, shaderStage_t* stage
 
 		if (stage->bundle[0].tcGen != TCGEN_TEXTURE || (stage->bundle[0].numTexMods))
 			index |= REFRACTIONDEF_USE_TCGEN_AND_TCMOD;
-
-		/*if (!useAlphaTestGE192)
-		{
-			if (stage->alphaTestType != ALPHA_TEST_NONE)
-				index |= REFRACTIONDEF_USE_TCGEN_AND_TCMOD | REFRACTIONDEF_USE_ALPHA_TEST;
-		}
-		else
-		{
-			index |= REFRACTIONDEF_USE_ALPHA_TEST;
-		}*/
 
 		if (tr.hdrLighting == qtrue)
 			index |= REFRACTIONDEF_USE_SRGB_TRANSFORM;
@@ -1458,16 +1359,6 @@ static shaderProgram_t* SelectShaderProgram(int stageIndex, shaderStage_t* stage
 						}
 				}
 
-				/*if ( !useAlphaTestGE192 )
-				{
-					if (stage->alphaTestType != ALPHA_TEST_NONE)
-						index |= LIGHTDEF_USE_ALPHA_TEST;
-				}
-				else
-				{
-					index |= LIGHTDEF_USE_ALPHA_TEST;
-				}*/
-
 				if (stage->bundle[0].tcGen != TCGEN_TEXTURE || (stage->bundle[0].numTexMods))
 					index |= LIGHTDEF_USE_TCGEN_AND_TCMOD;
 
@@ -1500,16 +1391,6 @@ static shaderProgram_t* SelectShaderProgram(int stageIndex, shaderStage_t* stage
 					{
 						index |= GENERICDEF_USE_SKELETAL_ANIMATION;
 					}
-
-				/*if ( !useAlphaTestGE192 )
-				{
-					if (stage->alphaTestType != ALPHA_TEST_NONE)
-						index |= GENERICDEF_USE_TCGEN_AND_TCMOD | GENERICDEF_USE_ALPHA_TEST;
-				}
-				else
-				{
-					index |= GENERICDEF_USE_ALPHA_TEST;
-				}*/
 
 				if (backEnd.currentEntity->e.renderfx & (RF_DISINTEGRATE1 | RF_DISINTEGRATE2))
 					index |= GENERICDEF_USE_RGBAGEN;
@@ -1551,15 +1432,6 @@ static shaderProgram_t* SelectShaderProgram(int stageIndex, shaderStage_t* stage
 				}
 			}
 
-			/*if ( !useAlphaTestGE192 )
-			{
-				if (stage->alphaTestType != ALPHA_TEST_NONE)
-					index |= LIGHTDEF_USE_TCGEN_AND_TCMOD | LIGHTDEF_USE_ALPHA_TEST;
-			}
-			else
-			{
-				index |= LIGHTDEF_USE_ALPHA_TEST;
-			}*/
 		}
 
 		result = &stage->glslShaderGroup[index];
@@ -1705,6 +1577,21 @@ static bool RB_SsrMaskBlend(const int stateBits, const shaderProgram_t* sp)
 	return false;
 }
 
+#ifdef REND2_RENDMD
+// the layer of the flat sabers: 1 = a saber picture that is added to the view, 2 = something that covers what is behind it
+static int RB_BladeLayer(const shader_t* shader, const int stateBits, const shaderProgram_t* sp)
+{
+	if (backEnd.depthFill || sp < tr.genericShader || sp >= tr.genericShader + GENERICDEF_COUNT || !R_AAA_BladeLayer())
+		return 0;
+	const int src = stateBits & GLS_SRCBLEND_BITS;
+	const int dst = stateBits & GLS_DSTBLEND_BITS;
+	if (shader->aaaBlade && ((src == GLS_SRCBLEND_ONE && (dst == GLS_DSTBLEND_ONE || dst == GLS_DSTBLEND_ONE_MINUS_SRC_COLOR))
+		|| (src == GLS_SRCBLEND_SRC_ALPHA && dst == GLS_DSTBLEND_ONE)))
+		return 1;
+	return src == GLS_SRCBLEND_SRC_ALPHA && dst == GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA ? 2 : 0;
+}
+
+#endif /* REND2_RENDMD */
 static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysProperties* vertexArrays)
 {
 	Allocator& frameAllocator = *backEndData->perFrameMemory;
@@ -1735,11 +1622,13 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 			break;
 		}
 
+#ifdef REND2_RENDMD
 		if (stage > 0 && input->shader->aaaKind == 5 && R_AAA() && R_AAA_LavaImage() && input->xstages[0]->glslShaderGroup != tr.lightallShader)
 		{
 			continue;	// lava: the first stage draws it all
 		}
 
+#endif /* REND2_RENDMD */
 		if (pStage->ss)
 		{
 			continue;
@@ -1841,6 +1730,9 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 		// ground when its wearer crouches, shoulders, a body on the floor. In this mode Ghoul2 models mark their pixels
 		// like matte ground does; r_ssr 2 (all surfaces) is as before.
 		const bool ssrNoModel = r_ssr->integer == 1 && backEnd.currentEntity && backEnd.currentEntity->e.ghoul2;
+#ifdef REND2_RENDMD
+		const int bladeLayer = RB_BladeLayer(input->shader, stateBits, sp);
+#endif /* REND2_RENDMD */
 		uniformDataWriter.SetUniformFloat(UNIFORM_SSRNOREFLECT, ssrMaskBlend
 			? (stateBits & GLS_SRCBLEND_BITS) == GLS_SRCBLEND_SRC_ALPHA ? -2.0f : -1.0f
 			: input->shader->noSsr || ssrNoModel ? 1.0f : 0.0f);
@@ -1911,12 +1803,6 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 			uniformDataWriter.SetUniformVec4(UNIFORM_VERTCOLOR, vertColor);
 		}
 
-#if 0 // TODO: Revisit this, isn't it just a alphaGen?
-		if (pStage->alphaGen == AGEN_PORTAL)
-		{
-			uniformDataWriter.SetUniformFloat(UNIFORM_PORTALRANGE, tess.shader->portalRange);
-		}
-#endif
 		uniformDataWriter.SetUniformInt(UNIFORM_COLORGEN, forceRGBGen);
 		uniformDataWriter.SetUniformInt(UNIFORM_ALPHAGEN, forceAlphaGen);
 
@@ -2063,6 +1949,7 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 			int i = 0;
 			vec4_t enableTextures = {};
 			enableTextures[0] = (float)pStage->glow;
+#ifdef REND2_RENDMD
 			if (input->shader->aaaKind == 3 && R_AAA_Film())
 				enableTextures[0] = 2.0f;	// the light strips down the pit
 			else if (input->shader->aaaKind >= 6 && !pStage->glow && R_OUT())
@@ -2070,23 +1957,36 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 				const int m = input->shader->surfaceFlags & MATERIAL_MASK;
 				enableTextures[0] = input->shader->aaaKind + (input->shader->aaaKind == 8 && m != MATERIAL_PLASTER && m != MATERIAL_ROCK && m != MATERIAL_TILES ? 3.0f : 2.0f);
 			}
+#endif /* REND2_RENDMD */
 
 			bool enableCubeMaps = (r_cubeMapping->integer
 				&& !(tr.viewParms.flags & VPF_NOCUBEMAPS)
 				&& input->cubemapIndex > 0
 				&& pStage->rgbGen != CGEN_LIGHTMAPSTYLE);
+#ifndef REND2_RENDMD
+			bool enableDLights = (tess.dlightBits
+#else /* REND2_RENDMD */
 			const bool holo = R_IsHologram(backEnd.currentEntity);
 			if (holo) enableCubeMaps = false;
 			bool enableDLights = (tess.dlightBits && !holo
+#endif /* REND2_RENDMD */
 				&& (pStage->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK)
 				&& !(tess.shader->surfaceFlags & (SURF_NODLIGHT | SURF_SKY))
 				&& pStage->rgbGen != CGEN_LIGHTMAPSTYLE);
 
 			if (pStage->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK &&
+#ifndef REND2_RENDMD
+				r_sunlightMode->integer)
+#else /* REND2_RENDMD */
 				R_SunMode())
+#endif /* REND2_RENDMD */
 			{
 				samplerBindingsWriter.AddStaticImage(tr.sunShadowArrayImage, TB_SHADOWMAP);
+#ifndef REND2_RENDMD
+				if (backEnd.viewParms.flags & VPF_USESUNLIGHT && !backEnd.projection2D)
+#else /* REND2_RENDMD */
 				if (backEnd.viewParms.flags & VPF_USESUNLIGHT && !backEnd.projection2D && !holo)
+#endif /* REND2_RENDMD */
 				{// 2D pics keep the last 3D view's flags; sunlight there has no ambient and draws them black
 				 // (the light amp goggles and binoculars window) - from MD9 (SJE/MD9 shared renderer (2026-11-05))
 					enableTextures[2] = 1.0f;
@@ -2201,12 +2101,14 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 
 			uniformDataWriter.SetUniformVec4(UNIFORM_ENABLETEXTURES, enableTextures);
 		}
+#ifdef REND2_RENDMD
 		else if (stage == 0 && input->shader->aaaKind == 5 && R_AAA() && R_AAA_LavaImage())
 		{
 			samplerBindingsWriter.AddStaticImage(R_AAA_LavaImage(), 0);
 			vec4_t enableTextures = { 7.0f };
 			uniformDataWriter.SetUniformVec4(UNIFORM_ENABLETEXTURES, enableTextures);
 		}
+#endif /* REND2_RENDMD */
 		else if (pStage->bundle[1].image[0] != 0)
 		{
 			samplerBindingsWriter.AddAnimatedImage(&pStage->bundle[0], 0);
@@ -2224,12 +2126,24 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 			samplerBindingsWriter.AddAnimatedImage(&pStage->bundle[0], 0);
 			vec4_t enableTextures = {};
 			enableTextures[0] = (float)pStage->glow;
+#ifdef REND2_RENDMD
 			if (input->shader->aaaKind == 4 && R_AAA())
 				enableTextures[0] = 6.0f;	// a saber cut
 			else if (input->shader->aaaKind && input->shader->aaaKind < 3 && R_AAA_Film())
 				enableTextures[0] = input->shader->aaaKind == 1 ? 3.0f : stage == input->shader->aaaLast ? 4.0f : 5.0f;
 			if (R_IsHologram(backEnd.currentEntity) && R_AAA_Linear())
 				enableTextures[0] = 9.0f;	// made for the screen: into linear light
+			else if (ssrMaskBlend && R_AAA() && backEnd.currentEntity->e.reType == RT_LINE && !R_AAA_SaberPicture(input->shader))
+				enableTextures[0] = -10.0f - R_AAA_PaintedScale();	// shots, beams: rmd_3dSabers and rmd_sabers are for sabers only
+			else if (pStage->bundle[0].isVideoMap && R_AAA_Linear() && !backEnd.projection2D)
+				enableTextures[0] = -1.0f;	// video on a wall or in the air (the holograms of the cutscenes): its frames come without sRGB decoding
+			if (bladeLayer == 1)
+			{	// see generic.glsl
+				const image_t* picture = pStage->bundle[0].image[0];
+				enableTextures[0] = -100.0f - (pStage->glow ? 1.0f : 0.0f) - (picture && (picture->flags & IMGFLAG_SRGB) ? 2.0f : 0.0f);
+				R_AAA_BladeDrawn();
+			}
+#endif /* REND2_RENDMD */
 			uniformDataWriter.SetUniformVec4(UNIFORM_ENABLETEXTURES, enableTextures);
 		}
 
@@ -2253,6 +2167,9 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 		item.renderState.stateBits = stateBits;
 		item.renderState.cullType = forceRefraction ? CT_TWO_SIDED : cullType;
 		item.renderState.ssrMaskBlend = ssrMaskBlend && !forceRefraction;
+#ifdef REND2_RENDMD
+		item.renderState.bladeLayer = forceRefraction ? 0 : bladeLayer;
+#endif /* REND2_RENDMD */
 		item.renderState.glowStage = pStage->glow ? true : false;
 		item.renderState.depthRange = RB_GetDepthRange(backEnd.currentEntity, input->shader);
 		item.program = sp;
@@ -2272,7 +2189,11 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 		if (input->shader->sort == SS_ENVIRONMENT)
 			key = RB_CreateSkySortKey(item, stage + 1, input->shader->isSky ? backEnd.skyNumber : 0, input->shader->sort);
 		else
+#ifndef REND2_RENDMD
+			key = RB_CreateSortKey(item, stage, input->shader->sort);
+#else /* REND2_RENDMD */
 			key = RB_CreateSortKey(item, stage, R_IsHologram(backEnd.currentEntity) && input->shader->sort < 8 ? 9 : input->shader->sort);
+#endif /* REND2_RENDMD */
 
 		RB_AddDrawItem(backEndData->currentPass, key, item);
 
@@ -2324,6 +2245,10 @@ void RB_StageIteratorGeneric(void)
 	}
 	else
 	{
+		if (!glState.currentVBO)
+		{	// nothing to draw from
+			return;
+		}
 		backEnd.pc.c_staticVboDraws++;
 	}
 
@@ -2384,7 +2309,11 @@ void RB_StageIteratorGeneric(void)
 		{
 			fog = tr.world->fogs + input->fogNum;
 		}
+#ifndef REND2_RENDMD
+		if (fog && tess.shader->fogPass && r_drawfog->integer)
+#else /* REND2_RENDMD */
 		if (fog && tess.shader->fogPass && r_drawfog->integer && !R_IsHologram(backEnd.currentEntity))
+#endif /* REND2_RENDMD */
 			RB_FogPass(input, &vertexArrays);
 
 		//

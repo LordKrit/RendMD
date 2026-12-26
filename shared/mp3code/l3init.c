@@ -73,7 +73,7 @@ void msis_init();
 void msis_init_MPEG2();
 
 /*=============================================================*/
-int L3table_init()
+int L3table_init(void)
 {
 	static int iOnceOnly = 0;
 
@@ -151,7 +151,7 @@ typedef float ARRAY36[36];
 ARRAY36* hwin_init_addr();
 
 /*--------------------------------------------------------------------*/
-void hwin_init()
+void hwin_init(void)
 {
 	static int iOnceOnly = 0;
 
@@ -213,7 +213,7 @@ const IMDCT_INIT_BLOCK* imdct_init_addr_18();
 const IMDCT_INIT_BLOCK* imdct_init_addr_6();
 
 /*-------------------------------------------------------------*/
-void imdct_init()
+void imdct_init(void)
 {
 	static int iOnceOnly = 0;
 
@@ -273,7 +273,7 @@ typedef float ARRAY8_2[8][2];
 ARRAY8_2* msis_init_addr();
 
 /*-------------------------------------------------------------*/
-void msis_init()
+void msis_init(void)
 {
 	static int iOnceOnly = 0;
 
@@ -318,7 +318,7 @@ typedef float ARRAY2_64_2[2][64][2];
 ARRAY2_64_2* msis_init_addr_MPEG2();
 
 /*-------------------------------------------------------------*/
-void msis_init_MPEG2()
+void msis_init_MPEG2(void)
 {
 	static int iOnceOnly = 0;
 

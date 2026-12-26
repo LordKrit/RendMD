@@ -21,139 +21,13 @@ What the string has no more - a map_restart - comes back, all of it; and the bru
 #include "../../shared/game/md_brushcrates.h"
 #include "../../shared/game/md_closedmodel.h"
 #include <stdlib.h>
-
-typedef enum
-{
-	CRATE_WORLD,
-	CRATE_MODEL,
-	CRATE_THING
-} cgCrateState_t;
-
-typedef struct cgCrate_s
-{
-	byte state;
-	byte listed; // in CS_MAP_CRATES (its brush is out of this client's collision)
-	int hideFor; // a thing from when that entity (its number + 1; 0: none) is drawn ...
-	int hideBy; // ... or by this time at the latest
-	qhandle_t hModel; // (CRATE_MODEL: registered when it becomes one)
-} cgCrate_t;
+extern void CG_CrateSurfaces(const int crate);
+extern void CG_CrateThing(const int crate);
 
 #define CG_CRATE_HIDE_LATEST 500 // ms
 
-static cgCrate_t cg_crates[MDC_MOST];
-static qboolean cg_cratesOn = qfalse; // the server makes them things and this client's renderer can hide them
-static qboolean cg_cratesWorld = qfalse; // the renderer has the world they are of: its surfaces can be hidden
-
-static long CG_CrateReadFile(const char* path, void** buffer)
-{
-	fileHandle_t f = 0;
-	const int len = trap->FS_Open(path, &f, FS_READ);
-	*buffer = NULL;
-	if (len <= 0 || !f)
-	{
-		if (f)
-		{
-			trap->FS_Close(f);
-		}
-		return 0;
-	}
-	*buffer = malloc(len);
-	if (*buffer)
-	{
-		trap->FS_Read(*buffer, len, f);
-	}
-	trap->FS_Close(f);
-	return *buffer ? len : 0;
-}
-
-static void CG_CrateFreeFile(void* buffer)
-{
-	free(buffer);
-}
-
-// A model the server draws closed - one of the map's it made a thing of (g_things.c Thing_StaticWake; DH 2026-12-12: "die
-// anderen map objekte sind unten auch ohne texturen"): made from the map's model, a file in memory under its own name,
-// before the renderer reads it. (Again for each name the server gives: the same bytes.)
-void CG_ClosedModelMake(const char* name)
-{
-	char model[MAX_QPATH];
-	void* buffer = NULL;
-	const unsigned char* closed = NULL;
-	int caps = 0, closed_len = 0;
-	long len = 0;
-	if (!name || !MDM_OpenName(name, model, sizeof model))
-	{
-		return;
-	}
-	len = CG_CrateReadFile(model, &buffer);
-	if (len <= 0 || !buffer)
-	{
-		return;
-	}
-	closed_len = MDM_Close((const unsigned char*)buffer, (int)len, &closed, &caps);
-	if (closed_len > 0 && closed)
-	{
-		trap->FS_VirtualFile(name, closed, closed_len);
-	}
-	CG_CrateFreeFile(buffer);
-}
-
-static const char* CG_CratesMap(void)
-{
-	return Info_ValueForKey(CG_ConfigString(CS_SERVERINFO), "mapname");
-}
-
-// its surfaces of the world as its state has them
-static void CG_CrateSurfaces(const int crate)
-{
-	const mdCrate_t* c = MDC_Crate(crate);
-	int s = 0;
-	if (!cg_cratesWorld || !c)
-	{
-		return; // (CG_CratesAfterWorld)
-	}
-	for (s = 0; s < c->numSurfaces; s++)
-	{
-		trap->R_HideWorldSurface(c->surfaces[s], cg_crates[crate].state != CRATE_WORLD ? qtrue : qfalse);
-	}
-}
-
-// drawn as its model from now on (the world's crate no more), and so are those that share a surface with it
-static void CG_CrateModel(const int crate)
-{
-	const int count = MDC_Count();
-	const int group = MDC_Crate(crate)->group;
-	int o = 0;
-	for (o = 0; o < count; o++)
-	{
-		char name[MAX_QPATH];
-		if (cg_crates[o].state != CRATE_WORLD || MDC_Crate(o)->group != group)
-		{
-			continue;
-		}
-		MDC_ModelName(o, name, sizeof name);
-		cg_crates[o].hModel = trap->R_RegisterModel(name);
-		cg_crates[o].state = CRATE_MODEL;
-		CG_CrateSurfaces(o);
-	}
-}
-
-// it is a thing: the entity of the game draws it; those it touches, and those that share a surface with it, are models now
-static void CG_CrateThing(const int crate)
-{
-	const int count = MDC_Count();
-	int o = 0;
-	CG_CrateModel(crate);
-	cg_crates[crate].state = CRATE_THING;
-	cg_crates[crate].hideFor = 0;
-	for (o = 0; o < count; o++)
-	{
-		if (o != crate && cg_crates[o].state == CRATE_WORLD && MDC_Touch(crate, o))
-		{
-			CG_CrateModel(o);
-		}
-	}
-}
+cgCrate_t cg_crates[MDC_MOST];
+qboolean cg_cratesWorld = qfalse; // the renderer has the world they are of: its surfaces can be hidden
 
 // all as the map has them: drawn as the world's, their brushes back in this client's collision
 static void CG_CratesAllBack(void)
@@ -174,58 +48,6 @@ static void CG_CratesAllBack(void)
 			CG_CrateSurfaces(c);
 		}
 	}
-}
-
-// CG_RegisterGraphics, before the renderer reads the world: its surfaces of crates are to be kept apart (rend2 joins
-// surfaces of one leaf into one - a crate's could be hidden no more)
-void CG_CratesBeforeWorld(void)
-{
-	static int surfaces[MDC_MOST * MDC_MOST_SURFACES];
-	int count = 0, c = 0, s = 0, n = 0;
-	memset(cg_crates, 0, sizeof cg_crates);
-	cg_cratesWorld = qfalse;
-	cg_cratesOn = CG_ConfigString(CS_MAP_CRATES)[0] == '+' && trap->R_HideWorldSurface && trap->R_HideWorldSurface(-1, qfalse)
-		? qtrue : qfalse;
-	if (!cg_cratesOn)
-	{
-		return; // (the server does not make them things, or a renderer that cannot hide them: none drawn otherwise here)
-	}
-	count = MDC_Load(CG_CratesMap(), CG_CrateReadFile, CG_CrateFreeFile);
-	for (c = 0; c < count; c++)
-	{
-		const mdCrate_t* crate = MDC_Crate(c);
-		for (s = 0; s < crate->numSurfaces; s++)
-		{
-			surfaces[n++] = crate->surfaces[s];
-		}
-	}
-	if (n)
-	{
-		trap->R_WorldSurfacesApart(surfaces, n);
-	}
-}
-
-// ... and after it: their models to be read as files (for the entities, for here)
-void CG_CratesAfterWorld(void)
-{
-	static unsigned char md3[MDC_MODEL_MOST];
-	int count = 0, c = 0;
-	if (!cg_cratesOn || Q_stricmp(MDC_Map(), CG_CratesMap()) != 0)
-	{
-		return;
-	}
-	count = MDC_Count();
-	for (c = 0; c < count; c++)
-	{
-		char name[MAX_QPATH];
-		const int len = MDC_Model(c, md3, sizeof md3);
-		MDC_ModelName(c, name, sizeof name);
-		if (len > 0)
-		{
-			trap->FS_VirtualFile(name, md3, len);
-		}
-	}
-	cg_cratesWorld = qtrue;
 }
 
 // CS_MAP_CRATES changed (or this client came): which the server made things of
@@ -313,40 +135,4 @@ void CG_MapCratesRestore(void)
 		CG_CratesAllBack();
 	}
 	cg_cratesWorld = qfalse;
-}
-
-// each frame (with the map's static models): those to be things once their entity is drawn; those drawn here as models
-void CG_DrawCrates(void)
-{
-	refEntity_t ref;
-	const int count = MDC_Count();
-	int c = 0;
-	if (!cg_cratesWorld)
-	{
-		return;
-	}
-	memset(&ref, 0, sizeof ref);
-	ref.reType = RT_MODEL;
-	ref.renderfx = RF_LIGHTING_ORIGIN;
-	for (c = 0; c < count; c++)
-	{
-		cgCrate_t* crate = &cg_crates[c];
-		const mdCrate_t* box = NULL;
-		vec3_t angles = { 0 };
-		if (crate->hideFor && (cg_entities[crate->hideFor - 1].currentValid || cg.time >= crate->hideBy))
-		{
-			CG_CrateThing(c); // (the game's entity of it is drawn now)
-		}
-		if (crate->state != CRATE_MODEL || !crate->hModel)
-		{
-			continue;
-		}
-		box = MDC_Crate(c);
-		angles[YAW] = box->yaw;
-		ref.hModel = crate->hModel;
-		AnglesToAxis(angles, ref.axis);
-		VectorCopy(box->origin, ref.origin);
-		VectorCopy(box->origin, ref.lightingOrigin);
-		trap->R_AddRefEntityToScene(&ref);
-	}
 }

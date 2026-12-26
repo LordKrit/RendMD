@@ -228,15 +228,6 @@ namespace ojk
 
 		uint32_t loaded_checksum = 0;
 
-#ifdef JK2_MODE
-		// Get checksum...
-		//
-		loaded_chunk_size += ::FS_Read(
-			&loaded_checksum,
-			static_cast<int>(sizeof(loaded_checksum)),
-			file_handle_);
-#endif // JK2_MODE
-
 		// Load in data and magic number...
 		//
 		uint32_t compressed_size = 0;
@@ -274,31 +265,12 @@ namespace ojk
 				file_handle_);
 		}
 
-#ifdef JK2_MODE
-		uint32_t loaded_magic_value = 0;
-
-		loaded_chunk_size += ::FS_Read(
-			&loaded_magic_value,
-			static_cast<int>(sizeof(loaded_magic_value)),
-			file_handle_);
-
-		if (loaded_magic_value != get_jo_magic_value())
-		{
-			is_failed_ = true;
-
-			error_message_ =
-				"Bad saved game magic for chunk " + chunk_id_string + ".";
-
-			return false;
-		}
-#else
 		// Get checksum...
 		//
 		loaded_chunk_size += FS_Read(
 			&loaded_checksum,
 			static_cast<int>(sizeof(loaded_checksum)),
 			file_handle_);
-#endif // JK2_MODE
 
 		// Make sure the checksums match...
 		//
@@ -323,10 +295,6 @@ namespace ojk
 			sizeof(loaded_checksum) +
 			(is_compressed ? sizeof(compressed_size) : 0) +
 			(is_compressed ? compressed_size : io_buffer_.size());
-
-#ifdef JK2_MODE
-		ref_chunk_size += sizeof(loaded_magic_value);
-#endif
 
 		if (loaded_chunk_size != static_cast<int>(ref_chunk_size))
 		{
@@ -418,10 +386,6 @@ namespace ojk
 			}
 		}
 
-#ifdef JK2_MODE
-		const uint32_t magic_value = get_jo_magic_value();
-#endif // JK2_MODE
-
 		if (compressed_size > 0)
 		{
 			const int size = -static_cast<int>(io_buffer_.size());
@@ -430,13 +394,6 @@ namespace ojk
 				&size,
 				static_cast<int>(sizeof(size)),
 				file_handle_);
-
-#ifdef JK2_MODE
-			saved_chunk_size += ::FS_Write(
-				&checksum,
-				static_cast<int>(sizeof(checksum)),
-				file_handle_);
-#endif // JK2_MODE
 
 			saved_chunk_size += FS_Write(
 				&compressed_size,
@@ -448,17 +405,10 @@ namespace ojk
 				compressed_size,
 				file_handle_);
 
-#ifdef JK2_MODE
-			saved_chunk_size += ::FS_Write(
-				&magic_value,
-				static_cast<int>(sizeof(magic_value)),
-				file_handle_);
-#else
 			saved_chunk_size += FS_Write(
 				&checksum,
 				static_cast<int>(sizeof(checksum)),
 				file_handle_);
-#endif // JK2_MODE
 
 			std::size_t ref_chunk_size =
 				sizeof(chunk_id) +
@@ -466,10 +416,6 @@ namespace ojk
 				sizeof(checksum) +
 				sizeof(compressed_size) +
 				compressed_size;
-
-#ifdef JK2_MODE
-			ref_chunk_size += sizeof(magic_value);
-#endif // JK2_MODE
 
 			if (saved_chunk_size != ref_chunk_size)
 			{
@@ -494,39 +440,21 @@ namespace ojk
 				static_cast<int>(sizeof(size)),
 				file_handle_);
 
-#ifdef JK2_MODE
-			saved_chunk_size += ::FS_Write(
-				&checksum,
-				static_cast<int>(sizeof(checksum)),
-				file_handle_);
-#endif // JK2_MODE
-
 			saved_chunk_size += FS_Write(
 				io_buffer_.data(),
 				size,
 				file_handle_);
 
-#ifdef JK2_MODE
-			saved_chunk_size += ::FS_Write(
-				&magic_value,
-				static_cast<int>(sizeof(magic_value)),
-				file_handle_);
-#else
 			saved_chunk_size += FS_Write(
 				&checksum,
 				static_cast<int>(sizeof(checksum)),
 				file_handle_);
-#endif // JK2_MODE
 
 			std::size_t ref_chunk_size =
 				sizeof(chunk_id) +
 				sizeof(size) +
 				sizeof(checksum) +
 				size;
-
-#ifdef JK2_MODE
-			ref_chunk_size += sizeof(magic_value);
-#endif // JK2_MODE
 
 			if (saved_chunk_size != ref_chunk_size)
 			{

@@ -1,5 +1,5 @@
 /*
-RendMD: the cinematic path of rend2 (rmd_enable). Maps with rendmd/<map>/scene.cfg have data of their own, all others run with the light
+RendMD9: the cinematic path of rend2 (rmd_enable), from LordKrit's RendMD (GPLv2), with work by Zinney. Maps with rendmd/<map>/scene.cfg have data of their own, all others run with the light
 they came with (rmd_allMaps). Documentation: rendmd/README.md
 
   materials   rendmd/<map>/<texture>_n + _rmo override what the map's textures have (R_AAA_Material)
@@ -23,48 +23,51 @@ enum
 {
 	V_ON, V_SSR, V_SSRSTEPS, V_SSRDIST, V_CONTACT, V_EMISSIVE, V_SABER, V_SABERLIGHT, V_FILM, V_HERO, V_BODY, V_TAA, V_BLOOM, V_MBLUR, V_DOF, V_DOFFOCUS,
 	V_FOG, V_SCATTER, V_EXPOSURE, V_CONTRAST, V_SATURATION, V_VIGNETTE, V_GRAIN, V_DEBUG, V_MATERIALS, V_MSAA,
-	V_ALLMAPS, V_SABER3D, V_SABERSTYLE, V_SABERWIDTH, V_SABERGLOW, V_SABERBLUR, V_SABERREACH, V_SABERSHADOWS, V_CLASH, V_FACES, V_HEAT, V_DUST, V_GLARE, V_COUNT
+	V_ALLMAPS, V_SABER3D, V_SABERSTYLE, V_SABERWIDTH, V_SABERGLOW, V_SABERBLUR, V_SABERREACH, V_SABERSHADOWS, V_CLASH, V_FACES, V_HEAT, V_DUST, V_GLARE, V_PRESET, V_MAPFOG, V_MAPFOGCOLOR, V_COUNT
 };
 static struct { const char* name; const char* def; cvar_t* cv; } s_v[V_COUNT] = {
 	{ "rmd_enable", "1", nullptr },					// map load: the whole path
 		{ "rmd_reflections", "0.85", nullptr },		// strength of the traced reflections, 0 = probes only
-	{ "rmd_reflectionSteps", "24", nullptr },	// 8 .. 48
+	{ "rmd_reflectionSteps", "8", nullptr },	// 8 .. 48, 0 = off
 	{ "rmd_reflectionDistance", "1800", nullptr },
-	{ "rmd_contactShadows", "0.75", nullptr },
+	{ "rmd_contactShadows", "0", nullptr },
 	{ "rmd_lights", "9", nullptr },			// brightness of the map's glowing textures
 	{ "rmd_sabers", "5", nullptr },			// brightness of saber blades
 	{ "rmd_saberLight", "1", nullptr },		// light sabers and shots throw on the room
 	{ "rmd_filmLight", "1", nullptr },			// duel_dotf: rooms lit like the film (daylight in the hangar, plasma columns...)
 	{ "rmd_characterLight", "1.5", nullptr },	// light on characters, over the room they stand in
 	{ "rmd_characterShadows", "0.8", nullptr },	// soft shadows characters leave on floors and walls
-	{ "rmd_taa", "1", nullptr },
+	{ "rmd_taa", "0", nullptr },
 	{ "rmd_bloom", "0.05", nullptr },
-	{ "rmd_motionBlur", "0.5", nullptr },		// 1 = shutter open the whole frame (at 60 fps)
+	{ "rmd_motionBlur", "0", nullptr },		// 1 = shutter open the whole frame (at 60 fps)
 	{ "rmd_lensBlur", "0", nullptr },				// lens blur for screenshots and filming, 1 = normal
 	{ "rmd_lensFocus", "0", nullptr },			// focus distance in units, 0 = what the middle of the view shows
-	{ "rmd_fog", "1", nullptr },
-	{ "rmd_scatter", "1", nullptr },			// sabers and shots light the air
+	{ "rmd_fog", "0.4", nullptr },
+	{ "rmd_scatter", "0.5", nullptr },			// sabers and shots light the air
 	{ "rmd_exposure", "0", nullptr },			// stops
 	{ "rmd_contrast", "1.08", nullptr },
 	{ "rmd_saturation", "1.04", nullptr },
 	{ "rmd_vignette", "0.25", nullptr },
-	{ "rmd_grain", "0.35", nullptr },
+	{ "rmd_grain", "0", nullptr },
 	{ "rmd_debug", "0", nullptr },				// 1 motion, 2 bloom only, 3 no haze, 4 what the reflection rays find, 5 direction of the baked light, 6 baked light
 	{ "rmd_materials", "1", nullptr },			// map load
 	{ "rmd_msaa", "0", nullptr },				// map load: keep MSAA next to the temporal AA
 	{ "rmd_allMaps", "1", nullptr },			// map load: maps without data of their own as well, with the light they were made with
-	{ "rmd_3dSabers", "1", nullptr },			// blades as solid rods, 0 = the game's pictures
+	{ "rmd_3dSabers", "0", nullptr },			// blades as solid rods, 0 = the game's pictures
 	{ "rmd_saberStyle", "0", nullptr },		// 0 = the film chosen in the saber menu, 1 TPM .. 9 TROS, 10 BetterSabers, 11 TCW, 12 Shadow Lord, 13 TCW rough (Zinney), 14 Rebels
 	{ "rmd_saberWidth", "1", nullptr },
 	{ "rmd_saberGlow", "1", nullptr },
 	{ "rmd_saberBlur", "1", nullptr },			// 1 = blurred along the swing like film
-	{ "rmd_saberReach", "420", nullptr },		// how far a blade lights the room
-	{ "rmd_saberShadows", "2", nullptr },		// blades that throw real shadows, nearest first
+	{ "rmd_saberReach", "260", nullptr },		// how far a blade lights the room
+	{ "rmd_saberShadows", "0", nullptr },		// blades that throw real shadows, nearest first
 	{ "rmd_clash", "1", nullptr },				// flash where blades meet
-	{ "rmd_faces", "1", nullptr },				// map load: skin that light goes into, wet eyes, strands of hair
-	{ "rmd_heat", "1", nullptr },				// shimmering air over lava, embers; over hot sand
+	{ "rmd_faces", "0", nullptr },				// map load: skin that light goes into, wet eyes, strands of hair
+	{ "rmd_heat", "0.6", nullptr },				// shimmering air over lava, embers; over hot sand
 	{ "rmd_dust", "1", nullptr },				// open worlds: wind and sun in the dust, whirlwinds, plumes behind what moves (0-2)
 	{ "rmd_glare", "1", nullptr },				// the suns dazzle (0-2)
+	{ "rmd_preset", "exec rmd_fast.cfg", nullptr },	// only for the menu row: what it runs (vstr) when another preset is picked
+	{ "rmd_mapFog", "2.2", nullptr },			// how thin the map's own fog is over dark things (1 = as blended in linear light: hazier than the map was made for)
+	{ "rmd_mapFogColor", "1.6", nullptr },		// power from its display colour to light: 2.2 = exact, lower = paler, as rend2 shows it
 };
 static float V(const int i) { return s_v[i].cv ? s_v[i].cv->value : 0.0f; }
 
@@ -89,10 +92,12 @@ static GLuint	s_texDown, s_texUp, s_texTile, s_texAir, s_texRoom, s_fbo;
 static int		s_history;					// frames of usable history
 static int		s_taaIndex;
 
+static bool s_levelNew;	// named by a level load and not used yet
 void R_AAA_LevelLoadBegin(const char* mapName)
 {
 	Q_strncpyz(s_levelMap, COM_SkipPath(mapName ? const_cast<char*>(mapName) : const_cast<char*>("")), sizeof(s_levelMap));
 	COM_StripExtension(s_levelMap, s_levelMap, sizeof(s_levelMap));
+	s_levelNew = true;
 }
 
 /*
@@ -122,7 +127,7 @@ static bool LoadScene(const char* map)
 	if (ri.FS_ReadFile(va("rendmd/%s/scene.cfg", map), &buf) <= 0 || !buf)
 		return false;
 	const char* p = static_cast<const char*>(buf);
-	COM_BeginParseSession();
+	RMD_BeginParse();
 	for (;;)
 	{
 		const char* t = COM_ParseExt(&p, qtrue);
@@ -134,7 +139,7 @@ static bool LoadScene(const char* map)
 		if (!Q_stricmp(key, "use") && arg[0][0] && Q_stricmp(arg[0], map))
 		{
 			char other[64]; Q_strncpyz(other, arg[0], sizeof(other));
-			COM_EndParseSession();
+			RMD_EndParse();
 			ri.FS_FreeFile(buf);
 			return LoadScene(other);
 		}
@@ -154,7 +159,7 @@ static bool LoadScene(const char* map)
 		else if (!Q_stricmp(key, "strip")) { Q_strncpyz(s_scene.strip, arg[0], 64); s_scene.stripY = f(1); }
 		else if (!Q_stricmp(key, "drop") && s_scene.drops < 8) Q_strncpyz(s_scene.drop[s_scene.drops++], arg[0], 64);
 	}
-	COM_EndParseSession();
+	RMD_EndParse();
 	ri.FS_FreeFile(buf);
 	s_scene.own = true;
 	return true;
@@ -186,27 +191,132 @@ bool R_AAA_DropStage(const shaderStage_t* st, const char* shaderName)
 		|| ((tg == TCGEN_ENVIRONMENT_MAPPED || tg == TCGEN_ENVIRONMENT_MAPPED_SP || tg == TCGEN_ENVIRONMENT_MAPPED_SP_FP) && !st->glow);
 }
 
+// saber shadows need the shadow maps of r_dlightMode 2. They are switched on here for this renderer alone: writing the
+// setting would slow the normal rend2 down as well when the player goes back to it
+cvar_t* R_AAA_DlightMode(cvar_t* mode)
+{
+	static cvar_t own;
+	if (RMD_Cvar("rmd_saberShadows", "0", CVAR_ARCHIVE)->integer <= 0 || mode->integer >= 2)
+		return mode;
+	own = *mode;
+	own.integer = 2;
+	own.value = 2.0f;
+	return &own;
+}
+
+static bool s_lookMine;
+
+// reads "set name value" lines of a look file. false = no such file
+struct lookValue_t { char name[40], value[32]; };
+static bool ReadLook(const char* file, lookValue_t* out, const int max, int* count)
+{
+	void* buf = nullptr;
+	*count = 0;
+	if (ri.FS_ReadFile(file, &buf) <= 0 || !buf) { if (buf) ri.FS_FreeFile(buf); return false; }
+	for (const char* p = static_cast<const char*>(buf); *p && *count < max;)
+	{
+		if (sscanf(p, " set %39s %31[^; \t\r\n]", out[*count].name, out[*count].value) == 2 && Q_stricmp(out[*count].name, "rmd_preset"))
+			(*count)++;
+		while (*p && *p != ';' && *p != '\n') p++;
+		if (*p) p++;
+	}
+	ri.FS_FreeFile(buf);
+	return true;
+}
+
+// The look Film is gone (dennis, 2026-12-24: all but the player out of focus hurts the eyes) and no menu row switches its lens blur
+// off. Settings saved with it become High, once when the game starts. Whoever wants the blur for a screenshot sets rmd_lensBlur in
+// the console: it lasts until the game is closed. The marker lives in the engine, a vid_restart loads this DLL anew.
+static void LeaveFilm()
+{
+	const cvar_t* done = RMD_Cvar("rmd_filmGone", "0", 0);
+	if (done->integer) return;
+	ri.Cvar_Set("rmd_filmGone", "1");
+	if (V(V_DOF) <= 0.0f && Q_stricmp(ri.Cvar_VariableString("rmd_preset"), "exec rmd_film.cfg")) return;
+	static lookValue_t v[40]; int n;
+	if (ReadLook("rmd_high.cfg", v, 40, &n))
+	{
+		for (int i = 0; i < n; i++) ri.Cvar_Set(v[i].name, v[i].value);
+		ri.Cvar_Set("rmd_preset", "exec rmd_high.cfg");
+	}
+	ri.Cvar_Set("rmd_lensBlur", "0");
+	ri.Printf(PRINT_ALL, REND_LOOK_NAME ": the look Film is gone, now High\n");
+}
+
+// A new version of a look: the file sets rmd_looks to a higher number than the saved settings have. Whoever plays with that look gets
+// its new values, once when the game starts. Custom keeps everything. (Version 2, 2026-12-25: sabers light the room.)
+static void NewLooks()
+{
+	const cvar_t* had = RMD_Cvar("rmd_looks", "0", CVAR_ARCHIVE);
+	char file[MAX_QPATH];
+	Q_strncpyz(file, ri.Cvar_VariableString("rmd_preset"), sizeof(file));
+	static lookValue_t v[40]; int n;
+	if (Q_stricmpn(file, "exec rmd_", 9) || !ReadLook(file + 5, v, 40, &n)) return;
+	int version = 0;
+	for (int i = 0; i < n; i++) if (!Q_stricmp(v[i].name, "rmd_looks")) version = atoi(v[i].value);
+	if (version <= had->integer) return;
+	for (int i = 0; i < n; i++) ri.Cvar_Set(v[i].name, v[i].value);
+	ri.Printf(PRINT_ALL, REND_LOOK_NAME ": new values of the look taken over from %s\n", file + 5);
+}
+
+// The looks are the files rmd_fast.cfg and rmd_high.cfg, rmd_preset is "exec " and the file. The menu rows switch the
+// name to Custom, but the console, an old settings file or a new version of a look can change values without it. Then the name is
+// corrected here, the player's values stay. Never the other way round: Custom stays Custom. Looked at twice, some frames apart,
+// because the menu sets the name first and runs the file after it.
+void R_AAA_CheckLook()
+{
+	static char s_name[MAX_QPATH];
+	static lookValue_t s_want[40];
+	static int s_wants, s_wrong, s_tick;
+	if (!s_lookMine || (++s_tick & 15)) return;
+	const char* name = ri.Cvar_VariableString("rmd_preset");
+	if (Q_stricmp(name, s_name))
+	{
+		Q_strncpyz(s_name, name, sizeof(s_name));
+		s_wants = s_wrong = 0;
+		if (!Q_stricmpn(name, "exec rmd_", 9) && !ReadLook(s_name + 5, s_want, ARRAY_LEN(s_want), &s_wants))
+			ri.Cvar_Set("rmd_preset", "echo " REND_LOOK_NAME ": own settings");	// no such look
+		return;
+	}
+	bool same = true;
+	for (int i = 0; i < s_wants && same; i++)	// a look also switches the game's own solid core off, that is no row of its page
+		same = Q_stricmpn(s_want[i].name, "rmd_", 4) || fabsf(static_cast<float>(atof(ri.Cvar_VariableString(s_want[i].name)) - atof(s_want[i].value))) < 0.001f;
+	s_wrong = same ? 0 : s_wrong + 1;
+	if (s_wrong < 2) return;
+	s_wrong = 0;
+	ri.Cvar_Set("rmd_preset", "echo " REND_LOOK_NAME ": own settings");	// the menu's own text for Custom
+}
+
 void R_AAA_Register()
 {
 	for (auto& v : s_v)
-		v.cv = ri.Cvar_Get(v.name, v.def, CVAR_ARCHIVE);
-	s_roomLights = ri.Cvar_Get("rmd_roomLights", "1", 0);	// not kept: a map always starts with its lamps on
+		v.cv = RMD_Cvar(v.name, v.def, CVAR_ARCHIVE);
+	s_roomLights = RMD_Cvar("rmd_roomLights", "1", 0);	// not kept: a map always starts with its lamps on
 	if (s_levelMap[0]) ri.Cvar_Set("rmd_roomLights", "1");
 
 	// a level load names its map before the renderer restarts; a vid_restart in a running map does not
-	if (s_levelMap[0])
+	// (the renderer can restart a second time in the load, when "mapname" is still "nomap" or the map before)
+	if (s_levelMap[0] && (s_levelNew || ri.Cvar_VariableIntegerValue("sv_running")))
 		Q_strncpyz(s_map, s_levelMap, sizeof(s_map));
 	else if (ri.Cvar_VariableIntegerValue("sv_running"))
-		Q_strncpyz(s_map, ri.Cvar_VariableString("mapname"), sizeof(s_map));
+		Q_strncpyz(s_map, COM_SkipPath(ri.Cvar_VariableString("mapname")), sizeof(s_map));	// MP: "mp/duel6"
 	else
+	{
 		s_map[0] = '\0';
-	s_levelMap[0] = '\0';
+#ifndef SP_GAME
+		// a client of another server: the engine says which map it is on its way to (cl_main.cpp, CL_InitRenderer)
+		Q_strncpyz(s_map, COM_SkipPath(ri.Cvar_VariableString("cl_levelMap")), sizeof(s_map));
+#endif
+	}
+	s_levelNew = false;
 
 	const bool own = s_own = LoadScene(s_map);
 	R_OUT_Load(s_dataMap);
-	// one DLL, two renderers: as MovieDuels-RendMD-rend2 it has the RendMD look, under any other name it is rend2 with larger maps
+	// one DLL, two renderers: as <mod>-RendMD9 it has the RendMD9 look, under any other name it is rend2 with larger maps
 	const char* self = ri.Cvar_VariableString("cl_renderer");
-	const bool plain = self && self[0] && !Q_stristr(self, "RendMD") && s_v[V_ON].cv->integer < 2;
+	const bool plain = self && self[0] && !Q_stristr(self, REND_LOOK_NAME) && s_v[V_ON].cv->integer < 2;
+	s_lookMine = !plain;
+	if (s_lookMine) { LeaveFilm(); NewLooks(); }
 	s_active = !plain && s_v[V_ON].cv->integer && s_map[0] && r_hdr->integer && r_depthPrepass->integer && (own || s_v[V_ALLMAPS].cv->integer);
 	s_history = 0;
 	s_vpFrame = s_jitterFrame = -1;
@@ -214,18 +324,40 @@ void R_AAA_Register()
 	if (s_active)
 	{
 		tr.hdrLighting = qtrue;	// the models the server loads before the map must know as well
-		ri.Printf(PRINT_ALL, "RendMD: on for %s, %s\n", s_map, own ? "with its own light" : "with the light the map came with");
+		ri.Printf(PRINT_ALL, REND_LOOK_NAME ": on for %s, %s\n", s_map, own ? "with its own light" : "with the light the map came with");
 	}
 }
 
 bool R_AAA() { return s_active; }
 bool R_AAA_Linear() { return s_active; }
+bool R_AAA_FlatSabers() { return s_active && V(V_SABER3D) <= 0.0f; }
+// Flat sabers look as they do in rend2: the pictures are added up as they were painted, go through rend2's tone curve and get its
+// dynamic glow. None of that is possible inside the scene in linear light (a hard edge around the glow, a grey blade), so they are
+// drawn to tr.bladeImage and tr.glowImage, hidden by what stands in front as usual, and fsFinal puts them on the finished picture.
+static bool s_bladeDrawn = false;
+bool R_AAA_BladeLayer() { return tr.bladeImage && tr.ssrMaskImage && s_texDown && R_AAA_FlatSabers() && !s_cubemapPass && !(backEnd.refdef.rdflags & RDF_NOWORLDMODEL) && !(backEnd.viewParms.flags & VPF_DEPTHSHADOW) && !backEnd.viewParms.targetFbo; }
+void R_AAA_BladeDrawn() { s_bladeDrawn = true; }
+extern float s_adaptNow;
+float R_AAA_PaintedScale() { return 1.0f / Q_max(0.05f, s_adaptNow * powf(2.0f, V(V_EXPOSURE) + s_scene.exposure)); }
 bool R_AAA_Film() { return s_active && s_scene.own && V(V_FILM) > 0.0f; }
 float R_AAA_LightScale()
 {
 	return R_AAA() ? Com_Clamp(0.0f, 8.0f, V(V_SABERLIGHT)) : 1.0f;
 }
 
+// the map's fog: a display colour to linear light; [3] is the power the fog shaders put on its strength, because the same share
+// of fog looks thicker over dark things in linear light than in display space
+void R_AAA_FogColor(vec4_t color)
+{
+	if (!s_active)
+	{
+		color[3] = 1.0f;
+		return;
+	}
+	for (int i = 0; i < 3; i++)
+		color[i] = powf(Q_max(color[i], 0.0f), Com_Clamp(0.5f, 3.0f, V(V_MAPFOGCOLOR)));
+	color[3] = Com_Clamp(1.0f, 3.0f, V(V_MAPFOG));
+}
 float R_AAA_ToLinear(const float v) { return s_active ? powf(Q_max(v, 0.0f), 2.2f) : v; }
 void R_AAA_CubemapPass(const int begin) { s_cubemapPass = begin; }
 
@@ -266,7 +398,7 @@ static int LeaveAlone(const char* path)
 		if (ri.FS_ReadFile("rendmd/leave_alone.cfg", &buf) > 0 && buf)
 		{
 			const char* p = static_cast<const char*>(buf);
-			COM_BeginParseSession();
+			RMD_BeginParse();
 			while (n < 64)
 			{
 				const char* t = COM_ParseExt(&p, qtrue);
@@ -275,7 +407,7 @@ static int LeaveAlone(const char* path)
 				t = COM_ParseExt(&p, qfalse);
 				if (l && t[0]) { Q_strncpyz(word[n], t, 32); level[n++] = l; }
 			}
-			COM_EndParseSession();
+			RMD_EndParse();
 			ri.FS_FreeFile(buf);
 		}
 	}
@@ -315,7 +447,7 @@ static void CharacterMaterial(shaderStage_t* stage, const char* base)
 		else if (kind == HAIR && !has("lash")) VectorSet4(stage->skinParams, 0.0f, 0.0f, 0.0f, -2.0f);
 		else if (kind == EYE && !has("lash brow")) VectorSet4(stage->skinParams, 0.0f, 0.0f, 0.0f, -3.0f);
 	}
-	if (!ownNormal && r_normalMapping->integer)
+	if (!ownNormal && r_normalMapping->integer && stage->bundle[0].image[0])
 	{	// the bumps the engine makes up from the painted shading (r_genNormalMaps) emboss it: a flat normal instead
 		stage->bundle[TB_NORMALMAP] = stage->bundle[0];
 		stage->bundle[TB_NORMALMAP].numImageAnimations = 0;
@@ -350,6 +482,18 @@ static void CharacterMaterial(shaderStage_t* stage, const char* base)
 	}
 }
 
+// a floor by its name, but one of sand or rock: "geo_floor", "sandfloor2". nobody polishes it
+static bool NaturalFloor(const char* base)
+{
+	static const char* const words[] = { "geo_floor", "sand", "dirt", "rock", "cave", "mud", "snow", "grass", "gravel", "ground", "desert" };
+	if (!Q_stristr(base, "floor"))
+		return false;
+	const char* file = strrchr(base, '/');
+	for (const char* w : words)
+		if (Q_stristr(file ? file : base, w)) return true;
+	return false;
+}
+
 bool R_AAA_Material(shaderStage_t* stage, const char* diffuseName, const int flags, int* defs)
 {
 	if (!s_active || !V(V_MATERIALS))
@@ -372,7 +516,7 @@ bool R_AAA_Material(shaderStage_t* stage, const char* diffuseName, const int fla
 	COM_StripExtension(diffuseName, base, sizeof(base));
 	const int dataFlags = (flags & ~(IMGFLAG_GENNORMALMAP | IMGFLAG_SRGB)) | IMGFLAG_NOLIGHTSCALE;
 
-	if (r_normalMapping->integer && !stage->bundle[TB_NORMALMAP].image[0])
+	if (s_own && r_normalMapping->integer && !stage->bundle[TB_NORMALMAP].image[0])	// only maps with data of their own have pictures there
 	{
 		Com_sprintf(name, sizeof(name), "rendmd/%s/%s_n", s_map, base);
 		if (image_t* img = R_FindImageFile(name, IMGTYPE_NORMAL, dataFlags))
@@ -385,9 +529,12 @@ bool R_AAA_Material(shaderStage_t* stage, const char* diffuseName, const int fla
 	}
 	if (r_specularMapping->integer && !stage->bundle[TB_SPECULARMAP].image[0])
 	{
-		Com_sprintf(name, sizeof(name), "rendmd/%s/%s_rmo", s_map, base);
 		stage->specularType = SPEC_RMO;
-		R_LoadPackedMaterialImage(stage, name, dataFlags);
+		if (s_own)
+		{
+			Com_sprintf(name, sizeof(name), "rendmd/%s/%s_rmo", s_map, base);
+			R_LoadPackedMaterialImage(stage, name, dataFlags);
+		}
 		if (!stage->bundle[TB_ORMSMAP].image[0])
 		{
 			float rough = 0.6f, metal = 0.0f;
@@ -398,6 +545,7 @@ bool R_AAA_Material(shaderStage_t* stage, const char* diffuseName, const int fla
 			{
 				if (strstr(low, r.key)) { rough = r.rough; metal = r.metal; break; }
 			}
+			if (NaturalFloor(base)) { rough = 0.9f; metal = 0.0f; }
 			// a plain white map: the scales are the values
 			stage->bundle[TB_SPECULARMAP] = stage->bundle[0];
 			stage->bundle[TB_SPECULARMAP].numImageAnimations = 0;
@@ -411,7 +559,7 @@ bool R_AAA_Material(shaderStage_t* stage, const char* diffuseName, const int fla
 		static const char* const polished[] = { "floor", "walkway", "genbase", "marble" };
 		for (const char* k : polished)
 		{
-			if (Q_stristr(base, k)) { stage->specularScale[1] = Q_stristr(base, "naboo/t_floor") ? 1.3f : Q_stristr(base, "genwalkway") || Q_stristr(base, "genbase") || Q_stristr(base, "console") ? 0.8f : 0.45f; break; }	// lacquer in the corridor, polish elsewhere
+			if (Q_stristr(base, k) && !NaturalFloor(base)) { stage->specularScale[1] = Q_stristr(base, "naboo/t_floor") ? 1.3f : Q_stristr(base, "genwalkway") || Q_stristr(base, "genbase") || Q_stristr(base, "console") ? 0.8f : 0.45f; break; }	// lacquer in the corridor, polish elsewhere
 		}
 	}
 	if (Q_stristr(base, "brick") || Q_stristr(base, "stone"))
@@ -715,7 +863,17 @@ void R_AAA_LoadBake()
 	const int perX = tr.lightmapsPerAtlasSide[0], perY = tr.lightmapsPerAtlasSide[1];
 	if (h[0] != 0x314C4D52 || h[1] != 1 || need != static_cast<size_t>(len) || (pages && (tr.lightmapAtlasSize[0] <= 0 || !tr.lightmaps || pages > perX * perY || perX * S > glConfig.maxTextureSize)))
 	{
-		ri.Printf(PRINT_WARNING, "RendMD: light.rmd does not fit this map\n");
+		ri.Printf(PRINT_WARNING, REND_LOOK_NAME ": light.rmd does not fit this map\n");
+		ri.FS_FreeFile(buf);
+		return;
+	}
+	s_bake.vertId = static_cast<int*>(malloc(verts * 4 + 4));
+	s_bake.vertCol = static_cast<uint32_t*>(malloc(verts * 4 + 4));
+	s_bake.cells = static_cast<uint32_t*>(malloc(static_cast<size_t>(cells) * 32 + 4));
+	if (!s_bake.vertId || !s_bake.vertCol || !s_bake.cells)
+	{	// before anything of the map is replaced: it keeps its own light
+		ri.Printf(PRINT_WARNING, REND_LOOK_NAME ": no memory for light.rmd\n");
+		FreeBake();
 		ri.FS_FreeFile(buf);
 		return;
 	}
@@ -753,7 +911,7 @@ void R_AAA_LoadBake()
 	for (int i = 0; i < pages; i++)
 		qglTexSubImage2D(GL_TEXTURE_2D, 0, i % perX * D, i / perX * D, D, D, GL_RGB, GL_UNSIGNED_BYTE, dp + static_cast<size_t>(i) * D * D * 3);
 	qglPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-	ri.Printf(PRINT_ALL, "RendMD: light upload, GL error %x, texture %d replaces %d\n", qglGetError(), light->texnum, tr.lightmaps[0]->texnum);
+	ri.Printf(PRINT_ALL, REND_LOOK_NAME ": light upload, GL error %x, texture %d replaces %d\n", qglGetError(), light->texnum, tr.lightmaps[0]->texnum);
 	GL_SelectTexture(0);
 	tr.lightmaps[0] = light;
 	if (!tr.deluxemaps)
@@ -778,9 +936,9 @@ void R_AAA_LoadBake()
 		GL_SelectTexture(0);
 	}
 	s_bake.verts = verts;
-	s_bake.vertId = static_cast<int*>(malloc(verts * 4 + 4)); memcpy(s_bake.vertId, v, verts * 4);
-	s_bake.vertCol = static_cast<uint32_t*>(malloc(verts * 4 + 4)); memcpy(s_bake.vertCol, v + verts * 4, verts * 4);
-	s_bake.cells = static_cast<uint32_t*>(malloc(static_cast<size_t>(cells) * 32 + 4)); memcpy(s_bake.cells, v + verts * 8, static_cast<size_t>(cells) * 32);
+	memcpy(s_bake.vertId, v, verts * 4);
+	memcpy(s_bake.vertCol, v + verts * 4, verts * 4);
+	memcpy(s_bake.cells, v + verts * 8, static_cast<size_t>(cells) * 32);
 	for (int i = 0; i < 3; i++)
 	{
 		s_bake.vol[i] = h[6 + i];
@@ -792,7 +950,7 @@ void R_AAA_LoadBake()
 	s_bake.on = true;
 	LoadDim(px, dp, pages, S, D, perX, cells);
 	LoadBakeVolumes();
-	ri.Printf(PRINT_ALL, "RendMD: baked light, %d pages of %d, volume %d x %d x %d\n", pages, S, h[6], h[7], h[8]);
+	ri.Printf(PRINT_ALL, REND_LOOK_NAME ": baked light, %d pages of %d, volume %d x %d x %d\n", pages, S, h[6], h[7], h[8]);
 	ri.FS_FreeFile(buf);
 }
 
@@ -870,7 +1028,7 @@ void R_AAA_FindLava(const world_t* w)
 		if (all.size() <= 8 || slack > 4096.0f) break;
 	}
 	for (const r_t& a : all) if (s_heat.n < 8) { VectorCopy4(a.b, s_heat.box[s_heat.n]); s_heat.z[s_heat.n++] = a.z; }
-	if (s_heat.n) ri.Printf(PRINT_ALL, "RendMD: %d lava lakes, first at height %.0f\n", s_heat.n, s_heat.z[0]);
+	if (s_heat.n) ri.Printf(PRINT_ALL, REND_LOOK_NAME ": %d lava lakes, first at height %.0f\n", s_heat.n, s_heat.z[0]);
 }
 
 bool R_AAA_BakeEntity(const vec3_t point, trRefEntity_t* ent)
@@ -979,20 +1137,28 @@ void R_AAA_Body(const vec3_t bounds, const vec4_t* spheres, const int count)
 	}
 }
 
-// the character the lens looks at: the nearest one around the middle of the view
+// the character the lens looks at: the nearest one around the middle of the view. Aimed at the part of the body that is nearest
+// to the middle, not at the hips: in a small cockpit (kejim_post) those are far outside the picture while the face fills it
 static float LensTarget()
 {
 	float best = 1e9f, dist = 0.0f;
 	for (int i = 0; i < s_bodies; i++)
 	{
-		vec3_t d; VectorSubtract(s_body[i], backEnd.viewParms.ori.origin, d);
-		const float z = DotProduct(d, backEnd.viewParms.ori.axis[0]);
-		if (z < 16.0f || z > 1500.0f) continue;
-		const float x = DotProduct(d, backEnd.viewParms.ori.axis[1]) / z, y = DotProduct(d, backEnd.viewParms.ori.axis[2]) / z;
-		const float off = sqrtf(x * x + y * y * 0.4f);
-		if (off > 0.75f) continue;
-		const float score = z * (0.35f + off);
-		if (score < best) { best = score; dist = z; }
+		float bodyOff = 1e9f, bodyZ = 0.0f;
+		for (int k = -1; k < 8; k++)
+		{
+			const float* const part = k < 0 ? s_body[i] : s_sphere[i * 8 + k];
+			if (k >= 0 && part[2] < -9e5f) continue;	// not used
+			vec3_t d; VectorSubtract(part, backEnd.viewParms.ori.origin, d);
+			const float z = DotProduct(d, backEnd.viewParms.ori.axis[0]);
+			if (z < 4.0f || z > 1500.0f) continue;
+			const float x = DotProduct(d, backEnd.viewParms.ori.axis[1]) / z, y = DotProduct(d, backEnd.viewParms.ori.axis[2]) / z;
+			const float off = sqrtf(x * x + y * y * 0.4f);
+			if (off < bodyOff) { bodyOff = off; bodyZ = z; }
+		}
+		if (bodyOff > 0.75f) continue;
+		const float score = bodyZ * (0.35f + bodyOff);
+		if (score < best) { best = score; dist = bodyZ; }
 	}
 	return dist;
 }
@@ -1096,9 +1262,9 @@ void R_AAA_FillCamera(aaaConst_t* out, const viewParms_t* vp, const bool mainVie
 		}
 	}
 	memcpy(out->prevViewProjection, s_prevVP, sizeof(matrix_t));
-	const bool ssr = view && s_history > 0 && V(V_SSR) > 0.0f;
+	const bool ssr = view && s_history > 0 && V(V_SSR) > 0.0f && V(V_SSRSTEPS) > 0.0f;
 	VectorSet4(out->params0, s_v[V_DEBUG].cv->integer >= 4 ? s_v[V_DEBUG].cv->integer == 4 ? 2.0f : s_v[V_DEBUG].cv->integer : 1.0f, ssr ? 1.0f : 0.0f, view ? Com_Clamp(0.0f, 1.0f, V(V_CONTACT)) : 0.0f, Q_max(0.0f, s_own ? V(V_EMISSIVE) : 1.0f + 0.35f * (V(V_EMISSIVE) - 1.0f)));	// where the map's own light stays, big glowing pictures are common: lower
-	VectorSet4(out->params1, Q_max(0.0f, V(V_SABER)), static_cast<float>(backEndData->realFrameNumber % 64),
+	VectorSet4(out->params1, R_AAA_FlatSabers() ? -R_AAA_PaintedScale() : Q_max(0.0f, V(V_SABER)), V(V_TAA) ? static_cast<float>(backEndData->realFrameNumber % 64) : -1.0f,
 		Com_Clamp(8.0f, 48.0f, V(V_SSRSTEPS)), Com_Clamp(64.0f, 8192.0f, V(V_SSRDIST)));
 	// eye distance = params2.x / (ndc depth + params2.y)
 	VectorSet4(out->params2, vp->projectionMatrix[14], vp->projectionMatrix[10], static_cast<float>(MIPS - 1), Com_Clamp(0.0f, 1.0f, V(V_SSR)));
@@ -1246,6 +1412,7 @@ void main()
 	ivec2 ip = ivec2(gl_FragCoord.xy), hi = textureSize(t0, 0) - 1;
 	vec3 cur = texelFetch(t0, ip, 0).rgb;
 	if (any(isnan(cur)) || any(isinf(cur))) cur = vec3(0.0);
+	if (p0.z >= 1.0) { o = vec4(cur, 1.0); return; }	// smoothing off: the picture as it is, without the 18 samples around it
 	vec3 m1 = vec3(0.0), m2 = vec3(0.0), lo = vec3(9.0), up = vec3(-9.0);
 	float best = 2.0; ivec2 bp = ip;
 	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++)
@@ -1275,8 +1442,10 @@ void main()
 	vec3 ce = 0.5 * (bmin + bmax), ex = 0.5 * (bmax - bmin) + 1e-5, dv = h - ce, av = abs(dv / ex);
 	float mx = max(av.x, max(av.y, av.z));
 	if (mx > 1.0) h = ce + dv / mx;
-	float mask = clamp(texelFetch(t4, ip, 0).r, 0.0, 1.0);	// a saber blade moves without motion vectors
-	float a = clamp(max(p0.z + min(speed * 0.004, 0.08), mask * 0.35), 0.0, 1.0);
+	vec2 marks = texelFetch(t4, ip, 0).rg;
+	float mask = clamp(marks.r, 0.0, 1.0);	// a saber blade moves without motion vectors
+	float drop = clamp(marks.g - marks.r, 0.0, 1.0);	// so do rain and snow, and a drop is in a pixel for one frame only
+	float a = clamp(max(max(p0.z + min(speed * 0.004, 0.08), mask * 0.35), drop * 0.9), 0.0, 1.0);
 	o = vec4(Dec(mix(h, Enc(cur), a)), 1.0);
 }
 )";
@@ -1692,6 +1861,8 @@ void main()
 // depth of field; t0 colour t1 depth; p0 1/size, depth scale, bias; p1 focus distance (0 auto), max radius in pixels, strength
 static const char* const fsDof = R"(
 float Z(vec2 u) { float d = textureLod(t1, u, 0.0).r; return d < 0.3 ? 40.0 : p0.z / (d * 2.0 - 1.0 + p0.w); }
+// the depth of a body, 10 units to both sides, stays sharp: matters only close to the camera
+float Coc(float z, float f) { return clamp(sign(z - f) * max(abs(z - f) - 10.0, 0.0) / z * p1.z, -1.0, 1.0) * p1.y; }
 void main()
 {
 	float focus = p1.x;
@@ -1700,13 +1871,13 @@ void main()
 		focus = 1e9;
 		for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) focus = min(focus, max(Z(vec2(0.5) + vec2(x, y) * 0.02), 60.0));
 	}
-	float z = Z(uv), coc = clamp((1.0 - focus / z) * p1.z, -1.0, 1.0) * p1.y;
+	float z = Z(uv), coc = Coc(z, focus);
 	vec3 sum = textureLod(t0, uv, 0.0).rgb; float w = 1.0; float ang = Noise(gl_FragCoord.xy) * 6.2831853;
 	for (int i = 1; i <= 56; i++)
 	{
 		float r = sqrt(float(i) / 56.0) * p1.y; ang += 2.3999632;
 		vec2 u = uv + vec2(cos(ang), sin(ang)) * r * p0.xy;
-		float zs = Z(u), cs = clamp((1.0 - focus / zs) * p1.z, -1.0, 1.0) * p1.y;
+		float zs = Z(u), cs = Coc(zs, focus);
 		float reach = zs > z ? min(abs(cs), abs(coc) * 2.0) : abs(cs);
 		float k = smoothstep(r - 1.0, r + 1.0, reach);
 		vec3 s = textureLod(t2, u, clamp(log2(max(p1.y * 0.36, 1.0)), 0.0, 3.0)).rgb;
@@ -1719,7 +1890,35 @@ void main()
 
 // final: t0 colour t1 bloom t2 levels; p0 exposure, bloom, contrast, saturation; p1 vignette, grain, time, aspect; p2 adaptation: middle, least, most, on; p3 debug
 static const char* const fsFinal = R"(
-uniform vec4 lp[8]; uniform vec4 lc[8]; uniform vec4 p5, p6, p7;
+uniform vec4 lp[8]; uniform vec4 lc[8]; uniform vec4 p5, p6, p7, p8, p9, p10; uniform sampler2D t5;
+// rend2's tone curve (tonemap.glsl) and the way back
+float Rend2Curve(float x) { return (0.22 * x * x + 0.03 * x + 0.002) / (0.22 * x * x + 0.30 * x + 0.06) - 0.01 / 0.30; }
+vec3 Rend2Curve(vec3 x) { return vec3(Rend2Curve(x.r), Rend2Curve(x.g), Rend2Curve(x.b)); }
+vec3 Rend2Before(vec3 y)
+{
+	y += 0.01 / 0.30;
+	vec3 a = 0.22 * (1.0 - y), b = 0.03 - 0.30 * y, c = 0.002 - 0.06 * y;
+	return (-b + sqrt(max(b * b - 4.0 * a * c, vec3(0.0)))) / (2.0 * a);
+}
+// flat sabers   t4 blade t5 glow   p8 exposure, tone min avg max   p9 automatic brightness min max, glow blend, glow strength   p10 jitter of this frame
+vec3 Blades(vec3 c, vec2 u)
+{
+	vec3 blade = textureLod(t4, u, 0.0).rgb;
+	if (max(blade.r, max(blade.g, blade.b)) > 0.0)
+	{	// where rend2 would have the room behind it, plus the blade, through the curve
+		float level = texelFetch(t2, ivec2(0), 0).g * 20.0 - 10.0;
+		if (p2.w > 0.5) level /= 2.2;	// measured in linear light here
+		float white = Rend2Curve(p8.w - p8.y);
+		vec3 x = Rend2Before(clamp(c, 0.0, 1.0) * white) + blade * p8.x * p8.z / exp2(clamp(level, -p9.y, -p9.x));
+		c = clamp(Rend2Curve(x) / white, 0.0, 1.0);
+	}
+	if (p9.z > 0.0)
+	{
+		vec3 glow = clamp(textureLod(t5, u, 0.0).rgb * p9.w, 0.0, 1.0);
+		c = p9.z > 1.5 ? glow + c * (1.0 - glow) : c + glow;
+	}
+	return c;
+}
 const mat3 AIn = mat3(0.59719, 0.35458, 0.04823, 0.07600, 0.90834, 0.01566, 0.02840, 0.13383, 0.83777);
 const mat3 AOut = mat3(1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276, 1.07602);
 vec3 Aces(vec3 c)
@@ -1798,22 +1997,91 @@ void main()
 	c = mix(12.92 * c, 1.055 * pow(c, vec3(0.4166666)) - 0.055, greaterThanEqual(c, vec3(0.0031308)));
 	float n = fract(sin(dot(gl_FragCoord.xy + fract(p1.z) * 97.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
 	float l = Luma(c);
-	o = vec4(c + n * (p1.y * 0.05 * sqrt(max(l, 0.0)) * (1.0 - l) + 1.0 / 255.0), 1.0);
+	c += n * (p1.y * 0.05 * sqrt(max(l, 0.0)) * (1.0 - l) + 1.0 / 255.0);
+	if (p8.w > 0.0) c = Blades(c, w + p10.xy);
+	o = vec4(c, 1.0);
 }
 )";
 
 static const char* const fsCopy = "void main() { o = textureLod(t0, uv, 0.0) * p0.x; }\n";
+static const char* const fsBlade = "void main() { vec3 b = min(textureLod(t0, uv, 0.0).rgb, vec3(1.0)); o = vec4(pow(b, vec3(2.2)) * (1.0 + 1.6 * smoothstep(0.55, 1.0, max(b.r, max(b.g, b.b)))) * p0.x, 0.0); }\n";
 static const char* const fsShowMotion = "void main() { o = vec4(abs(texture(t0, uv).rg) * 40.0, 0.0, 1.0); }\n";
 
 struct prog_t { const char* name; const char* const* text; GLuint id; GLint p[11], m0, lp, lc, lb, ms; };
-enum { P_TAA, P_DOWN, P_UP, P_FOG, P_TILE, P_BLUR, P_DOF, P_FINAL, P_COPY, P_MOTION, P_SABER, P_CLASH, P_SPARK, P_AIR, P_DARK, P_OPEN, P_ROOM, P_DUST, P_COUNT };
+enum { P_TAA, P_DOWN, P_UP, P_FOG, P_TILE, P_BLUR, P_DOF, P_FINAL, P_COPY, P_MOTION, P_SABER, P_CLASH, P_SPARK, P_AIR, P_DARK, P_OPEN, P_ROOM, P_DUST, P_BLADE, P_COUNT };
 static prog_t s_prog[P_COUNT] = {
 	{ "taa", &fsTaa }, { "down", &fsDown }, { "up", &fsUp }, { "fog", &fsFog }, { "tile", &fsTile },
 	{ "blur", &fsBlur }, { "dof", &fsDof }, { "final", &fsFinal }, { "copy", &fsCopy }, { "motion", &fsShowMotion },
-	{ "saber", &fsSaber }, { "clash", &fsClash }, { "spark", &fsSpark }, { "air", &fsAir }, { "dark", &fsDark }, { "open", &fsOpen }, { "room", &fsRoom }, { "dust", &fsDust }
+	{ "saber", &fsSaber }, { "clash", &fsClash }, { "spark", &fsSpark }, { "air", &fsAir }, { "dark", &fsDark }, { "open", &fsOpen }, { "room", &fsRoom }, { "dust", &fsDust }, { "blade", &fsBlade }
 };
 
 // the GL context goes away: its names mean nothing in the next one
+static GLuint s_levelPbo[3];
+static int s_levelFrame;
+float s_adaptNow = 1.0f;	// what the automatic brightness multiplies the picture with, two frames old
+static float s_levelNow;		// the average brightness it comes from, as a power of two
+void R_AAA_Rend2Tone(float* exposure, float* white)
+{
+	const float* tone = tr.refdef.toneMinAvgMaxLinear;
+	const float w = tone[2] - tone[0];
+	*white = Q_max(0.05f, (0.22f * w * w + 0.03f * w + 0.002f) / (0.22f * w * w + 0.30f * w + 0.06f) - 0.01f / 0.30f);
+	// measured in linear light here, in display colours there
+	*exposure = powf(2.0f, r_cameraExposure->value + tr.overbright) * tone[1]
+		/ powf(2.0f, Com_Clamp(-tr.refdef.autoExposureMinMax[1], -tr.refdef.autoExposureMinMax[0], s_levelNow / 2.2f));
+}
+
+// A dark set around brightly lit faces (the cockpit at the start of kejim_post: black windows, two people in full light) must not be
+// opened up like a dark room, or the faces glow. The brightest character near the camera sets how far the brightness may go up.
+static float s_litNow, s_lit, s_litMax = 4.5f;
+static int s_litFrame = -1;
+void R_AAA_LitBody(const trRefEntity_t* ent)
+{
+	if (!s_active || !ent->e.ghoul2 || (ent->e.renderfx & (RF_THIRD_PERSON | RF_DEPTHHACK)) || (tr.refdef.rdflags & RDF_NOWORLDMODEL)) return;
+	if (tr.frameCount != s_litFrame) { s_lit = tr.frameCount == s_litFrame + 1 ? s_litNow : 0.0f; s_litNow = 0.0f; s_litFrame = tr.frameCount; }
+	vec3_t to; VectorSubtract(ent->e.origin, tr.refdef.vieworg, to); to[2] += 24.0f;
+	const float len = VectorNormalize(to);
+	if (len > 260.0f || (len > 40.0f && DotProduct(to, tr.refdef.viewaxis[0]) < 0.5f)) return;
+	const float l = (0.2126f * (ent->ambientLight[0] + ent->directedLight[0]) + 0.7152f * (ent->ambientLight[1] + ent->directedLight[1]) + 0.0722f * (ent->ambientLight[2] + ent->directedLight[2])) / 255.0f;
+	s_litNow = Q_max(s_litNow, l * (1.0f - Com_Clamp(0.0f, 1.0f, (len - 180.0f) / 80.0f)));
+}
+
+static float AdaptMax()
+{
+	return s_litMax;
+}
+
+static void FollowLitBody(const bool snap)
+{
+	const float want = Com_Clamp(2.0f, 4.5f, 2.5f / Q_max(0.1f, tr.frameCount - s_litFrame > 2 ? 0.0f : Q_max(s_lit, s_litNow)));
+	s_litMax = snap ? want : s_litMax + (want - s_litMax) * Com_Clamp(0.0f, 1.0f, 0.004f * backEnd.refdef.frameTime);
+}
+
+static float AdaptMin() { return 0.7f; }
+
+static void ReadAdaptation(const bool autoExp)
+{
+	if (!autoExp) { s_adaptNow = 2.0f; return; }
+	float px[4] = {};
+	if (!s_levelPbo[0])
+	{
+		qglGenBuffers(3, s_levelPbo);
+		for (const GLuint b : s_levelPbo) { qglBindBuffer(GL_PIXEL_PACK_BUFFER, b); qglBufferData(GL_PIXEL_PACK_BUFFER, sizeof(px), nullptr, GL_STREAM_READ); }
+		s_levelFrame = 0;
+	}
+	FBO_Bind(tr.calcLevelsFbo);
+	qglBindBuffer(GL_PIXEL_PACK_BUFFER, s_levelPbo[s_levelFrame % 3]);
+	qglReadPixels(0, 0, 1, 1, GL_RGBA, GL_FLOAT, nullptr);
+	if (++s_levelFrame >= 3)
+	{
+		qglBindBuffer(GL_PIXEL_PACK_BUFFER, s_levelPbo[s_levelFrame % 3]);
+		qglGetBufferSubData(GL_PIXEL_PACK_BUFFER, 0, sizeof(px), px);
+		s_levelNow = px[1] * 20.0f - 10.0f;
+		const float avg = powf(2.0f, s_levelNow);
+		s_adaptNow = Com_Clamp(AdaptMin(), AdaptMax(), powf(0.105f / Q_max(avg, 1e-5f), 0.58f));
+	}
+	qglBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+}
+
 void R_AAA_Shutdown(const bool contextLost)
 {
 	R_OUT_Shutdown(contextLost);
@@ -1822,6 +2090,7 @@ void R_AAA_Shutdown(const bool contextLost)
 	for (auto& p : s_prog)
 		p.id = 0;
 	s_texDown = s_texUp = s_texTile = s_texAir = s_texRoom = s_fbo = 0;
+	s_levelPbo[0] = s_levelPbo[1] = s_levelPbo[2] = 0;
 	FreeBake();	// this DLL may be about to go: another renderer was chosen
 }
 
@@ -1987,6 +2256,7 @@ static void DrawHaze(FBO_t* srcFbo)
 	GL_State(GLS_DEPTHTEST_DISABLE | GLS_SRCBLEND_ONE | GLS_DSTBLEND_SRC_ALPHA);
 	qglColorMaski(1, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
 	qglColorMaski(2, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+	qglColorMaski(3, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
 	const prog_t* p = Use(P_FOG);
 	qglUniformMatrix4fv(p->m0, 1, GL_FALSE, s_curInvVP);
 	U(p->p[0], eye[0], eye[1], eye[2], fog * (s_scene.haze[3] > 0.0f ? s_scene.haze[3] : 0.00006f * WideAir()));
@@ -2096,7 +2366,7 @@ static void DrawBlades(const GLuint target, const float focus)
 		VectorCopy(b.base, pts[0]); VectorMA(b.base, b.len, b.dir, pts[1]);
 		VectorCopy(b.wasBase, pts[2]); VectorMA(b.wasBase, b.len, b.wasDir, pts[3]);
 		if (!ScreenBox(pts, 4, 16.0f, bx)) continue;
-		if (!p) { p = Use(P_DARK); qglUniformMatrix4fv(p->m0, 1, GL_FALSE, s_curInvVP); U(p->p[0], eye[0], eye[1], eye[2], px); }
+		if (!p) { p = Use(P_DARK); if (!p) break; qglUniformMatrix4fv(p->m0, 1, GL_FALSE, s_curInvVP); U(p->p[0], eye[0], eye[1], eye[2], px); }
 		GL_SetViewportAndScissor(0, 0, s_width, s_height);
 		qglScissor(bx[0], bx[1], bx[2], bx[3]);
 		U(p->p[1], b.base[0], b.base[1], b.base[2], b.radius * 1.6f);
@@ -2113,14 +2383,14 @@ static void DrawBlades(const GLuint target, const float focus)
 		const float f = k.power > 0.0f ? R_AAA_ClashPower(k, now) : 0.0f;
 		int bx[4];
 		if (f <= 0.01f || !ScreenBox(&k.at, 1, 70.0f, bx)) continue;
-		if (!p) { p = Use(P_CLASH); qglUniformMatrix4fv(p->m0, 1, GL_FALSE, s_curInvVP); }
-		// once the blades part the ball shrinks and is gone in a few frames, it must not hang in the air
-		const float left = expf(-Q_max(0, now - k.seen - 17) * 0.040f);
+		if (!p) { p = Use(P_CLASH); if (!p) break; qglUniformMatrix4fv(p->m0, 1, GL_FALSE, s_curInvVP); }
 		float c[4];
 		for (int r = 0; r < 4; r++) c[r] = s_curVP[r] * k.at[0] + s_curVP[4 + r] * k.at[1] + s_curVP[8 + r] * k.at[2] + s_curVP[12 + r];
 		GL_SetViewportAndScissor(0, 0, s_width, s_height);
 		qglScissor(bx[0], bx[1], bx[2], bx[3]);
 		U(p->p[0], eye[0], eye[1], eye[2]);
+		// once the blades part the ball shrinks and is gone in a few frames, it must not hang in the air
+		const float left = expf(-Q_max(0, now - k.seen - 17) * 0.040f);
 		U(p->p[1], k.at[0], k.at[1], k.at[2], (2.6f + 3.4f * Q_min(f, 1.4f)) * (0.35f + 0.65f * left));
 		U(p->p[2], k.color[0], k.color[1], k.color[2], (0.45f + 0.75f * f) * left);
 		U(p->p[3], c[0] / Q_max(c[3], 0.1f) * 0.5f + 0.5f, c[1] / Q_max(c[3], 0.1f) * 0.5f + 0.5f, static_cast<float>(s_width) / s_height, Q_min(f, 1.0f));
@@ -2131,7 +2401,7 @@ static void DrawBlades(const GLuint target, const float focus)
 	{
 		vec3_t pts[2]; float heat; int bx[4];
 		if (!SparkAt(k, now, pts, &heat) || !ScreenBox(pts, 2, 1.2f, bx)) continue;
-		if (!p) { p = Use(P_SPARK); qglUniformMatrix4fv(p->m0, 1, GL_FALSE, s_curInvVP); U(p->p[0], eye[0], eye[1], eye[2], px); }
+		if (!p) { p = Use(P_SPARK); if (!p) break; qglUniformMatrix4fv(p->m0, 1, GL_FALSE, s_curInvVP); U(p->p[0], eye[0], eye[1], eye[2], px); }
 		GL_SetViewportAndScissor(0, 0, s_width, s_height);
 		qglScissor(bx[0], bx[1], bx[2], bx[3]);
 		U(p->p[1], pts[0][0], pts[0][1], pts[0][2], 0.11f);
@@ -2157,7 +2427,7 @@ static void DrawBlades(const GLuint target, const float focus)
 		if (heat < 0.02f || Distance(at, eye) < 40.0f) continue;
 		VectorCopy(at, pts[0]); VectorMA(at, -0.021f, vel, pts[1]);
 		if (!ScreenBox(pts, 2, 2.0f, bx)) continue;
-		if (!p) { p = Use(P_SPARK); qglUniformMatrix4fv(p->m0, 1, GL_FALSE, s_curInvVP); U(p->p[0], eye[0], eye[1], eye[2], px); }
+		if (!p) { p = Use(P_SPARK); if (!p) break; qglUniformMatrix4fv(p->m0, 1, GL_FALSE, s_curInvVP); U(p->p[0], eye[0], eye[1], eye[2], px); }
 		GL_SetViewportAndScissor(0, 0, s_width, s_height);
 		qglScissor(bx[0], bx[1], bx[2], bx[3]);
 		U(p->p[1], pts[0][0], pts[0][1], pts[0][2], 0.16f + 0.22f * rnd(6));
@@ -2176,6 +2446,7 @@ static void DrawOpenAir(FBO_t* srcFbo, const bool clear)
 	GL_State(GLS_DEPTHTEST_DISABLE | GLS_SRCBLEND_ONE | GLS_DSTBLEND_SRC_ALPHA);
 	qglColorMaski(1, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
 	qglColorMaski(2, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+	qglColorMaski(3, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
 	const prog_t* p = Use(P_OPEN);
 	qglUniformMatrix4fv(p->m0, 1, GL_FALSE, s_curInvVP);
 	const float* eye = backEnd.viewParms.ori.origin;
@@ -2205,6 +2476,7 @@ static void DrawDust(FBO_t* srcFbo)
 	GL_State(GLS_DEPTHTEST_DISABLE | GLS_SRCBLEND_ONE | GLS_DSTBLEND_SRC_ALPHA);
 	qglColorMaski(1, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
 	qglColorMaski(2, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+	qglColorMaski(3, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
 	const prog_t* p = Use(P_DUST);
 	qglUniformMatrix4fv(p->m0, 1, GL_FALSE, s_curInvVP);
 	if (p->ms >= 0) qglUniformMatrix4fv(p->ms, 2, GL_FALSE, backEnd.refdef.sunShadowMvp[0]);
@@ -2234,6 +2506,7 @@ static void DrawRoomAir(FBO_t* srcFbo)
 	GL_State(GLS_DEPTHTEST_DISABLE | GLS_SRCBLEND_ONE | GLS_DSTBLEND_SRC_ALPHA);
 	qglColorMaski(1, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
 	qglColorMaski(2, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+	qglColorMaski(3, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
 	const prog_t* p = Use(P_ROOM);
 	qglUniformMatrix4fv(p->m0, 1, GL_FALSE, s_curInvVP);
 	U(p->p[0], eye[0], eye[1], eye[2], (backEnd.refdef.time % 3600000) * 0.001f);
@@ -2297,6 +2570,8 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 	GL_BindToTMU(cur, 0);
 	Draw();
 	DrawBlades(s_texDown, 0.0f);
+	const auto smaller = [&]()
+	{
 	p = Use(P_DOWN);
 	Tex(0, s_texDown);
 	for (int i = 1; i < MIPS; i++)
@@ -2309,6 +2584,8 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 	}
 	qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0);
 	qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, MIPS - 1);
+	};
+	smaller();
 
 	p = Use(P_UP);
 	Tex(1, s_texDown);
@@ -2329,6 +2606,20 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 	Tex(0, s_texUp);
 	qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0);
 	qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, MIPS - 2);
+
+	const bool flat = s_bladeDrawn && full && R_AAA_BladeLayer();
+	s_bladeDrawn = false;
+	if (flat && V(V_SSR) > 0.0f && V(V_SSRSTEPS) > 0.0f)
+	{	// floors mirror the flat blades as well, the bloom above is made without them
+		Target(s_texDown, 0, s_width, s_height);
+		p = Use(P_BLADE);
+		U(p->p[0], R_AAA_PaintedScale());
+		GL_BindToTMU(tr.bladeImage, 0);
+		GL_State(GLS_DEPTHTEST_DISABLE | GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE);
+		Draw();
+		GL_State(GLS_DEPTHTEST_DISABLE);
+		smaller();
+	}
 
 	// motion blur and lens blur write between s_work and the source, the history stays clean
 	image_t* shown = cur;
@@ -2383,21 +2674,33 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 		DrawBlades(shown->texnum, V(V_DOF) > 0.0f ? focus : 0.0f);
 	}
 
+	if (flat && r_dynamicGlow->integer)
+		RB_GlowChain(tr.bladeImage);
+
 	// exposure from the finished picture, then the window
 	vec4i_t whole = { 0, 0, s_width, s_height };
 	const bool autoExp = r_autoExposure->integer || r_forceAutoExposure->integer;
 	r_levelsSnap = s_history < 4;
 	RB_UpdateLevels(srcFbo, whole, autoExp);
+	FollowLitBody(r_levelsSnap);
 	r_levelsSnap = false;
+	ReadAdaptation(autoExp);
 
 	GL_Cull(CT_TWO_SIDED);
 	GL_State(GLS_DEPTHTEST_DISABLE);
-	FBO_Bind(nullptr);
-	GL_SetViewportAndScissor(box[0], box[1], box[2], box[3]);
+	// no temporal smoothing: the finished picture goes through SMAA on its way to the window, as in rend2
+	image_t* const smaa = full && !V(V_TAA) && r_smaa->integer && debug != 1 && tr.smaaEdgeFbo && tr.smaaBlendFbo ? (shown == srcFbo->colorImage[0] ? s_work : srcFbo->colorImage[0]) : nullptr;
+	if (smaa)
+		Target(smaa->texnum, 0, s_width, s_height);
+	else
+	{
+		FBO_Bind(nullptr);
+		GL_SetViewportAndScissor(box[0], box[1], box[2], box[3]);
+	}
 	p = Use(debug == 1 ? P_MOTION : P_FINAL);
-	U(p->p[0], powf(2.0f, V(V_EXPOSURE) + s_scene.exposure + R_OUT_Exposure()), Com_Clamp(0.0f, 1.0f, V(V_BLOOM)), Com_Clamp(0.5f, 2.0f, V(V_CONTRAST)), Com_Clamp(0.0f, 2.0f, V(V_SATURATION)));
+	U(p->p[0], powf(2.0f, (V(V_EXPOSURE) + (tr.world && tr.world->globalFog ? 0.4f : 0.0f)) + s_scene.exposure + R_OUT_Exposure()), Com_Clamp(0.0f, 1.0f, V(V_BLOOM)), Com_Clamp(0.5f, 2.0f, V(V_CONTRAST)), Com_Clamp(0.0f, 2.0f, V(V_SATURATION)));	// maps with fog everywhere: as bright as rend2 shows them (measured on vjun1)
 	U(p->p[1], Com_Clamp(0.0f, 1.0f, V(V_VIGNETTE)), Q_max(0.0f, V(V_GRAIN)), (backEnd.refdef.time % 100000) * 0.001f, static_cast<float>(s_width) / s_height);
-	U(p->p[2], 0.105f, 0.7f, 4.5f, autoExp ? 1.0f : 0.0f);
+	U(p->p[2], 0.105f, AdaptMin(), AdaptMax(), autoExp ? 1.0f : 0.0f);
 	const float sand = R_OUT_Day() && full && debug != 1 ? Com_Clamp(0.0f, 4.0f, V(V_HEAT)) : 0.0f;
 	U(p->p[3], static_cast<float>(debug), R_AAA_Film() && !R_OUT() ? 1.0f : 0.0f, sand);
 	U(p->p[6], 0.0f);
@@ -2430,10 +2733,50 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 		U(p->p[5], eye[0], eye[1], eye[2], sky);
 		GL_BindToTMU(tr.hdrDepthImage, 3);
 	}
+	if (flat && debug != 1)
+	{
+		const float* tone = tr.refdef.toneMinAvgMaxLinear;
+		U(p->p[8], powf(2.0f, r_cameraExposure->value + tr.overbright), tone[0], tone[1], tone[2]);
+		U(p->p[9], tr.refdef.autoExposureMinMax[0], tr.refdef.autoExposureMinMax[1], !r_dynamicGlow->integer ? 0.0f : r_dynamicGlowSoft->integer ? 2.0f : 1.0f, r_dynamicGlowIntensity->value);
+		U(p->p[10], s_jitter[0] * ix, s_jitter[1] * iy);
+		GL_BindToTMU(tr.bladeImage, 4);
+		GL_BindToTMU(tr.glowImageScaled[0], 5);
+	}
+	else
+		U(p->p[8], 0.0f);
 	GL_BindToTMU(debug == 1 ? tr.velocityImage : shown, 0);
 	Tex(1, s_texUp);
 	GL_BindToTMU(autoExp ? tr.calcLevelsImage : tr.fixedLevelsImage, 2);
 	Draw();
+
+	if (smaa)
+	{
+		const vec4_t none = { 0.0f, 0.0f, 0.0f, 0.0f };
+		glState.currentProgram = 0;
+		FBO_Bind(tr.smaaEdgeFbo);
+		GL_SetViewportAndScissor(0, 0, tr.smaaEdgeFbo->width, tr.smaaEdgeFbo->height);
+		qglClearBufferfv(GL_COLOR, 0, none);
+		GLSL_BindProgram(&tr.smaaEdgeShader);
+		GL_BindToTMU(smaa, 0);
+		qglDrawArrays(GL_TRIANGLES, 0, 3);
+		FBO_Bind(tr.smaaBlendFbo);
+		GL_SetViewportAndScissor(0, 0, tr.smaaBlendFbo->width, tr.smaaBlendFbo->height);
+		qglClearBufferfv(GL_COLOR, 0, none);
+		GLSL_BindProgram(&tr.smaaBlendShader);
+		GLSL_SetUniformVec4(&tr.smaaBlendShader, UNIFORM_VIEWINFO, none);
+		GL_BindToTMU(tr.smaaEdgeImage, 0);
+		GL_BindToTMU(tr.smaaAreaImage, 1);
+		GL_BindToTMU(tr.smaaSearchImage, 2);
+		qglDrawArrays(GL_TRIANGLES, 0, 3);
+		FBO_Bind(nullptr);
+		GL_SetViewportAndScissor(box[0], box[1], box[2], box[3]);
+		GLSL_BindProgram(&tr.smaaResolveShader);
+		GL_BindToTMU(smaa, 0);
+		GL_BindToTMU(tr.smaaBlendImage, 1);
+		GL_BindToTMU(tr.velocityImage, 2);
+		GLSL_SetUniformVec4(&tr.smaaResolveShader, UNIFORM_COLOR, colorWhite);
+		qglDrawArrays(GL_TRIANGLES, 0, 3);
+	}
 
 	Tex(0, 0);
 	Tex(1, 0);

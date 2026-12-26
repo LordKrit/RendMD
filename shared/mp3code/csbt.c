@@ -66,7 +66,7 @@ void window8_dual(float* vbuf, int vb_ptr, short* pcm);
 float* dct_coef_addr();
 
 /*======================================================================*/
-static void gencoef()		/* gen coef for N=32 (31 coefs) */
+static void gencoef(void)		/* gen coef for N=32 (31 coefs) */
 {
 	static int iOnceOnly = 0;
 
@@ -88,7 +88,7 @@ static void gencoef()		/* gen coef for N=32 (31 coefs) */
 	}
 }
 /*------------------------------------------------------------*/
-void sbt_init()
+void sbt_init(void)
 {
 	static int first_pass = 1;
 

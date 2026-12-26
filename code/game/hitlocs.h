@@ -53,5 +53,4 @@ enum //# hitloc_e
 };
 
 extern stringID_table_t HLTable[];
-
 #endif	// #ifndef HITLOCS_H

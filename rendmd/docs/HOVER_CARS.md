@@ -7,7 +7,7 @@ Any `.veh` file with `type VH_FIGHTER` becomes one with a single line:
 hoverCar	1
 ```
 
-Ships without that line fly exactly as before. The code is in `code/game/FighterNPC.cpp` (section "hover cars").
+Ships without that line fly exactly as before. The code is in `shared/game/FighterNPC.c` (section "hover cars").
 
 | Key | What it does |
 |---|---|

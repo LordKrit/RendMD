@@ -126,7 +126,6 @@ typedef struct bot_input_s
 } bot_input_t;
 
 #ifndef BSPTRACE
-
 #define BSPTRACE
 
 //bsp_trace_t hit surface
@@ -152,7 +151,6 @@ typedef struct bsp_trace_s
 	int				contents;	// contents on other side of surface hit
 	int				ent;		// number of entity hit
 } bsp_trace_t;
-
 #endif	// BSPTRACE
 
 //entity state
@@ -168,7 +166,7 @@ typedef struct bot_entitystate_s
 	int		groundent;		// ground entity
 	int		solid;			// solid type
 	int		modelIndex;		// model used
-	int		model_index2;	// weapons, CTF flags, etc
+	int		modelindex2;	// weapons, CTF flags, etc
 	int		frame;			// model frame number
 	int		event;			// impulse events -- muzzle flashes, footsteps, etc
 	int		eventParm;		// even parameter

@@ -33,5 +33,4 @@ void UI_UpdateConnectionMessageString(const char* string);
 qboolean UI_ConsoleCommand();
 qboolean _UI_IsFullscreen();
 void Menus_HideAllForMapLoad();	// ui_shared.cpp
-
 #endif //__CLIENTUI_H__

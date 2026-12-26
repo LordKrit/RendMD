@@ -43,11 +43,6 @@ void ShaderEntryPtrs_Clear()
 	ShaderEntryPtrs.clear();
 }
 
-int ShaderEntryPtrs_Size()
-{
-	return ShaderEntryPtrs.size();
-}
-
 void ShaderEntryPtrs_Insert(const char* token, const char* p)
 {
 	const auto it = ShaderEntryPtrs.find(token);

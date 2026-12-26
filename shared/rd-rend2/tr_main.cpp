@@ -46,297 +46,6 @@ refimport_t	ri;
 // point at this for their sorting surface
 surfaceType_t	entitySurface = SF_ENTITY;
 
-/*
-================
-R_CompareVert
-================
-*/
-static qboolean R_CompareVert(srfVert_t* v1, srfVert_t* v2, qboolean checkST)
-{
-	int             i = 0;
-
-	for (i = 0; i < 3; i++)
-	{
-		if (floor(v1->xyz[i] + 0.1) != floor(v2->xyz[i] + 0.1))
-		{
-			return qfalse;
-		}
-
-		if (checkST && ((v1->st[0] != v2->st[0]) || (v1->st[1] != v2->st[1])))
-		{
-			return qfalse;
-		}
-	}
-
-	return qtrue;
-}
-
-/*
-=============
-R_CalcNormalForTriangle
-=============
-*/
-static void R_CalcNormalForTriangle(vec3_t normal, const vec3_t v0, const vec3_t v1, const vec3_t v2)
-{
-	vec3_t          udir, vdir;
-
-	// compute the face normal based on vertex points
-	VectorSubtract(v2, v0, udir);
-	VectorSubtract(v1, v0, vdir);
-	CrossProduct(udir, vdir, normal);
-
-	VectorNormalize(normal);
-}
-
-/*
-=============
-R_CalcTangentsForTriangle
-http://members.rogers.com/deseric/tangentspace.htm
-=============
-*/
-static void R_CalcTangentsForTriangle(vec3_t tangent, vec3_t bitangent,
-	const vec3_t v0, const vec3_t v1, const vec3_t v2,
-	const vec2_t t0, const vec2_t t1, const vec2_t t2)
-{
-	int             i = 0;
-	vec3_t          planes[3]{};
-	vec3_t          u, v;
-
-	for (i = 0; i < 3; i++)
-	{
-		VectorSet(u, v1[i] - v0[i], t1[0] - t0[0], t1[1] - t0[1]);
-		VectorSet(v, v2[i] - v0[i], t2[0] - t0[0], t2[1] - t0[1]);
-
-		VectorNormalize(u);
-		VectorNormalize(v);
-
-		CrossProduct(u, v, planes[i]);
-	}
-
-	//So your tangent space will be defined by this :
-	//Normal = Normal of the triangle or Tangent X Bitangent (careful with the cross product,
-	// you have to make sure the normal points in the right direction)
-	//Tangent = ( dp(Fx(s,t)) / ds,  dp(Fy(s,t)) / ds, dp(Fz(s,t)) / ds )   or     ( -Bx/Ax, -By/Ay, - Bz/Az )
-	//Bitangent =  ( dp(Fx(s,t)) / dt,  dp(Fy(s,t)) / dt, dp(Fz(s,t)) / dt )  or     ( -Cx/Ax, -Cy/Ay, -Cz/Az )
-
-	// tangent...
-	tangent[0] = -planes[0][1] / planes[0][0];
-	tangent[1] = -planes[1][1] / planes[1][0];
-	tangent[2] = -planes[2][1] / planes[2][0];
-	VectorNormalize(tangent);
-
-	// bitangent...
-	bitangent[0] = -planes[0][2] / planes[0][0];
-	bitangent[1] = -planes[1][2] / planes[1][0];
-	bitangent[2] = -planes[2][2] / planes[2][0];
-	VectorNormalize(bitangent);
-}
-
-/*
-=============
-R_CalcTangentSpace
-=============
-*/
-static void R_CalcTangentSpace(vec3_t tangent, vec3_t bitangent, vec3_t normal,
-	const vec3_t v0, const vec3_t v1, const vec3_t v2, const vec2_t t0, const vec2_t t1, const vec2_t t2)
-{
-	vec3_t          cp, u, v;
-	vec3_t          faceNormal;
-
-	VectorSet(u, v1[0] - v0[0], t1[0] - t0[0], t1[1] - t0[1]);
-	VectorSet(v, v2[0] - v0[0], t2[0] - t0[0], t2[1] - t0[1]);
-
-	CrossProduct(u, v, cp);
-	if (fabs(cp[0]) > 10e-6)
-	{
-		tangent[0] = -cp[1] / cp[0];
-		bitangent[0] = -cp[2] / cp[0];
-	}
-
-	u[0] = v1[1] - v0[1];
-	v[0] = v2[1] - v0[1];
-
-	CrossProduct(u, v, cp);
-	if (fabs(cp[0]) > 10e-6)
-	{
-		tangent[1] = -cp[1] / cp[0];
-		bitangent[1] = -cp[2] / cp[0];
-	}
-
-	u[0] = v1[2] - v0[2];
-	v[0] = v2[2] - v0[2];
-
-	CrossProduct(u, v, cp);
-	if (fabs(cp[0]) > 10e-6)
-	{
-		tangent[2] = -cp[1] / cp[0];
-		bitangent[2] = -cp[2] / cp[0];
-	}
-
-	VectorNormalize(tangent);
-	VectorNormalize(bitangent);
-
-	// compute the face normal based on vertex points
-	if (normal[0] == 0.0f && normal[1] == 0.0f && normal[2] == 0.0f)
-	{
-		VectorSubtract(v2, v0, u);
-		VectorSubtract(v1, v0, v);
-		CrossProduct(u, v, faceNormal);
-	}
-	else
-	{
-		VectorCopy(normal, faceNormal);
-	}
-
-	VectorNormalize(faceNormal);
-
-#if 1
-	// Gram-Schmidt orthogonalize
-	//tangent[a] = (t - n * Dot(n, t)).Normalize();
-	VectorMA(tangent, -DotProduct(faceNormal, tangent), faceNormal, tangent);
-	VectorNormalize(tangent);
-
-	// compute the cross product B=NxT
-	//CrossProduct(normal, tangent, bitangent);
-#else
-	// normal, compute the cross product N=TxB
-	CrossProduct(tangent, bitangent, normal);
-	VectorNormalize(normal);
-
-	if (DotProduct(normal, faceNormal) < 0)
-	{
-		//VectorInverse(normal);
-		//VectorInverse(tangent);
-		//VectorInverse(bitangent);
-
-		// compute the cross product T=BxN
-		CrossProduct(bitangent, faceNormal, tangent);
-
-		// compute the cross product B=NxT
-		//CrossProduct(normal, tangent, bitangent);
-	}
-#endif
-
-	VectorCopy(faceNormal, normal);
-}
-
-static void R_CalcTangentSpaceFast(vec3_t tangent, vec3_t bitangent, vec3_t normal,
-	const vec3_t v0, const vec3_t v1, const vec3_t v2, const vec2_t t0, const vec2_t t1, const vec2_t t2)
-{
-	vec3_t          cp, u, v;
-	vec3_t          faceNormal;
-
-	VectorSet(u, v1[0] - v0[0], t1[0] - t0[0], t1[1] - t0[1]);
-	VectorSet(v, v2[0] - v0[0], t2[0] - t0[0], t2[1] - t0[1]);
-
-	CrossProduct(u, v, cp);
-	if (fabs(cp[0]) > 10e-6)
-	{
-		tangent[0] = -cp[1] / cp[0];
-		bitangent[0] = -cp[2] / cp[0];
-	}
-
-	u[0] = v1[1] - v0[1];
-	v[0] = v2[1] - v0[1];
-
-	CrossProduct(u, v, cp);
-	if (fabs(cp[0]) > 10e-6)
-	{
-		tangent[1] = -cp[1] / cp[0];
-		bitangent[1] = -cp[2] / cp[0];
-	}
-
-	u[0] = v1[2] - v0[2];
-	v[0] = v2[2] - v0[2];
-
-	CrossProduct(u, v, cp);
-	if (fabs(cp[0]) > 10e-6)
-	{
-		tangent[2] = -cp[1] / cp[0];
-		bitangent[2] = -cp[2] / cp[0];
-	}
-
-	VectorNormalizeFast(tangent);
-	VectorNormalizeFast(bitangent);
-
-	// compute the face normal based on vertex points
-	VectorSubtract(v2, v0, u);
-	VectorSubtract(v1, v0, v);
-	CrossProduct(u, v, faceNormal);
-
-	VectorNormalizeFast(faceNormal);
-
-#if 0
-	// normal, compute the cross product N=TxB
-	CrossProduct(tangent, bitangent, normal);
-	VectorNormalizeFast(normal);
-
-	if (DotProduct(normal, faceNormal) < 0)
-	{
-		VectorInverse(normal);
-		//VectorInverse(tangent);
-		//VectorInverse(bitangent);
-
-		CrossProduct(normal, tangent, bitangent);
-	}
-
-	VectorCopy(faceNormal, normal);
-#else
-	// Gram-Schmidt orthogonalize
-		//tangent[a] = (t - n * Dot(n, t)).Normalize();
-	VectorMA(tangent, -DotProduct(faceNormal, tangent), faceNormal, tangent);
-	VectorNormalizeFast(tangent);
-#endif
-
-	VectorCopy(faceNormal, normal);
-}
-
-/*
-http://www.terathon.com/code/tangent.html
-*/
-void R_CalcTexDirs(vec3_t sdir, vec3_t tdir, const vec3_t v1, const vec3_t v2,
-	const vec3_t v3, const vec2_t w1, const vec2_t w2, const vec2_t w3)
-{
-	float			x1 = 0.0f, x2 = 0.0f, y1 = 0.0f, y2 = 0.0f, z1 = 0.0f, z2 = 0.0f;
-	float			s1 = 0.0f, s2 = 0.0f, t1 = 0.0f, t2 = 0.0f, r = 0.0f;
-
-	x1 = v2[0] - v1[0];
-	x2 = v3[0] - v1[0];
-	y1 = v2[1] - v1[1];
-	y2 = v3[1] - v1[1];
-	z1 = v2[2] - v1[2];
-	z2 = v3[2] - v1[2];
-
-	s1 = w2[0] - w1[0];
-	s2 = w3[0] - w1[0];
-	t1 = w2[1] - w1[1];
-	t2 = w3[1] - w1[1];
-
-	r = 1.0f / (s1 * t2 - s2 * t1);
-
-	VectorSet(sdir, (t2 * x1 - t1 * x2) * r, (t2 * y1 - t1 * y2) * r, (t2 * z1 - t1 * z2) * r);
-	VectorSet(tdir, (s1 * x2 - s2 * x1) * r, (s1 * y2 - s2 * y1) * r, (s1 * z2 - s2 * z1) * r);
-}
-
-void R_CalcTbnFromNormalAndTexDirs(vec3_t tangent, vec3_t bitangent, vec3_t normal, vec3_t sdir, vec3_t tdir)
-{
-	vec3_t n_cross_t;
-	float n_dot_t = 0.0f, handedness = 0.0f;
-
-	// Gram-Schmidt orthogonalize
-	n_dot_t = DotProduct(normal, sdir);
-	VectorMA(sdir, -n_dot_t, normal, tangent);
-	VectorNormalize(tangent);
-
-	// Calculate handedness
-	CrossProduct(normal, sdir, n_cross_t);
-	handedness = (DotProduct(n_cross_t, tdir) < 0.0f) ? -1.0f : 1.0f;
-
-	// Calculate bitangent
-	CrossProduct(normal, tangent, bitangent);
-	VectorScale(bitangent, handedness, bitangent);
-}
-
 qboolean R_CalcTangentVectors(srfVert_t* dv[3])
 {
 	int             i = 0;
@@ -402,62 +111,6 @@ Returns CULL_IN, CULL_CLIP, or CULL_OUT
 */
 int R_CullLocalBox(const vec3_t bounds[2])
 {
-#if 0
-	int		i, j;
-	vec3_t	transformed[8];
-	float	dists[8];
-	vec3_t	v;
-	cplane_t* frust;
-	int			anyBack;
-	int			front, back;
-
-	if (r_nocull->integer) {
-		return CULL_CLIP;
-	}
-
-	// transform into world space
-	for (i = 0; i < 8; i++) {
-		v[0] = bounds[i & 1][0];
-		v[1] = bounds[(i >> 1) & 1][1];
-		v[2] = bounds[(i >> 2) & 1][2];
-
-		VectorCopy(tr.ori.origin, transformed[i]);
-		VectorMA(transformed[i], v[0], tr.ori.axis[0], transformed[i]);
-		VectorMA(transformed[i], v[1], tr.ori.axis[1], transformed[i]);
-		VectorMA(transformed[i], v[2], tr.ori.axis[2], transformed[i]);
-	}
-
-	// check against frustum planes
-	anyBack = 0;
-	for (i = 0; i < 4; i++) {
-		frust = &tr.viewParms.frustum[i];
-
-		front = back = 0;
-		for (j = 0; j < 8; j++) {
-			dists[j] = DotProduct(transformed[j], frust->normal);
-			if (dists[j] > frust->dist) {
-				front = 1;
-				if (back) {
-					break;		// a point is in front
-				}
-			}
-			else {
-				back = 1;
-			}
-		}
-		if (!front) {
-			// all points were behind one of the planes
-			return CULL_OUT;
-		}
-		anyBack |= back;
-	}
-
-	if (!anyBack) {
-		return CULL_IN;		// completely inside frustum
-	}
-
-	return CULL_CLIP;		// partially clipped
-#else
 	int             j = 0;
 	vec3_t          transformed;
 	vec3_t          v{};
@@ -483,7 +136,6 @@ int R_CullLocalBox(const vec3_t bounds[2])
 	}
 
 	return R_CullBox(worldBounds);
-#endif
 }
 
 /*
@@ -610,18 +262,6 @@ void R_LocalPointToWorld(const vec3_t local, vec3_t world) {
 	world[0] = local[0] * tr.ori.axis[0][0] + local[1] * tr.ori.axis[1][0] + local[2] * tr.ori.axis[2][0] + tr.ori.origin[0];
 	world[1] = local[0] * tr.ori.axis[0][1] + local[1] * tr.ori.axis[1][1] + local[2] * tr.ori.axis[2][1] + tr.ori.origin[1];
 	world[2] = local[0] * tr.ori.axis[0][2] + local[1] * tr.ori.axis[1][2] + local[2] * tr.ori.axis[2][2] + tr.ori.origin[2];
-}
-
-/*
-=================
-R_WorldToLocal
-
-=================
-*/
-void R_WorldToLocal(const vec3_t world, vec3_t local) {
-	local[0] = DotProduct(world, tr.ori.axis[0]);
-	local[1] = DotProduct(world, tr.ori.axis[1]);
-	local[2] = DotProduct(world, tr.ori.axis[2]);
 }
 
 /*
@@ -808,6 +448,7 @@ static void R_RotateForViewer(orientationr_t* ori, viewParms_t* viewParms)
 /*
 ** SetFarClip
 */
+#ifdef REND2_RENDMD
 // The depth buffer has 24 bits, most of them close by. When a large map is seen far beyond a stock one's 20800 units,
 // the near plane moves from 4 to at most 8 units (a player's box is 15 wide on each side), or far hills flicker
 float R_NearClip(const bool world)
@@ -820,6 +461,7 @@ float R_NearClip(const bool world)
 	return Com_Clamp(4.0f, 8.0f, 4.0f * sqrtf(tr.distanceCull * 1.732f / 20800.0f));
 }
 
+#endif /* REND2_RENDMD */
 static void R_SetFarClip(viewParms_t* viewParms, const trRefdef_t* refdef)
 {
 	float	farthestCornerDistance = 0;
@@ -1082,7 +724,6 @@ R_SetupProjectionOrtho
 static void R_SetupProjectionOrtho(viewParms_t* dest, const vec3_t viewBounds[2])
 {
 	float xmin = 0.0f, xmax = 0.0f, ymin = 0.0f, ymax = 0.0f, znear = 0.0f, zfar = 0.0f;
-	//viewParms_t *dest = &tr.viewParms;
 	int i = 0;
 	vec3_t pop;
 
@@ -1375,8 +1016,6 @@ static qboolean R_GetPortalOrientations(const msurface_t* surf, const int entity
 	// to see a surface before the server has communicated the matching
 	// portal surface entity, so we don't want to print anything here...
 
-	//ri.Printf( PRINT_ALL, "Portal surface without a portal entity\n" );
-
 	return qfalse;
 }
 
@@ -1565,7 +1204,11 @@ static qboolean R_MirrorViewBySurface(msurface_t* surface, int entityNum) {
 	newParms = tr.viewParms;
 	newParms.isPortal = qtrue;
 	newParms.zFar = 0.0f;
+#ifndef REND2_RENDMD
+	newParms.zNear = r_znear->value;
+#else /* REND2_RENDMD */
 	newParms.zNear = R_NearClip(true);
+#endif /* REND2_RENDMD */
 	newParms.flags &= ~VPF_FARPLANEFRUSTUM;
 	if (!R_GetPortalOrientations(surface, entityNum, &surfaceOri, &camera,
 		newParms.pvsOrigin, &newParms.isMirror)) {
@@ -1578,63 +1221,6 @@ static qboolean R_MirrorViewBySurface(msurface_t* surface, int entityNum) {
 	// Calculate window coordinates of this surface to get tight fitting scissor rectangle
 	int viewportWidth = oldParms.viewportWidth;
 	int viewportHeight = oldParms.viewportHeight;
-	float viewportCenterX = oldParms.viewportX + 0.5f * viewportWidth;
-	float viewportCenterY = oldParms.viewportY + 0.5f * viewportHeight;
-
-	/*int minRectX = INT_MAX;
-	int minRectY = INT_MAX;
-	int maxRectX = 0;
-	int maxRectY = 0;
-
-	for ( int i = 0; i < numVertices; i++ )
-	{
-		float ndcX;
-		float ndcY;
-		float wdcX;
-		float wdcY;
-		int floorX;
-		int floorY;
-		int ceilX;
-		int ceilY;
-
-		if ( clipDest[i][0] <= -clipDest[i][3] )
-			ndcX = -1.0f;
-		else if ( clipDest[i][0] >= clipDest[i][3] )
-			ndcX = 1.0f;
-		else
-			ndcX = clipDest[i][0] / clipDest[i][3];
-
-		if ( clipDest[i][1] <= -clipDest[i][3] )
-			ndcY = -1.0f;
-		else if ( clipDest[i][1] >= clipDest[i][3] )
-			ndcY = 1.0f;
-		else
-			ndcY = clipDest[i][1] / clipDest[i][3];
-
-		wdcX = 0.5f * viewportWidth * ndcX + viewportCenterX;
-		wdcY = 0.5f * viewportHeight * ndcY + viewportCenterY;
-
-		floorX = (int)wdcX;
-		floorY = (int)wdcY;
-
-		ceilX = (int)(wdcX + 0.5f);
-		ceilY = (int)(wdcY + 0.5f);
-
-		minRectX = Q_min(minRectX, floorX);
-		minRectY = Q_min(minRectY, floorY);
-		maxRectX = Q_max(maxRectX, ceilX);
-		maxRectY = Q_max(maxRectY, ceilY);
-	}
-
-	minRectX = Q_max(minRectX, 0);
-	minRectY = Q_max(minRectY, 0);
-	maxRectX = Q_min(maxRectX, oldParms.viewportX + viewportWidth);
-	maxRectY = Q_min(maxRectY, oldParms.viewportY + viewportHeight);
-
-	newParms.scissorX = minRectX;
-	newParms.scissorY = minRectY;
-	newParms.scissorWidth = maxRectX - minRectX;
-	newParms.scissorHeight = maxRectY - minRectY;*/
 
 	R_MirrorPoint(oldParms.ori.origin, &surfaceOri, &camera, newParms.ori.origin);
 
@@ -1799,12 +1385,14 @@ static void R_RadixSort(drawSurf_t* source, int size)
 
 //==========================================================================================
 
+#ifdef REND2_RENDMD
 bool R_IsHologram(const trRefEntity_t* refEntity)
 {
 	return refEntity && (refEntity->e.renderfx & (RF_ALPHA_FADE | RF_LIGHTING_ORIGIN)) == (RF_ALPHA_FADE | RF_LIGHTING_ORIGIN)
 		&& VectorLengthSquared(refEntity->e.lightingOrigin) < 64.0f;
 }
 
+#endif /* REND2_RENDMD */
 bool R_IsPostRenderEntity(const trRefEntity_t* refEntity)
 {
 	return (refEntity->e.renderfx & RF_DISTORTION) ||
@@ -1870,12 +1458,18 @@ void R_AddDrawSurf(surfaceType_t* surface, int entityNum, const shader_t* shader
 		return;
 	}
 
+#ifndef REND2_RENDMD
+	// instead of checking for overflow, we just mask the index
+	// so it wraps around
+	index = tr.refdef.numDrawSurfs & DRAWSURF_MASK;
+#else /* REND2_RENDMD */
 	// full: leave the rest out. It used to wrap around and overwrite the surfaces of the views before
 	if (tr.refdef.numDrawSurfs >= MAX_DRAWSURFS)
 	{
 		return;
 	}
 	index = tr.refdef.numDrawSurfs;
+#endif /* REND2_RENDMD */
 	surf = tr.refdef.drawSurfs + index;
 	surf->surface = surface;
 
@@ -1981,8 +1575,10 @@ static void R_AddEntitySurface(const trRefdef_t* refdef, trRefEntity_t* ent, int
 		if ((ent->e.renderfx & RF_THIRD_PERSON) && !tr.viewParms.isPortal) {
 			return;
 		}
+#ifdef REND2_RENDMD
 		if (ent->rmdHidden && !tr.viewParms.isPortal)
 			return;
+#endif /* REND2_RENDMD */
 		shader = R_GetShaderByHandle(ent->e.customShader);
 		R_AddDrawSurf(
 			&entitySurface,
@@ -2240,87 +1836,6 @@ void R_RenderView(const viewParms_t* parms)
 	R_DebugGraphics();
 }
 
-void R_RenderDlightCubemaps()
-{
-	int i = 0;
-
-	for (i = 0; i < tr.refdef.num_dlights; i++)
-	{
-		viewParms_t		shadowParms;
-		int j = 0;
-
-		Com_Memset(&shadowParms, 0, sizeof(shadowParms));
-
-		shadowParms.viewportX = 0;
-		shadowParms.viewportY = 0;
-		shadowParms.viewportWidth = DSHADOW_MAP_SIZE;
-		shadowParms.viewportHeight = DSHADOW_MAP_SIZE;
-		shadowParms.isPortal = qfalse;
-		shadowParms.isMirror = qfalse;
-
-		shadowParms.fovX = 90;
-		shadowParms.fovY = 90;
-
-		shadowParms.flags = VPF_DEPTHSHADOW | VPF_NOVIEWMODEL | VPF_POINTSHADOW;
-		shadowParms.zFar = tr.refdef.dlights[i].radius;
-		shadowParms.zNear = 1.0f;
-
-		VectorCopy(tr.refdef.dlights[i].origin, shadowParms.ori.origin);
-
-		for (j = 0; j < 6; j++)
-		{
-			switch (j)
-			{
-			case 0:
-				// -X
-				VectorSet(shadowParms.ori.axis[0], -1, 0, 0);
-				VectorSet(shadowParms.ori.axis[1], 0, 0, -1);
-				VectorSet(shadowParms.ori.axis[2], 0, 1, 0);
-				break;
-			case 1:
-				// +X
-				VectorSet(shadowParms.ori.axis[0], 1, 0, 0);
-				VectorSet(shadowParms.ori.axis[1], 0, 0, 1);
-				VectorSet(shadowParms.ori.axis[2], 0, 1, 0);
-				break;
-			case 2:
-				// -Y
-				VectorSet(shadowParms.ori.axis[0], 0, -1, 0);
-				VectorSet(shadowParms.ori.axis[1], 1, 0, 0);
-				VectorSet(shadowParms.ori.axis[2], 0, 0, -1);
-				break;
-			case 3:
-				// +Y
-				VectorSet(shadowParms.ori.axis[0], 0, 1, 0);
-				VectorSet(shadowParms.ori.axis[1], 1, 0, 0);
-				VectorSet(shadowParms.ori.axis[2], 0, 0, 1);
-				break;
-			case 4:
-				// -Z
-				VectorSet(shadowParms.ori.axis[0], 0, 0, -1);
-				VectorSet(shadowParms.ori.axis[1], 1, 0, 0);
-				VectorSet(shadowParms.ori.axis[2], 0, 1, 0);
-				break;
-			case 5:
-				// +Z
-				VectorSet(shadowParms.ori.axis[0], 0, 0, 1);
-				VectorSet(shadowParms.ori.axis[1], -1, 0, 0);
-				VectorSet(shadowParms.ori.axis[2], 0, 1, 0);
-				break;
-			}
-
-			shadowParms.targetFbo = tr.shadowCubeFbo[i * 6 + j];
-			shadowParms.targetFboLayer = 0;
-
-			R_RenderView(&shadowParms);
-
-			R_IssuePendingRenderCommands();
-
-			tr.refdef.numDrawSurfs = 0;
-		}
-	}
-}
-
 void R_SetOrientationOriginAndAxis(
 	orientationr_t& orientation,
 	const vec3_t origin,
@@ -2384,9 +1899,6 @@ void R_SetupPshadowMaps(trRefdef_t* refdef)
 
 		if ((ent->e.renderfx & (RF_FIRST_PERSON | RF_NOSHADOW | RF_DEPTHHACK)))
 			continue;
-
-		//if((ent->e.renderfx & RF_THIRD_PERSON))
-			//continue;
 
 		if (ent->e.reType == RT_MODEL)
 		{
@@ -2541,9 +2053,10 @@ void R_SetupPshadowMaps(trRefdef_t* refdef)
 
 void R_RenderCubemapSide(int cubemapIndex, int cubemapSide, bool bounce)
 {
+#ifdef REND2_RENDMD
 	R_AAA_CubemapPass(1);
+#endif /* REND2_RENDMD */
 	refdef_t refdef = {};
-	float oldColorScale = tr.refdef.colorScale;
 
 	VectorCopy(tr.cubemaps[cubemapIndex].origin, refdef.vieworg);
 	refdef.fov_x = 90;
@@ -2618,7 +2131,9 @@ void R_RenderCubemapSide(int cubemapIndex, int cubemapSide, bool bounce)
 	RE_EndScene();
 
 	R_NewFrameSync();
+#ifdef REND2_RENDMD
 	R_AAA_CubemapPass(0);
+#endif /* REND2_RENDMD */
 }
 
 static void R_SetupViewParms(const trRefdef_t* refdef)
@@ -2636,7 +2151,11 @@ static void R_SetupViewParms(const trRefdef_t* refdef)
 
 	tr.viewParms.viewportWidth = refdef->width;
 	tr.viewParms.viewportHeight = refdef->height;
+#ifndef REND2_RENDMD
+	tr.viewParms.zNear = r_znear->value;
+#else /* REND2_RENDMD */
 	tr.viewParms.zNear = R_NearClip(!(refdef->rdflags & RDF_NOWORLDMODEL));
+#endif /* REND2_RENDMD */
 
 	tr.viewParms.fovX = refdef->fov_x;
 	tr.viewParms.fovY = refdef->fov_y;
@@ -2733,7 +2252,6 @@ static qboolean R_AddPortalView(const trRefdef_t* refdef)
 				{
 				case MOD_BRUSH:
 				{
-					//R_AddBrushModelSurfaces(ent, i);
 					bmodel_t* bmodel = tr.currentModel->data.bmodel;
 					world_t* world = R_GetWorld(bmodel->worldIndex);
 					for (int j = 0; j < bmodel->numSurfaces; j++) {
@@ -2780,8 +2298,10 @@ static float CalcSplit(float n, float f, float i, float m)
 // 90 shadow views a frame. Only the lights nearest the camera cast shadows; the others still light.
 static void R_PickShadowedDlights(trRefdef_t* refdef)
 {
+#ifdef REND2_RENDMD
 	if (R_AAA_PickShadows(refdef))
 		return;
+#endif /* REND2_RENDMD */
 	static cvar_t* maxShadowed = nullptr;
 	if (!maxShadowed)
 	{
@@ -3059,7 +2579,11 @@ void R_GatherFrameViews(trRefdef_t* refdef)
 		}
 
 		// sun shadowmaps
+#ifndef REND2_RENDMD
+		if (r_sunlightMode->integer && r_depthPrepass->value && (r_forceSun->integer || tr.sunShadows))
+#else /* REND2_RENDMD */
 		if (R_SunMode() && r_depthPrepass->value && (r_forceSun->integer || tr.sunShadows || R_OUT_Map()))
+#endif /* REND2_RENDMD */
 		{
 			vec3_t lightViewAxis[3]{};
 			vec3_t lightOrigin;
@@ -3090,9 +2614,11 @@ void R_GatherFrameViews(trRefdef_t* refdef)
 					break;
 				}
 
+#ifdef REND2_RENDMD
 				R_OUT_Splits(level, &splitZNear, &splitZFar);
 				if (level == 2 && R_OUT_Map() && R_OUT_WideKept(refdef->vieworg, refdef->sunDir, refdef->sunShadowMvp[level]))
 					break;
+#endif /* REND2_RENDMD */
 				VectorCopy(refdef->vieworg, lightOrigin);
 				// Make up a projection
 				VectorScale(refdef->sunDir, -1.0f, lightViewAxis[0]);
@@ -3175,11 +2701,13 @@ void R_GatherFrameViews(trRefdef_t* refdef)
 					lightviewBounds[1][2] = radius;
 
 					VectorCopy(splitCenter, lightOrigin);
+#ifdef REND2_RENDMD
 					if (level == 2 && R_OUT_Map())
 					{
 						VectorCopy(refdef->vieworg, lightOrigin);
 						for (int j = 0; j < 3; j++) { lightviewBounds[0][j] = -1.2f * splitZFar; lightviewBounds[1][j] = 1.2f * splitZFar; }
 					}
+#endif /* REND2_RENDMD */
 				}
 
 				orientationr_t orientation = {};
@@ -3195,8 +2723,13 @@ void R_GatherFrameViews(trRefdef_t* refdef)
 
 				// Moving the Light in Texel-Sized Increments
 				// from http://msdn.microsoft.com/en-us/library/windows/desktop/ee416324%28v=vs.85%29.aspx
+#ifndef REND2_RENDMD
+				static float worldUnitsPerTexel = 2.0f * lightviewBounds[1][0] / (float)tr.sunShadowFbo[level]->width;
+				static float invWorldUnitsPerTexel = tr.sunShadowFbo[level]->width / (2.0f * lightviewBounds[1][0]);
+#else /* REND2_RENDMD */
 				const float worldUnitsPerTexel = 2.0f * lightviewBounds[1][0] / (float)tr.sunShadowFbo[level]->width;
 				const float invWorldUnitsPerTexel = tr.sunShadowFbo[level]->width / (2.0f * lightviewBounds[1][0]);
+#endif /* REND2_RENDMD */
 
 				tr.viewParms.world.modelViewMatrix[12] = floorf(tr.viewParms.world.modelViewMatrix[12] * invWorldUnitsPerTexel);
 				tr.viewParms.world.modelViewMatrix[13] = floorf(tr.viewParms.world.modelViewMatrix[13] * invWorldUnitsPerTexel);
@@ -3210,7 +2743,9 @@ void R_GatherFrameViews(trRefdef_t* refdef)
 					tr.viewParms.projectionMatrix,
 					tr.viewParms.world.modelViewMatrix,
 					refdef->sunShadowMvp[level]);
+#ifdef REND2_RENDMD
 				if (level == 2 && R_OUT_Map()) R_OUT_WideDrawn(refdef->vieworg, refdef->sunDir, refdef->sunShadowMvp[level]);
+#endif /* REND2_RENDMD */
 
 				tr.viewParms.currentViewParm = tr.numCachedViewParms;
 				tr.viewParms.viewParmType = VPT_SUN_SHADOWS;
@@ -3242,7 +2777,11 @@ void R_GatherFrameViews(trRefdef_t* refdef)
 		tr.viewParms.currentViewParm = tr.numCachedViewParms;
 		tr.viewParms.viewParmType = VPT_MAIN;
 
+#ifndef REND2_RENDMD
+		if (r_smaa->integer == 2)
+#else /* REND2_RENDMD */
 		if (r_smaa->integer == 2 && !R_AAA())
+#endif /* REND2_RENDMD */
 		{
 			const vec2_t jitterPos[2] =
 			{
@@ -3252,9 +2791,11 @@ void R_GatherFrameViews(trRefdef_t* refdef)
 			tr.viewParms.projectionMatrix[2] = 2.0 * jitterPos[backEndData->realFrameNumber % 2][0] / glConfig.vidWidth;
 			tr.viewParms.projectionMatrix[6] = 2.0 * jitterPos[backEndData->realFrameNumber % 2][1] / glConfig.vidHeight;
 		}
+#ifdef REND2_RENDMD
 
 		if (R_AAA() && !(refdef->rdflags & RDF_NOWORLDMODEL))
 			R_AAA_JitterView(&tr.viewParms);
+#endif /* REND2_RENDMD */
 
 		Com_Memcpy(&tr.cachedViewParms[tr.numCachedViewParms], &tr.viewParms, sizeof(viewParms_t));
 		tr.numCachedViewParms++;

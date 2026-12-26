@@ -9,23 +9,26 @@ set(SPRend2IncludeDirectories
 	"${SPDir}"
 	"${SPDir}/rd-rend2"
 	"${GSLIncludeDirectory}"
+	"${SharedDir}/game"
+	"${SharedDir}/cgame"
+	"${SharedDir}/ui"
+	"${SharedDir}/client"
+	"${SharedDir}/qcommon"
+	"${SharedDir}/icarus"
+	"${SharedDir}/rd-common"
 	)
 
 set(SPRend2Files
 	"${SharedDir}/rd-rend2/iqm.h"
-	"${SharedDir}/rd-rend2/glext.h"
 	"${SharedDir}/rd-rend2/qgl.h"
 	"${SharedDir}/rd-rend2/stb_image.h"
-	"${SPDir}/rd-rend2/G2_API.cpp"
-	"${SPDir}/rd-rend2/G2_bolts.cpp"
-	"${SPDir}/rd-rend2/G2_bones.cpp"
+	"${SharedDir}/rd-common/G2_API.cpp"
+	"${SharedDir}/rd-common/G2_bolts.cpp"
+	"${SharedDir}/rd-common/G2_bones.cpp"
 	"${SharedDir}/rd-rend2/G2_gore_r2.cpp"
 	"${SharedDir}/rd-rend2/G2_gore_r2.h"
-	"${SPDir}/rd-rend2/G2_misc.cpp"
-	"${SPDir}/rd-rend2/G2_surfaces.cpp"
-	"${SharedDir}/rd-rend2/tr_abi_msvc.cpp"
-	"${SharedDir}/rd-rend2/tr_aaa.cpp"
-	"${SharedDir}/rd-rend2/tr_outdoor.cpp"
+	"${SharedDir}/rd-common/G2_misc.cpp"
+	"${SharedDir}/rd-common/G2_surfaces.cpp"
 	"${SharedDir}/rd-rend2/tr_allocator.cpp"
 	"${SharedDir}/rd-rend2/tr_allocator.h"
 	"${SharedDir}/rd-rend2/tr_animation.cpp"
@@ -52,7 +55,7 @@ set(SPRend2Files
 	"${SharedDir}/rd-rend2/tr_glsl_parse.cpp"
 	"${SharedDir}/rd-rend2/tr_image.cpp"
 	"${SharedDir}/rd-rend2/tr_image_stb.cpp"
-	"${SPDir}/rd-rend2/tr_init.cpp"
+	"${SharedDir}/rd-rend2/tr_init.cpp"
 	"${SharedDir}/rd-rend2/tr_light.cpp"
 	"${SharedDir}/rd-rend2/tr_local.h"
 	"${SharedDir}/rd-rend2/tr_main.cpp"
@@ -90,30 +93,30 @@ source_group("MikktSpace" FILES ${SPRend2MikktFiles})
 set(SPRend2Files ${SPRend2Files} ${SPRend2MikktFiles})
 
 set(SPRend2Ghoul2Files
-	"${SPDir}/ghoul2/G2.h"
-	"${SPDir}/ghoul2/ghoul2_gore.h")
+	"${SharedDir}/ghoul2/G2.h"
+	"${SharedDir}/ghoul2/ghoul2_gore.h")
 source_group("ghoul2" FILES ${SPRend2Ghoul2Files})
 set(SPRend2Files ${SPRend2Files} ${SPRend2Ghoul2Files})
 
 set(SPRend2RdCommonFiles
-	"${SPDir}/rd-common/mdx_format.h"
-	"${SPDir}/rd-common/tr_common.h"
-	"${SPDir}/rd-common/tr_font.cpp"
+	"${SharedDir}/rd-common/mdx_format.h"
+	"${SharedDir}/rd-common/tr_common.h"
+	"${SharedDir}/rd-common/tr_font.cpp"
 	"${SharedDir}/rd-common/tr_font.h"
 	"${SharedDir}/rd-common/tr_image_load.cpp"
-	"${SPDir}/rd-common/tr_image_jpg.cpp"
+	"${SharedDir}/rd-common/tr_image_jpg.cpp"
 	"${SPDir}/rd-common/tr_video_encoder.cpp"
 	"${SharedDir}/rd-common/tr_image_tga.cpp"
 	"${SharedDir}/rd-common/tr_image_png.cpp"
 	"${SharedDir}/rd-common/tr_noise.cpp"
-	"${SPDir}/rd-common/tr_public.h"
-	"${SPDir}/rd-common/tr_types.h")
+	"${SharedDir}/rd-common/tr_public.h"
+	"${SharedDir}/rd-common/tr_types.h")
 source_group("rd-common" FILES ${SPRend2RdCommonFiles})
 set(SPRend2Files ${SPRend2Files} ${SPRend2RdCommonFiles})
 
 set(SPRend2CommonFiles
-	"${SPDir}/qcommon/matcomp.cpp"
-	"${SPDir}/qcommon/q_shared.cpp"
+	"${SharedDir}/qcommon/matcomp.cpp"
+	"${SharedDir}/qcommon/q_shared.c"
 	"${SPDir}/qcommon/md_animsets.h"
 	"${SharedCommonFiles}")
 source_group("common" FILES ${SPRend2CommonFiles})
@@ -158,7 +161,7 @@ set(SPRend2Files
 set(SPRend2IncludeDirectories ${SPRend2IncludeDirectories} ${MovieDuelsLibDir})
 
 function(add_sp_renderer_project ProjectName Label EngineName InstallDir Component)
-	add_library(${ProjectName} SHARED ${SPRend2Files})
+	add_library(${ProjectName} SHARED ${SPRend2Files} ${ARGN})
 	if(NOT MSVC)
 		# remove "lib" prefix for .so/.dylib files
 		set_target_properties(${ProjectName} PROPERTIES PREFIX "")
@@ -195,11 +198,23 @@ function(add_sp_renderer_project ProjectName Label EngineName InstallDir Compone
 	target_include_directories(${ProjectName} PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 endfunction(add_sp_renderer_project)
 
+# a DLL built with MinGW is loaded by an exe from Visual Studio: shared memory, vtables (does nothing in other builds)
+if(MINGW)
+	list(APPEND SPRend2Files "${SharedDir}/rd-rend2/tr_abi_msvc.cpp")
+endif()
+
 # Defines
-set(SPRend2Defines ${SharedDefines} "RENDERER" "REND2_SP" "REND2_SP_GORE")
+set(SPRend2Defines ${SharedDefines} "RENDERER" "REND2_SP" "REND2_SP_GORE" "SP_GAME" "REND2")
 
 if(BuildSPRend2)
 	add_sp_renderer_project(${SPRend2} "SP Rend2 Renderer" ${SPEngine} ${JKAInstallDir} ${JKASPClientComponent})
+	# Cinematic renderer (rend_name.h): the same files with REND2_RENDMD and two more
+	set(SPRend2DefinesPlain ${SPRend2Defines})
+	set(SPRend2Defines ${SPRend2Defines} "REND2_RENDMD")
+	add_sp_renderer_project(${SPRendLook} "SP ${RendLookName} Renderer" ${SPEngine} ${JKAInstallDir} ${JKASPClientComponent}
+		"${SharedDir}/rd-rend2/tr_aaa.cpp" "${SharedDir}/rd-rend2/tr_aaa.h" "${SharedDir}/rd-rend2/rend_name.h" "${SharedDir}/rd-rend2/tr_aaa_saber.inl" "${SharedDir}/rd-rend2/tr_outdoor.cpp")
+	set(SPRend2Defines ${SPRend2DefinesPlain})
+	add_dependencies(${SPRendLook} ${SPRend2})	# both use the generated glsl_shaders.cpp: one makes it, then the other
 endif(BuildSPRend2)
 if(BuildJK2SPRdRend2)
 	set(SPRend2Defines ${SPRend2Defines} "JK2_MODE")
@@ -216,7 +231,7 @@ if(WIN32)
 	set_source_files_properties(../win32/MovieDuels-glsl-SP.rc PROPERTIES LANGUAGE RC)
 	target_sources(MovieDuels-glsl-SP PRIVATE ../win32/MovieDuels-glsl-SP.rc)
 endif()
-target_compile_definitions(MovieDuels-glsl-SP PRIVATE "GLSL_BUILDTOOL" "NOMINMAX" "REND2_SP")
+target_compile_definitions(MovieDuels-glsl-SP PRIVATE "GLSL_BUILDTOOL" "NOMINMAX" "REND2_SP" "SP_GAME")
 if (NOT WIN32 AND NOT APPLE)
 	target_compile_definitions(MovieDuels-glsl-SP PRIVATE "ARCH_STRING=\"${Architecture}\"")
 endif()
@@ -246,3 +261,8 @@ add_custom_command(
 	DEPENDS
 		MovieDuels-glsl-SP ${SPRend2GLSLFiles})
 endif()
+
+# files of shared/ that SP and MP both build: C in MP, C++ here
+set_source_files_properties(
+	"${SharedDir}/qcommon/q_shared.c"
+	PROPERTIES LANGUAGE CXX)

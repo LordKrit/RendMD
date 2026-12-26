@@ -34,24 +34,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
  *
  *****************************************************************************/
 
- //#define SCREWUP
- //#define BOTLIB
- //#define MEQCC
- //#define BSPC
-
-#ifdef SCREWUP
-#include <stdio.h>
-#include <stdlib.h>
-#include <limits.h>
-#include <string.h>
-#include <stdarg.h>
-#include "l_memory.h"
-#include "l_script.h"
-
-typedef enum { qfalse, qtrue }	qboolean;
-
-#endif //SCREWUP
-
 #ifdef BOTLIB
 //include files for usage in the bot library
 #include "qcommon/q_shared.h"
@@ -62,27 +44,6 @@ typedef enum { qfalse, qtrue }	qboolean;
 #include "l_log.h"
 #include "l_libvar.h"
 #endif //BOTLIB
-
-#ifdef MEQCC
-//include files for usage in MrElusive's QuakeC Compiler
-#include "qcc.h"
-#include "l_script.h"
-#include "l_memory.h"
-#include "l_log.h"
-
-#define qtrue	true
-#define qfalse	false
-#endif //MEQCC
-
-#ifdef BSPC
-//include files for usage in the BSP Converter
-#include "../bspc/qbsp.h"
-#include "../bspc/l_log.h"
-#include "../bspc/l_mem.h"
-
-#define qtrue	true
-#define qfalse	false
-#endif //BSPC
 
 #define PUNCTABLE
 
@@ -166,11 +127,7 @@ punctuation_t default_punctuations[] =
 	{ nullptr, 0 }
 };
 
-#ifdef BSPC
-char basefolder[MAX_PATH];
-#else
 char basefolder[MAX_QPATH];
-#endif
 
 //===========================================================================
 //
@@ -216,20 +173,6 @@ static void PS_CreatePunctuationTable(script_t* script, punctuation_t* punctuati
 // Returns:					-
 // Changes Globals:		-
 //===========================================================================
-const char* PunctuationFromNum(script_t* script, const int num)
-{
-	for (int i = 0; script->punctuations[i].p; i++)
-	{
-		if (script->punctuations[i].n == num) return script->punctuations[i].p;
-	} //end for
-	return "unkown punctuation";
-} //end of the function PunctuationFromNum
-//===========================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
 void QDECL ScriptError(script_t* script, char* str, ...)
 {
 	char text[1024];
@@ -243,12 +186,6 @@ void QDECL ScriptError(script_t* script, char* str, ...)
 #ifdef BOTLIB
 	botimport.Print(PRT_ERROR, "file %s, line %d: %s\n", script->filename, script->line, text);
 #endif //BOTLIB
-#ifdef MEQCC
-	printf("error: file %s, line %d: %s\n", script->filename, script->line, text);
-#endif //MEQCC
-#ifdef BSPC
-	Log_Print("error: file %s, line %d: %s\n", script->filename, script->line, text);
-#endif //BSPC
 } //end of the function ScriptError
 //===========================================================================
 //
@@ -269,12 +206,6 @@ void QDECL ScriptWarning(script_t* script, char* str, ...)
 #ifdef BOTLIB
 	botimport.Print(PRT_WARNING, "file %s, line %d: %s\n", script->filename, script->line, text);
 #endif //BOTLIB
-#ifdef MEQCC
-	printf("warning: file %s, line %d: %s\n", script->filename, script->line, text);
-#endif //MEQCC
-#ifdef BSPC
-	Log_Print("warning: file %s, line %d: %s\n", script->filename, script->line, text);
-#endif //BSPC
 } //end of the function ScriptWarning
 //===========================================================================
 //
@@ -628,8 +559,6 @@ static int PS_ReadNumber(script_t* script, token_t* token)
 {
 	int len = 0;
 	char c = 0;
-	//	unsigned long int intvalue = 0;
-	//	long double floatvalue = 0;
 
 	token->type = TT_NUMBER;
 	//check for a hexadecimal number
@@ -726,53 +655,6 @@ static int PS_ReadNumber(script_t* script, token_t* token)
 	if (!(token->subtype & TT_FLOAT)) token->subtype |= TT_INTEGER;
 	return 1;
 } //end of the function PS_ReadNumber
-//============================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//============================================================================
-static int PS_ReadLiteral(script_t* script, token_t* token)
-{
-	token->type = TT_LITERAL;
-	//first quote
-	token->string[0] = *script->script_p++;
-	//check for end of file
-	if (!*script->script_p)
-	{
-		ScriptError(script, "end of file before trailing \'");
-		return 0;
-	} //end if
-	//if it is an escape character
-	if (*script->script_p == '\\')
-	{
-		if (!PS_ReadEscapeCharacter(script, &token->string[1])) return 0;
-	} //end if
-	else
-	{
-		token->string[1] = *script->script_p++;
-	} //end else
-	//check for trailing quote
-	if (*script->script_p != '\'')
-	{
-		ScriptWarning(script, "too many characters in literal, ignored");
-		while (*script->script_p &&
-			*script->script_p != '\'' &&
-			*script->script_p != '\n')
-		{
-			script->script_p++;
-		} //end while
-		if (*script->script_p == '\'') script->script_p++;
-	} //end if
-	//store the trailing quote
-	token->string[2] = *script->script_p++;
-	//store trailing zero to end the string
-	token->string[3] = '\0';
-	//the sub type is the integer literal value
-	token->subtype = token->string[1];
-	//
-	return 1;
-} //end of the function PS_ReadLiteral
 //============================================================================
 //
 // Parameter:				-
@@ -878,7 +760,6 @@ int PS_ReadToken(script_t * script, token_t * token)
 	//if an literal
 	else if (*script->script_p == '\'')
 	{
-		//if (!PS_ReadLiteral(script, token)) return 0;
 		if (!PS_ReadString(script, token, '\'')) return 0;
 	} //end if
 	//if there is a number
@@ -911,29 +792,6 @@ int PS_ReadToken(script_t * script, token_t * token)
 	//successfully read a token
 	return 1;
 } //end of the function PS_ReadToken
-//============================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//============================================================================
-int PS_ExpectTokenString(script_t * script, char* string)
-{
-	token_t token;
-
-	if (!PS_ReadToken(script, &token))
-	{
-		ScriptError(script, "couldn't find expected %s", string);
-		return 0;
-	} //end if
-
-	if (strcmp(token.string, string) != 0)
-	{
-		ScriptError(script, "expected %s, found %s", string, token.string);
-		return 0;
-	} //end if
-	return 1;
-} //end of the function PS_ExpectToken
 //============================================================================
 //
 // Parameter:				-
@@ -1000,114 +858,6 @@ int PS_ExpectTokenType(script_t * script, const int type, const int subtype, tok
 // Returns:					-
 // Changes Globals:		-
 //============================================================================
-int PS_ExpectAnyToken(script_t * script, token_t * token)
-{
-	if (!PS_ReadToken(script, token))
-	{
-		ScriptError(script, "couldn't read expected token");
-		return 0;
-	} //end if
-	return 1;
-	//end else
-} //end of the function PS_ExpectAnyToken
-//============================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//============================================================================
-int PS_CheckTokenString(script_t * script, char* string)
-{
-	token_t tok;
-
-	if (!PS_ReadToken(script, &tok)) return 0;
-	//if the token is available
-	if (strcmp(tok.string, string) == 0) return 1;
-	//token not available
-	script->script_p = script->lastscript_p;
-	return 0;
-} //end of the function PS_CheckTokenString
-//============================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//============================================================================
-int PS_CheckTokenType(script_t * script, const int type, const int subtype, token_t * token)
-{
-	token_t tok;
-
-	if (!PS_ReadToken(script, &tok)) return 0;
-	//if the type matches
-	if (tok.type == type &&
-		(tok.subtype & subtype) == subtype)
-	{
-		Com_Memcpy(token, &tok, sizeof(token_t));
-		return 1;
-	} //end if
-	//token is not available
-	script->script_p = script->lastscript_p;
-	return 0;
-} //end of the function PS_CheckTokenType
-//============================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//============================================================================
-int PS_SkipUntilString(script_t * script, char* string)
-{
-	token_t token;
-
-	while (PS_ReadToken(script, &token))
-	{
-		if (strcmp(token.string, string) == 0) return 1;
-	} //end while
-	return 0;
-} //end of the function PS_SkipUntilString
-//============================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//============================================================================
-void PS_UnreadLastToken(script_t * script)
-{
-	script->tokenavailable = 1;
-} //end of the function UnreadLastToken
-//============================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//============================================================================
-void PS_UnreadToken(script_t * script, token_t * token)
-{
-	Com_Memcpy(&script->token, token, sizeof(token_t));
-	script->tokenavailable = 1;
-} //end of the function UnreadToken
-//============================================================================
-// returns the next character of the read white space, returns NULL if none
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//============================================================================
-char PS_NextWhiteSpaceChar(script_t * script)
-{
-	if (script->whitespace_p != script->endwhitespace_p)
-	{
-		return *script->whitespace_p++;
-	} //end if
-	return 0;
-	//end else
-} //end of the function PS_NextWhiteSpaceChar
-//============================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//============================================================================
 void StripDoubleQuotes(char* string)
 {
 	if (*string == '\"')
@@ -1125,123 +875,10 @@ void StripDoubleQuotes(char* string)
 // Returns:					-
 // Changes Globals:		-
 //============================================================================
-void StripSingleQuotes(char* string)
-{
-	if (*string == '\'')
-	{
-		memmove(string, string + 1, strlen(string));
-	} //end if
-	if (string[strlen(string) - 1] == '\'')
-	{
-		string[strlen(string) - 1] = '\0';
-	} //end if
-} //end of the function StripSingleQuotes
-//============================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//============================================================================
-long double ReadSignedFloat(script_t * script)
-{
-	token_t token;
-	long double sign = 1;
-
-	PS_ExpectAnyToken(script, &token);
-	if (strcmp(token.string, "-") == 0)
-	{
-		if (!PS_ExpectAnyToken(script, &token))
-		{
-			ScriptError(script, "Missing float value");
-			return 0;
-		}
-
-		sign = -1;
-	}
-
-	if (token.type != TT_NUMBER)
-	{
-		ScriptError(script, "expected float value, found %s", token.string);
-		return 0;
-	}
-
-	return sign * token.floatvalue;
-} //end of the function ReadSignedFloat
-//============================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//============================================================================
-signed long int ReadSignedInt(script_t * script)
-{
-	token_t token;
-	signed long int sign = 1;
-
-	PS_ExpectAnyToken(script, &token);
-	if (strcmp(token.string, "-") == 0)
-	{
-		if (!PS_ExpectAnyToken(script, &token))
-		{
-			ScriptError(script, "Missing integer value");
-			return 0;
-		}
-
-		sign = -1;
-	}
-
-	if (token.type != TT_NUMBER || token.subtype == TT_FLOAT)
-	{
-		ScriptError(script, "expected integer value, found %s", token.string);
-		return 0;
-	}
-
-	return sign * token.intvalue;
-} //end of the function ReadSignedInt
-//============================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//============================================================================
 void SetScriptFlags(script_t * script, const int flags)
 {
 	script->flags = flags;
 } //end of the function SetScriptFlags
-//============================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//============================================================================
-int GetScriptFlags(script_t * script)
-{
-	return script->flags;
-} //end of the function GetScriptFlags
-//============================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//============================================================================
-void ResetScript(script_t * script)
-{
-	//pointer in script buffer
-	script->script_p = script->buffer;
-	//pointer in script buffer before reading token
-	script->lastscript_p = script->buffer;
-	//begin of white space
-	script->whitespace_p = nullptr;
-	//end of white space
-	script->endwhitespace_p = nullptr;
-	//set if there's a token available in script->token
-	script->tokenavailable = 0;
-	//
-	script->line = 1;
-	script->lastline = 1;
-	//clear the saved token
-	Com_Memset(&script->token, 0, sizeof(token_t));
-} //end of the function ResetScript
 //============================================================================
 // returns true if at the end of the script
 //
@@ -1253,39 +890,6 @@ int EndOfScript(script_t * script)
 {
 	return script->script_p >= script->end_p;
 } //end of the function EndOfScript
-//============================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//============================================================================
-static int NumLinesCrossed(script_t * script)
-{
-	return script->line - script->lastline;
-} //end of the function NumLinesCrossed
-//============================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//============================================================================
-static int ScriptSkipTo(script_t * script, char* value)
-{
-	const char firstchar = *value;
-	const int len = strlen(value);
-	do
-	{
-		if (!PS_ReadWhiteSpace(script)) return 0;
-		if (*script->script_p == firstchar)
-		{
-			if (!Q_strncmp(script->script_p, value, len))
-			{
-				return 1;
-			} //end if
-		} //end if
-		script->script_p++;
-	} while (true);
-} //end of the function ScriptSkipTo
 #ifndef BOTLIB
 //============================================================================
 //
@@ -1429,9 +1033,5 @@ void FreeScript(script_t * script)
 //============================================================================
 void PS_SetBaseFolder(char* path)
 {
-#ifdef BSPC
-	sprintf(basefolder, path);
-#else
 	Com_sprintf(basefolder, sizeof basefolder, "%s", path);
-#endif
 } //end of the function PS_SetBaseFolder

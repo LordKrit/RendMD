@@ -49,7 +49,6 @@ extern "C" {
 	///////////////////////////////////////////////////////////////////////////
 	int DirToByte(vec3_t dir);
 	void ByteToDir(int b, vec3_t dir);
-	void NormalToLatLong(const vec3_t normal, byte bytes[2]);
 
 	///////////////////////////////////////////////////////////////////////////
 	//
@@ -67,8 +66,6 @@ extern "C" {
 	int   Q_irand(int value1, int value2);
 	float flrand(float min, float max);
 	int   irand(int min, int max);
-
-	float erandom(float mean);
 
 	///////////////////////////////////////////////////////////////////////////
 	//
@@ -106,8 +103,6 @@ extern "C" {
 	signed short ClampShort(const int i);
 	int Com_Clampi(int min, int max, int value);
 	float Com_Clamp(float min, float max, float value);
-	int Com_AbsClampi(int min, int max, int value);
-	float Com_AbsClamp(float min, float max, float value);
 
 	float Q_rsqrt(float number);
 	float Q_fabs(float f);
@@ -116,7 +111,6 @@ extern "C" {
 	float Q_asin(float c);
 	float Q_powf(float x, int y);
 	qboolean Q_isnan(float f);
-	int Q_log2(int val);
 
 	float LerpAngle(float from, float to, float frac);
 	float AngleSubtract(float a1, float a2);
@@ -140,11 +134,9 @@ extern "C" {
 	void RotatePointAroundVector(vec3_t dst, const vec3_t dir, const vec3_t point, float degrees);
 	void RotateAroundDirection(matrix3_t axis, float yaw);
 	void vectoangles(const vec3_t value1, vec3_t angles);
-	vec_t GetYawForDirection(const vec3_t p1, const vec3_t p2);
 	void GetAnglesForDirection(const vec3_t p1, const vec3_t p2, vec3_t out);
 	void ProjectPointOnPlane(vec3_t dst, const vec3_t p, const vec3_t normal);
 	qboolean G_FindClosestPointOnLineSegment(const vec3_t start, const vec3_t end, const vec3_t from, vec3_t result);
-	float G_PointDistFromLineSegment(const vec3_t start, const vec3_t end, const vec3_t from);
 	void MatrixMultiply(float in1[3][3], float in2[3][3], float out[3][3]);
 
 	///////////////////////////////////////////////////////////////////////////
@@ -210,12 +202,7 @@ extern "C" {
 #define VectorClear2M(dst) \
 	memset((dst), 0, sizeof((dst)[0]) * 2)
 
-	void VectorAdd2(const vec2_t vec1, const vec2_t vec2, vec2_t vecOut);
-	void VectorSubtract2(const vec2_t vec1, const vec2_t vec2, vec2_t vecOut);
-	void VectorScale2(const vec2_t vecIn, float scale, vec2_t vecOut);
-	void VectorMA2(const vec2_t vec1, float scale, const vec2_t vec2, vec2_t vecOut);
 	void VectorSet2(vec2_t vec, float x, float y);
-	void VectorClear2(vec2_t vec);
 	void VectorCopy2(const vec2_t vecIn, vec2_t vecOut);
 
 	///////////////////////////////////////////////////////////////////////////
@@ -249,8 +236,6 @@ extern "C" {
 	float VectorNormalize(vec3_t vec);
 	float VectorNormalize2(const vec3_t vec, vec3_t vecOut);
 	void VectorAdvance(const vec3_t veca, float scale, const vec3_t vecb, vec3_t vecc);
-	void VectorInc(vec3_t vec);
-	void VectorDec(vec3_t vec);
 	void VectorInverse(vec3_t vec);
 	void CrossProduct(const vec3_t vec1, const vec3_t vec2, vec3_t vecOut);
 	float DotProduct(const vec3_t vec1, const vec3_t vec2);
@@ -282,14 +267,12 @@ extern "C" {
 	void VectorScale4(const vec4_t vecIn, float scale, vec4_t vecOut);
 	void VectorCopy4(const vec4_t vecIn, vec4_t vecOut);
 	void VectorSet4(vec4_t vec, float x, float y, float z, float w);
-	void VectorClear4(vec4_t vec);
 
 	///////////////////////////////////////////////////////////////////////////
 	//
 	//      VEC5
 	//
 	///////////////////////////////////////////////////////////////////////////
-	void VectorSet5(vec5_t vec, float x, float y, float z, float w, float u);
 
 #if defined(__cplusplus)
 } // extern "C"

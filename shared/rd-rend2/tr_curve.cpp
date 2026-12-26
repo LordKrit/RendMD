@@ -208,9 +208,6 @@ static void MakeMeshNormals(const int width, const int height, srfVert_t ctrl[MA
 				VectorAdd(normal, sum, sum);
 				count++;
 			}
-			//if ( count == 0 ) {
-			//	printf("bad normal\n");
-			//}
 			VectorNormalize2(sum, dv->normal);
 		}
 	}

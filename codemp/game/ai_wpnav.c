@@ -474,25 +474,14 @@ static void RemoveWP(void)
 		return;
 	}
 
-	//B_Free((wpobject_t *)gWPArray[gWPNum]);
 	if (gWPArray[gWPNum])
 	{
 		memset(gWPArray[gWPNum], 0, sizeof * gWPArray[gWPNum]);
 	}
 
-	//gWPArray[gWPNum] = NULL;
-
 	if (gWPArray[gWPNum])
 	{
 		gWPArray[gWPNum]->inuse = 0;
-	}
-}
-
-void RemoveAllWP(void)
-{
-	while (gWPNum)
-	{
-		RemoveWP();
 	}
 }
 
@@ -533,24 +522,20 @@ static void RemoveWP_InTrail(const int afterindex)
 	{
 		if (gWPArray[i] && gWPArray[i]->index == foundindex)
 		{
-			//B_Free(gWPArray[i]);
 
 			//Keep reusing the memory
 			memset(gWPArray[i], 0, sizeof * gWPArray[i]);
 
-			//gWPArray[i] = NULL;
 			gWPArray[i]->inuse = 0;
 			didchange = 1;
 		}
 		else if (gWPArray[i] && didchange)
 		{
 			TransferWPData(i, i - 1);
-			//B_Free(gWPArray[i]);
 
 			//Keep reusing the memory
 			memset(gWPArray[i], 0, sizeof * gWPArray[i]);
 
-			//gWPArray[i] = NULL;
 			gWPArray[i]->inuse = 0;
 		}
 
@@ -690,7 +675,6 @@ static int CreateNewWP_InsertUnder(vec3_t origin, const int flags, const int aft
 		}
 		else if (gWPArray[i] && gWPArray[i]->inuse && gWPArray[i]->index == foundindex)
 		{
-			//i++;
 			TransferWPData(i, i + 1);
 
 			if (!gWPArray[i])
@@ -816,65 +800,7 @@ static int CanGetToVector(vec3_t org1, vec3_t org2, vec3_t mins, vec3_t maxs)
 	return 0;
 }
 
-#if 0
-static int CanGetToVectorTravel(vec3_t org1, vec3_t org2, vec3_t mins, vec3_t maxs)
-{
-	trace_t tr;
-	vec3_t a, ang, fwd;
-	vec3_t midpos, dmid;
-	float startheight, midheight, fLen;
-
-	mins[2] = -13;
-	maxs[2] = 13;
-
-	trap->Trace(&tr, org1, mins, maxs, org2, ENTITYNUM_NONE, MASK_SOLID, qfalse, 0, 0);
-
-	if (tr.fraction != 1 || tr.startsolid || tr.allsolid)
-	{
-		return 0;
-	}
-
-	VectorSubtract(org2, org1, a);
-
-	vectoangles(a, ang);
-
-	AngleVectors(ang, fwd, NULL, NULL);
-
-	fLen = VectorLength(a) / 2;
-
-	midpos[0] = org1[0] + fwd[0] * fLen;
-	midpos[1] = org1[1] + fwd[1] * fLen;
-	midpos[2] = org1[2] + fwd[2] * fLen;
-
-	VectorCopy(org1, dmid);
-	dmid[2] -= 1024;
-
-	trap->Trace(&tr, midpos, NULL, NULL, dmid, ENTITYNUM_NONE, MASK_SOLID, qfalse, 0, 0);
-
-	startheight = org1[2] - tr.endpos[2];
-
-	VectorCopy(midpos, dmid);
-	dmid[2] -= 1024;
-
-	trap->Trace(&tr, midpos, NULL, NULL, dmid, ENTITYNUM_NONE, MASK_SOLID, qfalse, 0, 0);
-
-	if (tr.startsolid || tr.allsolid)
-	{
-		return 1;
-	}
-
-	midheight = midpos[2] - tr.endpos[2];
-
-	if (midheight > startheight * 2)
-	{
-		return 0; //too steep of a drop.. can't go on
-	}
-
-	return 1;
-}
-#else
 static int CanGetToVectorTravel(vec3_t org1, vec3_t moveTo, vec3_t mins, vec3_t maxs)
-//int ExampleAnimEntMove(gentity_t *self, vec3_t moveTo, float stepSize)
 {
 	trace_t tr = { 0 };
 	vec3_t stepTo = { 0 };
@@ -918,7 +844,6 @@ static int CanGetToVectorTravel(vec3_t org1, vec3_t moveTo, vec3_t mins, vec3_t 
 			{
 				workingOrg[0] = tr.endpos[0];
 				workingOrg[1] = tr.endpos[1];
-				//trap->LinkEntity(self);
 				didMove = 1;
 			}
 		}
@@ -962,7 +887,6 @@ static int CanGetToVectorTravel(vec3_t org1, vec3_t moveTo, vec3_t mins, vec3_t 
 					{
 						//plop us down on the step after moving up
 						VectorCopy(tr.endpos, workingOrg);
-						//trap->LinkEntity(self);
 						didMove = 1;
 					}
 				}
@@ -989,7 +913,6 @@ static int CanGetToVectorTravel(vec3_t org1, vec3_t moveTo, vec3_t mins, vec3_t 
 
 	return didMove;
 }
-#endif
 
 static int ConnectTrail(const int startindex, const int endindex, const qboolean behind_the_scenes)
 {
@@ -1050,7 +973,6 @@ static int ConnectTrail(const int startindex, const int endindex, const qboolean
 	while (i < MAX_NODETABLE_SIZE) //clear it out before using it
 	{
 		nodetable[i].flags = 0;
-		//		nodetable[i].index = 0;
 		nodetable[i].inuse = 0;
 		nodetable[i].neighbornum = 0;
 		nodetable[i].origin[0] = 0;
@@ -1083,7 +1005,6 @@ static int ConnectTrail(const int startindex, const int endindex, const qboolean
 	VectorCopy(startplace, nodetable[nodenum].origin);
 	nodetable[nodenum].weight = 1;
 	nodetable[nodenum].inuse = 1;
-	//	nodetable[nodenum].index = nodenum;
 	nodenum++;
 
 	while (nodenum < MAX_NODETABLE_SIZE && !foundit && cancontinue)
@@ -1155,7 +1076,6 @@ static int ConnectTrail(const int startindex, const int endindex, const qboolean
 				{
 					VectorCopy(testspot, nodetable[nodenum].origin);
 					nodetable[nodenum].inuse = 1;
-					//					nodetable[nodenum].index = nodenum;
 					nodetable[nodenum].weight = nodetable[i].weight + 1;
 					nodetable[nodenum].neighbornum = i;
 					if (nodetable[i].origin[2] - nodetable[nodenum].origin[2] > 50)
@@ -1188,7 +1108,6 @@ static int ConnectTrail(const int startindex, const int endindex, const qboolean
 				{
 					VectorCopy(testspot, nodetable[nodenum].origin);
 					nodetable[nodenum].inuse = 1;
-					//					nodetable[nodenum].index = nodenum;
 					nodetable[nodenum].weight = nodetable[i].weight + 1;
 					nodetable[nodenum].neighbornum = i;
 					if (nodetable[i].origin[2] - nodetable[nodenum].origin[2] > 50)
@@ -1221,7 +1140,6 @@ static int ConnectTrail(const int startindex, const int endindex, const qboolean
 				{
 					VectorCopy(testspot, nodetable[nodenum].origin);
 					nodetable[nodenum].inuse = 1;
-					//					nodetable[nodenum].index = nodenum;
 					nodetable[nodenum].weight = nodetable[i].weight + 1;
 					nodetable[nodenum].neighbornum = i;
 					if (nodetable[i].origin[2] - nodetable[nodenum].origin[2] > 50)
@@ -1254,7 +1172,6 @@ static int ConnectTrail(const int startindex, const int endindex, const qboolean
 				{
 					VectorCopy(testspot, nodetable[nodenum].origin);
 					nodetable[nodenum].inuse = 1;
-					//					nodetable[nodenum].index = nodenum;
 					nodetable[nodenum].weight = nodetable[i].weight + 1;
 					nodetable[nodenum].neighbornum = i;
 					if (nodetable[i].origin[2] - nodetable[nodenum].origin[2] > 50)
@@ -1296,15 +1213,6 @@ static int ConnectTrail(const int startindex, const int endindex, const qboolean
 				startindex, endindex);
 		}
 
-		/*while (nodenum >= 0)
-		{
-			if (nodetable[nodenum].origin[0] || nodetable[nodenum].origin[1] || nodetable[nodenum].origin[2])
-			{
-				CreateNewWP(nodetable[nodenum].origin, nodetable[nodenum].flags);
-			}
-
-			nodenum--;
-		}*/
 		//The above code transfers nodes into the "rendered" waypoint array. Strictly for debugging.
 
 		if (!behind_the_scenes)
@@ -1473,7 +1381,6 @@ static float agSeamLength;
 
 static int RepairPaths(const qboolean behind_the_scenes)
 {
-	//	int ctRet;
 	float max_dist_factor = 400;
 
 	if (!gWPNum)
@@ -2805,294 +2712,6 @@ static int G_RecursiveConnection(const int start, const int end, const int weigh
 	return recursive_index;
 }
 
-#ifdef DEBUG_NODE_FILE
-static void G_DebugNodeFile()
-{
-	fileHandle_t f;
-	int i = 0;
-	float placeX;
-	char fileString[131072];
-	gentity_t* terrain = G_Find(NULL, FOFS(classname), "terrain");
-
-	fileString[0] = 0;
-
-	placeX = terrain->r.absmin[0];
-
-	while (i < nodenum)
-	{
-		Q_strcat(fileString, sizeof(fileString), va("%i-%f ", i, nodetable[i].weight));
-		placeX += DEFAULT_GRID_SPACING;
-
-		if (placeX >= terrain->r.absmax[0])
-		{
-			Q_strcat(fileString, sizeof(fileString), "\n");
-			placeX = terrain->r.absmin[0];
-		}
-		i++;
-	}
-
-	trap->FS_Open("ROUTEDEBUG.txt", &f, FS_WRITE);
-	trap->FS_Write(fileString, strlen(fileString), f);
-	trap->FS_Close(f);
-}
-#endif
-
-//#define ASCII_ART_DEBUG
-//#define ASCII_ART_NODE_DEBUG
-
-#ifdef ASCII_ART_DEBUG
-
-#define ALLOWABLE_DEBUG_FILE_SIZE 1048576
-
-static void CreateAsciiTableRepresentation()
-{ //Draw a text grid of the entire waypoint array (useful for debugging final waypoint placement)
-	fileHandle_t f;
-	int i = 0;
-	int sP = 0;
-	int placeX;
-	int placeY;
-	int oldX;
-	int oldY;
-	char fileString[ALLOWABLE_DEBUG_FILE_SIZE];
-	char bChr = '+';
-	gentity_t* terrain = G_Find(NULL, FOFS(classname), "terrain");
-
-	placeX = terrain->r.absmin[0];
-	placeY = terrain->r.absmin[1];
-
-	oldX = placeX - 1;
-	oldY = placeY - 1;
-
-	while (placeY < terrain->r.absmax[1])
-	{
-		while (placeX < terrain->r.absmax[0])
-		{
-			qboolean gotit = qfalse;
-
-			i = 0;
-			while (i < gWPNum)
-			{
-				if (((int)gWPArray[i]->origin[0] <= placeX && (int)gWPArray[i]->origin[0] > oldX) &&
-					((int)gWPArray[i]->origin[1] <= placeY && (int)gWPArray[i]->origin[1] > oldY))
-				{
-					gotit = qtrue;
-					break;
-				}
-				i++;
-			}
-
-			if (gotit)
-			{
-				if (gWPArray[i]->flags & WPFLAG_ONEWAY_FWD)
-				{
-					bChr = 'F';
-				}
-				else if (gWPArray[i]->flags & WPFLAG_ONEWAY_BACK)
-				{
-					bChr = 'B';
-				}
-				else
-				{
-					bChr = '+';
-				}
-
-				if (gWPArray[i]->index < 10)
-				{
-					fileString[sP] = bChr;
-					fileString[sP + 1] = '0';
-					fileString[sP + 2] = '0';
-					fileString[sP + 3] = va("%i", gWPArray[i]->index)[0];
-				}
-				else if (gWPArray[i]->index < 100)
-				{
-					char* vastore = va("%i", gWPArray[i]->index);
-
-					fileString[sP] = bChr;
-					fileString[sP + 1] = '0';
-					fileString[sP + 2] = vastore[0];
-					fileString[sP + 3] = vastore[1];
-				}
-				else if (gWPArray[i]->index < 1000)
-				{
-					char* vastore = va("%i", gWPArray[i]->index);
-
-					fileString[sP] = bChr;
-					fileString[sP + 1] = vastore[0];
-					fileString[sP + 2] = vastore[1];
-					fileString[sP + 3] = vastore[2];
-				}
-				else
-				{
-					fileString[sP] = 'X';
-					fileString[sP + 1] = 'X';
-					fileString[sP + 2] = 'X';
-					fileString[sP + 3] = 'X';
-				}
-			}
-			else
-			{
-				fileString[sP] = '-';
-				fileString[sP + 1] = '-';
-				fileString[sP + 2] = '-';
-				fileString[sP + 3] = '-';
-			}
-
-			sP += 4;
-
-			if (sP >= ALLOWABLE_DEBUG_FILE_SIZE - 16)
-			{
-				break;
-			}
-			oldX = placeX;
-			placeX += DEFAULT_GRID_SPACING;
-		}
-
-		placeX = terrain->r.absmin[0];
-		oldX = placeX - 1;
-		fileString[sP] = '\n';
-		sP++;
-
-		if (sP >= ALLOWABLE_DEBUG_FILE_SIZE - 16)
-		{
-			break;
-		}
-
-		oldY = placeY;
-		placeY += DEFAULT_GRID_SPACING;
-	}
-
-	fileString[sP] = 0;
-
-	trap->FS_Open("ROUTEDRAWN.txt", &f, FS_WRITE);
-	trap->FS_Write(fileString, strlen(fileString), f);
-	trap->FS_Close(f);
-}
-
-static void CreateAsciiNodeTableRepresentation(int start, int end)
-{ //draw a text grid of a single node path, from point A to Z.
-	fileHandle_t f;
-	int i = 0;
-	int sP = 0;
-	int placeX;
-	int placeY;
-	int oldX;
-	int oldY;
-	char fileString[ALLOWABLE_DEBUG_FILE_SIZE];
-	gentity_t* terrain = G_Find(NULL, FOFS(classname), "terrain");
-
-	placeX = terrain->r.absmin[0];
-	placeY = terrain->r.absmin[1];
-
-	oldX = placeX - 1;
-	oldY = placeY - 1;
-
-	while (placeY < terrain->r.absmax[1])
-	{
-		while (placeX < terrain->r.absmax[0])
-		{
-			qboolean gotit = qfalse;
-
-			i = 0;
-			while (i < nodenum)
-			{
-				if (((int)nodetable[i].origin[0] <= placeX && (int)nodetable[i].origin[0] > oldX) &&
-					((int)nodetable[i].origin[1] <= placeY && (int)nodetable[i].origin[1] > oldY))
-				{
-					gotit = qtrue;
-					break;
-				}
-				i++;
-			}
-
-			if (gotit)
-			{
-				if (i == start)
-				{ //beginning of the node trail
-					fileString[sP] = 'A';
-					fileString[sP + 1] = 'A';
-					fileString[sP + 2] = 'A';
-					fileString[sP + 3] = 'A';
-				}
-				else if (i == end)
-				{ //destination of the node trail
-					fileString[sP] = 'Z';
-					fileString[sP + 1] = 'Z';
-					fileString[sP + 2] = 'Z';
-					fileString[sP + 3] = 'Z';
-				}
-				else if (nodetable[i].weight < 10)
-				{
-					fileString[sP] = '+';
-					fileString[sP + 1] = '0';
-					fileString[sP + 2] = '0';
-					fileString[sP + 3] = va("%f", nodetable[i].weight)[0];
-				}
-				else if (nodetable[i].weight < 100)
-				{
-					char* vastore = va("%f", nodetable[i].weight);
-
-					fileString[sP] = '+';
-					fileString[sP + 1] = '0';
-					fileString[sP + 2] = vastore[0];
-					fileString[sP + 3] = vastore[1];
-				}
-				else if (nodetable[i].weight < 1000)
-				{
-					char* vastore = va("%f", nodetable[i].weight);
-
-					fileString[sP] = '+';
-					fileString[sP + 1] = vastore[0];
-					fileString[sP + 2] = vastore[1];
-					fileString[sP + 3] = vastore[2];
-				}
-				else
-				{
-					fileString[sP] = 'X';
-					fileString[sP + 1] = 'X';
-					fileString[sP + 2] = 'X';
-					fileString[sP + 3] = 'X';
-				}
-			}
-			else
-			{
-				fileString[sP] = '-';
-				fileString[sP + 1] = '-';
-				fileString[sP + 2] = '-';
-				fileString[sP + 3] = '-';
-			}
-
-			sP += 4;
-
-			if (sP >= ALLOWABLE_DEBUG_FILE_SIZE - 16)
-			{
-				break;
-			}
-			oldX = placeX;
-			placeX += DEFAULT_GRID_SPACING;
-		}
-
-		placeX = terrain->r.absmin[0];
-		oldX = placeX - 1;
-		fileString[sP] = '\n';
-		sP++;
-
-		if (sP >= ALLOWABLE_DEBUG_FILE_SIZE - 16)
-		{
-			break;
-		}
-
-		oldY = placeY;
-		placeY += DEFAULT_GRID_SPACING;
-	}
-
-	fileString[sP] = 0;
-
-	trap->FS_Open("ROUTEDRAWN.txt", &f, FS_WRITE);
-	trap->FS_Write(fileString, strlen(fileString), f);
-	trap->FS_Close(f);
-}
-#endif
-
 static qboolean G_BackwardAttachment(const int start, const int final_destination, const int insert_after)
 {
 	//After creating a node path between 2 points, this function links the 2 points with actual waypoint data.
@@ -3301,11 +2920,6 @@ static void G_RMGPathing(void)
 		//so trace back to that point.
 		G_NodeClearFlags();
 
-#ifdef ASCII_ART_DEBUG
-#ifdef ASCII_ART_NODE_DEBUG
-		CreateAsciiNodeTableRepresentation(nearestIndex, nearestIndexForNext);
-#endif
-#endif
 		if (G_BackwardAttachment(nearest_index_for_next, nearest_index, gWPNum - 1))
 		{
 			//successfully connected the trail from nearestIndex to nearestIndexForNext
@@ -3325,10 +2939,6 @@ static void G_RMGPathing(void)
 			break;
 		}
 
-#ifdef DEBUG_NODE_FILE
-		G_DebugNodeFile();
-#endif
-
 		G_NodeClearForNext();
 		i++;
 	}
@@ -3342,9 +2952,6 @@ static void G_RMGPathing(void)
 	trap->Print("Total routing time taken: %ims\n", endTime - startTime);
 #endif
 
-#ifdef ASCII_ART_DEBUG
-	CreateAsciiTableRepresentation();
-#endif
 }
 
 static void BeginAutoPathRoutine(void)

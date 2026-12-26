@@ -57,10 +57,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "be_aas_sample.h"
 #include "be_aas_move.h"
 
- //#define DEBUG_AI_MOVE
- //#define DEBUG_ELEVATOR
- //#define DEBUG_GRAPPLE
-
  // bk001204 - redundant bot_avoidspot_t, see ../game/be_ai_move.h
 
  //movement state
@@ -106,10 +102,7 @@ constexpr auto AVOIDREACH_TIME = 6;		//avoid links for 6 seconds after use;
 constexpr auto AVOIDREACH_TRIES = 4;
 //prediction times
 constexpr auto PREDICTIONTIME_JUMP = 3;		//in seconds;
-constexpr auto PREDICTIONTIME_MOVE = 2;		//in seconds;
 //weapon indexes for weapon jumping
-constexpr auto weapon_index_ROCKET_LAUNCHER = 5;
-constexpr auto weapon_index_BFG = 9;
 
 constexpr auto MODELTYPE_FUNC_PLAT = 1;
 constexpr auto MODELTYPE_FUNC_BOB = 2;
@@ -1220,31 +1213,6 @@ int BotMoveInDirection(const int movestate, vec3_t dir, const float speed, const
 // Returns:				-
 // Changes Globals:		-
 //===========================================================================
-static int Intersection(vec2_t p1, vec2_t p2, vec2_t p3, vec2_t p4, vec2_t out)
-{
-	const float dx1 = p2[0] - p1[0];
-	const float dy1 = p2[1] - p1[1];
-	const float dx2 = p4[0] - p3[0];
-	const float dy2 = p4[1] - p3[1];
-
-	const float d = dy1 * dx2 - dx1 * dy2;
-	if (d != 0)
-	{
-		const float x1 = p1[1] * dx1 - p1[0] * dy1;
-		const float x2 = p3[1] * dx2 - p3[0] * dy2;
-		out[0] = static_cast<int>((dx1 * x2 - dx2 * x1) / d);
-		out[1] = static_cast<int>((dy1 * x2 - dy2 * x1) / d);
-		return qtrue;
-	} //end if
-	return qfalse;
-	//end else
-} //end of the function Intersection
-//===========================================================================
-//
-// Parameter:			-
-// Returns:				-
-// Changes Globals:		-
-//===========================================================================
 static void BotCheckBlocked(bot_movestate_t* ms, vec3_t dir, const int checkbottom, bot_moveresult_t* result)
 {
 	vec3_t mins, maxs, end, up = { 0, 0, 1 };
@@ -1266,7 +1234,6 @@ static void BotCheckBlocked(bot_movestate_t* ms, vec3_t dir, const int checkbott
 		result->blocked = qtrue;
 		result->blockentity = trace.ent;
 #ifdef DEBUG
-		//botimport.Print(PRT_MESSAGE, "%d: BotCheckBlocked: I'm blocked\n", ms->client);
 #endif //DEBUG
 	} //end if
 	//if not in an area with reachability
@@ -1282,7 +1249,6 @@ static void BotCheckBlocked(bot_movestate_t* ms, vec3_t dir, const int checkbott
 			result->blockentity = trace.ent;
 			result->flags |= MOVERESULT_ONTOPOFOBSTACLE;
 #ifdef DEBUG
-			//botimport.Print(PRT_MESSAGE, "%d: BotCheckBlocked: I'm blocked\n", ms->client);
 #endif //DEBUG
 		} //end if
 	} //end else
@@ -1341,41 +1307,6 @@ static bot_moveresult_t BotTravel_Walk(bot_movestate_t* ms, aas_reachability_t* 
 	//
 	return result;
 } //end of the function BotTravel_Walk
-//===========================================================================
-//
-// Parameter:			-
-// Returns:				-
-// Changes Globals:		-
-//===========================================================================
-static bot_moveresult_t BotFinishTravel_Walk(bot_movestate_t* ms, aas_reachability_t* reach)
-{
-	vec3_t hordir;
-	bot_moveresult_t_cleared(result);
-	//if not on the ground and changed areas... don't walk back!!
-	//(doesn't seem to help)
-	/*
-	ms->areanum = BotFuzzyPointReachabilityArea(ms->origin);
-	if (ms->areanum == reach->areanum)
-	{
-#ifdef DEBUG
-		botimport.Print(PRT_MESSAGE, "BotFinishTravel_Walk: already in reach area\n");
-#endif //DEBUG
-		return result;
-	} //end if*/
-	//go straight to the reachability end
-	hordir[0] = reach->end[0] - ms->origin[0];
-	hordir[1] = reach->end[1] - ms->origin[1];
-	hordir[2] = 0;
-	float dist = VectorNormalize(hordir);
-	//
-	if (dist > 100) dist = 100;
-	const float speed = 400 - (400 - 3 * dist);
-	//
-	EA_Move(ms->client, hordir, speed);
-	VectorCopy(hordir, result.movedir);
-	//
-	return result;
-} //end of the function BotFinishTravel_Walk
 //===========================================================================
 //
 // Parameter:				-
@@ -1504,7 +1435,6 @@ static bot_moveresult_t BotTravel_WaterJump(bot_movestate_t* ms, aas_reachabilit
 	VectorCopy(dir, hordir);
 	hordir[2] = 0;
 	dir[2] += 15 + Q_flrand(-1.0f, 1.0f) * 40;
-	//botimport.Print(PRT_MESSAGE, "BotTravel_WaterJump: dir[2] = %f\n", dir[2]);
 	VectorNormalize(dir);
 	const float dist = VectorNormalize(hordir);
 	//elemantary actions
@@ -1695,7 +1625,6 @@ static bot_moveresult_t BotFinishTravel_WalkOffLedge(bot_movestate_t* ms, aas_re
 static bot_moveresult_t BotTravel_Jump(bot_movestate_t* ms, aas_reachability_t* reach)
 {
 	vec3_t hordir, dir1, dir2, start, end, runstart;
-	//	vec3_t runstart, dir1, dir2, hordir;
 	int gapdist = 0;
 	bot_moveresult_t_cleared(result);
 
@@ -1728,7 +1657,6 @@ static bot_moveresult_t BotTravel_Jump(bot_movestate_t* ms, aas_reachability_t* 
 	//if just before the reachability start
 	if (DotProduct(dir1, dir2) < -0.8 || dist2 < 5)
 	{
-		//		botimport.Print(PRT_MESSAGE, "between jump start and run start point\n");
 		hordir[0] = reach->end[0] - ms->origin[0];
 		hordir[1] = reach->end[1] - ms->origin[1];
 		hordir[2] = 0;
@@ -1742,7 +1670,6 @@ static bot_moveresult_t BotTravel_Jump(bot_movestate_t* ms, aas_reachability_t* 
 	} //end if
 	else
 	{
-		//		botimport.Print(PRT_MESSAGE, "going towards run start point\n");
 		hordir[0] = runstart[0] - ms->origin[0];
 		hordir[1] = runstart[1] - ms->origin[1];
 		hordir[2] = 0;
@@ -1797,10 +1724,8 @@ static bot_moveresult_t BotFinishTravel_Jump(bot_movestate_t* ms, aas_reachabili
 //===========================================================================
 static bot_moveresult_t BotTravel_Ladder(bot_movestate_t* ms, aas_reachability_t* reach)
 {
-	//float dist, speed;
 	vec3_t dir;//, hordir;
 	vec3_t origin = { 0, 0, 0 };
-	//	vec3_t up = {0, 0, 1};
 	bot_moveresult_t_cleared(result);
 
 	//
@@ -1809,7 +1734,6 @@ static bot_moveresult_t BotTravel_Ladder(bot_movestate_t* ms, aas_reachability_t
 		// || !(ms->moveflags & MFL_ONGROUND))
 	{
 		vec3_t viewdir;
-		//botimport.Print(PRT_MESSAGE, "against ladder or not on ground\n");
 		VectorSubtract(reach->end, ms->origin, dir);
 		VectorNormalize(dir);
 		//set the ideal view angles, facing the ladder up or down
@@ -1873,15 +1797,9 @@ static bot_moveresult_t BotTravel_Elevator(bot_movestate_t* ms, aas_reachability
 	if (BotOnMover(ms->origin, ms->entityNum, reach))
 	{
 		vec3_t hordir;
-#ifdef DEBUG_ELEVATOR
-		botimport.Print(PRT_MESSAGE, "bot on elevator\n");
-#endif //DEBUG_ELEVATOR
 		//if vertically not too far from the end point
 		if (fabs(ms->origin[2] - reach->end[2]) < sv_maxbarrier->value)
 		{
-#ifdef DEBUG_ELEVATOR
-			botimport.Print(PRT_MESSAGE, "bot moving to end\n");
-#endif //DEBUG_ELEVATOR
 			//move to the end point
 			VectorSubtract(reach->end, ms->origin, hordir);
 			hordir[2] = 0;
@@ -1902,9 +1820,6 @@ static bot_moveresult_t BotTravel_Elevator(bot_movestate_t* ms, aas_reachability
 			//
 			if (dist > 10)
 			{
-#ifdef DEBUG_ELEVATOR
-				botimport.Print(PRT_MESSAGE, "bot moving to center\n");
-#endif //DEBUG_ELEVATOR
 				//move to the center of the plat
 				if (dist > 100) dist = 100;
 				speed = 400 - (400 - 4 * dist);
@@ -1921,9 +1836,6 @@ static bot_moveresult_t BotTravel_Elevator(bot_movestate_t* ms, aas_reachability
 		vec3_t dir2;
 		vec3_t dir1;
 		vec3_t dir;
-#ifdef DEBUG_ELEVATOR
-		botimport.Print(PRT_MESSAGE, "bot not on elevator\n");
-#endif //DEBUG_ELEVATOR
 		//if very near the reachability end
 		VectorSubtract(reach->end, ms->origin, dir);
 		dist = VectorLength(dir);
@@ -1950,9 +1862,6 @@ static bot_moveresult_t BotTravel_Elevator(bot_movestate_t* ms, aas_reachability
 		//if the elevator isn't down
 		if (!MoverDown(reach))
 		{
-#ifdef DEBUG_ELEVATOR
-			botimport.Print(PRT_MESSAGE, "elevator not down\n");
-#endif //DEBUG_ELEVATOR
 			dist = dist1;
 			VectorCopy(dir1, dir);
 			//
@@ -1983,17 +1892,11 @@ static bot_moveresult_t BotTravel_Elevator(bot_movestate_t* ms, aas_reachability
 		//between reachability start and elevator center
 		if (dist1 < 20 || dist2 < dist1 || DotProduct(dir1, dir2) < 0)
 		{
-#ifdef DEBUG_ELEVATOR
-			botimport.Print(PRT_MESSAGE, "bot moving to center\n");
-#endif //DEBUG_ELEVATOR
 			dist = dist2;
 			VectorCopy(dir2, dir);
 		} //end if
 		else //closer to the reachability start
 		{
-#ifdef DEBUG_ELEVATOR
-			botimport.Print(PRT_MESSAGE, "bot moving to start\n");
-#endif //DEBUG_ELEVATOR
 			dist = dist1;
 			VectorCopy(dir1, dir);
 		} //end else
@@ -2116,16 +2019,10 @@ static bot_moveresult_t BotTravel_FuncBobbing(bot_movestate_t* ms, aas_reachabil
 	if (BotOnMover(ms->origin, ms->entityNum, reach))
 	{
 		vec3_t hordir;
-#ifdef DEBUG_FUNCBOB
-		botimport.Print(PRT_MESSAGE, "bot on func_bobbing\n");
-#endif
 		//if near end point of reachability
 		VectorSubtract(bob_origin, bob_end, dir);
 		if (VectorLength(dir) < 24)
 		{
-#ifdef DEBUG_FUNCBOB
-			botimport.Print(PRT_MESSAGE, "bot moving to reachability end\n");
-#endif
 			//move to the end point
 			VectorSubtract(reach->end, ms->origin, hordir);
 			hordir[2] = 0;
@@ -2146,9 +2043,6 @@ static bot_moveresult_t BotTravel_FuncBobbing(bot_movestate_t* ms, aas_reachabil
 			//
 			if (dist > 10)
 			{
-#ifdef DEBUG_FUNCBOB
-				botimport.Print(PRT_MESSAGE, "bot moving to func_bobbing center\n");
-#endif
 				//move to the center of the plat
 				if (dist > 100) dist = 100;
 				speed = 400 - (400 - 4 * dist);
@@ -2164,17 +2058,11 @@ static bot_moveresult_t BotTravel_FuncBobbing(bot_movestate_t* ms, aas_reachabil
 		float dist1 = 0.0f;
 		vec3_t dir2;
 		vec3_t dir1;
-#ifdef DEBUG_FUNCBOB
-		botimport.Print(PRT_MESSAGE, "bot not ontop of func_bobbing\n");
-#endif
 		//if very near the reachability end
 		VectorSubtract(reach->end, ms->origin, dir);
 		dist = VectorLength(dir);
 		if (dist < 64)
 		{
-#ifdef DEBUG_FUNCBOB
-			botimport.Print(PRT_MESSAGE, "bot moving to end\n");
-#endif
 			if (dist > 60) dist = 60;
 			speed = 360 - (360 - 6 * dist);
 			//if swimming or no barrier jump
@@ -2197,9 +2085,6 @@ static bot_moveresult_t BotTravel_FuncBobbing(bot_movestate_t* ms, aas_reachabil
 		VectorSubtract(bob_origin, bob_start, dir);
 		if (VectorLength(dir) > 16)
 		{
-#ifdef DEBUG_FUNCBOB
-			botimport.Print(PRT_MESSAGE, "func_bobbing not at start\n");
-#endif
 			dist = dist1;
 			VectorCopy(dir1, dir);
 			//
@@ -2230,17 +2115,11 @@ static bot_moveresult_t BotTravel_FuncBobbing(bot_movestate_t* ms, aas_reachabil
 		//between reachability start and func_bobbing center
 		if (dist1 < 20 || dist2 < dist1 || DotProduct(dir1, dir2) < 0)
 		{
-#ifdef DEBUG_FUNCBOB
-			botimport.Print(PRT_MESSAGE, "bot moving to func_bobbing center\n");
-#endif
 			dist = dist2;
 			VectorCopy(dir2, dir);
 		} //end if
 		else //closer to the reachability start
 		{
-#ifdef DEBUG_FUNCBOB
-			botimport.Print(PRT_MESSAGE, "bot moving to reachability start\n");
-#endif
 			dist = dist1;
 			VectorCopy(dir1, dir);
 		} //end else
@@ -2364,9 +2243,6 @@ static void BotResetGrapple(bot_movestate_t* ms)
 				EA_Command(ms->client, cmd_grappleoff->string);
 			ms->moveflags &= ~MFL_ACTIVEGRAPPLE;
 			ms->grapplevisible_time = 0;
-#ifdef DEBUG_GRAPPLE
-			botimport.Print(PRT_MESSAGE, "reset grapple\n");
-#endif //DEBUG_GRAPPLE
 		} //end if
 	} //end if
 } //end of the function BotResetGrapple
@@ -2381,12 +2257,6 @@ static bot_moveresult_t BotTravel_Grapple(bot_movestate_t* ms, aas_reachability_
 	bot_moveresult_t_cleared(result);
 	float dist = 0.0f;
 	vec3_t dir;
-
-#ifdef DEBUG_GRAPPLE
-	static int debugline;
-	if (!debugline) debugline = botimport.DebugLineCreate();
-	botimport.DebugLineShow(debugline, reach->start, reach->end, LINECOLOR_BLUE);
-#endif //DEBUG_GRAPPLE
 
 	//
 	if (ms->moveflags & MFL_GRAPPLERESET)
@@ -2406,9 +2276,6 @@ static bot_moveresult_t BotTravel_Grapple(bot_movestate_t* ms, aas_reachability_
 	if (ms->moveflags & MFL_ACTIVEGRAPPLE)
 	{
 		int state = 0;
-#ifdef DEBUG_GRAPPLE
-		botimport.Print(PRT_MESSAGE, "BotTravel_Grapple: active grapple\n");
-#endif //DEBUG_GRAPPLE
 		//
 		state = GrappleState(ms, reach);
 		//
@@ -2421,9 +2288,6 @@ static bot_moveresult_t BotTravel_Grapple(bot_movestate_t* ms, aas_reachability_
 		{
 			if (ms->lastgrappledist - dist < 1)
 			{
-#ifdef DEBUG_GRAPPLE
-				botimport.Print(PRT_ERROR, "grapple normal end\n");
-#endif //DEBUG_GRAPPLE
 				if (offhandgrapple->value)
 					EA_Command(ms->client, cmd_grappleoff->string);
 				ms->moveflags &= ~MFL_ACTIVEGRAPPLE;
@@ -2438,9 +2302,6 @@ static bot_moveresult_t BotTravel_Grapple(bot_movestate_t* ms, aas_reachability_
 		{
 			if (ms->grapplevisible_time < AAS_Time() - 0.4)
 			{
-#ifdef DEBUG_GRAPPLE
-				botimport.Print(PRT_ERROR, "grapple not visible\n");
-#endif //DEBUG_GRAPPLE
 				if (offhandgrapple->value)
 					EA_Command(ms->client, cmd_grappleoff->string);
 				ms->moveflags &= ~MFL_ACTIVEGRAPPLE;
@@ -2466,9 +2327,6 @@ static bot_moveresult_t BotTravel_Grapple(bot_movestate_t* ms, aas_reachability_
 		int areanum = 0;
 		vec3_t org;
 		vec3_t viewdir;
-#ifdef DEBUG_GRAPPLE
-		botimport.Print(PRT_MESSAGE, "BotTravel_Grapple: inactive grapple\n");
-#endif //DEBUG_GRAPPLE
 		//
 		ms->grapplevisible_time = AAS_Time();
 		//
@@ -2486,9 +2344,6 @@ static bot_moveresult_t BotTravel_Grapple(bot_movestate_t* ms, aas_reachability_
 			fabs(AngleDiff(result.ideal_viewangles[1], ms->viewangles[1])) < 2)
 		{
 			bsp_trace_t trace;
-#ifdef DEBUG_GRAPPLE
-			botimport.Print(PRT_MESSAGE, "BotTravel_Grapple: activating grapple\n");
-#endif //DEBUG_GRAPPLE
 			//check if the grapple missile path is clear
 			VectorAdd(ms->origin, ms->viewoffset, org);
 			trace = AAS_Trace(org, nullptr, nullptr, reach->end, ms->entityNum, CONTENTS_SOLID);
@@ -2538,8 +2393,6 @@ static bot_moveresult_t BotTravel_RocketJump(bot_movestate_t* ms, aas_reachabili
 	vec3_t hordir;
 	bot_moveresult_t_cleared(result);
 
-	//botimport.Print(PRT_MESSAGE, "BotTravel_RocketJump: bah\n");
-	//
 	hordir[0] = reach->start[0] - ms->origin[0];
 	hordir[1] = reach->start[1] - ms->origin[1];
 	hordir[2] = 0;
@@ -2554,7 +2407,6 @@ static bot_moveresult_t BotTravel_RocketJump(bot_movestate_t* ms, aas_reachabili
 		fabs(AngleDiff(result.ideal_viewangles[0], ms->viewangles[0])) < 5 &&
 		fabs(AngleDiff(result.ideal_viewangles[1], ms->viewangles[1])) < 5)
 	{
-		//botimport.Print(PRT_MESSAGE, "between jump start and run start point\n");
 		hordir[0] = reach->end[0] - ms->origin[0];
 		hordir[1] = reach->end[1] - ms->origin[1];
 		hordir[2] = 0;
@@ -2601,8 +2453,6 @@ static bot_moveresult_t BotTravel_BFGJump(bot_movestate_t* ms, aas_reachability_
 	vec3_t hordir;
 	bot_moveresult_t_cleared(result);
 
-	//botimport.Print(PRT_MESSAGE, "BotTravel_BFGJump: bah\n");
-	//
 	hordir[0] = reach->start[0] - ms->origin[0];
 	hordir[1] = reach->start[1] - ms->origin[1];
 	hordir[2] = 0;
@@ -2613,7 +2463,6 @@ static bot_moveresult_t BotTravel_BFGJump(bot_movestate_t* ms, aas_reachability_
 		fabs(AngleDiff(result.ideal_viewangles[0], ms->viewangles[0])) < 5 &&
 		fabs(AngleDiff(result.ideal_viewangles[1], ms->viewangles[1])) < 5)
 	{
-		//botimport.Print(PRT_MESSAGE, "between jump start and run start point\n");
 		hordir[0] = reach->end[0] - ms->origin[0];
 		hordir[1] = reach->end[1] - ms->origin[1];
 		hordir[2] = 0;
@@ -2784,9 +2633,6 @@ static bot_moveresult_t BotMoveInGoalArea(bot_movestate_t* ms, bot_goal_t* goal)
 	float dist = 0.0f, speed = 0.0f;
 
 #ifdef DEBUG
-	//botimport.Print(PRT_MESSAGE, "%s: moving straight to goal\n", ClientName(ms->entityNum-1));
-	//AAS_ClearShownDebugLines();
-	//AAS_DebugLine(ms->origin, goal->origin, LINECOLOR_RED);
 #endif //DEBUG
 	//walk straight to the goal origin
 	dir[0] = goal->origin[0] - ms->origin[0];
@@ -2817,9 +2663,6 @@ static bot_moveresult_t BotMoveInGoalArea(bot_movestate_t* ms, bot_goal_t* goal)
 		Vector2Angles(dir, result.ideal_viewangles);
 		result.flags |= MOVERESULT_SWIMVIEW;
 	} //end if
-	//if (!debugline) debugline = botimport.DebugLineCreate();
-	//botimport.DebugLineShow(debugline, ms->origin, goal->origin, LINECOLOR_BLUE);
-	//
 	ms->lastreachnum = 0;
 	ms->lastareanum = 0;
 	ms->lastgoalareanum = goal->areanum;
@@ -2892,7 +2735,6 @@ void BotMoveToGoal(bot_moveresult_t* result, const int movestate, bot_goal_t* go
 						reachnum = AAS_NextModelReachability(0, modelnum);
 						if (reachnum)
 						{
-							//botimport.Print(PRT_MESSAGE, "client %d: accidentally ended up on func_plat\n", ms->client);
 							AAS_ReachabilityFromNum(reachnum, &reach);
 							ms->lastreachnum = reachnum;
 							ms->reachability_time = AAS_Time() + BotReachabilityTime(&reach);
@@ -2922,7 +2764,6 @@ void BotMoveToGoal(bot_moveresult_t* result, const int movestate, bot_goal_t* go
 						reachnum = AAS_NextModelReachability(0, modelnum);
 						if (reachnum)
 						{
-							//botimport.Print(PRT_MESSAGE, "client %d: accidentally ended up on func_bobbing\n", ms->client);
 							AAS_ReachabilityFromNum(reachnum, &reach);
 							ms->lastreachnum = reachnum;
 							ms->reachability_time = AAS_Time() + BotReachabilityTime(&reach);
@@ -2971,8 +2812,6 @@ void BotMoveToGoal(bot_moveresult_t* result, const int movestate, bot_goal_t* go
 	//if the bot is on the ground, swimming or against a ladder
 	if (ms->moveflags & (MFL_ONGROUND | MFL_SWIMMING | MFL_AGAINSTLADDER))
 	{
-		//botimport.Print(PRT_MESSAGE, "%s: onground, swimming or against ladder\n", ClientName(ms->entityNum-1));
-		//
 		AAS_ReachabilityFromNum(ms->lastreachnum, &lastreach);
 		//reachability area the bot is in
 		//ms->areanum = BotReachabilityArea(ms->origin, ((lastreach.traveltype & TRAVELTYPE_MASK) != TRAVEL_ELEVATOR));
@@ -3039,11 +2878,6 @@ void BotMoveToGoal(bot_moveresult_t* result, const int movestate, bot_goal_t* go
 						AAS_PrintTravelType(reach.traveltype & TRAVELTYPE_MASK);
 						botimport.Print(PRT_MESSAGE, "\n");
 					} //end if
-					/*
-					if (ms->lastareanum != ms->areanum)
-					{
-						botimport.Print(PRT_MESSAGE, "changed from area %d to %d\n", ms->lastareanum, ms->areanum);
-					} //end if*/
 				} //end if
 #endif //DEBUG
 				//if the goal area changed or the reachability timed out
@@ -3053,7 +2887,6 @@ void BotMoveToGoal(bot_moveresult_t* result, const int movestate, bot_goal_t* go
 					ms->lastareanum != ms->areanum)
 				{
 					reachnum = 0;
-					//botimport.Print(PRT_MESSAGE, "area change or timeout\n");
 				} //end else if
 			} //end else
 		} //end if
@@ -3095,7 +2928,6 @@ void BotMoveToGoal(bot_moveresult_t* result, const int movestate, bot_goal_t* go
 #endif //AVOIDREACH
 			} //end if
 #ifdef DEBUG
-
 			else if (botDeveloper)
 			{
 				botimport.Print(PRT_MESSAGE, "goal not reachable\n");
@@ -3125,16 +2957,8 @@ void BotMoveToGoal(bot_moveresult_t* result, const int movestate, bot_goal_t* go
 			AAS_ReachabilityFromNum(reachnum, &reach);
 			result->traveltype = reach.traveltype;
 			//
-#ifdef DEBUG_AI_MOVE
-			AAS_ClearShownDebugLines();
-			AAS_PrintTravelType(reach.traveltype & TRAVELTYPE_MASK);
-			AAS_ShowReachability(&reach);
-#endif //DEBUG_AI_MOVE
 			//
 #ifdef DEBUG
-			//botimport.Print(PRT_MESSAGE, "client %d: ", ms->client);
-			//AAS_PrintTravelType(reach.traveltype);
-			//botimport.Print(PRT_MESSAGE, "\n");
 #endif //DEBUG
 			switch (reach.traveltype & TRAVELTYPE_MASK)
 			{
@@ -3193,7 +3017,6 @@ void BotMoveToGoal(bot_moveresult_t* result, const int movestate, bot_goal_t* go
 		{
 			if (AAS_AreaJumpPad(areas[i]))
 			{
-				//botimport.Print(PRT_MESSAGE, "client %d used a jumppad without knowing, area %d\n", ms->client, areas[i]);
 				foundjumppad = qtrue;
 				int lastreachnum = BotGetReachabilityToGoal(end, areas[i],
 					ms->lastgoalareanum, ms->lastareanum,
@@ -3203,7 +3026,6 @@ void BotMoveToGoal(bot_moveresult_t* result, const int movestate, bot_goal_t* go
 				{
 					ms->lastreachnum = lastreachnum;
 					ms->lastareanum = areas[i];
-					//botimport.Print(PRT_MESSAGE, "found jumppad reachability\n");
 					break;
 				} //end if
 				for (lastreachnum = AAS_NextAreaReachability(areas[i], 0); lastreachnum;
@@ -3215,7 +3037,6 @@ void BotMoveToGoal(bot_moveresult_t* result, const int movestate, bot_goal_t* go
 					{
 						ms->lastreachnum = lastreachnum;
 						ms->lastareanum = areas[i];
-						//botimport.Print(PRT_MESSAGE, "found jumppad reachability hard!!\n");
 					} //end if
 				} //end for
 				if (lastreachnum) break;
@@ -3233,13 +3054,9 @@ void BotMoveToGoal(bot_moveresult_t* result, const int movestate, bot_goal_t* go
 		//
 		if (ms->lastreachnum)
 		{
-			//botimport.Print(PRT_MESSAGE, "%s: NOT onground, swimming or against ladder\n", ClientName(ms->entityNum-1));
 			AAS_ReachabilityFromNum(ms->lastreachnum, &reach);
 			result->traveltype = reach.traveltype;
 #ifdef DEBUG
-			//botimport.Print(PRT_MESSAGE, "client %d finish: ", ms->client);
-			//AAS_PrintTravelType(reach.traveltype & TRAVELTYPE_MASK);
-			//botimport.Print(PRT_MESSAGE, "\n");
 #endif //DEBUG
 			//
 			switch (reach.traveltype & TRAVELTYPE_MASK)
@@ -3336,27 +3153,6 @@ void BotResetMoveState(const int movestate)
 	if (!ms) return;
 	Com_Memset(ms, 0, sizeof(bot_movestate_t));
 } //end of the function BotResetMoveState
-//===========================================================================
-//
-// Parameter:			-
-// Returns:				-
-// Changes Globals:		-
-//===========================================================================
-int BotSetupMoveAI(void)
-{
-	BotSetBrushModelTypes();
-	sv_maxstep = LibVar("sv_step", "18");
-	sv_maxbarrier = LibVar("sv_maxbarrier", "32");
-	sv_gravity = LibVar("sv_gravity", "800");
-	weapindex_rocketlauncher = LibVar("weapindex_rocketlauncher", "5");
-	weapindex_bfg10k = LibVar("weapindex_bfg10k", "9");
-	weapindex_grapple = LibVar("weapindex_grapple", "10");
-	entitytypemissile = LibVar("entitytypemissile", "3");
-	offhandgrapple = LibVar("offhandgrapple", "0");
-	cmd_grappleon = LibVar("cmd_grappleon", "grappleon");
-	cmd_grappleoff = LibVar("cmd_grappleoff", "grappleoff");
-	return BLERR_NOERROR;
-} //end of the function BotSetupMoveAI
 //===========================================================================
 //
 // Parameter:			-

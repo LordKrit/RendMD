@@ -166,5 +166,4 @@ public:
 	virtual void PrecacheSound(const char* name) = 0; // G_SoundIndex
 	virtual void PrecacheFromSet(const char* setname, const char* filename) = 0;
 };
-
 #endif

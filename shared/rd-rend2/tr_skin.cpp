@@ -174,7 +174,6 @@ static qhandle_t RE_RegisterIndividualSkin(const char* name, const qhandle_t hSk
 		// parse the shader name
 		token = CommaParse(&text_p);
 
-#ifndef JK2_MODE
 		if (strlen(surfName) >= 4 && !strcmp(&surfName[strlen(surfName) - 4], "_off"))
 		{
 			if (!strcmp(token, "*off"))
@@ -183,7 +182,6 @@ static qhandle_t RE_RegisterIndividualSkin(const char* name, const qhandle_t hSk
 			}
 			surfName[strlen(surfName) - 4] = 0;	//remove the "_off"
 		}
-#endif
 		// skip a surface this skin already has (3-part skins made of full copies list each surface three times;
 		// the renderer uses the first match anyway) so they don't run into the surface limit; "*off" entries are always kept
 		bool skinDupSurface = false;
@@ -310,15 +308,6 @@ qhandle_t RE_RegisterSkin(const char* name) {
 
 	// make sure the render thread is stopped
 	R_IssuePendingRenderCommands();
-#ifdef JK2_MODE
-	// If not a .skin file, load as a single shader
-	if (strcmp(name + strlen(name) - 5, ".skin")) {
-		skin->numSurfaces = 1;
-		skin->surfaces[0] = (skinSurface_t*)Hunk_Alloc(sizeof(skin->surfaces[0]), h_low);
-		skin->surfaces[0]->shader = R_FindShader(name, lightmapsNone, stylesDefault, qtrue);
-		return hSkin;
-	}
-#endif
 	char skinhead[MAX_QPATH] = { 0 };
 	char skintorso[MAX_QPATH] = { 0 };
 	char skinlower[MAX_QPATH] = { 0 };
@@ -447,7 +436,6 @@ static char* CommaParse(char** data_p) {
 
 	if (len == MAX_TOKEN_CHARS)
 	{
-		//		Com_Printf ("Token exceeded %i chars, discarded.\n", MAX_TOKEN_CHARS);
 		len = 0;
 	}
 	com_token[len] = 0;

@@ -21,7 +21,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 ===========================================================================
 */
 
-#include "server.h"
+#include "server/server.h"
 
 // TTimo: unused, commenting out to make gcc happy
 #if 1
@@ -153,10 +153,6 @@ void SV_Netchan_Transmit(client_t* client, msg_t* msg)
 	//int length, const byte *data ) {
 	//	int i;
 	MSG_WriteByte(msg, svc_EOF);
-	//	for(i=SV_ENCODE_START;i<msg->cursize;i++) {
-	//		chksum[i-SV_ENCODE_START] = msg->data[i];
-	//	}
-	//	Huff_Compress( msg, SV_ENCODE_START );
 	SV_Netchan_Encode(client, msg);
 	Netchan_Transmit(&client->netchan, msg->cursize, msg->data);
 }
@@ -168,16 +164,9 @@ Netchan_SV_Process
 */
 qboolean SV_Netchan_Process(client_t* client, msg_t* msg)
 {
-	//	int i;
 	const int ret = Netchan_Process(&client->netchan, msg);
 	if (!ret)
 		return qfalse;
 	SV_Netchan_Decode(client, msg);
-	//	Huff_Decompress( msg, SV_DECODE_START );
-	//	for(i=SV_DECODE_START+msg->readcount;i<msg->cursize;i++) {
-	//		if (msg->data[i] != chksum[i-(SV_DECODE_START+msg->readcount)]) {
-	//			Com_Error(ERR_DROP,"bad\n");
-	//		}
-	//	}
 	return qtrue;
 }

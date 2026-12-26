@@ -93,7 +93,6 @@ using weaponinfo_t = struct weaponinfo_s
 };
 
 //setup the weapon AI
-int BotSetupWeaponAI(void);
 //shut down the weapon AI
 void BotShutdownWeaponAI(void);
 //returns the best weapon to fight with

@@ -943,4 +943,3 @@ static qboolean BG_ComboRootMotionSpeed(const comboRootMotion_t* c, const float 
 	*sideSpeed = (c->side[k + 1] - c->side[k]) * 1000.0f / frameLerpMs;
 	return qtrue;
 }
-

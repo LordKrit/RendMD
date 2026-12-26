@@ -276,23 +276,6 @@ void NORETURN Sys_Quit()
 }
 
 /*
-============
-Sys_FileTime
-
-returns -1 if not present
-============
-*/
-time_t Sys_FileTime(const char* path)
-{
-	struct stat buf;
-
-	if (stat(path, &buf) == -1)
-		return -1;
-
-	return buf.st_mtime;
-}
-
-/*
 =================
 Sys_UnloadDll
 =================
@@ -817,7 +800,7 @@ static void Sys_RequireLauncher(void)
 }
 #endif
 
-#if defined(_WIN32) && !defined(DEDICATED) && !defined(JK2_MODE)
+#if defined(_WIN32) && !defined(DEDICATED)
 #include <process.h>
 #include <io.h>
 

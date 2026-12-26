@@ -40,7 +40,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "l_log.h"
 #include "l_script.h"
 #include "l_precomp.h"
-#include "l_struct.h"
 #include "aasfile.h"
 #include "botlib.h"
 #include "be_aas.h"
@@ -49,7 +48,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "be_aas_def.h"
 
 #define ENABLE_ALTROUTING
- //#define ALTROUTE_DEBUG
 
 using midrangearea_t = struct midrangearea_s
 {
@@ -110,11 +108,6 @@ int AAS_AlternativeRouteGoals(vec3_t start, const int startareanum, vec3_t goal,
 	int numaltroutegoals = 0, nummidrangeareas = 0;
 	int starttime = 0, goaltime = 0, goaltraveltime = 0;
 	float dist = 0.0f, bestdist = 0.0f;
-#ifdef ALTROUTE_DEBUG
-	int startmillisecs;
-
-	startmillisecs = Sys_MilliSeconds();
-#endif
 
 	if (!startareanum || !goalareanum)
 		return 0;
@@ -199,15 +192,9 @@ int AAS_AlternativeRouteGoals(vec3_t start, const int startareanum, vec3_t goal,
 			goaltraveltime;
 		numaltroutegoals++;
 		//
-#ifdef ALTROUTE_DEBUG
-		AAS_ShowAreaPolygons(bestareanum, 1, qtrue);
-#endif
 		//don't return more than the maximum alternative route goals
 		if (numaltroutegoals >= maxaltroutegoals) break;
 	} //end for
-#ifdef ALTROUTE_DEBUG
-	botimport.Print(PRT_MESSAGE, "alternative route goals in %d msec\n", Sys_MilliSeconds() - startmillisecs);
-#endif
 	return numaltroutegoals;
 #endif
 } //end of the function AAS_AlternativeRouteGoals

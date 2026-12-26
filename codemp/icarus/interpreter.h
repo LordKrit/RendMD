@@ -133,7 +133,6 @@ enum
 };
 
 #ifdef __cplusplus
-
 using variable_t = struct variable_s
 {
 	char	name[MAX_VAR_NAME];
@@ -153,56 +152,16 @@ public:
 	CInterpreter();
 	~CInterpreter();
 
-	int Interpret(CTokenizer*, CBlockStream*, char* filename = nullptr);	//Main interpretation function
-
-	int Match(int);		//Looks ahead to the next token to try and match it to the passed token, consumes token on success
-	int LookAhead(int);	//Looks ahead without consuming on success
-
-	int FindSymbol(const char*, keywordArray_t*);		//Searches the symbol table for the given name.  Returns the ID if found
-
-	int GetAffect(void);		//Handles the affect() function
-	int GetWait(void);		//Handles the wait() function
 	int GetSet(void);			//Handles the set() function
-	int GetBroadcast(void);	//Handles the broadcast() function
-	int GetLoop(void);		//Handles the loop() function
-	int GetPrint(void);		//Handles the print() function
-	int GetUse(void);			//Handles the use() function
-	int GetFlush(void);		//Handles the flush() function
-	int	GetRun(void);			//Handles the run() function
-	int	GetKill(void);		//Handles the kill() function
-	int	GetRemove(void);		//Handles the remove() function
-	int GetCamera(void);		//Handles the camera() function
-	int GetIf(void);			//Handles the if() conditional statement
-	int GetSound(void);		//Handles the sound() function
-	int GetMove(void);		//Handles the move() function
-	int GetRotate(void);		//Handles the rotate() function
-	int GetRem(void);			//Handles the rem() function
-	int	GetTask(void);
-	int GetDo(void);
-	int GetElse(void);
-	int GetDeclare(void);
-	int GetFree(void);
-	int GetDoWait(void);
-	int GetSignal(void);
-	int GetWaitSignal(void);
-	int GetPlay(void);
 
-	int GetRandom(CBlock* block);
-	int GetGet(CBlock* block);		//Heh
 	int	GetTag(CBlock* block);		//Handles the tag() identifier
 	int GetVector(CBlock* block);
 
-	int GetNextType(void);
-
 	int GetType(char* get);
 
-	int GetAny(CBlock* block);
-	int GetEvaluator(CBlock* block);
 	int GetString(CBlock*);			//Attempts to match and retrieve the value of a string token
-	int	GetIdentifier(CBlock* get);	//Attempts to match and retrieve the value of an identifier token
 	int	GetInteger(CBlock*);		//Attempts to match and retrieve the value of a int token
 	int GetFloat(CBlock*);		//Attempts to match and retrieve the value of a float token
-	int GetVariable(int type);
 
 	int GetID(char*);	//Attempts to match and interpret an identifier
 
@@ -212,18 +171,7 @@ public:
 
 protected:
 
-	void InitVars(void);
-	void FreeVars(void);
-
-	variable_t* AddVar(const char* name, int type);
-	variable_t* FindVar(const char* name);
-
-	const char* GetTokenName(int);	//Returns the name of a token
 	int Error(char*, ...);			//Prints an error message
-
-	int MatchTag(void);				//Attempts to match to a tag identifier
-	int MatchGet(void);				//Attempts to match to a get identifier
-	int	MatchRandom(void);			//Attempts to match to a random identifier
 
 	CTokenizer* m_tokenizer;			//Pointer to the tokenizer
 	CBlockStream* m_blockStream;		//Pointer to the block stream
@@ -241,5 +189,4 @@ protected:
 	static keywordArray_t	m_typeKeywords[];			//Types
 	static keywordArray_t	m_conditionalKeywords[];	//Conditional
 };
-
 #endif //__cplusplus

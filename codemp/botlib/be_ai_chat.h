@@ -53,7 +53,6 @@ using bot_match_t = struct bot_match_s
 };
 
 //setup the chat AI
-int BotSetupChatAI(void);
 //shutdown the chat AI
 void BotShutdownChatAI(void);
 //returns the handle to a newly allocated chat state

@@ -56,7 +56,6 @@ typedef struct camera_s
 	qboolean followInitLerp;
 	float distance;
 	qboolean distanceInitLerp;
-	//int		aimEntNum;//FIXME: remove
 
 	//Tracking information
 	int trackEntNum;
@@ -107,39 +106,19 @@ typedef struct camera_s
 extern qboolean in_camera;
 extern camera_t client_camera;
 
-void GCam_Init(void);
-
 void GCam_Enable(void);
 void GCam_Disable(void);
 
 void GCam_SetPosition(vec3_t org);
 void GCam_SetAngles(vec3_t ang);
-void GCam_SetFOV(float FOV);
 
-void GCam_Zoom(float FOV, float duration);
-//void CGCam_Pan( vec3_t	dest, float duration );
 void GCam_Pan(vec3_t dest, vec3_t panDirection, float duration);
 void GCam_Move(vec3_t dest, float duration);
-void GCam_Fade(vec4_t source, vec4_t dest, float duration);
-
-void GCam_UpdateFade(void);
 
 void GCam_Update(void);
-void GCam_RenderScene(void);
-void GCam_DrawWideScreen(void);
-
-void GCam_Shake(float intensity, int duration);
-void GCam_UpdateShake(vec3_t origin, vec3_t angles);
 
 void GCam_Follow(int cameraGroup[MAX_CAMERA_GROUP_SUBJECTS], float speed, float initLerp);
-void GCam_Track(const char* trackName, float speed, float initLerp);
 void GCam_Distance(float distance, float initLerp);
-void GCam_Roll(float dest, float duration);
-
-void GCam_StartRoff(char* roff);
-
-void GCam_Smooth(float intensity, int duration);
-void GCam_UpdateSmooth(vec3_t origin, vec3_t angles);
 
 void GCam_FollowUpdate(void);
 

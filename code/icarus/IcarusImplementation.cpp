@@ -56,7 +56,6 @@ IIcarusInterface* IIcarusInterface::GetIcarus(const int flavor, const bool const
 		for (int index = 0; index < CIcarus::s_flavorsAvailable; index++)
 		{
 			CIcarus::s_instances[index] = new CIcarus(index);
-			//OutputDebugString( "ICARUS flavor successfully created\n" );
 		}
 	}
 
@@ -96,7 +95,6 @@ CIcarus::CIcarus(const int flavor) :
 	m_GUID = 0;
 
 #ifdef _DEBUG
-
 	m_DEBUG_NumSequencerAlloc = 0;
 	m_DEBUG_NumSequencerFreed = 0;
 	m_DEBUG_NumSequencerResidual = 0;
@@ -104,7 +102,6 @@ CIcarus::CIcarus(const int flavor) :
 	m_DEBUG_NumSequenceAlloc = 0;
 	m_DEBUG_NumSequenceFreed = 0;
 	m_DEBUG_NumSequenceResidual = 0;
-
 #endif
 
 	m_ulBufferCurPos = 0;
@@ -122,7 +119,6 @@ void CIcarus::Delete()
 	Free();
 
 #ifdef _DEBUG
-
 	Com_Printf("ICARUS Instance Debug Info:\n");
 	Com_Printf("---------------------------\n");
 	Com_Printf("Sequencers Allocated:\t%d\n", m_DEBUG_NumSequencerAlloc);
@@ -131,7 +127,6 @@ void CIcarus::Delete()
 	Com_Printf("Sequences Allocated:\t%d\n", m_DEBUG_NumSequenceAlloc);
 	Com_Printf("Sequences Freed:\t\t%d\n", m_DEBUG_NumSequenceFreed);
 	Com_Printf("Sequences Residual:\t\t%d\n\n", m_DEBUG_NumSequenceResidual);
-
 #endif
 }
 
@@ -165,9 +160,7 @@ void CIcarus::Free()
 		(*sri)->Free(this);
 
 #ifdef _DEBUG
-
 		m_DEBUG_NumSequencerResidual++;
-
 #endif
 	}
 
@@ -183,9 +176,7 @@ void CIcarus::Free()
 		delete* si;
 
 #ifdef _DEBUG
-
 		m_DEBUG_NumSequenceResidual++;
-
 #endif
 	}
 
@@ -208,9 +199,7 @@ int CIcarus::GetIcarusID(const int game_id)
 	m_sequencerMap[sequencer->GetID()] = sequencer;
 
 #ifdef _DEBUG
-
 	m_DEBUG_NumSequencerAlloc++;
-
 #endif
 
 	return sequencer->GetID();
@@ -250,9 +239,7 @@ void CIcarus::DeleteIcarusID(int& icarus_id)
 	sequencer->Free(this);
 
 #ifdef _DEBUG
-
 	m_DEBUG_NumSequencerFreed++;
-
 #endif
 	icarus_id = -1;
 }
@@ -267,9 +254,7 @@ CSequence* CIcarus::GetSequence()
 	STL_INSERT(m_sequences, sequence);
 
 #ifdef _DEBUG
-
 	m_DEBUG_NumSequenceAlloc++;
-
 #endif
 
 	return sequence;
@@ -295,9 +280,7 @@ void CIcarus::DeleteSequence(CSequence* sequence)
 	delete sequence;
 
 #ifdef _DEBUG
-
 	m_DEBUG_NumSequenceFreed++;
-
 #endif
 }
 
@@ -502,13 +485,11 @@ int CIcarus::SaveSignals()
 {
 	const int num_signals = m_signals.size();
 
-	//game->WriteSaveData( INT_ID('I','S','I','G'), &numSignals, sizeof( numSignals ) );
 	BufferWrite(&num_signals, sizeof num_signals);
 
 	signal_m::iterator si;
 	STL_ITERATE(si, m_signals)
 	{
-		//game->WriteSaveData( INT_ID('I','S','I','G'), &numSignals, sizeof( numSignals ) );
 		const char* name = (*si).first.c_str();
 
 		int length = strlen(name) + 1;

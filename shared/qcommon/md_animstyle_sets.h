@@ -101,5 +101,4 @@ static inline void MD_GlmAnimName(const char* buf, const int len, char* out, con
 	}
 	out[i] = 0;
 }
-
 #endif // MD_ANIMSTYLE_SETS_H

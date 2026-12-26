@@ -38,11 +38,8 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 ////////////////////////////////////////////////////////////////////////////////////////
 // Includes
 ////////////////////////////////////////////////////////////////////////////////////////
-#if defined(RA_DEBUG_LINKING)
-#pragma message("...including map_vs.h")
-#endif
 #if !defined(RATL_COMMON_INC)
-#include "ratl_common.h"
+#include "Ratl/ratl_common.h"
 #endif
 #if !defined(RATL_POOL_VS_INC)
 #include "pool_vs.h"
@@ -243,7 +240,6 @@ namespace ratl
 			}
 
 			int nxtChild = 0; // The Child We Will Eventually Add Underneath
-			//int		altChild;						// The "other" Child
 			bool nxtRotateLeft = false;
 			int excessRedChild = 0; // If The Insert Results In An Excess Red Child, This Will Be It
 
@@ -261,7 +257,6 @@ namespace ratl
 					//T::node(mPool[at]).set_left(mLastAdd);			// If mLeft Of The Current Node Is NULL, We Must Have Added DIRECTLY Below nAt
 				}
 				nxtChild = T::node(mPool[at]).left();
-				//altChild = T::node(mPool[at]).right();
 				nxtRotateLeft = false;
 			}
 			else if (mPool[at] < key)
@@ -276,7 +271,6 @@ namespace ratl
 					// T::node(mPool[at]).set_right(mLastAdd);			// If mRight Of The Current Node Is NULL, We Must Have Added DIRECTLY Below nAt
 				}
 				nxtChild = T::node(mPool[at]).right();
-				//altChild = T::node(mPool[at]).left();
 				nxtRotateLeft = true;
 			}
 
@@ -1589,18 +1583,7 @@ namespace ratl
 	private:
 		static bool check_validity()
 		{
-#if (0)
-			int cnt = 0;
-			iterator it = begin();
-			for (; it != end(); it++)
-			{
-				cnt++;
-			}
-			//		assert(cnt==size());
-			return cnt == size();
-#else
 			return true;
-#endif
 		}
 	};
 
@@ -1650,5 +1633,4 @@ namespace ratl
 		{}
 	};
 }
-
 #endif

@@ -298,7 +298,6 @@ float BG_WeatherWindAt(const bgWeatherState_t* ws, const int timeMs, const vec3_
 }
 
 #if defined(_GAME)
-extern const bgWeatherState_t* G_ServerWeather(void);
 #define BG_ServerWeather G_ServerWeather
 #elif defined(_CGAME)
 extern const bgWeatherState_t* CG_ServerWeather(void);

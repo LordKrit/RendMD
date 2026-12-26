@@ -784,9 +784,10 @@ delays (ms) and the ammo a shot takes (main and alt fire) of SP's weapon data, M
 deals SP's damage in a mission): the rocket launcher fires every 0.9 s there and every 2 s in SP, the pistols every
 0.8 s and every 0.4 s; a rebel blaster shot takes 10 there and 1 in SP, the Bryar pistol's none there and 1 in SP.
 Delay and cost are part of the predicted move (bg_pmove.c PM_Weapon), so the game (g_main.c G_CacheGametype) and
-every player's game (cg_servercmds.c CG_ParseServerinfo) call this with the same answer: a mission with
-g_missionSPWeapons 1. NPCs fire by the same table, as SP's do. The ammo limits, the pickups and what charging a
-shot takes stay MP's (the reload that refills a clip is the same in both games: g_active.c).
+every player's game (cg_servercmds.c CG_ParseServerinfo) call this with the same answer (bg_pmove.c BG_SPNumbers): a
+mission with g_missionSPWeapons 1, or any game with 2. NPCs fire by the same table, as SP's do. A charged shot is paid when it
+is fired, a shot's price for every step, as in SP (bg_pmove.c PM_DoChargingAmmoUsage), and not while it charges. The ammo limits
+and the pickups stay MP's (a reload refills SP's clip: g_active.c magazine_size).
 A weapon that is not listed keeps its numbers (it has no SP twin: the fists, the saber).
 */
 static int bg_missionWeaponsSP = 0;
@@ -835,8 +836,9 @@ void BG_MissionWeaponData(const int sp)
 		{ WP_JANGO, 350, 250, 1, 1 }, // (MP 300 / 500, 5 / 5)
 		{ WP_BOBA, 300, 800, 2, 15 }, // (MP 350 / 850, 3 / 25)
 		{ WP_CLONEPISTOL, 400, 400, 1, 1 }, // (MP 800 / 800, 1 / 2)
+		{ WP_EMPLACED_GUN, 150, 150, 0, 0 }, // (MP 100 / 100; a map's gun has 999 shots in SP, that is no end there either)
 	};
-	static int mpData[WP_NUM_WEAPONS][4];
+	static int mpData[WP_NUM_WEAPONS][6];
 	static int saved = 0;
 
 	if (!saved)
@@ -847,6 +849,8 @@ void BG_MissionWeaponData(const int sp)
 			mpData[w][1] = weaponData[w].altFireTime;
 			mpData[w][2] = weaponData[w].energyPerShot;
 			mpData[w][3] = weaponData[w].altEnergyPerShot;
+			mpData[w][4] = weaponData[w].chargeSub;
+			mpData[w][5] = weaponData[w].altChargeSub;
 		}
 		saved = 1;
 	}
@@ -856,6 +860,8 @@ void BG_MissionWeaponData(const int sp)
 		weaponData[w].altFireTime = mpData[w][1];
 		weaponData[w].energyPerShot = mpData[w][2];
 		weaponData[w].altEnergyPerShot = mpData[w][3];
+		weaponData[w].chargeSub = sp ? 0 : mpData[w][4];
+		weaponData[w].altChargeSub = sp ? 0 : mpData[w][5];
 	}
 	bg_missionWeaponsSP = sp;
 	if (!sp)

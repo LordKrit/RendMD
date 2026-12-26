@@ -36,9 +36,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 ////////////////////////////////////////////////////////////////////////////////////////
 // Includes
 ////////////////////////////////////////////////////////////////////////////////////////
-#if defined(RA_DEBUG_LINKING)
-#pragma message("...including graph_region.h")
-#endif
 #if !defined(RAGL_COMMON_INC)
 #include "ragl_common.h"
 #endif
@@ -405,5 +402,4 @@ namespace ragl
 #endif
 	};
 }
-
 #endif

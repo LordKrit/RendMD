@@ -35,7 +35,6 @@ ICARUS_Instance* iICARUS;
 bufferlist_t ICARUS_BufferList;
 entlist_t ICARUS_EntList;
 
-extern uint32_t Com_BlockChecksum(const void* buffer, int length);
 extern void Q3_DebugPrint(int level, const char* format, ...);
 
 int ICARUS_entFilter = -1;
@@ -91,51 +90,13 @@ int ICARUS_RunScript(const sharedEntity_t* ent, const char* name)
 	//Make sure the caller is valid
 	if (gSequencers[ent->s.number] == nullptr)
 	{
-		//Com_Printf( "%s : entity is not a valid script user\n", ent->classname );
 		return false;
 	}
 	// (the script's first commands run right here and use the va buffer the name may lie in: the debug line at the end
 	// named "*blade2" and the like, 2026-12-22)
 	char printName[MAX_QPATH];
 	Q_strncpyz(printName, name, sizeof printName);
-#ifdef _HACK_FOR_TESTING_ONLY_1
-	char namex[1024];
-	char* blah = strstr(name, "stu/");
-	int r = blah - name;
-	if (blah)
-	{
-		int i = 0;
-		while (i < r)
-		{
-			namex[i] = name[i];
-			i++;
-		}
-		namex[i] = 0;
-		strcat(namex, "ignorethisfolder/");
-		i = strlen(namex);
-		while (name[r] != '/')
-		{
-			r++;
-		}
-		r++;
-
-		while (name[r])
-		{
-			namex[i] = name[r];
-			r++;
-			i++;
-		}
-		namex[i] = 0;
-	}
-	else
-	{
-		strcpy(namex, name);
-	}
-
-	len = ICARUS_GetScript(namex, &buf);
-#else
 	len = ICARUS_GetScript(name, &buf);
-#endif
 	if (len == 0)
 	{
 		return false;
@@ -206,7 +167,6 @@ void ICARUS_Shutdown(void)
 	//Clear out all precached scripts
 	for (auto ei = ICARUS_BufferList.begin(); ei != ICARUS_BufferList.end(); ++ei)
 	{
-		//gi.Free( (*ei).second->buffer );
 		ICARUS_Free((*ei).second->buffer);
 		delete (*ei).second;
 	}
@@ -293,7 +253,6 @@ bool ICARUS_ValidEnt(const sharedEntity_t* ent)
 	{
 		if VALIDSTRING(ent->behaviorSet[i])
 		{
-			//Com_Printf( "WARNING: Entity %d (%s) has behaviorSet but no script_targetname -- using targetname\n", ent->s.number, ent->targetname );
 
 			//ent->script_targetname = ent->targetname;
 			//rww - You CANNOT do things like this now. We're switching memory around to be able to read this memory from vm land,
@@ -366,23 +325,6 @@ bool ICARUS_RegisterScript(const char* name, qboolean bCalledDuringInterrogate /
 	qboolean qbIgnoreFileRead = qfalse;
 	//
 	// NOTENOTE: For the moment I've taken this back out, to avoid doubling the number of fopen()'s per file.
-#if 0//#ifndef FINAL_BUILD
-	if (bCalledDuringInterrogate)
-	{
-		fileHandle_t file;
-
-		gi.FS_Open(newname, &file, FS_READ);
-
-		if (file == NULL)
-		{
-			qbIgnoreFileRead = qtrue;	// warn disk code further down not to try FS_ReadFile()
-		}
-		else
-		{
-			gi.FS_Close(file);
-		}
-	}
-#endif
 
 	length = qbIgnoreFileRead ? -1 : FS_ReadFile(newname, reinterpret_cast<void**>(&buffer));
 

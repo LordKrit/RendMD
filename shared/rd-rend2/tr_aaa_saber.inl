@@ -1,6 +1,6 @@
 /*
 ========================================================================
-RendMD sabers. The game adds a lit blade as flat pictures (a halo sprite, a line for the core, the same again for its trail).
+RendMD9 sabers. The game adds a lit blade as flat pictures (a halo sprite, a line for the core, the same again for its trail).
 This path reads where the blades are from those, leaves the pictures out, and draws every blade as a solid, tapered rod
 worked out per pixel: it keeps its shape from every side and end on, blurs along the arc it was swung through, and lights
 the room along its whole length. Included by tr_aaa.cpp.
@@ -59,22 +59,36 @@ static clash_t		s_clash[4];
 static spark_t		s_spark[48];
 static int			s_nextSpark, s_sparksAlive;
 
+// SerenityJediEngine names its blade pictures differently from Movie Duels (gfx/effects/Ep3Sabers/saber_core, not
+// .../sabers_ep3/..._line), so no blade was found with cg_SFXSabers 2 and up. The row in s_styles, 0 = not one of these.
+static int SjeStyle(const char* n)
+{
+	static const struct { const char* path; int style; } names[] = {
+		{ "effects/Ep1Sabers/", 1 }, { "effects/Ep2Sabers/", 2 }, { "effects/Ep3Sabers/", 3 }, { "effects/sabers/saber_blade", 4 },
+		{ "effects/sabers/saber_end", 4 }, { "effects/OTsabers/", 5 }, { "effects/TFASabers/", 7 } };
+	for (const auto& k : names) if (Q_stristr(n, k.path)) return k.style;
+	return 0;
+}
 static bool CoreShader(const shader_t* sh)
 {
 	const char* n = sh->name;
 	if (Q_stristr(n, "solidcore") || Q_stristr(n, "saber_end") || Q_stristr(n, "Trail") || Q_stristr(n, "Blur")) return false;
+	if (Q_stristr(n, "saber_blade_rgb")) return false;	// SJE MP: a second layer over the same blade
+	if (Q_stristr(n, "effects/sabers/black_blade") || (SjeStyle(n) && (Q_stristr(n, "saber_core") || Q_stristr(n, "saberCore") || Q_stristr(n, "saber_blade") || Q_stristr(n, "/blade")))) return true;
 	return (Q_stristr(n, "effects/sabers") && (Q_stristr(n, "_line") || Q_stristr(n, "Core"))) || Q_stristr(n, "SFX_Sabers/saber_blade") || Q_stristr(n, "TFASabers/blade");
 }
 static bool SaberPicture(const shader_t* sh)
 {
 	const char* n = sh->name;
-	return CoreShader(sh) || Q_stristr(n, "solidcore") || Q_stristr(n, "SFX_Sabers/") || (Q_stristr(n, "effects/sabers") && (Q_stristr(n, "_glow") || Q_stristr(n, "Blur") || Q_stristr(n, "Trail")));
+	return CoreShader(sh) || SjeStyle(n) || Q_stristr(n, "solidcore") || Q_stristr(n, "SFX_Sabers/") || Q_stristr(n, "effects/sabers_ot/ot_") || (Q_stristr(n, "effects/sabers") && (Q_stristr(n, "_glow") || Q_stristr(n, "Blur") || Q_stristr(n, "Trail")));
 }
+
+bool R_AAA_SaberPicture(const shader_t* sh) { return SaberPicture(sh) || Q_stristr(sh->name, "saber"); }
 
 // the streaks the game paints behind a blade: the 3D blade is blurred along its swing instead
 bool R_AAA_HidePoly(const shader_t* sh)
 {
-	return s_active && V(V_SABER3D) > 0.0f && !(tr.refdef.rdflags & RDF_NOWORLDMODEL) && (Q_stristr(sh->name, "SFX_Sabers/saber_trail") || (Q_stristr(sh->name, "effects/sabers") && Q_stristr(sh->name, "Blur")));
+	return s_active && V(V_SABER3D) > 0.0f && !(tr.refdef.rdflags & RDF_NOWORLDMODEL) && (Q_stristr(sh->name, "SFX_Sabers/saber_trail") || Q_stristr(sh->name, "effects/sabers/saber_trail") || Q_stristr(sh->name, "TFASabers/trail") || (Q_stristr(sh->name, "effects/sabers") && Q_stristr(sh->name, "Blur")));
 }
 
 static void Hue(const char* name, const byte* rgba, vec3_t out, bool* dark)
@@ -151,14 +165,21 @@ void R_AAA_Sabers(trRefdef_t* rd)
 	const int now = rd->time, frame = backEndData->realFrameNumber;
 	const int force = static_cast<int>(V(V_SABERSTYLE));
 	const trRefEntity_t* glow = nullptr;
-	float lastRadius = -1.0f; const shader_t* lastCore = nullptr;
+	vec3_t lastEnds[2] = {}; float lastRadius = -1.0f; const shader_t* lastCore = nullptr;
 	for (int i = 0; i < rd->num_entities; i++)
 	{
 		trRefEntity_t* ent = &rd->entities[i];
 		const refEntity_t& e = ent->e;
-		if (e.reType != RT_LINE && e.reType != RT_SABER_GLOW) continue;
+		if (e.reType != RT_LINE && e.reType != RT_SABER_GLOW && e.reType != RT_SPRITE) continue;
 		if ((e.renderfx & RF_THIRD_PERSON)) continue;	// seen in mirrors only
 		const shader_t* sh = R_GetShaderByHandle(e.customShader);
+		if (e.reType == RT_SPRITE)
+		{	// SJE's original trilogy blade: its glow is a row of round sprites from the hilt to the tip, the first one is at the hilt
+			if (!Q_stristr(sh->name, "effects/OTsabers/")) continue;
+			ent->rmdHidden = 1;
+			if (!glow) glow = ent;
+			continue;
+		}
 		if (!SaberPicture(sh)) continue;
 		if (e.reType == RT_SABER_GLOW)
 		{
@@ -169,9 +190,16 @@ void R_AAA_Sabers(trRefdef_t* rd)
 		if (glow) const_cast<trRefEntity_t*>(glow)->rmdHidden = 1;
 		if (!CoreShader(sh)) continue;
 		// the trail and the fan between come from the same call: same shader and the very same random thickness
-		if (sh == lastCore && e.radius == lastRadius) { glow = nullptr; continue; }
-		lastCore = sh; lastRadius = e.radius;
-		if (s_blades >= MAX_BLADES_RMD) { glow = nullptr; continue; }
+		// (SJE MP adds a wider white line over an RGB blade: same shader, same two ends)
+		if (sh == lastCore && (e.radius == lastRadius || (Distance(e.origin, lastEnds[0]) < 0.01f && Distance(e.oldorigin, lastEnds[1]) < 0.01f))) { glow = nullptr; continue; }
+		lastCore = sh; lastRadius = e.radius; VectorCopy(e.origin, lastEnds[0]); VectorCopy(e.oldorigin, lastEnds[1]);
+		if (s_blades >= MAX_BLADES_RMD)
+		{	// no room for it: this one keeps the pictures of the game instead of disappearing
+			ent->rmdHidden = 0;
+			if (glow) const_cast<trRefEntity_t*>(glow)->rmdHidden = 0;
+			glow = nullptr;
+			continue;
+		}
 
 		blade_t& b = s_blade[s_blades];
 		VectorSubtract(e.origin, e.oldorigin, b.dir);
@@ -190,7 +218,9 @@ void R_AAA_Sabers(trRefdef_t* rd)
 		b.st = &s_styles[0];
 		if (Q_stristr(sh->name, "unstable")) b.st = &s_kylo;
 		else for (int k = 1; k < NUM_STYLES; k++) if (Q_stristr(sh->name, s_styles[k].path)) { b.st = &s_styles[k]; break; }
-		const float gameCore = b.st->gameCore;
+		const int sje = SjeStyle(sh->name);
+		if (sje && b.st != &s_kylo) b.st = &s_styles[sje];
+		const float gameCore = !sje ? b.st->gameCore : sje == 4 || sje == 5 ? 1.0f : 1.6f;	// SJE: matched by eye to its own blades (cg_SFXSabers 2 to 8)
 		const char* sizes = b.st->sizes;
 		if (force > 0 && b.st != &s_kylo) b.st = &s_styles[Q_min(force, NUM_STYLES - 1)];
 		char cv[64];
@@ -382,8 +412,25 @@ static float R_AAA_ClashPower(const clash_t& k, const int now)
 // which lights get a shadow map: the blades nearest the camera. true = decided here
 bool R_AAA_PickShadows(trRefdef_t* rd)
 {
-	if (!s_active || V(V_SABER3D) <= 0.0f) return false;
+	if (!s_active) return false;
 	const int maxN = static_cast<int>(Com_Clamp(0.0f, 8.0f, V(V_SABERSHADOWS)));
+	if (V(V_SABER3D) <= 0.0f)
+	{	// the game's pictures: their lights are not marked as blades. The shadow maps stay as they are until the next
+		// restart, so a switch to 0 has to stop them here, or six views for each of four lights go on being drawn
+		if (ri.Cvar_VariableIntegerValue("r_dlightMode") >= 2) return false;	// his own choice for every light
+		for (int i = 0; i < rd->num_dlights; i++)
+		{
+			const float a = Distance(rd->vieworg, rd->dlights[i].origin) - rd->dlights[i].radius;
+			int nearer = 0;
+			for (int j = 0; j < rd->num_dlights; j++)
+			{
+				const float o = Distance(rd->vieworg, rd->dlights[j].origin) - rd->dlights[j].radius;
+				nearer += o < a || (o == a && j < i);
+			}
+			rd->dlights[i].noShadow = nearer >= maxN;
+		}
+		return true;
+	}
 	for (int i = 0; i < rd->num_dlights; i++)
 	{
 		const dlight_t& d = rd->dlights[i];
@@ -465,13 +512,21 @@ void main()
 				stroke = smoothstep(0.42, 0.58, m[c]); strokeGlow = gm[c];
 			}
 		}
-		s0 = s1; t0_ = t1; x0 = x1; bu = b; du = d;
 	}
+	// the light a swing leaves behind: thin, in the blade's colour, brightest at the blade and gone where the shutter opened.
+	// the blade itself is only drawn where it is now, so it keeps its width however fast it moves and however slow the game runs
+	float trail = 0.0;
+	if (!drawn && p3.w > 0.5 && x0 * x1 < 0.0)
+	{
+		float sg, tg, xg; Line(bu, du, rd, sg, tg, xg);
+		if (tg > 1.0) trail = u * u * smoothstep(0.0, 2.0 * R, abs(x0)) * smoothstep(0.0, 0.35 * L, sg) * smoothstep(L, L - min(5.0 * R, 0.3 * L), sg);
+	}
+	s0 = s1; t0_ = t1; x0 = x1; bu = b; du = d;
 	gSide = x1;
 	float s, t, x; Line(bu, du, rd, s, t, x);
 	float tn, hn = Near(bu, du, rd, tn);
 	if (tn < 1.0) discard;
-	float px = p0.w * max(tn, 1.0), lens = p9.z > 0.0 ? abs(clamp((1.0 - p9.x / tn) * p9.z, -1.0, 1.0)) * p9.y * px : 0.0;
+	float px = p0.w * max(tn, 1.0), lens = p9.z > 0.0 ? min(max(abs(tn - p9.x) - 10.0, 0.0) / tn * p9.z, 1.0) * p9.y * px : 0.0;
 	float soft = max(px * 0.75, p6.z * R) + lens;
 
 	// core: the share of the open shutter the rod covers this ray
@@ -484,23 +539,15 @@ void main()
 		if (e < px * 0.5) cov *= 1.0;
 	}
 	// seen along its axis: the thickest slice
-	if (p3.w < 0.5 && !drawn)
+	if (!drawn)
 	{
 		float sb = L - min(p6.y, L * 0.5); vec3 v = b + d * sb - p0.xyz; float tb = dot(v, rd);
 		if (tb > 0.0) { float rb = Rad(sb), hb = length(v - rd * tb); float c = clamp((rb - hb) / soft * 0.5 + 0.5, 0.0, 1.0); if (c > cov) cov = c; }
 	}
 	hot = 1.0 - smoothstep(p6.w, 1.05, hn / max(r, 0.05));
 
-	// halo, averaged over the shutter
-	vec2 g = vec2(0.0); float k = p8.x > 0.0 ? 0.75 + 0.5 * N1(s * 0.4 - p8.y * 33.0) : 1.0;
-	if (p3.w > 0.5 && !drawn)
-	{
-		float n = Noise(gl_FragCoord.xy), tt; const int M = 7;
-		for (int i = 0; i < M; i++) { float f = (float(i) + n) / float(M); g += Halo(Near(mix(p3.xyz, b, f), normalize(mix(p4.xyz, d, f)), rd, tt) - R); }
-		g /= float(M);
-	}
-	else
-		g = Halo(hn - R);
+	vec2 g = Halo(hn - R); float k = p8.x > 0.0 ? 0.75 + 0.5 * N1(s * 0.4 - p8.y * 33.0) : 1.0;
+	g.x = max(g.x, trail * p7.y * 0.22);
 	if (drawn) { g.x = max(g.x, strokeGlow * p7.y * 0.9); g.y = max(g.y, strokeGlow * p7.w); }
 	g *= k * p8.w;
 
@@ -515,7 +562,7 @@ void main()
 		vec4 a = m0 * vec4(uv * 2.0 - 1.0, min(z, 0.999999) * 2.0 - 1.0, 1.0); float dist = z >= 0.999999 ? 1e6 : length(a.xyz / a.w - p0.xyz);
 		vc += w * smoothstep(-0.7, 0.5, dist - tn); vg += w * smoothstep(-4.0 - hn, 3.0, dist - tn);
 	}
-	hot *= sqrt(clamp(cov, 0.0, 1.0));	// a fast swing thins the light out: the colour shows
+	hot *= sqrt(clamp(cov, 0.0, 1.0));
 	if (drawn) { if (stroke > cov) hot = 1.0; cov = max(cov, stroke * 0.92); }
 	vec3 white = mix(vec3(1.0), p5.rgb, 0.10), deep = pow(p5.rgb, vec3(1.7));
 	vec3 core = p9.w > 0.5 ? mix(vec3(1.6, 1.8, 2.1), vec3(0.0), hot) : mix(p5.rgb * 1.35 + 0.05, white, hot) * p5.w;

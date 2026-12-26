@@ -36,5 +36,4 @@ public:
 		saved_game.read<uint8_t>(instance.pad);
 	}
 }; // ojk
-
 #endif // OJK_SAVED_GAME_CLASS_ARCHIVERS_INCLUDED

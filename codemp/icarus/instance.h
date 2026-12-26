@@ -84,7 +84,6 @@ protected:
 	signal_m m_signals;
 
 #ifdef _DEBUG
-
 	int m_DEBUG_NumSequencerAlloc;
 	int m_DEBUG_NumSequencerFreed;
 	int m_DEBUG_NumSequencerResidual;
@@ -92,6 +91,5 @@ protected:
 	int m_DEBUG_NumSequenceAlloc;
 	int m_DEBUG_NumSequenceFreed;
 	int m_DEBUG_NumSequenceResidual;
-
 #endif
 };

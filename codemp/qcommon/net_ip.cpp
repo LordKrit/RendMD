@@ -57,7 +57,6 @@ using socklen_t = int;
 static WSADATA winsockdata;
 static qboolean winsockInitialized = qfalse;
 #else
-
 #if MAC_OS_X_VERSION_MIN_REQUIRED == 1020
 // needed for socklen_t on OSX 10.2
 #        define _BSD_SOCKLEN_T_
@@ -104,7 +103,6 @@ typedef int SOCKET;
 #define closesocket                                close
 #define ioctlsocket                                ioctl
 #define socketError                                errno
-
 #endif
 
 static qboolean usingSocks = qfalse;

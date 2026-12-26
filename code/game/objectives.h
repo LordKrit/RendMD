@@ -453,13 +453,10 @@ void OBJ_LoadObjectiveData();
 extern void OBJ_SetPendingObjectives(const gentity_t* ent);
 
 #ifndef G_OBJECTIVES_CPP
-
 extern stringID_table_t objectiveTable[];
 extern stringID_table_t statusTextTable[];
 extern stringID_table_t missionFailedTable[];
-
 #else
-
 stringID_table_t objectiveTable[] =
 {
 	//=================================================
@@ -774,7 +771,5 @@ stringID_table_t statusTextTable[] =
 	//stringID_table_t Must end with a null entry
 	{ "", 0 }
 };
-
 #endif// #ifndef G_OBJECTIVES_CPP
-
 #endif// #ifndef __OBJECTIVES_H__

@@ -194,124 +194,12 @@ void RB_AddFlare(void* surface, int fogNum, vec3_t point, vec3_t color, vec3_t n
 }
 
 /*
-==================
-RB_AddDlightFlares
-==================
-*/
-void RB_AddDlightFlares(void) {
-	dlight_t* l = nullptr;
-	int				i = 0, j = 0, k = 0;
-	fog_t* fog = NULL;
-
-	if (!r_flares->integer) {
-		return;
-	}
-
-	l = backEnd.refdef.dlights;
-
-	if (tr.world)
-		fog = tr.world->fogs;
-
-	for (i = 0; i < backEnd.refdef.num_dlights; i++, l++) {
-		if (fog)
-		{
-			// find which fog volume the light is in
-			for (j = 1; j < tr.world->numfogs; j++) {
-				fog = &tr.world->fogs[j];
-				for (k = 0; k < 3; k++) {
-					if (l->origin[k] < fog->bounds[0][k] || l->origin[k] > fog->bounds[1][k]) {
-						break;
-					}
-				}
-				if (k == 3) {
-					break;
-				}
-			}
-			if (j == tr.world->numfogs) {
-				j = 0;
-			}
-		}
-		else
-			j = 0;
-
-		vec3_t normal;
-		VectorCopy(backEnd.viewParms.ori.axis[0], normal);
-		RB_AddFlare(nullptr, j, l->origin, l->color, normal);
-	}
-}
-
-/*
 ===============================================================================
 
 FLARE BACK END
 
 ===============================================================================
 */
-
-/*
-==================
-RB_TestFlare
-==================
-*/
-static void RB_TestFlare(flare_t* f)
-{
-	float			depth = 0.0;
-	qboolean		visible;
-	float			fade = 0.0f;
-	float			screenZ = 0.0f;
-	FBO_t* oldFbo = nullptr;
-
-	backEnd.pc.c_flareTests++;
-
-	// if we're doing multisample rendering, read from the correct FBO
-	oldFbo = glState.currentFBO;
-	if (tr.msaaResolveFbo)
-	{
-		FBO_Bind(tr.msaaResolveFbo);
-	}
-
-	// read back the z buffer contents, which is bad
-	// TODO: Don't use glReadPixels
-	qglReadPixels(f->windowX, f->windowY, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &depth);
-
-	// if we're doing multisample rendering, switch to the old FBO
-	if (tr.msaaResolveFbo)
-	{
-		FBO_Bind(oldFbo);
-	}
-
-	screenZ = backEnd.viewParms.projectionMatrix[14] /
-		((2 * depth - 1) * backEnd.viewParms.projectionMatrix[11] - backEnd.viewParms.projectionMatrix[10]);
-
-	visible = (qboolean)((-f->eyeZ - -screenZ) < 24);
-
-	if (visible) {
-		if (!f->visible) {
-			f->visible = qtrue;
-			f->fadeTime = backEnd.refdef.time - 1;
-		}
-		fade = ((backEnd.refdef.time - f->fadeTime) / 500.0f);
-	}
-	else {
-		// Dont fade out when flare is occluded. Will result in the ability to see
-		// flares through surfaces on high movement speeds
-		/*if ( f->visible ) {
-			f->visible = qfalse;
-			f->fadeTime = backEnd.refdef.time - 1;
-		}
-		fade = 1.0f - ( ( backEnd.refdef.time - f->fadeTime ) / 1000.0f ) * r_flareFade->value;*/
-		fade = 0.0f;
-	}
-
-	if (fade < 0) {
-		fade = 0;
-	}
-	if (fade > 1) {
-		fade = 1;
-	}
-
-	f->drawIntensity = fade;
-}
 
 /*
 ==================
@@ -412,8 +300,6 @@ void RB_RenderFlares(void) {
 	// don't have influence on the rendering of these flares (i.e. RF_ renderer flags).
 	backEnd.currentEntity = &tr.worldEntity;
 	backEnd.ori = backEnd.viewParms.world;
-
-	//	RB_AddDlightFlares();
 
 		// perform z buffer readback on each flare in this view
 	draw = qfalse;

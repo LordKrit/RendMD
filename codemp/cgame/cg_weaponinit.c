@@ -24,7 +24,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 // cg_weaponinit.c -- events and effects dealing with weapons
 #include "cg_local.h"
 #include "fx_local.h"
-extern vmCvar_t cg_com_rend2;
+extern void CG_StunTrail(centity_t* ent, const weaponInfo_t* wi);
 
 /*
 ==========================
@@ -39,7 +39,7 @@ void CG_GrappleTrail(centity_t* ent, const weaponInfo_t* wi)
 
 	const entityState_t* es = &ent->currentState;
 
-	BG_EvaluateTrajectory(&es->pos, cg.time, origin);
+	EvaluateTrajectory(&es->pos, cg.time, origin);
 	ent->trailTime = cg.time;
 
 	memset(&beam, 0, sizeof beam);
@@ -54,39 +54,6 @@ void CG_GrappleTrail(centity_t* ent, const weaponInfo_t* wi)
 		return; // Don't draw if close
 
 	beam.reType = RT_ELECTRICITY;
-	beam.customShader = cgs.media.electricBodyShader;
-
-	AxisClear(beam.axis);
-	beam.shaderRGBA[0] = 0xff;
-	beam.shaderRGBA[1] = 0xff;
-	beam.shaderRGBA[2] = 0xff;
-	beam.shaderRGBA[3] = 0xff;
-	trap->R_AddRefEntityToScene(&beam);
-}
-
-static void CG_StunTrail(centity_t* ent, const weaponInfo_t* wi)
-{
-	vec3_t origin = { 0 };
-	vec3_t forward = { 0 }, up = { 0 };
-	refEntity_t beam = { 0 };
-
-	const entityState_t* es = &ent->currentState;
-
-	BG_EvaluateTrajectory(&es->pos, cg.time, origin);
-	ent->trailTime = cg.time;
-
-	memset(&beam, 0, sizeof beam);
-	//FIXME adjust for muzzle position
-	VectorCopy(cg_entities[ent->currentState.otherEntityNum].lerpOrigin, beam.origin);
-	beam.origin[2] += 26;
-	AngleVectors(cg_entities[ent->currentState.otherEntityNum].lerpAngles, forward, NULL, up);
-	VectorMA(beam.origin, -6, up, beam.origin);
-	VectorCopy(origin, beam.oldorigin);
-
-	if (Distance(beam.origin, beam.oldorigin) < 64)
-		return; // Don't draw if close
-
-	beam.reType = RT_LIGHTNING;
 	beam.customShader = cgs.media.electricBodyShader;
 
 	AxisClear(beam.axis);
@@ -914,6 +881,8 @@ void CG_RegisterWeapon(const int weapon_num)
 		// NOTENOTE temp stuff
 		trap->S_RegisterSound("sound/weapons/laser_trap/stick.wav");
 		trap->S_RegisterSound("sound/weapons/laser_trap/warning.wav");
+		trap->S_RegisterSound("sound/weapons/laser_trap/hum_loop.wav");
+		cgs.media.tripMineBeamSound = trap->S_RegisterSound("sound/weapons/laser_trap/trip_beam.wav");
 		break;
 
 	case WP_DET_PACK:
@@ -955,7 +924,6 @@ void CG_RegisterWeapon(const int weapon_num)
 		weaponInfo->missileModel = NULL_HANDLE;
 		weaponInfo->missileSound = NULL_SOUND;
 		weaponInfo->missileDlight = 0;
-		//		weaponInfo->missileDlightColor	= {0,0,0};
 		weaponInfo->missilehit_sound = NULL_SOUND;
 		weaponInfo->missileTrailFunc = FX_BlasterProjectileThink;
 
@@ -966,7 +934,6 @@ void CG_RegisterWeapon(const int weapon_num)
 		weaponInfo->altMissileModel = NULL_HANDLE;
 		weaponInfo->altMissileSound = NULL_SOUND;
 		weaponInfo->altMissileDlight = 0;
-		//		weaponInfo->altMissileDlightColor= {0,0,0};
 		weaponInfo->altMissilehit_sound = NULL_SOUND;
 		weaponInfo->altMissileTrailFunc = FX_BlasterProjectileThink;
 
@@ -992,7 +959,6 @@ void CG_RegisterWeapon(const int weapon_num)
 		weaponInfo->missileModel = NULL_HANDLE;
 		weaponInfo->missileSound = NULL_SOUND;
 		weaponInfo->missileDlight = 0;
-		//		weaponInfo->missileDlightColor	= {0,0,0};
 		weaponInfo->missilehit_sound = NULL_SOUND;
 		weaponInfo->missileTrailFunc = FX_CloneProjectileThink;
 
@@ -1003,7 +969,6 @@ void CG_RegisterWeapon(const int weapon_num)
 		weaponInfo->altMissileModel = NULL_HANDLE;
 		weaponInfo->altMissileSound = NULL_SOUND;
 		weaponInfo->altMissileDlight = 0;
-		//		weaponInfo->altMissileDlightColor= {0,0,0};
 		weaponInfo->altMissilehit_sound = NULL_SOUND;
 		weaponInfo->altMissileTrailFunc = FX_CloneProjectileThink;
 

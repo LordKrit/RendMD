@@ -62,5 +62,4 @@ using bState_t = enum bState_e //# bState_e
 	BS_FOLLOW_OVERRIDE,
 	NUM_BSTATES
 };
-
 #endif //#ifndef __BSTATE_H__

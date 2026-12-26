@@ -20,10 +20,11 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 ===========================================================================
 */
 
+#include "game/shr_names.h"
+
 #include "game/g_npcshared.h"
 
 gentity_t* CreateMissile(vec3_t org, vec3_t dir, float vel, int life, gentity_t* owner, qboolean alt_fire);
-extern gitem_t* SHR_FindItemForAmmo(ammo_t ammo);
 
 //Local state enums
 enum
@@ -68,8 +69,6 @@ Hunter_MaintainHeight
 static void ImperialProbe_MaintainHeight(void)
 {
 	float dif = 0.0f;
-	//	vec3_t	endPos;
-	//	trace_t	trace;
 
 	// Update our angles regardless
 	NPC_UpdateAngles(qtrue, qtrue);
@@ -329,7 +328,6 @@ static void ImperialProbe_Ranged(const qboolean visible, const qboolean advance)
 
 		TIMER_Set(NPCS.NPC, "attackDelay", Q_irand(delay_min, delay_max));
 		ImperialProbe_FireBlaster();
-		//		NPCS.ucmd.buttons |= BUTTON_ATTACK;
 	}
 
 	if (NPCS.NPCInfo->scriptFlags & SCF_CHASE_ENEMIES)
@@ -345,7 +343,6 @@ ImperialProbe_AttackDecision
 */
 
 #define MIN_MELEE_RANGE 320
-#define	MIN_MELEE_RANGE_SQR	( MIN_MELEE_RANGE * MIN_MELEE_RANGE )
 
 #define MIN_DISTANCE 128
 #define MIN_DISTANCE_SQR	( MIN_DISTANCE * MIN_DISTANCE )
@@ -377,7 +374,6 @@ static void ImperialProbe_AttackDecision(void)
 
 	// Rate our distance to the target, and our visibilty
 	const float distance = (int)(DistanceHorizontalSquared(NPCS.NPC->SHR_currentOrigin, NPCS.NPC->enemy->SHR_currentOrigin));
-	//	distance_e	distRate	= ( distance > MIN_MELEE_RANGE_SQR ) ? DIST_LONG : DIST_MELEE;
 	const qboolean visible = SHR_ClearLOSEnt(NPCS.NPC->enemy);
 	const qboolean advance = (qboolean)(distance > MIN_DISTANCE_SQR);
 
@@ -420,7 +416,7 @@ void NPC_Probe_Pain(SHR_PAIN_PARAMS)
 
 		if (trace.fraction == 1.0f || pain_mod == MOD_DEMP2) // demp2 always does this
 		{
-#ifdef SP_GAME // MP has no clientInfo.headModel
+#ifdef SP_GAME
 			if (self->client->clientInfo.headModel != 0)
 			{
 				vec3_t origin = { 0 };
@@ -451,7 +447,7 @@ void NPC_Probe_Pain(SHR_PAIN_PARAMS)
 #ifdef SP_GAME
 			self->s.powerups |= 1 << PW_SHOCKED;
 			self->client->ps.powerups[PW_SHOCKED] = level.time + 3000;
-#else // MP shows the shock through electrifyTime
+#else
 			self->client->ps.electrifyTime = level.time + 3000;
 #endif
 
@@ -523,7 +519,6 @@ static void ImperialProbe_Patrol(void)
 	{
 		SHR_SoundOnEnt(NPCS.NPC, CHAN_AUTO, "sound/chars/probe/misc/anger1");
 		TIMER_Set(NPCS.NPC, "angerNoise", Q_irand(2000, 4000));
-		//NPCS.NPCInfo->behaviorState = BS_HUNT_AND_KILL;
 	}
 
 	NPC_UpdateAngles(qtrue, qtrue);

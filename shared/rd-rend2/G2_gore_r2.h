@@ -25,7 +25,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "tr_local.h"
 
 #ifdef _G2_GORE
-
 #define MAX_LODS (8)
 #define MAX_GORE_VERTS (3000)
 #define MAX_GORE_INDECIES (6000)
@@ -44,5 +43,4 @@ struct R2GoreTextureCoordinates
 int AllocR2GoreRecord();
 R2GoreTextureCoordinates* FindR2GoreRecord(int tag);
 void DeleteR2GoreRecord(int tag);
-
 #endif

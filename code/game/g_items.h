@@ -138,5 +138,4 @@ enum //# item_e
 
 	INV_MAX // Be sure to update MAX_INVENTORY
 };
-
 #endif

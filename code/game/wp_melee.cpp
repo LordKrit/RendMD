@@ -74,12 +74,6 @@ void WP_Melee(gentity_t* ent)
 
 	if (ent->client && !PM_DroidMelee(ent->client->NPC_class))
 	{
-		//if (ent->s.number || ent->alt_fire)
-		//{
-		//	damage *= Q_irand(2, 3);
-		//}
-		//else
-		//{
 		damage *= Q_irand(1, 2); // Make damage more balanced for NPC and player
 		//}
 	}

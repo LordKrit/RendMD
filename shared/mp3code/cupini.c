@@ -220,7 +220,7 @@ static const AUDIO_DECODE_ROUTINE decode_routine_table[4] =
 };
 
 /*---------------------------------------------------------*/
-static void table_init()
+static void table_init(void)
 {
 	static int iOnceOnly = 0;
 
@@ -405,7 +405,7 @@ void audio_decode_info(DEC_INFO* info)
 }
 
 /*---------------------------------------------------------*/
-void decode_table_init()
+void decode_table_init(void)
 {
 	/* dummy for asm version compatability */
 }

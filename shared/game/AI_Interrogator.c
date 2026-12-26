@@ -23,7 +23,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "game/g_npcshared.h"
 
 void Interrogator_Idle(void);
-void DeathFX(const gentity_t* ent);
 
 enum
 {
@@ -353,8 +352,8 @@ static void Interrogator_Melee(const qboolean visible, const qboolean advance)
 	if (TIMER_Done(NPCS.NPC, "attackDelay")) // Attack?
 	{
 		// Make sure that we are within the height range before we allow any damage to happen
-		if (NPCS.NPC->SHR_currentOrigin[2] >= NPCS.NPC->enemy->SHR_currentOrigin[2] + NPCS.NPC->enemy->SHR_mins[2] && NPCS.NPC->SHR_currentOrigin[2] + NPCS.NPC->
-			mins[2] + 8 < NPCS.NPC->enemy->SHR_currentOrigin[2] + NPCS.NPC->enemy->SHR_maxs[2])
+		if (NPCS.NPC->SHR_currentOrigin[2] >= NPCS.NPC->enemy->SHR_currentOrigin[2] + NPCS.NPC->enemy->SHR_mins[2] && NPCS.NPC->SHR_currentOrigin[2] + NPCS.NPC->SHR_mins[2]
+			+ 8 < NPCS.NPC->enemy->SHR_currentOrigin[2] + NPCS.NPC->enemy->SHR_maxs[2])
 		{
 			TIMER_Set(NPCS.NPC, "attackDelay", Q_irand(500, 3000));
 			G_Damage(NPCS.NPC->enemy, NPCS.NPC, NPCS.NPC, NULL, NULL, 2, DAMAGE_NO_KNOCKBACK, MOD_MELEE);

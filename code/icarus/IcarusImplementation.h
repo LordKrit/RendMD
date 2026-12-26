@@ -74,7 +74,6 @@ protected:
 	static double ICARUS_VERSION;
 
 #ifdef _DEBUG
-
 	int m_DEBUG_NumSequencerAlloc;
 	int m_DEBUG_NumSequencerFreed;
 	int m_DEBUG_NumSequencerResidual;
@@ -82,7 +81,6 @@ protected:
 	int m_DEBUG_NumSequenceAlloc;
 	int m_DEBUG_NumSequenceFreed;
 	int m_DEBUG_NumSequenceResidual;
-
 #endif
 
 public:
@@ -259,11 +257,9 @@ public:
 	// Create the File Buffer.
 	void CreateBuffer();
 	// Reset the buffer completely.
-	void ResetBuffer();
 	// Write to a buffer.
 	void BufferWrite(const void* p_src_data, unsigned long ul_num_bytes_to_write);
 	// Read from a buffer.
 	void BufferRead(void* p_dst_buff, unsigned long ul_num_bytes_to_read);
 };
-
 #endif

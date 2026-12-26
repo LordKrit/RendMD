@@ -43,7 +43,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 // Includes
 ////////////////////////////////////////////////////////////////////////////////////////
 #if !defined(RATL_COMMON_INC)
-#include "ratl_common.h"
+#include "Ratl/ratl_common.h"
 #endif
 
 namespace ratl
@@ -369,5 +369,4 @@ namespace ratl
 //fixme get rid of these
 using TString_vs = ratl::string_vs<256>;
 using TUIString_vs = ratl::string_vs<128>;
-
 #endif

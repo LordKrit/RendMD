@@ -39,6 +39,7 @@ layout(std140) uniform Camera
 	vec3 u_ViewForward;
 	vec3 u_ViewLeft;
 	vec3 u_ViewUp;
+#ifdef REND2_RENDMD
 	mat4 u_AAAPrevViewProjection;	// r_aaa, see aaaConst_t in tr_local.h
 	vec4 u_AAA0;	// on, reflections, contact shadows, map lights
 	vec4 u_AAA1;	// sabers, noise frame, steps, distance
@@ -53,6 +54,7 @@ layout(std140) uniform Camera
 	vec4 u_AAASphere[48];
 	vec4 u_AAABladeA[8];
 	vec4 u_AAABladeB[8];
+#endif /* REND2_RENDMD */
 };
 
 layout(std140) uniform Entity
@@ -118,7 +120,9 @@ uniform vec4 u_LightOrigin;
 #endif
 
 out vec2 var_DiffuseTex;
+#ifdef REND2_RENDMD
 out vec3 var_AAAWorld;
+#endif /* REND2_RENDMD */
 out vec4 var_Color;
 #if defined(USE_SKELETAL_ANIMATION)
 // saber slice (SJE): world position and the per-cut values (> 0 = cut away, +-1000 = not a plane cut here)
@@ -379,11 +383,13 @@ vec4 CalcColor(vec3 position, vec3 normal)
 
 		color.rgb = clamp(u_DirectedLight * incoming + u_AmbientLight, 0.0, 1.0);
 	}
+#ifdef REND2_RENDMD
 	else if (u_ColorGen == CGEN_LIGHTING_DIFFUSE_ENTITY)	// holograms: display values, the fragment shader makes them linear
 	{
 		vec3 lit = u_DirectedLight * clamp(dot(normal, u_ModelLightDir), 0.0, 1.0) + u_AmbientLight;
 		color.rgb *= clamp(lit, 0.0, 1.0);
 	}
+#endif /* REND2_RENDMD */
 	else if (u_ColorGen == CGEN_DISINTEGRATION_1)
 	{
 		vec3 delta = u_Disintegration.xyz - position;
@@ -653,7 +659,9 @@ void main()
 	SliceClip(wsPosition.xyz);
 #endif
 	gl_Position = u_viewProjectionMatrix * wsPosition;
+#ifdef REND2_RENDMD
 	var_AAAWorld = wsPosition.xyz;
+#endif /* REND2_RENDMD */
 
 #if defined(USE_TCGEN)
 	vec2 tex = GenTexCoords(u_TCGen0, position.xyz, normal, u_TCGen0Vector0, u_TCGen0Vector1);
@@ -735,6 +743,7 @@ layout(std140) uniform Camera
 	vec3 u_ViewForward;
 	vec3 u_ViewLeft;
 	vec3 u_ViewUp;
+#ifdef REND2_RENDMD
 	mat4 u_AAAPrevViewProjection;	// r_aaa, see aaaConst_t in tr_local.h
 	vec4 u_AAA0;	// on, reflections, contact shadows, map lights
 	vec4 u_AAA1;	// sabers, noise frame, steps, distance
@@ -749,8 +758,9 @@ layout(std140) uniform Camera
 	vec4 u_AAASphere[48];
 	vec4 u_AAABladeA[8];
 	vec4 u_AAABladeB[8];
+#endif /* REND2_RENDMD */
 };
-#else
+#elif defined(REND2_RENDMD) || defined(USE_SKELETAL_ANIMATION)
 // saber slice (SJE): the flat cap needs the camera position
 layout(std140) uniform Camera
 {
@@ -760,6 +770,7 @@ layout(std140) uniform Camera
 	vec3 u_ViewForward;
 	vec3 u_ViewLeft;
 	vec3 u_ViewUp;
+#ifdef REND2_RENDMD
 	mat4 u_AAAPrevViewProjection;	// r_aaa, see aaaConst_t in tr_local.h
 	vec4 u_AAA0;	// on, reflections, contact shadows, map lights
 	vec4 u_AAA1;	// sabers, noise frame, steps, distance
@@ -774,6 +785,7 @@ layout(std140) uniform Camera
 	vec4 u_AAASphere[48];
 	vec4 u_AAABladeA[8];
 	vec4 u_AAABladeB[8];
+#endif /* REND2_RENDMD */
 };
 #endif
 
@@ -802,7 +814,9 @@ uniform int u_AlphaTestType;
 uniform vec4 u_EnableTextures;
 
 in vec2 var_DiffuseTex;
+#ifdef REND2_RENDMD
 in vec3 var_AAAWorld;
+#endif /* REND2_RENDMD */
 in vec4 var_Color;
 #if defined(USE_SKELETAL_ANIMATION)
 in vec3 var_SlicePos;	// saber slice (SJE): see the vertex stage
@@ -815,6 +829,9 @@ in vec3 var_WSPosition;
 out vec4 out_Color;
 out vec4 out_Glow;
 out vec4 out_SsrMask;	// r_ssr material mask (Jace 2026-11-04)
+#ifdef REND2_RENDMD
+out vec4 out_Blade;	// flat saber blades, see tr_aaa.cpp
+#endif /* REND2_RENDMD */
 uniform float u_SsrNoReflect;
 
 
@@ -1006,6 +1023,7 @@ vec3 SliceSeam()
 }
 #endif
 
+#ifdef REND2_RENDMD
 // ---------------------------------------------------------------- the rooms (rendmd/<map>/scene.cfg)
 // colour of the lamps and light strips here
 vec3 AAALampTint(vec3 P)
@@ -1076,9 +1094,14 @@ vec3 AAALava(vec3 P)
 	return mix(c, vec3(1.25, 0.50, 0.018), smoothstep(0.78, 1.04, heat));
 }
 
+#endif /* REND2_RENDMD */
 void main()
 {
 	vec4 color  = texture(u_DiffuseMap, var_DiffuseTex);
+#ifdef REND2_RENDMD
+	if (u_EnableTextures.x < -101.5)	// a saber picture is added up as it was painted, not in linear light
+		color.rgb = mix(12.92 * color.rgb, 1.055 * pow(max(color.rgb, vec3(0.0)), vec3(0.4166666)) - 0.055, greaterThanEqual(color.rgb, vec3(0.0031308)));
+#endif /* REND2_RENDMD */
 	color *= var_Color;
 #if defined(USE_ALPHA_TEST)
 	if (u_AlphaTestType == ALPHA_TEST_GT0)
@@ -1121,6 +1144,9 @@ void main()
 #if defined(USE_FOG)
 	Fog fog = u_Fogs[u_FogIndex];
 	vec4 fogColorOpacity = CalcFog(u_ViewOrigin, var_WSPosition, fog);
+#if defined(REND2_RENDMD)
+	fogColorOpacity.a = pow(fogColorOpacity.a, fog.color.a);	// tr_aaa.cpp, R_AAA_FogColor
+#endif
 #if defined(USE_VOLUMETRIC_FOG)
 	color.rgb *= 1.0 - u_FogColorMask.a * fogColorOpacity.a;
 	color.rgb += u_FogColorMask.a * fogColorOpacity.rgb;
@@ -1137,11 +1163,25 @@ void main()
 		color.rgb += SliceSeam();
 #endif
 
-	if (u_EnableTextures.x > 8.5)
+#ifdef REND2_RENDMD
+	if (u_EnableTextures.x < -99.5)
+	{	// flat sabers: nothing goes into the scene, the last picture step puts them on
+	}
+	else if (u_EnableTextures.x < -9.5)
+	{	// shots and beams of the game: as bright as they were painted, whatever the automatic brightness does
+		float m = max(color.r, max(color.g, color.b));
+		color.rgb *= (-10.0 - u_EnableTextures.x) * (1.0 + 1.6 * smoothstep(0.55, 1.0, m));
+	}
+	else if (u_EnableTextures.x > 8.5 || u_EnableTextures.x < -0.5)	// holograms, videos
 		color.rgb = pow(max(color.rgb, vec3(0.0)), vec3(2.2));
 	else if (u_AAA0.x > 0.5)
 	{	// r_aaa: lights are brighter than white
-		if (u_SsrNoReflect < 0.0)
+		if (u_SsrNoReflect < 0.0 && u_AAA1.x < 0.0)
+		{	// the game's own blade pictures: as bright as they were painted, whatever the automatic brightness does
+			float m = max(color.r, max(color.g, color.b));
+			color.rgb *= -u_AAA1.x * (1.0 + 1.6 * smoothstep(0.55, 1.0, m));
+		}
+		else if (u_SsrNoReflect < 0.0)
 		{	// saber: the blade itself, its painted halo stays (the bloom makes the real one)
 			float m = max(color.r, max(color.g, color.b));
 			color.rgb *= smoothstep(0.015, 0.22, m);	// the faint end of the halo pictures: rings, and a square edge
@@ -1161,8 +1201,21 @@ void main()
 	}
 	if (u_AAA0.x > 0.5 && (any(isnan(color)) || any(isinf(color))))
 		color = vec4(0.0);
+#endif /* REND2_RENDMD */
 	out_Color = color;
+#ifndef REND2_RENDMD
+	out_Glow = mix(vec4(0.0, 0.0, 0.0, color.a), color, u_EnableTextures.x);
+#else /* REND2_RENDMD */
 	out_Glow = mix(vec4(0.0, 0.0, 0.0, color.a), color, clamp(u_EnableTextures.x, 0.0, 1.0));
+	out_Blade = vec4(0.0, 0.0, 0.0, color.a);
+	if (u_EnableTextures.x < -99.5)
+	{
+		float kind = -100.0 - u_EnableTextures.x;	// + 1 a glow stage, + 2 an sRGB picture
+		out_Blade = color;
+		out_Glow = mod(kind + 0.5, 2.0) >= 1.0 ? color : vec4(0.0);
+		out_Color = vec4(0.0);
+	}
+#endif /* REND2_RENDMD */
 	if (u_SsrNoReflect < 0.0)
 	{
 		// r_ssr (2026-11-17): a blended saber blade adds what it adds to the view to the mask (blended the same way),

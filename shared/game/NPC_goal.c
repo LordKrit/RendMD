@@ -22,18 +22,12 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 #include "game/g_npcshared.h"
 
-#ifndef SP_GAME // file-level declarations of the MP versions below
-
-#endif
-#ifdef SP_GAME // the SP file's own includes
+#ifdef SP_GAME
 #include "game/b_local.h"
 #include "game/Q3_Interface.h"
 #include "game/g_navigator.h"
 #endif
 
-//b_goal.cpp
-
-extern qboolean FlyingCreature(const gentity_t* ent);
 /*
 SetGoal
 */
@@ -41,49 +35,13 @@ SetGoal
 void SetGoal(gentity_t* goal, float rating)
 {
 	NPCS.NPCInfo->goalEntity = goal;
-	//	NPCInfo->goalEntityNeed = rating;
 	NPCS.NPCInfo->goalTime = level.time;
 	if (goal)
 	{
-		//		Debug_NPCPrintf( NPC, debugNPCAI, DEBUG_LEVEL_INFO, "NPC_SetGoal: %s @ %s (%f)\n", goal->classname, vtos( goal->currentOrigin), rating );
 	}
 	else
 	{
-		//		Debug_NPCPrintf( NPC, debugNPCAI, DEBUG_LEVEL_INFO, "NPC_SetGoal: NONE\n" );
 	}
-}
-
-/*
-NPC_SetGoal
-*/
-
-void NPC_SetGoal(gentity_t* goal, const float rating)
-{
-	if (goal == NPCS.NPCInfo->goalEntity)
-	{
-		return;
-	}
-
-	if (!goal)
-	{
-		//		Debug_NPCPrintf( NPC, debugNPCAI, DEBUG_LEVEL_ERROR, "NPC_SetGoal: NULL goal\n" );
-		return;
-	}
-
-	if (goal->client)
-	{
-		//		Debug_NPCPrintf( NPC, debugNPCAI, DEBUG_LEVEL_ERROR, "NPC_SetGoal: goal is a client\n" );
-		return;
-	}
-
-	if (NPCS.NPCInfo->goalEntity)
-	{
-		//		Debug_NPCPrintf( NPC, debugNPCAI, DEBUG_LEVEL_INFO, "NPC_SetGoal: push %s\n", NPCInfo->goalEntity->classname );
-		NPCS.NPCInfo->lastGoalEntity = NPCS.NPCInfo->goalEntity;
-		//		NPCInfo->lastGoalEntityNeed = NPCInfo->goalEntityNeed;
-	}
-
-	SetGoal(goal, rating);
 }
 
 /*
@@ -102,7 +60,6 @@ void NPC_ClearGoal(void)
 	NPCS.NPCInfo->lastGoalEntity = NULL;
 	if (goal->inuse && !(goal->s.eFlags & EF_NODRAW))
 	{
-		//		Debug_NPCPrintf( NPC, debugNPCAI, DEBUG_LEVEL_INFO, "NPC_ClearGoal: pop %s\n", goal->classname );
 		SetGoal(goal, 0); //, NPCInfo->lastGoalEntityNeed
 		return;
 	}

@@ -35,7 +35,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #undef painFunc_t
 #undef dieFunc_t
 
-//	void		(*think)(gentity_t *self);
 using thinkFunc_t = enum
 {
 	thinkF_NULL = 0,
@@ -171,7 +170,6 @@ using thinkFunc_t = enum
 
 // THINK functions...
 //
-extern void teleporter_think(gentity_t* ent);
 extern void funcBBrushDieGo(gentity_t* self);
 extern void G_VehicleSpawn(gentity_t* self);
 extern void ExplodeDeath(gentity_t* self);
@@ -210,8 +208,6 @@ extern void MakeOwnerInvis(gentity_t* self);
 extern void MakeOwnerEnergy(gentity_t* self);
 extern void func_usable_think(gentity_t* self);
 extern void misc_dlight_think(gentity_t* ent);
-extern void laser_link(gentity_t* ent);
-extern void blow_chunks_link(gentity_t* ent);
 extern void health_think(gentity_t* ent);
 extern void ammo_think(gentity_t* ent);
 extern void trigger_teleporter_find_closest_portal(gentity_t* self);
@@ -342,7 +338,6 @@ extern void Reached_Train(gentity_t* ent);
 extern void moverCallback(gentity_t* ent);
 extern void moveAndRotateCallback(gentity_t* ent);
 
-//	void		(*blocked)(gentity_t *self, gentity_t *other);
 using blockedFunc_t = enum
 {
 	blockedF_NULL = 0,
@@ -356,7 +351,6 @@ using blockedFunc_t = enum
 extern void Blocked_Door(gentity_t* ent, gentity_t* other);
 extern void Blocked_Mover(gentity_t* ent, gentity_t* other);
 
-//	void		(*touch)(gentity_t *self, gentity_t *other, trace_t *trace);
 using touchFunc_t = enum
 {
 	touchF_NULL = 0,
@@ -412,7 +406,6 @@ extern void space_touch(const gentity_t* self, const gentity_t* other, trace_t* 
 extern void shipboundary_touch(gentity_t* self, gentity_t* other, trace_t* trace);
 extern void hyperspace_touch(const gentity_t* self, gentity_t* other, trace_t* trace);
 
-//	void		(*use)(gentity_t *self, gentity_t *other, gentity_t *activator);
 using useFunc_t = enum useFunc_t
 {
 	useF_NULL = 0,
@@ -531,8 +524,6 @@ extern void target_activate_use(gentity_t* self, gentity_t* other, gentity_t* ac
 extern void target_deactivate_use(gentity_t* self, gentity_t* other, gentity_t* activator);
 extern void NPC_Use(gentity_t* self, gentity_t* other, gentity_t* activator);
 extern void NPC_Spawn(gentity_t* ent, const gentity_t* other, gentity_t* activator);
-extern void transporter_use(gentity_t* self, gentity_t* other, gentity_t* activator);
-extern void teleporter_use(gentity_t* self, gentity_t* other, gentity_t* activator);
 extern void misc_dlight_use(gentity_t* ent, gentity_t* other, gentity_t* activator);
 extern void health_use(gentity_t* self, gentity_t* other, gentity_t* activator);
 extern void ammo_use(gentity_t* self, gentity_t* other, gentity_t* activator);
@@ -580,7 +571,6 @@ extern void misc_weapon_shooter_use(gentity_t* self, gentity_t* other, gentity_t
 extern void eweb_use(gentity_t* self, const gentity_t* other, gentity_t* activator);
 extern void radar_icon_use(gentity_t* ent, gentity_t* other, gentity_t* activator);
 
-//	void		(*pain)(gentity_t *self, gentity_t *attacker, int damage,int mod,int hit_loc);
 using painFunc_t = enum
 {
 	painF_NULL = 0,
@@ -673,7 +663,6 @@ extern void TurretPain(gentity_t* self, gentity_t* inflictor, gentity_t* attacke
 extern void eweb_pain(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, const vec3_t point, int damage,
 	int mod, int hit_loc = HL_NONE);
 
-//	void		(*die)(gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int damage, int mod);
 using dieFunc_t = enum
 {
 	dieF_NULL = 0,
@@ -762,7 +751,6 @@ void GEntity_DieFunc(gentity_t* self, gentity_t* inflictor, gentity_t* attacker,
 	int hit_loc = HL_NONE);
 
 // external functions that I now refer to...
-
 #endif	// #ifndef G_FUNCTIONS
 
 /////////////////// eof ///////////////////

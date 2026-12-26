@@ -20,20 +20,13 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 ===========================================================================
 */
 
+#include "game/shr_names.h"
+
 #include "game/g_npcshared.h"
 
-#ifndef SP_GAME // file-level declarations of the MP versions below
+#ifndef SP_GAME
 extern void G_SoundOnEnt(gentity_t* ent, soundChannel_t channel, const char* sound_path);
 #endif
-
-#ifndef SP_GAME // file-level declarations of the MP versions below
-
-#endif
-
-extern qboolean PM_FlippingAnim(int anim);
-extern void NPC_BSST_Patrol(void);
-
-extern void RT_FlyStart(gentity_t* self);
 
 #define VELOCITY_DECAY 0.7f
 
@@ -74,19 +67,23 @@ static void RT_RunStormtrooperAI(void)
 	NPC_BehaviorSet_Stormtrooper(b_state);
 }
 
-#ifdef SP_GAME
 void RT_FireDecide(void)
 {
+#ifdef SP_GAME
 	qboolean enemyLOS = qfalse;
 	qboolean enemyCS = qfalse;
 	qboolean enemy_in_fov = qfalse;
-	//qboolean move = qtrue;
 	qboolean shoot = qfalse;
 	qboolean hit_ally = qfalse;
 	vec3_t impact_pos = { 0 };
+#else
+	qboolean enemyLOS = qfalse, enemyCS = qfalse, enemy_in_fov = qfalse;
+	qboolean shoot = qfalse, hit_ally = qfalse;
+	vec3_t impact_pos = { 0 }, enemy_dir = { 0 }, shoot_dir = { 0 };
+#endif
 
 	if (NPCS.NPC->client->ps.groundEntityNum == ENTITYNUM_NONE
-		&& NPCS.NPC->client->ps.forceJumpZStart
+		&& NPCS.NPC->client->ps.SHR_forceJumpZStart
 		&& !PM_FlippingAnim(NPCS.NPC->client->ps.legsAnim)
 		&& !Q_irand(0, 10))
 	{
@@ -102,7 +99,9 @@ void RT_FireDecide(void)
 	VectorClear(impact_pos);
 	const float enemy_dist = DistanceSquared(NPCS.NPC->SHR_currentOrigin, NPCS.NPC->enemy->SHR_currentOrigin);
 
+#ifdef SP_GAME
 	vec3_t enemy_dir = { 0 }, shoot_dir = { 0 };
+#endif
 	VectorSubtract(NPCS.NPC->enemy->SHR_currentOrigin, NPCS.NPC->SHR_currentOrigin, enemy_dir);
 	VectorNormalize(enemy_dir);
 	AngleVectors(NPCS.NPC->client->ps.viewangles, shoot_dir, NULL, NULL);
@@ -121,6 +120,24 @@ void RT_FireDecide(void)
 		{
 			//shooting an explosive, but enemy too close, switch to primary fire
 			NPCS.NPCInfo->scriptFlags &= ~SCF_ALT_FIRE;
+#ifndef SP_GAME
+		}
+	}
+	else if (enemy_dist > 65536) //256 squared
+	{
+		if (NPCS.NPC->client->ps.weapon == WP_DISRUPTOR)
+		{
+			//sniping... should be assumed
+			if (!(NPCS.NPCInfo->scriptFlags & SCF_ALT_FIRE))
+			{
+				//use primary fire
+				NPCS.NPCInfo->scriptFlags |= SCF_ALT_FIRE;
+				//reset fire-timing variables
+				NPC_ChangeWeapon(WP_DISRUPTOR);
+				NPC_UpdateAngles(qtrue, qtrue);
+				return;
+			}
+#endif
 			//FIXME: we can never go back to alt-fire this way since, after this, we don't know if we were initially supposed to use alt-fire or not...
 		}
 	}
@@ -140,12 +157,18 @@ void RT_FireDecide(void)
 			else
 			{
 				//can we shoot our target?
+#ifdef SP_GAME
 				if ((NPCS.NPC->client->ps.weapon == WP_ROCKET_LAUNCHER
 					|| NPCS.NPC->client->ps.weapon == WP_CONCUSSION && !(NPCS.NPCInfo->scriptFlags & SCF_ALT_FIRE)
 					|| NPCS.NPC->client->ps.weapon == WP_FLECHETTE && NPCS.NPCInfo->scriptFlags & SCF_ALT_FIRE) &&
 					enemy_dist <
 					MIN_ROCKET_DIST_SQUARED) //128*128
 				{
+#else
+				if ((NPCS.NPC->client->ps.weapon == WP_ROCKET_LAUNCHER || NPCS.NPC->client->ps.weapon == WP_FLECHETTE &&
+					NPCS.NPCInfo->scriptFlags & SCF_ALT_FIRE) && enemy_dist < MIN_ROCKET_DIST_SQUARED) //128*128
+				{
+#endif
 					enemyCS = qfalse; //not true, but should stop us from firing
 					hit_ally = qtrue; //us!
 					//FIXME: if too close, run away!
@@ -187,7 +210,7 @@ void RT_FireDecide(void)
 				}
 			}
 		}
-		else if (gi.inPVS(NPCS.NPC->enemy->SHR_currentOrigin, NPCS.NPC->SHR_currentOrigin))
+		else if (SHR_InPVS(NPCS.NPC->enemy->SHR_currentOrigin, NPCS.NPC->SHR_currentOrigin))
 		{
 			NPCS.NPCInfo->enemyLastSeenTime = level.time;
 			//NPC_AimAdjust( -1 );//adjust aim worse longer we cannot see enemy
@@ -228,7 +251,6 @@ void RT_FireDecide(void)
 						{
 							//never checked ShotEntity this frame, so must do a trace...
 							trace_t tr = { qfalse };
-							//vec3_t	mins = {-2,-2,-2}, maxs = {2,2,2};
 							vec3_t forward = { 0 }, end = { 0 };
 							AngleVectors(NPCS.NPC->client->ps.viewangles, forward, NULL, NULL);
 							VectorMA(muzzle, 8192, forward, end);
@@ -250,12 +272,14 @@ void RT_FireDecide(void)
 						case WP_REPEATER:
 							if (NPCS.NPCInfo->scriptFlags & SCF_ALT_FIRE)
 							{
+#ifdef SP_GAME
 								dist_threshold = 65536/*256*256*/;
 							}
 							break;
 						case WP_CONCUSSION:
 							if (!(NPCS.NPCInfo->scriptFlags & SCF_ALT_FIRE))
 							{
+#endif
 								dist_threshold = 65536/*256*256*/;
 							}
 							break;
@@ -288,12 +312,14 @@ void RT_FireDecide(void)
 							case WP_REPEATER:
 								if (NPCS.NPCInfo->scriptFlags & SCF_ALT_FIRE)
 								{
+#ifdef SP_GAME
 									dist_threshold = 262144/*512*512*/;
 								}
 								break;
 							case WP_CONCUSSION:
 								if (!(NPCS.NPCInfo->scriptFlags & SCF_ALT_FIRE))
 								{
+#endif
 									dist_threshold = 262144/*512*512*/;
 								}
 								break;
@@ -309,315 +335,6 @@ void RT_FireDecide(void)
 						}
 
 						if (!too_close && !too_far)
-						{
-							vec3_t angles = { 0 };
-							vec3_t dir = { 0 };
-							//okay too shoot at last pos
-							VectorSubtract(NPCS.NPCInfo->enemyLastSeenLocation, muzzle, dir);
-							VectorNormalize(dir);
-							vectoangles(dir, angles);
-
-							NPCS.NPCInfo->desiredYaw = angles[YAW];
-							NPCS.NPCInfo->desiredPitch = angles[PITCH];
-
-							shoot = qtrue;
-						}
-					}
-				}
-			}
-		}
-
-		//FIXME: don't shoot right away!
-		if (NPCS.NPC->client->fireDelay)
-		{
-			if (NPCS.NPC->s.weapon == WP_ROCKET_LAUNCHER
-				|| NPCS.NPC->s.weapon == WP_CONCUSSION && !(NPCS.NPCInfo->scriptFlags & SCF_ALT_FIRE))
-			{
-				if (!enemyLOS || !enemyCS)
-				{
-					//cancel it
-					NPCS.NPC->client->fireDelay = 0;
-				}
-				else
-				{
-					//delay our next attempt
-					TIMER_Set(NPCS.NPC, "nextAttackDelay", Q_irand(1000, 3000)); //FIXME: base on g_spskill
-				}
-			}
-		}
-		else if (shoot)
-		{
-			//try to shoot if it's time
-			if (TIMER_Done(NPCS.NPC, "nextAttackDelay"))
-			{
-				if (!(NPCS.NPCInfo->scriptFlags & SCF_FIRE_WEAPON)) // we've already fired, no need to do it again here
-				{
-					WeaponThink();
-				}
-				//NASTY
-				const int alt_chance = 6; //FIXME: base on g_spskill
-				if (NPCS.NPC->s.weapon == WP_ROCKET_LAUNCHER)
-				{
-					if (NPCS.ucmd.buttons & BUTTON_ATTACK
-						&& !Q_irand(0, alt_chance))
-					{
-						//every now and then, shoot a homing rocket
-						NPCS.ucmd.buttons &= ~BUTTON_ATTACK;
-						NPCS.ucmd.buttons |= BUTTON_ALT_ATTACK;
-						NPCS.NPC->client->fireDelay = Q_irand(1000, 3000); //FIXME: base on g_spskill
-					}
-				}
-				else if (NPCS.NPC->s.weapon == WP_CONCUSSION)
-				{
-					if (NPCS.ucmd.buttons & BUTTON_ATTACK
-						&& Q_irand(0, alt_chance * 5))
-					{
-						//fire the beam shot
-						NPCS.ucmd.buttons &= ~BUTTON_ATTACK;
-						NPCS.ucmd.buttons |= BUTTON_ALT_ATTACK;
-						TIMER_Set(NPCS.NPC, "nextAttackDelay", Q_irand(1500, 2500)); //FIXME: base on g_spskill
-					}
-					else
-					{
-						//fire the rocket-like shot
-						TIMER_Set(NPCS.NPC, "nextAttackDelay", Q_irand(3000, 5000)); //FIXME: base on g_spskill
-					}
-				}
-			}
-		}
-	}
-}
-#else // MP keeps its own version of this function
-void RT_FireDecide(void)
-{
-	qboolean enemyLOS = qfalse, enemyCS = qfalse, enemyInFOV = qfalse;
-	qboolean shoot = qfalse, hitAlly = qfalse;
-	vec3_t impactPos = { 0 }, enemyDir = { 0 }, shootDir = { 0 };
-
-	if (NPCS.NPC->client->ps.groundEntityNum == ENTITYNUM_NONE
-		&& NPCS.NPC->client->ps.fd.forceJumpZStart
-		&& !PM_FlippingAnim(NPCS.NPC->client->ps.legsAnim)
-		&& !Q_irand(0, 10))
-	{
-		//take off
-		RT_FlyStart(NPCS.NPC);
-	}
-
-	if (!NPCS.NPC->enemy)
-	{
-		return;
-	}
-
-	VectorClear(impactPos);
-	const float enemyDist = DistanceSquared(NPCS.NPC->r.currentOrigin, NPCS.NPC->enemy->r.currentOrigin);
-
-	VectorSubtract(NPCS.NPC->enemy->r.currentOrigin, NPCS.NPC->r.currentOrigin, enemyDir);
-	VectorNormalize(enemyDir);
-	AngleVectors(NPCS.NPC->client->ps.viewangles, shootDir, NULL, NULL);
-	const float dot = DotProduct(enemyDir, shootDir);
-	if (dot > 0.5f || enemyDist * (1.0f - dot) < 10000)
-	{
-		//enemy is in front of me or they're very close and not behind me
-		enemyInFOV = qtrue;
-	}
-
-	if (enemyDist < MIN_ROCKET_DIST_SQUARED) //128
-	{
-		//enemy within 128
-		if ((NPCS.NPC->client->ps.weapon == WP_FLECHETTE || NPCS.NPC->client->ps.weapon == WP_REPEATER) &&
-			NPCS.NPCInfo->scriptFlags & SCF_ALT_FIRE)
-		{
-			//shooting an explosive, but enemy too close, switch to primary fire
-			NPCS.NPCInfo->scriptFlags &= ~SCF_ALT_FIRE;
-		}
-	}
-	else if (enemyDist > 65536) //256 squared
-	{
-		if (NPCS.NPC->client->ps.weapon == WP_DISRUPTOR)
-		{
-			//sniping... should be assumed
-			if (!(NPCS.NPCInfo->scriptFlags & SCF_ALT_FIRE))
-			{
-				//use primary fire
-				NPCS.NPCInfo->scriptFlags |= SCF_ALT_FIRE;
-				//reset fire-timing variables
-				NPC_ChangeWeapon(WP_DISRUPTOR);
-				NPC_UpdateAngles(qtrue, qtrue);
-				return;
-			}
-		}
-	}
-
-	//can we see our target?
-	if (TIMER_Done(NPCS.NPC, "nextAttackDelay") && TIMER_Done(NPCS.NPC, "flameTime"))
-	{
-		if (NPC_ClearLOS4(NPCS.NPC->enemy))
-		{
-			NPCS.NPCInfo->enemyLastSeenTime = level.time;
-			enemyLOS = qtrue;
-
-			if (NPCS.NPC->client->ps.weapon == WP_NONE)
-			{
-				enemyCS = qfalse; //not true, but should stop us from firing
-			}
-			else
-			{
-				//can we shoot our target?
-				if ((NPCS.NPC->client->ps.weapon == WP_ROCKET_LAUNCHER || NPCS.NPC->client->ps.weapon == WP_FLECHETTE &&
-					NPCS.NPCInfo->scriptFlags & SCF_ALT_FIRE) && enemyDist < MIN_ROCKET_DIST_SQUARED) //128*128
-				{
-					enemyCS = qfalse; //not true, but should stop us from firing
-					hitAlly = qtrue; //us!
-					//FIXME: if too close, run away!
-				}
-				else if (enemyInFOV)
-				{
-					//if enemy is FOV, go ahead and check for shooting
-					const int hit = NPC_ShotEntity(NPCS.NPC->enemy, impactPos);
-					const gentity_t* hit_ent = &g_entities[hit];
-
-					if (hit == NPCS.NPC->enemy->s.number
-						|| hit_ent && hit_ent->client && hit_ent->client->playerTeam == NPCS.NPC->client->enemyTeam
-						|| hit_ent && hit_ent->takedamage && (hit_ent->r.svFlags & SVF_GLASS_BRUSH || hit_ent->health < 40
-							|| NPCS.NPC->s.weapon == WP_EMPLACED_GUN))
-					{
-						//can hit enemy or enemy ally or will hit glass or other minor breakable (or in emplaced gun), so shoot anyway
-						enemyCS = qtrue;
-						//NPC_AimAdjust( 2 );//adjust aim better longer we have clear shot at enemy
-						VectorCopy(NPCS.NPC->enemy->r.currentOrigin, NPCS.NPCInfo->enemyLastSeenLocation);
-					}
-					else
-					{
-						//Hmm, have to get around this bastard
-						//NPC_AimAdjust( 1 );//adjust aim better longer we can see enemy
-						if (hit_ent && hit_ent->client && hit_ent->client->playerTeam == NPCS.NPC->client->playerTeam)
-						{
-							//would hit an ally, don't fire!!!
-							hitAlly = qtrue;
-						}
-						else
-						{
-							//Check and see where our shot *would* hit... if it's not close to the enemy (within 256?), then don't fire
-						}
-					}
-				}
-				else
-				{
-					enemyCS = qfalse; //not true, but should stop us from firing
-				}
-			}
-		}
-		else if (trap->InPVS(NPCS.NPC->enemy->r.currentOrigin, NPCS.NPC->r.currentOrigin))
-		{
-			NPCS.NPCInfo->enemyLastSeenTime = level.time;
-		}
-
-		if (NPCS.NPC->client->ps.weapon == WP_NONE)
-		{
-			shoot = qfalse;
-		}
-		else
-		{
-			if (enemyCS)
-			{
-				shoot = qtrue;
-			}
-		}
-
-		if (!enemyCS)
-		{
-			//if have a clear shot, always try
-			//See if we should continue to fire on their last position
-			//!TIMER_Done( NPC, "stick" ) ||
-			if (!hitAlly //we're not going to hit an ally
-				&& enemyInFOV //enemy is in our FOV //FIXME: or we don't have a clear LOS?
-				&& NPCS.NPCInfo->enemyLastSeenTime > 0) //we've seen the enemy
-			{
-				if (level.time - NPCS.NPCInfo->enemyLastSeenTime < 10000)
-					//we have seem the enemy in the last 10 seconds
-				{
-					if (!Q_irand(0, 10))
-					{
-						//Fire on the last known position
-						vec3_t muzzle = { 0 };
-						qboolean tooClose = qfalse;
-						qboolean tooFar = qfalse;
-
-						CalcEntitySpot(NPCS.NPC, SPOT_HEAD, muzzle);
-						if (VectorCompare(impactPos, vec3_origin))
-						{
-							//never checked ShotEntity this frame, so must do a trace...
-							trace_t tr = { 0 };
-							//vec3_t	mins = {-2,-2,-2}, maxs = {2,2,2};
-							vec3_t forward = { 0 }, end = { 0 };
-							AngleVectors(NPCS.NPC->client->ps.viewangles, forward, NULL, NULL);
-							VectorMA(muzzle, 8192, forward, end);
-							trap->Trace(&tr, muzzle, vec3_origin, vec3_origin, end, NPCS.NPC->s.number, MASK_SHOT,
-								qfalse, 0, 0);
-							VectorCopy(tr.endpos, impactPos);
-						}
-
-						//see if impact would be too close to me
-						float distThreshold = 16384/*128*128*/; //default
-						switch (NPCS.NPC->s.weapon)
-						{
-						case WP_ROCKET_LAUNCHER:
-						case WP_FLECHETTE:
-						case WP_THERMAL:
-						case WP_TRIP_MINE:
-						case WP_DET_PACK:
-							distThreshold = 65536/*256*256*/;
-							break;
-						case WP_REPEATER:
-							if (NPCS.NPCInfo->scriptFlags & SCF_ALT_FIRE)
-							{
-								distThreshold = 65536/*256*256*/;
-							}
-							break;
-						default:
-							break;
-						}
-
-						float dist = DistanceSquared(impactPos, muzzle);
-
-						if (dist < distThreshold)
-						{
-							//impact would be too close to me
-							tooClose = qtrue;
-						}
-						else if (level.time - NPCS.NPCInfo->enemyLastSeenTime > 5000 ||
-							NPCS.NPCInfo->group && level.time - NPCS.NPCInfo->group->lastSeenEnemyTime > 5000)
-						{
-							//we've haven't seen them in the last 5 seconds
-							//see if it's too far from where he is
-							distThreshold = 65536/*256*256*/; //default
-							switch (NPCS.NPC->s.weapon)
-							{
-							case WP_ROCKET_LAUNCHER:
-							case WP_FLECHETTE:
-							case WP_THERMAL:
-							case WP_TRIP_MINE:
-							case WP_DET_PACK:
-								distThreshold = 262144/*512*512*/;
-								break;
-							case WP_REPEATER:
-								if (NPCS.NPCInfo->scriptFlags & SCF_ALT_FIRE)
-								{
-									distThreshold = 262144/*512*512*/;
-								}
-								break;
-							default:
-								break;
-							}
-							dist = DistanceSquared(impactPos, NPCS.NPCInfo->enemyLastSeenLocation);
-							if (dist > distThreshold)
-							{
-								//impact would be too far from enemy
-								tooFar = qtrue;
-							}
-						}
-
-						if (!tooClose && !tooFar)
 						{
 							vec3_t angles = { 0 };
 							vec3_t dir = { 0 };
@@ -664,20 +381,34 @@ void RT_FireDecide(void)
 					WeaponThink();
 				}
 				//NASTY
+#ifdef SP_GAME
+				const int alt_chance = 6; //FIXME: base on g_spskill
+				if (NPCS.NPC->s.weapon == WP_ROCKET_LAUNCHER)
+				{
+					if (NPCS.ucmd.buttons & BUTTON_ATTACK
+						&& !Q_irand(0, alt_chance))
+					{
+#else
 				if (NPCS.NPC->s.weapon == WP_ROCKET_LAUNCHER
 					&& NPCS.ucmd.buttons & BUTTON_ATTACK
 					&& !Q_irand(0, 6))
 				{
-					//every now and then, shoot a homing rocket
-					NPCS.ucmd.buttons &= ~BUTTON_ATTACK;
-					NPCS.ucmd.buttons |= BUTTON_ALT_ATTACK;
-					NPCS.NPC->client->fireDelay = Q_irand(1000, 3000); //FIXME: base on g_spskill
+#endif
+						//every now and then, shoot a homing rocket
+						NPCS.ucmd.buttons &= ~BUTTON_ATTACK;
+						NPCS.ucmd.buttons |= BUTTON_ALT_ATTACK;
+						NPCS.NPC->client->fireDelay = Q_irand(1000, 3000); //FIXME: base on g_spskill
+#ifdef SP_GAME
+					}
+#endif
 				}
 				else if (NPCS.NPC->s.weapon == WP_CONCUSSION)
 				{
-					const int altChance = 6;
+#ifndef SP_GAME
+					const int alt_chance = 6;
+#endif
 					if (NPCS.ucmd.buttons & BUTTON_ATTACK
-						&& Q_irand(0, altChance * 5))
+						&& Q_irand(0, alt_chance * 5))
 					{
 						//fire the beam shot
 						NPCS.ucmd.buttons &= ~BUTTON_ATTACK;
@@ -694,7 +425,6 @@ void RT_FireDecide(void)
 		}
 	}
 }
-#endif
 
 //=====================================================================================
 //FLYING behavior
@@ -703,12 +433,11 @@ qboolean RT_Flying(const gentity_t* self)
 {
 #ifdef SP_GAME
 	return (qboolean)(self->client->moveType == MT_FLYSWIM);
-#else // MP flies by EF2_FLYING (RT_FlyStart below, MP's Boba_Flying, PM_FlyMove in bg_pmove.c), never MT_FLYSWIM
+#else
 	return self->client->ps.eFlags2 & EF2_FLYING ? qtrue : qfalse;
 #endif
 }
 
-#ifdef SP_GAME
 void RT_FlyStart(gentity_t* self)
 {
 	//switch to seeker AI for a while
@@ -716,8 +445,16 @@ void RT_FlyStart(gentity_t* self)
 		&& !RT_Flying(self))
 	{
 		self->client->ps.gravity = 0;
+#ifdef SP_GAME
 		self->SHR_svFlags |= SVF_CUSTOM_GRAVITY;
 		self->client->moveType = MT_FLYSWIM;
+#else
+		if (self->NPC)
+		{
+			self->NPC->aiFlags |= NPCAI_CUSTOM_GRAVITY;
+		}
+		self->client->ps.eFlags2 |= EF2_FLYING; //moveType = MT_FLYSWIM;
+#endif
 		//Inform NPC_HandleAIFlags we want to fly
 
 		if (self->NPC)
@@ -728,6 +465,8 @@ void RT_FlyStart(gentity_t* self)
 
 		//start jet effect
 		self->client->jetPackTime = Q3_INFINITE;
+
+#ifdef SP_GAME
 		if (self->genericBolt1 != -1)
 		{
 			G_PlayEffect(G_EffectIndex("rockettrooper/flameNEW"), self->playerModel, self->genericBolt1, self->s.number,
@@ -741,39 +480,10 @@ void RT_FlyStart(gentity_t* self)
 
 		//take-off sound
 		SHR_SoundOnEnt(self, CHAN_ITEM, "sound/chars/boba/bf_blast-off.wav");
-		//jet loop sound
-		self->s.loopSound = G_SoundIndex("sound/chars/boba/bf_jetpack_lp.wav");
-		if (self->NPC)
-		{
-			self->count = Q3_INFINITE; // SEEKER shot ammo count
-		}
-	}
-}
-#else // MP keeps its own version of this function
-void RT_FlyStart(gentity_t* self)
-{
-	//switch to seeker AI for a while
-	if (TIMER_Done(self, "jetRecharge")
-		&& !RT_Flying(self))
-	{
-		self->client->ps.gravity = 0;
-		if (self->NPC)
-		{
-			self->NPC->aiFlags |= NPCAI_CUSTOM_GRAVITY;
-		}
-		self->client->ps.eFlags2 |= EF2_FLYING; //moveType = MT_FLYSWIM;
-
-		if (self->NPC)
-		{
-			self->NPC->aiFlags |= NPCAI_FLY;
-			self->lastInAirTime = level.time;
-		}
-
-		//start jet effect
-		self->client->jetPackTime = Q3_INFINITE;
-
+#else
 		//take-off sound
 		G_SoundOnEnt(self, CHAN_ITEM, "sound/chars/boba/bf_blast-off.wav");
+#endif
 		//jet loop sound
 		self->s.loopSound = G_SoundIndex("sound/chars/boba/bf_jetpack_lp.wav");
 		if (self->NPC)
@@ -782,12 +492,11 @@ void RT_FlyStart(gentity_t* self)
 		}
 	}
 }
-#endif
 
-#ifdef SP_GAME
 void RT_FlyStop(gentity_t* self)
 {
 	self->client->ps.gravity = SHR_CVAR(g_gravity).value;
+#ifdef SP_GAME
 	self->SHR_svFlags &= ~SVF_CUSTOM_GRAVITY;
 	self->client->moveType = MT_RUNJUMP;
 	//Stop the effect
@@ -803,18 +512,7 @@ void RT_FlyStop(gentity_t* self)
 	//stop jet loop sound
 	self->s.loopSound = 0;
 	SHR_SoundOnEnt(self, CHAN_ITEM, "sound/chars/boba/bf_land.wav");
-
-	if (self->NPC)
-	{
-		self->count = 0; // SEEKER shot ammo count
-		TIMER_Set(self, "jetRecharge", Q_irand(1000, 5000));
-		TIMER_Set(self, "jumpChaseDebounce", Q_irand(500, 2000));
-	}
-}
-#else // MP keeps its own version of this function
-void RT_FlyStop(gentity_t* self)
-{
-	self->client->ps.gravity = g_gravity.value;
+#else
 	if (self->NPC)
 	{
 		self->NPC->aiFlags &= ~NPCAI_CUSTOM_GRAVITY;
@@ -823,17 +521,10 @@ void RT_FlyStop(gentity_t* self)
 	self->client->jetPackTime = 0;
 	self->client->moveType = MT_RUNJUMP;
 	//Stop the effect
-	/*if (self->genericBolt1 != -1)
-	{
-		G_StopEffect("rockettrooper/flameNEW", self->playerModel, self->genericBolt1, self->s.number);
-	}
-	if (self->genericBolt2 != -1)
-	{
-		G_StopEffect("rockettrooper/flameNEW", self->playerModel, self->genericBolt2, self->s.number);
-	}*/
 	//stop jet loop sound
 	self->s.loopSound = 0;
 	G_SoundOnEnt(self, CHAN_ITEM, "sound/chars/boba/bf_land.wav");
+#endif
 
 	if (self->NPC)
 	{
@@ -842,9 +533,8 @@ void RT_FlyStop(gentity_t* self)
 		TIMER_Set(self, "jumpChaseDebounce", Q_irand(500, 2000));
 	}
 }
-#endif
 
-#ifdef SP_GAME // SP only: the MP game has no version of this
+#ifdef SP_GAME
 void RT_JetPackEffect(const int duration)
 {
 	if (NPCS.NPC->genericBolt1 != -1)
@@ -861,34 +551,13 @@ void RT_JetPackEffect(const int duration)
 	//take-off sound
 	SHR_SoundOnEnt(NPCS.NPC, CHAN_ITEM, "sound/chars/boba/bf_blast-off.wav");
 }
-#endif
 
-#ifdef SP_GAME
 static void RT_Flying_ApplyFriction(void)
 {
-	if (NPCS.NPC->client->ps.velocity[0])
-	{
-		NPCS.NPC->client->ps.velocity[0] *= VELOCITY_DECAY; ///frictionScale;
-
-		if (fabs(NPCS.NPC->client->ps.velocity[0]) < 1)
-		{
-			NPCS.NPC->client->ps.velocity[0] = 0;
-		}
-	}
-
-	if (NPCS.NPC->client->ps.velocity[1])
-	{
-		NPCS.NPC->client->ps.velocity[1] *= VELOCITY_DECAY; ///frictionScale;
-
-		if (fabs(NPCS.NPC->client->ps.velocity[1]) < 1)
-		{
-			NPCS.NPC->client->ps.velocity[1] = 0;
-		}
-	}
-}
-#else // MP keeps its own version of this function
+#else
 static void RT_Flying_ApplyFriction(float frictionScale)
 {
+#endif
 	if (NPCS.NPC->client->ps.velocity[0])
 	{
 		NPCS.NPC->client->ps.velocity[0] *= VELOCITY_DECAY; ///frictionScale;
@@ -909,9 +578,7 @@ static void RT_Flying_ApplyFriction(float frictionScale)
 		}
 	}
 }
-#endif
 
-#ifdef SP_GAME
 static void RT_Flying_MaintainHeight(void)
 {
 	float dif = 0;
@@ -919,11 +586,13 @@ static void RT_Flying_MaintainHeight(void)
 	// Update our angles regardless
 	NPC_UpdateAngles(qtrue, qtrue);
 
+#ifdef SP_GAME
 	if (NPCS.NPC->forcePushTime > level.time)
 	{
 		//if being pushed, we don't have control over our movement
 		return;
 	}
+#endif
 
 	if (NPCS.NPC->client->ps.pm_flags & PMF_TIME_KNOCKBACK)
 	{
@@ -935,9 +604,14 @@ static void RT_Flying_MaintainHeight(void)
 		}
 	}
 	// If we have an enemy, we should try to hover at or a little below enemy eye level
+#ifdef SP_GAME
 	if (NPCS.NPC->enemy
 		&& (!SHR_TaskIDPending(NPCS.NPC, TID_MOVE_NAV) || !NPCS.NPCInfo->goalEntity))
 	{
+#else
+	if (NPCS.NPC->enemy)
+	{
+#endif
 		if (TIMER_Done(NPCS.NPC, "heightChange"))
 		{
 			TIMER_Set(NPCS.NPC, "heightChange", Q_irand(1000, 3000));
@@ -945,10 +619,10 @@ static void RT_Flying_MaintainHeight(void)
 			float enemy_z_height = NPCS.NPC->enemy->SHR_currentOrigin[2];
 			if (NPCS.NPC->enemy->client
 				&& NPCS.NPC->enemy->client->ps.groundEntityNum == ENTITYNUM_NONE
-				&& NPCS.NPC->enemy->client->ps.forcePowersActive & 1 << FP_LEVITATION)
+				&& NPCS.NPC->enemy->client->ps.SHR_forcePowersActive & 1 << FP_LEVITATION)
 			{
 				//so we don't go up when they force jump up at us
-				enemy_z_height = NPCS.NPC->enemy->client->ps.forceJumpZStart;
+				enemy_z_height = NPCS.NPC->enemy->client->ps.SHR_forceJumpZStart;
 			}
 
 			// Find the height difference
@@ -974,10 +648,10 @@ static void RT_Flying_MaintainHeight(void)
 			float enemy_z_height = NPCS.NPC->enemy->SHR_currentOrigin[2];
 			if (NPCS.NPC->enemy->client
 				&& NPCS.NPC->enemy->client->ps.groundEntityNum == ENTITYNUM_NONE
-				&& NPCS.NPC->enemy->client->ps.forcePowersActive & 1 << FP_LEVITATION)
+				&& NPCS.NPC->enemy->client->ps.SHR_forcePowersActive & 1 << FP_LEVITATION)
 			{
 				//so we don't go up when they force jump up at us
-				enemy_z_height = NPCS.NPC->enemy->client->ps.forceJumpZStart;
+				enemy_z_height = NPCS.NPC->enemy->client->ps.SHR_forceJumpZStart;
 			}
 			dif = NPCS.NPC->SHR_currentOrigin[2] - (enemy_z_height + 64);
 			float max_height = 200;
@@ -1071,165 +745,12 @@ static void RT_Flying_MaintainHeight(void)
 	}
 
 	// Apply friction
+#ifdef SP_GAME
 	RT_Flying_ApplyFriction();
-}
-#else // MP keeps its own version of this function
-static void RT_Flying_MaintainHeight(void)
-{
-	float dif = 0;
-
-	// Update our angles regardless
-	NPC_UpdateAngles(qtrue, qtrue);
-
-	if (NPCS.NPC->client->ps.pm_flags & PMF_TIME_KNOCKBACK)
-	{
-		//don't slow down for a bit
-		if (NPCS.NPC->client->ps.pm_time > 0)
-		{
-			VectorScale(NPCS.NPC->client->ps.velocity, 0.9f, NPCS.NPC->client->ps.velocity);
-			return;
-		}
-	}
-	// If we have an enemy, we should try to hover at or a little below enemy eye level
-	if (NPCS.NPC->enemy)
-	{
-		if (TIMER_Done(NPCS.NPC, "heightChange"))
-		{
-			TIMER_Set(NPCS.NPC, "heightChange", Q_irand(1000, 3000));
-
-			float enemyZHeight = NPCS.NPC->enemy->r.currentOrigin[2];
-			if (NPCS.NPC->enemy->client
-				&& NPCS.NPC->enemy->client->ps.groundEntityNum == ENTITYNUM_NONE
-				&& NPCS.NPC->enemy->client->ps.fd.forcePowersActive & 1 << FP_LEVITATION)
-			{
-				//so we don't go up when they force jump up at us
-				enemyZHeight = NPCS.NPC->enemy->client->ps.fd.forceJumpZStart;
-			}
-
-			// Find the height difference
-			dif = enemyZHeight + Q_flrand(NPCS.NPC->enemy->maxs[2] / 2, NPCS.NPC->enemy->maxs[2] + 8) - NPCS.NPC->r.
-				currentOrigin[2];
-
-			const float dif_factor = 10.0f;
-
-			// cap to prevent dramatic height shifts
-			if (fabs(dif) > 2 * dif_factor)
-			{
-				if (fabs(dif) > 20 * dif_factor)
-				{
-					dif = dif < 0 ? -20 * dif_factor : 20 * dif_factor;
-				}
-
-				NPCS.NPC->client->ps.velocity[2] = (NPCS.NPC->client->ps.velocity[2] + dif) / 2;
-			}
-			NPCS.NPC->client->ps.velocity[2] *= Q_flrand(0.85f, 1.25f);
-		}
-		else
-		{
-			//don't get too far away from height of enemy...
-			float enemyZHeight = NPCS.NPC->enemy->r.currentOrigin[2];
-			if (NPCS.NPC->enemy->client
-				&& NPCS.NPC->enemy->client->ps.groundEntityNum == ENTITYNUM_NONE
-				&& NPCS.NPC->enemy->client->ps.fd.forcePowersActive & 1 << FP_LEVITATION)
-			{
-				//so we don't go up when they force jump up at us
-				enemyZHeight = NPCS.NPC->enemy->client->ps.fd.forceJumpZStart;
-			}
-			dif = NPCS.NPC->r.currentOrigin[2] - (enemyZHeight + 64);
-			float maxHeight = 200;
-			const float hDist = DistanceHorizontal(NPCS.NPC->enemy->r.currentOrigin, NPCS.NPC->r.currentOrigin);
-			if (hDist < 512)
-			{
-				maxHeight *= hDist / 512;
-			}
-			if (dif > maxHeight)
-			{
-				if (NPCS.NPC->client->ps.velocity[2] > 0) //FIXME: or: we can't see him anymore
-				{
-					//slow down
-					if (NPCS.NPC->client->ps.velocity[2])
-					{
-						NPCS.NPC->client->ps.velocity[2] *= VELOCITY_DECAY;
-
-						if (fabs(NPCS.NPC->client->ps.velocity[2]) < 2)
-						{
-							NPCS.NPC->client->ps.velocity[2] = 0;
-						}
-					}
-				}
-				else
-				{
-					//start coming back down
-					NPCS.NPC->client->ps.velocity[2] -= 4;
-				}
-			}
-			else if (dif < -200 && NPCS.NPC->client->ps.velocity[2] < 0) //we're way below him
-			{
-				if (NPCS.NPC->client->ps.velocity[2] < 0) //FIXME: or: we can't see him anymore
-				{
-					//slow down
-					if (NPCS.NPC->client->ps.velocity[2])
-					{
-						NPCS.NPC->client->ps.velocity[2] *= VELOCITY_DECAY;
-
-						if (fabs(NPCS.NPC->client->ps.velocity[2]) > -2)
-						{
-							NPCS.NPC->client->ps.velocity[2] = 0;
-						}
-					}
-				}
-				else
-				{
-					//start going back up
-					NPCS.NPC->client->ps.velocity[2] += 4;
-				}
-			}
-		}
-	}
-	else
-	{
-		const gentity_t* goal = NULL;
-
-		if (NPCS.NPCInfo->goalEntity) // Is there a goal?
-		{
-			goal = NPCS.NPCInfo->goalEntity;
-		}
-		else
-		{
-			goal = NPCS.NPCInfo->lastGoalEntity;
-		}
-		if (goal)
-		{
-			dif = goal->r.currentOrigin[2] - NPCS.NPC->r.currentOrigin[2];
-		}
-		else if (VectorCompare(NPCS.NPC->pos1, vec3_origin))
-		{
-			//have a starting position as a reference point
-			dif = NPCS.NPC->pos1[2] - NPCS.NPC->r.currentOrigin[2];
-		}
-
-		if (fabs(dif) > 24)
-		{
-			NPCS.ucmd.upmove = NPCS.ucmd.upmove < 0 ? -4 : 4;
-		}
-		else
-		{
-			if (NPCS.NPC->client->ps.velocity[2])
-			{
-				NPCS.NPC->client->ps.velocity[2] *= VELOCITY_DECAY;
-
-				if (fabs(NPCS.NPC->client->ps.velocity[2]) < 2)
-				{
-					NPCS.NPC->client->ps.velocity[2] = 0;
-				}
-			}
-		}
-	}
-
-	// Apply friction
+#else
 	RT_Flying_ApplyFriction(1.0f);
-}
 #endif
+}
 
 static void RT_Flying_Strafe(void)
 {

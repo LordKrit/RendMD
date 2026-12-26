@@ -26,7 +26,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #define	MIN_MELEE_RANGE_SQR	( MIN_MELEE_RANGE * MIN_MELEE_RANGE )
 
 #define MIN_DISTANCE 128
-#define MIN_DISTANCE_SQR	( MIN_DISTANCE * MIN_DISTANCE )
 
 #define TURN_OFF			0x00000100//G2SURFACEFLAG_NODESCENDANTS
 
@@ -49,7 +48,6 @@ void NPC_ATST_Precache(void)
 	RegisterItem(SHR_FindItemForWeapon(WP_ROCKET_LAUNCHER)); //precache the weapon
 
 	G_EffectIndex("env/med_explode2");
-	//	G_EffectIndex( "smaller_chunks" );
 	G_EffectIndex("blaster/smoke_bolton");
 	G_EffectIndex("explosions/droidexplosion1");
 }
@@ -78,11 +76,10 @@ G_ATSTCheckPain
 Called by NPC's and player in an ATST
 -------------------------
 */
-
 #ifdef SP_GAME
 void G_ATSTCheckPain(gentity_t* self, gentity_t* other, const vec3_t point, int damage, int mod, const int hit_loc)
-#else // MP: g_combat.c passes self, other, damage; hit location and point come from gPainHitLoc / gPainPoint
-void g_atst_check_pain(gentity_t* self, gentity_t* other, int damage)
+#else
+void G_ATSTCheckPain(gentity_t* self, gentity_t* other, int damage)
 #endif
 {
 	int new_bolt = 0;
@@ -137,7 +134,7 @@ void NPC_ATST_Pain(SHR_PAIN_PARAMS)
 #ifdef SP_GAME
 	G_ATSTCheckPain(self, attacker, SHR_PAIN_POINT, damage, SHR_PAIN_MOD, SHR_PAIN_HITLOC);
 #else
-	g_atst_check_pain(self, attacker, damage);
+	G_ATSTCheckPain(self, attacker, damage);
 #endif
 	NPC_Pain(SHR_PAIN_PASS);
 }

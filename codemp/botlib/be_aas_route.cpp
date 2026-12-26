@@ -42,7 +42,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "l_libvar.h"
 #include "l_script.h"
 #include "l_precomp.h"
-#include "l_struct.h"
 #include "aasfile.h"
 #include "botlib.h"
 #include "be_aas.h"
@@ -58,10 +57,8 @@ constexpr auto DISTANCEFACTOR_SWIM = 1;		//should be 0.66, swim speed = 150;
 constexpr auto DISTANCEFACTOR_WALK = 0.33f;	//walk speed = 300;
 
 //cache refresh time
-constexpr auto CACHE_REFRESHTIME = 15.0f;	//15 seconds refresh time;
 
 //maximum number of routing updates each frame
-constexpr auto MAX_FRAMEROUTINGUPDATES = 10;
 
 /*
 
@@ -590,7 +587,6 @@ void AAS_InitPortalMaxTravelTimes(void)
 	for (int i = 0; i < aasworld.numportals; i++)
 	{
 		aasworld.portalmaxtraveltimes[i] = AAS_PortalMaxTravelTime(i);
-		//botimport.Print(PRT_MESSAGE, "portal %d max tt = %d\n", i, aasworld.portalmaxtraveltimes[i]);
 	} //end for
 } //end of the function AAS_InitPortalMaxTravelTimes
 //===========================================================================
@@ -856,32 +852,6 @@ void AAS_InitRoutingUpdate(void)
 // Returns:				-
 // Changes Globals:		-
 //===========================================================================
-void AAS_CreateAllRoutingCache(void)
-{
-	//int t;
-
-	aasworld.initialized = qtrue;
-	botimport.Print(PRT_MESSAGE, "AAS_CreateAllRoutingCache\n");
-	for (int i = 1; i < aasworld.numareas; i++)
-	{
-		if (!AAS_AreaReachability(i)) continue;
-		for (int j = 1; j < aasworld.numareas; j++)
-		{
-			if (i == j) continue;
-			if (!AAS_AreaReachability(j)) continue;
-			AAS_AreaTravelTimeToGoalArea(i, aasworld.areas[i].center, j, TFL_DEFAULT);
-			//t = AAS_AreaTravelTimeToGoalArea(i, aasworld.areas[i].center, j, TFL_DEFAULT);
-			//Log_Write("traveltime from %d to %d is %d", i, j, t);
-		} //end for
-	} //end for
-	aasworld.initialized = qfalse;
-} //end of the function AAS_CreateAllRoutingCache
-//===========================================================================
-//
-// Parameter:			-
-// Returns:				-
-// Changes Globals:		-
-//===========================================================================
 
 //the route cache header
 //this header is followed by numportalcache + numareacache aas_routingcache_t
@@ -973,20 +943,6 @@ void AAS_WriteRouteCache(void)
 		} //end for
 	} //end for
 	// write the visareas
-	/*
-	for (i = 0; i < aasworld.numareas; i++)
-	{
-		if (!aasworld.areavisibility[i]) {
-			size = 0;
-			botimport.FS_Write(&size, sizeof(int), fp);
-			continue;
-		}
-		AAS_DecompressVis( aasworld.areavisibility[i], aasworld.numareas, aasworld.decompressedvis );
-		size = AAS_CompressVis( aasworld.decompressedvis, aasworld.numareas, aasworld.decompressedvis );
-		botimport.FS_Write(&size, sizeof(int), fp);
-		botimport.FS_Write(aasworld.decompressedvis, size, fp);
-	}
-	*/
 	//
 	botimport.FS_FCloseFile(fp);
 	botimport.Print(PRT_MESSAGE, "\nroute cache written to %s\n", filename);
@@ -1043,24 +999,20 @@ int AAS_ReadRouteCache(void)
 	} //end if
 	if (routecacheheader.numareas != aasworld.numareas)
 	{
-		//AAS_Error("route cache dump has wrong number of areas\n");
 		return qfalse;
 	} //end if
 	if (routecacheheader.numclusters != aasworld.numclusters)
 	{
-		//AAS_Error("route cache dump has wrong number of clusters\n");
 		return qfalse;
 	} //end if
 	if (routecacheheader.areacrc !=
 		CRC_ProcessString(reinterpret_cast<unsigned char*>(aasworld.areas), sizeof(aas_area_t) * aasworld.numareas))
 	{
-		//AAS_Error("route cache dump area CRC incorrect\n");
 		return qfalse;
 	} //end if
 	if (routecacheheader.clustercrc !=
 		CRC_ProcessString(reinterpret_cast<unsigned char*>(aasworld.clusters), sizeof(aas_cluster_t) * aasworld.numclusters))
 	{
-		//AAS_Error("route cache dump cluster CRC incorrect\n");
 		return qfalse;
 	} //end if
 	//read all the portal cache
@@ -1085,18 +1037,6 @@ int AAS_ReadRouteCache(void)
 		aasworld.clusterareacache[cache->cluster][clusterareanum] = cache;
 	} //end for
 	// read the visareas
-	/*
-	aasworld.areavisibility = (byte **) GetClearedMemory(aasworld.numareas * sizeof(byte *));
-	aasworld.decompressedvis = (byte *) GetClearedMemory(aasworld.numareas * sizeof(byte));
-	for (i = 0; i < aasworld.numareas; i++)
-	{
-		botimport.FS_Read(&size, sizeof(size), fp );
-		if (size) {
-			aasworld.areavisibility[i] = (byte *) GetMemory(size);
-			botimport.FS_Read(aasworld.areavisibility[i], size, fp );
-		}
-	}
-	*/
 	//
 	botimport.FS_FCloseFile(fp);
 	return qtrue;
@@ -1279,7 +1219,6 @@ void AAS_UpdateAreaRoutingCache(aas_routingcache_t* areacache)
 	//
 	curupdate = &aasworld.areaupdate[clusterareanum];
 	curupdate->areanum = areacache->areanum;
-	//VectorCopy(areacache->origin, curupdate->start);
 	curupdate->areatraveltimes = startareatraveltimes;
 	curupdate->tmptraveltime = areacache->starttraveltime;
 	//
@@ -1336,7 +1275,6 @@ void AAS_UpdateAreaRoutingCache(aas_routingcache_t* areacache)
 				nextupdate = &aasworld.areaupdate[clusterareanum];
 				nextupdate->areanum = nextareanum;
 				nextupdate->tmptraveltime = t;
-				//VectorCopy(reach->start, nextupdate->start);
 				nextupdate->areatraveltimes = aasworld.areatraveltimes[nextareanum][linknum -
 					aasworld.areasettings[nextareanum].firstreachablearea];
 				if (!nextupdate->inlist)
@@ -1589,15 +1527,6 @@ int AAS_AreaRouteToGoalArea(const int areanum, vec3_t origin, const int goalarea
 		travelflags |= TFL_DONOTENTER;
 	} //end if
 	//NOTE: the number of routing updates is limited per frame
-	/*
-	if (aasworld.frameroutingupdates > MAX_FRAMEROUTINGUPDATES)
-	{
-#ifdef DEBUG
-		//Log_Write("WARNING: AAS_AreaTravelTimeToGoalArea: frame routing updates overflowed");
-#endif
-		return 0;
-	} //end if
-	*/
 	//
 	int clusternum = aasworld.areasettings[areanum].cluster;
 	int goalclusternum = aasworld.areasettings[goalareanum].cluster;
@@ -1867,16 +1796,6 @@ int AAS_PredictRoute(aas_predictroute_s* route, const int areanum, vec3_t origin
 // Returns:				-
 // Changes Globals:		-
 //===========================================================================
-int AAS_BridgeWalkable(int areanum)
-{
-	return qfalse;
-} //end of the function AAS_BridgeWalkable
-//===========================================================================
-//
-// Parameter:			-
-// Returns:				-
-// Changes Globals:		-
-//===========================================================================
 void AAS_ReachabilityFromNum(const int num, aas_reachability_s* reach)
 {
 	if (!aasworld.initialized)
@@ -1949,211 +1868,3 @@ int AAS_NextModelReachability(int num, const int modelnum)
 	} //end for
 	return 0;
 } //end of the function AAS_NextModelReachability
-//===========================================================================
-//
-// Parameter:			-
-// Returns:				-
-// Changes Globals:		-
-//===========================================================================
-int AAS_RandomGoalArea(const int areanum, const int travelflags, int* goalareanum, vec3_t goalorigin)
-{
-	vec3_t end;
-
-	//if the area has no reachabilities
-	if (!AAS_AreaReachability(areanum)) return qfalse;
-	//
-	int n = aasworld.numareas * Q_flrand(0.0f, 1.0f);
-	for (int i = 0; i < aasworld.numareas; i++)
-	{
-		if (n <= 0) n = 1;
-		if (n >= aasworld.numareas) n = 1;
-		if (AAS_AreaReachability(n))
-		{
-			const int t = AAS_AreaTravelTimeToGoalArea(areanum, aasworld.areas[areanum].center, n, travelflags);
-			//if the goal is reachable
-			if (t > 0)
-			{
-				vec3_t start;
-				if (AAS_AreaSwim(n))
-				{
-					*goalareanum = n;
-					VectorCopy(aasworld.areas[n].center, goalorigin);
-					//botimport.Print(PRT_MESSAGE, "found random goal area %d\n", *goalareanum);
-					return qtrue;
-				} //end if
-				VectorCopy(aasworld.areas[n].center, start);
-				if (!AAS_PointAreaNum(start))
-					Log_Write("area %d center %f %f %f in solid?", n, start[0], start[1], start[2]);
-				VectorCopy(start, end);
-				end[2] -= 300;
-				aas_trace_t trace = AAS_TraceClientBBox(start, end, PRESENCE_CROUCH, -1);
-				if (!trace.startsolid && trace.fraction < 1 && AAS_PointAreaNum(trace.endpos) == n)
-				{
-					if (AAS_AreaGroundFaceArea(n) > 300)
-					{
-						*goalareanum = n;
-						VectorCopy(trace.endpos, goalorigin);
-						//botimport.Print(PRT_MESSAGE, "found random goal area %d\n", *goalareanum);
-						return qtrue;
-					} //end if
-				} //end if
-			} //end if
-		} //end if
-		n++;
-	} //end for
-	return qfalse;
-} //end of the function AAS_RandomGoalArea
-//===========================================================================
-//
-// Parameter:			-
-// Returns:				-
-// Changes Globals:		-
-//===========================================================================
-int AAS_AreaVisible(int srcarea, int destarea)
-{
-	return qfalse;
-} //end of the function AAS_AreaVisible
-//===========================================================================
-//
-// Parameter:			-
-// Returns:				-
-// Changes Globals:		-
-//===========================================================================
-float DistancePointToLine(vec3_t v1, vec3_t v2, vec3_t point)
-{
-	vec3_t vec, p2;
-
-	AAS_ProjectPointOntoVector(point, v1, v2, p2);
-	VectorSubtract(point, p2, vec);
-	return VectorLength(vec);
-} //end of the function DistancePointToLine
-//===========================================================================
-//
-// Parameter:			-
-// Returns:				-
-// Changes Globals:		-
-//===========================================================================
-int AAS_NearestHideArea(int srcnum, vec3_t origin, const int areanum, int enemynum, vec3_t enemyorigin, const int enemyareanum, const int travelflags)
-{
-	int j = 0;
-	static unsigned short int* hidetraveltimes;
-
-	//
-	if (!hidetraveltimes)
-	{
-		hidetraveltimes = static_cast<unsigned short*>(GetClearedMemory(aasworld.numareas * sizeof(unsigned short int)));
-	} //end if
-	else
-	{
-		Com_Memset(hidetraveltimes, 0, aasworld.numareas * sizeof(unsigned short int));
-	} //end else
-	unsigned short int besttraveltime = 0;
-	int bestarea = 0;
-	//assume visible
-	constexpr qboolean startVisible = qtrue;
-	//
-	const int badtravelflags = ~travelflags;
-	//
-	aas_routingupdate_t* curupdate = &aasworld.areaupdate[areanum];
-	curupdate->areanum = areanum;
-	VectorCopy(origin, curupdate->start);
-	curupdate->areatraveltimes = aasworld.areatraveltimes[areanum][0];
-	curupdate->tmptraveltime = 0;
-	//put the area to start with in the current read list
-	curupdate->next = nullptr;
-	curupdate->prev = nullptr;
-	aas_routingupdate_t* updateliststart = curupdate;
-	aas_routingupdate_t* updatelistend = curupdate;
-	//while there are updates in the list
-	while (updateliststart)
-	{
-		curupdate = updateliststart;
-		//
-		if (curupdate->next) curupdate->next->prev = nullptr;
-		else updatelistend = nullptr;
-		updateliststart = curupdate->next;
-		//
-		curupdate->inlist = qfalse;
-		//check all reversed reachability links
-		const int numreach = aasworld.areasettings[curupdate->areanum].numreachableareas;
-		aas_reachability_t* reach = &aasworld.reachability[aasworld.areasettings[curupdate->areanum].firstreachablearea];
-		//
-		for (int i = 0; i < numreach; i++, reach++)
-		{
-			vec3_t p;
-			vec3_t v2;
-			vec3_t v1;
-			//if an undesired travel type is used
-			if (AAS_TravelFlagForType_inline(reach->traveltype) & badtravelflags) continue;
-			//
-			if (AAS_AreaContentsTravelFlags_inline(reach->areanum) & badtravelflags) continue;
-			//number of the area the reachability leads to
-			const int nextareanum = reach->areanum;
-			// if this moves us into the enemies area, skip it
-			if (nextareanum == enemyareanum) continue;
-			//time already travelled plus the traveltime through
-			//the current area plus the travel time from the reachability
-			unsigned short int t = curupdate->tmptraveltime +
-				AAS_AreaTravelTime(curupdate->areanum, curupdate->start, reach->start) +
-				reach->traveltime;
-
-			//avoid going near the enemy
-			AAS_ProjectPointOntoVector(enemyorigin, curupdate->start, reach->end, p);
-			for (j = 0; j < 3; j++)
-				if (p[j] > curupdate->start[j] && p[j] > reach->end[j] ||
-					p[j] < curupdate->start[j] && p[j] < reach->end[j])
-					break;
-			if (j < 3)
-			{
-				VectorSubtract(enemyorigin, reach->end, v2);
-			} //end if
-			else
-			{
-				VectorSubtract(enemyorigin, p, v2);
-			} //end else
-			const float dist2 = VectorLength(v2);
-			//never go through the enemy
-			if (dist2 < 40) continue;
-			//
-			VectorSubtract(enemyorigin, curupdate->start, v1);
-			const float dist1 = VectorLength(v1);
-			//
-			if (dist2 < dist1)
-			{
-				t += (dist1 - dist2) * 10;
-			}
-			// if we weren't visible when starting, make sure we don't move into their view
-			//
-			if (besttraveltime && t >= besttraveltime) continue;
-			//
-			if (!hidetraveltimes[nextareanum] ||
-				hidetraveltimes[nextareanum] > t)
-			{
-				//if the nextarea is not visible from the enemy area
-				if (!AAS_AreaVisible(enemyareanum, nextareanum))
-				{
-					besttraveltime = t;
-					bestarea = nextareanum;
-				} //end if
-				hidetraveltimes[nextareanum] = t;
-				aas_routingupdate_t* nextupdate = &aasworld.areaupdate[nextareanum];
-				nextupdate->areanum = nextareanum;
-				nextupdate->tmptraveltime = t;
-				//remember where we entered this area
-				VectorCopy(reach->end, nextupdate->start);
-				//if this update is not in the list yet
-				if (!nextupdate->inlist)
-				{
-					//add the new update to the end of the list
-					nextupdate->next = nullptr;
-					nextupdate->prev = updatelistend;
-					if (updatelistend) updatelistend->next = nextupdate;
-					else updateliststart = nextupdate;
-					updatelistend = nextupdate;
-					nextupdate->inlist = qtrue;
-				} //end if
-			} //end if
-		} //end for
-	} //end while
-	return bestarea;
-} //end of the function AAS_NearestHideArea

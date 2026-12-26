@@ -345,17 +345,6 @@ static void DeformText(const char* text)
 }
 
 /*
-==================
-GlobalVectorToLocal
-==================
-*/
-static void GlobalVectorToLocal(const vec3_t in, vec3_t out) {
-	out[0] = DotProduct(in, backEnd.ori.axis[0]);
-	out[1] = DotProduct(in, backEnd.ori.axis[1]);
-	out[2] = DotProduct(in, backEnd.ori.axis[2]);
-}
-
-/*
 =====================
 AutospriteDeform
 

@@ -20,40 +20,13 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 // sv_challenge.cpp -- stateless challenge creation and verification functions
 
-#include "server.h"
+#include "server/server.h"
 #include "qcommon/md5.h"
-
-//#define DEBUG_SV_CHALLENGE // Enable for Com_DPrintf debugging output
 
 static constexpr size_t SECRET_KEY_LENGTH = MD5_DIGEST_SIZE; // Key length equal to digest length is adequate
 
 static qboolean challengerInitialized = qfalse;
 static hmacMD5Context_t challenger;
-
-#ifdef DEBUG_SV_CHALLENGE
-/*
-====================
-BufferToHexString
-
-Format a byte buffer as a lower-case hex string.
-====================
-*/
-static const char* BufferToHexString(byte* buffer, size_t bufferLen)
-{
-	static char hexString[1023];
-	static const size_t maxBufferLen = (sizeof(hexString) - 1) / 2;
-	static const char* hex = "0123456789abcdef";
-	if (bufferLen > maxBufferLen) {
-		bufferLen = maxBufferLen;
-	}
-	for (size_t i = 0; i < bufferLen; i++) {
-		hexString[i * 2] = hex[buffer[i] / 16];
-		hexString[i * 2 + 1] = hex[buffer[i] % 16];
-	}
-	hexString[bufferLen * 2] = '\0';
-	return hexString;
-}
-#endif
 
 /*
 ====================
@@ -75,10 +48,6 @@ void SV_ChallengeInit()
 	{
 		Com_Error(ERR_FATAL, "SV_ChallengeInit: Sys_RandomBytes failed");
 	}
-
-#ifdef DEBUG_SV_CHALLENGE
-	Com_DPrintf("Initialize challenger: %s\n", BufferToHexString(secretKey, sizeof(secretKey)));
-#endif
 
 	HMAC_MD5_Init(&challenger, secretKey, sizeof secretKey);
 
@@ -128,12 +97,6 @@ static int SV_CreateChallenge(int timestamp, netadr_t from)
 	challenge &= 0x7FFFFFFF;
 	challenge |= static_cast<unsigned>(timestamp & 0x1) << 31;
 
-#ifdef DEBUG_SV_CHALLENGE
-	if (com_developer->integer) {
-		Com_Printf("Generated challenge %d (timestamp = %d) for %s\n", challenge, timestamp, NET_AdrToString(from));
-	}
-#endif
-
 	return challenge;
 }
 
@@ -179,12 +142,6 @@ qboolean SV_VerifyChallenge(int receivedChallenge, netadr_t from)
 	// client being sent a challenge and the client's reply that's being verified now.
 	const int challengePeriod = static_cast<unsigned>(receivedChallenge) >> 31 & 0x1;
 	int challengeTimestamp = currentTimestamp - (currentPeriod ^ challengePeriod);
-
-#ifdef DEBUG_SV_CHALLENGE
-	if (com_developer->integer) {
-		Com_Printf("Verifying challenge %d (timestamp = %d) for %s\n", receivedChallenge, challengeTimestamp, NET_AdrToString(from));
-	}
-#endif
 
 	const int expectedChallenge = SV_CreateChallenge(challengeTimestamp, from);
 	return static_cast<qboolean>(receivedChallenge == expectedChallenge);

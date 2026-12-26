@@ -36,5 +36,4 @@ typedef struct {
 	float           sunCol[3];
 	float           sunAmbCol[3];
 } refdefex_t;
-
 #endif

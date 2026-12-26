@@ -816,5 +816,4 @@ namespace ojk
 	// write (C-array)
 	// >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 } // ojk
-
 #endif // OJK_SAVED_GAME_HELPER_INCLUDED

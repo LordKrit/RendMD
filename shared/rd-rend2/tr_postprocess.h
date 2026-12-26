@@ -35,11 +35,10 @@ void R_GradeLoadForMap(void);
 void R_Grade_f(void);
 void RB_BokehBlur(FBO_t* src, vec4i_t srcBox, FBO_t* dst, vec4i_t dstBox, float blur);
 void RB_SunRays(FBO_t* srcFbo, vec4i_t srcBox, FBO_t* dstFbo, vec4i_t dstBox);
-void RB_GaussianBlur(FBO_t* srcFbo, FBO_t* intermediateFbo, FBO_t* dstFbo, float spread);
-void RB_HBlur(FBO_t* srcFbo, FBO_t* dstFbo, float strength);
-void RB_VBlur(FBO_t* srcFbo, FBO_t* dstFbo, float strength);
+#ifdef REND2_RENDMD
+void RB_GlowChain(image_t* picture);	// tr.glowImage and the bright parts of picture, blurred into tr.glowFboScaled[0]
+#endif /* REND2_RENDMD */
 void RB_BloomDownscale(image_t* sourceImage, FBO_t* destFBO);
 void RB_BloomDownscale(FBO_t* sourceFBO, FBO_t* destFBO);
 void RB_BloomUpscale(FBO_t* sourceFBO, FBO_t* destFBO);
-
 #endif

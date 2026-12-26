@@ -58,19 +58,10 @@ bool HFILEclose(const int& handle)
 	return true;
 }
 
-////////////////////////////////////////////////////////////////////////////////////////
-// Externs
-////////////////////////////////////////////////////////////////////////////////////////
-extern gentity_t* G_FindDoorTrigger(const gentity_t* ent);
-extern qboolean G_EntIsBreakable(int entityNum, const gentity_t* breaker);
 extern qboolean G_CheckInSolidTeleport(const vec3_t& teleport_pos, const gentity_t* self);
 
 extern cvar_t* g_nav1;
 extern cvar_t* g_nav2;
-extern cvar_t* g_developer;
-extern int delayedShutDown;
-extern vec3_t playerMinsStep;
-extern vec3_t playerMaxs;
 
 ////////////////////////////////////////////////////////////////////////////////////////
 // Includes
@@ -99,11 +90,8 @@ extern vec3_t playerMaxs;
 ////////////////////////////////////////////////////////////////////////////////////////
 // Defines
 ////////////////////////////////////////////////////////////////////////////////////////
-constexpr auto NAV_VERSION = 1.3f;
 constexpr auto NEIGHBORING_DIST = 200.0f;
 constexpr auto SAFE_NEIGHBORINGPOINT_DIST = 400.0f;
-constexpr auto SAFE_AT_NAV_DIST_SQ = 6400.0f; //80*80;
-constexpr auto SAFE_GOTO_DIST_SQ = 19600.0f; //140*140;
 
 namespace NAV
 {
@@ -336,8 +324,6 @@ public:
 	}
 };
 
-const CWayEdge& GetEdge(int Handle);
-
 struct SNodeSort
 {
 	NAV::TNodeHandle mHandle;
@@ -472,8 +458,6 @@ using TEntBits = ratl::bits_vs<MAX_GENTITIES>;
 
 TAlertList& GetAlerts(const gentity_t* actor);
 TGraph& GetGraph();
-int GetAirRegion();
-int GetIslandRegion();
 
 ////////////////////////////////////////////////////////////////////////////////////////
 // The Graph User
@@ -682,7 +666,6 @@ public:
 			//-------------------------------------------------
 			if (Edge.Size() < mActorSize)
 			{
-				//DangerBias += NAV::BIAS_TOOSMALL;
 			}
 		}
 
@@ -801,19 +784,6 @@ const CWayNode& GetNode(const int Handle)
 const CWayEdge& GetEdge(const int Handle)
 {
 	return mGraph.get_edge(Handle);
-}
-
-////////////////////////////////////////////////////////////////////////////////////////
-//
-////////////////////////////////////////////////////////////////////////////////////////
-int GetAirRegion()
-{
-	return mAirRegion;
-}
-
-int GetIslandRegion()
-{
-	return mIslandRegion;
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -1996,7 +1966,6 @@ bool NAV::LoadFromEntitiesAndSaveToFile(const char* filename, int checksum)
 	mRegion.clear();
 
 	mIslandRegion = mRegion.reserve();
-	//	mAirRegion		= mRegion.reserve();
 	for (nodeIter = mGraph.nodes_begin(); nodeIter != mGraph.nodes_end(); ++nodeIter)
 	{
 		at = &*nodeIter;
@@ -2004,10 +1973,6 @@ bool NAV::LoadFromEntitiesAndSaveToFile(const char* filename, int checksum)
 		{
 			mRegion.assign_region(nodeIter.index(), mIslandRegion);
 		}
-		//	else if (at->mFlags.get_bit(CWayNode::WN_FLOATING))
-		//	{
-		//		mRegion.assign_region(nodeIter.index(), mAirRegion);
-		//	}
 	}
 	if (!mRegion.find_regions(mUser))
 	{
@@ -2249,12 +2214,10 @@ void NAV::SpawnedPoint(gentity_t* ent, const EPointType type)
 		//--------
 		if (!MoveTrace(Start, Stop, Mins, Maxs, 0, true, false))
 		{
-			//assert("ERROR: Nav in solid!" == 0);
 			if (g_developer && g_developer->integer)
 			{
 				gi.Printf(S_COLOR_RED"ERROR: Nav(%d) in solid: %s@%s\n", type, pointName, mLocStringA);
 			}
-			//delayedShutDown = level.time + 100;
 			return;
 		}
 	}
@@ -2665,7 +2628,6 @@ NAV::TNodeHandle NAV::ChooseFarthestNeighbor(gentity_t* actor, const vec3_t& tar
 	CVec3 curPos(mGraph.get_node(cur).mPoint);
 	CVec3 curToTgt(targetPos - curPos);
 	float curDist = curToTgt.SafeNorm();
-	//	float					curDot		= curToTgt.Dot(actorToTgt);
 	TNodeHandle best = WAYPOINT_NONE;
 	float bestDist = 0.0f;
 	TGraph::TNodeNeighbors& neighbors = mGraph.get_node_neighbors(cur);
@@ -2684,7 +2646,6 @@ NAV::TNodeHandle NAV::ChooseFarthestNeighbor(gentity_t* actor, const vec3_t& tar
 		curPos = mGraph.get_node(cur).mPoint;
 		curToTgt = targetPos - curPos;
 		curDist = curToTgt.SafeNorm();
-		//		curDot		= curToTgt.Dot(actorToTgt);
 
 		if (curDist > bestDist && curDist > actorToTgtDist) //curDot<maxSafeDot
 		{
@@ -3007,7 +2968,6 @@ bool NAV::SafePathExists(const CVec3& start_vec, const CVec3& stop_vec, const CV
 	//-------------
 	//	mUser.SetDangerSpot(danger, dangerDistSq);
 	mGraph.astar(mSearch, mUser);
-	//	mUser.ClearDangerSpot();
 
 	puser.mLastAStarTime = level.time + Q_irand(3000, 6000);
 	puser.mSuccess = mSearch.success();
@@ -3220,7 +3180,6 @@ bool NAV::OnNeighboringPoints(gentity_t* actor, gentity_t* target)
 	{
 		if (Distance(actor->currentOrigin, target->currentOrigin) < NEIGHBORING_DIST)
 		{
-			//			if (ViewNavTrace(actor->currentOrigin, target->currentOrigin))
 			{
 				return true;
 			}
@@ -3238,7 +3197,6 @@ bool NAV::OnNeighboringPoints(gentity_t* actor, const vec3_t& position)
 	{
 		if (Distance(actor->currentOrigin, position) < NEIGHBORING_DIST)
 		{
-			//			if (ViewNavTrace(actor->currentOrigin, position))
 			{
 				return true;
 			}
@@ -3824,8 +3782,6 @@ void NAV::ShowDebugInfo(const vec3_t& PlayerPosition, int player_waypoint)
 				{
 					CG_DrawEdge(upleft.v, upright.v, type);
 					CG_DrawEdge(upright.v, downright.v, type);
-					//	CG_DrawEdge(downright.v, downleft.v, type);
-					//	CG_DrawEdge(downleft.v, upleft.v, type);
 				}
 			}
 		}
@@ -3899,7 +3855,6 @@ void NAV::ShowStats()
 	mGraph.ProfilePrint("");
 	mGraph.ProfilePrint("Move Trace: Count(%d) PerFrame(%f)", mMoveTraceCount, (float)(mMoveTraceCount) / (float)(level.time));
 	mGraph.ProfilePrint("View Trace: Count(%d) PerFrame(%f)", mViewTraceCount, (float)(mViewTraceCount) / (float)(level.time));
-
 #endif
 }
 
@@ -5140,7 +5095,6 @@ static bool TestCollision(gentity_t* actor, SSteerUser& suser, const CVec3& Proj
 		if (ContactNum != ENTITYNUM_WORLD && ContactNum != ENTITYNUM_NONE && g_entities[ContactNum].client != nullptr)
 		{
 			gentity_t* Contact = &g_entities[ContactNum];
-			//bool			ContactIsPlayer = (Contact->client->ps.clientNum==0);
 			const CVec3 ContactVelocity(Contact->client->ps.velocity);
 
 			const float ContactSpeed = ContactVelocity.Len();
@@ -5434,16 +5388,4 @@ bool STEER::Reached(gentity_t* actor, const vec3_t& target, const float targetRa
 	}
 
 	return false;
-}
-
-// Clean up all of the krufty structures that only grow, never shrink, eventually
-// causing asserts and subsequent memory trashing.
-static void ClearAllNavStructures()
-{
-	TEntEdgeMap::iterator i = mEntEdgeMap.begin();
-	for (; i != mEntEdgeMap.end(); ++i)
-	{
-		i->clear();
-	}
-	mEntEdgeMap.clear();
 }

@@ -36,7 +36,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 #pragma once
 
- //#define DEBUG			//debug code
 #define RANDOMIZE		//randomize bot behaviour
 
 //FIXME: get rid of this global structure

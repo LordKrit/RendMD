@@ -23,12 +23,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "client.h"
 #include "FxScheduler.h"
 
-//#define __FXCHECKER
-
-#ifdef __FXCHECKER
-#include <float.h>
-#endif // __FXCHECKER
-
 int FX_RegisterEffect(const char* file)
 {
 	return theFxScheduler.RegisterEffect(file, true);
@@ -36,40 +30,12 @@ int FX_RegisterEffect(const char* file)
 
 void FX_PlayEffect(const char* file, vec3_t org, vec3_t fwd, const int vol, const int rad)
 {
-#ifdef __FXCHECKER
-	if (_isnan(org[0]) || _isnan(org[1]) || _isnan(org[2]))
-	{
-		assert(0);
-	}
-	if (_isnan(fwd[0]) || _isnan(fwd[1]) || _isnan(fwd[2]))
-	{
-		assert(0);
-	}
-	if (fabs(fwd[0]) < 0.1 && fabs(fwd[1]) < 0.1 && fabs(fwd[2]) < 0.1)
-	{
-		assert(0);
-	}
-#endif // __FXCHECKER
 
 	theFxScheduler.PlayEffect(file, org, fwd, vol, rad);
 }
 
 void FX_PlayEffectID(const int id, vec3_t org, vec3_t fwd, const int vol, const int rad, const qboolean isPortal)
 {
-#ifdef __FXCHECKER
-	if (_isnan(org[0]) || _isnan(org[1]) || _isnan(org[2]))
-	{
-		assert(0);
-	}
-	if (_isnan(fwd[0]) || _isnan(fwd[1]) || _isnan(fwd[2]))
-	{
-		assert(0);
-	}
-	if (fabs(fwd[0]) < 0.1 && fabs(fwd[1]) < 0.1 && fabs(fwd[2]) < 0.1)
-	{
-		assert(0);
-	}
-#endif // __FXCHECKER
 
 	theFxScheduler.PlayEffect(id, org, fwd, vol, rad, !!isPortal);
 }
@@ -83,12 +49,6 @@ void FX_PlayBoltedEffectID(const int id, vec3_t org,
 void FX_PlayEntityEffectID(const int id, vec3_t org,
 	matrix3_t axis, const int boltInfo, const int entNum, const int vol, const int rad)
 {
-#ifdef __FXCHECKER
-	if (_isnan(org[0]) || _isnan(org[1]) || _isnan(org[2]))
-	{
-		assert(0);
-	}
-#endif // __FXCHECKER
 
 	theFxScheduler.PlayEffect(id, org, axis, boltInfo, nullptr, -1, vol, rad);
 }

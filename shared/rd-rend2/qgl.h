@@ -11,23 +11,17 @@
 #	include <GL/gl.h>
 #	include <GL/glx.h>
 // bk001129 - from cvs1.17 (mkv)
-#	if defined(__FX__)
-#		include <GL/fxmesa.h>
-#	endif
 #elif defined( __FreeBSD__ ) // rb010123
 #	include <GL/gl.h>
 #	include <GL/glx.h>
-#	if defined(__FX__)
-#		include <GL/fxmesa.h>
-#	endif
 #else
 #	include <gl.h>
 #endif
 
-#include "glext.h"
+// OpenGL extensions: the header that comes with SDL
+#include "../../lib/SDL2/include/SDL_opengl_glext.h"
 
 #define qglAccum glAccum
-//#define qglAlphaFunc glAlphaFunc
 #define qglAreTexturesResident glAreTexturesResident
 #define qglArrayElement glArrayElement
 #define qglBegin glBegin

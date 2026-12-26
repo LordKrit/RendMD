@@ -337,8 +337,6 @@ int R_MarkFragments(int numPoints, const vec3_t* points, const vec3_t projection
 
 	numsurfaces = 0;
 	R_BoxSurfaces_r(tr.world->nodes, mins, maxs, surfaces, 64, &numsurfaces, projectionDir);
-	//assert(numsurfaces <= 64);
-	//assert(numsurfaces != 64);
 
 	// R_AddMarkFragments drops every polygon outside these bounds; test them here already so
 	// whole grids and grid triangles far from the mark cost nothing (same result)
@@ -467,19 +465,25 @@ int R_MarkFragments(int numPoints, const vec3_t* points, const vec3_t projection
 				}
 			}
 		}
+#ifndef REND2_RENDMD
+		else if (*surfaces[i] == SF_TRIANGLES && r_marksOnTriangleMeshes->integer) {
+#else /* REND2_RENDMD */
 		else if (*surfaces[i] == SF_TRIANGLES && (r_marksOnTriangleMeshes->integer || ((srfBspSurface_t*)surfaces[i])->thin)) {
+#endif /* REND2_RENDMD */
 			srfBspSurface_t* surf = (srfBspSurface_t*)surfaces[i];
 
 			for (k = 0, tri = surf->indexes; k < surf->numIndexes; k += 3, tri += 3)
 			{
 				for (j = 0; j < 3; j++)
 				{
+#ifdef REND2_RENDMD
 					if (surf->thin)
 					{	// open worlds: marks lie on the outdoor ground too
 						vec4_t n; R_VboUnpackNormal(n, surf->thin[tri[j]].normal);
 						VectorMA(surf->thin[tri[j]].xyz, MARKER_OFFSET, n, clipPoints[0][j]);
 						continue;
 					}
+#endif /* REND2_RENDMD */
 					v = surf->verts[tri[j]].xyz;
 					VectorMA(v, MARKER_OFFSET, surf->verts[tri[j]].normal, clipPoints[0][j]);
 				}

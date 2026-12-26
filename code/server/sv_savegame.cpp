@@ -26,14 +26,13 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 constexpr auto JPEG_IMAGE_QUALITY = 95;
 
-//#define USE_LAST_SAVE_FROM_THIS_MAP	// enable this if you want to use the last explicity-loaded savegame from this map
 //	when respawning after dying, else it'll just load "auto" regardless
 //	(EF1 behaviour). I should maybe time/date check them though?
 
-#include "server.h"
+#include "server/server.h"
 #include "qcommon/stringed_ingame.h"
 #include "../game/statindex.h"
-#include "../game/weapons.h"
+#include "game/weapons.h"
 #include "../game/g_items.h"
 
 #include <map>
@@ -77,7 +76,6 @@ char sLastSaveFileLoaded[MAX_QPATH] = { 0 };
 static char* SG_GetSaveGameMapName(const char* psPathlessBaseName);
 
 #ifdef SG_PROFILE
-
 class CChid
 {
 private:
@@ -253,18 +251,6 @@ void SV_LoadGame_f()
 			}
 			else
 			{
-#ifdef USE_LAST_SAVE_FROM_THIS_MAP
-				// if the map name within the name of the last save file we explicitly loaded is the same
-				//	as the current map, then use that...
-				//
-				char* psMapNameOfLastSaveFileLoaded = SG_GetSaveGameMapName(sLastSaveFileLoaded);
-
-				if (!Q_stricmp(psMapName, psMapNameOfLastSaveFileLoaded)))
-				{
-					ps_filename = sLastSaveFileLoaded;
-				}
-				else
-#endif
 					if (!(psMapName && psMapNameOfAutoSave && !Q_stricmp(psMapName, psMapNameOfAutoSave)))
 					{
 						// either there's no auto file, or it's from a different map to the one we've just died on...
@@ -350,15 +336,6 @@ void SV_SaveGame_f()
 	if (!SG_GameAllowedToSaveHere(qfalse)) //full check
 		return; // this prevents people saving via quick-save now during cinematics.
 
-#ifdef JK2_MODE
-	if (!Q_stricmp(filename, "quik*") || !Q_stricmp(filename, "auto*"))
-	{
-		SCR_PrecacheScreenshot();
-		if (filename[4] == '*')
-			filename[4] = 0;	//remove the *
-		SG_StoreSaveGameComment("");	// clear previous comment/description, which will force time/date comment.
-	}
-#else
 	if (com_outcast && com_outcast->integer == 1)
 	{
 		// JKO save game screenshot: grab the game view now (does nothing while a menu is up - the menu
@@ -370,7 +347,6 @@ void SV_SaveGame_f()
 	{
 		SG_StoreSaveGameComment(""); // clear previous comment/description, which will force time/date comment.
 	}
-#endif
 
 	Com_Printf(S_COLOR_CYAN "%s \"%s\"...\n", SE_GetString("CON_TEXT_SAVING_GAME"), filename);
 
@@ -696,7 +672,6 @@ static void SG_ReadServerConfigStrings()
 
 		Com_DPrintf("Cfg str %d = %s\n", iIndex, psName);
 
-		//sv.configstrings[iIndex] = psName;
 		SV_SetConfigstring(iIndex, psName);
 	}
 }
@@ -974,49 +949,6 @@ static bool SG_ReadScreenshot(
 
 	return is_succeed;
 }
-// Gets the savegame screenshot
-//
-qboolean SG_GetSaveImage(
-	const char* base_name,
-	void* image_ptr)
-{
-	if (!base_name)
-	{
-		return qfalse;
-	}
-
-	ojk::SavedGame& saved_game = ojk::SavedGame::get_instance();
-
-	if (!saved_game.open(base_name))
-	{
-		return qfalse;
-	}
-
-	bool is_succeed = true;
-
-	ojk::SavedGameHelper sgh(
-		&saved_game);
-
-	is_succeed = sgh.try_read_chunk(
-		INT_ID('C', 'O', 'M', 'M'));
-
-	if (is_succeed)
-	{
-		is_succeed = sgh.try_read_chunk(
-			INT_ID('C', 'M', 'T', 'M'));
-	}
-
-	if (is_succeed)
-	{
-		is_succeed = SG_SaveHasScreenshot() && SG_ReadScreenshot(
-			false,
-			image_ptr);
-	}
-
-	saved_game.close();
-
-	return is_succeed ? qtrue : qfalse;
-}
 
 static void SG_WriteScreenshot(qboolean qbAutosave, const char* psMapName)
 {
@@ -1234,12 +1166,6 @@ qboolean SG_ReadSavegame(
 {
 	char sComment[iSG_COMMENT_SIZE];
 	char sMapCmd[iSG_MAPCMD_SIZE];
-
-#ifdef JK2_MODE
-	Cvar_Set(
-		"cg_missionstatusscreen",
-		"0");
-#endif
 
 	ojk::SavedGame& saved_game = ojk::SavedGame::get_instance();
 

@@ -63,7 +63,6 @@ void SE_ShutDown(void);
 void SE_CheckForLanguageUpdates(void);
 int SE_GetNumLanguages(void);
 const char* SE_GetLanguageName(int iLangIndex); // eg "german"
-const char* SE_GetLanguageDir(int iLangIndex); // eg "strings/german"
 const char* SE_LoadLanguage(const char* psLanguage, SE_BOOL bLoadDebug = SE_TRUE);
 void SE_NewLanguage(void);
 //
@@ -74,14 +73,9 @@ const char* SE_GetString(const char* psPackageAndStringReference);
 //
 // ditto...
 //
-int SE_GetFlags(const char* psPackageReference, const char* psStringReference);
-int SE_GetFlags(const char* psPackageAndStringReference);
 //
 // general flag functions... (SEP_GetFlagMask() return should be used with SEP_GetFlags() return)
 //
-int SE_GetNumFlags(void);
-const char* SE_GetFlagName(int iFlagIndex);
-int SE_GetFlagMask(const char* psFlagName);
 
 // note that so far the only place in the game that needs to know these is the font system so it can know how to
 //	interpret char codes, for this reason I'm only exposing these simple bool queries...

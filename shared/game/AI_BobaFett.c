@@ -20,17 +20,19 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 ===========================================================================
 */
 
-#include "game/g_npcshared.h"
+#include "game/shr_names.h"
 
-#ifndef SP_GAME // MP-only helpers used by the MP versions below
+#include "game/g_npcshared.h"
+#ifndef SP_GAME
+extern void WP_FireWristMissile(gentity_t* ent, vec3_t start, vec3_t dir);
+extern wristWeapon_t missileStates[4];
+
 qboolean Boba_Class(const gentity_t* self)
 {
-	return self && self->client && (self->client->NPC_class == CLASS_BOBAFETT || self->client->NPC_class == CLASS_MANDO
+	return self && self->client && (self->client->NPC_class == CLASS_BOBAFETT || self->client->NPC_class == CLASS_MANDALORIAN
 		|| self->client->NPC_class == CLASS_JANGO || self->client->NPC_class == CLASS_JANGODUAL) ? qtrue : qfalse;
 }
-#endif
 
-#ifndef SP_GAME // MP: bounty hunter tactics states, as NPC_AI_Jedi.c's (must match)
 enum
 {
 	BOBA_TS_NONE,
@@ -41,9 +43,7 @@ enum
 	BOBA_TS_AMBUSHWAIT
 };
 void Boba_Tactics(void);	// NPC_AI_Jedi.c
-#endif
 
-#ifndef SP_GAME // MP-only helpers used by the MP versions below
 qboolean Boba_TacticsLocked(void)
 {
 	if (!NPCS.NPC->enemy)
@@ -55,25 +55,15 @@ qboolean Boba_TacticsLocked(void)
 		&& NPCS.NPCInfo->localState != BOBA_TS_RIFLE
 		&& NPCS.NPCInfo->localState != BOBA_TS_MISSILE ? qtrue : qfalse;
 }
-#endif
 
-#ifndef SP_GAME // file-level declarations of the MP versions below
-
-#endif
-
-#ifndef SP_GAME // file-level declarations of the MP versions below
 static int bobaLevel = -1;
-#endif
 
-#ifndef SP_GAME // file-level declarations of the MP versions below
 static vec3_t averageEnemyDirection;
 static vec3_t bobaFootStepLoc;
 static int bobaFootStepCount;
 static qboolean bobaHadDeathScript;
 static int averageEnemyDirectionSamples;
-#endif
 
-#ifndef SP_GAME // MP-only helpers used by the MP versions below
 static void Boba_LevelCheck(void)
 {
 	if (bobaLevel != level.startTime)
@@ -116,128 +106,23 @@ static qboolean Boba_TryJumpTo(const vec3_t pos)
 }
 #endif
 
-#ifndef SP_GAME // file-level declarations of the MP versions below
-
-#endif
-
-#ifndef SP_GAME // file-level declarations of the MP versions below
-
-#endif
-
-////////////////////////////////////////////////////////////////////////////////////////
-// RAVEN SOFTWARE - STAR WARS: JK II
-//  (c) 2002 Activision
-//
-// Boba Fett
-// ---------
-// Ah yes, this file is pretty messy.  I've tried to move everything in here, but in fact
-// a lot of his AI occurs in the seeker and jedi AI files.  Some of these functions
-//
-//
-//
-////////////////////////////////////////////////////////////////////////////////////////
-
-extern cvar_t* g_SerenityJediEngineMode;
-extern void Player_CheckBurn(const gentity_t* self);
-extern void player_Burn(const gentity_t* self);
-extern void G_SetOnFire(gentity_t* self, gentity_t* attacker);
-extern qboolean PM_InKnockDown(const playerState_t* ps);
-extern qboolean PM_InRoll(const playerState_t* ps);
-extern qboolean rocket_trooper_player(const gentity_t* self);
-extern qboolean Char_Dual_Pistols(const gentity_t* self);
 extern qboolean Mandalorian_Repeater(const gentity_t* self);
 extern qboolean Armorer_clone_pistol(const gentity_t* self);
 extern qboolean Lando_Class_boba_pistol(const gentity_t* self);
 extern qboolean Mandalorian_boba_pistol(const gentity_t* self);
-////////////////////////////////////////////////////////////////////////////////////////
-// Forward References Of Functions
-////////////////////////////////////////////////////////////////////////////////////////
-void Boba_Precache(void);
-void Boba_DustFallNear(const vec3_t origin, int dustcount);
-void Boba_ChangeWeapon(int wp);
 qboolean Boba_StopKnockdown(gentity_t* self, const gentity_t* pusher, const vec3_t push_dir,
 	qboolean force_knockdown);
 
-// Flight Related Functions (also used by Rocket Trooper)
-//--------------------------------------------------------
-qboolean Boba_Flying(const gentity_t* self);
-void Boba_FlyStart(gentity_t* self);
-void Boba_FlyStop(gentity_t* self);
-
-// Called From NPC_Pain()
-//-----------------------------
-#ifdef SP_GAME // the MP game's Boba_Pain has other parameters
-void Boba_Pain(gentity_t* self, gentity_t* inflictor, int damage, int mod);
-#endif
-
-// Local: Flame Thrower Weapon
-//-----------------------------
-void Boba_FireFlameThrower(gentity_t* self);
-void Boba_StopFlameThrower(const gentity_t* self);
-void Boba_StartFlameThrower(gentity_t* self);
 void Boba_DoFlameThrower(gentity_t* self);
-
-// Local: Other Tactics
-//----------------------
-void Boba_DoAmbushWait(gentity_t* self);
-#ifdef SP_GAME // the MP game's Boba_DoSniper has other parameters
-void Boba_DoSniper(void);
-#endif
-
-// Local: Respawning
-//-------------------
-#ifdef SP_GAME
-bool Boba_Respawn(void);
-#else
-qboolean Boba_Respawn(void);
-#endif
-
-// Called From Within AI_Jedi && AI_Seeker
-//-----------------------------------------
-void Boba_Fire(void);
-void Boba_FireDecide(void);
 
 // Local: Called From Tactics()
 //----------------------------
 void Boba_TacticsSelect(void);
-#ifdef SP_GAME
-bool Boba_CanSeeEnemy(const gentity_t* self);
-#else
-qboolean Boba_CanSeeEnemy(const gentity_t* self);
-#endif
-
-// Called From NPC_RunBehavior()
-//-------------------------------
-void Boba_Update(void); // Always Called First, Before Any Other Thinking
-#ifdef SP_GAME // MP: void Boba_Tactics in NPC_AI_Jedi.c
-bool Boba_Tactics(void); // If returns true, Jedi and Seeker AI not used
-#endif
-#ifdef SP_GAME
-bool Boba_Flee(void); // If returns true, Jedi and Seeker AI not used
-#else
-qboolean Boba_Flee(void);
-#endif
-
-////////////////////////////////////////////////////////////////////////////////////////
-// External Functions
-////////////////////////////////////////////////////////////////////////////////////////
-extern void G_SoundAtSpot(vec3_t org, int sound_index, qboolean broadcast);
-extern void ChangeWeapon(const gentity_t* ent, int new_weapon);
-extern void WP_ResistForcePush(gentity_t* self, const gentity_t* pusher, qboolean no_penalty);
-extern void ForceJump(gentity_t* self, const usercmd_t* ucmd);
-extern void G_Knockdown(gentity_t* self, gentity_t* attacker, const vec3_t push_dir, float strength, const qboolean breakSaberLock);
-
-extern void CG_DrawEdge(vec3_t start, vec3_t end, int type);
-
-////////////////////////////////////////////////////////////////////////////////////////
-// External Data
-////////////////////////////////////////////////////////////////////////////////////////
-extern cvar_t* g_bobaDebug;
 
 ////////////////////////////////////////////////////////////////////////////////////////
 // Boba Debug Output
 ////////////////////////////////////////////////////////////////////////////////////////
-#ifndef FINAL_BUILD
+#if defined SP_GAME && !defined FINAL_BUILD
 #if !defined(CTYPE_H_INC)
 #define CTYPE_H_INC
 #endif
@@ -290,7 +175,6 @@ static void Boba_Printf(const char* format, ...)
 ////////////////////////////////////////////////////////////////////////////////////////
 #define BOBA_FLAMEDURATION 2000
 #define BOBA_FLAMETHROWRANGE 128
-#define BOBA_FLAMETHROWSIZE 40
 #define BOBA_FLAMETHROWDAMAGEMIN 1 //10;
 #define BOBA_FLAMETHROWDAMAGEMAX 2 //40;
 #define BOBA_ROCKETRANGEMIN 300
@@ -336,22 +220,47 @@ enum EBobaTacticsState
 ////////////////////////////////////////////////////////////////////////////////////////
 //
 ////////////////////////////////////////////////////////////////////////////////////////
-#ifdef SP_GAME // MP has its own in NPC_AI_Jedi.c
+#ifdef SP_GAME
 void Boba_Precache(void)
 {
 	G_SoundIndex("sound/chars/boba/bf_blast-off.wav");
 	G_SoundIndex("sound/chars/boba/bf_jetpack_lp.wav");
+#else
+SHR_bool Boba_CanSeeEnemy(const gentity_t* self)
+{
+	return level.time - self->NPC->enemyLastSeenTime < 1000;
+}
+
+////////////////////////////////////////////////////////////////////////////////////////
+//
+////////////////////////////////////////////////////////////////////////////////////////
+
+void Boba_Precache(void)
+{
+	G_SoundIndex("sound/jetpack/ignite.wav");
+	G_SoundIndex("sound/jetpack/idle.wav");
+	G_SoundIndex("sound/jetpack/thrust.wav");
+#endif
 	G_SoundIndex("sound/chars/boba/bf_land.wav");
 	G_SoundIndex("sound/weapons/boba/bf_flame.mp3");
 	G_SoundIndex("sound/player/footsteps/boot1");
 	G_SoundIndex("sound/player/footsteps/boot2");
 	G_SoundIndex("sound/player/footsteps/boot3");
 	G_SoundIndex("sound/player/footsteps/boot4");
+#ifdef SP_GAME
 	G_EffectIndex("boba/jetSP");
 	G_EffectIndex("boba/fthrw");
 	G_EffectIndex("flamethrower/flame_impact");
+#else
+	G_SoundIndex("sound/boba/jeton.wav");
+	G_SoundIndex("sound/boba/jethover.wav");
+	G_SoundIndex("sound/effects/combustfire.mp3");
+	G_EffectIndex("boba/jet");
+	G_EffectIndex("effects/flamethrower/flamethrower_mp.efx");
+#endif
 	G_EffectIndex("volumetric/black_smoke");
 	G_EffectIndex("chunks/dustFall");
+#ifdef SP_GAME
 	G_EffectIndex("rockettrooper/flameNEW");
 
 	AverageEnemyDirectionSamples = 0;
@@ -359,15 +268,19 @@ void Boba_Precache(void)
 	BobaHadDeathScript = qfalse;
 	BobaActive = qtrue;
 	BobaFootStepCount = 0;
-}
+#else
+	G_EffectIndex("boba/fthrw");
+	G_EffectIndex("flamethrower/flamethrower_mp");
+	G_EffectIndex("flamethrower/flame_impact");
 #endif
+}
 
 ////////////////////////////////////////////////////////////////////////////////////////
 //
 ////////////////////////////////////////////////////////////////////////////////////////
-#ifdef SP_GAME
 void Boba_DustFallNear(const vec3_t origin, const int dustcount)
 {
+#ifdef SP_GAME
 	if (!BobaActive)
 	{
 		return;
@@ -376,18 +289,29 @@ void Boba_DustFallNear(const vec3_t origin, const int dustcount)
 	trace_t test_trace = { qfalse };
 	vec3_t test_direction{};
 	vec3_t test_start_pos = { 0 };
+#else
+	trace_t test_trace = { qfalse };
+	vec3_t test_direction = { 0 }, testEndPos = { 0 }, test_start_pos = { 0 };
+#endif
 
 	VectorCopy(origin, test_start_pos);
 	for (int i = 0; i < dustcount; i++)
 	{
+#ifdef SP_GAME
 		vec3_t testEndPos = { 0 };
+#endif
 		test_direction[0] = Q_flrand(0.0f, 1.0f) * 2.0f - 1.0f;
 		test_direction[1] = Q_flrand(0.0f, 1.0f) * 2.0f - 1.0f;
 		test_direction[2] = 1.0f;
 
+#ifdef SP_GAME
 		VectorMA(origin, 1000.0f, test_direction, testEndPos);
 		SHR_Trace(&test_trace, origin, NULL, NULL, testEndPos, player && player->inuse ? 0 : ENTITYNUM_NONE,
 			MASK_SHOT);
+#else
+		VectorMA(test_start_pos, 1000.0f, test_direction, testEndPos);
+		trap->Trace(&test_trace, test_start_pos, NULL, NULL, testEndPos, ENTITYNUM_NONE, MASK_SHOT, qfalse, 0, 0);
+#endif
 
 		if (!test_trace.startsolid &&
 			!test_trace.allsolid &&
@@ -398,34 +322,10 @@ void Boba_DustFallNear(const vec3_t origin, const int dustcount)
 		}
 	}
 }
-#else // MP keeps its own version of this function
-void Boba_DustFallNear(const vec3_t origin, const int dustcount)
-{
-	trace_t testTrace = { 0 };
-	vec3_t testDirection = { 0 }, testEndPos = { 0 }, start = { 0 };
-
-	VectorCopy(origin, start);
-	for (int i = 0; i < dustcount; i++)
-	{
-		testDirection[0] = Q_flrand(0.0f, 1.0f) * 2.0f - 1.0f;
-		testDirection[1] = Q_flrand(0.0f, 1.0f) * 2.0f - 1.0f;
-		testDirection[2] = 1.0f;
-
-		VectorMA(start, 1000.0f, testDirection, testEndPos);
-		trap->Trace(&testTrace, start, NULL, NULL, testEndPos, ENTITYNUM_NONE, MASK_SHOT, qfalse, 0, 0);
-
-		if (!testTrace.startsolid && !testTrace.allsolid && testTrace.fraction > 0.1f && testTrace.fraction < 0.9f)
-		{
-			G_PlayEffectID(G_EffectIndex("chunks/dustFall"), testTrace.endpos, testTrace.plane.normal);
-		}
-	}
-}
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////////////
 // This is just a super silly wrapper around NPC_Change Weapon
 ////////////////////////////////////////////////////////////////////////////////////////
-#ifdef SP_GAME // MP has its own in NPC_AI_Jedi.c
 void Boba_ChangeWeapon(const int wp)
 {
 	if (NPCS.NPC->s.weapon == wp)
@@ -435,15 +335,15 @@ void Boba_ChangeWeapon(const int wp)
 	NPC_ChangeWeapon(wp);
 	G_AddEvent(NPCS.NPC, EV_GENERAL_SOUND, G_SoundIndex("sound/weapons/change.wav"));
 }
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////////////
 // Choose an "anti-knockdown" response
 ////////////////////////////////////////////////////////////////////////////////////////
-#ifdef SP_GAME // SP only: the MP game has no version of this
 qboolean Boba_StopKnockdown(gentity_t* self, const gentity_t* pusher, const vec3_t push_dir,
 	const qboolean force_knockdown)
+	//forceKnockdown = qfalse
 {
+#ifdef SP_GAME
 	if (self->client->NPC_class != CLASS_BOBAFETT && self->client->NPC_class != CLASS_MANDALORIAN && self->client->NPC_class != CLASS_JANGO && self->client->NPC_class != CLASS_JANGODUAL)
 	{
 		return qfalse;
@@ -457,6 +357,25 @@ qboolean Boba_StopKnockdown(gentity_t* self, const gentity_t* pusher, const vec3
 
 	vec3_t p_dir = { 0 }, fwd = { 0 }, right = { 0 };
 	const vec3_t ang = { 0, self->SHR_currentAngles[YAW], 0 };
+#else
+	vec3_t p_dir = { 0 }, fwd = { 0 }, right = { 0 }, ang = { 0 };
+
+	if (self->client->NPC_class != CLASS_BOBAFETT
+		|| self->client->pers.botclass != BCLASS_BOBAFETT
+		|| self->client->pers.botclass != BCLASS_MANDOLORIAN1
+		|| self->client->pers.botclass != BCLASS_MANDOLORIAN2)
+	{
+		return qfalse;
+	}
+
+	if (self->client->ps.eFlags2 & EF2_FLYING)
+	{
+		//can't knock me down when I'm flying
+		return qtrue;
+	}
+
+	VectorSet(ang, 0, self->r.currentAngles[YAW], 0);
+#endif
 	const int strafe_time = Q_irand(1000, 2000);
 
 	AngleVectors(ang, fwd, right, NULL);
@@ -467,7 +386,11 @@ qboolean Boba_StopKnockdown(gentity_t* self, const gentity_t* pusher, const vec3
 	if (Q_irand(0, 2))
 	{
 		//flip or roll with it
+#ifdef SP_GAME
 		usercmd_t temp_cmd{};
+#else
+		usercmd_t temp_cmd = { 0 };
+#endif
 		if (f_dot >= 0.4f)
 		{
 			temp_cmd.forwardmove = 127;
@@ -494,7 +417,7 @@ qboolean Boba_StopKnockdown(gentity_t* self, const gentity_t* pusher, const vec3
 		if (!Q_irand(0, 1))
 		{
 			//flip
-			self->client->ps.forceJumpCharge = 280; //FIXME: calc this intelligently?
+			self->client->ps.SHR_forceJumpCharge = 280; //FIXME: calc this intelligently?
 			ForceJump(self, &temp_cmd);
 		}
 		else
@@ -517,12 +440,11 @@ qboolean Boba_StopKnockdown(gentity_t* self, const gentity_t* pusher, const vec3
 
 	return qtrue;
 }
-#endif
 
+#ifdef SP_GAME
 ////////////////////////////////////////////////////////////////////////////////////////
 // Is this entity flying
 ////////////////////////////////////////////////////////////////////////////////////////
-#ifdef SP_GAME // MP has its own in NPC_AI_Jedi.c
 qboolean Boba_Flying(const gentity_t* self)
 {
 	assert(
@@ -532,36 +454,40 @@ qboolean Boba_Flying(const gentity_t* self)
 	//self->NPC &&
 	return (qboolean)(self->client->moveType == MT_FLYSWIM);
 }
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////////////
 //
 ////////////////////////////////////////////////////////////////////////////////////////
-#ifdef SP_GAME
-bool Boba_CanSeeEnemy(const gentity_t* self)
+SHR_bool Boba_CanSeeEnemy(const gentity_t* self)
 {
 	assert(
 		self && self->NPC && self->client && (self->client->NPC_class == CLASS_BOBAFETT || self->client->NPC_class ==
 			CLASS_MANDALORIAN || self->client->NPC_class == CLASS_JANGO || self->client->NPC_class == CLASS_JANGODUAL));
 	return level.time - self->NPC->enemyLastSeenTime < 1000;
 }
-#else // MP keeps its own version of this function
-static qboolean Boba_CanSeeEnemy(const gentity_t* self)
-{
-	return level.time - self->NPC->enemyLastSeenTime < 1000 ? qtrue : qfalse;
-}
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////////////
 //
 ////////////////////////////////////////////////////////////////////////////////////////
-#ifdef SP_GAME
-extern int PM_BobaFlameAnim(const gentity_t* ent); // (DH 2026-12-06) Boba's own flamethrower, bg_panimate.cpp
 void Boba_Pain(gentity_t* self, gentity_t* inflictor, int damage, const int mod)
 {
 	if (mod == MOD_SABER && !(NPCS.NPCInfo->aiFlags & NPCAI_FLAMETHROW))
 	{
+#else
+////////////////////////////////////////////////////////////////////////////////////////
+//
+////////////////////////////////////////////////////////////////////////////////////////
+void Boba_Pain(gentity_t* self, const int mod)
+{
+	if (!self->NPC || !Boba_Class(self))
+	{
+		return;
+	}
+	if (mod == MOD_SABER && TIMER_Done(self, "flameTime"))
+	{
+#endif
 		TIMER_Set(self, "Boba_TacticsSelect", 0); // Hurt By The Saber, Time To Try Something New
+#ifdef SP_GAME
 	}
 
 	if (self->NPC->aiFlags & NPCAI_FLAMETHROW)
@@ -575,28 +501,16 @@ void Boba_Pain(gentity_t* self, gentity_t* inflictor, int damage, const int mod)
 			NPC_SetAnim(self, SETANIM_TORSO, PM_BobaFlameAnim(self), SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 			self->client->ps.SHR_torsoAnimTimer = level.time - TIMER_Get(self, "flameTime");
 		}
-	}
-}
-#else // MP keeps its own version of this function
-void Boba_Pain(gentity_t* self, const int mod)
-{
-	if (!self->NPC || !Boba_Class(self))
-	{
-		return;
-	}
-	if (mod == MOD_SABER && TIMER_Done(self, "flameTime"))
-	{
-		TIMER_Set(self, "Boba_TacticsSelect", 0);
-	}
-}
 #endif
+	}
+}
 
+#ifdef SP_GAME
 ////////////////////////////////////////////////////////////////////////////////////////
 //
 ////////////////////////////////////////////////////////////////////////////////////////
 static qhandle_t flyLoopSound = 0;
 
-#ifdef SP_GAME // SP only: the MP game has no version of this
 void Boba_FlyStart(gentity_t* self)
 {
 	//switch to seeker AI for a while
@@ -658,10 +572,10 @@ void Boba_FlyStart(gentity_t* self)
 ////////////////////////////////////////////////////////////////////////////////////////
 //
 ////////////////////////////////////////////////////////////////////////////////////////
-#ifdef SP_GAME // SP only: the MP game has no version of this
 void Boba_FlyStop(gentity_t* self)
 {
 	self->client->ps.gravity = SHR_CVAR(g_gravity).value;
+#ifdef SP_GAME
 	self->SHR_svFlags &= ~SVF_CUSTOM_GRAVITY;
 	self->client->moveType = MT_RUNJUMP;
 	//Stop effect
@@ -691,7 +605,15 @@ void Boba_FlyStop(gentity_t* self)
 
 	//stop jet loop sound
 	SHR_SoundOnEnt(self, CHAN_ITEM, "sound/chars/boba/bf_land.wav");
-
+#else
+	if (self->NPC)
+	{
+		self->NPC->aiFlags &= ~NPCAI_CUSTOM_GRAVITY;
+	}
+	self->client->ps.eFlags2 &= ~EF2_FLYING;
+	self->client->jetPackTime = 0;
+#endif
+	//stop jet loop sound
 	self->s.loopSound = 0;
 	if (self->NPC)
 	{
@@ -700,12 +622,11 @@ void Boba_FlyStop(gentity_t* self)
 		TIMER_Set(self, "jumpChaseDebounce", Q_irand(500, 2000));
 	}
 }
-#endif
 
+#ifdef SP_GAME
 ////////////////////////////////////////////////////////////////////////////////////////
 // This func actually does the damage inflicting traces
 ////////////////////////////////////////////////////////////////////////////////////////
-#ifdef SP_GAME // SP only: the MP game has no version of this
 void Boba_FireFlameThrower(gentity_t* self)
 {
 	trace_t tr = { qfalse };
@@ -756,6 +677,39 @@ void Boba_FireFlameThrower(gentity_t* self)
 		{
 			G_SetOnFire(traceEnt, self);
 		}
+#else
+qboolean Boba_Flying(const gentity_t* self)
+{
+	return self->client->ps.eFlags2 & EF2_FLYING;
+}
+
+void Boba_FireFlameThrower(gentity_t* self)
+{
+	const int damage = Q_irand(8, 12);
+	trace_t tr = { qfalse };
+	mdxaBone_t boltMatrix = { 0 };
+	vec3_t start = { 0 }, end = { 0 }, dir = { 0 };
+	const vec3_t trace_maxs = { 4, 4, 4 };
+	const vec3_t damage_md = { -4, -4, -4 };
+
+	trap->G2API_GetBoltMatrix(self->ghoul2, 0, self->client->renderInfo.handLBolt,
+		&boltMatrix, self->r.currentAngles, self->r.currentOrigin, level.time,
+		NULL, self->modelScale);
+
+	BG_GiveMeVectorFromMatrix(&boltMatrix, ORIGIN, start);
+	BG_GiveMeVectorFromMatrix(&boltMatrix, NEGATIVE_Y, dir);
+	VectorMA(start, 128, dir, end);
+
+	trap->Trace(&tr, start, damage_md, trace_maxs, end, self->s.number, MASK_SHOT, qfalse, 0, 0);
+
+	gentity_t* traceEnt = &g_entities[tr.entityNum];
+
+	if (tr.entityNum < ENTITYNUM_WORLD && traceEnt->takedamage)
+	{
+		G_Damage(traceEnt, self, self, dir, tr.endpos, damage,
+			DAMAGE_NO_ARMOR | DAMAGE_NO_KNOCKBACK | DAMAGE_IGNORE_TEAM, MOD_BURNING);
+		G_Throw(traceEnt, dir, 30);
+#endif
 
 		if (traceEnt->health > 0 && traceEnt->painDebounceTime > level.time)
 		{
@@ -763,6 +717,7 @@ void Boba_FireFlameThrower(gentity_t* self)
 
 			if (damage && traceEnt->client)
 			{
+#ifdef SP_GAME
 				if (SHR_SJE_MODE == 2 && traceEnt->health < 70 && traceEnt->ghoul2.size())
 				{
 					if (traceEnt->chestBolt != -1)
@@ -771,9 +726,13 @@ void Boba_FireFlameThrower(gentity_t* self)
 							traceEnt->chestBolt, traceEnt->s.number, traceEnt->SHR_currentOrigin, 3000, qtrue);
 					}
 				}
+#else
+				G_PlayBoltedEffect(G_EffectIndex("flamethrower/flame_impact"), traceEnt, "thoracic");
+#endif
 				if (!PM_InRoll(&traceEnt->client->ps)
 					&& !PM_InKnockDown(&traceEnt->client->ps))
 				{
+#ifdef SP_GAME
 					NPC_SetAnim(traceEnt, SETANIM_TORSO, BOTH_WIND, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 				}
 			}
@@ -785,9 +744,7 @@ void Boba_FireFlameThrower(gentity_t* self)
 		}
 	}
 }
-#endif
 
-#ifdef SP_GAME // SP only: the MP game has no version of this
 static void Mando_FireFlameThrower(gentity_t* self)
 {
 	trace_t tr = { qfalse };
@@ -867,12 +824,10 @@ static void Mando_FireFlameThrower(gentity_t* self)
 		}
 	}
 }
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////////////
 //
 ////////////////////////////////////////////////////////////////////////////////////////
-#ifdef SP_GAME // SP only: the MP game has no version of this
 void Boba_StopFlameThrower(const gentity_t* self)
 {
 	if (self->s.number < MAX_CLIENTS)
@@ -899,9 +854,7 @@ void Boba_StopFlameThrower(const gentity_t* self)
 		Boba_Printf("FlameThrower OFF");
 	}
 }
-#endif
 
-#ifdef SP_GAME // SP only: the MP game has no version of this
 void Boba_NoDeadFlameThrower(const gentity_t* self)
 {
 	self->client->ps.SHR_torsoAnimTimer = 0;
@@ -916,12 +869,10 @@ void Boba_NoDeadFlameThrower(const gentity_t* self)
 		self->client->flamethrowerOn = qfalse;
 	}
 }
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////////////
 //
 ////////////////////////////////////////////////////////////////////////////////////////
-#ifdef SP_GAME // SP only: the MP game has no version of this
 void Boba_StartFlameThrower(gentity_t* self)
 {
 	if (!(NPCS.NPCInfo->aiFlags & NPCAI_FLAMETHROW))
@@ -943,12 +894,10 @@ void Boba_StartFlameThrower(gentity_t* self)
 		Boba_Printf("FlameThrower ON");
 	}
 }
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////////////
 //
 ////////////////////////////////////////////////////////////////////////////////////////
-#ifdef SP_GAME // SP only: the MP game has no version of this
 void Boba_DoFlameThrower(gentity_t* self)
 {
 	if (self->health < 5)
@@ -989,9 +938,7 @@ void Boba_DoFlameThrower(gentity_t* self)
 		Boba_FireFlameThrower(self);
 	}
 }
-#endif
 
-#ifdef SP_GAME // SP only: the MP game has no version of this
 void Mando_DoFlameThrower(gentity_t* self)
 {
 	if (self->health < 5)
@@ -1024,9 +971,7 @@ void Mando_DoFlameThrower(gentity_t* self)
 		}
 	}
 }
-#endif
 
-#ifdef SP_GAME // only the SP wrist missile code uses it
 wristWeapon_t missileStates[4] =
 {
 	{
@@ -1040,18 +985,32 @@ wristWeapon_t missileStates[4] =
 	{ BOBA_MISSILE_DART, FP_FIRST, WP_TUSKEN_RIFLE, qfalse, 1, 1500, 200, BOTH_FLAMETHROWER, qfalse, qfalse, qtrue },
 	{ BOBA_MISSILE_VIBROBLADE, FP_DRAIN, WP_MELEE, qfalse, 1, 1000, 100, BOTH_PULL_IMPALE_STAB, qfalse, qfalse, qfalse }
 };
+#else
+					G_SetAnim(traceEnt, &self->client->pers.cmd, SETANIM_TORSO, BOTH_FACEPROTECT,
+						SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
+				}
+			}
+			player_Burn(traceEnt);
+		}
+		else
+		{
+			Player_CheckBurn(traceEnt);
+		}
+	}
+}
 #endif
 
-#ifdef SP_GAME // SP only: the MP game has no version of this
+// SP AI_BobaFett.cpp Boba_VibrobladePunch (DH 2026-11-03): the wrist vibroblade stab - melee out, grapple button in the air or
+// crouched (g_active.c); a melee hit from the right hand a moment into BOTH_PULL_IMPALE_STAB
 static void Boba_VibrobladePunch(gentity_t* self)
 {
 	const int dummy_force_power = FP_DRAIN;
-	if (!self->client->ps.forcePowerDuration[dummy_force_power])
+	if (!self->client->ps.SHR_forcePowerDuration[dummy_force_power])
 	{
 		NPC_SetAnim(self, SETANIM_TORSO, BOTH_PULL_IMPALE_STAB, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 		self->client->ps.SHR_torsoAnimTimer = 1000;
-		self->client->ps.forcePowerDuration[dummy_force_power] = 1;
-		SHR_SoundOnEnt(self, CHAN_WEAPON, va("sound/weapons/sword/swing%d.wav", Q_irand(1, 4)));
+		self->client->ps.SHR_forcePowerDuration[dummy_force_power] = 1;
+		G_SoundOnEnt(self, CHAN_WEAPON, va("sound/weapons/sword/swing%d.wav", Q_irand(1, 4)));
 	}
 
 	if (self->client->ps.SHR_torsoAnimTimer > 900)
@@ -1066,7 +1025,7 @@ static void Boba_VibrobladePunch(gentity_t* self)
 
 	if (self->client->ps.SHR_torsoAnimTimer < 50)
 	{
-		self->client->ps.forcePowerDuration[dummy_force_power] = 0;
+		self->client->ps.SHR_forcePowerDuration[dummy_force_power] = 0;
 		self->client->ps.SHR_torsoAnimTimer = 0;
 		return;
 	}
@@ -1074,7 +1033,7 @@ static void Boba_VibrobladePunch(gentity_t* self)
 	mdxaBone_t boltMatrix = { 0 };
 	vec3_t muzzle_point = { 0 };
 	vec3_t muzzle_dir = { 0 };
-	SHR_GetBoltMatrix(self, self->handRBolt, boltMatrix, self->SHR_currentAngles, self->SHR_currentOrigin);
+	SHR_GetBoltMatrix(self, self->SHR_handRBolt, boltMatrix, self->SHR_currentAngles, self->SHR_currentOrigin);
 	// work the matrix axis stuff into the original axis and origins used.
 	SHR_GiveMeVector(boltMatrix, ORIGIN, muzzle_point);
 	SHR_GiveMeVector(boltMatrix, NEGATIVE_Y, muzzle_dir);
@@ -1091,16 +1050,19 @@ static void Boba_VibrobladePunch(gentity_t* self)
 
 	self->s.weapon = old_weapon;
 }
-#endif
 
-#ifdef SP_GAME // SP only: the MP game has no version of this
 void Boba_FireWristMissile(gentity_t* self, const int whichMissile)
 {
 	static int shots_fired = 0; //only 5 shots allowed for wristlaser; only 1 for missile launcher or dart
 
 	if (whichMissile == BOBA_MISSILE_VIBROBLADE)
 	{
-		Boba_VibrobladePunch(self);
+#ifndef SP_GAME
+		if (self->client && self->health > 0)
+#endif
+		{
+			Boba_VibrobladePunch(self);
+		}
 		return;
 	}
 
@@ -1119,6 +1081,7 @@ void Boba_FireWristMissile(gentity_t* self, const int whichMissile)
 		return;
 	}
 
+#ifdef SP_GAME
 	if (self->client->ps.leanofs)
 	{
 		return;
@@ -1126,17 +1089,21 @@ void Boba_FireWristMissile(gentity_t* self, const int whichMissile)
 
 	if (cg.zoomMode || in_camera)
 	{
+#else
+	if (in_camera)
+	{
+#endif
 		return;
 	}
 
 	const int dummy_force_power = missileStates[whichMissile].dummyForcePower;
 
-	if (!self->client->ps.forcePowerDuration[dummy_force_power])
+	if (!self->client->ps.SHR_forcePowerDuration[dummy_force_power])
 	{
 		NPC_SetAnim(self, SETANIM_TORSO, missileStates[whichMissile].fireAnim,
 			SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 		self->client->ps.SHR_torsoAnimTimer = missileStates[whichMissile].animTimer;
-		self->client->ps.forcePowerDuration[dummy_force_power] = 1;
+		self->client->ps.SHR_forcePowerDuration[dummy_force_power] = 1;
 		shots_fired = 0;
 	}
 
@@ -1154,7 +1121,7 @@ void Boba_FireWristMissile(gentity_t* self, const int whichMissile)
 	{
 		if (self->client->ps.SHR_torsoAnimTimer < 150)
 		{
-			self->client->ps.forcePowerDuration[dummy_force_power] = 150;
+			self->client->ps.SHR_forcePowerDuration[dummy_force_power] = 150;
 			return;
 		}
 	}
@@ -1162,10 +1129,11 @@ void Boba_FireWristMissile(gentity_t* self, const int whichMissile)
 	{
 		if (self->client->ps.SHR_torsoAnimTimer < 50)
 		{
-			self->client->ps.forcePowerDuration[dummy_force_power] = 0;
+			self->client->ps.SHR_forcePowerDuration[dummy_force_power] = 0;
 			self->client->ps.SHR_torsoAnimTimer = 0;
 			return;
 		}
+#ifdef SP_GAME
 	}
 
 	if (shots_fired >= missileStates[whichMissile].maxShots)
@@ -1176,6 +1144,7 @@ void Boba_FireWristMissile(gentity_t* self, const int whichMissile)
 			ORIGIN);
 		//play smoke
 		return;
+#endif
 	}
 
 	const int old_weapon = self->s.weapon;
@@ -1191,6 +1160,7 @@ void Boba_FireWristMissile(gentity_t* self, const int whichMissile)
 	self->client->ps.weaponTime += addTime;
 	self->client->ps.lastShotTime = level.time;
 
+#ifdef SP_GAME
 	const char* effect = NULL;
 
 	const weaponData_t* wData = &weaponData[self->s.weapon];
@@ -1212,45 +1182,66 @@ void Boba_FireWristMissile(gentity_t* self, const int whichMissile)
 
 	if (effect)
 	{
+#endif
 		mdxaBone_t boltMatrix = { 0 };
 		vec3_t muzzle_point = { 0 };
 		vec3_t muzzle_dir = { 0 };
+
+#ifdef SP_GAME
 		SHR_GetBoltMatrix(self, missileStates[whichMissile].leftBolt ? self->genericBolt3 : self->handRBolt, boltMatrix, self->SHR_currentAngles, self->SHR_currentOrigin);
+#else
+		SHR_GetBoltMatrix(self, missileStates[whichMissile].leftBolt ? self->SHR_handLBolt : self->SHR_handRBolt, boltMatrix, self->SHR_currentAngles, self->SHR_currentOrigin);
+#endif
 		// work the matrix axis stuff into the original axis and origins used.
 		SHR_GiveMeVector(boltMatrix, ORIGIN, muzzle_point);
 		SHR_GiveMeVector(boltMatrix, NEGATIVE_Y, muzzle_dir);
+	// work the matrix axis stuff into the original axis and origins used.
 
 		VectorCopy(muzzle_point, self->client->renderInfo.muzzlePoint);
 		VectorCopy(muzzle_dir, self->client->renderInfo.muzzleDir);
 
+#ifdef SP_GAME
 		G_PlayEffect(effect, muzzle_point, muzzle_dir);
 	}
 
 	FireWeapon(self, alt_fire);
 	shots_fired++;
+#else
+	if (shots_fired >= missileStates[whichMissile].maxShots)
+	{
+		vec3_t ORIGIN = { 0, 0, 0 };
+		G_PlayEffectID(G_EffectIndex("repeater/muzzle_smoke"), muzzle_point, ORIGIN);
+		self->client->ps.userInt3 &= ~(1 << FLAG_WRISTBLASTER);
+		//play smoke
+		return;
+	}
+	vec3_t ORIGIN = { 0, 0, 0 };
+	G_PlayEffectID(G_EffectIndex("blaster/muzzle_flash"), muzzle_point, ORIGIN);
+	self->client->ps.userInt3 |= 1 << FLAG_WRISTBLASTER;
+
+	WP_FireWristMissile(self, muzzle_point, muzzle_dir);
+	shots_fired++;
+#endif
 
 	self->s.weapon = old_weapon;
 }
-#endif
 
-#ifdef SP_GAME // SP only: the MP game has no version of this
 void Boba_EndWristMissile(const gentity_t* self, const int which_missile)
 {
 	if (missileStates[which_missile].hold)
 	{
-		self->client->ps.forcePowerDuration[missileStates[which_missile].dummyForcePower] = 0;
+		self->client->ps.SHR_forcePowerDuration[missileStates[which_missile].dummyForcePower] = 0;
 		self->client->ps.SHR_torsoAnimTimer = 0;
 	}
 }
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////////////
 //
 ////////////////////////////////////////////////////////////////////////////////////////
-#ifdef SP_GAME // MP has its own in NPC_AI_Jedi.c
 void Boba_DoAmbushWait(gentity_t* self)
 {}
 
+#ifdef SP_GAME
 ////////////////////////////////////////////////////////////////////////////////////////
 //
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -1262,10 +1253,24 @@ void Boba_DoSniper(void)
 		const int sniper_point = NPC_FindCombatPoint(NPCS.NPC->SHR_currentOrigin, NULL, NPCS.NPC->SHR_currentOrigin,
 			CP_SNIPE | CP_CLEAR | CP_HAS_ROUTE | CP_TRYFAR | CP_HORZ_DIST_COLL,
 			0, -1);
+#else
+static void Boba_DoSniper(const gentity_t* self)
+{
+	if (TIMER_Done(self, "PickNewSniperPoint"))
+	{
+		TIMER_Set(self, "PickNewSniperPoint", Q_irand(15000, 25000));
+		const int sniper_point = NPC_FindCombatPoint(NPCS.NPC->r.currentOrigin, 0, NPCS.NPC->r.currentOrigin,
+			CP_SNIPE | CP_CLEAR | CP_HAS_ROUTE | CP_TRYFAR | CP_HORZ_DIST_COLL,
+			0, -1);
+#endif
 		if (sniper_point != -1)
 		{
 			NPC_SetCombatPoint(sniper_point);
+#ifdef SP_GAME
 			NPC_SetMoveGoal(NPCS.NPC, level.combatPoints[sniper_point].origin, 20, qtrue, sniper_point, NULL);
+#else
+			NPC_SetMoveGoal(NPCS.NPC, level.combatPoints[sniper_point].origin, 16, qtrue, sniper_point, NULL);
+#endif
 		}
 	}
 
@@ -1274,6 +1279,7 @@ void Boba_DoSniper(void)
 		Distance(NPCS.NPC->SHR_currentOrigin, level.combatPoints[NPCS.NPCInfo->combatPoint].origin) < 50.0f)
 	{
 		Boba_FireDecide();
+#ifdef SP_GAME
 	}
 
 	const bool is_on_a_path = !!NPC_MoveToGoal(qtrue);
@@ -1293,17 +1299,17 @@ void Boba_DoSniper(void)
 				Boba_Printf("  Failed");
 			}
 		}
+#endif
 	}
 
 	NPC_FaceEnemy(qtrue);
 	NPC_UpdateAngles(qtrue, qtrue);
 }
-#endif
 
+#ifdef SP_GAME
 ////////////////////////////////////////////////////////////////////////////////////////
 // Call This function to make Boba actually shoot his current weapon
 ////////////////////////////////////////////////////////////////////////////////////////
-#ifdef SP_GAME // SP only: the MP game has no version of this
 void Boba_Fire(void)
 {
 	WeaponThink();
@@ -1572,12 +1578,10 @@ void Boba_Fire(void)
 		}
 	}
 }
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////////////
 // Call this function to see if Fett should fire his current weapon
 ////////////////////////////////////////////////////////////////////////////////////////
-#ifdef SP_GAME // MP has its own in NPC_AI_Jedi.c
 void Boba_FireDecide(void)
 {
 	// Any Reason Not To Shoot?
@@ -1642,7 +1646,6 @@ void Boba_FireDecide(void)
 		}
 	}
 }
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////////////
 // Tactics available to Boba Fett:
@@ -1662,7 +1665,6 @@ void Boba_FireDecide(void)
 //	WP_DISRUPTOR
 //
 ////////////////////////////////////////////////////////////////////////////////////////
-#ifdef SP_GAME // SP only: the MP game has no version of this
 void Boba_TacticsSelect(void)
 {
 	// Don't Change Tactics For A Little While
@@ -1892,7 +1894,6 @@ void Boba_TacticsSelect(void)
 		}
 	}
 }
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////////////
 // Tactics
@@ -1901,12 +1902,18 @@ void Boba_TacticsSelect(void)
 // If returns true, Jedi and Seeker AI not used for movement
 //
 ////////////////////////////////////////////////////////////////////////////////////////
-#ifdef SP_GAME // SP only: the MP game has no version of this
 bool Boba_Tactics(void)
 {
 	if (!NPCS.NPC->enemy)
 	{
 		return false;
+#else
+void Boba_Tactics(void)
+{
+	if (!NPCS.NPC->enemy)
+	{
+		return;
+#endif
 	}
 
 	// Think About Changing Tactics
@@ -1922,7 +1929,11 @@ bool Boba_Tactics(void)
 		NPCS.NPCInfo->localState == BTS_RIFLE ||
 		NPCS.NPCInfo->localState == BTS_MISSILE)
 	{
+#ifdef SP_GAME
 		return false;
+#else
+		return;
+#endif
 	}
 
 	// Flame Thrower - Locked In Place
@@ -1936,7 +1947,11 @@ bool Boba_Tactics(void)
 	//--------------------------------------
 	else if (NPCS.NPCInfo->localState == BTS_SNIPER)
 	{
+#ifdef SP_GAME
 		Boba_DoSniper();
+#else
+		Boba_DoSniper(NPCS.NPC);
+#endif
 	}
 
 	// Ambush Wait
@@ -1949,18 +1964,19 @@ bool Boba_Tactics(void)
 	NPC_FacePosition(NPCS.NPC->enemy->SHR_currentOrigin, qtrue);
 	NPC_UpdateAngles(qtrue, qtrue);
 
+#ifdef SP_GAME
 	return true; // Do Not Use Normal Jedi Or Seeker Movement
-}
 #endif
+}
 
 ////////////////////////////////////////////////////////////////////////////////////////
 //
 ////////////////////////////////////////////////////////////////////////////////////////
-#ifdef SP_GAME
-bool Boba_Respawn(void)
+SHR_bool Boba_Respawn(void)
 {
 	int cp = -1;
 
+#ifdef SP_GAME
 	// Try To Predict Where The Enemy Is Going
 	//-----------------------------------------
 	if (AverageEnemyDirectionSamples && NPCS.NPC->behaviorSet[BSET_DEATH] == NULL)
@@ -1968,6 +1984,19 @@ bool Boba_Respawn(void)
 		vec3_t end_pos = { 0 };
 		VectorMA(NPCS.NPC->enemy->SHR_currentOrigin, 1000.0f / (float)(AverageEnemyDirectionSamples),
 			AverageEnemyDirection, end_pos);
+#else
+	if (!NPCS.NPC->enemy)
+	{
+		return qfalse;
+	}
+
+	// Try To Predict Where The Enemy Is Going
+	if (averageEnemyDirectionSamples && !NPCS.NPC->behaviorSet[BSET_DEATH])
+	{
+		vec3_t end_pos = { 0 };
+		VectorMA(NPCS.NPC->enemy->r.currentOrigin, 1000.0f / (float)averageEnemyDirectionSamples,
+			averageEnemyDirection, end_pos);
+#endif
 		cp = NPC_FindCombatPoint(end_pos, NULL, end_pos, CP_FLEE | CP_TRYFAR | CP_HORZ_DIST_COLL, 0, -1);
 		Boba_Printf("Attempting Predictive Spawn Point");
 	}
@@ -1981,87 +2010,61 @@ bool Boba_Respawn(void)
 		Boba_Printf("Attempting Closest Current Spawn Point");
 	}
 
+#ifdef SP_GAME
 	// If We've Found One, Go There
 	//------------------------------
 	if (cp != -1)
 	{
-		NPC_SetCombatPoint(cp);
-		NPCS.NPCInfo->surrenderTime = 0;
-		NPCS.NPC->health = SHR_MAXHEALTH(NPCS.NPC);
-		NPCS.NPC->SHR_svFlags &= ~SVF_NOCLIENT;
-		NPCS.NPC->count++; // This is the number of times spawned
-		G_SetOrigin(NPCS.NPC, level.combatPoints[cp].origin);
-
-		AverageEnemyDirectionSamples = 0;
-		VectorClear(AverageEnemyDirection);
-
-		Boba_Printf("Found Spawn Point (%d)", cp);
-		return true;
-	}
-
-	assert(0); // Yea, that's bad...
-	Boba_Printf("FAILED TO FIND SPAWN POINT");
-	return false;
-}
-#else // MP keeps its own version of this function
-static qboolean Boba_Respawn(void)
-{
-	int cp = -1;
-
-	if (!NPCS.NPC->enemy)
-	{
-		return qfalse;
-	}
-
-	// Try To Predict Where The Enemy Is Going
-	if (averageEnemyDirectionSamples && !NPCS.NPC->behaviorSet[BSET_DEATH])
-	{
-		vec3_t endPos = { 0 };
-		VectorMA(NPCS.NPC->enemy->r.currentOrigin, 1000.0f / (float)averageEnemyDirectionSamples,
-			averageEnemyDirection, endPos);
-		cp = NPC_FindCombatPoint(endPos, NULL, endPos, CP_FLEE | CP_TRYFAR | CP_HORZ_DIST_COLL, 0, -1);
-		Boba_Printf("Attempting Predictive Spawn Point");
-	}
-
-	// If That Failed, Try To Go Directly To The Enemy
-	if (cp == -1)
-	{
-		cp = NPC_FindCombatPoint(NPCS.NPC->enemy->r.currentOrigin, NULL, NPCS.NPC->enemy->r.currentOrigin,
-			CP_FLEE | CP_TRYFAR | CP_HORZ_DIST_COLL, 0, -1);
-		Boba_Printf("Attempting Closest Current Spawn Point");
-	}
-
+#else
 	if (cp == -1)
 	{
 		Boba_Printf("FAILED TO FIND SPAWN POINT");
 		return qfalse;
 	}
-
-	NPC_SetCombatPoint(cp);
-	NPCS.NPCInfo->surrenderTime = 0;
+#endif
+		NPC_SetCombatPoint(cp);
+		NPCS.NPCInfo->surrenderTime = 0;
+#ifdef SP_GAME
+		NPCS.NPC->health = SHR_MAXHEALTH(NPCS.NPC);
+#else
 	NPCS.NPC->health = NPCS.NPC->client->ps.stats[STAT_MAX_HEALTH];
 	NPCS.NPC->client->ps.stats[STAT_HEALTH] = NPCS.NPC->health;
-	NPCS.NPC->r.svFlags &= ~SVF_NOCLIENT;
-	NPCS.NPC->count++; // This is the number of times spawned
-	G_SetOrigin(NPCS.NPC, level.combatPoints[cp].origin);
+#endif
+		NPCS.NPC->SHR_svFlags &= ~SVF_NOCLIENT;
+		NPCS.NPC->count++; // This is the number of times spawned
+		G_SetOrigin(NPCS.NPC, level.combatPoints[cp].origin);
+
+#ifdef SP_GAME
+		AverageEnemyDirectionSamples = 0;
+		VectorClear(AverageEnemyDirection);
+#else
 	VectorCopy(level.combatPoints[cp].origin, NPCS.NPC->client->ps.origin);
 	NPCS.NPC->client->ps.eFlags ^= EF_TELEPORT_BIT;
 	trap->LinkEntity((sharedEntity_t*)NPCS.NPC);
 
 	averageEnemyDirectionSamples = 0;
 	VectorClear(averageEnemyDirection);
-
-	Boba_Printf("Found Spawn Point (%d)", cp);
-	return qtrue;
-}
 #endif
+
+		Boba_Printf("Found Spawn Point (%d)", cp);
+#ifdef SP_GAME
+		return true;
+	}
+
+	assert(0); // Yea, that's bad...
+	Boba_Printf("FAILED TO FIND SPAWN POINT");
+	return false;
+#else
+	return qtrue;
+#endif
+}
 
 ////////////////////////////////////////////////////////////////////////////////////////
 //
 ////////////////////////////////////////////////////////////////////////////////////////
-#ifdef SP_GAME
 void Boba_Update(void)
 {
+#ifdef SP_GAME
 	// Never Forget The Player... Never.
 	//-----------------------------------
 	if (player && player->inuse && !NPCS.NPC->enemy && NPCS.NPC->client->NPC_class != CLASS_MANDALORIAN && NPCS.NPC->client->NPC_class
@@ -2072,6 +2075,20 @@ void Boba_Update(void)
 			G_SetEnemy(NPCS.NPC, player);
 		}
 		NPCS.NPC->SHR_svFlags |= SVF_LOCKEDENEMY; // Don't forget about the enemy once you've found him
+#else
+	Boba_LevelCheck();
+
+	// Never Forget The Player... Never. (SP: the scripted "bobafett"; in MP the closest player)
+	if (!NPCS.NPC->enemy && NPCS.NPC->client->NPC_class == CLASS_BOBAFETT && NPCS.NPC->targetname
+		&& (!Q_stricmp("bobafett", NPCS.NPC->targetname) || !Q_stricmp("bobafett1", NPCS.NPC->targetname)))
+	{
+		gentity_t* closest = FindClosestPlayer(NPCS.NPC->r.currentOrigin, NPCS.NPC->client->enemyTeam);
+		if (closest)
+		{
+			G_SetEnemy(NPCS.NPC, closest);
+			NPCS.NPCInfo->aiFlags2 |= NPCAI2_LOCKEDENEMY; // Don't forget about the enemy once you've found him
+		}
+#endif
 	}
 
 	// Hey, This Is Boba, He Tests The Trace All The Time
@@ -2085,7 +2102,9 @@ void Boba_Update(void)
 			CalcEntitySpot(NPCS.NPC, SPOT_HEAD_LEAN, eyes);
 			SHR_Trace(&test_trace, eyes, NULL, NULL, NPCS.NPC->enemy->SHR_currentOrigin, NPCS.NPC->s.number, MASK_SHOT);
 
+#ifdef SP_GAME
 			const bool was_seen = Boba_CanSeeEnemy(NPCS.NPC);
+#endif
 
 			if (!test_trace.startsolid &&
 				!test_trace.allsolid &&
@@ -2096,10 +2115,11 @@ void Boba_Update(void)
 				VectorCopy(NPCS.NPC->enemy->SHR_currentOrigin, NPCS.NPCInfo->enemyLastSeenLocation);
 				VectorCopy(NPCS.NPC->enemy->SHR_currentOrigin, NPCS.NPCInfo->enemyLastHeardLocation);
 			}
-			else if (gi.inPVS(NPCS.NPC->enemy->SHR_currentOrigin, NPCS.NPC->SHR_currentOrigin))
+			else if (SHR_InPVS(NPCS.NPC->enemy->SHR_currentOrigin, NPCS.NPC->SHR_currentOrigin))
 			{
 				NPCS.NPCInfo->enemyLastHeardTime = level.time;
 				VectorCopy(NPCS.NPC->enemy->SHR_currentOrigin, NPCS.NPCInfo->enemyLastHeardLocation);
+#ifdef SP_GAME
 			}
 
 			if (SHR_CVAR(g_bobaDebug).integer)
@@ -2115,6 +2135,7 @@ void Boba_Update(void)
 				}
 				CG_DrawEdge(NPCS.NPC->SHR_currentOrigin, NPCS.NPC->enemy->SHR_currentOrigin,
 					now_seen ? EDGE_IMPACT_SAFE : EDGE_IMPACT_POSSIBLE);
+#endif
 			}
 		}
 
@@ -2128,15 +2149,23 @@ void Boba_Update(void)
 			}
 		}
 
+#ifdef SP_GAME
 		// Make Sure He Always Appears In The Last Area With Full Health When His Death Script Is Turned On
 		//--------------------------------------------------------------------------------------------------
 		if (!BobaHadDeathScript && NPCS.NPC->behaviorSet[BSET_DEATH] != NULL)
 		{
 			if (!gi.inPVS(NPCS.NPC->enemy->SHR_currentOrigin, NPCS.NPC->SHR_currentOrigin))
 			{
+#else
+		// Make Sure He Always Appears In The Last Area With Full Health When His Death Script Is Turned On
+		if (!bobaHadDeathScript && NPCS.NPC->behaviorSet[BSET_DEATH] && NPCS.NPC->enemy
+			&& !trap->InPVS(NPCS.NPC->enemy->r.currentOrigin, NPCS.NPC->r.currentOrigin))
+		{
+#endif
 				Boba_Printf("Attempting Final Battle Spawn...");
 				if (Boba_Respawn())
 				{
+#ifdef SP_GAME
 					BobaHadDeathScript = qtrue;
 				}
 				else
@@ -2159,22 +2188,34 @@ void Boba_Update(void)
 	if (NPCS.NPC->health < 5)
 	{
 		Boba_StopFlameThrower(NPCS.NPC);
+#else
+				bobaHadDeathScript = qtrue;
+			}
+		}
+#endif
 	}
 
 	// Occasionally A Jump Turns Into A Rocket Fly
 	//---------------------------------------------
 	if (NPCS.NPC->client->ps.groundEntityNum == ENTITYNUM_NONE
-		&& NPCS.NPC->client->ps.forceJumpZStart
+		&& NPCS.NPC->client->ps.SHR_forceJumpZStart
 		&& !Q_irand(0, 10))
 	{
 		//take off
 		Boba_FlyStart(NPCS.NPC);
 	}
 
+#ifdef SP_GAME
 	// If Hurting, Try To Run Away
 	//-----------------------------
 	if (!NPCS.NPCInfo->surrenderTime && NPCS.NPC->health < SHR_MAXHEALTH(NPCS.NPC) / 10)
 	{
+#else
+	// If Hurting, Try To Run Away
+	if (!NPCS.NPCInfo->surrenderTime && NPCS.NPC->health > 0
+		&& NPCS.NPC->health < NPCS.NPC->client->ps.stats[STAT_MAX_HEALTH] / 10)
+	{
+#endif
 		Boba_Printf("Time To Surrender, Searching For Flee Point");
 
 		// Find The Closest Flee Point That I Can Get To
@@ -2200,121 +2241,29 @@ void Boba_Update(void)
 		}
 	}
 }
-#else // MP keeps its own version of this function
-void Boba_Update(void)
-{
-	Boba_LevelCheck();
-
-	// Never Forget The Player... Never. (SP: the scripted "bobafett"; in MP the closest player)
-	if (!NPCS.NPC->enemy && NPCS.NPC->client->NPC_class == CLASS_BOBAFETT && NPCS.NPC->targetname
-		&& (!Q_stricmp("bobafett", NPCS.NPC->targetname) || !Q_stricmp("bobafett1", NPCS.NPC->targetname)))
-	{
-		gentity_t* closest = FindClosestPlayer(NPCS.NPC->r.currentOrigin, NPCS.NPC->client->enemyTeam);
-		if (closest)
-		{
-			G_SetEnemy(NPCS.NPC, closest);
-			NPCS.NPCInfo->aiFlags2 |= NPCAI2_LOCKEDENEMY; // Don't forget about the enemy once you've found him
-		}
-	}
-
-	// Hey, This Is Boba, He Tests The Trace All The Time
-	if (NPCS.NPC->enemy)
-	{
-		if (!(NPCS.NPC->r.svFlags & SVF_NOCLIENT))
-		{
-			trace_t testTrace = { 0 };
-			vec3_t eyes = { 0 };
-			CalcEntitySpot(NPCS.NPC, SPOT_HEAD_LEAN, eyes);
-			trap->Trace(&testTrace, eyes, NULL, NULL, NPCS.NPC->enemy->r.currentOrigin, NPCS.NPC->s.number, MASK_SHOT,
-				qfalse, 0, 0);
-
-			if (!testTrace.startsolid && !testTrace.allsolid && testTrace.entityNum == NPCS.NPC->enemy->s.number)
-			{
-				NPCS.NPCInfo->enemyLastSeenTime = level.time;
-				NPCS.NPCInfo->enemyLastHeardTime = level.time;
-				VectorCopy(NPCS.NPC->enemy->r.currentOrigin, NPCS.NPCInfo->enemyLastSeenLocation);
-				VectorCopy(NPCS.NPC->enemy->r.currentOrigin, NPCS.NPCInfo->enemyLastHeardLocation);
-			}
-			else if (trap->InPVS(NPCS.NPC->enemy->r.currentOrigin, NPCS.NPC->r.currentOrigin))
-			{
-				NPCS.NPCInfo->enemyLastHeardTime = level.time;
-				VectorCopy(NPCS.NPC->enemy->r.currentOrigin, NPCS.NPCInfo->enemyLastHeardLocation);
-			}
-		}
-
-		if (!NPCS.NPCInfo->surrenderTime)
-		{
-			if (level.time - NPCS.NPCInfo->enemyLastSeenTime > 20000 && TIMER_Done(NPCS.NPC, "TooLongGoneRespawn"))
-			{
-				TIMER_Set(NPCS.NPC, "TooLongGoneRespawn", 30000); // Give him some time to get to you before trying again
-				Boba_Printf("Gone Too Long, Attempting Respawn Even Though Not Hiding");
-				Boba_Respawn();
-			}
-		}
-
-		// Make Sure He Always Appears In The Last Area With Full Health When His Death Script Is Turned On
-		if (!bobaHadDeathScript && NPCS.NPC->behaviorSet[BSET_DEATH] && NPCS.NPC->enemy
-			&& !trap->InPVS(NPCS.NPC->enemy->r.currentOrigin, NPCS.NPC->r.currentOrigin))
-		{
-			Boba_Printf("Attempting Final Battle Spawn...");
-			if (Boba_Respawn())
-			{
-				bobaHadDeathScript = qtrue;
-			}
-		}
-	}
-
-	// Occasionally A Jump Turns Into A Rocket Fly
-	if (NPCS.NPC->client->ps.groundEntityNum == ENTITYNUM_NONE
-		&& NPCS.NPC->client->ps.fd.forceJumpZStart
-		&& !Q_irand(0, 10))
-	{
-		Boba_FlyStart(NPCS.NPC);
-	}
-
-	// If Hurting, Try To Run Away
-	if (!NPCS.NPCInfo->surrenderTime && NPCS.NPC->health > 0
-		&& NPCS.NPC->health < NPCS.NPC->client->ps.stats[STAT_MAX_HEALTH] / 10)
-	{
-		Boba_Printf("Time To Surrender, Searching For Flee Point");
-
-		// Find The Closest Flee Point That I Can Get To
-		const int cp = NPC_FindCombatPoint(NPCS.NPC->r.currentOrigin, NULL, NPCS.NPC->r.currentOrigin,
-			CP_FLEE | CP_HAS_ROUTE | CP_TRYFAR | CP_HORZ_DIST_COLL, 0, -1);
-		if (cp != -1)
-		{
-			NPC_SetCombatPoint(cp);
-			NPC_SetMoveGoal(NPCS.NPC, level.combatPoints[cp].origin, 8, qtrue, cp, NULL);
-			if (NPCS.NPC->count < 6)
-			{
-				NPCS.NPCInfo->surrenderTime = level.time + Q_irand(5000, 10000) + 1000 * (6 - NPCS.NPC->count);
-			}
-			else
-			{
-				NPCS.NPCInfo->surrenderTime = level.time + Q_irand(5000, 10000);
-			}
-		}
-		else
-		{
-			Boba_Printf("  Failure");
-		}
-	}
-}
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////////////
 //
 ////////////////////////////////////////////////////////////////////////////////////////
-#ifdef SP_GAME
-bool Boba_Flee(void)
+SHR_bool Boba_Flee(void)
 {
-	const bool enemy_recently_seen = level.time - NPCS.NPCInfo->enemyLastSeenTime < 10000;
+	const SHR_bool enemy_recently_seen = level.time - NPCS.NPCInfo->enemyLastSeenTime < 10000;
 	// combatPoint is -1 when no escape point was found (e.g. maps without combat points)
-	const bool has_escape_point = NPCS.NPCInfo->combatPoint >= 0 && NPCS.NPCInfo->combatPoint < level.numCombatPoints;
-	const bool reached_escape_point = has_escape_point &&
+	const SHR_bool has_escape_point = NPCS.NPCInfo->combatPoint >= 0 && NPCS.NPCInfo->combatPoint < level.numCombatPoints;
+	const SHR_bool reached_escape_point = has_escape_point &&
 		Distance(level.combatPoints[NPCS.NPCInfo->combatPoint].origin, NPCS.NPC->SHR_currentOrigin) < 50.0f;
-	const bool has_been_gone_enough = level.time > NPCS.NPCInfo->surrenderTime || level.time - NPCS.NPCInfo->enemyLastSeenTime >
+	const SHR_bool has_been_gone_enough = level.time > NPCS.NPCInfo->surrenderTime || level.time - NPCS.NPCInfo->enemyLastSeenTime >
 		400000;
+
+#ifndef SP_GAME
+	if (!NPCS.NPC->enemy)
+	{
+		// (nobody left to come back for)
+		NPCS.NPCInfo->surrenderTime = 0;
+		NPCS.NPC->r.svFlags &= ~SVF_NOCLIENT;
+		return qfalse;
+	}
+#endif
 
 	// Is It Time To Come Back For Some More?
 	//----------------------------------------
@@ -2330,29 +2279,49 @@ bool Boba_Flee(void)
 
 			if (Boba_Respawn())
 			{
+#ifdef SP_GAME
 				return true;
+#else
+				return qtrue;
+#endif
 			}
 		}
 		else if (reached_escape_point && NPCS.NPCInfo->surrenderTime - level.time > 3000)
 		{
 			if (TIMER_Done(NPCS.NPC, "SpookPlayerTimer"))
 			{
+#ifdef SP_GAME
 				vec3_t test_direction{};
+#else
+				vec3_t test_direction = { 0 };
+#endif
 				TIMER_Set(NPCS.NPC, "SpookPlayerTimer", Q_irand(2000, 10000));
+#ifdef SP_GAME
 				switch (Q_irand(0, 1))
 				{
 				case 0:
+#else
+				if (!Q_irand(0, 1))
+				{
+#endif
 					Boba_Printf("SPOOK: Dust");
 					Boba_DustFallNear(NPCS.NPC->enemy->SHR_currentOrigin, Q_irand(1, 2));
+#ifdef SP_GAME
 					break;
 
 				case 1:
+#else
+				}
+				else
+				{
+#endif
 					Boba_Printf("SPOOK: Footsteps");
 					test_direction[0] = Q_flrand(0.0f, 1.0f) * 0.5f - 1.0f;
 					test_direction[0] += test_direction[0] > 0.0f ? 0.5f : -0.5f;
 					test_direction[1] = Q_flrand(0.0f, 1.0f) * 0.5f - 1.0f;
 					test_direction[1] += test_direction[1] > 0.0f ? 0.5f : -0.5f;
 					test_direction[2] = 1.0f;
+#ifdef SP_GAME
 					VectorMA(NPCS.NPC->enemy->SHR_currentOrigin, 400.0f, test_direction, BobaFootStepLoc);
 
 					BobaFootStepCount = Q_irand(3, 8);
@@ -2363,20 +2332,46 @@ bool Boba_Flee(void)
 
 			if (BobaFootStepCount && TIMER_Done(NPCS.NPC, "BobaFootStepFakeTimer"))
 			{
+#else
+					VectorMA(NPCS.NPC->enemy->r.currentOrigin, 400.0f, test_direction, bobaFootStepLoc);
+
+					bobaFootStepCount = Q_irand(3, 8);
+				}
+			}
+
+			if (bobaFootStepCount && TIMER_Done(NPCS.NPC, "BobaFootStepFakeTimer"))
+			{
+#endif
 				TIMER_Set(NPCS.NPC, "BobaFootStepFakeTimer", Q_irand(300, 800));
+#ifdef SP_GAME
 				BobaFootStepCount--;
 				G_SoundAtSpot(BobaFootStepLoc, G_SoundIndex(va("sound/player/footsteps/boot%d", Q_irand(1, 4))), qtrue);
 			}
 
 			if (TIMER_Done(NPCS.NPC, "ResampleEnemyDirection") && NPCS.NPC->enemy->resultspeed > 10.0f)
 			{
+#else
+				bobaFootStepCount--;
+				G_SoundAtLoc(bobaFootStepLoc, CHAN_BODY, G_SoundIndex(va("sound/player/footsteps/boot%d", Q_irand(1, 4))));
+			}
+
+			if (TIMER_Done(NPCS.NPC, "ResampleEnemyDirection") && NPCS.NPC->enemy->client
+				&& VectorLength(NPCS.NPC->enemy->client->ps.velocity) > 10.0f)
+			{
+				vec3_t moveDir = { 0 };
+#endif
 				TIMER_Set(NPCS.NPC, "ResampleEnemyDirection", Q_irand(500, 1000));
+#ifdef SP_GAME
 				AverageEnemyDirectionSamples++;
 
 				vec3_t moveDir = { 0 };
+#else
+				averageEnemyDirectionSamples++;
+#endif
 				VectorCopy(NPCS.NPC->enemy->client->ps.velocity, moveDir);
 				VectorNormalize(moveDir);
 
+#ifdef SP_GAME
 				VectorAdd(AverageEnemyDirection, moveDir, AverageEnemyDirection);
 			}
 
@@ -2386,6 +2381,9 @@ bool Boba_Flee(void)
 				VectorMA(NPCS.NPC->enemy->SHR_currentOrigin, 500.0f / (float)(AverageEnemyDirectionSamples),
 					AverageEnemyDirection, end_pos);
 				CG_DrawEdge(NPCS.NPC->enemy->SHR_currentOrigin, end_pos, EDGE_IMPACT_POSSIBLE);
+#else
+				VectorAdd(averageEnemyDirection, moveDir, averageEnemyDirection);
+#endif
 			}
 		}
 	}
@@ -2394,13 +2392,20 @@ bool Boba_Flee(void)
 		NPCS.NPCInfo->surrenderTime += 100;
 	}
 
+#ifdef SP_GAME
 	// Finish The Flame Thrower First...
 	//-----------------------------------
 	if (NPCS.NPCInfo->aiFlags & NPCAI_FLAMETHROW)
 	{
 		Boba_DoFlameThrower(NPCS.NPC);
+#else
+	// Finish The Flame Thrower First...
+	if (!TIMER_Done(NPCS.NPC, "flameTime"))
+	{
+#endif
 		NPC_FacePosition(NPCS.NPC->enemy->SHR_currentOrigin, qtrue);
 		NPC_UpdateAngles(qtrue, qtrue);
+#ifdef SP_GAME
 		return true;
 	}
 
@@ -2411,11 +2416,26 @@ bool Boba_Flee(void)
 		level.time - NPCS.NPCInfo->blockedDebounceTime > 1000
 		)
 	{
+#else
+		return qtrue;
+	}
+
+	const qboolean is_on_a_path = NPC_MoveToGoal(qtrue);
+	if (!reached_escape_point
+		&& NPCS.NPCInfo->aiFlags & NPCAI_BLOCKED
+		&& NPCS.NPC->client->NPC_class != CLASS_VEHICLE
+		&& level.time - NPCS.NPCInfo->blockedDebounceTime > 1000)
+	{
+#endif
 		if (has_escape_point && !Boba_CanSeeEnemy(NPCS.NPC) &&
 			Distance(NPCS.NPC->SHR_currentOrigin, level.combatPoints[NPCS.NPCInfo->combatPoint].origin) < 200)
 		{
 			Boba_Printf("BLOCKED: Just Teleporting There");
 			G_SetOrigin(NPCS.NPC, level.combatPoints[NPCS.NPCInfo->combatPoint].origin);
+#ifndef SP_GAME
+			VectorCopy(level.combatPoints[NPCS.NPCInfo->combatPoint].origin, NPCS.NPC->client->ps.origin);
+			trap->LinkEntity((sharedEntity_t*)NPCS.NPC);
+#endif
 		}
 		else
 		{
@@ -2423,6 +2443,7 @@ bool Boba_Flee(void)
 
 			if (is_on_a_path)
 			{
+#ifdef SP_GAME
 				if (NPC_TryJump(NPCS.NPCInfo->blockedTargetPosition))
 				{
 				}
@@ -2440,137 +2461,21 @@ bool Boba_Flee(void)
 				{
 					Boba_Printf("  Failed");
 				}
-			}
-		}
-	}
-
-	NPC_UpdateAngles(qtrue, qtrue);
-	return true;
-}
-#else // MP keeps its own version of this function
-qboolean Boba_Flee(void)
-{
-	const qboolean enemyRecentlySeen = level.time - NPCS.NPCInfo->enemyLastSeenTime < 10000 ? qtrue : qfalse;
-	// combatPoint is -1 when no escape point was found (e.g. maps without combat points)
-	const qboolean hasEscapePoint = NPCS.NPCInfo->combatPoint >= 0
-		&& NPCS.NPCInfo->combatPoint < level.numCombatPoints ? qtrue : qfalse;
-	const qboolean reachedEscapePoint = hasEscapePoint
-		&& Distance(level.combatPoints[NPCS.NPCInfo->combatPoint].origin, NPCS.NPC->r.currentOrigin) < 50.0f
-		? qtrue : qfalse;
-	const qboolean hasBeenGoneEnough = level.time > NPCS.NPCInfo->surrenderTime
-		|| level.time - NPCS.NPCInfo->enemyLastSeenTime > 400000 ? qtrue : qfalse;
-
-	if (!NPCS.NPC->enemy)
-	{
-		// (nobody left to come back for)
-		NPCS.NPCInfo->surrenderTime = 0;
-		NPCS.NPC->r.svFlags &= ~SVF_NOCLIENT;
-		return qfalse;
-	}
-
-	// Is It Time To Come Back For Some More?
-	if (!enemyRecentlySeen || reachedEscapePoint)
-	{
-		NPCS.NPC->r.svFlags |= SVF_NOCLIENT;
-		if (hasBeenGoneEnough)
-		{
-			if (level.time - NPCS.NPCInfo->enemyLastSeenTime > 400000)
-			{
-				Boba_Printf("  Gone Too Long, Attempting Respawn");
-			}
-
-			if (Boba_Respawn())
-			{
-				return qtrue;
-			}
-		}
-		else if (reachedEscapePoint && NPCS.NPCInfo->surrenderTime - level.time > 3000)
-		{
-			if (TIMER_Done(NPCS.NPC, "SpookPlayerTimer"))
-			{
-				vec3_t testDirection = { 0 };
-				TIMER_Set(NPCS.NPC, "SpookPlayerTimer", Q_irand(2000, 10000));
-				if (!Q_irand(0, 1))
-				{
-					Boba_Printf("SPOOK: Dust");
-					Boba_DustFallNear(NPCS.NPC->enemy->r.currentOrigin, Q_irand(1, 2));
-				}
-				else
-				{
-					Boba_Printf("SPOOK: Footsteps");
-					testDirection[0] = Q_flrand(0.0f, 1.0f) * 0.5f - 1.0f;
-					testDirection[0] += testDirection[0] > 0.0f ? 0.5f : -0.5f;
-					testDirection[1] = Q_flrand(0.0f, 1.0f) * 0.5f - 1.0f;
-					testDirection[1] += testDirection[1] > 0.0f ? 0.5f : -0.5f;
-					testDirection[2] = 1.0f;
-					VectorMA(NPCS.NPC->enemy->r.currentOrigin, 400.0f, testDirection, bobaFootStepLoc);
-
-					bobaFootStepCount = Q_irand(3, 8);
-				}
-			}
-
-			if (bobaFootStepCount && TIMER_Done(NPCS.NPC, "BobaFootStepFakeTimer"))
-			{
-				TIMER_Set(NPCS.NPC, "BobaFootStepFakeTimer", Q_irand(300, 800));
-				bobaFootStepCount--;
-				G_SoundAtLoc(bobaFootStepLoc, CHAN_BODY, G_SoundIndex(va("sound/player/footsteps/boot%d", Q_irand(1, 4))));
-			}
-
-			if (TIMER_Done(NPCS.NPC, "ResampleEnemyDirection") && NPCS.NPC->enemy->client
-				&& VectorLength(NPCS.NPC->enemy->client->ps.velocity) > 10.0f)
-			{
-				vec3_t moveDir = { 0 };
-				TIMER_Set(NPCS.NPC, "ResampleEnemyDirection", Q_irand(500, 1000));
-				averageEnemyDirectionSamples++;
-
-				VectorCopy(NPCS.NPC->enemy->client->ps.velocity, moveDir);
-				VectorNormalize(moveDir);
-				VectorAdd(averageEnemyDirection, moveDir, averageEnemyDirection);
-			}
-		}
-	}
-	else
-	{
-		NPCS.NPCInfo->surrenderTime += 100;
-	}
-
-	// Finish The Flame Thrower First...
-	if (!TIMER_Done(NPCS.NPC, "flameTime"))
-	{
-		NPC_FacePosition(NPCS.NPC->enemy->r.currentOrigin, qtrue);
-		NPC_UpdateAngles(qtrue, qtrue);
-		return qtrue;
-	}
-
-	const qboolean isOnAPath = NPC_MoveToGoal(qtrue);
-	if (!reachedEscapePoint
-		&& NPCS.NPCInfo->aiFlags & NPCAI_BLOCKED
-		&& NPCS.NPC->client->NPC_class != CLASS_VEHICLE
-		&& level.time - NPCS.NPCInfo->blockedDebounceTime > 1000)
-	{
-		if (hasEscapePoint && !Boba_CanSeeEnemy(NPCS.NPC)
-			&& Distance(NPCS.NPC->r.currentOrigin, level.combatPoints[NPCS.NPCInfo->combatPoint].origin) < 200)
-		{
-			Boba_Printf("BLOCKED: Just Teleporting There");
-			G_SetOrigin(NPCS.NPC, level.combatPoints[NPCS.NPCInfo->combatPoint].origin);
-			VectorCopy(level.combatPoints[NPCS.NPCInfo->combatPoint].origin, NPCS.NPC->client->ps.origin);
-			trap->LinkEntity((sharedEntity_t*)NPCS.NPC);
-		}
-		else
-		{
-			Boba_Printf("BLOCKED: Attempting Jump");
-			if (isOnAPath)
-			{
+#else
 				Boba_TryJumpTo(NPCS.NPCInfo->blockedDest);
 			}
-			else if (enemyRecentlySeen)
+			else if (enemy_recently_seen)
 			{
 				Boba_TryJumpTo(NPCS.NPCInfo->enemyLastSeenLocation);
+#endif
 			}
 		}
 	}
 
 	NPC_UpdateAngles(qtrue, qtrue);
+#ifdef SP_GAME
+	return true;
+#else
 	return qtrue;
-}
 #endif
+}

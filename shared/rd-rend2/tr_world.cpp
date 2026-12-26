@@ -318,7 +318,6 @@ static int R_PshadowSurface(msurface_t* surf, int pshadowBits) {
 	}
 
 	if (pshadowBits) {
-		//tr.pc.c_dlightSurfaces++;
 	}
 
 	return pshadowBits;
@@ -939,8 +938,10 @@ void R_AddWorldSurfaces(viewParms_t* viewParms, trRefdef_t* refdef) {
 	{
 		if (tr.world->surfacesViewCount[i] != tr.viewCount)
 			continue;
+#ifdef REND2_RENDMD
 		if (R_OUT_Far(i, tr.world->surfaces[i].cullinfo.bounds) || (R_OUT_Map() && (tr.viewParms.flags & VPF_DEPTHSHADOW) && tr.world->surfaces[i].shader->isSky))
 			continue;
+#endif /* REND2_RENDMD */
 
 		R_AddWorldSurface(
 			tr.world->surfaces + i,

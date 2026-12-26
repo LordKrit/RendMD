@@ -30,7 +30,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 // Win64
 #if defined(WIN64) || defined(_WIN64) || defined(__WIN64__)
-
 #define idx64
 
 #undef QDECL
@@ -60,7 +59,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 // Win32
 #elif defined(_WIN32) || defined(__WIN32__)
-
 #undef QDECL
 #define	QDECL __cdecl
 
@@ -88,7 +86,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 // MAC OS X
 #elif defined(MACOS_X) || defined(__APPLE_CC__)
-
 	// make sure this is defined, just for sanity's sake...
 #ifndef MACOS_X
 #define MACOS_X
@@ -114,7 +111,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 // Linux
 #elif defined(__linux__) || defined(__FreeBSD_kernel__)
-
 #include <endian.h>
 
 #if defined(__linux__)
@@ -145,7 +141,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 // BSD
 #elif defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
-
 #include <sys/types.h>
 #include <machine/endian.h>
 
@@ -297,7 +292,6 @@ static uint32_t LongSwap(const uint32_t v)
 {
 	return _byteswap_ulong(v);
 }
-
 #else
 // clang, gcc < 4.3 and others
 

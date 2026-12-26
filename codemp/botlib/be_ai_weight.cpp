@@ -40,7 +40,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "l_utils.h"
 #include "l_script.h"
 #include "l_precomp.h"
-#include "l_struct.h"
 #include "l_libvar.h"
 #include "aasfile.h"
 #include "botlib.h"
@@ -356,7 +355,6 @@ weightconfig_t* ReadWeightConfig(char* filename)
 			} //end if
 			if (strcmp(filename, config->filename) == 0)
 			{
-				//botimport.Print( PRT_MESSAGE, "retained %s\n", filename );
 				return config;
 			} //end if
 		} //end for
@@ -486,119 +484,6 @@ weightconfig_t* ReadWeightConfig(char* filename)
 	//
 	return config;
 } //end of the function ReadWeightConfig
-#if 0
-//===========================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
-qboolean WriteFuzzyWeight(FILE* fp, fuzzyseperator_t* fs)
-{
-	if (fs->type == WT_BALANCE)
-	{
-		if (fprintf(fp, " return balance(") < 0) return qfalse;
-		if (!WriteFloat(fp, fs->weight)) return qfalse;
-		if (fprintf(fp, ",") < 0) return qfalse;
-		if (!WriteFloat(fp, fs->minweight)) return qfalse;
-		if (fprintf(fp, ",") < 0) return qfalse;
-		if (!WriteFloat(fp, fs->maxweight)) return qfalse;
-		if (fprintf(fp, ");\n") < 0) return qfalse;
-	} //end if
-	else
-	{
-		if (fprintf(fp, " return ") < 0) return qfalse;
-		if (!WriteFloat(fp, fs->weight)) return qfalse;
-		if (fprintf(fp, ";\n") < 0) return qfalse;
-	} //end else
-	return qtrue;
-} //end of the function WriteFuzzyWeight
-//===========================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
-qboolean WriteFuzzySeperators_r(FILE* fp, fuzzyseperator_t* fs, int indent)
-{
-	if (!WriteIndent(fp, indent)) return qfalse;
-	if (fprintf(fp, "switch(%d)\n", fs->index) < 0) return qfalse;
-	if (!WriteIndent(fp, indent)) return qfalse;
-	if (fprintf(fp, "{\n") < 0) return qfalse;
-	indent++;
-	do
-	{
-		if (!WriteIndent(fp, indent)) return qfalse;
-		if (fs->next)
-		{
-			if (fprintf(fp, "case %d:", fs->value) < 0) return qfalse;
-		} //end if
-		else
-		{
-			if (fprintf(fp, "default:") < 0) return qfalse;
-		} //end else
-		if (fs->child)
-		{
-			if (fprintf(fp, "\n") < 0) return qfalse;
-			if (!WriteIndent(fp, indent)) return qfalse;
-			if (fprintf(fp, "{\n") < 0) return qfalse;
-			if (!WriteFuzzySeperators_r(fp, fs->child, indent + 1)) return qfalse;
-			if (!WriteIndent(fp, indent)) return qfalse;
-			if (fs->next)
-			{
-				if (fprintf(fp, "} //end case\n") < 0) return qfalse;
-			} //end if
-			else
-			{
-				if (fprintf(fp, "} //end default\n") < 0) return qfalse;
-			} //end else
-		} //end if
-		else
-		{
-			if (!WriteFuzzyWeight(fp, fs)) return qfalse;
-		} //end else
-		fs = fs->next;
-	} while (fs);
-	indent--;
-	if (!WriteIndent(fp, indent)) return qfalse;
-	if (fprintf(fp, "} //end switch\n") < 0) return qfalse;
-	return qtrue;
-} //end of the function WriteItemFuzzyWeights_r
-//===========================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
-qboolean WriteWeightConfig(char* filename, weightconfig_t* config)
-{
-	int i;
-	FILE* fp;
-	weight_t* ifw;
-
-	fp = fopen(filename, "wb");
-	if (!fp) return qfalse;
-
-	for (i = 0; i < config->numweights; i++)
-	{
-		ifw = &config->weights[i];
-		if (fprintf(fp, "\nweight \"%s\"\n", ifw->name) < 0) return qfalse;
-		if (fprintf(fp, "{\n") < 0) return qfalse;
-		if (ifw->firstseperator->index > 0)
-		{
-			if (!WriteFuzzySeperators_r(fp, ifw->firstseperator, 1)) return qfalse;
-		} //end if
-		else
-		{
-			if (!WriteIndent(fp, 1)) return qfalse;
-			if (!WriteFuzzyWeight(fp, ifw->firstseperator)) return qfalse;
-		} //end else
-		if (fprintf(fp, "} //end weight\n") < 0) return qfalse;
-	} //end for
-	fclose(fp);
-	return qtrue;
-} //end of the function WriteWeightConfig
-#endif
 //===========================================================================
 //
 // Parameter:				-
@@ -788,87 +673,6 @@ void EvolveWeightConfig(weightconfig_t* config)
 		EvolveFuzzySeperator_r(config->weights[i].firstseperator);
 	} //end for
 } //end of the function EvolveWeightConfig
-//===========================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
-void ScaleFuzzySeperator_r(fuzzyseperator_t* fs, const float scale)
-{
-	if (fs->child)
-	{
-		ScaleFuzzySeperator_r(fs->child, scale);
-	} //end if
-	else if (fs->type == WT_BALANCE)
-	{
-		//
-		fs->weight = (fs->maxweight + fs->minweight) * scale;
-		//get the weight between bounds
-		if (fs->weight < fs->minweight) fs->weight = fs->minweight;
-		else if (fs->weight > fs->maxweight) fs->weight = fs->maxweight;
-	} //end else if
-	if (fs->next) ScaleFuzzySeperator_r(fs->next, scale);
-} //end of the function ScaleFuzzySeperator_r
-//===========================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
-void ScaleWeight(weightconfig_t* config, char* name, float scale)
-{
-	if (scale < 0) scale = 0;
-	else if (scale > 1) scale = 1;
-	for (int i = 0; i < config->numweights; i++)
-	{
-		if (strcmp(name, config->weights[i].name) == 0)
-		{
-			ScaleFuzzySeperator_r(config->weights[i].firstseperator, scale);
-			break;
-		} //end if
-	} //end for
-} //end of the function ScaleWeight
-//===========================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
-void ScaleFuzzySeperatorBalanceRange_r(fuzzyseperator_t* fs, const float scale)
-{
-	if (fs->child)
-	{
-		ScaleFuzzySeperatorBalanceRange_r(fs->child, scale);
-	} //end if
-	else if (fs->type == WT_BALANCE)
-	{
-		const float mid = (fs->minweight + fs->maxweight) * 0.5;
-		//get the weight between bounds
-		fs->maxweight = mid + (fs->maxweight - mid) * scale;
-		fs->minweight = mid + (fs->minweight - mid) * scale;
-		if (fs->maxweight < fs->minweight)
-		{
-			fs->maxweight = fs->minweight;
-		} //end if
-	} //end else if
-	if (fs->next) ScaleFuzzySeperatorBalanceRange_r(fs->next, scale);
-} //end of the function ScaleFuzzySeperatorBalanceRange_r
-//===========================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
-void ScaleFuzzyBalanceRange(weightconfig_t* config, float scale)
-{
-	if (scale < 0) scale = 0;
-	else if (scale > 100) scale = 100;
-	for (int i = 0; i < config->numweights; i++)
-	{
-		ScaleFuzzySeperatorBalanceRange_r(config->weights[i].firstseperator, scale);
-	} //end for
-} //end of the function ScaleFuzzyBalanceRange
 //===========================================================================
 //
 // Parameter:				-

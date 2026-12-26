@@ -37,7 +37,7 @@ points, the saber's hits, the cut faces (BG_SliceOwnedModes) - as single player 
 */
 #include "qcommon/q_shared.h"
 #include "rd-common/tr_types.h"
-#include "rd-vanilla/tr_saberslice.h"
+#include "rd-common/tr_saberslice.h"
 #include "bg_sliceowned.h"
 
 static_assert(BG_SLICEOWNED_KEEP == SLICE_KEEP && BG_SLICEOWNED_PLANE == SLICE_PLANE && BG_SLICEOWNED_GONE == SLICE_GONE, "the renderers' modes");

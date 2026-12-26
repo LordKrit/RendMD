@@ -784,8 +784,8 @@ window_t WIN_Init(const windowDesc_t* window_desc, glconfig_t* glConfig)
 
 	// Window render surface cvars
 	r_stencilbits = Cvar_Get("r_stencilbits", "8", CVAR_ARCHIVE_ND | CVAR_LATCH);
-	r_depthbits = Cvar_Get("r_depthbits", "0", CVAR_ARCHIVE_ND | CVAR_LATCH);
-	r_colorbits = Cvar_Get("r_colorbits", "0", CVAR_ARCHIVE_ND | CVAR_LATCH);
+	r_depthbits = Cvar_Get("r_depthbits", "24", CVAR_ARCHIVE_ND | CVAR_LATCH);
+	r_colorbits = Cvar_Get("r_colorbits", "32", CVAR_ARCHIVE_ND | CVAR_LATCH);
 	r_ignorehwgamma = Cvar_Get("r_ignorehwgamma", "0", CVAR_ARCHIVE_ND | CVAR_LATCH);
 	r_ext_multisample = Cvar_Get("r_ext_multisample", "8", CVAR_ARCHIVE_ND | CVAR_LATCH);
 	r_ext_multisample_default_fb = Cvar_Get("r_ext_multisample_default_fb", "1", CVAR_ROM);
@@ -864,9 +864,6 @@ void WIN_Shutdown()
 
 	SDL_QuitSubSystem(SDL_INIT_VIDEO);
 }
-
-static void GLimp_EnableLogging(qboolean enable)
-{}
 
 void GLimp_LogComment(char* comment)
 {}

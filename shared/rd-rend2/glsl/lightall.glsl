@@ -38,6 +38,7 @@ layout(std140) uniform Camera
 	vec3 u_ViewForward;
 	vec3 u_ViewLeft;
 	vec3 u_ViewUp;
+#ifdef REND2_RENDMD
 	mat4 u_AAAPrevViewProjection;	// r_aaa, see aaaConst_t in tr_local.h
 	vec4 u_AAA0;	// on, reflections, contact shadows, map lights
 	vec4 u_AAA1;	// sabers, noise frame, steps, distance
@@ -53,6 +54,7 @@ layout(std140) uniform Camera
 	vec4 u_AAABladeA[8];
 	vec4 u_AAABladeB[8];
 	vec4 u_Out[6];		// open worlds: on, shadow maps reach, tan of the sun's height; sun; sky; light from the sand; map corner, 1 / size, size; town
+#endif /* REND2_RENDMD */
 };
 
 layout(std140) uniform Entity
@@ -462,6 +464,7 @@ layout(std140) uniform Camera
 	vec3 u_ViewForward;
 	vec3 u_ViewLeft;
 	vec3 u_ViewUp;
+#ifdef REND2_RENDMD
 	mat4 u_AAAPrevViewProjection;	// r_aaa, see aaaConst_t in tr_local.h
 	vec4 u_AAA0;	// on, reflections, contact shadows, map lights
 	vec4 u_AAA1;	// sabers, noise frame, steps, distance
@@ -477,6 +480,7 @@ layout(std140) uniform Camera
 	vec4 u_AAABladeA[8];
 	vec4 u_AAABladeB[8];
 	vec4 u_Out[6];
+#endif /* REND2_RENDMD */
 };
 
 layout(std140) uniform Entity
@@ -509,13 +513,19 @@ layout(std140) uniform Lights
 	uniform mat4 u_ShadowMvp2;
 	uniform mat4 u_ShadowMvp3;
 	int u_NumLights;
+#ifdef REND2_RENDMD
+	float u_Rend2Exposure;	// what rend2 would show this scene with, see GameLight
+	float u_Rend2White;
+#endif /* REND2_RENDMD */
 	Light u_Lights[32];
 };
 
 uniform int u_LightMask;
 uniform sampler2D u_DiffuseMap;
+#ifdef REND2_RENDMD
 uniform sampler2D u_AAAHistoryMap;
 uniform sampler2D u_AAADepthMap;
+#endif /* REND2_RENDMD */
 
 #if defined(USE_LIGHTMAP)
 uniform sampler2D u_LightMap;
@@ -733,6 +743,7 @@ float sunShadow(in vec3 viewOrigin, in vec3 viewDir, in vec3 biasOffset, in samp
 }
 #endif
 
+#ifdef REND2_RENDMD
 #if defined(USE_SHADOWMAP)
 // open worlds: the cascades are wide, so the way off the surface grows with the size of their dots
 float OutShadow(vec3 P, vec3 Ng, vec3 L, float dist, in sampler2DArrayShadow maps)
@@ -751,6 +762,7 @@ float OutShadow(vec3 P, vec3 Ng, vec3 L, float dist, in sampler2DArrayShadow map
 }
 #endif
 
+#endif /* REND2_RENDMD */
 #if defined(USE_PARALLAXMAP)
 float RayIntersectDisplaceMap(in vec2 inDp, in vec2 ds, in sampler2D normalMap, in float parallaxBias)
 {
@@ -978,6 +990,42 @@ vec3 CalcDiffuse(
 #endif
 }
 
+#ifdef REND2_RENDMD
+// Solid sabers off: the lights of the game (sabers, shots) look as in rend2. There they are added to the finished colour of a
+// surface, not in linear light, where the same light would be far too strong in a dark room and lost in a bright one.
+bool FlatSabers() { return u_AAA0.x > 0.5 && u_AAA1.x < 0.0; }
+vec3 Painted(vec3 c) { return pow(max(c, vec3(0.0)), vec3(0.4545455)); }
+// rend2's tone curve (tonemap.glsl) and the way back
+vec3 Rend2Curve(vec3 x) { return (0.22 * x * x + 0.03 * x + 0.002) / (0.22 * x * x + 0.30 * x + 0.06) - 0.01 / 0.30; }
+vec3 Rend2Before(vec3 y)
+{
+	y += 0.01 / 0.30;
+	vec3 a = 0.22 * (1.0 - y), b = 0.03 - 0.30 * y, c = 0.002 - 0.06 * y;
+	return (-b + sqrt(max(b * b - 4.0 * a * c, vec3(0.0)))) / (2.0 * a);
+}
+// the film curve of this look (fsFinal in tr_aaa.cpp: contrast, ACES) and the way back
+vec3 Film(vec3 x)
+{
+	x = 0.18 * pow(max(x, vec3(1e-6)) / 0.18, vec3(1.08));
+	return Painted((x * (x + 0.0245786) - 0.000090537) / (x * (0.983729 * x + 0.4329510) + 0.238081));
+}
+vec3 FilmBefore(vec3 y)
+{
+	y = pow(y, vec3(2.2));
+	vec3 a = 1.0 - 0.983729 * y, b = 0.0245786 - 0.4329510 * y, c = 0.000090537 + 0.238081 * y;
+	return 0.18 * pow((-b + sqrt(b * b + 4.0 * a * c)) / (2.0 * a) / 0.18, vec3(1.0 / 1.08));
+}
+vec3 GameLight(vec3 scene, vec3 light)
+{
+	if (max(light.r, max(light.g, light.b)) <= 0.0)
+		return scene;
+	float scale = -u_AAA1.x;	// what a white picture is worth in the scene
+	vec3 now = min(Film(scene / scale), vec3(0.96));
+	vec3 lit = clamp(Rend2Curve(Rend2Before(now * u_Rend2White) + light * u_Rend2Exposure) / u_Rend2White, now, vec3(0.97));
+	return scene + (FilmBefore(lit) - FilmBefore(now)) * scale;
+}
+
+#endif /* REND2_RENDMD */
 float CalcLightAttenuation(float normDist)
 {
 	// zero light at 1.0, approximating q3 style
@@ -1062,6 +1110,7 @@ float getLightDepth(in vec3 Vec, in float f)
 }
 #endif
 
+#ifdef REND2_RENDMD
 // ---------------------------------------------------------------- the rooms (rendmd/<map>/scene.cfg)
 // strength of the baked light here, blended over 64 units at the borders
 float AAARoomDim(vec3 P)
@@ -1088,6 +1137,7 @@ vec3 AAALampTint(vec3 P)
 // ---------------------------------------------------------------- r_aaa (tr_aaa.cpp)
 float AAANoise(float seed)
 {
+	if (u_AAA1.y < 0.0) return 0.5;	// no temporal smoothing: nothing would average the noise
 	vec2 p = gl_FragCoord.xy + 5.588238 * (u_AAA1.y + seed * 17.0);
 	return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
 }
@@ -1097,10 +1147,26 @@ float AAAEyeDistance(float d)
 	return u_AAA2.x / (d * 2.0 - 1.0 + u_AAA2.y);
 }
 
-// follow a ray through the depth of the view. result: rgb last frame's light there, a how much to trust it
-vec4 AAAReflection(vec3 P, vec3 N, vec3 R, float NE, float roughness)
+// the depth of the pixel itself. The smoothed one lies between a figure's edge and the ground behind it, where nothing is
+float AAAPixelDistance(vec2 u)
 {
-	float dist = u_AAA1.w * mix(1.0, 0.4, roughness);
+	return AAAEyeDistance(texelFetch(u_AAADepthMap, clamp(ivec2(u * vec2(textureSize(u_AAADepthMap, 0))), ivec2(0), textureSize(u_AAADepthMap, 0) - 1), 0).r);
+}
+
+// the nearest thing in the four pixels the smoothed depth is made of
+float AAANearestDistance(vec2 u)
+{
+	ivec2 size = textureSize(u_AAADepthMap, 0) - 1, p = ivec2(floor(u * vec2(size + 1) - 0.5));
+	float d = 1e6;
+	for (int i = 0; i < 4; i++)
+		d = min(d, AAAEyeDistance(texelFetch(u_AAADepthMap, clamp(p + ivec2(i & 1, i >> 1), ivec2(0), size), 0).r));
+	return d;
+}
+
+// follow a ray through the depth of the view. result: rgb last frame's light there, a how much to trust it
+vec4 AAAReflection(vec3 P, vec3 N, vec3 R, vec3 bumpR, float NE, float roughness)
+{
+	float dist = u_AAA1.w * (u_AAA1.y < 0.0 ? 0.8 : mix(1.0, 0.4, roughness));	// nothing smooths: all pixels look at the same places
 	vec3 start = P + N * (0.6 + 0.0015 * length(P - u_ViewOrigin));
 	vec4 a = u_viewProjectionMatrix * vec4(start, 1.0);
 	vec4 b = u_viewProjectionMatrix * vec4(start + R * dist, 1.0);
@@ -1114,35 +1180,62 @@ vec4 AAAReflection(vec3 P, vec3 N, vec3 R, float NE, float roughness)
 	vec3 s0 = vec3(a.xy / a.w * 0.5 + 0.5, 1.0 / a.w), s1 = vec3(b.xy / b.w * 0.5 + 0.5, 1.0 / b.w), sd = s1 - s0;
 	// cut at the edge of the view
 	vec2 lim = (mix(vec2(0.0), vec2(1.0), greaterThan(sd.xy, vec2(0.0))) - s0.xy) / (sd.xy + vec2(1e-7) * sign(sd.xy + 1e-9));
+	if (u_AAA1.y < 0.0) lim = mix(lim, vec2(1.0), lessThan(abs(sd.xy), vec2(1e-5)));	// straight up or across the view: no edge in its way there
 	float tEnd = clamp(min(lim.x, lim.y), 0.0, 1.0);
 	vec2 size = vec2(textureSize(u_AAADepthMap, 0));
 	if (length(sd.xy * tEnd * size) < 1.5) return vec4(0.0);
 
 	int steps = int(u_AAA1.z);
-	float jitter = AAANoise(0.0), tPrev = 0.0, tHit = -1.0;
+	float nearest = min(1.0 / s0.z, 1.0 / s1.z);	// nothing nearer to the eye than the ray itself can be what it hits
+	float jitter = AAANoise(0.0), tPrev = 0.0, tHit = -1.0, best = 5.0, ahead = 1e6, rayPrev = 1.0 / s0.z;
+	bool front = true;
 	for (int i = 0; i < steps; i++)
 	{
 		float f = (float(i) + jitter) / float(steps);
 		float t = tEnd * f * mix(f, 1.0, 0.35);	// finer near the surface
 		vec3 s = s0 + sd * t;
 		float d = textureLod(u_AAADepthMap, s.xy, 0.0).r;
-		if (d >= 0.3 && d < 0.999999)
+		if (d >= 0.3)
 		{
-			float ray = 1.0 / s.z, behind = ray - AAAEyeDistance(d);
-			float reach = abs(ray - 1.0 / (s0.z + sd.z * tPrev));
-			if (behind > 0.0 && behind < 5.0 + ray * 0.012 + reach) { tHit = t; break; }
+			float ray = 1.0 / s.z, behind = d < 0.999999 ? ray - AAAEyeDistance(d) : -1e6, at = t, past0 = behind, near = 0.0;
+			// it was behind something, and came out and into this one since the last look
+			bool other = u_AAA1.y < 0.0 && !front && behind > 0.0 && ray - behind > rayPrev;
+			float from = rayPrev; rayPrev = ray;
+			if (behind > 0.0 && (front || other || (u_AAA1.y >= 0.0 && behind < 14.0 + 0.02 * ray)))
+			{
+				float over = 0.0;
+				if (front || other)	// it went through something since the last look: where?
+				{
+					float lo = tPrev;
+					for (int k = 0; k < 6; k++)
+					{
+						float m = 0.5 * (lo + at); vec3 c = s0 + sd * m;
+						float past = 1.0 / c.z - AAAEyeDistance(textureLod(u_AAADepthMap, c.xy, 0.0).r);
+						if (past > 0.0 && (front || 1.0 / c.z - past > from)) { at = m; behind = past; }
+						else { lo = m; ahead = past > 0.0 ? 1e6 : -past; }
+					}
+					over = at;
+					// at a step in depth both sides count, the one the ray came nearest to wins (the front side only until a real hit)
+					// (without smoothing only at a real step: on a plain front it was chance which side is nearer, and every other row went on through it)
+					if (ahead < behind) { near = u_AAA1.y < 0.0 && behind < 14.0 + 0.02 * ray ? 0.0 : 1.0; at = lo; behind = ahead; }
+					ray = 1.0 / (s0.z + sd.z * at);
+				}
+				// a big gap: it went past behind something. on it goes, but the nearest such place is kept: a stepped ceiling
+				// hides its own next step, and giving up there left pale patches with ragged edges
+				float gap = near + behind / (14.0 + 0.02 * ray);
+				// it only passed behind a figure in front: no reflection of that one around its own outline
+				if (AAANearestDistance((s0 + sd * (front || other ? over : at)).xy) < nearest - 2.0) gap = 9.0;
+				else if (near == 0.0 && AAAPixelDistance((s0 + sd * at).xy) > ray + 14.0 + 0.02 * ray) gap = 9.0;
+				if (gap < best) { best = gap; tHit = at; }
+				if (gap <= 1.0 && near == 0.0) break;
+			}
+			front = past0 <= 0.0; ahead = front ? -past0 : 1e6;
 		}
 		tPrev = t;
 	}
 	if (tHit < 0.0) return vec4(0.0);
-	for (int i = 0; i < 5; i++)
-	{
-		float t = 0.5 * (tPrev + tHit); vec3 s = s0 + sd * t;
-		if (1.0 / s.z > AAAEyeDistance(textureLod(u_AAADepthMap, s.xy, 0.0).r)) tHit = t; else tPrev = t;
-	}
+	float sure = 1.0 - smoothstep(1.0, 5.0, best);
 	vec3 h = s0 + sd * tHit;
-	float gap = 1.0 / h.z - AAAEyeDistance(textureLod(u_AAADepthMap, h.xy, 0.0).r);
-	if (gap > 14.0 + 0.02 / h.z) return vec4(0.0);
 
 	// the point that was hit, where it was last frame
 	vec2 n = h.xy * 2.0 - 1.0, dn = full.xy - n * full.w, nu = n * a.w - a.xy;
@@ -1152,10 +1245,23 @@ vec4 AAAReflection(vec3 P, vec3 N, vec3 R, float NE, float roughness)
 	vec2 u = q.xy / q.w * 0.5 + 0.5;
 	if (q.w <= 0.0 || any(lessThan(u, vec2(0.0))) || any(greaterThan(u, vec2(1.0)))) u = h.xy;
 	// rough surfaces see a wider cone
-	float cone = roughness * roughness * 0.75 * length((h.xy - s0.xy) * size);
+	float cone = roughness * roughness * (u_AAA1.y < 0.0 ? 1.1 : 0.75) * length((h.xy - s0.xy) * size);
+	if (u_AAA1.y < 0.0)
+	{
+		// the ray left the flat surface, so that neighbours find the same thing. Its bumps bend and soften what is seen there
+		vec4 k = u_AAAPrevViewProjection * vec4(X + (bumpR - R) * dist * clamp(along, 0.0, 1.0), 1.0);
+		if (k.w > 0.0 && q.w > 0.0)
+		{
+			vec2 off = k.xy / k.w * 0.5 + 0.5 - q.xy / q.w * 0.5 - 0.5;
+			float far = length(off * size), most = 0.06 * size.y;
+			off *= min(1.0, most / max(far, 1e-3));
+			u = clamp(u + off * 0.33, vec2(0.0), vec2(1.0));
+			cone = max(cone, min(far, most));
+		}
+	}
 	vec3 c = textureLod(u_AAAHistoryMap, u, clamp(log2(max(cone, 1.0)), 0.0, u_AAA2.z)).rgb;
 	vec2 e = min(h.xy, 1.0 - h.xy);
-	float trust = smoothstep(0.0, 0.10, e.x) * smoothstep(0.0, 0.10, e.y);
+	float trust = sure * smoothstep(0.0, 0.10, e.x) * smoothstep(0.0, 0.10, e.y);
 	trust *= 1.0 - smoothstep(0.36, 0.56, roughness);
 	trust *= 1.0 - smoothstep(0.45, 1.0, along);
 	return vec4(c / (1.0 + max(dot(c, vec3(0.2126, 0.7152, 0.0722)) - 4.0, 0.0) * 0.12), trust * u_AAA2.w);
@@ -1180,7 +1286,7 @@ float AAAContactShadow(vec3 P, vec3 N, vec3 L, float NL)
 		float z = textureLod(u_AAADepthMap, u, 0.0).r;
 		if (z < 0.3) continue;
 		float behind = s.w - AAAEyeDistance(z);
-		if (behind > 0.15 + eye * 0.0012 && behind < 7.0 + eye * 0.006) { occ = 1.0 - f * f * 0.7; break; }
+		if (behind > 0.15 + eye * 0.0012 && behind < 7.0 + eye * 0.006 && abs(s.w - AAAPixelDistance(u) - 3.5) < 3.5 + eye * 0.006) { occ = 1.0 - f * f * 0.7; break; }
 	}
 	return 1.0 - occ * fade;
 }
@@ -1215,7 +1321,9 @@ float AAASpecularOcclusion(float NE, float ao, float roughness)
 }
 #endif
 
+#endif /* REND2_RENDMD */
 #if defined(PER_PIXEL_LIGHTING)
+#ifdef REND2_RENDMD
 // ---------------------------------------------------------------- skin, hair, eyes (u_SkinParams.w: -1 skin, -2 hair, -3 eye; > 0 is the map maker's own skin and stays as it was)
 vec3 AAAOrganic(vec3 N, vec3 n, vec3 L, vec3 E, float NE, vec3 diffuse, vec3 specular, float alpha, out vec3 shine)
 {
@@ -1314,6 +1422,7 @@ vec3 AAABladeLight(int b, Light light, int id, float mapped, vec3 P, vec3 N, vec
 	return diffuse * (I * nl) + min(spec, vec3(4.0));
 }
 
+#endif /* REND2_RENDMD */
 vec3 CalcDynamicLightContribution(
 	in float roughness,
 	in vec3 N,
@@ -1327,6 +1436,9 @@ vec3 CalcDynamicLightContribution(
 {
 	vec3 outColor = vec3(0.0);
 	vec3 position = viewOrigin - viewDir;
+#ifdef REND2_RENDMD
+	bool flatSabers = FlatSabers();	// rend2's own formula, for GameLight
+#endif /* REND2_RENDMD */
 
 	for ( int i = 0; i < min(u_NumLights, MAX_DLIGHTS); i++ )
 	{
@@ -1338,18 +1450,22 @@ vec3 CalcDynamicLightContribution(
 		vec3  L  = light.origin.xyz - position;
 		float sqrLightDist = dot(L, L);
 
+#ifdef REND2_RENDMD
 		if (light.origin.w > 1.5)
 		{
 			outColor += light.color * AAABladeLight(int(light.origin.w * 0.5) - 1, light, i, mod(light.origin.w, 2.0), position, N, vertexNormal, E, NE, diffuse, specular, roughness);
 			continue;
 		}
+#endif /* REND2_RENDMD */
 		float attenuation = CalcLightAttenuation(light.radius * light.radius / sqrLightDist);
-		if (u_AAA0.x > 0.5)
+#ifdef REND2_RENDMD
+		if (u_AAA0.x > 0.5 && !flatSabers)
 		{	// inverse square, brought to zero at the radius
 			float q = sqrLightDist / (light.radius * light.radius), w = clamp(1.0 - q * q, 0.0, 1.0);
 			attenuation = 4.5 * w * w / (1.0 + 26.0 * q);
 			if (attenuation <= 0.0) continue;
 		}
+#endif /* REND2_RENDMD */
 
 		#if defined(USE_DSHADOWS)
 			vec3 sampleVector = L;
@@ -1363,14 +1479,16 @@ vec3 CalcDynamicLightContribution(
 		#endif
 
 		float NL = clamp(dot(N, L), 0.0, 1.0);
-		if (u_AAA0.x > 0.5 && u_AAA0.z > 0.0 && attenuation * NL > 0.02)
+#ifdef REND2_RENDMD
+		if (u_AAA0.x > 0.5 && !flatSabers && u_AAA0.z > 0.0 && attenuation * NL > 0.02)
 			attenuation *= AAAContactShadow(position, vertexNormal, L, NL);
-		if (u_AAA0.x > 0.5 && u_SkinParams.w < -0.5)
+		if (u_AAA0.x > 0.5 && !flatSabers && u_SkinParams.w < -0.5)
 		{
 			vec3 shine, d3 = AAAOrganic(N, vertexNormal, L, E, NE, diffuse, specular, roughness, shine);
 			outColor += light.color * attenuation * (d3 + shine);
 			continue;
 		}
+#endif /* REND2_RENDMD */
 		#if defined(USE_SPECULARMAP)
 		vec3  H  = normalize(L + E);
 		float LH = clamp(dot(L, H), 0.0, 1.0);
@@ -1407,15 +1525,19 @@ vec3 CalcDynamicLightContribution(
 }
 #endif
 
+#ifdef REND2_RENDMD
 
+#endif /* REND2_RENDMD */
 float luma(vec3 color)
 {
 	const vec3 weight = vec3(0.2126, 0.7152, 0.0722);
 	return dot(color, weight);
 }
 
+#ifdef REND2_RENDMD
 vec3 AAAView = vec3(0.0, 0.0, 0.0);	// r_aaaDebug 4: red = traced, green = roughness, blue = brightness found
 
+#endif /* REND2_RENDMD */
 vec3 CalcIBLContribution(
 	in float roughness,
 	in vec3 N,
@@ -1435,6 +1557,7 @@ vec3 CalcIBLContribution(
 	vec3 R = reflect(-E, N) - parallax;
 	vec4 cubeLightColor = textureLod(u_CubeMap, R, roughness * ROUGHNESS_MIPS) * u_EnableTextures.w;
 
+#ifdef REND2_RENDMD
 	if (u_AAA0.x > 0.5)
 	{
 		// HDR probe: only pull it towards the light of this spot, it was taken a few steps away
@@ -1444,24 +1567,30 @@ vec3 CalcIBLContribution(
 		{
 			vec3 G = cross(dFdx(viewDir), dFdy(viewDir));	// the flat side of the surface, without its normal map
 			G *= sign(dot(G, E)) / max(length(G), 1e-12);
-			vec3 Rs = reflect(-E, normalize(mix(G, N, 0.6)));
-			float ja = AAANoise(5.0) * 6.2832, jr = roughness * roughness * 0.55 * sqrt(AAANoise(9.0));
+			vec3 bumpR = reflect(-E, normalize(mix(G, N, 0.6)));
+			vec3 Rs = u_AAA1.y < 0.0 ? reflect(-E, G) : bumpR;	// nothing smooths the edges: neighbours have to agree on hit or miss
+			float ja = AAANoise(5.0) * 6.2832, jr = u_AAA1.y < 0.0 ? 0.0 : roughness * roughness * 0.55 * sqrt(AAANoise(9.0));
 			vec3 jt = normalize(cross(Rs, abs(Rs.z) < 0.9 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0)));
 			Rs = normalize(Rs + (jt * cos(ja) + cross(Rs, jt) * sin(ja)) * jr);
 			if (dot(Rs, G) < 0.02) Rs = normalize(Rs + G * (0.04 - dot(Rs, G)));
-			vec4 ssr = AAAReflection(viewOrigin - viewDir, G, Rs, NE, roughness);
+			vec4 ssr = AAAReflection(viewOrigin - viewDir, G, Rs, bumpR, NE, roughness);
 			cubeLightColor.rgb = mix(cubeLightColor.rgb, ssr.rgb, ssr.a);
 			AAAView = vec3(ssr.a, roughness, luma(ssr.rgb));
 		}
 	}
 	else
+#endif /* REND2_RENDMD */
 	// Scale reflection based on current light luminance / max luminance of the cubemap 
 	cubeLightColor.rgb *= clamp(luma(lighting) / cubeLightColor.a, 0.0, 1.0);
 
 	// Base BRDF
 	#if !defined(USE_CLOTH_BRDF)
 		vec2 EnvBRDF = texture(u_EnvBrdfMap, vec2(roughness, NE)).rg;
+#ifndef REND2_RENDMD
+		return cubeLightColor.rgb * (specular.rgb * EnvBRDF.x + EnvBRDF.y);
+#else /* REND2_RENDMD */
 		return cubeLightColor.rgb * (specular.rgb * EnvBRDF.x + EnvBRDF.y * (u_AAA0.x > 0.5 ? clamp(luma(specular.rgb) * 16.0, 0.0, 1.0) : 1.0));
+#endif /* REND2_RENDMD */
 	// Cloth BRDF
 	#else
 		float EnvBRDF = texture(u_EnvBrdfMap, vec2(roughness, NE)).b;
@@ -1606,6 +1735,7 @@ vec3 SliceSeam()
 }
 #endif
 
+#ifdef REND2_RENDMD
 #if defined(PER_PIXEL_LIGHTING)
 // ---------------------------------------------------------------- open worlds (tr_outdoor.cpp)
 uniform sampler2DArray u_OutAlb;	// sand, hard clay, dark gravel, sandstone; height in alpha
@@ -1777,6 +1907,7 @@ float OutSun(vec3 P, float near, float eye)
 }
 #endif
 
+#endif /* REND2_RENDMD */
 void main()
 {
 	vec3 viewDir, lightColor, ambientColor;
@@ -1784,11 +1915,13 @@ void main()
 
 	vec2 texCoords = var_TexCoords.xy;
 	vec2 lmCoords = var_TexCoords.zw;
+#ifdef REND2_RENDMD
 #if defined(PER_PIXEL_LIGHTING)
 	vec3 AAAWorld = u_ViewOrigin - var_ViewDir.xyz;
 #else
 	vec3 AAAWorld = var_Position;
 #endif
+#endif /* REND2_RENDMD */
 #if defined(PER_PIXEL_LIGHTING)
 	// Unpack tangent view direction
 	vec3 tangentViewDir = vec3(var_LightDir.w, var_Normal.w, var_ViewDir.w);
@@ -1797,10 +1930,14 @@ void main()
 #endif
 
 	vec4 diffuse = texture(u_DiffuseMap, texCoords);
-	if (u_NormalScale.w < -0.5)	// RendMD: soften the picture (-1 - amount)
+#ifndef REND2_RENDMD
+	diffuse.a *= var_Color.a;
+#else /* REND2_RENDMD */
+	if (u_NormalScale.w < -0.5)	// RendMD9: soften the picture (-1 - amount)
 		diffuse.rgb = mix(diffuse.rgb, texture(u_DiffuseMap, texCoords, 2.6).rgb, clamp(-1.0 - u_NormalScale.w, 0.0, 1.0));
 	bool outThing = u_Out[0].x > 0.5 && u_EnableTextures.x > 7.5;	// the world of an open map: the alpha of its corners is sky, not alpha
 	if (!outThing) diffuse.a *= var_Color.a;
+#endif /* REND2_RENDMD */
 #if defined(USE_ALPHA_TEST)
 	if (u_AlphaTestType == ALPHA_TEST_GT0)
 	{
@@ -1851,8 +1988,10 @@ void main()
 
 #if defined(USE_LIGHTMAP)
 	vec4 lightmapColor = texture(u_LightMap, lmCoords);
+#ifdef REND2_RENDMD
 	if (u_AAA4.w > 0.5)
 		lightmapColor.rgb *= AAARoomDim(AAAWorld);
+#endif /* REND2_RENDMD */
 #endif
 
 #if defined(PER_PIXEL_LIGHTING)
@@ -1875,6 +2014,7 @@ void main()
 	vec3 vertexNormal = mix(var_Normal.xyz, -var_Normal.xyz, float(gl_FrontFacing)) * u_NormalScale.z;
 	N = CalcNormal(vertexNormal, var_Tangent, texCoords);
 	L /= sqrt(sqrLightDist);
+#ifdef REND2_RENDMD
   #if defined(USE_DELUXEMAP) && defined(USE_LIGHTMAP)
 	if (u_AAA4.w > 0.5)
 	{
@@ -1883,6 +2023,7 @@ void main()
 		L = normalize(L + vertexNormal * max(1.15 - one, 0.0));
 	}
   #endif
+#endif /* REND2_RENDMD */
 
   #if defined(USE_LIGHT_VECTOR)
 	// r_ambientCube: directional ambient + floor bounce (world space)
@@ -1900,20 +2041,27 @@ void main()
 	vec3 primaryLightDir = normalize(u_PrimaryLightOrigin.xyz);
 	float NPL = clamp(dot(N, primaryLightDir), 0.0, 1.0);
 	vec3 normalBias = vertexNormal * (1.0 - NPL);
+#ifndef REND2_RENDMD
+	float shadowValue = sunShadow(u_ViewOrigin, viewDir, normalBias, u_ShadowMap) * NPL;
+#else /* REND2_RENDMD */
 	float outShade = sunShadow(u_ViewOrigin, viewDir, normalBias, u_ShadowMap);
 	float shadowValue = outShade * NPL;
+#endif /* REND2_RENDMD */
 
     #if defined(SHADOWMAP_MODULATE)
 	vec3 ambientScale = mix(vec3(1.0), u_PrimaryLightAmbient, u_EnableTextures.z);
+#ifdef REND2_RENDMD
     #if defined(USE_LIGHTMAP)
 	// the lightmap knows where the sun gets in: indoors its shadow maps would only darken every room by half
 	if (u_AAA0.x > 0.5)
 		ambientScale = u_AAA4.w > 0.5 ? vec3(1.0) : mix(vec3(1.0), ambientScale * ambientScale, smoothstep(0.10, 0.45, dot(lightmapColor.rgb, vec3(0.2126, 0.7152, 0.0722))));
     #endif
+#endif /* REND2_RENDMD */
 	lightColor = mix(ambientScale * lightColor, lightColor, shadowValue);
     #endif
   #endif
 
+#ifdef REND2_RENDMD
   #if defined(USE_SHADOWMAP)
 	float outSky = 1.0, outRough = 0.9, outAO = 1.0; bool outdoor = false;
 	#if defined(USE_LIGHT_VECTOR)
@@ -1946,9 +2094,12 @@ void main()
 	const bool outdoor = false; const float outRough = 0.9, outAO = 1.0;
   #endif
 
+#endif /* REND2_RENDMD */
   #if defined(USE_LIGHTMAP) || defined(USE_LIGHT_VERTEX)
+#ifdef REND2_RENDMD
 	if (!outdoor)
 	{
+#endif /* REND2_RENDMD */
 	ambientColor = lightColor;
 	float surfNL = clamp(dot(vertexNormal, L), 0.0, 1.0);
 
@@ -1959,7 +2110,9 @@ void main()
 	// Recover any unused light as ambient, in case attenuation is over 4x or
 	// light is below the surface
 	ambientColor = max(ambientColor - lightColor * surfNL, 0.0);
+#ifdef REND2_RENDMD
 	}
+#endif /* REND2_RENDMD */
   #endif
 
 	// Scale lightColor by PI because we need want to have the same output intensity
@@ -1997,6 +2150,7 @@ void main()
 	roughness = mix(1.0, 0.01, specular.a * (1.0 - u_SpecularScale.w));
   #endif
   #endif
+#ifdef REND2_RENDMD
   #if !defined(USE_LIGHT_VECTOR)
 	if (outdoor) { specular = vec4(vec3(u_EnableTextures.x < 9.5 || u_EnableTextures.x > 12.5 ? 0.022 : 0.030), 1.0); roughness = u_EnableTextures.x < 9.5 || u_EnableTextures.x > 12.5 ? outRough : 0.82; AO = min(AO, outAO); }
   #endif
@@ -2008,6 +2162,7 @@ void main()
 		lightColor *= body.x * body.y;
 	}
 #endif
+#endif /* REND2_RENDMD */
 	ambientColor *= AO;
   #if defined(USE_SSAO) && (defined(USE_LIGHTMAP) || defined(USE_LIGHT_VERTEX))
 	// most of a lightmap is bounced light, so let SSAO darken it too (half strength)
@@ -2019,6 +2174,7 @@ void main()
 	float NL = clamp(dot(N, L), 0.0, 1.0);
 	float LH = clamp(dot(L, H), 0.0, 1.0);
 
+#ifdef REND2_RENDMD
 	float iblRoughness = roughness;
 	if (u_AAA0.x > 0.5)
 	{
@@ -2031,6 +2187,7 @@ void main()
 			lightColor *= AAAContactShadow(u_ViewOrigin - viewDir, vertexNormal, L, NL);
 	}
 
+#endif /* REND2_RENDMD */
 	vec3  Fd = CalcDiffuse(diffuse.rgb, NE, NL, LH, roughness);
 	vec3  Fs = vec3(0.0);
 
@@ -2050,6 +2207,9 @@ void main()
 
 	vec3 reflectance = Fd + Fs;
 
+#ifndef REND2_RENDMD
+	if (u_SkinParams.w > 0.0)
+#else /* REND2_RENDMD */
 	if (u_AAA0.x > 0.5 && u_SkinParams.w < -0.5)
 	{
 		vec3 shine, d3 = AAAOrganic(N, vertexNormal, L, E, NE, diffuse.rgb, specular.rgb, roughness, shine);
@@ -2061,6 +2221,7 @@ void main()
 		}
 	}
 	else if (u_SkinParams.w > 0.0)
+#endif /* REND2_RENDMD */
 	{
 		// skin (shader stage keyword "skin r g b wrap"): diffuse lit from a softened normal, and light
 		// wrapping past the shadow edge more in red than in green and blue (the warm terminator of real skin)
@@ -2076,9 +2237,22 @@ void main()
 	}
 	out_Color.rgb += ambientColor * diffuse.rgb;
 
+#ifndef REND2_RENDMD
 	out_Color.rgb += CalcDynamicLightContribution(roughness, N, E, u_ViewOrigin, viewDir, NE, diffuse.rgb, specular.rgb, vertexNormal);
+#else /* REND2_RENDMD */
+	vec3 gameLight = vec3(0.0);
+	if (FlatSabers())
+		gameLight = CalcDynamicLightContribution(iblRoughness, N, E, u_ViewOrigin, viewDir, NE, Painted(diffuse.rgb),
+			mix(specular.rgb, Painted(specular.rgb), smoothstep(0.08, 0.2, max(specular.r, max(specular.g, specular.b)))), vertexNormal);
+	else
+		out_Color.rgb += CalcDynamicLightContribution(roughness, N, E, u_ViewOrigin, viewDir, NE, diffuse.rgb, specular.rgb, vertexNormal);
+#endif /* REND2_RENDMD */
+#ifndef REND2_RENDMD
+	out_Color.rgb += CalcIBLContribution(roughness, N, E, u_ViewOrigin, viewDir, NE, specular.rgb * AO, lightColor + ambientColor);
+#else /* REND2_RENDMD */
 	out_Color.rgb += CalcIBLContribution(iblRoughness, N, E, u_ViewOrigin, viewDir, NE,
 		specular.rgb * (u_AAA0.x > 0.5 ? AAASpecularOcclusion(NE, AO, iblRoughness) * (u_SkinParams.w < -1.5 && u_SkinParams.w > -2.5 ? 0.35 : 1.0) : AO), lightColor + ambientColor);
+#endif /* REND2_RENDMD */
 
   #if defined(USE_PRIMARY_LIGHT)
 	vec3  L2   = normalize(u_PrimaryLightOrigin.xyz);
@@ -2097,14 +2271,25 @@ void main()
 
 	out_Color.rgb += lightColor * reflectance * NL2;
   #endif
+#ifdef REND2_RENDMD
+	out_Color.rgb = GameLight(out_Color.rgb, gameLight);
+#endif /* REND2_RENDMD */
 #else
 	lightColor = var_Color.rgb;
   #if defined(USE_LIGHTMAP)
 	lightColor *= lightmapColor.rgb;
   #endif
+#ifndef REND2_RENDMD
 	lightColor += CalcDynamicLightContribution(var_Position, var_Normal);
 
     out_Color.rgb = diffuse.rgb * lightColor;
+#else /* REND2_RENDMD */
+	vec3 gameLight = CalcDynamicLightContribution(var_Position, var_Normal);
+	if (FlatSabers())
+		out_Color.rgb = GameLight(diffuse.rgb * lightColor, gameLight * Painted(diffuse.rgb));
+	else
+		out_Color.rgb = diffuse.rgb * (lightColor + gameLight);
+#endif /* REND2_RENDMD */
 #endif
 
 	out_Color.a = diffuse.a;
@@ -2114,6 +2299,9 @@ void main()
 	else if ((u_SliceMolten & 16) != 0)
 		out_Color.rgb += SliceSeam();
 #endif
+#ifndef REND2_RENDMD
+	out_Glow = mix(vec4(0.0, 0.0, 0.0, out_Color.a), out_Color, u_EnableTextures.x);
+#else /* REND2_RENDMD */
 	if (u_AAA0.x > 0.5 && !(u_Out[0].x > 0.5 && u_EnableTextures.x > 7.5))
 	{
 		if (u_EnableTextures.x < -0.5)
@@ -2151,5 +2339,6 @@ void main()
 	if (u_AAA0.x > 0.5 && (any(isnan(out_Color)) || any(isinf(out_Color))))
 		out_Color = vec4(0.0, 0.0, 0.0, 1.0);
 	out_Glow = mix(vec4(0.0, 0.0, 0.0, out_Color.a), out_Color, u_EnableTextures.x > 7.5 && u_Out[0].x > 0.5 ? 0.0 : clamp(u_EnableTextures.x, 0.0, 1.0));
+#endif /* REND2_RENDMD */
 	out_SsrMask = vec4(u_SsrNoReflect);
 }

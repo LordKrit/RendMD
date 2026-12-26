@@ -298,7 +298,6 @@ void CROFFSystem::FixBadAngles(CROFF* obj)
 {
 	// Ideally we would fix the ROFF exporter, if that doesn't happen, this may be an adequate solution
 #ifdef ROFF_AUTO_FIX_BAD_ANGLES
-
 	// Attempt to fix bad angles
 
 	for (int index = 0; index < obj->mROFFEntries; index++)
@@ -482,49 +481,6 @@ qboolean CROFFSystem::Unload(const int id)
 //---------------------------------------------------------------------------
 qboolean CROFFSystem::Clean(qboolean isClient)
 {
-#if 0
-	TROFFList::iterator			itr, next;
-	TROFFEntList::iterator		entI, nextEnt;
-	itr = mROFFList.begin();
-	while (itr != mROFFList.end())
-	{
-		next = itr;
-		++next;
-
-		if (isClient)
-		{
-			(*itr).second->mUsedByClient = qfalse;
-		}
-		else
-		{
-			(*itr).second->mUsedByServer = qfalse;
-		}
-		if ((*itr).second->mUsedByClient == qfalse && (*itr).second->mUsedByServer == qfalse)
-		{	// we are not used on both client and server, so unload
-			Unload((*itr).first);
-		}
-
-		itr = next;
-	}
-
-	entI = mROFFEntList.begin();
-	while (entI != mROFFEntList.end())
-	{
-		nextEnt = entI;
-		++nextEnt;
-
-		if ((*entI)->mIsClient == isClient)
-		{
-			delete (*entI);
-			mROFFEntList.erase(entI);
-		}
-
-		entI = nextEnt;
-	}
-	mROFFEntList.clear();
-
-	return qtrue;
-#else
 
 	auto itr = mROFFList.begin();
 
@@ -535,7 +491,6 @@ qboolean CROFFSystem::Clean(qboolean isClient)
 		itr = mROFFList.begin();
 	}
 	return qtrue;
-#endif
 }
 
 //---------------------------------------------------------------------------
@@ -743,17 +698,6 @@ qboolean CROFFSystem::PurgeEnt(const int entID, const qboolean isClient)
 //---------------------------------------------------------------------------
 qboolean CROFFSystem::PurgeEnt(char* name)
 {
-	/* rjr	CEntity *ent = entitySystem->GetEntityFromName( NULL, name );
-
-		if ( ent && ent->GetInUse() == qtrue )
-		{
-			return PurgeEnt( ent->GetID() );
-		}
-		else
-		{
-			Com_Printf( S_COLOR_RED"Entity <%s> not found or not in use\n", name );
-			return qfalse;
-		}*/
 
 	return qfalse;
 }

@@ -20,7 +20,12 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 ===========================================================================
 */
 
+#include "game/shr_names.h"
+
 #include "game/g_npcshared.h"
+#ifndef SP_GAME
+#include "game/weapons.h"
+#endif
 
 #ifndef BOWCASTER_VELOCITY
 #define BOWCASTER_VELOCITY			1600
@@ -55,9 +60,6 @@ enum
 };
 
 gentity_t* CreateMissile(vec3_t org, vec3_t dir, float vel, int life, gentity_t* owner, qboolean alt_fire);
-void Mark1_BlasterAttack(qboolean advance);
-void DeathFX(const gentity_t* ent);
-extern gitem_t* SHR_FindItemForAmmo(ammo_t ammo);
 
 /*
 -------------------------
@@ -77,7 +79,6 @@ void NPC_Mark1_Precache(void)
 	G_SoundIndex("sound/chars/mark1/misc/mark1_pain");
 	G_SoundIndex("sound/chars/mark1/misc/mark1_explo");
 
-	//	G_EffectIndex( "small_chunks");
 	G_EffectIndex("env/med_explode2");
 	G_EffectIndex("explosions/probeexplosion1");
 	G_EffectIndex("blaster/smoke_bolton");
@@ -287,7 +288,6 @@ NPC_Mark1_Pain
 */
 void NPC_Mark1_Pain(SHR_PAIN_PARAMS)
 {
-	gentity_t* attacker = SHR_PAIN_ATTACKER;
 	int new_bolt = 0;
 
 	NPC_Pain(SHR_PAIN_PASS);
@@ -326,7 +326,6 @@ void NPC_Mark1_Pain(SHR_PAIN_PARAMS)
 			new_bolt = SHR_AddBolt(self, "*flash4");
 			if (new_bolt != -1)
 			{
-				//				G_PlayEffect( "small_chunks", self->playerModel, self->genericBolt2, self->s.number);
 				NPC_Mark1_Part_Explode(self, new_bolt);
 			}
 
@@ -582,7 +581,6 @@ static void Mark1_AttackDecision(void)
 	{
 		if (TIMER_Done(NPCS.NPC, "angerNoise"))
 		{
-			//			G_Sound( NPC, G_SoundIndex(va("sound/chars/mark1/misc/talk%d.wav",	Q_irand(1, 4))));
 			TIMER_Set(NPCS.NPC, "patrolNoise", Q_irand(4000, 10000));
 		}
 	}

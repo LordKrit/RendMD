@@ -42,7 +42,7 @@ portable C
 float coef32[31]; /* 32 pt dct coefs */ // !!!!!!!!!!!!!!!!!! (only generated once (always to same value)
 
 /*------------------------------------------------------------*/
-float* dct_coef_addr()
+float* dct_coef_addr(void)
 {
 	return coef32;
 }

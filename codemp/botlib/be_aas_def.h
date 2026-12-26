@@ -276,7 +276,6 @@ using aas_t = struct aas_s
 };
 
 #ifndef BSPCINCLUDE
-
 #include "be_aas_main.h"
 #include "be_aas_entity.h"
 #include "be_aas_sample.h"
@@ -289,5 +288,4 @@ using aas_t = struct aas_s
 #include "be_aas_optimize.h"
 #include "be_aas_bsp.h"
 #include "be_aas_move.h"
-
 #endif //BSPCINCLUDE

@@ -82,7 +82,6 @@ unsigned int JSON_ValueGetString(const char *json, const char *jsonEnd, char *ou
 double JSON_ValueGetDouble(const char *json, const char *jsonEnd);
 float JSON_ValueGetFloat(const char *json, const char *jsonEnd);
 int JSON_ValueGetInt(const char *json, const char *jsonEnd);
-
 #endif
 
 #ifdef JSON_IMPLEMENTATION
@@ -349,9 +348,7 @@ int JSON_ValueGetInt(const char* json, const char* jsonEnd)
 	return iValue;
 }
 
-
 #undef IS_SEPARATOR
 #undef IS_STRUCT_OPEN
 #undef IS_STRUCT_CLOSE
-
 #endif

@@ -146,7 +146,6 @@ class CNavigator
 	using edge_l = std::list<CEdge>;
 
 #if __NEWCOLLECT
-
 	struct nodeList_t
 	{
 		int nodeID;
@@ -154,7 +153,6 @@ class CNavigator
 	};
 
 	using nodeChain_l = std::list<nodeList_t>;
-
 #endif	//__NEWCOLLECT
 
 public:
@@ -171,9 +169,7 @@ public:
 	void CalculatePaths(qboolean recalc = qfalse);
 
 #if _HARD_CONNECT
-
 	void HardConnect(int first, int second) const;
-
 #endif
 
 	void ShowNodes(void);
@@ -187,7 +183,6 @@ public:
 	int GetNodePosition(int nodeID, vec3_t out) const;
 	int GetNodeNumEdges(int nodeID) const;
 	int GetNodeEdge(int nodeID, int edge) const;
-	float GetNodeLeadDistance(int nodeID);
 
 	int GetNumNodes(void) const { return static_cast<int>(m_nodes.size()); }
 

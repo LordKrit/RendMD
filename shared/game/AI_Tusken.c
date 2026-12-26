@@ -20,36 +20,15 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 ===========================================================================
 */
 
+#include "game/shr_names.h"
+
 #include "game/g_npcshared.h"
 
-#ifndef SP_GAME // file-level declarations of the MP versions below
+#ifndef SP_GAME
 static float tuskenEnemyDist;
 #endif
 
-#ifndef SP_GAME // file-level declarations of the MP versions below
-extern void npc_check_speak(gentity_t* speaker_npc); // NPC_AI_Stormtrooper.c (SP: idle combat chatter, g_Advancedaitalk)
-#endif
-
-extern void G_AddVoiceEvent(const gentity_t* self, int event, int speak_debounce_time);
-extern void NPC_TempLookTarget(const gentity_t* self, int lookEntNum, int minLookTime, int maxLookTime);
-extern qboolean G_ExpandPointToBBox(vec3_t point, const vec3_t mins, const vec3_t maxs, int ignore, int clipmask);
-extern void NPC_AimAdjust(int change);
-extern qboolean FlyingCreature(const gentity_t* ent);
-extern void NPC_AngerSound(void);
-
-#define MAX_VIEW_DIST 1024
-#define MAX_VIEW_SPEED 250
-#define MAX_LIGHT_INTENSITY 255
-#define MIN_LIGHT_THRESHOLD 0.1
-
-#define DISTANCE_SCALE 0.25f
-#define DISTANCE_THRESHOLD 0.075f
-#define SPEED_SCALE 0.25f
-#define FOV_SCALE 0.5f
-#define LIGHT_SCALE 0.25f
-
 #define REALIZE_THRESHOLD 0.6f
-#define CAUTIOUS_THRESHOLD	( REALIZE_THRESHOLD * 0.75 )
 
 static float enemyDist;
 
@@ -66,7 +45,6 @@ enum
 NPC_Tusken_Precache
 -------------------------
 */
-#ifdef SP_GAME // MP has its own in NPC_stats.c
 void NPC_Tusken_Precache(void)
 {
 	for (int i = 1; i < 5; i++)
@@ -74,63 +52,12 @@ void NPC_Tusken_Precache(void)
 		G_SoundIndex(va("sound/weapons/tusken_staff/stickhit%d.wav", i));
 	}
 }
-#endif
-
-static void Tusken_ClearTimers(const gentity_t* ent)
-{
-	TIMER_Set(ent, "chatter", 0);
-	TIMER_Set(ent, "duck", 0);
-	TIMER_Set(ent, "stand", 0);
-	TIMER_Set(ent, "shuffleTime", 0);
-	TIMER_Set(ent, "sleepTime", 0);
-	TIMER_Set(ent, "enemyLastVisible", 0);
-	TIMER_Set(ent, "roamTime", 0);
-	TIMER_Set(ent, "hideTime", 0);
-	TIMER_Set(ent, "attackDelay", 0); //FIXME: Slant for difficulty levels
-	TIMER_Set(ent, "stick", 0);
-	TIMER_Set(ent, "scoutTime", 0);
-	TIMER_Set(ent, "flee", 0);
-	TIMER_Set(ent, "taunting", 0);
-}
-
-static void NPC_Tusken_PlayConfusionSound(gentity_t* self)
-{
-	//FIXME: make this a custom sound in sound set
-	if (self->health > 0)
-	{
-		G_AddVoiceEvent(self, Q_irand(EV_CONFUSE1, EV_CONFUSE3), 2000);
-	}
-	//reset him to be totally unaware again
-	TIMER_Set(self, "enemyLastVisible", 0);
-	TIMER_Set(self, "flee", 0);
-	self->NPC->squadState = SQUAD_IDLE;
-	self->NPC->tempBehavior = BS_DEFAULT;
-	G_ClearEnemy(self); //FIXME: or just self->enemy = NULL;?
-
-	self->NPC->investigateCount = 0;
-}
 
 /*
 -------------------------
 NPC_ST_Pain
 -------------------------
 */
-
-void NPC_Tusken_Pain(SHR_PAIN_PARAMS)
-{
-	self->NPC->localState = LSTATE_UNDERFIRE;
-
-	TIMER_Set(self, "duck", -1);
-	TIMER_Set(self, "stand", 2000);
-
-	NPC_Pain(SHR_PAIN_PASS);
-
-	if (!damage && self->health > 0)
-	{
-		//FIXME: better way to know I was pushed
-		G_AddVoiceEvent(self, Q_irand(EV_PUSHED1, EV_PUSHED3), 2000);
-	}
-}
 
 /*
 -------------------------
@@ -202,7 +129,6 @@ static void NPC_BSTusken_Patrol(void)
 			//There is an event to look at
 			if (alert_event >= 0) //&& level.alertEvents[alert_event].ID != NPCInfo->lastAlertID )
 			{
-				//NPCInfo->lastAlertID = level.alertEvents[alert_event].ID;
 				if (level.alertEvents[alert_event].level == AEL_DISCOVERED)
 				{
 					if (level.alertEvents[alert_event].owner &&
@@ -212,7 +138,6 @@ static void NPC_BSTusken_Patrol(void)
 					{
 						//an enemy
 						G_SetEnemy(NPCS.NPC, level.alertEvents[alert_event].owner);
-						//NPCInfo->enemyLastSeenTime = level.time;
 						TIMER_Set(NPCS.NPC, "attackDelay", Q_irand(500, 2500));
 					}
 				}
@@ -275,8 +200,6 @@ void NPC_Tusken_Taunt(void)
 NPC_BSTusken_Attack
 -------------------------
 */
-
-#ifdef SP_GAME
 static void NPC_BSTusken_Attack(void)
 {
 	// IN PAIN
@@ -302,7 +225,11 @@ static void NPC_BSTusken_Attack(void)
 		NPC_BSTusken_Patrol();
 		return;
 	}
+#ifdef SP_GAME
 	enemyDist = Distance(NPCS.NPC->enemy->SHR_currentOrigin, NPCS.NPC->SHR_currentOrigin);
+#else
+	tuskenEnemyDist = Distance(NPCS.NPC->enemy->r.currentOrigin, NPCS.NPC->r.currentOrigin);
+#endif
 
 	// Is The Current Enemy A Jawa?
 	//------------------------------
@@ -315,6 +242,7 @@ static void NPC_BSTusken_Attack(void)
 			G_SetEnemy(NPCS.NPC->enemy, NPCS.NPC);
 		}
 
+#ifdef SP_GAME
 		// Should We Forget About Our Current Enemy And Go After The Player?
 		//-------------------------------------------------------------------
 		if (player && // If There Is A Player Pointer
@@ -324,6 +252,15 @@ static void NPC_BSTusken_Attack(void)
 			)
 		{
 			G_SetEnemy(NPCS.NPC, player);
+#else
+		// Should We Forget About Our Current Enemy And Go After A Player? (SP: the player, close and in the same region)
+		gentity_t* closest = FindClosestPlayer(NPCS.NPC->r.currentOrigin, NPCS.NPC->client->enemyTeam);
+		if (closest && closest != NPCS.NPC->enemy
+			&& Distance(closest->r.currentOrigin, NPCS.NPC->r.currentOrigin) < 130.0f
+			&& trap->InPVS(closest->r.currentOrigin, NPCS.NPC->r.currentOrigin))
+		{
+			G_SetEnemy(NPCS.NPC, closest);
+#endif
 		}
 	}
 
@@ -339,9 +276,13 @@ static void NPC_BSTusken_Attack(void)
 	const float bounds_min = NPCS.NPC->SHR_maxs[0] + NPCS.NPC->enemy->SHR_maxs[0];
 	const float lunge_range = bounds_min + 65.0f;
 	const float strike_range = bounds_min + 40.0f;
+#ifdef SP_GAME
 	const bool melee_range = enemyDist < lunge_range;
-	const bool melee_weapon = NPCS.NPC->client->ps.weapon != WP_TUSKEN_RIFLE;
-	const bool can_see_enemy = level.time - NPCS.NPCInfo->enemyLastSeenTime < 3000;
+#else
+	const qboolean melee_range = tuskenEnemyDist < lunge_range ? qtrue : qfalse;
+#endif
+	const SHR_bool melee_weapon = NPCS.NPC->client->ps.weapon != WP_TUSKEN_RIFLE;
+	const SHR_bool can_see_enemy = level.time - NPCS.NPCInfo->enemyLastSeenTime < 3000;
 
 	// Check To Start Taunting
 	//-------------------------
@@ -367,10 +308,16 @@ static void NPC_BSTusken_Attack(void)
 			{
 				NPCS.ucmd.buttons &= ~BUTTON_ALT_ATTACK;
 
+#ifdef SP_GAME
 				// If Not In Strike Range, Do Lunge, Or If We Don't Have The Staff, Just Shoot Normally
 				//--------------------------------------------------------------------------------------
 				if (enemyDist > strike_range)
 				{
+#else
+				// If Not In Strike Range, Do Lunge, Or If We Don't Have The Staff, Just Shoot Normally
+				if (tuskenEnemyDist > strike_range)
+				{
+#endif
 					NPCS.ucmd.buttons |= BUTTON_ALT_ATTACK;
 				}
 
@@ -402,190 +349,38 @@ static void NPC_BSTusken_Attack(void)
 	}
 	NPC_UpdateAngles(qtrue, qtrue);
 }
-#else // MP keeps its own version of this function
-static void NPC_BSTusken_Attack(void)
+
+#ifndef SP_GAME
+// may a staff hurt this one? As SP: not another of his own class - but two players are all of one class
+qboolean G_StaffMayHurt(const gentity_t* self, const gentity_t* other)
 {
-	// IN PAIN
-	if (NPCS.NPC->painDebounceTime > level.time)
+	return !other->client || other == self->enemy || self->s.number < MAX_CLIENTS
+		|| other->client->NPC_class != self->client->NPC_class ? qtrue : qfalse;
+}
+
+// a staff's hit: with SP's weapon numbers it hits again and again while the swing lasts, otherwise once a swing
+void G_StaffHasHit(gentity_t* self)
+{
+	if (!BG_MissionWeaponsSP())
 	{
-		NPC_UpdateAngles(qtrue, qtrue);
-		return;
+		self->client->staffTraceTime = level.time + self->client->ps.torsoTimer;
 	}
+}
 
-	// IN FLEE
-	if (TIMER_Done(NPCS.NPC, "flee") && NPC_CheckForDanger(NPC_CheckAlertEvents(qtrue, qtrue, -1, qfalse, AEL_DANGER)))
+static int Tusken_StaffDamage(const gentity_t* self)
+{
+	if (BG_MissionWeaponsSP())
 	{
-		NPC_UpdateAngles(qtrue, qtrue);
-		return;
+		return Q_irand(5, 10) * (SHR_SPSKILL + 1);
 	}
-
-	// UPDATE OUR ENEMY
-	if (NPC_CheckEnemyExt(qfalse) == qfalse || !NPCS.NPC->enemy)
-	{
-		NPC_BSTusken_Patrol();
-		return;
-	}
-	tuskenEnemyDist = Distance(NPCS.NPC->enemy->r.currentOrigin, NPCS.NPC->r.currentOrigin);
-
-	// Is The Current Enemy A Jawa?
-	if (NPCS.NPC->enemy->client && NPCS.NPC->enemy->client->NPC_class == CLASS_JAWA)
-	{
-		// Make Sure His Enemy Is Me
-		if (NPCS.NPC->enemy->enemy != NPCS.NPC)
-		{
-			G_SetEnemy(NPCS.NPC->enemy, NPCS.NPC);
-		}
-
-		// Should We Forget About Our Current Enemy And Go After A Player? (SP: the player, close and in the same region)
-		gentity_t* closest = FindClosestPlayer(NPCS.NPC->r.currentOrigin, NPCS.NPC->client->enemyTeam);
-		if (closest && closest != NPCS.NPC->enemy
-			&& Distance(closest->r.currentOrigin, NPCS.NPC->r.currentOrigin) < 130.0f
-			&& trap->InPVS(closest->r.currentOrigin, NPCS.NPC->r.currentOrigin))
-		{
-			G_SetEnemy(NPCS.NPC, closest);
-		}
-	}
-
-	// Update Our Last Seen Time
-	if (NPC_ClearLOS4(NPCS.NPC->enemy))
-	{
-		NPCS.NPCInfo->enemyLastSeenTime = level.time;
-	}
-
-	// Check To See If We Are In Attack Range
-	const float boundsMin = NPCS.NPC->r.maxs[0] + NPCS.NPC->enemy->r.maxs[0];
-	const float lungeRange = boundsMin + 65.0f;
-	const float strikeRange = boundsMin + 40.0f;
-	const qboolean meleeRange = tuskenEnemyDist < lungeRange ? qtrue : qfalse;
-	const qboolean meleeWeapon = NPCS.NPC->client->ps.weapon != WP_TUSKEN_RIFLE ? qtrue : qfalse;
-	const qboolean canSeeEnemy = level.time - NPCS.NPCInfo->enemyLastSeenTime < 3000 ? qtrue : qfalse;
-
-	// Check To Start Taunting
-	if (canSeeEnemy && !meleeRange && TIMER_Done(NPCS.NPC, "tuskenTauntCheck"))
-	{
-		TIMER_Set(NPCS.NPC, "tuskenTauntCheck", Q_irand(2000, 6000));
-		if (!Q_irand(0, 3))
-		{
-			NPC_Tusken_Taunt();
-		}
-	}
-
-	if (TIMER_Done(NPCS.NPC, "taunting"))
-	{
-		// Should I Attack?
-		if (meleeRange || !meleeWeapon && canSeeEnemy)
-		{
-			if (!(NPCS.NPCInfo->scriptFlags & SCF_FIRE_WEAPON) // If This Flag Is On, It Calls Attack From Elsewhere
-				&& !(NPCS.NPCInfo->scriptFlags & SCF_DONT_FIRE) // If This Flag Is On, Don't Fire At All
-				&& TIMER_Done(NPCS.NPC, "attackDelay"))
-			{
-				NPCS.ucmd.buttons &= ~BUTTON_ALT_ATTACK;
-
-				// If Not In Strike Range, Do Lunge, Or If We Don't Have The Staff, Just Shoot Normally
-				if (tuskenEnemyDist > strikeRange)
-				{
-					NPCS.ucmd.buttons |= BUTTON_ALT_ATTACK;
-				}
-
-				WeaponThink();
-				TIMER_Set(NPCS.NPC, "attackDelay", NPCS.NPCInfo->shotTime - level.time);
-			}
-
-			if (!TIMER_Done(NPCS.NPC, "duck"))
-			{
-				NPCS.ucmd.upmove = -127;
-			}
-		}
-		// Or Should I Move?
-		else if (NPCS.NPCInfo->scriptFlags & SCF_CHASE_ENEMIES)
-		{
-			NPCS.NPCInfo->goalEntity = NPCS.NPC->enemy;
-			NPCS.NPCInfo->goalRadius = lungeRange;
-			Tusken_Move();
-		}
-	}
-
-	// UPDATE ANGLES
-	if (canSeeEnemy)
-	{
-		NPC_FaceEnemy(qtrue);
-	}
-	NPC_UpdateAngles(qtrue, qtrue);
+	return self->s.weapon == WP_TUSKEN_RIFLE ? Q_irand(6, 12)
+		: Q_irand(10, 20) + (self->client->ps.torsoAnim == BOTH_TUSKENLUNGE1 ? 4 : 0);
 }
 #endif
 
-extern void G_Knockdown(gentity_t* self, gentity_t* attacker, const vec3_t push_dir, float strength, const qboolean breakSaberLock);
-
-#ifdef SP_GAME // SP only: the MP game has no version of this
-static void Tusken_StaffTrace(void)
-{
-	if (!NPCS.NPC->ghoul2.size()
-		|| NPCS.NPC->weaponModel[0] <= 0)
-	{
-		return;
-	}
-
-	const int bolt_index = gi.G2API_AddBolt(&NPCS.NPC->ghoul2[NPCS.NPC->weaponModel[0]], "*weapon");
-	if (bolt_index != -1)
-	{
-		const int curTime = cg.time ? cg.time : level.time;
-		qboolean hit = qfalse;
-		int last_hit = ENTITYNUM_NONE;
-		for (int time = curTime - 25; time <= curTime + 25 && !hit; time += 25)
-		{
-			mdxaBone_t boltMatrix = { 0 };
-			vec3_t tip = { 0 }, dir = { 0 }, base = { 0 };
-			const vec3_t angles = { 0, NPCS.NPC->SHR_currentAngles[YAW], 0 };
-			const vec3_t mins = { -2, -2, -2 }, maxs = { 2, 2, 2 };
-			trace_t trace = { qfalse };
-
-			gi.G2API_GetBoltMatrix(NPCS.NPC->ghoul2, NPCS.NPC->weaponModel[0],
-				bolt_index,
-				&boltMatrix, angles, NPCS.NPC->SHR_currentOrigin, time,
-				NULL, NPCS.NPC->s.modelScale);
-			SHR_GiveMeVector(boltMatrix, ORIGIN, base);
-			SHR_GiveMeVector(boltMatrix, NEGATIVE_Y, dir);
-			VectorMA(base, -20, dir, base);
-			VectorMA(base, 78, dir, tip);
-#ifndef FINAL_BUILD
-			if (SHR_CVAR(d_saberCombat).integer > 1)
-			{
-				G_DebugLine(base, tip, 1000, 0x000000ff);
-			}
-#endif
-			gi.trace(&trace, base, mins, maxs, tip, NPCS.NPC->s.number, MASK_SHOT, G2_RETURNONHIT, 10);
-			if (trace.fraction < 1.0f && trace.entityNum != last_hit)
-			{
-				//hit something
-				gentity_t* traceEnt = &g_entities[trace.entityNum];
-				if (traceEnt->takedamage
-					&& (!traceEnt->client || traceEnt == NPCS.NPC->enemy || traceEnt->client->NPC_class != NPCS.NPC->client->NPC_class))
-				{
-					//smack
-					const int dmg = Q_irand(5, 10) * (SHR_SPSKILL + 1);
-
-					//FIXME: debounce?
-					SHR_Sound(traceEnt, G_SoundIndex(va("sound/weapons/tusken_staff/stickhit%d.wav", Q_irand(1, 4))));
-					G_Damage(traceEnt, NPCS.NPC, NPCS.NPC, vec3_origin, trace.endpos, dmg, DAMAGE_NO_KNOCKBACK, MOD_MELEE);
-					if (traceEnt->health > 0
-						&& (traceEnt->client && traceEnt->client->NPC_class == CLASS_JAWA && !Q_irand(0, 1)
-							|| dmg > 19)) //FIXME: base on skill!
-					{
-						//do pain on enemy
-						G_Knockdown(traceEnt, NPCS.NPC, dir, 300, qtrue);
-					}
-					last_hit = trace.entityNum;
-					hit = qtrue;
-				}
-			}
-		}
-	}
-}
-#endif
-
-#ifdef SP_GAME // SP only: the MP game has no version of this
 void Tusken_StaffTracenew(gentity_t* self)
 {
+#ifdef SP_GAME
 	if (!self->ghoul2.size()
 		|| self->weaponModel[0] <= 0)
 	{
@@ -596,40 +391,64 @@ void Tusken_StaffTracenew(gentity_t* self)
 	if (bolt_index != -1)
 	{
 		const int curTime = cg.time ? cg.time : level.time;
+#else
+	if (self->client->staffTraceTime <= level.time)
+	{
+		const int curTime = level.time;
+
+		self->client->staffTraceTime = level.time + 50;
+#endif
 		qboolean hit = qfalse;
 		int last_hit = ENTITYNUM_NONE;
 		for (int time = curTime - 25; time <= curTime + 25 && !hit; time += 25)
 		{
 			mdxaBone_t boltMatrix = { 0 };
 			vec3_t tip = { 0 }, dir = { 0 }, base = { 0 };
+#ifdef SP_GAME
 			const vec3_t angles = { 0, self->SHR_currentAngles[YAW], 0 };
+#endif
 			const vec3_t mins = { -2, -2, -2 }, maxs = { 2, 2, 2 };
 			trace_t trace = { qfalse };
 
+#ifdef SP_GAME
 			gi.G2API_GetBoltMatrix(self->ghoul2, self->weaponModel[0],
 				bolt_index,
 				&boltMatrix, angles, self->SHR_currentOrigin, time,
 				NULL, self->s.modelScale);
+#else
+			if (!G_HeldWeaponBolt(self, time, &boltMatrix))
+			{
+				return;
+			}
+#endif
 			SHR_GiveMeVector(boltMatrix, ORIGIN, base);
 			SHR_GiveMeVector(boltMatrix, NEGATIVE_Y, dir);
 			VectorMA(base, -20, dir, base);
 			VectorMA(base, 78, dir, tip);
-#ifndef FINAL_BUILD
+#if defined SP_GAME && !defined FINAL_BUILD
 			if (SHR_CVAR(d_saberCombat).integer > 1)
 			{
 				G_DebugLine(base, tip, 1000, 0x000000ff);
 			}
 #endif
-			gi.trace(&trace, base, mins, maxs, tip, self->s.number, MASK_SHOT, G2_RETURNONHIT, 10);
+			SHR_TraceG2(&trace, base, mins, maxs, tip, self->s.number, MASK_SHOT);
 			if (trace.fraction < 1.0f && trace.entityNum != last_hit)
 			{
 				//hit something
 				gentity_t* traceEnt = &g_entities[trace.entityNum];
+#ifdef SP_GAME
 				if (traceEnt->takedamage
 					&& (!traceEnt->client || traceEnt == self->enemy || traceEnt->client->NPC_class != self->client->NPC_class))
+#else
+				if (traceEnt->takedamage && G_StaffMayHurt(self, traceEnt))
+#endif
 				{
 					//smack
+#ifdef SP_GAME
 					const int dmg = Q_irand(5, 10) * (SHR_SPSKILL + 1);
+#else
+					const int dmg = Tusken_StaffDamage(self);
+#endif
 
 					//FIXME: debounce?
 					SHR_Sound(traceEnt, G_SoundIndex(va("sound/weapons/tusken_staff/stickhit%d.wav", Q_irand(1, 4))));
@@ -643,14 +462,15 @@ void Tusken_StaffTracenew(gentity_t* self)
 					}
 					last_hit = trace.entityNum;
 					hit = qtrue;
+#ifndef SP_GAME
+					G_StaffHasHit(self);
+#endif
 				}
 			}
 		}
 	}
 }
-#endif
 
-#ifdef SP_GAME // SP only: the MP game has no version of this
 qboolean G_TuskenAttackAnimDamage(gentity_t* self)
 {
 	if (self->client->ps.torsoAnim == BOTH_TUSKENATTACK1 ||
@@ -661,6 +481,7 @@ qboolean G_TuskenAttackAnimDamage(gentity_t* self)
 		float current = 0.0f;
 		int end = 0;
 		int start = 0;
+#ifdef SP_GAME
 		if (!!gi.G2API_GetBoneAnimIndex(&
 			self->ghoul2[self->playerModel],
 			self->lowerLumbarBone,
@@ -671,9 +492,16 @@ qboolean G_TuskenAttackAnimDamage(gentity_t* self)
 			NULL,
 			NULL,
 			NULL))
+#else
+		int flags = 0;
+		float speed = 0.0f;
+		// (the bone gets the anim at the end of the frame that starts it: G_UpdateClientAnims)
+		if (self->ghoul2 && self->client->torsoAnimExecute == self->client->ps.torsoAnim
+			&& self->client->torsoLastFlip == self->client->ps.torsoFlip
+			&& trap->G2API_GetBoneAnim(self->ghoul2, "lower_lumbar", level.time, &current, &start, &end, &flags, &speed, NULL, 0))
+#endif
 		{
 			const float percent_complete = (current - start) / (end - start);
-			//gi.Printf("%f\n", percentComplete);
 			switch (self->client->ps.torsoAnim)
 			{
 			case BOTH_TUSKENATTACK1: return (qboolean)(percent_complete > 0.3 && percent_complete < 0.7);
@@ -686,9 +514,7 @@ qboolean G_TuskenAttackAnimDamage(gentity_t* self)
 	}
 	return qfalse;
 }
-#endif
 
-#ifdef SP_GAME
 void NPC_BSTusken_Default(void)
 {
 	if (NPCS.NPCInfo->scriptFlags & SCF_FIRE_WEAPON)
@@ -698,7 +524,6 @@ void NPC_BSTusken_Default(void)
 
 	if (G_TuskenAttackAnimDamage(NPCS.NPC))
 	{
-		//Tusken_StaffTrace();
 		Tusken_StaffTracenew(NPCS.NPC);
 	}
 
@@ -712,28 +537,6 @@ void NPC_BSTusken_Default(void)
 		//have an enemy
 		NPC_BSTusken_Attack();
 
-		npc_check_speak(NPCS.NPC);
-	}
-}
-#else // MP keeps its own version of this function
-void NPC_BSTusken_Default(void)
-{
-	if (NPCS.NPCInfo->scriptFlags & SCF_FIRE_WEAPON)
-	{
-		WeaponThink();
-	}
-
-	if (!NPCS.NPC->enemy)
-	{
-		//don't have an enemy, look for one
-		NPC_BSTusken_Patrol();
-	}
-	else
-	{
-		//have an enemy
-		NPC_BSTusken_Attack();
-
 		npc_check_speak(NPCS.NPC); // (SP)
 	}
 }
-#endif

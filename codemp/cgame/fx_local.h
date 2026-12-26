@@ -54,7 +54,6 @@ void FX_TuskenShotWeaponHitWall(vec3_t origin, vec3_t normal);
 void FX_TuskenShotWeaponHitPlayer(vec3_t origin, vec3_t normal);
 
 void FX_EwebProjectileThink(centity_t* cent, const struct weaponInfo_s* weapon);
-void FX_EwebAltFireThink(centity_t* cent, const struct weaponInfo_s* weapon);
 void FX_EwebWeaponHitWall(vec3_t origin, vec3_t normal);
 void FX_EwebWeaponHitPlayer(vec3_t origin, vec3_t normal, qboolean humanoid);
 

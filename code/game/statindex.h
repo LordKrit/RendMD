@@ -48,7 +48,6 @@ using statIndex_t = enum
 	STAT_SABER_BREAK_SAFE
 	// level.time until which saber damage is halved after a break (stagger / knockdown)
 };
-
 #endif	// #ifndef STATINDEX_H
 
 /////////////////////// eof /////////////////////

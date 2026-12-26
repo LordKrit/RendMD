@@ -168,5 +168,4 @@ namespace ojk
 		static uint32_t get_jo_magic_value();
 	}; // SavedGame
 } // ojk
-
 #endif // OJK_SAVED_GAME_INCLUDED

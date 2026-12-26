@@ -70,13 +70,13 @@ typedef float ARRAY64_2[64][2];
 static float lr2[2][2][64][2]; // effectively constant
 
 /*===============================================================*/
-ARRAY2* alias_init_addr()
+ARRAY2* alias_init_addr(void)
 {
 	return csa;
 }
 
 /*-----------------------------------------------------------*/
-ARRAY8_2* msis_init_addr()
+ARRAY8_2* msis_init_addr(void)
 {
 	/*-------
 	pi = 4.0*atan(1.0);
@@ -104,7 +104,7 @@ ARRAY8_2* msis_init_addr()
 }
 
 /*-------------------------------------------------------------*/
-ARRAY2_64_2* msis_init_addr_MPEG2()
+ARRAY2_64_2* msis_init_addr_MPEG2(void)
 {
 	return lr2;
 }

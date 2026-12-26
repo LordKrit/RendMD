@@ -126,7 +126,6 @@ typedef enum //# ammo_e
 
 typedef struct weaponData_s
 {
-	//	char	classname[32];		// Spawning name
 
 	int ammoIndex; // Index to proper ammo slot
 	int ammoLow; // Count when ammo is low
@@ -170,6 +169,13 @@ extern ammoData_t ammoData[AMMO_MAX];
 int BG_ThermalCookTime(int cook);
 void BG_MissionWeaponData(int sp);
 int BG_MissionWeaponsSP(void);
+// SP's numbers for the weapons, the Force and the moves, by the game type and the three settings (bg_pmove.c)
+extern int bg_spForce, bg_spMoves;
+void BG_SPNumbers(int gametype, int weapons, int force, int moves);
+// Force speed and rage slow the world down in the player's own game (bg_pmove.c)
+extern float bg_worldScale;
+float BG_ForceMoveMod(int powers);
+float BG_ForceAnimMod(int powers, int anim);
 
 // Specific weapon information
 

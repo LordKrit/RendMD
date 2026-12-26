@@ -291,7 +291,6 @@ static void Remote_Ranged(const qboolean visible, const qboolean advance, const 
 }
 
 #define MIN_MELEE_RANGE 320
-#define	MIN_MELEE_RANGE_SQR	( MIN_MELEE_RANGE * MIN_MELEE_RANGE )
 
 #define MIN_DISTANCE 80
 #define MIN_DISTANCE_SQR	( MIN_DISTANCE * MIN_DISTANCE )
@@ -320,7 +319,6 @@ static void Remote_Attack(void)
 
 	// Rate our distance to the target, and our visibility
 	const float distance = (int)(DistanceHorizontalSquared(NPCS.NPC->SHR_currentOrigin, NPCS.NPC->enemy->SHR_currentOrigin));
-	//	distance_e	distRate	= ( distance > MIN_MELEE_RANGE_SQR ) ? DIST_LONG : DIST_MELEE;
 	const qboolean visible = SHR_ClearLOSEnt(NPCS.NPC->enemy);
 	const float idealDist = MIN_DISTANCE_SQR + MIN_DISTANCE_SQR * Q_flrand(0, 1);
 	const qboolean advance = (qboolean)(distance > idealDist * 1.25);

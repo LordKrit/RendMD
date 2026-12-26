@@ -29,7 +29,6 @@ int CGVM_LastAttacker(void);
 void CGVM_KeyEvent(int key, qboolean down);
 void CGVM_MouseEvent(int x, int y);
 void CGVM_EventHandling(int type);
-int CGVM_PointContents(void);
 void CGVM_GetLerpOrigin(void);
 void CGVM_GetLerpData(void);
 void CGVM_Trace(void);
@@ -45,7 +44,6 @@ trajectory_t* CGVM_GetAngleTrajectory(int entID);
 void CGVM_ROFF_NotetrackCallback(int entID, const char* notetrack);
 void CGVM_MapChange(void);
 void CGVM_AutomapInput(void);
-void CGVM_MiscEnt(void);
 void CGVM_CameraShake(void);
 void CGVM_DrawDataPad(int page);
 

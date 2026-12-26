@@ -75,5 +75,4 @@ private:
 
 	int mHandle;
 };
-
 #endif // hfile_H

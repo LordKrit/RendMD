@@ -120,6 +120,5 @@ int BotAllocGoalState(int client);
 //free the given goal state
 void BotFreeGoalState(int handle);
 //setup the goal AI
-int BotSetupGoalAI(void);
 //shut down the goal AI
 void BotShutdownGoalAI(void);

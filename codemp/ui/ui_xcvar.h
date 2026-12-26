@@ -33,18 +33,18 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #define XCVAR_DEF( name, defVal, update, flags ) { & name , #name , defVal , update , flags },
 #endif
 
-XCVAR_DEF(capturelimit, "0", NULL, CVAR_ARCHIVE | CVAR_NORESTART | CVAR_SERVERINFO) // fixme init'd to 8 in game module
+XCVAR_DEF(capturelimit, "5", NULL, CVAR_ARCHIVE | CVAR_NORESTART | CVAR_SERVERINFO) // fixme init'd to 8 in game module
 XCVAR_DEF(cg_drawCrosshair, "1", NULL, CVAR_ARCHIVE)
-XCVAR_DEF(cg_drawCrosshairNames, "0", NULL, CVAR_ARCHIVE)
+XCVAR_DEF(cg_drawCrosshairNames, "1", NULL, CVAR_ARCHIVE)
 XCVAR_DEF(cg_DrawCrosshairItem, "1", NULL, CVAR_ARCHIVE)
 XCVAR_DEF(cg_marks, "1", NULL, CVAR_ARCHIVE)
 XCVAR_DEF(cg_selectedPlayer, "0", NULL, CVAR_ARCHIVE | CVAR_INTERNAL)
 XCVAR_DEF(cg_selectedPlayerName, "", NULL, CVAR_ARCHIVE | CVAR_INTERNAL)
 XCVAR_DEF(g_botsFile, "", NULL, CVAR_INIT | CVAR_ROM)
-XCVAR_DEF(g_spSkill, "2", NULL, CVAR_ARCHIVE | CVAR_INTERNAL)
+XCVAR_DEF(g_spSkill, "5", NULL, CVAR_ARCHIVE | CVAR_INTERNAL)
 XCVAR_DEF(g_warmup, "20", NULL, CVAR_ARCHIVE)
 XCVAR_DEF(se_language, "english", NULL, CVAR_ARCHIVE | CVAR_NORESTART)
-XCVAR_DEF(ui_PrecacheModels, "0", NULL, CVAR_ARCHIVE)
+XCVAR_DEF(ui_PrecacheModels, "1", NULL, CVAR_ARCHIVE)
 XCVAR_DEF(ui_actualNetGametype, "3", NULL, CVAR_ARCHIVE | CVAR_INTERNAL)
 XCVAR_DEF(ui_blueteam, DEFAULT_BLUETEAM_NAME, NULL, CVAR_ARCHIVE | CVAR_INTERNAL)
 XCVAR_DEF(ui_blueteam1, "1", NULL, CVAR_ARCHIVE | CVAR_INTERNAL)
@@ -149,7 +149,7 @@ XCVAR_DEF(ui_rgb_saber2_red, "255", NULL, CVAR_INTERNAL)
 XCVAR_DEF(ui_rgb_saber2_blue, "255", NULL, CVAR_INTERNAL)
 XCVAR_DEF(ui_rgb_saber2_green, "255", NULL, CVAR_INTERNAL)
 
-XCVAR_DEF(cg_SFXSabers, "4", NULL, CVAR_ARCHIVE)
+XCVAR_DEF(cg_SFXSabers, "7", NULL, CVAR_ARCHIVE)
 XCVAR_DEF(cg_SFXSabersGlowSize, "1.0", NULL, CVAR_ARCHIVE)
 XCVAR_DEF(cg_SFXSabersCoreSize, "1.0", NULL, CVAR_ARCHIVE)
 XCVAR_DEF(cg_SFXLerpOrigin, "0", NULL, CVAR_ARCHIVE)
@@ -180,14 +180,14 @@ XCVAR_DEF(cg_SFXSabersCoreSizeCW, "1.0", NULL, CVAR_ARCHIVE)
 XCVAR_DEF(cg_SFXSabersGlowSizeMaul, "1.0", NULL, CVAR_ARCHIVE)
 XCVAR_DEF(cg_SFXSabersCoreSizeMaul, "1.0", NULL, CVAR_ARCHIVE)
 
-XCVAR_DEF(cg_SerenityJediEngineMode, "1", NULL, CVAR_ARCHIVE)
+XCVAR_DEF(cg_SerenityJediEngineMode, "0", NULL, CVAR_ARCHIVE)
 
 XCVAR_DEF(ui_char_model_angle, "180", NULL, CVAR_ARCHIVE)
 XCVAR_DEF(ui_char_skin, "model_default", NULL, CVAR_INTERNAL) // MovieDuels character menu: skin of the preview
 XCVAR_DEF(ui_char_mute_voice_line, "0", NULL, CVAR_ARCHIVE) // MovieDuels character menu: no voice line on select
 XCVAR_DEF(md_charsel, "0", NULL, CVAR_USERINFO) // MovieDuels character menu: counts selections, the server opens the saber menu for a saber class
 XCVAR_DEF(com_rend2, "0", NULL, CVAR_ARCHIVE)
-XCVAR_DEF(g_cursor, "10", NULL, CVAR_ARCHIVE) // same default as SP (Vader cursor)
+XCVAR_DEF(g_cursor, "8", NULL, CVAR_ARCHIVE) // same default as SP (Vader cursor)
 XCVAR_DEF(ui_selectedHolocron, "", NULL, CVAR_ARCHIVE | CVAR_INTERNAL)
 XCVAR_DEF(g_update9firststartup, "1", NULL, CVAR_ARCHIVE) // same as SP: 1 until the first-startup welcome/credits pages are done (main.menu, welcome.menu, credits.menu)
 
@@ -196,7 +196,7 @@ XCVAR_DEF(g_missionCutscenes, "1", NULL, CVAR_ARCHIVE)
 XCVAR_DEF(ui_missionCutscenesDefault, "0", NULL, CVAR_ARCHIVE) // 1 = the old default of the line above is out of this profile (ui_main.c UI_MissionCutscenesDefault)
 XCVAR_DEF(g_missionSkipIntro, "1", NULL, CVAR_ARCHIVE)
 XCVAR_DEF(g_missionSoloSkipIntro, "0", NULL, CVAR_ARCHIVE)
-XCVAR_DEF(g_npcspskill, "1", NULL, CVAR_ARCHIVE | CVAR_INTERNAL) // (the NPC difficulty row of the setup menus, as above; g_xcvar.h)
+XCVAR_DEF(g_npcspskill, "3", NULL, CVAR_ARCHIVE | CVAR_INTERNAL) // (the NPC difficulty row of the setup menus, as above; g_xcvar.h)
 XCVAR_DEF(cg_subtitles, "0", NULL, CVAR_ARCHIVE) // (the subtitles row; cg_xcvar.h)
 XCVAR_DEF(ui_npcSkillDefault, "0", NULL, CVAR_ARCHIVE) // 1 = the old default of g_npcspskill is out of this profile (ui_main.c UI_NPCSkillDefault)
 #undef XCVAR_DEF

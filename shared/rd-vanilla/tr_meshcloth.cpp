@@ -8332,16 +8332,6 @@ void MC_Run(const mcRun_t* run, const void* surfacePtr, int timeMs,
 	}
 }
 
-void MC_Apply(const void* surfacePtr, const void* instanceKey, int timeMs,
-	const vec3_t origin, const vec3_t axis[3],
-	const mcCapsule_t* caps, int ncaps, const mcParams_t* prm,
-	mcBoneFn_t boneFn, void* boneCtx,
-	float (*xyz)[4], float (*normal)[4]) {
-	mcRun_t run;
-	if (!MC_Prepare(surfacePtr, instanceKey, timeMs, &run)) return;
-	MC_Run(&run, surfacePtr, timeMs, origin, axis, caps, ncaps, prm, boneFn, boneCtx, xyz, normal);
-}
-
 // SJE r_meshClothBladeAir: the lit blades told this frame and the frame before (MC_BladeMotion)
 namespace {
 	struct mcBladeSeen_t { float a[3], b[3]; };
@@ -8650,10 +8640,6 @@ void MC_WindZoneAdd(const float mins[3], const float maxs[3], const float air[3]
 
 void MC_WindZonesClear(void) {
 	g_zones.clear();	// the characters' memory stays: one a pusher just threw keeps its stream when the set changes
-}
-
-int MC_WindZoneCount(void) {
-	return (int)g_zones.size();
 }
 
 // does the segment from a to b (a box's middle; h: its half size) touch the zone? (slabs of the zone grown by h)

@@ -21,12 +21,12 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 // sv_gameapi.cpp  -- interface to the game dll
 //Anything above this #include will be ignored by the compiler
 
-#include "server.h"
+#include "server/server.h"
 #include "q_profile.h"
 #include "botlib/botlib.h"
 #include "qcommon/stringed_ingame.h"
 #include "qcommon/RoffSystem.h"
-#include "ghoul2/ghoul2_shared.h"
+#include "game/ghoul2_shared.h"
 #include "qcommon/cm_public.h"
 #include "icarus/GameInterface.h"
 #include "qcommon/timing.h"
@@ -174,18 +174,6 @@ void GVM_ROFF_NotetrackCallback(const int entID, const char* notetrack)
 	VMSwap v(gvm);
 
 	ge->ROFF_NotetrackCallback(entID, notetrack);
-}
-
-void GVM_SpawnRMGEntity(void)
-{
-	if (gvm->isLegacy)
-	{
-		VM_Call(gvm, GAME_SPAWN_RMG_ENTITY);
-		return;
-	}
-	VMSwap v(gvm);
-
-	ge->SpawnRMGEntity();
 }
 
 int GVM_ICARUS_PlaySound(void)
@@ -393,27 +381,6 @@ qboolean GVM_NPC_ClearLOS2(const int entID, const vec3_t end)
 	return ge->NPC_ClearLOS2(entID, end);
 }
 
-int GVM_NAVNEW_ClearPathBetweenPoints(vec3_t start, vec3_t end, vec3_t mins, vec3_t maxs, const int ignore,
-	const int clipmask)
-{
-	if (gvm->isLegacy)
-		return VM_Call(gvm, GAME_NAV_CLEARPATHBETWEENPOINTS, reinterpret_cast<intptr_t>(start),
-			reinterpret_cast<intptr_t>(end), reinterpret_cast<intptr_t>(mins),
-			reinterpret_cast<intptr_t>(maxs), ignore, clipmask);
-	VMSwap v(gvm);
-
-	return ge->NAVNEW_ClearPathBetweenPoints(start, end, mins, maxs, ignore, clipmask);
-}
-
-qboolean GVM_NAV_CheckNodeFailedForEnt(const int entID, const int nodeNum)
-{
-	if (gvm->isLegacy)
-		return static_cast<qboolean>(VM_Call(gvm, GAME_NAV_CHECKNODEFAILEDFORENT, entID, nodeNum));
-	VMSwap v(gvm);
-
-	return ge->NAV_CheckNodeFailedForEnt(entID, nodeNum);
-}
-
 qboolean GVM_NAV_EntIsUnlockedDoor(const int entityNum)
 {
 	if (gvm->isLegacy)
@@ -460,15 +427,6 @@ void GVM_NAV_FindCombatPointWaypoints(void)
 	VMSwap v(gvm);
 
 	ge->NAV_FindCombatPointWaypoints();
-}
-
-int GVM_BG_GetItemIndexByTag(const int tag, const int type)
-{
-	if (gvm->isLegacy)
-		return VM_Call(gvm, GAME_GETITEMINDEXBYTAG, tag, type);
-	VMSwap v(gvm);
-
-	return ge->BG_GetItemIndexByTag(tag, type);
 }
 
 //
@@ -607,12 +565,10 @@ static qboolean SV_inPVSIgnorePortals(const vec3_t p1, const vec3_t p2)
 {
 	int leafnum = CM_PointLeafnum(p1);
 	int cluster = CM_LeafCluster(leafnum);
-	//	area1 = CM_LeafArea( leafnum );
 	const byte* mask = CM_ClusterPVS(cluster);
 
 	leafnum = CM_PointLeafnum(p2);
 	cluster = CM_LeafCluster(leafnum);
-	//	area2 = CM_LeafArea( leafnum );
 
 	if (mask && !(mask[cluster >> 3] & 1 << (cluster & 7)))
 		return qfalse;
@@ -1822,9 +1778,6 @@ static int SV_G2API_InitGhoul2Model(void** ghoul2Ptr, const char* fileName, cons
 	const qhandle_t customSkin, const qhandle_t customShader, const int modelFlags,
 	const int lodBias)
 {
-#ifdef _FULL_G2_LEAK_CHECKING
-	g_G2AllocServer = 1;
-#endif
 	return re->G2API_InitGhoul2Model(reinterpret_cast<CGhoul2Info_v**>(ghoul2Ptr), fileName, modelIndex, customSkin, customShader,
 		modelFlags, lodBias);
 }
@@ -1856,9 +1809,6 @@ static void SV_G2API_CollisionDetectCache(CollisionRecord_t* collRecMap, void* g
 
 static void SV_G2API_CleanGhoul2Models(void** ghoul2Ptr)
 {
-#ifdef _FULL_G2_LEAK_CHECKING
-	g_G2AllocServer = 1;
-#endif
 	re->G2API_CleanGhoul2Models(reinterpret_cast<CGhoul2Info_v**>(ghoul2Ptr));
 }
 
@@ -1887,17 +1837,6 @@ static qboolean SV_G2API_GetBoneAnim(void* ghoul2, const char* boneName, const i
 	return re->G2API_GetBoneAnim(g2, modelIndex, boneName, currentTime, currentFrame, startFrame, endFrame, flags,
 		animSpeed, modelList);
 }
-
-//static void SV_G2API_GetGLAName(void* ghoul2, const int modelIndex, char* fillBuf)
-//{
-//	assert(ghoul2 && "invalid g2 handle");
-//
-//	const char* tmp = re->G2API_GetGLAName(*static_cast<CGhoul2Info_v*>(ghoul2), modelIndex);
-//	if (tmp)
-//	{
-//		strcpy(fillBuf, tmp);
-//	}
-//}
 
 // This fucker has been grinding my gears for days because ghoul2 can be null here.
 static void SV_G2API_GetGLAName(void* ghoul2, const int modelIndex, char* fillBuf)
@@ -1939,9 +1878,6 @@ static void SV_G2API_CopySpecificGhoul2Model(void* g2_from, const int modelFrom,
 
 static void SV_G2API_DuplicateGhoul2Instance(void* g2_from, void** g2_to)
 {
-#ifdef _FULL_G2_LEAK_CHECKING
-	g_G2AllocServer = 1;
-#endif
 	re->G2API_DuplicateGhoul2Instance(*static_cast<CGhoul2Info_v*>(g2_from), reinterpret_cast<CGhoul2Info_v**>(g2_to));
 }
 
@@ -1952,17 +1888,11 @@ static qboolean SV_G2API_HasGhoul2ModelOnIndex(void* ghlInfo, const int modelInd
 
 static qboolean SV_G2API_RemoveGhoul2Model(void* ghlInfo, const int modelIndex)
 {
-#ifdef _FULL_G2_LEAK_CHECKING
-	g_G2AllocServer = 1;
-#endif
 	return re->G2API_RemoveGhoul2Model(static_cast<CGhoul2Info_v**>(ghlInfo), modelIndex);
 }
 
 static qboolean SV_G2API_RemoveGhoul2Models(void* ghlInfo)
 {
-#ifdef _FULL_G2_LEAK_CHECKING
-	g_G2AllocServer = 1;
-#endif
 	return re->G2API_RemoveGhoul2Models(static_cast<CGhoul2Info_v**>(ghlInfo));
 }
 
@@ -2425,15 +2355,6 @@ intptr_t SV_GameSystemCalls(intptr_t* args)
 		}
 		*/
 
-		/*
-		case G_BOT_GET_MEMORY:
-		void *ptr;
-		ptr = Bot_GetMemoryGame(args[1]);
-		return (int)ptr;
-		case G_BOT_FREE_MEMORY:
-		Bot_FreeMemoryGame((void *)VMA(1));
-		return 0;
-		*/
 	case G_DEBUG_POLYGON_CREATE:
 		return BotImport_DebugPolygonCreate(args[1], args[2], static_cast<float(*)[3]>(VMA(3)));
 	case G_DEBUG_POLYGON_DELETE:
@@ -3108,9 +3029,6 @@ intptr_t SV_GameSystemCalls(intptr_t* args)
 			static_cast<qhandle_t*>(VMA(8)), static_cast<float*>(VMA(9)));
 
 	case G_G2_INITGHOUL2MODEL:
-#ifdef _FULL_G2_LEAK_CHECKING
-		g_G2AllocServer = 1;
-#endif
 		return re->G2API_InitGhoul2Model(static_cast<CGhoul2Info_v**>(VMA(1)), static_cast<const char*>(VMA(2)),
 			args[3],
 			args[4],
@@ -3160,7 +3078,6 @@ intptr_t SV_GameSystemCalls(intptr_t* args)
 	}
 
 	case G_G2_GETGLANAME:
-		//return (int)G2API_GetGLAName(*((CGhoul2Info_v *)args[1]), args[2]);
 	{
 		//Since returning a pointer in such a way to a VM seems to cause MASSIVE FAILURE<tm>, we will shove data into the pointer the vm passes instead
 		const auto point = static_cast<char*>(VMA(3));
@@ -3181,36 +3098,20 @@ intptr_t SV_GameSystemCalls(intptr_t* args)
 		return 0;
 
 	case G_G2_DUPLICATEGHOUL2INSTANCE:
-#ifdef _FULL_G2_LEAK_CHECKING
-		g_G2AllocServer = 1;
-#endif
 		re->G2API_DuplicateGhoul2Instance(*reinterpret_cast<CGhoul2Info_v*>(args[1]), static_cast<CGhoul2Info_v**>(VMA(2)));
 		return 0;
 
 	case G_G2_HASGHOUL2MODELONINDEX:
-		//return (int)G2API_HasGhoul2ModelOnIndex((CGhoul2Info_v **)args[1], args[2]);
 		return re->G2API_HasGhoul2ModelOnIndex(static_cast<CGhoul2Info_v**>(VMA(1)), args[2]);
 
 	case G_G2_REMOVEGHOUL2MODEL:
-#ifdef _FULL_G2_LEAK_CHECKING
-		g_G2AllocServer = 1;
-#endif
-		//return (int)G2API_RemoveGhoul2Model((CGhoul2Info_v **)args[1], args[2]);
 		return re->G2API_RemoveGhoul2Model(static_cast<CGhoul2Info_v**>(VMA(1)), args[2]);
 
 	case G_G2_REMOVEGHOUL2MODELS:
-#ifdef _FULL_G2_LEAK_CHECKING
-		g_G2AllocServer = 1;
-#endif
-		//return (int)G2API_RemoveGhoul2Models((CGhoul2Info_v **)args[1]);
 		return re->G2API_RemoveGhoul2Models(static_cast<CGhoul2Info_v**>(VMA(1)));
 
 	case G_G2_CLEANMODELS:
-#ifdef _FULL_G2_LEAK_CHECKING
-		g_G2AllocServer = 1;
-#endif
 		re->G2API_CleanGhoul2Models(static_cast<CGhoul2Info_v**>(VMA(1)));
-		//	re->G2API_CleanGhoul2Models((CGhoul2Info_v **)args[1]);
 		return 0;
 
 	case G_G2_COLLISIONDETECT:

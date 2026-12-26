@@ -47,7 +47,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 // Includes
 ////////////////////////////////////////////////////////////////////////////////////////
 #if !defined(RATL_COMMON_INC)
-#include "ratl_common.h"
+#include "Ratl/ratl_common.h"
 #endif
 #if !defined(RATL_ARRAY_VS)
 #include "array_vs.h"
@@ -255,21 +255,18 @@ namespace ratl
 		////////////////////////////////////////////////////////////////////////////////////
 		void get_cell_position(const int x, const int y, float& xReal, float& yReal) const
 		{
-			//	assert(mScale[0]!=0.0f && mScale[1]!=0.0f);
 			xReal = x * mScale[0] + mMins[0] + mScale[0] * 0.5f;
 			yReal = y * mScale[1] + mMins[1] + mScale[1] * 0.5f;
 		}
 
 		void get_cell_upperleft(const int x, const int y, float& xReal, float& yReal) const
 		{
-			//	assert(mScale[0]!=0.0f && mScale[1]!=0.0f);
 			xReal = x * mScale[0] + mMins[0];
 			yReal = y * mScale[1] + mMins[1];
 		}
 
 		void get_cell_lowerright(const int x, const int y, float& xReal, float& yReal) const
 		{
-			//	assert(mScale[0]!=0.0f && mScale[1]!=0.0f);
 			xReal = x * mScale[0] + mMins[0] + mScale[0];
 			yReal = y * mScale[1] + mMins[1] + mScale[1];
 		}

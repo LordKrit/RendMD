@@ -233,7 +233,7 @@ static void skip(int n)
          bitbuf -= bitval << bits,     \
          bitval )
 /*======================================================================*/
-static void unpack_ba()
+static void unpack_ba(void)
 {
 	static int nbit[4] =
 	{ 4, 4, 3, 2 };
@@ -266,7 +266,7 @@ static void unpack_ba()
 }
 
 /*-------------------------------------------------------------------------*/
-static void unpack_sfs() /* unpack scale factor selectors */
+static void unpack_sfs(void) /* unpack scale factor selectors */
 {
 	int i = 0;
 
@@ -282,7 +282,7 @@ static void unpack_sfs() /* unpack scale factor selectors */
 }
 
 /*-------------------------------------------------------------------------*/
-static void unpack_sf() /* unpack scale factor */
+static void unpack_sf(void) /* unpack scale factor */
 {
 	/* combine dequant and scale factors */
 
@@ -347,7 +347,7 @@ default:;
     k++;       /* skip right chan dispatch */                \
     goto dispatch;
 /*-------------------------------------------------------------------------*/
-static void unpack_samp() /* unpack samples */
+static void unpack_samp(void) /* unpack samples */
 {
 	int n = 0;
 	long tmp = 0;

@@ -20,11 +20,12 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 ===========================================================================
 */
 
+#include "game/shr_names.h"
+
 #include "game/g_npcshared.h"
 
 // These define the working combat range for these suckers
 #define MIN_DISTANCE 54
-#define MIN_DISTANCE_SQR	( MIN_DISTANCE * MIN_DISTANCE )
 
 #define MAX_DISTANCE 128
 #define MAX_DISTANCE_SQR	( MAX_DISTANCE * MAX_DISTANCE )
@@ -37,16 +38,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #define HOWLER_RETREAT_DIST 300.0f
 #define HOWLER_PANIC_HEALTH 10
 
-extern void G_UcmdMoveForDir(const gentity_t* self, usercmd_t* cmd, vec3_t dir);
 extern void G_GetBoltPosition(gentity_t* self, int bolt_index, vec3_t pos, int modelIndex);
-extern qboolean NAV_DirSafe(const gentity_t* self, vec3_t dir, float dist);
-extern void G_Knockdown(gentity_t* self, gentity_t* attacker, const vec3_t push_dir, float strength, const qboolean breakSaberLock);
-extern float NPC_EntRangeFromBolt(const gentity_t* targEnt, int bolt_index);
-#ifdef SP_GAME // MP declares its own (entity numbers)
-extern int NPC_GetEntsNearBolt(gentity_t** radius_ents, float radius, int bolt_index, vec3_t bolt_org);
-#endif
-extern qboolean PM_InKnockDown(const playerState_t* ps);
-extern cvar_t* g_SerenityJediEngineMode;
 static void Howler_Attack(float enemy_dist, qboolean howl);
 /*
 -------------------------
@@ -122,7 +114,6 @@ static qboolean NPC_Howler_Move(const int random_jump_chance)
 		if (NPCS.ucmd.forwardmove < 0.0f)
 		{
 			NPCS.ucmd.buttons |= BUTTON_WALKING;
-			//if ( NPC->client->ps.speed > NPCInfo->stats.walkSpeed )
 			{
 				//don't walk faster than I'm allowed to
 				NPCS.NPC->client->ps.speed = NPCS.NPCInfo->stats.walkSpeed;
@@ -233,7 +224,7 @@ static void Howler_TryDamage(const int damage, const qboolean tongue, const qboo
 		VectorMA(start, MIN_DISTANCE * 2, dir, end);
 	}
 
-#ifndef FINAL_BUILD
+#if defined SP_GAME && !defined FINAL_BUILD
 	if (SHR_CVAR(d_saberCombat).integer > 1)
 	{
 		G_DebugLine(start, end, 1000, 0x000000ff);
@@ -295,12 +286,7 @@ static void Howler_Howl(void)
 #ifdef SP_GAME
 	const int num_ents = NPC_GetEntsNearBolt(radius_ents, radius, NPCS.NPC->handLBolt, bolt_org);
 #else
-	int radius_nums[128] = { 0 };
-	const int num_ents = NPC_GetEntsNearBolt(radius_nums, radius, SHR_BoltField(NPCS.NPC, genericBolt1), bolt_org);
-	for (int n = 0; n < num_ents; n++)
-	{
-		radius_ents[n] = &g_entities[radius_nums[n]];
-	}
+	const int num_ents = NPC_GetEntsNearBolt(radius_ents, radius, SHR_BoltField(NPCS.NPC, genericBolt1), bolt_org);
 #endif
 
 	for (int i = 0; i < num_ents; i++)
@@ -452,7 +438,6 @@ static void Howler_Howl(void)
 	{
 		const float shakeScale = (1.0f * player_dist) / 64.0f;
 		CGCam_Shake(shakeScale, 200);
-	}
 #else
 	for (int shake_client = 0; shake_client < MAX_CLIENTS; shake_client++)
 	{
@@ -467,8 +452,8 @@ static void Howler_Howl(void)
 		{
 			G_ScreenShake(NPCS.NPC->SHR_currentOrigin, shake_ent, (1.0f * player_dist) / 64.0f, 200, qfalse);
 		}
-	}
 #endif
+	}
 }
 
 //------------------------------
@@ -687,9 +672,8 @@ void NPC_Howler_Pain(SHR_PAIN_PARAMS)
 
 		VectorCopy(self->NPC->lastPathAngles, self->s.angles);
 
-		//if ( self->client->ps.legsAnim == BOTH_GESTURE1 )
 		{
-#ifdef SP_GAME // MP plays the howl once, nothing to stop
+#ifdef SP_GAME
 			G_StopEffect(G_EffectIndex("howler/sonic"), self->playerModel, self->genericBolt1, self->s.number);
 #endif
 		}
@@ -751,12 +735,10 @@ void NPC_BSHowler_Default(void)
 	{
 		if (NPCS.NPC->enemy)
 		{
-			//NPC_FaceEnemy( qfalse );
 			Howler_Attack(Distance(NPCS.NPC->enemy->SHR_currentOrigin, NPCS.NPC->SHR_currentOrigin), qfalse);
 		}
 		else
 		{
-			//NPC_UpdateAngles( qfalse, qtrue );
 			Howler_Attack(0.0f, qfalse);
 		}
 		NPC_UpdateAngles(qfalse, qtrue);

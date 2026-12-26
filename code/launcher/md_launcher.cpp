@@ -67,6 +67,7 @@ DPI aware: everything is laid out in the WPF launcher's units (1/96 inch) and dr
 #include <minizip/unzip.h>
 
 #include "resource.h"
+#include "../../shared/rd-rend2/rend_name.h"
 #include "win32/AutoVersion.h"
 
 // minizip (lib/minizip/unzip.c) allocates through these; the engine has its own in z_memman_pc.cpp
@@ -241,9 +242,9 @@ namespace
 
 	struct Settings
 	{
-		bool rend2 = true; // rend2 is the default renderer (DH 2026-11-15)
+		int renderer = 2; // 0 Vanilla, 1 Rend2, 2 RendMD (rend_name.h; the default, DH 2026-12-25)
 		bool windowed = true;
-		bool controller = false; // in_joystick
+		bool controller = true; // in_joystick (on by default, DH 2026-12-25)
 		bool music = true;       // launcher background music (speaker button)
 		Resolution resolution = { 0, 0 }; // { 0, 0 } = desktop
 		bool check_updates = true; // look for a new update (latest.json) when the launcher opens
@@ -795,9 +796,9 @@ namespace
 	void LoadSettings()
 	{
 		const std::wstring ini = IniPath();
-		g_launcher.settings.rend2 = GetPrivateProfileIntW(L"Options", L"Rend2", 1, ini.c_str()) != 0;
+		g_launcher.settings.renderer = (std::max)(0, (std::min)(2, static_cast<int>(GetPrivateProfileIntW(L"Options", L"Rend2", 2, ini.c_str())))); // 0 and 1 as in older versions
 		g_launcher.settings.windowed = GetPrivateProfileIntW(L"Options", L"Windowed", 0, ini.c_str()) != 0;
-		g_launcher.settings.controller = GetPrivateProfileIntW(L"Options", L"Controller", 0, ini.c_str()) != 0;
+		g_launcher.settings.controller = GetPrivateProfileIntW(L"Options", L"Controller", 1, ini.c_str()) != 0;
 		g_launcher.settings.music = GetPrivateProfileIntW(L"Options", L"Music", 1, ini.c_str()) != 0;
 		g_launcher.settings.check_updates = GetPrivateProfileIntW(L"Options", L"CheckUpdates", 1, ini.c_str()) != 0;
 		wchar_t last[32] = {};
@@ -816,7 +817,7 @@ namespace
 	void SaveSettings()
 	{
 		const std::wstring ini = IniPath();
-		WritePrivateProfileStringW(L"Options", L"Rend2", g_launcher.settings.rend2 ? L"1" : L"0", ini.c_str());
+		WritePrivateProfileStringW(L"Options", L"Rend2", std::to_wstring(g_launcher.settings.renderer).c_str(), ini.c_str());
 		WritePrivateProfileStringW(L"Options", L"Windowed", g_launcher.settings.windowed ? L"1" : L"0", ini.c_str());
 		WritePrivateProfileStringW(L"Options", L"Controller", g_launcher.settings.controller ? L"1" : L"0", ini.c_str());
 		WritePrivateProfileStringW(L"Options", L"Music", g_launcher.settings.music ? L"1" : L"0", ini.c_str());
@@ -1020,7 +1021,7 @@ namespace
 
 	// renderer, display, resolution and controller from the game's config that was written last (SP's or MP's: the
 	// game that ran last, which writes its config when it quits). Without a config (a new install) they start as
-	// Vanilla, windowed, desktop resolution and no controller.
+	// RendMD, windowed, desktop resolution and controller on.
 	void LoadGameConfig()
 	{
 		Settings& s = g_launcher.settings;
@@ -1033,10 +1034,10 @@ namespace
 		}
 		if (lines.empty())
 		{
-			s.rend2 = true;
+			s.renderer = 2;
 			s.windowed = true;
 			s.resolution = { 0, 0 };
-			s.controller = false;
+			s.controller = true;
 			return;
 		}
 		std::string v;
@@ -1046,7 +1047,7 @@ namespace
 		}
 		if (ReadCfgValue(lines, "cl_renderer", v))
 		{
-			s.rend2 = v.find("rend2") != std::string::npos;
+			s.renderer = v.find(REND_LOOK_NAME) != std::string::npos ? 2 : v.find("rend2") != std::string::npos ? 1 : 0;
 		}
 		if (ReadCfgValue(lines, "r_fullscreen", v))
 		{
@@ -1077,20 +1078,22 @@ namespace
 		}
 	}
 
-	const char* RendererName(const bool rend2, const bool multiplayer)
+	const char* RendererName(const int renderer, const bool multiplayer)
 	{
-		return multiplayer
-			? (rend2 ? "MovieDuels-rdmp-rend2" : "MovieDuels-rdmp")
-			: (rend2 ? "MovieDuels-rdsp-rend2" : "MovieDuels-rdsp");
+		static const char* const names[2][3] = {
+			{ "MovieDuels-rdsp", "MovieDuels-rdsp-rend2", "MovieDuels-rdsp-" REND_LOOK_NAME },
+			{ "MovieDuels-rdmp", "MovieDuels-rdmp-rend2", "MovieDuels-rdmp-" REND_LOOK_NAME } };
+		return names[multiplayer ? 1 : 0][renderer];
 	}
+
 
 	// the cvars SETTINGS sets, for the SP or the MP config / command line
 	std::vector<std::pair<std::string, std::string>> GameConfigValues(const bool multiplayer)
 	{
 		const Settings& s = g_launcher.settings;
 		std::vector<std::pair<std::string, std::string>> values = {
-			{ "cl_renderer", RendererName(s.rend2, multiplayer) },
-			{ "com_rend2", s.rend2 ? "1" : "0" },
+			{ "cl_renderer", RendererName(s.renderer, multiplayer) },
+			{ "com_rend2", s.renderer ? "1" : "0" },
 			{ "r_fullscreen", s.windowed ? "0" : "1" },
 			{ "in_joystick", s.controller ? "1" : "0" } };
 		if (s.resolution.width > 0)
@@ -3484,6 +3487,34 @@ namespace
 				FillRoundGradient(g, r, 13.0f, Color(255, 255, 220, 138), Color(255, 242, 173, 54));
 			}
 			DrawLine(g, i ? b : a, kFontUISemi, 12.5f, on ? Color(255, 28, 18, 4) : hover ? kGoldText : Color(255, 200, 200, 204), r, 1);
+		}
+	}
+
+	// the same with three choices (the renderer)
+	void Switch3(Gdiplus::Graphics& g, const float right, const float cy, const wchar_t* const (&names)[3], const int chosen,
+		const std::wstring& key, std::function<void(int)> choose)
+	{
+		float w[3], width = 8.0f;
+		for (int i = 0; i < 3; i++)
+		{
+			w[i] = (std::max)(66.0f, TextWidth(kFontUISemi, 12.5f, names[i]) + 20.0f);
+			width += w[i];
+		}
+		const RectF box(right - width, cy - 17.0f, width, 34.0f);
+		FillRound(g, box, 17.0f, Color(115, 0, 0, 0));
+		StrokeRound(g, box, 17.0f, kLine2);
+		float x = box.X + 4.0f;
+		for (int i = 0; i < 3; i++)
+		{
+			const RectF r(x, box.Y + 4.0f, w[i], 26.0f);
+			x += w[i];
+			const bool on = i == chosen;
+			const bool hover = Hot(r, key + std::to_wstring(i), [choose, i]() { choose(i); });
+			if (on)
+			{
+				FillRoundGradient(g, r, 13.0f, Color(255, 255, 220, 138), Color(255, 242, 173, 54));
+			}
+			DrawLine(g, names[i], kFontUISemi, 12.5f, on ? Color(255, 28, 18, 4) : hover ? kGoldText : Color(255, 200, 200, 204), r, 1);
 		}
 	}
 
@@ -6372,12 +6403,12 @@ namespace
 		// GAME: read from and written to the game's configs
 		DrawHeading(g, L"GAME", lx, 142.0f);
 		float y = 167.0f;
-		SettingRow(g, lx, y, cw, 66.0f, L"Renderer", L"Rend2 (beta) is the newer graphics engine", true);
-		Switch(g, lx + cw, y + 33.0f, L"Vanilla", L"Rend2", s.rend2, L"rend", [](const bool b)
+		SettingRow(g, lx, y, cw, 66.0f, L"Renderer", L"RendMD adds film-like light to Rend2", true);
+		Switch3(g, lx + cw, y + 33.0f, { L"Vanilla", L"Rend2", L"RendMD" }, s.renderer, L"rend", [](const int renderer)
 			{
-				if (g_launcher.settings.rend2 != b)
+				if (g_launcher.settings.renderer != renderer)
 				{
-					g_launcher.settings.rend2 = b;
+					g_launcher.settings.renderer = renderer;
 					OptionChanged(true);
 				}
 			});

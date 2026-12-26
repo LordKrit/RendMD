@@ -49,5 +49,4 @@ void UI_Pazaak_Frame(void);
 qboolean UI_Pazaak_ChallengeKey(int key);
 #endif
 #endif
-
 #endif // UI_PAZAAK_H

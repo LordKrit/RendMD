@@ -38,7 +38,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "l_memory.h"
 #include "l_script.h"
 #include "l_precomp.h"
-#include "l_struct.h"
 #include "l_libvar.h"
 #include "aasfile.h"
 #include "botlib.h"
@@ -49,8 +48,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 extern botlib_import_t botimport;
 
 aas_settings_t aassettings;
-
-//#define AAS_MOVE_DEBUG
 
 //===========================================================================
 //
@@ -226,26 +223,6 @@ int AAS_Swimming(vec3_t origin)
 // Returns:				-
 // Changes Globals:		-
 //===========================================================================
-static vec3_t VEC_UP = { 0, -1,  0 };
-static vec3_t MOVEDIR_UP = { 0,  0,  1 };
-static vec3_t VEC_DOWN = { 0, -2,  0 };
-static vec3_t MOVEDIR_DOWN = { 0,  0, -1 };
-
-void AAS_SetMovedir(vec3_t angles, vec3_t movedir)
-{
-	if (VectorCompare(angles, VEC_UP))
-	{
-		VectorCopy(MOVEDIR_UP, movedir);
-	} //end if
-	else if (VectorCompare(angles, VEC_DOWN))
-	{
-		VectorCopy(MOVEDIR_DOWN, movedir);
-	} //end else if
-	else
-	{
-		AngleVectors(angles, movedir, nullptr, nullptr);
-	} //end else
-} //end of the function AAS_SetMovedir
 //===========================================================================
 //
 // Parameter:				-
@@ -496,8 +473,6 @@ int AAS_ClientMovementPrediction(aas_clientmove_s* move,
 	float phys_maxwalkvelocity = 0.0f, phys_maxcrouchvelocity = 0.0f, phys_maxswimvelocity = 0.0f;
 	float phys_maxstep = 0.0f, phys_maxsteepness = 0.0f, phys_jumpvel = 0.0f, friction = 0.0f;
 	float gravity = 0.0f, delta = 0.0f, maxvel = 0.0f, wishspeed = 0.0f, accelerate = 0.0f;
-	//float velchange, newvel;
-	//int ax;
 	int n = 0, i = 0, j = 0, pc = 0, step = 0, swimming = 0, crouch = 0, event = 0, jump_frame = 0, areanum = 0;
 	int numareas = 0;
 	vec3_t org, end, feet, start, wishdir;
@@ -554,7 +529,6 @@ int AAS_ClientMovementPrediction(aas_clientmove_s* move,
 		//apply command movement
 		if (n < cmdframes)
 		{
-			//ax = 0;
 			maxvel = phys_maxwalkvelocity;
 			accelerate = phys_airaccelerate;
 			VectorCopy(cmdmove, wishdir);
@@ -578,13 +552,11 @@ int AAS_ClientMovementPrediction(aas_clientmove_s* move,
 				{
 					accelerate = phys_walkaccelerate;
 				} //end else
-				//ax = 2;
 			} //end if
 			if (swimming)
 			{
 				maxvel = phys_maxswimvelocity;
 				accelerate = phys_swimaccelerate;
-				//ax = 3;
 			} //end if
 			else
 			{
@@ -596,19 +568,6 @@ int AAS_ClientMovementPrediction(aas_clientmove_s* move,
 			VectorScale(frame_test_vel, 1 / frametime, frame_test_vel);
 			AAS_Accelerate(frame_test_vel, frametime, wishdir, wishspeed, accelerate);
 			VectorScale(frame_test_vel, frametime, frame_test_vel);
-			/*
-			for (i = 0; i < ax; i++)
-			{
-				velchange = (cmdmove[i] * frametime) - frame_test_vel[i];
-				if (velchange > phys_maxacceleration) velchange = phys_maxacceleration;
-				else if (velchange < -phys_maxacceleration) velchange = -phys_maxacceleration;
-				newvel = frame_test_vel[i] + velchange;
-				//
-				if (frame_test_vel[i] <= maxvel && newvel > maxvel) frame_test_vel[i] = maxvel;
-				else if (frame_test_vel[i] >= -maxvel && newvel < -maxvel) frame_test_vel[i] = -maxvel;
-				else frame_test_vel[i] = newvel;
-			} //end for
-			*/
 		} //end if
 		if (crouch)
 		{
@@ -631,8 +590,6 @@ int AAS_ClientMovementPrediction(aas_clientmove_s* move,
 			VectorAdd(org, left_test_vel, end);
 			//trace a bounding box
 			trace = AAS_TraceClientBBox(org, end, presencetype, entnum);
-			//
-//#ifdef AAS_MOVE_DEBUG
 			if (visualize)
 			{
 				if (trace.startsolid) botimport.Print(PRT_MESSAGE, "PredictMovement: start solid\n");
@@ -780,7 +737,6 @@ int AAS_ClientMovementPrediction(aas_clientmove_s* move,
 							VectorSubtract(end, steptrace.endpos, left_test_vel);
 							left_test_vel[2] = 0;
 							frame_test_vel[2] = 0;
-							//#ifdef AAS_MOVE_DEBUG
 							if (visualize)
 							{
 								if (steptrace.endpos[2] - org[2] > 0.125)
@@ -834,11 +790,6 @@ int AAS_ClientMovementPrediction(aas_clientmove_s* move,
 							delta = delta * delta * 0.0001;
 							if (swimming) delta = 0;
 							// never take falling damage if completely underwater
-							/*
-							if (ent->waterlevel == 3) return;
-							if (ent->waterlevel == 2) delta *= 0.25;
-							if (ent->waterlevel == 1) delta *= 0.5;
-							*/
 							if (delta > 40)
 							{
 								VectorCopy(org, move->endpos);
@@ -1008,30 +959,6 @@ int AAS_ClientMovementHitBBox(aas_clientmove_s* move,
 		frametime, SE_HITBOUNDINGBOX, 0,
 		mins, maxs, visualize);
 } //end of the function AAS_ClientMovementHitBBox
-//===========================================================================
-//
-// Parameter:			-
-// Returns:				-
-// Changes Globals:		-
-//===========================================================================
-void AAS_TestMovementPrediction(const int entnum, vec3_t origin, vec3_t dir)
-{
-	vec3_t velocity, cmdmove;
-	aas_clientmove_t move;
-
-	VectorClear(velocity);
-	if (!AAS_Swimming(origin)) dir[2] = 0;
-	VectorNormalize(dir);
-	VectorScale(dir, 400, cmdmove);
-	cmdmove[2] = 224;
-	AAS_ClearShownDebugLines();
-	AAS_PredictClientMovement(&move, entnum, origin, PRESENCE_NORMAL, qtrue,
-		velocity, cmdmove, 13, 13, 0.1f, SE_HITGROUND, 0, qtrue);//SE_LEAVEGROUND);
-	if (move.stopevent & SE_LEAVEGROUND)
-	{
-		botimport.Print(PRT_MESSAGE, "leave ground\n");
-	} //end if
-} //end of the function TestMovementPrediction
 //===========================================================================
 // calculates the horizontal velocity needed to perform a jump from start
 // to end

@@ -1321,7 +1321,6 @@ struct gentity_s
 
 	int eventTime = 0; // events will be cleared EVENT_VALID_MSEC after set
 	qboolean freeAfterEvent;
-	//	qboolean	unlinkAfterEvent;
 
 	//Physics and movement fields
 	float physicsBounce = 0.0f; // 1.0 = continuous bounce, 0.0 = no bounce
@@ -2223,5 +2222,4 @@ enum
 	NODE_GOAL,
 	NODE_NAVGOAL,
 };
-
 #endif // #ifndef __G_SHARED_H__

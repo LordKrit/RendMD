@@ -679,7 +679,6 @@ struct Vehicle_t
 	// NOTE: Since each vehicle has their own model instance, these bolts must be local to each vehicle as well.
 	int m_iLeftWingBone = 0;
 	int m_iRightWingBone = 0;
-	//int m_iDriverTag;
 	int m_iExhaustTag[MAX_VEHICLE_EXHAUSTS] = { 0 };
 	int m_iMuzzleTag[MAX_VEHICLE_MUZZLES] = { 0 };
 	int m_iDroidUnitTag = 0;
@@ -858,5 +857,4 @@ struct Vehicle_t
 };
 
 extern int BG_VehicleGetIndex(const char* vehicleName);
-
 #endif	// __G_VEHICLES_H

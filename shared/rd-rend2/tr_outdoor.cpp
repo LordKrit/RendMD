@@ -1,5 +1,5 @@
 /*
-RendMD, open worlds: one sun for a whole landscape. rendmd/<map>/outdoor.cfg switches it on.
+RendMD9, open worlds: one sun for a whole landscape. rendmd/<map>/outdoor.cfg switches it on.
 The map's vertices carry what the sun does not decide: colour slot 1 = light of the lamps (shared exponent), slot 2 = how much
 sky the point sees. Sun, sky and haze are set here, so the time of day can change while the map runs (rmd_time).
   prefix <textures/map/>             shaders lit this way    ground <name>   boulder <name>
@@ -12,6 +12,10 @@ sky the point sees. Sun, sky and haze are set here, so the time of day can chang
 */
 #include "tr_local.h"
 #include "tr_aaa.h"
+#ifndef SP_GAME
+#include "ghoul2/G2.h"
+#include "ghoul2/g2_local.h"
+#endif
 #include "rmd_rides.h"
 #include <vector>
 #include <unordered_map>
@@ -36,7 +40,7 @@ struct lamp_t { vec3_t at; float out; vec3_t c; float pad; };
 static std::vector<lamp_t> s_lamps; static std::vector<std::vector<int>> s_lampGrid;	// squares as the rooms'
 static std::vector<byte> s_macro; static int s_macroSize;	// sky on the processor, for characters
 
-bool R_OUT() { return s_o.on && R_AAA(); }	// an open world with the RendMD look
+bool R_OUT() { return s_o.on && R_AAA(); }	// an open world with the RendMD9 look
 bool R_OUT_Map() { return s_o.on; }				// an open world in any look: ranges, small vertices, wide shadows, people. Plain rend2 can show it as well
 int R_SunMode() { return R_OUT_Map() ? 2 : r_sunlightMode->integer; }
 
@@ -45,16 +49,16 @@ static const time_t_& Now() { return s_o.time[TimeNow()]; }
 
 void R_OUT_Load(const char* map)
 {
-	memset(&s_o, 0, sizeof(s_o)); VectorClear4(s_wind); s_windZones.clear();
+	memset(&s_o, 0, sizeof(s_o)); VectorSet4(s_wind, 0.0f, 0.0f, 0.0f, 0.0f); s_windZones.clear();
 	s_range.clear(); s_lod.clear(); s_inside.clear(); s_insideBits.clear(); s_rooms.clear(); s_roomGrid.clear(); s_macro.clear(); s_lamps.clear(); s_lampGrid.clear();
-	rmd_time = ri.Cvar_Get("rmd_time", "0", CVAR_ARCHIVE);
-	rmd_lod = ri.Cvar_Get("rmd_lod", "1", CVAR_ARCHIVE);
-	rmd_shadowFar = ri.Cvar_Get("rmd_shadowFar", "13000", CVAR_ARCHIVE | CVAR_LATCH);
+	rmd_time = RMD_Cvar("rmd_time", "0", CVAR_ARCHIVE);
+	rmd_lod = RMD_Cvar("rmd_lod", "1", CVAR_ARCHIVE);
+	rmd_shadowFar = RMD_Cvar("rmd_shadowFar", "13000", CVAR_ARCHIVE | CVAR_LATCH);
 	void* buf = nullptr;
 	if (ri.FS_ReadFile(va("rendmd/%s/outdoor.cfg", map), &buf) <= 0 || !buf)
 		return;
 	const char* p = static_cast<const char*>(buf);
-	COM_BeginParseSession();
+	RMD_BeginParse();
 	for (;;)
 	{
 		const char* t = COM_ParseExt(&p, qtrue);
@@ -80,10 +84,10 @@ void R_OUT_Load(const char* map)
 			q.density = f(18); q.height = f(19); q.disc = f(20); q.exposure = f(21); q.lamps = f(22); q.stars = f(23); q.moon = f(24); q.pano = f(25);
 		}
 	}
-	COM_EndParseSession();
+	RMD_EndParse();
 	ri.FS_FreeFile(buf);
 	s_o.on = s_o.times > 0 && s_o.map[2] > 0.0f;
-	if (s_o.on) ri.Printf(PRINT_ALL, "RendMD: open world, %d times of day, now %s (rmd_time)\n", s_o.times, Now().name);
+	if (s_o.on) ri.Printf(PRINT_ALL, REND_LOOK_NAME ": open world, %d times of day, now %s (rmd_time)\n", s_o.times, Now().name);
 }
 
 int R_OUT_ShaderKind(const char* name)
@@ -140,15 +144,6 @@ bool R_OUT_Vertex(const byte (*color)[4], float* out, uint32_t* night)
 		*night = R_VboPackNormal(v);
 	}
 	return true;
-}
-
-void R_OUT_PlainLight(const byte (*color)[4], float* out)
-{	// plain rend2 has a live sun, so the baked one in slot 0 must stay out: sky and lamps alone, in the scale of slot 0
-	uint32_t v; memcpy(&v, color[1], 4);
-	const float d = ldexpf(1.0f, static_cast<int>(v >> 27) - 24), sky = color[2][0] / 255.0f, tint[3] = { 0.26f, 0.31f, 0.38f };
-	const bool sun = tr.sunShadows && R_SunMode();
-	for (int i = 0; i < 3; i++) out[i] = sun ? 255.0f * powf(Com_Clamp(0.0f, 1.0f, (sky * tint[i] + (v >> (9 * i) & 511) * d * 0.35f) * 0.62f), 1.0f / 2.2f) : color[0][i];
-	out[3] = 1.0f;
 }
 
 static float BoxWay(const float* b)
@@ -365,7 +360,7 @@ void R_OUT_LoadWorld(const char* map)
 	if (!s_o.on) return;
 	R_OUT_LoadPlaces(map);
 	if (!R_AAA()) { LoadRooms(map); return; }	// plain rend2: no pictures of the ground, the map's own textures and colours
-	auto pic = [&](const char* name, int& w, int& h) { byte* p = nullptr; R_LoadImage(va("rendmd/%s/%s", map, name), &p, &w, &h); if (!p) ri.Printf(PRINT_WARNING, "RendMD: rendmd/%s/%s is missing\n", map, name); return p; };
+	auto pic = [&](const char* name, int& w, int& h) { byte* p = nullptr; R_LoadImage(va("rendmd/%s/%s", map, name), &p, &w, &h); if (!p) ri.Printf(PRINT_WARNING, REND_LOOK_NAME ": rendmd/%s/%s is missing\n", map, name); return p; };
 	if (s_tex[0]) { qglDeleteTextures(6, s_tex); memset(s_tex, 0, sizeof(s_tex)); }
 	qglDeleteTextures(6, s_sky); memset(s_sky, 0, sizeof(s_sky));
 	GL_SelectTexture(0);
@@ -390,7 +385,7 @@ void R_OUT_LoadWorld(const char* map)
 				if (w * w == n) s_tex[2 + k] = Tex2D(GL_TEXTURE_2D, w, w, 0, GL_R8, GL_RED, { static_cast<byte*>(raw) }, false);
 				ri.FS_FreeFile(raw);
 			}
-			else ri.Printf(PRINT_WARNING, "RendMD: rendmd/%s/wash.raw is missing\n", map);
+			else ri.Printf(PRINT_WARNING, REND_LOOK_NAME ": rendmd/%s/wash.raw is missing\n", map);
 			continue;
 		}
 		byte* p = pic(name[k], w, h);
@@ -435,7 +430,7 @@ void R_OUT_LoadWorld(const char* map)
 		}
 		ri.FS_FreeFile(buf);
 	}
-	ri.Printf(PRINT_ALL, "RendMD: ground of the open world, %d rooms, %d lamps, GL error %x\n", static_cast<int>(s_rooms.size()), static_cast<int>(s_lamps.size()), qglGetError());
+	ri.Printf(PRINT_ALL, REND_LOOK_NAME ": ground of the open world, %d rooms, %d lamps, GL error %x\n", static_cast<int>(s_rooms.size()), static_cast<int>(s_lamps.size()), qglGetError());
 }
 
 static void Bounce(const time_t_& t, vec3_t o)
@@ -556,7 +551,7 @@ void R_OUT_LoadPlaces(const char* map)
 	if (ri.FS_ReadFile(va("rendmd/%s/places.cfg", map), &buf) <= 0 || !buf) return;
 	const char* p = static_cast<const char*>(buf);
 	int when = 15;
-	COM_BeginParseSession();
+	RMD_BeginParse();
 	for (;;)
 	{
 		const char* t = COM_ParseExt(&p, qtrue);
@@ -581,7 +576,7 @@ void R_OUT_LoadPlaces(const char* map)
 		else continue;
 		q.parts.push_back(e);
 	}
-	COM_EndParseSession();
+	RMD_EndParse();
 	ri.FS_FreeFile(buf);
 }
 
@@ -600,7 +595,11 @@ struct actor_t { int cast; vec3_t at; float yaw, start, size; std::vector<float>
 static std::vector<cast_t> s_cast; static std::vector<actor_t> s_actors;
 static cvar_t* rmd_actors;
 
+#ifdef SP_GAME
 static void FreeActor(actor_t& a) { if (a.g2) { G2API_CleanGhoul2Models(*a.g2); operator delete(a.g2); a.g2 = nullptr; } }	// CleanGhoul2Models has run the destructor
+#else
+static void FreeActor(actor_t& a) { if (a.g2) G2API_CleanGhoul2Models(&a.g2); a.g2 = nullptr; }
+#endif
 void R_OUT_FreeActors() { for (actor_t& a : s_actors) FreeActor(a); s_actors.clear(); s_cast.clear(); }
 
 static bool Exists(const char* file) { return ri.FS_ReadFile(file, nullptr) > 0; }
@@ -625,18 +624,34 @@ template <class T> static bool FindAnim(const char* glm, const char* name, T& to
 }
 static bool Dress(actor_t& a, const cast_t& c, const int time)
 {	// a character of the game is made when somebody comes near
+#ifdef SP_GAME
 	a.g2 = new (operator new(sizeof(CGhoul2Info_v))) CGhoul2Info_v;
 	const int k = G2API_InitGhoul2Model(*a.g2, c.md3, c.h, c.skin, 0, 0, 0);
+#else
+	const int k = G2API_InitGhoul2Model(&a.g2, c.md3, c.h, c.skin, 0, 0, 0);
+#endif
 	if (k < 0) { FreeActor(a); return false; }
 	CGhoul2Info_v& g = *a.g2;
+#ifdef SP_GAME
+	auto bolt = [&](const char* name) { return G2API_AddBolt(&g[0], name); };
+	auto arm = [&]() { return G2API_InitGhoul2Model(g, c.weapon, 0, 0, 0, 0, 0); };
+	auto attach = [&](int model, int to) { G2API_AttachG2Model(&g[model], &g[0], to, 0); };
+	auto anim = [&](const char* bone, int first, int last, float speed, float at) { G2API_SetBoneAnim(&g[0], bone, first, last, BONE_ANIM_OVERRIDE_LOOP, speed, time, at, -1); };
 	G2API_SetSkin(&g[0], c.skin, c.skin);
-	auto play = [&](const char* bone, const auto& m) { if (m.count > 0) G2API_SetBoneAnim(&g[0], bone, m.first, m.first + m.count, BONE_ANIM_OVERRIDE_LOOP, m.fps * 0.05f, time, m.first + a.start * 0.98f * (m.count - 1), -1); };
+#else
+	auto bolt = [&](const char* name) { return G2API_AddBolt(g, 0, name); };
+	auto arm = [&]() { return G2API_InitGhoul2Model(&a.g2, c.weapon, 0, 0, 0, 0, 0); };
+	auto attach = [&](int model, int to) { G2API_AttachG2Model(g, model, g, to, 0); };
+	auto anim = [&](const char* bone, int first, int last, float speed, float at) { G2API_SetBoneAnim(g, 0, bone, first, last, BONE_ANIM_OVERRIDE_LOOP, speed, time, at, -1); };
+	G2API_SetSkin(g, 0, c.skin, c.skin);
+#endif
+	auto play = [&](const char* bone, const auto& m) { if (m.count > 0) anim(bone, m.first, m.first + m.count, m.fps * 0.05f, m.first + a.start * 0.98f * (m.count - 1)); };
 	play("model_root", c.legs); play("lower_lumbar", c.body);
 	if (c.weapon[0])
 	{
-		const int hand = G2API_AddBolt(&g[0], "*r_hand"), w = hand >= 0 ? G2API_InitGhoul2Model(g, c.weapon, 0, 0, 0, 0, 0) : -1;
-		if (w > 0) G2API_AttachG2Model(&g[w], &g[0], hand, 0);
-		if (w <= 0) ri.Printf(PRINT_DEVELOPER, "RendMD: %s has no hand for %s\n", c.name, c.weapon);
+		const int hand = bolt("*r_hand"), w = hand >= 0 ? arm() : -1;
+		if (w > 0) attach(w, hand);
+		if (w <= 0) ri.Printf(PRINT_DEVELOPER, REND_LOOK_NAME ": %s has no hand for %s\n", c.name, c.weapon);
 	}
 	return true;
 }
@@ -644,12 +659,12 @@ static bool Dress(actor_t& a, const cast_t& c, const int time)
 static void LoadActors(const char* map)
 {
 	R_OUT_FreeActors();
-	rmd_actors = ri.Cvar_Get("rmd_actors", "1", CVAR_ARCHIVE);	// people, droids and animals of a map: 0 none, 1 = seen as far as the map says, 0.5 half that way
+	rmd_actors = RMD_Cvar("rmd_actors", "1", CVAR_ARCHIVE);	// people, droids and animals of a map: 0 none, 1 = seen as far as the map says, 0.5 half that way
 	void* buf = nullptr;
 	if (ri.FS_ReadFile(va("rendmd/%s/actors.cfg", map), &buf) <= 0 || !buf) return;
 	const char* p = static_cast<const char*>(buf);
 	auto find = [](const char* n) { for (size_t i = 0; i < s_cast.size(); i++) if (!Q_stricmp(s_cast[i].name, n)) return static_cast<int>(i); return -1; };
-	COM_BeginParseSession();
+	RMD_BeginParse();
 	for (;;)
 	{
 		const char* t = COM_ParseExt(&p, qtrue);
@@ -662,7 +677,7 @@ static void LoadActors(const char* map)
 			c.fps = num(); c.size = num(); c.far_ = num(); c.speed = 50.0f; if (c.size <= 0.0f) c.size = 1.0f;
 			c.h = RE_RegisterModel(c.md3); const model_t* m = R_GetModelByHandle(c.h);
 			c.frames = c.h && m && m->type == MOD_MESH && m->data.mdv[0] ? m->data.mdv[0]->numFrames : 0;
-			if (!c.frames) ri.Printf(PRINT_WARNING, "RendMD: %s is missing\n", c.md3);
+			if (!c.frames) ri.Printf(PRINT_WARNING, REND_LOOK_NAME ": %s is missing\n", c.md3);
 			s_cast.push_back(c);
 		}
 		else if (!Q_stricmp(key, "glm"))
@@ -680,7 +695,7 @@ static void LoadActors(const char* map)
 				if (arms[0] != '-' && Exists(arms)) Q_strncpyz(c.weapon, arms, sizeof(c.weapon));
 			}
 			else if (const int i = find(other); i >= 0) { c = s_cast[i]; Q_strncpyz(c.name, name, sizeof(c.name)); }
-			else ri.Printf(PRINT_WARNING, "RendMD: %s is missing\n", c.md3);
+			else ri.Printf(PRINT_WARNING, REND_LOOK_NAME ": %s is missing\n", c.md3);
 			s_cast.push_back(c);
 		}
 		else if (!Q_stricmp(key, "speed")) { const int i = find(name); const float v = num(); if (i >= 0) s_cast[i].speed = v; }
@@ -703,9 +718,9 @@ static void LoadActors(const char* map)
 		}
 		SkipRestOfLine(&p);
 	}
-	COM_EndParseSession();
+	RMD_EndParse();
 	ri.FS_FreeFile(buf);
-	ri.Printf(PRINT_ALL, "RendMD: %d people and animals in %d models\n", static_cast<int>(s_actors.size()), static_cast<int>(s_cast.size()));
+	ri.Printf(PRINT_ALL, REND_LOOK_NAME ": %d people and animals in %d models\n", static_cast<int>(s_actors.size()), static_cast<int>(s_cast.size()));
 }
 
 // ---------------------------------------------------------------- ships, speeders and other things on their way: rides.cfg, see rmd_rides.h
@@ -720,11 +735,11 @@ static void LoadRides(const char* map)
 	{
 		ride_draw_t d{}; d.h = RE_RegisterModel(r.model.c_str()); d.glow = r.glow.empty() ? 0 : RE_RegisterModel(r.glow.c_str());
 		const model_t* m = R_GetModelByHandle(d.h); d.frames = d.h && m && m->type == MOD_MESH && m->data.mdv[0] ? m->data.mdv[0]->numFrames : 0;
-		if (!d.frames) { ri.Printf(PRINT_WARNING, "RendMD: %s is missing\n", r.model.c_str()); continue; }
+		if (!d.frames) { ri.Printf(PRINT_WARNING, REND_LOOK_NAME ": %s is missing\n", r.model.c_str()); continue; }
 		d.r = std::move(r); s_rides.push_back(std::move(d));
 	}
 	ri.FS_FreeFile(buf);
-	ri.Printf(PRINT_ALL, "RendMD: %d ships and vehicles on their way\n", static_cast<int>(s_rides.size()));
+	ri.Printf(PRINT_ALL, REND_LOOK_NAME ": %d ships and vehicles on their way\n", static_cast<int>(s_rides.size()));
 }
 static void AddRides(const refdef_t* fd, const float see)
 {
@@ -855,16 +870,23 @@ static int s_dustTime; static float s_dustGround, s_dustOpen; static bool s_dust
 static const float WIND[2] = { 0.80f, 0.60f };
 
 static float Rnd() { static unsigned s = 9127; s = s * 1664525u + 1013904223u; return (s >> 8) * (1.0f / 16777216.0f); }
+static void GroundTrace(trace_t* res, const vec3_t from, const vec3_t to)
+{
+#ifdef SP_GAME
+	ri.SV_Trace(res, from, nullptr, nullptr, to, ENTITYNUM_NONE, CONTENTS_SOLID, G2_NOCOLLIDE, 0);
+#else
+	ri.CM_BoxTrace(res, from, to, vec3_origin, vec3_origin, 0, CONTENTS_SOLID, 0);
+#endif
+}
 // the ground under a place; false where there is none near, or a roof above
 static bool SandUnder(const vec3_t at, const float deep, float* z)
 {
-	if (!ri.SV_Trace) return false;
 	trace_t tr_; vec3_t a, b; VectorCopy(at, a); VectorCopy(at, b); a[2] += 8.0f; b[2] -= deep;
-	ri.SV_Trace(&tr_, a, nullptr, nullptr, b, ENTITYNUM_NONE, CONTENTS_SOLID, G2_NOCOLLIDE, 0);
+	GroundTrace(&tr_, a, b);
 	if (tr_.fraction >= 1.0f || tr_.startsolid) return false;
 	*z = tr_.endpos[2];
 	VectorCopy(at, b); b[2] += 2500.0f;
-	ri.SV_Trace(&tr_, a, nullptr, nullptr, b, ENTITYNUM_NONE, CONTENTS_SOLID, G2_NOCOLLIDE, 0);
+	GroundTrace(&tr_, a, b);
 	return tr_.fraction >= 1.0f;
 }
 static void Puff(const vec3_t at, const vec3_t vel, const float r, const float grow, const float dense, const float life)
@@ -967,9 +989,9 @@ void R_OUT_Dust(const refdef_t* fd, const trRefEntity_t* ents, const int count)
 	for (int i = 0; i < count; i++)
 	{
 		const refEntity_t& e = ents[i].e;
-		if (e.reType != RT_MODEL || !e.ghoul2 || !e.ghoul2->IsValid()) continue;
+		if (e.reType != RT_MODEL || !e.ghoul2 || !static_cast<CGhoul2Info_v*>(e.ghoul2)->IsValid()) continue;
 		if (DistanceSquared(e.origin, fd->vieworg) > 6000.0f * 6000.0f) continue;
-		Trail(e.ghoul2, e.origin, fd);
+		Trail(static_cast<CGhoul2Info_v*>(e.ghoul2), e.origin, fd);
 	}
 	RideDust(fd, dt);
 	if (s_movers.size() > 512) for (auto it = s_movers.begin(); it != s_movers.end();) it = fd->time - it->second.time > 3000 ? s_movers.erase(it) : std::next(it);
@@ -1007,8 +1029,7 @@ int R_OUT_DustLook(vec4_t* head, vec4_t* whirl, vec4_t* place, float* dense, con
 			if (s_dustTime - known[j].time > 400 || s_dustTime < known[j].time || fabsf(known[j].at[0] - at[0]) > 900.0f || fabsf(known[j].at[1] - at[1]) > 900.0f)
 			{
 				trace_t g; vec3_t down; VectorCopy(at, down); down[2] -= 30000.0f;
-				if (!ri.SV_Trace) continue;
-				ri.SV_Trace(&g, at, nullptr, nullptr, down, ENTITYNUM_NONE, CONTENTS_SOLID, G2_NOCOLLIDE, 0);
+				GroundTrace(&g, at, down);
 				VectorCopy(at, known[j].at); known[j].time = s_dustTime; z = g.fraction < 1.0f ? g.endpos[2] : s_dustGround;
 			}
 			VectorSet4(whirl[k * 2], at[0], at[1], z, 46.0f + 70.0f * r); VectorSet4(whirl[k * 2 + 1], 2000.0f + 2600.0f * r, r * 60.0f, live, 0.0f); k++;

@@ -124,51 +124,5 @@ void QDECL Log_Write(char* fmt, ...)
 	va_start(ap, fmt);
 	vfprintf(logfile.fp, fmt, ap);
 	va_end(ap);
-	//fprintf(logfile.fp, "\r\n");
 	fflush(logfile.fp);
 } //end of the function Log_Write
-//===========================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
-void QDECL Log_WriteTimeStamped(char* fmt, ...)
-{
-	va_list ap;
-
-	if (!logfile.fp) return;
-	fprintf(logfile.fp, "%d   %02d:%02d:%02d:%02d   ",
-		logfile.numwrites,
-		static_cast<int>(botlibglobals.time / 60 / 60),
-		static_cast<int>(botlibglobals.time / 60),
-		static_cast<int>(botlibglobals.time),
-		static_cast<int>(botlibglobals.time * 100) -
-		static_cast<int>(botlibglobals.time) * 100);
-	va_start(ap, fmt);
-	vfprintf(logfile.fp, fmt, ap);
-	va_end(ap);
-	fprintf(logfile.fp, "\r\n");
-	logfile.numwrites++;
-	fflush(logfile.fp);
-} //end of the function Log_Write
-//===========================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
-FILE* Log_FilePointer(void)
-{
-	return logfile.fp;
-} //end of the function Log_FilePointer
-//===========================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
-void Log_Flush(void)
-{
-	if (logfile.fp) fflush(logfile.fp);
-} //end of the function Log_Flush

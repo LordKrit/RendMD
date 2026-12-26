@@ -39,7 +39,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "be_aas_def.h"
 
 #ifdef AASINTERN
-
 extern aas_t aasworld;
 
 //AAS error message
@@ -54,7 +53,6 @@ void AAS_Shutdown(void);
 int AAS_LoadMap(const char* mapname);
 //start a new time frame
 int AAS_StartFrame(float time);
-
 #endif //AASINTERN
 
 //returns true if AAS is initialized

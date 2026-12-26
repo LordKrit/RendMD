@@ -40,7 +40,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "l_libvar.h"
 #include "l_script.h"
 #include "l_precomp.h"
-#include "l_struct.h"
 #include "aasfile.h"
 #include "botlib.h"
 #include "be_aas.h"
@@ -83,23 +82,6 @@ int Sys_MilliSeconds(void)
 {
 	return clock() * 1000 / CLOCKS_PER_SEC;
 } //end of the function Sys_MilliSeconds
-//===========================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
-qboolean ValidclientNumber(const int num, char* str)
-{
-	if (num < 0 || num > botlibglobals.maxclients)
-	{
-		//weird: the disabled stuff results in a crash
-		botimport.Print(PRT_ERROR, "%s: invalid client number %d, [0, %d]\n",
-			str, num, botlibglobals.maxclients);
-		return qfalse;
-	} //end if
-	return qtrue;
-} //end of the function BotValidateclientNumber
 //===========================================================================
 //
 // Parameter:				-
@@ -167,9 +149,6 @@ int Export_BotLibSetup(void)
 
 		Log_Open(logfilename);
 	}
-	//
-//	botimport.Print(PRT_MESSAGE, "------- BotLib Initialization -------\n");
-	//
 	botlibglobals.maxclients = static_cast<int>(LibVarValue("maxclients", "128"));
 	botlibglobals.maxentities = static_cast<int>(LibVarValue("maxentities", "1024"));
 
@@ -201,9 +180,6 @@ int Export_BotLibSetup(void)
 int Export_BotLibShutdown(void)
 {
 	if (!BotLibSetup("BotLibShutdown")) return BLERR_LIBRARYNOTSETUP;
-#ifndef DEMO
-	//DumpFileCRCs();
-#endif //DEMO
 	//
 	BotShutdownChatAI();		//be_ai_chat.c
 	BotShutdownMoveAI();		//be_ai_move.c
@@ -318,15 +294,11 @@ int Export_BotLibUpdateEntity(const int ent, bot_entitystate_t* state)
 // Returns:					-
 // Changes Globals:		-
 //===========================================================================
-void AAS_TestMovementPrediction(int entnum, vec3_t origin, vec3_t dir);
-void ElevatorBottomCenter(aas_reachability_t* reach, vec3_t bottomcenter);
 int BotGetReachabilityToGoal(vec3_t origin, int areanum,
 	int lastgoalareanum, int lastareanum,
 	int* avoidreach, float* avoidreachtimes, int* avoidreachtries,
 	bot_goal_t* goal, int travelflags,
 	bot_avoidspot_s* avoidspots, int numavoidspots, int* flags);
-
-int AAS_PointLight(vec3_t origin, int* red, int* green, int* blue);
 
 int AAS_TraceAreas(vec3_t start, vec3_t end, int* areas, vec3_t* points, int maxareas);
 
@@ -340,48 +312,20 @@ void AAS_FloodAreas(vec3_t origin);
 
 int BotExportTest(int parm0, char* parm1, vec3_t parm2, vec3_t parm3)
 {
-	//	return AAS_PointLight(parm2, NULL, NULL, NULL);
 
 #ifdef DEBUG
 	static int area = -1;
 	static int line[2];
 	int newarea, i, highlightarea, flood;
-	//	int reachnum;
 	vec3_t eye, forward, right, end, origin;
-	//	vec3_t bottomcenter;
-	//	aas_trace_t trace;
-	//	aas_face_t *face;
-	//	aas_entity_t *ent;
-	//	bsp_trace_t bsptrace;
-	//	aas_reachability_t reach;
-	//	bot_goal_t goal;
 
-		// clock_t start_time, end_time;
 	vec3_t mins = { -16, -16, -24 };
 	vec3_t maxs = { 16, 16, 32 };
 
-	//	int areas[10], numareas;
-
-		//return 0;
-
 	if (!aasworld.loaded) return 0;
 
-	/*
-	if (parm0 & 1)
-	{
-		AAS_ClearShownPolygons();
-		AAS_FloodAreas(parm2);
-	} //end if
-	return 0;
-	*/
 	for (i = 0; i < 2; i++) if (!line[i]) line[i] = botimport.DebugLineCreate();
 
-	//	AAS_ClearShownDebugLines();
-
-		//if (AAS_AgainstLadder(parm2)) botimport.Print(PRT_MESSAGE, "against ladder\n");
-		//BotOnGround(parm2, PRESENCE_NORMAL, 1, &newarea, &newarea);
-		//botimport.Print(PRT_MESSAGE, "%f %f %f\n", parm2[0], parm2[1], parm2[2]);
-		//*
 	highlightarea = LibVarGetValue("bot_highlightarea");
 	if (highlightarea > 0)
 	{
@@ -391,13 +335,11 @@ int BotExportTest(int parm0, char* parm1, vec3_t parm2, vec3_t parm3)
 	{
 		VectorCopy(parm2, origin);
 		origin[2] += 0.5;
-		//newarea = AAS_PointAreaNum(origin);
 		newarea = BotFuzzyPointReachabilityArea(origin);
 	} //end else
 
 	botimport.Print(PRT_MESSAGE, "\rtravel time to goal (%d) = %d  ", botlibglobals.goalareanum,
 		AAS_AreaTravelTimeToGoalArea(newarea, origin, botlibglobals.goalareanum, TFL_DEFAULT));
-	//newarea = BotReachabilityArea(origin, qtrue);
 	if (newarea != area)
 	{
 		botimport.Print(PRT_MESSAGE, "origin = %f, %f, %f\n", origin[0], origin[1], origin[2]);
@@ -444,13 +386,6 @@ int BotExportTest(int parm0, char* parm1, vec3_t parm2, vec3_t parm3)
 		botimport.Print(PRT_MESSAGE, "\n");
 		botimport.Print(PRT_MESSAGE, "travel time to goal (%d) = %d\n", botlibglobals.goalareanum,
 			AAS_AreaTravelTimeToGoalArea(newarea, origin, botlibglobals.goalareanum, TFL_DEFAULT | TFL_ROCKETJUMP));
-		/*
-		VectorCopy(origin, end);
-		end[2] += 5;
-		numareas = AAS_TraceAreas(origin, end, areas, NULL, 10);
-		AAS_TraceClientBBox(origin, end, PRESENCE_CROUCH, -1);
-		botimport.Print(PRT_MESSAGE, "num areas = %d, area = %d\n", numareas, areas[0]);
-		*/
 		/*
 		botlibglobals.goalareanum = newarea;
 		VectorCopy(parm2, botlibglobals.goalorigin);
@@ -514,16 +449,6 @@ int BotExportTest(int parm0, char* parm1, vec3_t parm2, vec3_t parm3)
 			//		AAS_Reachability_WeaponJump(703, 716);
 			//	} //end if*/
 
-			/*	face = AAS_AreaGroundFace(newarea, parm2);
-				if (face)
-				{
-					AAS_ShowFace(face - aasworld.faces);
-				} //end if*/
-				/*
-				AAS_ClearShownDebugLines();
-				AAS_ShowArea(newarea, parm0 & BUTTON_USE);
-				AAS_ShowReachableAreas(area);
-				*/
 	AAS_ClearShownPolygons();
 	AAS_ClearShownDebugLines();
 	AAS_ShowAreaPolygons(newarea, 1, parm0 & 4);
@@ -573,13 +498,6 @@ int BotExportTest(int parm0, char* parm1, vec3_t parm2, vec3_t parm3)
 		}
 	} //end else
 	VectorClear(forward);
-	//BotGapDistance(origin, forward, 0);
-	/*
-	if (parm0 & BUTTON_USE)
-	{
-		botimport.Print(PRT_MESSAGE, "test rj from 703 to 716\n");
-		AAS_Reachability_WeaponJump(703, 716);
-	} //end if*/
 
 	AngleVectors(parm3, forward, right, nullptr);
 	//get the eye 16 units to the right of the origin
@@ -589,7 +507,6 @@ int BotExportTest(int parm0, char* parm1, vec3_t parm2, vec3_t parm3)
 	//get the end point for the line to be traced
 	VectorMA(eye, 800, forward, end);
 
-	//	AAS_TestMovementPrediction(1, parm2, forward);
 	/*
 		//trace the line to find the hit point
 		trace = AAS_TraceClientBBox(eye, end, PRESENCE_NORMAL, 1);
@@ -604,65 +521,7 @@ int BotExportTest(int parm0, char* parm1, vec3_t parm2, vec3_t parm3)
 		} //end if
 	*/
 
-	/*
-		start_time = clock();
-		for (i = 0; i < 2000; i++)
-		{
-			AAS_Trace2(eye, mins, maxs, end, 1, MASK_PLAYERSOLID);
-	//		AAS_TraceClientBBox(eye, end, PRESENCE_NORMAL, 1);
-		} //end for
-		end_time = clock();
-		botimport.Print(PRT_MESSAGE, "me %lu clocks, %lu CLOCKS_PER_SEC\n", end_time - start_time, CLOCKS_PER_SEC);
-		start_time = clock();
-		for (i = 0; i < 2000; i++)
-		{
-			AAS_Trace(eye, mins, maxs, end, 1, MASK_PLAYERSOLID);
-		} //end for
-		end_time = clock();
-		botimport.Print(PRT_MESSAGE, "id %lu clocks, %lu CLOCKS_PER_SEC\n", end_time - start_time, CLOCKS_PER_SEC);
-	*/
-
 	// TTimo: nested comments are BAD for gcc -Werror, use #if 0 instead..
-#if 0
-	AAS_ClearShownDebugLines();
-	//bsptrace = AAS_Trace(eye, NULL, NULL, end, 1, MASK_PLAYERSOLID);
-	bsptrace = AAS_Trace(eye, mins, maxs, end, 1, MASK_PLAYERSOLID);
-	if (!line[0]) line[0] = botimport.DebugLineCreate();
-	botimport.DebugLineShow(line[0], eye, bsptrace.endpos, LINECOLOR_YELLOW);
-	if (bsptrace.fraction < 1.0)
-	{
-		face = AAS_TraceEndFace(&trace);
-		if (face)
-		{
-			AAS_ShowFace(face - aasworld.faces);
-		} //end if
-
-		AAS_DrawPlaneCross(bsptrace.endpos,
-			bsptrace.plane.normal,
-			bsptrace.plane.dist + bsptrace.exp_dist,
-			bsptrace.plane.type, LINECOLOR_GREEN);
-		if (trace.ent)
-		{
-			ent = &aasworld.entities[trace.ent];
-			AAS_ShowBoundingBox(ent->origin, ent->mins, ent->maxs);
-		} //end if
-	} //end if
-	//bsptrace = AAS_Trace2(eye, NULL, NULL, end, 1, MASK_PLAYERSOLID);
-	bsptrace = AAS_Trace2(eye, mins, maxs, end, 1, MASK_PLAYERSOLID);
-	botimport.DebugLineShow(line[1], eye, bsptrace.endpos, LINECOLOR_BLUE);
-	if (bsptrace.fraction < 1.0)
-	{
-		AAS_DrawPlaneCross(bsptrace.endpos,
-			bsptrace.plane.normal,
-			bsptrace.plane.dist,// + bsptrace.exp_dist,
-			bsptrace.plane.type, LINECOLOR_RED);
-		if (bsptrace.ent)
-		{
-			ent = &aasworld.entities[bsptrace.ent];
-			AAS_ShowBoundingBox(ent->origin, ent->mins, ent->maxs);
-		} //end if
-	} //end if
-#endif
 #endif
 	return 0;
 } //end of the function BotExportTest

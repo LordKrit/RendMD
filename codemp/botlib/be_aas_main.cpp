@@ -40,7 +40,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "l_utils.h"
 #include "l_script.h"
 #include "l_precomp.h"
-#include "l_struct.h"
 #include "l_log.h"
 #include "aasfile.h"
 #include "botlib.h"
@@ -225,7 +224,6 @@ void AAS_ProjectPointOntoVector(vec3_t point, vec3_t vStart, vec3_t vEnd, vec3_t
 static int AAS_LoadFiles(const char* mapname)
 {
 	char aasfile[MAX_PATH];
-	//	char bspfile[MAX_PATH];
 
 	strcpy(aasworld.mapname, mapname);
 	//NOTE: first reset the entity links into the AAS areas and BSP leaves

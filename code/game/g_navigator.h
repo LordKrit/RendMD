@@ -264,5 +264,4 @@ namespace STEER
 	bool Reached(gentity_t* actor, NAV::TNodeHandle target, float targetRadius, bool flying = false);
 	bool Reached(gentity_t* actor, const vec3_t& target, float targetRadius, bool flying = false);
 }
-
 #endif	//__G_NAVIGATOR__

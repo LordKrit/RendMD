@@ -9,8 +9,6 @@
 //the max autosave file size define
 #define MAX_AUTOSAVE_FILESIZE 1024
 
-extern void Use_Autosave(gentity_t* ent, gentity_t* other, const gentity_t* activator);
-
 static void Touch_Autosave(gentity_t* self, const gentity_t* other, trace_t* trace)
 {
 	//touch function used by SP_trigger_autosave
@@ -23,8 +21,6 @@ static void Touch_Autosave(gentity_t* self, const gentity_t* other, trace_t* tra
 	//activate the autosave.
 	Use_Autosave(self, NULL, other);
 }
-
-extern void G_TestLine(vec3_t start, vec3_t end, int color, int time);
 
 void SpawnPointRender()
 {
@@ -74,12 +70,11 @@ This is map entity is used by the Autosave Editor to place additional autosaves 
 maps.  This should not be used by map creators as it must be called from the autosave
 editor code.
 */
-extern vmCvar_t bot_wp_edit;
-extern void init_trigger(gentity_t* self);
+extern void InitTrigger(gentity_t* self);
 
 static void SP_trigger_autosave(gentity_t* self)
 {
-	init_trigger(self);
+	InitTrigger(self);
 
 	self->touch = Touch_Autosave;
 
@@ -87,8 +82,6 @@ static void SP_trigger_autosave(gentity_t* self)
 
 	trap->LinkEntity((sharedEntity_t*)self);
 }
-
-extern void SP_info_player_start(gentity_t* ent);
 
 void Create_Autosave(vec3_t origin, int size, const qboolean teleportPlayers)
 {

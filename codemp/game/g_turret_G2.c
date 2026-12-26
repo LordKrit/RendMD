@@ -25,30 +25,19 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "qcommon/q_shared.h"
 #include "rd-common/tr_types.h" // md_forcecrush.h: the cut table's slots
 #include "../../shared/game/md_forcecrush.h"
-
-void G_SetEnemy(gentity_t* self, gentity_t* enemy);
+extern void TurboLaser_SetBoneAnim(gentity_t* eweb, const int startFrame, const int endFrame);
+extern void turretG2_respawn(gentity_t* self);
 void finish_spawning_turretG2(gentity_t* base);
-void ObjectDie(gentity_t* self, gentity_t* attacker);
-void turretG2_base_use(gentity_t* self, gentity_t* other, gentity_t* activator);
 
 #define SPF_TURRETG2_CANRESPAWN	4
 #define SPF_TURRETG2_TURBO		8
 #define SPF_TURRETG2_LEAD_ENEMY	16
 #define SPF_SHOWONRADAR			32
 
-#define	ARM_ANGLE_RANGE		60
-#define	HEAD_ANGLE_RANGE	90
-
 #define name "models/map_objects/imp_mine/turret_canon.glm"
 #define name2 "models/map_objects/imp_mine/turret_damage.md3"
 #define name3 "models/map_objects/wedge/laser_cannon_model.glm"
 #define name4 "models/map_objects/nar_shaddar/turret/turret.glm"
-
-// SP's misc_ns_turret: misc_turret's gun in another body, hanging from the ceiling
-static qboolean turretG2_NarShaddaa(const gentity_t* self)
-{
-	return self->classname && !Q_stricmp(self->classname, "misc_ns_turret") ? qtrue : qfalse;
-}
 
 // An SP map's misc_turret turbolaser (g_turret.c SP_misc_turret): t2_wedge's, which its scripts aim at Wedge's X-wing.
 // As SP's (g_turret.cpp finish_spawning_turret, turret_find_enemies "HACK for t2_wedge"): twice the size, it can't be
@@ -60,7 +49,7 @@ static qboolean turretG2_SPTurbo(const gentity_t* self)
 }
 
 //special routine for tracking angles between client and server -rww
-static void G2Tur_SetBoneAngles(gentity_t* ent, const char* bone, vec3_t angles)
+void G2Tur_SetBoneAngles(gentity_t* ent, const char* bone, vec3_t angles)
 {
 	int* thebone = &ent->s.boneIndex1;
 	int* first_free = NULL;
@@ -159,97 +148,8 @@ static void G2Tur_SetBoneAngles(gentity_t* ent, const char* bone, vec3_t angles)
 		level.time);
 }
 
-void turretG2_set_models(gentity_t* self, const qboolean dying)
-{
-	const qboolean nar_shaddaa = turretG2_NarShaddaa(self);
-	const char* const model = nar_shaddaa ? name4 : name;
-
-	if (dying)
-	{
-		if (!(self->spawnflags & SPF_TURRETG2_TURBO))
-		{
-			self->s.modelIndex = G_model_index(name2);
-			self->s.model_index2 = G_model_index(model);
-		}
-
-		trap->G2API_RemoveGhoul2Model(&self->ghoul2, 0);
-		G_KillG2Queue(self->s.number);
-		self->s.modelGhoul2 = 0;
-		/*
-		trap->G2API_InitGhoul2Model( &self->ghoul2,
-									name2,
-									0, //base->s.modelIndex,
-									//note, this is not the same kind of index - this one's referring to the actual
-									//index of the model in the g2 instance, whereas modelIndex is the index of a
-									//configstring -rww
-									0,
-									0,
-									0,
-									0);
-		*/
-	}
-	else
-	{
-		if (!(self->spawnflags & SPF_TURRETG2_TURBO))
-		{
-			self->s.modelIndex = G_model_index(model);
-			self->s.model_index2 = G_model_index(name2);
-			//set the new onw
-			trap->G2API_InitGhoul2Model(&self->ghoul2,
-				model,
-				0, //base->s.modelIndex,
-				//note, this is not the same kind of index - this one's referring to the actual
-				//index of the model in the g2 instance, whereas modelIndex is the index of a
-				//configstring -rww
-				0,
-				0,
-				0,
-				0);
-		}
-		else
-		{
-			self->s.modelIndex = G_model_index(name3);
-			//set the new onw
-			trap->G2API_InitGhoul2Model(&self->ghoul2,
-				name3,
-				0, //base->s.modelIndex,
-				//note, this is not the same kind of index - this one's referring to the actual
-				//index of the model in the g2 instance, whereas modelIndex is the index of a
-				//configstring -rww
-				0,
-				0,
-				0,
-				0);
-		}
-
-		self->s.modelGhoul2 = 1;
-		if (self->spawnflags & SPF_TURRETG2_TURBO)
-		{
-			//larger
-			self->s.g2radius = 128;
-		}
-		else
-		{
-			self->s.g2radius = 80;
-		}
-
-		if (self->spawnflags & SPF_TURRETG2_TURBO)
-		{
-			//different pitch bone and muzzle flash points
-			G2Tur_SetBoneAngles(self, "pitch", vec3_origin);
-			self->genericValue11 = trap->G2API_AddBolt(self->ghoul2, 0, "*muzzle1");
-			self->genericValue12 = trap->G2API_AddBolt(self->ghoul2, 0, "*muzzle2");
-		}
-		else
-		{
-			G2Tur_SetBoneAngles(self, "Bone_body", vec3_origin);
-			self->genericValue11 = trap->G2API_AddBolt(self->ghoul2, 0, nar_shaddaa ? "*flash02" : "*flash03");
-		}
-	}
-}
-
 //------------------------------------------------------------------------------------------------------------
-static void TurretG2Pain(gentity_t* self, gentity_t* attacker, int damage)
+void TurretG2Pain(gentity_t* self, gentity_t* attacker, int damage)
 //------------------------------------------------------------------------------------------------------------
 {
 	if (self->paintarget && self->paintarget[0])
@@ -308,14 +208,12 @@ void turretG2_die(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, in
 		VectorSet(forward, 0, 0, 1);
 	}
 
-	//	VectorCopy( self->r.currentOrigin, self->s.pos.trBase );
-
 	VectorMA(self->r.currentOrigin, 12, forward, pos);
 	G_PlayEffect(EFFECT_EXPLOSION_TURRET, pos, forward);
 
 	if (self->splashDamage > 0 && self->splashRadius > 0)
 	{
-		g_radius_damage(self->r.currentOrigin,
+		G_RadiusDamage(self->r.currentOrigin,
 			attacker,
 			self->splashDamage,
 			self->splashRadius,
@@ -331,7 +229,7 @@ void turretG2_die(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, in
 
 	self->s.weapon = 0; // crosshair code uses this to mark crosshair red
 
-	if (self->s.model_index2)
+	if (self->s.modelindex2)
 	{
 		// switch to damage model if we should
 		turretG2_set_models(self, qtrue);
@@ -388,29 +286,6 @@ void G_ForceCrushTurretPose(gentity_t* gun, const int snaps)
 }
 
 #define START_DIS 15
-
-//start an animation on model_root both server side and client side
-static void TurboLaser_SetBoneAnim(gentity_t* eweb, const int startFrame, const int endFrame)
-{
-	//set info on the entity so it knows to start the anim on the client next snapshot.
-	eweb->s.eFlags |= EF_G2ANIMATING;
-
-	if (eweb->s.torsoAnim == startFrame && eweb->s.legsAnim == endFrame)
-	{
-		//already playing this anim, let's flag it to restart
-		eweb->s.torsoFlip = !eweb->s.torsoFlip;
-	}
-	else
-	{
-		eweb->s.torsoAnim = startFrame;
-		eweb->s.legsAnim = endFrame;
-	}
-
-	//now set the animation on the server ghoul2 instance.
-	assert(eweb->ghoul2);
-	trap->G2API_SetBoneAnim(eweb->ghoul2, 0, "model_root", startFrame, endFrame,
-		BONE_ANIM_OVERRIDE_FREEZE | BONE_ANIM_BLEND, 1.0f, level.time, -1, 100);
-}
 
 extern void WP_FireTurboLaserMissile(gentity_t* ent, vec3_t start, vec3_t dir);
 //----------------------------------------------------------------
@@ -484,29 +359,6 @@ static void turretG2_fire(gentity_t* ent, vec3_t start, vec3_t dir)
 	}
 }
 
-static void turretG2_respawn(gentity_t* self)
-{
-	self->use = turretG2_base_use;
-	self->pain = TurretG2Pain;
-	self->die = turretG2_die;
-	self->takedamage = qtrue;
-	self->s.shouldtarget = qtrue;
-	//self->s.owner = MAX_CLIENTS; //not owned by any client
-	if (self->s.eFlags & EF_SHADER_ANIM)
-	{
-		self->s.frame = 0; // normal
-	}
-	self->s.weapon = WP_TURRET; // crosshair code uses this to mark crosshair red
-
-	turretG2_set_models(self, qfalse);
-	self->s.health = self->health = self->genericValue6;
-	if (self->maxHealth)
-	{
-		G_ScaleNetHealth(self);
-	}
-	self->genericValue5 = 0; //clear this now
-}
-
 //-----------------------------------------------------
 static void turretG2_head_think(gentity_t* self)
 //-----------------------------------------------------
@@ -564,7 +416,7 @@ static void turretG2_aim(gentity_t* self)
 	const float maxPitchSpeed = self->spawnflags & SPF_TURRETG2_TURBO ? 15.0f : 3.0f;
 
 	// move our gun base yaw to where we should be at this time....
-	BG_EvaluateTrajectory(&self->s.apos, level.time, self->r.currentAngles);
+	EvaluateTrajectory(&self->s.apos, level.time, self->r.currentAngles);
 	self->r.currentAngles[YAW] = AngleNormalize360(self->r.currentAngles[YAW]);
 	self->speed = AngleNormalize360(self->speed);
 
@@ -1456,12 +1308,10 @@ void finish_spawning_turretG2(gentity_t* base)
 
 	base->r.contents = CONTENTS_BODY | CONTENTS_PLAYERCLIP | CONTENTS_MONSTERCLIP | CONTENTS_SHOTCLIP;
 
-	//base->max_health = base->health;
 	base->takedamage = turretG2_SPTurbo(base) ? qfalse : qtrue; // (SP's turbolaser can't be destroyed)
 	base->die = turretG2_die;
 
 	base->material = MAT_METAL;
-	//base->r.svFlags |= SVF_NO_TELEPORT|SVF_NONNPC_ENEMY|SVF_SELF_ANIMATING;
 
 	// Register this so that we can use it for the missile effect
 	RegisterItem(BG_FindItemForWeapon(WP_BLASTER));

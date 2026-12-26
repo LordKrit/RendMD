@@ -121,12 +121,8 @@ void CQuickSpriteSystem::Flush()
 	backEnd.pc.c_indexes += mNextVert;
 	backEnd.pc.c_totalIndexes += mNextVert;
 
-#ifdef JK2_MODE
-	if (mUseFog)
-#else
 	//only for software fog pass (global soft/volumetric) -rww
 	if (mUseFog && (r_drawfog->integer != 2 || mFogIndex != tr.world->globalFog))
-#endif
 	{
 		fog_t* fog = tr.world->fogs + mFogIndex;
 
@@ -140,12 +136,9 @@ void CQuickSpriteSystem::Flush()
 		// set arrays and lock
 		//
 		qglTexCoordPointer(2, GL_FLOAT, 0, mFogTextureCoords);
-		//		qglEnableClientState( GL_TEXTURE_COORD_ARRAY);	// Done above
 
 		qglDisableClientState(GL_COLOR_ARRAY);
 		qglColor4ubv(reinterpret_cast<GLubyte*>(&fog->colorInt));
-
-		//		qglVertexPointer (3, GL_FLOAT, 16, mVerts);	// Done above
 
 		qglDrawArrays(GL_QUADS, 0, mNextVert);
 

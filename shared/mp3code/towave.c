@@ -193,32 +193,6 @@ typedef struct
 }
 AUDIO;
 
-#if 0
-// fuck this...
-static AUDIO audio_table[2][2] =
-{
-   {
-  { audio_decode_init, audio_decode_info, audio_decode },
-  { audio_decode8_init, audio_decode8_info, audio_decode8 },
-   },
-   {
-  { i_audio_decode_init, i_audio_decode_info, i_audio_decode },
-  { audio_decode8_init, audio_decode8_info, audio_decode8 },
-   }
-};
-
-static AUDIO audio_table[2][2] =
-{
-   {
-	 { audio_decode_init, audio_decode_info, audio_decode },
-	 { audio_decode_init, audio_decode_info, audio_decode },
-   },
-   {
-	 { audio_decode_init, audio_decode_info, audio_decode },
-	 { audio_decode_init, audio_decode_info, audio_decode },
-   }
-};
-#endif
 
 static const AUDIO audio = { audio_decode_init, audio_decode_info, audio_decode }; //audio_table[0][0];
 
@@ -695,46 +669,4 @@ unsigned int C_MP3Stream_Decode(const LP_MP3STREAM pSFX_MP3Stream, const int bFa
 	pMP3Stream = &_MP3Stream;
 
 	return ui_decoded;
-}
-
-// ret is char* errstring, else NULL for ok
-//
-char* C_MP3Stream_Rewind(const LP_MP3STREAM pSFX_MP3Stream)
-{
-	char* psReturn = NULL;
-	MPEG_HEAD head; // only relevant within this function during init
-	int iBitRate = 0; // ditto
-	int iNULL = 0;
-
-	pMP3Stream = pSFX_MP3Stream;
-
-	pMP3Stream->iSourceReadIndex = pMP3Stream->iRewind_SourceReadIndex;
-	pMP3Stream->iSourceBytesRemaining = pMP3Stream->iRewind_SourceBytesRemaining; // already adjusted for tags etc
-
-	// I'm not sure that this is needed, but where else does decode_init get passed useful data ptrs?...
-	//
-	if (pMP3Stream->iSourceFrameBytes == head_info3(pMP3Stream->pbSourceData, pMP3Stream->iSourceBytesRemaining / 2,
-		&head, &iBitRate, (unsigned int*)&iNULL))
-	{
-		if (audio.decode_init(&head, pMP3Stream->iSourceFrameBytes, pMP3Stream->iRewind_FinalReductionCode,
-			pMP3Stream->iSourceReadIndex, pMP3Stream->iRewind_FinalConvertCode, freq_limit))
-		{
-			// we should always get here...
-			//
-		}
-		else
-		{
-			psReturn = "MP3ERR: Failed to re-init decoder for rewind!";
-		}
-	}
-	else
-	{
-		psReturn = "MP3ERR: Frame bytes mismatch during rewind header-read!";
-	}
-
-	// restore global stream ptr before returning to normal functions (so the rest of the MP3 code still works)...
-	//
-	pMP3Stream = &_MP3Stream;
-
-	return psReturn;
 }

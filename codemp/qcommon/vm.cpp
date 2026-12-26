@@ -276,18 +276,6 @@ void* VM_ArgPtr(const intptr_t intValue)
 	return reinterpret_cast<void*>(intValue);
 }
 
-void* VM_ExplicitArgPtr(vm_t* vm, const intptr_t intValue)
-{
-	if (!intValue)
-		return nullptr;
-
-	// currentVM is missing on reconnect here as well?
-	if (!currentVM)
-		return nullptr;
-
-	return reinterpret_cast<void*>(intValue);
-}
-
 float _vmf(const intptr_t x)
 {
 	byteAlias_t fi;

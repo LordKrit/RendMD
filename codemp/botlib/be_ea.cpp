@@ -38,13 +38,11 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "l_memory.h"
 #include "l_script.h"
 #include "l_precomp.h"
-#include "l_struct.h"
 #include "botlib.h"
 #include "be_interface.h"
 #include "be_ea.h"
 
 constexpr auto MAX_USERMOVE = 400;
-constexpr auto MAX_COMMANDARGUMENTS = 10;
 constexpr auto ACTION_JUMPEDLASTFRAME = 0x0800000;//128;
 
 bot_input_t* botinputs;
@@ -69,56 +67,6 @@ void EA_SayTeam(const int client, char* str)
 {
 	botimport.BotClientCommand(client, va("say_team %s", str));
 } //end of the function EA_SayTeam
-//===========================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
-void EA_Tell(const int client, const int clientto, char* str)
-{
-	botimport.BotClientCommand(client, va("tell %d, %s", clientto, str));
-} //end of the function EA_SayTeam
-//===========================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
-void EA_UseItem(const int client, char* it)
-{
-	botimport.BotClientCommand(client, va("use %s", it));
-} //end of the function EA_UseItem
-//===========================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
-void EA_DropItem(const int client, char* it)
-{
-	botimport.BotClientCommand(client, va("drop %s", it));
-} //end of the function EA_DropItem
-//===========================================================================
-//
-// Parameter:				-
-// Returns:					-
-// Changes Globals:		-
-//===========================================================================
-void EA_UseInv(const int client, char* inv)
-{
-	botimport.BotClientCommand(client, va("invuse %s", inv));
-} //end of the function EA_UseInv
-//===========================================================================
-//
-// Parameter:			-
-// Returns:				-
-// Changes Globals:		-
-//===========================================================================
-void EA_DropInv(const int client, char* inv)
-{
-	botimport.BotClientCommand(client, va("invdrop %s", inv));
-} //end of the function EA_DropInv
 //===========================================================================
 //
 // Parameter:			-

@@ -32,9 +32,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 #include "g_local.h"
 
-extern qboolean WP_ForcePowerUsable(const gentity_t* self, forcePowers_t forcePower);
-extern void WP_ForcePowerStart(const gentity_t* self, forcePowers_t forcePower, int overrideAmt);
-
 // "outside" is re-checked this often per entity (staggered so many players don't all trace on the same frame)
 #define WEATHER_OUTSIDE_CHECK_MIN	300
 #define WEATHER_OUTSIDE_CHECK_RAND	200
@@ -102,7 +99,7 @@ order (live as they change, all of them when they connect: CG_ApplyWeather), and
 bg_weather.c for the acid rain damage (G_WeatherRescan).
 
 The game sets the weather from the map's Weather/<mapname>.cfg file (G_WeatherLoadMapDefault, at map start) and with
-the "weather" command (G_WeatherCommand_f, server console or an allowed client). The strings it creates for this are
+the "weather" command (Svcmd_Weather_f, server console or an allowed client). The strings it creates for this are
 "owned": the next change blanks them (the 64 effect slots would run out otherwise), and new ones always go after every
 weather string the game doesn't own (map entities such as fx_rain), so a client that connects later runs everything in
 the same order as the clients that saw the changes live.
@@ -115,7 +112,7 @@ it only set a cvar. Neither made a configstring, so other players and the gamepl
 */
 
 #define G_WEATHER_MAX_OWNED		16	// configstrings one weather change may own
-#define G_WEATHER_MAX_COMMANDS	8	// weather commands one change may set (the vanilla renderer has 5 clouds anyway)
+#define G_WEATHER_MAX_COMMANDS	15	// weather commands one change may set (one slot of the owned ones is for the "clear")
 
 static int gWeatherOwned[G_WEATHER_MAX_OWNED];
 static int gWeatherNumOwned;
@@ -267,7 +264,8 @@ static const char* G_WeatherCommandForWord(const char* word)
 	return NULL;
 }
 
-// the map's Weather/<mapname>.cfg ("r_weather N" lines, one weather each, as in SP): returns the number of commands
+// the map's Weather/<mapname>.cfg ("r_weather N" lines, one weather each, as in SP): returns the number of commands,
+// -1 if the map has no file
 static int G_WeatherReadMapFile(const char** commands, const int maxCommands)
 {
 	char mapname[MAX_QPATH] = { 0 };
@@ -278,18 +276,18 @@ static int G_WeatherReadMapFile(const char** commands, const int maxCommands)
 	trap->Cvar_VariableStringBuffer("mapname", mapname, sizeof mapname);
 	if (!mapname[0])
 	{
-		return 0;
+		return -1;
 	}
 
 	const int len = trap->FS_Open(va("Weather/%s.cfg", mapname), &f, FS_READ);
 	if (!f)
 	{
-		return 0; // most maps have none
+		return -1; // most maps have none
 	}
 	if (len <= 0 || len >= (int)sizeof buf)
 	{
 		trap->FS_Close(f);
-		return 0;
+		return -1;
 	}
 	trap->FS_Read(buf, len, f);
 	trap->FS_Close(f);
@@ -344,44 +342,82 @@ static int G_WeatherReadMapFile(const char** commands, const int maxCommands)
 	return num;
 }
 
+static qboolean G_WeatherIsWind(const char* command)
+{
+	return !Q_stricmp(command, "wind") || !Q_stricmp(command, "gustingwind") || !Q_stricmp(command, "swirlingwind") ||
+		!Q_stricmpn(command, "constantwind ", 13) || !Q_stricmpn(command, "windzone ", 9) ? qtrue : qfalse;
+}
+
+/*
+=================
+G_WeatherMapEntities
+
+The weather the map's own entities set (fx_rain ...), copied. windOnly: just its wind. Returns the number of commands;
+numOther gets the number of the ones that are no wind.
+=================
+*/
+static int G_WeatherMapEntities(const char** commands, const int maxCommands, const qboolean windOnly, int* numOther)
+{
+	static char entityWeather[G_WEATHER_MAX_COMMANDS][MAX_QPATH];
+	char s[MAX_STRING_CHARS] = { 0 };
+	int num = 0;
+
+	*numOther = 0;
+	for (int i = 1; i < MAX_FX; i++)
+	{
+		trap->GetConfigstring(CS_EFFECTS + i, s, sizeof s);
+		if (s[0] != '*' || G_WeatherIsOwned(i))
+		{
+			continue;
+		}
+		const qboolean wind = G_WeatherIsWind(s + 1);
+		if (!wind)
+		{
+			(*numOther)++;
+		}
+		if ((wind || !windOnly) && num < maxCommands && num < G_WEATHER_MAX_COMMANDS)
+		{
+			Q_strncpyz(entityWeather[num], s + 1, sizeof entityWeather[num]);
+			commands[num] = entityWeather[num];
+			num++;
+		}
+	}
+	return num;
+}
+
 /*
 =================
 G_WeatherLoadMapDefault
 
-Map start: the weather from the map's Weather/<mapname>.cfg file, for everybody, added to the weather the map's
-entities set (as SP adds it). Players can show their own choice instead (r_weather) or none (cg_weather 0), see
+Map start: the weather from the map's Weather/<mapname>.cfg file, for everybody. As in SP (g_itemLoad.cpp) it replaces the
+rain, snow and fog the map's entities set, not their wind (2026-12-24: it was added, so demo's and hoth2's snow fell twice). Players can show their own choice instead (r_weather) or none (cg_weather 0), see
 CG_ApplyWeather; the damage always follows this server weather.
 =================
 */
 void G_WeatherLoadMapDefault(void)
 {
 	const char* commands[G_WEATHER_MAX_COMMANDS] = { 0 };
-	char mapname[MAX_QPATH] = { 0 };
-	static const char* const rend2NoWeatherMaps[] = {
-		// as SP g_itemLoad.cpp: no file weather on these with rend2
-		"yavin1", "demo", "01nar", "md2_bd_ch", "md_sn_intro_jedi", "md_ch_battledroids", "md_ep4_intro", "secbase",
-		"level0", "JKG_ImperialBase", "kejim_post"
-	};
 
 	if (g_AllowWeather.integer != 1)
 	{
 		return;
 	}
 
-	trap->Cvar_VariableStringBuffer("mapname", mapname, sizeof mapname);
-	if (com_rend2.integer == 1)
+	// (2026-12-24: the list of maps without file weather with rend2 is gone, SP g_itemLoad.cpp has none any more:
+	// kejim_post had its fog in SP and not in MP)
+	int num = G_WeatherReadMapFile(commands, G_WEATHER_MAX_COMMANDS);
+	if (num < 0)
 	{
-		for (size_t i = 0; i < ARRAY_LEN(rend2NoWeatherMaps); i++)
-		{
-			if (!Q_stricmp(mapname, rend2NoWeatherMaps[i]))
-			{
-				return;
-			}
-		}
+		return;
 	}
 
-	const int num = G_WeatherReadMapFile(commands, G_WEATHER_MAX_COMMANDS);
-	if (num > 0)
+	int numOther = 0;
+	const int numWind = G_WeatherMapEntities(commands + num, G_WEATHER_MAX_COMMANDS - num, qtrue, &numOther);
+	if (numOther)
+	{
+		G_SetWeather(commands, num + numWind, qtrue);	// the clear takes the wind too, so it comes again after the file
+	}
+	else if (num)
 	{
 		G_SetWeather(commands, num, qfalse);
 	}
@@ -447,24 +483,16 @@ qboolean G_WeatherSetWord(const char* arg)
 	}
 	else if (!Q_stricmp(arg, "default") || !Q_stricmp(arg, "map"))
 	{
-		// the map's weather again: its entities' weather strings (copied, they come after the "clear"), then the file
-		char s[MAX_STRING_CHARS] = { 0 };
-		static char entityWeather[G_WEATHER_MAX_COMMANDS][MAX_QPATH];
-
-		for (int i = 1; i < MAX_FX && num < G_WEATHER_MAX_COMMANDS; i++)
+		// the map's weather again, as G_WeatherLoadMapDefault makes it: the file and the entities' wind, or without a
+		// file all the entities' weather (copied, they come after the "clear")
+		int numOther = 0;
+		num = g_AllowWeather.integer == 1 ? G_WeatherReadMapFile(commands, G_WEATHER_MAX_COMMANDS) : -1;
+		const qboolean file = num >= 0 ? qtrue : qfalse;
+		if (!file)
 		{
-			trap->GetConfigstring(CS_EFFECTS + i, s, sizeof s);
-			if (s[0] == '*' && !G_WeatherIsOwned(i))
-			{
-				Q_strncpyz(entityWeather[num], s + 1, sizeof entityWeather[num]);
-				commands[num] = entityWeather[num];
-				num++;
-			}
+			num = 0;
 		}
-		if (g_AllowWeather.integer == 1)
-		{
-			num += G_WeatherReadMapFile(commands + num, G_WEATHER_MAX_COMMANDS - num);
-		}
+		num += G_WeatherMapEntities(commands + num, G_WEATHER_MAX_COMMANDS - num, file, &numOther);
 	}
 	else if (!Q_stricmp(arg, "rain"))
 	{
@@ -503,12 +531,12 @@ qboolean G_WeatherSetWord(const char* arg)
 
 /*
 =================
-G_WeatherCommand_f
+Svcmd_Weather_f
 
 "weather <type>" from the server console (ent NULL) or a client (g_cmds.c, which checks it is allowed).
 =================
 */
-void G_WeatherCommand_f(const gentity_t* ent)
+void Svcmd_Weather_f(const gentity_t* ent)
 {
 	char arg[MAX_TOKEN_CHARS] = { 0 };
 

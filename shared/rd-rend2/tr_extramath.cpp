@@ -26,14 +26,6 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // Some matrix helper functions
 // FIXME: do these already exist in ioq3 and I don't know about them?
 
-void Matrix16Zero(matrix_t out)
-{
-	out[0] = 0.0f; out[4] = 0.0f; out[8] = 0.0f; out[12] = 0.0f;
-	out[1] = 0.0f; out[5] = 0.0f; out[9] = 0.0f; out[13] = 0.0f;
-	out[2] = 0.0f; out[6] = 0.0f; out[10] = 0.0f; out[14] = 0.0f;
-	out[3] = 0.0f; out[7] = 0.0f; out[11] = 0.0f; out[15] = 0.0f;
-}
-
 void Matrix16Identity(matrix_t out)
 {
 	out[0] = 1.0f; out[4] = 0.0f; out[8] = 0.0f; out[12] = 0.0f;
@@ -89,14 +81,6 @@ qboolean Matrix16Compare(const matrix_t a, const matrix_t b)
 		a[3] != b[3] || a[7] != b[7] || a[11] != b[11] || a[15] != b[15]));
 }
 
-void Matrix16Dump(const matrix_t in)
-{
-	ri.Printf(PRINT_ALL, "%3.5f %3.5f %3.5f %3.5f\n", in[0], in[4], in[8], in[12]);
-	ri.Printf(PRINT_ALL, "%3.5f %3.5f %3.5f %3.5f\n", in[1], in[5], in[9], in[13]);
-	ri.Printf(PRINT_ALL, "%3.5f %3.5f %3.5f %3.5f\n", in[2], in[6], in[10], in[14]);
-	ri.Printf(PRINT_ALL, "%3.5f %3.5f %3.5f %3.5f\n", in[3], in[7], in[11], in[15]);
-}
-
 void Matrix16Translation(const vec3_t vec, matrix_t out)
 {
 	out[0] = 1.0f; out[4] = 0.0f; out[8] = 0.0f; out[12] = vec[0];
@@ -111,49 +95,6 @@ void Matrix16Ortho(float left, float right, float bottom, float top, float znear
 	out[1] = 0.0f;                  out[5] = 2.0f / (top - bottom); out[9] = 0.0f;                  out[13] = -(top + bottom) / (top - bottom);
 	out[2] = 0.0f;                  out[6] = 0.0f;                  out[10] = 2.0f / (zfar - znear); out[14] = -(zfar + znear) / (zfar - znear);
 	out[3] = 0.0f;                  out[7] = 0.0f;                  out[11] = 0.0f;                  out[15] = 1.0f;
-}
-
-void Matrix16View(vec3_t axes[3], vec3_t origin, matrix_t out)
-{
-	out[0] = axes[0][0];
-	out[1] = axes[1][0];
-	out[2] = axes[2][0];
-	out[3] = 0;
-
-	out[4] = axes[0][1];
-	out[5] = axes[1][1];
-	out[6] = axes[2][1];
-	out[7] = 0;
-
-	out[8] = axes[0][2];
-	out[9] = axes[1][2];
-	out[10] = axes[2][2];
-	out[11] = 0;
-
-	out[12] = -DotProduct(origin, axes[0]);
-	out[13] = -DotProduct(origin, axes[1]);
-	out[14] = -DotProduct(origin, axes[2]);
-	out[15] = 1;
-}
-
-void Matrix16SimpleInverse(const matrix_t in, matrix_t out)
-{
-	vec3_t v;
-	float invSqrLen = 0.0f;
-
-	VectorCopy(in + 0, v);
-	invSqrLen = 1.0f / DotProduct(v, v); VectorScale(v, invSqrLen, v);
-	out[0] = v[0]; out[4] = v[1]; out[8] = v[2]; out[12] = -DotProduct(v, &in[12]);
-
-	VectorCopy(in + 4, v);
-	invSqrLen = 1.0f / DotProduct(v, v); VectorScale(v, invSqrLen, v);
-	out[1] = v[0]; out[5] = v[1]; out[9] = v[2]; out[13] = -DotProduct(v, &in[12]);
-
-	VectorCopy(in + 8, v);
-	invSqrLen = 1.0f / DotProduct(v, v); VectorScale(v, invSqrLen, v);
-	out[2] = v[0]; out[6] = v[1]; out[10] = v[2]; out[14] = -DotProduct(v, &in[12]);
-
-	out[3] = 0.0f; out[7] = 0.0f; out[11] = 0.0f; out[15] = 1.0f;
 }
 
 void VectorLerp(vec3_t a, vec3_t b, float lerp, vec3_t c)
@@ -176,17 +117,6 @@ qboolean SpheresIntersect(vec3_t origin1, float radius1, vec3_t origin2, float r
 	}
 
 	return qfalse;
-}
-
-void BoundingSphereOfSpheres(vec3_t origin1, float radius1, vec3_t origin2, float radius2, vec3_t origin3, float* radius3)
-{
-	vec3_t diff;
-
-	VectorScale(origin1, 0.5f, origin3);
-	VectorMA(origin3, 0.5f, origin2, origin3);
-
-	VectorSubtract(origin1, origin2, diff);
-	*radius3 = VectorLength(diff) * 0.5f + MAX(radius1, radius2);
 }
 
 int NextPowerOfTwo(int in)

@@ -33,10 +33,8 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 #ifdef USE_STL_FOR_SHADER_LOOKUPS
 void ShaderEntryPtrs_Clear();
-int ShaderEntryPtrs_Size();
 const char* ShaderEntryPtrs_Lookup(const char* ps_shader_name);
 void ShaderEntryPtrs_Insert(const char* token, const char* p);
 #else
-
 #define ShaderEntryPtrs_Clear()
 #endif	// #ifdef USE_STL_FOR_SHADER_LOOKUPS

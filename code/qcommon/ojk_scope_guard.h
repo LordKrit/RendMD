@@ -43,5 +43,4 @@ namespace ojk
 		Callback leave_callback_;
 	}; // ScopeGuard
 } // ojk
-
 #endif // OJK_SCOPE_GUARD_INCLUDED

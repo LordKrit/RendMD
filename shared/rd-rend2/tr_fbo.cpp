@@ -86,8 +86,6 @@ static qboolean R_CheckFBO(const FBO_t* fbo)
 
 	default:
 		ri.Printf(PRINT_WARNING, "R_CheckFBO: (%s) unknown error 0x%X\n", fbo->name, code);
-		//ri.Error(ERR_FATAL, "R_CheckFBO: (%s) unknown error 0x%X", fbo->name, code);
-		//assert(0);
 		break;
 	}
 
@@ -233,22 +231,6 @@ static void FBO_CreateBuffer(FBO_t* fbo, int format, int index, int multisample)
 
 /*
 =================
-R_AttachFBOTexture1D
-=================
-*/
-static void R_AttachFBOTexture1D(int texId, int index)
-{
-	if (index < 0 || index >= glRefConfig.maxColorAttachments)
-	{
-		ri.Printf(PRINT_WARNING, "R_AttachFBOTexture1D: invalid attachment index %i\n", index);
-		return;
-	}
-
-	qglFramebufferTexture1D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + index, GL_TEXTURE_1D, texId, 0);
-}
-
-/*
-=================
 R_AttachFBOTexture2D
 =================
 */
@@ -269,22 +251,6 @@ static void R_AttachFBOTexture2D(int target, int texId, int index)
 	}
 
 	qglFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + index, target, texId, 0);
-}
-
-/*
-=================
-R_AttachFBOTexture3D
-=================
-*/
-static void R_AttachFBOTexture3D(int texId, int index, int zOffset)
-{
-	if (index < 0 || index >= glRefConfig.maxColorAttachments)
-	{
-		ri.Printf(PRINT_WARNING, "R_AttachFBOTexture3D: invalid attachment index %i\n", index);
-		return;
-	}
-
-	qglFramebufferTexture3D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + index, GL_TEXTURE_3D, texId, 0, zOffset);
 }
 
 /*
@@ -402,17 +368,6 @@ void FBO_Init(void)
 
 	R_IssuePendingRenderCommands();
 
-	/*	if(glRefConfig.textureNonPowerOfTwo)
-		{
-			width = glConfig.vidWidth;
-			height = glConfig.vidHeight;
-		}
-		else
-		{
-			width = NextPowerOfTwo(glConfig.vidWidth);
-			height = NextPowerOfTwo(glConfig.vidHeight);
-		} */
-
 	hdrFormat = GL_RGBA8;
 	if (r_hdr->integer)
 	{
@@ -429,11 +384,15 @@ void FBO_Init(void)
 	if (multisample < 2)
 		multisample = 0;
 
+#ifndef REND2_RENDMD
+	if (multisample != r_ext_framebuffer_multisample->integer)
+#else /* REND2_RENDMD */
 	if (R_AAA() && !ri.Cvar_VariableIntegerValue("rmd_msaa"))
 	{
 		multisample = 0;	// temporal AA does this job; the saved GPU time pays for the new effects
 	}
 	else if (multisample != r_ext_framebuffer_multisample->integer)
+#endif /* REND2_RENDMD */
 	{
 		ri.Cvar_SetValue("r_ext_framebuffer_multisample", (float)multisample);
 	}
@@ -451,6 +410,10 @@ void FBO_Init(void)
 		FBO_CreateBuffer(tr.renderFbo, hdrFormat, 1, multisample);
 		if (tr.ssrMaskImage)
 			FBO_CreateBuffer(tr.renderFbo, hdrFormat, 2, multisample); // r_ssr material mask (Jace 2026-11-04)
+#ifdef REND2_RENDMD
+		if (tr.ssrMaskImage && tr.bladeImage)
+			FBO_CreateBuffer(tr.renderFbo, hdrFormat, 3, multisample);
+#endif /* REND2_RENDMD */
 		FBO_CreateBuffer(tr.renderFbo, GL_DEPTH24_STENCIL8, 0, multisample);
 		FBO_SetupDrawBuffers();
 
@@ -465,6 +428,10 @@ void FBO_Init(void)
 		FBO_AttachTextureImage(tr.glowImage, 1);
 		if (tr.ssrMaskImage)
 			FBO_AttachTextureImage(tr.ssrMaskImage, 2); // r_ssr material mask (Jace 2026-11-04)
+#ifdef REND2_RENDMD
+		if (tr.ssrMaskImage && tr.bladeImage)
+			FBO_AttachTextureImage(tr.bladeImage, 3);
+#endif /* REND2_RENDMD */
 		R_AttachFBOTexturePackedDepthStencil(tr.renderDepthImage->texnum);
 		FBO_SetupDrawBuffers();
 
@@ -481,6 +448,10 @@ void FBO_Init(void)
 		FBO_AttachTextureImage(tr.glowImage, 1);
 		if (tr.ssrMaskImage)
 			FBO_AttachTextureImage(tr.ssrMaskImage, 2); // r_ssr material mask (Jace 2026-11-04)
+#ifdef REND2_RENDMD
+		if (tr.ssrMaskImage && tr.bladeImage)
+			FBO_AttachTextureImage(tr.bladeImage, 3);
+#endif /* REND2_RENDMD */
 		R_AttachFBOTexturePackedDepthStencil(tr.renderDepthImage->texnum);
 		FBO_SetupDrawBuffers();
 
@@ -509,8 +480,10 @@ void FBO_Init(void)
 		}
 	}
 
+#ifdef REND2_RENDMD
 	R_AAA_InitFBOs();
 
+#endif /* REND2_RENDMD */
 	if (tr.velocityImage != nullptr)
 	{
 		if (multisample)
@@ -755,6 +728,7 @@ void FBO_Init(void)
 		FBO_SetupDrawBuffers();
 
 		R_CheckFBO(tr.screenSsaoFbo);
+#ifdef REND2_RENDMD
 	}
 
 	if (tr.hdrDepthImage && !tr.hdrDepthFbo)
@@ -764,6 +738,7 @@ void FBO_Init(void)
 		FBO_AttachTextureImage(tr.hdrDepthImage, 0);
 		FBO_SetupDrawBuffers();
 		R_CheckFBO(tr.hdrDepthFbo);
+#endif /* REND2_RENDMD */
 	}
 
 	if (tr.renderCubeImage != NULL)
@@ -864,29 +839,6 @@ void FBO_Shutdown(void)
 		if (fbo->frameBuffer)
 			qglDeleteFramebuffers(1, &fbo->frameBuffer);
 	}
-}
-
-/*
-============
-R_FBOList_f
-============
-*/
-static void R_FBOList_f(void)
-{
-	int             i = 0;
-	FBO_t* fbo = nullptr;
-
-	ri.Printf(PRINT_ALL, "             size       name\n");
-	ri.Printf(PRINT_ALL, "----------------------------------------------------------\n");
-
-	for (i = 0; i < tr.numFBOs; i++)
-	{
-		fbo = tr.fbos[i];
-
-		ri.Printf(PRINT_ALL, "  %4i: %4i %4i %s\n", i, fbo->width, fbo->height, fbo->name);
-	}
-
-	ri.Printf(PRINT_ALL, " %i FBOs\n", tr.numFBOs);
 }
 
 void FBO_FastBlitFromTexture(struct image_s* src, FBO_t* dst, vec4i_t dstBox, vec4_t inColor, int blend)

@@ -32,12 +32,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "bg_public.h"
 #include <stdlib.h>
 
-#ifdef BOT_ZMALLOC
-#define MAX_BALLOC 8192
-
-void* BAllocList[MAX_BALLOC];
-#endif
-
 char gBotChatBuffer[MAX_CLIENTS][MAX_CHAT_BUFFER_SIZE];
 
 void* B_TempAlloc(const int size)
@@ -52,137 +46,23 @@ void B_TempFree(const int size)
 
 void* B_Alloc(int size)
 {
-#ifdef BOT_ZMALLOC
-	void* ptr = NULL;
-	int i = 0;
-
-#ifdef BOTMEMTRACK
-	int free = 0;
-	int used = 0;
-
-	while (i < MAX_BALLOC)
-	{
-		if (!BAllocList[i])
-		{
-			free++;
-		}
-		else
-		{
-			used++;
-		}
-
-		i++;
-	}
-
-	trap->Print("Allocations used: %i\nFree allocation slots: %i\n", used, free);
-
-	i = 0;
-#endif
-
-	ptr = trap->BotGetMemoryGame(size);
-
-	while (i < MAX_BALLOC)
-	{
-		if (!BAllocList[i])
-		{
-			BAllocList[i] = ptr;
-			break;
-		}
-		i++;
-	}
-
-	if (i == MAX_BALLOC)
-	{
-		//If this happens we'll have to rely on this chunk being freed manually with B_Free, which it hopefully will be
-#ifdef DEBUG
-		trap->Print("WARNING: MAXIMUM B_ALLOC ALLOCATIONS EXCEEDED\n");
-#endif
-	}
-
-	return ptr;
-#else
 
 	return BG_Alloc(size);
 
-#endif
 }
 
 void B_Free(void* ptr)
 {
-#ifdef BOT_ZMALLOC
-	int i = 0;
-
-#ifdef BOTMEMTRACK
-	int free = 0;
-	int used = 0;
-
-	while (i < MAX_BALLOC)
-	{
-		if (!BAllocList[i])
-		{
-			free++;
-		}
-		else
-		{
-			used++;
-		}
-
-		i++;
-	}
-
-	trap->Print("Allocations used: %i\nFree allocation slots: %i\n", used, free);
-
-	i = 0;
-#endif
-
-	while (i < MAX_BALLOC)
-	{
-		if (BAllocList[i] == ptr)
-		{
-			BAllocList[i] = NULL;
-			break;
-		}
-
-		i++;
-	}
-
-	if (i == MAX_BALLOC)
-	{
-		//Likely because the limit was exceeded and we're now freeing the chunk manually as we hoped would happen
-#ifdef DEBUG
-		trap->Print("WARNING: Freeing allocation which is not in the allocation structure\n");
-#endif
-	}
-
-	trap->BotFreeMemoryGame(ptr);
-#endif
 }
 
 void B_InitAlloc(void)
 {
-#ifdef BOT_ZMALLOC
-	memset(BAllocList, 0, sizeof(BAllocList));
-#endif
 
 	memset(gWPArray, 0, sizeof gWPArray);
 }
 
 void B_CleanupAlloc(void)
 {
-#ifdef BOT_ZMALLOC
-	int i = 0;
-
-	while (i < MAX_BALLOC)
-	{
-		if (BAllocList[i])
-		{
-			trap->BotFreeMemoryGame(BAllocList[i]);
-			BAllocList[i] = NULL;
-		}
-
-		i++;
-	}
-#endif
 }
 
 static int GetValueGroup(const char* buf, const char* group, char* outbuf)
@@ -458,7 +338,6 @@ int BotDoChat(bot_state_t* bs, const char* section, const int always)
 	}
 	chatgroup[inc_2] = '\0';
 
-	//trap->EA_Say(bs->client, chatgroup);
 	inc_1 = 0;
 	inc_2 = 0;
 
@@ -1017,7 +896,6 @@ void BotUtilizePersonality(bot_state_t* bs)
 				break;
 
 			case WP_DEMP2:
-				//bs->forceinfo[NUM_FORCE_POWERS + SK_DEMP2 + 4] = '0' + skillLevel;
 				break;
 
 			case WP_FLECHETTE:

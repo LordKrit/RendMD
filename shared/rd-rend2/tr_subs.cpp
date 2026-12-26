@@ -128,7 +128,6 @@ void Hunk_FreeTempMemory(void* buf)
 	ri.Z_Free(buf);
 }
 #else
-
 void* Hunk_AllocateTempMemory(int size)
 {
 	return ri.Hunk_AllocateTempMemory(size);

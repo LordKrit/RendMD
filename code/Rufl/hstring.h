@@ -103,5 +103,4 @@ private:
 	char* mStr;
 #endif
 };
-
 #endif // HSTRING_H

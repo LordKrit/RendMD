@@ -22,7 +22,6 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "tr_local.h"
 #include "q_profile.h"
 #include "tr_allocator.h"
-#include "glext.h"
 #include <algorithm>
 
 backEndData_t* backEndData;
@@ -328,6 +327,9 @@ void GL_State(uint32_t stateBits)
 			qglColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
 			if (tr.ssrMaskImage)
 				qglColorMaski(2, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE); // r_ssr material mask (Jace 2026-11-04)
+#ifdef REND2_RENDMD
+			qglColorMaski(3, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+#endif /* REND2_RENDMD */
 		}
 	}
 
@@ -652,7 +654,13 @@ static void RB_BeginDrawingView(void)
 			const fog_t* fog = tr.world->globalFog;
 
 			clearBits |= GL_COLOR_BUFFER_BIT;
+#ifndef REND2_RENDMD
 			qglClearColor(fog->parms.color[0], fog->parms.color[1], fog->parms.color[2], 1.0f);
+#else /* REND2_RENDMD */
+			vec4_t fogColor = { fog->parms.color[0], fog->parms.color[1], fog->parms.color[2], 1.0f };
+			R_AAA_FogColor(fogColor);
+			qglClearColor(fogColor[0], fogColor[1], fogColor[2], 1.0f);
+#endif /* REND2_RENDMD */
 		}
 	}
 
@@ -692,20 +700,6 @@ static void RB_BeginDrawingView(void)
 
 	// clip to the plane of the portal
 	if (backEnd.viewParms.isPortal) {
-#if 0
-		float	plane[4];
-		double	plane2[4];
-
-		plane[0] = backEnd.viewParms.portalPlane.normal[0];
-		plane[1] = backEnd.viewParms.portalPlane.normal[1];
-		plane[2] = backEnd.viewParms.portalPlane.normal[2];
-		plane[3] = backEnd.viewParms.portalPlane.dist;
-
-		plane2[0] = DotProduct(backEnd.viewParms.ori.axis[0], plane);
-		plane2[1] = DotProduct(backEnd.viewParms.ori.axis[1], plane);
-		plane2[2] = DotProduct(backEnd.viewParms.ori.axis[2], plane);
-		plane2[3] = DotProduct(plane, backEnd.viewParms.ori.origin) - plane[3];
-#endif
 		GL_SetModelviewMatrix(s_flipMatrix);
 	}
 
@@ -714,8 +708,6 @@ static void RB_BeginDrawingView(void)
 	else
 		qglPolygonOffset(r_offsetFactor->value, r_offsetUnits->value);
 }
-
-#define	MAC_EVENT_PUMP_MSEC		5
 
 void DrawItemSetVertexAttributes(
 	DrawItem& drawItem,
@@ -732,25 +724,6 @@ void DrawItemSetVertexAttributes(
 	}
 	memcpy(
 		drawItem.attributes, attributes, sizeof(*drawItem.attributes) * count);
-}
-
-void DrawItemSetSamplerBindings(
-	DrawItem& drawItem,
-	const SamplerBinding* bindings,
-	uint32_t count,
-	Allocator& allocator)
-{
-	drawItem.numSamplerBindings = count;
-	drawItem.samplerBindings = ojkAllocArray<SamplerBinding>(allocator, count);
-	if (!drawItem.samplerBindings)
-	{
-		drawItem.numSamplerBindings = 0; // per-frame memory full (2026-11-01)
-		return;
-	}
-	memcpy(
-		drawItem.samplerBindings,
-		bindings,
-		sizeof(*drawItem.samplerBindings) * count);
 }
 
 void DrawItemSetUniformBlockBindings(
@@ -1178,7 +1151,11 @@ static void RB_SetRenderState(const RenderState& renderState)
 	{
 		const bool off = glState.currentFBO && glState.currentFBO == tr.renderFbo
 			&& !(renderState.stateBits & (GLS_COLORMASK_BITS | GLS_COLORMASK_BUF1))
-			&& (renderState.noGlowWrite || (!renderState.glowStage && RB_FilterBlend(renderState.stateBits)));
+			&& (renderState.noGlowWrite || (!renderState.glowStage && RB_FilterBlend(renderState.stateBits))
+#ifdef REND2_RENDMD
+				|| (R_AAA_BladeLayer() && !renderState.bladeLayer)	// only the sabers glow the way rend2 does it
+#endif /* REND2_RENDMD */
+				);
 		if (off)
 		{
 			qglColorMaski(1, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
@@ -1201,6 +1178,13 @@ static void RB_SetRenderState(const RenderState& renderState)
 			? GL_TRUE : GL_FALSE;
 		qglColorMaski(2, write, write, write, write);
 	}
+#ifdef REND2_RENDMD
+	if (tr.bladeImage && glState.currentFBO && glState.currentFBO == tr.renderFbo)
+	{
+		const GLboolean write = renderState.bladeLayer && !backEnd.depthFill && !(renderState.stateBits & (GLS_COLORMASK_BITS | GLS_COLORMASK_BUF1)) ? GL_TRUE : GL_FALSE;
+		qglColorMaski(3, write, write, write, write);
+	}
+#endif /* REND2_RENDMD */
 	GL_DepthRange(
 		renderState.depthRange.minDepth,
 		renderState.depthRange.maxDepth);
@@ -1655,10 +1639,12 @@ static void RB_SubmitDrawSurfsForDepthFill(
 			// Don't draw yet, let's see what's to come
 			continue;
 		}
+#ifdef REND2_RENDMD
 		if (entityNum != REFENTITYNUM_WORLD && tr.refdef.entities[entityNum].e.shaderRGBA[3] < 255 && R_IsHologram(&tr.refdef.entities[entityNum]))
 		{
 			continue;	// see-through: what is behind him has to be drawn
 		}
+#endif /* REND2_RENDMD */
 
 		if (shader->depthPrepass == DEPTHPREPASS_SIMPLE)
 			shader = tr.defaultShader;
@@ -2171,6 +2157,14 @@ static const void* RB_SetColor(const void* data) {
 RB_StretchPic
 =============
 */
+// A full screen effect (RB_InstantQuad) leaves tess.useInternalVBO off but tess.shader as it was. A frame that began with the picture
+// the last one ended with then went on without RB_BeginSurface, and drew from a vertex buffer that is not there while a map loads:
+// crash in GLSL_VertexAttribsState / CalculateVertexArraysFromVBO, mostly right after a vid_restart
+static bool RB_PicNeedsSetup(const shader_t* shader)
+{
+	return shader != tess.shader || !tess.useInternalVBO;
+}
+
 static const void* RB_StretchPic(const void* data) {
 	const stretchPicCommand_t* cmd = nullptr;
 	shader_t* shader = nullptr;
@@ -2191,7 +2185,7 @@ static const void* RB_StretchPic(const void* data) {
 
 	shader = cmd->shader;
 	shader = (shader->remappedShader) ? shader->remappedShader : shader;
-	if (shader != tess.shader) {
+	if (RB_PicNeedsSetup(shader)) {
 		if (tess.numIndexes) {
 			RB_EndSurface();
 		}
@@ -2275,7 +2269,7 @@ static const void* RB_RotatePic(const void* data)
 
 	shader = cmd->shader;
 	shader = (shader->remappedShader) ? shader->remappedShader : shader;
-	if (shader != tess.shader) {
+	if (RB_PicNeedsSetup(shader)) {
 		if (tess.numIndexes) {
 			RB_EndSurface();
 		}
@@ -2369,7 +2363,7 @@ static const void* RB_RotatePic2(const void* data)
 
 	shader = cmd->shader;
 	shader = (shader->remappedShader) ? shader->remappedShader : shader;
-	if (shader != tess.shader) {
+	if (RB_PicNeedsSetup(shader)) {
 		if (tess.numIndexes) {
 			RB_EndSurface();
 		}
@@ -2545,7 +2539,11 @@ static const void* RB_PrefilterEnvMap(const void* data) {
 static void RB_RenderSSAO()
 {
 	const float zmax = backEnd.viewParms.zFar;
+#ifndef REND2_RENDMD
+	const float zmin = r_znear->value;
+#else /* REND2_RENDMD */
 	const float zmin = backEnd.viewParms.zNear;
+#endif /* REND2_RENDMD */
 	const vec4_t viewInfo = { zmax / zmin, zmax, 0.0f, 0.0f };
 	// r_aoHorizon (KatarnEngine): horizon-based AO; the shader takes it when z/w hold the projection scale
 	vec4_t aoViewInfo = { zmax / zmin, zmax, 0.0f, 0.0f };
@@ -2649,7 +2647,11 @@ static void RB_RenderDepthOnly(drawSurf_t* drawSurfs, int numDrawSurfs)
 			glConfig.vidHeight, 0);
 	}
 
+#ifndef REND2_RENDMD
+	if (R_SsaoActive() &&
+#else /* REND2_RENDMD */
 	if ((R_SsaoActive() || R_AAA()) &&
+#endif /* REND2_RENDMD */
 		!(backEnd.viewParms.flags & VPF_DEPTHSHADOW) &&
 		!(tr.viewParms.isSkyPortal))
 	{
@@ -2658,7 +2660,9 @@ static void RB_RenderDepthOnly(drawSurf_t* drawSurfs, int numDrawSurfs)
 		FBO_t* oldFbo = glState.currentFBO;
 		FBO_FastBlitFromTexture(tr.renderDepthImage, tr.hdrDepthFbo, NULL, NULL, 0);
 		FBO_Bind(oldFbo);
+#ifdef REND2_RENDMD
 		RB_AAA_BindInputs();
+#endif /* REND2_RENDMD */
 	}
 }
 
@@ -2676,6 +2680,14 @@ static void RB_RenderMainPass(drawSurf_t* drawSurfs, int numDrawSurfs)
 		const GLfloat zero[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 		qglColorMaski(2, GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
 		qglClearBufferfv(GL_COLOR, 2, zero);
+#ifdef REND2_RENDMD
+		if (tr.bladeImage)
+		{
+			qglColorMaski(3, GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+			qglClearBufferfv(GL_COLOR, 3, zero);
+			qglColorMaski(3, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+		}
+#endif /* REND2_RENDMD */
 	}
 
 	RB_RenderDrawSurfList(drawSurfs, numDrawSurfs);
@@ -2683,6 +2695,9 @@ static void RB_RenderMainPass(drawSurf_t* drawSurfs, int numDrawSurfs)
 	if (ssrMask)
 	{
 		qglColorMaski(2, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE); // sun, flares... never touch it
+#ifdef REND2_RENDMD
+		qglColorMaski(3, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+#endif /* REND2_RENDMD */
 	}
 
 	if (r_drawSun->integer)
@@ -2784,9 +2799,11 @@ static void RB_UpdateCameraConstants(gpuFrame_t* frame)
 		VectorCopy(viewBasis[2], cameraBlock.viewUp);
 		VectorCopy(tr.cachedViewParms[i].ori.origin, cameraBlock.viewOrigin);
 
+#ifdef REND2_RENDMD
 		R_AAA_FillCamera(&cameraBlock.aaa, &tr.cachedViewParms[i],
 			backEnd.viewParms.viewParmType == VPT_MAIN && !tr.cachedViewParms[i].targetFbo && !(tr.refdef.rdflags & RDF_NOWORLDMODEL));
 
+#endif /* REND2_RENDMD */
 		if (backEnd.viewParms.viewParmType == VPT_MAIN && frame->currentScene == 0)
 			memcpy(frame->viewProjectionMatrix, cameraBlock.viewProjectionMatrix, sizeof(matrix_t));
 
@@ -2807,7 +2824,11 @@ static void RB_UpdateTemporalConstants(gpuFrame_t* frame, gpuFrame_t* previousFr
 	memcpy(tempBlock.previousViewProjectionMatrix, previousFrame->viewProjectionMatrix, sizeof(matrix_t));
 	tempBlock.previousTime = previousFrame->time;
 
+#ifndef REND2_RENDMD
+	if (r_smaa->integer == 2)
+#else /* REND2_RENDMD */
 	if (r_smaa->integer == 2 && !R_AAA())
+#endif /* REND2_RENDMD */
 	{
 		const vec2_t jitterPos[2] =
 		{
@@ -2822,10 +2843,12 @@ static void RB_UpdateTemporalConstants(gpuFrame_t* frame, gpuFrame_t* previousFr
 		tempBlock.previousJitter[0] = jitterPos[jitterPrev][0];
 		tempBlock.previousJitter[1] = jitterPos[jitterPrev][1];
 	}
+#ifdef REND2_RENDMD
 	else if (R_AAA())
 	{
 		R_AAA_Jitter(tempBlock.currentJitter, tempBlock.previousJitter);
 	}
+#endif /* REND2_RENDMD */
 	tr.temporalInfoUboOffset = RB_AppendConstantsData(
 		frame, &tempBlock, sizeof(tempBlock));
 }
@@ -2842,6 +2865,11 @@ static void RB_UpdateSceneConstants(gpuFrame_t* frame, const trRefdef_t* refdef)
 		sceneBlock.globalFogIndex = -1;
 	sceneBlock.currentTime = refdef->floatTime;
 	sceneBlock.frameTime = refdef->frameTime;
+#ifdef REND2_RENDMD
+	// like the camera above: only the world counts. A menu or HUD model after it has another clock, and the grass then
+	// seemed to jump from one end of its sway to the other in every frame, which the motion blur drew
+	if (frame->currentScene == 0)
+#endif /* REND2_RENDMD */
 	frame->time = refdef->floatTime;
 
 	tr.sceneUboOffset = RB_AppendConstantsData(
@@ -2861,20 +2889,37 @@ static void RB_UpdateLightsConstants(gpuFrame_t* frame, const trRefdef_t* refdef
 	memcpy(lightsBlock.shadowVP3, refdef->sunShadowMvp[2], sizeof(matrix_t));
 
 	lightsBlock.numLights = MIN(refdef->num_dlights, MAX_DLIGHTS);
+#ifdef REND2_RENDMD
+	R_AAA_Rend2Tone(&lightsBlock.rend2Exposure, &lightsBlock.rend2White);
+#endif /* REND2_RENDMD */
 	// menu model views (RDF_NOWORLDMODEL) keep the menu's own light strength (DH 2026-10-27)
+#ifndef REND2_RENDMD
+	const float dlightIntensity = (refdef->rdflags & RDF_NOWORLDMODEL) || r_dlightIntensity->value <= 0.0f
+		? 1.0f : r_dlightIntensity->value;
+#else /* REND2_RENDMD */
 	const float dlightIntensity = (refdef->rdflags & RDF_NOWORLDMODEL)
 		? 1.0f : (r_dlightIntensity->value <= 0.0f ? 1.0f : r_dlightIntensity->value) * R_AAA_LightScale();
+#endif /* REND2_RENDMD */
 	for (int i = 0; i < lightsBlock.numLights; ++i)
 	{
 		const dlight_t* dlight = refdef->dlights + i;
 		LightsBlock::Light* lightData = lightsBlock.lights + i;
 
+#ifndef REND2_RENDMD
 		VectorSet4(
 			lightData->origin,
 			dlight->origin[0],
 			dlight->origin[1],
 			dlight->origin[2],
-			(dlight->noShadow ? 0.0f : 1.0f) + 2.0f * dlight->blade);	// w: has a shadow map this frame (r_dlightShadowMax), RendMD: + 2 x (1 + saber blade)
+			dlight->noShadow ? 0.0f : 1.0f);	// w: has a shadow map this frame (r_dlightShadowMax)
+#else /* REND2_RENDMD */
+		VectorSet4(
+			lightData->origin,
+			dlight->origin[0],
+			dlight->origin[1],
+			dlight->origin[2],
+			(dlight->noShadow ? 0.0f : 1.0f) + 2.0f * dlight->blade);	// w: has a shadow map this frame (r_dlightShadowMax), RendMD9: + 2 x (1 + saber blade)
+#endif /* REND2_RENDMD */
 		VectorScale(dlight->color, dlightIntensity, lightData->color);
 		lightData->radius = dlight->radius;
 	}
@@ -2909,6 +2954,9 @@ static void RB_UpdateFogsConstants(gpuFrame_t* frame)
 
 		VectorCopy4(fog->surface, fogData->plane);
 		VectorCopy4(fog->color, fogData->color);
+#ifdef REND2_RENDMD
+		R_AAA_FogColor(fogData->color);
+#endif /* REND2_RENDMD */
 		if (r_volumetricFog->integer)
 		{
 			fogData->depthToOpaque = (-logf(1.5f / 255.0f)) / fog->parms.depthForOpaque * tr.volumetricFogScale * r_volumetricFogScale->value;
@@ -2936,6 +2984,9 @@ static void RB_UpdateFogsConstants(gpuFrame_t* frame)
 			sqrtf(-logf(1.0f / 255.0f)) / 700.f);
 
 		VectorCopy4(color, fogData->color);
+#ifdef REND2_RENDMD
+		R_AAA_FogColor(fogData->color);
+#endif /* REND2_RENDMD */
 		fogData->depthToOpaque = depthForOpaque;
 		fogData->hasPlane = 0;
 		fogsBlock.numFogs++;
@@ -3065,11 +3116,6 @@ static void ComputeDeformValues(
 	*waveFunc = GF_NONE;
 
 	// Handled via the CGEN_DISINTEGRATION_2 color gen, as both just happen at the same time
-	/*if (refEntity->e.renderfx & RF_DISINTEGRATE2)
-	{
-		*type = DEFORM_DISINTEGRATION;
-		return;
-	}*/
 
 	if (!ShaderRequiresCPUDeforms(shader))
 	{
@@ -3135,21 +3181,6 @@ static void ComputeDeformValues(
 
 		case DEFORM_PROJECTION_SHADOW:
 			*type = DEFORM_PROJECTION_SHADOW;
-			/*
-			deformParams0[0] = backEnd.ori.axis[0][2];
-			deformParams0[1] = backEnd.ori.axis[1][2];
-			deformParams0[2] = backEnd.ori.axis[2][2];
-			deformParams0[3] = backEnd.ori.origin[2] - refEntity->e.shadowPlane;
-
-			vec3_t lightDir;
-			VectorCopy(refEntity->modelLightDir, lightDir);
-			lightDir[2] = 0.0f;
-			VectorNormalize(lightDir);
-			VectorSet(lightDir, lightDir[0] * 0.3f, lightDir[1] * 0.3f, 1.0f);
-
-			deformParams1[0] = lightDir[0];
-			deformParams1[1] = lightDir[1];
-			deformParams1[2] = lightDir[2];*/
 			break;
 
 		default:
@@ -3607,6 +3638,36 @@ static const void* RB_SwapBuffers(const void* data) {
 	return (const void*)(cmd + 1);
 }
 
+#ifdef REND2_RENDMD
+void RB_GlowChain(image_t* picture)
+{
+	GL_Cull(CT_TWO_SIDED);
+	RB_BloomDownscale(tr.glowImage, tr.glowFboScaled[0]);
+
+	if (r_dynamicGlowBloom->value > 0.0f)
+	{
+		FBO_Bind(tr.glowFboScaled[0]);
+		GL_State(GLS_DEPTHTEST_DISABLE | GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE);
+		GL_SetViewportAndScissor(0, 0, tr.renderFbo->width, tr.renderFbo->height);
+
+		GLSL_BindProgram(&tr.highpassShader);
+		GL_BindToTMU(picture, 0);
+		GLSL_SetUniformVec3(&tr.highpassShader, UNIFORM_TONEMINAVGMAXLINEAR, tr.refdef.toneMinAvgMaxLinear);
+		GLSL_SetUniformFloat(&tr.highpassShader, UNIFORM_BLOOMSTRENGTH, r_dynamicGlowBloom->value);
+
+		// Draw fullscreen triangle
+		qglDrawArrays(GL_TRIANGLES, 0, 3);
+	}
+
+	int numPasses = Com_Clampi(1, ARRAY_LEN(tr.glowFboScaled), r_dynamicGlowPasses->integer);
+	for (int i = 1; i < numPasses; i++)
+		RB_BloomDownscale(tr.glowFboScaled[i - 1], tr.glowFboScaled[i]);
+
+	for (int i = numPasses - 2; i >= 0; i--)
+		RB_BloomUpscale(tr.glowFboScaled[i + 1], tr.glowFboScaled[i]);
+}
+
+#endif /* REND2_RENDMD */
 /*
 =============
 RB_PostProcess
@@ -3644,6 +3705,11 @@ static const void* RB_PostProcess(const void* data)
 			FBO_FastBlitIndexed(tr.renderFbo, tr.msaaResolveFbo, 2, 2, GL_COLOR_BUFFER_BIT, GL_NEAREST); // r_ssr material mask (Jace 2026-11-04)
 		}
 
+#ifdef REND2_RENDMD
+		if (R_AAA_BladeLayer())
+			FBO_FastBlitIndexed(tr.renderFbo, tr.msaaResolveFbo, 3, 3, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+
+#endif /* REND2_RENDMD */
 		if (r_dynamicGlow->integer)
 		{
 			FBO_FastBlitIndexed(tr.renderFbo, tr.msaaResolveFbo, 1, 1, GL_COLOR_BUFFER_BIT, GL_NEAREST);
@@ -3655,31 +3721,16 @@ static const void* RB_PostProcess(const void* data)
 	dstBox[2] = backEnd.viewParms.viewportWidth;
 	dstBox[3] = backEnd.viewParms.viewportHeight;
 
-#if 0
-	if (R_SsaoActive())
-	{
-		srcBox[0] = backEnd.viewParms.viewportX * tr.screenSsaoImage->width / (float)glConfig.vidWidth;
-		srcBox[1] = backEnd.viewParms.viewportY * tr.screenSsaoImage->height / (float)glConfig.vidHeight;
-		srcBox[2] = backEnd.viewParms.viewportWidth * tr.screenSsaoImage->width / (float)glConfig.vidWidth;
-		srcBox[3] = backEnd.viewParms.viewportHeight * tr.screenSsaoImage->height / (float)glConfig.vidHeight;
-
-		//FBO_BlitFromTexture(tr.screenSsaoImage, srcBox, NULL, srcFbo, dstBox, NULL, NULL, GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_ZERO);
-		srcBox[1] = tr.screenSsaoImage->height - srcBox[1];
-		srcBox[3] = -srcBox[3];
-
-		int blendMode = GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_ZERO;
-		if (R_SsaoActive() == 2)
-			blendMode = GLS_SRCBLEND_ONE | GLS_DSTBLEND_ZERO;
-
-		FBO_Blit(tr.screenSsaoFbo, srcBox, NULL, srcFbo, dstBox, NULL, NULL, blendMode);
-	}
-#endif
-
+#ifndef REND2_RENDMD
+	if (r_dynamicGlow->integer)
+#else /* REND2_RENDMD */
 	// the cinematic path (r_aaa) does its own anti-aliasing, bloom and tone map
 	const bool aaa = RB_AAA_PostProcess(srcFbo, dstBox);
 
 	if (r_dynamicGlow->integer && !aaa)
+#endif /* REND2_RENDMD */
 	{
+#ifndef REND2_RENDMD
 		GL_Cull(CT_TWO_SIDED);
 		RB_BloomDownscale(tr.glowImage, tr.glowFboScaled[0]);
 
@@ -3704,13 +3755,20 @@ static const void* RB_PostProcess(const void* data)
 
 		for (int i = numPasses - 2; i >= 0; i--)
 			RB_BloomUpscale(tr.glowFboScaled[i + 1], tr.glowFboScaled[i]);
+#else /* REND2_RENDMD */
+		RB_GlowChain(tr.renderImage);
+#endif /* REND2_RENDMD */
 	}
 	srcBox[0] = backEnd.viewParms.viewportX;
 	srcBox[1] = backEnd.viewParms.viewportY;
 	srcBox[2] = backEnd.viewParms.viewportWidth;
 	srcBox[3] = backEnd.viewParms.viewportHeight;
 
+#ifndef REND2_RENDMD
+	if (r_smaa->integer)
+#else /* REND2_RENDMD */
 	if (r_smaa->integer && !aaa)
+#endif /* REND2_RENDMD */
 	{
 		GL_Cull(CT_TWO_SIDED);
 		GL_State(GLS_DEPTHTEST_DISABLE);
@@ -3770,10 +3828,14 @@ static const void* RB_PostProcess(const void* data)
 
 	if (srcFbo)
 	{
+#ifndef REND2_RENDMD
+		if (r_hdr->integer && (r_toneMap->integer || r_forceToneMap->integer))
+#else /* REND2_RENDMD */
 		if (aaa)
 		{
 		}
 		else if (r_hdr->integer && (r_toneMap->integer || r_forceToneMap->integer))
+#endif /* REND2_RENDMD */
 		{
 			autoExposure = (qboolean)(r_autoExposure->integer || r_forceAutoExposure->integer);
 			RB_ToneMap(srcFbo, srcBox, NULL, dstBox, autoExposure);
@@ -3824,11 +3886,6 @@ static const void* RB_PostProcess(const void* data)
 	if (r_drawSunRays->integer)
 		RB_SunRays(NULL, srcBox, NULL, dstBox);
 
-#if 0
-	if (backEnd.refdef.blurFactor > 0.0f)
-		RB_BokehBlur(NULL, srcBox, NULL, dstBox, backEnd.refdef.blurFactor);
-#endif
-
 	if (r_debugWeather->integer == 2)
 	{
 		FBO_BlitFromTexture(tr.weatherDepthImage, NULL, NULL, NULL, nullptr, NULL, NULL, 0);
@@ -3852,22 +3909,11 @@ static const void* RB_PostProcess(const void* data)
 		FBO_BlitFromTexture(tr.sunRaysImage, NULL, NULL, NULL, dstBox, NULL, NULL, 0);
 	}
 
-#if 0
-	if (r_cubeMapping->integer && tr.numCubemaps)
-	{
-		vec4i_t dstBox;
-		int cubemapIndex = R_CubemapForPoint(backEnd.viewParms.ori.origin);
-
-		if (cubemapIndex)
-		{
-			VectorSet4(dstBox, 0, glConfig.vidHeight - 256, 256, 256);
-			//FBO_BlitFromTexture(tr.renderCubeImage, NULL, NULL, NULL, dstBox, &tr.testcubeShader, NULL, 0);
-			FBO_BlitFromTexture(tr.cubemaps[cubemapIndex - 1], NULL, NULL, NULL, dstBox, &tr.testcubeShader, NULL, 0);
-		}
-	}
-#endif
-
+#ifndef REND2_RENDMD
+	if (r_dynamicGlow->integer != 0)
+#else /* REND2_RENDMD */
 	if (r_dynamicGlow->integer != 0 && !aaa)
+#endif /* REND2_RENDMD */
 	{
 		// Composite the glow/bloom texture
 		int blendFunc = 0;
@@ -3899,7 +3945,11 @@ static const void* RB_PostProcess(const void* data)
 	// r_ssr: screen space reflections (ReShade style, colour + depth only) of the finished
 	// 3D view, after tone map, SMAA and glow so saber glow shows up in the reflections.
 	// The view is copied into the r_sharpen image (free until the sharpen pass below).
+#ifndef REND2_RENDMD
+	if (r_ssr->integer > 0 && tr.sharpenFbo && tr.ssrShader.program && tr.renderFbo && tr.renderDepthImage
+#else /* REND2_RENDMD */
 	if (!aaa && r_ssr->integer > 0 && tr.sharpenFbo && tr.ssrShader.program && tr.renderFbo && tr.renderDepthImage
+#endif /* REND2_RENDMD */
 		&& !(backEnd.refdef.rdflags & RDF_NOWORLDMODEL) && !(backEnd.viewParms.flags & VPF_DEPTHSHADOW))
 	{
 		const float* proj = backEnd.viewParms.projectionMatrix;
@@ -3933,7 +3983,11 @@ static const void* RB_PostProcess(const void* data)
 
 	// r_godRays: screen space light shafts. Bright sky pixels (depth 1) are blurred towards the
 	// sun's screen position at half resolution (quarterFbo[0], free at this point) and added on top.
+#ifndef REND2_RENDMD
+	if (r_godRays->integer > 0 && r_godRaysStrength->value > 0.0f && tr.sharpenFbo && tr.quarterFbo[0]
+#else /* REND2_RENDMD */
 	if (!R_OUT() && r_godRays->integer > 0 && r_godRaysStrength->value > 0.0f && tr.sharpenFbo && tr.quarterFbo[0]
+#endif /* REND2_RENDMD */
 		&& tr.godRaysShader.program && tr.renderFbo && tr.renderDepthImage
 		&& !(backEnd.refdef.rdflags & RDF_NOWORLDMODEL) && !(backEnd.viewParms.flags & VPF_DEPTHSHADOW))
 	{

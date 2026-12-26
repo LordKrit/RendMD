@@ -275,7 +275,6 @@ float MC_StrongWindOutside(const void* instanceKey, int timeMs, bool outside);
 // pushSpeed: the speed of the push the zone gives (its air runs ahead of it by the rest); under 0 = not known
 void MC_WindZoneAdd(const float mins[3], const float maxs[3], const float air[3], float pushSpeed = -1.0f);
 void MC_WindZonesClear(void);
-int  MC_WindZoneCount(void);
 // The air of the zones a character's box (world mins / maxs) touches (the strongest). A character that leaves them keeps their
 // air for a moment, fading out (thrown up by a jump pad, the stream goes along for a short way), also when the set of
 // zones changes meanwhile (MC_WindZonesClear forgets the zones only). Returns false when there is none (no zones and no
@@ -320,12 +319,6 @@ bool MC_IsClothSurface(const void* surface, const char* modelName, const char* s
 // instanceKey identifies one character's copy of the model across frames.
 // The first call for a model in a frame simulates all of its cloth
 // surfaces (skinning the others through boneFn); later calls reuse it.
-void MC_Apply(const void* surface, const void* instanceKey, int timeMs,
-	const vec3_t origin, const vec3_t axis[3],
-	const mcCapsule_t* capsulesWorld, int numCapsules,
-	const mcParams_t* params,
-	mcBoneFn_t boneFn, void* boneCtx,
-	float (*xyz)[4], float (*normal)[4]);
 
 // Drop instances not drawn for a while. Call about once a frame.
 void MC_Prune(int timeMs);

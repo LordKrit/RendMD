@@ -539,7 +539,6 @@ bool Sys_DLLNeedsUnpacking()
 	return false;
 }
 
-
 /*
 =================
 Sys_AnsiColorPrint

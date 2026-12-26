@@ -359,8 +359,6 @@ void LAN_GetServerInfo(const int source, const int n, char* buf, const int bufle
 		Info_SetValueForKey(info, "addr", NET_AdrToString(server->adr));
 		Info_SetValueForKey(info, "g_humanplayers", va("%i", server->humans));
 		Info_SetValueForKey(info, "bots", va("%i", server->bots));
-		//		Info_SetValueForKey( info, "sv_allowAnonymous", va("%i", server->allowAnonymous));
-		//		Info_SetValueForKey( info, "pure", va("%i", server->pure ) );
 		Q_strncpyz(buf, info, buflen);
 	}
 	else
