@@ -16,6 +16,7 @@
 | `spots` | single lamps without a surface, for statues lit from below or a beam through a door: `[x, y, z, dirx, diry, dirz, edge length, r, g, b]` each |
 | `volume` | box and `step` of the light points for characters and haze. Cover where people walk, 64 units is fine, below 250,000 points |
 | `volumes` | further boxes like `volume`, for rooms far apart or that need finer steps. They end up in `light_vol.rmd` |
+| `shafts` | `[middle, half side, other half side, way of the light, colour, roundness]` as 16 numbers in a row: a beam of light in the air, goes into `scene.cfg` (see `shaft` in FILE_FORMATS.md). `maps/jedi_temple.py` has helpers for windows and ceiling openings (`beams`, `council`) |
 | `retex` | `[shader, new shader or "none", texture size in units, optional box]`: another picture on the map's own surfaces, or none at all (`none` hides an old painted light or fog sheet). Goes into `scene.cfg` too. Meant for repairs: give a map surfaces with `_n` and `_rmo`, not with new pictures |
 
 ## Look (needs only `scene`)

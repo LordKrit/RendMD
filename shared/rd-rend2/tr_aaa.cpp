@@ -22,7 +22,7 @@ extern void RB_UpdateLevels(FBO_t* hdrFbo, vec4i_t hdrBox, int autoExposure);
 
 enum
 {
-	V_ON, V_SSR, V_SSRSTEPS, V_SSRDIST, V_CONTACT, V_EMISSIVE, V_SABER, V_SABERLIGHT, V_FILM, V_HERO, V_BODY, V_TAA, V_BLOOM, V_MBLUR, V_DOF, V_DOFFOCUS,
+	V_ON, V_SSR, V_SSRSTEPS, V_SSRDIST, V_CONTACT, V_EMISSIVE, V_SABER, V_SABERLIGHT, V_FILM, V_HERO, V_HEROFILL, V_BODY, V_TAA, V_BLOOM, V_MBLUR, V_DOF, V_DOFFOCUS,
 	V_FOG, V_SCATTER, V_EXPOSURE, V_CONTRAST, V_SATURATION, V_VIGNETTE, V_GRAIN, V_DEBUG, V_MATERIALS, V_MSAA,
 	V_ALLMAPS, V_SABER3D, V_SABERSTYLE, V_SABERWIDTH, V_SABERGLOW, V_SABERBLUR, V_SABERTRAIL, V_SABERSTROKE, V_SABERREACH, V_SABERSHADOWS, V_CLASH, V_FACES, V_HEAT, V_DUST, V_GLARE, V_PRESET, V_MAPFOG, V_MAPFOGCOLOR, V_COUNT
 };
@@ -37,6 +37,7 @@ static struct { const char* name; const char* def; cvar_t* cv; } s_v[V_COUNT] = 
 	{ "rmd_saberLight", "1", nullptr },		// light sabers and shots throw on the room
 	{ "rmd_filmLight", "1", nullptr },			// duel_dotf: rooms lit like the film (daylight in the hangar, plasma columns...)
 	{ "rmd_characterLight", "1.5", nullptr },	// light on characters, over the room they stand in
+	{ "rmd_characterFill", "1", nullptr },		// the least light on people: in a dark room they keep a soft key light, as on a film set. 0 = none, 2 = a lot
 	{ "rmd_characterShadows", "0.8", nullptr },	// soft shadows characters leave on floors and walls
 	{ "rmd_taa", "0", nullptr },
 	{ "rmd_bloom", "0.05", nullptr },
@@ -91,7 +92,7 @@ image_t* R_AAA_LavaImage() { return s_lava; }
 static image_t* s_zinney[3];		// Zinney's saber outlines and swing strokes
 static int		s_width, s_height;
 static const int MIPS = 7;
-static GLuint	s_texDown, s_texUp, s_texTile, s_texAir, s_texRoom, s_fbo;
+static GLuint	s_texDown, s_texUp, s_texTile, s_texAir, s_texRoom;
 static int		s_history;					// frames of usable history
 static int		s_taaIndex;
 
@@ -118,6 +119,9 @@ rendmd/<map>/scene.cfg: what this map has. The file switches the path on for the
   storm <sky> <stops> r g b                                  lightning: how much brighter the sky and, out of doors, the picture get, and its colour
   bolt <seconds> <seconds>                                   a flash every so many seconds, how far ahead; up to 6. A shader flashes with it by
                                                              rgbGen wave inversesawtooth -19 20 <ahead / seconds> <1 / seconds>
+  shaft cx cy cz  ux uy uz  vx vy vz  dx dy dz  r g b [round]
+                     a beam of light in the air, up to 24: middle of the opening it comes through, the two half sides of the opening, where the
+                     light goes to (as long as the beam is), its colour, 2 = round opening, 4 = with corners (4 if left out)
   drop <image>                                               painted reflection stages to leave out (part of the image name)
   retex <shader> <new shader> [units]  [minx miny minz maxx maxy maxz]   other pictures on the map's surfaces, only in this look.
                      new shader "none" hides them. units: size of one repeat, laid straight over the world; 0 or missing keeps the map's own layout
@@ -128,6 +132,8 @@ struct scene_t { bool own; int zones, columns, drops; vec4_t zmin[12], zmax[12],
 static scene_t s_scene;
 struct retex_t { char from[64], to[64]; float units; vec3_t lo, hi; };
 static std::vector<retex_t> s_retex;
+struct shaft_t { vec4_t a, b, t, col; vec3_t dir, mid; float reach; };	// rows of the way from the world into the beam: across -1..1, across -1..1, along 0..1; col.w: roundness
+static std::vector<shaft_t> s_shafts;
 static struct { vec4_t box[8]; float z[8]; int n; } s_heat;	// lava seen from above: rectangle and height
 
 static cvar_t* s_roomLights;			// rmd_roomLights: lamps of a room, 1 on, 0 out (light_off.rmd)
@@ -135,7 +141,7 @@ static char s_dataMap[64];			// whose light.rmd: maps that are the same place sh
 static bool LoadScene(const char* map)
 {
 	memset(&s_scene, 0, sizeof(s_scene));
-	s_retex.clear();
+	s_retex.clear(); s_shafts.clear();
 	Q_strncpyz(s_dataMap, map, sizeof(s_dataMap));
 	void* buf = nullptr;
 	if (ri.FS_ReadFile(va("rendmd/%s/scene.cfg", map), &buf) <= 0 || !buf)
@@ -147,8 +153,8 @@ static bool LoadScene(const char* map)
 		const char* t = COM_ParseExt(&p, qtrue);
 		if (!t[0]) break;
 		char key[32]; Q_strncpyz(key, t, sizeof(key));
-		char arg[12][64] = {}; int n = 0;
-		while (n < 12 && (t = COM_ParseExt(&p, qfalse))[0]) Q_strncpyz(arg[n++], t, 64);
+		char arg[16][64] = {}; int n = 0;
+		while (n < 16 && (t = COM_ParseExt(&p, qfalse))[0]) Q_strncpyz(arg[n++], t, 64);
 		auto f = [&](int i) { return static_cast<float>(atof(arg[i])); };
 		if (!Q_stricmp(key, "use") && arg[0][0] && Q_stricmp(arg[0], map))
 		{
@@ -181,6 +187,21 @@ static bool LoadScene(const char* map)
 			retex_t r; Q_strncpyz(r.from, arg[0], 64); Q_strncpyz(r.to, arg[1], 64); r.units = f(2);
 			for (int i = 0; i < 3; i++) { r.lo[i] = n > 8 ? f(3 + i) : -1e9f; r.hi[i] = n > 8 ? f(6 + i) : 1e9f; }
 			s_retex.push_back(r);
+		}
+		else if (!Q_stricmp(key, "shaft") && n >= 15 && s_shafts.size() < 24)
+		{
+			vec3_t m[3], x; shaft_t s = {}; const vec3_t c = { f(0), f(1), f(2) };
+			for (int k = 0; k < 3; k++) VectorSet(m[k], f(3 + k * 3), f(4 + k * 3), f(5 + k * 3));
+			CrossProduct(m[1], m[2], x); const float det = DotProduct(m[0], x);
+			if (fabsf(det) > 1.0f)
+			{
+				float* row[3] = { s.a, s.b, s.t };
+				for (int k = 0; k < 3; k++) { CrossProduct(m[(k + 1) % 3], m[(k + 2) % 3], x); VectorScale(x, 1.0f / det, row[k]); row[k][3] = -DotProduct(row[k], c); }
+				VectorSet4(s.col, f(12), f(13), f(14), n > 15 ? Q_max(1.0f, f(15)) : 4.0f);
+				s.reach = VectorLength(m[2]); VectorScale(m[2], 1.0f / s.reach, s.dir); VectorMA(c, 0.5f, m[2], s.mid);
+				s.reach = 0.5f * s.reach + VectorLength(m[0]) + VectorLength(m[1]);
+				s_shafts.push_back(s);
+			}
 		}
 		else if (!Q_stricmp(key, "drop") && s_scene.drops < 8) Q_strncpyz(s_scene.drop[s_scene.drops++], arg[0], 64);
 	}
@@ -669,6 +690,17 @@ static struct { bool on; int vol[3]; vec3_t org, step; uint32_t* cells; int vert
 struct bakeVol_t { int n[3]; vec3_t org, step; std::vector<uint32_t> cells; };
 static std::vector<bakeVol_t> s_bakeVols;
 static void LoadBakeVolumes();
+// does the map have a mirror or a portal? What is seen in one lies outside the camera's own view
+bool R_AAA_Mirrors()
+{
+	static const world_t* of; static int count; static bool any;
+	if (of != tr.world || count != (tr.world ? tr.world->numWorldSurfaces : 0))
+	{
+		of = tr.world; count = of ? of->numWorldSurfaces : 0; any = false;
+		for (int i = 0; i < count && !any; i++) any = of->surfaces[i].shader && of->surfaces[i].shader->sort == SS_PORTAL;
+	}
+	return any;
+}
 bool R_AAA_BakeActive() { return s_active && s_bake.on; }
 
 static void Unpack(const uint32_t v, float* o)
@@ -1328,10 +1360,17 @@ static bool Invert(const float* m, float* o)
 	return true;
 }
 
+static bool DimmedRooms() { for (int i = 0; i < s_scene.zones; i++) if (s_scene.lamp[i][3] != 1.0f) return true; return false; }
 void R_AAA_FillCamera(aaaConst_t* out, const viewParms_t* vp, const bool mainView)
 {
-	if (!s_active || (tr.refdef.rdflags & RDF_NOWORLDMODEL))	// menu and HUD models: stock lighting
+	if (!s_active)
 		return;
+	if (tr.refdef.rdflags & RDF_NOWORLDMODEL)
+	{	// menu and HUD models: rend2's lighting. But their pictures are linear in this look, and nothing after this turns them back for
+		// the screen (2026-12-28: characters in the menus were nearly black). The shaders do it themselves then; y: how bright
+		VectorSet4(out->params0, -1.0f, 1.5f, 0.0f, 0.0f);
+		return;
+	}
 	// the screen space effects need the whole window
 	const bool view = mainView && !s_cubemapPass && vp->viewportX == 0 && vp->viewportY == 0
 		&& vp->viewportWidth == glConfig.vidWidth && vp->viewportHeight == glConfig.vidHeight;
@@ -1361,7 +1400,7 @@ void R_AAA_FillCamera(aaaConst_t* out, const viewParms_t* vp, const bool mainVie
 	// eye distance = params2.x / (ndc depth + params2.y)
 	VectorSet4(out->params2, vp->projectionMatrix[14], vp->projectionMatrix[10], static_cast<float>(MIPS - 1), Com_Clamp(0.0f, 1.0f, V(V_SSR)));
 	VectorSet4(out->params3, R_AAA_Film() ? Com_Clamp(0.0f, 3.0f, V(V_FILM)) : 0.0f, (tr.refdef.time % 600000) * 0.001f, static_cast<float>(view ? s_bodies : 0), Com_Clamp(0.0f, 1.0f, V(V_BODY)));
-	VectorSet4(out->params4, static_cast<float>(s_scene.zones), static_cast<float>(s_scene.columns), s_scene.strip[0] ? s_scene.stripY : 1e9f, R_AAA_BakeActive() ? 1.0f : 0.0f);
+	VectorSet4(out->params4, static_cast<float>(s_scene.zones), static_cast<float>(s_scene.columns), s_scene.strip[0] ? s_scene.stripY : 1e9f, R_AAA_BakeActive() ? DimmedRooms() ? 2.0f : 1.0f : 0.0f);
 	R_OUT_Fill(out->outdoor);
 	memcpy(out->zoneMin, s_scene.zmin, sizeof(out->zoneMin));
 	memcpy(out->zoneMax, s_scene.zmax, sizeof(out->zoneMax));
@@ -1421,16 +1460,41 @@ static GLuint MakeTex(const int w, const int h, const int mips, const GLenum fmt
 	return t;
 }
 
-static void Target(const GLuint tex, const int level, const int w, const int h)
+// a framebuffer of its own for every target: drivers check one again whenever what hangs on it changes
+struct target_t { GLuint tex, also, fbo; int level; };
+static std::vector<target_t> s_targets;
+static void DropTargets(const bool contextLost)
 {
-	qglBindFramebuffer(GL_FRAMEBUFFER, s_fbo);
+	if (!contextLost) for (const target_t& t : s_targets) qglDeleteFramebuffers(1, &t.fbo);
+	s_targets.clear();
+}
+static void Target(const GLuint tex, const int level, const int w, const int h, const GLuint also = 0)
+{
+	const target_t* at = nullptr;
+	for (const target_t& t : s_targets) if (t.tex == tex && t.level == level && t.also == also) { at = &t; break; }
+	if (!at)
+	{
+		target_t t = { tex, also, 0, level };
+		qglGenFramebuffers(1, &t.fbo);
+		qglBindFramebuffer(GL_FRAMEBUFFER, t.fbo);
+		qglFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, level);
+		if (also)
+		{
+			qglFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + 1, GL_TEXTURE_2D, also, 0);
+			const GLenum both[2] = { GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT0 + 1 };
+			qglDrawBuffers(2, both);
+		}
+		s_targets.push_back(t);
+		at = &s_targets.back();
+	}
+	const GLuint fbo = at->fbo;
+	qglBindFramebuffer(GL_FRAMEBUFFER, fbo);
 	// the state cache needs to see a target of its own, or the next FBO_Bind would think its target is still bound
 	static FBO_t mine;
-	mine.frameBuffer = s_fbo;
+	mine.frameBuffer = fbo;
 	mine.width = w;
 	mine.height = h;
 	glState.currentFBO = &mine;
-	qglFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, level);
 	GL_SetViewportAndScissor(0, 0, w, h);
 }
 
@@ -1443,7 +1507,7 @@ void R_AAA_InitFBOs()
 		if (*t) qglDeleteTextures(1, t);
 		*t = 0;
 	}
-	if (s_fbo) { qglDeleteFramebuffers(1, &s_fbo); s_fbo = 0; }
+	DropTargets(false);
 	if (!s_active)
 		return;
 
@@ -1451,7 +1515,6 @@ void R_AAA_InitFBOs()
 	s_texUp = MakeTex(s_width / 2, s_height / 2, MIPS - 1, GL_R11F_G11F_B10F, GL_LINEAR);
 	s_texTile = MakeTex((s_width + 15) / 16, (s_height + 15) / 16, 1, GL_RGBA16F, GL_NEAREST);
 	s_texAir = MakeTex(s_width / 2, s_height / 2, 1, GL_RGBA16F, GL_LINEAR);
-	qglGenFramebuffers(1, &s_fbo);
 	const float black[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 	for (int i = 0; i < MIPS; i++)
 	{
@@ -1488,6 +1551,7 @@ float Noise(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.
 
 // p0 = 1/size, blend, debug   m0 = last frame's clip position from this frame's   t0 now t1 history t2 motion t3 depth t4 no-reflect / saber mask
 static const char* const fsTaa = R"(
+layout(location = 1) out vec4 o1;	// the same once more: level 0 of the blurred copies
 vec3 Enc(vec3 c) { c = max(c, vec3(0.0)); c /= 1.0 + max(c.r, max(c.g, c.b)); return vec3(0.25 * c.r + 0.5 * c.g + 0.25 * c.b, 0.5 * c.r - 0.5 * c.b, -0.25 * c.r + 0.5 * c.g - 0.25 * c.b); }
 vec3 Dec(vec3 y) { vec3 c = max(vec3(y.x + y.y - y.z, y.x + y.z, y.x - y.y - y.z), vec3(0.0)); return c / max(1.0 - max(c.r, max(c.g, c.b)), 0.002); }
 vec3 History(vec2 u)
@@ -1499,7 +1563,7 @@ vec3 History(vec2 u)
 		+ vec4(texture(t1, c).rgb, 1.0) * (w12.x * w12.y) + vec4(texture(t1, vec2(b.x, c.y)).rgb, 1.0) * (w3.x * w12.y) + vec4(texture(t1, vec2(c.x, b.y)).rgb, 1.0) * (w12.x * w3.y);
 	return max(r.rgb / r.a, vec3(0.0));
 }
-void main()
+void Smooth()
 {
 	ivec2 ip = ivec2(gl_FragCoord.xy), hi = textureSize(t0, 0) - 1;
 	vec3 cur = texelFetch(t0, ip, 0).rgb;
@@ -1540,6 +1604,7 @@ void main()
 	float a = clamp(max(max(p0.z + min(speed * 0.004, 0.08), mask * 0.35), drop * 0.9), 0.0, 1.0);
 	o = vec4(Dec(mix(h, Enc(cur), a)), 1.0);
 }
+void main() { Smooth(); o1 = o; }
 )";
 
 // open worlds. t0 depth, m0 inverse view projection, p0 eye, seconds; lp see R_OUT_Air
@@ -1823,8 +1888,8 @@ void main()
 		ivec2 hp = ivec2(gl_FragCoord.xy) / 2, hh = textureSize(t1, 0) - 1; vec3 sum = vec3(0.0); float ws = 1e-4, zd = 1.0 / (1.0001 - min(d, 0.999999));
 		for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++)
 		{
-			ivec2 h = clamp(hp + ivec2(x, y), ivec2(0), hh); float z = 1.0 / (1.0001 - min(texelFetch(t0, h * 2, 0).r, 0.999999));
-			float k = exp(-abs(z - zd) / (zd * 0.08) - float(x * x + y * y) * 0.22); sum += texelFetch(t1, h, 0).rgb * k; ws += k;
+			ivec2 h = clamp(hp + ivec2(x, y), ivec2(0), hh); vec4 a = texelFetch(t1, h, 0);
+			float k = exp(-abs(a.w - zd) / (zd * 0.08) - float(x * x + y * y) * 0.22); sum += a.rgb * k; ws += k;
 		}
 		L += sum / ws;
 	}
@@ -1882,6 +1947,10 @@ static const char* const fsAir = R"(
 uniform sampler3D v0;
 uniform sampler2DArrayShadow s0;
 uniform vec4 lp[8]; uniform vec4 lc[8]; uniform vec4 lq[8];
+uniform vec4 sh[48]; uniform vec4 sq;	// beams: 4 rows each; how many, strength, seconds
+float Dust(vec3 p) { vec3 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); vec2 u = i.xy + i.z * vec2(37.0, 17.0);
+	#define H(a) fract(sin(dot(u + a, vec2(12.9898, 78.233))) * 43758.5453)
+	return mix(mix(mix(H(vec2(0, 0)), H(vec2(1, 0)), f.x), mix(H(vec2(0, 1)), H(vec2(1, 1)), f.x), f.y), mix(mix(H(vec2(37, 17)), H(vec2(38, 17)), f.x), mix(H(vec2(37, 18)), H(vec2(38, 18)), f.x), f.y), f.z); }
 vec3 Face(vec3 v)
 {
 	vec3 a = abs(v);
@@ -1897,7 +1966,7 @@ float Lit(vec3 X, vec3 mid, float reach, float id)
 }
 void main()
 {
-	ivec2 ip = ivec2(gl_FragCoord.xy); float d = texelFetch(t0, ip * 2, 0).r; o = vec4(0.0, 0.0, 0.0, 1.0);
+	ivec2 ip = ivec2(gl_FragCoord.xy); float d = texelFetch(t0, ip * 2, 0).r; o = vec4(0.0, 0.0, 0.0, 1.0 / (1.0001 - min(d, 0.999999)));	// a: how far, for the way up to full size
 	if (d < 0.3) return;
 	vec2 w = (vec2(ip * 2) + 0.5) * p4.xy;
 	vec4 q = m0 * vec4(w * 2.0 - 1.0, min(d, 0.999999) * 2.0 - 1.0, 1.0); vec3 v = q.xyz / q.w - p0.xyz; float len = min(length(v), 6000.0); vec3 rd = normalize(v), E = p0.xyz;
@@ -1932,7 +2001,27 @@ void main()
 			L += c * (dens * dt * T); T *= exp(-dens * dt * 0.6);
 		}
 	}
-	o = vec4(L, 1.0);
+	for (int i = 0; i < int(sq.x); i++)
+	{	// beams of light through windows and openings: how much of the ray lies in the beam, brighter towards its middle
+		vec4 a = sh[i * 4], b = sh[i * 4 + 1], c = sh[i * 4 + 2], q = sh[i * 4 + 3];
+		vec3 s0_ = vec3(dot(a.xyz, E) + a.w, dot(b.xyz, E) + b.w, dot(c.xyz, E) + c.w), dv = vec3(dot(a.xyz, rd), dot(b.xyz, rd), dot(c.xyz, rd));
+		dv += vec3(lessThan(abs(dv), vec3(1e-7))) * 1e-7;
+		vec3 x = (vec3(-1.0, -1.0, 0.0) - s0_) / dv, y = (vec3(1.0) - s0_) / dv, lo = min(x, y), hi = max(x, y);
+		float t0b = max(max(lo.x, lo.y), max(lo.z, 0.0)), t1b = min(min(hi.x, hi.y), min(hi.z, len));
+		if (t1b <= t0b) continue;
+		const int K = 8; float sum = 0.0;
+		for (int k = 0; k < K; k++)
+		{
+			float t = mix(t0b, t1b, (float(k) + n) / float(K)); vec3 z = s0_ + dv * t, X = E + rd * t; vec2 e = pow(abs(z.xy), vec2(q.w));
+			float r = pow(e.x + e.y, 1.0 / q.w);
+			float dust = 0.62 + 0.5 * Dust(X * 0.011 + vec3(sq.z * 0.05, sq.z * 0.03, sq.z * 0.02)) + 0.26 * Dust(X * 0.034 - vec3(sq.z * 0.06, 0.0, sq.z * 0.05));
+			sum += (1.0 - smoothstep(0.62, 1.0, r)) * (1.0 - 0.72 * z.z) * smoothstep(1.0, 0.90, z.z) * dust;
+		}
+		vec3 dir = normalize(cross(a.xyz, b.xyz)); if (dot(dir, c.xyz) < 0.0) dir = -dir;	// along the beam
+		float mu = max(dot(rd, -dir), 0.0);
+		L += q.rgb * (sum / float(K) * (1.0 - exp(-(t1b - t0b) / 420.0)) * (0.75 + 1.6 * mu * mu * mu) * sq.y);
+	}
+	o.rgb = L;
 }
 )";
 
@@ -2151,6 +2240,37 @@ void R_AAA_Rend2Tone(float* exposure, float* white)
 		/ powf(2.0f, Com_Clamp(-tr.refdef.autoExposureMinMax[1], -tr.refdef.autoExposureMinMax[0], s_levelNow / 2.2f));
 }
 
+// People in dark places. On a film set the room may be black, the actor never is: a soft light from the side of the camera shows face and
+// clothes. Added is what is missing to a small part of what shows as white right now, so nobody glows in the dark and a well lit room
+// stays as it is. Most of it comes from one side, or faces would look flat.
+void R_AAA_FillBody(trRefEntity_t* ent, vec3_t lightDir)
+{
+	const float want = Com_Clamp(0.0f, 2.0f, V(V_HEROFILL));
+	if (!s_active || want <= 0.0f || !ent->e.ghoul2 || (tr.refdef.rdflags & RDF_NOWORLDMODEL)) return;
+	const float* a = ent->ambientLight, * d = ent->directedLight;
+	const auto lum = [](const float* c) { return 0.2126f * c[0] + 0.7152f * c[1] + 0.0722f * c[2]; };
+	const float have = lum(a) + 0.6f * lum(d), least = 255.0f * 0.42f * want * Q_min(R_AAA_PaintedScale(), 1.2f);
+	const float add = least * expf(-1.4f * have / Q_max(0.01f, least));
+	if (add < 0.05f) return;
+	vec3_t tint;	// colour of the light that is there, half of it
+	for (int i = 0; i < 3; i++) tint[i] = have > 0.5f ? 0.5f + 0.5f * Com_Clamp(0.3f, 2.0f, (a[i] + 0.6f * d[i]) / have) : 1.0f;
+	vec3_t key, dir;
+	VectorScale(tr.refdef.viewaxis[0], -0.55f, key);
+	VectorMA(key, 0.62f, tr.refdef.viewaxis[1], key);
+	key[2] += 0.60f;
+	VectorNormalize(key);
+	const float dl = lum(d), side = add * 0.95f;
+	for (int i = 0; i < 3; i++) dir[i] = lightDir[i] * dl + key[i] * side;
+	if (VectorNormalize(dir) > 0.001f) VectorCopy(dir, ent->lightDir);
+	for (int i = 0; i < 3; i++)
+	{
+		ent->directedLight[i] += side * tint[i];
+		ent->ambientLight[i] += 0.42f * add * tint[i];
+		for (int f = 0; f < 6; f++) ent->ambientCube[f][i] += (f == 5 ? 0.25f : 0.45f) * add * tint[i];
+	}
+	VectorCopy(ent->lightDir, lightDir);
+}
+
 // A dark set around brightly lit faces (the cockpit at the start of kejim_post: black windows, two people in full light) must not be
 // opened up like a dark room, or the faces glow. The brightest character near the camera sets how far the brightness may go up.
 static float s_litNow, s_lit, s_litMax = 4.5f;
@@ -2210,7 +2330,8 @@ void R_AAA_Shutdown(const bool contextLost)
 		return;
 	for (auto& p : s_prog)
 		p.id = 0;
-	s_texDown = s_texUp = s_texTile = s_texAir = s_texRoom = s_fbo = 0;
+	s_texDown = s_texUp = s_texTile = s_texAir = s_texRoom = 0;
+	DropTargets(true);
 	s_levelPbo[0] = s_levelPbo[1] = s_levelPbo[2] = 0;
 	FreeBake();	// this DLL may be about to go: another renderer was chosen
 }
@@ -2283,6 +2404,16 @@ static bool LoadPrograms()
 	return true;
 }
 
+// where a uniform is, asked once: the question makes a driver that works on its own thread stop and wait
+static GLint Loc(const prog_t* p, const char* name)
+{
+	struct loc_t { GLuint id; const char* name; GLint at; };
+	static std::vector<loc_t> known;
+	for (const loc_t& l : known) if (l.id == p->id && l.name == name) return l.at;
+	if (known.size() > 200) known.clear();
+	known.push_back({ p->id, name, qglGetUniformLocation(p->id, name) });
+	return known.back().at;
+}
 static prog_t* Use(const int i)
 {
 	glState.currentProgram = nullptr;
@@ -2341,7 +2472,7 @@ static void DrawHaze(FBO_t* srcFbo)
 	}
 	const float cool[3] = { 0.80f, 0.95f, 1.25f }, base[3] = { 0.0035f, 0.0050f, 0.0085f };
 
-	const bool room = R_AAA_BakeActive() && s_texRoom, air = (s_blades && scatter > 0.0f) || (room && fog > 0.0f);
+	const bool room = R_AAA_BakeActive() && s_texRoom, air = (s_blades && scatter > 0.0f) || (room && fog > 0.0f) || !s_shafts.empty();
 	if (air)
 	{
 		Target(s_texAir, 0, s_width / 2, s_height / 2);
@@ -2365,7 +2496,23 @@ static void DrawHaze(FBO_t* srcFbo)
 		}
 		U(a->p[3], static_cast<float>(nb), scatter * R_AAA_LightScale() * 0.065f, V(V_TAA) ? static_cast<float>(backEndData->realFrameNumber % 64) : 0.0f, floorZ);
 		U(a->p[4], 1.0f / s_width, 1.0f / s_height);
-		if (nb) { qglUniform4fv(a->lp, nb, ba[0]); qglUniform4fv(a->lc, nb, bb[0]); qglUniform4fv(qglGetUniformLocation(a->id, "lq"), nb, bc[0]); }
+		if (nb) { qglUniform4fv(a->lp, nb, ba[0]); qglUniform4fv(a->lc, nb, bb[0]); qglUniform4fv(Loc(a, "lq"), nb, bc[0]); }
+		{	// the twelve nearest beams that can be seen
+			std::vector<std::pair<float, const shaft_t*>> beams;
+			for (const shaft_t& s : s_shafts)
+			{
+				vec3_t to; VectorSubtract(s.mid, eye, to);
+				const float d = VectorLength(to);
+				if (d > s.reach && DotProduct(to, backEnd.viewParms.ori.axis[0]) < -s.reach) continue;
+				beams.push_back({ d - s.reach, &s });
+			}
+			std::sort(beams.begin(), beams.end(), [](const auto& x, const auto& y) { return x.first < y.first; });
+			if (beams.size() > 12) beams.resize(12);
+			vec4_t rows[48];
+			for (size_t i = 0; i < beams.size(); i++) { memcpy(rows[i * 4], beams[i].second->a, sizeof(vec4_t)); memcpy(rows[i * 4 + 1], beams[i].second->b, sizeof(vec4_t)); memcpy(rows[i * 4 + 2], beams[i].second->t, sizeof(vec4_t)); memcpy(rows[i * 4 + 3], beams[i].second->col, sizeof(vec4_t)); }
+			if (!beams.empty()) qglUniform4fv(Loc(a, "sh"), static_cast<int>(beams.size()) * 4, rows[0]);
+			U(Loc(a, "sq"), static_cast<float>(beams.size()), Q_min(1.0f, 0.5f + 0.5f * fog), (tr.refdef.time % 600000) * 0.001f);
+		}
 		GL_BindToTMU(tr.hdrDepthImage, 0);
 		if (room) { GL_SelectTexture(5); qglBindTexture(GL_TEXTURE_3D, s_texRoom); }
 		if (tr.pointShadowArrayImage) GL_BindToTMU(tr.pointShadowArrayImage, 6);
@@ -2399,19 +2546,19 @@ static void DrawHaze(FBO_t* srcFbo)
 	if (air) Tex(1, s_texAir);
 	U(p->p[3], R_AAA_Film() ? Com_Clamp(0.0f, 1.5f, V(V_FILM)) * scatter : 0.0f, static_cast<float>(s_scene.columns));
 	if (s_scene.columns)
-		qglUniform4fv(qglGetUniformLocation(p->id, "lq"), s_scene.columns, s_scene.col[0]);
+		qglUniform4fv(Loc(p, "lq"), s_scene.columns, s_scene.col[0]);
 	if (n)
 	{
 		qglUniform4fv(p->lp, n, lp[0]);
 		qglUniform4fv(p->lc, n, lc[0]);
 	}
 	{
-		const auto M = [&](const char* name, const float a, const float b, const float c, const float d) { qglUniform4f(qglGetUniformLocation(p->id, name), a, b, c, d); };
+		const auto M = [&](const char* name, const float a, const float b, const float c, const float d) { qglUniform4f(Loc(p, name), a, b, c, d); };
 		const float* m = s_scene.mist; const double t = backEnd.refdef.time * 0.001; const float f = 1.0f + s_scene.storm[0] * 0.5f * Flash(t);
 		M("mist", m[0], Q_max(1.0f, m[1]), R_AAA_Own() ? m[2] * fog * 2.5f : 0.0f, 0.0f);
 		M("mistc", m[3] * f, m[4] * f, m[5] * f, 0.0f);
 		M("mistw", static_cast<float>(fmod(-m[6] * t, 1e6)), static_cast<float>(fmod(-m[7] * t, 1e6)), static_cast<float>(s_scene.drys), V(V_TAA) ? static_cast<float>(backEndData->realFrameNumber % 64) : 0.0f);
-		if (s_scene.drys) qglUniform4fv(qglGetUniformLocation(p->id, "dry"), s_scene.drys * 2, s_scene.dry[0]);
+		if (s_scene.drys) qglUniform4fv(Loc(p, "dry"), s_scene.drys * 2, s_scene.dry[0]);
 	}
 	GL_BindToTMU(tr.hdrDepthImage, 0);
 	Draw();
@@ -2679,7 +2826,7 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 	// temporal anti-aliasing
 	image_t* cur = s_taa[s_taaIndex], * hist = s_taa[s_taaIndex ^ 1];
 	{
-		Target(cur->texnum, 0, s_width, s_height);
+		Target(cur->texnum, 0, s_width, s_height, s_texDown);
 		const prog_t* p = Use(P_TAA);
 		matrix_t reproject;
 		Matrix16Multiply(s_prevVP, s_curInvVP, reproject);
@@ -2694,11 +2841,7 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 	}
 
 	// blurred copies: the reflections of the next frame and this frame's bloom
-	Target(s_texDown, 0, s_width, s_height);
-	const prog_t* p = Use(P_COPY);
-	U(p->p[0], 1.0f);
-	GL_BindToTMU(cur, 0);
-	Draw();
+	const prog_t* p;
 	DrawBlades(s_texDown, 0.0f);
 	const auto smaller = [&]()
 	{

@@ -16,7 +16,16 @@ Everything new sits behind `R_AAA()` (map runs in RendMD) and `R_OUT()` (open wo
 Shadow maps, depth, the world in linear light with reflections traced against the last frame's picture, characters lit from the light volume, sabers as rods with light and shadows, haze and lit air, temporal smoothing with motion vectors, motion and lens blur, bloom, film curve and grain.
 
 ## The baker (`bake.cpp`)
-Path tracer on the bsp's own light pages: direct light, four bounces, final gather at 256, shadow edges alone at full size, smoothing within a plane, then the light volume. `LZ=lo,hi` leaves lamps outside these heights out, `QZ=lo,hi` spends a quarter of the rays outside (Duel of the Fates: `LZ=-900,2600 QZ=350,1900`). `LIST=1` prints the power of each light.
+Path tracer on the bsp's own light pages: direct light, four bounces, final gather at 256, shadow edges alone at full size, then the light volume. Important lamps get rays of their own at every spot. Everything is traced twice with different rays: where the two do not agree the light is not settled yet, these spots get more rays (`ROUNDS`, 3 if left out) and only they are smoothed. The baker prints how many are left (`% of the spots not settled`). This replaced a plain smoothing that left ragged patches and single bright pixels. `LZ=lo,hi` leaves lamps outside these heights out, `QZ=lo,hi` spends a quarter of the rays outside (Duel of the Fates: `LZ=-900,2600 QZ=350,1900`). `LIST=1` prints the power of each light.
+
+## What makes it fast
+Measured with `r_speeds 100` (time of each pass) and `r_speeds 1` (draws), before and after each step, and the pictures compared pixel by pixel.
+- **Maps with baked light draw no sun shadow maps.** Walls and floors ignored them already; three passes over the whole map were drawn for nothing. They only made people and models in rooms half as bright.
+- **Saber shadows:** a side of a blade's shadow cube that has no part in what the camera sees is not drawn. Off on maps with mirrors or portals.
+- **Haze:** the half size light in the air carries its distance in alpha, so the way up to full size reads one picture instead of two, 25 times per pixel.
+- **Smoothing and the copy for the reflections are one pass** with two targets.
+- Every render target has a framebuffer of its own, and uniform names are looked up once: both made the driver stop and check in every frame.
+- The room loop in the shader runs only on maps with a dimmed room (`dim` other than 1). Rays for reflections stop at roughness 0.545 (they faded out at 0.56).
 
 ## Traps we fell into
 - Stock rend2, `R_FindLightmaps`: unused lightmap slots (-3) read in front of `tr.lightmaps`; if that memory is zero the whole map falls back to vertex light. Fixed here.

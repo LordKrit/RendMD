@@ -33,7 +33,7 @@ M={
  # corridor and pit room: polished dark floors, satin panels
  'naboo/t_floor_sides':((.14,.22),(.05,.05),.4,1.5,.09,.35),'naboo/t_floor_hallway':((.14,.24),(.05,.12),.5,2.2,.09,.35),'naboo/t_floor_corner':((.14,.24),(.05,.12),.5,2.2,.09,.35),
  'naboo/t_floor_cir':((.14,.24),(.05,.12),.5,2.2,.09,.35),'hanger/pitroomwall':((.34,.30),(.2,.15),.8,2.2,.07,.3),'naboo/t_wall_secondlevel':((.36,.28),(.35,.35),.8,1.8,.08,.35),
- 'naboo/t_wall_corner1':((.36,.28),(.35,.35),.8,2.2,.08,.35),'what/corewall3':((.38,.30),(.4,.4),1,2.2,.08,.4),'imp_mine/basefloor':((.24,.34),(.3,.3),.7,1,.10,.5),
+ 'naboo/t_wall_corner1':((.36,.28),(.35,.35),.8,2.2,.08,.35),'what/corewall3':((.38,.30),(.4,.4),1,2.2,.08,.4),'imp_mine/basefloor':((.52,.48),(0,0),.25,1,.02,.1),
  'hanger/grey1':((.36,.30),(.5,.5),.7,1,.10,.5),'hanger/hanger_grey':((.38,.32),(.5,.5),.7,1,.09,.5),'hanger/bluewall2':((.40,.34),(.3,.3),.8,2,.08,.5),
  'what/hangd':((.42,.34),(.6,.6),.8,1,.08,.4),'what/hangdleft':((.42,.32),(.6,.7),1.3,2.4,.08,.4),'what/hangdpanelleft':((.4,.3),(.5,.6),1.2,2.2,.07,.3),'what/hangdpaneltop':((.4,.3),(.5,.6),1.2,2.2,.07,.3),
  'amace_dotf/hangardoor':((.40,.32),(.3,.3),.9,2.4,.08,.5),'amace_dotf/thronedoor':((.36,.28),(.5,.55),1.3,2.6,.07,.4),'doomgiver/centerpipes':((.38,.28),(.8,.9),1.5,2.4,.07,.3),

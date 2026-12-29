@@ -47,6 +47,8 @@ def find(root,rel):
         for e in('.jpg','.tga','.png'):
             if os.path.exists(f'{root}/{q}{e}'): return f'{root}/{q}{e}'
 def make(root,rel,out,k,seed):
+    n='rendmd/'+out.replace('\\','/').split('/rendmd/')[-1]+'/'+rel+'_rmo'
+    if len(n)>63: print('  the game cuts names at 63 letters, it will not find this one (use a shorter folder name):',n)
     f=find(root,rel)
     if not f: return 0
     im=Image.open(f).convert('RGB'); w,h=im.size

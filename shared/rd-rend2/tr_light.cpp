@@ -557,9 +557,9 @@ void R_SetupEntityLighting(const trRefdef_t* refdef, trRefEntity_t* ent)
 	}
 	else {
 		ent->ambientLight[0] = ent->ambientLight[1] =
-			ent->ambientLight[2] = tr.identityLight * 150;
+			ent->ambientLight[2] = tr.identityLight * 180;
 		ent->directedLight[0] = ent->directedLight[1] =
-			ent->directedLight[2] = tr.identityLight * 150;
+			ent->directedLight[2] = tr.identityLight * 180;
 		VectorCopy(tr.sunDirection, ent->lightDir);
 	}
 
@@ -719,6 +719,8 @@ void R_SetupEntityLighting(const trRefdef_t* refdef, trRefEntity_t* ent)
 #endif /* REND2_RENDMD */
 
 #ifdef REND2_RENDMD
+	VectorNormalize(lightDir);
+	if (!holo) R_AAA_FillBody(ent, lightDir);
 	R_AAA_LitBody(ent);
 #endif /* REND2_RENDMD */
 	// save out the byte packet version

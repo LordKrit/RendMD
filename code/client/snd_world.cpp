@@ -223,6 +223,9 @@ namespace
 }
 
 // true: this map has its own sound, the background music of the game rests
+// a map with its own air: the same air as sound sets (for builds without this file) stays silent
+bool S_World_Active() { return !s_layers.empty(); }
+
 bool S_World_Update()
 {
 	if (cls.state != CA_ACTIVE) { if (cls.state < CA_PRIMED) { s_layers.clear(); s_rides.clear(); s_map.clear(); } return false; }

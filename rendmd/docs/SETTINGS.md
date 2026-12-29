@@ -18,6 +18,7 @@ Both looks leave solid 3D blades and saber shadows off, because those cost the m
 | `rmd_saberLight` | 1 | light of sabers and shots on the room |
 | `rmd_filmLight` | 1 | map. Use the map's traced light and room colours |
 | `rmd_characterLight` | 1.5 | light on characters over the room they stand in |
+| `rmd_characterFill` | 1 | the least light on people: in a dark room they keep a soft key light, as on a film set. 0 = none, 2 = a lot |
 | `rmd_characterShadows` | 0.8 | soft shadows of characters |
 | `rmd_taa` | 0 | smooth edges over several frames |
 | `rmd_bloom` | 0.05 | glow around bright things |

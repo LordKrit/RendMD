@@ -1622,7 +1622,7 @@ vec3 CalcIBLContribution(
 		// HDR probe: only pull it towards the light of this spot, it was taken a few steps away
 		float here = luma(lighting) / M_PI;
 		cubeLightColor.rgb *= clamp(sqrt(max(here, 0.0002) / max(cubeLightColor.a * 0.5, 0.0002)), 0.25, 1.15);
-		if (u_AAA0.y > 0.5 && roughness < 0.56)
+		if (u_AAA0.y > 0.5 && roughness < 0.545)	// above it less than a fiftieth would be left of what the ray finds
 		{
 			vec3 G = cross(dFdx(viewDir), dFdy(viewDir));	// the flat side of the surface, without its normal map
 			G *= sign(dot(G, E)) / max(length(G), 1e-12);
@@ -2048,7 +2048,7 @@ void main()
 #if defined(USE_LIGHTMAP)
 	vec4 lightmapColor = texture(u_LightMap, lmCoords);
 #ifdef REND2_RENDMD
-	if (u_AAA4.w > 0.5)
+	if (u_AAA4.w > 1.5)	// only maps with rooms that are dimmed
 		lightmapColor.rgb *= AAARoomDim(AAAWorld);
 #endif /* REND2_RENDMD */
 #endif
@@ -2103,7 +2103,11 @@ void main()
 #ifndef REND2_RENDMD
 	float shadowValue = sunShadow(u_ViewOrigin, viewDir, normalBias, u_ShadowMap) * NPL;
 #else /* REND2_RENDMD */
+    #if defined(SHADOWMAP_MODULATE)
+	float outShade = u_EnableTextures.z > 0.0 ? sunShadow(u_ViewOrigin, viewDir, normalBias, u_ShadowMap) : 1.0;	// no sun in this view: it would change nothing
+    #else
 	float outShade = sunShadow(u_ViewOrigin, viewDir, normalBias, u_ShadowMap);
+    #endif
 	float shadowValue = outShade * NPL;
 #endif /* REND2_RENDMD */
 
@@ -2424,6 +2428,8 @@ void main()
 		#endif
 		}
 	}
+	if (u_AAA0.x < -0.5)	// a menu: straight to the screen
+		out_Color.rgb = pow(max(out_Color.rgb * u_AAA0.y, vec3(0.0)), vec3(1.0 / 2.2));
 	if (u_AAA0.x > 0.5 && (any(isnan(out_Color)) || any(isinf(out_Color))))
 		out_Color = vec4(0.0, 0.0, 0.0, 1.0);
 	out_Glow = mix(vec4(0.0, 0.0, 0.0, out_Color.a), out_Color, u_EnableTextures.x > 7.5 && u_Out[0].x > 0.5 ? 0.0 : clamp(u_EnableTextures.x, 0.0, 1.0));

@@ -2408,6 +2408,23 @@ void R_GatherFrameViews(trRefdef_t* refdef)
 
 				VectorCopy(refdef->dlights[i].origin, shadowParms.ori.origin);
 
+				// what the camera sees: a side of the light's cube that has no part in it is not needed
+#ifdef REND2_RENDMD
+				cplane_t see[4]; const bool cull = R_AAA() && !R_AAA_Mirrors(); vec3_t edge[4];
+				if (cull)
+				{
+					const float tx = tanf(refdef->fov_x * M_PI / 360.0f) * 1.02f, ty = tanf(refdef->fov_y * M_PI / 360.0f) * 1.02f;
+					for (int k = 0; k < 4; k++)
+					{
+						VectorMA(refdef->viewaxis[0], k & 1 ? tx : -tx, refdef->viewaxis[1], edge[k]);
+						VectorMA(edge[k], k & 2 ? ty : -ty, refdef->viewaxis[2], edge[k]);
+						const float side = k & 1 ? 1.0f : -1.0f;
+						if (k < 2) { VectorScale(refdef->viewaxis[0], tx, see[k].normal); VectorMA(see[k].normal, side, refdef->viewaxis[1], see[k].normal); }
+						else { VectorScale(refdef->viewaxis[0], ty, see[k].normal); VectorMA(see[k].normal, side, refdef->viewaxis[2], see[k].normal); }
+						see[k].dist = DotProduct(refdef->vieworg, see[k].normal);
+					}
+				}
+#endif /* REND2_RENDMD */
 				for (j = 0; j < 6; j++)
 				{
 					switch (j)
@@ -2450,6 +2467,36 @@ void R_GatherFrameViews(trRefdef_t* refdef)
 						break;
 					}
 
+#ifdef REND2_RENDMD
+					if (cull)
+					{	// the side is a pyramid: the light and four corners, a little wider for the soft edge of the shadows
+						vec3_t p[5]; const float f = shadowParms.zFar * 1.05f; bool hidden = false;
+						VectorCopy(shadowParms.ori.origin, p[4]);
+						for (int k = 0; k < 4; k++)
+						{
+							VectorMA(p[4], f, shadowParms.ori.axis[0], p[k]);
+							VectorMA(p[k], (k & 1 ? 1.15f : -1.15f) * f, shadowParms.ori.axis[1], p[k]);
+							VectorMA(p[k], (k & 2 ? 1.15f : -1.15f) * f, shadowParms.ori.axis[2], p[k]);
+						}
+						for (int k = 0; k < 4 && !hidden; k++)
+						{
+							hidden = true;
+							for (int q = 0; q < 5 && hidden; q++) hidden = DotProduct(p[q], see[k].normal) < see[k].dist - 8.0f * VectorLength(see[k].normal);
+						}
+						for (int k = 0; k < 5 && !hidden; k++)
+						{	// the other way round: all of the view behind one face of the pyramid (4 sides and the end)
+							vec3_t n;
+							if (k == 4) VectorCopy(shadowParms.ori.axis[0], n);
+							else { VectorScale(shadowParms.ori.axis[0], 1.15f, n); VectorMA(n, k & 1 ? 1.0f : -1.0f, shadowParms.ori.axis[1 + (k >> 1)], n); }
+							// inside: k < 4: n * (x - light) > 0   k == 4: n * (x - light) < f
+							vec3_t to; VectorSubtract(refdef->vieworg, p[4], to);
+							const float at = DotProduct(to, n);
+							hidden = k == 4 ? at > f : at < -8.0f;
+							for (int q = 0; q < 4 && hidden; q++) hidden = k == 4 ? DotProduct(edge[q], n) >= 0.0f : DotProduct(edge[q], n) <= 0.0f;
+						}
+						if (hidden) continue;
+					}
+#endif /* REND2_RENDMD */
 					shadowParms.targetFbo = tr.shadowCubeFbo[i * 6 + j];
 					shadowParms.targetFboLayer = 0;
 
@@ -2600,7 +2647,8 @@ void R_GatherFrameViews(trRefdef_t* refdef)
 #ifndef REND2_RENDMD
 		if (r_sunlightMode->integer && r_depthPrepass->value && (r_forceSun->integer || tr.sunShadows))
 #else /* REND2_RENDMD */
-		if (R_SunMode() && r_depthPrepass->value && (r_forceSun->integer || tr.sunShadows || R_OUT_Map()))
+		// baked light knows where the sun gets in. The shadow maps only made people and models in its rooms half as bright
+		if (R_SunMode() && r_depthPrepass->value && (r_forceSun->integer || tr.sunShadows || R_OUT_Map()) && (R_OUT_Map() || !R_AAA_BakeActive()))
 #endif /* REND2_RENDMD */
 		{
 			vec3_t lightViewAxis[3]{};

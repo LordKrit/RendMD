@@ -1205,6 +1205,8 @@ void main()
 		else
 			color.rgb *= (u_EnableTextures.x > 0.0 && u_AAA3.x > 0.0 ? AAALampTint(var_AAAWorld) : vec3(1.0)) * (1.0 + (u_AAA0.w - 1.0) * clamp(u_EnableTextures.x, 0.0, 1.0) * smoothstep(0.12, 0.75, max(color.r, max(color.g, color.b))));
 	}
+	if (u_AAA0.x < -0.5 && u_EnableTextures.x < 8.5 && u_EnableTextures.x > -9.5)	// a menu: straight to the screen
+		color.rgb = pow(max(color.rgb, vec3(0.0)), vec3(1.0 / 2.2));
 	if (u_AAA0.x > 0.5 && (any(isnan(color)) || any(isinf(color))))
 		color = vec4(0.0);
 #endif /* REND2_RENDMD */

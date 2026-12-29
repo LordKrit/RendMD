@@ -32,6 +32,7 @@ void		R_AAA_Shutdown(bool contextLost);
 bool		R_AAA();					// path on for the current map
 void		R_AAA_CubemapPass(int begin);
 bool		R_AAA_Linear();				// lighting done in linear light
+void R_AAA_FillBody(trRefEntity_t* ent, vec3_t lightDir);
 void		R_AAA_LitBody(const trRefEntity_t* ent);	// light on a character near the camera, for the automatic brightness
 void		R_AAA_CheckLook();			// once a frame: rmd_preset names a look only while the values are that look's
 float		R_AAA_TrailScale();			// how bright the streak behind a solid blade is (rmd_saberTrail)
@@ -49,6 +50,7 @@ void		R_AAA_LoadOutdoor();
 const char* R_AAA_Retex(const char* shader, drawVert_t* v, int count);	// scene.cfg: another shader for a surface of the map
 void		R_AAA_LoadBake();			// rendmd/<map>/light.rmd: lightmaps, vertex light, light volume
 bool		R_AAA_BakeActive();
+bool		R_AAA_Mirrors();						// the map has a mirror or portal
 bool		R_AAA_BakeVertex(int vertex, float* rgb);
 bool		R_AAA_HasRoomLights();		// rendmd/<map>/light_off.rmd, rmd_roomLights
 void		R_AAA_BakeSurface(int firstVert, int numVerts, struct srfBspSurface_s* cv);

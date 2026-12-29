@@ -1562,8 +1562,14 @@ Does maintenance and plays the ambient sets (two if crossfading)
 -------------------------
 */
 
+#ifdef SP_GAME
+bool S_World_Active();	// snd_world.cpp: rendmd/<map>/sound.cfg plays the air of this map
+#endif
 void S_UpdateAmbientSet(const char* name, vec3_t origin)
 {
+#ifdef SP_GAME
+	if (S_World_Active()) return;
+#endif
 	if (aSets == nullptr)
 	{
 		return;
@@ -1594,6 +1600,9 @@ S_AddLocalSet
 
 int S_AddLocalSet(const char* name, vec3_t listener_origin, vec3_t origin, const int entID, const int time)
 {
+#ifdef SP_GAME
+	if (S_World_Active()) return cl.serverTime;
+#endif
 	int currentTime = 0;
 
 	if (!aSets)

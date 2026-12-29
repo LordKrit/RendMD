@@ -12,6 +12,7 @@
 | Floors look wet | Roughness up: `materials`, kind `polished` in place of `lacquer`, or own `rough` |
 | Ripples on floors and metal | A painted reflection stage: `drop` |
 | A bright square on the floor under a saber | A DLL from before 25 Dec 2026, afternoon: the floor shaded itself in the side faces of the blade's shadow map. Fixed in `AAABladeShadow` (`lightall.glsl`) |
+| A surface stays without its material | The name is too long: the game cuts names at 63 letters, `rendmd/<folder>/textures/..._rmo` included. `materials.py` says so; use a shorter folder with `materials` |
 | Characters too dark or bright | `rmd_characterLight`. The `volume` box must reach where they stand |
 | A character's face looks wrong | Add it to `rendmd/leave_alone.cfg` |
 | `there is no maps/...bsp in base or MD` | Wrong name, or the map lies in another mod's folder: `--root` with an unpacked folder |
