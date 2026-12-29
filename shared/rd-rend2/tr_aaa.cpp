@@ -118,6 +118,8 @@ rendmd/<map>/scene.cfg: what this map has. The file switches the path on for the
   dry minx miny minz maxx maxy maxz                          no mist in here (rooms), up to 8
   vapor minx miny minz maxx maxy maxz  floor height density r g b [light]
                      fog in a room, up to 6: lies on the floor and thins out over height; colour of its own and how much of the light around it it takes
+  modellight <part of a model's file name> x y z radius r g b [flicker]
+                     a live light that burns as long as such a model is in the picture (screens that change colour when they are used), up to 16
   wind <strength>    how hard it blows for plants with "deformVertexes wind", 1 if left out
   storm <sky> <stops> r g b                                  lightning: how much brighter the sky and, out of doors, the picture get, and its colour
   bolt <seconds> <seconds>                                   a flash every so many seconds, how far ahead; up to 6. A shader flashes with it by
@@ -133,6 +135,8 @@ rendmd/<map>/scene.cfg: what this map has. The file switches the path on for the
 */
 struct scene_t { float wind; int vapors; vec4_t vapor[24]; bool own; int zones, columns, drops; vec4_t zmin[12], zmax[12], lamp[12], col[16]; char plasma[64], glass[64], strip[64], drop[8][64]; float stripY; char lava[64]; vec4_t haze; vec3_t emberMin, emberMax; int embers; float exposure; vec4_t sky; char materials[64]; float mist[8]; vec4_t dry[16]; int drys; float storm[5], bolt[6][2]; int bolts; };
 static scene_t s_scene;
+struct modlight_t { char part[56]; vec3_t at, c; float radius, flicker, on; };
+static std::vector<modlight_t> s_modLights; static int s_modTime;
 float R_AAA_Wind() { return s_scene.wind > 0.0f || s_scene.own ? s_scene.wind : 1.0f; }
 struct retex_t { char from[64], to[64]; float units; vec3_t lo, hi; };
 static std::vector<retex_t> s_retex;
@@ -140,12 +144,32 @@ struct shaft_t { vec4_t a, b, t, col; vec3_t dir, mid; float reach; };	// rows o
 static std::vector<shaft_t> s_shafts;
 static struct { vec4_t box[8]; float z[8]; int n; } s_heat;	// lava seen from above: rectangle and height
 
+// lights that belong to a model: they come and go with it, over a quarter of a second
+int R_AAA_ModelLights(dlight_t* to, const int room, const trRefEntity_t* ents, const int count, const int time)
+{
+	if (s_modLights.empty()) return 0;
+	const float step = Com_Clamp(0.0f, 0.1f, (time - s_modTime) * 0.001f) * 4.0f; s_modTime = time;
+	int n = 0, k = 0;
+	for (modlight_t& l : s_modLights)
+	{
+		bool here = false;
+		for (int i = 0; i < count && !here; i++)
+			if (ents[i].e.reType == RT_MODEL && ents[i].e.hModel) { const model_t* m = R_GetModelByHandle(ents[i].e.hModel); here = m && strstr(m->name, l.part); }
+		l.on = Com_Clamp(0.0f, 1.0f, l.on + (here ? step : -step)); k++;
+		if (l.on <= 0.0f || n >= room) continue;
+		dlight_t* d = to + n++; memset(d, 0, sizeof(*d));
+		const float t = time * 0.001f + k * 5.1f, w = l.on * (1.0f + l.flicker * (0.6f * sinf(t * 2.1f) * sinf(t * 0.7f + 1.0f) + 0.4f * sinf(t * 17.0f + sinf(t * 5.0f) * 3.0f)));
+		VectorCopy(l.at, d->origin); VectorScale(l.c, w, d->color); d->radius = l.radius; d->additive = 1;
+	}
+	return n;
+}
+
 static cvar_t* s_roomLights;			// rmd_roomLights: lamps of a room, 1 on, 0 out (light_off.rmd)
 static char s_dataMap[64];			// whose light.rmd: maps that are the same place share one
 static bool LoadScene(const char* map)
 {
 	memset(&s_scene, 0, sizeof(s_scene)); s_scene.wind = 1.0f;
-	s_retex.clear(); s_shafts.clear();
+	s_retex.clear(); s_shafts.clear(); s_modLights.clear();
 	Q_strncpyz(s_dataMap, map, sizeof(s_dataMap));
 	void* buf = nullptr;
 	if (ri.FS_ReadFile(va("rendmd/%s/scene.cfg", map), &buf) <= 0 || !buf)
@@ -180,6 +204,11 @@ static bool LoadScene(const char* map)
 		else if (!Q_stricmp(key, "exposure")) s_scene.exposure = f(0);
 		else if (!Q_stricmp(key, "mist")) for (int i = 0; i < 8; i++) s_scene.mist[i] = f(i);
 		else if (!Q_stricmp(key, "dry") && s_scene.drys < 8) { vec4_t* q = s_scene.dry + 2 * s_scene.drys++; VectorSet4(q[0], f(0), f(1), f(2), 0.0f); VectorSet4(q[1], f(3), f(4), f(5), 0.0f); }
+		else if (!Q_stricmp(key, "modellight") && s_modLights.size() < 16 && n > 7)
+		{
+			modlight_t l{}; Q_strncpyz(l.part, arg[0], sizeof(l.part)); VectorSet(l.at, f(1), f(2), f(3)); l.radius = f(4); VectorSet(l.c, f(5), f(6), f(7)); l.flicker = n > 8 ? f(8) : 0.0f;
+			s_modLights.push_back(l);
+		}
 		else if (!Q_stricmp(key, "wind")) s_scene.wind = Q_max(0.0f, f(0));
 		else if (!Q_stricmp(key, "vapor") && s_scene.vapors < 6)
 		{

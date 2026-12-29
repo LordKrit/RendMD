@@ -489,6 +489,11 @@ void RE_BeginScene(const refdef_t* fd)
 	tr.refdef.entities = &backEndData->entities[r_firstSceneEntity];
 
 #ifdef REND2_RENDMD
+	if (!(fd->rdflags & RDF_NOWORLDMODEL))
+	{
+		extern int R_AAA_ModelLights(dlight_t* to, int room, const trRefEntity_t* ents, int count, int time);
+		r_numdlights += R_AAA_ModelLights(&backEndData->dlights[r_numdlights], MAX_DLIGHTS - 8 - r_numdlights, tr.refdef.entities, tr.refdef.num_entities, fd->time);
+	}
 	if (!(fd->rdflags & RDF_NOWORLDMODEL)) r_numdlights += R_OUT_Lights(&backEndData->dlights[r_numdlights], MAX_DLIGHTS - 8 - r_numdlights, fd->vieworg, fd->time);
 #endif /* REND2_RENDMD */
 	tr.refdef.num_dlights = r_numdlights - r_firstSceneDlight;

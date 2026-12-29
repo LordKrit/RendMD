@@ -30,6 +30,7 @@ mist <z> <height> <density> r g b [wind x y]
 dry minx miny minz maxx maxy maxz
 vapor minx miny minz maxx maxy maxz  <floor> <height> <density> r g b [light]
 wind <strength>
+modellight <part of a model's file name> x y z <radius> r g b [flicker]
 storm <sky> <stops> r g b
 bolt <seconds> <seconds ahead>
 shaft <middle x y z> <half side x y z> <other half side x y z> <way x y z> r g b [round]
@@ -48,6 +49,8 @@ Names are parts of names, except for `retex`, which wants the whole shader name.
 deformVertexes wind <sway> <flutter> <seconds>
 ```
 `sway` = how far the top leans (units), `flutter` = how far leaves tremble, `seconds` = how long one swing takes. How freely each corner moves is its vertex alpha: 0 at the foot, 255 at the top of a tall tree. Give the stage `alphaGen const 1` when it has an `alphaFunc`, otherwise the alpha would also cut holes into the leaves. Gusts travel over the land, so trees do not swing in step, and shadows move with them. Everything happens on the graphics card. Other renderers leave the plants standing still.
+
+**modellight** is a live light that burns as long as a model with that name is in the picture, up to 16. Colour is light in the same measure as the baked one (0.05 to 0.2 lights a corner of a dark room), `flicker` 0.1 = ten percent. It fades in and out over a quarter of a second. With it a switch needs no script: a `misc_model_breakable` with spawnflags 227 (solid, animated, USE_MODEL, USE_NOT_BREAK, PLAYER_USE) changes between `name.md3` and `name_u1.md3` when the player presses the use key, and each of the two brings its own lights.
 
 **shaft** is a beam of light in the air, up to 24 in a map, the nearest twelve are drawn: the middle of the opening it comes through, the two half sides of that opening, where the light goes (as long as the beam is), its colour. `round` 2 = round opening, 4 = with corners. Dust drifts in it, and it is brighter when you look towards the light. It shows without `haze`.
 
