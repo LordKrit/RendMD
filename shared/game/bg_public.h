@@ -113,6 +113,8 @@ typedef enum
 	ANIMSTYLE_REY,			// CS_REY
 	ANIMSTYLE_VADER,		// CS_VADER
 	ANIMSTYLE_YODA,			// CS_YODA
+	ANIMSTYLE_AHSOKA,		// CS_AHSOKA (moves as ANIMSTYLE_GALEN_MAREK, with her own clips)
+	ANIMSTYLE_GRIEVOUS4,	// CS_GRIEVOUS4 (ANIMSTYLE_GRIEVOUS with four arms and four sabers: his own skeleton only, _humanoid_grievous_fa)
 	ANIMSTYLE_COUNT
 } animStyle_t;
 
@@ -375,7 +377,7 @@ using weaponstate_t = enum
 #define DEFAULT_REDTEAM_NAME	"Empire"
 #define DEFAULT_BLUETEAM_NAME	"Rebellion"
 
-#define CURRENT_MD_CLIENTVERSION		"Day-25,Month-12,Year-26,BuildNum-14" // build date
+#define CURRENT_MD_CLIENTVERSION		"Day-28,Month-12,Year-26,BuildNum-15" // build date
 
 #define	STEPSIZE		18
 
@@ -713,8 +715,12 @@ typedef struct animation_s {
 // the animation style's own version of an anim (bg_panimate.c; animStyle_t above)
 int BG_StyleAnim(int animStyle, const animation_t* animations, int anim);
 animation_t* BG_StyledAnims(animation_t* animations, int animStyle); // a style's copy of the Master set (2026-11-22)
+qboolean BG_FourArmAnimDiffers(int anim); // ... has other frames for this anim with four arms than with two
+qboolean BG_AnimsFourArms(const animation_t* animations); // General Grievous' own set, with a second pair of arms (2026-12-26)
+qboolean BG_AnimSetFourArms(int animIndex);
 qboolean BG_StaffKataInPlace(const animation_t* animations, int legsAnim); // a style's own staff kata without JKA's push / jump / kick / roll
 qboolean BG_IsHumanoidAnims(const animation_t* animations);          // the Master set or a style's copy of it
+qboolean BG_HasHumanoidLegs(const animation_t* animations);          // ... or Grievous' own set: the foot IK is for these
 qboolean BG_StyledAnimIsOwn(const animation_t* animations, int anim); // a style's copy plays its set's own frames for anim (SP G_AnimSetHasOwnVersion)
 void BG_ResetStyledAnims(void);
 void BG_KeepStyleAnim(int anim); // an anim chosen by ported SP style code: BG_StyleAnim leaves it alone this pmove (-1 clears)
@@ -864,10 +870,10 @@ typedef enum {
 	WEAPON_CHARGING,
 	WEAPON_CHARGING_ALT,
 	WEAPON_IDLE, //lowered		// NOTENOTE Added with saber
-#ifdef SP_GAME
 	//lowered
 	WEAPON_RELOADING,
 	// added for reloading weapon
+#ifdef SP_GAME
 };
 
 // pmove->pm_flags
@@ -977,7 +983,7 @@ extern int bgForcePowerCost[NUM_FORCE_POWERS][NUM_FORCE_POWER_LEVELS];
 #define PM_KATA_REACH		100.0f
 #define PM_SMASHDOWN_REACH	240.0f
 
-#define	PMF_ALL_TIMES	(PMF_TIME_WATERJUMP|PMF_TIME_LAND|PMF_TIME_KNOCKBACK)
+#define	PMF_ALL_TIMES	(PMF_TIME_WATERJUMP|PMF_TIME_LAND|PMF_TIME_KNOCKBACK|PMF_TIME_NOFRICTION)
 
 #define	MAXTOUCH	32
 
@@ -1098,6 +1104,7 @@ using persEnum_t = enum
 	int			pmove_fixed;
 	int			pmove_float;
 	int			pmove_msec;
+	qboolean	oneStep; // the command is not cut into steps, as in SP
 
 	// callbacks to test the world
 	// these will be different functions during game and cgame
@@ -1433,6 +1440,9 @@ constexpr auto EV_EVENT_BIT2 = 0x00000200;
 	PW_VAMPIRE, // SET_VAMPIRE (SP: PW_DISINT_2): the body is drawn only in mirrors / portals
 	PW_GRASPED, // (2026-12-20) held by Force Grasp (SP: EF_FORCE_GRASPED); grasp plays grip's choke anim on him too, this tells
 	// the cgame to draw grasp's blur and not grip's choke effects. No item: never dropped or shown on the HUD
+
+	PW_MEDITATE_LIGHT, // (2026-12-27) PW_MEDITATE is on and he has more than 80 Force: SP's light around him. Only the server knows
+	// everyone's Force. No item: never dropped or shown on the HUD
 
 	PW_NUM_POWERUPS
 } powerup_t;
@@ -2181,6 +2191,10 @@ using gitem_t = struct gitem_s
 	EV_MATRIX_EFFECT, // (2026-12-16) SP's slow motion (g_combat.c G_StartMatrixEffect): the cgame's camera; time2 0 = it ends
 } entity_event_t;			// There is a maximum of 256 events (8 bits transmission, 2 high bits for uniqueness)
 
+// EV_SABER_HIT eventParm: 0 a thing, 1 to 3 a person, 16 lots of sparks, and a blade that a wall stops (as SP, 2026-12-27)
+#define SABERHIT_EVPARM_WALL_BOUNCE		17	// it bounces off: the saber's own hitOtherEffect, else saber_bodyhit
+#define SABERHIT_EVPARM_WALL_REFLECT	18	// the wall pushes it back while he blocks: its own effect, else saber_cut
+
 // (2026-12-16) SP's slow motion (code/game/wp_saber.h MEF_*, g_combat.c G_StartMatrixEffect)
 #define MEF_NO_TIMESCALE	0x000001 // no timescale
 #define MEF_NO_VERTBOB		0x000002 // no vert bob
@@ -2646,10 +2660,8 @@ typedef enum {
 	LS_TAUNTAUN_ATTACK_RIGHT,
 	LS_TAUNTAUN_ATTACK_LEFT,
 	LS_KICK_F,
-	LS_KICK_F2,
+	LS_KICK_F_MD,
 	LS_KICK_B,
-	LS_KICK_B2,
-	LS_KICK_B3,
 	LS_KICK_R,
 	LS_SLAP_R,
 	LS_KICK_L,
@@ -2658,7 +2670,7 @@ typedef enum {
 	LS_KICK_BF,
 	LS_KICK_RL,
 	LS_KICK_F_AIR,
-	LS_KICK_F_AIR2,
+	LS_FLYING_KICK,
 	LS_KICK_B_AIR,
 	LS_KICK_R_AIR,
 	LS_KICK_L_AIR,
@@ -2831,7 +2843,7 @@ typedef enum {
 
 	LS_JUMPDASH_ATTACK, // the force jump dash's attack (BOTH_FORCEJUMPDASH_ATTACK)
 
-	LS_KICK_SWEEP, // (2026-12-14) SP's sweep kick (BOTH_SWEEP_KICK): Vader's multi kick (G_PickAutoMultiKick)
+	LS_KICK_SWEEP, // (2026-12-14) SP's sweep kick (BOTH_SWEEP_KICK): Vader's multi kick (g_pick_auto_multi_kick)
 
 	LS_MOVE_MAX
 } saberMoveName_t;
@@ -3099,6 +3111,8 @@ int BG_NextSaberStyleInCycle(int style);
 #define SFL_NO_KICKS				(1<<19)//if set, cannot do kicks (can't do kicks anyway if using a throwable saber/sword)
 #define SFL_NO_MIRROR_ATTACKS		(1<<20)//if set, cannot do the simultaneous attack left/right moves (only available in Dual Lightsaber Combat Style)
 #define SFL_NO_ROLL_STAB			(1<<21)//if set, cannot do roll-stab move at end of roll
+#define SFL_FOUR_ARMS				(1<<28)//set by the game, not by a .sab file: General Grievous has four arms out, blade 1 is the one in the rear hand of this side (BG_FourArmSabers, 2026-12-26)
+#define SFL_FOUR_ARMS_THROW			(1<<29)//... and this saber could be thrown before
 //SABER FLAGS2
 //Primary Blade Style
 #define SFL2_NO_WALL_MARKS			(1<<0)//if set, stops the saber from drawing marks on the world (good for real-sword type mods)
@@ -3238,7 +3252,8 @@ qboolean BG_LegalizedForcePowers(char* power_out, size_t power_out_size, int max
 // given a boltmatrix, return in vec a normalised vector for the axis requested in flags
 void BG_GiveMeVectorFromMatrix(mdxaBone_t* boltMatrix, int flags, vec3_t vec);
 
-void BG_IK_MoveArm(void* ghoul2, int lHandBolt, int time, const entityState_t* ent, int basePose, vec3_t desiredPos, qboolean* ikInProgress,
+// anims: the anim table the figure plays (CG_EntAnims / G_EntAnims)
+void BG_IK_MoveArm(void* ghoul2, int lHandBolt, int time, const entityState_t* ent, const animation_t* anims, int basePose, vec3_t desiredPos, qboolean* ikInProgress,
 	vec3_t origin, vec3_t angles, vec3_t scale, int blendTime, qboolean forceHalt);
 
 void BG_G2PlayerAngles(void* ghoul2, int motionBolt, entityState_t* cent, int time, vec3_t cent_lerpOrigin,
@@ -3267,6 +3282,7 @@ void BG_LedgeClimbDrawOffset(int anim, float q, float scale, float* up, float* f
 qboolean BG_LedgeSetClimbAnim(int anim); // a climb of the two ledge sets (it ends on its origin)
 int BG_LedgeSetBlend(int old_anim, int new_anim); // msec to blend into a clip of the ledge sets (0: the usual)
 float BG_LedgeAnimSpeed(int effectFlags, int anim); // how much faster a ledge clip plays (PEF_LEDGEFAST)
+int BG_ClipBlend(int effectFlags, qboolean torso); // msec his clip blends in, as in SP
 qboolean In_LedgeIdle(int anim);
 qboolean PM_InBackFlip(int anim);
 qboolean PM_SaberInAttack(int move);
@@ -3288,7 +3304,7 @@ qboolean BG_InDeathAnim(int anim);
 qboolean BG_InSaberLockOld(int anim);
 qboolean PM_InSaberLock(int anim);
 
-void PM_SaberStartTransAnim(const int clientNum, const int saberAnimLevel, const int weapon, const int anim, float* animSpeed, const int fatigued);
+void PM_SaberStartTransAnim(const int clientNum, const int saberAnimLevel, const int weapon, const int anim, float* animSpeed, const int fatigued, const int effectFlags);
 
 void WP_ForcePowerDrain(playerState_t* ps, forcePowers_t force_power, int override_amt);
 void WP_SaberFatigueRegenerate(playerState_t* ps, int override_amt);
@@ -3321,6 +3337,7 @@ void	BG_PlayerStateToEntityStateExtraPolate(playerState_t* ps, entityState_t* s,
 #endif
 
 qboolean BG_PlayerTouchesItem(const playerState_t* ps, const entityState_t* item, int at_time);
+qboolean PM_MotionBoneSnaps(int old_anim, int new_anim); // the Motion bone does not blend between these two
 
 #ifdef SP_GAME
 constexpr auto HYPERSPACE_TIME = 8000; //For hyperspace triggers (was 4000);
@@ -3354,6 +3371,7 @@ extern cvar_t* g_saberBlasterLockCharge;
 void	BG_InitAnimsets(void);
 void	BG_ClearAnimsets();
 int		bg_parse_animation_file(const char* filename, animation_t* anim_set, qboolean is_humanoid);
+int		BG_MapCinematicAnim(const char* map, const int anim_num, const char* anim_name);	// a JKA map's own cutscene anim
 // MovieDuels: models built for their own skeleton that must NOT be put on the master _humanoid animation set; checked
 // before every humanoid-prefix test in game, cgame and ui (bg_misc.c). Generic, the renderer's rule: the skeleton's
 // bone count is neither the master's (53) nor 72 (old models remapped onto the master), read from the files (cached).
@@ -3372,6 +3390,7 @@ qboolean BG_AnimSetIsHumanoid(int animIndex);		// slot 0, or a set whose skeleto
 qboolean BG_AnimSetIsHumanoidLike(int animIndex);	// the above, or the rockettrooper slot 1 (was: index <= 1)
 qboolean BG_AnimSetIsGonk(int animIndex);			// the gonk's own set (a player / bot drawn as the gonk)
 int		BG_SkeletonClass(int NPC_class, int animIndex);	// the NPC class whose bone layout the skeleton has (players: from the anim set)
+qboolean BG_BendsToView(const entityState_t* es, int animIndex); // his legs turn the way he goes, back, neck and head to where he looks
 int		BG_ResolveOwnSkelAnim(const animation_t* animations, int anim, qboolean legs); // own-skeleton sets: the anim it plays for anim
 int		BG_AnimSetSkelClass(const animation_t* animations); // skelClass of the set these anims belong to (CLASS_NONE if unknown)
 // MovieDuels (port of SJE MP): creature / droid player models (bg_skeleton.c, game + cgame + ui). A model on its own skeleton
@@ -3433,6 +3452,7 @@ qboolean BG_IsWhiteSpace(char c);
 void BG_SI_Deactivate(saberInfo_t* saber);
 void BG_SI_SetLength(saberInfo_t* saber, float length);
 void BG_SI_SetDesiredLength(saberInfo_t* saber, float len, int bladeNum);
+void BG_FourArmSabers(saberInfo_t* sabers, qboolean four, qboolean now); // Grievous' two sabers with four arms / with two (2026-12-26)
 extern void BG_AttachToRancor(void* ghoul2, float ranc_yaw, vec3_t ranc_origin, int time, qhandle_t* modelList, vec3_t model_scale, qboolean in_mouth, vec3_t out_origin, vec3_t out_angles, matrix3_t out_axis);
 void BG_ClearRocketLock(playerState_t* ps);
 extern void BG_AttachToSandCreature(void* ghoul2, float ranc_yaw, vec3_t ranc_origin, int time, qhandle_t* modelList, vec3_t model_scale, vec3_t out_origin, vec3_t out_angles, vec3_t out_axis[3]);
@@ -3461,7 +3481,7 @@ extern int force_power_dark_light[NUM_FORCE_POWERS];
 
 //KNOCKDOWN HOLD
 #define PLAYER_KNOCKDOWN_HOLD_EXTRA_TIME	300
-#define NPC_KNOCKDOWN_HOLD_EXTRA_TIME	    400
+#define NPC_KNOCKDOWN_HOLD_EXTRA_TIME	    1500 // (SP's; MP had 400)
 #define BOT_KNOCKDOWN_HOLD_EXTRA_TIME	    100
 //KNOCKOVERHOLD
 #define PLAYER_KNOCKOVER_HOLD_EXTRA_TIME	300

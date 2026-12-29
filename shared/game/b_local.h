@@ -229,6 +229,21 @@ extern qboolean NPC_ClearPathToGoal(gentity_t* goal);
 #endif
 extern qboolean NPC_MoveToGoal(qboolean tryStraight);
 
+// NPC_trail.c: to a player on a map without waypoints
+void NPC_TrailReset(void);
+void NPC_TrailRecord(void);
+int NPC_TrailWay(gentity_t* self, gentity_t* target, vec3_t spot);
+int NPC_TrailSteer(gentity_t* self, gentity_t* target, float radius);
+qboolean NPC_TrailClimbing(const gentity_t* self);
+#ifndef SP_GAME
+qboolean NPC_BSRevivePlayer(void); // NPC_behavior.c
+#endif
+float NPC_MaxClimb(const gentity_t* ent); // NPC_move.c: the highest wall he gets onto
+#ifndef SP_GAME
+int NPC_TrailDirection(gentity_t* self, gentity_t* target, vec3_t dir);
+#endif
+
+
 //NPC_move
 qboolean NPC_Jumping(void);
 qboolean NPC_JumpBackingUp(void);

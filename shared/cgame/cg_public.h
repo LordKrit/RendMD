@@ -972,7 +972,8 @@ typedef struct cgameExport_s {
 	void			(*AutomapInput)				(void);
 	void			(*MiscEnt)					(void);
 	void			(*CameraShake)				(void);
-	void			(*DrawDataPad)				(int page); // (2026-12-22) SP's datapad, drawn for the UI. Kept last
+	void			(*DrawDataPad)				(int page); // (2026-12-22) SP's datapad, drawn for the UI. New ones go behind it
+	qboolean		(*EffectMark)				(qhandle_t shader, const vec3_t origin, const vec3_t dir, float orientation, float r, float g, float b, float a, qboolean alphaFade, float radius); // (2026-12-27) an effect's mark on boxes and the like; qtrue: on the map too, the renderer has nothing to do
 } cgameExport_t;
 
 //linking of cgame library

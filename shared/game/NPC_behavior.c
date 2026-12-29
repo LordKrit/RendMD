@@ -84,9 +84,9 @@ static animFlags_t NPCBehaviour_Animationstyletable(const gentity_t* NPC)
 	if (MATCH(CS_CLONETROOPER))   flags.isCloneTrooper = qtrue;
 	if (MATCH(CS_DARKFORCES2))    flags.isDarkForces2 = qtrue;
 	if (MATCH(CS_COUNT_DOOKU))    flags.isCountDooku = qtrue;
-	if (MATCH(CS_GALEN_MAREK))    flags.isGalenMarek = qtrue;
+	if (MATCH(CS_GALEN_MAREK) || MATCH(CS_AHSOKA)) flags.isGalenMarek = qtrue; // Ahsoka moves as he does, with her own clips
 	if (MATCH(CS_QUI_GON_JINN))   flags.isQuiGonJinn = qtrue;
-	if (MATCH(CS_GRIEVOUS))       flags.isGrievous = qtrue;
+	if (MATCH(CS_GRIEVOUS) || MATCH(CS_GRIEVOUS4)) flags.isGrievous = qtrue; // (four arms: with his four-armed clips)
 	if (MATCH(CS_JANGO))          flags.isJango = qtrue;
 	if (MATCH(CS_KOTOR))          flags.isKotor = qtrue;
 	if (MATCH(CS_LUKE_SKYWALKER)) flags.isLukeSkywalker = qtrue;
@@ -1051,7 +1051,8 @@ void NPC_BSFollowLeader(void)
 			{
 				STEER_Evade(SHR_NPC, SHR_NPC->client->leader);
 			}
-			else
+			// (on a map without waypoints: along the trail his leader left, NPC_trail.c)
+			else if (!NPC_TrailSteer(SHR_NPC, SHR_NPC->client->leader, follow_dist))
 			{
 				// Attempt To Steer Directly To Our Goal
 				//---------------------------------------
@@ -2486,7 +2487,7 @@ void NPC_BSFlee(void)
 	{
 		// Have We Reached The Escape Point?
 		//-----------------------------------
-		if (has_escape_point && STEER_ReachedEnt(SHR_NPC, SHR_NPCInfo->goalEntity, SHR_NPCInfo->goalRadius))
+		if (has_escape_point && STEER_ReachedEnt(SHR_NPC, SHR_NPCInfo->goalEntity, SHR_GoalDistance(SHR_NPCInfo)))
 		{
 			if (SHR_TaskIDPending(SHR_NPC, TID_MOVE_NAV))
 			{
@@ -2878,3 +2879,72 @@ void NPC_BSEmplaced(void)
 		}
 	}
 }
+
+#ifndef SP_GAME
+/*
+NPC_BSRevivePlayer
+
+Missions: a friendly NPC goes to a downed player and revives him (2026-12-25, dennis; g_target.c chooses him,
+g_missionNPCReviver). In place of his own behavior: qfalse = that one goes on as always
+*/
+extern qboolean in_camera;
+#define REVIVE_WORK_DIST	72.0f	// (the reach is 96, MISSION_DOWN_RANGE)
+#define REVIVE_FIGHT_DIST	192.0f	// an enemy nearer than this he fights first
+
+qboolean NPC_BSRevivePlayer(void)
+{
+	gentity_t* self = NPCS.NPC;
+	gentity_t* downed = G_MissionNPCReviveTarget(self);
+	const gentity_t* enemy = self->enemy;
+	vec3_t to_him = { 0 };
+	trace_t tr;
+
+	if (!downed || in_camera || self->client->ps.saberLockTime > level.time || self->client->ps.weaponTime > 0
+		&& self->client->ps.weapon == WP_SABER && Distance(self->client->ps.origin, downed->client->ps.origin) > REVIVE_WORK_DIST)
+	{
+		G_MissionNPCReviveWork(self, &NPCS.ucmd, NULL);
+		return qfalse;
+	}
+	if (enemy && enemy->inuse && enemy->health > 0
+		&& Distance(enemy->r.currentOrigin, self->r.currentOrigin) < REVIVE_FIGHT_DIST && NPC_ClearLOS4(self->enemy))
+	{
+		G_MissionNPCReviveWork(self, &NPCS.ucmd, NULL);
+		return qfalse;
+	}
+	if (NPC_Jumping())
+	{
+		return qtrue;
+	}
+
+	VectorSubtract(downed->r.currentOrigin, self->r.currentOrigin, to_him);
+	if (VectorLength(to_him) < REVIVE_WORK_DIST && self->client->ps.groundEntityNum != ENTITYNUM_NONE)
+	{
+		trap->Trace(&tr, self->r.currentOrigin, NULL, NULL, downed->r.currentOrigin, self->s.number, CONTENTS_SOLID, qfalse, 0, 0);
+		if (tr.fraction >= 1.0f)
+		{
+			NPCS.ucmd.buttons = 0;
+			NPCS.NPCInfo->desiredYaw = AngleNormalize360(vectoyaw(to_him));
+			NPCS.NPCInfo->desiredPitch = 0.0f;
+			G_MissionNPCReviveWork(self, &NPCS.ucmd, downed);
+			NPC_UpdateAngles(qtrue, qtrue);
+			return qtrue;
+		}
+	}
+	G_MissionNPCReviveWork(self, &NPCS.ucmd, NULL);
+
+	// on the way to him: his own goal stays as it was
+	{
+		gentity_t* old_goal = NPCS.NPCInfo->goalEntity;
+		const int old_radius = NPCS.NPCInfo->goalRadius;
+
+		NPCS.NPCInfo->goalEntity = downed;
+		NPCS.NPCInfo->goalRadius = (int)(REVIVE_WORK_DIST * 0.75f);
+		NPCS.ucmd.buttons &= ~BUTTON_WALKING;
+		NPC_MoveToGoal(qtrue);
+		NPCS.NPCInfo->goalEntity = old_goal;
+		NPCS.NPCInfo->goalRadius = old_radius;
+	}
+	NPC_UpdateAngles(qtrue, qtrue);
+	return qtrue;
+}
+#endif

@@ -243,7 +243,6 @@ SP's too (dennis 2026-12-24).
 #define SPW_ROCKET_DAMAGE			100
 #define SPW_TD_TIME					4000
 #define SPW_TD_THINK_TIME			300		// (TD_THINK_TIME: a player's looks round this often, WP_ThermalFindsSomebody)
-#define SPW_TD_THROW_DELAY			300		// a player's leaves the hand so long after the release (bg_pmove.c, fireDelay)
 #define SPW_TD_HAND_RIGHT			17.0f	// where that hand is then: so far to the right of his middle
 #define SPW_TD_HAND_UP				9.0f	// and so far over his eyes
 #define SPW_CONC_VEL				3000
@@ -2352,7 +2351,7 @@ static void WP_GrenadeBlow(gentity_t* self)
 	{
 		self->think = G_FreeEntity;
 		self->nextthink = level.time;
-		if (self->client->ps.userInt3 |= 1 << FLAG_FROZEN)
+		if (self->client && self->client->ps.userInt3 & 1 << FLAG_FROZEN) // (was "|=" without the client check, as in SJE until 2026-12-11)
 		{
 			self->client->ps.userInt3 &= ~(1 << FLAG_FROZEN);
 		}
@@ -2553,12 +2552,6 @@ gentity_t* WP_FireThermalDetonator(gentity_t* ent, const qboolean alt_fire)
 	if (ent->client)
 	{
 		chargeAmount = level.time - ent->client->ps.weaponChargeTime;
-		if (WP_MissionPlayerShot(ent) && ent->health > 0 && !(ent->client->pers.cmd.buttons & BUTTON_THERMALTHROW))
-		{
-			// (2026-12-25) the time until SP's hand opens counts as charge there: a tap throws twice as far. (Not for the quick
-			// throw, w_saber.c, which has its own strength, nor for what falls out of a dying hand)
-			chargeAmount += SPW_TD_THROW_DELAY;
-		}
 	}
 
 	// get charge amount
@@ -3848,7 +3841,7 @@ static void WP_FireStunBaton(gentity_t* ent, const qboolean alt_fire)
 				}
 				else
 				{
-					tr_ent->client->ps.electrifyTime = level.time + 700;
+					tr_ent->client->ps.electrifyTime = level.time + WP_SPA(ent, 700, 1500);
 				}
 			}
 		}
@@ -4651,14 +4644,13 @@ static qboolean G_UseWeaponMuzzle(const gentity_t* ent)
 	}
 }
 
-// the gun's "*flash" tag in the right hand (left: the second gun, in the left hand); qfalse keeps the eye muzzle
-static qboolean G_WeaponMuzzle(const gentity_t* ent, const qboolean left, vec3_t muzzlePoint)
+// the gun's "*flash" tag in the right hand (left: the second gun, in the left hand), wherever that is; qfalse: no hand
+static qboolean G_WeaponFlashPoint(const gentity_t* ent, const qboolean left, vec3_t point)
 {
 	const renderInfo_t* ri = &ent->client->renderInfo;
 	const int bolt = left ? ri->handLBolt : ri->handRBolt;
 	mdxaBone_t hand = { 0 }, tag = { 0 };
-	vec3_t angles = { 0 }, offset = { 0 }, point = { 0 }, eye = { 0 };
-	trace_t tr = { 0 };
+	vec3_t angles = { 0 }, offset = { 0 };
 
 	if (ri->lastG2 != ent->ghoul2 || bolt < 0)
 	{
@@ -4685,6 +4677,44 @@ static qboolean G_WeaponMuzzle(const gentity_t* ent, const qboolean left, vec3_t
 	{
 		point[i] = hand.matrix[i][3] + hand.matrix[i][0] * offset[0] + hand.matrix[i][1] * offset[1]
 			+ hand.matrix[i][2] * offset[2];
+	}
+	return qtrue;
+}
+
+// (2026-12-26) for an NPC's own look whether the way to his enemy is free (NPC_utils.c CalcEntitySpot, SPOT_WEAPON). SP
+// looks from the gun's muzzle. MP looked from the eyes: behind a low crate he saw his enemy, shot into the crate and
+// stayed there. qfalse: no such gun, the eyes as before
+qboolean G_GunMuzzlePoint(const gentity_t* ent, vec3_t muzzlePoint)
+{
+	static int point_time[MAX_GENTITIES];
+	static vec3_t points[MAX_GENTITIES]; // (he looks several times in one frame, the bones are worked out once)
+	const int n = ent->s.number;
+
+	if (!ent->client || !G_UseWeaponMuzzle(ent))
+	{
+		return qfalse;
+	}
+	if (point_time[n] != level.time)
+	{
+		if (!G_WeaponFlashPoint(ent, qfalse, points[n]))
+		{
+			return qfalse;
+		}
+		point_time[n] = level.time;
+	}
+	VectorCopy(points[n], muzzlePoint);
+	return qtrue;
+}
+
+// the same for the shot itself; qfalse keeps the eye muzzle
+static qboolean G_WeaponMuzzle(const gentity_t* ent, const qboolean left, vec3_t muzzlePoint)
+{
+	vec3_t point = { 0 }, eye = { 0 };
+	trace_t tr = { 0 };
+
+	if (!G_WeaponFlashPoint(ent, left, point))
+	{
+		return qfalse;
 	}
 
 	// not through a wall (or someone) that is between the eyes and the gun
@@ -6655,6 +6685,35 @@ static void WP_FireDroideka(gentity_t* ent, const qboolean alt_fire)
 static int aiReloadCalloutTime[NPCTEAM_NUM_TEAMS]; // NPC callouts per team, so a whole squad doesn't shout at once
 #endif
 
+// the gun in his hands, for the tables below
+#ifdef SP_GAME
+#define G_AIGun(ent)	(ent)->client->ps.weapon
+#else
+enum
+{
+	WP_DUAL_PISTOL = WP_NUM_WEAPONS, // SP's pairs have a number of their own
+	WP_DUAL_CLONEPISTOL
+};
+
+static int G_AIGun(const gentity_t* ent)
+{
+	const int gun = ent->client->ps.weapon;
+
+	if (ent->NPC && ent->client->ps.eFlags & EF3_DUAL_WEAPONS)
+	{
+		if (gun == WP_JANGO)
+		{
+			return WP_DUAL_PISTOL;
+		}
+		if (gun == WP_CLONEPISTOL)
+		{
+			return WP_DUAL_CLONEPISTOL;
+		}
+	}
+	return gun;
+}
+#endif
+
 // the shots an NPC fires before it must reload (0 = no clip)
 static int G_AIWeaponClipShots(const int weapon)
 {
@@ -6662,18 +6721,17 @@ static int G_AIWeaponClipShots(const int weapon)
 	{
 #ifdef SP_GAME
 	case WP_BLASTER_PISTOL:
+#else
+	case WP_CLONEPISTOL:
+#endif
 	case WP_BRYAR_PISTOL:
 	case WP_REY:
 		return 16;
+#ifndef SP_GAME
+	case WP_JANGO: // a bot's
+#endif
 	case WP_DUAL_PISTOL:
 	case WP_DUAL_CLONEPISTOL:
-#else
-	case WP_BRYAR_PISTOL:
-	case WP_CLONEPISTOL:
-	case WP_REY:
-		return 16;
-	case WP_JANGO: // two pistols
-#endif
 		return 32;
 	case WP_BLASTER:
 	case WP_BATTLEDROID:
@@ -6716,18 +6774,17 @@ static int G_AIWeaponReloadTime(const int weapon)
 	{
 #ifdef SP_GAME
 	case WP_BLASTER_PISTOL:
+#else
+	case WP_CLONEPISTOL:
+#endif
 	case WP_BRYAR_PISTOL:
 	case WP_REY:
 		return 1200;
+#ifndef SP_GAME
+	case WP_JANGO: // a bot's
+#endif
 	case WP_DUAL_PISTOL:
 	case WP_DUAL_CLONEPISTOL:
-#else
-	case WP_BRYAR_PISTOL:
-	case WP_CLONEPISTOL:
-	case WP_REY:
-		return 1200;
-	case WP_JANGO:
-#endif
 		return 1600;
 	case WP_DISRUPTOR:
 	case WP_FLECHETTE:
@@ -6763,7 +6820,7 @@ static qboolean G_AIUsesClips(const gentity_t* ent)
 	{
 		return qfalse; // real players keep their own rules
 	}
-	if (ent->client->ps.m_iVehicleNum)
+	if (ent->client->ps.m_iVehicleNum || ent->NPC && G_ControlledByPlayer(ent))
 	{
 #endif
 		return qfalse; // the player keeps the manual reload
@@ -6787,18 +6844,18 @@ static qboolean G_AIUsesClips(const gentity_t* ent)
 		break;
 #ifndef SP_GAME
 	}
-	if (ent->NPC && (ent->client->ps.weapon == WP_BOBA || ent->client->ps.weapon == WP_JANGO
-		|| ent->client->ps.weapon == WP_CLONEPISTOL && !(ent->client->ps.eFlags & EF3_DUAL_WEAPONS)))
+	if (ent->NPC && (G_AIGun(ent) == WP_BOBA || G_AIGun(ent) == WP_JANGO || G_AIGun(ent) == WP_CLONEPISTOL
+		|| ent->client->NPC_class == CLASS_JAWA && G_AIGun(ent) == WP_BRYAR_PISTOL))
 	{
 		return qfalse; // (2026-12-22) as SP: NPCs have no clip for these (Boba reloaded after every 5 shots); bots keep theirs
 #endif
 	}
-	return G_AIWeaponClipShots(ent->client->ps.weapon) > 0 ? qtrue : qfalse;
+	return G_AIWeaponClipShots(G_AIGun(ent)) > 0 ? qtrue : qfalse;
 }
 
 static int G_AIClipSize(const gentity_t* ent)
 {
-	int clip = G_AIWeaponClipShots(ent->client->ps.weapon);
+	int clip = G_AIWeaponClipShots(G_AIGun(ent));
 
 	if (SHR_CVAR_SET(g_aiClipScale) && SHR_CVAR(g_aiClipScale).value > 0.0f)
 	{
@@ -6810,7 +6867,7 @@ static int G_AIClipSize(const gentity_t* ent)
 static void G_AIStartReload(gentity_t* ent)
 {
 	gclient_t* client = ent->client;
-	const int reload_time = G_AIWeaponReloadTime(client->ps.weapon);
+	const int reload_time = G_AIWeaponReloadTime(G_AIGun(ent));
 
 	ent->aiClipShots = 0;
 
@@ -6819,10 +6876,13 @@ static void G_AIStartReload(gentity_t* ent)
 	{
 		client->ps.weaponTime = reload_time;
 	}
-#ifdef SP_GAME
 	client->ps.weaponstate = WEAPON_RELOADING;
-	ent->NPC->shotTime = level.time + reload_time;
+#ifndef SP_GAME
+	if (ent->NPC) // (a bot has none)
 #endif
+	{
+		ent->NPC->shotTime = level.time + reload_time;
+	}
 
 	// stop aiming down the gun
 	client->ps.communicatingflags &= ~(1u << CF_AIMINGGUN);
@@ -6841,13 +6901,6 @@ static void G_AIStartReload(gentity_t* ent)
 	if (!ent->NPC)
 	{
 		return; // bots: the bot AI keeps strafing as it does
-	}
-	ent->NPC->shotTime = level.time + reload_time;
-	if (ent->NPC->shotTime < ent->attackDebounceTime)
-	{
-		// (2026-12-22) as SP, where the gun stays in WEAPON_RELOADING until he may attack again (PM_Weapon): a slow gun's
-		// pause isn't cut short by the reload
-		ent->NPC->shotTime = ent->attackDebounceTime;
 	}
 #endif
 
@@ -6953,6 +7006,12 @@ static void G_AIClipShot(gentity_t* ent, const qboolean alt_fire)
 			}
 		}
 	}
+#ifndef SP_GAME
+	if (ent->NPC && ent->client->ps.eFlags & EF3_DUAL_WEAPONS)
+	{
+		cost *= 2; // (both his pistols fire at once here, SP's one after the other)
+	}
+#endif
 	ent->aiClipShots += cost;
 
 	if (ent->aiClipShots >= G_AIClipSize(ent))
@@ -7159,12 +7218,17 @@ void FireWeapon(gentity_t* ent, const qboolean alt_fire)
 		return;
 	}
 
-#ifdef SP_GAME
-	if (ent->s.weapon == WP_DROIDEKA && PM_RunningAnim(ent->client->ps.legsAnim))
+	// a droideka can't shoot while it rolls
+	if (ent->s.weapon == WP_DROIDEKA && PM_RunningAnim(ent->client->ps.legsAnim)
+#ifndef SP_GAME
+		&& (ent->NPC || BG_MissionWeaponsSP())
+#endif
+		)
 	{
 		return;
 	}
 
+#ifdef SP_GAME
 	if (ent->client->ps.BlasterAttackChainCount >= BLASTERMISHAPLEVEL_FIFTEEN && IsHoldingReloadableGun(ent))
 	{
 		if (ent->s.weapon == WP_BRYAR_PISTOL ||
@@ -8456,6 +8520,15 @@ static qboolean G_IsEmplacedChair(const gentity_t* gun)
 	return gun && gun->inuse && gun->s.origin2[1] > 0.5f && gun->ghoul2 ? qtrue : qfalse;
 }
 
+// missions (2026-12-28): a chair that is shot to pieces ends as in SP (g_emplaced.cpp emplaced_gun_die, emplaced_blow). It
+// blows up three seconds after the last hit, whoever sits in it fires on till then and isn't thrown out, the player takes no
+// harm in it (g_combat.c), an NPC dies with it. genericValue4: 1 it is about to blow up, 2 it has. genericValue14: SP's
+// VULNERABLE. s.origin2[1]: 1 a chair, 2 one nobody can use yet (the cgame leaves its lights off)
+static qboolean G_EmplacedChairAsSP(const gentity_t* gun)
+{
+	return level.gametype == GT_SINGLE_PLAYER && G_IsEmplacedChair(gun) ? qtrue : qfalse;
+}
+
 // the chair turned to this yaw (as SP: the whole chair turns with its user), the guns to this pitch
 static void G_EmplacedChairAim(gentity_t* gun, const float yaw, const float pitch)
 {
@@ -8497,7 +8570,16 @@ static void G_EmplacedChairDetach(gentity_t* gun)
 		gun->s.activeForcePass = 0;
 		return;
 	}
-	if (user->inuse)
+	if (user->inuse && user->health <= 0 && user->s.number >= MAX_CLIENTS && G_EmplacedChairAsSP(gun))
+	{
+		// as SP: a dead NPC falls out of the seat to one side. He was put where he had got on, for a gunner whom a script had
+		// sent into it from somewhere else
+		vec3_t side = { 0 };
+
+		AngleVectors(gun->s.angles, NULL, side, NULL);
+		VectorMA(user->client->ps.velocity, rand() & 1 ? 75.0f : -75.0f, side, user->client->ps.velocity);
+	}
+	else if (user->inuse)
 	{
 		static const float around[8][2] = {
 			{ -56, 0 },{ 56, 0 },{ 0, 56 },{ 0, -56 },{ -48, 48 },{ -48, -48 },{ 48, 48 },{ 48, -48 }
@@ -8661,9 +8743,10 @@ static void WP_FireEmplaced(gentity_t* ent, const qboolean alt_fire)
 
 	gentity_t* gun = &g_entities[ent->client->ps.emplacedIndex];
 
-	if (!gun->inuse || gun->health <= 0)
+	if (!gun->inuse || gun->health <= 0 && (gun->genericValue4 > 1 || !G_EmplacedChairAsSP(gun)))
 	{
 		//gun was removed or killed, although we should never hit this check because we should have been forced off it already
+		// (an SP chair in a mission fires till it blows up)
 		return;
 	}
 
@@ -8862,11 +8945,81 @@ static void emplaced_gun_realuse(gentity_t* self, gentity_t* other, gentity_t* a
 
 #define EMPLACED_GUN_HEALTH 800
 
+extern void fx_runner_think(gentity_t* ent); // g_misc.c
+
+// a mission's chair blows up: SP's emplaced_gun_die, the second time
+static void G_EmplacedChairBlow(gentity_t* gun)
+{
+	gentity_t* user = gun->activator, * smoke = NULL;
+	gentity_t* killer = gun->lastEnemy && gun->lastEnemy->inuse ? gun->lastEnemy : gun;
+	vec3_t org = { 0 }, up = { -90, 0, 0 }, right = { 0 };
+
+	gun->genericValue4 = 2;
+	gun->s.time = -1; // (the cgame draws a wreck)
+
+	if (user && user->inuse && user->client)
+	{
+		user->client->ps.ammo[weaponData[WP_EMPLACED_GUN].ammoIndex] = 0; // it fires no more
+	}
+	if (gun->target)
+	{
+		G_UseTargets(gun, killer);
+	}
+	G_RadiusDamage(gun->r.currentOrigin, gun, gun->splashDamage, gun->splashRadius, gun, NULL, MOD_UNKNOWN);
+
+	if (user && user->inuse && user->client && user->NPC && user->s.number >= MAX_CLIENTS && user->health > 0)
+	{
+		// an NPC dies with it, thrown out
+		AngleVectors(gun->r.currentAngles, NULL, right, NULL);
+		VectorMA(user->client->ps.velocity, 140, right, user->client->ps.velocity);
+		user->client->ps.velocity[2] = -100;
+		G_Damage(user, gun, gun, right, user->r.currentOrigin, user->health + 100, DAMAGE_NO_PROTECTION, MOD_UNKNOWN);
+	}
+
+	VectorCopy(gun->r.currentOrigin, org);
+	org[2] += 20;
+	G_PlayEffectID(G_EffectIndex("emplaced/explode"), org, up);
+
+	// the wreck smokes from now on
+	smoke = G_Spawn();
+	if (smoke)
+	{
+		smoke->classname = "fx_runner";
+		smoke->delay = 200;
+		smoke->random = 100;
+		smoke->s.eType = ET_FX;
+		smoke->s.modelIndex = G_EffectIndex("emplaced/dead_smoke");
+		smoke->s.speed = smoke->delay;
+		smoke->s.time = smoke->random;
+		smoke->s.modelindex2 = FX_STATE_OFF;
+		smoke->think = fx_runner_think;
+		smoke->nextthink = level.time + 50;
+		org[2] += 15;
+		G_SetOrigin(smoke, org);
+		VectorCopy(org, smoke->s.origin);
+		VectorCopy(up, smoke->s.angles);
+		G_SetAngles(smoke, smoke->s.angles);
+		VectorSet(smoke->r.maxs, 32, 32, 32);
+		VectorScale(smoke->r.maxs, -1, smoke->r.mins);
+		trap->LinkEntity((sharedEntity_t*)smoke);
+	}
+	G_ActivateBehavior(gun, BSET_DEATH);
+}
+
 //----------------------------------------------------------
 static void emplaced_gun_update(gentity_t* self)
 {
 	vec3_t puff_angle = { 0 };
 	float own_len = 0;
+
+	if (G_IsEmplacedChair(self))
+	{
+		self->s.origin2[1] = self->flags & FL_INACTIVE ? 2.0f : 1.0f;
+		if (self->genericValue4 == 1 && self->s.time < level.time && G_EmplacedChairAsSP(self))
+		{
+			G_EmplacedChairBlow(self);
+		}
+	}
 
 	if (self->health < 1 && !self->genericValue5)
 	{
@@ -8947,7 +9100,8 @@ static void emplaced_gun_update(gentity_t* self)
 	}
 
 	if (self->activator && self->activator->client &&
-		(!self->activator->inuse || self->activator->client->ps.emplacedIndex != self->s.number || self->genericValue4
+		(!self->activator->inuse || self->activator->client->ps.emplacedIndex != self->s.number
+			|| self->genericValue4 && !G_EmplacedChairAsSP(self)
 			|| own_len > (G_IsEmplacedChair(self) ? 160.0f : 64.0f)))
 	{
 		//get the user off of me then
@@ -8976,7 +9130,8 @@ static void emplaced_gun_update(gentity_t* self)
 		//make sure the user is using the emplaced gun weapon
 		self->activator->client->ps.weapon = WP_EMPLACED_GUN;
 		self->activator->client->ps.weaponstate = WEAPON_READY;
-		if (self->activator->client->ps.ammo[weaponData[WP_EMPLACED_GUN].ammoIndex] < ammoData[weaponData[
+		if (self->genericValue4 < 2 && // (not in a wreck)
+			self->activator->client->ps.ammo[weaponData[WP_EMPLACED_GUN].ammoIndex] < ammoData[weaponData[
 			WP_EMPLACED_GUN].ammoIndex].max)
 		{
 			self->activator->client->ps.ammo[weaponData[WP_EMPLACED_GUN].ammoIndex]++;
@@ -8988,6 +9143,22 @@ static void emplaced_gun_update(gentity_t* self)
 //----------------------------------------------------------
 static void emplaced_gun_die(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, int damage, int mod)
 {
+	if (G_EmplacedChairAsSP(self))
+	{
+		extern int g_deathScriptEnt; // (NPC_utils.c)
+
+		self->takedamage = qfalse;
+		self->lastEnemy = attacker;
+		if (self->genericValue4 < 2)
+		{
+			// (again with every hit the player takes in it: g_combat.c)
+			self->genericValue4 = 1;
+			self->s.time = level.time + 3000;
+		}
+		g_deathScriptEnt = self->s.number; // (G_Damage: its death script runs when it blows up, not now)
+		return;
+	}
+
 	//set us up to flash and then explode
 	if (self->genericValue4)
 	{
@@ -9029,6 +9200,7 @@ static void SP_emplaced_gun_chair(gentity_t* ent)
 	ent->maxHealth = ent->health;
 	G_ScaleNetHealth(ent);
 	ent->takedamage = vulnerable;
+	ent->genericValue14 = vulnerable;
 	ent->pain = emplaced_gun_pain;
 	ent->die = emplaced_gun_die;
 	G_SpawnInt("splashDamage", "80", &ent->splashDamage);
@@ -9057,6 +9229,11 @@ static void SP_emplaced_gun_chair(gentity_t* ent)
 	}
 	G_SoundIndex("sound/weapons/emplaced/emplaced_mount.mp3");
 	G_SoundIndex("sound/weapons/emplaced/emplaced_dismount.mp3");
+	if (vulnerable && level.gametype == GT_SINGLE_PLAYER)
+	{
+		G_EffectIndex("emplaced/explode");
+		G_EffectIndex("emplaced/dead_smoke");
+	}
 
 	G_SetOrigin(ent, ent->s.origin);
 	VectorCopy(ent->s.angles, ent->pos1);
@@ -9187,7 +9364,7 @@ static qboolean G_SaberBlasterIsEnemy(const gentity_t* self, const gentity_t* ot
 	{
 		return qfalse;
 	}
-	if (self->enemy == other)
+	if (self->NPC && self->enemy == other) // (a player's enemy can be a bystander he only looks at, w_saber.c)
 	{
 		return qtrue;
 	}

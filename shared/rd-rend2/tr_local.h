@@ -203,6 +203,9 @@ extern cvar_t* r_parallaxMapping;
 extern cvar_t* r_normalAmbient;
 extern cvar_t* r_dlightMode;
 extern cvar_t* r_pshadowDist;
+#ifndef REND2_RENDMD
+extern cvar_t* r_pshadowSelfShadowing;
+#endif /* REND2_RENDMD */
 extern cvar_t* r_imageUpsample;
 extern cvar_t* r_imageUpsampleMaxSize;
 extern cvar_t* r_imageUpsampleType;
@@ -542,6 +545,7 @@ typedef struct IBO_s
 {
 	uint32_t        indexesVBO;
 	size_t          indexesSize;	// amount of memory data allocated for all triangles in bytes
+	bool            cloth;			// a mesh cloth surface's (an open sheet: no molten inside on a saber cut, 2026-12-26)
 } IBO_t;
 
 //===============================================================================
@@ -839,6 +843,16 @@ struct LightsBlock
 		float radius;
 	};
 
+#ifndef REND2_RENDMD
+	struct PShadow	// lightall.glsl
+	{
+		matrix_t viewProjectionMatrix;
+		vec4_t origin;
+		vec3_t look;
+		float radius;
+	};
+
+#endif /* REND2_RENDMD */
 	matrix_t shadowVP1;
 	matrix_t shadowVP2;
 	matrix_t shadowVP3;
@@ -852,6 +866,9 @@ struct LightsBlock
 #endif /* REND2_RENDMD */
 
 	Light lights[MAX_DLIGHTS];
+#ifndef REND2_RENDMD
+	PShadow pshadows[MAX_DRAWN_PSHADOWS];
+#endif /* REND2_RENDMD */
 };
 
 struct FogsBlock
@@ -999,6 +1016,9 @@ constexpr int TB_SLICEBLOODMAP = 11;
 constexpr int TB_SLICEGLOWMAP = 12;
 // grass cutting (tr_surface.cpp, tr_grasscut.h): the cut grid the surface sprite shader reads
 constexpr int TB_GRASSCUTMAP = 13;
+#ifndef REND2_RENDMD
+constexpr int TB_PSHADOWMAPARRAY = 14;	// the figures' shadow maps (cg_shadows 2 and 3), for lightall
+#endif /* REND2_RENDMD */
 #ifdef REND2_RENDMD
 constexpr int TB_AAAHISTORYMAP = 14;	// last frame's HDR view with mips (tr_aaa.cpp)
 constexpr int TB_OUTDOOR = 16;			// 6 pictures of the ground of open worlds (tr_outdoor.cpp)
@@ -1586,6 +1606,7 @@ typedef enum
 
 	UNIFORM_SHADOWMAP,
 	UNIFORM_SHADOWMAP2,
+	UNIFORM_SHADOWMAP3,
 
 	UNIFORM_SHADOWMVP,
 	UNIFORM_SHADOWMVP2,
@@ -1619,6 +1640,7 @@ typedef enum
 	UNIFORM_DIRECTEDLIGHT,
 	UNIFORM_DISINTEGRATION,
 	UNIFORM_LIGHTMASK,
+	UNIFORM_SHADOWMASK,
 	UNIFORM_FOGINDEX,
 
 	UNIFORM_FOGCOLORMASK,
@@ -2163,6 +2185,11 @@ typedef struct pshadow_s
 	vec3_t lightOrigin;
 	float  lightRadius;
 	cplane_t cullPlane;
+#ifndef REND2_RENDMD
+	matrix_t viewProjectionMatrix;	// of its shadow map
+	float  depthNear;				// the depths of its shadow map: distances down from the light's origin
+	float  depthFar;
+#endif /* REND2_RENDMD */
 } pshadow_t;
 
 /*
@@ -2791,6 +2818,9 @@ typedef struct trGlobals_s {
 	shader_t* defaultShader;
 	shader_t* shadowShader;
 	shader_t* distortionShader;
+#ifdef REND2_RENDMD
+	shader_t* saberTrailShader;	// the streak behind a solid blade (tr_aaa_saber.inl)
+#endif /* REND2_RENDMD */
 	shader_t* projectionShadowShader;
 	shader_t* weatherInternalShader;
 
@@ -4233,6 +4263,7 @@ struct RenderState
 	bool noGlowWrite; // the draw leaves the glow attachment alone (additive weather, 2026-12-21)
 #ifdef REND2_RENDMD
 	int bladeLayer; // 0 the draw is not on the layer of the flat sabers, 1 a saber, 2 smoke and the like in front of one
+	uint32_t growSeq; // effect pictures that multiply the view: odd = the picture, the even number after it = its limit at white
 #endif /* REND2_RENDMD */
 };
 

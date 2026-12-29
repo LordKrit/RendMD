@@ -653,8 +653,8 @@ void G_WeatherDamageCheck(gentity_t* ent)
 		we->nextAcidTime = 0;
 	}
 
-	// as SP: acid waits for the pain debounce too
-	if (we->nextAcidTime > level.time || ent->pain_debounce_time > level.time)
+	// as SP: acid waits for the pain debounce too (an NPC's is painDebounceTime, as long as his pain anim)
+	if (we->nextAcidTime > level.time || ent->pain_debounce_time > level.time || ent->painDebounceTime > level.time)
 	{
 		return;
 	}
@@ -664,27 +664,31 @@ void G_WeatherDamageCheck(gentity_t* ent)
 		return;
 	}
 
+	if (ent->NPC && ent->client->ps.fd.forcePowersKnown & 1 << FP_PROTECT)
+	{
+		// as SP: an NPC who knows Protect raises it as soon as it is down and takes no damage
+		if (!(ent->client->ps.fd.forcePowersActive & 1 << FP_PROTECT) && WP_ForcePowerAvailable(ent, FP_PROTECT, 0))
+		{
+			WP_ForcePowerStart(ent, FP_PROTECT, 0);
+			G_PreDefSound(ent->client->ps.origin, PDSOUND_PROTECT); // (SP plays it in WP_ForcePowerStart)
+			G_Sound(ent, TRACK_CHANNEL_3, G_SoundIndex("sound/weapons/force/protectloop.wav"));
+		}
+		return;
+	}
+
 	// as SP: 200 + 10000 * random * chance of saber fizz (0.1 in acid rain: 0.2 - 1.2 s)
 	const float fizz_chance = g_weatherState.saberFizzChance > 0.0f ? g_weatherState.saberFizzChance : 0.1f;
 	we->nextAcidTime = level.time + 200 + (int)(10000.0f * flrand(0.0f, 1.0f) * fizz_chance);
-
-	if (ent->NPC && ent->client->ps.fd.forcePowersKnown & 1 << FP_PROTECT
-		&& (ent->client->ps.fd.forcePowersActive & 1 << FP_PROTECT || WP_ForcePowerUsable(ent, FP_PROTECT)))
+	if (!ent->NPC && we->nextAcidTime < level.time + 700)
 	{
-		// as SP: NPCs that know Protect raise it instead of taking the damage (when they can)
-		if (!(ent->client->ps.fd.forcePowersActive & 1 << FP_PROTECT))
-		{
-			WP_ForcePowerStart(ent, FP_PROTECT, 0);
-		}
+		we->nextAcidTime = level.time + 700; // (SP's player has that long a pause after every hit: PlayerPain)
 	}
-	else
-	{
-		// half the hits fizz: it is a temp entity per hit, and the screen flash / pain already show it
-		if (Q_irand(0, 1))
-		{
-			G_WeatherAcidFizz(ent);
-		}
 
-		G_Damage(ent, NULL, NULL, NULL, NULL, 1, 0, MOD_SLIME);
+	// half the hits fizz: it is a temp entity per hit, and the screen flash / pain already show it
+	if (Q_irand(0, 1))
+	{
+		G_WeatherAcidFizz(ent);
 	}
+
+	G_Damage(ent, NULL, NULL, NULL, NULL, 1, 0, MOD_SLIME);
 }

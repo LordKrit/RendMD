@@ -143,6 +143,7 @@ void R_UpdateWeatherWind();	// RE_BeginFrame: the global wind, once a frame
 void R_WeatherSceneTime(int time);	// RE_RenderScene: the server time of a view of the world (MP changing winds)
 #endif
 bool R_IsOutside(vec3_t pos);
+bool R_WeatherRoofPass();	// the weather depth map is being drawn with both sides of the map's roofs (GenerateDepthMap)
 bool R_IsInsideMarked(vec3_t pos);
 bool R_WeatherSkyAbove(const vec3_t pos);	// tr_ghoul2.cpp: open sky straight above (R_IsOutside on a map without weather brushes)
 bool R_IsShaking(vec3_t pos);

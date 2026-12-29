@@ -24,6 +24,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "q_profile.h"
 #include "tr_allocator.h"
 #include "glsl_shaders.h"
+#include <vector>
 
 void GLSL_BindNullProgram(void);
 
@@ -80,6 +81,7 @@ static uniformInfo_t uniformsInfo[] =
 
 	{ "u_ShadowMap",  GLSL_INT, 1 },
 	{ "u_ShadowMap2", GLSL_INT, 1 },
+	{ "u_ShadowMap3", GLSL_INT, 1 },
 
 	{ "u_ShadowMvp",  GLSL_MAT4x4, 1 },
 	{ "u_ShadowMvp2", GLSL_MAT4x4, 1 },
@@ -113,6 +115,7 @@ static uniformInfo_t uniformsInfo[] =
 	{ "u_DirectedLight",  GLSL_VEC3, 1 },
 	{ "u_Disintegration", GLSL_VEC4, 1 },
 	{ "u_LightMask",    GLSL_INT, 1 },
+	{ "u_ShadowMask",    GLSL_INT, 1 },
 	{ "u_FogIndex",    GLSL_INT, 1 },
 
 	{ "u_FogColorMask", GLSL_VEC4, 1 },
@@ -983,28 +986,30 @@ static void GLSL_InitUniforms(shaderProgram_t* program)
 
 		if (numMembers > 0)
 		{
-			GLuint memberIndices[128]{};
+			// as many as the block has: Lights has 228 since the figures' shadows are in it. A fixed 128 overran the stack, and
+			// NVIDIA's driver crashed at the start (2026-12-28)
+			std::vector<GLuint> memberIndices(numMembers);
 			qglGetActiveUniformBlockiv(
 				program->program,
 				i,
 				GL_UNIFORM_BLOCK_ACTIVE_UNIFORM_INDICES,
-				(GLint*)memberIndices);
+				(GLint*)memberIndices.data());
 
-			GLint memberOffsets[128];
+			std::vector<GLint> memberOffsets(numMembers);
 			qglGetActiveUniformsiv(
 				program->program,
 				numMembers,
-				memberIndices,
+				memberIndices.data(),
 				GL_UNIFORM_OFFSET,
-				memberOffsets);
+				memberOffsets.data());
 
-			GLint memberTypes[128];
+			std::vector<GLint> memberTypes(numMembers);
 			qglGetActiveUniformsiv(
 				program->program,
 				numMembers,
-				memberIndices,
+				memberIndices.data(),
 				GL_UNIFORM_TYPE,
-				memberTypes);
+				memberTypes.data());
 
 			for (int j = 0; j < numMembers; ++j)
 			{
@@ -1927,6 +1932,10 @@ static int GLSL_LoadGPUProgramLightAll(
 			}
 			if (r_dlightMode->integer >= 2)
 				Q_strcat(extradefines, sizeof(extradefines), "#define USE_DSHADOWS\n");
+#ifndef REND2_RENDMD
+			// always, so that cg_shadows needs no video restart
+			Q_strcat(extradefines, sizeof(extradefines), "#define USE_PSHADOWS\n");
+#endif /* REND2_RENDMD */
 
 			switch (lightType)
 			{
@@ -2085,6 +2094,9 @@ static int GLSL_LoadGPUProgramLightAll(
 		GLSL_SetUniformInt(&tr.lightallShader[i], UNIFORM_ENVBRDFMAP, TB_ENVBRDFMAP);
 		GLSL_SetUniformInt(&tr.lightallShader[i], UNIFORM_SHADOWMAP2, TB_SHADOWMAPARRAY);
 		GLSL_SetUniformInt(&tr.lightallShader[i], UNIFORM_SSAOMAP, TB_SSAOMAP);
+#ifndef REND2_RENDMD
+		GLSL_SetUniformInt(&tr.lightallShader[i], UNIFORM_SHADOWMAP3, TB_PSHADOWMAPARRAY);
+#endif /* REND2_RENDMD */
 #ifdef REND2_RENDMD
 		GLSL_SetUniformInt(&tr.lightallShader[i], UNIFORM_AAAHISTORYMAP, TB_AAAHISTORYMAP);
 		GLSL_SetUniformInt(&tr.lightallShader[i], UNIFORM_AAADEPTHMAP, TB_AAADEPTHMAP);

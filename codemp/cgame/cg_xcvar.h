@@ -386,5 +386,6 @@ XCVAR_DEF(cg_footIKMoveLift, "9", NULL, CVAR_NONE) // the most an ankle is raise
 XCVAR_DEF(cg_footIKStandLift, "18", NULL, CVAR_NONE) // the most an ankle is raised while he stands
 XCVAR_DEF(cg_footIKLean, "1", NULL, CVAR_ARCHIVE) // he leans into the slope under his way; standing, the pelvis rolls towards the higher foot
 XCVAR_DEF(cg_footIKLeanScale, "1", NULL, CVAR_NONE) // 0 .. 2 times that lean
+XCVAR_DEF(cg_face9, "1", NULL, CVAR_ARCHIVE) // Face9 (cg_face.cpp): 0 = the faces as they were, 1 = on
 XCVAR_DEF(cg_thirdPersonStepSmooth, "1", NULL, CVAR_ARCHIVE) // third person: a step up comes into the picture smoothly (cg_view.c, SP; 0 = as before, +2 = a KAMSTUFE line per frame)
 #undef XCVAR_DEF

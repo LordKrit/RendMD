@@ -27,6 +27,7 @@ typedef struct cgJoltRag_s
 	vec3_t origin; // where the model is drawn
 	int drawnAt; // cg.time it was set up
 	int pelvisBolt;
+	qboolean rear; // Grievous' skeleton: a second pair of arms goes with the first (md_ragbody.h mdrRearBone)
 } cgJoltRag_t;
 
 extern void CG_RagDollStop(centity_t* cent); // cg_players.c
@@ -185,6 +186,7 @@ static void CG_JoltRagBegin(centity_t* cent, cgJoltRag_t* j)
 		}
 	}
 	j->pelvisBolt = trap->G2API_AddBolt(cent->ghoul2, 0, mdrBoneName[MDR_B_PELVIS]);
+	j->rear = trap->G2API_AddBolt(cent->ghoul2, 0, mdrRearBone[0]) >= 0 ? qtrue : qfalse;
 	j->drawn = qtrue;
 }
 
@@ -284,6 +286,13 @@ qboolean CG_JoltRagDraw(centity_t* cent, vec3_t forced_angles)
 		memcpy(j->m[b], m, sizeof m);
 		// (every frame: other code sets some of these bones too - the foot IK when he falls)
 		CG_JoltRagSetBone(cent->ghoul2, mdrBoneName[b], (const float(*)[3])m, BONE_ANGLES_REPLACE);
+		for (i = 0; j->rear && i < MDR_REAR; i++)
+		{
+			if (mdrRearAs[i] == b)
+			{
+				CG_JoltRagSetBone(cent->ghoul2, mdrRearBone[i], (const float(*)[3])m, BONE_ANGLES_REPLACE);
+			}
+		}
 	}
 	if (changed || j->drawnAt != cg.time)
 	{
@@ -354,6 +363,10 @@ void CG_JoltRagUndraw(centity_t* cent)
 		for (b = 0; b < JRP_BONES; b++)
 		{
 			CG_JoltRagSetBone(cent->ghoul2, mdrBoneName[b], NULL, 0);
+		}
+		for (b = 0; j->rear && b < MDR_REAR; b++)
+		{
+			CG_JoltRagSetBone(cent->ghoul2, mdrRearBone[b], NULL, 0);
 		}
 		cent->isRagging = qfalse;
 	}

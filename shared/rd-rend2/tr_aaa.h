@@ -34,6 +34,7 @@ void		R_AAA_CubemapPass(int begin);
 bool		R_AAA_Linear();				// lighting done in linear light
 void		R_AAA_LitBody(const trRefEntity_t* ent);	// light on a character near the camera, for the automatic brightness
 void		R_AAA_CheckLook();			// once a frame: rmd_preset names a look only while the values are that look's
+float		R_AAA_TrailScale();			// how bright the streak behind a solid blade is (rmd_saberTrail)
 float		R_AAA_PaintedScale();		// brings a picture to the screen as bright as it was painted, whatever the automatic brightness does
 bool		R_AAA_SaberPicture(const shader_t* sh);
 bool		R_AAA_FlatSabers();			// blades are the game's pictures (rmd_3dSabers 0)
@@ -58,7 +59,7 @@ void		R_AAA_Body(const vec3_t bounds, const vec4_t* spheres, int count);	// a ch
 void		R_AAA_Sabers(trRefdef_t* rd);	// finds the blades in the scene, replaces their pictures and light
 image_t*	R_AAA_LavaImage();
 void		R_AAA_FindLava(const world_t* w);
-bool		R_AAA_HidePoly(const shader_t* sh);
+bool		R_AAA_HidePoly(const srfPoly_t* poly, const shader_t* sh);
 bool		R_AAA_PickShadows(trRefdef_t* rd);
 bool		R_AAA_Film();				// the rooms are lit like the film
 float		R_AAA_LightScale();			// strength of dynamic lights, 1 when the path is off

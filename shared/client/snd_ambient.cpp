@@ -1236,12 +1236,10 @@ AS_AddPrecacheEntry
 
 void AS_AddPrecacheEntry(const char* name)
 {
-#ifdef SP_GAME
 	if (!pMap) //s_initsound 0 probably
 	{
 		return;
 	}
-#endif
 	if (!Q_stricmp(name, "#clear"))
 	{
 		pMap->clear();
@@ -1275,6 +1273,10 @@ void AS_ParseSets()
 #else
 void AS_ParseSets(void)
 {
+	if (!Cvar_VariableIntegerValue("s_initsound"))
+	{
+		return;
+	}
 #endif
 	AS_Init();
 
@@ -1562,12 +1564,10 @@ Does maintenance and plays the ambient sets (two if crossfading)
 
 void S_UpdateAmbientSet(const char* name, vec3_t origin)
 {
-#ifdef SP_GAME
 	if (aSets == nullptr)
 	{
 		return;
 	}
-#endif
 	const ambientSet_t* set = aSets->GetSet(name);
 
 	if (set == nullptr)
@@ -1596,10 +1596,8 @@ int S_AddLocalSet(const char* name, vec3_t listener_origin, vec3_t origin, const
 {
 	int currentTime = 0;
 
-#ifdef SP_GAME
 	if (!aSets)
 		return cl.serverTime;
-#endif
 
 	const ambientSet_t* set = aSets->GetSet(name);
 
@@ -1621,10 +1619,8 @@ AS_GetBModelSound
 
 sfxHandle_t AS_GetBModelSound(const char* name, const int stage)
 {
-#ifdef SP_GAME
 	if (!aSets)
 		return -1;
-#endif
 
 	const ambientSet_t* set = aSets->GetSet(name);
 

@@ -20,7 +20,7 @@ MD_PreviewOwnAnim gives the menus the same version: the style is the one of the 
 static const char* const md_previewStyleSuffix[] =
 {
 	0, "ANI", "BDROID", "BEN", "CAL", "CLO", "DF2", "DOOKU", "GALEN", "GON", "GRIEV", "JANGO", "KOTOR", "LUKE", "MACE",
-	"MAUL", "MD", "OBI", "OBI3", "PAL", "REB", "REN", "REY", "VADER", "YODA"
+	"MAUL", "MD", "OBI", "OBI3", "PAL", "REB", "REN", "REY", "VADER", "YODA", "AHSOKA"
 };
 
 // anim, or the style's own version of it when the animation set (animations) has one.

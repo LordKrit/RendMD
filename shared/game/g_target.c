@@ -1706,7 +1706,7 @@ static qboolean G_MissionInGame(const gentity_t* ent)
 		&& ent->client->sess.sessionTeam != TEAM_SPECTATOR ? qtrue : qfalse;
 }
 
-// a player's loadout as text: <map> weapons weapons2 forceKnown health armor items item weapon ammo... forceLevels...
+// a player's loadout as text: <map> weapons weapons2 forceKnown health armor items item weapon ammo... forceLevels... force
 static void G_MissionLoadoutString(const gentity_t* ent, const char* map, char* buf, const int bufSize)
 {
 	const playerState_t* ps = &ent->client->ps;
@@ -1721,6 +1721,7 @@ static void G_MissionLoadoutString(const gentity_t* ent, const char* map, char* 
 	{
 		Q_strcat(buf, bufSize, va(" %i", ps->fd.forcePowerLevel[fp]));
 	}
+	Q_strcat(buf, bufSize, va(" %i", ps->fd.forcePower));
 }
 
 // each player's loadout goes along to the next map (given back by G_MissionApplyLoadout)
@@ -2371,6 +2372,7 @@ static gentity_t* G_MissionCheckpointSpot(const vec3_t origin, const float yaw)
 		VectorCopy(origin, spotEnt->s.origin);
 		VectorSet(spotEnt->s.angles, 0, yaw, 0);
 		spotEnt->genericValue1 = 0;
+		spotEnt->spawnflags = 1; // KEEP_PREV: as a saved game, he has the health and shield of the checkpoint
 	}
 	return spotEnt;
 }
@@ -2396,8 +2398,8 @@ static qboolean G_MissionLoadoutFor(const int clientNum, char* buf, const int bu
 static qboolean G_MissionFreeSpotRings(const gentity_t* ent, const vec3_t center, vec3_t out, const int rings)
 {
 	static const float radii[] = { 0.0f, 48.0f, 96.0f, 144.0f, 192.0f, 256.0f, 320.0f, 384.0f };
-	static const vec3_t mins = { -15.0f, -15.0f, DEFAULT_MINS_2 };
-	static const vec3_t maxs = { 15.0f, 15.0f, DEFAULT_MAXS_2 };
+	static const vec3_t mins = { -16.0f, -16.0f, DEFAULT_MINS_2 };
+	static const vec3_t maxs = { 16.0f, 16.0f, DEFAULT_MAXS_2 };
 
 	for (int r = 0; r < rings && r < (int)ARRAY_LEN(radii); r++)
 	{
@@ -2547,8 +2549,8 @@ gentity_t* G_MissionSpawnPoint(const gentity_t* ent, vec3_t origin, vec3_t angle
 // several players join at once, the SP maps have one start), no per-map spawn files needed
 void G_MissionSpreadSpawn(const gentity_t* ent, const gentity_t* spot, vec3_t origin)
 {
-	static const vec3_t mins = { -15.0f, -15.0f, DEFAULT_MINS_2 };
-	static const vec3_t maxs = { 15.0f, 15.0f, DEFAULT_MAXS_2 };
+	static const vec3_t mins = { -16.0f, -16.0f, DEFAULT_MINS_2 };
+	static const vec3_t maxs = { 16.0f, 16.0f, DEFAULT_MAXS_2 };
 	trace_t tr = { 0 };
 	vec3_t loc = { 0 };
 
@@ -2656,8 +2658,8 @@ static qboolean G_MissionStartVehicleFind(void)
 static qboolean G_MissionVehicleSpot(const gentity_t* ent, const gentity_t* veh, const vec3_t origin, vec3_t vehOrg)
 {
 	static const float radii[] = { 0.0f, 96.0f, 160.0f, 224.0f };
-	static const vec3_t mins = { -15.0f, -15.0f, DEFAULT_MINS_2 };
-	static const vec3_t maxs = { 15.0f, 15.0f, DEFAULT_MAXS_2 };
+	static const vec3_t mins = { -16.0f, -16.0f, DEFAULT_MINS_2 };
+	static const vec3_t maxs = { 16.0f, 16.0f, DEFAULT_MAXS_2 };
 	const int skip = veh ? veh->s.number : ent->s.number;
 
 	for (int r = 0; r < (int)ARRAY_LEN(radii); r++)
@@ -2836,12 +2838,16 @@ qboolean G_MissionFull(const int clientNum)
 	return inGame >= maxPlayers.integer ? qtrue : qfalse;
 }
 
-// Missions: the loadout a player brought from the last map, given back on his first spawn on this one, then cleared
-void G_MissionApplyLoadout(gentity_t* ent)
+// Missions: the loadout a player brought from the last map, given back on his first spawn on this one, then cleared.
+// His health, shield and Force only where SP keeps them (ClientSpawn, 2026-12-26): at a start spot with KEEP_PREV
+// (spawnflag 1). Any other start has all three full, whatever he had left on the last map
+void G_MissionApplyLoadout(gentity_t* ent, const gentity_t* spot)
 {
 	// (what he was given on this map start: the join menu after a SOLO game's intro gives it to him again, 2026-12-24)
 	static char given[MAX_CVAR_VALUE_STRING];
 	static int givenLevel = -1, givenClient;
+	static qboolean givenKeep;
+	qboolean keep = spot && spot->spawnflags & 1 ? qtrue : qfalse;
 	char buf[MAX_CVAR_VALUE_STRING] = { 0 };
 	int v[8] = { 0 };
 	playerState_t* ps = &ent->client->ps;
@@ -2856,12 +2862,14 @@ void G_MissionApplyLoadout(gentity_t* ent)
 	{
 		found = givenLevel == level.startTime && givenClient == ent->s.number ? qtrue : qfalse;
 		Q_strncpyz(buf, found ? given : "", sizeof buf);
+		keep = givenKeep;
 	}
 	else if (found && !(ent->r.svFlags & SVF_BOT))
 	{
 		Q_strncpyz(given, buf, sizeof given);
 		givenLevel = level.startTime;
 		givenClient = ent->s.number;
+		givenKeep = keep;
 	}
 	if (buf[0])
 	{
@@ -2887,11 +2895,14 @@ void G_MissionApplyLoadout(gentity_t* ent)
 	{
 		ps->fd.forcePowersKnown |= v[2];
 	}
-	if (v[3] > 0)
+	if (keep)
 	{
-		ent->health = ps->stats[STAT_HEALTH] = v[3] > ps->stats[STAT_MAX_HEALTH] ? ps->stats[STAT_MAX_HEALTH] : v[3];
+		if (v[3] > 0)
+		{
+			ent->health = ps->stats[STAT_HEALTH] = v[3] > ps->stats[STAT_MAX_HEALTH] ? ps->stats[STAT_MAX_HEALTH] : v[3];
+		}
+		ps->stats[STAT_ARMOR] = v[4];
 	}
-	ps->stats[STAT_ARMOR] = v[4];
 	ps->stats[STAT_HOLDABLE_ITEMS] |= v[5];
 	if (v[6] && !ps->stats[STAT_HOLDABLE_ITEM])
 	{
@@ -2912,6 +2923,11 @@ void G_MissionApplyLoadout(gentity_t* ent)
 		{
 			ps->fd.forcePowerLevel[fp] = n;
 		}
+	}
+	const char* force = COM_ParseExt(&p, qfalse);
+	if (keep && force[0]) // (a save from before 2026-12-26 doesn't have it)
+	{
+		ps->fd.forcePower = atoi(force) < ps->fd.forcePowerMax ? atoi(force) : ps->fd.forcePowerMax;
 	}
 	if (v[7] > WP_NONE && v[7] < WP_NUM_WEAPONS && BG_HasWeapon(ps->stats, v[7]))
 	{
@@ -3701,6 +3717,13 @@ g_missionTeamDownRestart 1, G_MissionWipeCheck takes the mission back to the las
   does, and with the character's force powers these two stay his own pick) works faster: 1.5, 2 and 3 times at level
   1, 2 and 3 - alone he needs 2 s, 1.5 s and 1 s in place of 3 s. It adds up with several revivers (one at level 3
   and one without: four times, 0.75 s). The bar says "Team Revive" and how fast it goes.
+
+2026-12-25 (dennis) - friendly NPCs revive players (g_missionNPCReviver, default 1, 0 = they don't):
+- The nearest one who can (alive, no droid or creature, not in a script's hands) goes to a downed player and works on
+  him as a player does: 3 s, the same anim and bar. One NPC for each downed player; one who doesn't get there is
+  relieved by another. An enemy right in front of him he fights first (NPC_BSRevivePlayer, NPC_behavior.c).
+- With such an NPC near, the last player up is put down as well instead of dying. Not in a solo game, which is as SP
+  (g_missionNPCReviver 2: there, too).
 ============================================================================
 */
 #define MISSION_DOWN_BLEED		60000	// ms down before he dies
@@ -3722,16 +3745,25 @@ typedef struct
 	vec3_t safeOrigin;	// last ground he stood on (pit rescue)
 	float safeYaw;
 	int safeTime;		// 0 = none yet
+	int npc;			// the friendly NPC on his way to him or at work on him, 0 = none (G_MissionNPCReviver)
+	int npcTime;		// level.time that NPC last worked on reviving him, 0 = not at it
+	int npcLook;		// next look for one
+	float npcBest;		// the nearest that one has been ...
+	int npcBestTime;	// ... and when
+	int npcNot;			// this one did not get here: not again before npcNotTime
+	int npcNotTime;
 } missionDown_t;
 
 static missionDown_t missionDown[MAX_GENTITIES]; // players, and mission NPCs (2026-12-17: G_MissionCriticalNPC)
 static qboolean missionReviveUseHeld[MAX_CLIENTS]; // (2026-12-21) he revived someone and still holds USE (G_MissionUseIsRevive)
+static qboolean missionReviveAnim[MAX_GENTITIES]; // (2026-12-25) he is in the revive anim (G_MissionReviveAnimEnd)
 static int missionDownLevel = -1;
 static vmCvar_t g_missionRevive;
 static vmCvar_t g_missionReviveMax;
 static vmCvar_t g_missionTeamRevive;
 static vmCvar_t g_missionPitRescue;
 static vmCvar_t g_missionNPCRevive;
+static vmCvar_t g_missionNPCReviver;
 
 static void G_MissionDownInit(void)
 {
@@ -3743,6 +3775,7 @@ static void G_MissionDownInit(void)
 		trap->Cvar_Register(&g_missionTeamRevive, "g_missionTeamRevive", "1", CVAR_ARCHIVE);
 		trap->Cvar_Register(&g_missionPitRescue, "g_missionPitRescue", "1", CVAR_ARCHIVE);
 		trap->Cvar_Register(&g_missionNPCRevive, "g_missionNPCRevive", "1", CVAR_ARCHIVE);
+		trap->Cvar_Register(&g_missionNPCReviver, "g_missionNPCReviver", "1", CVAR_ARCHIVE);
 		registered = qtrue;
 	}
 	trap->Cvar_Update(&g_missionRevive);
@@ -3750,11 +3783,13 @@ static void G_MissionDownInit(void)
 	trap->Cvar_Update(&g_missionTeamRevive);
 	trap->Cvar_Update(&g_missionPitRescue);
 	trap->Cvar_Update(&g_missionNPCRevive);
+	trap->Cvar_Update(&g_missionNPCReviver);
 	if (missionDownLevel != level.startTime)
 	{
 		missionDownLevel = level.startTime;
 		memset(missionDown, 0, sizeof missionDown);
 		memset(missionReviveUseHeld, 0, sizeof missionReviveUseHeld);
+		memset(missionReviveAnim, 0, sizeof missionReviveAnim);
 	}
 }
 
@@ -3798,6 +3833,12 @@ qboolean G_MissionUseIsRevive(const gentity_t* player)
 }
 
 // ClientSpawn: a (re)spawned player is up
+// a friendly NPC is at work on reviving him now
+static qboolean G_MissionNPCAtWork(const missionDown_t* d)
+{
+	return d->npc && d->npcTime && level.time >= d->npcTime && level.time - d->npcTime <= MISSION_REVIVER_ACTIVE ? qtrue : qfalse;
+}
+
 // the players at work on reviving him now (first: one of them)
 static int G_MissionRevivers(const missionDown_t* d, int* first)
 {
@@ -3813,6 +3854,14 @@ static int G_MissionRevivers(const missionDown_t* d, int* first)
 			n++;
 		}
 	}
+	if (G_MissionNPCAtWork(d))
+	{
+		if (!n && first)
+		{
+			*first = d->npc;
+		}
+		n++;
+	}
 	return n;
 }
 
@@ -3820,7 +3869,7 @@ static int G_MissionRevivers(const missionDown_t* d, int* first)
 static float G_MissionReviverRate(const int clientNum)
 {
 	static const float rate[4] = { 1.0f, 1.5f, 2.0f, 3.0f };
-	const gclient_t* client = clientNum >= 0 && clientNum < MAX_CLIENTS ? g_entities[clientNum].client : NULL;
+	const gclient_t* client = clientNum >= 0 && clientNum < MAX_GENTITIES ? g_entities[clientNum].client : NULL;
 	int rank = 0;
 
 	G_MissionDownInit();
@@ -3849,6 +3898,10 @@ static float G_MissionReviveSpeed(const missionDown_t* d)
 		{
 			speed += G_MissionReviverRate(i);
 		}
+	}
+	if (G_MissionNPCAtWork(d))
+	{
+		speed += G_MissionReviverRate(d->npc);
 	}
 	return speed;
 }
@@ -3918,12 +3971,12 @@ static void G_MissionReviveBars(const int downed)
 	}
 	if (n > 1)
 	{
-		Com_sprintf(label, sizeof label, "%i players are reviving you", n);
+		Com_sprintf(label, sizeof label, d->npc && d->npcTime ? "%i are reviving you" : "%i players are reviving you", n);
 	}
 	else
 	{
 		Com_sprintf(label, sizeof label, "%s" S_COLOR_WHITE " is reviving you",
-			first >= 0 && g_entities[first].client ? g_entities[first].client->pers.netname : "");
+			first >= 0 && g_entities[first].client ? G_MissionDownName(&g_entities[first]) : "");
 	}
 	trap->SendServerCommand(downed, va("mdrevive %i %i \"%s\"", start, length, label));
 }
@@ -4012,6 +4065,182 @@ static qboolean G_MissionSomeoneElseUp(const int clientNum)
 		}
 	}
 	return qfalse;
+}
+
+/*
+Friendly NPCs who revive players (2026-12-25, dennis; see the top)
+*/
+#define MISSION_NPC_RANGE		2048.0f	// how far away one may be
+#define MISSION_NPC_STUCK		8000	// ms without getting nearer: another one
+#define MISSION_NPC_NOT			10000	// ms until that one may try again
+#define MISSION_NPC_LAST_WAIT	30000	// ms the players lie there with nobody up and no NPC at work, before they die
+
+extern qboolean in_camera;
+
+static qboolean G_MissionNPCReviversOn(void)
+{
+	G_MissionDownInit();
+	return level.gametype == GT_SINGLE_PLAYER && g_missionNPCReviver.integer > 0
+		&& (g_missionNPCReviver.integer > 1 || !G_MissionSolo()) ? qtrue : qfalse;
+}
+
+static qboolean G_MissionNPCCanRevive(const gentity_t* ent)
+{
+	if (!ent->inuse || !ent->NPC || !ent->client || ent->health <= 0 || ent->client->ps.pm_type != PM_NORMAL
+		|| ent->client->playerTeam != NPCTEAM_PLAYER || missionDown[ent->s.number].downTime
+		|| ent->client->ps.m_iVehicleNum || ent->client->ps.emplacedIndex || ent->client->ps.eFlags2 & EF2_HELD_BY_MONSTER
+		|| ent->r.svFlags & SVF_ICARUS_FREEZE || ent->NPC->charmedTime > level.time || ent->NPC->stats.runSpeed <= 0
+		|| ent->NPC->behaviorState == BS_CINEMATIC || ent->NPC->tempBehavior == BS_CINEMATIC
+		|| trap->ICARUS_TaskIDPending((sharedEntity_t*)ent, TID_MOVE_NAV) // (a script sends him somewhere)
+		|| trap->ICARUS_TaskIDPending((sharedEntity_t*)ent, TID_ANIM_BOTH)
+		|| G_ViewEntityController(ent))
+	{
+		return qfalse;
+	}
+	switch (ent->client->NPC_class)
+	{
+	case CLASS_PRISONER:
+	case CLASS_VEHICLE:
+	case CLASS_GONK:
+	case CLASS_MOUSE:
+	case CLASS_PROBE:
+	case CLASS_PROTOCOL:
+	case CLASS_R2D2:
+	case CLASS_R5D2:
+	case CLASS_REMOTE:
+	case CLASS_SEEKER:
+	case CLASS_SENTRY:
+	case CLASS_INTERROGATOR:
+	case CLASS_PROJECTION:
+		return qfalse;
+	default:
+		break;
+	}
+	return BG_HasAnimation(ent->localAnimIndex, BOTH_CONSOLE1) && BG_HasAnimation(ent->localAnimIndex, BOTH_CROUCH1IDLE)
+		? qtrue : qfalse;
+}
+
+// the best NPC to revive him: the nearest, one without an enemy first. busy: one who is on his way to another counts, too
+static int G_MissionFindNPCReviver(const int downed, const qboolean busy)
+{
+	const missionDown_t* d = &missionDown[downed];
+	float best = MISSION_NPC_RANGE;
+	int found = 0;
+
+	for (int i = MAX_CLIENTS; i < level.num_entities && i < MAX_GENTITIES; i++)
+	{
+		const gentity_t* ent = &g_entities[i];
+		qboolean taken = qfalse;
+		float dist;
+
+		if (!ent->inuse || !ent->NPC || !ent->client || i == d->npcNot && level.time < d->npcNotTime)
+		{
+			continue;
+		}
+		dist = Distance(ent->client->ps.origin, g_entities[downed].client->ps.origin);
+		if (ent->enemy && dist < MISSION_NPC_RANGE)
+		{
+			dist = dist * 0.75f + MISSION_NPC_RANGE * 0.25f;
+		}
+		if (dist >= best || !G_MissionNPCCanRevive(ent))
+		{
+			continue;
+		}
+		for (int k = 0; k < MAX_CLIENTS && !busy && !taken; k++)
+		{
+			taken = k != downed && missionDown[k].downTime && missionDown[k].npc == i ? qtrue : qfalse;
+		}
+		if (!taken)
+		{
+			best = dist;
+			found = i;
+		}
+	}
+	return found;
+}
+
+// the last player up goes down, or everybody is down already: can a friendly NPC still get one of them up again?
+qboolean G_MissionNPCsCanHelp(const int clientNum)
+{
+	const missionDown_t* d = &missionDown[clientNum];
+
+	if (!G_MissionNPCReviversOn())
+	{
+		return qfalse;
+	}
+	for (int i = 0; i < level.maxclients; i++)
+	{
+		if (i != clientNum && missionDown[i].downTime && G_MissionNPCAtWork(&missionDown[i]))
+		{
+			return qtrue; // (that one is up again soon)
+		}
+	}
+	if (d->downTime && !G_MissionNPCAtWork(d) && level.time - d->downTime > MISSION_NPC_LAST_WAIT)
+	{
+		return qfalse;
+	}
+	return d->downTime && d->npc && G_MissionNPCCanRevive(&g_entities[d->npc]) || G_MissionFindNPCReviver(clientNum, qtrue)
+		? qtrue : qfalse;
+}
+
+// every move of a downed player: which NPC comes for him
+static void G_MissionNPCReviver(const int downed)
+{
+	missionDown_t* d = &missionDown[downed];
+
+	if (d->npc)
+	{
+		const gentity_t* ent = &g_entities[d->npc];
+		const float dist = ent->inuse && ent->client ? Distance(ent->client->ps.origin, g_entities[downed].client->ps.origin) : 0.0f;
+
+		if (dist < d->npcBest - 32.0f || G_MissionNPCAtWork(d))
+		{
+			d->npcBest = dist;
+			d->npcBestTime = level.time;
+		}
+		if (!G_MissionNPCReviversOn() || !G_MissionNPCCanRevive(ent))
+		{
+			d->npc = 0;
+			d->npcTime = 0;
+			d->npcLook = 0;
+		}
+		else if (level.time - d->npcBestTime > MISSION_NPC_STUCK)
+		{
+			d->npcNot = d->npc; // he doesn't get here
+			d->npcNotTime = level.time + MISSION_NPC_NOT;
+			d->npc = 0;
+			d->npcTime = 0;
+			d->npcLook = 0;
+		}
+	}
+	if (!d->npc && level.time >= d->npcLook)
+	{
+		d->npcLook = level.time + 500;
+		if (G_MissionNPCReviversOn() && !in_camera)
+		{
+			d->npc = G_MissionFindNPCReviver(downed, qfalse);
+			d->npcTime = 0;
+			d->npcBest = MISSION_NPC_RANGE * 2.0f;
+			d->npcBestTime = level.time;
+		}
+	}
+}
+
+// the downed player this NPC is to revive, NULL = none
+gentity_t* G_MissionNPCReviveTarget(const gentity_t* self)
+{
+	if (level.gametype != GT_SINGLE_PLAYER || missionDownLevel != level.startTime)
+	{
+		return NULL;
+	}
+	for (int i = 0; i < level.maxclients && i < MAX_CLIENTS; i++)
+	{
+		if (missionDown[i].downTime && missionDown[i].npc == self->s.number && g_entities[i].inuse && g_entities[i].client)
+		{
+			return &g_entities[i];
+		}
+	}
+	return NULL;
 }
 
 /*
@@ -4285,7 +4514,7 @@ qboolean G_MissionDownPlayer(gentity_t* targ, const int mod)
 	default:
 		break;
 	}
-	if (!G_MissionSomeoneElseUp(targ->s.number))
+	if (!G_MissionSomeoneElseUp(targ->s.number) && !G_MissionNPCsCanHelp(targ->s.number))
 	{
 		return qfalse; // the last one up: the team is down
 	}
@@ -4308,6 +4537,10 @@ qboolean G_MissionDownPlayer(gentity_t* targ, const int mod)
 	d->reviveBar = 0;
 	d->giveUpStart = 0;
 	d->nextNote = level.time + 5000;
+	d->npc = 0;
+	d->npcTime = 0;
+	d->npcLook = 0;
+	d->npcNot = 0;
 	// his powers end as at death (WP_ForcePowersUpdate): each one stopped. Only clearing the bits left what the stop undoes -
 	// the lightning's hand effect (activeForcePass) ran on while he was down and after his revive, a grip's victim
 	// stayed caught, a loop sound went on (2026-12-12, DH). (Before the notarget: Force Projection's stop clears it)
@@ -4409,6 +4642,156 @@ void G_MissionDownShift(const int msec)
 	}
 }
 
+#define MISSION_REVIVE_ANIM_HOLD	500	// ms the revive anim is held on, set again every move while he revives
+
+// (2026-12-25, dennis) he stopped reviving, or the downed one is up: the anim lets go of him at once. Its hold was the
+// whole length of BOTH_CONSOLE1 from the moment he began, so he knelt there for seconds after he had let go of USE
+static void G_MissionReviveAnimEnd(gentity_t* ent)
+{
+	if (!missionReviveAnim[ent->s.number])
+	{
+		return;
+	}
+	missionReviveAnim[ent->s.number] = qfalse;
+	// (2026-12-26) USE was held for the revive, not for a dodge: with a direction pressed as he let go he went into
+	// BOTH_DODGE_* for a second instead of walking (PM_UpdateViewAngles, MBF_MELEEDODGE)
+	ent->client->ps.ManualBlockingFlags &= ~(1 << MBF_MELEEDODGE);
+	ent->client->ps.DodgeStartTime = 0;
+	ent->client->ps.DodgeLastStartTime = level.time;
+	if (ent->client->ps.legsAnim == BOTH_CROUCH1IDLE)
+	{
+		ent->client->ps.legsTimer = 0;
+		// ... and stands: with the timer alone at 0 a player who stood still stayed in the kneel until he walked (seen in
+		// SP, 2026-12-25). Only the legs, no hold: the pmove puts its own stand (gun, saber, fists) over it at once
+		if (ent->health > 0 && !(ent->client->ps.pm_flags & PMF_DUCKED))
+		{
+			G_SetAnim(ent, NULL, SETANIM_LEGS, BOTH_STAND1, SETANIM_FLAG_OVERRIDE, 100);
+		}
+	}
+	if (ent->client->ps.torsoAnim == BOTH_CONSOLE1)
+	{
+		ent->client->ps.torsoTimer = 0;
+	}
+}
+
+// one move of reviving him: a player who holds USE next to him, or the NPC who has come for him
+static void G_MissionReviveWork(gentity_t* ent, usercmd_t* ucmd, const int target)
+{
+	missionDown_t* td = &missionDown[target];
+	gentity_t* downed = &g_entities[target];
+	{
+		// the work since it was last counted, at the speed of the revivers of that time (before this one joins)
+		const int before = G_MissionRevivers(td, NULL);
+		const float speedBefore = G_MissionReviveSpeed(td);
+		if (before <= 0)
+		{
+			td->reviveWork = 0.0f;
+		}
+		else if (level.time > td->reviveWorkTime)
+		{
+			td->reviveWork += (float)(level.time - td->reviveWorkTime) * speedBefore;
+		}
+		td->reviveWorkTime = level.time;
+	}
+	if (ent->s.number < MAX_CLIENTS)
+	{
+		td->reviverTime[ent->s.number] = level.time;
+	}
+	else
+	{
+		td->npcTime = level.time; // (td->npc is his number)
+	}
+	td->nextNote = 0;
+	if (G_MissionReviveMark(td) != td->reviveBar)
+	{
+		G_MissionReviveBars(target);
+	}
+	if (td->reviveWork >= MISSION_DOWN_REVIVE)
+	{
+		int health = downed->client->ps.stats[STAT_MAX_HEALTH] * 40 / 100;
+		const int revives = td->revives + 1;
+		char count[96] = { 0 };
+		if (health < 1)
+		{
+			health = 1;
+		}
+		for (int i = 0; i < MAX_CLIENTS; i++)
+		{
+			// (2026-12-23, Jace) credits for the shop, for everyone who was at it
+			if (i == ent->s.number || td->reviverTime[i] && level.time >= td->reviverTime[i]
+				&& level.time - td->reviverTime[i] <= MISSION_REVIVER_ACTIVE)
+			{
+				G_Shop_Revived(&g_entities[i]);
+			}
+		}
+		G_MissionClearDown(target);
+		td->revives = revives; // (kept through the clear: it is this life's count)
+		downed->health = health;
+		downed->client->ps.stats[STAT_HEALTH] = health;
+		// gets up (the knockdown's getup anim)
+		downed->client->ps.forceHandExtend = HANDEXTEND_KNOCKDOWN;
+		downed->client->ps.forceDodgeAnim = 1;
+		downed->client->ps.forceHandExtendTime = level.time + 1000;
+		if (g_missionReviveMax.integer > 0)
+		{
+			Com_sprintf(count, sizeof count, revives >= g_missionReviveMax.integer
+				? S_COLOR_WHITE "Revive %i of %i: his last one.\n" : S_COLOR_WHITE "Revive %i of %i.\n",
+				revives, g_missionReviveMax.integer);
+		}
+		if (downed->NPC)
+		{
+			downed->flags &= ~FL_NOTARGET; // (G_MissionClearDown cleared it already; to be sure)
+		}
+		trap->SendServerCommand(-1, va("cp \"%s" S_COLOR_GREEN " revived %s" S_COLOR_GREEN ".\n%s\"",
+			G_MissionDownName(ent), G_MissionDownName(downed), count));
+		if (ent->s.number < MAX_CLIENTS)
+		{
+			missionReviveUseHeld[ent->s.number] = qtrue; // (no talk menu until he lets go of USE)
+		}
+		G_MissionReviveAnimEnd(ent);
+		return;
+	}
+	// (the bar runs down on both screens: G_MissionReviveBar.) Kneeling at him and working on him (2026-12-12, Jace):
+	// BOTH_CONSOLE1 on the upper body, BOTH_CROUCH1IDLE on the legs, held while he revives - the console anim's hold
+	// keeps him in place (pmove: stiffenedUp); when he stops, G_MissionReviveAnimEnd ends the holds and he stands up
+	missionReviveAnim[ent->s.number] = qtrue;
+	ucmd->forwardmove = 0;
+	ucmd->rightmove = 0;
+	ucmd->upmove = 0;
+	if (ent->client->ps.legsAnim != BOTH_CROUCH1IDLE)
+	{
+		G_SetAnim(ent, NULL, SETANIM_LEGS, BOTH_CROUCH1IDLE, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 100);
+	}
+	if (ent->client->ps.torsoAnim != BOTH_CONSOLE1)
+	{
+		G_SetAnim(ent, NULL, SETANIM_TORSO, BOTH_CONSOLE1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 100);
+	}
+	if (ent->client->ps.legsAnim == BOTH_CROUCH1IDLE)
+	{
+		ent->client->ps.legsTimer = MISSION_REVIVE_ANIM_HOLD;
+	}
+	if (ent->client->ps.torsoAnim == BOTH_CONSOLE1)
+	{
+		ent->client->ps.torsoTimer = MISSION_REVIVE_ANIM_HOLD;
+	}
+}
+
+// an NPC's part of it, from his AI (NPC_BSRevivePlayer): downed NULL = he is not at it (any more)
+qboolean G_MissionNPCReviveWork(gentity_t* self, usercmd_t* ucmd, const gentity_t* downed)
+{
+	if (level.gametype != GT_SINGLE_PLAYER || missionDownLevel != level.startTime)
+	{
+		return qfalse;
+	}
+	if (!downed || Distance(self->client->ps.origin, downed->client->ps.origin) >= MISSION_DOWN_RANGE)
+	{
+		G_MissionReviveAnimEnd(self);
+		return qfalse;
+	}
+	G_MissionReviveWork(self, ucmd, downed->s.number);
+	return qtrue;
+}
+
 void G_MissionDownThink(gentity_t* ent, usercmd_t* ucmd)
 {
 	if (level.gametype != GT_SINGLE_PLAYER || !ent->client || ent->s.number >= MAX_CLIENTS || ent->NPC)
@@ -4422,6 +4805,7 @@ void G_MissionDownThink(gentity_t* ent, usercmd_t* ucmd)
 
 	if (d->downTime)
 	{
+		G_MissionReviveAnimEnd(ent); // (he went down while he was reviving someone)
 		if (ent->client->ps.pm_type == PM_DEAD || ent->health <= 0 || !G_MissionInGame(ent))
 		{
 			G_MissionClearDown(ent->s.number);
@@ -4438,7 +4822,8 @@ void G_MissionDownThink(gentity_t* ent, usercmd_t* ucmd)
 			d->giveUpStart = 0;
 		}
 
-		if (!G_MissionSomeoneElseUp(ent->s.number) || !G_MissionFastSkip() && level.time - d->downTime > MISSION_DOWN_BLEED
+		if (!G_MissionSomeoneElseUp(ent->s.number) && !G_MissionNPCsCanHelp(ent->s.number)
+			|| !G_MissionFastSkip() && level.time - d->downTime > MISSION_DOWN_BLEED
 			|| d->giveUpStart && level.time - d->giveUpStart > MISSION_DOWN_GIVEUP)
 		{
 			G_MissionReallyDie(ent);
@@ -4476,6 +4861,7 @@ void G_MissionDownThink(gentity_t* ent, usercmd_t* ucmd)
 		ent->client->ps.forceHandExtendTime = level.time + 500;
 		ent->client->ps.forceDodgeAnim = 0;
 
+		G_MissionNPCReviver(ent->s.number);
 		if (d->reviveBar > 0 && G_MissionReviveMark(d) != d->reviveBar)
 		{
 			// a reviver stopped without letting go (shot down himself, gone): the bars for those who are left
@@ -4498,6 +4884,7 @@ void G_MissionDownThink(gentity_t* ent, usercmd_t* ucmd)
 	// up: reviving?
 	if (!G_MissionPlayerUp(ent))
 	{
+		G_MissionReviveAnimEnd(ent);
 		return;
 	}
 	G_MissionRememberSafeGround(ent);
@@ -4546,97 +4933,11 @@ void G_MissionDownThink(gentity_t* ent, usercmd_t* ucmd)
 	}
 	if (target < 0)
 	{
+		G_MissionReviveAnimEnd(ent); // (let go of USE, too far away, or another player has finished the revive)
 		return;
 	}
 
-	missionDown_t* td = &missionDown[target];
-	gentity_t* downed = &g_entities[target];
-	{
-		// the work since it was last counted, at the speed of the revivers of that time (before this one joins)
-		const int before = G_MissionRevivers(td, NULL);
-		const float speedBefore = G_MissionReviveSpeed(td);
-		if (before <= 0)
-		{
-			td->reviveWork = 0.0f;
-		}
-		else if (level.time > td->reviveWorkTime)
-		{
-			td->reviveWork += (float)(level.time - td->reviveWorkTime) * speedBefore;
-		}
-		td->reviveWorkTime = level.time;
-	}
-	td->reviverTime[ent->s.number] = level.time;
-	td->nextNote = 0;
-	if (G_MissionReviveMark(td) != td->reviveBar)
-	{
-		G_MissionReviveBars(target);
-	}
-	if (td->reviveWork >= MISSION_DOWN_REVIVE)
-	{
-		int health = downed->client->ps.stats[STAT_MAX_HEALTH] * 40 / 100;
-		const int revives = td->revives + 1;
-		char count[96] = { 0 };
-		if (health < 1)
-		{
-			health = 1;
-		}
-		for (int i = 0; i < MAX_CLIENTS; i++)
-		{
-			// (2026-12-23, Jace) credits for the shop, for everyone who was at it
-			if (i == ent->s.number || td->reviverTime[i] && level.time >= td->reviverTime[i]
-				&& level.time - td->reviverTime[i] <= MISSION_REVIVER_ACTIVE)
-			{
-				G_Shop_Revived(&g_entities[i]);
-			}
-		}
-		G_MissionClearDown(target);
-		td->revives = revives; // (kept through the clear: it is this life's count)
-		downed->health = health;
-		downed->client->ps.stats[STAT_HEALTH] = health;
-		// gets up (the knockdown's getup anim)
-		downed->client->ps.forceHandExtend = HANDEXTEND_KNOCKDOWN;
-		downed->client->ps.forceDodgeAnim = 1;
-		downed->client->ps.forceHandExtendTime = level.time + 1000;
-		if (g_missionReviveMax.integer > 0)
-		{
-			Com_sprintf(count, sizeof count, revives >= g_missionReviveMax.integer
-				? S_COLOR_WHITE "Revive %i of %i: his last one.\n" : S_COLOR_WHITE "Revive %i of %i.\n",
-				revives, g_missionReviveMax.integer);
-		}
-		if (downed->NPC)
-		{
-			downed->flags &= ~FL_NOTARGET; // (G_MissionClearDown cleared it already; to be sure)
-		}
-		trap->SendServerCommand(-1, va("cp \"%s" S_COLOR_GREEN " revived %s" S_COLOR_GREEN ".\n%s\"",
-			ent->client->pers.netname, G_MissionDownName(downed), count));
-		if (ent->s.number < MAX_CLIENTS)
-		{
-			missionReviveUseHeld[ent->s.number] = qtrue; // (no talk menu until he lets go of USE)
-		}
-		return;
-	}
-	// (the bar runs down on both screens: G_MissionReviveBar.) Kneeling at him and working on him (2026-12-12, Jace):
-	// BOTH_CONSOLE1 on the upper body, BOTH_CROUCH1IDLE on the legs, held while he revives - the console anim's hold
-	// keeps him in place (pmove: stiffenedUp); when he lets go the holds run out and he stands up as usual
-	ucmd->forwardmove = 0;
-	ucmd->rightmove = 0;
-	ucmd->upmove = 0;
-	if (ent->client->ps.legsAnim != BOTH_CROUCH1IDLE)
-	{
-		G_SetAnim(ent, NULL, SETANIM_LEGS, BOTH_CROUCH1IDLE, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 100);
-	}
-	if (ent->client->ps.torsoAnim != BOTH_CONSOLE1)
-	{
-		G_SetAnim(ent, NULL, SETANIM_TORSO, BOTH_CONSOLE1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 100);
-	}
-	if (ent->client->ps.legsAnim == BOTH_CROUCH1IDLE && ent->client->ps.legsTimer < 200)
-	{
-		ent->client->ps.legsTimer = 200;
-	}
-	if (ent->client->ps.torsoAnim == BOTH_CONSOLE1 && ent->client->ps.torsoTimer < 200)
-	{
-		ent->client->ps.torsoTimer = 200;
-	}
+	G_MissionReviveWork(ent, ucmd, target);
 }
 #endif
 

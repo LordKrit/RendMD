@@ -788,7 +788,9 @@ typedef struct markPoly_s {
 	qboolean alphaFade; // fade alpha instead of rgb
 	float color[4];
 	poly_t poly;
-	polyVert_t verts[MAX_VERTS_ON_POLY];
+	polyVert_t verts[MAX_VERTS_ON_POLY]; // (on a thing: in its model's own space)
+	int thing; // the entity it stays on, its number + 1 (cg_marks.c CG_MarkOnThing); 0: the map
+	int thingModel; // ... and that one's model
 #ifdef SP_GAME
 };
 
@@ -1158,9 +1160,10 @@ typedef struct skulltrail_s {
 #define MAX_PREDICTED_EVENTS	16
 
 #define	MAX_CHATBOX_ITEMS		5
+#define	CHAT_LINE_SIZE			(MAX_SAY_TEXT + MAX_NETNAME + 100) // a message as long as allowed, with the name, place and colours in front of it (2026-12-26)
 typedef struct chatBoxItem_s
 {
-	char	string[MAX_SAY_TEXT];
+	char	string[CHAT_LINE_SIZE + 16]; // (and room for the line breaks)
 	int		time;
 	int		lines;
 } chatBoxItem_t;
@@ -2771,6 +2774,7 @@ extern vmCvar_t cg_missionInfoFlashTime;
 extern vmCvar_t cg_hudFiles;
 
 extern vmCvar_t cg_turnAnims;
+extern vmCvar_t cg_face9;
 extern vmCvar_t cg_motionBoneComp;
 extern vmCvar_t cg_reliableAnimSounds;
 
@@ -2911,6 +2915,11 @@ void CG_ClothWindZones(void);	// cg_players.c: the map's pushers blow mesh cloth
 void CG_ClothWindZonesUp(void);	// ... the world is loaded: from now on (CG_Init)
 
 int CG_CrosshairPlayer(void);
+qboolean CG_ChatBox_Command(const char* cmd); // cg_chatbox.c: the chat box
+qboolean CG_ChatBox_KeyEvent(int key, qboolean down);
+qboolean CG_ChatBox_DrawOpen(float bottom);
+void CG_ChatBox_AddHistory(const char* message);
+void CG_ChatBox_NoteTell(const char* text, int client);
 int CG_LastAttacker(void);
 #endif
 void CG_LoadMenus(const char* menuFile);
@@ -3296,6 +3305,19 @@ void CG_ImpactMark(qhandle_t mark_shader,
 	qboolean alpha_fade,
 	float radius, qboolean temporary);
 
+// marks on boxes and the like the game moves (cg_marks.c)
+qboolean CG_ThingBladeTrace(trace_t* tr, const vec3_t start, const vec3_t end, int skip_number, int mask, float* stop);
+qboolean CG_IsMarkThing(int number);
+int CG_MarkFragments(int thing, vec3_t points[4], const vec3_t projection, int max_points, vec3_t* point_buffer,
+	int max_fragments, markFragment_t* fragments);
+void CG_MarkOnThing(markPoly_t* mark, int number);
+void CG_MarksOntoThing(int number, const vec3_t origin, float yaw, const vec3_t half);
+// the map's crates of brushes (cg_main.c): how one is drawn now - with the map, as a model where it stands, as an
+// entity of the game (cgCrateState_t), -1: there is none -, and the bytes of the model a thing is drawn with
+enum { MARK_CRATE_MAP, MARK_CRATE_MODEL, MARK_CRATE_THING };
+int CG_CrateState(int crate);
+void CG_ThingModelRead(const char* name, void (*take)(const unsigned char* md3, int len));
+
 //
 // cg_localents.c
 //
@@ -3334,6 +3356,21 @@ void	CG_ImpactMark(qhandle_t mark_shader,
 	float red, float green, float blue, float alpha,
 	qboolean alphaFade,
 	float radius, qboolean temporary);
+
+// marks on boxes and the like the game moves (cg_marks.c)
+qboolean CG_ThingBladeTrace(trace_t* tr, const vec3_t start, const vec3_t end, float* stop);
+qboolean CG_EffectMark(qhandle_t mark_shader, const vec3_t origin, const vec3_t dir, float orientation, float r, float g, float b,
+	float a, qboolean alpha_fade, float radius);
+qboolean CG_IsMarkThing(int number);
+int CG_MarkFragments(int thing, vec3_t points[4], const vec3_t projection, int max_points, vec3_t* point_buffer,
+	int max_fragments, markFragment_t* fragments);
+void CG_MarkOnThing(markPoly_t* mark, int number);
+void CG_MarksOntoThing(int number, const vec3_t origin, float yaw, const vec3_t half);
+// the map's crates of brushes (cg_main.c): how one is drawn now - with the map, as a model where it stands, as an
+// entity of the game (cgCrateState_t), -1: there is none -, and the bytes of the model a thing is drawn with
+enum { MARK_CRATE_MAP, MARK_CRATE_MODEL, MARK_CRATE_THING };
+int CG_CrateState(int crate);
+void CG_ThingModelRead(const char* name, void (*take)(const unsigned char* md3, int len));
 
 //
 // cg_localents.c

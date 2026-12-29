@@ -216,14 +216,28 @@ static std::shared_ptr<mcCapeMesh_t> CapeMeshMake(const mcGroup_t* g, const int 
 		// ground and stayed there, the cloth drawn out to it (Obi-Wan's robe). It goes with the outer layer too, however it
 		// faces; where there is none beside it, the whole piece is cloth of its own (half of it lining tears it: Shaak Ti's)
 		std::vector<std::vector<int>> next;
-		if (m->worn) {	// (a cape from the shoulders stays as it is)
-			next.resize((size_t)np);
-			for (size_t l2 = 0; l2 < g->linkA.size(); l2++) {
-				const int a = g->linkA[l2], b = g->linkB[l2];
-				if (g->linkBend[l2] || !m->mask[a] || !m->mask[b]) continue;
-				next[a].push_back(b); next[b].push_back(a);
-			}
+		std::vector<unsigned char> edge((size_t)np, 0);	// (what a cape hangs on: its attached points, and those sewn to other cloth)
+		next.resize((size_t)np);
+		for (size_t l2 = 0; l2 < g->linkA.size(); l2++) {
+			const int a = g->linkA[l2], b = g->linkB[l2];
+			if (g->linkBend[l2]) continue;
+			if (m->mask[a] && m->mask[b]) { next[a].push_back(b); next[b].push_back(a); }
+			else { edge[a] = 1; edge[b] = 1; }
 		}
+		// (2026-12-25) a cape from the shoulders stays as it is, unless the lining cuts a piece of it off from everything it
+		// hangs on: that piece lay where it was, the cape drawn out to it for metres (Boba Fett's)
+		bool cut = false;
+		if (!m->worn) {
+			std::vector<int> todo;
+			std::vector<unsigned char> hangs((size_t)np, 0);
+			for (int p = 0; p < np; p++) if (m->mask[p] && !inner[p] && (g->freedom[p] <= 0.0f || edge[p])) { hangs[p] = 1; todo.push_back(p); }
+			while (!todo.empty()) {
+				const int p = todo.back(); todo.pop_back();
+				for (int o : next[p]) if (!hangs[o] && !inner[o]) { hangs[o] = 1; todo.push_back(o); }
+			}
+			for (int p = 0; p < np && !cut; p++) cut = m->mask[p] && !inner[p] && !hangs[p];
+		}
+		const bool mend = m->worn || cut;
 		auto lone = [&](const int p) {	// all its neighbours are lining: no edge of the sheet leads to it
 			for (int o : next[p]) if (!inner[o]) return false;
 			return !next[p].empty();
@@ -231,7 +245,7 @@ static std::shared_ptr<mcCapeMesh_t> CapeMeshMake(const mcGroup_t* g, const int 
 		auto hold = [&]() {	// the points that reach the attached edge over points that are no lining
 			std::vector<int> todo;
 			held.assign((size_t)np, 0);
-			for (int p = 0; p < np; p++) if (m->mask[p] && (g->freedom[p] <= 0.0f || (g->freedom[p] < 0.99f && !inner[p] && !lone(p)))) { held[p] = 1; todo.push_back(p); }	// (one held in part holds its sheet too: the purge trooper's)
+			for (int p = 0; p < np; p++) if (m->mask[p] && (g->freedom[p] <= 0.0f || (cut && edge[p] && !inner[p]) || (!cut && g->freedom[p] < 0.99f && !inner[p] && !lone(p)))) { held[p] = 1; todo.push_back(p); }	// (one held in part holds its sheet too: the purge trooper's)
 			while (!todo.empty()) {
 				const int p = todo.back(); todo.pop_back();
 				for (int o : next[p]) if (!held[o] && !inner[o]) { held[o] = 1; todo.push_back(o); }
@@ -263,7 +277,7 @@ static std::shared_ptr<mcCapeMesh_t> CapeMeshMake(const mcGroup_t* g, const int 
 			}
 			return best > 0.0f;
 		};
-		for (int turn = 0; m->worn && turn < np; turn++) {
+		for (int turn = 0; mend && turn < np; turn++) {
 			hold();
 			int loose = -1;
 			for (int p = 0; p < np && loose < 0; p++) {
@@ -290,7 +304,7 @@ static std::shared_ptr<mcCapeMesh_t> CapeMeshMake(const mcGroup_t* g, const int 
 			for (size_t q = 0; q < piece.size(); q++) for (int o : next[piece[q]]) if (!seen[o] && !held[o]) { seen[o] = 1; piece.push_back(o); }
 			for (int p : piece) inner[p] = 0;
 		}
-		if (m->worn) {	// what reaches no attached edge at all is no matter of this solver
+		if (mend) {	// what reaches no attached edge at all is no matter of this solver
 			hold();
 			for (int p = 0; p < np; p++) if (m->mask[p] && !held[p] && !inner[p]) m->mask[p] = 0;
 		}

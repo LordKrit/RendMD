@@ -1538,21 +1538,28 @@ static void NPC_ApplyScriptFlags(void)
 	if (NPCS.NPC->client->ps.weapon == WP_THERMAL && NPCS.NPC->enemy)
 	{
 		// the enemy can be a thing without a client (a turret, a breakable): its place is in r.currentOrigin
-		NPCS.NPCInfo->attackHold = (int)Distance(NPCS.NPC->r.currentOrigin, NPCS.NPC->enemy->r.currentOrigin) * 2;
+		// (2026-12-26) as SP: his throw finds the distance by itself (WP_FireThermalDetonator), so he swings at once
+		NPCS.NPCInfo->attackHold = WP_MissionNPCShot(NPCS.NPC) ? 0
+			: (int)Distance(NPCS.NPC->r.currentOrigin, NPCS.NPC->enemy->r.currentOrigin) * 2;
 #endif
 	}
 }
 
 static void NPC_HandleAIFlags(void)
 {
-#ifdef SP_GAME
 	// Update Guys With Jet Packs
 	//----------------------------
+#ifdef SP_GAME
 	if (NPCInfo->scriptFlags & SCF_FLY_WITH_JET)
+#else
+	// (MP has no script flag left for it) the rocket trooper, but not the one who starts in the air and stays there. The Fetts and
+	// Mandalorians: NPC_JetJumpThink, AI_Jedi.c
+	if (NPCS.NPC->client->NPC_class == CLASS_ROCKETTROOPER && Q_stricmp("rockettrooper2Officer", NPCS.NPC->NPC_type))
+#endif
 	{
-		bool should_fly = !!(NPCInfo->aiFlags & NPCAI_FLY);
-		const bool is_flying = !!JET_Flying(NPC);
-		bool is_in_the_air = NPC->client->ps.groundEntityNum == ENTITYNUM_NONE;
+		SHR_bool should_fly = !!(SHR_NPCInfo->aiFlags & NPCAI_FLY);
+		const SHR_bool is_flying = !!JET_Flying(SHR_NPC);
+		SHR_bool is_in_the_air = SHR_NPC->client->ps.groundEntityNum == ENTITYNUM_NONE;
 
 		if (is_flying)
 		{
@@ -1562,10 +1569,9 @@ static void NPC_HandleAIFlags(void)
 			{
 				vec3_t ground = { 0 };
 				trace_t trace = { qfalse };
-				VectorCopy(NPC->currentOrigin, ground);
+				VectorCopy(SHR_NPC->SHR_currentOrigin, ground);
 				ground[2] -= 60.0f;
-				gi.trace(&trace, NPC->currentOrigin, nullptr, nullptr, ground, NPC->s.number, NPC->clipmask,
-					static_cast<EG2_Collision>(0), 0);
+				SHR_Trace(&trace, SHR_NPC->SHR_currentOrigin, NULL, NULL, ground, SHR_NPC->s.number, SHR_NPC->clipmask);
 
 				is_in_the_air = !trace.allsolid && !trace.startsolid && trace.fraction > 0.9f;
 			}
@@ -1574,15 +1580,15 @@ static void NPC_HandleAIFlags(void)
 			//-----------------------------------
 			if (is_in_the_air)
 			{
-				NPC->lastInAirTime = level.time;
-				should_fly = true;
+				SHR_NPC->lastInAirTime = level.time;
+				should_fly = qtrue;
 			}
 
 			// Auto Turn Off Jet Pack After 1 Second On The Ground
 			//-----------------------------------------------------
-			else if (!should_fly && level.time - NPC->lastInAirTime > 3000)
+			else if (!should_fly && level.time - SHR_NPC->lastInAirTime > 3000)
 			{
-				NPCInfo->aiFlags &= ~NPCAI_FLY;
+				SHR_NPCInfo->aiFlags &= ~NPCAI_FLY;
 			}
 		}
 
@@ -1590,17 +1596,16 @@ static void NPC_HandleAIFlags(void)
 		//-------------------------------------------------
 		if (should_fly && !is_flying)
 		{
-			JET_FlyStart(NPC); // EVENTUALLY, Remove All Other Calls
+			JET_FlyStart(SHR_NPC); // EVENTUALLY, Remove All Other Calls
 		}
 
 		// Otherwise, If Needed, Shut It Off
 		//-----------------------------------
 		else if (!should_fly && is_flying)
 		{
-			jet_fly_stop(NPC); // EVENTUALLY, Remove All Other Calls
+			jet_fly_stop(SHR_NPC); // EVENTUALLY, Remove All Other Calls
 		}
 	}
-#endif
 
 	//FIXME: make these flags checks a function call like NPC_CheckAIFlagsAndTimers
 	if (SHR_NPCInfo->aiFlags & NPCAI_LOST)
@@ -1615,7 +1620,7 @@ static void NPC_HandleAIFlags(void)
 			//Drop enemy and see if we should search for him
 			NPC_LostEnemyDecideChase();
 
-			npc_check_speak(SHR_NPC); // (SP)
+			npc_check_speak(SHR_NPC);
 		}
 	}
 
@@ -1632,15 +1637,10 @@ static void NPC_HandleAIFlags(void)
 		{
 			SHR_NPCInfo->ffireCount--;
 			SHR_NPCInfo->ffireFadeDebounce = level.time + 3000;
-#ifdef SP_GAME
 		}
 	}
-}
+#ifndef SP_GAME
 
-extern void NPC_ObstacleClimb();
-#else
-		}
-	}
 	if (d_patched.integer)
 	{
 		//use patch-style navigation
@@ -1650,7 +1650,11 @@ extern void NPC_ObstacleClimb();
 			NPCS.NPCInfo->consecutiveBlockedMoves = 0;
 		}
 	}
+#endif
 }
+
+#ifdef SP_GAME
+extern void NPC_ObstacleClimb();
 #endif
 
 static void NPC_AvoidWallsAndCliffs(void)
@@ -2500,6 +2504,10 @@ static void NPC_RunBehavior(const npcteam_t team, const int b_state)
 	{
 		//vehicles don't do AI!
 		return;
+	}
+	if (b_state == BS_FOLLOW_OVERRIDE)
+	{
+		NPC_BSFollowLeader(); // (as SP, before his own way of fighting)
 #endif
 	}
 	if (b_state == BS_CINEMATIC)
@@ -2683,6 +2691,10 @@ static void NPC_RunBehavior(const npcteam_t team, const int b_state)
 #else
 		dontSetAim = qtrue;
 	}
+	else if (NPCS.NPC->client->NPC_class == CLASS_SBD)
+	{
+		NPC_BehaviorSet_Stormtrooper(b_state); // (as SP: on every team)
+	}
 	else if (jedi_cultist_destroyer(NPCS.NPC))
 	{
 		NPC_BSJedi_Default();
@@ -2802,34 +2814,9 @@ static void NPC_RunBehavior(const npcteam_t team, const int b_state)
 				NPC_BehaviorSet_SandCreature(b_state);
 				return;
 #ifndef SP_GAME
-			case CLASS_SABOTEUR:
-			case CLASS_HAZARD_TROOPER:
-			case CLASS_REELO:
-			case CLASS_COMMANDO:
-			case CLASS_IMPERIAL:
-			case CLASS_RODIAN:
-			case CLASS_TRANDOSHAN:
-			{
-				if (NPCS.NPC->client->ps.weapon == WP_DISRUPTOR && NPCS.NPCInfo->scriptFlags & SCF_ALT_FIRE)
-				{
-					//a sniper
-					NPC_BehaviorSet_Sniper(b_state);
-					return;
-				}
-				NPC_BehaviorSet_Stormtrooper(b_state);
-				return;
-			}
-			case CLASS_TUSKEN:
-			{
-				if (NPCS.NPC->client->ps.weapon == WP_DISRUPTOR /*&& (NPCS.NPCInfo->scriptFlags & SCF_ALT_FIRE)*/)
-				{
-					//a sniper
-					NPC_BehaviorSet_Sniper(b_state);
-					return;
-				}
-				NPC_BehaviorSet_Stormtrooper(b_state);
-				return;
-			}
+			// (2026-12-26) saboteurs, hazard troopers, Reelo, commandos, imperials, rodians, trandoshans and tusken went from
+			// here straight to the stormtrooper AI. As SP: they go on below, so hazard troopers fight in their squads, somebody
+			// with thermals or bare hands fights like a grenadier, and who has no weapon runs away or gives up
 #endif
 			case CLASS_MARK1:
 				NPC_BehaviorSet_Mark1(b_state);
@@ -2949,16 +2936,14 @@ static void NPC_RunBehavior(const npcteam_t team, const int b_state)
 						NPC_BehaviorSet_Animal(b_state);
 					}
 				}
-#ifdef SP_GAME
 			}
 
 			// Default behaviour for TEAM_NEUTRAL so they aren't treated as droids
-			else if (NPC->client->ps.weapon != WP_NONE)
+			else if (SHR_NPC->client->ps.weapon != WP_NONE)
 			{
 				//special melee exception
 				NPC_BehaviorSet_Default(b_state);
 				return;
-#endif
 			}
 
 			else
@@ -3528,10 +3513,15 @@ static void NPC_ExecuteBState(const gentity_t* self) //, int msec )
 #endif
 
 	//Pick the proper bstate for us and run it
-	NPC_RunBehavior(self->client->playerTeam, b_state);
+#ifndef SP_GAME
+	if (!NPC_BSRevivePlayer()) // (missions: a downed player he is to revive comes first)
+#endif
+	{
+		NPC_RunBehavior(self->client->playerTeam, b_state);
+	}
 	NPC_BurnRoll(NPCS.NPC, &NPCS.ucmd); // on fire: roll it out
 #ifndef SP_GAME
-	NPC_WPAfterBehavior(NPCS.NPC, &NPCS.ucmd); // MP: waits for / rides lifts on his route, steps off a head
+	NPC_WPAfterBehavior(NPCS.NPC, &NPCS.ucmd); // MP: waits for / rides lifts on his route
 #endif
 
 	if (SHR_NPC->enemy)
@@ -3599,26 +3589,16 @@ static void NPC_ExecuteBState(const gentity_t* self) //, int msec )
 		if (SHR_client->ps.weapon == WP_SABER)
 		{
 			//One-handed
+			NPC_SetAnim(SHR_NPC, SETANIM_TORSO, TORSO_WEAPONREADY1, SETANIM_FLAG_NORMAL);
+		}
 #ifdef SP_GAME
-			NPC_SetAnim(NPC, SETANIM_TORSO, TORSO_WEAPONREADY1, SETANIM_FLAG_NORMAL);
-		}
 		else if (client->ps.weapon == WP_BRYAR_PISTOL)
-		{
 #else
-			NPC_SetAnim(NPCS.NPC, SETANIM_TORSO, BOTH_STAND2, SETANIM_FLAG_NORMAL);
-		}
-		else if (NPCS.NPC->client->ps.weapon == WP_BRYAR_PISTOL ||
-			NPCS.NPC->client->ps.weapon == WP_REY ||
-			NPCS.NPC->client->ps.weapon == WP_CLONEPISTOL)
-		{
-			//Sniper pose
-			if (self->client->NPC_class == CLASS_SBD)
-			{
-				NPC_SetAnim(NPCS.NPC, SETANIM_TORSO, BOTH_ATTACK2, SETANIM_FLAG_NORMAL);
-			}
-			else
-			{
+		//(MP has one number for all of SP's pistols: the Jawa's own gun and Jedi Outcast's pistol go by who holds them)
+		else if (SHR_client->ps.weapon == WP_BRYAR_OLD || SHR_client->ps.weapon == WP_BRYAR_PISTOL
+			&& (SHR_client->NPC_class == CLASS_JAWA || SHR_client->NPC_class == CLASS_KYLE))
 #endif
+		{
 			//Sniper pose
 			NPC_SetAnim(SHR_NPC, SETANIM_TORSO, TORSO_WEAPONREADY3, SETANIM_FLAG_NORMAL);
 		}
@@ -3632,17 +3612,8 @@ static void NPC_ExecuteBState(const gentity_t* self) //, int msec )
 		{
 			//Sniper pose
 			NPC_SetAnim(NPC, SETANIM_TORSO, TORSO_WEAPONREADY3, SETANIM_FLAG_NORMAL);
-#else
 		}
-	}
-	else if (!NPCS.NPC->enemy) //HACK!
-	{
-		if (NPCS.NPC->s.torsoAnim == TORSO_WEAPONREADY1 || BG_UnstyleAnim(NPCS.NPC->s.torsoAnim) == TORSO_WEAPONREADY3)
-		{
-			//we look ready for action, using one of the first 2 weapon, let's rest our weapon on our shoulder
-			NPC_SetAnim(NPCS.NPC, SETANIM_TORSO, TORSO_WEAPONIDLE3, SETANIM_FLAG_NORMAL);
 #endif
-		}
 	}
 
 	NPC_CheckAttackHold();
@@ -3783,12 +3754,15 @@ static int NPC_ThinkLodDelay(const gentity_t* npc)
 
 extern qboolean G_NPCDownThink(gentity_t* npc); // g_combat.cpp (2026-12-17)
 
+#define SHR_NEXT_THINK (level.time + FRAMETIME / 2) // SP's next frame
+
 void NPC_Think(gentity_t* ent) //, int msec )
 {
 	PROFILE_ZONE("NPC_Think");
 	vec3_t old_move_dir = { 0 };
 
 	ent->nextthink = level.time + FRAMETIME / 2;
+	NPC_TrailRecord(); // where the players go (NPC_trail.c)
 
 	SetNPCGlobals(ent);
 
@@ -3902,30 +3876,35 @@ Main NPC AI - called once per frame
 */
 extern void G_ScriptHeldAnimThink(gentity_t* ent);
 
+// When this NPC thinks next. SP's game has 20 frames a second and he thinks in each of them: what the AI does per turn
+// (turning, single shots, chances) counts on 50 ms. A server's frames are shorter and 50 ms need not be a whole number of
+// them: with sv_fps 50 he thought every 60 or 80 ms, so he turned, walked and shot slower than in SP. Now he thinks in the
+// first frame after every full 50 ms of the level's time: turns of 40 and 60 ms there, 20 a second everywhere.
+static int NPC_NextThink(const gentity_t* ent, const qboolean spread)
+{
+	const int phase = spread && ent->s.number & 1 ? FRAMETIME / 4 : 0;
+
+	return level.time + FRAMETIME / 2 - (level.time + FRAMETIME / 2 - phase) % (FRAMETIME / 2);
+}
+
+#define SHR_NEXT_THINK nextThink
+
 void NPC_Think(gentity_t* ent)
 {
 	vec3_t old_move_dir = { 0 };
 	static qboolean spreadRegistered = qfalse;
 
-	ent->nextthink = level.time + FRAMETIME / 2;
+	NPC_TrailRecord(); // where the players go (NPC_trail.c)
 
-	// g_npcThinkSpread: NPCs think every 50 ms, which is every other server frame (sv_fps 40). Split them
-	// between the two frames by entity number, so NPCs spawned together don't all think in the same frame.
-	// 0 = as before.
+	// g_npcThinkSpread: every other NPC (by entity number) thinks 25 ms later, so NPCs spawned together don't all
+	// think in the same frame. 0 = all at the same time.
 	if (!spreadRegistered)
 	{
 		trap->Cvar_Register(NULL, "g_npcThinkSpread", "1", CVAR_ARCHIVE);
 		spreadRegistered = qtrue;
 	}
-	const int frameMsec = level.time - level.previousTime;	// one server frame
-	if (trap->Cvar_VariableIntegerValue("g_npcThinkSpread") && frameMsec > 0 && frameMsec < FRAMETIME / 2)
-	{
-		const int frame = ent->nextthink / frameMsec;
-		if ((frame + ent->s.number) & 1)
-		{
-			ent->nextthink += frameMsec;
-		}
-	}
+	const int nextThink = NPC_NextThink(ent, trap->Cvar_VariableIntegerValue("g_npcThinkSpread") ? qtrue : qfalse);
+	ent->nextthink = nextThink;
 
 	SetNPCGlobals(ent);
 
@@ -4123,12 +4102,12 @@ void NPC_Think(gentity_t* ent)
 		{
 			//Maybe even 200 ms?
 			//NPCInfo->nextBStateThink = level.time + FRAMETIME;
-			SHR_NPCInfo->nextBStateThink = level.time + FRAMETIME / 2;
+			SHR_NPCInfo->nextBStateThink = SHR_NEXT_THINK;
 		}
 		const int lodDelay = NPC_ThinkLodDelay(SHR_NPC);
 		if (lodDelay)
 		{
-			SHR_NPCInfo->nextBStateThink = level.time + FRAMETIME / 2 + lodDelay;
+			SHR_NPCInfo->nextBStateThink = SHR_NEXT_THINK + lodDelay;
 		}
 
 		//nextthink is set before this so something in here can override it

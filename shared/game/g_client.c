@@ -101,6 +101,10 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #endif
 #include "game/bg_public.h"
 #include <qcommon/q_shared.h>
+#include "game/g_grievous.h"
+#ifdef SP_GAME
+#include "qcommon/md_animstyle_sets.h" // MD_FOUR_ARM_SCENE_MODEL
+#endif
 #ifdef SP_GAME
 #include <qcommon/q_platform.h>
 #include <qcommon/q_math.h>
@@ -1158,8 +1162,9 @@ Chooses a player start, deathmatch start, etc
 static qboolean SafeSpawn_IsOccupied(const vec3_t origin)
 {
 	trace_t tr = { 0 };
-	vec3_t mins = { -15, -15, -24 };
-	vec3_t maxs = { 15,  15,  32 };
+	const float half = Q_max(BG_PlayerHalfWidth(), 15.0f);
+	const vec3_t mins = { -half, -half, -24 };
+	const vec3_t maxs = { half, half, 32 };
 
 	trap->Trace(&tr, origin, mins, maxs, origin, ENTITYNUM_NONE,
 		MASK_PLAYERSOLID, qfalse, 0, 0);
@@ -2763,6 +2768,8 @@ static qboolean G_SaberModelSetup(const gentity_t* ent)
 	int i = 0;
 	qboolean fallbackForSaber = qtrue; // assume fallback until a valid blade tag is found
 
+	G_FourArmsDropHilts((gentity_t*)ent); // Grievous' rear hilts: made anew as well
+
 	while (i < MAX_SABERS)
 	{
 		// Stop if this saber slot has no model
@@ -3102,6 +3109,15 @@ void SetupGameGhoul2Model(gentity_t* ent, char* modelname, char* skinName)
 			strcpy(modelFullPath, va("models/players/%s/model.glm", truncModelName));
 			handle = trap->G2API_InitGhoul2Model(&ent->ghoul2, modelFullPath, 0, skinHandle, -20, 0, 0);
 
+			if (handle < 0 && ent->s.number >= MAX_CLIENTS && ent->client->NPC_class != CLASS_VEHICLE)
+			{
+				// a person whose model isn't there is a stormtrooper, as in SP (g_set_g2_player_model; before: nobody saw him)
+				Com_Printf(S_COLOR_RED "SetupGameGhoul2Model: cannot load model %s\n", modelFullPath);
+				strcpy(skin, "default");
+				strcpy(modelFullPath, "models/players/stormtrooper/model.glm");
+				skinHandle = trap->R_RegisterSkin("models/players/stormtrooper/model_default.skin");
+				handle = trap->G2API_InitGhoul2Model(&ent->ghoul2, modelFullPath, 0, skinHandle, -20, 0, 0);
+			}
 			if (handle < 0)
 			{
 				//Huh. Guess we don't have this model. Use the default.
@@ -3750,7 +3766,10 @@ static qboolean client_userinfo_Message(const int clientNum)
 	// (Missions: not for what he picked in the join menu after a SOLO game's intro, 2026-12-24)
 	if (!(ent->r.svFlags & SVF_BOT) && !G_MissionJoinMenuChange(clientNum))
 	{
-		if (g_gametype.integer != GT_DUEL &&
+		// (2026-12-26) only for another model: with the same one the class differs only because he logged in or out as admin
+		// after joining. That waited for the next change of anything in his userinfo (the camera, cg_camView) and killed him.
+		if (s_classMsgModelChanged &&
+			g_gametype.integer != GT_DUEL &&
 			g_gametype.integer != GT_POWERDUEL &&
 			g_gametype.integer != GT_SIEGE &&
 			client->pers.connected == CON_CONNECTED &&
@@ -3792,7 +3811,7 @@ static const classModel_t* G_ClassModelFor(const char* model)
 static const char* const g_animStyleNames[ANIMSTYLE_COUNT] = {
 	"default", "anakin", "battle_droid", "ben_kenobi", "cal_kestis", "clone_trooper", "darkforces2", "count_dooku",
 	"galen_marek", "qui_gon_jinn", "grievous", "jango", "kotor", "luke_skywalker", "mace_windu", "maul", "movie_duels",
-	"obiwan", "obiwan_ep3", "palpatine", "rebels", "kylo_ren", "rey", "vader", "yoda"
+	"obiwan", "obiwan_ep3", "palpatine", "rebels", "kylo_ren", "rey", "vader", "yoda", "ahsoka", "grievous4"
 };
 
 int G_AnimStyleFromName(const char* name)
@@ -3816,6 +3835,27 @@ const char* G_AnimStyleName(const int style)
 	return style >= 0 && style < ANIMSTYLE_COUNT ? g_animStyleNames[style] : "?";
 }
 
+// Is this model General Grievous on his own skeleton, with a second pair of arms (2026-12-26, md_animstyle_sets.h
+// MD_IsFourArmSet)? The only own skeleton a style is listed for. He has two styles, with two arms and with four, and
+// never another one: his set has no other clips.
+qboolean G_ModelFourArms(const char* model)
+{
+	char folder[MAX_QPATH] = { 0 };
+
+	if (!model || !model[0] || !BG_IsOwnSkeletonModel(model))
+	{
+		return qfalse;
+	}
+	Q_strncpyz(folder, model, sizeof folder);
+	Q_StripColor(folder);
+	char* slash = strchr(folder, '/');
+	if (slash)
+	{
+		*slash = 0;
+	}
+	return G_ModelSetStyle(folder) == ANIMSTYLE_GRIEVOUS ? qtrue : qfalse;
+}
+
 // The SP animation style of a model string (table: g_animstyles.h): the exact model ("folder" / "folder/skin"), else
 // its folder; ANIMSTYLE_DEFAULT when neither is listed or the Master animation style is not in force (Classic: every
 // model plays its own dedicated animation set, which has no style variants).
@@ -3832,7 +3872,7 @@ static int G_AnimStyleForModel(const char* model)
 	// super battle droid / droideka run on their own skeleton and animation.cfg: no style variants
 	if (BG_IsOwnSkeletonModel(model))
 	{
-		return ANIMSTYLE_DEFAULT;
+		return G_ModelFourArms(model) ? ANIMSTYLE_GRIEVOUS : ANIMSTYLE_DEFAULT;
 	}
 
 	for (const char* s = model; *s && n < (int)sizeof clean - 1; s++)
@@ -3885,11 +3925,15 @@ static int G_AnimStyleForModel(const char* model)
 // The client's animation style. Master style (solo games only, g_mdAnimStyleActive): the solo player plays the style
 // picked in the menu (g_PlayerAnimationStyle, as SP's G_ApplyPlayerAnimationStyle: "default" = no style, whatever the
 // model), bots the style of their model (their class / default style, as SP's NPCs). Classic: ANIMSTYLE_DEFAULT.
-// Models on their own (non-humanoid) skeleton never get a style.
+// Models on their own (non-humanoid) skeleton never get a style - but Grievous on his: two arms, or the four he has out.
 static int G_AnimStyleForClient(const gentity_t* ent, const char* model)
 {
 	static int warnedModification = -1;
 
+	if (g_mdAnimStyleActive && G_ModelFourArms(model))
+	{
+		return ANIMSTYLE_GRIEVOUS; // (the four arms he has out: ps.animStyle, G_FourArmsKeepStyle)
+	}
 	if (!g_mdAnimStyleActive || BG_IsOwnSkeletonModel(model))
 	{
 		return ANIMSTYLE_DEFAULT;
@@ -3926,7 +3970,7 @@ static const char* const g_animStyleCSNames[ANIMSTYLE_COUNT] = {
 	"CS_DEFAULT", "CS_ANAKIN", "CS_BATTLEDROID", "CS_BENKENOBI", "CS_CAL_KESTIS", "CS_CLONETROOPER", "CS_DARKFORCES2",
 	"CS_COUNT_DOOKU", "CS_GALEN_MAREK", "CS_QUI_GON_JINN", "CS_GRIEVOUS", "CS_JANGO", "CS_KOTOR", "CS_LUKE_SKYWALKER",
 	"CS_MACE_WINDU", "CS_MAUL", "CS_MOVIEDUELS", "CS_OBIWAN", "CS_OBIWAN_EP3", "CS_PALPATINE", "CS_REBELS", "CS_KYLO_REN",
-	"CS_REY", "CS_VADER", "CS_YODA"
+	"CS_REY", "CS_VADER", "CS_YODA", "CS_AHSOKA", "CS_GRIEVOUS4"
 };
 
 // "CS_MACE_WINDU" (or "mace_windu") -> ANIMSTYLE_*, -1 when unknown
@@ -3950,6 +3994,10 @@ int G_AnimStyleFromCSName(const char* name)
 // style (g_animstyles.h); none with Classic or on a non-humanoid skeleton
 int G_NPCAnimStyle(const char* model, const int parsed)
 {
+	if (g_mdAnimStyleActive && G_ModelFourArms(model))
+	{
+		return ANIMSTYLE_GRIEVOUS; // (an NPC file's CS_GRIEVOUS4: he opens his arms with the sabers lit, g_grievous.c)
+	}
 	if (!g_mdAnimStyleActive || !model || BG_IsOwnSkeletonModel(model))
 	{
 		return ANIMSTYLE_DEFAULT;
@@ -4186,6 +4234,19 @@ void G_ApplyCharacterSaberStyles(gentity_t* ent)
 	}
 }
 
+// is the model of his userinfo General Grievous on his own skeleton (g_grievous.c)?
+qboolean G_ClientModelFourArms(const gentity_t* ent)
+{
+	char userinfo[MAX_INFO_STRING] = { 0 };
+
+	if (!ent || !ent->client || ent->s.number >= MAX_CLIENTS)
+	{
+		return qfalse;
+	}
+	trap->GetUserinfo(ent->s.number, userinfo, sizeof userinfo);
+	return G_ModelFourArms(G_PlayerModelString(ent->s.number, userinfo));
+}
+
 void G_SetClientAnimStyle(gentity_t* ent)
 {
 	char userinfo[MAX_INFO_STRING] = { 0 };
@@ -4196,7 +4257,10 @@ void G_SetClientAnimStyle(gentity_t* ent)
 	}
 	trap->GetUserinfo(ent->s.number, userinfo, sizeof userinfo);
 	ent->client->pers.animStyle = G_AnimStyleForClient(ent, G_PlayerModelString(ent->s.number, userinfo));
-	ent->client->ps.animStyle = ent->client->pers.animStyle;
+	if (!(G_FourArmsOut(ent) && ent->client->pers.animStyle == ANIMSTYLE_GRIEVOUS)) // (he keeps the four arms he has out)
+	{
+		ent->client->ps.animStyle = ent->client->pers.animStyle;
+	}
 }
 
 static void G_AssignClassAndScaleFromModel(gentity_t* ent, const int clientNum, char* userinfo, char* model, const size_t modelSize)
@@ -4324,7 +4388,10 @@ static void G_AssignClassAndScaleFromModel(gentity_t* ent, const int clientNum, 
 	ent->s.botclass = client->pers.nextbotclass;   // this is what cgame can see
 	client->ps.botclass = client->pers.nextbotclass; // BG_PlayerStateToEntityState(ExtraPolate) copies ps.botclass into s.botclass every frame: without this the class was 0 for clients
 	client->pers.animStyle = G_AnimStyleForClient(ent, model); // the SP animation style (g_animstyles.h / the solo player's menu choice)
-	client->ps.animStyle = client->pers.animStyle;
+	if (!(G_FourArmsOut(ent) && client->pers.animStyle == ANIMSTYLE_GRIEVOUS)) // (Grievous keeps the four arms he has out)
+	{
+		client->ps.animStyle = client->pers.animStyle;
+	}
 	G_ApplyCharacterSaberStyles(ent); // another character: its saber styles, as SP
 #ifdef _DEBUG
 	Com_Printf("SERVER: Assigned nextbotclass %d to client %d\n", client->pers.nextbotclass, clientNum);
@@ -6899,10 +6966,18 @@ qboolean G_InitPlayerLookFromPlayer(gentity_t* ent)
 		}
 	}
 
+	// General Grievous in a scene (2026-12-26): his model on the skeleton the scenes are made for
+	const qboolean scene_grievous = ent->client->NPC_class != CLASS_PROJECTION && G_FourArmsModel(pl) ? qtrue : qfalse;
+	if (scene_grievous)
+	{
+		Q_strncpyz(model_name, MD_FOUR_ARM_SCENE_MODEL, sizeof model_name);
+		custom_skin = MD_FourArmSceneSkin(custom_skin);
+	}
+
 	// the surfaces the player's NPC file turns off / on (not for the new-game character or a "model|skin" change)
 	char surf_off[1024] = {};
 	char surf_on[1024] = {};
-	if (pl->NPC_type && Q_stricmp(pl->NPC_type, "player") && !strchr(pl->NPC_type, '|'))
+	if (!scene_grievous && pl->NPC_type && Q_stricmp(pl->NPC_type, "player") && !strchr(pl->NPC_type, '|'))
 	{
 		NPC_GetSurfaceParms(pl->NPC_type, surf_off, sizeof surf_off, surf_on, sizeof surf_on);
 	}
@@ -6919,8 +6994,12 @@ qboolean G_InitPlayerLookFromPlayer(gentity_t* ent)
 		ent->client->renderInfo.customRGBA[i] = pl->client->renderInfo.customRGBA[i];
 	}
 	// the new model's own style (its NPC file); the player's menu choice still wins (G_PlayerAnimationStyleFor, DH 2026-11-02)
-	ent->client->parsedAnimationStyle = pl->client->animationstyle;
+	ent->client->parsedAnimationStyle = pl->client->parsedAnimationStyle == CS_GRIEVOUS4 ? CS_GRIEVOUS4 : pl->client->animationstyle;
 	ent->client->animationstyle = ent->s.number == 0 ? G_PlayerAnimationStyleFor(ent) : pl->client->animationstyle;
+	if (scene_grievous)
+	{
+		ent->client->parsedAnimationStyle = ent->client->animationstyle = CS_GRIEVOUS; // (two arms: the older model has no more)
+	}
 
 	if (ent->client->clientInfo.customBasicSoundDir && gi.bIsFromZone(ent->client->clientInfo.customBasicSoundDir, TAG_G_ALLOC))
 	{
@@ -8064,6 +8143,9 @@ qboolean ClientSpawn(gentity_t* ent, SavedGameJustLoaded_e e_saved_game_just_loa
 		// loading up a full save game
 		ent->client->pers.teamState.state = TEAM_ACTIVE;
 
+		// (2026-12-26) General Grievous' four arms were out when he was saved: his model is made anew below, with two
+		const qboolean four_arms = G_FourArmsOut(ent);
+
 		// increment the spawncount so the client will detect the respawn
 		client->ps.persistant[PERS_SPAWN_COUNT]++;
 		client->ps.persistant[PERS_TEAM] = client->sess.sessionTeam;
@@ -8178,6 +8260,10 @@ qboolean ClientSpawn(gentity_t* ent, SavedGameJustLoaded_e e_saved_game_just_loa
 
 		// setup sabers
 		G_ReloadSaberData(ent);
+		if (four_arms)
+		{
+			G_FourArmsReopen(ent);
+		}
 
 		// On full save-load, ensure dash / speed / communicating state is clean
 		Client_ResetCommunicatingDashAndSpeedState(client);
@@ -9328,14 +9414,27 @@ void G_BreakArm(gentity_t* ent, const int arm)
 	G_Sound(ent, CHAN_AUTO, G_SoundIndex(va("sound/player/bodyfall_human%i.wav", Q_irand(1, 3))));
 }
 
-void G_UpdateClientAnims(gentity_t* self, float animSpeedScale)
+// As SP (PM_SetAnimFinal) and as the clients draw it: one half of the body that starts the clip the other half already plays goes on
+// from its frame, so legs and arms of a swing run in step
+static float G_FrameInStep(gentity_t* self, const char* other_bone, const int first, const int last, const int time)
+{
+	float frame = 0.0f, speed = 0.0f;
+	int start = 0, end = 0, flags = 0;
+
+	return trap->G2API_GetBoneAnim(self->ghoul2, other_bone, time, &frame, &start, &end, &flags, &speed, NULL, 0)
+		&& start == first && end == last ? frame : -1.0f;
+}
+
+// time: when the clips start that he has new
+void G_UpdateClientAnims(gentity_t* self, const int time)
 {
 	static int torsoAnim;
 	static int legsAnim;
 	static int firstFrame, lastFrame;
 	static int aFlags;
 	static float animSpeed, lAnimSpeedScale;
-	qboolean setTorso = qfalse;
+	float setFrame = -1.0f; // the frame a clip begins with (-1: its first)
+	int blendTime = 0; // how long a clip blends in, as on the clients (a clip that plays backwards starts at once)
 
 	if (!self || !self->client || !self->ghoul2 || !trap->G2API_HaveWeGhoul2Models(self->ghoul2))
 	{// no ghoul2 instance (e.g. an NPC killed by a saber in the frame its model was freed): nothing to animate
@@ -9362,13 +9461,13 @@ void G_UpdateClientAnims(gentity_t* self, float animSpeedScale)
 	{
 		trap->G2API_SetBoneAnim(self->ghoul2, 0, "model_root", self->client->ps.saberLockFrame,
 			self->client->ps.saberLockFrame + 1, BONE_ANIM_OVERRIDE_FREEZE | BONE_ANIM_BLEND,
-			animSpeedScale, level.time, -1, 150);
+			1.0f, time, -1, 150);
 		trap->G2API_SetBoneAnim(self->ghoul2, 0, "lower_lumbar", self->client->ps.saberLockFrame,
 			self->client->ps.saberLockFrame + 1, BONE_ANIM_OVERRIDE_FREEZE | BONE_ANIM_BLEND,
-			animSpeedScale, level.time, -1, 150);
+			1.0f, time, -1, 150);
 		trap->G2API_SetBoneAnim(self->ghoul2, 0, "Motion", self->client->ps.saberLockFrame,
 			self->client->ps.saberLockFrame + 1, BONE_ANIM_OVERRIDE_FREEZE | BONE_ANIM_BLEND,
-			animSpeedScale, level.time, -1, 150);
+			1.0f, time, -1, 150);
 		return;
 	}
 
@@ -9382,8 +9481,13 @@ void G_UpdateClientAnims(gentity_t* self, float animSpeedScale)
 
 	if (self->client->legsAnimExecute != legsAnim || self->client->legsLastFlip != self->client->ps.legsFlip)
 	{
+		// a swing's own speed, for the legs as for the torso below: so SP and the clients play it
+		float legsSpeedScale = 1.0f;
+		PM_SaberStartTransAnim(self->s.number, self->client->ps.fd.saberAnimLevel, self->client->ps.weapon, legsAnim,
+			&legsSpeedScale, self->client->ps.userInt3, self->client->ps.PlayerEffectFlags);
+
 		animSpeed = 50.0f / G_EntAnims(self)[legsAnim].frameLerp;
-		lAnimSpeedScale = animSpeed *= animSpeedScale * BG_LedgeAnimSpeed(self->client->ps.PlayerEffectFlags, legsAnim)
+		lAnimSpeedScale = animSpeed *= legsSpeedScale * BG_LedgeAnimSpeed(self->client->ps.PlayerEffectFlags, legsAnim)
 			* BG_ForceAnimMod(self->client->ps.fd.forcePowersActive, legsAnim);
 		if (self->client->ps.userFloat3 > 0.0f)
 		{// a script's anim speed for the legs (SET_ANIM_SPEED_LOWER_FORCED), as the cgame plays it
@@ -9417,8 +9521,12 @@ void G_UpdateClientAnims(gentity_t* self, float animSpeedScale)
 		aFlags |= BONE_ANIM_BLEND;
 		//since client defaults to blend. Not sure if this will make much difference if any on server position, but it's here just for the sake of matching them.
 
+		if (self->client->legsAnimExecute != legsAnim && legsAnim == torsoAnim && self->client->torsoLastFlip == self->client->ps.torsoFlip)
+		{
+			setFrame = G_FrameInStep(self, "lower_lumbar", firstFrame, lastFrame, time);
+		}
 		trap->G2API_SetBoneAnim(self->ghoul2, 0, "model_root", firstFrame, lastFrame, aFlags, lAnimSpeedScale,
-			level.time, -1, 150);
+			time, setFrame, animSpeed < 0 ? 0 : BG_ClipBlend(self->client->ps.PlayerEffectFlags, qfalse));
 		self->client->legsAnimExecute = legsAnim;
 		self->client->legsLastFlip = self->client->ps.legsFlip;
 	}
@@ -9445,12 +9553,14 @@ tryTorso:
 		!self->noLumbar)
 	{
 		static int f;
+		float animSpeedScale = 1.0f;
 		aFlags = 0;
 		animSpeed = 0;
 
 		f = torsoAnim;
 
-		PM_SaberStartTransAnim(self->s.number, self->client->ps.fd.saberAnimLevel, self->client->ps.weapon, f, &animSpeedScale, self->client->ps.userInt3);
+		PM_SaberStartTransAnim(self->s.number, self->client->ps.fd.saberAnimLevel, self->client->ps.weapon, f, &animSpeedScale, self->client->ps.userInt3,
+			self->client->ps.PlayerEffectFlags);
 
 		animSpeed = 50.0f / G_EntAnims(self)[f].frameLerp;
 		lAnimSpeedScale = animSpeed *= animSpeedScale * BG_LedgeAnimSpeed(self->client->ps.PlayerEffectFlags, f)
@@ -9486,23 +9596,21 @@ tryTorso:
 				.numFrames;
 		}
 
+		blendTime = animSpeed < 0 ? 0 : BG_ClipBlend(self->client->ps.PlayerEffectFlags, qtrue);
+		setFrame = self->client->torsoAnimExecute != torsoAnim && torsoAnim == legsAnim
+			? G_FrameInStep(self, "model_root", firstFrame, lastFrame, time) : -1.0f;
 		trap->G2API_SetBoneAnim(self->ghoul2, 0, "lower_lumbar", firstFrame, lastFrame, aFlags, lAnimSpeedScale,
-			level.time, /*firstFrame why was it this before?*/-1, 150);
+			time, setFrame, blendTime);
+		if (BG_AnimSetIsHumanoidLike(self->localAnimIndex))
+		{
+			//only set the motion bone for humanoids.
+			trap->G2API_SetBoneAnim(self->ghoul2, 0, "Motion", firstFrame, lastFrame, aFlags, lAnimSpeedScale, time,
+				setFrame, PM_MotionBoneSnaps(self->client->torsoAnimExecute, torsoAnim) ? 0 : blendTime);
+		}
 
 		self->client->torsoAnimExecute = torsoAnim;
 		self->client->torsoLastFlip = self->client->ps.torsoFlip;
-
-		setTorso = qtrue;
 	}
-
-	if (setTorso &&
-		BG_AnimSetIsHumanoidLike(self->localAnimIndex))
-	{
-		//only set the motion bone for humanoids.
-		trap->G2API_SetBoneAnim(self->ghoul2, 0, "Motion", firstFrame, lastFrame, aFlags, lAnimSpeedScale, level.time,
-			-1, 150);
-	}
-
 }
 
 /*
@@ -9823,7 +9931,7 @@ extern qboolean G_MissionSpawnBesideTeam(const gentity_t* ent, vec3_t origin, ve
 extern void G_MissionPlayerVehicle(const gentity_t* ent, vec3_t origin, const vec3_t angles);
 extern void G_MissionPlayerSide(gentity_t* ent);
 extern void G_MissionStoryGearStart(gentity_t* ent, const gentity_t* spot);
-extern void G_MissionApplyLoadout(gentity_t* ent);
+extern void G_MissionApplyLoadout(gentity_t* ent, const gentity_t* spot);
 extern qboolean G_MissionLateStart(const gentity_t* ent);
 extern void G_MissionStoryGearSpawn(gentity_t* ent, const gentity_t* spot);
 extern void G_MissionGiveMindTrick(gentity_t* ent);
@@ -9874,6 +9982,14 @@ void ClientSpawn(gentity_t* ent)
 	{
 		saber = i & 1 ? ent->client->pers.saber2 : ent->client->pers.saber1;
 		value = Info_ValueForKey(userinfo, va("saber%i", i + 1));
+		// (2026-12-26) Grievous has a saber in each hand, whatever was picked (as G_SetSaber)
+		char fourArmsSaber[MAX_QPATH] = { 0 };
+		if (value && G_ModelFourArms(G_PlayerModelString(ent->s.number, userinfo)))
+		{
+			Q_strncpyz(fourArmsSaber, value, sizeof fourArmsSaber);
+			G_FourArmsSaberName(i, ent->client->pers.saber1, fourArmsSaber, sizeof fourArmsSaber);
+			value = fourArmsSaber;
+		}
 		if (saber && value &&
 			(Q_stricmp(value, saber) || !saber[0] || !ent->client->saber[0].model[0]))
 		{
@@ -12652,6 +12768,11 @@ spawn_done:
 			ent->health = client->ps.stats[STAT_HEALTH] = client->ps.stats[STAT_MAX_HEALTH] = 100;
 		}
 	}
+	else if (level.gametype == GT_SINGLE_PLAYER)
+	{
+		// (2026-12-26) missions as SP: he starts with full health and a full shield (below), not with MP's 125 and 25
+		ent->health = client->ps.stats[STAT_HEALTH] = client->ps.stats[STAT_MAX_HEALTH];
+	}
 	else if (client->ps.stats[STAT_MAX_HEALTH] <= 100)
 	{
 		ent->health = client->ps.stats[STAT_HEALTH] = client->ps.stats[STAT_MAX_HEALTH] * 1.25;
@@ -12677,6 +12798,10 @@ spawn_done:
 	{
 		//no armor in duel
 		client->ps.stats[STAT_ARMOR] = 0;
+	}
+	else if (level.gametype == GT_SINGLE_PLAYER)
+	{
+		client->ps.stats[STAT_ARMOR] = client->ps.stats[STAT_MAX_HEALTH];
 	}
 	else
 	{
@@ -12721,7 +12846,12 @@ spawn_done:
 
 			client->ps.torsoTimer = client->ps.legsTimer = 0;
 
-			if (client->ps.weapon == WP_SABER)
+			if (bg_spMoves)
+			{// as SP: he starts with his weapon in hand and no saber on
+				client->ps.saberHolstered = 2;
+				G_SetAnim(ent, NULL, SETANIM_BOTH, BOTH_STAND2, SETANIM_FLAG_OVERRIDE, 0);
+			}
+			else if (client->ps.weapon == WP_SABER)
 			{
 				G_SetAnim(ent, NULL, SETANIM_BOTH, BOTH_STAND1TO2,
 					SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD | SETANIM_FLAG_HOLDLESS, 0);
@@ -12740,7 +12870,7 @@ spawn_done:
 					client->ps.legsAnim = WeaponReadyAnim[client->ps.weapon];
 				}
 			}
-			client->ps.weaponstate = WEAPON_RAISING;
+			client->ps.weaponstate = bg_spMoves ? WEAPON_READY : WEAPON_RAISING;
 			client->ps.weaponTime = client->ps.torsoTimer;
 
 			if (g_spawnInvulnerability.integer)
@@ -12811,7 +12941,7 @@ spawn_done:
 		// Not if the map starts again for him (its first player came late): it waits for his spawn in that start.
 		if (!G_MissionLateStart(ent))
 		{
-			G_MissionApplyLoadout(ent);
+			G_MissionApplyLoadout(ent, spawnPoint);
 		}
 		else
 		{

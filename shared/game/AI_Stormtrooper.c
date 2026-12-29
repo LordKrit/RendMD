@@ -167,9 +167,18 @@ static void ST_DekaRolling(void)
 	shoot = qfalse;
 }
 
-static qboolean ST_DekaRollTo(vec3_t dest)
+static qboolean ST_DekaRollTo(vec3_t dest, gentity_t* target)
 {
-	NPC_SetMoveGoal(NPCS.NPC, dest, 32, qfalse, -1, NULL);
+	if (target)
+	{
+		// after him, round corners too (NPC_trail.c)
+		NPCS.NPCInfo->goalEntity = target;
+		NPCS.NPCInfo->goalRadius = 32;
+	}
+	else
+	{
+		NPC_SetMoveGoal(NPCS.NPC, dest, 32, qfalse, -1, NULL);
+	}
 	NPCS.NPCInfo->combatMove = qfalse;
 	if (!NPC_MoveToGoal(qtrue))
 	{
@@ -202,7 +211,7 @@ static qboolean ST_DekaStartRelocate(void)
 	gentity_t* self = NPCS.NPC;
 	vec3_t spot = { 0 };
 
-	if (!ST_DekaFindSpot(spot) || !ST_DekaRollTo(spot))
+	if (!ST_DekaFindSpot(spot) || !ST_DekaRollTo(spot, NULL))
 	{
 		return qfalse;
 	}
@@ -249,7 +258,7 @@ static void ST_DekaTactics(void)
 	if (!TIMER_Done(self, "dekaRelocate"))
 	{
 		if (!NAV_HitNavGoal(self->r.currentOrigin, self->r.mins, self->r.maxs, dekaRelocateSpot[self->s.number], 32,
-			qfalse) && ST_DekaRollTo(dekaRelocateSpot[self->s.number]))
+			qfalse) && ST_DekaRollTo(dekaRelocateSpot[self->s.number], NULL))
 		{
 			ST_DekaRolling();
 			return;
@@ -285,7 +294,7 @@ static void ST_DekaTactics(void)
 	{
 		vec3_t dest = { 0 };
 		VectorCopy(self->enemy->r.currentOrigin, dest);
-		if (ST_DekaRollTo(dest))
+		if (ST_DekaRollTo(dest, self->enemy))
 		{
 			TIMER_Remove(self, "dekaDeploy");
 			ST_DekaRolling();
@@ -331,6 +340,7 @@ static void ST_DekaTactics(void)
 
 static int st_engine_mode = 2;
 extern qboolean G_ExpandPointToBBox(vec3_t point, const vec3_t mins, const vec3_t maxs, int ignore, int clipmask);
+extern int PM_NPCLastMoveTime(int num); // bg_pmove.c
 #endif
 extern void AI_GroupUpdateSquadstates(AIGroupInfo_t* group, const gentity_t* member, int new_squad_state);
 extern qboolean AI_GroupContainsEntNum(const AIGroupInfo_t* group, int entNum);
@@ -343,7 +353,6 @@ extern qboolean InFront(vec3_t spot, vec3_t from, vec3_t fromAngles, float thres
 #ifdef SP_GAME
 extern cvar_t* g_allowgunnerbash;
 #endif
-extern qboolean WP_AbsorbKick(gentity_t* hitEnt, gentity_t* pusher, const vec3_t push_dir);
 extern void speaker_speech(const gentity_t* self, int speech_type, float fail_chance);
 
 #ifdef SP_GAME
@@ -463,8 +472,8 @@ void Saboteur_Decloak(gentity_t* self, const int uncloak_time)
 		{
 			//Uncloak
 			self->client->ps.powerups[PW_CLOAKED] = 0;
+			SHR_SetUncloaking(self, 2000);
 #ifdef SP_GAME
-			self->client->ps.powerups[PW_UNCLOAKING] = level.time + 2000;
 			SHR_SoundOnEnt(self, CHAN_ITEM, "sound/chars/shadowtrooper/decloak.wav");
 #else
 			G_SoundOnEnt(self, CHAN_ITEM, "sound/chars/shadowtrooper/decloak.wav");
@@ -495,8 +504,8 @@ void Saboteur_Cloak(gentity_t* self)
 			{
 				//cloak
 				self->client->ps.powerups[PW_CLOAKED] = Q3_INFINITE;
+				SHR_SetUncloaking(self, 2000);
 #ifdef SP_GAME
-				self->client->ps.powerups[PW_UNCLOAKING] = level.time + 2000;
 				SHR_SoundOnEnt(self, CHAN_ITEM, "sound/chars/shadowtrooper/cloak.wav");
 #else
 				G_SoundOnEnt(self, CHAN_ITEM, "sound/chars/shadowtrooper/cloak.wav");
@@ -1796,15 +1805,9 @@ static qboolean NPC_CheckEnemyStealth_Smart(gentity_t* target)
 
 	// If target has saber in hand and activated, we wake up even sooner.
 	if (target->client->ps.weapon == WP_SABER &&
-#ifdef SP_GAME
 		SHR_SaberActive(&target->client->ps) &&
 		target->client->ps.saberInFlight == qfalse)
 	{
-#else
-		(!target->client->ps.saberHolstered) &&
-		target->client->ps.saberInFlight == qfalse)
-	{
-#endif
 		min_dist = 100.0f;
 	}
 
@@ -1876,15 +1879,9 @@ static qboolean NPC_CheckEnemyStealth_Smart(gentity_t* target)
 
 	const qboolean saber_loud =
 		(target->client->ps.weapon == WP_SABER &&
-#ifdef SP_GAME
 			SHR_SaberActive(&target->client->ps) &&
 			target->client->ps.saberInFlight == qfalse)
 		? qtrue : qfalse;
-#else
-			(!target->client->ps.saberHolstered) &&
-			target->client->ps.saberInFlight == qfalse)
-		? qtrue : qfalse;
-#endif
 
 	const qboolean blaster_firing =
 		(target->client->ps.weapon != WP_SABER &&
@@ -2166,15 +2163,9 @@ static qboolean NPC_CheckEnemyStealth(gentity_t* target)
 
 	// If target has saber in hand and activated, we wake up even sooner even if not facing him.
 	if (target->client->ps.weapon == WP_SABER &&
-#ifdef SP_GAME
 		SHR_SaberActive(&target->client->ps) &&
 		target->client->ps.saberInFlight == qfalse)
 	{
-#else
-		(!target->client->ps.saberHolstered) &&
-		target->client->ps.saberInFlight == qfalse)
-	{
-#endif
 		min_dist = 100.0f;
 	}
 
@@ -2436,11 +2427,19 @@ static qboolean NPC_CheckEnemyStealth(gentity_t* target)
 	return qfalse;
 }
 
+// (2026-12-27) a map's name as level.mapname has it: SP keeps "yavin1b", MP "maps/yavin1b.bsp" (G_CacheMapname), so in MP
+// the exceptions for these two maps never held
+#ifdef SP_GAME
+#define ST_MAPNAME(name) name
+#else
+#define ST_MAPNAME(name) "maps/" name ".bsp"
+#endif
+
 qboolean NPC_CheckPlayerTeamStealth(void)
 {
 	gentity_t* enemy = NULL;
-	const qboolean cairn_dock1 = (Q_stricmp(level.mapname, "cairn_dock1") == 0) ? qtrue : qfalse;
-	const qboolean isYavin1b = (Q_stricmp(level.mapname, "yavin1b") == 0) ? qtrue : qfalse;
+	const qboolean cairn_dock1 = (Q_stricmp(level.mapname, ST_MAPNAME("cairn_dock1")) == 0) ? qtrue : qfalse;
+	const qboolean isYavin1b = (Q_stricmp(level.mapname, ST_MAPNAME("yavin1b")) == 0) ? qtrue : qfalse;
 
 	// (2026-12-20, Jace: an AT-ST on artus_topside "got stuck at the beginning") an NPC told to ignore enemies
 	// (ICARUS SET_IGNOREENEMIES) does not take one here either, as NPC_FindEnemy / NPC_CheckEnemy: it took a player
@@ -2541,8 +2540,8 @@ qboolean NPC_CheckPlayerTeamStealth(void)
 
 static qboolean NPC_CheckEnemiesInSpotlight(void)
 {
-	const qboolean isYavin1b = (Q_stricmp(level.mapname, "yavin1b") == 0) ? qtrue : qfalse;
-	const qboolean cairn_dock1 = (Q_stricmp(level.mapname, "cairn_dock1") == 0) ? qtrue : qfalse;
+	const qboolean isYavin1b = (Q_stricmp(level.mapname, ST_MAPNAME("yavin1b")) == 0) ? qtrue : qfalse;
+	const qboolean cairn_dock1 = (Q_stricmp(level.mapname, ST_MAPNAME("cairn_dock1")) == 0) ? qtrue : qfalse;
 
 	if (NPCS.NPC == NULL || NPCS.NPC->client == NULL || NPCS.NPCInfo == NULL)
 	{
@@ -5089,13 +5088,8 @@ static SHR_bool ST_GunExplodes(const int weapon)
 
 static void ST_SelectGunForRange(void)
 {
-#ifdef SP_GAME
 	if (!NPCS.NPC->enemy || !NPCS.NPC->client || in_camera || NPCS.NPC->client->ps.weaponTime > 0 || !TIMER_Done(NPCS.NPC, "gunSwitch"))
 	{
-#else
-	if (!NPCS.NPC->enemy || !NPCS.NPC->client || NPCS.NPC->client->ps.weaponTime > 0 || !TIMER_Done(NPCS.NPC, "gunSwitch"))
-	{
-#endif
 		return;
 	}
 	switch (NPCS.NPC->client->NPC_class)
@@ -5374,16 +5368,13 @@ void NPC_BSST_Attack(void)
 			if (enemyDist < MIN_ROCKET_DIST_SQUARED &&
 #ifdef SP_GAME
 				level.time - NPCS.NPC->lastMoveTime < 5000 &&
-				(NPCS.NPC->client->ps.weapon == WP_ROCKET_LAUNCHER
-					|| NPCS.NPC->client->ps.weapon == WP_CONCUSSION && !(NPCS.NPCInfo->scriptFlags & SCF_ALT_FIRE)
-					|| NPCS.NPC->client->ps.weapon == WP_FLECHETTE && NPCS.NPCInfo->scriptFlags & SCF_ALT_FIRE))
-			{
 #else
+				level.time - PM_NPCLastMoveTime(NPCS.NPC->s.number) < 5000 &&
+#endif
 				(NPCS.NPC->client->ps.weapon == WP_ROCKET_LAUNCHER
 					|| NPCS.NPC->client->ps.weapon == WP_CONCUSSION && !(NPCS.NPCInfo->scriptFlags & SCF_ALT_FIRE)
 					|| NPCS.NPC->client->ps.weapon == WP_FLECHETTE && NPCS.NPCInfo->scriptFlags & SCF_ALT_FIRE))
 			{
-#endif
 				enemyCS = qfalse; //not true, but should stop us from firing
 				hitAlly = qtrue; //us!
 			}
@@ -7062,13 +7053,8 @@ static void Gunner_CombatTimersUpdate(const int enemy_dist)
 			case WP_SABER:
 			{
 				// If enemy saber is NOT active, charge harder
-#ifdef SP_GAME
 				const qboolean saberActive =
 					(SHR_SaberActive(&NPCS.NPC->enemy->client->ps) == qtrue) ? qtrue : qfalse;
-#else
-				const qboolean saberActive =
-					((!NPCS.NPC->enemy->client->ps.saberHolstered) == qtrue) ? qtrue : qfalse;
-#endif
 
 				if (saberActive == qfalse)
 				{
@@ -7660,26 +7646,6 @@ void NPC_BSST_Default(void)
 			Noghri_StickTracenew(NPCS.NPC);
 		}
 	}
-
-#ifndef SP_GAME
-	if (Q_stricmp("saboteur", NPCS.NPC->NPC_type) == 0) //Makes saboteur's cloak (MP)
-	{
-		if (NPCS.NPC->health <= 0 ||
-			NPCS.NPC->client->ps.fd.forceGripBeingGripped > level.time ||
-			NPCS.NPC->painDebounceTime > level.time)
-		{
-			//taking pain or being gripped
-			Saboteur_Decloak(NPCS.NPC, 2000);
-		}
-		else if (NPCS.NPC->health > 0
-			&& NPCS.NPC->client->ps.fd.forceGripBeingGripped <= level.time
-			&& NPCS.NPC->painDebounceTime < level.time)
-		{
-			//still alive, not taking pain and not being gripped
-			Saboteur_Cloak(NPCS.NPC);
-		}
-	}
-#endif
 
 	if (!NPCS.NPC->enemy)
 	{//don't have an enemy, look for one

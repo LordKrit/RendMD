@@ -36,6 +36,7 @@ ragdoll for all, as before.
 #include "game/g_local.h"
 #ifdef SP_GAME
 #include "game/g_functions.h"
+#include "game/g_grievous.h"
 #include "cgame/cg_local.h"
 #include "ghoul2/ghoul2_gore.h"
 #include "game/md_physics.h"
@@ -87,6 +88,7 @@ typedef struct joltRag_s
 	int bolt[MDR_BONES];
 	float bone0[MDR_TURNED][3][3]; // each turned bone's axes in the world as it was made
 	float pelvisOff[3]; // the pelvis bone from the hips' middle, as made
+	qboolean rear; // Grievous' skeleton: a second pair of arms goes with the first (mdrRearBone)
 #ifdef SP_GAME
 	float handAt[3]; // the right hand, as made (a dragged body is led by it)
 #endif
@@ -445,6 +447,10 @@ static void JoltRag_Undraw(gentity_t* ent, joltRag_t& r)
 		{
 			gi.G2API_StopBoneAngles(&ent->ghoul2[ent->playerModel], mdrBoneName[b]);
 		}
+		for (int b = 0; r.rear && b < MDR_REAR; b++)
+		{
+			gi.G2API_StopBoneAngles(&ent->ghoul2[ent->playerModel], mdrRearBone[b]);
+		}
 	}
 	r.drawn = qfalse;
 }
@@ -649,6 +655,10 @@ static void JoltRag_Undraw(gentity_t* ent, joltRag_t* r)
 		for (int b = 0; b < MDR_TURNED; b++)
 		{
 			JoltRag_SetBone(ent, mdrBoneName[b], NULL, 0);
+		}
+		for (int b = 0; r->rear && b < MDR_REAR; b++)
+		{
+			JoltRag_SetBone(ent, mdrRearBone[b], NULL, 0);
 		}
 	}
 	r->set = qfalse;
@@ -1120,6 +1130,7 @@ qboolean G_JoltRag(gentity_t* ent, const vec3_t angles, const vec3_t origin)
 	{
 		r.bolt[b] = gi.G2API_AddBolt(&g2, mdrBoneName[b]);
 	}
+	r.rear = gi.G2API_AddBolt(&g2, mdrRearBone[0]) >= 0 ? qtrue : qfalse;
 	const int time = cg.time ? cg.time : level.time;
 	// the model is drawn a little higher than its origin when it is scaled (CG_Player)
 	vec3_t drawn = {};
@@ -1214,6 +1225,7 @@ static qboolean G_JoltRag(gentity_t* ent)
 	{
 		r->bolt[b] = trap->G2API_AddBolt(ent->ghoul2, 0, mdrBoneName[b]);
 	}
+	r->rear = trap->G2API_AddBolt(ent->ghoul2, 0, mdrRearBone[0]) >= 0 ? qtrue : qfalse;
 	VectorSet(angles, 0.0f, ent->client->ps.viewangles[YAW], 0.0f);
 	VectorCopy(ent->r.currentOrigin, drawn);
 	drawn[2] += JoltRag_Lift(ent);
@@ -2592,6 +2604,10 @@ void G_JoltRagRise(gentity_t* ent, const float* from)
 			{
 				gi.G2API_StopBoneAngles(&ent->ghoul2[ent->playerModel], mdrBoneName[b]);
 			}
+			for (int b = 0; G_FourArmsModel(ent) && b < MDR_REAR; b++)
+			{
+				gi.G2API_StopBoneAngles(&ent->ghoul2[ent->playerModel], mdrRearBone[b]);
+			}
 		}
 		trace_t tr = {};
 		const int mask = ent->clipmask ? ent->clipmask : MASK_NPCSOLID;
@@ -2671,6 +2687,13 @@ static void JoltRag_Show(gentity_t* ent, joltRag_t* r)
 			}
 		}
 		JoltRag_SetBone(ent, mdrBoneName[b], (const float(*)[3])m, BONE_ANGLES_REPLACE);
+		for (i = 0; r->rear && i < MDR_REAR; i++)
+		{
+			if (mdrRearAs[i] == b)
+			{
+				JoltRag_SetBone(ent, mdrRearBone[i], (const float(*)[3])m, BONE_ANGLES_REPLACE);
+			}
+		}
 	}
 	r->set = !r->body;
 	r->shown = qtrue;
@@ -2967,6 +2990,13 @@ void G_JoltRagDraw(gentity_t* ent, float* origin, const float* angles)
 			}
 		}
 		gi.G2API_SetBoneAnglesMatrix(&g2, mdrBoneName[b], m, BONE_ANGLES_REPLACE, nullptr, 0, cg.time);
+		for (int i = 0; r.rear && i < MDR_REAR; i++)
+		{
+			if (mdrRearAs[i] == b)
+			{
+				gi.G2API_SetBoneAnglesMatrix(&g2, mdrRearBone[i], m, BONE_ANGLES_REPLACE, nullptr, 0, cg.time);
+			}
+		}
 	}
 	r.drawn = qtrue;
 	// where its pelvis is in the model (turned as drawn, from the model's origin): the model goes so that it is on the hips

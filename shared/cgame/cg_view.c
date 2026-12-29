@@ -4744,23 +4744,42 @@ static void CG_ViewEntityView(void)
 	AnglesToAxis(cg.refdef.viewangles, cg.refdef.viewaxis);
 }
 
+#endif
+
 /*
 Down in a mission and waiting for a revive (g_target.c G_MissionDownThink, FLAG_DOWNED): the body lies still - the
 pmove holds his view angles (PM_AdjustAnglesForKnockdown) - but he may look around (the team, 2026-12-13). Only the
 camera turns: what the mouse or the stick has turned since he went down is added to the camera's angles, never to the
 player's. Up again (or dead), the camera swings back to where he looks.
+(2026-12-25, dennis) The same for the one who kneels reviving him, in SP and MP: his view angles are held for as long as
+BOTH_CONSOLE1 is held on him (g_combat.c G_NPCReviveThink, g_target.c G_MissionDownThink).
 */
+#ifdef SP_GAME
+extern qboolean G_PlayerReviving(); // g_combat.c
+#endif
 static void CG_DownedLook(void)
 {
 	static qboolean wasDown = qfalse;
 	static float look[2] = { 0.0f, 0.0f }; // PITCH, YAW: the camera's offset from his held view angles
 	static int lastAngles[2] = { 0, 0 };
-	usercmd_t cmd;
+	usercmd_t cmd = { 0 };
+#ifdef SP_GAME
+	float* angles = cg.refdefViewAngles;
+	const qboolean isDown = !in_camera && G_PlayerReviving() ? qtrue : qfalse;
+#else
+	float* angles = cg.refdef.viewangles;
+	const qboolean held = cgs.gametype == GT_SINGLE_PLAYER
+		&& cg.predictedPlayerState.torsoAnim == BOTH_CONSOLE1 && cg.predictedPlayerState.torsoTimer > 0 ? qtrue : qfalse;
+	// (a console he has to hold USE at plays the same anim: there the view stays held, as SP, until the anim is over)
+	static qboolean atConsole = qfalse;
+	atConsole = held && (atConsole || cg.predictedPlayerState.hackingTime) ? qtrue : qfalse;
+	const qboolean isReviving = held && !atConsole ? qtrue : qfalse;
 	const qboolean isDown = cg.snap && !(cg.snap->ps.pm_flags & PMF_FOLLOW) && !cg.demoPlayback && !in_camera
-		&& cg.predictedPlayerState.userInt3 & 1 << FLAG_DOWNED
+		&& (isReviving || cg.predictedPlayerState.userInt3 & 1 << FLAG_DOWNED)
 		&& cg.predictedPlayerState.stats[STAT_HEALTH] > 0 ? qtrue : qfalse;
+#endif
 
-	trap->GetUserCmd(trap->GetCurrentCmdNumber(), &cmd);
+	cgi_GetUserCmd(cgi_GetCurrentCmdNumber(), &cmd);
 	if (isDown)
 	{
 		if (wasDown)
@@ -4773,7 +4792,7 @@ static void CG_DownedLook(void)
 			look[PITCH] = look[YAW] = 0.0f;
 		}
 		// (up and down as far as the third person camera goes)
-		const float pitch = AngleNormalize180(cg.refdef.viewangles[PITCH]);
+		const float pitch = AngleNormalize180(angles[PITCH]);
 		if (pitch + look[PITCH] > 80.0f)
 		{
 			look[PITCH] = 80.0f - pitch;
@@ -4800,10 +4819,9 @@ static void CG_DownedLook(void)
 	wasDown = isDown;
 	lastAngles[PITCH] = cmd.angles[PITCH];
 	lastAngles[YAW] = cmd.angles[YAW];
-	cg.refdef.viewangles[PITCH] += look[PITCH];
-	cg.refdef.viewangles[YAW] = AngleNormalize360(cg.refdef.viewangles[YAW] + look[YAW]);
+	angles[PITCH] += look[PITCH];
+	angles[YAW] = AngleNormalize360(angles[YAW] + look[YAW]);
 }
-#endif
 
 // (2026-12-23) the last step, with the angles, the shakes and the field of view of this picture
 static void CG_KeepPictureOutOfWalls(void)
@@ -4939,6 +4957,7 @@ static qboolean CG_CalcViewValues(void)
 		//player's center and angles
 		VectorCopy(ps->origin, cg.refdef.vieworg);
 		VectorCopy(ps->viewangles, cg.refdefViewAngles);
+		CG_DownedLook(); // (he revives someone: the camera turns, his body doesn't)
 #else
 		if (cg.predictedPlayerState.m_iVehicleNum && !cg.predictedPlayerState.generic1)
 		{

@@ -267,6 +267,12 @@ static void CL_VoipPlayerName(const int clientNum, char* out, const int outSize)
 	Q_strncpyz(out, info[0] ? Info_ValueForKey(info, "n") : "", outSize);
 }
 
+// a spectator stands nowhere in the game: his voice has no direction (2026-12-25)
+static qboolean CL_VoipIsSpectator(const int clientNum)
+{
+	return atoi(Info_ValueForKey(CL_VoipPlayerInfo(clientNum), "t")) == TEAM_SPECTATOR ? qtrue : qfalse;
+}
+
 static qboolean CL_VoipIsMuted(const int clientNum)
 {
 	if (clientNum < 0 || clientNum >= MAX_CLIENTS || !voip.muted[clientNum])
@@ -625,7 +631,7 @@ static void CL_VoipPlay(const int stream, const short* pcm, const int n, const i
 	if (stream < MAX_CLIENTS)
 	{
 		volume *= voip.playerVolume[stream];
-		if ((target == VOIP_TARGET_NEAR || cl_voip3D->integer) && cls.state == CA_ACTIVE)
+		if ((target == VOIP_TARGET_NEAR || cl_voip3D->integer) && cls.state == CA_ACTIVE && !CL_VoipIsSpectator(stream))
 		{
 			int left = 255, right = 255;
 			S_SpatializeOrigin(s_entityPosition[stream], 255, &left, &right, CHAN_VOICE_ATTEN);

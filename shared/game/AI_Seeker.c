@@ -762,6 +762,11 @@ static void Seeker_FollowPlayer(void)
 	else
 	{
 		target = FindClosestPlayer(NPCS.NPC->r.currentOrigin, NPCS.NPC->client->playerTeam);
+		if (!target)
+		{
+			// SP's flies around the player, whatever his side is: the training remote (TEAM_FREE) hung still in the air here
+			target = FindClosestPlayer(NPCS.NPC->r.currentOrigin, -1);
+		}
 	}
 
 	if (!target)

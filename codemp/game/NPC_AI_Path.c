@@ -32,6 +32,8 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "b_local.h"
 #include "g_nav.h"
 
+extern qboolean NPC_TryJump_Pos(const vec3_t pos, float max_xy_dist, float max_z_diff); // NPC_move.c
+
 // bot route (ai_wpnav.c)
 extern wpobject_t* gWPArray[MAX_WPARRAY_SIZE];
 
@@ -448,11 +450,22 @@ qboolean NPC_WPRoute_Direction(gentity_t* self, const vec3_t goal, vec3_t dir)
 		return qfalse;
 	}
 
-	// jump up to waypoints that are higher (force jump if the route needs it, bots do the same)
+	// jump up to waypoints that are higher: whoever can leap (SCF_NAV_CAN_JUMP) leaps onto it as on SP's paths, the others hop
 	if (toNode[2] > 40.0f && flatDist < 160.0f && self->client->ps.groundEntityNum != ENTITYNUM_NONE
 		&& self->NPC && !(self->NPC->scriptFlags & SCF_NO_ACROBATICS))
 	{
-		NPCS.ucmd.upmove = 127;
+		if (!NPC_TryJump_Pos(gWPArray[p->nodes[p->pos]]->origin, 0, 0))
+		{
+			NPCS.ucmd.upmove = 127;
+		}
+		else if (self->NPC->jumpTime)
+		{
+			if (level.gametype == GT_SINGLE_PLAYER)
+			{
+				self->NPC->aiFlags |= NPCAI_JUMP; // (nobody steers him in the air: NPC_MoveToGoal)
+			}
+			self->client->ps.groundEntityNum = ENTITYNUM_NONE; // (NPC_Jumping takes the ground for the landing)
+		}
 	}
 
 	VectorCopy(toNode, dir);
@@ -582,10 +595,9 @@ void NPC_WPPatrol_Think(gentity_t* self)
 }
 
 /*
-NPC_WPAfterBehavior (2026-11-26, after Warzone's NPC_GetOffPlayer and our bots' lift waiting, bot_lift_wait)
+NPC_WPAfterBehavior (2026-11-26, after our bots' lift waiting, bot_lift_wait)
 
 Runs after the NPC's behaviour each think (MP):
-- standing on someone's head (a player or NPC): he steps off, away from him;
 - walking a bot route whose next waypoint is 80+ up or down over a lift (func_plat, or a func_door that moves up and
   down) within 256: he waits until the lift is at his level and still, gets on, stands still while it moves.
   A lift that doesn't come within 10 s (a button works it?) is let be for 10 s.
@@ -704,35 +716,10 @@ static qboolean NPC_WPLiftWait(const gentity_t* self, const npcPath_t* p)
 void NPC_WPAfterBehavior(gentity_t* self, usercmd_t* cmd)
 {
 	const int n = self ? self->s.number : 0;
-	int ge = 0;
 
 	if (!self || !self->client || !self->NPC || n < MAX_CLIENTS || n >= MAX_GENTITIES || self->health <= 0
-		|| self->client->ps.m_iVehicleNum || self->client->NPC_class == CLASS_VEHICLE)
-	{
-		return;
-	}
-
-	// standing on someone's head: step off, away from him
-	ge = self->client->ps.groundEntityNum;
-	if (ge >= 0 && ge < ENTITYNUM_WORLD && g_entities[ge].inuse && g_entities[ge].client && g_entities[ge].health > 0)
-	{
-		vec3_t away = { 0 }, fwd = { 0 }, right = { 0 }, ang = { 0 };
-
-		VectorSubtract(self->r.currentOrigin, g_entities[ge].r.currentOrigin, away);
-		away[2] = 0.0f;
-		if (VectorNormalize(away) < 1.0f)
-		{
-			VectorSet(away, n & 1 ? 1.0f : -1.0f, 0.0f, 0.0f);
-		}
-		VectorSet(ang, 0.0f, self->client->ps.viewangles[YAW], 0.0f);
-		AngleVectors(ang, fwd, right, NULL);
-		cmd->forwardmove = (signed char)(DotProduct(away, fwd) * 127.0f);
-		cmd->rightmove = (signed char)(DotProduct(away, right) * 127.0f);
-		VectorClear(self->client->ps.moveDir); // (the keys count)
-		return;
-	}
-
-	if (!NPC_WPRoute_Enabled() || gWPNum <= 0)
+		|| self->client->ps.m_iVehicleNum || self->client->NPC_class == CLASS_VEHICLE
+		|| !NPC_WPRoute_Enabled() || gWPNum <= 0)
 	{
 		return;
 	}

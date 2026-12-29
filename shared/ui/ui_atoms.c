@@ -211,6 +211,12 @@ qboolean UI_ConsoleCommand()
 
 	const char* cmd = UI_Argv(0);
 
+	if (Q_stricmp(cmd, "ui_cache") && Q_stricmp(cmd, "levelselect") && Q_stricmp(cmd, "ui_teamOrders")
+		&& Q_stricmp(cmd, "ui_report") && Q_stricmp(cmd, "ui_load") && Q_stricmp(cmd, "ui_openmenu"))
+	{
+		return qfalse; // a command of the game: it comes by here on its way, and Menu_Cache loaded a picture of the menu for it in the middle of a fight
+	}
+
 	// ensure minimum menu data is available
 	Menu_Cache();
 

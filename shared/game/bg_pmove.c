@@ -61,6 +61,8 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "game/bstate.h"
 #include "game/bg_public.h"
 #include <qcommon/qcommon.h>
+#include "game/md_stance.h"
+#include "game/md_force.h"
 
 extern qboolean G_DoDismemberment(gentity_t* self, vec3_t point, int mod, int hit_loc,
 	qboolean force = qfalse);
@@ -168,9 +170,9 @@ static animFlags_t PM_Animationstyletable(const pmove_t* pm)
 	if (MATCH(CS_CLONETROOPER))   flags.isCloneTrooper = qtrue;
 	if (MATCH(CS_DARKFORCES2))    flags.isDarkForces2 = qtrue;
 	if (MATCH(CS_COUNT_DOOKU))    flags.isCountDooku = qtrue;
-	if (MATCH(CS_GALEN_MAREK))    flags.isGalenMarek = qtrue;
+	if (MATCH(CS_GALEN_MAREK) || MATCH(CS_AHSOKA)) flags.isGalenMarek = qtrue; // Ahsoka moves as he does, with her own clips
 	if (MATCH(CS_QUI_GON_JINN))   flags.isQuiGonJinn = qtrue;
-	if (MATCH(CS_GRIEVOUS))       flags.isGrievous = qtrue;
+	if (MATCH(CS_GRIEVOUS) || MATCH(CS_GRIEVOUS4)) flags.isGrievous = qtrue; // (four arms: with his four-armed clips)
 	if (MATCH(CS_JANGO))          flags.isJango = qtrue;
 	if (MATCH(CS_KOTOR))          flags.isKotor = qtrue;
 	if (MATCH(CS_LUKE_SKYWALKER)) flags.isLukeSkywalker = qtrue;
@@ -257,6 +259,8 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include <stdlib.h>
 #include <math.h>
 #include "game/bg_weapons.h"
+#include "game/md_stance.h"
+#include "game/md_force.h"
 #define BACK_STAB_DISTANCE 128
 #define PM_SMASHDOWN_TURTLE_MS		1500	// an enemy holding block this long is turtling
 #define PM_SMASHDOWN_CROWD_RANGE	200.0f	// enemies this close count as "surrounded"
@@ -264,7 +268,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #ifndef _CGAME
 extern saberMoveName_t PM_DoAI_Fake(const int curmove);
 extern int Bot_ShoveMove(const int clientNum);
-extern int Next_Kill_Attack_Move_Check[MAX_GENTITIES];
 #endif
 extern qboolean PM_AdjustAngleForWallJump(playerState_t* ps, usercmd_t* ucmd, const qboolean doMove);
 extern qboolean PM_AdjustAngleForWallRun(playerState_t* ps, usercmd_t* ucmd, const qboolean doMove);
@@ -274,10 +277,6 @@ extern qboolean PM_AdjustAnglesForKnockdown(playerState_t* ps, usercmd_t* ucmd);
 extern qboolean PM_AdjustAnglesForLongJump(playerState_t* ps, usercmd_t* ucmd);
 extern qboolean PM_BounceAnim(const int anim);
 extern qboolean PM_CanAimGun(void);
-#ifndef _CGAME
-extern qboolean PM_Can_Do_Kill_Lunge(void);
-extern qboolean PM_Can_Do_Kill_Lunge_back(void);
-#endif
 static saberMoveName_t PM_CheckPullAttack(void);
 #ifndef _CGAME
 extern qboolean PM_GoingToAttackDown(const playerState_t* ps);
@@ -286,17 +285,8 @@ extern void PM_HandleGunnerAim(qboolean is_walking_and_blocking);
 extern qboolean PM_InAttackRoll(const int anim);
 extern qboolean PM_IsInBlockingAnim(const int move);
 extern qboolean PM_KnockAwayStaffAndDuels(const int move);
-#ifndef _CGAME
-static saberMoveName_t PM_NPCSmartDFAMove(void);
-static qboolean PM_NPCSmartDFAWanted(void);
-extern saberMoveName_t PM_NPC_Force_Leap_Attack(void);
-#endif
 extern void PM_RemoveGunnerAimFlag(qboolean removeFlag);
 extern saberMoveName_t PM_SaberAnimTransitionMove(const saberMoveName_t curmove, const saberMoveName_t newmove);
-static saberMoveName_t PM_SaberAttackForMovement(const int curmove);
-#ifndef _CGAME
-extern int PM_SaberBackflipAttackMove(void);
-#endif
 extern qboolean PM_SaberInbackblock(const int move);
 extern void PM_SaberLockBreak(playerState_t* genemy, const saberLockResult_t result, const int frame_strength);
 static void PM_SaberLocked(void);
@@ -304,27 +294,16 @@ static qboolean PM_SaberPowerCheck(void);
 extern qboolean PM_SaberReturnAnim(const int anim_in);
 extern qboolean PM_SaberStyleActive(void);
 extern animFlags_t PM_SaberStyleFlags(void);
-static qboolean PM_SaberThrowable(void);
-static saberMoveName_t PM_SingleSmashdownMove(void);
 static qboolean PM_SmashdownWorthIt(void);
 extern void PM_WallRunChain(playerState_t* ps, const usercmd_t* ucmd);
 #ifndef _CGAME
 extern qboolean WP_SaberAIFeintWanted(gentity_t* npc);
 #endif
-extern qboolean G_CheckEnemyPresence(const int dir, const float radius);
-extern saberMoveName_t PM_AttackMoveForQuad(const int quad);
-static qboolean PM_CanBackstab(void);
-extern saberMoveName_t PM_CheckPlayerAttackFromParry(const int curmove);
-extern saberMoveName_t PM_CheckStabDown(void);
 static qboolean PM_EnemyCloseEnoughForNormalKata(void);
-static qboolean PM_InSecondarySaberStyle(void);
 static qboolean PM_KataEnemyDistance(float* dist, float* dz, float* dot);
-#ifdef _CGAME
-extern int PM_SaberBackflipAttackMove(void);
-#else
+#ifndef _CGAME
 static const gentity_t* PM_KataEnemyEnt(void);
 #endif
-static saberMoveName_t PM_SaberJumpAttackMove2(void);
 extern int PM_SaberLockPushStrength(const playerState_t* ps);
 extern qboolean PM_SaberStyleHasAnim(const int anim);
 static void PM_SetAnimFrame(playerState_t* gent, const int frame);
@@ -332,7 +311,6 @@ static void PM_SetAnimFrame(playerState_t* gent, const int frame);
 static int PM_SmashdownEnemiesNear(const gentity_t* enemy, const float range);
 #endif
 extern saberMoveName_t pm_block_the_attack(const int move);
-static int PM_SaberDualJumpAttackMove(void);
 
 #define MAX_WEAPON_CHARGE_TIME 5000
 
@@ -348,12 +326,7 @@ extern float PM_WalkableGroundDistance(void);
 extern saberInfo_t* BG_MySaber(int clientNum, int saberNum);
 extern void PM_SetMeleeBlock(void);
 extern qboolean PM_InButterfly(int anim);
-#ifndef _CGAME
-extern qboolean G_ScriptForcesTorsoAnim(int entNum); // g_ICARUScb.c
-#endif
 extern qboolean BG_FullBodyCowerAnim(int anim);
-extern qboolean PM_ThrownSaberInAir(void);
-extern int PM_ThrownSaberAnim(void);
 pml_t pml;
 
 bgEntity_t* pm_entSelf = NULL;
@@ -531,13 +504,13 @@ int forcePowerNeeded[NUM_FORCE_POWER_LEVELS][NUM_FORCE_POWERS] =
 
 /*
 SP's numbers in MP (dennis 2026-12-24): what the Force costs, gives and lasts (bg_spForce), rolling, steering in a jump and
-the jetpack's fuel (bg_spMoves), the weapons (BG_MissionWeaponsSP). Each has a server setting - g_missionSPForce,
-g_missionSPMoves, g_missionSPWeapons: 0 = MP's own numbers, 1 = SP's in missions, 2 = SP's in every game type. They are part
+the jetpack's fuel (bg_spMoves), the weapons (BG_MissionWeaponsSP), the saber fight (bg_spSaber). Each has a server setting -
+g_missionSPForce, g_missionSPMoves, g_missionSPWeapons, g_missionSPSaber: 0 = MP's own numbers, 1 = SP's in missions, 2 = SP's in every game type. They are part
 of the predicted move, so the game (G_CacheGametype) and every player's game (CG_ParseServerinfo) call this alike.
 */
-int bg_spForce = 0, bg_spMoves = 0;
+int bg_spForce = 0, bg_spMoves = 0, bg_spSaber = 0;
 
-void BG_SPNumbers(const int gametype, const int weapons, const int force, const int moves)
+void BG_SPNumbers(const int gametype, const int weapons, const int force, const int moves, const int saber)
 {
 	static const struct
 	{
@@ -566,6 +539,7 @@ void BG_SPNumbers(const int gametype, const int weapons, const int force, const 
 
 	bg_spForce = force > (mission ? 0 : 1);
 	bg_spMoves = moves > (mission ? 0 : 1);
+	bg_spSaber = saber > (mission ? 0 : 1);
 	pm_accelerate = bg_spMoves ? 12.0f : 10.0f; // (SP's; the NPCs have it always: pm_npcAccelerate)
 	pm_airaccelerate = bg_spMoves ? 4.0f : 1.0f; // (SP's; also on ice)
 	BG_MissionWeaponData(weapons > (mission ? 0 : 1));
@@ -778,12 +752,48 @@ static int PM_OwnGunAnim(const int anim)
 }
 
 // The stand with fists, as SP (PM_Footsteps, PM_TorsoAnimation): BOTH_MD_CIN_1, Yoda his stand with the stick. A
-// model whose set has no such clip (droids, creatures) keeps MP's BOTH_STAND6.
+// model whose set has no such clip (howler, mine monster) stands in its plain stand, as in SP (2026-12-27)
 static int PM_FistsStandAnim(void)
 {
 	const int anim = pm->ps->animStyle == ANIMSTYLE_YODA ? BOTH_STANDYODA_STICK : BOTH_MD_CIN_1;
 
-	return pm->animations && pm->animations[anim].numFrames > 0 ? anim : BOTH_STAND6;
+	if (pm->animations && pm->animations[anim].numFrames > 0)
+	{
+		return anim;
+	}
+	return pm->animations && pm->animations[BOTH_STAND1].numFrames > 0 ? BOTH_STAND1 : BOTH_STAND6;
+}
+
+// (2026-12-26) The NPCs whose upper body goes by SP's rules (PM_NPCTorsoAnimation), in every game type: everyone on the
+// human skeleton with a gun, a staff, bare fists or empty hands, and the hazard trooper, the assassin droid, the super
+// battle droid, the droideka and Galak in his armour. The saber, vehicles and the jetpack have code of their own. (An
+// NPC's disruptor is in MP's zoom mode while he snipes: SP's sniper stands and aims the same way with and without it)
+static qboolean PM_SPNPCTorso(void)
+{
+#ifndef _CGAME // (the client's prediction moves players only)
+	if (pm->ps->clientNum < MAX_CLIENTS || !pm_entSelf || !pm->animations
+		|| pm->ps->weapon > WP_BRYAR_OLD || pm->ps->weapon == WP_SABER
+		|| pm->ps->pm_type != PM_NORMAL && pm->ps->pm_type != PM_FLOAT
+		|| pm->ps->stats[STAT_HEALTH] <= 0 || pm->ps->m_iVehicleNum)
+	{
+		return qfalse;
+	}
+	switch (pm_entSelf->s.NPC_class)
+	{
+	case CLASS_VEHICLE:
+		return qfalse;
+	case CLASS_HAZARD_TROOPER:
+	case CLASS_ASSASSIN_DROID:
+	case CLASS_DROIDEKA:
+	case CLASS_SBD:
+	case CLASS_GALAKMECH:
+		return qtrue;
+	default:
+		return BG_AnimSetIsHumanoidLike(pm_entSelf->localAnimIndex);
+	}
+#else
+	return qfalse;
+#endif
 }
 
 // The back flip of a jump backwards: SP picks one of the three by chance (PM_PickAnim), of those the set has. MP
@@ -795,52 +805,10 @@ static int PM_BackFlipAnim(void)
 	return pm->animations && pm->animations[anim].numFrames > 0 ? anim : BOTH_FLIP_BACK1;
 }
 
-// How long the legs stay in what they play at a landing. SP holds a landing for the length of its clip (BOTH_LAND1:
-// 0.36 s, the side landings 0.15 s) unless a step ends it earlier (PM_Footsteps); Raven's MP cut every landing to
-// TIMER_LAND, 130 ms, so the figure was upright again before it had bent its knees. Other anims keep TIMER_LAND.
-static int PM_LandingHoldTime(void)
-{
-	const int anim = pm->ps->legsAnim;
-
-	if (PM_LandingAnim(anim) && pm->animations && anim >= 0 && anim < MAX_ANIMATIONS && pm->animations[anim].numFrames > 1)
-	{
-		const int clipTime = (int)((pm->animations[anim].numFrames - 1) * fabs((float)pm->animations[anim].frameLerp));
-
-		return clipTime > TIMER_LAND ? clipTime : TIMER_LAND;
-	}
-	return TIMER_LAND;
-}
-
-// The landing after a plain jump, as SP (PM_GetLandingAnim): by the jump the legs are in - a jump to the side lands
-// with the landing of that side, a jump backwards with the backwards one; these three have no version of a set.
-// Everything else lands with BOTH_LAND1 in the character's own version (Anakin: BOTH_LAND1_ANI).
-static int PM_PlainLandingAnim(void)
-{
-	switch (BG_UnstyleAnim(pm->ps->legsAnim))
-	{
-	case BOTH_JUMPLEFT1:
-	case BOTH_INAIRLEFT1:
-		return BOTH_LANDLEFT1;
-	case BOTH_JUMPRIGHT1:
-	case BOTH_INAIRRIGHT1:
-		return BOTH_LANDRIGHT1;
-	case BOTH_JUMPBACK1:
-	case BOTH_INAIRBACK1:
-		return BOTH_LANDBACK1;
-	default:
-		break;
-	}
-	if ((pm->ps->pm_flags & PMF_BACKWARDS_JUMP) != 0)
-	{
-		return BOTH_LANDBACK1;
-	}
-	return BG_StyleAnim(pm->ps->animStyle, pm->animations, BOTH_LAND1);
-}
-
 // A weapon pose on the torso, the character's own version of it. Already in that one: nothing - the callers compare
 // the torso anim with the plain pose, and setting it again would start it again every frame. (An anim the torso or
 // the legs play already is passed on as it is: PM_GetWeaponReadyAnim gives the torso's own anim back while aiming.)
-void PM_StartGunTorsoPose(const int anim)
+static void PM_StartGunTorsoPose(const int anim)
 {
 	if (pm->ps->torsoTimer == -1)
 	{// (2026-12-17) a script's held torso anim (SET_ANIM_HOLDTIME -1) plays on, as in SP: its PM_TorsoAnimation sets
@@ -863,7 +831,7 @@ void PM_StartGunTorsoPose(const int anim)
 	PM_StartTorsoAnim(own);
 }
 
-animNumber_t PM_GetWeaponAimAnim(void)
+static animNumber_t PM_GetWeaponAimAnim(void)
 {
 	if (PM_BattleDroidHipGun(pm->ps->weapon))
 	{
@@ -999,6 +967,10 @@ static animNumber_t QINLINE PM_GetWeaponReadyAnim(void)
 		// Walking + blocking → handle gunner aim
 		if (is_walking_and_blocking == qtrue)
 		{
+			if (PM_CanAimGun() && !pm->ps->weaponTime)
+			{
+				PM_StartGunTorsoPose(PM_GetWeaponAimAnim());
+			}
 			PM_HandleGunnerAim(qtrue);
 			// Return the current torso animation instead.
 			return pm->ps->torsoAnim;
@@ -1055,15 +1027,35 @@ static animNumber_t QINLINE PM_GetWeaponReadyAnim(void)
 static int PM_SPReadyPoseNPC(void);
 static int PM_SPReadyPosePlayer(void);
 static int PM_SPReadyPoseDucked(void);
+static int PM_SPDualStanceJKA(void);
 static qboolean PM_MoveIsNPC(void);
 static int PM_KeepStyleAnim(int anim);
 
-int PM_ReadyPoseForSaberAnimLevel(void)
+// The stance of his saber style, whether the blade is lit or not
+int PM_SaberStyleStance(void)
 {
-	int anim = BOTH_STAND2;
 	const saberInfo_t* saber1 = BG_MySaber(pm->ps->clientNum, 0);
 	const saberInfo_t* saber2 = BG_MySaber(pm->ps->clientNum, 1);
 
+	if (saber1
+		&& saber1->readyAnim != -1)
+	{
+		return saber1->readyAnim;
+	}
+
+	if (saber2
+		&& saber2->readyAnim != -1)
+	{
+		return saber2->readyAnim;
+	}
+
+	// SP's AMD-mode ready pose (DH 2026-11-02): NPCs and bots (MP's AI opponents) as SP's NPCs, players as SP's
+	// player; played as SP picks it (no generic style swap), the style's own stances come from SP's choices
+	return PM_KeepStyleAnim(PM_MoveIsNPC() ? PM_SPReadyPoseNPC() : PM_SPReadyPosePlayer());
+}
+
+int PM_ReadyPoseForSaberAnimLevel(void)
+{
 	if (!pm->ps->saberEntityNum)
 	{
 		//lost it
@@ -1075,30 +1067,7 @@ int PM_ReadyPoseForSaberAnimLevel(void)
 		return BOTH_STAND1;
 	}
 
-	if (PM_BoltBlockingAnim(pm->ps->torsoAnim)
-		|| PM_SaberInBounce(pm->ps->saberMove))
-	{
-		//
-	}
-	else
-	{
-		if (saber1
-			&& saber1->readyAnim != -1)
-		{
-			return saber1->readyAnim;
-		}
-
-		if (saber2
-			&& saber2->readyAnim != -1)
-		{
-			return saber2->readyAnim;
-		}
-
-		// SP's AMD-mode ready pose (DH 2026-11-02): NPCs and bots (MP's AI opponents) as SP's NPCs, players as SP's
-		// player; played as SP picks it (no generic style swap), the style's own stances come from SP's choices
-		anim = PM_KeepStyleAnim(PM_MoveIsNPC() ? PM_SPReadyPoseNPC() : PM_SPReadyPosePlayer());
-	}
-	return anim;
+	return PM_SaberStyleStance();
 }
 
 // SP has no separate idle pose: standing with the saber on is its ready pose (SP PM_Footsteps and PM_SetSaberMove LS_READY,
@@ -1216,6 +1185,7 @@ static int PM_KeepStyleAnim(const int anim)
 }
 
 static qboolean PM_MoveClass(int npcClass, int botClass);
+static qboolean PM_IsCreatureOf(int npcClass, int botClass);
 
 // ======================================================================
 // SP's ready poses in AMD mode (SP bg_pmove.cpp PM_ReadyPoseForSaberAnimLevel / ...NPC / ...Ducked, DH 2026-11-02:
@@ -1484,6 +1454,10 @@ static int PM_SPReadyPoseNPC(void)
 	{
 		return BOTH_STAND2;
 	}
+	if (pm->ps->animStyle == ANIMSTYLE_GRIEVOUS4)
+	{
+		return PM_SPDualStanceJKA(); // (2026-12-26) as the player's, PM_SPReadyPosePlayer
+	}
 	if (PM_RealisticBlocking())
 	{
 		return PM_SPReadyPoseNPCRealistic(flags, styleOn, enemyFar);
@@ -1523,6 +1497,10 @@ static int PM_SPReadyPosePlayer(void)
 	{
 		return PM_SPReadyPoseDucked();
 	}
+	if (pm->ps->animStyle == ANIMSTYLE_GRIEVOUS4)
+	{
+		return PM_SPDualStanceJKA(); // (2026-12-26) four sabers lit: the one stance for them (his BOTH_STAND1 is the one with none lit)
+	}
 	if (PM_RealisticBlocking())
 	{
 		if (PM_MoveClass(CLASS_SITHLORD, BCLASS_SITHLORD))
@@ -1554,104 +1532,50 @@ int PM_BlockingPoseForSaberAnimLevelSingleAMD(void);
 
 int PM_BlockingPoseForsaber_anim_levelSingle(void)
 {
-	int anim = PM_ReadyPoseForSaberAnimLevel();
-
-	if (pm->ps->fd.blockPoints < BLOCKPOINTS_DANGER)
-	{// too tired to block: the ready pose (this returned 0 = BOTH_1CRUFTFORGIL, a real anim in the MD set)
-		return anim;
-	}
-
 	if (PM_InKnockDown(pm->ps) || PM_InSlapDown(pm->ps) || PM_InRoll(pm->ps))
 	{// leave the torso as it is
 		return pm->ps->torsoAnim;
 	}
 
-	if (PM_BoltBlockingAnim(pm->ps->torsoAnim)
-		|| PM_SaberInBounce(pm->ps->saberMove))
-	{
-		//
-	}
-	else
-	{
-		{
-			// SP AMD mode (MD MP always plays as g_SerenityJediEngineMode 2), for NPCs and bots too as in SP (SP's pose keeps
-			// the ready pose while jumping)
-			anim = PM_KeepStyleAnim(PM_BlockingPoseForSaberAnimLevelSingleAMD());
-		}
-	}
-	return anim;
+	// SP AMD mode (MD MP always plays as g_SerenityJediEngineMode 2), for NPCs and bots too as in SP (SP's pose keeps
+	// the ready pose while jumping), however tired he is
+	return PM_KeepStyleAnim(PM_BlockingPoseForSaberAnimLevelSingleAMD());
 }
 int PM_BlockingPoseForSaberAnimLevelDualAMD();
 
 int PM_BlockingPoseForsaber_anim_levelDual(void)
 {
 	//Sets your saber block position based on your current movement commands.
-	int anim = PM_ReadyPoseForSaberAnimLevel();
-
-	if (pm->ps->fd.blockPoints < BLOCKPOINTS_DANGER)
-	{// too tired to block: the ready pose (this returned 0 = BOTH_1CRUFTFORGIL, a real anim in the MD set)
-		return anim;
-	}
-
 	if (PM_InKnockDown(pm->ps) || PM_InSlapDown(pm->ps) || PM_InRoll(pm->ps))
 	{// leave the torso as it is
 		return pm->ps->torsoAnim;
 	}
 
-	if (PM_BoltBlockingAnim(pm->ps->torsoAnim)
-		|| PM_SaberInBounce(pm->ps->saberMove))
+	if (pm->ps->fd.saberAnimLevel != SS_DUAL)
 	{
-		//
+		return PM_BlockingPoseForsaber_anim_levelSingle();
 	}
-	else if (pm->ps->fd.saberAnimLevel != SS_DUAL)
-	{
-		anim = PM_BlockingPoseForsaber_anim_levelSingle();
-	}
-	else
-	{
-		{
-			// SP AMD mode (MD MP always plays as g_SerenityJediEngineMode 2), for NPCs and bots too as in SP (SP's pose keeps
-			// the ready pose while jumping)
-			anim = PM_KeepStyleAnim(PM_BlockingPoseForSaberAnimLevelDualAMD());
-		}
-	}
-	return anim;
+	// SP AMD mode (MD MP always plays as g_SerenityJediEngineMode 2), for NPCs and bots too as in SP (SP's pose keeps
+	// the ready pose while jumping), however tired he is
+	return PM_KeepStyleAnim(PM_BlockingPoseForSaberAnimLevelDualAMD());
 }
 int PM_BlockingPoseForSaberAnimLevelStaffAMD(void);
 
 int PM_BlockingPoseForsaber_anim_levelStaff(void)
 {
 	//Sets your saber block position based on your current movement commands.
-	int anim = PM_ReadyPoseForSaberAnimLevel();
-
-	if (pm->ps->fd.blockPoints < BLOCKPOINTS_DANGER)
-	{// too tired to block: the ready pose (this returned 0 = BOTH_1CRUFTFORGIL, a real anim in the MD set)
-		return anim;
-	}
-
 	if (PM_InKnockDown(pm->ps) || PM_InSlapDown(pm->ps) || PM_InRoll(pm->ps))
 	{// leave the torso as it is
 		return pm->ps->torsoAnim;
 	}
 
-	if (PM_BoltBlockingAnim(pm->ps->torsoAnim)
-		|| PM_SaberInBounce(pm->ps->saberMove))
+	if (pm->ps->fd.saberAnimLevel != SS_STAFF)
 	{
-		//
+		return PM_BlockingPoseForsaber_anim_levelSingle();
 	}
-	else if (pm->ps->fd.saberAnimLevel != SS_STAFF)
-	{
-		anim = PM_BlockingPoseForsaber_anim_levelSingle();
-	}
-	else
-	{
-		{
-			// SP AMD mode (MD MP always plays as g_SerenityJediEngineMode 2), for NPCs and bots too as in SP (SP's pose keeps
-			// the ready pose while jumping)
-			anim = PM_KeepStyleAnim(PM_BlockingPoseForSaberAnimLevelStaffAMD());
-		}
-	}
-	return anim;
+	// SP AMD mode (MD MP always plays as g_SerenityJediEngineMode 2), for NPCs and bots too as in SP (SP's pose keeps
+	// the ready pose while jumping), however tired he is
+	return PM_KeepStyleAnim(PM_BlockingPoseForSaberAnimLevelStaffAMD());
 }
 
 static qboolean PM_DoSlowFall(void)
@@ -2579,7 +2503,11 @@ static void PM_Friction(void)
 #endif
 	}
 	// If on a client then there is no friction
+#ifdef SP_GAME
 	else if (pm->ps->groundEntityNum < MAX_CLIENTS)
+#else
+	else if (pm->ps->groundEntityNum < MAX_CLIENTS && !PM_SPMoves()) // (SP never comes here but out of water)
+#endif
 	{
 		drop = 0;
 	}
@@ -2656,7 +2584,8 @@ static void PM_Accelerate(vec3_t wishdir, const float wishspeed, const float acc
 	}
 	float accelspeed = accel * pml.frametime * wishspeed;
 #else
-		if (addspeed <= 0 && pm->ps->clientNum < MAX_CLIENTS)
+		// as SP: who goes faster than he wants to glides, only the ground slows him. What people ride keeps MP's brake
+		if (addspeed <= 0 && (pm->ps->clientNum < MAX_CLIENTS || !pm_entSelf || pm_entSelf->s.NPC_class != CLASS_VEHICLE))
 		{
 			return;
 		}
@@ -2936,6 +2865,7 @@ qboolean PM_InLedgeMove(const int anim)
 	case BOTH_LEDGE_GRAB:
 	case BOTH_LEDGE_GRAB_GALEN:
 	case BOTH_LEDGE_HOLD:
+	case BOTH_LEDGE_HOLD_JKA:
 	case BOTH_LEDGE_HOLD_GALEN:
 	case BOTH_LEDGE_HOLD_IDLE_GALEN:
 	case BOTH_LEDGE_LEFT:
@@ -2972,6 +2902,7 @@ qboolean In_LedgeIdle(const int anim)
 	case BOTH_LEDGE_GRAB:
 	case BOTH_LEDGE_GRAB_GALEN:
 	case BOTH_LEDGE_HOLD:
+	case BOTH_LEDGE_HOLD_JKA:
 	case BOTH_LEDGE_HOLD_GALEN:
 	case BOTH_LEDGE_HOLD_IDLE_GALEN:
 	case BOTH_LEDGE_LEFT:
@@ -3134,6 +3065,11 @@ qboolean PM_ForceJumpingUp(const gentity_t* gent)
 #else
 static qboolean PM_ForceJumpingUp(void)
 {
+	if (pm->ps->clientNum >= MAX_CLIENTS && !PM_ControlledByPlayer())
+	{
+		// SP: this is only for the player, an NPC flies as far as his AI throws him
+		return qfalse;
+	}
 	if (pm->gametype == GT_SINGLE_PLAYER && pm->ps->userInt3 & 1 << FLAG_TRIGGERPUSHED)
 	{
 		// Thrown by a push trigger (SP's PM_ForceJumpingUp: "not pushed by a trigger"). Going up with the jump key held
@@ -3142,7 +3078,8 @@ static qboolean PM_ForceJumpingUp(void)
 		// players jump into them: "the wind blew, it just had no effect" (the team, 2026-12-13).
 		return qfalse;
 	}
-	if (!(pm->ps->fd.forcePowersActive & 1 << FP_LEVITATION) && pm->ps->fd.forceJumpCharge)
+	if (!(pm->ps->fd.forcePowersActive & 1 << FP_LEVITATION)
+		&& (pm->ps->fd.forceJumpCharge || PM_SPForce() && pm->ps->fd.forcePowerDebounce[FP_LEVITATION] < 0))
 	{
 		//already jumped and let go
 		return qfalse;
@@ -3153,12 +3090,14 @@ static qboolean PM_ForceJumpingUp(void)
 		return qfalse;
 	}
 
-	if (PM_SaberInSpecial(pm->ps->saberMove))
+	if (PM_SPMoves())
 	{
-		return qfalse;
+		if (PM_InKnockDown(pm->ps) || PM_WeaponsLocked() || in_camera)
+		{
+			return qfalse;
+		}
 	}
-
-	if (PM_SaberInSpecialAttack(pm->ps->legsAnim))
+	else if (PM_SaberInSpecial(pm->ps->saberMove) || PM_SaberInSpecialAttack(pm->ps->legsAnim))
 	{
 		return qfalse;
 	}
@@ -3225,7 +3164,7 @@ static void PM_JumpForDir(void)
 			anim = BOTH_JUMP1;
 		}
 #else
-		if (pm->ps->weapon == WP_SABER && !pm->ps->saberHolstered) //saber out
+		if (SHR_PM_SABERLIT) //saber out
 		{
 			anim = BOTH_JUMP2;
 #endif
@@ -3293,7 +3232,7 @@ static void PM_JumpForDir(void)
 	if (!PM_InDeathAnim())
 	{
 #else
-		if (pm->ps->weapon == WP_SABER && !pm->ps->saberHolstered) //saber out
+		if (SHR_PM_SABERLIT) //saber out
 		{
 			anim = BOTH_JUMP2;
 			pm->ps->pm_flags &= ~PMF_BACKWARDS_JUMP;
@@ -3370,7 +3309,7 @@ static qboolean PM_AdjustAnglesForWallRunUpFlipAlt(const usercmd_t* ucmd)
 	return qtrue;
 }
 
-#define	FORCE_LONG_LEAP_SPEED	356.0f // MP: 75% of SP's 475 (MP map sizes and play)
+#define	FORCE_LONG_LEAP_SPEED	(PM_SPMoves() ? 475.0f : 356.0f) // where SP's rules for moves don't count 75% of it (MP map sizes and play)
 //nice...
 float BG_ForceWallJumpStrength(void)
 {
@@ -3615,6 +3554,21 @@ static void PM_LedgeFastFlag(void)
 	else
 	{
 		pm->ps->PlayerEffectFlags &= ~(1 << PEF_LEDGEFAST);
+	}
+}
+
+// Whose swings are slower (PM_SaberStartTransAnim), as in SP: for a while after a rage (a player's where SP's rules for
+// the Force count), and those of an NPC without a rank
+static void PM_SlowSwingFlags(void)
+{
+	pm->ps->PlayerEffectFlags &= ~(1 << PEF_RAGETIRED | 1 << PEF_NORANK);
+	if (pm->ps->fd.forceRageRecoveryTime > pm->cmd.serverTime && (bg_spForce || pm->ps->clientNum >= MAX_CLIENTS))
+	{
+		pm->ps->PlayerEffectFlags |= 1 << PEF_RAGETIRED;
+	}
+	if (PM_NPCRank() == RANK_CIVILIAN)
+	{
+		pm->ps->PlayerEffectFlags |= 1 << PEF_NORANK;
 	}
 }
 
@@ -3984,6 +3938,224 @@ static qboolean PM_WallGoesOnUp(const vec3_t dir, const int contents)
 	return !tr.allsolid && !tr.startsolid && tr.fraction < 1.0f ? qtrue : qfalse;
 }
 
+#ifndef SP_GAME
+// SP (PM_InOnGroundAnim) asks how long the clip still runs: who was just thrown down is falling, he doesn't lie yet. The client
+// doesn't know that of anybody else, there a thrown one doesn't lie while he is in the air
+qboolean PM_PersonLies(const bgEntity_t* person)
+{
+#ifdef _GAME
+	const gentity_t* ent = (const gentity_t*)person;
+
+	return PM_InOnGroundAnims(&ent->client->ps, G_EntAnims(ent));
+#else
+	return PM_InOnGroundAnim(person->s.legsAnim) && person->s.groundEntityNum != ENTITYNUM_NONE ? qtrue : qfalse;
+#endif
+}
+#endif
+
+// The special jumps of PM_CheckJump (cartwheels, butterflies, wall runs, flips off a wall or a person, the grab at a
+// wall) are one text for both games, SP's. What it asks besides the names of bg_local.h:
+#ifdef SP_GAME
+#define LEAP_ALLOWED WP_ForcePowerAvailable(pm->gent, FP_LEVITATION, 0)
+#define LEAP_RESTED (pm->ps->forceRageRecoveryTime < pm->cmd.serverTime)
+#define LEAP_POINTS(points) (pm->ps->forcePower > (points))
+#define LEAP_COST(cost) G_CostForSpecialMove(cost)
+#define LEAP_DRAIN(anim, cost) WP_ForcePowerDrain(pm->gent, FP_LEVITATION, (cost))
+#define LEAP_SABERSALLOW(flag) (!(pm->ps->saber[0].saberFlags & (flag)) \
+	&& (!pm->ps->dualSabers || !(pm->ps->saber[1].saberFlags & (flag))))
+#define LEAP_FLIPSBACK LEAP_SABERSALLOW(SFL_NO_FLIPS)
+#define LEAP_BACKFLIP PM_PickAnim(pm->gent, BOTH_FLIP_BACK1, BOTH_FLIP_BACK3)
+#define LEAP_ALORA (pm->gent->client && pm->gent->client->NPC_class == CLASS_ALORA)
+#define LEAP_ANIMLENGTH(anim) PM_AnimLength(pm->gent->client->clientInfo.animFileIndex, (anim))
+#define LEAP_JUMPING (pm->ps->pm_flags & PMF_JUMPING)
+#define LEAP_HEIGHT(anim, push) (push)
+#define LEAP_FLAGS (PMF_JUMPING | PMF_SLOW_MO_FALL)
+#define LEAP_WALLSTRENGTH G_ForceWallJumpStrength()
+#define LEAP_DEATHANIM PM_InDeathAnim()
+#define LEAP_ENT(num) (&g_entities[(num)])
+#define LEAP_PERSON(ent) ((ent)->client)
+#define LEAP_LIES(ent) PM_InOnGroundAnim(&(ent)->client->ps)
+#define LEAP_KICKS(num) (pm->gent && (num) < ENTITYNUM_WORLD)
+#define LEAP_SERVERENT(ent) (ent)
+#define LEAP_ISPLAYER(ent) ((ent)->s.number == 0)
+#else
+#define LEAP_ALLOWED (!BG_HasYsalamiri(pm->gametype, pm->ps) \
+	&& BG_CanUseFPNow(pm->gametype, pm->ps, pm->cmd.serverTime, FP_LEVITATION))
+#define LEAP_RESTED (!PM_SPForce() || pm->ps->fd.forceRageRecoveryTime < pm->cmd.serverTime)
+#define LEAP_POINTS(points) (!PM_SPForce() || pm->ps->fd.forcePower > (points))
+#define LEAP_COST(cost) (PM_SPForce() ? 0 : (cost))
+#define LEAP_DRAIN(anim, cost) PM_LeapDrain((anim), (cost))
+#define LEAP_SABERSALLOW(flag) PM_SabersAllow(flag)
+#define LEAP_FLIPSBACK (allowFlips && PM_EnoughForSpecial(PM_BackFlipCost(), qtrue))
+#define LEAP_BACKFLIP PM_BackFlipAnim()
+#define LEAP_ALORA (pm_entSelf->s.NPC_class == CLASS_ALORA || pm_entSelf->s.botclass == BCLASS_ALORA)
+#define LEAP_ANIMLENGTH(anim) PM_AnimLength((animNumber_t)(anim))
+#define LEAP_JUMPING (pm->ps->pm_flags & PMF_JUMPING && pm->ps->fd.forceJumpZStart) // (the key alone sets the flag too)
+#define LEAP_HEIGHT(anim, push) PM_OwnLeapHeight((anim), (push))
+#define LEAP_FLAGS PM_LeapFlags()
+#define LEAP_WALLSTRENGTH BG_ForceWallJumpStrength()
+#define LEAP_DEATHANIM BG_InDeathAnim(pm->ps->legsAnim)
+#define LEAP_ENT(num) PM_BGEntForNum(num)
+#define LEAP_PERSON(ent) PM_IsPerson(ent)
+#define LEAP_LIES(ent) PM_PersonLies(ent)
+#define LEAP_KICKS(num) PM_KicksOffHim(num) // (server)
+#define LEAP_SERVERENT(ent) ((gentity_t*)(ent))
+#define LEAP_ISPLAYER(ent) ((ent)->s.number < MAX_CLIENTS)
+
+#ifndef _CGAME
+extern void NPC_SetAnim(gentity_t* ent, int setAnimParts, int anim, int setAnimFlags);
+#endif
+
+static qboolean PM_IsPerson(const bgEntity_t* ent)
+{
+	return ent && (ent->s.eType == ET_PLAYER || ent->s.eType == ET_NPC) ? qtrue : qfalse;
+}
+
+static int PM_BackFlipCost(void)
+{
+	// Ataru's back flip is free
+	return pm->ps->fd.saberAnimLevel == SS_DUAL && BG_MySaber(pm->ps->clientNum, 0) && !BG_MySaber(pm->ps->clientNum, 1)
+		? FATIGUE_BACKFLIP_ATARU : FATIGUE_BACKFLIP;
+}
+
+// Where SP's rules for moves don't count a leap goes as high as it always did in MP, but for the moves MP never had.
+static float PM_OwnLeapHeight(const int anim, const float push)
+{
+	return PM_SPMoves() || PM_InCartwheel(anim) || anim == BOTH_FJSS_TR_BL || anim == BOTH_FJSS_TL_BR ? push : push + 128.0f;
+}
+
+// What a leap costs. SP: the points of a jump (cost 0). Where its rules for the Force don't count: 5 for the way up a wall
+// and the flip off it, else what the move asks for, as it was.
+static void PM_LeapDrain(const int anim, int cost)
+{
+	if (!PM_SPForce() && !cost)
+	{
+		if (anim != BOTH_FORCEWALLRUNFLIP_START && anim != BOTH_WALL_FLIP_BACK1)
+		{
+			return;
+		}
+		cost = 5;
+	}
+	WP_ForcePowerDrain(pm->ps, FP_LEVITATION, cost);
+}
+
+// off a player where SP's rules for moves don't count (g_forceKickFlip)
+static void PM_OwnFlipKick(const int anim, const int num)
+{
+	if (!PM_SPMoves() && pm->ps->userInt2 == 1 && num < MAX_CLIENTS
+		&& anim != BOTH_WALL_RUN_LEFT && anim != BOTH_WALL_RUN_RIGHT)
+	{
+		pm->ps->forceKickFlip = num + 1; //let the server know that this person gets kicked by this client
+	}
+}
+
+#ifndef _CGAME
+// Does he kick whom he flips off? SP spares Galak's mech, Desann, the Sith Lords and Vader, here a player who is one of them
+// too. A player's own side is spared as with his other kicks.
+static qboolean PM_KicksOffHim(const int num)
+{
+	const gentity_t* foe = num < ENTITYNUM_WORLD ? &g_entities[num] : NULL;
+
+	if (!PM_SPMoves() || !foe || !foe->client)
+	{
+		return qfalse;
+	}
+	if (num >= MAX_CLIENTS)
+	{
+		return qtrue;
+	}
+	return foe->s.botclass != BCLASS_GALAKMECH && foe->s.botclass != BCLASS_DESANN
+		&& foe->s.botclass != BCLASS_SITHLORD && foe->s.botclass != BCLASS_VADER
+		&& (pm->ps->clientNum >= MAX_CLIENTS || G_KickFoe(&g_entities[pm->ps->clientNum], foe)) ? qtrue : qfalse;
+}
+#endif
+
+// MP's own way up a wall, out of a jump near the floor: only where SP's rules for moves don't count
+static qboolean PM_OwnWallWalk(void)
+{
+	vec3_t fwd = { 0 }, traceto = { 0 }, mins = { 0 }, maxs = { 0 }, fwdAngles = { 0 }, ideal_normal = { 0 };
+	trace_t trace = { 0 };
+	const bgEntity_t* traceEnt = NULL;
+	const int parts = pm->ps->weaponTime ? SETANIM_LEGS : SETANIM_BOTH; //(not firing)
+
+	if (pm->cmd.forwardmove <= 0 //pushing forward
+		|| pm->ps->fd.forceRageRecoveryTime >= pm->cmd.serverTime //not in a force Rage recovery period
+		|| pm->ps->fd.forcePowerLevel[FP_LEVITATION] <= FORCE_LEVEL_1
+		|| PM_WalkableGroundDistance() > 80
+		|| BG_UnstyleAnim(pm->ps->legsAnim) != BOTH_JUMP1
+			&& pm->ps->legsAnim != BOTH_JUMP2 && pm->ps->legsAnim != BOTH_INAIR1) //not in a flip or spin or anything
+	{
+		return qfalse;
+	}
+
+	//run up wall, flip backwards
+	VectorSet(fwdAngles, 0, pm->ps->viewangles[YAW], 0);
+	AngleVectors(fwdAngles, fwd, NULL, NULL);
+	VectorMA(pm->ps->origin, 32, fwd, traceto);
+	if (pm->ps->userInt2 == 1 && pm->ps->velocity[2] > 200 && !PM_InSpecialJump(pm->ps->legsAnim))
+	{
+		pm->trace(&trace, pm->ps->origin, pm->mins, pm->maxs, traceto, pm->ps->clientNum, MASK_PLAYERSOLID);
+		if (trace.fraction < 1.0f && trace.entityNum < MAX_CLIENTS)
+		{
+			pm->ps->velocity[0] = pm->ps->velocity[1] = 0;
+			VectorMA(pm->ps->velocity, -150, fwd, pm->ps->velocity);
+			pm->ps->velocity[2] += 128;
+			PM_SetAnim(parts, BOTH_WALL_FLIP_BACK1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+			pm->ps->legsTimer -= 600;
+			//I force this anim to play to the end to prevent landing on your head and suddenly flipping over.
+			//It is a bit too long at the end though, so I'll just shorten it.
+			PM_SetForceJumpZStart(pm->ps->origin[2]); //so we don't take damage if we land at same height
+			pm->cmd.upmove = 0;
+			pm->ps->fd.forceJumpSound = 1;
+			WP_ForcePowerDrain(pm->ps, FP_LEVITATION, 5);
+			pm->ps->forceKickFlip = trace.entityNum + 1; //let the server know that this person gets kicked by this client
+		}
+	}
+
+	if (!PM_SabersAllow(SFL_NO_WALL_RUNS))
+	{
+		return qtrue;
+	}
+
+	VectorSet(mins, pm->mins[0], pm->mins[1], 0);
+	VectorSet(maxs, pm->maxs[0], pm->maxs[1], 24);
+	pm->trace(&trace, pm->ps->origin, mins, maxs, traceto, pm->ps->clientNum, MASK_PLAYERSOLID);
+	VectorSubtract(pm->ps->origin, traceto, ideal_normal);
+	VectorNormalize(ideal_normal);
+	traceEnt = PM_BGEntForNum(trace.entityNum);
+	if (trace.fraction < 1.0f
+		&& (trace.entityNum < ENTITYNUM_WORLD && traceEnt && traceEnt->s.solid != SOLID_BMODEL
+			|| DotProduct(trace.plane.normal, ideal_normal) > 0.7)
+		&& (PM_IsPerson(traceEnt) || PM_WallGoesOnUp(fwd, MASK_PLAYERSOLID)))
+	{
+		//there is a wall there
+		pm->ps->velocity[0] = pm->ps->velocity[1] = 0;
+		if (pm->ps->fd.forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_2)
+		{
+			pm->ps->velocity[2] = forceJumpStrength[FORCE_LEVEL_3] / 2.0f;
+			PM_SetAnim(SETANIM_BOTH, BOTH_FORCEWALLRUNFLIP_START, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+		}
+		else
+		{
+			VectorMA(pm->ps->velocity, -150, fwd, pm->ps->velocity);
+			pm->ps->velocity[2] += 150.0f;
+			PM_SetAnim(parts, BOTH_WALL_FLIP_BACK1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+		}
+		PM_SetForceJumpZStart(pm->ps->origin[2]); //so we don't take damage if we land at same height
+		pm->cmd.upmove = 0;
+		pm->ps->fd.forceJumpSound = 1;
+		WP_ForcePowerDrain(pm->ps, FP_LEVITATION, 5);
+		if (pm->ps->userInt2 == 1 && traceEnt && PM_IsPerson(traceEnt))
+		{
+			//kick that thang!
+			pm->ps->forceKickFlip = traceEnt->s.number + 1;
+		}
+		pm->cmd.rightmove = pm->cmd.forwardmove = 0;
+	}
+	return qtrue;
+}
+#endif
+
 #ifdef SP_GAME
 static qboolean PM_CheckJump()
 {
@@ -3993,7 +4165,7 @@ static qboolean PM_CheckJump()
 
 static qboolean pm_check_jump(void)
 {
-	qboolean flags = qtrue;
+	qboolean allowFlips = qtrue;
 
 	saberInfo_t* saber1 = BG_MySaber(pm->ps->clientNum, 0);
 	saberInfo_t* saber2 = BG_MySaber(pm->ps->clientNum, 1);
@@ -4060,13 +4232,15 @@ static qboolean pm_check_jump(void)
 	{
 		return qfalse;
 	}
-
-	if (PM_KickingAnim(pm->ps->legsAnim) && !PM_InAirKickingAnim(pm->ps->legsAnim))
-	{
 #else
 	if (PM_InKnockDown(pm->ps) || BG_InRoll(pm->ps, pm->ps->legsAnim))
 	{
+		return qfalse;
+	}
 #endif
+
+	if (PM_KickingAnim(pm->ps->legsAnim) && !PM_InAirKickingAnim(pm->ps->legsAnim))
+	{
 		//can't jump when in a kicking anim
 		return qfalse;
 	}
@@ -4088,17 +4262,17 @@ static qboolean pm_check_jump(void)
 		if (saber1
 			&& saber1->saberFlags & SFL_NO_FLIPS)
 		{
-			flags = qfalse;
+			allowFlips = qfalse;
 		}
 		if (saber2
 			&& saber2->saberFlags & SFL_NO_FLIPS)
 		{
-			flags = qfalse;
+			allowFlips = qfalse;
 		}
 		// Vader never flips, as SP, whichever hilt he picked (SP's Vaders all carry a noFlips saber). 2026-12-16
 		if (PM_MoveClass(CLASS_VADER, BCLASS_VADER))
 		{
-			flags = qfalse;
+			allowFlips = qfalse;
 		}
 	}
 
@@ -4115,7 +4289,25 @@ static qboolean pm_check_jump(void)
 		pm->ps->SHR_forceJumpZStart = 0;
 	}
 
-	if (pm->ps->fd.forcePowersActive & 1 << FP_LEVITATION)
+	if (PM_SPForce())
+	{
+		// as in SP: 5 points every 150 ms while he rises with the key held, nothing on the way down
+		if (pm->ps->fd.forcePowersActive & 1 << FP_LEVITATION)
+		{
+			if (!PM_ForceJumpingUp() || pm->cmd.upmove <= 10 || pm->ps->fd.forcePower < 1
+				|| PM_InLedgeMove(pm->ps->legsAnim) || PM_InWallHoldMove(pm->ps->legsAnim))
+			{
+				pm->ps->fd.forcePowersActive &= ~(1 << FP_LEVITATION);
+				pm->ps->fd.forcePowerDebounce[FP_LEVITATION] = -1; // until he lands (SP: forceJumpCharge, which no client gets)
+			}
+			else if (pm->ps->fd.forcePowerDebounce[FP_LEVITATION] < pm->cmd.serverTime)
+			{
+				WP_ForcePowerDrain(pm->ps, FP_LEVITATION, 5);
+				pm->ps->fd.forcePowerDebounce[FP_LEVITATION] = pm->cmd.serverTime - pm->cmd.serverTime % 50 + 149; // (SP: + 100, asked at its 50 ms steps)
+			}
+		}
+	}
+	else if (pm->ps->fd.forcePowersActive & 1 << FP_LEVITATION)
 	{
 		//Force jump is already active.. continue draining power appropriately until we land.
 		if (pm->ps->fd.forcePowerDebounce[FP_LEVITATION] < pm->cmd.serverTime)
@@ -4146,7 +4338,7 @@ static qboolean pm_check_jump(void)
 		//Forced jump anim
 		int anim = BOTH_FORCEINAIR1;
 		int parts = SETANIM_BOTH;
-		if (flags)
+		if (allowFlips)
 		{
 			if (pm->cmd.forwardmove > 0)
 			{
@@ -4547,7 +4739,8 @@ static qboolean pm_check_jump(void)
 								pm->ps->legsAnim != BOTH_ALORA_FLIP_1 &&
 								pm->ps->legsAnim != BOTH_ALORA_FLIP_2 &&
 								pm->ps->legsAnim != BOTH_ALORA_FLIP_3
-								&& flags)
+								&& !pm->ps->zoomMode //not zoomed in
+								&& allowFlips)
 							{
 #endif
 								//FIXME: this could end up playing twice if the jump is very long...
@@ -4561,10 +4754,10 @@ static qboolean pm_check_jump(void)
 										Q_irand(0, 3))
 									{
 #else
-									if (pm_entSelf->s.NPC_class == CLASS_ALORA && Q_irand(0, 3))
+									if (LEAP_ALORA && PM_irand_timesync(0, 3))
 									{
 #endif
-										anim = Q_irand(BOTH_ALORA_FLIP_1, BOTH_ALORA_FLIP_3);
+										anim = SHR_PM_irand(BOTH_ALORA_FLIP_1, BOTH_ALORA_FLIP_3);
 									}
 									else
 									{
@@ -4775,6 +4968,7 @@ static qboolean pm_check_jump(void)
 								switch (anim)
 								{
 								case BOTH_FORCEJUMP1:
+								case BOTH_FORCEJUMP1_JKA:
 								case BOTH_FORCEJUMP1_VADER:
 								case BOTH_FORCEJUMP1_PAL:
 									if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
@@ -4793,6 +4987,7 @@ static qboolean pm_check_jump(void)
 								switch (BG_UnstyleAnim(anim))
 								{
 								case BOTH_FORCEJUMP1:
+								case BOTH_FORCEJUMP1_JKA:
 								case BOTH_FORCEJUMP2:
 #endif
 											new_anim = BOTH_FORCELAND1; //BOTH_FORCEINAIR1;
@@ -4899,13 +5094,8 @@ static qboolean pm_check_jump(void)
 #endif
 
 	//Not jumping
-#ifdef SP_GAME
 	if (pm->cmd.upmove < 10)
 	{
-#else
-	if (pm->cmd.upmove < 10 && pm->ps->groundEntityNum != ENTITYNUM_NONE)
-	{
-#endif
 		return qfalse;
 	}
 
@@ -4927,13 +5117,6 @@ static qboolean pm_check_jump(void)
 		trace_t trace;
 #ifndef SP_GAME
 		const qboolean onFloor = pm->ps->groundEntityNum != ENTITYNUM_NONE ? qtrue : qfalse;
-
-		// only who jumps, and only off something, as in SP (2026-12-22: this pushed everybody without gravity who was in
-		// the air, all the time - the scene actors a script lets hang there with SET_GRAVITY 0 shot out of the map)
-		if (pm->cmd.upmove < 10)
-		{
-			return qfalse;
-		}
 #endif
 
 		AngleVectors(pm->ps->viewangles, forward, NULL, NULL);
@@ -5026,18 +5209,17 @@ static qboolean pm_check_jump(void)
 		} //else no surf close enough to push off of
 #ifdef SP_GAME
 	}
+#endif
 	else if (pm->cmd.upmove > 0 //want to jump
 		&& pm->waterlevel < 2 //not in water above ankles
-		&& pm->ps->forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_0 //have force jump ability
+		&& pm->ps->SHR_forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_0 //have force jump ability
 		&& !(pm->ps->pm_flags & PMF_JUMP_HELD) //not holding jump from a previous jump
-		&& pm->ps->forceRageRecoveryTime < pm->cmd.serverTime //not in a force Rage recovery period
-		&& pm->gent && WP_ForcePowerAvailable(pm->gent, FP_LEVITATION, 0) //have enough force power to jump
-		&& (pm->ps->clientNum && !PM_ControlledByPlayer() || (pm->ps->clientNum < MAX_CLIENTS ||
-			PM_ControlledByPlayer()) && BG_AllowThirdPersonSpecialMove(pm->ps) && !cg.zoomMode && !(pm->gent->flags &
-				FL_LOCK_PLAYER_WEAPONS)))
+		&& LEAP_RESTED //not in a force Rage recovery period
+		&& SHR_PM_GENT && LEAP_ALLOWED //have enough force power to jump
+		&& (SHR_PM_IS_AI || SHR_PM_IS_HUMAN && SHR_PM_SPECIALVIEW && !SHR_PM_WEAPONSLOCKED))
 		// yes this locked weapons check also includes force powers, if we need a separate check later I'll make one
 	{
-		if (pm->gent->NPC && pm->gent->NPC->rank != RANK_CREWMAN && pm->gent->NPC->rank <= RANK_LT_JG)
+		if (SHR_PM_NPC && SHR_PM_RANK != RANK_CREWMAN && SHR_PM_RANK <= RANK_LT_JG)
 		{
 			//reborn who are not acrobats can't do any of these acrobatics
 			//FIXME: extern these abilities in the .npc file!
@@ -5050,55 +5232,50 @@ static qboolean pm_check_jump(void)
 			float vert_push = 0;
 			int force_power_cost_override = 0;
 
-			const qboolean isPlayer = (pm->ps->clientNum < MAX_CLIENTS || PM_ControlledByPlayer()) ? qtrue : qfalse;
+			const qboolean isHuman = SHR_PM_IS_HUMAN ? qtrue : qfalse;
 			// Cartwheels/ariels/butterflies
-			if (pm->ps->weapon == WP_SABER && G_TryingCartwheel(pm->gent, &pm->cmd)
-				/*(pm->cmd.buttons&BUTTON_FORCE_FOCUS)*/ && pm->cmd.buttons & BUTTON_ATTACK
-				//using saber and holding focus + attack
-				//					  ||(pm->ps->weapon!=WP_SABER&&((pm->cmd.buttons&BUTTON_ATTACK)||(pm->cmd.buttons&BUTTON_ALT_ATTACK)) ) )//using any other weapon and hitting either attack button
-				&& ((!isPlayer && pm->cmd.upmove > 0 && pm->ps->velocity[2] >= 0) //jumping NPC, going up already
-					|| (isPlayer && G_TryingCartwheel(pm->gent, &pm->cmd))/*(pm->cmd.buttons&BUTTON_FORCE_FOCUS)*/)
-				//focus-holding player
-				&& G_EnoughPowerForSpecialMove(pm->ps->forcePower, SABER_ALT_ATTACK_POWER_LR)
-				/*pm->ps->forcePower >= SABER_ALT_ATTACK_POWER_LR*/) // have enough power
+			if (pm->ps->weapon == WP_SABER && SHR_PM_TryingCartwheel()
+				&& pm->cmd.buttons & BUTTON_ATTACK //using saber and holding focus + attack
+				&& (!isHuman && pm->cmd.upmove > 0 && pm->ps->velocity[2] >= 0 //jumping NPC, going up already
+					|| isHuman && SHR_PM_TryingCartwheel()) //focus-holding player
+				&& SHR_PM_EnoughPowerLR(qtrue)) // have enough power
 			{
 				//holding attack and jumping
 				if (pm->cmd.rightmove > 0)
 				{
 					// If they're using the staff we do different anims.
-					if (pm->ps->saberAnimLevel == SS_STAFF
+					if (pm->ps->SHR_saberAnimLevel == SS_STAFF
 						&& pm->ps->weapon == WP_SABER)
 					{
-						if (pm->ps->clientNum >= MAX_CLIENTS && !PM_ControlledByPlayer()
-							|| pm->ps->forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_2)
+						if (!SHR_PM_IS_HUMAN
+							|| pm->ps->SHR_forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_2)
 						{
 							anim = BOTH_BUTTERFLY_RIGHT;
-							force_power_cost_override = G_CostForSpecialMove(SABER_ALT_ATTACK_POWER_LR);
+							force_power_cost_override = LEAP_COST(SABER_ALT_ATTACK_POWER_LR);
 						}
 					}
-					else if (pm->ps->clientNum >= MAX_CLIENTS && !PM_ControlledByPlayer()
-						|| pm->ps->forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_1)
+					else if (!SHR_PM_IS_HUMAN
+						|| pm->ps->SHR_forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_1)
 					{
-						if (!(pm->ps->saber[0].saberFlags & SFL_NO_CARTWHEELS)
-							&& (!pm->ps->dualSabers || !(pm->ps->saber[1].saberFlags & SFL_NO_CARTWHEELS)))
+						if (LEAP_SABERSALLOW(SFL_NO_CARTWHEELS))
 						{
 							//okay to do cartwheels with this saber
-							if (pm->ps->clientNum < MAX_CLIENTS || PM_ControlledByPlayer())
+							if (SHR_PM_IS_HUMAN)
 							{
 								//player: since we're on the ground, always do a cartwheel
 							}
 							else
 							{
 								vert_push = JUMP_VELOCITY;
-								if (Q_irand(0, 1))
+								if (SHR_PM_irand(0, 1))
 								{
 									anim = BOTH_ARIAL_RIGHT;
-									force_power_cost_override = G_CostForSpecialMove(SABER_ALT_ATTACK_POWER_LR);
+									force_power_cost_override = LEAP_COST(SABER_ALT_ATTACK_POWER_LR);
 								}
 								else
 								{
 									anim = BOTH_CARTWHEEL_RIGHT;
-									force_power_cost_override = G_CostForSpecialMove(SABER_ALT_ATTACK_POWER_LR);
+									force_power_cost_override = LEAP_COST(SABER_ALT_ATTACK_POWER_LR);
 								}
 							}
 						}
@@ -5107,158 +5284,53 @@ static qboolean pm_check_jump(void)
 				else if (pm->cmd.rightmove < 0)
 				{
 					// If they're using the staff we do different anims.
-					if (pm->ps->saberAnimLevel == SS_STAFF
+					if (pm->ps->SHR_saberAnimLevel == SS_STAFF
 						&& pm->ps->weapon == WP_SABER)
 					{
-						if (pm->ps->clientNum >= MAX_CLIENTS && !PM_ControlledByPlayer()
-							|| pm->ps->forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_2)
+						if (!SHR_PM_IS_HUMAN
+							|| pm->ps->SHR_forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_2)
 						{
 							anim = BOTH_BUTTERFLY_LEFT;
-							force_power_cost_override = G_CostForSpecialMove(SABER_ALT_ATTACK_POWER_LR);
+							force_power_cost_override = LEAP_COST(SABER_ALT_ATTACK_POWER_LR);
 						}
 					}
-					else if (pm->ps->clientNum >= MAX_CLIENTS && !PM_ControlledByPlayer()
-						|| pm->ps->forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_1)
+					else if (!SHR_PM_IS_HUMAN
+						|| pm->ps->SHR_forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_1)
 					{
-						if (!(pm->ps->saber[0].saberFlags & SFL_NO_CARTWHEELS)
-							&& (!pm->ps->dualSabers || !(pm->ps->saber[1].saberFlags & SFL_NO_CARTWHEELS)))
+						if (LEAP_SABERSALLOW(SFL_NO_CARTWHEELS))
 						{
 							//okay to do cartwheels with this saber
-							if (pm->ps->clientNum < MAX_CLIENTS || PM_ControlledByPlayer())
+							if (SHR_PM_IS_HUMAN)
 							{
 								//player: since we're on the ground, always do a cartwheel
 							}
 							else
 							{
 								vert_push = JUMP_VELOCITY;
-								if (Q_irand(0, 1))
+								if (SHR_PM_irand(0, 1))
 								{
 									anim = BOTH_ARIAL_LEFT;
-									force_power_cost_override = G_CostForSpecialMove(SABER_ALT_ATTACK_POWER_LR);
+									force_power_cost_override = LEAP_COST(SABER_ALT_ATTACK_POWER_LR);
 								}
 								else
 								{
 									anim = BOTH_CARTWHEEL_LEFT;
-									force_power_cost_override = G_CostForSpecialMove(SABER_ALT_ATTACK_POWER_LR);
+									force_power_cost_override = LEAP_COST(SABER_ALT_ATTACK_POWER_LR);
 								}
 							}
 						}
 					}
 				}
 			}
-			else if (pm->cmd.rightmove > 0 && pm->ps->forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_1)
+			else if (pm->cmd.rightmove > 0 && pm->ps->SHR_forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_1)
 			{
 				//strafing right
 				if (pm->cmd.forwardmove > 0)
 				{
 					//wall-run
-					if (!(pm->ps->saber[0].saberFlags & SFL_NO_WALL_RUNS)
-						&& (!pm->ps->dualSabers || !(pm->ps->saber[1].saberFlags & SFL_NO_WALL_RUNS))
+					if (LEAP_SABERSALLOW(SFL_NO_WALL_RUNS)
 						&& PM_WallRunSprintOk())
 					{
-#else
-	else if (pm->cmd.upmove > 0 && pm->waterlevel < 2 &&
-		pm->ps->fd.forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_0 &&
-		!(pm->ps->pm_flags & PMF_JUMP_HELD) &&
-		!PM_IsRocketTrooper() &&
-		!BG_HasYsalamiri(pm->gametype, pm->ps) &&
-		BG_CanUseFPNow(pm->gametype, pm->ps, pm->cmd.serverTime, FP_LEVITATION))
-	{
-		qboolean allowWallRuns = qtrue;
-		qboolean allowWallFlips = qtrue;
-		qboolean allowWallGrabs = qtrue;
-
-		// (2026-12-14) the character's saber forbids these whatever he holds, as SP
-		{
-			if (saber1
-				&& saber1
-
-				->
-				saberFlags & SFL_NO_WALL_RUNS
-				)
-			{
-				allowWallRuns = qfalse;
-			}
-			if (saber2
-				&& saber2
-
-				->
-				saberFlags & SFL_NO_WALL_RUNS
-				)
-			{
-				allowWallRuns = qfalse;
-			}
-			if (saber1
-				&& saber1
-
-				->
-				saberFlags & SFL_NO_WALL_FLIPS
-				)
-			{
-				allowWallFlips = qfalse;
-			}
-			if (saber2
-				&& saber2
-
-				->
-				saberFlags & SFL_NO_WALL_FLIPS
-				)
-			{
-				allowWallFlips = qfalse;
-			}
-			if (saber1
-				&& saber1
-
-				->
-				saberFlags & SFL_NO_FLIPS
-				)
-			{
-				flags = qfalse;
-			}
-			if (saber2
-				&& saber2
-
-				->
-				saberFlags & SFL_NO_FLIPS
-				)
-			{
-				flags = qfalse;
-			}
-			if (saber1
-				&& saber1
-
-				->
-				saberFlags & SFL_NO_WALL_GRAB
-				)
-			{
-				allowWallGrabs = qfalse;
-			}
-			if (saber2
-				&& saber2
-
-				->
-				saberFlags & SFL_NO_WALL_GRAB
-				)
-			{
-				allowWallGrabs = qfalse;
-			}
-		}
-
-		if (pm->ps->groundEntityNum != ENTITYNUM_NONE)
-		{
-			//on the ground
-			//check for left-wall and right-wall special jumps
-			int anim = -1;
-			float vert_push = 0;
-			if (pm->cmd.rightmove > 0 && pm->ps->fd.forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_1)
-			{
-				//strafing right
-				if (pm->cmd.forwardmove > 0)
-				{
-					//wall-run
-					if (allowWallRuns && PM_WallRunSprintOk())
-					{
-#endif
 						//okay to do wall-runs with this saber
 						vert_push = forceJumpStrength[FORCE_LEVEL_2] / 2.0f;
 						anim = BOTH_WALL_RUN_RIGHT;
@@ -5267,14 +5339,8 @@ static qboolean pm_check_jump(void)
 				else if (pm->cmd.forwardmove == 0)
 				{
 					//wall-flip
-#ifdef SP_GAME
-					if (!(pm->ps->saber[0].saberFlags & SFL_NO_WALL_FLIPS)
-						&& (!pm->ps->dualSabers || !(pm->ps->saber[1].saberFlags & SFL_NO_WALL_FLIPS)))
+					if (LEAP_SABERSALLOW(SFL_NO_WALL_FLIPS))
 					{
-#else
-					if (allowWallFlips)
-					{
-#endif
 						//okay to do wall-flips with this saber
 						vert_push = forceJumpStrength[FORCE_LEVEL_2] / 2.25f;
 						anim = BOTH_WALL_FLIP_RIGHT;
@@ -5287,15 +5353,9 @@ static qboolean pm_check_jump(void)
 				if (pm->cmd.forwardmove > 0)
 				{
 					//wall-run
-#ifdef SP_GAME
-					if (!(pm->ps->saber[0].saberFlags & SFL_NO_WALL_RUNS)
-						&& (!pm->ps->dualSabers || !(pm->ps->saber[1].saberFlags & SFL_NO_WALL_RUNS))
+					if (LEAP_SABERSALLOW(SFL_NO_WALL_RUNS)
 						&& PM_WallRunSprintOk())
 					{
-#else
-					if (allowWallRuns && PM_WallRunSprintOk())
-					{
-#endif
 						//okay to do wall-runs with this saber
 						vert_push = forceJumpStrength[FORCE_LEVEL_2] / 2.0f;
 						anim = BOTH_WALL_RUN_LEFT;
@@ -5304,35 +5364,25 @@ static qboolean pm_check_jump(void)
 				else if (pm->cmd.forwardmove == 0)
 				{
 					//wall-flip
-#ifdef SP_GAME
-					if (!(pm->ps->saber[0].saberFlags & SFL_NO_WALL_FLIPS)
-						&& (!pm->ps->dualSabers || !(pm->ps->saber[1].saberFlags & SFL_NO_WALL_FLIPS)))
+					if (LEAP_SABERSALLOW(SFL_NO_WALL_FLIPS))
 					{
-#else
-					if (allowWallFlips)
-					{
-#endif
 						//okay to do wall-flips with this saber
 						vert_push = forceJumpStrength[FORCE_LEVEL_2] / 2.25f;
 						anim = BOTH_WALL_FLIP_LEFT;
-#ifdef SP_GAME
 					}
 				}
 			}
-			else if (/*pm->ps->clientNum >= MAX_CLIENTS//not the player
-				&& !PM_ControlledByPlayer() //not controlled by player
-				&&*/ pm->cmd.forwardmove > 0 //pushing forward
-				&& pm->ps->forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_1) //have jump 2 or higher
+			else if (pm->cmd.forwardmove > 0 //pushing forward
+				&& pm->ps->SHR_forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_1) //have jump 2 or higher
 			{
 				//step off wall, flip backwards
 				if (VectorLengthSquared(pm->ps->velocity) > 40000 /*200*200*/)
 				{
 					//have to be moving... FIXME: make sure it's opposite the wall... or at least forward?
-					if (pm->ps->forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_2)
+					if (pm->ps->SHR_forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_2)
 					{
 						//run all the way up wwall
-						if (!(pm->ps->saber[0].saberFlags & SFL_NO_WALL_RUNS)
-							&& (!pm->ps->dualSabers || !(pm->ps->saber[1].saberFlags & SFL_NO_WALL_RUNS)))
+						if (LEAP_SABERSALLOW(SFL_NO_WALL_RUNS))
 						{
 							//okay to do wall-runs with this saber
 							vert_push = forceJumpStrength[FORCE_LEVEL_2] / 2.0f;
@@ -5342,14 +5392,12 @@ static qboolean pm_check_jump(void)
 					else
 					{
 						//run just a couple steps up
-						if (!(pm->ps->saber[0].saberFlags & SFL_NO_WALL_FLIPS)
-							&& (!pm->ps->dualSabers || !(pm->ps->saber[1].saberFlags & SFL_NO_WALL_FLIPS)))
+						if (LEAP_SABERSALLOW(SFL_NO_WALL_FLIPS))
 						{
 							//okay to do wall-flips with this saber
 							vert_push = forceJumpStrength[FORCE_LEVEL_2] / 2.25f;
 							anim = BOTH_WALL_FLIP_BACK1;
 						}
-#endif
 					}
 				}
 			}
@@ -5357,24 +5405,27 @@ static qboolean pm_check_jump(void)
 				//&& pm->ps->clientNum//not the player
 				&& !(pm->cmd.buttons & BUTTON_ATTACK)) //not attacking
 			{
-#ifdef SP_GAME
 				//back-jump does backflip... FIXME: always?!  What about just doing a normal jump backwards?
 				if (pm->ps->velocity[2] >= 0)
 				{
 					//must be going up already
-					if (!(pm->ps->saber[0].saberFlags & SFL_NO_FLIPS)
-						&& (!pm->ps->dualSabers || !(pm->ps->saber[1].saberFlags & SFL_NO_FLIPS)))
+					if (LEAP_FLIPSBACK)
 					{
-						//okay to do backstabs with this saber
 						vert_push = JUMP_VELOCITY;
-						if (pm->gent->client && pm->gent->client->NPC_class == CLASS_ALORA && !Q_irand(0, 2))
+						if (LEAP_ALORA && !SHR_PM_irand(0, 2))
 						{
 							anim = BOTH_ALORA_FLIP_B;
 						}
 						else
 						{
-							anim = PM_PickAnim(pm->gent, BOTH_FLIP_BACK1, BOTH_FLIP_BACK3);
+							anim = LEAP_BACKFLIP;
 						}
+#ifndef SP_GAME
+						if (!PM_SPForce())
+						{
+							PM_AddFatigue(pm->ps, PM_BackFlipCost());
+						}
+#endif
 					}
 				}
 			}
@@ -5384,18 +5435,18 @@ static qboolean pm_check_jump(void)
 				if (pm->ps->weapon == WP_SABER && pm->cmd.buttons & BUTTON_ATTACK)
 				{
 					saberMoveName_t override_jump_attack_up_move = LS_INVALID;
-					if (pm->ps->saber[0].jumpAtkUpMove != LS_INVALID)
+					if (SHR_PM_SABER(0).jumpAtkUpMove != LS_INVALID)
 					{
-						if (pm->ps->saber[0].jumpAtkUpMove != LS_NONE)
+						if (SHR_PM_SABER(0).jumpAtkUpMove != LS_NONE)
 						{
 							//actually overriding
-							override_jump_attack_up_move = static_cast<saberMoveName_t>(pm->ps->saber[0].jumpAtkUpMove);
+							override_jump_attack_up_move = (saberMoveName_t)SHR_PM_SABER(0).jumpAtkUpMove;
 						}
-						else if (pm->ps->dualSabers
-							&& pm->ps->saber[1].jumpAtkUpMove > LS_NONE)
+						else if (SHR_PM_DUALSABERS
+							&& SHR_PM_SABER(1).jumpAtkUpMove > LS_NONE)
 						{
 							//would be cancelling it, but check the second saber, too
-							override_jump_attack_up_move = static_cast<saberMoveName_t>(pm->ps->saber[1].jumpAtkUpMove);
+							override_jump_attack_up_move = (saberMoveName_t)SHR_PM_SABER(1).jumpAtkUpMove;
 						}
 						else
 						{
@@ -5403,11 +5454,11 @@ static qboolean pm_check_jump(void)
 							override_jump_attack_up_move = LS_NONE;
 						}
 					}
-					else if (pm->ps->dualSabers
-						&& pm->ps->saber[1].jumpAtkUpMove != LS_INVALID)
+					else if (SHR_PM_DUALSABERS
+						&& SHR_PM_SABER(1).jumpAtkUpMove != LS_INVALID)
 					{
 						//first saber not overridden, check second
-						override_jump_attack_up_move = static_cast<saberMoveName_t>(pm->ps->saber[0].jumpAtkUpMove);
+						override_jump_attack_up_move = (saberMoveName_t)SHR_PM_SABER(0).jumpAtkUpMove;
 					}
 					if (override_jump_attack_up_move != LS_INVALID)
 					{
@@ -5417,67 +5468,36 @@ static qboolean pm_check_jump(void)
 							anim = saberMoveData[override_jump_attack_up_move].animToUse;
 						}
 					}
-					else if (pm->ps->saberAnimLevel == SS_MEDIUM)
+					else if (pm->ps->SHR_saberAnimLevel == SS_MEDIUM)
 					{
-						if (pm->ps->clientNum >= MAX_CLIENTS && !PM_ControlledByPlayer())
+						if (!SHR_PM_IS_HUMAN)
 							//NOTE: pretty much useless, so player never does these
 						{
 							vert_push = forceJumpStrength[FORCE_LEVEL_2] / 1.5f;
-							if (pm->gent->client && pm->gent->client->NPC_class == CLASS_ALORA)
+							if (LEAP_ALORA)
 							{
 								anim = BOTH_ALORA_SPIN;
 							}
 							else
 							{
-								anim = Q_irand(BOTH_FJSS_TR_BL, BOTH_FJSS_TL_BR);
+								anim = SHR_PM_irand(BOTH_FJSS_TR_BL, BOTH_FJSS_TL_BR);
 							}
 						}
 					}
 				}
 			}
 
-			if (anim != -1 && PM_HasAnimation(pm->gent, anim))
+			if (anim != -1 && SHR_PM_HasAnim(anim))
 			{
-				vec3_t fwd = {}, right = {}, traceto = {}, mins = { pm->mins[0], pm->mins[1], 0 }, maxs = { pm->maxs[0], pm->maxs[1], 24 },
+				vec3_t fwd = SHR_ZERO, right = SHR_ZERO, traceto = SHR_ZERO, mins = { pm->mins[0], pm->mins[1], 0 }, maxs = { pm->maxs[0], pm->maxs[1], 24 },
 					fwd_angles = { 0, pm->ps->viewangles[YAW], 0 };
-#else
-				//backflip
-				if (flags && BG_EnoughForcePowerForMove(FATIGUE_BACKFLIP_ATARU, isPlayer)
-					&& saber1 && !saber2 && pm->ps->fd.saberAnimLevel == SS_DUAL)
-				{
-					vert_push = JUMP_VELOCITY;
-					anim = PM_BackFlipAnim();
-					PM_AddFatigue(pm->ps, FATIGUE_BACKFLIP_ATARU);
-				}
-				else if (flags && BG_EnoughForcePowerForMove(FATIGUE_BACKFLIP, isPlayer))
-				{
-					vert_push = JUMP_VELOCITY;
-					anim = PM_BackFlipAnim();
-					PM_AddFatigue(pm->ps, FATIGUE_BACKFLIP);
-				}
-			}
-
-			vert_push += 128; //give them an extra shove
-
-			if (anim != -1)
-			{
-				vec3_t fwd = { 0 }, right = { 0 }, traceto = { 0 }, mins = { 0 }, maxs = { 0 }, fwd_angles = { 0 };
-				vec3_t idealNormal = { 0 }, wallNormal = { 0 };
-#endif
-				trace_t trace;
-				qboolean do_trace = qfalse;
 #ifdef SP_GAME
-				int contents = CONTENTS_SOLID;
+				trace_t trace;
 #else
-				int contents = MASK_SOLID;
-				int playercontents = MASK_PLAYERSOLID;
-
-				VectorSet(mins, pm->mins[0], pm->mins[1], 0);
-				VectorSet(maxs, pm->maxs[0], pm->maxs[1], 24);
-				VectorSet(fwd_angles, 0, pm->ps->viewangles[YAW], 0);
-
-				memset(&trace, 0, sizeof trace); //to shut the compiler up
+				trace_t trace = { 0 }; // (whom it hit is asked below even if nothing was looked for)
 #endif
+				qboolean do_trace = qfalse;
+				int contents = CONTENTS_SOLID;
 
 				AngleVectors(fwd_angles, fwd, right, NULL);
 
@@ -5485,9 +5505,8 @@ static qboolean pm_check_jump(void)
 				switch (anim)
 				{
 				case BOTH_WALL_FLIP_LEFT:
-#ifdef SP_GAME
 					contents |= CONTENTS_BODY;
-					//NOTE: purposely falls through to next case!
+#ifdef SP_GAME
 					[[fallthrough]];
 #endif
 					//NOTE: purposely falls through to next case!
@@ -5497,9 +5516,8 @@ static qboolean pm_check_jump(void)
 					break;
 
 				case BOTH_WALL_FLIP_RIGHT:
-#ifdef SP_GAME
 					contents |= CONTENTS_BODY;
-					//NOTE: purposely falls through to next case!
+#ifdef SP_GAME
 					[[fallthrough]];
 #endif
 					//NOTE: purposely falls through to next case!
@@ -5509,7 +5527,6 @@ static qboolean pm_check_jump(void)
 					break;
 
 				case BOTH_WALL_FLIP_BACK1:
-#ifdef SP_GAME
 					contents |= CONTENTS_BODY;
 					do_trace = qtrue;
 					VectorMA(pm->ps->origin, 32, fwd, traceto); //was 16
@@ -5522,25 +5539,18 @@ static qboolean pm_check_jump(void)
 					break;
 				default:;
 				}
+#ifndef SP_GAME
+				if (!PM_SPMoves() && pm->ps->userInt2 == 0)
+				{
+					contents &= ~CONTENTS_BODY; // (where SP's rules for moves don't count, off a person only with g_forceKickFlip)
+				}
+#endif
 
 				vec3_t ideal_normal = { 0 }, wall_normal = { 0 };
 				if (do_trace)
 				{
-#else
-					do_trace = qtrue;
-					VectorMA(pm->ps->origin, 16, fwd, traceto);
-					break;
-				default:;
-				}
-
-				if (do_trace)
-				{
-					if (pm->ps->userInt2 == 0)
-					{
-#endif
 					//FIXME: all these jump ones should check for head clearance
 					SHR_PM_Trace(&trace, pm->ps->origin, mins, maxs, traceto, pm->ps->clientNum, contents);
-#ifdef SP_GAME
 					VectorCopy(trace.plane.normal, wall_normal);
 					VectorNormalize(wall_normal);
 					VectorSubtract(pm->ps->origin, traceto, ideal_normal);
@@ -5548,18 +5558,16 @@ static qboolean pm_check_jump(void)
 					if (anim == BOTH_WALL_FLIP_LEFT)
 					{
 						//sigh.. check for bottomless pit to the right
-						static trace_t trace2; // static: PM_CheckJump used ~19 KB of stack (C6262); pm->trace fills it first
+						static trace_t trace2; // (PM_CheckJump used ~19 KB of stack (C6262); pm->trace fills it first)
 						VectorMA(pm->ps->origin, 128, right, traceto);
-						pm->trace(&trace2, pm->ps->origin, mins, maxs, traceto, pm->ps->clientNum, contents,
-							static_cast<EG2_Collision>(0), 0);
+						SHR_PM_Trace(&trace2, pm->ps->origin, mins, maxs, traceto, pm->ps->clientNum, contents);
 						if (!trace2.allsolid && !trace2.startsolid)
 						{
-							vec3_t start = {};
+							vec3_t start = SHR_ZERO;
 							VectorCopy(trace2.endpos, traceto);
 							VectorCopy(traceto, start);
 							traceto[2] -= 384;
-							pm->trace(&trace2, start, mins, maxs, traceto, pm->ps->clientNum, contents,
-								static_cast<EG2_Collision>(0), 0);
+							SHR_PM_Trace(&trace2, start, mins, maxs, traceto, pm->ps->clientNum, contents);
 							if (!trace2.allsolid && !trace2.startsolid && trace2.fraction >= 1.0f)
 							{
 								//bottomless pit!
@@ -5570,18 +5578,16 @@ static qboolean pm_check_jump(void)
 					else if (anim == BOTH_WALL_FLIP_RIGHT)
 					{
 						//sigh.. check for bottomless pit to the left
-						static trace_t trace2; // static: PM_CheckJump used ~19 KB of stack (C6262); pm->trace fills it first
+						static trace_t trace2; // (PM_CheckJump used ~19 KB of stack (C6262); pm->trace fills it first)
 						VectorMA(pm->ps->origin, -128, right, traceto);
-						pm->trace(&trace2, pm->ps->origin, mins, maxs, traceto, pm->ps->clientNum, contents,
-							static_cast<EG2_Collision>(0), 0);
+						SHR_PM_Trace(&trace2, pm->ps->origin, mins, maxs, traceto, pm->ps->clientNum, contents);
 						if (!trace2.allsolid && !trace2.startsolid)
 						{
-							vec3_t start = {};
+							vec3_t start = SHR_ZERO;
 							VectorCopy(trace2.endpos, traceto);
 							VectorCopy(traceto, start);
 							traceto[2] -= 384;
-							pm->trace(&trace2, start, mins, maxs, traceto, pm->ps->clientNum, contents,
-								static_cast<EG2_Collision>(0), 0);
+							SHR_PM_Trace(&trace2, start, mins, maxs, traceto, pm->ps->clientNum, contents);
 							if (!trace2.allsolid && !trace2.startsolid && trace2.fraction >= 1.0f)
 							{
 								//bottomless pit!
@@ -5597,10 +5603,10 @@ static qboolean pm_check_jump(void)
 							//trace up and forward a little to make sure the wall it at least 64 tall
 							if (contents & CONTENTS_BODY //included entitied
 								&& trace.contents & CONTENTS_BODY //hit an entity
-								&& g_entities[trace.entityNum].client) //hit a client
+								&& LEAP_PERSON(LEAP_ENT(trace.entityNum))) //hit a client
 							{
 								//no need to trace up, it's all good...
-								if (PM_InOnGroundAnim(&g_entities[trace.entityNum].client->ps)) //on the ground, no jump
+								if (LEAP_LIES(LEAP_ENT(trace.entityNum))) //on the ground, no jump
 								{
 									//can't jump off guys on ground
 									trace.fraction = 1.0f; //way to stop if from doing the jump
@@ -5611,18 +5617,15 @@ static qboolean pm_check_jump(void)
 									anim = BOTH_WALL_FLIP_BACK1;
 									vert_push = forceJumpStrength[FORCE_LEVEL_2] / 2.25f;
 								}
-#endif
 							}
 							else // (2026-12-13: the run up the wall too, not the short flip only - see PM_WallGoesOnUp)
 							{
-#ifdef SP_GAME
-								static trace_t trace2; // static: PM_CheckJump used ~19 KB of stack (C6262); pm->trace fills it first
-								vec3_t start = {};
+								static trace_t trace2; // (PM_CheckJump used ~19 KB of stack (C6262); pm->trace fills it first)
+								vec3_t start = SHR_ZERO;
 								VectorCopy(pm->ps->origin, start);
 								start[2] += 64;
 								VectorMA(start, 32, fwd, traceto);
-								pm->trace(&trace2, start, mins, maxs, traceto, pm->ps->clientNum, contents,
-									static_cast<EG2_Collision>(0), 0);
+								SHR_PM_Trace(&trace2, start, mins, maxs, traceto, pm->ps->clientNum, contents);
 								if (trace2.allsolid
 									|| trace2.startsolid
 									|| trace2.fraction >= 1.0f)
@@ -5638,18 +5641,16 @@ static qboolean pm_check_jump(void)
 							if (anim == BOTH_WALL_FLIP_BACK1)
 							{
 								//sigh.. check for bottomless pit to the rear
-								static trace_t trace2; // static: PM_CheckJump used ~19 KB of stack (C6262); pm->trace fills it first
+								static trace_t trace2; // (PM_CheckJump used ~19 KB of stack (C6262); pm->trace fills it first)
 								VectorMA(pm->ps->origin, -128, fwd, traceto);
-								pm->trace(&trace2, pm->ps->origin, mins, maxs, traceto, pm->ps->clientNum, contents,
-									static_cast<EG2_Collision>(0), 0);
+								SHR_PM_Trace(&trace2, pm->ps->origin, mins, maxs, traceto, pm->ps->clientNum, contents);
 								if (!trace2.allsolid && !trace2.startsolid)
 								{
-									vec3_t start = {};
+									vec3_t start = SHR_ZERO;
 									VectorCopy(trace2.endpos, traceto);
 									VectorCopy(traceto, start);
 									traceto[2] -= 384;
-									pm->trace(&trace2, start, mins, maxs, traceto, pm->ps->clientNum, contents,
-										static_cast<EG2_Collision>(0), 0);
+									SHR_PM_Trace(&trace2, start, mins, maxs, traceto, pm->ps->clientNum, contents);
 									if (!trace2.allsolid && !trace2.startsolid && trace2.fraction >= 1.0f)
 									{
 										//bottomless pit!
@@ -5660,11 +5661,10 @@ static qboolean pm_check_jump(void)
 						}
 					}
 				}
-				gentity_t* traceEnt = &g_entities[trace.entityNum];
+				SHR_PM_gentity_t* traceEnt = LEAP_ENT(trace.entityNum);
 
-				if (!do_trace || trace.fraction < 1.0f && (trace.entityNum < ENTITYNUM_WORLD && traceEnt && traceEnt->
-					s
-					.solid != SOLID_BMODEL || DotProduct(wall_normal, ideal_normal) > 0.7))
+				if (!do_trace || trace.fraction < 1.0f && (trace.entityNum < ENTITYNUM_WORLD && traceEnt
+					&& traceEnt->s.solid != SOLID_BMODEL || DotProduct(wall_normal, ideal_normal) > 0.7))
 				{
 					//there is a wall there
 					if (anim != BOTH_WALL_RUN_LEFT
@@ -5696,31 +5696,6 @@ static qboolean pm_check_jump(void)
 						//move me to side
 						else if (anim == BOTH_WALL_FLIP_LEFT)
 						{
-#else
-						pm->trace(&trace, pm->ps->origin, mins, maxs, traceto, pm->ps->clientNum, playercontents);
-					}
-
-					VectorCopy(trace.plane.normal, wallNormal);
-					VectorNormalize(wallNormal);
-					VectorSubtract(pm->ps->origin, traceto, idealNormal);
-					VectorNormalize(idealNormal);
-				}
-
-				if (!do_trace || trace.fraction < 1.0f && (trace.entityNum < MAX_CLIENTS || DotProduct(
-					wallNormal, idealNormal) > 0.7))
-				{
-					//there is a wall there.. or hit a client
-					if (anim != BOTH_WALL_RUN_LEFT
-						&& anim != BOTH_WALL_RUN_RIGHT
-						&& anim != BOTH_FORCEWALLRUNFLIP_START
-						|| wallNormal[2] >= 0.0f && wallNormal[2] <= 0.4f/*MAX_WALL_RUN_Z_NORMAL*/)
-					{
-						//wall-runs can only run on perfectly flat walls, sorry.
-						int parts = 0;
-						//move me to side
-						if (anim == BOTH_WALL_FLIP_LEFT)
-						{
-#endif
 							pm->ps->velocity[0] = pm->ps->velocity[1] = 0;
 							VectorMA(pm->ps->velocity, 150, right, pm->ps->velocity);
 						}
@@ -5729,89 +5704,79 @@ static qboolean pm_check_jump(void)
 							pm->ps->velocity[0] = pm->ps->velocity[1] = 0;
 							VectorMA(pm->ps->velocity, -150, right, pm->ps->velocity);
 						}
-#ifdef SP_GAME
 						else if (anim == BOTH_FLIP_BACK1
 							|| anim == BOTH_FLIP_BACK2
 							|| anim == BOTH_FLIP_BACK3
 							|| anim == BOTH_ALORA_FLIP_B
 							|| anim == BOTH_WALL_FLIP_BACK1)
 						{
-#else
-						else if (anim == BOTH_FLIP_BACK1
-							|| anim == BOTH_FLIP_BACK2
-							|| anim == BOTH_FLIP_BACK3
-							|| anim == BOTH_WALL_FLIP_BACK1)
-						{
-#endif
 							pm->ps->velocity[0] = pm->ps->velocity[1] = 0;
 							VectorMA(pm->ps->velocity, -150, fwd, pm->ps->velocity);
-#ifdef SP_GAME
 						}
 
+#ifndef _CGAME
 						//kick if jumping off an ent
 						if (do_trace
 							&& anim != BOTH_WALL_RUN_LEFT
 							&& anim != BOTH_WALL_RUN_RIGHT
 							&& anim != BOTH_FORCEWALLRUNFLIP_START)
 						{
-							if (pm->gent && trace.entityNum < ENTITYNUM_WORLD)
+							if (LEAP_KICKS(trace.entityNum))
 							{
-								if (traceEnt
-									&& traceEnt->client
-									&& traceEnt->health > 0
-									&& traceEnt->takedamage
-									&& traceEnt->client->NPC_class != CLASS_GALAKMECH
-									&& traceEnt->client->NPC_class != CLASS_DESANN
-									&& traceEnt->client->NPC_class != CLASS_SITHLORD
-									&& traceEnt->client->NPC_class != CLASS_VADER
-									&& !(traceEnt->flags & FL_NO_KNOCKBACK))
+								gentity_t* kicked = LEAP_SERVERENT(traceEnt);
+
+								if (kicked
+									&& kicked->client
+									&& kicked->health > 0
+									&& kicked->takedamage
+									&& kicked->client->NPC_class != CLASS_GALAKMECH
+									&& kicked->client->NPC_class != CLASS_DESANN
+									&& kicked->client->NPC_class != CLASS_SITHLORD
+									&& kicked->client->NPC_class != CLASS_VADER
+									&& !(kicked->flags & FL_NO_KNOCKBACK))
 								{
 									//push them away and do pain
-									vec3_t opp_dir = {}, fxDir = {};
+									vec3_t opp_dir = SHR_ZERO, fxDir = SHR_ZERO;
 									float strength = VectorNormalize2(pm->ps->velocity, opp_dir);
 									VectorScale(opp_dir, -1, opp_dir);
 									//FIXME: need knockdown anim
-									G_Damage(traceEnt, pm->gent, pm->gent, opp_dir, traceEnt->currentOrigin, 10,
+									G_Damage(kicked, SHR_PM_SERVERENT, SHR_PM_SERVERENT, opp_dir, kicked->SHR_currentOrigin, 10,
 										DAMAGE_NO_ARMOR | DAMAGE_NO_HIT_LOC | DAMAGE_NO_KNOCKBACK, MOD_MELEE);
 									VectorCopy(fwd, fxDir);
 									VectorScale(fxDir, -1, fxDir);
-									G_PlayEffect(G_EffectIndex("melee/kick_impact"), trace.endpos, fxDir);
-									if (traceEnt->health > 0)
+									SHR_PlayEffectID(G_EffectIndex("melee/kick_impact"), trace.endpos, fxDir);
+									if (kicked->health > 0)
 									{
 										//didn't kill him
-										if (traceEnt->s.number == 0 && !Q_irand(0, g_spskill->integer)
-											|| traceEnt->NPC != nullptr && Q_irand(RANK_CIVILIAN, traceEnt->NPC->rank)
+										if (LEAP_ISPLAYER(kicked) && !Q_irand(0, SHR_PM_SKILL)
+											|| kicked->NPC != NULL && Q_irand(RANK_CIVILIAN, kicked->NPC->rank)
 											+ Q_irand(-2, 2) < RANK_ENSIGN)
 										{
-											NPC_SetAnim(traceEnt, SETANIM_BOTH, BOTH_KNOCKDOWN2,
+											NPC_SetAnim(kicked, SETANIM_BOTH, BOTH_KNOCKDOWN2,
 												SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-											G_Throw(traceEnt, opp_dir, strength);
+											G_Throw(kicked, opp_dir, strength);
 										}
 									}
-#else
-#ifdef _CGAME
-						}
-#else
-						}
-#endif
-
-						if (pm->ps->userInt2 == 1)
-						{
-							if (do_trace && anim != BOTH_WALL_RUN_LEFT && anim != BOTH_WALL_RUN_RIGHT)
-							{
-								if (trace.entityNum < MAX_CLIENTS)
-								{
-									pm->ps->forceKickFlip = trace.entityNum + 1;
-#endif
-									//let the server know that this person gets kicked by this client
 								}
 							}
 						}
+#endif
+#ifndef SP_GAME
+						if (do_trace)
+						{
+							PM_OwnFlipKick(anim, trace.entityNum);
+						}
+#endif
 						//up
 						if (vert_push)
 						{
-							pm->ps->velocity[2] = vert_push;
-#ifdef SP_GAME
+							pm->ps->velocity[2] = LEAP_HEIGHT(anim, vert_push);
+#ifndef SP_GAME
+							if (!PM_SPForce())
+							{
+								pm->ps->fd.forcePowersActive |= 1 << FP_LEVITATION; // (it goes on costing him until he lands)
+							}
+#endif
 						}
 						//animate me
 						if (anim == BOTH_BUTTERFLY_RIGHT)
@@ -5826,44 +5791,27 @@ static qboolean pm_check_jump(void)
 						{
 							//not a proper saberMove, so do set all the details manually
 							int parts = SETANIM_LEGS;
-							if ( /*anim == BOTH_BUTTERFLY_LEFT ||
-								anim == BOTH_BUTTERFLY_RIGHT ||*/
-								anim == BOTH_FJSS_TR_BL ||
+							if (anim == BOTH_FJSS_TR_BL ||
 								anim == BOTH_FJSS_TL_BR)
 							{
-#else
-							pm->ps->fd.forcePowersActive |= 1 << FP_LEVITATION;
-						}
-						//animate me
-						parts = SETANIM_LEGS;
-						if (anim == BOTH_BUTTERFLY_LEFT)
-						{
-#endif
 								parts = SETANIM_BOTH;
 								pm->cmd.buttons &= ~BUTTON_ATTACK;
 								pm->ps->saberMove = LS_NONE;
 #ifdef SP_GAME
-								pm->gent->client->ps.SaberActivateTrail(300);
+								SHR_PM_OWNPS.SaberActivateTrail(300);
 #endif
 							}
-						else if (!pm->ps->weaponTime) //not firing
-						{
+							else if (!pm->ps->weaponTime) //not firing
+							{
 								parts = SETANIM_BOTH;
 							}
-#ifdef SP_GAME
-							PM_SetAnim(pm, parts, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
+							SHR_PM_SetAnimBlend(parts, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
 							if (anim == BOTH_FJSS_TR_BL
 								|| anim == BOTH_FJSS_TL_BR
 								|| anim == BOTH_FORCEWALLRUNFLIP_START)
 							{
-#else
-						PM_SetAnim(parts, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						if (anim == BOTH_BUTTERFLY_LEFT)
-						{
-#endif
 								pm->ps->weaponTime = pm->ps->SHR_torsoAnimTimer;
 							}
-#ifdef SP_GAME
 							else if (anim == BOTH_WALL_FLIP_LEFT
 								|| anim == BOTH_WALL_FLIP_RIGHT
 								|| anim == BOTH_WALL_FLIP_BACK1)
@@ -5872,28 +5820,26 @@ static qboolean pm_check_jump(void)
 								pm->ps->saberAttackChainCount = 0;
 							}
 						}
-						pm->ps->forceJumpZStart = pm->ps->origin[2]; //so we don't take damage if we land at same height
-						pm->ps->pm_flags |= PMF_JUMPING | PMF_SLOW_MO_FALL;
+						SHR_PM_SetJumpZStart(pm->ps->origin[2]); //so we don't take damage if we land at same height
+						pm->ps->pm_flags |= LEAP_FLAGS;
 						pm->cmd.upmove = 0;
 
-						if (g_SerenityJediEngineMode->integer == 2 && pm->gent->client->ps.forcePowerLevel[
+#ifdef SP_GAME
+						if (g_SerenityJediEngineMode->integer == 2 && SHR_PM_OWNPS.SHR_forcePowerLevel[
 							FP_LEVITATION] < FORCE_LEVEL_3)
 						{
 							//short burst
-							G_SoundOnEnt(pm->gent, CHAN_BODY, "sound/weapons/force/jumpsmall.mp3");
+							G_SoundOnEnt(SHR_PM_GENT, CHAN_BODY, "sound/weapons/force/jumpsmall.mp3");
 						}
 						else
 						{
 							//holding it
-							G_SoundOnEnt(pm->gent, CHAN_BODY, "sound/weapons/force/jump.mp3");
+							G_SoundOnEnt(SHR_PM_GENT, CHAN_BODY, "sound/weapons/force/jump.mp3");
 						}
-						WP_ForcePowerDrain(pm->gent, FP_LEVITATION, force_power_cost_override);
 #else
-						PM_SetForceJumpZStart(pm->ps->origin[2]); //so we don't take damage if we land at same height
-						pm->ps->pm_flags |= PMF_JUMP_HELD;
-						pm->cmd.upmove = 0;
 						pm->ps->fd.forceJumpSound = 1;
 #endif
+						LEAP_DRAIN(anim, force_power_cost_override);
 					}
 				}
 			}
@@ -5906,20 +5852,10 @@ static qboolean pm_check_jump(void)
 			if (legs_anim == BOTH_WALL_RUN_LEFT || legs_anim == BOTH_WALL_RUN_RIGHT)
 			{
 				//running on a wall
-#ifdef SP_GAME
-				vec3_t right = {}, traceto = {}, mins = { pm->mins[0], pm->mins[0], 0 }, maxs = { pm->maxs[0], pm->maxs[0], 24 },
+				vec3_t right = SHR_ZERO, traceto = SHR_ZERO, mins = { pm->mins[0], pm->mins[0], 0 }, maxs = { pm->maxs[0], pm->maxs[0], 24 },
 					fwd_angles = { 0, pm->ps->viewangles[YAW], 0 };
 				trace_t trace;
 				int anim = -1;
-#else
-				vec3_t right = { 0 }, traceto = { 0 }, mins = { 0 }, maxs = { 0 }, fwd_angles = { 0 };
-				trace_t trace;
-				int anim = -1;
-
-				VectorSet(mins, pm->mins[0], pm->mins[0], 0);
-				VectorSet(maxs, pm->maxs[0], pm->maxs[0], 24);
-				VectorSet(fwd_angles, 0, pm->ps->viewangles[YAW], 0);
-#endif
 
 				AngleVectors(fwd_angles, NULL, right, NULL);
 
@@ -5928,15 +5864,9 @@ static qboolean pm_check_jump(void)
 					if (pm->ps->SHR_legsAnimTimer > 400)
 					{
 						//not at the end of the anim
-#ifdef SP_GAME
-						float animLen = PM_AnimLength(pm->gent->client->clientInfo.animFileIndex, BOTH_WALL_RUN_LEFT) / WALL_RUN_ANIM_SCALE; // the wall-run anim plays slower
-						if (pm->ps->legsAnimTimer < animLen - 400)
+						float animLen = LEAP_ANIMLENGTH(BOTH_WALL_RUN_LEFT) / WALL_RUN_ANIM_SCALE; // the wall-run anim plays slower
+						if (pm->ps->SHR_legsAnimTimer < animLen - 400)
 						{
-#else
-						float anim_len = PM_AnimLength((animNumber_t)BOTH_WALL_RUN_LEFT) / WALL_RUN_ANIM_SCALE; // the wall-run anim plays slower
-						if (pm->ps->legsTimer < anim_len - 400)
-						{
-#endif
 							//not at start of anim
 							VectorMA(pm->ps->origin, -16, right, traceto);
 							anim = BOTH_WALL_RUN_LEFT_FLIP;
@@ -5948,11 +5878,7 @@ static qboolean pm_check_jump(void)
 					if (pm->ps->SHR_legsAnimTimer > 400)
 					{
 						//not at the end of the anim
-#ifdef SP_GAME
-						float anim_len = PM_AnimLength(pm->gent->client->clientInfo.animFileIndex, BOTH_WALL_RUN_RIGHT) / WALL_RUN_ANIM_SCALE; // the wall-run anim plays slower
-#else
-						float anim_len = PM_AnimLength((animNumber_t)BOTH_WALL_RUN_RIGHT) / WALL_RUN_ANIM_SCALE; // the wall-run anim plays slower
-#endif
+						float anim_len = LEAP_ANIMLENGTH(BOTH_WALL_RUN_RIGHT) / WALL_RUN_ANIM_SCALE; // the wall-run anim plays slower
 						if (pm->ps->SHR_legsAnimTimer < anim_len - 400)
 						{
 							//not at start of anim
@@ -5966,10 +5892,6 @@ static qboolean pm_check_jump(void)
 					SHR_PM_Trace(&trace, pm->ps->origin, mins, maxs, traceto, pm->ps->clientNum, CONTENTS_SOLID | CONTENTS_BODY);
 					if (trace.fraction < 1.0f)
 					{
-#ifndef SP_GAME
-						//flip off wall
-						int parts = 0;
-#endif
 						//flip off wall
 						if (anim == BOTH_WALL_RUN_LEFT_FLIP)
 						{
@@ -5987,17 +5909,8 @@ static qboolean pm_check_jump(void)
 						{//a little lift for the wall-to-wall jump
 							pm->ps->velocity[2] = WALL_RUN_FLIP_LIFT;
 						}
-#ifdef SP_GAME
-						PM_SetAnim(pm, SETANIM_BOTH, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
-						pm->ps->pm_flags |= PMF_JUMPING | PMF_SLOW_MO_FALL;
-#else
-						parts = SETANIM_LEGS;
-						if (!pm->ps->weaponTime) //not firing
-						{
-							parts = SETANIM_BOTH;
-						}
-						PM_SetAnim(parts, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-#endif
+						SHR_PM_SetAnimBlend(SETANIM_BOTH, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
+						pm->ps->pm_flags |= LEAP_FLAGS;
 						pm->cmd.upmove = 0;
 					}
 				}
@@ -6010,36 +5923,17 @@ static qboolean pm_check_jump(void)
 			//NEW JKA
 			else if (pm->ps->legsAnim == BOTH_FORCEWALLRUNFLIP_START)
 			{
-#ifdef SP_GAME
 				//want to jump off wall
-				vec3_t fwd = {}, traceto = {}, mins = { pm->mins[0], pm->mins[0], 0 }, maxs = { pm->maxs[0], pm->maxs[0], 24 },
+				vec3_t fwd = SHR_ZERO, traceto = SHR_ZERO, mins = { pm->mins[0], pm->mins[0], 0 }, maxs = { pm->maxs[0], pm->maxs[0], 24 },
 					fwd_angles = { 0, pm->ps->viewangles[YAW], 0 };
 				trace_t trace;
 				int anim = -1;
-#else
-				vec3_t fwd = { 0 }, traceto = { 0 }, mins = { 0 }, maxs = { 0 }, fwd_angles = { 0 };
-				trace_t trace;
-				int anim = -1;
-				float anim_len = 0.0f;
-
-				VectorSet(mins, pm->mins[0], pm->mins[0], 0.0f);
-				VectorSet(maxs, pm->maxs[0], pm->maxs[0], 24.0f);
-				//hmm, did you mean [1] and [1]?
-				VectorSet(fwd_angles, 0, pm->ps->viewangles[YAW], 0.0f);
-#endif
 
 				AngleVectors(fwd_angles, fwd, NULL, NULL);
 
-#ifdef SP_GAME
-				float anim_len = PM_AnimLength(pm->gent->client->clientInfo.animFileIndex, BOTH_FORCEWALLRUNFLIP_START);
-				if (pm->ps->legsAnimTimer < anim_len - 250) //was 400
+				float anim_len = LEAP_ANIMLENGTH(BOTH_FORCEWALLRUNFLIP_START);
+				if (pm->ps->SHR_legsAnimTimer < anim_len - 250) //was 400
 				{
-#else
-				assert(pm_entSelf); //null pm_entSelf would be a Bad Thing<tm>
-				anim_len = BG_AnimLength(pm_entSelf->localAnimIndex, BOTH_FORCEWALLRUNFLIP_START);
-				if (pm->ps->legsTimer < anim_len - 400)
-				{
-#endif
 					//not at start of anim
 					VectorMA(pm->ps->origin, 16, fwd, traceto);
 					anim = BOTH_FORCEWALLRUNFLIP_END;
@@ -6049,31 +5943,20 @@ static qboolean pm_check_jump(void)
 					SHR_PM_Trace(&trace, pm->ps->origin, mins, maxs, traceto, pm->ps->clientNum, CONTENTS_SOLID | CONTENTS_BODY);
 					if (trace.fraction < 1.0f)
 					{
-#ifndef SP_GAME
-						//flip off wall
-						int parts = SETANIM_LEGS;
-#endif
 						//flip off wall
 						pm->ps->velocity[0] *= 0.5f;
 						pm->ps->velocity[1] *= 0.5f;
-#ifdef SP_GAME
 						VectorMA(pm->ps->velocity, WALL_RUN_UP_BACKFLIP_SPEED, fwd, pm->ps->velocity);
 						pm->ps->velocity[2] += 200;
 						int parts = SETANIM_LEGS;
-#else
-						VectorMA(pm->ps->velocity, -300, fwd, pm->ps->velocity);
-						pm->ps->velocity[2] += 200;
-#endif
 						if (!pm->ps->weaponTime) //not firing
 						{
 							//not attacking, set anim on both
 							parts = SETANIM_BOTH;
 						}
 						SHR_PM_SetAnimBlend(parts, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
-#ifdef SP_GAME
 						//FIXME: do damage to traceEnt, like above?
-						pm->ps->pm_flags |= PMF_JUMPING | PMF_SLOW_MO_FALL;
-#endif
+						pm->ps->pm_flags |= LEAP_FLAGS;
 						pm->cmd.upmove = 0;
 						PM_AddEvent(EV_JUMP);
 					}
@@ -6084,8 +5967,13 @@ static qboolean pm_check_jump(void)
 					return qfalse;
 				}
 			}
-#ifdef SP_GAME
-			else if ((pm->ps->legsAnimTimer <= 100
+#ifndef SP_GAME
+			else if (!PM_SPMoves() && PM_OwnWallWalk())
+			{
+				//(MP's own way up a wall, out of the air)
+			}
+#endif
+			else if ((pm->ps->SHR_legsAnimTimer <= 100
 				|| !PM_InSpecialJump(legs_anim) //not in a special jump anim
 				|| PM_InReboundJump(legs_anim) //we're already in a rebound
 				|| PM_InBackFlip(legs_anim)) //a backflip (needed so you can jump off a wall behind you)
@@ -6093,185 +5981,24 @@ static qboolean pm_check_jump(void)
 				&& pm->ps->velocity[2] > -1200 //not falling down very fast
 				&& !(pm->ps->pm_flags & PMF_JUMP_HELD) //have to have released jump since last press
 				&& (pm->cmd.forwardmove || pm->cmd.rightmove) //pushing in a direction
-				//&& pm->ps->forceRageRecoveryTime < pm->cmd.serverTime	//not in a force Rage recovery period
-				&& pm->ps->forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_0 //level 3 jump or better
-				&& pm->ps->forcePower > 10 //have enough force power to do another one
-				&& level.time - pm->ps->lastOnGround > 250 //haven't been on the ground in the last 1/4 of a second
-				&& (!(pm->ps->pm_flags & PMF_JUMPING) //not jumping
-					|| level.time - pm->ps->lastOnGround > 250
+				//&& pm->ps->SHR_forceRageRecoveryTime < pm->cmd.serverTime	//not in a force Rage recovery period
+				&& pm->ps->SHR_forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_0 //level 3 jump or better
+				&& LEAP_POINTS(10) //have enough force power to do another one
+				&& SHR_PM_SINCEGROUND > 250 //haven't been on the ground in the last 1/4 of a second
+				&& (!LEAP_JUMPING //not jumping
+					|| SHR_PM_SINCEGROUND > 250
 					//we are jumping, but have been in the air for at least half a second
-					&& pm->ps->origin[2] - pm->ps->forceJumpZStart < forceJumpHeightMax[FORCE_LEVEL_3] -
-					G_ForceWallJumpStrength() / 2.0f))
+					&& pm->ps->origin[2] - pm->ps->SHR_forceJumpZStart < forceJumpHeightMax[FORCE_LEVEL_3] -
+					LEAP_WALLSTRENGTH / 2.0f))
 			{
 				//see if we're pushing at a wall and jump off it if so
-				if (!(pm->ps->saber[0].saberFlags & SFL_NO_WALL_GRAB)
-					&& (!pm->ps->dualSabers || !(pm->ps->saber[1].saberFlags & SFL_NO_WALL_GRAB)))
+				if (LEAP_SABERSALLOW(SFL_NO_WALL_GRAB))
 				{
-					vec3_t check_dir = {}, mins = { pm->mins[0], pm->mins[1], 0 }, maxs = {
+					vec3_t check_dir = SHR_ZERO, mins = { pm->mins[0], pm->mins[1], 0 }, maxs = {
 							   pm->maxs[0], pm->maxs[1], 24
 					}, fwd_angles = { 0, pm->ps->viewangles[YAW], 0 };
 					trace_t trace;
 					int anim = -1;
-#else
-			else if (pm->cmd.forwardmove > 0 //pushing forward
-				&& pm->ps->fd.forceRageRecoveryTime < pm->cmd.serverTime //not in a force Rage recovery period
-				&& pm->ps->fd.forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_1
-				&& PM_WalkableGroundDistance() <= 80
-				//unfortunately we do not have a happy ground timer like SP (this would use up more bandwidth if we wanted prediction workign right), so we'll just use the actual ground distance.
-				&& (BG_UnstyleAnim(pm->ps->legsAnim) == BOTH_JUMP1 || pm->ps->legsAnim == BOTH_JUMP2 || pm->ps->legsAnim ==
-					BOTH_INAIR1)) //not in a flip or spin or anything
-			{
-				//run up wall, flip backwards
-				vec3_t fwd = { 0 }, traceto = { 0 }, mins = { 0 }, maxs = { 0 }, fwd_angles = { 0 };
-				trace_t trace = { 0 };
-				vec3_t idealNormal = { 0 };
-
-				VectorSet(mins, pm->mins[0], pm->mins[1], pm->mins[2]);
-				VectorSet(maxs, pm->maxs[0], pm->maxs[1], pm->maxs[2]);
-				VectorSet(fwd_angles, 0, pm->ps->viewangles[YAW], 0);
-
-				AngleVectors(fwd_angles, fwd, NULL, NULL);
-				VectorMA(pm->ps->origin, 32, fwd, traceto);
-
-				pm->trace(&trace, pm->ps->origin, mins, maxs, traceto, pm->ps->clientNum, MASK_PLAYERSOLID);
-				//FIXME: clip brushes too?
-				VectorSubtract(pm->ps->origin, traceto, idealNormal);
-				VectorNormalize(idealNormal);
-
-				if (pm->ps->userInt2 == 1 && pm->ps->velocity[2] > 200 && !PM_InSpecialJump(pm->ps->legsAnim))
-				{
-					if (trace.fraction < 1.0f && trace.entityNum < MAX_CLIENTS)
-					{
-						int parts = SETANIM_LEGS;
-
-						pm->ps->velocity[0] = pm->ps->velocity[1] = 0;
-						VectorMA(pm->ps->velocity, -150, fwd, pm->ps->velocity);
-						pm->ps->velocity[2] += 128;
-
-						if (!pm->ps->weaponTime) //not firing
-						{
-							parts = SETANIM_BOTH;
-						}
-						PM_SetAnim(parts, BOTH_WALL_FLIP_BACK1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-
-						pm->ps->legsTimer -= 600;
-						//I force this anim to play to the end to prevent landing on your head and suddenly flipping over.
-						//It is a bit too long at the end though, so I'll just shorten it.
-
-						PM_SetForceJumpZStart(pm->ps->origin[2]); //so we don't take damage if we land at same height
-						pm->cmd.upmove = 0;
-						pm->ps->fd.forceJumpSound = 1;
-						WP_ForcePowerDrain(pm->ps, FP_LEVITATION, 5);
-
-						if (trace.entityNum < MAX_CLIENTS)
-						{
-							pm->ps->forceKickFlip = trace.entityNum + 1;
-							//let the server know that this person gets kicked by this client
-						}
-					}
-				}
-
-				if (allowWallRuns)
-				{
-					//FIXME: have to be moving... make sure it's opposite the wall... or at least forward?
-					int wallWalkAnim = BOTH_WALL_FLIP_BACK1;
-					int parts = SETANIM_LEGS;
-					int contents = MASK_PLAYERSOLID;
-					if (pm->ps->fd.forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_2)
-					{
-						wallWalkAnim = BOTH_FORCEWALLRUNFLIP_START;
-						parts = SETANIM_BOTH;
-					}
-					else
-					{
-						if (!pm->ps->weaponTime) //not firing
-						{
-							parts = SETANIM_BOTH;
-						}
-					}
-					if (1) //sure, we have it! Because I SAID SO.
-					{
-						vec3_t forward = { 0 }, trace_to = { 0 }, minimum_mins = { 0 }, maximum_maxs = { 0 }, angles = { 0 };
-						trace_t trace_s = { 0 };
-						vec3_t ideal_normal = { 0 };
-						bgEntity_t* traceEnt = NULL;
-
-						VectorSet(minimum_mins, pm->mins[0], pm->mins[1], 0.0f);
-						VectorSet(maximum_maxs, pm->maxs[0], pm->maxs[1], 24.0f);
-						VectorSet(angles, 0, pm->ps->viewangles[YAW], 0.0f);
-
-						AngleVectors(angles, forward, NULL, NULL);
-						VectorMA(pm->ps->origin, 32, forward, trace_to);
-
-						pm->trace(&trace_s, pm->ps->origin, minimum_mins, maximum_maxs, trace_to, pm->ps->clientNum,
-							contents);
-						//FIXME: clip brushes too?
-						VectorSubtract(pm->ps->origin, trace_to, ideal_normal);
-						VectorNormalize(ideal_normal);
-
-						traceEnt = PM_BGEntForNum(trace_s.entityNum);
-
-						if (trace_s.fraction < 1.0f
-							&& (trace_s.entityNum < ENTITYNUM_WORLD && traceEnt && traceEnt->s.solid != SOLID_BMODEL ||
-								DotProduct(trace_s.plane.normal, ideal_normal) > 0.7)
-							&& (traceEnt && (traceEnt->s.eType == ET_PLAYER || traceEnt->s.eType == ET_NPC) // (off a person: as before)
-								|| PM_WallGoesOnUp(forward, contents)))
-						{
-							//there is a wall there
-							pm->ps->velocity[0] = pm->ps->velocity[1] = 0;
-							if (wallWalkAnim == BOTH_FORCEWALLRUNFLIP_START)
-							{
-								pm->ps->velocity[2] = forceJumpStrength[FORCE_LEVEL_3] / 2.0f;
-							}
-							else
-							{
-								VectorMA(pm->ps->velocity, -150, forward, pm->ps->velocity);
-								pm->ps->velocity[2] += 150.0f;
-							}
-							//animate me
-							PM_SetAnim(parts, wallWalkAnim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-							PM_SetForceJumpZStart(pm->ps->origin[2]);
-							//so we don't take damage if we land at same height
-							pm->cmd.upmove = 0;
-							pm->ps->fd.forceJumpSound = 1;
-							WP_ForcePowerDrain(pm->ps, FP_LEVITATION, 5);
-
-							if (pm->ps->userInt2 == 1)
-							{
-								if (traceEnt && (traceEnt->s.eType == ET_PLAYER || traceEnt->s.eType == ET_NPC))
-								{
-									//kick that thang!
-									pm->ps->forceKickFlip = traceEnt->s.number + 1;
-								}
-							}
-							pm->cmd.rightmove = pm->cmd.forwardmove = 0;
-						}
-					}
-				}
-			}
-			else if ((!PM_InSpecialJump(legs_anim) //not in a special jump anim
-				|| PM_InReboundJump(legs_anim) //we're already in a rebound
-				|| PM_InBackFlip(legs_anim)) //a backflip (needed so you can jump off a wall behind you)
-				&& pm->ps->velocity[2] > -1200 //not falling down very fast
-				&& !(pm->ps->pm_flags & PMF_JUMP_HELD) //have to have released jump since last press
-				&& (pm->cmd.forwardmove || pm->cmd.rightmove) //pushing in a direction
-				&& pm->ps->fd.forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_0 //level 1 jump or better
-				&& BG_CanUseFPNow(pm->gametype, pm->ps, pm->cmd.serverTime, FP_LEVITATION)
-				&& pm->ps->origin[2] - pm->ps->fd.forceJumpZStart < forceJumpHeightMax[FORCE_LEVEL_3] -
-				BG_ForceWallJumpStrength() / 2.0f)
-				//can fit at least one more wall jump in (yes, using "magic numbers"... for now)
-			{
-				//see if we're pushing at a wall and jump off it if so
-				if (allowWallGrabs)
-				{
-					vec3_t check_dir = { 0 }, mins = { 0 }, maxs = { 0 }, fwd_angles = { 0 };
-					trace_t trace;
-					int anim = -1;
-
-					VectorSet(mins, pm->mins[0], pm->mins[1], 0.0f);
-					VectorSet(maxs, pm->maxs[0], pm->maxs[1], 24.0f);
-					VectorSet(fwd_angles, 0, pm->ps->viewangles[YAW], 0.0f);
-#endif
 
 					if (pm->cmd.rightmove)
 					{
@@ -6300,44 +6027,21 @@ static qboolean pm_check_jump(void)
 					}
 					if (anim != -1)
 					{
-#ifdef SP_GAME
-						vec3_t traceto = {};
-						vec3_t ideal_normal = {};
+						vec3_t traceto = SHR_ZERO;
+						vec3_t ideal_normal = SHR_ZERO;
 						//trace in the dir we're pushing in and see if there's a vertical wall there
 						VectorMA(pm->ps->origin, 16, check_dir, traceto); //was 8
-#else
-						vec3_t idealNormal = { 0 };
-						vec3_t traceto = { 0 };
-						//trace in the dir we're pushing in and see if there's a vertical wall there
-						bgEntity_t* traceEnt = NULL;
-
-						VectorMA(pm->ps->origin, 8, check_dir, traceto);
-#endif
 						SHR_PM_Trace(&trace, pm->ps->origin, mins, maxs, traceto, pm->ps->clientNum, CONTENTS_SOLID); //FIXME: clip brushes too?
-#ifdef SP_GAME
 						VectorSubtract(pm->ps->origin, traceto, ideal_normal);
 						VectorNormalize(ideal_normal);
-						gentity_t* traceEnt = &g_entities[trace.entityNum];
+						SHR_PM_gentity_t* traceEnt = LEAP_ENT(trace.entityNum);
 						if (trace.fraction < 1.0f
 							&& fabs(trace.plane.normal[2]) <= MAX_WALL_GRAB_SLOPE
 							&& (trace.entityNum < ENTITYNUM_WORLD && traceEnt && traceEnt->s.solid != SOLID_BMODEL ||
 								DotProduct(trace.plane.normal, ideal_normal) > 0.7)
-							&& (traceEnt->client // (off a person: as before)
+							&& (LEAP_PERSON(traceEnt) // (off a person: as before)
 								|| PM_WallGoesOnUp(check_dir, CONTENTS_SOLID)))
 						{
-#else
-						//FIXME: clip brushes too?
-						VectorSubtract(pm->ps->origin, traceto, idealNormal);
-						VectorNormalize(idealNormal);
-						traceEnt = PM_BGEntForNum(trace.entityNum);
-						if (trace.fraction < 1.0f
-							&& fabs(trace.plane.normal[2]) <= 0.2f /*MAX_WALL_GRAB_SLOPE*/
-							&& (trace.entityNum < ENTITYNUM_WORLD && traceEnt && traceEnt->s.solid != SOLID_BMODEL ||
-								DotProduct(trace.plane.normal, idealNormal) > 0.7)
-							&& (traceEnt && (traceEnt->s.eType == ET_PLAYER || traceEnt->s.eType == ET_NPC) // (off a person: as before)
-								|| PM_WallGoesOnUp(check_dir, CONTENTS_SOLID)))
-						{
-#endif
 							//there is a wall there
 							float dot = DotProduct(pm->ps->velocity, trace.plane.normal);
 							if (dot < 1.0f)
@@ -6352,23 +6056,25 @@ static qboolean pm_check_jump(void)
 			}
 			else
 			{
-#ifdef SP_GAME
 				//FIXME: if in a butterfly, kick people away?
 			}
 		}
 	}
 
+#ifdef SP_GAME
 	if (pm->gent
-		&& pm->ps->forceRageRecoveryTime < pm->cmd.serverTime //not in a force Rage recovery period
+#else
+	if (PM_SPMoves()
+#endif
+		&& LEAP_RESTED //not in a force Rage recovery period
 		&& pm->ps->weapon == WP_SABER
 		&& (pm->ps->weaponTime > 0 || pm->cmd.buttons & BUTTON_ATTACK)
-		&& (pm->ps->clientNum && !PM_ControlledByPlayer() || (pm->ps->clientNum < MAX_CLIENTS ||
-			PM_ControlledByPlayer()) && BG_AllowThirdPersonSpecialMove(pm->ps) && !cg.zoomMode))
+		&& (SHR_PM_IS_AI || SHR_PM_IS_HUMAN && SHR_PM_SPECIALVIEW))
 	{
 		//okay, we just jumped and we're in an attack
 		if (!PM_RollingAnim(pm->ps->legsAnim)
 			&& !PM_InKnockDown(pm->ps)
-			&& !PM_InDeathAnim()
+			&& !LEAP_DEATHANIM
 			&& !PM_PainAnim(pm->ps->torsoAnim)
 			&& !PM_FlippingAnim(pm->ps->legsAnim)
 			&& !PM_SpinningAnim(pm->ps->legsAnim)
@@ -6385,7 +6091,6 @@ static qboolean pm_check_jump(void)
 				{
 					PM_SetSaberMove(PM_SaberBackflipAttackMove()); //backflip attack
 				}
-#endif
 				//FIXME: if in a butterfly, kick people away?
 			}
 			//END NEW JKA
@@ -6393,51 +6098,56 @@ static qboolean pm_check_jump(void)
 	}
 	if (pm->ps->groundEntityNum == ENTITYNUM_NONE)
 	{
-#ifdef SP_GAME
-		return qfalse;
-	}
-#else
-		if (!(pm->waterlevel == 1 && pm->cmd.upmove > 0 && pm->ps->fd.forcePowerLevel[FP_LEVITATION] == FORCE_LEVEL_3 &&
-			pm->ps->fd.forcePower >= 5))
+#ifndef SP_GAME
+		if (!PM_SPForce() && pm->waterlevel == 1 && pm->cmd.upmove > 0
+			&& pm->ps->fd.forcePowerLevel[FP_LEVITATION] == FORCE_LEVEL_3 && pm->ps->fd.forcePower >= 5)
+		{
+			// jumping out of water uses some force
+			pm->ps->fd.forcePower -= 5;
+		}
+		else
+#endif
 		{
 			return qfalse;
 		}
-		// jumping out of water uses some force
-		pm->ps->fd.forcePower -= 5;
 	}
 
-	if (pm->ps->fd.forcePower < FATIGUE_JUMP)
+#ifndef SP_GAME
+	if (!PM_SPForce())
 	{
-		//too tired to jump
-		return qfalse;
+		if (pm->ps->fd.forcePower < FATIGUE_JUMP)
+		{
+			//too tired to jump
+			return qfalse;
+		}
+		PM_AddFatigue(pm->ps, FATIGUE_JUMP);
 	}
-
-	PM_AddFatigue(pm->ps, FATIGUE_JUMP);
 #endif
 	if (pm->cmd.upmove > 0)
 	{
 		//no special jumps
 		pm->ps->velocity[2] = JUMP_VELOCITY;
-#ifdef SP_GAME
-		pm->ps->forceJumpZStart = pm->ps->origin[2]; //so we don't take damage if we land at same height
+#ifndef SP_GAME
+#ifndef _CGAME
+		if (g_entities[pm->ps->clientNum].client->skillLevel[SK_ACROBATICS])
+		{
+			pm->ps->velocity[2] += 155;
+		}
+#endif
+#endif
+		SHR_PM_SetJumpZStart(pm->ps->origin[2]); //so we don't take damage if we land at same height
 		pm->ps->pm_flags |= PMF_JUMPING;
 	}
 
+#ifdef SP_GAME
 	if (d_JediAI->integer || d_combatinfo->integer || g_DebugSaberCombat->integer)
 	{
 		if (pm->ps->clientNum && pm->ps->weapon == WP_SABER)
 		{
 			Com_Printf("jumping\n");
 		}
-#else
-#ifndef _CGAME
-		if (g_entities[pm->ps->clientNum].client->skillLevel[SK_ACROBATICS])
-			pm->ps->velocity[2] += 155;
-#endif
-		PM_SetForceJumpZStart(pm->ps->origin[2]); //so we don't take damage if we land at same height
-		pm->ps->pm_flags |= PMF_JUMP_HELD;
-#endif
 	}
+#endif
 	//Jumping
 	pml.groundPlane = qfalse;
 	pml.walking = qfalse;
@@ -6446,9 +6156,9 @@ static qboolean pm_check_jump(void)
 #ifdef SP_GAME
 	pm->ps->jumpZStart = pm->ps->origin[2];
 
-	if (pm->gent)
+	if (SHR_PM_GENT)
 	{
-		if (!Q3_TaskIDPending(pm->gent, TID_CHAN_VOICE))
+		if (!Q3_TaskIDPending(SHR_PM_GENT, TID_CHAN_VOICE))
 		{
 			PM_AddEvent(EV_JUMP);
 		}
@@ -6457,25 +6167,32 @@ static qboolean pm_check_jump(void)
 	{
 		PM_AddEvent(EV_JUMP);
 	}
+#else
+	PM_SPJumpZStart(pm->ps->origin[2]); // (SP: jumpZStart)
+	PM_AddEvent(EV_JUMP);
+#endif
 
 	//Set the animations
 	if (pm->ps->gravity > 0 && !PM_InSpecialJump(pm->ps->legsAnim) && !PM_InGetUp(pm->ps))
 	{
-#else
-	PM_SetForceJumpZStart(pm->ps->origin[2]);
-	PM_SPJumpZStart(pm->ps->origin[2]); // (SP: jumpZStart)
-
-	PM_AddEvent(EV_JUMP);
-
-	//Set the animations
-	if (pm->ps->gravity > 0 && !PM_InSpecialJump(pm->ps->legsAnim))
-	{
-#endif
 		PM_JumpForDir();
 	}
 
 	return qtrue;
 }
+
+// how high the water stands, and how deep he stands in it (WHL_...): PM_SetWaterHeight
+#ifdef SP_GAME
+#define pm_waterHeight pm->ps->waterheight
+#define pm_waterHeightLevel pm->ps->waterHeightLevel
+#define pm_standHeight pm->gent->client->standheight
+#define pm_waterMins pm->mins
+#else
+static float pm_waterHeight = 0.0f;
+static int pm_waterHeightLevel = WHL_NONE;
+#define pm_standHeight pm->ps->standheight
+static const vec3_t pm_waterMins = { -15, -15, DEFAULT_MINS_2 };
+#endif
 
 /*
 =============
@@ -6535,11 +6252,7 @@ static qboolean PM_CheckWaterJump(void)
 
 	// jump out of water
 	VectorScale(pml.forward, 200, pm->ps->velocity);
-#ifdef SP_GAME
-	pm->ps->velocity[2] = 350 + (pm->ps->waterheight - pm->ps->origin[2]) * 2;
-#else
-	pm->ps->velocity[2] = 350 + (pm->waterlevel - pm->ps->origin[2]) * 2;
-#endif
+	pm->ps->velocity[2] = 350 + (pm_waterHeight - pm->ps->origin[2]) * 2;
 
 	pm->ps->pm_flags |= PMF_TIME_WATERJUMP;
 	pm->ps->pm_time = 2000;
@@ -6573,6 +6286,30 @@ static void PM_WaterJumpMove(void)
 
 #ifndef SP_GAME
 static qboolean PM_IsMerc();
+
+// MP's own rule: swimming puts a lit saber out, and a gun makes the sound of being put away. Not where SP's moves count: there both
+// stay in the hand
+static void PM_WaterWeaponOut(void)
+{
+	if (bg_spMoves)
+	{
+		return;
+	}
+	if (pm->ps->weapon == WP_SABER && !pm->ps->saberHolstered)
+	{
+		pm->ps->saberHolstered = 2;
+#ifdef _GAME
+		G_Sound(&g_entities[pm->ps->clientNum], CHAN_BODY, G_SoundIndex("sound/weapons/saber/saberoff.mp3"));
+#endif
+	}
+#ifdef _GAME
+	else if (PM_IsMerc() == qtrue && g_entities[pm->ps->clientNum].waterlevel <= 1)
+	{
+		// only when he gets into the water (waterlevel of the previous pmove), not every pmove
+		G_Sound(&g_entities[pm->ps->clientNum], CHAN_BODY, G_SoundIndex("sound/weapons/change.wav"));
+	}
+#endif
+}
 #endif
 
 /*
@@ -6602,6 +6339,12 @@ static void PM_WaterMove(void)
 	{
 		if (PM_CheckJump())
 		{
+#else
+	if (bg_spMoves && pm->ps->fd.forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_0 && pm->waterlevel < 3)
+	{
+		if (pm_check_jump())
+		{
+#endif
 			// jumped away
 			return;
 		}
@@ -6610,14 +6353,11 @@ static void PM_WaterMove(void)
 
 	// a dead body in water floats up to the surface and drifts about slowly once the death anim is done; it
 	// ragdolls there (DH 2026-10-25)
+#ifdef SP_GAME
 	if (pm->ps->pm_type == PM_DEAD
 		&& (pm->ps->legsAnim == BOTH_DEATH19 ? PM_WaterDeathFrame(pm->gent) >= 20.0f : pm->ps->legsAnimTimer <= 0))	// BOTH_DEATH19: from its frame 20
 	{
 #else
-	PM_Friction();
-
-	// a dead body in water floats up to the surface and drifts about slowly once the death anim is done; it
-	// ragdolls there (DH 2026-10-25)
 	if (pm->ps->pm_type == PM_DEAD
 		&& (pm->ps->legsAnim == BOTH_DEATH19 ? PM_WaterDeathFrame(pm->ps, pm->animations) >= 20.0f : pm->ps->legsTimer <= 0))	// BOTH_DEATH19: from its frame 20
 	{
@@ -6642,7 +6382,6 @@ static void PM_WaterMove(void)
 	{
 		wishvel[0] = 0;
 		wishvel[1] = 0;
-#ifdef SP_GAME
 		if (pm->watertype & CONTENTS_LADDER)
 		{
 			wishvel[2] = 0;
@@ -6659,9 +6398,13 @@ static void PM_WaterMove(void)
 			wishvel[i] = scale * pml.forward[i] * pm->cmd.forwardmove + scale * pml.right[i] * pm->cmd.rightmove;
 		}
 		wishvel[2] += scale * pm->cmd.upmove;
+#ifdef SP_GAME
 		if (!(pm->watertype & CONTENTS_LADDER)) //ladder
+#else
+		if (bg_spMoves)
+#endif
 		{
-			const float depth = pm->ps->origin[2] + pm->gent->client->standheight - pm->ps->waterheight;
+			const float depth = pm->ps->origin[2] + pm_standHeight - pm_waterHeight;
 			if (depth >= 12)
 			{
 				//too high!
@@ -6671,7 +6414,7 @@ static void PM_WaterMove(void)
 					wishvel[2] = 0;
 				}
 			}
-			else if (pm->ps->waterHeightLevel >= WHL_UNDER) //!depth && pm->waterlevel == 3 )
+			else if (pm_waterHeightLevel >= WHL_UNDER) //!depth && pm->waterlevel == 3 )
 			{
 			}
 			else if (depth < 12)
@@ -6684,20 +6427,6 @@ static void PM_WaterMove(void)
 				}
 			}
 		}
-#else
-		wishvel[2] = -60; // sink towards bottom
-#ifdef _CGAME
-	}
-#else
-	}
-#endif
-	else
-	{
-		for (int i = 0; i < 3; i++)
-			wishvel[i] = scale * pml.forward[i] * pm->cmd.forwardmove + scale * pml.right[i] * pm->cmd.rightmove;
-
-		wishvel[2] += scale * pm->cmd.upmove;
-#endif
 	}
 
 	VectorCopy(wishvel, wishdir);
@@ -6751,32 +6480,7 @@ static void PM_GrappleMove(void)
 	constexpr int anim2 = BOTH_FORCEINAIR1;
 	static qboolean registered = qfalse;
 #else
-	if (pm->ps->weapon == WP_SABER && !pm->ps->saberHolstered)
-	{
-		pm->ps->saberHolstered = 2;
-#ifdef _CGAME
-	}
-	else
-	{
-		if (PM_IsMerc() == qtrue)
-		{
-#else
-		gentity_t* self = &g_entities[pm->ps->clientNum];
-		G_Sound(self, CHAN_BODY, G_SoundIndex("sound/weapons/saber/saberoff.mp3"));
-	}
-	else
-	{
-		if (PM_IsMerc() == qtrue)
-		{
-			gentity_t* self = &g_entities[pm->ps->clientNum];
-			//only when entering the water/ladder (waterlevel of the previous pmove), not every pmove
-			if (self->waterlevel <= 1)
-			{
-				G_Sound(self, CHAN_BODY, G_SoundIndex("sound/weapons/change.wav"));
-			}
-#endif
-		}
-	}
+	PM_WaterWeaponOut();
 }
 
 /*
@@ -7007,7 +6711,7 @@ static void PM_LadderMove(void)
 			G_SetWeapon(pm->gent, WP_MELEE);
 			G_SoundOnEnt(pm->gent, CHAN_BODY, "sound/weapons/change.wav");
 #else
-	if (pm->ps->weapon == WP_SABER && !pm->ps->saberHolstered)
+	if (SHR_PM_SABERLIT)
 	{
 		pm->ps->saberHolstered = 2;
 #ifdef _CGAME
@@ -7351,6 +7055,14 @@ static void PM_CheckAirWallRun(void)
 	return qtrue;
 }
 
+// The rocket trooper (NPC) in the air with his jets on (AI_RocketTrooper.c, RT_FlyStart). The Fetts and Mandalorians fly with
+// the player's jetpack (PM_JETPACK), its clips come from PmoveSingle
+static qboolean PM_FliesWithOwnJets(void)
+{
+	return pm->ps->clientNum >= MAX_CLIENTS && pm->ps->eFlags2 & EF2_FLYING && pm->ps->gravity <= 0
+		&& pm->ps->pm_type == PM_NORMAL && pm_entSelf && pm_entSelf->s.NPC_class == CLASS_ROCKETTROOPER ? qtrue : qfalse;
+}
+
 // (2026-12-23) a player on a map without gravity (JKO's doom_shields once the reactor is hit: target_gravity_change). Not
 // the charge of Force Repulse, which hovers without gravity too (PM_RepulseHover), nor the jetpack (PM_JETPACK)
 static qboolean PM_InZeroGravity(void)
@@ -7505,13 +7217,14 @@ static void PM_CheckAirWallRun(void)
 	// Only a jump (even a tap) lifts the player into a wall-run: running round a corner close to a wall, or dropping
 	// off a step, leaves the ground for a moment too and must not pull the player onto the wall. The jump's own frame
 	// counts (PM_CheckJump has already left the ground when this runs). PMF_JUMPING is the "jumped in this airtime"
-	// flag here (set by the jumps, never read anywhere else in MP; cleared on the ground above). Predicted with pm_flags.
+	// flag here (the jumps set it too; cleared on the ground above). Predicted with pm_flags.
 	if (pm->cmd.upmove > 0)
 	{
 		pm->ps->pm_flags |= PMF_JUMPING;
 	}
 
-	if (!(pm->ps->pm_flags & PMF_JUMPING)
+	if (pm->ps->clientNum >= MAX_CLIENTS && !PM_ControlledByPlayer() // (SP: only the player)
+		|| !(pm->ps->pm_flags & PMF_JUMPING)
 		|| pm->ps->pm_flags & (PMF_AIR_WALL_RAN | PMF_STUCK_TO_WALL | PMF_RESPAWNED)
 		|| pm->cmd.forwardmove <= 0
 		|| pm->ps->fd.forcePowerLevel[FP_LEVITATION] < FORCE_LEVEL_2
@@ -7620,8 +7333,9 @@ static void PM_CheckAirWallRun(void)
 static qboolean s_dashFlipped[MAX_GENTITIES];
 #else
 		PM_SetForceJumpZStart(pm->ps->origin[2]); //so we don't take damage if we land at same height
-		pm->ps->pm_flags |= PMF_JUMP_HELD | PMF_AIR_WALL_RAN;
+		pm->ps->pm_flags |= PMF_JUMP_HELD | PMF_AIR_WALL_RAN | PM_LeapFlags();
 		pm->ps->fd.forceJumpSound = 1;
+		PM_LeapDrain(BOTH_WALL_RUN_LEFT, 0);
 		return;
 	}
 }
@@ -7888,6 +7602,7 @@ static void PM_CheckDoubleJump(const int legs_anim_before)
 #else
 	if (!g_candodoublejump.integer // move lock: double jump turned off
 		|| pm->ps->pm_flags & (PMF_DOUBLE_JUMPED | PMF_JUMP_HELD | PMF_RESPAWNED)
+		|| PM_SPMoves() && pm->ps->userInt3 & 1 << FLAG_TRIGGERPUSHED
 		|| pm->cmd.upmove <= 0
 		|| pm->ps->velocity[2] <= 0.0f // not while falling: then the jump button is force fall
 		|| pm->ps->velocity[2] > DOUBLE_JUMP_MAX_RISE // the first jump must be more than half done (rising slower than half a jump)
@@ -8002,7 +7717,7 @@ static void PM_CheckLeapCancel(void)
 	pm->cmd.rightmove = 0;
 	pm->cmd.buttons &= ~BUTTON_DASH;
 #ifdef SP_GAME
-	if (pm->ps->legsAnim == BOTH_INAIR1 || pm->ps->legsAnim == BOTH_JUMP1 || pm->ps->legsAnim == BOTH_FORCEJUMP1)
+	if (pm->ps->legsAnim == BOTH_INAIR1 || pm->ps->legsAnim == BOTH_JUMP1 || pm->ps->legsAnim == BOTH_FORCEJUMP1 || pm->ps->legsAnim == BOTH_FORCEJUMP1_JKA)
 	{// keep the falling pose
 #else
 	if (BG_UnstyleAnim(pm->ps->legsAnim) == BOTH_INAIR1 || BG_UnstyleAnim(pm->ps->legsAnim) == BOTH_JUMP1 || BG_UnstyleAnim(pm->ps->legsAnim) == BOTH_FORCEJUMP1)
@@ -8536,7 +8251,7 @@ static qboolean PM_JetpackBlendRunning(void)
 	{
 		return qfalse;
 	}
-	const int full = (int)(pm->animations[legs].numFrames * fabs((float)pm->animations[legs].frameLerp));
+	const int full = (int)((pm->animations[legs].numFrames - 1) * fabs((float)pm->animations[legs].frameLerp));
 	return full - pm->ps->legsTimer < JETPACK_LOOP_BLEND_WAIT ? qtrue : qfalse;
 }
 
@@ -8569,11 +8284,32 @@ static qboolean PM_NPCHasMoveDir(void)
 #endif
 }
 
-// (2026-12-22) an NPC, not a vehicle, in the air whose gravity is hardly more than a unit a move
-static qboolean PM_NPCSinks(void)
+// A pose of the Force, a hard hit or a choke holds him where he stands (BG_InForcePose, by pm_time). SP keeps that time in
+// fields of the server's own, so there his being hit ends on the ground at once and the pose holds him all the same
+static qboolean PM_PoseHoldsHim(void)
 {
-	return pm->ps->clientNum >= MAX_CLIENTS && pm->ps->gravity > 0 && pm->ps->gravity < 50
-		&& pm_entSelf && pm_entSelf->s.NPC_class != CLASS_VEHICLE;
+	if (pm->ps->torsoTimer <= 0)
+	{
+		return qfalse;
+	}
+	switch (BG_UnstyleAnim(pm->ps->torsoAnim))
+	{
+	case BOTH_FORCE_PROTECT:
+	case BOTH_FORCE_ABSORB:
+	case BOTH_FORCE_RAGE:
+	case BOTH_FORCE_DRAIN_HOLD:
+	case BOTH_CHOKE1:
+	case BOTH_CHOKE3:
+	case BOTH_CHOKE4:
+	case BOTH_LOSE_SABER:
+	case BOTH_PAIN2:
+	case BOTH_PAIN3:
+		return qtrue;
+	case BOTH_RESISTPUSH:
+		return pm->ps->pm_time > 400 ? qtrue : qfalse; // (SP: 600 ms of the second)
+	default:
+		return qfalse;
+	}
 }
 
 static void PM_WalkMove(void)
@@ -8694,6 +8430,12 @@ static void PM_WalkMove(void)
 		}
 	}
 
+	if (PM_SPMoves() && pm->ps->groundEntityNum != ENTITYNUM_NONE && pm->ps->velocity[2] <= 0
+		&& pm->ps->pm_flags & PMF_TIME_KNOCKBACK && !PM_PoseHoldsHim())
+	{// as SP: on the ground a hit neither lets him slide nor takes his keys
+		pm->ps->pm_flags &= ~PMF_TIME_KNOCKBACK;
+	}
+
 	PM_Friction();
 #endif
 
@@ -8754,10 +8496,14 @@ static void PM_WalkMove(void)
 	// Get The WishVel And WishSpeed
 	//-------------------------------
 	if (PM_NPCHasMoveDir())
-	{
-		VectorScale(pm->ps->moveDir, pm->ps->speed, wishvel);
-		VectorCopy(wishvel, wishdir);
-		wishspeed = VectorNormalize(wishdir);
+	{// (as SP: a short direction stays short and pushes him whatever speed he has)
+		wishspeed = pm->ps->speed;
+		VectorScale(pm->ps->moveDir, wishspeed, wishvel);
+		VectorCopy(pm->ps->moveDir, wishdir);
+		if (pm_entSelf->s.NPC_class == CLASS_VEHICLE)
+		{
+			wishspeed *= VectorNormalize(wishdir);
+		}
 	}
 #endif
 	else
@@ -8795,9 +8541,10 @@ static void PM_WalkMove(void)
 			wishspeed = pm->ps->speed * pm_duckScale;
 		}
 	}
-	else if (pm->ps->pm_flags & PMF_ROLLING && !BG_InRoll(pm->ps, pm->ps->legsAnim) &&
-		!PM_InRollComplete(pm->ps, pm->ps->legsAnim))
+	else if (pm->ps->pm_flags & PMF_ROLLING && (bg_spMoves || pm->ps->clientNum >= MAX_CLIENTS
+		|| !BG_InRoll(pm->ps, pm->ps->legsAnim) && !PM_InRollComplete(pm->ps, pm->ps->legsAnim)))
 	{
+		// (2026-12-26) as SP: who rolls counts as ducked there (PM_CheckDuck), so of the roll's 400 he keeps 200. MP rolled twice as far
 #endif
 		if (wishspeed > pm->ps->speed * pm_duckScale)
 		{
@@ -9213,6 +8960,7 @@ static void PM_BocMove()
 						switch (anim)
 						{
 						case BOTH_FORCEJUMP1:
+						case BOTH_FORCEJUMP1_JKA:
 						case BOTH_FORCEJUMP1_VADER:
 						case BOTH_FORCEJUMP1_PAL:
 							if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
@@ -9415,6 +9163,62 @@ static void PM_NoclipMove(void)
 	VectorMA(pm->ps->origin, pml.frametime, pm->ps->velocity, pm->ps->origin);
 }
 
+#ifndef SP_GAME
+// Where he may roll, as SP (PM_TryRoll): in a fight a player always may. Else nothing may stand in his way but a door that
+// opens for him or glass, and behind it there must be a floor. An NPC doesn't care about walls, just about ledges.
+// Without SP's rules (g_missionSPMoves) only the way itself must be free
+static qboolean PM_RollWayClear(const vec3_t end, const vec3_t mins, const vec3_t maxs)
+{
+	const qboolean isPlayer = pm->ps->clientNum < MAX_CLIENTS ? qtrue : qfalse;
+	int mask = CONTENTS_SOLID;
+	trace_t tr = { 0 };
+
+	if (PM_SPMoves())
+	{
+		if (isPlayer)
+		{
+			const pmEnemy_t* enemy = PM_Enemy();
+
+			if (enemy && enemy->health > 0)
+			{
+				return qtrue;
+			}
+			mask |= CONTENTS_PLAYERCLIP;
+		}
+		else
+		{
+			mask |= CONTENTS_MONSTERCLIP | CONTENTS_BOTCLIP;
+		}
+	}
+	pm->trace(&tr, pm->ps->origin, mins, maxs, end, pm->ps->clientNum, mask);
+
+	if (!PM_SPMoves())
+	{
+		return tr.fraction >= 1.0f ? qtrue : qfalse;
+	}
+	if (tr.fraction >= 1.0f)
+	{// a bottomless drop behind it?
+		const vec3_t below = { end[0], end[1], end[2] - 256.0f };
+
+		pm->trace(&tr, end, mins, maxs, below, pm->ps->clientNum, CONTENTS_SOLID);
+		return tr.fraction < 1.0f ? qtrue : qfalse;
+	}
+	if (!isPlayer)
+	{
+		return tr.contents & CONTENTS_BOTCLIP ? qfalse : qtrue;
+	}
+#ifdef _GAME
+	if (G_EntIsDoor(tr.entityNum))
+	{
+		return G_EntIsUnlockedDoor(tr.entityNum);
+	}
+	return g_entities[tr.entityNum].r.svFlags & SVF_GLASS_BRUSH ? qtrue : qfalse;
+#else
+	return qfalse;
+#endif
+}
+
+#endif
 #ifdef _CGAME
 /*
 ================
@@ -9434,7 +9238,6 @@ static int PM_FootstepForSurface(void)
 
 static qboolean PM_TryRoll(void)
 {
-	trace_t trace = { 0 };
 	int anim = -1;
 	vec3_t fwd = { 0 }, right = { 0 }, traceto = { 0 }, mins = { 0 }, maxs = { 0 }, fwdAngles = { 0 };
 	const float rollDist = 192; //was 64;
@@ -9675,6 +9478,7 @@ static int PM_GetLandingAnim()
 		}
 		break;
 	case BOTH_FORCEJUMP1:
+	case BOTH_FORCEJUMP1_JKA:
 	case BOTH_FORCEJUMP1_VADER:
 	case BOTH_FORCEJUMP1_PAL:
 	case BOTH_FORCEINAIR1:
@@ -9847,6 +9651,8 @@ static int PM_GetLandingAnim()
 	case BOTH_A1_SPECIAL:
 	case BOTH_A2_SPECIAL:
 	case BOTH_A3_SPECIAL:
+	case BOTH_A1_SPECIAL_JKA:
+	case BOTH_A3_SPECIAL_JKA:
 
 		//  NEW KATA ANIMS FOR ANIMATION SYSTEM
 		///////////////////////////////////////
@@ -10104,7 +9910,6 @@ static int PM_FootstepForSurface(void)
 
 static qboolean PM_TryRoll(void)
 {
-	trace_t trace = { 0 };
 	int anim = -1;
 	vec3_t fwd = { 0 }, right = { 0 }, traceto = { 0 }, mins = { 0 }, maxs = { 0 }, fwd_angles = { 0 };
 	const float rollDist = 192; //was 64;
@@ -10265,14 +10070,8 @@ static qboolean PM_TryRoll(void)
 		// No matter what, re-initialize the roll flag, so we dont end up with npcs rolling all around the map :)
 		npc->npc_roll_start = qfalse;
 	}
-
-#ifdef SP_GAME
 	else if (pm->cmd.forwardmove)
 	{
-#else
-	if (pm->cmd.forwardmove)
-	{
-#endif
 #endif
 		if (pm->ps->pm_flags & PMF_BACKWARDS_RUN)
 		{
@@ -11173,9 +10972,8 @@ PM_CorrectAllSolid
 static void PM_CorrectAllSolid()
 {
 #else
-		//We want to roll. Perform a trace to see if we can, and if so, send us into one.
-		pm->trace(&trace, pm->ps->origin, mins, maxs, traceto, pm->ps->clientNum, CONTENTS_SOLID);
-		if (trace.fraction >= 1.0f)
+		//We want to roll. Look whether he can, and if so, send us into one.
+		if (PM_RollWayClear(traceto, mins, maxs))
 		{
 			pm->ps->saberMove = LS_NONE;
 			return anim;
@@ -11306,49 +11104,253 @@ Check for hard landings that generate sound events
 */
 static qboolean PM_SPGunTorsoOwned(void);
 
-// The legs play a plain jump clip: the take-off or the in-air loop of a jump forwards, backwards or to a side
-// (PM_PlainLandingAnim has the landing that belongs to each)
-static qboolean PM_LegsInPlainJump(void)
+qboolean PM_ForceJumpingAnim(const int anim);
+
+// What the legs play when he lands, as SP (PM_GetLandingAnim): the landing of this jump, flip or kick in the air (PM_SetAnim takes the
+// character's own version of it). -1: an attack or a cartwheel, it goes on
+static int PM_GetLandingAnim(void)
 {
-	switch (BG_UnstyleAnim(pm->ps->legsAnim))
+	const int legs = BG_UnstyleAnim(pm->ps->legsAnim);
+
+	switch (legs)
 	{
+	case BOTH_FLIP_ATTACK7:
+	case BOTH_FLIP_HOLD7:
+		return BOTH_FLIP_LAND;
+	case BOTH_FLIP_LAND:
+		return BOTH_LAND1;
+	case BOTH_FLYING_KICK:
+	case BOTH_A7_KICK_F_AIR:
+		return BOTH_FORCELAND1;
+	case BOTH_A7_KICK_B_AIR:
+		return BOTH_FORCELANDBACK1;
+	case BOTH_A7_KICK_R_AIR:
+		return BOTH_FORCELANDRIGHT1;
+	case BOTH_A7_KICK_L_AIR:
+		return BOTH_FORCELANDLEFT1;
+	default:
+		break;
+	}
+
+	if (PM_SpinningSaberAnim(legs) || PM_SaberInSpecialAttack(legs))
+	{
+		return -1;
+	}
+
+	switch (legs)
+	{
+	case BOTH_ARIAL_LEFT:
+	case BOTH_ARIAL_RIGHT:
+	case BOTH_ARIAL_F1:
+	case BOTH_CARTWHEEL_LEFT:
+	case BOTH_CARTWHEEL_RIGHT:
+	case BOTH_KICK_F_MD:
+	case BOTH_GRAPPLE_FIRE:
+	case BOTH_A1_SPECIAL_YODA:
+	case BOTH_A2_SPECIAL_ANI:
+	case BOTH_A6_SABERPROTECT_GRIEV:
+	case BOTH_STABDOWN_WINDU:
+		return -1;
+	case BOTH_FORCEJUMP1:
+	case BOTH_FORCEJUMP2:
+	case BOTH_FORCEINAIR1:
+	case BOTH_GRAPPLE_PULL:
+		return BOTH_FORCELAND1;
+	case BOTH_FORCEJUMPBACK1:
+	case BOTH_FORCEINAIRBACK1:
+		return BOTH_FORCELANDBACK1;
+	case BOTH_FORCEJUMPLEFT1:
+	case BOTH_FORCEINAIRLEFT1:
+		return BOTH_FORCELANDLEFT1;
+	case BOTH_FORCEJUMPRIGHT1:
+	case BOTH_FORCEINAIRRIGHT1:
+		return BOTH_FORCELANDRIGHT1;
 	case BOTH_JUMP1:
+	case BOTH_JUMP2:
 	case BOTH_INAIR1:
+		return BOTH_LAND1;
 	case BOTH_JUMPBACK1:
 	case BOTH_INAIRBACK1:
+		return BOTH_LANDBACK1;
 	case BOTH_JUMPLEFT1:
 	case BOTH_INAIRLEFT1:
+		return BOTH_LANDLEFT1;
 	case BOTH_JUMPRIGHT1:
 	case BOTH_INAIRRIGHT1:
-		return qtrue;
+		return BOTH_LANDRIGHT1;
+	case BOTH_WALL_RUN_LEFT:
+	case BOTH_WALL_RUN_RIGHT:
+		if (pm->ps->legsTimer > 500)
+		{
+			return -1; // (only at its end)
+		}
+		break;
 	default:
+		break;
+	}
+	return pm->ps->pm_flags & PMF_BACKWARDS_JUMP ? BOTH_LANDBACK1 : BOTH_LAND1;
+}
+
+// Who only has a gun or his fists counts by the speed he comes down with. A player, and whoever has the jump power, by how far
+// he came down, but for one whom a hit threw up a little: SP doesn't know where that began (jumpZStart)
+static qboolean PM_LandsAsJumper(void)
+{
+	if (pm->ps->pm_flags & PMF_TIME_KNOCKBACK && !(pm->ps->pm_flags & PMF_JUMPING) && !pm->ps->fd.forceJumpZStart)
+	{
 		return qfalse;
 	}
+	return pm->ps->clientNum < MAX_CLIENTS || pm->ps->fd.forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_0 ? qtrue : qfalse;
+}
+
+// How far below the place he left the ground from he lands. It is known where a force jump began, else the speed he comes down
+// with tells it, less what a jump brings back anyway. fall: a ten thousandth of that speed's square (PM_CrashLand)
+static float PM_LandingDrop(const float fall)
+{
+	const float jump = pm->ps->pm_flags & PMF_JUMPING ? JUMP_VELOCITY * JUMP_VELOCITY : 0.0f;
+
+	if (pm->ps->fd.forceJumpZStart)
+	{
+		return pm->ps->fd.forceJumpZStart - pm->ps->origin[2];
+	}
+	return pm->ps->gravity > 0 ? (fall * 10000.0f - jump) / (2.0f * pm->ps->gravity) : 0.0f;
+}
+
+// SP's measure of a landing (delta in its PM_CrashLand), from what server and client both know: less than 1 is none at all, more
+// than 10 shows
+static float PM_LandingWeight(const float fall, const qboolean rolled)
+{
+	float weight = 21.0f; // thrown by a push trigger
+
+	if (!(pm->ps->userInt3 & 1 << FLAG_TRIGGERPUSHED))
+	{
+		if (PM_LandsAsJumper())
+		{
+			const int power = pm->ps->fd.forcePowerLevel[FP_LEVITATION];
+			const int jumps = power < FORCE_LEVEL_0 ? FORCE_LEVEL_0 : power > FORCE_LEVEL_3 ? FORCE_LEVEL_3 : power;
+			const float allowed = forceJumpHeight[jumps] > 128.0f ? forceJumpHeight[jumps] : 128.0f;
+
+			weight = (PM_LandingDrop(fall) - allowed) / 2.0f;
+			if (weight < 1.0f)
+			{
+				weight = 1.0f;
+			}
+		}
+		else
+		{
+			weight = fabsf(pml.previous_velocity[2]) / 10.0f; // (PM_CrashLandDelta)
+			if (pm->waterlevel > 0)
+			{
+				weight *= pm->waterlevel == 1 ? 0.5f : pm->waterlevel == 2 ? 0.25f : 0.0f;
+			}
+		}
+	}
+	if (rolled)
+	{
+		weight *= 0.5f; // the roll takes half of it
+	}
+	return pm->waterlevel >= 2 ? weight * 0.4f : weight;
+}
+
+// A step or a low edge: too little for a landing clip
+static qboolean PM_LandsLightly(const float fall)
+{
+	return PM_LandsAsJumper() ? PM_LandingDrop(fall) <= forceJumpHeight[FORCE_LEVEL_1] : PM_LandingWeight(fall, qfalse) <= 10.0f;
+}
+
+// Does this landing show, as SP (PM_CrashLand)? After a jump that ends where it began or higher, and when he came far
+// enough down. Not after a step, a low edge, or a small jump down
+static qboolean PM_LandingShows(const float fall)
+{
+	const float start = pm->ps->fd.forceJumpZStart;
+	const qboolean jumper = PM_LandsAsJumper();
+	const qboolean jets = pm->ps->clientNum >= MAX_CLIENTS && pm_entSelf
+		&& (pm_entSelf->s.NPC_class == CLASS_BOBAFETT || pm_entSelf->s.NPC_class == CLASS_MANDALORIAN
+			|| pm_entSelf->s.NPC_class == CLASS_JANGO || pm_entSelf->s.NPC_class == CLASS_JANGODUAL) ? qtrue : qfalse; // (they take the fall)
+
+	if (pm->ps->pm_type == PM_DEAD || pm->ps->stats[STAT_HEALTH] <= 0 || pm->ps->m_iVehicleNum)
+	{
+		return qfalse;
+	}
+	if (PM_IsRocketTrooper())
+	{
+		return qtrue;
+	}
+	if (pm->cmd.upmove < 0 || PM_InKnockDown(pm->ps) || BG_InRoll(pm->ps, pm->ps->legsAnim)
+		|| PM_IsCreatureOf(CLASS_RANCOR, BCLASS_RANCOR) || PM_IsCreatureOf(CLASS_WAMPA, BCLASS_WAMPA))
+	{
+		return qfalse;
+	}
+	if (pm->ps->userInt3 & 1 << FLAG_TRIGGERPUSHED)
+	{
+		return qtrue; // thrown by a push trigger
+	}
+	if (pm->ps->pm_flags & PMF_BACKWARDS_JUMP && (jumper || jets || PM_LandingWeight(fall, qfalse) >= 1.0f))
+	{
+		return qtrue;
+	}
+	if (jets)
+	{
+		return start ? qtrue : qfalse;
+	}
+	return !PM_LandsLightly(fall) || jumper && start && (PM_LandingDrop(fall) <= 1.0f // (SP: MD_JUMP_SAME_HEIGHT)
+		|| pm->ps->pm_flags & (PMF_DOUBLE_JUMPED | PMF_DASH_FLIPPED) // (start is the second jump's, SP counts from the first)
+		|| pm->ps->legsTimer > 0 && PM_ForceJumpingAnim(pm->ps->legsAnim) && !PM_LandingAnim(pm->ps->legsAnim)) ? qtrue : qfalse;
 }
 static int PM_JetpackLandAnim(void);
 
-#ifdef _CGAME
-static void PM_CrashLand(void)
+// Thrown up a little by a hit, or into waist-deep water, he comes down so softly that SP doesn't call it a landing
+// (PM_CrashLand): he keeps his speed. Who holds the crouch key may roll first
+static qboolean PM_ComesDownSoftly(const float fall)
 {
-	float delta = 0;
-#else
-static void PM_CrashLand(void)
+	return PM_SPMoves() && !(pm->ps->pm_flags & PMF_DUCKED && PM_SinceGround() > 500) && PM_LandingWeight(fall, qfalse) < 1.0f
+		? qtrue : qfalse;
+}
+
+#ifdef _GAME
+// A rocket trooper (NPC) touches the ground, as SP: his jets take the fall. The officer who flies bounces off it, the others put
+// their jets out
+static qboolean PM_RocketTrooperLands(void)
 {
-	float delta = 0;
+	gentity_t* self = &g_entities[pm->ps->clientNum];
+
+	if (!self->NPC || self->s.NPC_class != CLASS_ROCKETTROOPER || pm->ps->stats[STAT_HEALTH] <= 0)
+	{
+		return qfalse;
+	}
+	const qboolean officer = self->NPC->rank >= RANK_LT ? qtrue : qfalse;
+
+	if (RT_Flying(self))
+	{
+		if (officer)
+		{
+			pm->ps->velocity[2] += Q_flrand(100, 200);
+		}
+		else
+		{
+			RT_FlyStop(self);
+		}
+		PM_AddEventWithParm(EV_FALL, 1); // (SP's EV_FALL_SHORT: only the sound)
+	}
+	const int anim = PM_GetLandingAnim();
+
+	if (anim != -1)
+	{
+		PM_SetAnim(officer ? SETANIM_LEGS : SETANIM_BOTH, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD | SETANIM_FLAG_HOLDLESS);
+	}
+	pm->ps->inAirAnim = qfalse;
+	return qtrue;
+}
 #endif
+
+static void PM_CrashLand(void)
+{
+	float delta = 0;
+	float fall = 0.0f; // the same, but as it was: delta is changed below
 	float    dist = 0.0f;
 	float    vel = 0.0f, acc = 0.0f;
 	float    t = 0.0f;
 	float    a = 0.0f, b = 0.0f, c = 0.0f, den = 0.0f;
 	qboolean force_landing = qfalse;
-	const qboolean jet_landing = pm->ps->inAirAnim; // (he got into an in-air animation: this landing plays a landing animation)
-	// SP PM_CrashLand (force_landing): a player who comes down from a jump at the height it began at, or higher, plays
-	// the landing clip - after the small jump of a figure without force jump too. MP played a landing only after an
-	// in-air animation (the ground more than 64 below him at some point of the flight), so the plain jump of a figure
-	// with a gun ended without one. Only out of a plain jump clip: flips, cartwheels and attacks play out as before.
-	const qboolean dot = pm->ps->clientNum < MAX_CLIENTS && pm->ps->fd.forceJumpZStart
-		&& pm->ps->origin[2] >= pm->ps->fd.forceJumpZStart - 1.0f // (SP: MD_JUMP_SAME_HEIGHT)
-		&& pm->cmd.upmove >= 0 && !PM_InKnockDown(pm->ps) && PM_LegsInPlainJump() ? qtrue : qfalse;
 	// The long leap / jump dash pose always lands in its landing anim (BOTH_FORCELONGLEAP_LAND / BOTH_FORCEJUMPDASH_LAND)
 	// and its slide, crouched or not - no roll (as SP)
 	const qboolean isJumpDashLanding = (pm->ps->legsAnim == BOTH_FORCEJUMPDASH_START ||
@@ -11379,6 +11381,10 @@ static void PM_CrashLand(void)
 		(g_entities[pm->ps->clientNum].NPC->aiFlags & NPCAI_DIE_ON_IMPACT))
 	{
 		PM_CrashLandDamage(1000);
+	}
+	if (PM_RocketTrooperLands())
+	{
+		return;
 	}
 #endif
 
@@ -11414,15 +11420,26 @@ static void PM_CrashLand(void)
 
 	delta = vel + t * acc;
 	delta = delta * delta * 0.0001f; // scale into damage-ish units
+	fall = delta;
 
 #ifndef _CGAME
 	PM_CrashLandEffect();
 #endif
 
 	//Get rid of queued buttons
-	pm->cmd.buttons &= ~BUTTON_ATTACK;
-	pm->cmd.buttons &= ~BUTTON_BLOCK;
-	pm->cmd.buttons &= ~BUTTON_KICK;
+	pm->cmd.buttons &= ~(BUTTON_ATTACK | BUTTON_BLOCK);
+	if (!PM_SPMoves())
+	{
+		pm->cmd.buttons &= ~BUTTON_KICK;
+	}
+	if (!isLeapLanding && PM_ComesDownSoftly(fall))
+	{
+		pm->ps->inAirAnim = qfalse;
+#ifdef _GAME
+		AddSoundEvent(&g_entities[pm->ps->clientNum], pm->ps->origin, 32, AEL_MINOR, qfalse, qtrue);
+#endif
+		return;
+	}
 
 	// Ducking while falling doubles damage (before rolls, etc.)
 	if ((pm->ps->pm_flags & PMF_DUCKED) != 0)
@@ -11447,103 +11464,45 @@ static void PM_CrashLand(void)
 	{
 		PM_SetAnim(pm->ps->weaponTime > 0 ? SETANIM_LEGS : SETANIM_BOTH, jetLand, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 	}
-	else if (pm->ps->legsAnim == BOTH_A7_KICK_F_AIR ||
-		pm->ps->legsAnim == BOTH_A7_KICK_B_AIR ||
-		pm->ps->legsAnim == BOTH_A7_KICK_R_AIR ||
-		pm->ps->legsAnim == BOTH_A7_KICK_L_AIR)
-	{
-		int landAnim = -1;
-
-		switch (pm->ps->legsAnim)
-		{
-		case BOTH_A7_KICK_F_AIR:
-			landAnim = BOTH_FORCELAND1;
-			break;
-		case BOTH_A7_KICK_B_AIR:
-			landAnim = BOTH_FORCELANDBACK1;
-			break;
-		case BOTH_A7_KICK_R_AIR:
-			landAnim = BOTH_FORCELANDRIGHT1;
-			break;
-		case BOTH_A7_KICK_L_AIR:
-			landAnim = BOTH_FORCELANDLEFT1;
-			break;
-		default:
-			break;
-		}
-
-		if (landAnim != -1)
-		{
-			if (pm->ps->torsoAnim == pm->ps->legsAnim)
-			{
-				PM_SetAnim(SETANIM_BOTH, landAnim,
-					SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-			}
-			else
-			{
-				PM_SetAnim(SETANIM_LEGS, landAnim,
-					SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-			}
-		}
+	else if (PM_InAirKickingAnim(pm->ps->legsAnim) && pm->ps->torsoAnim == pm->ps->legsAnim && pm->ps->stats[STAT_HEALTH] > 0)
+	{// a kick in the air ends in the landing, he can strike at once (as SP)
+		PM_SetAnim(SETANIM_BOTH, PM_GetLandingAnim(), SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD | SETANIM_FLAG_HOLDLESS);
+		pm->ps->saberMove = LS_READY;
+		pm->ps->weaponTime = 0;
 	}
-	else if (pm->ps->legsAnim == BOTH_FORCEJUMPLEFT1 ||
-		pm->ps->legsAnim == BOTH_FORCEJUMPRIGHT1 ||
-		pm->ps->legsAnim == BOTH_FORCEJUMPBACK1 ||
-		BG_UnstyleAnim(pm->ps->legsAnim) == BOTH_FORCEJUMP1 ||
-		pm->ps->legsAnim == BOTH_FORCEJUMP2)
+	else if (PM_LandingShows(fall))
 	{
-		int land_anim = 0;
+		const int landingAnim = PM_GetLandingAnim();
 
-		switch (pm->ps->legsAnim)
+		if (landingAnim != -1)
 		{
-		case BOTH_FORCEJUMPLEFT1:
-			land_anim = BOTH_LANDLEFT1;
-			break;
-		case BOTH_FORCEJUMPRIGHT1:
-			land_anim = BOTH_LANDRIGHT1;
-			break;
-		case BOTH_FORCEJUMPBACK1:
-			land_anim = BOTH_LANDBACK1;
-			break;
-		default:
-			land_anim = BOTH_LAND1;
-			break;
-		}
+			const int torso = BG_UnstyleAnim(pm->ps->torsoAnim);
+			int parts = SETANIM_LEGS;
 
-		PM_SetAnim(SETANIM_BOTH, land_anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-
-#ifndef _CGAME
-		// Bot saber follow‑up after force jump land
-		if (isBotWithSaber == qtrue && BG_UnstyleAnim(land_anim) == BOTH_LAND1)
-		{
-			g_entities[pm->ps->clientNum].client->botPendingFlags |= BOT_SABER_PENDING_MASK;
-			pm->ps->botPendingStyleTime = pm->cmd.serverTime + BOT_SABER_PENDING_DELAY_MS;
-		}
+			if (landingAnim == BOTH_FLIP_LAND || torso == BOTH_FLIP_LAND
+				|| PM_ForceJumpingAnim(pm->ps->legsAnim) && pm->ps->torsoAnim == pm->ps->legsAnim)
+			{
+				parts = SETANIM_BOTH;
+			}
+#ifdef _GAME
+			else if (PM_IsRocketTrooper() && g_entities[pm->ps->clientNum].NPC && g_entities[pm->ps->clientNum].NPC->rank < RANK_LT)
+			{
+				parts = SETANIM_BOTH;
+			}
 #endif
+			if (PM_FlippingAnim(torso) || PM_SpinningSaberAnim(torso) || torso == BOTH_FLIP_LAND)
+			{
+				pm->ps->torsoTimer = 0; // the flip is over for the arms as well
+			}
+			PM_SetAnim(parts, landingAnim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD | SETANIM_FLAG_HOLDLESS);
 
-	}
-	else if (!BG_InRoll(pm->ps, pm->ps->legsAnim) &&
-		(pm->ps->inAirAnim == qtrue || dot) &&
-		pm->ps->m_iVehicleNum == 0)
-	{
-		// Only play a land anim if we transitioned into an in‑air anim - or come down from a jump where it began (as SP)
-		if (PM_SaberInSpecial(pm->ps->saberMove) == qfalse)
-		{
-			// the landing of the jump the legs are in, and the character's own BOTH_LAND1, as in SP (this setter goes
-			// past the place where a set's own version of an anim is taken, BG_SetAnim)
-			const int landingAnim = PM_PlainLandingAnim();
-
-			PM_ForceLegsAnim(landingAnim);
-
-#ifndef _CGAME
-			// (the bots' follow-up as before: after an in-air animation, every landing but the one backwards)
-			if (isBotWithSaber == qtrue && jet_landing && BG_UnstyleAnim(landingAnim) != BOTH_LANDBACK1)
+#ifdef _GAME
+			if (isBotWithSaber == qtrue && (landingAnim == BOTH_LAND1 || landingAnim == BOTH_FORCELAND1))
 			{
 				g_entities[pm->ps->clientNum].client->botPendingFlags |= BOT_SABER_PENDING_MASK;
 				pm->ps->botPendingStyleTime = pm->cmd.serverTime + BOT_SABER_PENDING_DELAY_MS;
 			}
 #endif
-
 		}
 	}
 
@@ -11555,6 +11514,7 @@ static void PM_CrashLand(void)
 		PM_IsRocketTrooper() == qfalse &&
 		(jetLand == -1 || pm->ps->weaponTime > 0) && // a jetpack landing on the whole body plays out on the torso too
 		pm->ps->torsoTimer != -1 && // (2026-12-17) a script's held torso anim plays on (SP sets no pose on landing)
+		!PM_SPNPCTorso() &&
 		!PM_SPGunTorsoOwned()) // SP: the upper body lands with the legs' clip, or keeps its pose (PM_Weapon)
 	{
 		if (pm->ps->weapon == WP_NONE)
@@ -11593,35 +11553,6 @@ static void PM_CrashLand(void)
 		}
 	}
 
-	// ------------------------------------------------------------
-	// Land timer for interruptible in‑air anims
-	// ------------------------------------------------------------
-	if (PM_InSpecialJump(pm->ps->legsAnim) == qfalse ||
-		pm->ps->legsTimer < 1 ||
-		pm->ps->legsAnim == BOTH_WALL_RUN_LEFT ||
-		pm->ps->legsAnim == BOTH_WALL_RUN_RIGHT)
-	{
-		if (!BG_InRoll(pm->ps, pm->ps->legsAnim) &&
-			(pm->ps->inAirAnim == qtrue || dot))
-		{
-			if (PM_SaberInSpecial(pm->ps->saberMove) == qfalse ||
-				pm->ps->weapon != WP_SABER)
-			{
-				if (BG_UnstyleAnim(pm->ps->legsAnim) != BOTH_FORCELAND1 &&
-					pm->ps->legsAnim != BOTH_FORCELANDBACK1 &&
-					pm->ps->legsAnim != BOTH_FORCELANDRIGHT1 &&
-					pm->ps->legsAnim != BOTH_FORCELANDLEFT1 &&
-					pm->ps->legsAnim != BOTH_FORCELONGLEAP_LAND && // the long leap / air dash landing slide plays out
-					pm->ps->legsAnim != BOTH_FORCELONGLEAP_LAND2 && // in full, as SP (TIMER_LAND cut it to 130 ms)
-					pm->ps->legsAnim != BOTH_FORCEJUMPDASH_LAND &&
-					!PM_JetpackLandingAnim(pm->ps->legsAnim)) // the jetpack landing plays out too
-				{
-					pm->ps->legsTimer = PM_LandingHoldTime();
-				}
-			}
-		}
-	}
-
 	pm->ps->inAirAnim = qfalse;
 
 	// No fall stuff while on a vehicle
@@ -11647,7 +11578,11 @@ static void PM_CrashLand(void)
 			}
 		}
 #endif
-		return;
+		if (!PM_SPMoves() || !(pm->ps->pm_flags & PMF_DUCKED) || PM_SinceGround() <= 500)
+		{
+			return;
+		}
+		delta = 0.0f; // as SP: he still rolls (what the fall costs is settled)
 	}
 
 	// Standing water reduces damage
@@ -11715,7 +11650,7 @@ static void PM_CrashLand(void)
 		force_landing == qfalse &&
 		isLeapLanding == qfalse)
 	{
-		if (delta >= 2.0f &&
+		if ((PM_SPMoves() ? PM_SinceGround() > 500 : delta >= 2.0f) &&
 			PM_InOnGroundAnim(pm->ps->legsAnim) == qfalse &&
 			PM_InKnockDown(pm->ps) == qfalse &&
 			BG_InRoll(pm->ps, pm->ps->legsAnim) == qfalse &&
@@ -11872,13 +11807,20 @@ static void PM_CrashLand(void)
 		return;
 	}
 
+	if (isLeapLanding == qfalse && PM_SPMoves() && PM_LandingWeight(fall, force_landing) < 1.0f)
+	{// as SP: what a roll leaves of a jump is too little for a landing. It takes all his speed along, and PM_WalkMove turns
+		// the fall into speed forward
+		return;
+	}
+
 	// MovieDuels (Bug 73), as SP: every landing ended here in a dead stop - also the "landing" after one step of a
 	// staircase; down a flight of stairs he stopped and started again at every landing. A landing after walking or
 	// running off an edge - no jump before it - that plays no landing animation keeps the speed over the ground. Only
 	// the fall is taken out (left in, PM_WalkMove would turn it into speed forward).
-	if (jet_landing == qfalse && force_landing == qfalse && isLeapLanding == qfalse && delta <= 10.0f
-		&& !pm->ps->fd.forceJumpZStart
+	if (force_landing == qfalse && isLeapLanding == qfalse && (PM_SPMoves() ? PM_LandsLightly(fall) : delta <= 10.0f)
+		&& !pm->ps->fd.forceJumpZStart && !(pm->ps->fd.forcePowersActive & 1 << FP_LEVITATION)
 		&& !(pm->ps->pm_flags & (PMF_BACKWARDS_JUMP | PMF_TIME_KNOCKBACK | PMF_DUCKED))
+		&& !(PM_SPMoves() && pm->ps->pm_flags & (PMF_JUMPING | PMF_SLOW_MO_FALL)) // (SP: walked off, not jumped)
 		&& pm->ps->pm_type == PM_NORMAL && pm->ps->stats[STAT_HEALTH] > 0
 		&& pm->ps->m_iVehicleNum == 0
 		&& (pm->cmd.forwardmove || pm->cmd.rightmove)
@@ -12020,9 +11962,38 @@ static void PM_FallToDeath()
 	return qfalse;
 }
 
+/*
+SP's rule for who wears a jetpack (2026-12-26): about to fall to his death or into lava, he lights his jets, at once, however short
+his last flight is ago. In MP he screamed and died.
+*/
+extern void JET_FlyStart(gentity_t* self);
+static qboolean PM_RocketeersAvoidDangerousFalls(gentity_t* self)
+{
+	if (!NPC_UseSPParms() || !self->NPC || !self->client || self->health <= 0)
+	{
+		return qfalse;
+	}
+	if (self->client->NPC_class == CLASS_BOBAFETT
+		|| self->client->NPC_class == CLASS_MANDALORIAN
+		|| self->client->NPC_class == CLASS_JANGO
+		|| self->client->NPC_class == CLASS_JANGODUAL
+		|| self->client->NPC_class == CLASS_ROCKETTROOPER)
+	{
+		TIMER_Set(self, "jetRecharge", 0);
+		JET_FlyStart(self);
+		return qtrue;
+	}
+	return qfalse;
+}
+
 static void PM_FallToDeath(gentity_t* self)
 {
 	if (!self)
+	{
+		return;
+	}
+
+	if (PM_RocketeersAvoidDangerousFalls(self))
 	{
 		return;
 	}
@@ -12695,7 +12666,6 @@ void BG_VehicleTurnRateForSpeed(const Vehicle_t* p_veh, const float speed, float
 	}
 }
 
-#ifdef _CGAME
 /*
 =============
 PM_GroundTraceMissed
@@ -12703,71 +12673,7 @@ PM_GroundTraceMissed
 The ground trace didn't hit a surface, so we are in freefall
 =============
 */
-// (2026-12-22) gripped in a cutscene, as SP (wp_saber.cpp, FP_GRIP): one hand at the throat, both when he holds no weapon;
-// his health does not matter there
-static int PM_SceneChokeAnim(void)
-{
-	return pm->ps->weapon == WP_NONE || pm->ps->weapon == WP_MELEE ? BOTH_CHOKE1 : BOTH_CHOKE3;
-}
-static void PM_SetWaterLevelAtPoint(vec3_t org, int* waterlevel, int* watertype);
-
-static void PM_GroundTraceMissed(void)
-{
-	trace_t trace;
-	vec3_t point = { 0 };
-
-	//while still holding your throat.
-	if (pm->ps->pm_type == PM_FLOAT)
-	{
-		//we're assuming this is because you're being choked
-		const int vel = SETANIM_LEGS;
-
-		if (in_camera)
-		{
-			PM_SetAnim(vel, PM_SceneChokeAnim(), SETANIM_FLAG_OVERRIDE);
-		}
-		else if (pm->ps->stats[STAT_HEALTH] > 50)
-		{
-			PM_SetAnim(vel, BOTH_CHOKE4, SETANIM_FLAG_OVERRIDE);
-		}
-		else if (pm->ps->stats[STAT_HEALTH] > 30)
-		{
-			PM_SetAnim(vel, BOTH_CHOKE3, SETANIM_FLAG_OVERRIDE);
-		}
-		else
-		{
-			PM_SetAnim(vel, BOTH_CHOKE1, SETANIM_FLAG_OVERRIDE);
-		}
-	}
-	else if (pm->ps->pm_type == PM_JETPACK)
-	{
-		//jetpacking
-	}
-	//If the anim is choke3, act like we just went into the air because we aren't in a float
-	else if (pm->ps->groundEntityNum != ENTITYNUM_NONE || pm->ps->legsAnim == BOTH_CHOKE3 || pm->ps->legsAnim ==
-		BOTH_CHOKE4)
-	{
-		// we just transitioned into freefall
-		if (pm->debugLevel)
-		{
-			Com_Printf("%i:lift\n", c_pmove);
-		}
-#else
 #ifdef SP_GAME
-/*
-=============
-PM_GroundTraceMissed
-
-The ground trace didn't hit a surface, so we are in freefall
-=============
-*/
-/*
-=============
-PM_GroundTraceMissed
-
-The ground trace didn't hit a surface, so we are in freefall
-=============
-*/
 static void PM_GroundTraceMissed(void)
 {
 	trace_t trace;
@@ -12811,163 +12717,6 @@ static void PM_GroundTraceMissed(void)
 										&& !(pm->ps->eFlags & EF_FORCE_GRASPED)
 										&& !(pm->ps->pm_flags & PMF_TRIGGER_PUSHED))
 									{
-#else
-/*
-=============
-PM_GroundTraceMissed
-
-The ground trace didn't hit a surface, so we are in freefall
-=============
-*/
-// (2026-12-14) not a fall to death: an NPC on a vehicle (it carries him) or a fighter (it flies). A TIE let go from
-// its rack on siege_destroyer2 drops about 1800 units: its pilot was taken for one falling into a pit, and
-// PM_FallToDeath stopped his thinking for good, so the Empire's AI ships flew on straight and never fought. (A ridden
-// animal still throws its riders off over a pit, as before.)
-static qboolean PM_NPCNoFallDeath(const gentity_t* self)
-{
-	if (self->client->NPC_class == CLASS_VEHICLE)
-	{
-		return self->m_pVehicle && self->m_pVehicle->m_pVehicleInfo
-			&& self->m_pVehicle->m_pVehicleInfo->type == VH_FIGHTER ? qtrue : qfalse;
-	}
-	return self->client->ps.m_iVehicleNum ? qtrue : qfalse;
-}
-
-// (2026-12-22) gripped in a cutscene, as SP (wp_saber.cpp, FP_GRIP): one hand at the throat, both when he holds no weapon;
-// his health does not matter there
-static int PM_SceneChokeAnim(void)
-{
-	return pm->ps->weapon == WP_NONE || pm->ps->weapon == WP_MELEE ? BOTH_CHOKE1 : BOTH_CHOKE3;
-}
-static void PM_SetWaterLevelAtPoint(vec3_t org, int* waterlevel, int* watertype);
-
-/*
-=============
-PM_GroundTraceMissed
-
-The ground trace didn't hit a surface, so we are in freefall
-=============
-*/
-/*
-=============
-PM_GroundTraceMissed
-
-The ground trace didn't hit a surface, so we are in freefall
-=============
-*/
-static void PM_GroundTraceMissed(void)
-{
-	trace_t trace;
-	vec3_t point = { 0 };
-
-	//while still holding your throat.
-	if (pm->ps->pm_type == PM_FLOAT)
-	{
-		//we're assuming this is because you're being choked
-		const int parts = SETANIM_LEGS;
-
-		if (in_camera)
-		{
-			PM_SetAnim(parts, PM_SceneChokeAnim(), SETANIM_FLAG_OVERRIDE);
-		}
-		else if (pm->ps->stats[STAT_HEALTH] > 50)
-		{
-			PM_SetAnim(parts, BOTH_CHOKE4, SETANIM_FLAG_OVERRIDE);
-		}
-		else if (pm->ps->stats[STAT_HEALTH] > 30)
-		{
-			PM_SetAnim(parts, BOTH_CHOKE3, SETANIM_FLAG_OVERRIDE);
-		}
-		else
-		{
-			PM_SetAnim(parts, BOTH_CHOKE1, SETANIM_FLAG_OVERRIDE);
-		}
-	}
-	else if (pm->ps->pm_type == PM_JETPACK)
-	{
-		//jetpacking
-	}
-	//If the anim is choke3, act like we just went into the air because we aren't in a float
-	else if (pm->ps->groundEntityNum != ENTITYNUM_NONE || pm->ps->legsAnim == BOTH_CHOKE3 || pm->ps->legsAnim ==
-		BOTH_CHOKE4)
-	{
-		// we just transitioned into freefall
-		if (pm->debugLevel)
-		{
-			Com_Printf("%i:lift\n", c_pmove);
-		}
-		// if they aren't in a jumping animation and the ground is a ways away, force into it
-		// if we didn't do the trace, the player would be backflipping down staircases
-		VectorCopy(pm->ps->origin, point);
-		point[2] -= 64;
-
-		pm->trace(&trace, pm->ps->origin, pm->mins, pm->maxs, point, pm->ps->clientNum, pm->tracemask);
-		if (trace.fraction == 1.0 || pm->ps->pm_type == PM_FLOAT)
-		{
-			if (pm->ps->velocity[2] <= 0 && !(pm->ps->pm_flags & PMF_JUMP_HELD))
-			{
-				PM_SetAnim(SETANIM_LEGS, BOTH_INAIR1, 0);
-				pm->ps->pm_flags &= ~PMF_BACKWARDS_JUMP;
-			}
-			else if (pm->cmd.forwardmove >= 0)
-			{
-				PM_SetAnim(SETANIM_LEGS, BOTH_JUMP1, SETANIM_FLAG_OVERRIDE);
-				pm->ps->pm_flags &= ~PMF_BACKWARDS_JUMP;
-			}
-			else
-			{
-				PM_SetAnim(SETANIM_LEGS, BOTH_JUMPBACK1, SETANIM_FLAG_OVERRIDE);
-				pm->ps->pm_flags |= PMF_BACKWARDS_JUMP;
-			}
-
-			pm->ps->inAirAnim = qtrue;
-		}
-	}
-	else if (pm->ps->legsAnim == BOTH_FORCELONGLEAP_START
-		|| pm->ps->legsAnim == BOTH_FORCELONGLEAP_ATTACK
-		|| pm->ps->legsAnim == BOTH_FORCELONGLEAP_ATTACK2
-		|| pm->ps->legsAnim == BOTH_FORCEJUMPDASH_START
-		|| pm->ps->legsAnim == BOTH_FORCEJUMPDASH_ATTACK
-		|| pm->ps->legsAnim == BOTH_FORCEWALLRUNFLIP_START
-		|| pm->ps->legsAnim == BOTH_FLIP_LAND)
-	{
-		//let it stay on this anim
-	}
-	else if (PM_KnockDownAnimExtended(pm->ps->legsAnim))
-	{
-		//no in-air anims when in knockdown anim
-	}
-	//handle NPCs falling to their deaths.
-	else if (pm->ps->clientNum >= MAX_CLIENTS
-		&& g_entities[pm->ps->clientNum].NPC
-		&& g_entities[pm->ps->clientNum].client
-		&& g_entities[pm->ps->clientNum].client->NPC_class != CLASS_DESANN //desann never falls to his death
-		&& !PM_NPCNoFallDeath(&g_entities[pm->ps->clientNum])) // (2026-12-14) nor one on a vehicle, nor a fighter
-	{
-		gentity_t* self = &g_entities[pm->ps->clientNum];
-				if (pm->ps->groundEntityNum == ENTITYNUM_NONE)
-				{
-			if (pm->ps->stats[STAT_HEALTH] > 0
-				&& !(self->NPC->aiFlags & NPCAI_DIE_ON_IMPACT)
-				&& self->NPC->jumpState != JS_JUMPING
-				&& self->NPC->jumpState != JS_LANDING
-				&& !(self->NPC->scriptFlags & SCF_NO_FALLTODEATH)
-				&& self->NPC->behaviorState != BS_JUMP) //not being scripted to jump
-			{
-				if (level.time - self->client->respawnTime > 2000 //been in the world for at least 2 seconds
-					&& (!self->NPC->timeOfDeath || level.time - self->NPC->timeOfDeath < 1000)
-					&& self->think != NPC_RemoveBody
-					//Have to do this now because timeOfDeath is used by NPC_RemoveBody to debounce removal checks
-					&& !(self->client->ps.fd.forcePowersActive & 1 << FP_LEVITATION))
-				{
-					if (!FlyingCreature(self) && g_gravity.value > 0
-						&& pm->ps->gravity > 0) // (2026-12-23) nor on a mission map without gravity: he only floats
-					{
-						if (!(self->flags & FL_UNDYING) && !(self->flags & FL_GODMODE))
-						{
-							if (1)
-							{
-#endif
 										if (!pm->ps->SHR_forceJumpZStart || pm->ps->SHR_forceJumpZStart > pm->ps->origin[2])
 											// && fabs(pm->ps->velocity[0])<10 && fabs(pm->ps->velocity[1])<10 && pm->ps->velocity[2]<0)//either not force-jumping or force-jumped and now fell below original jump start height
 										{
@@ -12994,14 +12743,9 @@ static void PM_GroundTraceMissed(void)
 
 											SHR_PM_Trace(&trace, pm->ps->origin, pm->mins, pm->maxs, point, pm->ps->clientNum, pm->tracemask);
 
-#ifdef SP_GAME
 											if (trace.contents & CONTENTS_LAVA
 												&& PM_RocketeersAvoidDangerousFalls())
 											{
-#else
-									if (trace.contents & CONTENTS_LAVA)
-									{
-#endif
 												//got out of it
 											}
 											else if (!trace.allsolid && !trace.startsolid && pm->ps->origin[2] - trace.
@@ -13013,7 +12757,6 @@ static void PM_GroundTraceMissed(void)
 													if (pm->ps->velocity[2] < 0 && pm->ps->origin[2] - point[2] > 256)
 													{
 														//going down, into a bottomless pit, apparently
-#ifdef SP_GAME
 														PM_FallToDeath();
 														cliff_fall = qtrue;
 													}
@@ -13032,20 +12775,6 @@ static void PM_GroundTraceMissed(void)
 													if (trace.entityNum == ENTITYNUM_WORLD || traceEnt && traceEnt->
 														bmodel)
 													{
-#else
-												PM_FallToDeath(self);
-											}
-										}
-										else if (trace.entityNum < ENTITYNUM_NONE
-											&& pm->ps->weapon != WP_SABER
-											&& (!self || !self->client || self->client->NPC_class != CLASS_BOBAFETT
-												&& self->client->NPC_class != CLASS_REBORN
-												&& self->client->NPC_class != CLASS_ROCKETTROOPER))
-										{
-											//Jedi don't scream and die if they're heading for a hard impact
-											if (trace.entityNum == ENTITYNUM_WORLD)
-											{
-#endif
 														//hit architecture, find impact force
 														float dmg = 0.0f;
 
@@ -13059,11 +12788,7 @@ static void PM_GroundTraceMissed(void)
 															//use falling damage
 															int waterlevel = 0, junk = 0;
 															PM_SetWaterLevelAtPoint(trace.endpos, &waterlevel, &junk);
-#ifdef SP_GAME
 															dmg = PM_CrashLandDelta(vel);
-#else
-													dmg = PM_CrashLandDelta(vel, waterlevel);
-#endif
 															if (dmg >= 30)
 															{
 																//there is a minimum fall threshhold
@@ -13078,7 +12803,6 @@ static void PM_GroundTraceMissed(void)
 														{
 															//use impact damage
 															//guestimate
-#ifdef SP_GAME
 															if (pm->gent->client && pm->gent->client->ps.
 																forceJumpZStart)
 															{
@@ -13094,22 +12818,6 @@ static void PM_GroundTraceMissed(void)
 																	//FIXME: take off some of it, at least?
 																	dmg = (pm->gent->client->ps.forceJumpZStart - pm->
 																		gent->currentOrigin[2]) / 3;
-#else
-													if (self->client && self->client->ps.fd.forceJumpZStart)
-													{
-														//we were force-jumping
-														if (self->r.currentOrigin[2] >= self->client->ps.fd.
-															forceJumpZStart)
-														{
-															//we landed at same height or higher than we landed
-															dmg = 0;
-														}
-														else
-														{
-															//FIXME: take off some of it, at least?
-															dmg = (self->client->ps.fd.forceJumpZStart - self->r.
-																currentOrigin[2]) / 3;
-#endif
 																}
 															}
 															dmg = 10 * VectorLength(pm->ps->velocity);
@@ -13124,20 +12832,14 @@ static void PM_GroundTraceMissed(void)
 															: 20;
 
 														//a fall that would do less than 20 points of damage should never make us scream to our deaths
-#ifdef SP_GAME
 														if (pm->gent && pm->gent->client && pm->gent->client->NPC_class
 															== CLASS_HOWLER)
 														{
-#else
-												if (self && self->client && self->client->NPC_class == CLASS_HOWLER)
-												{
-#endif
 															//howlers can survive long falls, despire their health
 															max_dmg *= 5;
 														}
 														if (dmg >= pm->ps->stats[STAT_HEALTH]) //armor?
 														{
-#ifdef SP_GAME
 															PM_FallToDeath();
 															cliff_fall = qtrue;
 														}
@@ -13293,24 +12995,6 @@ static void PM_GroundTraceMissed(void)
 						{
 							Com_Printf("%i:lift\n", c_pmove);
 						}
-#else
-													PM_FallToDeath(self);
-												}
-											}
-										}
-									}
-								}
-							}
-						}
-					}
-				}
-			}
-		}
-	}
-	else if (!pm->ps->inAirAnim)
-	{
-#endif
-#endif
 
 						// if they aren't in a jumping animation and the ground is a ways away, force into it
 						// if we didn't do the trace, the player would be backflipping down staircases
@@ -13319,7 +13003,6 @@ static void PM_GroundTraceMissed(void)
 
 						SHR_PM_Trace(&trace, pm->ps->origin, pm->mins, pm->maxs, point, pm->ps->clientNum, pm->tracemask);
 
-#ifdef SP_GAME
 						if (trace.fraction == 1.0)
 						{
 							//FIXME: if velocity[2] < 0 and didn't jump, use some falling anim
@@ -13545,55 +13228,319 @@ static void PM_GroundTraceMissed(void)
 		{
 			pm->ps->jumpZStart = pm->ps->origin[2];
 		}
+	}
+	pm->ps->groundEntityNum = ENTITYNUM_NONE;
+	pml.groundPlane = qfalse;
+	pml.walking = qfalse;
+}
 #else
-#ifdef _CGAME
-		if (trace.fraction == 1.0 || pm->ps->pm_type == PM_FLOAT)
-		{
-			if (pm->ps->velocity[2] <= 0 && !(pm->ps->pm_flags & PMF_JUMP_HELD))
-			{
-				PM_SetAnim(SETANIM_LEGS, BOTH_INAIR1, 0);
-				pm->ps->pm_flags &= ~PMF_BACKWARDS_JUMP;
-			}
-			else if (pm->cmd.forwardmove >= 0)
-			{
-				PM_SetAnim(SETANIM_LEGS, BOTH_JUMP1, SETANIM_FLAG_OVERRIDE);
-				pm->ps->pm_flags &= ~PMF_BACKWARDS_JUMP;
-			}
-			else
-			{
-				PM_SetAnim(SETANIM_LEGS, BOTH_JUMPBACK1, SETANIM_FLAG_OVERRIDE);
-				pm->ps->pm_flags |= PMF_BACKWARDS_JUMP;
-			}
+#ifdef _GAME
+// (2026-12-14) not a fall to death: an NPC on a vehicle (it carries him) or a fighter (it flies). A TIE let go from
+// its rack on siege_destroyer2 drops about 1800 units: its pilot was taken for one falling into a pit, and
+// PM_FallToDeath stopped his thinking for good, so the Empire's AI ships flew on straight and never fought. (A ridden
+// animal still throws its riders off over a pit, as before.)
+static qboolean PM_NPCNoFallDeath(const gentity_t* self)
+{
+	if (self->client->NPC_class == CLASS_VEHICLE)
+	{
+		return self->m_pVehicle && self->m_pVehicle->m_pVehicleInfo
+			&& self->m_pVehicle->m_pVehicleInfo->type == VH_FIGHTER ? qtrue : qfalse;
+	}
+	return self->client->ps.m_iVehicleNum ? qtrue : qfalse;
+}
 
-			pm->ps->inAirAnim = qtrue;
+static void PM_SetWaterLevelAtPoint(vec3_t org, int* waterlevel, int* watertype);
+
+/*
+-------------------------
+PM_NPCFallsToDeath
+
+SP (PM_GroundTraceMissed): an NPC who falls deeper than he survives flails and screams on his way down, whatever his legs
+played until then (thrown off a ledge he kept his knockdown pose in MP). qtrue: he begins to in this move
+-------------------------
+*/
+static qboolean PM_NPCFallsToDeath(void)
+{
+	gentity_t* self = &g_entities[pm->ps->clientNum];
+	trace_t trace;
+	vec3_t vel, point;
+
+	if (pm->ps->clientNum < MAX_CLIENTS || pm->ps->groundEntityNum != ENTITYNUM_NONE || pm->ps->stats[STAT_HEALTH] <= 0
+		|| !self->NPC || !self->client || PM_NPCNoFallDeath(self) // (2026-12-14) nor one on a vehicle, nor a fighter
+		|| self->client->NPC_class == CLASS_DESANN || self->client->NPC_class == CLASS_SITHLORD // these never fall to their death
+		|| self->client->NPC_class == CLASS_VADER)
+	{
+		return qfalse;
+	}
+	if (self->NPC->aiFlags & NPCAI_DIE_ON_IMPACT // (he does already)
+		|| self->NPC->scriptFlags & SCF_NO_FALLTODEATH
+		|| self->NPC->behaviorState == BS_JUMP // scripted to jump
+		|| self->NPC->jumpState == JS_JUMPING || self->NPC->jumpState == JS_LANDING
+		|| self->NPC->aiFlags & NPCAI_JUMP || self->NPC->jumpTime) // (a jump on his way: NPC_TryJump)
+	{
+		return qfalse;
+	}
+	if (level.time - self->client->respawnTime <= 2000 // been in the world for at least 2 seconds
+		|| self->NPC->timeOfDeath && level.time - self->NPC->timeOfDeath >= 1000 || self->think == NPC_RemoveBody)
+		// (timeOfDeath is used by NPC_RemoveBody to debounce removal checks)
+	{
+		return qfalse;
+	}
+	if (FlyingCreature(self) || g_gravity.value <= 0
+		|| pm->ps->gravity <= 0 // (2026-12-23) nor on a mission map without gravity: he only floats
+		|| self->flags & (FL_UNDYING | FL_GODMODE) || self->client->triggerPushed
+		|| pm->ps->fd.forceJumpZStart && pm->ps->fd.forceJumpZStart <= pm->ps->origin[2])
+	{
+		return qfalse;
+	}
+
+	// where the next 400 units take him
+	float speed = VectorLength(pm->ps->velocity);
+
+	if (!speed)
+	{
+		speed = 1; // damn divide by zero
+	}
+	VectorCopy(pm->ps->velocity, vel);
+	vel[2] -= 0.5f * (400 / speed) * pm->ps->gravity;
+	VectorNormalize(vel);
+	VectorMA(pm->ps->origin, 400, vel, point);
+	pm->trace(&trace, pm->ps->origin, pm->mins, pm->maxs, point, pm->ps->clientNum, pm->tracemask);
+
+	if (trace.contents & CONTENTS_LAVA && PM_RocketeersAvoidDangerousFalls(self))
+	{
+		return qfalse; // got out of it
+	}
+	if (trace.allsolid || trace.startsolid || pm->ps->origin[2] - trace.endpos[2] < 128) // (we don't die on steps)
+	{
+		return qfalse;
+	}
+	if (trace.fraction == 1.0f)
+	{
+		// didn't hit: is he going down, into a bottomless pit, apparently?
+		if (pm->ps->velocity[2] >= 0 || pm->ps->origin[2] - point[2] <= 256)
+		{
+			return qfalse;
 		}
 	}
-	else if (pm->ps->legsAnim == BOTH_FORCELONGLEAP_START
-		|| pm->ps->legsAnim == BOTH_FORCELONGLEAP_ATTACK
-		|| pm->ps->legsAnim == BOTH_FORCELONGLEAP_ATTACK2
-		|| pm->ps->legsAnim == BOTH_FORCEJUMPDASH_START
-		|| pm->ps->legsAnim == BOTH_FORCEJUMPDASH_ATTACK
-		|| pm->ps->legsAnim == BOTH_FORCEWALLRUNFLIP_START
-		|| pm->ps->legsAnim == BOTH_FLIP_LAND)
+	else
 	{
-		//let it stay on this anim
-	}
-	else if (PM_KnockDownAnimExtended(pm->ps->legsAnim))
-	{
-		//no in-air anims when in knockdown anim
-	}
-	else if (!pm->ps->inAirAnim)
-	{
-		// if they aren't in a jumping animation and the ground is a ways away, force into it
-		// if we didn't do the trace, the player would be backflipping down staircases
-		VectorCopy(pm->ps->origin, point);
-		point[2] -= 64;
+		float dmg;
 
-		pm->trace(&trace, pm->ps->origin, pm->mins, pm->maxs, point, pm->ps->clientNum, pm->tracemask);
-#endif
-		if (trace.fraction == 1.0 || pm->ps->pm_type == PM_FLOAT)
+		// Jedi don't scream and die if they're heading for a hard impact, nor who has jets
+		if (trace.entityNum >= ENTITYNUM_NONE || pm->ps->weapon == WP_SABER || self->client->NPC_class == CLASS_REBORN
+			|| self->client->NPC_class == CLASS_BOBAFETT || self->client->NPC_class == CLASS_MANDALORIAN || self->client->NPC_class == CLASS_JANGO
+			|| self->client->NPC_class == CLASS_JANGODUAL || self->client->NPC_class == CLASS_ROCKETTROOPER
+			|| trace.entityNum != ENTITYNUM_WORLD && !g_entities[trace.entityNum].r.bmodel)
 		{
-			pm->ps->inAirAnim = qtrue;
+			return qfalse;
+		}
+		// hits architecture: how hard?
+		if (trace.plane.normal[2] > 0.5f)
+		{
+			// use falling damage
+			int waterlevel = 0, junk = 0;
+
+			VectorCopy(pm->ps->velocity, vel);
+			vel[2] -= 0.5f * (Distance(trace.endpos, pm->ps->origin) / speed) * pm->ps->gravity;
+			PM_SetWaterLevelAtPoint(trace.endpos, &waterlevel, &junk);
+			dmg = PM_CrashLandDelta(vel, waterlevel);
+			dmg = dmg >= 30 ? PM_DamageForDelta((int)dmg) : 0; // there is a minimum fall threshhold
+		}
+		else
+		{
+			// use impact damage
+			dmg = 10 * VectorLength(pm->ps->velocity) * 0.01875f; // magic number
+		}
+		if (dmg < pm->ps->stats[STAT_HEALTH])
+		{
+			return qfalse;
+		}
+	}
+	PM_FallToDeath(self);
+	return self->NPC->aiFlags & NPCAI_DIE_ON_IMPACT ? qtrue : qfalse; // (not while a script waits for his legs' clip)
+}
+#endif
+
+// SP: the pose of a fall, by the way he moves against the way he looks
+static int PM_FallAnim(void)
+{
+	vec3_t move_dir, look_angles, look_dir, look_right;
+	int anim = BOTH_INAIR1;
+
+	VectorSet(move_dir, pm->ps->velocity[0], pm->ps->velocity[1], 0);
+	VectorNormalize(move_dir);
+	VectorSet(look_angles, 0, pm->ps->viewangles[YAW], 0);
+	AngleVectors(look_angles, look_dir, look_right, NULL);
+
+	const float ahead = DotProduct(move_dir, look_dir);
+	const float side = DotProduct(move_dir, look_right);
+
+	if (ahead < -0.5f)
+	{
+		anim = BOTH_INAIRBACK1;
+	}
+	else if (ahead <= 0.5f && side > 0.5f)
+	{
+		anim = BOTH_INAIRRIGHT1;
+	}
+	else if (ahead <= 0.5f && side < -0.5f)
+	{
+		anim = BOTH_INAIRLEFT1;
+	}
+	return pm->ps->fd.forcePowersActive & 1 << FP_LEVITATION ? PM_ForceJumpAnimForJumpAnim(anim) : anim;
+}
+
+/*
+-------------------------
+PM_SetInAirAnim
+
+SP (PM_GroundTraceMissed): what the body goes over to when a wall run, a flip, a cartwheel or a kick ends in the air, and the pose
+of who walks off an edge or is thrown up. lift: he leaves the ground in this move, and the ground is more than 64 units below him
+-------------------------
+*/
+static void PM_SetInAirAnim(const qboolean lift)
+{
+	const int legs = BG_UnstyleAnim(pm->ps->legsAnim);
+
+	switch (legs)
+	{
+	case BOTH_FORCELONGLEAP_START:
+	case BOTH_FORCELONGLEAP_ATTACK:
+	case BOTH_FORCELONGLEAP_ATTACK2:
+	case BOTH_FORCEJUMPDASH_START:
+	case BOTH_FORCEJUMPDASH_ATTACK:
+	case BOTH_FORCEWALLRUNFLIP_START:
+	case BOTH_FLIP_LAND:
+		return; // let it stay on this anim
+	case BOTH_WALL_RUN_RIGHT:
+	case BOTH_WALL_RUN_LEFT:
+	case BOTH_WALL_RUN_RIGHT_STOP:
+	case BOTH_WALL_RUN_LEFT_STOP:
+	case BOTH_WALL_RUN_RIGHT_FLIP:
+	case BOTH_WALL_RUN_LEFT_FLIP:
+	case BOTH_WALL_FLIP_RIGHT:
+	case BOTH_WALL_FLIP_LEFT:
+	case BOTH_FORCEWALLREBOUND_FORWARD:
+	case BOTH_FORCEWALLREBOUND_LEFT:
+	case BOTH_FORCEWALLREBOUND_BACK:
+	case BOTH_FORCEWALLREBOUND_RIGHT:
+	case BOTH_CEILING_DROP:
+	case BOTH_CEILING_DROP_PAL:
+		if (!pm->ps->legsTimer)
+		{
+			// if flip anim is done, okay to use inair
+			PM_SetAnimBlend(SETANIM_LEGS, BOTH_FORCEINAIR1, SETANIM_FLAG_OVERRIDE, 350);
+			return;
+		}
+		break;
+	case BOTH_FLIP_ATTACK7:
+	case BOTH_FLIP_HOLD7:
+		if (!pm->ps->legsTimer)
+		{
+			// done?
+			PM_SetAnimBlend(SETANIM_BOTH, BOTH_FLIP_HOLD7, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 350);
+		}
+		return;
+	default:
+		break;
+	}
+	if (PM_KnockDownAnimExtended(legs))
+	{
+		return; // no in-air anims when in knockdown anim
+	}
+	if (PM_InCartwheel(legs) || PM_InAirKickingAnim(legs))
+	{
+		if (pm->ps->legsTimer <= 0)
+		{
+			// (no longer playing on bottom)
+			PM_SetAnimBlend(SETANIM_BOTH, BOTH_INAIR1, SETANIM_FLAG_NORMAL, 350);
+			if (PM_InAirKickingAnim(legs))
+			{
+				pm->ps->saberMove = LS_READY;
+				pm->ps->weaponTime = 0;
+			}
+		}
+		return;
+	}
+	if (!lift || PM_InRoll(pm->ps) || PM_SpinningSaberAnim(legs) || PM_FlippingAnim(legs) || PM_InSpecialJump(legs))
+	{
+		return;
+	}
+	if (pm->ps->velocity[2] <= 0 && !(pm->ps->pm_flags & PMF_JUMP_HELD))
+	{
+		if (!BG_InDeathAnim(legs) && pm_entSelf->s.NPC_class != CLASS_VEHICLE)
+		{
+			PM_SetAnim(SETANIM_LEGS, PM_FallAnim(), SETANIM_FLAG_OVERRIDE);
+		}
+		pm->ps->pm_flags &= ~PMF_BACKWARDS_JUMP;
+	}
+	else if (!(pm->ps->fd.forcePowersActive & 1 << FP_LEVITATION))
+	{
+		if (!BG_InDeathAnim(legs))
+		{
+			PM_SetAnim(SETANIM_LEGS, pm->cmd.forwardmove < 0 ? BOTH_JUMPBACK1 : BOTH_JUMP1, SETANIM_FLAG_OVERRIDE);
+		}
+		if (pm->cmd.forwardmove < 0)
+		{
+			pm->ps->pm_flags |= PMF_BACKWARDS_JUMP;
+		}
+		else
+		{
+			pm->ps->pm_flags &= ~PMF_BACKWARDS_JUMP;
+		}
+	}
+}
+
+static void PM_GroundTraceMissed(void)
+{
+	const qboolean left_ground = pm->ps->groundEntityNum != ENTITYNUM_NONE ? qtrue : qfalse;
+
+	//while still holding your throat.
+	if (pm->ps->pm_type == PM_FLOAT)
+	{
+		// held up by a grip or a grasp: his clip comes from who holds him (WP_GripChokeAnim, WP_GraspChokeAnim) and stays on his
+		// legs until he lands, as in SP. Until it comes he hangs there by his health
+		const int held = BG_UnstyleAnim(pm->ps->legsAnim);
+
+		if (held != BOTH_CHOKE1 && held != BOTH_CHOKE3 && held != BOTH_CHOKE4 && held != BOTH_SWIM_IDLE1)
+		{
+			PM_SetAnim(SETANIM_LEGS, pm->ps->stats[STAT_HEALTH] > 70 ? BOTH_CHOKE4 : pm->ps->stats[STAT_HEALTH] > 50 ? BOTH_CHOKE3
+				: BOTH_CHOKE1, SETANIM_FLAG_OVERRIDE);
+		}
+		pm->ps->inAirAnim = qtrue; // (he lands)
+	}
+	else if (pm->ps->pm_type != PM_JETPACK && pm_flying != FLY_HOVER)
+	{
+		qboolean lift = qfalse;
+
+		if (left_ground && pm->debugLevel)
+		{
+			Com_Printf("%i:lift\n", c_pmove);
+		}
+		if (left_ground || !pm->ps->inAirAnim)
+		{
+			// is the ground a ways away? If we didn't do the trace, the player would be backflipping down staircases
+			trace_t trace;
+			vec3_t point;
+
+			VectorCopy(pm->ps->origin, point);
+			point[2] -= 64;
+			pm->trace(&trace, pm->ps->origin, pm->mins, pm->maxs, point, pm->ps->clientNum, pm->tracemask);
+			if (trace.fraction == 1.0f)
+			{
+				pm->ps->inAirAnim = qtrue;
+				lift = left_ground;
+			}
+		}
+		// (not who is held by a monster, nor a rider: their clips come from there, SP doesn't get here with them)
+		if (!(pm->ps->eFlags2 & EF2_HELD_BY_MONSTER) && !(pm->ps->m_iVehicleNum && pm_entSelf->s.NPC_class != CLASS_VEHICLE)
+#ifdef _GAME
+			&& !PM_NPCFallsToDeath()
+#endif
+			)
+		{
+			PM_SetInAirAnim(lift);
 		}
 	}
 
@@ -13603,25 +13550,21 @@ static void PM_GroundTraceMissed(void)
 	{
 		//Client won't catch an animation restart because it only checks frame against incoming frame, so if you roll when you land after rolling
 		//off of something it won't replay the roll anim unless we switch it off in the air. This fixes that.
-		PM_SetAnim(SETANIM_BOTH, BOTH_INAIR1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+		PM_SetAnim(SETANIM_LEGS, BOTH_CROUCH1, SETANIM_FLAG_OVERRIDE); // (as SP: he comes out of it crouched)
 		pm->ps->inAirAnim = qtrue;
 	}
 
-	if (pm->ps->groundEntityNum != ENTITYNUM_NONE && pm_flying != FLY_HOVER)
+	if (left_ground && pm_flying != FLY_HOVER)
 	{
 		PM_SPJumpZStart(pm->ps->origin[2]); // he leaves the ground here (SP: jumpZStart) - PM_SPFallDamage counts from it
-#endif
 	}
 	pm->ps->groundEntityNum = ENTITYNUM_NONE;
 	pml.groundPlane = qfalse;
 	pml.walking = qfalse;
-#ifdef SP_GAME
 }
-#elif defined(_CGAME)
-}
-#else
-}
+#endif
 
+#ifdef _GAME
 static qboolean G_InDFA(const gentity_t* ent)
 {
 	if (!ent || !ent->client) return qfalse;
@@ -13675,7 +13618,13 @@ static void PM_GroundTrace(void)
 		pm->ps->lastOnGround = level.time;
 		return;
 	}
-	if (pm->ps->legsAnimTimer > 300
+#else
+	vec3_t point = { 0 };
+	trace_t trace;
+	float minNormal = MIN_WALK_NORMAL;
+
+#endif
+	if (pm->ps->SHR_legsAnimTimer > 300
 		&& (pm->ps->legsAnim == BOTH_WALL_RUN_RIGHT
 			|| pm->ps->legsAnim == BOTH_WALL_RUN_LEFT
 			|| pm->ps->legsAnim == BOTH_FORCEWALLRUNFLIP_START))
@@ -13687,16 +13636,13 @@ static void PM_GroundTrace(void)
 		return;
 	}
 
+#ifdef SP_GAME
 	auto minNormal = static_cast<float>(MIN_WALK_NORMAL);
 	if (pm->gent && pm->gent->client && pm->gent->client->NPC_class == CLASS_VEHICLE)
 	{
 		//FIXME: extern this as part of vehicle data
 		minNormal = pm->gent->m_pVehicle->m_pVehicleInfo->maxSlope;
 #else
-	vec3_t point = { 0 };
-	trace_t trace;
-	float minNormal = MIN_WALK_NORMAL;
-
 	if (pm->ps->clientNum >= MAX_CLIENTS)
 	{
 		const bgEntity_t* pEnt = pm_entSelf;
@@ -13792,8 +13738,13 @@ static void PM_GroundTrace(void)
 				&& pm->gent->client
 				&& (pm->gent->client->NPC_class == CLASS_RANCOR || pm->gent->client->NPC_class == CLASS_WAMPA))
 			{
+#else
+				//in kick
+			}
+			else if (PM_IsCreatureOf(CLASS_RANCOR, BCLASS_RANCOR) || PM_IsCreatureOf(CLASS_WAMPA, BCLASS_WAMPA))
+			{
+				// (2026-12-26) as SP: they keep their anim. The wampa's leap became a plain jump here, and its blow never came
 #endif
-			//in kick
 			}
 			else
 			{
@@ -13862,26 +13813,21 @@ static void PM_GroundTrace(void)
 #else
 		PM_CrashLand();
 
-		if (trace.entityNum != ENTITYNUM_WORLD
-			&& Q_stricmp(g_entities[pm->ps->clientNum].NPC_type, "seeker")
-			&& g_entities[pm->ps->clientNum].s.NPC_class != CLASS_VEHICLE
+		// Two players, one on the other's head: both fall over. With SP's moves on, and whenever one of the two is an NPC,
+		// SP's rule holds instead (PM_StandingOnSomebody)
+		if (trace.entityNum < MAX_CLIENTS && pm->ps->clientNum < MAX_CLIENTS && !bg_spMoves
 			&& !G_InDFA(&g_entities[pm->ps->clientNum]))
 		{
 			gentity_t* trEnt = &g_entities[trace.entityNum];
 
 			// Not when the one below is already knocked down: landing on him again (every frame while lying on
 			// top of him, after the little throw below) would restart both knockdowns over and over.
-			if (trEnt->inuse && trEnt->client && !trEnt->item
-				&& trEnt->s.NPC_class != CLASS_SEEKER && trEnt->s.NPC_class != CLASS_VEHICLE && !G_InDFA(trEnt)
-				&& trEnt->s.NPC_class != CLASS_RANCOR // (2026-12-15) as SP: the Rancor bucks him off (g_active.c)
-				&& !PM_InKnockDown(&trEnt->client->ps))
+			if (trEnt->inuse && trEnt->client && !G_InDFA(trEnt) && !PM_InKnockDown(&trEnt->client->ps))
 			{
 				vec3_t pushdir = { 0 };
 				//Player?
 				trEnt->client->ps.legsAnim = trEnt->client->ps.torsoAnim = 0;
-				g_entities[pm->ps->clientNum].client->ps.legsAnim = g_entities[pm->ps->clientNum].client->ps.torsoAnim
-					=
-					0;
+				g_entities[pm->ps->clientNum].client->ps.legsAnim = g_entities[pm->ps->clientNum].client->ps.torsoAnim = 0;
 				VectorSubtract(g_entities[pm->ps->clientNum].client->ps.origin, trEnt->client->ps.origin, pushdir);
 				G_Knockdown(trEnt, &g_entities[pm->ps->clientNum], pushdir, 0, qfalse);
 				G_Knockdown(&g_entities[pm->ps->clientNum], trEnt, pushdir, 5, qfalse);
@@ -13943,6 +13889,16 @@ static void PM_GroundTrace(void)
 		}
 	}
 
+#ifndef SP_GAME
+	if (pm->ps->groundEntityNum == ENTITYNUM_NONE && PM_SPMoves() && !pm->cmd.forwardmove && !pm->cmd.rightmove
+		&& !(pm_entSelf && pm_entSelf->s.NPC_class == CLASS_VEHICLE))
+	{// (2026-12-27) as SP: who comes down without a direction key keeps nothing of his fall. Where PM_CrashLand leaves it to
+		// him, PM_WalkMove threw him up again with it (a landing too soft to count) or made speed forward of it (the slide
+		// after a long leap went 50 units too far)
+		pm->ps->velocity[2] = 0.0f;
+	}
+#endif
+
 	pm->ps->groundEntityNum = trace.entityNum;
 #ifdef SP_GAME
 	pm->ps->lastOnGround = level.time;
@@ -13951,12 +13907,18 @@ static void PM_GroundTrace(void)
 #else
 	pm->ps->lastOnGround = pm->cmd.serverTime;
 
-	if (!pm->ps->clientNum)
+	if (pm->ps->clientNum < MAX_CLIENTS)
 	{
 #endif
 		//if a player, clear the jumping "flag" so can't double-jump
 		pm->ps->SHR_forceJumpCharge = 0;
 	}
+#ifndef SP_GAME
+	if (pm->ps->fd.forcePowerDebounce[FP_LEVITATION] < 0)
+	{
+		pm->ps->fd.forcePowerDebounce[FP_LEVITATION] = 0; // (PM_ForceJumpingUp)
+	}
+#endif
 
 	// don't reset the z velocity for slopes
 	//	pm->ps->velocity[2] = 0;
@@ -14362,86 +14324,93 @@ static void PM_SetWaterLevelAtPoint(vec3_t org, int* waterlevel, int* watertype)
 }
 #endif
 
-#ifdef SP_GAME
-static void PM_SetWaterHeight()
+static void PM_SetWaterHeight(void)
 {
-	pm->ps->waterHeightLevel = WHL_NONE;
+	pm_waterHeightLevel = WHL_NONE;
 	if (pm->waterlevel < 1)
 	{
-		pm->ps->waterheight = pm->ps->origin[2] + DEFAULT_MINS_2 - 4;
+		pm_waterHeight = pm->ps->origin[2] + DEFAULT_MINS_2 - 4;
 		return;
 	}
 	trace_t trace;
-	vec3_t top = {}, bottom = {};
+	vec3_t top = { 0 }, bottom = { 0 };
 
 	VectorCopy(pm->ps->origin, top);
 	VectorCopy(pm->ps->origin, bottom);
-	top[2] += pm->gent->client->standheight;
+	top[2] += pm_standHeight;
 	bottom[2] += DEFAULT_MINS_2;
 
+#ifdef SP_GAME
 	gi.trace(&trace, top, pm->mins, pm->maxs, bottom, pm->ps->clientNum, MASK_WATER, static_cast<EG2_Collision>(0), 0);
+#else
+	vec3_t maxs;
+
+	VectorSet(maxs, 15, 15, pm_standHeight); // (a box of its own: at the first call pm->mins and pm->maxs aren't set yet)
+	pm->trace(&trace, top, pm_waterMins, maxs, bottom, pm->ps->clientNum, MASK_WATER);
+#endif
 
 	if (trace.startsolid)
 	{
 		//under water
-		pm->ps->waterheight = top[2] + 4;
+		pm_waterHeight = top[2] + 4;
 	}
 	else if (trace.fraction < 1.0f)
 	{
 		//partially in and partially out of water
-		pm->ps->waterheight = trace.endpos[2] + pm->mins[2];
+		pm_waterHeight = trace.endpos[2] + pm_waterMins[2];
 	}
 	else if (trace.contents & MASK_WATER)
 	{
 		//water is above me
-		pm->ps->waterheight = top[2] + 4;
+		pm_waterHeight = top[2] + 4;
 	}
 	else
 	{
 		//water is below me
-		pm->ps->waterheight = bottom[2] - 4;
+		pm_waterHeight = bottom[2] - 4;
 	}
-	const float dist_from_eyes = pm->ps->origin[2] + pm->gent->client->standheight - pm->ps->waterheight;
+	const float dist_from_eyes = pm->ps->origin[2] + pm_standHeight - pm_waterHeight;
 
 	if (dist_from_eyes < 0)
 	{
-		pm->ps->waterHeightLevel = WHL_UNDER;
+		pm_waterHeightLevel = WHL_UNDER;
 	}
 	else if (dist_from_eyes < 6)
 	{
-		pm->ps->waterHeightLevel = WHL_HEAD;
+		pm_waterHeightLevel = WHL_HEAD;
 	}
 	else if (dist_from_eyes < 18)
 	{
-		pm->ps->waterHeightLevel = WHL_SHOULDERS;
+		pm_waterHeightLevel = WHL_SHOULDERS;
 	}
-	else if (dist_from_eyes < pm->gent->client->standheight - 8)
+	else if (dist_from_eyes < pm_standHeight - 8)
 	{
 		//at least 8 above origin
-		pm->ps->waterHeightLevel = WHL_TORSO;
+		pm_waterHeightLevel = WHL_TORSO;
 	}
 	else
 	{
-		const float dist_from_org = pm->ps->origin[2] - pm->ps->waterheight;
+		const float dist_from_org = pm->ps->origin[2] - pm_waterHeight;
 		if (dist_from_org < 6)
 		{
-			pm->ps->waterHeightLevel = WHL_WAIST;
+			pm_waterHeightLevel = WHL_WAIST;
 		}
 		else if (dist_from_org < 16)
 		{
-			pm->ps->waterHeightLevel = WHL_KNEES;
+			pm_waterHeightLevel = WHL_KNEES;
 		}
-		else if (dist_from_org > fabs(pm->mins[2]))
+		else if (dist_from_org > fabs(pm_waterMins[2]))
 		{
-			pm->ps->waterHeightLevel = WHL_NONE;
+			pm_waterHeightLevel = WHL_NONE;
 		}
 		else
 		{
-			pm->ps->waterHeightLevel = WHL_ANKLES;
+			pm_waterHeightLevel = WHL_ANKLES;
 		}
 	}
 }
 
+#ifdef SP_GAME
 /*
 ==============
 PM_SetBounds
@@ -14521,80 +14490,6 @@ static void PM_SetWaterLevel(void)
 		}
 	}
 }
-
-//void PM_SetWaterHeight(void)
-//{
-//	pm->ps->waterHeightLevel = WHL_NONE;
-//	if (pm->waterlevel < 1)
-//	{
-//		pm->ps->waterheight = pm->ps->origin[2] + DEFAULT_MINS_2 - 4;
-//		return;
-//	}
-//	trace_t trace;
-//	vec3_t	top, bottom;
-//
-//	VectorCopy(pm->ps->origin, top);
-//	VectorCopy(pm->ps->origin, bottom);
-//	top[2] += pm->gent->client->standheight;
-//	bottom[2] += DEFAULT_MINS_2;
-//
-//	gi.trace(&trace, top, pm->minimum_mins, pm->maximum_maxs, bottom, pm->ps->clientNum, (CONTENTS_WATER | CONTENTS_SLIME), G2_NOCOLLIDE, 0);
-//
-//	if (trace.startsolid)
-//	{//under water
-//		pm->ps->waterheight = top[2] + 4;
-//	}
-//	else if (trace.fraction < 1.0f)
-//	{//partially in and partially out of water
-//		pm->ps->waterheight = trace.endpos[2] + pm->minimum_mins[2];
-//	}
-//	else if (trace.contents & (CONTENTS_WATER | CONTENTS_SLIME))
-//	{//water is above me
-//		pm->ps->waterheight = top[2] + 4;
-//	}
-//	else
-//	{//water is below me
-//		pm->ps->waterheight = bottom[2] - 4;
-//	}
-//	float distFromEyes = (pm->ps->origin[2] + pm->gent->client->standheight) - pm->ps->waterheight;
-//
-//	if (distFromEyes < 0)
-//	{
-//		pm->ps->waterHeightLevel = WHL_UNDER;
-//	}
-//	else if (distFromEyes < 6)
-//	{
-//		pm->ps->waterHeightLevel = WHL_HEAD;
-//	}
-//	else if (distFromEyes < 18)
-//	{
-//		pm->ps->waterHeightLevel = WHL_SHOULDERS;
-//	}
-//	else if (distFromEyes < pm->gent->client->standheight - 8)
-//	{//at least 8 above origin
-//		pm->ps->waterHeightLevel = WHL_TORSO;
-//	}
-//	else
-//	{
-//		float distFromOrg = pm->ps->origin[2] - pm->ps->waterheight;
-//		if (distFromOrg < 6)
-//		{
-//			pm->ps->waterHeightLevel = WHL_WAIST;
-//		}
-//		else if (distFromOrg < 16)
-//		{
-//			pm->ps->waterHeightLevel = WHL_KNEES;
-//		}
-//		else if (distFromOrg > fabs(pm->minimum_mins[2]))
-//		{
-//			pm->ps->waterHeightLevel = WHL_NONE;
-//		}
-//		else
-//		{
-//			pm->ps->waterHeightLevel = WHL_ANKLES;
-//		}
-//	}
-//}
 
 static qboolean PM_CheckDualForwardJumpDuck(void)
 {
@@ -15015,22 +14910,9 @@ static void PM_CheckDuck(void)
 	{
 		if (pm->ps->clientNum < MAX_CLIENTS)
 		{
-			if (pm->ps->pm_flags & PMF_DUCKED)
-			{
-				pm->maxs[2] = pm->ps->crouchheight;
-				pm->maxs[1] = 8;
-				pm->maxs[0] = 8;
-				pm->mins[1] = -8;
-				pm->mins[0] = -8;
-			}
-			else if (!(pm->ps->pm_flags & PMF_DUCKED))
-			{
-				pm->maxs[2] = pm->ps->standheight - 8;
-				pm->maxs[1] = 8;
-				pm->maxs[0] = 8;
-				pm->mins[1] = -8;
-				pm->mins[0] = -8;
-			}
+			pm->maxs[2] = pm->ps->pm_flags & PMF_DUCKED ? pm->ps->crouchheight : pm->ps->standheight - 8;
+			pm->maxs[0] = pm->maxs[1] = BG_PlayerHalfWidth();
+			pm->mins[0] = pm->mins[1] = -BG_PlayerHalfWidth();
 		}
 
 		if (PM_CheckDualForwardJumpDuck())
@@ -15062,6 +14944,13 @@ static void PM_CheckDuck(void)
 			pm->ps->pm_flags |= PMF_ROLLING;
 			return;
 		}
+		if (pm->ps->pm_flags & PMF_ROLLING && PM_SPMoves() && (pm->cmd.upmove < 0 || pm->ps->groundEntityNum == ENTITYNUM_NONE))
+		{// as SP: the roll leaves him crouched. While the key is held he stays down (standing for a moment he would run and roll
+			// again), in the air he stretches his legs, below
+			pm->ps->userInt3 &= ~(1 << FLAG_DODGEROLL);
+			pm->ps->pm_flags &= ~PMF_ROLLING;
+			pm->ps->pm_flags |= PMF_DUCKED;
+		}
 		if (pm->ps->pm_flags & PMF_ROLLING)
 		{
 			if (PM_CanStand())
@@ -15091,6 +14980,11 @@ static void PM_CheckDuck(void)
 			pm->ps->forceHandExtend == HANDEXTEND_POSTTHROWN)
 		{
 			// duck
+			if (PM_SPMoves() && pm->cmd.upmove < 0 && !(pm->ps->pm_flags & PMF_DUCKED)
+				&& pm->ps->groundEntityNum == ENTITYNUM_NONE && !PM_SwimmingAnim(pm->ps->legsAnim))
+			{// as SP: who ducks in the air pulls up his feet
+				pm->ps->origin[2] += pm->ps->standheight - pm->ps->crouchheight;
+			}
 			pm->ps->pm_flags |= PMF_DUCKED;
 		}
 		else
@@ -15098,7 +14992,24 @@ static void PM_CheckDuck(void)
 			// stand up if possible
 			if (pm->ps->pm_flags & PMF_DUCKED)
 			{
-				if (PM_CanStand())
+				if (PM_SPMoves() && pm->ps->groundEntityNum == ENTITYNUM_NONE)
+				{// as SP: in the air he stretches them down again, where there is room
+					const float feet = pm->ps->standheight - pm->ps->crouchheight;
+					trace_t room = { 0 };
+
+					pm->maxs[2] = pm->ps->standheight;
+					pm->ps->origin[2] -= feet;
+					pm->trace(&room, pm->ps->origin, pm->mins, pm->maxs, pm->ps->origin, pm->ps->clientNum, pm->tracemask);
+					if (room.allsolid)
+					{
+						pm->ps->origin[2] += feet;
+					}
+					else
+					{
+						pm->ps->pm_flags &= ~PMF_DUCKED;
+					}
+				}
+				else if (PM_CanStand())
 				{
 					pm->maxs[2] = pm->ps->standheight;
 					pm->ps->pm_flags &= ~PMF_DUCKED;
@@ -15145,7 +15056,7 @@ static void PM_CheckDuck(void)
 qboolean PM_ForceAnim(const int anim)
 {
 #ifdef SP_GAME
-	switch (anim)
+	switch (MD_ForceBaseAnim(anim))
 	{
 #else
 	switch (BG_UnstyleAnim(anim))
@@ -15257,6 +15168,7 @@ qboolean PM_ForceAnim(const int anim)
 #endif
 	case BOTH_FORCE_2HANDEDLIGHTNING_HOLD:
 #ifdef SP_GAME
+	case BOTH_FORCE_2HANDEDLIGHTNING_HOLD_JKA:
 	case BOTH_FORCE_2HANDEDLIGHTNING_HOLD_GALEN:
 	case BOTH_FORCE_2HANDEDLIGHTNING_HOLD_PAL:
 #else
@@ -15510,7 +15422,7 @@ qboolean PM_InGetUp(const playerState_t* ps)
 	return qfalse;
 }
 
-#ifdef SP_GAME
+#ifndef _CGAME
 qboolean PM_InGetUpNoRoll(const playerState_t* ps)
 {
 	switch (ps->legsAnim)
@@ -15530,7 +15442,7 @@ qboolean PM_InGetUpNoRoll(const playerState_t* ps)
 	case BOTH_FORCE_GETUP_B4:
 	case BOTH_FORCE_GETUP_B5:
 	case BOTH_FORCE_GETUP_B6:
-		if (ps->legsAnimTimer)
+		if (ps->SHR_legsAnimTimer)
 		{
 			return qtrue;
 		}
@@ -16013,7 +15925,13 @@ qboolean PM_BoltBlockingAnim(const int anim)
 	return qfalse;
 }
 
+#ifndef _CGAME
 #ifdef SP_GAME
+#define PM_LEGS_LENGTH(ps) PM_AnimLength(g_entities[(ps)->clientNum].client->clientInfo.animFileIndex, static_cast<animNumber_t>((ps)->legsAnim))
+#else
+#define PM_LEGS_LENGTH(ps) BG_AnimLength(g_entities[(ps)->clientNum].localAnimIndex, (animNumber_t)(ps)->legsAnim)
+#endif
+
 qboolean PM_InKnockDownOnGround(playerState_t* ps)
 {
 	switch (ps->legsAnim)
@@ -16045,8 +15963,7 @@ qboolean PM_InKnockDownOnGround(playerState_t* ps)
 	case BOTH_FORCE_GETUP_B4:
 	case BOTH_FORCE_GETUP_B5:
 	case BOTH_FORCE_GETUP_B6:
-		if (PM_AnimLength(g_entities[ps->clientNum].client->clientInfo.animFileIndex,
-			static_cast<animNumber_t>(ps->legsAnim)) - ps->legsAnimTimer < 500)
+		if (PM_LEGS_LENGTH(ps) - ps->SHR_legsAnimTimer < 500)
 		{
 			//at beginning of getup anim
 			return qtrue;
@@ -16060,21 +15977,20 @@ qboolean PM_InKnockDownOnGround(playerState_t* ps)
 	case BOTH_GETUP_FROLL_F:
 	case BOTH_GETUP_FROLL_L:
 	case BOTH_GETUP_FROLL_R:
-		if (PM_AnimLength(g_entities[ps->clientNum].client->clientInfo.animFileIndex,
-			static_cast<animNumber_t>(ps->legsAnim)) - ps->legsAnimTimer < 500)
+		if (PM_LEGS_LENGTH(ps) - ps->SHR_legsAnimTimer < 500)
 		{
 			//at beginning of getup anim
 			return qtrue;
 		}
 		break;
 	case BOTH_LK_DL_ST_T_SB_1_L:
-		if (ps->legsAnimTimer < 1000)
+		if (ps->SHR_legsAnimTimer < 1000)
 		{
 			return qtrue;
 		}
 		break;
 	case BOTH_PLAYER_PA_3_FLY:
-		if (ps->legsAnimTimer < 300)
+		if (ps->SHR_legsAnimTimer < 300)
 		{
 			return qtrue;
 		}
@@ -17498,6 +17414,7 @@ qboolean PM_ForceJumpingAnim(const int anim)
 	{
 #endif
 	case BOTH_FORCEJUMP1: //# Jump - wind-up and leave ground
+	case BOTH_FORCEJUMP1_JKA:
 #ifdef SP_GAME
 	case BOTH_FORCEJUMP1_VADER:
 	case BOTH_FORCEJUMP1_PAL:
@@ -17750,6 +17667,10 @@ qboolean PM_WalkingAnim(const int anim)
 	case BOTH_WALK1: //# Normal walk
 	case BOTH_STRAFE_LEFT1:
 	case BOTH_STRAFE_RIGHT1:
+	case BOTH_STRAFE_LEFT1_STAFF:
+	case BOTH_STRAFE_RIGHT1_STAFF:
+	case BOTH_STRAFE_LEFT1_DUAL:
+	case BOTH_STRAFE_RIGHT1_DUAL:
 	case BOTH_STRAFE_LEFT2:
 	case BOTH_STRAFE_RIGHT2:
 	case BOTH_STRAFE_LEFT_BLASTER:
@@ -17816,6 +17737,10 @@ qboolean PM_WalkingAnim(const int anim)
 	case BOTH_WALKBACK_DUAL: //# Walk backwards with dual
 	case BOTH_WALKBACK_DUAL_GALEN:
 	case BOTH_WALKBACK_DUAL_MAUL:
+	case BOTH_GRIEV4_SPIN_WALK:
+	case BOTH_GRIEV4_SPIN_WALKBACK:
+	case BOTH_GRIEV4_SPIN_STRAFE_LEFT:
+	case BOTH_GRIEV4_SPIN_STRAFE_RIGHT:
 	case BOTH_MENUIDLE1: //# Walk backwards with dual
 	case BOTH_WALK1_STICK: //# Normal yoda walk
 	case BOTH_WALK1_STICK_YODA:
@@ -17871,6 +17796,10 @@ qboolean PM_WalkingAnim(const int anim)
 		// SP: the walked side steps (PM_StrafeLegsAnim)
 	case BOTH_STRAFE_LEFT1:
 	case BOTH_STRAFE_RIGHT1:
+	case BOTH_STRAFE_LEFT1_STAFF:
+	case BOTH_STRAFE_RIGHT1_STAFF:
+	case BOTH_STRAFE_LEFT1_DUAL:
+	case BOTH_STRAFE_RIGHT1_DUAL:
 	case BOTH_STRAFE_LEFT2:
 	case BOTH_STRAFE_RIGHT2:
 	case BOTH_STRAFE_LEFT_BLASTER:
@@ -17977,12 +17906,21 @@ qboolean PM_RunningAnim(const int anim)
 	case BOTH_RUNBACK2_GALEN:
 	case BOTH_RUNBACK2_GRIEV:
 	case BOTH_RUNBACK_DUAL_GALEN:
+	case BOTH_RUNBACK_DUAL:
 	case BOTH_RUNBACK_STAFF:
 	case BOTH_RUNBACK_STAFF_MAUL:
 	case BOTH_RUN1START: //# Start into full run1
 	case BOTH_RUN1STOP: //# Stop from full run1
+	case BOTH_GRIEV4_SPIN_RUN:
+	case BOTH_GRIEV4_SPIN_RUNBACK:
+	case BOTH_GRIEV4_SPIN_RUNSTRAFE_LEFT:
+	case BOTH_GRIEV4_SPIN_RUNSTRAFE_RIGHT:
 	case BOTH_RUNSTRAFE_LEFT1: //# Sidestep left: should loop
 	case BOTH_RUNSTRAFE_RIGHT1: //# Sidestep right: should loop
+	case BOTH_RUNSTRAFE_LEFT1_STAFF:
+	case BOTH_RUNSTRAFE_RIGHT1_STAFF:
+	case BOTH_RUNSTRAFE_LEFT1_DUAL:
+	case BOTH_RUNSTRAFE_RIGHT1_DUAL:
 		// SP: the run side steps (PM_StrafeLegsAnim)
 	case BOTH_RUNSTRAFE_LEFT2:
 	case BOTH_RUNSTRAFE_RIGHT2:
@@ -18049,7 +17987,6 @@ qboolean PM_RunningAnim(const int anim)
 #ifndef SP_GAME
 		// MP-only animations still used by MP code
 	case BOTH_RUN3:
-	case BOTH_RUNBACK_DUAL:
 	case BOTH_RUNINJURED1:
 	case BOTH_VADERRUN1:
 	case BOTH_VADERRUN2:
@@ -18136,12 +18073,21 @@ static qboolean PM_NotWalkingAnim(const int anim)
 	case BOTH_RUNBACK2_GALEN:
 	case BOTH_RUNBACK2_GRIEV:
 	case BOTH_RUNBACK_DUAL_GALEN:
+	case BOTH_RUNBACK_DUAL:
 	case BOTH_RUNBACK_STAFF:
 	case BOTH_RUNBACK_STAFF_MAUL:
 	case BOTH_RUN1START: //# Start into full run1
 	case BOTH_RUN1STOP: //# Stop from full run1
+	case BOTH_GRIEV4_SPIN_RUN:
+	case BOTH_GRIEV4_SPIN_RUNBACK:
+	case BOTH_GRIEV4_SPIN_RUNSTRAFE_LEFT:
+	case BOTH_GRIEV4_SPIN_RUNSTRAFE_RIGHT:
 	case BOTH_RUNSTRAFE_LEFT1: //# Sidestep left: should loop
 	case BOTH_RUNSTRAFE_RIGHT1: //# Sidestep right: should loop
+	case BOTH_RUNSTRAFE_LEFT1_STAFF:
+	case BOTH_RUNSTRAFE_RIGHT1_STAFF:
+	case BOTH_RUNSTRAFE_LEFT1_DUAL:
+	case BOTH_RUNSTRAFE_RIGHT1_DUAL:
 	case BOTH_RUNSTRAFE_LEFT2:
 	case BOTH_RUNSTRAFE_RIGHT2:
 	case BOTH_RUNSTRAFE_LEFT_BLASTER:
@@ -19056,6 +19002,10 @@ qboolean PM_SaberStanceAnim(const int anim)
 
 qboolean PM_SaberDrawPutawayAnim(const int anim)
 {
+	if (MD_StanceClipAnim(anim))
+	{
+		return qtrue; // (2026-12-27) a figure's own clips into and between its stances
+	}
 	switch (anim)
 	{
 	case BOTH_STAND1TO2:
@@ -19177,6 +19127,10 @@ static qboolean PM_AdjustStandAnimForSlope(void)
 #ifdef _CGAME
 qboolean PM_SaberDrawPutawayAnim(const int anim)
 {
+	if (MD_StanceClipAnim(anim))
+	{
+		return qtrue; // (2026-12-27) a figure's own clips into and between its stances
+	}
 	switch (BG_UnstyleAnim(anim))
 	{
 	case BOTH_STAND1TO2:
@@ -19274,7 +19228,7 @@ static qboolean PM_FootIKStands(void)
 	{
 		return qfalse;
 	}
-	if (pm->ps->pm_flags & PMF_DUCKED || !pm->animations || !BG_IsHumanoidAnims(pm->animations))
+	if (pm->ps->pm_flags & PMF_DUCKED || !pm->animations || !BG_HasHumanoidLegs(pm->animations))
 	{
 		return qfalse;
 	}
@@ -20913,7 +20867,11 @@ static void PM_JetPackAnim(void)
 			}
 		}
 		int parts = SETANIM_BOTH;
+#ifdef SP_GAME
 		if (pm->ps->weaponTime)
+#else
+		if (pm->ps->weaponTime && (pm->ps->clientNum < MAX_CLIENTS || pm->ps->weapon == WP_SABER)) // (a gunner NPC in SP has none)
+#endif
 		{
 			//FIXME: really only care if we're in a saber attack anim...
 			parts = SETANIM_LEGS;
@@ -20995,7 +20953,9 @@ static void PM_JetPackAnim(void)
 
 		// aiming while jetpacking (walk + block with a gun, as on the ground): the gunner aim (aim anim, and the aim
 		// flag zooms the camera in)
-		const qboolean jet_aiming = pm->cmd.buttons & BUTTON_WALKING && pm->cmd.buttons & BUTTON_BLOCK
+		const qboolean is_player = SHR_PM_IS_PLAYER ? qtrue : qfalse;
+		const qboolean jet_aiming = is_player
+			&& pm->cmd.buttons & BUTTON_WALKING && pm->cmd.buttons & BUTTON_BLOCK
 			&& PM_CanAimGun() ? qtrue : qfalse;
 
 		if (jet_aiming)
@@ -21003,7 +20963,7 @@ static void PM_JetPackAnim(void)
 			PM_HandleGunnerAim(qtrue);
 			parts = SETANIM_LEGS; // the torso holds the aim
 		}
-		else if (pm->ps->communicatingflags & 1u << CF_AIMINGGUN)
+		else if (is_player && pm->ps->communicatingflags & 1u << CF_AIMINGGUN)
 		{
 			PM_RemoveGunnerAimFlag(qtrue);
 		}
@@ -21014,7 +20974,7 @@ static void PM_JetPackAnim(void)
 			parts = SETANIM_LEGS;
 
 			// also once the shot's torso anim has run out while weaponTime still counts down (as SP)
-			if (!jet_aiming
+			if (is_player && !jet_aiming
 				&& (pm->ps->weaponTime <= 0 || pm->ps->torsoTimer <= 0)
 				&& BG_UnstyleAnim(pm->ps->torsoAnim) != BOTH_FLAMETHROWER
 				&& pm->ps->torsoAnim != BOTH_FLAMETHROWER_BOBA)
@@ -21160,49 +21120,16 @@ static void PM_LadderAnim(void)
 static void PM_SwimFloatAnim(void)
 {
 	const int legs_anim = pm->ps->legsAnim;
-#ifdef SP_GAME
-	//FIXME: no start or stop anims
-	if (pm->cmd.forwardmove || pm->cmd.rightmove || pm->cmd.upmove)
-	{
-#else
-	pm->xyspeed = sqrt(pm->ps->velocity[0] * pm->ps->velocity[0] + pm->ps->velocity[1] * pm->ps->velocity[1]);
-
-	if (pm->ps->weapon == WP_SABER && !pm->ps->saberHolstered)
-	{
-		pm->ps->saberHolstered = 2;
-#ifdef _CGAME
-	}
-	else
-	{
-		if (PM_IsMerc() == qtrue)
-		{
-#else
-		gentity_t* self = &g_entities[pm->ps->clientNum];
-		G_Sound(self, CHAN_BODY, G_SoundIndex("sound/weapons/saber/saberoff.mp3"));
-	}
-	else
-	{
-		if (PM_IsMerc() == qtrue)
-		{
-			gentity_t* self = &g_entities[pm->ps->clientNum];
-			//only when entering the water/ladder (waterlevel of the previous pmove), not every pmove
-			if (self->waterlevel <= 1)
-			{
-				G_Sound(self, CHAN_BODY, G_SoundIndex("sound/weapons/change.wav"));
-			}
-#endif
-		}
-	}
-
+#ifndef SP_GAME
 	if (pm->watertype & CONTENTS_LADDER)
 	{
 		PM_LadderAnim();
+		return;
 	}
-	else
-	{
-		if (pm->cmd.forwardmove || pm->cmd.rightmove || pm->cmd.upmove || pm->xyspeed > 60)
-		{
 #endif
+	//FIXME: no start or stop anims
+	if (pm->cmd.forwardmove || pm->cmd.rightmove || pm->cmd.upmove)
+	{
 		SHR_PM_SetAnim(SETANIM_LEGS, BOTH_SWIMFORWARD, SETANIM_FLAG_NORMAL);
 	}
 	else
@@ -21223,11 +21150,12 @@ static void PM_SwimFloatAnim(void)
 			{
 				//not crouching
 				SHR_PM_SetAnim(SETANIM_LEGS, BOTH_SWIM_IDLE1, SETANIM_FLAG_NORMAL);
-#ifdef SP_GAME
 			}
 		}
 	}
 }
+
+#ifdef SP_GAME
 
 /*
 ===============
@@ -21315,12 +21243,6 @@ static void PM_CheckMoveBlocked(void)
 // ============================================================================
 extern cvar_t* g_gunStance;
 #else
-				}
-			}
-		}
-	}
-}
-
 /*
 ===============
 PM_Footsteps
@@ -21390,9 +21312,9 @@ qboolean pm_gunStanceTorsoLock = qfalse; // PM_TorsoAnimation runs for its flags
 #endif
 static int s_gunStanceSince[MAX_GENTITIES];
 static int s_gunStanceLastShot[MAX_GENTITIES];
+#ifdef SP_GAME
 static int pm_gunShotEnt = -1, pm_gunShotTime = -1; // a fire event was added in this move (PM_Weapon)
 
-#ifdef SP_GAME
 // the set's clip of a class, or -1
 int PM_GunStanceClip(const int gun_class, const int clip)
 {
@@ -21843,7 +21765,49 @@ static qboolean PM_GunStanceOn(void)
 	return pm_gunStanceEnt == pm->ps->clientNum && pm_gunStanceTime == pm->cmd.serverTime ? qtrue : qfalse;
 }
 
+static int s_gunShotAt[MAX_GENTITIES]; // his last shot left the gun in this move (PM_Weapon) ...
+static int s_gunShotShown[MAX_GENTITIES]; // ... and the stance showed it in this one
+
+static void PM_GunShotLeft(void)
+{
+	s_gunShotAt[pm->ps->clientNum] = pm->cmd.serverTime;
+	s_gunShotShown[pm->ps->clientNum] = 0;
+}
+
+// Does the stance show a shot in this move? In SP a player makes several moves within one level.time (50 ms): who shoots
+// out of a bow, a taunt or a run and stands in the stance a move later still shows that shot. Once - and in the same move
+// again when the client predicts it anew.
+static qboolean PM_GunShotDue(const int num)
+{
+	const int now = pm->cmd.serverTime;
+	const int shot = s_gunShotAt[num];
+
+	if (shot != now && (num >= MAX_CLIENTS || !shot || shot > now || shot / 50 != now / 50
+		|| s_gunShotShown[num] && s_gunShotShown[num] != now))
+	{
+		return qfalse;
+	}
+	s_gunShotShown[num] = now;
+	return qtrue;
+}
+
+// Two pistols show their shots left and right in turn, as SP. A player's pair takes the price of two shots each time (his
+// client knows his ammunition too), an NPC has no ammunition to count by
+static qboolean PM_LeftGunFires(const int num)
+{
+	static int npcShots[MAX_GENTITIES];
+	const weaponData_t* gun = &weaponData[pm->ps->weapon];
+	const int price = gun->energyPerShot * 2;
+
+	if (num >= MAX_CLIENTS)
+	{
+		return ++npcShots[num] & 1 ? qfalse : qtrue;
+	}
+	return pm->ps->ammo[gun->ammoIndex] / (price > 0 ? price : 1) & 1 ? qtrue : qfalse;
+}
+
 static qboolean PM_SPGunAimHeld(void);
+static qboolean PM_SPGunShotPlays(void);
 #endif
 
 // At the end of the animation step: the stance, its idle version, the shot.
@@ -21905,10 +21869,10 @@ static void PM_GunStance(void)
 	}
 	const int cls = pm_gunStanceCls;
 	// a shot has just left the gun (PM_Weapon): the set's shot, whole body. Two pistols: left and right in turn
-	if (pm_gunShotEnt == num && pm_gunShotTime == now)
+	if (PM_GunShotDue(num))
 	{
 		s_gunStanceLastShot[num] = now;
-		const int fire = s_gunStanceClips[cls][pm->ps->ammo[weaponData[pm->ps->weapon].ammoIndex] & 1 ? GUNCLIP_ATTACK_LEFT : GUNCLIP_ATTACK];
+		const int fire = s_gunStanceClips[cls][PM_LeftGunFires(num) ? GUNCLIP_ATTACK_LEFT : GUNCLIP_ATTACK];
 		if (fire >= 0 && pm->animations[fire].numFrames > 0)
 		{
 #endif
@@ -21926,7 +21890,8 @@ static void PM_GunStance(void)
 	if (pm->ps->torsoAnimTimer > 0 && !PM_GunStancePoseAnim(torso) && !PM_WeponRestAnim(torso))
 	{
 #else
-	if (pm->ps->torsoTimer > 0 && !PM_GunStancePoseAnim(torso) && !PM_WeponRestAnim(torso) || PM_SPGunAimHeld())
+	if (pm->ps->torsoTimer > 0 && !PM_GunStancePoseAnim(torso) && !PM_WeponRestAnim(torso) || PM_SPGunAimHeld()
+		|| PM_SPGunShotPlays())
 	{
 #endif
 		parts = SETANIM_LEGS; // something holds the upper body (pain, a gesture, a throw): the legs alone
@@ -21959,50 +21924,36 @@ static void PM_GunStance(void)
 	SHR_PM_SetAnim(parts, pose, SETANIM_FLAG_NORMAL);
 }
 
-#ifdef _GAME
-extern void NPC_SetAnim(gentity_t* ent, int setAnimParts, int anim, int setAnimFlags);
-#endif
-
 #ifndef _CGAME
-// WP_ReloadGun and FireWeapon's overheat fail call this right after they have put Raven's reload / recharge / fail
-// clip on the torso: standing in a gun stance, the set's clip of the gun on both halves instead. (The no-fire time
-// is the clip's length, as before: the callers take it from the torso timer.)
+#ifdef SP_GAME
+#define GUNSTANCE_STANDS(ent, cls)	PM_GunStanceStanding(ent, &ent->client->usercmd, cls)
+#define GUNSTANCE_HAS(ent, anim)	PM_HasAnimation(ent, anim)
+#else
+#define GUNSTANCE_STANDS(ent, cls)	PM_GunStanceStanding(&ent->client->ps, (bgEntity_t*)ent, &ent->client->pers.cmd, G_EntAnims(ent), cls)
+#define GUNSTANCE_HAS(ent, anim)	(G_EntAnims(ent)[anim].numFrames > 0)
+#endif
 // A clip of the set by its kind (GUNCLIP_*), whole body, when this figure stands in a gun stance.
 void G_GunStancePlay(gentity_t* ent, const int clip)
 {
 	int cls = GUNSTANCE_NONE;
-#endif
-#ifdef SP_GAME
-	if (!ent || !ent->client || clip < 0 || clip >= GUNCLIP_COUNT || !PM_GunStanceStanding(ent, &ent->client->usercmd, &cls))
+	if (!ent || !ent->client || clip < 0 || clip >= GUNCLIP_COUNT || !GUNSTANCE_STANDS(ent, &cls))
 	{
-#elif !defined(_CGAME)
-	if (!ent || !ent->client || clip < 0 || clip >= GUNCLIP_COUNT
-		|| !PM_GunStanceStanding(&ent->client->ps, (bgEntity_t*)ent, &ent->client->pers.cmd, G_EntAnims(ent), &cls))
-	{
-#endif
-#ifndef _CGAME
 		return;
 	}
 	const int anim = s_gunStanceClips[cls][clip];
-#endif
-#ifdef SP_GAME
-	if (anim >= 0 && PM_HasAnimation(ent, anim))
+	if (anim >= 0 && GUNSTANCE_HAS(ent, anim))
 	{
-#elif !defined(_CGAME)
-	if (anim >= 0 && G_EntAnims(ent)[anim].numFrames > 0)
-	{
-#endif
-#ifndef _CGAME
 		NPC_SetAnim(ent, SETANIM_BOTH, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 	}
 }
-#endif
 
-#ifdef SP_GAME
+// WP_ReloadGun and FireWeapon's overheat fail call this right after they have put Raven's reload / recharge / fail
+// clip on the torso: standing in a gun stance, the set's clip of the gun on both halves instead. (The no-fire time
+// is the clip's length, as before: the callers take it from the torso timer.)
 void G_GunStanceReloadClip(gentity_t* ent)
 {
 	int cls = GUNSTANCE_NONE;
-	if (!ent || !ent->client || !PM_GunStanceStanding(ent, &ent->client->usercmd, &cls))
+	if (!ent || !ent->client || !GUNSTANCE_STANDS(ent, &cls))
 	{
 		return;
 	}
@@ -22038,12 +21989,15 @@ void G_GunStanceReloadClip(gentity_t* ent)
 		return;
 	}
 	const int anim = s_gunStanceClips[cls][clip];
-	if (anim < 0 || !PM_HasAnimation(ent, anim))
+	if (anim < 0 || !GUNSTANCE_HAS(ent, anim))
 	{
 		return;
 	}
 	NPC_SetAnim(ent, SETANIM_BOTH, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-#else
+}
+#endif
+
+#ifndef SP_GAME
 static void PM_CheckMoveBlocked(void)
 {
 	int num, push, now;
@@ -22086,10 +22040,6 @@ static void PM_CheckMoveBlocked(void)
 		s_moveBlockedOn[num] = qtrue;
 		pm_moveBlocked = qtrue;
 	}
-#endif
-#ifdef _GAME
-}
-#else
 }
 #endif
 
@@ -22343,11 +22293,8 @@ static qboolean PM_MoveRifle(const int weapon)
 	case WP_BOBA:
 	case WP_REBELRIFLE:
 	case WP_REPEATER:
-	case WP_NOGHRI_STICK: // the noghri stick moves like a rifle
-	case WP_TUSKEN_RIFLE:
-	case WP_TUSKEN_STAFF:
 		return qtrue;
-	default:
+	default: // (the noghri stick, the tusken rifle and staff neither: SP plays the plain run and walk with them)
 		return qfalse;
 	}
 }
@@ -22884,6 +22831,11 @@ static int PM_GetRunAnim(void)
 	}
 }
 
+// what he holds, for his gaits (PM_SaberGait)
+#define SABERGAIT_OTHER 0
+#define SABERGAIT_STAFF 1
+#define SABERGAIT_TWO_SABERS 2
+
 #ifdef SP_GAME
 static int PM_GetWalkWithSaberOnAnim(const pmove_t* pm, const qboolean is_holding_block_button)
 {
@@ -22958,7 +22910,7 @@ static int PM_GetWalkWithSaberOnAnim(const qboolean is_holding_block_button)
 			}
 			else if (flags.isPalpatine == qtrue)
 			{
-				return BOTH_WALK1_PAL;
+				return BOTH_WALK2_PAL; // (2026-12-26) _WALK1_PAL: without a saber, his hands folded in front of him
 			}
 			else if (flags.isCountDooku == qtrue)
 			{
@@ -23526,7 +23478,7 @@ static int PM_GetWalkWithSaberOnAnim(const qboolean is_holding_block_button)
 						{
 							if ((pm->ps->ManualBlockingFlags & (1 << MBF_HOLDINGBLOCK)) != 0)// holding block button
 							{
-								return BOTH_WALK1_PAL;
+								return BOTH_WALK2_PAL;
 							}
 							else
 							{
@@ -23537,7 +23489,7 @@ static int PM_GetWalkWithSaberOnAnim(const qboolean is_holding_block_button)
 								if (realisticBlocking) // realistic blocking mode
 								{
 #endif
-									return BOTH_WALK1_PAL;
+									return BOTH_WALK2_PAL;
 								}
 								else
 								{
@@ -23660,7 +23612,8 @@ static int PM_GetWalkWithSaberOnAnim(const qboolean is_holding_block_button)
 						}
 						else
 						{
-							return BOTH_WALK2_BEN;
+							// (2026-12-26) no walk of their own: the general walk with a lit saber (as in mode 2 and for NPCs), was Ben Kenobi's
+							return BOTH_WALK2;
 						}
 					}
 					else
@@ -23746,7 +23699,8 @@ static int PM_GetWalkWithSaberOnAnim(const qboolean is_holding_block_button)
 					}
 					else
 					{
-						return BOTH_WALK2_BEN;
+						// (2026-12-26) no walk of their own: the general walk with a lit saber (as in mode 2 and for NPCs), was Ben Kenobi's
+						return BOTH_WALK2;
 					}
 				}
 				else
@@ -23911,6 +23865,9 @@ static int PM_SPRunForwardAnim(const qboolean is_holding_block_button)
 	return anim;
 }
 
+static int PM_SaberGait(void); // (below)
+static int PM_SaberGaitRunBackAnim(const animFlags_t* flags);
+
 // SP: running backwards
 static int PM_SPRunBackAnim(void)
 {
@@ -23920,7 +23877,12 @@ static int PM_SPRunBackAnim(void)
 	{
 		// SP: the character styles' own run backs (Galen and Grievous have dual saber versions)
 		const animFlags_t flags = PM_Animationstyletable();
+		const int gait_anim = PM_SaberGaitRunBackAnim(&flags);
 
+		if (gait_anim != -1)
+		{
+			return PM_KeepStyleAnim(gait_anim);
+		}
 		if (PM_MoveIsNPC())
 		{
 			if (flags.isVader)
@@ -23996,7 +23958,8 @@ static int PM_SPWalkBackAnim(const qboolean is_holding_block_button)
 		if (pm->ps->fd.saberAnimLevel == SS_STAFF)
 		{
 			// (2026-12-22) as SP: Starkiller as a player goes back in the staff's own way, too (an NPC of him does not)
-			return is_holding_block_button || PM_DookuStaff()
+			// (2026-12-26) with a staff everyone goes back as he walks forward with it (BOTH_WALK_STAFF / _AMD)
+			return is_holding_block_button || PM_DookuStaff() || PM_SaberGait() == SABERGAIT_STAFF
 				|| pm->ps->clientNum < MAX_CLIENTS && (PM_MoveClass(CLASS_GALEN, -1) || PM_Animationstyletable().isGalenMarek)
 				? BOTH_WALKBACK_STAFF : BOTH_WALKBACK1;
 		}
@@ -24063,7 +24026,8 @@ static int PM_SPWalkForwardAnim(const qboolean is_holding_block_button)
 		}
 		if (PM_MoveClass(CLASS_SITHLORD, BCLASS_SITHLORD))
 		{
-			return BOTH_WALK1_MDA;
+			// (2026-12-26, as SP) BOTH_WALK1_MDA is the walk with a lit saber in hand now: only the battle droids' own one
+			return pm->ps->animStyle == ANIMSTYLE_BATTLEDROID ? BOTH_WALK1_MDA : BOTH_WALK1;
 		}
 		// SP's walk with fists lists every figure with a walk of its own but Anakin and Ben Kenobi: those two
 		// walk with the plain walk there (the others get theirs through the style swap in BG_SetAnim)
@@ -24108,6 +24072,814 @@ static void PM_DroidekaShieldOff(void)
 #endif
 #endif
 
+/*
+-------------------------
+General Grievous' held spin with four sabers (md_fourarmspin.h, 2026-12-26), SP and MP
+
+PM_KataAnimationStyle begins it with the dual kata's saber move, whose anim is BOTH_GRIEV4_SPIN_START for him
+(PM_ApplySaberAnimOverride). PM_FourArmSpin goes on from there in every move, right after the timers: the torso anim is the
+whole state, so in MP the client predicts it. PM_FourArmSpinLegs has the legs in PM_Footsteps' place.
+-------------------------
+*/
+#include "game/md_fourarmspin.h"
+
+// a player: he has to hold the buttons and pays with the Force
+static qboolean PM_FourArmSpinHuman(void)
+{
+#ifdef SP_GAME
+	return pm->ps->clientNum < MAX_CLIENTS || PM_ControlledByPlayer() ? qtrue : qfalse;
+#elif defined(_CGAME)
+	return pm->ps->clientNum < MAX_CLIENTS ? qtrue : qfalse;
+#else
+	return pm->ps->clientNum < MAX_CLIENTS && !(g_entities[pm->ps->clientNum].r.svFlags & SVF_BOT) ? qtrue : qfalse;
+#endif
+}
+
+static qboolean PM_FourArmSpinKeys(void)
+{
+#ifdef SP_GAME
+	return pm->cmd.buttons & BUTTON_ATTACK && G_TryingKataAttack(&pm->cmd) ? qtrue : qfalse;
+#else
+	return pm->cmd.buttons & BUTTON_ATTACK && pm->cmd.buttons & BUTTON_ALT_ATTACK ? qtrue : qfalse;
+#endif
+}
+
+// four arms, all blades lit, the clips there
+static qboolean PM_FourArmSpinStance(void)
+{
+	if (pm->ps->weapon != WP_SABER || pm->ps->saberInFlight)
+	{
+		return qfalse;
+	}
+#ifdef SP_GAME
+	return pm->gent && pm->gent->client && pm->gent->client->animationstyle == CS_GRIEVOUS4 && pm->ps->SaberActive()
+		&& g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1 && PM_HasAnimation(pm->gent, BOTH_GRIEV4_SPIN)
+		? qtrue : qfalse;
+#else
+	return pm->ps->animStyle == ANIMSTYLE_GRIEVOUS4 && !pm->ps->saberHolstered && !pm->ps->m_iVehicleNum
+		&& pm->animations && pm->animations[BOTH_GRIEV4_SPIN].numFrames > 1 ? qtrue : qfalse;
+#endif
+}
+
+// both buttons begin the spin now, not the kata
+qboolean PM_FourArmSpinReady(void)
+{
+	return PM_FourArmSpinStance() && (!PM_FourArmSpinHuman() || pm->ps->SHR_forcePower >= MD_SPIN_FORCE_START) ? qtrue : qfalse;
+}
+
+// PM_SetSaberMove asks for every saber move: his jump attack (md_fourarmspin.h), for a player, a bot and an NPC. What it
+// costs is taken where the dual jump attack is begun.
+saberMoveName_t PM_FourArmJumpAttack(const saberMoveName_t move)
+{
+	vec3_t angles = { 0 }, forward = { 0 };
+
+#ifdef SP_GAME
+	if (move != LS_JUMPATTACK_DUAL || !PM_FourArmSpinStance() || !PM_HasAnimation(pm->gent, BOTH_FORCELEAP2_T__B__GRIEV4))
+#else
+	if (move != LS_JUMPATTACK_DUAL && move != LS_GRIEVOUS_LUNGE || !PM_FourArmSpinStance()
+		|| pm->animations[BOTH_FORCELEAP2_T__B__GRIEV4].numFrames <= 1)
+#endif
+	{
+		return move;
+	}
+	angles[YAW] = pm->ps->viewangles[YAW];
+	AngleVectors(angles, forward, NULL, NULL);
+	VectorScale(forward, MD_LEAP_FORWARD, pm->ps->velocity);
+	pm->ps->velocity[2] = 0.5f * pm->ps->gravity * MD_LEAP_LAND_TIME;
+	pm->cmd.upmove = 0;
+#ifdef SP_GAME
+	pm->ps->forceJumpZStart = pm->ps->origin[2]; // no damage when he lands as high as he jumped
+	pm->ps->pm_flags |= PMF_JUMPING;
+	G_SoundOnEnt(pm->gent, CHAN_BODY, "sound/weapons/force/jump.mp3");
+#else
+	PM_SetForceJumpZStart(pm->ps->origin[2]); // no damage when he lands as high as he jumped
+	pm->ps->fd.forceJumpSound = 1;
+#endif
+	PM_AddEvent(EV_JUMP);
+	return LS_A_JUMP_T__B_;
+}
+
+// before he ducks or jumps: not while he spins; with too little Force both buttons do nothing, not a swing either
+static void PM_FourArmSpinCmd(void)
+{
+	if (MD_FourArmSpinAnim(pm->ps->torsoAnim))
+	{
+		pm->cmd.upmove = 0;
+		PM_RemoveSprintFlag(qtrue);
+	}
+	// (while the last clip of a spin or a swing plays out too: it can end in this very move)
+	if (pm->ps->torsoAnim != BOTH_GRIEV4_SPIN_START && pm->ps->torsoAnim != BOTH_GRIEV4_SPIN && PM_FourArmSpinHuman()
+		&& PM_FourArmSpinKeys() && PM_FourArmSpinStance() && pm->ps->SHR_forcePower < MD_SPIN_FORCE_START)
+	{
+#ifdef SP_GAME
+		G_EnoughPowerForSpecialMove(pm->ps->forcePower, MD_SPIN_FORCE_START, qtrue, qtrue); // (his bar flashes, as for a kata)
+#endif
+		pm->cmd.buttons &= ~(BUTTON_ATTACK | BUTTON_ALT_ATTACK);
+	}
+}
+
+static void PM_FourArmSpin(void)
+{
+	const int torso = pm->ps->torsoAnim;
+
+	if (torso != BOTH_GRIEV4_SPIN_START && torso != BOTH_GRIEV4_SPIN || pm->ps->pm_type != PM_NORMAL)
+	{
+		return; // (the end plays out by its timer, as every move)
+	}
+	const qboolean human = PM_FourArmSpinHuman();
+	const qboolean falls = pm->ps->groundEntityNum == ENTITYNUM_NONE && pm->ps->velocity[2] < -200.0f ? qtrue : qfalse;
+	qboolean goesOn = PM_FourArmSpinStance() && !falls && pm->waterlevel < 2 ? qtrue : qfalse;
+
+	if (goesOn)
+	{
+		pm->ps->saberBlocked = BLOCKED_NONE; // his sabers meet others all the time: that does not end it
+	}
+	if (torso == BOTH_GRIEV4_SPIN_START)
+	{
+		if (goesOn && pm->ps->SHR_torsoAnimTimer > 0)
+		{
+			return;
+		}
+		if (human && (!PM_FourArmSpinKeys() || pm->ps->SHR_forcePower <= 0))
+		{
+			goesOn = qfalse;
+		}
+	}
+	else if (human ? !PM_FourArmSpinKeys() || pm->ps->SHR_forcePower <= 0 : pm->ps->SHR_torsoAnimTimer <= 0)
+	{
+		goesOn = qfalse;
+	}
+
+	if (!goesOn)
+	{
+		SHR_PM_SetAnim(SETANIM_TORSO, BOTH_GRIEV4_SPIN_END, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+		pm->ps->weaponTime = pm->ps->SHR_torsoAnimTimer;
+		return;
+	}
+	if (torso != BOTH_GRIEV4_SPIN)
+	{
+		SHR_PM_SetAnim(SETANIM_TORSO, BOTH_GRIEV4_SPIN, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+		pm->ps->SHR_torsoAnimTimer = MD_SPIN_NPC_TIME;
+	}
+	if (human)
+	{
+		pm->ps->SHR_torsoAnimTimer = 200; // (it goes on for as long as this says so: nothing else takes the arms)
+	}
+	pm->ps->weaponTime = pm->ps->SHR_torsoAnimTimer;
+}
+
+// PM_Footsteps: qtrue, they are set. Standing they go with the torso; how he turns on the spot is the cgame's (turn_in_place.h).
+static qboolean PM_FourArmSpinLegs(void)
+{
+	const qboolean walks = pm->cmd.buttons & BUTTON_WALKING ? qtrue : qfalse;
+	int anim = pm->ps->torsoAnim;
+
+	if (!MD_FourArmSpinAnim(anim) || PM_InKnockDown(pm->ps))
+	{
+		return qfalse;
+	}
+	if (pm->ps->groundEntityNum == ENTITYNUM_NONE)
+	{
+		return qtrue;
+	}
+	if (pm->cmd.forwardmove < 0)
+	{
+		anim = walks ? BOTH_GRIEV4_SPIN_WALKBACK : BOTH_GRIEV4_SPIN_RUNBACK;
+	}
+	else if (pm->cmd.forwardmove > 0)
+	{
+		anim = walks ? BOTH_GRIEV4_SPIN_WALK : BOTH_GRIEV4_SPIN_RUN;
+	}
+	else if (pm->cmd.rightmove)
+	{
+		anim = pm->cmd.rightmove < 0 ? walks ? BOTH_GRIEV4_SPIN_STRAFE_LEFT : BOTH_GRIEV4_SPIN_RUNSTRAFE_LEFT
+			: walks ? BOTH_GRIEV4_SPIN_STRAFE_RIGHT : BOTH_GRIEV4_SPIN_RUNSTRAFE_RIGHT;
+	}
+#ifdef SP_GAME
+	// (2026-12-27) the steps are played as fast as he moves when they are set (g_noFootSlide): in every move, as all the others.
+	// Set once, when he had just begun to move, they went on in slow motion.
+	if (pm->ps->legsAnim != anim || anim != pm->ps->torsoAnim)
+#else
+	if (pm->ps->legsAnim != anim)
+#endif
+	{
+		pm->ps->SHR_legsAnimTimer = 0;
+		SHR_PM_SetAnim(SETANIM_LEGS, anim, SETANIM_FLAG_OVERRIDE);
+	}
+	return qtrue;
+}
+
+// Whose taunts go by the rule in md_taunt.h: the players' and the bots', and General Grievous' as an NPC
+static qboolean PM_TauntsWithLegs(void)
+{
+	return pm->ps->clientNum < MAX_CLIENTS || MD_GrievousStyle(pm->ps) ? qtrue : qfalse;
+}
+
+// PM_Footsteps: qtrue, they are set. The legs in a taunt (md_taunt.h)
+static qboolean PM_TauntLegs(void)
+{
+	const int torso = pm->ps->torsoAnim;
+
+	if (!PM_TauntsWithLegs() || PM_InKnockDown(pm->ps) || pm->ps->pm_type != PM_NORMAL || in_camera)
+	{
+		return qfalse; // (a scene sets the legs itself)
+	}
+	if (!MD_BodyTauntAnim(torso) || pm->ps->SHR_torsoAnimTimer <= 0)
+	{
+		if (pm->ps->clientNum < MAX_CLIENTS && pm->ps->legsAnim != torso && MD_BodyTauntAnim(pm->ps->legsAnim))
+		{
+			pm->ps->SHR_legsAnimTimer = 0; // the torso does something else by now: the legs do not go on with the taunt
+		}
+		return qfalse;
+	}
+#ifndef SP_GAME
+	if (pm->ps->forceHandExtend != HANDEXTEND_NONE && pm->ps->forceHandExtend != HANDEXTEND_FORCE_HOLD) // (he taunts while his lightning goes on)
+	{
+		return qfalse; // (a duel challenge: the torso only)
+	}
+#endif
+	const float slide = pm->ps->velocity[0] * pm->ps->velocity[0] + pm->ps->velocity[1] * pm->ps->velocity[1];
+	if (pm->cmd.forwardmove || pm->cmd.rightmove || pm->cmd.upmove || slide > 50.0f * 50.0f
+		|| pm->ps->groundEntityNum == ENTITYNUM_NONE || pm->ps->pm_flags & PMF_DUCKED)
+	{
+		if (pm->ps->legsAnim == torso)
+		{
+			pm->ps->SHR_legsAnimTimer = 0;
+		}
+		return qfalse;
+	}
+	if (pm->ps->clientNum >= MAX_CLIENTS && pm->ps->legsAnim != torso)
+	{
+		return qfalse; // (an NPC's legs: the AI or a script has set them)
+	}
+	if (pm->ps->legsAnim != torso)
+	{
+#ifndef SP_GAME
+		const qboolean lock = pm_gunStanceTorsoLock;
+
+		pm_gunStanceTorsoLock = qfalse; // out of a gun stance as in SP: the lock would keep the legs in it
+		BG_KeepStyleAnim(torso); // the torso's clip as it is
+#endif
+		SHR_PM_SetAnim(SETANIM_LEGS, torso, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+#ifndef SP_GAME
+		pm_gunStanceTorsoLock = lock;
+#endif
+	}
+	if (pm->ps->legsAnim == torso)
+	{
+		pm->ps->SHR_legsAnimTimer = pm->ps->SHR_torsoAnimTimer;
+	}
+	return qtrue;
+}
+
+#ifdef SP_GAME
+// (2026-12-27) A gunner's legs went out of the gun stance into a taunt (PM_TauntLegs): his arms go on with it as they did in
+// the stance. Without this the aim pose, which SP keeps up for 3 seconds after a shot, took the taunt off him at once
+static qboolean PM_TauntOutOfGunStance()
+{
+	const int torso = pm->ps->torsoAnim;
+
+	if (!pm->gent || pm->ps->clientNum >= MAX_CLIENTS || pm->ps->torsoAnimTimer <= 0 || pm->ps->legsAnim != torso || !MD_BodyTauntAnim(torso))
+	{
+		return qfalse;
+	}
+	const int cls = PM_GunStanceClass(pm->gent);
+	return cls != GUNSTANCE_NONE && PM_HasAnimation(pm->gent, s_gunStanceClips[cls][GUNCLIP_READY]) ? qtrue : qfalse;
+}
+#endif
+
+/*
+-------------------------
+The figures' own clips into and between their saber stances (md_stance.h, 2026-12-27)
+
+A draw plays when the saber comes into his hand (PM_SetSaberMove, LS_DRAW) and when it is lit there (PM_StanceClips), a switch
+with the new saber style. PM_StanceClips runs right after the timers: who does something else is out of the clip in that move.
+-------------------------
+*/
+#include "game/md_stance_clips.h"
+
+// The rows are for the stances of g_SerenityJediEngineMode 0. In MDA mode a player's Maul has two of his the other way round:
+// BOTH_SABERFAST_STANCE_MAUL is what BOTH_SABERTAVION_STANCE_JKA_MAUL is there. (NPCs have the _JKA ones in MDA mode too.)
+static int PM_StanceClipStyle(const int figure, const qboolean player, const int style)
+{
+#ifdef SP_GAME
+	if (figure != CS_MAUL || !player || g_SerenityJediEngineMode->integer != 2)
+#else
+	if (figure != ANIMSTYLE_MAUL || !player)
+#endif
+	{
+		return style;
+	}
+	return style == SS_FAST ? SS_TAVION : style == SS_TAVION ? SS_FAST : style;
+}
+
+static int PM_FindStanceClip(const int figure, const qboolean player, int from, int to)
+{
+	from = PM_StanceClipStyle(figure, player, from);
+	to = PM_StanceClipStyle(figure, player, to);
+	for (int i = 0; i < (int)(sizeof mdStanceClips / sizeof mdStanceClips[0]); i++)
+	{
+		const mdStanceClip_t* row = &mdStanceClips[i];
+		if (row->figure == figure && row->from == from && row->to == to)
+		{
+			return row->clip;
+		}
+	}
+	return -1;
+}
+
+#ifdef SP_GAME
+extern qboolean PM_StandingidleAnim(int anim);
+#endif
+
+// The idle he falls into after two seconds of standing still (g_active.c). It holds the torso, but he does nothing.
+qboolean PM_StanceIdleAnim(const int anim)
+{
+#ifdef SP_GAME
+	return PM_StandingidleAnim(anim);
+#else
+	switch (BG_UnstyleAnim(anim))
+	{
+	case BOTH_STAND9IDLE1:
+	case BOTH_STAND_SABER_ON_IDLE:
+	case BOTH_STAND_SABER_ON_IDLE_DUELS:
+	case BOTH_STAND_SABER_ON_IDLE_STAFF:
+	case BOTH_STANDYODAIDLE_STICK:
+		return qtrue;
+	default:
+		return PM_StandingidleAnim(anim);
+	}
+#endif
+}
+
+// (With realistic blocking everybody stands at ease with the saber lit, in the same stand for every style: no stance to go to.)
+#ifdef SP_GAME
+int BG_StanceClip(const gentity_t* ent, const int from, const int to)
+{
+	if (!ent || !ent->client || !g_ActivateAnimationStyle || g_ActivateAnimationStyle->integer != 1
+		|| g_SerenityJediEngineMode->integer == 2 && g_RealisticBlockingMode->integer)
+	{
+		return -1;
+	}
+	playerState_t* ps = &ent->client->ps;
+	const qboolean lit = ps->SaberActive();
+	const int clip = PM_FindStanceClip(ent->client->animationstyle, ent->s.number == 0 ? qtrue : qfalse, from, to);
+	const qboolean has = clip >= 0 ? PM_HasAnimation(ent, clip) : qfalse;
+#else
+int BG_StanceClip(const playerState_t* ps, const animation_t* animations, const int from, const int to)
+{
+	if (ps->animStyle <= ANIMSTYLE_DEFAULT || ps->animStyle >= ANIMSTYLE_COUNT || !animations || PM_RealisticBlocking())
+	{
+		return -1;
+	}
+	const qboolean lit = ps->saberEntityNum && !BG_SabersOff(ps) ? qtrue : qfalse;
+	const int clip = PM_FindStanceClip(ps->animStyle, ps->clientNum < MAX_CLIENTS ? qtrue : qfalse, from, to);
+	const qboolean has = clip >= 0 && animations[clip].numFrames > 0 ? qtrue : qfalse;
+#endif
+	if (!has || !lit || ps->saberInFlight)
+	{
+		return -1;
+	}
+	if (from == SS_NONE)
+	{
+		return clip; // (the callers know that it is the saber: MP sets ps->weapon only after the draw has begun)
+	}
+	if (ps->weapon != WP_SABER || ps->SHR_torsoAnimTimer > 0 && !PM_SaberDrawPutawayAnim(ps->torsoAnim)
+		&& !PM_StanceIdleAnim(ps->torsoAnim))
+	{
+		return -1; // (a new style in the middle of a taunt, a Force power, a hit ...: that one plays on)
+	}
+	return clip;
+}
+
+/*
+-------------------------
+The figures' own Force clips for each of their stances (md_force.h, 2026-12-27)
+-------------------------
+*/
+#include "game/md_force_clips.h"
+
+static int BG_ForceClipBase(const int anim)
+{
+	const int grasp = MD_GraspAnim(anim);
+
+	if (grasp || anim > MAX_ANIMATIONS)
+	{
+		return grasp ? grasp : anim; // (MD_GRASP_START ...)
+	}
+	const int base = MD_ForceBaseAnim(anim);
+
+	// (the grip with a lit saber in MP; the push out of both hands without one: who has one for that does it out of one hand)
+	return base == BOTH_FORCEGRIP_OLD ? BOTH_FORCEGRIP_HOLD
+		: base == BOTH_DUAL_PUSH || base == BOTH_DUAL_PUSH_GALEN ? BOTH_FORCEPUSH
+		: base == BOTH_MINDTRICK2 ? BOTH_MINDTRICK1 : base;
+}
+
+static const mdForceClip_t* BG_FindForceClips(const int figure, const int anim)
+{
+	const int base = BG_ForceClipBase(anim);
+
+	for (int i = 0; i < (int)(sizeof mdForceClips / sizeof mdForceClips[0]); i++)
+	{
+		if (mdForceClips[i].figure == figure && mdForceClips[i].base == base)
+		{
+			return &mdForceClips[i];
+		}
+	}
+	return NULL;
+}
+
+// The clip of his own he plays for this power now, 0: none
+#ifdef SP_GAME
+static int BG_OwnForceClip(const gentity_t* ent, const int anim)
+{
+	if (!ent || !ent->client || !g_ActivateAnimationStyle || g_ActivateAnimationStyle->integer != 1)
+	{
+		return 0;
+	}
+	if ((anim == BOTH_DUAL_PUSH || anim == BOTH_DUAL_PUSH_GALEN) && ent->client->ps.groundEntityNum == ENTITYNUM_NONE)
+	{
+		return 0; // (out of both hands in the air, as before)
+	}
+	const mdForceClip_t* power = BG_FindForceClips(ent->client->animationstyle, anim);
+	if (!power)
+	{
+		return 0;
+	}
+	playerState_t* ps = &ent->client->ps;
+	const qboolean lit = ps->weapon == WP_SABER && ps->SaberActive() ? qtrue : qfalse;
+	const qboolean at_ease = ent->s.number == 0 && g_SerenityJediEngineMode->integer == 2 && g_RealisticBlockingMode->integer
+		&& !MD_FourArmStyle(ps) ? qtrue : qfalse;
+#else
+static int BG_OwnForceClip(const playerState_t* ps, const animation_t* animations, const int anim)
+{
+	if ((anim == BOTH_DUAL_PUSH || anim == BOTH_DUAL_PUSH_GALEN) && ps->groundEntityNum == ENTITYNUM_NONE)
+	{
+		return 0; // (out of both hands in the air, as before)
+	}
+	const mdForceClip_t* power = ps->animStyle > ANIMSTYLE_DEFAULT && animations ? BG_FindForceClips(ps->animStyle, anim) : NULL;
+	if (!power)
+	{
+		return 0;
+	}
+	const qboolean lit = ps->weapon == WP_SABER && !BG_SabersOff(ps) ? qtrue : qfalse;
+	const qboolean at_ease = ps->clientNum < MAX_CLIENTS && PM_RealisticBlocking() && !MD_FourArmStyle(ps) ? qtrue : qfalse;
+#endif
+	// (a Master set from before these clips has none of them: everything as it was)
+	int first = 0;
+	while (first < MD_FORCE_STYLES - 1 && !power->clip[first])
+	{
+		first++;
+	}
+#ifdef SP_GAME
+	if (!PM_HasAnimation(ent, power->clip[first]))
+#else
+	if (animations[power->clip[first]].numFrames <= 0)
+#endif
+	{
+		return 0;
+	}
+	// a pose he holds stays the one it is, also when he takes another saber style meanwhile
+	qboolean stays = power->base == BOTH_FORCEGRIP_HOLD || power->base == BOTH_FORCELIGHTNING_START
+		|| power->base == BOTH_FORCELIGHTNING_HOLD || power->base == MD_GRASP_START || power->base == MD_GRASP_HOLD ? qtrue : qfalse;
+#ifndef SP_GAME
+	if (ps->forceHandExtend == HANDEXTEND_FORCE_HOLD && power->base == BOTH_FORCELIGHTNING)
+	{
+		stays = qtrue; // (the short burst of level 1 goes on and on there where SP's rules don't count)
+	}
+#endif
+	if (stays && BG_ForceClipBase(ps->torsoAnim) == power->base)
+	{
+		for (int i = 0; i < MD_FORCE_STYLES; i++)
+		{
+			if (power->clip[i] == ps->torsoAnim)
+			{
+				return power->clip[i];
+			}
+		}
+		return 0;
+	}
+	// ... and it is the one its start led to
+	const mdForceClip_t* start = power->base == MD_GRASP_HOLD ? BG_FindForceClips(power->figure, MD_GRASP_START)
+		: power->base == BOTH_FORCELIGHTNING_HOLD ? BG_FindForceClips(power->figure, BOTH_FORCELIGHTNING_START) : NULL;
+	for (int i = 0; start && i < MD_FORCE_STYLES; i++)
+	{
+		if (start->clip[i] && start->clip[i] == ps->torsoAnim && power->clip[i])
+		{
+			return power->clip[i];
+		}
+	}
+	// (with realistic blocking a player stands at ease with the saber lit, as he does with it off; not with four arms, PM_ReadyPose*)
+	const int level = lit && !at_ease ? ps->SHR_saberAnimLevel : SS_NONE;
+	return power->clip[level >= SS_NONE && level < MD_FORCE_STYLES ? level : SS_FAST];
+}
+
+#ifdef SP_GAME
+qboolean BG_HasForceClip(const gentity_t* ent, const int anim)
+{
+	return BG_OwnForceClip(ent, anim) ? qtrue : qfalse;
+}
+
+int BG_ForceClip(const gentity_t* ent, const int anim)
+{
+	const int own = BG_OwnForceClip(ent, anim);
+	return own ? own : anim;
+}
+#else
+qboolean BG_HasForceClip(const playerState_t* ps, const animation_t* animations, const int anim)
+{
+	return BG_OwnForceClip(ps, animations, anim) ? qtrue : qfalse;
+}
+
+int BG_ForceClip(const playerState_t* ps, const animation_t* animations, const int anim)
+{
+	const int own = BG_OwnForceClip(ps, animations, anim);
+	return own ? own : anim;
+}
+
+// SP (WP_ForcePoseAnim): a clip of his own is for the whole body. The legs take it with the torso where he stands still, a step
+// cuts it on them (PM_Footsteps)
+int BG_ForcePoseParts(const playerState_t* ps, const animation_t* animations, const int anim, const qboolean restart)
+{
+	const int own = BG_OwnForceClip(ps, animations, anim);
+
+	return own && (restart || ps->torsoAnim != own) && ps->groundEntityNum != ENTITYNUM_NONE && !(ps->pm_flags & PMF_DUCKED)
+		&& !PM_InKnockDown(ps) && !VectorLengthSquared(ps->velocity) ? SETANIM_BOTH : SETANIM_TORSO;
+}
+#endif
+
+// The pose of Force Grasp now (md_force.h): the arm comes up, then he holds. Who has no clips of his own for it in the stance he
+// began in holds with his grip's pose, as before.
+#ifdef SP_GAME
+int BG_GraspPose(const gentity_t* ent, const int left)
+{
+	const playerState_t* ps = &ent->client->ps;
+#define MD_OWN_CLIP(anim) BG_OwnForceClip(ent, anim)
+#else
+int BG_GraspPose(const playerState_t* ps, const animation_t* animations, const int left)
+{
+#define MD_OWN_CLIP(anim) BG_OwnForceClip(ps, animations, anim)
+#endif
+	const int playing = BG_ForceClipBase(ps->torsoAnim);
+	int own = 0;
+
+	if (playing == MD_GRASP_START && ps->SHR_torsoAnimTimer > left)
+	{
+		return ps->torsoAnim;
+	}
+	if (playing != MD_GRASP_START && playing != MD_GRASP_HOLD && playing != BOTH_FORCEGRIP_HOLD)
+	{
+		own = MD_OWN_CLIP(MD_GRASP_START);
+	}
+	if (!own && playing != BOTH_FORCEGRIP_HOLD)
+	{
+		own = MD_OWN_CLIP(MD_GRASP_HOLD);
+	}
+	return own ? own : BOTH_FORCEGRIP_HOLD;
+}
+
+// How the arm comes back from the pose of the grip or of the grasp
+#ifdef SP_GAME
+int BG_GripRelease(const gentity_t* ent)
+{
+	const playerState_t* ps = &ent->client->ps;
+#else
+int BG_GripRelease(const playerState_t* ps, const animation_t* animations)
+{
+#endif
+	const int own = MD_GraspAnim(ps->torsoAnim) ? MD_OWN_CLIP(MD_GRASP_RELEASE) : 0;
+	return own ? own : BOTH_FORCEGRIP_RELEASE;
+}
+#undef MD_OWN_CLIP
+
+// He stands and does nothing else
+qboolean BG_StanceClipStands(const playerState_t* ps, const usercmd_t* cmd)
+{
+	if (in_camera || ps->pm_type != PM_NORMAL || ps->groundEntityNum == ENTITYNUM_NONE || ps->pm_flags & PMF_DUCKED
+		|| cmd->forwardmove || cmd->rightmove || cmd->upmove || cmd->buttons & MD_STANCE_CLIP_ENDS
+		|| ps->ManualBlockingFlags & 1 << MBF_HOLDINGBLOCK || ps->saberLockTime >= cmd->serverTime || PM_InKnockDown(ps))
+	{
+		return qfalse;
+	}
+#ifdef SP_GAME
+	if (G_IsRidingVehicle(&g_entities[ps->clientNum]))
+	{
+		return qfalse;
+	}
+#else
+	if (ps->m_iVehicleNum || ps->forceHandExtend != HANDEXTEND_NONE)
+	{
+		return qfalse;
+	}
+#endif
+	return ps->velocity[0] * ps->velocity[0] + ps->velocity[1] * ps->velocity[1] <= 50.0f * 50.0f ? qtrue : qfalse;
+}
+
+static int PM_StanceClip(const int from, const int to)
+{
+	if (!BG_StanceClipStands(pm->ps, &pm->cmd))
+	{
+		return -1;
+	}
+#ifdef SP_GAME
+	return BG_StanceClip(pm->gent, from, to);
+#else
+	return BG_StanceClip(pm->ps, pm->animations, from, to);
+#endif
+}
+
+void PM_PlayStanceClip(const int clip)
+{
+#ifndef SP_GAME
+	BG_KeepStyleAnim(clip); // this very clip, not a style's version of it
+#endif
+	SHR_PM_SetAnim(SETANIM_BOTH, clip, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+}
+
+// The clip for a saber that comes into his hand; -1: his draw goes as before. One saber from the back is drawn over the shoulder.
+int PM_StanceDrawClip(void)
+{
+	const int level = pm->ps->SHR_saberAnimLevel;
+	const qboolean single = level < SS_DUAL ? qtrue : qfalse;
+#ifdef SP_GAME
+	const saberInfo_t* saber1 = &pm->ps->saber[0];
+	const saberInfo_t* saber2 = pm->ps->dualSabers ? &pm->ps->saber[1] : nullptr;
+	const qboolean back = saber1->holsterPlace == HOLSTER_BACKU || saber1->holsterPlace == HOLSTER_BACKL
+		|| saber1->holsterPlace == HOLSTER_BACK ? qtrue : qfalse;
+#else
+	const saberInfo_t* saber1 = BG_MySaber(pm->ps->clientNum, 0);
+	const saberInfo_t* saber2 = BG_MySaber(pm->ps->clientNum, 1);
+	const qboolean back = saber1 && BG_SaberHolsterOnBack(saber1) ? qtrue : qfalse;
+#endif
+	if (single && back || saber1 && saber1->drawAnim != -1 || saber2 && saber2->drawAnim != -1)
+	{
+		return -1;
+	}
+	if (MD_BodyTauntAnim(pm->ps->torsoAnim) && pm->ps->SHR_torsoAnimTimer > 0)
+	{
+		return -1; // (a taunt lights the saber itself: it plays on)
+	}
+	return PM_StanceClip(SS_NONE, level);
+}
+
+// The stand with the saber not lit, and its idle move
+static qboolean PM_UnlitFidgetAnim(const int anim)
+{
+#ifdef SP_GAME
+	switch (anim)
+	{
+	case BOTH_STAND1IDLE1:
+	case BOTH_STAND1IDLE1_AHSOKA:
+	case BOTH_STAND1IDLE1_CAL:
+	case BOTH_STAND1IDLE1_DOOKU:
+	case BOTH_STAND1IDLE1_GALEN:
+	case BOTH_STAND1IDLE1_GON:
+	case BOTH_STAND1IDLE1_KOTOR:
+	case BOTH_STAND1IDLE1_LUKE:
+	case BOTH_STAND1IDLE1_MAUL:
+	case BOTH_STAND1IDLE1_MD:
+	case BOTH_STAND1IDLE1_OBI:
+	case BOTH_STAND1IDLE1_OBI3:
+	case BOTH_STAND1IDLE1_PAL:
+	case BOTH_STAND1IDLE1_REN:
+	case BOTH_STAND1IDLE1_REY:
+	case BOTH_STAND1IDLE1_VADER:
+	case BOTH_STAND1IDLE1_YODA:
+		return qtrue;
+	default:
+		return qfalse;
+	}
+#else
+	return BG_UnstyleAnim(anim) == BOTH_STAND1IDLE1 ? qtrue : qfalse;
+#endif
+}
+
+static qboolean PM_UnlitStandAnim(const int anim)
+{
+#ifdef SP_GAME
+	switch (anim)
+	{
+	case BOTH_STAND1:
+	case BOTH_STAND1_AHSOKA:
+	case BOTH_STAND1_CAL:
+	case BOTH_STAND1_GALEN:
+	case BOTH_STAND1_MAUL:
+	case BOTH_STAND1_PAL:
+	case BOTH_STAND1_VADER:
+	case BOTH_STAND1_YODA:
+		return qtrue;
+	default:
+		return PM_UnlitFidgetAnim(anim);
+	}
+#else
+	return BG_UnstyleAnim(anim) == BOTH_STAND1 || PM_UnlitFidgetAnim(anim) ? qtrue : qfalse;
+#endif
+}
+
+// He puts the saber away, or has just done so
+static qboolean PM_PutawayAnim(const int anim)
+{
+#ifdef SP_GAME
+	switch (anim)
+#else
+	switch (BG_UnstyleAnim(anim))
+#endif
+	{
+	case BOTH_STAND2TO1:
+	case BOTH_S7_S1:
+	case BOTH_S6_S1:
+#ifdef SP_GAME
+	case BOTH_STAND2TO1_CAL:
+	case BOTH_STAND2TO1_DOOKU:
+	case BOTH_STAND2TO1_GALEN:
+	case BOTH_STAND2TO1_MAUL:
+	case BOTH_STAND2TO1_PAL:
+	case BOTH_STAND2TO1_REN:
+	case BOTH_STAND2TO1_VADER:
+	case BOTH_STAND2TO1_YODA:
+	case BOTH_S7_S1_GALEN:
+	case BOTH_S7_S1_MAUL:
+	case BOTH_S6_S1_GALEN:
+	case BOTH_S6_S1_MAUL:
+	case BOTH_S6_S1_PAL:
+#endif
+		return qtrue;
+	default:
+		return qfalse;
+	}
+}
+
+// The saber was lit in his hand: he is still in the stand without it, or on his way there. (With a new style the arms alone
+// play BOTH_STAND2TO1 on the legs of the stance: not that.)
+static qboolean PM_LitInHand(void)
+{
+	const int torso = pm->ps->torsoAnim;
+	const int legs = pm->ps->legsAnim;
+
+	if (pm->ps->weaponstate == WEAPON_DROPPING || pm->ps->weaponstate == WEAPON_RAISING)
+	{
+		return qfalse;
+	}
+	if (PM_PutawayAnim(torso))
+	{
+		return PM_PutawayAnim(legs) || PM_UnlitStandAnim(legs) ? qtrue : qfalse;
+	}
+	if (PM_UnlitFidgetAnim(torso) && pm->ps->clientNum < MAX_CLIENTS)
+	{
+		return qtrue;
+	}
+	return PM_UnlitStandAnim(torso) && pm->ps->SHR_torsoAnimTimer == 0 && pm->ps->SHR_legsAnimTimer == 0 ? qtrue : qfalse;
+}
+
+static void PM_StanceClips(void)
+{
+	const qboolean torso = MD_StanceClipAnim(pm->ps->torsoAnim);
+	const qboolean legs = MD_StanceClipAnim(pm->ps->legsAnim);
+#ifdef SP_GAME
+	const qboolean lit = pm->ps->weapon == WP_SABER && pm->ps->SaberActive() ? qtrue : qfalse;
+#else
+	const qboolean lit = pm->ps->weapon == WP_SABER && !BG_SabersOff(pm->ps) ? qtrue : qfalse;
+#endif
+
+	if (torso || legs)
+	{
+		if (torso && lit && BG_StanceClipStands(pm->ps, &pm->cmd))
+		{
+			return;
+		}
+		if (legs)
+		{
+			pm->ps->SHR_legsAnimTimer = 0;
+		}
+		if (torso)
+		{
+			pm->ps->SHR_torsoAnimTimer = 0;
+			if (pm->ps->weapon == WP_SABER && pm->ps->pm_type == PM_NORMAL && !pm->ps->saberInFlight)
+			{
+				// (his stance under what comes now: the walks and the runs ask whether he is still drawing)
+				SHR_PM_SetAnim(SETANIM_TORSO, PM_ReadyPoseForSaberAnimLevel(), SETANIM_FLAG_NORMAL);
+			}
+		}
+		return;
+	}
+
+	if (lit && PM_LitInHand())
+	{
+		const int clip = PM_StanceClip(SS_NONE, pm->ps->SHR_saberAnimLevel);
+		if (clip != -1 && !PM_UnlitStandAnim(PM_ReadyPoseForSaberAnimLevel()))
+		{
+			PM_PlayStanceClip(clip);
+		}
+	}
+}
+
+// PM_Footsteps: qtrue, they are set. The clip has the legs too
+static qboolean PM_StanceClipLegs(void)
+{
+	return MD_StanceClipAnim(pm->ps->legsAnim) && pm->ps->legsAnim == pm->ps->torsoAnim && pm->ps->SHR_legsAnimTimer > 0
+		? qtrue : qfalse;
+}
+
 // A side step (PM_StrafeLegsAnim): cgame keeps the legs to the front for it, the move is in the animation
 qboolean PM_StrafeAnim(const int anim)
 {
@@ -24120,8 +24892,20 @@ qboolean PM_StrafeAnim(const int anim)
 	switch (BG_UnstyleAnim(anim))
 	{
 #endif
+	case BOTH_GRIEV4_SPIN_RUNSTRAFE_LEFT:
+	case BOTH_GRIEV4_SPIN_RUNSTRAFE_RIGHT:
+	case BOTH_GRIEV4_SPIN_STRAFE_LEFT:
+	case BOTH_GRIEV4_SPIN_STRAFE_RIGHT:
 	case BOTH_RUNSTRAFE_LEFT1:
 	case BOTH_RUNSTRAFE_RIGHT1:
+	case BOTH_STRAFE_LEFT1_STAFF:
+	case BOTH_STRAFE_RIGHT1_STAFF:
+	case BOTH_STRAFE_LEFT1_DUAL:
+	case BOTH_STRAFE_RIGHT1_DUAL:
+	case BOTH_RUNSTRAFE_LEFT1_STAFF:
+	case BOTH_RUNSTRAFE_RIGHT1_STAFF:
+	case BOTH_RUNSTRAFE_LEFT1_DUAL:
+	case BOTH_RUNSTRAFE_RIGHT1_DUAL:
 #ifndef SP_GAME
 	case BOTH_STRAFE_LEFT1:
 	case BOTH_STRAFE_RIGHT1:
@@ -24174,8 +24958,14 @@ qboolean PM_StrafeLeftAnim(const int anim)
 	switch (BG_UnstyleAnim(anim))
 	{
 #endif
+	case BOTH_GRIEV4_SPIN_RUNSTRAFE_LEFT:
+	case BOTH_GRIEV4_SPIN_STRAFE_LEFT:
 	case BOTH_STRAFE_LEFT1:
 	case BOTH_RUNSTRAFE_LEFT1:
+	case BOTH_STRAFE_LEFT1_STAFF:
+	case BOTH_STRAFE_LEFT1_DUAL:
+	case BOTH_RUNSTRAFE_LEFT1_STAFF:
+	case BOTH_RUNSTRAFE_LEFT1_DUAL:
 	case BOTH_STRAFE_LEFT2:
 	case BOTH_RUNSTRAFE_LEFT2:
 	case BOTH_STRAFE_LEFT_BLASTER:
@@ -24238,12 +25028,152 @@ static qboolean PM_SPStyleHasOwnVersion(const int anim)
 }
 #endif
 
+// What he holds, for the gaits of the Master animation style (2026-12-26): a staff (two blades on one hilt, staff style)
+// or two sabers (dual style). Anything else, and the Classic style: neither.
+static int PM_SaberGait(void)
+{
+#ifdef SP_GAME
+	if (!g_ActivateAnimationStyle || g_ActivateAnimationStyle->integer != 1 || !pm->ps->SaberActive())
+	{
+		return SABERGAIT_OTHER;
+	}
+	const qboolean two = pm->ps->dualSabers ? qtrue : qfalse;
+	const int blades = pm->ps->saber[0].numBlades;
+#else
+	if (!BG_MasterAnimStyleActive() || !PM_MoveSaberActive())
+	{
+		return SABERGAIT_OTHER;
+	}
+	const saberInfo_t* saberOne = BG_MySaber(pm->ps->clientNum, 0);
+	const saberInfo_t* saberTwo = BG_MySaber(pm->ps->clientNum, 1);
+	const qboolean two = saberTwo && saberTwo->model[0] ? qtrue : qfalse;
+	const int blades = saberOne ? saberOne->numBlades : 0;
+#endif
+	if (pm->ps->SHR_saberAnimLevel == SS_DUAL && two)
+	{
+		return SABERGAIT_TWO_SABERS;
+	}
+	return pm->ps->SHR_saberAnimLevel == SS_STAFF && !two && blades > 1 ? SABERGAIT_STAFF : SABERGAIT_OTHER;
+}
+
+static qboolean PM_GaitHasAnim(const int anim)
+{
+#ifdef SP_GAME
+	return PM_HasAnimation(pm->gent, anim) ? qtrue : qfalse;
+#else
+	return PM_SPHasAnim(anim);
+#endif
+}
+
+static qboolean PM_GaitIsOwn(const int anim)
+{
+#ifdef SP_GAME
+	return G_AnimSetHasOwnVersion(pm->gent, anim);
+#else
+	return PM_SPStyleHasOwnVersion(anim);
+#endif
+}
+
+// (2026-12-26) The run back with a staff or two sabers, -1: none, the run back as before. One blade in the staff style
+// takes the staff's when his set has one of its own (Starkiller).
+static int PM_SaberGaitRunBackAnim(const animFlags_t* flags)
+{
+	const int gait = PM_SaberGait();
+	int anim;
+
+	if (gait == SABERGAIT_TWO_SABERS)
+	{
+		anim = flags->isGalenMarek ? BOTH_RUNBACK_DUAL_GALEN : BOTH_RUNBACK_DUAL;
+	}
+	else
+	{
+#ifdef SP_GAME
+		const qboolean one_in_staff_style = g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1
+			&& pm->ps->saberAnimLevel == SS_STAFF && !pm->ps->dualSabers ? qtrue : qfalse;
+#else
+		const saberInfo_t* saberTwo = BG_MySaber(pm->ps->clientNum, 1);
+		const qboolean one_in_staff_style = BG_MasterAnimStyleActive() && pm->ps->fd.saberAnimLevel == SS_STAFF
+			&& !(saberTwo && saberTwo->model[0]) ? qtrue : qfalse;
+#endif
+		if (gait != SABERGAIT_STAFF && !(one_in_staff_style && PM_GaitIsOwn(BOTH_RUNBACK_STAFF)))
+		{
+			return -1;
+		}
+		anim = flags->isMaul ? BOTH_RUNBACK_STAFF_MAUL : BOTH_RUNBACK_STAFF;
+	}
+	return PM_GaitHasAnim(anim) ? anim : -1;
+}
+
+// (2026-12-26) The side step with a staff or two one-bladed sabers: his set's own one, else the general one - unless his
+// set has saber side steps of its own (Starkiller's are with a saber in each hand) or a run of its own for what he
+// holds, which the general side step would not match (Grievous, Maul: the run with the legs turned, as before). -1: none
+// (2026-12-27) Walking with block held: the general one for them as well, all walk with the general walk then.
+static int PM_SaberGaitSideStep(const animFlags_t* flags, const qboolean walk, const qboolean left, const qboolean block)
+{
+	const int gait = PM_SaberGait();
+	int step;
+	int run;
+
+	if (gait == SABERGAIT_STAFF)
+	{
+		step = walk ? (left ? BOTH_STRAFE_LEFT1_STAFF : BOTH_STRAFE_RIGHT1_STAFF)
+			: (left ? BOTH_RUNSTRAFE_LEFT1_STAFF : BOTH_RUNSTRAFE_RIGHT1_STAFF);
+		run = flags->isMaul ? BOTH_RUN_STAFF_MAUL : BOTH_RUN_STAFF;
+	}
+	else if (gait == SABERGAIT_TWO_SABERS)
+	{
+#ifdef SP_GAME
+		// (Grievous with four arms: one-bladed hilts, his second blades are the rear hands')
+		if (!(pm->ps->saber[0].saberFlags & SFL_FOUR_ARMS) && (pm->ps->saber[0].numBlades != 1 || pm->ps->saber[1].numBlades != 1))
+		{
+			return -1;
+		}
+#else
+		const saberInfo_t* saberOne = BG_MySaber(pm->ps->clientNum, 0);
+		const saberInfo_t* saberTwo = BG_MySaber(pm->ps->clientNum, 1);
+		if (!saberOne || !saberTwo
+			|| !(saberOne->saberFlags & SFL_FOUR_ARMS) && (saberOne->numBlades != 1 || saberTwo->numBlades != 1))
+		{
+			return -1;
+		}
+#endif
+		step = walk ? (left ? BOTH_STRAFE_LEFT1_DUAL : BOTH_STRAFE_RIGHT1_DUAL)
+			: (left ? BOTH_RUNSTRAFE_LEFT1_DUAL : BOTH_RUNSTRAFE_RIGHT1_DUAL);
+		run = flags->isGalenMarek ? BOTH_RUN_DUAL_GALEN : BOTH_RUN_DUAL;
+	}
+	else
+	{
+		return -1;
+	}
+	if (!PM_GaitHasAnim(step))
+	{
+		return -1;
+	}
+	if (PM_GaitIsOwn(step))
+	{
+		return step;
+	}
+	if (gait == SABERGAIT_TWO_SABERS && PM_GaitIsOwn(walk ? (left ? BOTH_STRAFE_LEFT2 : BOTH_STRAFE_RIGHT2)
+		: (left ? BOTH_RUNSTRAFE_LEFT2 : BOTH_RUNSTRAFE_RIGHT2)))
+	{
+		return -1;
+	}
+	if (walk && block)
+	{
+		return step;
+	}
+	// (Maul's and Starkiller's own runs have ids of their own)
+	return run == BOTH_RUN_STAFF_MAUL || run == BOTH_RUN_DUAL_GALEN || PM_GaitIsOwn(run) ? -1 : step;
+}
+
 // Moving only sideways - A or D alone, or an NPC whose move is nearly square to its facing - plays a side step: the
 // animation set's BOTH_STRAFE_LEFT1 / _RIGHT1 walking, BOTH_RUNSTRAFE_LEFT1 / _RIGHT1 running (the style system gives
 // each character its set's version), with the saber lit the saber side steps BOTH_STRAFE_LEFT2 ... (as the forward
 // run takes BOTH_RUN2), with a gun its own (BOTH_STRAFE_LEFT_PISTOL ...), in place of the run / walk with the legs
-// turned towards the move. -1: none here, the run / walk as before - sprinting, walking on block, two sabers or a
-// staff, grenades, the classes the run code handles itself, battle droids, riders, a cutscene, a scripted NPC.
+// turned towards the move. With a staff or two sabers: PM_SaberGaitSideStep. -1: none here, the run / walk as before -
+// sprinting, a set without a side step for two sabers or a staff, grenades, the classes the run code handles itself,
+// battle droids, riders, a cutscene, a scripted NPC. (2026-12-27) Walking with block held side steps as well, under the
+// upper body of the block; before, it was the walk with the legs turned.
 static int PM_StrafeLegsAnim(const qboolean is_holding_block_button)
 {
 #ifdef SP_GAME
@@ -24351,11 +25281,15 @@ static int PM_StrafeLegsAnim(const qboolean is_holding_block_button)
 	if (weapon == WP_SABER)
 	{
 #ifdef SP_GAME
-		if (pm->ps->SaberActive() && (pm->ps->saberAnimLevel == SS_DUAL || pm->ps->saberAnimLevel == SS_STAFF || pm->ps->dualSabers))
+		const int gait_step = PM_SaberGaitSideStep(&flags, walk, left, is_holding_block_button);
+		if (gait_step == -1 && pm->ps->SaberActive()
+			&& (pm->ps->saberAnimLevel == SS_DUAL || pm->ps->saberAnimLevel == SS_STAFF || pm->ps->dualSabers))
 		{
 #else
+		const animFlags_t flags = PM_Animationstyletable();
+		const int gait_step = PM_SaberGaitSideStep(&flags, walk, left, is_holding_block_button);
 		const qboolean lit = PM_MoveSaberActive();
-		if (lit && (pm->ps->fd.saberAnimLevel == SS_DUAL || pm->ps->fd.saberAnimLevel == SS_STAFF))
+		if (gait_step == -1 && lit && (pm->ps->fd.saberAnimLevel == SS_DUAL || pm->ps->fd.saberAnimLevel == SS_STAFF || SHR_PM_DUALSABERS))
 		{
 			// (DH 2026-12-06, as SP) ONE blade in a staff / dual style whose style has its own saber side steps takes them
 			// (Starkiller: style 7 with one blade, BOTH_STRAFE_LEFT2_GALEN ...); (DH 2026-12-07) two ONE-bladed sabers too (the
@@ -24370,11 +25304,13 @@ static int PM_StrafeLegsAnim(const qboolean is_holding_block_button)
 			// (two blades on one hilt) as before, but for Dooku's (PM_DookuStaff)
 			const int saber_step = walk ? (left ? BOTH_STRAFE_LEFT2 : BOTH_STRAFE_RIGHT2) : (left ? BOTH_RUNSTRAFE_LEFT2 : BOTH_RUNSTRAFE_RIGHT2);
 #ifdef SP_GAME
-			if (!PM_DookuStaff(flags) && (pm->ps->saber[0].numBlades != 1 || pm->ps->dualSabers && pm->ps->saber[1].numBlades != 1
+			if (!PM_DookuStaff(flags) && (!(pm->ps->saber[0].saberFlags & SFL_FOUR_ARMS)
+				&& (pm->ps->saber[0].numBlades != 1 || pm->ps->dualSabers && pm->ps->saber[1].numBlades != 1)
 				|| !G_AnimSetHasOwnVersion(pm->gent, saber_step)))
 			{
 #else
-			if (!PM_DookuStaff() && (!saberOne || saberOne->numBlades != 1 || saberTwo && saberTwo->model[0] && saberTwo->numBlades != 1
+			if (!PM_DookuStaff() && (!saberOne || !(saberOne->saberFlags & SFL_FOUR_ARMS)
+				&& (saberOne->numBlades != 1 || saberTwo && saberTwo->model[0] && saberTwo->numBlades != 1)
 				|| !PM_SPStyleHasOwnVersion(saber_step)))
 			{
 #endif
@@ -24386,16 +25322,16 @@ static int PM_StrafeLegsAnim(const qboolean is_holding_block_button)
 			return -1; // sprint
 		}
 #ifdef SP_GAME
-		if (walk && is_holding_block_button && pm->ps->SaberActive())
+		if (gait_step != -1)
 		{
-			return -1; // walking on block
+			return PM_SaberDrawPutawayAnim(pm->ps->torsoAnim) ? -1 : gait_step;
 		}
 		// the saber lit (not being drawn / put away): the saber side step, as the forward run takes BOTH_RUN2
 		anim = pm->ps->SaberActive() && !PM_SaberDrawPutawayAnim(pm->ps->torsoAnim) ? -3 : -2;
 #else
-		if (walk && is_holding_block_button && lit)
+		if (gait_step != -1)
 		{
-			return -1; // walking on block
+			return PM_SaberDrawPutawayAnim(pm->ps->torsoAnim) ? -1 : gait_step;
 		}
 		// the saber lit (not being drawn / put away): the saber side step, as the forward run takes BOTH_RUN2
 		anim = lit && !PM_SaberDrawPutawayAnim(pm->ps->torsoAnim) ? -3 : -2;
@@ -24543,6 +25479,92 @@ static int PM_GaitThisSetHas(const int anim, const qboolean running, const qbool
 	return pm->animations[plain].numFrames > 0 ? plain : anim;
 }
 
+// SP (gent->count): the wampa has someone in its hand. EF2_USE_ALT_ANIM says so for a player who is a wampa, on an NPC it
+// is the run on all fours
+static qboolean PM_WampaHoldsVictim(void)
+{
+#ifndef _CGAME
+	if (pm->ps->clientNum >= MAX_CLIENTS)
+	{
+		return g_entities[pm->ps->clientNum].client->monsterHold ? qtrue : qfalse;
+	}
+#endif
+	return pm->ps->clientNum < MAX_CLIENTS && pm->ps->eFlags2 & EF2_USE_ALT_ANIM ? qtrue : qfalse;
+}
+
+static int pm_npcTorsoWithLegs = -1; // the anim PM_Footsteps wanted on the upper body of an NPC (PM_SPNPCTorso) as well
+
+// An anim for the whole body: the upper body of such an NPC gets it after the legs, where no rule of its own says
+// something else (PmoveSingle)
+static void PM_SetWholeBodyMoveAnim(const int anim)
+{
+	if (PM_SPNPCTorso())
+	{
+		PM_SetAnim(SETANIM_LEGS, anim, SETANIM_FLAG_NORMAL);
+		pm_npcTorsoWithLegs = anim;
+	}
+	else
+	{
+		PM_SetAnim(SETANIM_BOTH, anim, SETANIM_FLAG_NORMAL);
+	}
+}
+
+// SP (PM_Footsteps): an NPC stands with his feet apart (BOTH_STAND3) with these guns
+static qboolean PM_NPCStandsApart(void)
+{
+	if (!PM_SPNPCTorso())
+	{
+		return qfalse;
+	}
+	switch (pm->ps->weapon)
+	{
+	case WP_BRYAR_PISTOL:
+		return pm_entSelf->s.NPC_class != CLASS_JAWA ? qtrue : qfalse; // (a jawa's gun is one of its own in SP)
+	case WP_BLASTER:
+	case WP_DISRUPTOR:
+	case WP_BOWCASTER:
+	case WP_REPEATER:
+	case WP_DEMP2:
+	case WP_FLECHETTE:
+	case WP_ROCKET_LAUNCHER:
+	case WP_THERMAL:
+	case WP_TRIP_MINE:
+		return qtrue;
+	default:
+		return qfalse;
+	}
+}
+
+// ... and as a guard he stays in the idle anim his AI gave him
+static qboolean PM_NPCGuardIdles(void)
+{
+	switch (BG_UnstyleAnim(pm->ps->legsAnim))
+	{
+	case BOTH_GUARD_LOOKAROUND1:
+	case BOTH_GUARD_IDLE1:
+	case BOTH_STAND2TO4:
+	case BOTH_STAND4TO2:
+	case BOTH_STAND4:
+		return PM_NPCStandsApart();
+	default:
+		return qfalse;
+	}
+}
+
+// The stand of one without a lit saber, the character's own version of it (the battle droid's BOTH_STAND1_BDROID, with
+// fists BOTH_MD_CIN_1, Yoda's stick stand)
+static int PM_PlainStandAnim(void)
+{
+	const int npcStand = PM_NPCStandsApart() ? BOTH_STAND3
+		: PM_SPNPCTorso() && pm_entSelf->s.NPC_class == CLASS_IMPERIAL ? BOTH_STAND4 : -1;
+
+	if (npcStand != -1 && pm->animations[PM_OwnGunAnim(npcStand)].numFrames > 0)
+	{
+		return PM_OwnGunAnim(npcStand);
+	}
+	return pm->ps->weapon == WP_MELEE ? PM_FistsStandAnim() : PM_OwnGunAnim(WeaponReadyLegsAnim[pm->ps->weapon]);
+}
+
 static int PM_SPGunTorsoPoseFor(int legsAnim);
 static qboolean PM_SPGunTorsoOwnedFor(int legsAnim);
 
@@ -24559,6 +25581,15 @@ static void PM_SetSPMoveAnim(const int anim, const int setAnimFlags, const qbool
 		PM_ContinueLegsAnim(ires);
 	}
 
+	if (PM_SPNPCTorso())
+	{// SP: his runs and walks are for the legs alone, between two shots the arms stay as the last one left them. Only the
+	 // super battle droid runs with his whole body
+		if (torsoFollows && pm_entSelf->s.NPC_class == CLASS_SBD && PM_RunningAnim(anim))
+		{
+			pm_npcTorsoWithLegs = anim;
+		}
+		return;
+	}
 	if (PM_PlayerInAimedGait(anim))
 	{// SP: the upper body plays the aimed weapon gait whole, also while and after shooting
 		if (!PM_SPGunAimHeld()) // (the aim pose's hold plays out first)
@@ -24571,6 +25602,10 @@ static void PM_SetSPMoveAnim(const int anim, const int setAnimFlags, const qbool
 		}
 	}
 	else if (torsoFollows && !pm->ps->weaponTime && !PM_BotHoldsGunAim() // a bot keeps his gun up between shots, even moving
+		&& !PM_ThrownSaberInAir() // (the arms that call the thrown saber back: PM_ThrownSaberPose)
+		&& !PM_SaberGoesIn()
+		&& !(pm->ps->legsTimer > 0 && pm->ps->legsAnim != anim && pm->ps->torsoAnim == pm->ps->legsAnim) // (the clip that holds
+		// his legs has the arms too, a flip he has landed out of: they play it to its end together)
 		// SP: a player's gun holds its aim pose over these legs (running with the gun busy): no run on the upper body
 		&& !(PM_SPGunTorsoOwnedFor(anim) && PM_SPGunTorsoPoseFor(anim) != anim))
 	{
@@ -24701,6 +25736,11 @@ static void PM_Footsteps(void)
 				pm->ps->legsAnimTimer = 100;
 			}
 		}
+		return;
+	}
+
+	if (PM_FourArmSpinLegs() || PM_TauntLegs() || PM_StanceClipLegs())
+	{
 		return;
 	}
 
@@ -25503,7 +26543,13 @@ static void PM_Footsteps(void)
 
 			if (pm->ps->weapon == WP_SABER && pm->ps->SaberActive())
 			{
-				if (pm->ps->clientNum < MAX_CLIENTS || PM_ControlledByPlayer())
+				const int gait_anim = PM_SaberGaitRunBackAnim(&flags);
+
+				if (gait_anim != -1)
+				{
+					PM_SetAnim(pm, SETANIM_LEGS, gait_anim, set_anim_flags);
+				}
+				else if (pm->ps->clientNum < MAX_CLIENTS || PM_ControlledByPlayer())
 				{
 					if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
 					{
@@ -25786,7 +26832,9 @@ static void PM_Footsteps(void)
 							}
 							else
 							{
-								if (pm->ps->clientNum >= MAX_CLIENTS && !PM_ControlledByPlayer() && !PM_DookuStaff(flags)) //npc
+								// (2026-12-26) with a staff everyone goes back as he walks forward with it (BOTH_WALK_STAFF / _AMD)
+								const qboolean staff_gait = PM_SaberGait() == SABERGAIT_STAFF ? qtrue : qfalse;
+								if (pm->ps->clientNum >= MAX_CLIENTS && !PM_ControlledByPlayer() && !PM_DookuStaff(flags) && !staff_gait) //npc
 								{
 									if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
 									{
@@ -25810,7 +26858,7 @@ static void PM_Footsteps(void)
 								}
 								else
 								{
-									if (pm->gent->client->NPC_class == CLASS_GALEN || flags.isGalenMarek == qtrue || PM_DookuStaff(flags))
+									if (pm->gent->client->NPC_class == CLASS_GALEN || flags.isGalenMarek == qtrue || PM_DookuStaff(flags) || staff_gait)
 									{
 										if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
 										{
@@ -26828,7 +27876,7 @@ static void PM_Footsteps(void)
 								{
 									if (flags.isPalpatine == qtrue)
 									{
-										PM_SetAnim(pm, SETANIM_LEGS, BOTH_WALK1_MDA_PAL, set_anim_flags);
+										PM_SetAnim(pm, SETANIM_LEGS, BOTH_WALK1_PAL, set_anim_flags);
 									}
 									else if (flags.isBattleDroid == qtrue)
 									{
@@ -26836,12 +27884,12 @@ static void PM_Footsteps(void)
 									}
 									else
 									{
-										PM_SetAnim(pm, SETANIM_LEGS, BOTH_WALK1_MDA, set_anim_flags);
+										PM_SetAnim(pm, SETANIM_LEGS, BOTH_WALK1, set_anim_flags); // (2026-12-26) _MDA: the walk with a lit saber
 									}
 								}
 								else
 								{
-									PM_SetAnim(pm, SETANIM_LEGS, BOTH_WALK1_MDA, set_anim_flags);
+									PM_SetAnim(pm, SETANIM_LEGS, BOTH_WALK1, set_anim_flags); // (2026-12-26) _MDA: the walk with a lit saber
 								}
 							}
 							else
@@ -26865,7 +27913,7 @@ static void PM_Footsteps(void)
 								{
 									if (flags.isPalpatine == qtrue)
 									{
-										PM_SetAnim(pm, SETANIM_LEGS, BOTH_WALK1_MDA_PAL, set_anim_flags);
+										PM_SetAnim(pm, SETANIM_LEGS, BOTH_WALK1_PAL, set_anim_flags);
 									}
 									else if (flags.isBattleDroid == qtrue)
 									{
@@ -26873,12 +27921,12 @@ static void PM_Footsteps(void)
 									}
 									else
 									{
-										PM_SetAnim(pm, SETANIM_LEGS, BOTH_WALK1_MDA, set_anim_flags);
+										PM_SetAnim(pm, SETANIM_LEGS, BOTH_WALK1, set_anim_flags); // (2026-12-26) _MDA: the walk with a lit saber
 									}
 								}
 								else
 								{
-									PM_SetAnim(pm, SETANIM_LEGS, BOTH_WALK1_MDA, set_anim_flags);
+									PM_SetAnim(pm, SETANIM_LEGS, BOTH_WALK1, set_anim_flags); // (2026-12-26) _MDA: the walk with a lit saber
 								}
 							}
 							else
@@ -27119,7 +28167,7 @@ static void PM_JumpIntoAirLoop(void)
 	}
 	// the upper body goes along when it only follows the legs
 	const int parts = BG_UnstyleAnim(pm->ps->torsoAnim) == legs_anim && pm->ps->torsoTimer <= 0 ? SETANIM_BOTH : SETANIM_LEGS;
-	PM_SetAnim(parts, loop_base, SETANIM_FLAG_OVERRIDE);
+	PM_SetAnimBlend(parts, loop_base, SETANIM_FLAG_OVERRIDE, 250); // (SP's g_jumpAirLoop)
 }
 
 // (2026-12-23) The stances whose legs give way to a walk or a run in single player even when a script holds them with a hold time of
@@ -27136,17 +28184,63 @@ qboolean PM_HeldStanceGivesWay(const int anim)
 
 static int pm_rollCmdAnim = -1; // the roll clip whose move command PmoveSingle put into pm->cmd in this move, or -1
 
-#ifdef _CGAME
+// SP's PM_BobCycleStep: the cycle (footstep events, view bob) runs at the same rate at any frame rate, MP cut the fraction off in
+// every move. Counted from the command's time: the client predicts with this same code and runs commands again
+static int PM_BobCycleStep(const float bobmove)
+{
+	const double end = pm->cmd.serverTime;
+
+	return (int)(floor(bobmove * end) - floor(bobmove * (end - pml.msec)));
+}
+
+// SP (PM_Footsteps, "flipping"): in a flip he doesn't show that he ducks
+static qboolean PM_InAirFlip(void)
+{
+	switch (BG_UnstyleAnim(pm->ps->legsAnim))
+	{
+	case BOTH_FLIP_F:
+	case BOTH_FLIP_B:
+	case BOTH_FLIP_L:
+	case BOTH_FLIP_R:
+	case BOTH_ALORA_FLIP_1:
+	case BOTH_ALORA_FLIP_2:
+	case BOTH_ALORA_FLIP_3:
+		return qtrue;
+	default:
+		return qfalse;
+	}
+}
+
+// not a full-body spin, just spinning the saber
+static qboolean PM_OnlySaberSpins(const int anim)
+{
+	return anim == BOTH_SPINATTACK6 || anim == BOTH_SPINATTACK6_GRIEV || anim == BOTH_SPINATTACK7 ? qtrue : qfalse;
+}
+
+// Who stands still in the middle of a swing joins it with his legs, as in SP. (MP left them in the stance)
+static qboolean PM_LegsJoinSwing(void)
+{
+	const int torso = pm->ps->torsoAnim;
+
+	if (!PM_OnlySaberSpins(torso)
+		&& !PM_SaberInAttack(pm->ps->saberMove) && !PM_SaberInTransitionAny(pm->ps->saberMove)
+		|| pm->ps->weaponstate == WEAPON_DROPPING) // (he broke it off for another weapon)
+	{
+		return qfalse;
+	}
+	if (pm->ps->legsAnim == BOTH_FORCELONGLEAP_LAND || pm->ps->legsAnim == BOTH_FORCEJUMPDASH_LAND
+		|| PM_JumpingAnim(torso) || PM_InAirKickingAnim(torso) || PM_SaberDrawPutawayAnim(torso)) // (the clip of a new style)
+	{
+		return qfalse;
+	}
+	PM_SetAnim(SETANIM_LEGS, torso, SETANIM_FLAG_NORMAL);
+	return qtrue;
+}
+
 static void PM_Footsteps(void)
 {
 	float bobmove = 0.0f;
 	int old = 0;
-#else
-static void PM_Footsteps(void)
-{
-	float bobmove = 0.0f;
-	int old = 0;
-#endif
 #ifndef _CGAME
 	qboolean footstep = qfalse; // he runs, that is heard
 #endif
@@ -27162,6 +28256,11 @@ static void PM_Footsteps(void)
 	//Holding Block Button
 	const qboolean is_holding_block_button = ((pm->ps->ManualBlockingFlags & (1 << MBF_HOLDINGBLOCK)) != 0) ? qtrue : qfalse;
 	const qboolean is_holding_block_button_and_attack = ((pm->cmd.buttons & BUTTON_WALKING) && (pm->cmd.buttons & BUTTON_BLOCK)) ? qtrue : qfalse;
+
+	if (PM_FourArmSpinLegs() || PM_TauntLegs() || PM_StanceClipLegs())
+	{
+		return;
+	}
 
 	if (PM_SpinningSaberAnim(pm->ps->legsAnim) && pm->ps->SHR_legsAnimTimer)
 	{
@@ -27185,6 +28284,10 @@ static void PM_Footsteps(void)
 		return;
 	}
 
+	if (PM_SPMoves() && PM_OnlySaberSpins(pm->ps->legsAnim))
+	{
+		pm->ps->legsTimer = 0; // (as SP: his legs go on)
+	}
 	// trying to move laterally
 	if (PM_IsCreatureOf(CLASS_RANCOR, BCLASS_RANCOR) || PM_IsCreatureOf(CLASS_WAMPA, BCLASS_WAMPA))
 	{
@@ -27209,7 +28312,10 @@ static void PM_Footsteps(void)
 			pm->ps->legsAnim == BOTH_BUTTON_HOLD ||
 			pm->ps->legsAnim == BOTH_BUTTON_RELEASE ||
 			BG_UnstyleAnim(pm->ps->legsAnim) == BOTH_STAND1TO2 ||
-			BG_UnstyleAnim(pm->ps->legsAnim) == BOTH_STAND2TO1) // as SP: no override for sprint (it cut the dash anim short)
+			BG_UnstyleAnim(pm->ps->legsAnim) == BOTH_STAND2TO1 ||
+			pm->ps->legsAnim == BOTH_THERMAL_READY || // (the throw of a thermal: the legs go on with the step, as SP)
+			pm->ps->legsAnim == BOTH_THERMAL_THROW ||
+			pm->ps->legsAnim == BOTH_ATTACK10) // as SP: no override for sprint (it cut the dash anim short)
 		{
 			// legs are in a saber anim, and not spinning — override it
 			set_anim_flags |= SETANIM_FLAG_OVERRIDE;
@@ -27223,72 +28329,88 @@ static void PM_Footsteps(void)
 	pm->xyspeed = sqrt(pm->ps->velocity[0] * pm->ps->velocity[0] + pm->ps->velocity[1] * pm->ps->velocity[1]);
 	PM_NoteLegsAnimTime();
 
-	if (pm->ps->groundEntityNum == ENTITYNUM_NONE) //not on the ground
+	const qboolean in_air = pm->ps->groundEntityNum == ENTITYNUM_NONE ? qtrue : qfalse;
+
+	if (in_air || pm_waterHeightLevel >= WHL_TORSO)
 	{
-		// airborne leaves position in cycle intact, but doesn't advance
-		if (pm->waterlevel > 1) // swimming
+		// in the air, or up to the chest in water (as SP). Airborne leaves position in cycle intact, but doesn't advance
+		const qboolean flipping = PM_InAirFlip();
+
+		if (in_air && pm->waterlevel > 1 && !bg_spMoves)
 		{
-			if (pm->ps->weapon == WP_SABER && !pm->ps->saberHolstered)
-			{//rww - force saber to holster when swimming
-				pm->ps->saberHolstered = 2;
-#ifdef _CGAME
-			}
-			else
+			PM_WaterWeaponOut();
+			pm->cmd.buttons &= ~(BUTTON_ATTACK | BUTTON_ALT_ATTACK | BUTTON_FORCEPOWER | BUTTON_DASH);//don't allow attacks while swimming
+		}
+		// (Where SP's moves don't count a swimmer floats with the water a little below his chest: PM_WaterMove)
+		if ((pm_waterHeightLevel >= WHL_TORSO || !bg_spMoves && pm->waterlevel > 1)
+			&& (pm->ps->clientNum < MAX_CLIENTS || pm->ps->weapon == WP_SABER || pm->ps->weapon == WP_NONE
+				|| pm->ps->weapon == WP_MELEE))
+		{
+			if (pm->ps->clientNum < MAX_CLIENTS && PM_ForceJumpingUp())
 			{
-				if (PM_IsMerc() == qtrue)
-				{
-#else
-				gentity_t* self = &g_entities[pm->ps->clientNum];
-				G_Sound(self, CHAN_BODY, G_SoundIndex("sound/weapons/saber/saberoff.mp3"));
+				return;
 			}
-			else
+			if (!in_air && pm->ps->pm_flags & PMF_DUCKED && !flipping)
 			{
-				if (PM_IsMerc() == qtrue)
+				//you can crouch under water if feet are on ground
+				if (pm->cmd.forwardmove || pm->cmd.rightmove)
 				{
-					gentity_t* self = &g_entities[pm->ps->clientNum];
-					//only when entering the water (waterlevel of the previous pmove), not every pmove
-					if (self->waterlevel <= 1)
-					{
-						G_Sound(self, CHAN_BODY, G_SoundIndex("sound/weapons/change.wav"));
-					}
-#endif
+					PM_SetAnim(SETANIM_LEGS, pm->ps->pm_flags & PMF_BACKWARDS_RUN ? BOTH_CROUCH1WALKBACK : BOTH_CROUCH1WALK,
+						set_anim_flags);
+				}
+				else
+				{
+					PM_SetAnim(SETANIM_LEGS, BOTH_CROUCH1, SETANIM_FLAG_NORMAL);
+				}
+				return;
+			}
+			PM_SwimFloatAnim();
+			if (pm->ps->legsAnim != BOTH_SWIM_IDLE1)
+			{
+				//moving
+				old = pm->ps->bobCycle;
+				pm->ps->bobCycle = (old + PM_BobCycleStep(0.15f)) & 255; // swim is a slow cycle
+				if ((old + 64 ^ pm->ps->bobCycle + 64) & 128)
+				{
+					PM_AddEvent(EV_SWIM);
 				}
 			}
-			pm->cmd.buttons &= ~(BUTTON_ATTACK | BUTTON_ALT_ATTACK | BUTTON_FORCEPOWER | BUTTON_DASH);//don't allow attacks while swimming
-
-			if (pm->ps->pm_flags & PMF_LADDER || pm->watertype & CONTENTS_LADDER)
-			{//on a ladder
-				PM_LadderAnim();
-			}
-			else
-			{//not on a ladder
-				PM_SwimFloatAnim();
-			}
+			return;
 		}
-		else if (PM_InZeroGravity())
-		{// floating without gravity, as SP
-			if (pm->ps->pm_flags & PMF_DUCKED)
+		if (in_air)
+		{
+			if (pm->ps->pm_flags & PMF_DUCKED && pm->ps->pm_type != PM_JETPACK && pm->ps->pm_type != PM_FLOAT)
 			{
-				PM_SetAnim(SETANIM_LEGS, BOTH_CROUCH1, SETANIM_FLAG_NORMAL);
+				if (!flipping)
+				{
+					PM_SetAnim(SETANIM_LEGS, BOTH_CROUCH1, SETANIM_FLAG_NORMAL);
+				}
 			}
-			else if (pm->cmd.forwardmove || pm->cmd.rightmove || pm->cmd.upmove)
+			else if (PM_FliesWithOwnJets())
 			{
-				// (not PM_SwimFloatAnim: that one puts the saber out and the gun away, for the water)
-				PM_SetAnim(SETANIM_LEGS, BOTH_SWIMFORWARD, SETANIM_FLAG_NORMAL);
+				PM_JetPackAnim();
 			}
-			else if (pm->ps->legsAnim != BOTH_SWIMFORWARD || !pm->ps->legsTimer)
+			else if (PM_InZeroGravity() || pm->ps->fd.forcePowersActive & 1 << FP_REPULSE && pm->ps->gravity <= 0)
 			{
-				PM_SetAnim(SETANIM_LEGS, BOTH_SWIM_IDLE1, SETANIM_FLAG_NORMAL);
+				PM_SwimFloatAnim(); // floating without gravity
 			}
+			else if (pm->waterlevel < 1 && !PM_JetpackFall())
+			{
+				PM_JumpIntoAirLoop();
+			}
+			return;
 		}
-		else if (!PM_JetpackFall())
-		{// after a jump: the take-off played out -> the figure's in-air loop (the jetpack's fall plays its own loop)
-			PM_JumpIntoAirLoop();
-		}
-		return;
+		//in deep water with a gun (NPCs): fall through to walk/run/stand
 	}
+
+	if (PM_SwimmingAnim(pm->ps->legsAnim) && pm->waterlevel < 2)
+	{
+		//legs are in swim anim, and not swimming, be sure to override it
+		set_anim_flags |= SETANIM_FLAG_OVERRIDE;
+	}
+
 	// if not trying to move - or pressing against something without getting on (PM_CheckMoveBlocked)
-	else if ((!pm->cmd.forwardmove && !pm->cmd.rightmove) || pm->ps->speed == 0 || pm_moveBlocked)
+	if ((!pm->cmd.forwardmove && !pm->cmd.rightmove) || pm->ps->speed == 0 || pm_moveBlocked)
 	{// not trying to move
 		// standing: no sprint. (The sprint flags were cleared in the moving branches below only: they stayed set, and the
 		// stamina went on draining, when he stopped by letting go of forward first or stood at a wall; Bug 72, DH 2026-12-01)
@@ -27316,14 +28438,7 @@ static void PM_Footsteps(void)
 			}
 			else if (PM_IsCreatureOf(CLASS_WAMPA, BCLASS_WAMPA))
 			{
-				if (pm->ps->eFlags2 & EF2_USE_ALT_ANIM)
-				{//holding a victim
-					PM_ContinueLegsAnim(BOTH_STAND2);
-				}
-				else
-				{//not holding a victim
-					PM_ContinueLegsAnim(BOTH_STAND1);
-				}
+				PM_ContinueLegsAnim(PM_WampaHoldsVictim() ? BOTH_HOLD_IDLE : BOTH_STAND1); // as SP
 			}
 			else if (PM_MoveClass(CLASS_DROIDEKA, BCLASS_DROIDEKA) &&
 				(pm->ps->legsAnim == BOTH_RUN1 || pm->ps->legsAnim == BOTH_RUNBACK1 ||
@@ -27333,24 +28448,24 @@ static void PM_Footsteps(void)
 			}
 			else if (pm->ps->pm_flags & PMF_DUCKED || pm->ps->pm_flags & PMF_ROLLING)
 			{// SP PM_Footsteps: BOTH_CROUCH1 (drops into the crouch and holds it); MP played BOTH_CROUCH1IDLE (parity batch 9)
-				if (pm->ps->legsAnim != BOTH_CROUCH1)
+				if (!PM_InOnGroundAnim(pm->ps->legsAnim) && !PM_AdjustStandAnimForSlope())
 				{
-					PM_SetAnim(SETANIM_LEGS, BOTH_CROUCH1, set_anim_flags);
-				}
-				else
-				{
-					PM_ContinueLegsAnim(BOTH_CROUCH1);
+					PM_SetAnim(SETANIM_LEGS, BOTH_CROUCH1, SETANIM_FLAG_NORMAL); // (what still runs plays out)
 				}
 			}
 			else
 			{
-				if (pm->ps->weapon == WP_DISRUPTOR && pm->ps->zoomMode == 1)
-				{
-					PM_ContinueLegsAnim(TORSO_WEAPONREADY4);
-				}
-				else if (pm_entSelf && pm_entSelf->s.botclass == BCLASS_SBD || pm->ps->weapon == WP_BRYAR_OLD)
+				// (nothing of its own in the disruptor's scope, as SP: an aim pose on the legs ended the gun stance)
+				if (pm_entSelf && pm_entSelf->s.botclass == BCLASS_SBD || pm->ps->weapon == WP_BRYAR_OLD)
 				{
 					PM_ContinueLegsAnim(BOTH_STAND1);
+				}
+				else if (PM_MoveClass(CLASS_GALAKMECH, -1))
+				{// as SP
+					PM_SetWholeBodyMoveAnim(BOTH_STAND2);
+				}
+				else if (PM_NPCGuardIdles())
+				{
 				}
 				else
 				{
@@ -27359,23 +28474,27 @@ static void PM_Footsteps(void)
 						if (!PM_AdjustStandAnimForSlope()
 							&& ((pm->ps->legsAnim != BOTH_LOSE_SABER && !PM_SaberInMassiveBounce(pm->ps->torsoAnim)) || pm->ps->legsTimer <= 0))
 						{
-							PM_SetAnim(SETANIM_LEGS, PM_ThrownSaberAnim(), SETANIM_FLAG_NORMAL);
+							PM_SetAnim(SETANIM_LEGS, BOTH_SABERPULL, SETANIM_FLAG_NORMAL);
 						}
 					}
 					else if (pm->ps->weapon == WP_SABER && BG_SabersOff(pm->ps))
 					{//saber is off, so use the idle stance
-						if (!PM_AdjustStandAnimForSlope())
+						if (!PM_AdjustStandAnimForSlope()
+							&& !(PM_SPMoves() && pm->ps->weaponTime > 0 && PM_LegsJoinSwing())) // (PM_StrikeLightsBlade: the strike goes on)
 						{//not on a slope, so use the normal stance
 							PM_ContinueLegsAnim(PM_LegsSlopeBackTransition(BOTH_STAND1));
 						}
 					}
 					else
 					{
-						if (pm->ps->weapon != WP_SABER || !PM_AdjustStandAnimForSlope())
+						if (!PM_AdjustStandAnimForSlope())
 						{//not on a slope, so use the normal stance
 							if (pm->ps->weapon == WP_SABER)
 							{//saber is on, so use the idle stance
-								if (is_holding_block_button || is_holding_block_button_and_attack == qtrue)
+								if (PM_LegsJoinSwing())
+								{
+								}
+								else if (is_holding_block_button)
 								{//blocking (SP: holding block, standing or walking)
 									if (pm->ps->fd.saberAnimLevel == SS_DUAL)
 									{
@@ -27397,10 +28516,7 @@ static void PM_Footsteps(void)
 							}
 							else
 							{//not a saber, so use the normal idle stance
-								// (the character's own stand with a gun, as SP: the battle droid's BOTH_STAND1_BDROID)
-								// with fists SP's stand (BOTH_MD_CIN_1, Yoda's stick stand)
-								PM_ContinueLegsAnim(PM_LegsSlopeBackTransition(pm->ps->weapon == WP_MELEE
-									? PM_FistsStandAnim() : PM_OwnGunAnim(WeaponReadyLegsAnim[pm->ps->weapon])));
+								PM_ContinueLegsAnim(PM_LegsSlopeBackTransition(PM_PlainStandAnim()));
 							}
 						}
 					}
@@ -27415,7 +28531,13 @@ static void PM_Footsteps(void)
 		set_anim_flags |= SETANIM_FLAG_OVERRIDE; // (he moves out of a stance a script holds)
 	}
 
-	if (pm->ps->pm_flags & PMF_DUCKED)
+#ifdef _GAME
+	const qboolean evades = g_entities[pm->ps->clientNum].npc_roll_start; // as SP: his AI has him roll out of the way
+#else
+	const qboolean evades = qfalse;
+#endif
+
+	if (pm->ps->pm_flags & PMF_DUCKED || evades)
 	{// ducked
 		int rolled = 0;
 
@@ -27428,10 +28550,16 @@ static void PM_Footsteps(void)
 			if ((PM_RunningAnim(pm->ps->legsAnim)
 				|| pm->ps->legsAnim == BOTH_FORCEHEAL_START
 				|| PM_CanRollFromSoulCal(pm->ps)
-				|| pm->cmd.buttons & BUTTON_DASH) && !BG_InRoll(pm->ps, pm->ps->legsAnim))
+				|| evades
+				|| pm->cmd.buttons & BUTTON_DASH && (!PM_SPMoves() || PM_CrouchAnim(pm->ps->legsAnim) && pm->ps->clientNum < MAX_CLIENTS))
+				&& !BG_InRoll(pm->ps, pm->ps->legsAnim))
 			{
 				//roll!
 				rolled = PM_TryRoll();
+				if (rolled == BOTH_ROLL_F2 && PM_SPMoves() && PM_CrouchAnim(pm->ps->legsAnim))
+				{
+					rolled = BOTH_ROLL_F; // as SP: with bare hands he has a roll of his own only out of a run
+				}
 			}
 
 			if (!rolled)
@@ -27530,12 +28658,13 @@ static void PM_Footsteps(void)
 		else if (PM_MoveClass(CLASS_GALAKMECH, -1))
 		{
 			bobmove = 0.3f; // walking bobs slow
-			PM_SetAnim(SETANIM_BOTH, pm->ps->weapon == WP_NONE ? BOTH_WALK1 : BOTH_WALK2, SETANIM_FLAG_NORMAL);
+			PM_SetWholeBodyMoveAnim(pm->ps->weapon == WP_NONE ? BOTH_WALK1 : BOTH_WALK2);
 		}
 		else
 		{
 			const qboolean running = pm->cmd.buttons & BUTTON_WALKING ? qfalse : qtrue;
 			const qboolean backwards = pm->ps->pm_flags & PMF_BACKWARDS_RUN ? qtrue : qfalse;
+			const qboolean noWeapon = pm->ps->weapon == WP_MELEE || pm->ps->weapon == WP_NONE ? qtrue : qfalse;
 			qboolean torsoFollows = qtrue;
 			int anim = 0;
 			int strafeAnim = -1;
@@ -27556,25 +28685,29 @@ static void PM_Footsteps(void)
 					anim = backwards ? BOTH_WALKBACK1 : BOTH_WALK1;
 				}
 				PM_RemoveSprintFlag(qtrue);
-				const int ready = WeaponReadyAnim[pm->ps->weapon];
-				if (pm->ps->clientNum >= MAX_CLIENTS && (ready == TORSO_WEAPONREADY2 || ready == TORSO_WEAPONREADY3))
-				{// (2026-12-23) SP: an NPC holds his gun up over the walk and the run; here both arms swung with the legs
-					torsoFollows = qfalse;
-					if (pm->ps->weaponstate == WEAPON_READY && pm->ps->weaponTime <= 0 && pm->ps->torsoTimer <= 0
-						&& BG_UnstyleAnim(pm->ps->torsoAnim) != ready)
-					{
-						PM_StartGunTorsoPose(ready);
-					}
-				}
 			}
 			else if (running && PM_MoveClass(CLASS_WAMPA, BCLASS_WAMPA))
-			{
-				anim = pm->ps->eFlags2 & EF2_USE_ALT_ANIM ? BOTH_RUN1 : BOTH_RUN2; // on all fours / upright
+			{// SP: without a weapon he runs on all fours whatever his speed, else upright until he is at full speed
+				if (backwards)
+				{
+					anim = BOTH_RUNBACK1;
+				}
+				else
+				{
+					anim = noWeapon || pm->ps->eFlags2 & EF2_USE_ALT_ANIM ? BOTH_RUN1 : BOTH_RUN2; // on all fours / upright
+				}
 				torsoFollows = qfalse;
 			}
 			else if (running && PM_MoveClass(CLASS_RANCOR, BCLASS_RANCOR))
-			{// no run anims
-				anim = backwards ? BOTH_WALKBACK1 : BOTH_WALK1;
+			{// SP: without a weapon he runs, backwards he only has his walk
+				if (backwards)
+				{
+					anim = BOTH_WALKBACK1;
+				}
+				else
+				{
+					anim = noWeapon ? BOTH_RUN1 : BOTH_WALK1;
+				}
 				torsoFollows = qfalse;
 			}
 			else if (PM_MoveClass(CLASS_DROIDEKA, BCLASS_DROIDEKA))
@@ -27652,7 +28785,8 @@ static void PM_Footsteps(void)
 			}
 			else if (!running && PM_IsMerc() == qtrue)
 			{
-				if (is_holding_block_button_and_attack == qtrue)
+				if (is_holding_block_button_and_attack == qtrue && pm->ps->weapon != WP_THERMAL
+					&& pm->ps->weapon != WP_TRIP_MINE && pm->ps->weapon != WP_DET_PACK)
 				{// aiming while walking: the torso keeps the aim
 					torsoFollows = qfalse;
 				}
@@ -27685,51 +28819,50 @@ static void PM_Footsteps(void)
 
 	// check for footstep / splash sounds
 	old = pm->ps->bobCycle;
-	pm->ps->bobCycle = (int)(old + bobmove * pml.msec) & 255;
+	pm->ps->bobCycle = (old + PM_BobCycleStep(bobmove)) & 255;
 
 	// if we just crossed a cycle boundary, play an appropriate footstep event
 	if ((old + 64 ^ pm->ps->bobCycle + 64) & 128)
 	{
 		pm->ps->footstepTime = pm->cmd.serverTime + 300;
-#ifndef _CGAME
-		//footstep sound event: a player's (as SP - it was never made, "footstep" was always qfalse, 2026-12-24)
-		if (pm->waterlevel == 0 && footstep && !pm->noFootsteps && pm->ps->clientNum < MAX_CLIENTS)
-		{
-			// on ground will only play sounds if running
-			vec3_t bottom = { 0 };
-
-			VectorCopy(pm->ps->origin, bottom);
-			bottom[2] += pm->mins[2];
-			{
-				AddSoundEvent(&g_entities[pm->ps->clientNum], bottom, 256, AEL_MINOR, qtrue, qtrue);
-			}
-		}
-#endif
 		if (pm->waterlevel == 1)
 		{
 			// splashing
-			PM_AddEvent(EV_FOOTSPLASH);
-#ifndef _CGAME
-			//sound/sight events for foot splashing
-			AddSoundEvent(&g_entities[pm->ps->clientNum], pm->ps->origin, 384, AEL_SUSPICIOUS, qfalse, qtrue);
-			//was bottom
-			AddSightEvent(&g_entities[pm->ps->clientNum], pm->ps->origin, 512, AEL_MINOR, 0.0f);
-#endif
+			PM_AddEvent(pm_waterHeightLevel >= WHL_KNEES ? EV_FOOTWADE : EV_FOOTSPLASH);
 		}
-		else if (pm->waterlevel == 2)
+		else if (pm->waterlevel)
 		{
-			// wading / swimming at surface
-			PM_AddEvent(EV_SWIM);
-#ifndef _CGAME
-			//sound/sight events for wading
-			AddSoundEvent(&g_entities[pm->ps->clientNum], pm->ps->origin, 256, AEL_MINOR, qfalse, qtrue);
-			AddSightEvent(&g_entities[pm->ps->clientNum], pm->ps->origin, 512, AEL_SUSPICIOUS, 0);
-#endif
+			// wading; or no sound when completely underwater...?
+			PM_AddEvent(pm->waterlevel == 2 ? EV_FOOTWADE : EV_SWIM);
 		}
-		else if (pm->waterlevel == 3)
+#ifdef _GAME
+		//footstep sound event: a player's (as SP - it was never made, "footstep" was always qfalse, 2026-12-24), and
+		//in water what is heard and seen of it: a player's too (MP's troopers noticed their own people in water)
+		if (pm->ps->clientNum < MAX_CLIENTS)
 		{
-			// no sound when completely underwater
+			gentity_t* self = &g_entities[pm->ps->clientNum];
+
+			if (pm->waterlevel == 0 && footstep && !pm->noFootsteps)
+			{
+				// on ground will only play sounds if running
+				vec3_t bottom = { 0 };
+
+				VectorCopy(pm->ps->origin, bottom);
+				bottom[2] += pm->mins[2];
+				AddSoundEvent(self, bottom, 256, AEL_MINOR, qtrue, qtrue);
+			}
+			else if (pm->waterlevel == 1)
+			{
+				AddSoundEvent(self, pm->ps->origin, 384, AEL_SUSPICIOUS, qfalse, qtrue); //was bottom
+				AddSightEvent(self, pm->ps->origin, 512, AEL_MINOR, 0.0f);
+			}
+			else if (pm->waterlevel == 2)
+			{
+				AddSoundEvent(self, pm->ps->origin, 256, AEL_MINOR, qfalse, qtrue);
+				AddSightEvent(self, pm->ps->origin, 512, AEL_SUSPICIOUS, 0.0f);
+			}
 		}
+#endif
 	}
 }
 #endif
@@ -27909,7 +29042,7 @@ static void PM_WaterEvents(void)
 			AddSightEvent(pm->gent, pm->ps->origin, 384, AEL_MINOR);
 		}
 #else
-		if (pm->ps->weapon == WP_SABER && !pm->ps->saberHolstered) //saber out
+		if (pm->ps->weapon == WP_SABER && !pm->ps->saberHolstered && !PM_SPMoves()) //saber out
 		{
 			pm->ps->saberHolstered = 2;
 		}
@@ -27921,6 +29054,14 @@ static void PM_WaterEvents(void)
 #endif
 	}
 
+#ifndef SP_GAME
+	if (PM_SPMoves() && pm_waterHeightLevel >= WHL_TORSO && pm->ps->weapon == WP_SABER && !BG_SabersOff(pm->ps)
+		&& !pm->ps->saberInFlight && !(PM_SaberOf(0)->saberFlags & SFL_ON_IN_WATER))
+	{// as SP (WP_SaberDamageTrace): once the hand is under water a blade goes out, unless the saber can stand it (onInWater)
+		pm->ps->saberHolstered = 2;
+	}
+
+#endif
 	//
 	// check for head just coming out of water
 	//
@@ -27962,6 +29103,14 @@ PM_BeginWeaponChange
 ===============
 */
 extern qboolean PM_AllowedDualPistol();
+extern qboolean G_FourArmsModel(const gentity_t* ent); // g_grievous.c
+
+// General Grievous between his sabers and his bare hands (2026-12-26): his own draw and put-away play on, on the whole
+// body. The clips of a weapon change (TORSO_DROPWEAP1 / TORSO_RAISEWEAP1) are a human's: they jerked his bent back upright
+static qboolean PM_FourArmsKeepTorso(const int weapon)
+{
+	return pm->gent && (weapon == WP_SABER || weapon == WP_MELEE || weapon == WP_NONE) && G_FourArmsModel(pm->gent) ? qtrue : qfalse;
+}
 
 static void PM_BeginWeaponChange(const int weapon)
 {
@@ -27986,6 +29135,55 @@ void BG_ClearRocketLock(playerState_t* ps)
 		ps->rocketLastValidTime = 0;
 		ps->rocketLockTime = -1;
 		ps->rocketTargetTime = 0;
+	}
+}
+
+// General Grievous between his sabers and his bare hands (2026-12-26): his own draw and put-away play on, on the whole
+// body. The clips of a weapon change (TORSO_DROPWEAP1 / TORSO_RAISEWEAP1) are a human's: they jerked his bent back upright
+static qboolean PM_FourArmsKeepTorso(const int weapon)
+{
+	return pm_entSelf && (weapon == WP_SABER || weapon == WP_MELEE || weapon == WP_NONE)
+		&& BG_AnimSetFourArms(pm_entSelf->localAnimIndex) ? qtrue : qfalse;
+}
+
+// He reloads (WP_ReloadGun, G_GunAnim). SP: WEAPON_RELOADING, and no other weapon comes into his hand before that is over
+static qboolean PM_Reloads(void)
+{
+	const int anim = BG_UnstyleAnim(pm->ps->torsoAnim);
+
+	if (pm->ps->weaponTime <= 0 || pm->ps->torsoTimer <= 0)
+	{
+		return qfalse;
+	}
+	for (int cls = 0; cls < GUNSTANCE_COUNT; cls++)
+	{
+		if (anim >= 0 && (anim == s_gunStanceClips[cls][GUNCLIP_RELOAD] || anim == s_gunStanceClips[cls][GUNCLIP_RECHARGE]))
+		{
+			return qtrue;
+		}
+	}
+	switch (anim)
+	{
+	case BOTH_RELOAD:
+	case BOTH_RECHARGE:
+	case BOTH_RIFLERELOAD:
+	case BOTH_RIFLERELOAD_BDROID:
+	case BOTH_RIFLERECHARGE:
+	case BOTH_RIFLERECHARGE_BDROID:
+	case BOTH_ROCKETRELOAD:
+	case BOTH_ROCKETCHARGE:
+	case BOTH_PISTOLRELOAD:
+	case BOTH_PISTOLRELOAD_JANGO:
+	case BOTH_PISTOLCHARGE:
+	case BOTH_PISTOLCHARGE_JANGO:
+	case BOTH_PISTOLCHARGE_BEN:
+	case BOTH_2PISTOLRELOAD:
+	case BOTH_2PISTOLRELOAD_JANGO:
+	case BOTH_2PISTOLCHARGE:
+	case BOTH_2PISTOLCHARGE_JANGO:
+		return qtrue;
+	default:
+		return qfalse;
 	}
 }
 
@@ -28048,8 +29246,9 @@ void PM_BeginWeaponChange(const int weapon)
 		return;
 	}
 
-	// Already dropping a weapon
-	if (pm->ps->weaponstate == WEAPON_DROPPING)
+	// Already dropping a weapon, or reloading it (as SP; the state itself holds players only where SP's weapon rules count)
+	if (pm->ps->weaponstate == WEAPON_DROPPING || PM_Reloads() || pm->ps->weaponstate == WEAPON_RELOADING
+		&& (pm->ps->clientNum >= MAX_CLIENTS || BG_MissionWeaponsSP()))
 	{
 		return;
 	}
@@ -28118,7 +29317,8 @@ void PM_BeginWeaponChange(const int weapon)
 	{
 		if (!(pm->ps->eFlags & EF_HELD_BY_WAMPA)
 			&& (!gent || !G_IsRidingVehicle(gent))
-			&& (!gcl || !PM_InLedgeMove(gcl->ps.torsoAnim)))
+			&& (!gcl || !PM_InLedgeMove(gcl->ps.torsoAnim))
+			&& !PM_FourArmsKeepTorso(pm->ps->weapon))
 		{
 			PM_SetAnim(pm, SETANIM_TORSO, TORSO_DROPWEAP1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 		}
@@ -28722,7 +29922,8 @@ static void PM_FinishWeaponChange()
 				if (pm->ps->weapon != WP_THERMAL
 					&& pm->ps->weapon != WP_TRIP_MINE
 					&& pm->ps->weapon != WP_DET_PACK
-					&& !G_IsRidingVehicle(pm->gent))
+					&& !G_IsRidingVehicle(pm->gent)
+					&& !PM_FourArmsKeepTorso(weapon))
 				{
 					PM_SetAnim(pm, SETANIM_TORSO, TORSO_RAISEWEAP1, SETANIM_FLAG_HOLD);
 				}
@@ -28963,21 +30164,29 @@ static int PM_ReadyPoseForSaberAnimLevelDucked(void)
 	{
 		pm->ps->BlasterAttackChainCount = BLASTERMISHAPLEVEL_NONE; // SP's guns: the next one is cool (cg_weapons.cpp CG_Weapon_f)
 	}
-	if (!PM_InLedgeMove(pm->ps->torsoAnim))
+	if (!PM_InLedgeMove(pm->ps->torsoAnim) && !PM_FourArmsKeepTorso(pm->ps->weapon))
 	{// (SP: not over a ledge clip - a weapon changed while he hangs or climbs)
-		PM_SetAnim(SETANIM_TORSO, TORSO_DROPWEAP1, SETANIM_FLAG_OVERRIDE);
+		PM_SetAnim(SETANIM_TORSO, TORSO_DROPWEAP1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 	}
 
-	// SP PM_BeginWeaponChange: switching away from the saber plays the put-away twirl when the twirls are on
-	// (g_noIgniteTwirl 0) - not riding, not over a ledge clip, not running (SP: the characters with their own
-	// put-away skip it then, and the others' run keeps the torso). Holding block never gets here. 2026-12-16
-	if (pm->ps->weapon == WP_SABER && weapon != WP_SABER && !g_noIgniteTwirl.integer && !pm->ps->m_iVehicleNum
+	// SP PM_BeginWeaponChange: switching away from the saber puts it away when the twirls are on (g_noIgniteTwirl 0) - not
+	// riding, not over a ledge clip, not running. The upper body drops the weapon meanwhile, so only the legs of a saber
+	// stance play it. Holding block never gets here
+	if (pm->ps->weapon == WP_SABER && weapon != WP_SABER && !g_noIgniteTwirl.integer && PM_HandsFree()
 		&& !PM_InLedgeMove(pm->ps->legsAnim) && !PM_InLedgeMove(pm->ps->torsoAnim) && !PM_RunningAnim(pm->ps->legsAnim))
 	{
 		PM_SetSaberMove(LS_PUTAWAY);
 	}
 
 	BG_ClearRocketLock(pm->ps);
+
+	if (pm->ps->weapon == WP_SABER && weapon != WP_SABER && !pm->ps->saberInFlight && !BG_SabersOff(pm->ps))
+	{// as SP: the blade goes out now, not when he has the gun in his hand. (With a gun it counts as lit, PM_Weapon: he takes it out lit)
+#ifdef _GAME
+		G_Sound(&g_entities[pm->ps->clientNum], CHAN_WEAPON, G_SoundIndex("sound/weapons/saber/saberoffquick.wav"));
+#endif
+		pm->ps->saberHolstered = 2;
+	}
 }
 
 /*
@@ -28987,9 +30196,6 @@ PM_FinishWeaponChange
 */
 void PM_FinishWeaponChange(void)
 {
-	const saberInfo_t* saber1 = BG_MySaber(pm->ps->clientNum, 0);
-	const qboolean is_holding_block_button = ((pm->ps->ManualBlockingFlags & (1 << MBF_HOLDINGBLOCK)) != 0) ? qtrue : qfalse;
-
 	int weapon = pm->cmd.weapon;
 	if (weapon < WP_NONE || weapon >= WP_NUM_OWNABLE_WEAPONS)
 	{
@@ -29062,131 +30268,30 @@ void PM_FinishWeaponChange(void)
 				pm->ps->saberHolstered = 2;
 			}
 		}
-		else if (!pm->ps->saberInFlight && !BG_FullBodyEmoteAnim(pm->ps->torsoAnim))
+		else if (!pm->ps->saberInFlight && !BG_FullBodyEmoteAnim(pm->ps->torsoAnim)
+			&& PM_HandsFree() && !PM_InLedgeMove(pm->ps->legsAnim) && !PM_InLedgeMove(pm->ps->torsoAnim))
 		{
-#ifdef _CGAME
-			{
-#else
-			//have saber(s)
-			if (g_entities[pm->ps->clientNum].r.svFlags & SVF_BOT || pm_entSelf->s.eType == ET_NPC)
-			{
-				// Some special bot stuff.
-				PM_SetSaberMove(LS_DRAW);
-			}
-			else
-			{
-#endif
-				if (!g_noIgniteTwirl.integer &&
-					BG_SaberSprintAnim(pm->ps->legsAnim))
-				{// twirl if we are sprinting
-					if (pm->ps->groundEntityNum == ENTITYNUM_NONE
-						|| in_camera)
-					{
-						switch (pm->ps->fd.saberAnimLevel)
-						{
-						case SS_DUAL:
-							PM_SetAnim(SETANIM_TORSO, BOTH_GRIEVOUS_SABERON, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-							break;
-						case SS_STAFF:
-							PM_SetAnim(SETANIM_TORSO, BOTH_SABER_BACKHAND_IGNITION, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-							break;
-						case SS_NONE:
-						case SS_FAST:
-						case SS_MEDIUM:
-						case SS_STRONG:
-						case SS_TAVION:
-						case SS_DESANN:
-							PM_SetAnim(SETANIM_TORSO, BOTH_STAND1TO2, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-							break;
-						default:
-							PM_SetAnim(SETANIM_TORSO, BOTH_STAND1TO2, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-							break;
-						}
-					}
-				}
-				else if (!g_noIgniteTwirl.integer && !is_holding_block_button &&
-					!PM_InLedgeMove(pm->ps->legsAnim) &&
-					!PM_InLedgeMove(pm->ps->torsoAnim))
-				{// twirl if we aren't already doing a ledge move
-					switch (pm->ps->fd.saberAnimLevel)
-					{
-					case SS_DUAL:
-						PM_SetAnim(SETANIM_TORSO, BOTH_S1_S6, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						break;
-					case SS_STAFF:
-						PM_SetAnim(SETANIM_TORSO, BOTH_S1_S7, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						break;
-					case SS_NONE:
-					case SS_FAST:
-					case SS_MEDIUM:
-					case SS_STRONG:
-					case SS_TAVION:
-					case SS_DESANN:
-						if (pm_entSelf->s.botclass == BCLASS_DOOKU || saber1 && saber1->type == SABER_SINGLE_DOOKU)
-						{
-							PM_SetAnim(SETANIM_TORSO, BOTH_DOOKU_SMALLDRAW, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						}
-						else if (pm_entSelf->s.botclass == BCLASS_YODA ||
-							saber1 && saber1->type == SABER_SINGLE_YODA ||
-							(saber1 && (saber1->type == SABER_SFX ||
-								saber1->type == SABER_SINGLE_REY)))
-						{
-							PM_SetAnim(SETANIM_TORSO, BOTH_SABER_IGNITION_JFA, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						}
-						else if (pm_entSelf->s.botclass == BCLASS_OBIWAN || saber1 && saber1->type == SABER_SINGLE_OBIWAN)
-						{
-							PM_SetAnim(SETANIM_TORSO, BOTH_SHOWOFF_OBI, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						}
-						else if (saber1 && (saber1->type == SABER_SINGLE_BACKHAND || saber1->type == SABER_SINGLE_ASBACKHAND))
-						{
-							PM_SetAnim(SETANIM_TORSO, BOTH_SABER_BACKHAND_IGNITION, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						}
-						else if (saber1 && saber1->type == SABER_UNSTABLE)
-						{
-							PM_SetAnim(SETANIM_TORSO, BOTH_SABERSTANCE_STANCE_ALT, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						}
-						else if (saber1 && (saber1->type == SABER_DUAL_GRIE || saber1->type == SABER_DUAL_GRIE4))
-						{
-							PM_SetAnim(SETANIM_TORSO, BOTH_GRIEVOUS_SABERON, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						}
-						else
-						{
-							PM_SetAnim(SETANIM_TORSO, BOTH_STAND1TO2, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						}
-						break;
-					default:
-						PM_SetAnim(SETANIM_TORSO, BOTH_STAND1TO2, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						break;
-					}
-				}
-				else if (!pm->ps->m_iVehicleNum
-					&& !PM_InLedgeMove(pm->ps->legsAnim)
-					&& !PM_InLedgeMove(pm->ps->torsoAnim))
-				{
-					// no twirl: the draw, as SP (it plays it on every switch to the saber, but riding). 2026-12-16
-					PM_SetSaberMove(LS_DRAW);
-				}
-			}
+			// as SP: the draw with every change to the saber, whatever g_noIgniteTwirl says
+			PM_SetSaberMove(LS_DRAW);
 		}
 	}
 	else
 	{
-		PM_SetAnim(SETANIM_TORSO, TORSO_RAISEWEAP1, SETANIM_FLAG_OVERRIDE);
-		if (pm->ps->saberMove == LS_PUTAWAY)
-		{// the put-away twirl ends with the switch: back to the ready move, as before it (2026-12-16)
+		// as SP: nothing to raise for the thermals, the trip mines and the det packs
+		if (weapon != WP_THERMAL && weapon != WP_TRIP_MINE && weapon != WP_DET_PACK && !PM_FourArmsKeepTorso(weapon))
+		{
+			// (with the attack held it comes at once: only the drop shows, PM_WeaponLightsaber)
+			PM_SetAnim(SETANIM_TORSO, TORSO_RAISEWEAP1, BG_UnstyleAnim(pm->ps->torsoAnim) == TORSO_DROPWEAP1 && pm->ps->weaponTime <= 0
+				? SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD | SETANIM_FLAG_HOLDLESS : SETANIM_FLAG_HOLD | SETANIM_FLAG_HOLDLESS);
+		}
+		if (pm->ps->weapon == WP_SABER)
+		{// the put-away twirl, or a swing he broke off, ends with the switch: back to the ready move, as before it (2026-12-16)
 			pm->ps->saberMove = LS_READY;
 		}
 	}
 	pm->ps->weapon = weapon;
 	pm->ps->weaponstate = WEAPON_RAISING;
-	if (pm->ps->weapon == WP_MELEE)
-	{
-		pm->ps->weaponTime += 500;
-	}
-	else
-	{
-		pm->ps->weaponTime += 250;
-	}
+	pm->ps->weaponTime += 250;
 }
 #endif
 
@@ -29347,6 +30452,13 @@ static qboolean PM_EnemyInFrontCloseRange(void)
 }
 
 #ifdef SP_GAME
+// (2026-12-26) General Grievous with four arms out and his sabers lit (g_grievous.c)
+static qboolean PM_FourArmsStance(void)
+{
+	return pm->gent && pm->gent->client && pm->gent->client->animationstyle == CS_GRIEVOUS4
+		&& g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1 && pm->ps->SaberActive() ? qtrue : qfalse;
+}
+
 static int PM_ReadyPoseForSaberAnimLevelNPC(void)
 {
 	int anim = BOTH_STAND2;
@@ -29376,6 +30488,11 @@ static int PM_ReadyPoseForSaberAnimLevelNPC(void)
 	if (pm->ps->saberAnimLevel == SS_BLASTER) // SS_BLASTER: NPCs use the BOTH_STAND2 stance (as SJE)
 	{
 		return BOTH_STAND2;
+	}
+
+	if (PM_FourArmsStance())
+	{
+		return BOTH_SABERDUAL_STANCE_JKA_GRIEV; // (as the player's, PM_ReadyPoseForSaberAnimLevel)
 	}
 
 	// SJE Mode 2 overrides JKA stance logic
@@ -30663,6 +31780,12 @@ int PM_ReadyPoseForSaberAnimLevel(void)
 		return anim;
 	}
 
+	// (2026-12-26) General Grievous with four sabers lit: the one stance for them (his BOTH_STAND1 is the one with none lit)
+	if (PM_FourArmsStance())
+	{
+		return BOTH_SABERDUAL_STANCE_JKA_GRIEV;
+	}
+
 	// Serenity Jedi Engine mode 2 overrides JKA stance table
 	if (g_SerenityJediEngineMode->integer == 2)
 	{
@@ -31138,12 +32261,7 @@ int PM_BlockingPoseForSaberAnimLevelSingleAMD(void)
 	// Start with the normal ready pose
 	int anim = PM_ReadyPoseForSaberAnimLevel();
 
-#ifdef SP_GAME
-	animFlags_t flags = PM_Animationstyletable(pm);
-#else
-	const animFlags_t flags = PM_Animationstyletable();
-	const qboolean realisticBlocking = PM_RealisticBlocking();
-#endif
+	const animFlags_t flags = SHR_PM_STYLEFLAGS;
 
 	// Explicit qboolean: is the player/NPC actively blocking + attacking?
 	const qboolean is_holding_block_button_and_attack = ((pm->ps->ManualBlockingFlags & (1 << MBF_HOLDINGBLOCKANDATTACK)) != 0) ? qtrue : qfalse;
@@ -31174,133 +32292,68 @@ int PM_BlockingPoseForSaberAnimLevelSingleAMD(void)
 			}
 			else
 			{
-#ifdef SP_GAME
-				if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+				if (SHR_PM_STYLES)
 				{
 					if (flags.isAnakin == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_ANI : BOTH_STAND_BLOCKING_ON_LEFT_ANI;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_ANI : BOTH_STAND_BLOCKING_ON_LEFT_ANI;
 					}
 					else if (flags.isBenKenobi == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_BEN;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_BEN;
 					}
 					else if (flags.isYoda == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_YODA;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_YODA;
 					}
 					else if (flags.isVader == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_VADER : BOTH_STAND_BLOCKING_ON_LEFT_VADER;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_VADER : BOTH_STAND_BLOCKING_ON_LEFT_VADER;
 					}
 					else if (flags.isObiWan == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_OBI : BOTH_STAND_BLOCKING_ON_LEFT;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_OBI : BOTH_STAND_BLOCKING_ON_LEFT;
 					}
 					else if (flags.isDarkForces2 == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_DF2 : BOTH_STAND_BLOCKING_ON_LEFT;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_DF2 : BOTH_STAND_BLOCKING_ON_LEFT;
 					}
 					else if (flags.isObiWanEP3 == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_OBI3 : BOTH_STAND_BLOCKING_ON_LEFT;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_OBI3 : BOTH_STAND_BLOCKING_ON_LEFT;
 					}
 					else if (flags.isKyloRen == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_REN : BOTH_STAND_BLOCKING_ON_LEFT;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_REN : BOTH_STAND_BLOCKING_ON_LEFT;
 					}
 					else if (flags.isGalenMarek == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_GALEN;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_GALEN;
 					}
 					else if (flags.isRey == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_REY : BOTH_STAND_BLOCKING_ON_LEFT_REY;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_REY : BOTH_STAND_BLOCKING_ON_LEFT_REY;
 					}
 					else if (flags.isCalKestis == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_CAL;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_CAL;
 					}
 					else if (flags.isGrievous == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_GRIEV;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_GRIEV;
 					}
 					else if (flags.isCountDooku == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_DOOKU;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_DOOKU;
 					}
 					else
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT;
 					}
 				}
 				else
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT;
-#else
-				if (PM_ANIMSTYLE_ACTIVE)
-				{
-					if (flags.isAnakin == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_ANI : BOTH_STAND_BLOCKING_ON_LEFT_ANI;
-					}
-					else if (flags.isBenKenobi == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_BEN;
-					}
-					else if (flags.isYoda == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_YODA;
-					}
-					else if (flags.isVader == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_VADER : BOTH_STAND_BLOCKING_ON_LEFT_VADER;
-					}
-					else if (flags.isObiWan == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_OBI : BOTH_STAND_BLOCKING_ON_LEFT;
-					}
-					else if (flags.isDarkForces2 == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_DF2 : BOTH_STAND_BLOCKING_ON_LEFT;
-					}
-					else if (flags.isObiWanEP3 == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_OBI3 : BOTH_STAND_BLOCKING_ON_LEFT;
-					}
-					else if (flags.isKyloRen == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_REN : BOTH_STAND_BLOCKING_ON_LEFT;
-					}
-					else if (flags.isGalenMarek == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_GALEN;
-					}
-					else if (flags.isRey == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_REY : BOTH_STAND_BLOCKING_ON_LEFT_REY;
-					}
-					else if (flags.isCalKestis == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_CAL;
-					}
-					else if (flags.isGrievous == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_GRIEV;
-					}
-					else if (flags.isCountDooku == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_DOOKU;
-					}
-					else
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT;
-					}
-				}
-				else
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT;
-#endif
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT;
 				}
 			}
 		}
@@ -31313,133 +32366,68 @@ int PM_BlockingPoseForSaberAnimLevelSingleAMD(void)
 			}
 			else
 			{
-#ifdef SP_GAME
-				if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+				if (SHR_PM_STYLES)
 				{
 					if (flags.isAnakin == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_ANI : BOTH_STAND_BLOCKING_ON_RIGHT_ANI;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_ANI : BOTH_STAND_BLOCKING_ON_RIGHT_ANI;
 					}
 					else if (flags.isBenKenobi == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_BEN;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_BEN;
 					}
 					else if (flags.isYoda == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_YODA;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_YODA;
 					}
 					else if (flags.isVader == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_VADER : BOTH_STAND_BLOCKING_ON_RIGHT_VADER;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_VADER : BOTH_STAND_BLOCKING_ON_RIGHT_VADER;
 					}
 					else if (flags.isObiWan == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_OBI : BOTH_STAND_BLOCKING_ON_RIGHT;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_OBI : BOTH_STAND_BLOCKING_ON_RIGHT;
 					}
 					else if (flags.isDarkForces2 == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_DF2 : BOTH_STAND_BLOCKING_ON_RIGHT;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_DF2 : BOTH_STAND_BLOCKING_ON_RIGHT;
 					}
 					else if (flags.isObiWanEP3 == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_OBI3 : BOTH_STAND_BLOCKING_ON_RIGHT;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_OBI3 : BOTH_STAND_BLOCKING_ON_RIGHT;
 					}
 					else if (flags.isKyloRen == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_REN : BOTH_STAND_BLOCKING_ON_RIGHT;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_REN : BOTH_STAND_BLOCKING_ON_RIGHT;
 					}
 					else if (flags.isGalenMarek == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_GALEN;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_GALEN;
 					}
 					else if (flags.isRey == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_REY : BOTH_STAND_BLOCKING_ON_RIGHT_REY;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_REY : BOTH_STAND_BLOCKING_ON_RIGHT_REY;
 					}
 					else if (flags.isCalKestis == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_CAL;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_CAL;
 					}
 					else if (flags.isGrievous == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_GRIEV;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_GRIEV;
 					}
 					else if (flags.isCountDooku == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_DOOKU;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_DOOKU;
 					}
 					else
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT;
 					}
 				}
 				else
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT;
-#else
-				if (PM_ANIMSTYLE_ACTIVE)
-				{
-					if (flags.isAnakin == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_ANI : BOTH_STAND_BLOCKING_ON_RIGHT_ANI;
-					}
-					else if (flags.isBenKenobi == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_BEN;
-					}
-					else if (flags.isYoda == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_YODA;
-					}
-					else if (flags.isVader == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_VADER : BOTH_STAND_BLOCKING_ON_RIGHT_VADER;
-					}
-					else if (flags.isObiWan == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_OBI : BOTH_STAND_BLOCKING_ON_RIGHT;
-					}
-					else if (flags.isDarkForces2 == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_DF2 : BOTH_STAND_BLOCKING_ON_RIGHT;
-					}
-					else if (flags.isObiWanEP3 == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_OBI3 : BOTH_STAND_BLOCKING_ON_RIGHT;
-					}
-					else if (flags.isKyloRen == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_REN : BOTH_STAND_BLOCKING_ON_RIGHT;
-					}
-					else if (flags.isGalenMarek == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_GALEN;
-					}
-					else if (flags.isRey == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_REY : BOTH_STAND_BLOCKING_ON_RIGHT_REY;
-					}
-					else if (flags.isCalKestis == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_CAL;
-					}
-					else if (flags.isGrievous == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_GRIEV;
-					}
-					else if (flags.isCountDooku == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_DOOKU;
-					}
-					else
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT;
-					}
-				}
-				else
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT;
-#endif
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT;
 				}
 			}
 		}
@@ -31452,141 +32440,72 @@ int PM_BlockingPoseForSaberAnimLevelSingleAMD(void)
 			}
 			else
 			{
-#ifdef SP_GAME
-				if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+				if (SHR_PM_STYLES)
 				{
 					if (flags.isAnakin == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_ANI : BOTH_STAND_BLOCKING_ON_BACK_ANI;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_ANI : BOTH_STAND_BLOCKING_ON_BACK_ANI;
 					}
 					else if (flags.isBenKenobi == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_BACK_BEN;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_BACK_BEN;
 					}
 					else if (flags.isYoda == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_BACK_YODA;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_BACK_YODA;
 					}
 					else if (flags.isVader == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_VADER : BOTH_STAND_BLOCKING_ON_BACK_VADER;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_VADER : BOTH_STAND_BLOCKING_ON_BACK_VADER;
 					}
 					else if (flags.isObiWan == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_OBI : BOTH_STAND_BLOCKING_ON_BACK;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_OBI : BOTH_STAND_BLOCKING_ON_BACK;
 					}
 					else if (flags.isDarkForces2 == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_DF2 : BOTH_STAND_BLOCKING_ON_BACK;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_DF2 : BOTH_STAND_BLOCKING_ON_BACK;
 					}
 					else if (flags.isObiWanEP3 == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_OBI3 : BOTH_STAND_BLOCKING_ON_BACK;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_OBI3 : BOTH_STAND_BLOCKING_ON_BACK;
 					}
 					else if (flags.isKyloRen == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_REN : BOTH_STAND_BLOCKING_ON_BACK;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_REN : BOTH_STAND_BLOCKING_ON_BACK;
 					}
 					else if (flags.isGalenMarek == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_BACK_GALEN;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_BACK_GALEN;
 					}
 					else if (flags.isRey == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_REY : BOTH_STAND_BLOCKING_ON_BACK_REY;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_REY : BOTH_STAND_BLOCKING_ON_BACK_REY;
 					}
 					else if (flags.isJango == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_BACK_JANGO;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_BACK_JANGO;
 					}
 					else if (flags.isCalKestis == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_BACK_CAL;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_BACK_CAL;
 					}
 					else if (flags.isGrievous == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_BACK_GRIEV;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_BACK_GRIEV;
 					}
 					else if (flags.isCountDooku == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_BACK_DOOKU;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_BACK_DOOKU;
 					}
 					else
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_BACK;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_BACK;
 					}
 				}
 				else
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_BACK;
-#else
-				if (PM_ANIMSTYLE_ACTIVE)
-				{
-					if (flags.isAnakin == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_ANI : BOTH_STAND_BLOCKING_ON_BACK_ANI;
-					}
-					else if (flags.isBenKenobi == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_BACK_BEN;
-					}
-					else if (flags.isYoda == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_BACK_YODA;
-					}
-					else if (flags.isVader == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_VADER : BOTH_STAND_BLOCKING_ON_BACK_VADER;
-					}
-					else if (flags.isObiWan == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_OBI : BOTH_STAND_BLOCKING_ON_BACK;
-					}
-					else if (flags.isDarkForces2 == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_DF2 : BOTH_STAND_BLOCKING_ON_BACK;
-					}
-					else if (flags.isObiWanEP3 == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_OBI3 : BOTH_STAND_BLOCKING_ON_BACK;
-					}
-					else if (flags.isKyloRen == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_REN : BOTH_STAND_BLOCKING_ON_BACK;
-					}
-					else if (flags.isGalenMarek == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_BACK_GALEN;
-					}
-					else if (flags.isRey == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_REY : BOTH_STAND_BLOCKING_ON_BACK_REY;
-					}
-					else if (flags.isJango == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_BACK_JANGO;
-					}
-					else if (flags.isCalKestis == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_BACK_CAL;
-					}
-					else if (flags.isGrievous == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_BACK_GRIEV;
-					}
-					else if (flags.isCountDooku == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_BACK_DOOKU;
-					}
-					else
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_BACK;
-					}
-				}
-				else
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_BACK;
-#endif
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_BACK;
 				}
 			}
 		}
@@ -31608,133 +32527,68 @@ int PM_BlockingPoseForSaberAnimLevelSingleAMD(void)
 			}
 			else
 			{
-#ifdef SP_GAME
-				if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+				if (SHR_PM_STYLES)
 				{
 					if (flags.isAnakin == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_ANI : BOTH_STAND_BLOCKING_ON_LEFT_ANI;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_ANI : BOTH_STAND_BLOCKING_ON_LEFT_ANI;
 					}
 					else if (flags.isBenKenobi == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_BEN;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_BEN;
 					}
 					else if (flags.isYoda == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_YODA;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_YODA;
 					}
 					else if (flags.isVader == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_VADER : BOTH_STAND_BLOCKING_ON_LEFT_VADER;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_VADER : BOTH_STAND_BLOCKING_ON_LEFT_VADER;
 					}
 					else if (flags.isObiWan == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_OBI : BOTH_STAND_BLOCKING_ON_LEFT;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_OBI : BOTH_STAND_BLOCKING_ON_LEFT;
 					}
 					else if (flags.isDarkForces2 == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_DF2 : BOTH_STAND_BLOCKING_ON_LEFT;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_DF2 : BOTH_STAND_BLOCKING_ON_LEFT;
 					}
 					else if (flags.isObiWanEP3 == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_OBI3 : BOTH_STAND_BLOCKING_ON_LEFT;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_OBI3 : BOTH_STAND_BLOCKING_ON_LEFT;
 					}
 					else if (flags.isKyloRen == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_REN : BOTH_STAND_BLOCKING_ON_LEFT;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_REN : BOTH_STAND_BLOCKING_ON_LEFT;
 					}
 					else if (flags.isGalenMarek == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_GALEN;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_GALEN;
 					}
 					else if (flags.isRey == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_REY : BOTH_STAND_BLOCKING_ON_LEFT_REY;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_REY : BOTH_STAND_BLOCKING_ON_LEFT_REY;
 					}
 					else if (flags.isCalKestis == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_CAL;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_CAL;
 					}
 					else if (flags.isGrievous == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_GRIEV;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_GRIEV;
 					}
 					else if (flags.isCountDooku == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_DOOKU;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_DOOKU;
 					}
 					else
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT;
 					}
 				}
 				else
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT;
-#else
-				if (PM_ANIMSTYLE_ACTIVE)
-				{
-					if (flags.isAnakin == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_ANI : BOTH_STAND_BLOCKING_ON_LEFT_ANI;
-					}
-					else if (flags.isBenKenobi == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_BEN;
-					}
-					else if (flags.isYoda == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_YODA;
-					}
-					else if (flags.isVader == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_VADER : BOTH_STAND_BLOCKING_ON_LEFT_VADER;
-					}
-					else if (flags.isObiWan == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_OBI : BOTH_STAND_BLOCKING_ON_LEFT;
-					}
-					else if (flags.isDarkForces2 == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_DF2 : BOTH_STAND_BLOCKING_ON_LEFT;
-					}
-					else if (flags.isObiWanEP3 == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_OBI3 : BOTH_STAND_BLOCKING_ON_LEFT;
-					}
-					else if (flags.isKyloRen == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_REN : BOTH_STAND_BLOCKING_ON_LEFT;
-					}
-					else if (flags.isGalenMarek == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_GALEN;
-					}
-					else if (flags.isRey == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_REY : BOTH_STAND_BLOCKING_ON_LEFT_REY;
-					}
-					else if (flags.isCalKestis == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_CAL;
-					}
-					else if (flags.isGrievous == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_GRIEV;
-					}
-					else if (flags.isCountDooku == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_DOOKU;
-					}
-					else
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT;
-					}
-				}
-				else
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT;
-#endif
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT;
 				}
 			}
 		}
@@ -31747,133 +32601,68 @@ int PM_BlockingPoseForSaberAnimLevelSingleAMD(void)
 			}
 			else
 			{
-#ifdef SP_GAME
-				if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+				if (SHR_PM_STYLES)
 				{
 					if (flags.isAnakin == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_ANI : BOTH_STAND_BLOCKING_ON_RIGHT_ANI;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_ANI : BOTH_STAND_BLOCKING_ON_RIGHT_ANI;
 					}
 					else if (flags.isBenKenobi == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_BEN;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_BEN;
 					}
 					else if (flags.isYoda == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_YODA;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_YODA;
 					}
 					else if (flags.isVader == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_VADER : BOTH_STAND_BLOCKING_ON_RIGHT_VADER;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_VADER : BOTH_STAND_BLOCKING_ON_RIGHT_VADER;
 					}
 					else if (flags.isObiWan == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_OBI : BOTH_STAND_BLOCKING_ON_RIGHT;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_OBI : BOTH_STAND_BLOCKING_ON_RIGHT;
 					}
 					else if (flags.isDarkForces2 == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_DF2 : BOTH_STAND_BLOCKING_ON_RIGHT;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_DF2 : BOTH_STAND_BLOCKING_ON_RIGHT;
 					}
 					else if (flags.isObiWanEP3 == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_OBI3 : BOTH_STAND_BLOCKING_ON_RIGHT;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_OBI3 : BOTH_STAND_BLOCKING_ON_RIGHT;
 					}
 					else if (flags.isKyloRen == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_REN : BOTH_STAND_BLOCKING_ON_RIGHT;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_REN : BOTH_STAND_BLOCKING_ON_RIGHT;
 					}
 					else if (flags.isGalenMarek == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_GALEN;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_GALEN;
 					}
 					else if (flags.isRey == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_REY : BOTH_STAND_BLOCKING_ON_RIGHT_REY;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_REY : BOTH_STAND_BLOCKING_ON_RIGHT_REY;
 					}
 					else if (flags.isCalKestis == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_CAL;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_CAL;
 					}
 					else if (flags.isGrievous == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_GRIEV;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_GRIEV;
 					}
 					else if (flags.isCountDooku == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_DOOKU;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_DOOKU;
 					}
 					else
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT;
 					}
 				}
 				else
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT;
-#else
-				if (PM_ANIMSTYLE_ACTIVE)
-				{
-					if (flags.isAnakin == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_ANI : BOTH_STAND_BLOCKING_ON_RIGHT_ANI;
-					}
-					else if (flags.isBenKenobi == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_BEN;
-					}
-					else if (flags.isYoda == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_YODA;
-					}
-					else if (flags.isVader == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_VADER : BOTH_STAND_BLOCKING_ON_RIGHT_VADER;
-					}
-					else if (flags.isObiWan == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_OBI : BOTH_STAND_BLOCKING_ON_RIGHT;
-					}
-					else if (flags.isDarkForces2 == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_DF2 : BOTH_STAND_BLOCKING_ON_RIGHT;
-					}
-					else if (flags.isObiWanEP3 == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_OBI3 : BOTH_STAND_BLOCKING_ON_RIGHT;
-					}
-					else if (flags.isKyloRen == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_REN : BOTH_STAND_BLOCKING_ON_RIGHT;
-					}
-					else if (flags.isGalenMarek == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_GALEN;
-					}
-					else if (flags.isRey == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_REY : BOTH_STAND_BLOCKING_ON_RIGHT_REY;
-					}
-					else if (flags.isCalKestis == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_CAL;
-					}
-					else if (flags.isGrievous == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_GRIEV;
-					}
-					else if (flags.isCountDooku == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_DOOKU;
-					}
-					else
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT;
-					}
-				}
-				else
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT;
-#endif
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT;
 				}
 			}
 		}
@@ -31886,133 +32675,68 @@ int PM_BlockingPoseForSaberAnimLevelSingleAMD(void)
 			}
 			else
 			{
-#ifdef SP_GAME
-				if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+				if (SHR_PM_STYLES)
 				{
 					if (flags.isAnakin == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_ANI : BOTH_STAND_BLOCKING_ON_FORWARD_ANI;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_ANI : BOTH_STAND_BLOCKING_ON_FORWARD_ANI;
 					}
 					else if (flags.isBenKenobi == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_FORWARD_BEN;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_FORWARD_BEN;
 					}
 					else if (flags.isYoda == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_FORWARD_YODA;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_FORWARD_YODA;
 					}
 					else if (flags.isVader == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_VADER : BOTH_STAND_BLOCKING_ON_FORWARD_VADER;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_VADER : BOTH_STAND_BLOCKING_ON_FORWARD_VADER;
 					}
 					else if (flags.isObiWan == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_OBI : BOTH_STAND_BLOCKING_ON_FORWARD;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_OBI : BOTH_STAND_BLOCKING_ON_FORWARD;
 					}
 					else if (flags.isDarkForces2 == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_DF2 : BOTH_STAND_BLOCKING_ON_FORWARD;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_DF2 : BOTH_STAND_BLOCKING_ON_FORWARD;
 					}
 					else if (flags.isObiWanEP3 == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_OBI3 : BOTH_STAND_BLOCKING_ON_FORWARD;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_OBI3 : BOTH_STAND_BLOCKING_ON_FORWARD;
 					}
 					else if (flags.isKyloRen == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_REN : BOTH_STAND_BLOCKING_ON_FORWARD;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_REN : BOTH_STAND_BLOCKING_ON_FORWARD;
 					}
 					else if (flags.isGalenMarek == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_FORWARD_GALEN;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_FORWARD_GALEN;
 					}
 					else if (flags.isRey == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_REY : BOTH_STAND_BLOCKING_ON_FORWARD_REY;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_REY : BOTH_STAND_BLOCKING_ON_FORWARD_REY;
 					}
 					else if (flags.isCalKestis == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_FORWARD_CAL;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_FORWARD_CAL;
 					}
 					else if (flags.isGrievous == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_FORWARD_GRIEV;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_FORWARD_GRIEV;
 					}
 					else if (flags.isCountDooku == qtrue)
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_FORWARD_DOOKU;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_FORWARD_DOOKU;
 					}
 					else
 					{
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_FORWARD;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_FORWARD;
 					}
 				}
 				else
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_FORWARD;
-#else
-				if (PM_ANIMSTYLE_ACTIVE)
-				{
-					if (flags.isAnakin == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_ANI : BOTH_STAND_BLOCKING_ON_FORWARD_ANI;
-					}
-					else if (flags.isBenKenobi == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_FORWARD_BEN;
-					}
-					else if (flags.isYoda == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_FORWARD_YODA;
-					}
-					else if (flags.isVader == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_VADER : BOTH_STAND_BLOCKING_ON_FORWARD_VADER;
-					}
-					else if (flags.isObiWan == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_OBI : BOTH_STAND_BLOCKING_ON_FORWARD;
-					}
-					else if (flags.isDarkForces2 == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_DF2 : BOTH_STAND_BLOCKING_ON_FORWARD;
-					}
-					else if (flags.isObiWanEP3 == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_OBI3 : BOTH_STAND_BLOCKING_ON_FORWARD;
-					}
-					else if (flags.isKyloRen == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_REN : BOTH_STAND_BLOCKING_ON_FORWARD;
-					}
-					else if (flags.isGalenMarek == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_FORWARD_GALEN;
-					}
-					else if (flags.isRey == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_REY : BOTH_STAND_BLOCKING_ON_FORWARD_REY;
-					}
-					else if (flags.isCalKestis == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_FORWARD_CAL;
-					}
-					else if (flags.isGrievous == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_FORWARD_GRIEV;
-					}
-					else if (flags.isCountDooku == qtrue)
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_FORWARD_DOOKU;
-					}
-					else
-					{
-						anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_FORWARD;
-					}
-				}
-				else
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_FORWARD;
-#endif
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_FORWARD;
 				}
 			}
 		}
@@ -32033,133 +32757,68 @@ int PM_BlockingPoseForSaberAnimLevelSingleAMD(void)
 		}
 		else
 		{
-#ifdef SP_GAME
-			if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+			if (SHR_PM_STYLES)
 			{
 				if (flags.isAnakin == qtrue)
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_ANI : BOTH_STAND_BLOCKING_ON_LEFT_ANI;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_ANI : BOTH_STAND_BLOCKING_ON_LEFT_ANI;
 				}
 				else if (flags.isBenKenobi == qtrue)
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_BEN;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_BEN;
 				}
 				else if (flags.isYoda == qtrue)
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_YODA;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_YODA;
 				}
 				else if (flags.isVader == qtrue)
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_VADER : BOTH_STAND_BLOCKING_ON_LEFT_VADER;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_VADER : BOTH_STAND_BLOCKING_ON_LEFT_VADER;
 				}
 				else if (flags.isObiWan == qtrue)
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_OBI : BOTH_STAND_BLOCKING_ON_LEFT;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_OBI : BOTH_STAND_BLOCKING_ON_LEFT;
 				}
 				else if (flags.isDarkForces2 == qtrue)
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_DF2 : BOTH_STAND_BLOCKING_ON_LEFT;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_DF2 : BOTH_STAND_BLOCKING_ON_LEFT;
 				}
 				else if (flags.isObiWanEP3 == qtrue)
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_OBI3 : BOTH_STAND_BLOCKING_ON_LEFT;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_OBI3 : BOTH_STAND_BLOCKING_ON_LEFT;
 				}
 				else if (flags.isKyloRen == qtrue)
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_REN : BOTH_STAND_BLOCKING_ON_LEFT;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_REN : BOTH_STAND_BLOCKING_ON_LEFT;
 				}
 				else if (flags.isGalenMarek == qtrue)
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_GALEN;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_GALEN;
 				}
 				else if (flags.isRey == qtrue)
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_REY : BOTH_STAND_BLOCKING_ON_LEFT_REY;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_REY : BOTH_STAND_BLOCKING_ON_LEFT_REY;
 				}
 				else if (flags.isCalKestis == qtrue)
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_CAL;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_CAL;
 				}
 				else if (flags.isGrievous == qtrue)
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_GRIEV;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_GRIEV;
 				}
 				else if (flags.isCountDooku == qtrue)
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_DOOKU;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_DOOKU;
 				}
 				else
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT;
 				}
 			}
 			else
 			{
-				anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT;
-#else
-			if (PM_ANIMSTYLE_ACTIVE)
-			{
-				if (flags.isAnakin == qtrue)
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_ANI : BOTH_STAND_BLOCKING_ON_LEFT_ANI;
-				}
-				else if (flags.isBenKenobi == qtrue)
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_BEN;
-				}
-				else if (flags.isYoda == qtrue)
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_YODA;
-				}
-				else if (flags.isVader == qtrue)
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_VADER : BOTH_STAND_BLOCKING_ON_LEFT_VADER;
-				}
-				else if (flags.isObiWan == qtrue)
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_OBI : BOTH_STAND_BLOCKING_ON_LEFT;
-				}
-				else if (flags.isDarkForces2 == qtrue)
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_DF2 : BOTH_STAND_BLOCKING_ON_LEFT;
-				}
-				else if (flags.isObiWanEP3 == qtrue)
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_OBI3 : BOTH_STAND_BLOCKING_ON_LEFT;
-				}
-				else if (flags.isKyloRen == qtrue)
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_REN : BOTH_STAND_BLOCKING_ON_LEFT;
-				}
-				else if (flags.isGalenMarek == qtrue)
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_GALEN;
-				}
-				else if (flags.isRey == qtrue)
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_REY : BOTH_STAND_BLOCKING_ON_LEFT_REY;
-				}
-				else if (flags.isCalKestis == qtrue)
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_CAL;
-				}
-				else if (flags.isGrievous == qtrue)
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_GRIEV;
-				}
-				else if (flags.isCountDooku == qtrue)
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT_DOOKU;
-				}
-				else
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT;
-				}
-			}
-			else
-			{
-				anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT;
-#endif
+				anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_LEFT;
 			}
 		}
 
@@ -32175,69 +32834,68 @@ int PM_BlockingPoseForSaberAnimLevelSingleAMD(void)
 		}
 		else
 		{
-#ifdef SP_GAME
-			if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+			if (SHR_PM_STYLES)
 			{
 				if (flags.isAnakin == qtrue)
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_ANI : BOTH_STAND_BLOCKING_ON_RIGHT_ANI;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_ANI : BOTH_STAND_BLOCKING_ON_RIGHT_ANI;
 				}
 				else if (flags.isBenKenobi == qtrue)
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_BEN;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_BEN;
 				}
 				else if (flags.isYoda == qtrue)
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_YODA;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_YODA;
 				}
 				else if (flags.isVader == qtrue)
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_VADER : BOTH_STAND_BLOCKING_ON_RIGHT_VADER;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_VADER : BOTH_STAND_BLOCKING_ON_RIGHT_VADER;
 				}
 				else if (flags.isObiWan == qtrue)
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_OBI : BOTH_STAND_BLOCKING_ON_RIGHT;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_OBI : BOTH_STAND_BLOCKING_ON_RIGHT;
 				}
 				else if (flags.isDarkForces2 == qtrue)
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_DF2 : BOTH_STAND_BLOCKING_ON_RIGHT;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_DF2 : BOTH_STAND_BLOCKING_ON_RIGHT;
 				}
 				else if (flags.isObiWanEP3 == qtrue)
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_OBI3 : BOTH_STAND_BLOCKING_ON_RIGHT;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_OBI3 : BOTH_STAND_BLOCKING_ON_RIGHT;
 				}
 				else if (flags.isKyloRen == qtrue)
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_REN : BOTH_STAND_BLOCKING_ON_RIGHT;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_REN : BOTH_STAND_BLOCKING_ON_RIGHT;
 				}
 				else if (flags.isGalenMarek == qtrue)
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_GALEN;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_GALEN;
 				}
 				else if (flags.isRey == qtrue)
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_REY : BOTH_STAND_BLOCKING_ON_RIGHT_REY;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_REY : BOTH_STAND_BLOCKING_ON_RIGHT_REY;
 				}
 				else if (flags.isCalKestis == qtrue)
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_CAL;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_CAL;
 				}
 				else if (flags.isGrievous == qtrue)
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_GRIEV;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_GRIEV;
 				}
 				else if (flags.isCountDooku == qtrue)
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_DOOKU;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_DOOKU;
 				}
 				else
 				{
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT;
 				}
 			}
 			else
 			{
-				anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT;
+				anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT;
 			}
 		}
 
@@ -32251,14 +32909,14 @@ int PM_BlockingPoseForSaberAnimLevelSingleAMD(void)
 	if (is_holding_block_button_and_attack == qtrue)
 	{
 		// Lightning override → always top block
-		if (g_entities[pm->ps->clientNum].client->IsBlockingLightning == qtrue)
+		if (SHR_PM_BLOCKSLIGHTNING)
 		{
 			anim = BOTH_P1_S1_T__MD;
 			return anim;
 		}
 
 		// Cosmetic mode OFF → JKA top block when walking
-		if (g_RealisticBlockingMode->integer != 0)
+		if (SHR_PM_REALBLOCKING)
 		{
 			if ((pm->cmd.buttons & BUTTON_WALKING) != 0)
 			{
@@ -32266,102 +32924,8 @@ int PM_BlockingPoseForSaberAnimLevelSingleAMD(void)
 			}
 			else
 			{
-				if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+				if (SHR_PM_STYLES)
 				{
-#else
-			if (PM_ANIMSTYLE_ACTIVE)
-			{
-				if (flags.isAnakin == qtrue)
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_ANI : BOTH_STAND_BLOCKING_ON_RIGHT_ANI;
-				}
-				else if (flags.isBenKenobi == qtrue)
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_BEN;
-				}
-				else if (flags.isYoda == qtrue)
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_YODA;
-				}
-				else if (flags.isVader == qtrue)
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_VADER : BOTH_STAND_BLOCKING_ON_RIGHT_VADER;
-				}
-				else if (flags.isObiWan == qtrue)
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_OBI : BOTH_STAND_BLOCKING_ON_RIGHT;
-				}
-				else if (flags.isDarkForces2 == qtrue)
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_DF2 : BOTH_STAND_BLOCKING_ON_RIGHT;
-				}
-				else if (flags.isObiWanEP3 == qtrue)
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_OBI3 : BOTH_STAND_BLOCKING_ON_RIGHT;
-				}
-				else if (flags.isKyloRen == qtrue)
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_REN : BOTH_STAND_BLOCKING_ON_RIGHT;
-				}
-				else if (flags.isGalenMarek == qtrue)
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_GALEN;
-				}
-				else if (flags.isRey == qtrue)
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_REY : BOTH_STAND_BLOCKING_ON_RIGHT_REY;
-				}
-				else if (flags.isCalKestis == qtrue)
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_CAL;
-				}
-				else if (flags.isGrievous == qtrue)
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_GRIEV;
-				}
-				else if (flags.isCountDooku == qtrue)
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT_DOOKU;
-				}
-				else
-				{
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT;
-				}
-			}
-			else
-			{
-				anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_RIGHT;
-			}
-		}
-
-		return anim;
-	}
-
-	// ==================================================================
-	// STANDING STILL - NO LEFT/RIGHT MOVEMENT
-	// ==================================================================
-
-	if (is_holding_block_button_and_attack == qtrue)
-	{
-		// Lightning override -> always top block
-		if (PM_IsBlockingLightning())
-		{
-			anim = BOTH_P1_S1_T__MD;
-			return anim;
-		}
-
-		// Cosmetic mode OFF -> JKA top block when walking
-		if (realisticBlocking)
-		{
-			if ((pm->cmd.buttons & BUTTON_WALKING) != 0)
-			{
-				anim = BOTH_P1_S1_T_; // JKA top block
-			}
-			else
-			{
-				if (PM_ANIMSTYLE_ACTIVE)
-				{
-#endif
 					if (flags.isAnakin == qtrue)
 					{
 						anim = BOTH_STAND_BLOCKING_ON_ANI; // new method
@@ -32417,153 +32981,79 @@ int PM_BlockingPoseForSaberAnimLevelSingleAMD(void)
 	}
 	else
 	{// must be just holding the block button now
-#ifdef SP_GAME
-		if (g_RealisticBlockingMode->integer != 0)
+		if (SHR_PM_REALBLOCKING)
 		{// Cosmetic mode OFF
-			if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+			if (SHR_PM_STYLES)
 			{
 				if (flags.isAnakin == qtrue)
 				{
 					// Pressing block only
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_ANI : BOTH_STAND_BLOCKING_ON_ANI;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_ANI : BOTH_STAND_BLOCKING_ON_ANI;
 				}
 				else if (flags.isBenKenobi == qtrue)
 				{
 					// Pressing block only
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_SABERFAST_STANCE_JKA_BEN;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_SABERFAST_STANCE_JKA_BEN;
 				}
 				else if (flags.isYoda == qtrue)
 				{
 					// Pressing block only
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_SABERTAVION_STANCE_JKA_YODA;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_SABERTAVION_STANCE_JKA_YODA;
 				}
 				else if (flags.isVader == qtrue)
 				{
 					// Pressing block only
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_VADER : BOTH_STAND_BLOCKING_ON_VADER;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_VADER : BOTH_STAND_BLOCKING_ON_VADER;
 				}
 				else if (flags.isObiWan == qtrue)
 				{
 					// Pressing block only
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_OBI : BOTH_STAND_BLOCKING_ON;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_OBI : BOTH_STAND_BLOCKING_ON;
 				}
 				else if (flags.isDarkForces2 == qtrue)
 				{
 					// Pressing block only
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_DF2 : BOTH_STAND_BLOCKING_ON;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_DF2 : BOTH_STAND_BLOCKING_ON;
 				}
 				else if (flags.isObiWanEP3 == qtrue)
 				{
 					// Pressing block only
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_OBI3 : BOTH_STAND_BLOCKING_ON;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_OBI3 : BOTH_STAND_BLOCKING_ON;
 				}
 				else if (flags.isKyloRen == qtrue)
 				{
 					// Pressing block only
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_REN : BOTH_STAND_BLOCKING_ON;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_REN : BOTH_STAND_BLOCKING_ON;
 				}
 				else if (flags.isGalenMarek == qtrue)
 				{
 					// Pressing block only
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_GALEN;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_GALEN;
 				}
 				else if (flags.isRey == qtrue)
 				{
 					// Pressing block only
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_REY : BOTH_STAND_BLOCKING_ON_REY;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_REY : BOTH_STAND_BLOCKING_ON_REY;
 				}
 				else if (flags.isJango == qtrue)
 				{
 					// Pressing block only
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_JANGO;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_JANGO;
 				}
 				else if (flags.isCalKestis == qtrue)
 				{
 					// Pressing block only
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_CAL;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_CAL;
 				}
 				else if (flags.isGrievous == qtrue)
 				{
 					// Pressing block only
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_GRIEV;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_GRIEV;
 				}
 				else if (flags.isCountDooku == qtrue)
 				{
 					// Pressing block only
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_DOOKU;
-#else
-		if (PM_ANIMSTYLE_ACTIVE)
-		{
-			if (flags.isAnakin == qtrue)
-			{
-				// Pressing block only
-				anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_ANI : BOTH_STAND_BLOCKING_ON_ANI;
-			}
-			else if (flags.isBenKenobi == qtrue)
-			{
-				// Pressing block only
-				anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_SABERFAST_STANCE_JKA_BEN;
-			}
-			else if (flags.isYoda == qtrue)
-			{
-				// Pressing block only
-				anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_SABERTAVION_STANCE_JKA_YODA;
-			}
-			else if (flags.isVader == qtrue)
-			{
-				// Pressing block only
-				anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_VADER : BOTH_STAND_BLOCKING_ON_VADER;
-			}
-			else if (flags.isObiWan == qtrue)
-			{
-				// Pressing block only
-				anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_OBI : BOTH_STAND_BLOCKING_ON;
-			}
-			else if (flags.isDarkForces2 == qtrue)
-			{
-				// Pressing block only
-				anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_DF2 : BOTH_STAND_BLOCKING_ON;
-			}
-			else if (flags.isObiWanEP3 == qtrue)
-			{
-				// Pressing block only
-				anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_OBI3 : BOTH_STAND_BLOCKING_ON;
-			}
-			else if (flags.isKyloRen == qtrue)
-			{
-				// Pressing block only
-				anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_REN : BOTH_STAND_BLOCKING_ON;
-			}
-			else if (flags.isGalenMarek == qtrue)
-			{
-				// Pressing block only
-				anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_GALEN;
-			}
-			else if (flags.isRey == qtrue)
-			{
-				// Pressing block only
-				anim = realisticBlocking ? BOTH_SABERSINGLECROUCH_REY : BOTH_STAND_BLOCKING_ON_REY;
-			}
-			else if (flags.isJango == qtrue)
-			{
-				// Pressing block only
-				anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_JANGO;
-			}
-			else if (flags.isCalKestis == qtrue)
-			{
-				// Pressing block only
-				anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_CAL;
-			}
-			else if (flags.isGrievous == qtrue)
-			{
-				// Pressing block only
-				anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_GRIEV;
-			}
-			else if (flags.isCountDooku == qtrue)
-			{
-				// Pressing block only
-				anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_DOOKU;
-#endif
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_DOOKU;
 				}
 				else
 				{// new sje stances 2027
@@ -32572,87 +33062,56 @@ int PM_BlockingPoseForSaberAnimLevelSingleAMD(void)
 						switch (pm->ps->SHR_saberAnimLevel)
 						{
 						case SS_FAST:
-#ifdef SP_GAME
-							anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_STAND_BLOCKING_ON : BOTH_SABERFAST_STANCE_JKA;
+							anim = SHR_PM_REALBLOCKING ? BOTH_STAND_BLOCKING_ON : BOTH_SABERFAST_STANCE_JKA;
 							break;
 						case SS_TAVION:
-							anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_STAND_BLOCKING_ON : BOTH_SABERTAVION_STANCE;
+							anim = SHR_PM_REALBLOCKING ? BOTH_STAND_BLOCKING_ON : BOTH_SABERTAVION_STANCE;
 							break;
 						case SS_STRONG:
-							anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_STAND_BLOCKING_ON : BOTH_SABERSLOW_STANCE;
+							anim = SHR_PM_REALBLOCKING ? BOTH_STAND_BLOCKING_ON : BOTH_SABERSLOW_STANCE;
 							break;
 						case SS_DESANN:
-							anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_STAND_BLOCKING_ON : BOTH_SABERDESANN_STANCE;
-#else
-						anim = realisticBlocking ? BOTH_STAND_BLOCKING_ON : BOTH_SABERFAST_STANCE_JKA;
-						break;
-					case SS_TAVION:
-						anim = realisticBlocking ? BOTH_STAND_BLOCKING_ON : BOTH_SABERTAVION_STANCE;
-						break;
-					case SS_STRONG:
-						anim = realisticBlocking ? BOTH_STAND_BLOCKING_ON : BOTH_SABERSLOW_STANCE;
-						break;
-					case SS_DESANN:
-						anim = realisticBlocking ? BOTH_STAND_BLOCKING_ON : BOTH_SABERDESANN_STANCE;
-#endif
+							anim = SHR_PM_REALBLOCKING ? BOTH_STAND_BLOCKING_ON : BOTH_SABERDESANN_STANCE;
 							break;
 						case SS_BLASTER: // SS_BLASTER (2026-10-14)
 						case SS_MEDIUM:
-#ifdef SP_GAME
-							anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_STAND_BLOCKING_ON : BOTH_STAND2;
+							anim = SHR_PM_REALBLOCKING ? BOTH_STAND_BLOCKING_ON : BOTH_STAND2;
 							break;
 						case SS_NONE:
 						default:
-							anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_STAND_BLOCKING_ON : BOTH_STAND2;
+							anim = SHR_PM_REALBLOCKING ? BOTH_STAND_BLOCKING_ON : BOTH_STAND2;
 							break;
 						}
 					}
 					else
 					{
-						switch (pm->ps->saberAnimLevel)
+						switch (pm->ps->SHR_saberAnimLevel)
 						{
 						case SS_FAST:
-							anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_SABERFAST_STANCE_JKA;
+							anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_SABERFAST_STANCE_JKA;
 							break;
 						case SS_TAVION:
-							anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_SABERTAVION_STANCE;
+							anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_SABERTAVION_STANCE;
 							break;
 						case SS_STRONG:
-							anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_SABERSLOW_STANCE;
+							anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_SABERSLOW_STANCE;
 							break;
 						case SS_DESANN:
-							anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_SABERDESANN_STANCE;
+							anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_SABERDESANN_STANCE;
 							break;
 						case SS_BLASTER: // SS_BLASTER (2026-10-14)
 						case SS_MEDIUM:
-							anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND2;
+							anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND2;
 							break;
 						case SS_NONE:
 						default:
-							anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND2;
+							anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND2;
 							break;
 						}
-#else
-						anim = realisticBlocking ? BOTH_STAND_BLOCKING_ON : BOTH_STAND2;
-						break;
-					case SS_NONE:
-					default:
-						anim = realisticBlocking ? BOTH_STAND_BLOCKING_ON : BOTH_STAND2;
-						break;
-					}
-				}
-				else
-				{
-					// SP has two branches here: with realistic blocking the crouch, without it ("cosmetic mode
-					// on") the front block. MP had only the first, with the stance of the saber style as its other
-					// half, so a figure without a block pose of its own (Luke, Mace Windu, Qui-Gon ...) stood
-					// in its plain stance while it held block
-					anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON;
-#endif
 					}
 
 					// Pressing block only
-					//anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON;
+					//anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON;
 				}
 			}
 			else
@@ -32662,51 +33121,50 @@ int PM_BlockingPoseForSaberAnimLevelSingleAMD(void)
 					switch (pm->ps->SHR_saberAnimLevel)
 					{
 					case SS_FAST:
-#ifdef SP_GAME
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_STAND_BLOCKING_ON : BOTH_SABERFAST_STANCE_JKA;
+						anim = SHR_PM_REALBLOCKING ? BOTH_STAND_BLOCKING_ON : BOTH_SABERFAST_STANCE_JKA;
 						break;
 					case SS_TAVION:
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_STAND_BLOCKING_ON : BOTH_SABERTAVION_STANCE;
+						anim = SHR_PM_REALBLOCKING ? BOTH_STAND_BLOCKING_ON : BOTH_SABERTAVION_STANCE;
 						break;
 					case SS_STRONG:
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_STAND_BLOCKING_ON : BOTH_SABERSLOW_STANCE;
+						anim = SHR_PM_REALBLOCKING ? BOTH_STAND_BLOCKING_ON : BOTH_SABERSLOW_STANCE;
 						break;
 					case SS_DESANN:
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_STAND_BLOCKING_ON : BOTH_SABERDESANN_STANCE;
+						anim = SHR_PM_REALBLOCKING ? BOTH_STAND_BLOCKING_ON : BOTH_SABERDESANN_STANCE;
 						break;
 					case SS_BLASTER: // SS_BLASTER (2026-10-14)
 					case SS_MEDIUM:
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_STAND_BLOCKING_ON : BOTH_STAND2;
+						anim = SHR_PM_REALBLOCKING ? BOTH_STAND_BLOCKING_ON : BOTH_STAND2;
 						break;
 					case SS_NONE:
 					default:
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_STAND_BLOCKING_ON : BOTH_STAND2;
+						anim = SHR_PM_REALBLOCKING ? BOTH_STAND_BLOCKING_ON : BOTH_STAND2;
 						break;
 					}
 				}
 				else
 				{
-					switch (pm->ps->saberAnimLevel)
+					switch (pm->ps->SHR_saberAnimLevel)
 					{
 					case SS_FAST:
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_SABERFAST_STANCE_JKA;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_SABERFAST_STANCE_JKA;
 						break;
 					case SS_TAVION:
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_SABERTAVION_STANCE;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_SABERTAVION_STANCE;
 						break;
 					case SS_STRONG:
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_SABERSLOW_STANCE;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_SABERSLOW_STANCE;
 						break;
 					case SS_DESANN:
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_SABERDESANN_STANCE;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_SABERDESANN_STANCE;
 						break;
 					case SS_BLASTER: // SS_BLASTER (2026-10-14)
 					case SS_MEDIUM:
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND2;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND2;
 						break;
 					case SS_NONE:
 					default:
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND2;
+						anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND2;
 						break;
 					}
 				}
@@ -32715,103 +33173,103 @@ int PM_BlockingPoseForSaberAnimLevelSingleAMD(void)
 		}
 		else
 		{// Cosmetic mode ON
-			if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+			if (SHR_PM_STYLES)
 			{
 				if (flags.isAnakin == qtrue)
 				{
 					// Pressing block only
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_ANI : BOTH_STAND_BLOCKING_ON_ANI;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_ANI : BOTH_STAND_BLOCKING_ON_ANI;
 				}
 				else if (flags.isBenKenobi == qtrue)
 				{
 					// Pressing block only
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_SABERFAST_STANCE_JKA_BEN;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_SABERFAST_STANCE_JKA_BEN;
 				}
 				else if (flags.isYoda == qtrue)
 				{
 					// Pressing block only
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_SABERTAVION_STANCE_JKA_YODA;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_SABERTAVION_STANCE_JKA_YODA;
 				}
 				else if (flags.isVader == qtrue)
 				{
 					// Pressing block only
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_VADER : BOTH_STAND_BLOCKING_ON_VADER;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_VADER : BOTH_STAND_BLOCKING_ON_VADER;
 				}
 				else if (flags.isObiWan == qtrue)
 				{
 					// Pressing block only
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_OBI : BOTH_STAND_BLOCKING_ON;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_OBI : BOTH_STAND_BLOCKING_ON;
 				}
 				else if (flags.isDarkForces2 == qtrue)
 				{
 					// Pressing block only
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_DF2 : BOTH_STAND_BLOCKING_ON;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_DF2 : BOTH_STAND_BLOCKING_ON;
 				}
 				else if (flags.isObiWanEP3 == qtrue)
 				{
 					// Pressing block only
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_OBI3 : BOTH_STAND_BLOCKING_ON;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_OBI3 : BOTH_STAND_BLOCKING_ON;
 				}
 				else if (flags.isKyloRen == qtrue)
 				{
 					// Pressing block only
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_REN : BOTH_STAND_BLOCKING_ON;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_REN : BOTH_STAND_BLOCKING_ON;
 				}
 				else if (flags.isGalenMarek == qtrue)
 				{
 					// Pressing block only
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_GALEN;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_GALEN;
 				}
 				else if (flags.isRey == qtrue)
 				{
 					// Pressing block only
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH_REY : BOTH_STAND_BLOCKING_ON_REY;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH_REY : BOTH_STAND_BLOCKING_ON_REY;
 				}
 				else if (flags.isJango == qtrue)
 				{
 					// Pressing block only
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_JANGO;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_JANGO;
 				}
 				else if (flags.isCalKestis == qtrue)
 				{
 					// Pressing block only
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_CAL;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_CAL;
 				}
 				else if (flags.isGrievous == qtrue)
 				{
 					// Pressing block only
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_GRIEV;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_GRIEV;
 				}
 				else if (flags.isCountDooku == qtrue)
 				{
 					// Pressing block only
-					anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_DOOKU;
+					anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON_DOOKU;
 				}
 				else
 				{// new sje stances 2027
 					if (is_walking_and_blocking == qtrue)
 					{
-						switch (pm->ps->saberAnimLevel)
+						switch (pm->ps->SHR_saberAnimLevel)
 						{
 						case SS_FAST:
-							anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_STAND_BLOCKING_ON : BOTH_SABERFAST_STANCE_JKA;
+							anim = SHR_PM_REALBLOCKING ? BOTH_STAND_BLOCKING_ON : BOTH_SABERFAST_STANCE_JKA;
 							break;
 						case SS_TAVION:
-							anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_STAND_BLOCKING_ON : BOTH_SABERTAVION_STANCE;
+							anim = SHR_PM_REALBLOCKING ? BOTH_STAND_BLOCKING_ON : BOTH_SABERTAVION_STANCE;
 							break;
 						case SS_STRONG:
-							anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_STAND_BLOCKING_ON : BOTH_SABERSLOW_STANCE;
+							anim = SHR_PM_REALBLOCKING ? BOTH_STAND_BLOCKING_ON : BOTH_SABERSLOW_STANCE;
 							break;
 						case SS_DESANN:
-							anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_STAND_BLOCKING_ON : BOTH_SABERDESANN_STANCE;
+							anim = SHR_PM_REALBLOCKING ? BOTH_STAND_BLOCKING_ON : BOTH_SABERDESANN_STANCE;
 							break;
 						case SS_BLASTER: // SS_BLASTER (2026-10-14)
 						case SS_MEDIUM:
-							anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_STAND_BLOCKING_ON : BOTH_STAND2;
+							anim = SHR_PM_REALBLOCKING ? BOTH_STAND_BLOCKING_ON : BOTH_STAND2;
 							break;
 						case SS_NONE:
 						default:
-							anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_STAND_BLOCKING_ON : BOTH_STAND2;
+							anim = SHR_PM_REALBLOCKING ? BOTH_STAND_BLOCKING_ON : BOTH_STAND2;
 							break;
 						}
 					}
@@ -32821,34 +33279,34 @@ int PM_BlockingPoseForSaberAnimLevelSingleAMD(void)
 					}
 
 					// Pressing block only
-					//anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON;
+					//anim = SHR_PM_REALBLOCKING ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON;
 				}
 			}
 			else
 			{// new sje stances 2027
 				if (is_walking_and_blocking == qtrue)
 				{
-					switch (pm->ps->saberAnimLevel)
+					switch (pm->ps->SHR_saberAnimLevel)
 					{
 					case SS_FAST:
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_STAND_BLOCKING_ON : BOTH_SABERFAST_STANCE_JKA;
+						anim = SHR_PM_REALBLOCKING ? BOTH_STAND_BLOCKING_ON : BOTH_SABERFAST_STANCE_JKA;
 						break;
 					case SS_TAVION:
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_STAND_BLOCKING_ON : BOTH_SABERTAVION_STANCE;
+						anim = SHR_PM_REALBLOCKING ? BOTH_STAND_BLOCKING_ON : BOTH_SABERTAVION_STANCE;
 						break;
 					case SS_STRONG:
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_STAND_BLOCKING_ON : BOTH_SABERSLOW_STANCE;
+						anim = SHR_PM_REALBLOCKING ? BOTH_STAND_BLOCKING_ON : BOTH_SABERSLOW_STANCE;
 						break;
 					case SS_DESANN:
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_STAND_BLOCKING_ON : BOTH_SABERDESANN_STANCE;
+						anim = SHR_PM_REALBLOCKING ? BOTH_STAND_BLOCKING_ON : BOTH_SABERDESANN_STANCE;
 						break;
 					case SS_BLASTER: // SS_BLASTER (2026-10-14)
 					case SS_MEDIUM:
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_STAND_BLOCKING_ON : BOTH_STAND2;
+						anim = SHR_PM_REALBLOCKING ? BOTH_STAND_BLOCKING_ON : BOTH_STAND2;
 						break;
 					case SS_NONE:
 					default:
-						anim = (g_RealisticBlockingMode->integer != 0) ? BOTH_STAND_BLOCKING_ON : BOTH_STAND2;
+						anim = SHR_PM_REALBLOCKING ? BOTH_STAND_BLOCKING_ON : BOTH_STAND2;
 						break;
 					}
 				}
@@ -32863,51 +33321,13 @@ int PM_BlockingPoseForSaberAnimLevelSingleAMD(void)
 
 	return anim;
 }
-#else
-					anim = realisticBlocking ? BOTH_STAND_BLOCKING_ON : BOTH_SABERFAST_STANCE_JKA;
-					break;
-				case SS_TAVION:
-					anim = realisticBlocking ? BOTH_STAND_BLOCKING_ON : BOTH_SABERTAVION_STANCE;
-					break;
-				case SS_STRONG:
-					anim = realisticBlocking ? BOTH_STAND_BLOCKING_ON : BOTH_SABERSLOW_STANCE;
-					break;
-				case SS_DESANN:
-					anim = realisticBlocking ? BOTH_STAND_BLOCKING_ON : BOTH_SABERDESANN_STANCE;
-					break;
-				case SS_BLASTER: // SS_BLASTER (2026-10-14)
-				case SS_MEDIUM:
-					anim = realisticBlocking ? BOTH_STAND_BLOCKING_ON : BOTH_STAND2;
-					break;
-				case SS_NONE:
-				default:
-					anim = realisticBlocking ? BOTH_STAND_BLOCKING_ON : BOTH_STAND2;
-					break;
-				}
-			}
-			else
-			{
-				// as above: SP's front block when realistic blocking is off
-				anim = realisticBlocking ? BOTH_SABERSINGLECROUCH : BOTH_STAND_BLOCKING_ON;
-			}
-		}
-	}
-
-	return anim;
-}
-#endif
 
 int PM_BlockingPoseForSaberAnimLevelDualAMD(void)
 {
 	// Start from the base ready pose
 	int anim = PM_ReadyPoseForSaberAnimLevel();
 
-#ifdef SP_GAME
-	animFlags_t flags = PM_Animationstyletable(pm);
-#else
-	const animFlags_t flags = PM_Animationstyletable();
-	const qboolean realisticBlocking = PM_RealisticBlocking();
-#endif
+	const animFlags_t flags = SHR_PM_STYLEFLAGS;
 
 	// Active blocking (block + attack) flag
 	const qboolean is_holding_block_button_and_attack = ((pm->ps->ManualBlockingFlags & (1 << MBF_HOLDINGBLOCKANDATTACK)) != 0) ? qtrue : qfalse;
@@ -32930,17 +33350,10 @@ int PM_BlockingPoseForSaberAnimLevelDualAMD(void)
 				}
 				else
 				{
-#ifdef SP_GAME
-					if (g_RealisticBlockingMode->integer != 0)
+					if (SHR_PM_REALBLOCKING)
 					{
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-					if (realisticBlocking)
-					{
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isGalenMarek == qtrue)
 							{
 								anim = BOTH_SABERDUALCROUCH_GALEN;
@@ -32965,13 +33378,8 @@ int PM_BlockingPoseForSaberAnimLevelDualAMD(void)
 					}
 					else
 					{
-#ifdef SP_GAME
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isBenKenobi == qtrue)
 							{
 								anim = BOTH_STAND_BLOCKING_ON_DUAL_LEFT_BEN;
@@ -33009,17 +33417,10 @@ int PM_BlockingPoseForSaberAnimLevelDualAMD(void)
 				}
 				else
 				{
-#ifdef SP_GAME
-					if (g_RealisticBlockingMode->integer != 0)
+					if (SHR_PM_REALBLOCKING)
 					{
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-					if (realisticBlocking)
-					{
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isGalenMarek == qtrue)
 							{
 								anim = BOTH_SABERDUALCROUCH_GALEN;
@@ -33044,13 +33445,8 @@ int PM_BlockingPoseForSaberAnimLevelDualAMD(void)
 					}
 					else
 					{
-#ifdef SP_GAME
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isBenKenobi == qtrue)
 							{
 								anim = BOTH_STAND_BLOCKING_ON_DUAL_RIGHT_BEN;
@@ -33088,17 +33484,10 @@ int PM_BlockingPoseForSaberAnimLevelDualAMD(void)
 				}
 				else
 				{
-#ifdef SP_GAME
-					if (g_RealisticBlockingMode->integer != 0)
+					if (SHR_PM_REALBLOCKING)
 					{
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-					if (realisticBlocking)
-					{
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isGalenMarek == qtrue)
 							{
 								anim = BOTH_SABERDUALCROUCH_GALEN;
@@ -33123,13 +33512,8 @@ int PM_BlockingPoseForSaberAnimLevelDualAMD(void)
 					}
 					else
 					{
-#ifdef SP_GAME
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isBenKenobi == qtrue)
 							{
 								anim = BOTH_STAND_BLOCKING_ON_DUAL_BACK_BEN;
@@ -33171,17 +33555,10 @@ int PM_BlockingPoseForSaberAnimLevelDualAMD(void)
 				}
 				else
 				{
-#ifdef SP_GAME
-					if (g_RealisticBlockingMode->integer != 0)
+					if (SHR_PM_REALBLOCKING)
 					{
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-					if (realisticBlocking)
-					{
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isGalenMarek == qtrue)
 							{
 								anim = BOTH_SABERDUALCROUCH_GALEN;
@@ -33206,13 +33583,8 @@ int PM_BlockingPoseForSaberAnimLevelDualAMD(void)
 					}
 					else
 					{
-#ifdef SP_GAME
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isBenKenobi == qtrue)
 							{
 								anim = BOTH_STAND_BLOCKING_ON_DUAL_LEFT_BEN;
@@ -33250,17 +33622,10 @@ int PM_BlockingPoseForSaberAnimLevelDualAMD(void)
 				}
 				else
 				{
-#ifdef SP_GAME
-					if (g_RealisticBlockingMode->integer != 0)
+					if (SHR_PM_REALBLOCKING)
 					{
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-					if (realisticBlocking)
-					{
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isGalenMarek == qtrue)
 							{
 								anim = BOTH_SABERDUALCROUCH_GALEN;
@@ -33285,13 +33650,8 @@ int PM_BlockingPoseForSaberAnimLevelDualAMD(void)
 					}
 					else
 					{
-#ifdef SP_GAME
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isBenKenobi == qtrue)
 							{
 								anim = BOTH_STAND_BLOCKING_ON_DUAL_RIGHT_BEN;
@@ -33329,17 +33689,10 @@ int PM_BlockingPoseForSaberAnimLevelDualAMD(void)
 				}
 				else
 				{
-#ifdef SP_GAME
-					if (g_RealisticBlockingMode->integer != 0)
+					if (SHR_PM_REALBLOCKING)
 					{
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-					if (realisticBlocking)
-					{
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isGalenMarek == qtrue)
 							{
 								anim = BOTH_SABERDUALCROUCH_GALEN;
@@ -33364,13 +33717,8 @@ int PM_BlockingPoseForSaberAnimLevelDualAMD(void)
 					}
 					else
 					{
-#ifdef SP_GAME
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isBenKenobi == qtrue)
 							{
 								anim = BOTH_STAND_BLOCKING_ON_DUAL_FORWARD_BEN;
@@ -33412,17 +33760,10 @@ int PM_BlockingPoseForSaberAnimLevelDualAMD(void)
 				}
 				else
 				{
-#ifdef SP_GAME
-					if (g_RealisticBlockingMode->integer != 0)
+					if (SHR_PM_REALBLOCKING)
 					{
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-					if (realisticBlocking)
-					{
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isGalenMarek == qtrue)
 							{
 								anim = BOTH_SABERDUALCROUCH_GALEN;
@@ -33460,17 +33801,10 @@ int PM_BlockingPoseForSaberAnimLevelDualAMD(void)
 				}
 				else
 				{
-#ifdef SP_GAME
-					if (g_RealisticBlockingMode->integer != 0)
+					if (SHR_PM_REALBLOCKING)
 					{
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-					if (realisticBlocking)
-					{
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isGalenMarek == qtrue)
 							{
 								anim = BOTH_SABERDUALCROUCH_GALEN;
@@ -33505,27 +33839,18 @@ int PM_BlockingPoseForSaberAnimLevelDualAMD(void)
 				if (is_holding_block_button_and_attack == qtrue) // pressing block + attack
 				{
 #ifdef SP_GAME
-					if (g_entities[pm->ps->clientNum].client != NULL &&
-						g_entities[pm->ps->clientNum].client->IsBlockingLightning == qtrue)
+					if (g_entities[pm->ps->clientNum].client != NULL && SHR_PM_BLOCKSLIGHTNING)
+#else
+					if (SHR_PM_BLOCKSLIGHTNING)
+#endif
 					{
 						// Lightning override → top block
 						anim = BOTH_P6_S6_T__MD;
 					}
 					else
 					{
-						if (g_RealisticBlockingMode->integer != 0) // Cosmetic mode OFF
+						if (SHR_PM_REALBLOCKING) // Cosmetic mode OFF
 						{
-#else
-					if (PM_IsBlockingLightning())
-					{
-						// Lightning override -> top block
-						anim = BOTH_P6_S6_T__MD;
-					}
-					else
-					{
-						if (realisticBlocking) // Cosmetic mode OFF
-						{
-#endif
 							if ((pm->cmd.buttons & BUTTON_WALKING) != 0)
 							{
 								// Walking top block (JKA style)
@@ -33533,13 +33858,8 @@ int PM_BlockingPoseForSaberAnimLevelDualAMD(void)
 							}
 							else
 							{
-#ifdef SP_GAME
-								if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+								if (SHR_PM_STYLES)
 								{
-#else
-								if (PM_ANIMSTYLE_ACTIVE)
-								{
-#endif
 									if (flags.isAnakin == qtrue)
 									{
 										// Standing front block (new method)
@@ -33593,17 +33913,10 @@ int PM_BlockingPoseForSaberAnimLevelDualAMD(void)
 				else
 				{
 					// Pressing block only
-#ifdef SP_GAME
-					if (g_RealisticBlockingMode->integer != 0) // Cosmetic mode OFF
+					if (SHR_PM_REALBLOCKING) // Cosmetic mode OFF
 					{
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-					if (realisticBlocking) // Cosmetic mode OFF
-					{
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isGalenMarek == qtrue)
 							{
 								anim = BOTH_SABERDUALCROUCH_GALEN;
@@ -33628,13 +33941,8 @@ int PM_BlockingPoseForSaberAnimLevelDualAMD(void)
 					}
 					else
 					{
-#ifdef SP_GAME
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isAnakin == qtrue)
 							{
 								// Standing front block (new method)
@@ -33687,18 +33995,11 @@ int PM_BlockingPoseForSaberAnimLevelStaffAMD(void)
 {
 	int anim = PM_ReadyPoseForSaberAnimLevel();
 
-#ifdef SP_GAME
-	animFlags_t flags = PM_Animationstyletable(pm);
-#else
-	const animFlags_t flags = PM_Animationstyletable();
-	const qboolean realisticBlocking = PM_RealisticBlocking();
-#endif
+	const animFlags_t flags = SHR_PM_STYLEFLAGS;
 
 	// Active blocking: block + attack held
 	const qboolean is_holding_block_button_and_attack = ((pm->ps->ManualBlockingFlags & (1 << MBF_HOLDINGBLOCKANDATTACK)) != 0) ? qtrue : qfalse;
-#ifdef SP_GAME
 	const qboolean is_walking_and_blocking = (is_holding_block_button_and_attack && (pm->cmd.buttons & BUTTON_WALKING)) ? qtrue : qfalse;
-#endif
 
 	const signed char forwardmove = pm->cmd.forwardmove;
 	const signed char rightmove = pm->cmd.rightmove;
@@ -33717,17 +34018,10 @@ int PM_BlockingPoseForSaberAnimLevelStaffAMD(void)
 				}
 				else
 				{
-#ifdef SP_GAME
-					if (g_RealisticBlockingMode->integer != 0)
+					if (SHR_PM_REALBLOCKING)
 					{
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-					if (realisticBlocking)
-					{
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isBattleDroid == qtrue)
 							{
 								anim = BOTH_SABERSTAFFCROUCH_BDROID;
@@ -33748,13 +34042,8 @@ int PM_BlockingPoseForSaberAnimLevelStaffAMD(void)
 					}
 					else
 					{
-#ifdef SP_GAME
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isBenKenobi == qtrue)
 							{
 								anim = BOTH_STAND_BLOCKING_ON_STAFF_LEFT_BEN;
@@ -33792,17 +34081,10 @@ int PM_BlockingPoseForSaberAnimLevelStaffAMD(void)
 				}
 				else
 				{
-#ifdef SP_GAME
-					if (g_RealisticBlockingMode->integer != 0)
+					if (SHR_PM_REALBLOCKING)
 					{
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-					if (realisticBlocking)
-					{
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isBattleDroid == qtrue)
 							{
 								anim = BOTH_SABERSTAFFCROUCH_BDROID;
@@ -33823,13 +34105,8 @@ int PM_BlockingPoseForSaberAnimLevelStaffAMD(void)
 					}
 					else
 					{
-#ifdef SP_GAME
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isBenKenobi == qtrue)
 							{
 								anim = BOTH_STAND_BLOCKING_ON_STAFF_RIGHT_BEN;
@@ -33867,17 +34144,10 @@ int PM_BlockingPoseForSaberAnimLevelStaffAMD(void)
 				}
 				else
 				{
-#ifdef SP_GAME
-					if (g_RealisticBlockingMode->integer != 0)
+					if (SHR_PM_REALBLOCKING)
 					{
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-					if (realisticBlocking)
-					{
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isBattleDroid == qtrue)
 							{
 								anim = BOTH_SABERSTAFFCROUCH_BDROID;
@@ -33898,13 +34168,8 @@ int PM_BlockingPoseForSaberAnimLevelStaffAMD(void)
 					}
 					else
 					{
-#ifdef SP_GAME
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isBenKenobi == qtrue)
 							{
 								anim = BOTH_STAND_BLOCKING_ON_STAFF_BACK_BEN;
@@ -33946,17 +34211,10 @@ int PM_BlockingPoseForSaberAnimLevelStaffAMD(void)
 				}
 				else
 				{
-#ifdef SP_GAME
-					if (g_RealisticBlockingMode->integer != 0)
+					if (SHR_PM_REALBLOCKING)
 					{
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-					if (realisticBlocking)
-					{
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isBattleDroid == qtrue)
 							{
 								anim = BOTH_SABERSTAFFCROUCH_BDROID;
@@ -33977,13 +34235,8 @@ int PM_BlockingPoseForSaberAnimLevelStaffAMD(void)
 					}
 					else
 					{
-#ifdef SP_GAME
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isBenKenobi == qtrue)
 							{
 								anim = BOTH_STAND_BLOCKING_ON_STAFF_LEFT_BEN;
@@ -34021,17 +34274,10 @@ int PM_BlockingPoseForSaberAnimLevelStaffAMD(void)
 				}
 				else
 				{
-#ifdef SP_GAME
-					if (g_RealisticBlockingMode->integer != 0)
+					if (SHR_PM_REALBLOCKING)
 					{
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-					if (realisticBlocking)
-					{
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isBattleDroid == qtrue)
 							{
 								anim = BOTH_SABERSTAFFCROUCH_BDROID;
@@ -34052,13 +34298,8 @@ int PM_BlockingPoseForSaberAnimLevelStaffAMD(void)
 					}
 					else
 					{
-#ifdef SP_GAME
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isBenKenobi == qtrue)
 							{
 								anim = BOTH_STAND_BLOCKING_ON_STAFF_RIGHT_BEN;
@@ -34096,17 +34337,10 @@ int PM_BlockingPoseForSaberAnimLevelStaffAMD(void)
 				}
 				else
 				{
-#ifdef SP_GAME
-					if (g_RealisticBlockingMode->integer != 0)
+					if (SHR_PM_REALBLOCKING)
 					{
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-					if (realisticBlocking)
-					{
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isBattleDroid == qtrue)
 							{
 								anim = BOTH_SABERSTAFFCROUCH_BDROID;
@@ -34127,13 +34361,8 @@ int PM_BlockingPoseForSaberAnimLevelStaffAMD(void)
 					}
 					else
 					{
-#ifdef SP_GAME
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isBenKenobi == qtrue)
 							{
 								anim = BOTH_STAND_BLOCKING_ON_STAFF_FORWARD_BEN;
@@ -34175,17 +34404,10 @@ int PM_BlockingPoseForSaberAnimLevelStaffAMD(void)
 				}
 				else
 				{
-#ifdef SP_GAME
-					if (g_RealisticBlockingMode->integer != 0)
+					if (SHR_PM_REALBLOCKING)
 					{
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-					if (realisticBlocking)
-					{
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isBattleDroid == qtrue)
 							{
 								anim = BOTH_SABERSTAFFCROUCH_BDROID;
@@ -34206,13 +34428,8 @@ int PM_BlockingPoseForSaberAnimLevelStaffAMD(void)
 					}
 					else
 					{
-#ifdef SP_GAME
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isBenKenobi == qtrue)
 							{
 								anim = BOTH_STAND_BLOCKING_ON_STAFF_LEFT_BEN;
@@ -34250,17 +34467,10 @@ int PM_BlockingPoseForSaberAnimLevelStaffAMD(void)
 				}
 				else
 				{
-#ifdef SP_GAME
-					if (g_RealisticBlockingMode->integer != 0)
+					if (SHR_PM_REALBLOCKING)
 					{
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-					if (realisticBlocking)
-					{
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isBattleDroid == qtrue)
 							{
 								anim = BOTH_SABERSTAFFCROUCH_BDROID;
@@ -34281,13 +34491,8 @@ int PM_BlockingPoseForSaberAnimLevelStaffAMD(void)
 					}
 					else
 					{
-#ifdef SP_GAME
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (SHR_PM_STYLES)
 						{
-#else
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-#endif
 							if (flags.isBenKenobi == qtrue)
 							{
 								anim = BOTH_STAND_BLOCKING_ON_STAFF_RIGHT_BEN;
@@ -34322,8 +34527,10 @@ int PM_BlockingPoseForSaberAnimLevelStaffAMD(void)
 				if (is_holding_block_button_and_attack == qtrue)
 				{ // pressing block + attack
 #ifdef SP_GAME
-					if (g_entities[pm->ps->clientNum].client != NULL &&
-						g_entities[pm->ps->clientNum].client->IsBlockingLightning == qtrue)
+					if (g_entities[pm->ps->clientNum].client != NULL && SHR_PM_BLOCKSLIGHTNING)
+#else
+					if (SHR_PM_BLOCKSLIGHTNING)
+#endif
 					{
 						// Lightning override: top block
 						anim = BOTH_P7_S7_T__MD;
@@ -34351,6 +34558,7 @@ int PM_BlockingPoseForSaberAnimLevelStaffAMD(void)
 	return anim;
 }
 
+#ifdef SP_GAME
 // ======================================================================
 // PM_BlockingPoseForSaberAnimLevelSingleMD
 //
@@ -34758,36 +34966,6 @@ int PM_BlockingPoseForSaberAnimLevelStaffMD(void)
 	return anim;
 }
 
-static qboolean PM_CanDoDualDoubleAttacks()
-{
-	if (pm->ps->saber[0].saberFlags & SFL_NO_MIRROR_ATTACKS)
-	{
-		return qfalse;
-	}
-	if (pm->ps->dualSabers
-		&& pm->ps->saber[1].saberFlags & SFL_NO_MIRROR_ATTACKS)
-	{
-		return qfalse;
-	}
-	//NOTE: assumes you're using SS_DUAL style and have both sabers on...
-	if (pm->ps->clientNum < MAX_CLIENTS || PM_ControlledByPlayer())
-	{
-		//player
-		return qtrue;
-	}
-	if (pm->gent && pm->gent->NPC && pm->gent->NPC->rank >= Q_irand(RANK_LT_COMM, RANK_CAPTAIN + 2))
-	{
-		//high-rank NPC
-		return qtrue;
-	}
-	if (pm->gent && pm->gent->client && pm->gent->client->NPC_class == CLASS_ALORA)
-	{
-		//Alora
-		return qtrue;
-	}
-	return qfalse;
-}
-
 void PM_SetJumped(const float height, const qboolean force)
 {
 	pm->ps->velocity[2] = height;
@@ -34822,173 +35000,37 @@ void PM_SetJumped(const float height, const qboolean force)
 		PM_AddEvent(EV_JUMP);
 	}
 }
-#else
-					if (PM_IsBlockingLightning())
-					{
-						// Lightning override: top block
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-							if (flags.isGalenMarek == qtrue)
-							{
-								anim = BOTH_P7_S7_T__MD_GALEN;
-							}
-							else
-							{
-								anim = BOTH_P7_S7_T__MD;
-							}
-						}
-						else
-						{
-							anim = BOTH_P7_S7_T__MD;
-						}
-					}
-					else
-					{
-						if (realisticBlocking) // Cosmetic mode OFF
-						{
-							if ((pm->cmd.buttons & BUTTON_WALKING) != 0)
-							{
-								anim = BOTH_P7_S7_T_; // JKA top block
-							}
-							else
-							{
-								if (PM_ANIMSTYLE_ACTIVE)
-								{
-									if (flags.isBenKenobi == qtrue)
-									{
-										anim = BOTH_STAND_BLOCKING_ON_STAFF_BEN; // New front block
-									}
-									else if (flags.isMaul == qtrue)
-									{
-										anim = BOTH_STAND_BLOCKING_ON_STAFF_MAUL; // New front block
-									}
-									else if (flags.isCalKestis == qtrue)
-									{
-										anim = BOTH_STAND_BLOCKING_ON_STAFF_CAL; // New front block
-									}
-									else if (flags.isGrievous == qtrue)
-									{
-										anim = BOTH_STAND_BLOCKING_ON_STAFF_GRIEV; // New front block
-									}
-									else
-									{
-										anim = BOTH_STAND_BLOCKING_ON_STAFF; // New front block
-									}
-								}
-								else
-								{
-									anim = BOTH_STAND_BLOCKING_ON_STAFF; // New front block
-								}
-							}
-						}
-						else
-						{
-							if (PM_ANIMSTYLE_ACTIVE)
-							{
-								if (flags.isGalenMarek == qtrue)
-								{
-									anim = BOTH_P7_S7_T__MD_GALEN; // JKA top block
-								}
-								else
-								{
-									anim = BOTH_P7_S7_T__MD; // JKA top block
-								}
-							}
-							else
-							{
-								anim = BOTH_P7_S7_T__MD; // JKA top block
-							}
-						}
-					}
-				}
-				else
-				{
-					// Pressing block only
-					if (realisticBlocking)
-					{
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-							if (flags.isBattleDroid == qtrue)
-							{
-								anim = BOTH_SABERSTAFFCROUCH_BDROID;
-							}
-							else if (flags.isKotor == qtrue)
-							{
-								anim = BOTH_SABERSTAFFCROUCH_KOTOR;
-							}
-							else
-							{
-								anim = BOTH_SABERSTAFFCROUCH;
-							}
-						}
-						else
-						{
-							anim = BOTH_SABERSTAFFCROUCH;
-						}
-					}
-					else
-					{
-						if (PM_ANIMSTYLE_ACTIVE)
-						{
-							if (flags.isBenKenobi == qtrue)
-							{
-								anim = BOTH_STAND_BLOCKING_ON_STAFF_BEN; // New front block
-							}
-							else if (flags.isMaul == qtrue)
-							{
-								anim = BOTH_STAND_BLOCKING_ON_STAFF_MAUL; // New front block
-							}
-							else if (flags.isCalKestis == qtrue)
-							{
-								anim = BOTH_STAND_BLOCKING_ON_STAFF_CAL; // New front block
-							}
-							else if (flags.isGrievous == qtrue)
-							{
-								anim = BOTH_STAND_BLOCKING_ON_STAFF_GRIEV; // New front block
-							}
-							else
-							{
-								anim = BOTH_STAND_BLOCKING_ON_STAFF; // New front block
-							}
-						}
-						else
-						{
-							anim = BOTH_STAND_BLOCKING_ON_STAFF; // New front block
-						}
-					}
-				}
-			}
-		}
-	}
+#endif
 
-	return anim;
-}
-
-qboolean PM_CanDoDualDoubleAttacks(void)
+SHR_STATIC qboolean PM_CanDoDualDoubleAttacks(void)
 {
-	if (pm->ps->weapon == WP_SABER)
-	{
-		const saberInfo_t* saber = BG_MySaber(pm->ps->clientNum, 0);
-		if (saber
-			&& saber->saberFlags & SFL_NO_MIRROR_ATTACKS)
-		{
-			return qfalse;
-		}
-		saber = BG_MySaber(pm->ps->clientNum, 1);
-		if (saber
-			&& saber->saberFlags & SFL_NO_MIRROR_ATTACKS)
-		{
-			return qfalse;
-		}
-	}
-	if (PM_SaberInSpecialAttack(pm->ps->torsoAnim) ||
-		PM_SaberInSpecialAttack(pm->ps->legsAnim))
+	if (SHR_PM_SABER(0).saberFlags & SFL_NO_MIRROR_ATTACKS)
 	{
 		return qfalse;
 	}
-	return qtrue;
+	if (SHR_PM_DUALSABERS
+		&& SHR_PM_SABER(1).saberFlags & SFL_NO_MIRROR_ATTACKS)
+	{
+		return qfalse;
+	}
+	//NOTE: assumes you're using SS_DUAL style and have both sabers on...
+	if (pm->ps->clientNum < MAX_CLIENTS || PM_ControlledByPlayer())
+	{
+		//player
+		return qtrue;
+	}
+	if (SHR_PM_GENT && SHR_PM_NPC && SHR_PM_RANK >= SHR_PM_irand(RANK_LT_COMM, RANK_CAPTAIN + 2))
+	{
+		//high-rank NPC
+		return qtrue;
+	}
+	if (SHR_PM_GENT && SHR_PM_CLIENT && SHR_PM_IsClass(CLASS_ALORA))
+	{
+		//Alora
+		return qtrue;
+	}
+	return qfalse;
 }
-#endif
 
 //Add Fatigue to a player
 void PM_AddBlockFatigue(playerState_t* ps, const int fatigue)
@@ -35135,7 +35177,7 @@ static void PM_NPCFatigue(playerState_t* ps, const int new_move)
 #ifdef SP_GAME
 					PM_AddBlockFatigue(ps, FATIGUE_AUTOSABERDEFENSE);
 #else
-			PM_AddBlockFatigue(ps, Fatigue_SaberAttack());
+					PM_AddBlockFatigue(ps, bg_spSaber ? FATIGUE_AUTOSABERDEFENSE : Fatigue_SaberAttack());
 #endif
 				}
 				else if (PM_KnockawayForParry(new_move))
@@ -35268,6 +35310,12 @@ static int PM_ApplySaberAnimOverride(int anim, saberMoveName_t new_move, const a
 	if (!g_ActivateAnimationStyle || g_ActivateAnimationStyle->integer != 1)
 	{
 		return anim;
+	}
+
+	// GRIEVOUS with four sabers (2026-12-26): not the dual kata but the spin he holds
+	if (new_move == LS_DUAL_SPIN_PROTECT_GRIEVOUS && PM_FourArmSpinReady())
+	{
+		return BOTH_GRIEV4_SPIN_START;
 	}
 
 	// PALPATINE OVERRIDES: his jump attack (a saber move, "Jump Att")
@@ -35548,6 +35596,7 @@ static int PM_ApplySaberAnimOverride(int anim, saberMoveName_t new_move, const a
 }
 extern void WP_SaberAIAdaptRecord(const gentity_t* ent, int move); // wp_saberblocking.cpp (mode 2, g_saberAIAdapt)
 extern qboolean WP_SaberAIFeintWanted(gentity_t* npc); // wp_saberblocking.cpp (mode 2, g_saberAITactics)
+#endif
 
 void PM_SetSaberMove(saberMoveName_t new_move)
 {
@@ -35558,21 +35607,30 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 		return;
 	}
 
+	if (!SHR_PM_HUNG_UP)
+	{
+		new_move = PM_FourArmJumpAttack(new_move);
+	}
 	unsigned int setflags = saberMoveData[new_move].animSetFlags;
 	int anim = saberMoveData[new_move].animToUse;
 	int parts = SETANIM_TORSO;
+#ifdef SP_GAME
 	qboolean manual_blocking = qfalse;
-	animFlags_t flags = PM_Animationstyletable(pm);
+#endif
+	animFlags_t flags = SHR_PM_STYLEFLAGS;
 
+#ifdef SP_GAME
 	const qboolean is_holding_block_button = ((pm->ps->ManualBlockingFlags & (1 << MBF_HOLDINGBLOCK)) != 0) ? qtrue : qfalse;
 	const qboolean is_walking_and_blocking = ((pm->cmd.buttons & BUTTON_WALKING) && (is_holding_block_button)) ? qtrue : qfalse;
+#endif
 
-	if (pm->ps->eFlags & EF_HELD_BY_WAMPA)
+	if (SHR_PM_HUNG_UP)
 	{
 		//no anim
 		return;
 	}
 
+#ifdef SP_GAME
 	if (cg_debugSaber.integer || cg_saberinfo.integer & 0x01 && new_move != LS_READY)
 	{
 		if (pm->ps->clientNum && !PM_ControlledByPlayer()) //npc only
@@ -35911,6 +35969,11 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 		}
 	}
 	else if (new_move == LS_DRAW || new_move == LS_DRAW_YODA || new_move == LS_DRAW_VADER || new_move == LS_DRAW_GALEN || new_move == LS_DRAW_MAUL || new_move == LS_DRAW_DOOKU || new_move == LS_DRAW_PAL || new_move == LS_DRAW_GRIEV || new_move == LS_DRAW_CAL || new_move == LS_DRAW_REN)
+#else
+	PM_SaberMoveCounts(new_move);
+
+	if (new_move == LS_DRAW) // (as SP: also for who has a draw of his own, two sabers and a staff have theirs, and it ends an idle)
+#endif
 	{
 		if (PM_RunningAnim(pm->ps->torsoAnim))
 		{
@@ -35918,29 +35981,29 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 			return;
 		}
 
-		if (pm->ps->saberAnimLevel == SS_BLASTER && !pm->ps->dualSabers)
+		if (pm->ps->SHR_saberAnimLevel == SS_BLASTER && !SHR_PM_DUALSABERS)
 		{
 			anim = BOTH_STAND1TO2; // SS_BLASTER: draw anim placeholder
 		}
-		else if ((pm->ps->saber[0].holsterPlace == HOLSTER_LHIP
-			|| pm->ps->saber[0].holsterPlace == HOLSTER_LHIPF
-			|| pm->ps->saber[0].holsterPlace == HOLSTER_LHIPB)
-			&& !pm->ps->dualSabers && pm->ps->saber[0].drawAnim == -1)
+		else if ((SHR_PM_HOLSTER(0) == HOLSTER_LHIP
+			|| SHR_PM_HOLSTER(0) == HOLSTER_LHIPF
+			|| SHR_PM_HOLSTER(0) == HOLSTER_LHIPB)
+			&& !SHR_PM_DUALSABERS && SHR_PM_SABER(0).drawAnim == -1)
 		{
 		}
-		else if ((pm->ps->saber[0].holsterPlace == HOLSTER_LHIP
-			|| pm->ps->saber[0].holsterPlace == HOLSTER_LHIPF
-			|| pm->ps->saber[0].holsterPlace == HOLSTER_LHIPB) && pm->ps->dualSabers
-			&& (pm->ps->saber[1].holsterPlace == HOLSTER_LHIP
-				|| pm->ps->saber[1].holsterPlace == HOLSTER_LHIPF
-				|| pm->ps->saber[1].holsterPlace == HOLSTER_LHIPB
-				|| pm->ps->saber[1].holsterPlace == HOLSTER_RHIP
-				|| pm->ps->saber[1].holsterPlace == HOLSTER_RHIPF
-				|| pm->ps->saber[1].holsterPlace == HOLSTER_RHIPB)
-			&& !(pm->ps->saber[0].stylesForbidden & 1 << SS_DUAL)
-			&& !(pm->ps->saber[1].stylesForbidden & 1 << SS_DUAL))
+		else if ((SHR_PM_HOLSTER(0) == HOLSTER_LHIP
+			|| SHR_PM_HOLSTER(0) == HOLSTER_LHIPF
+			|| SHR_PM_HOLSTER(0) == HOLSTER_LHIPB) && SHR_PM_DUALSABERS
+			&& (SHR_PM_HOLSTER(1) == HOLSTER_LHIP
+				|| SHR_PM_HOLSTER(1) == HOLSTER_LHIPF
+				|| SHR_PM_HOLSTER(1) == HOLSTER_LHIPB
+				|| SHR_PM_HOLSTER(1) == HOLSTER_RHIP
+				|| SHR_PM_HOLSTER(1) == HOLSTER_RHIPF
+				|| SHR_PM_HOLSTER(1) == HOLSTER_RHIPB)
+			&& !(SHR_PM_SABER(0).stylesForbidden & 1 << SS_DUAL)
+			&& !(SHR_PM_SABER(1).stylesForbidden & 1 << SS_DUAL))
 		{
-			if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+			if (SHR_PM_STYLES)
 			{
 				if (flags.isGalenMarek == qtrue)
 				{
@@ -35968,23 +36031,21 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 				anim = BOTH_S1_S6;
 			}
 		}
-		else if (pm->ps->saber[0].drawAnim != -1)
+		else if (SHR_PM_SABER(0).drawAnim != -1)
 		{
-			anim = pm->ps->saber[0].drawAnim;
+			anim = SHR_PM_SABER(0).drawAnim;
 		}
-		else if (pm->ps->dualSabers && pm->ps->saber[1].drawAnim != -1)
+		else if (SHR_PM_DUALSABERS && SHR_PM_SABER(1).drawAnim != -1)
 		{
-			anim = pm->ps->saber[1].drawAnim;
+			anim = SHR_PM_SABER(1).drawAnim;
 		}
-		else if (pm->ps->saber[0].holsterPlace == HOLSTER_BACKU
-			|| pm->ps->saber[0].holsterPlace == HOLSTER_BACKL
-			|| pm->ps->saber[0].holsterPlace == HOLSTER_BACK)
+		else if (SHR_PM_HOLSTER(0) == HOLSTER_BACKU
+			|| SHR_PM_HOLSTER(0) == HOLSTER_BACKL
+			|| SHR_PM_HOLSTER(0) == HOLSTER_BACK)
 		{
-			if (g_SerenityJediEngineMode->integer == 2)
+			if (SHR_SJE_MODE2)
 			{
-				if (pm->gent != NULL &&
-					pm->gent->client != NULL &&
-					pm->gent->client->NPC_class == CLASS_GALEN)
+				if (SHR_PM_IS_GALEN(flags))
 				{
 					anim = BOTH_S1_S7;
 				}
@@ -35995,7 +36056,7 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 			}
 			else
 			{
-				if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+				if (SHR_PM_STYLES)
 				{
 					if (flags.isGalenMarek == qtrue)
 					{
@@ -36024,13 +36085,11 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 				}
 			}
 		}
-		else if (DarthMaulHolster(pm->gent))
+		else if (SHR_PM_MAULHOLSTER(flags))
 		{
-			if (g_SerenityJediEngineMode->integer == 2)
+			if (SHR_SJE_MODE2)
 			{
-				if (pm->gent != NULL &&
-					pm->gent->client != NULL &&
-					pm->gent->client->NPC_class == CLASS_GALEN)
+				if (SHR_PM_IS_GALEN(flags))
 				{
 					anim = BOTH_S1_S7;
 				}
@@ -36041,7 +36100,7 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 			}
 			else
 			{
-				if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+				if (SHR_PM_STYLES)
 				{
 					if (flags.isGalenMarek == qtrue)
 					{
@@ -36070,13 +36129,11 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 				}
 			}
 		}
-		else if (pm->ps->saber[0].stylesLearned == 1 << SS_STAFF)
+		else if (SHR_PM_SABER(0).stylesLearned == 1 << SS_STAFF)
 		{
-			if (g_SerenityJediEngineMode->integer == 2)
+			if (SHR_SJE_MODE2)
 			{
-				if (pm->gent != NULL &&
-					pm->gent->client != NULL &&
-					pm->gent->client->NPC_class == CLASS_GALEN)
+				if (SHR_PM_IS_GALEN(flags))
 				{
 					anim = BOTH_S1_S7;
 				}
@@ -36087,7 +36144,7 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 			}
 			else
 			{
-				if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+				if (SHR_PM_STYLES)
 				{
 					if (flags.isGalenMarek == qtrue)
 					{
@@ -36116,13 +36173,11 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 				}
 			}
 		}
-		else if (SaberStaffWeapon(pm->gent) && pm->ps->saber[0].holsterPlace == HOLSTER_RHIPB)
+		else if (SHR_PM_STAFFWEAPON && SHR_PM_HOLSTER(0) == HOLSTER_RHIPB)
 		{
-			if (g_SerenityJediEngineMode->integer == 2)
+			if (SHR_SJE_MODE2)
 			{
-				if (pm->gent != NULL &&
-					pm->gent->client != NULL &&
-					pm->gent->client->NPC_class == CLASS_GALEN)
+				if (SHR_PM_IS_GALEN(flags))
 				{
 					anim = BOTH_S1_S7;
 				}
@@ -36133,7 +36188,7 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 			}
 			else
 			{
-				if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+				if (SHR_PM_STYLES)
 				{
 					if (flags.isGalenMarek == qtrue)
 					{
@@ -36162,11 +36217,11 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 				}
 			}
 		}
-		else if (pm->ps->dualSabers
-			&& !(pm->ps->saber[0].stylesForbidden & 1 << SS_DUAL)
-			&& !(pm->ps->saber[1].stylesForbidden & 1 << SS_DUAL))
+		else if (SHR_PM_DUALSABERS
+			&& !(SHR_PM_SABER(0).stylesForbidden & 1 << SS_DUAL)
+			&& !(SHR_PM_SABER(1).stylesForbidden & 1 << SS_DUAL))
 		{
-			if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+			if (SHR_PM_STYLES)
 			{
 				if (flags.isGalenMarek == qtrue)
 				{
@@ -36216,33 +36271,37 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 			setflags |= SETANIM_FLAG_OVERRIDE;
 		}
 	}
+#ifdef SP_GAME
 	else if (new_move == LS_PUTAWAY || new_move == LS_PUTAWAY_YODA || new_move == LS_PUTAWAY_VADER || new_move == LS_PUTAWAY_GALEN || new_move == LS_PUTAWAY_MAUL || new_move == LS_PUTAWAY_DOOKU || new_move == LS_PUTAWAY_PAL || new_move == LS_PUTAWAY_GRIEV || new_move == LS_PUTAWAY_CAL || new_move == LS_PUTAWAY_REN)
+#else
+	else if (new_move == LS_PUTAWAY)
+#endif
 	{
-		if (pm->ps->saberAnimLevel == SS_BLASTER && !pm->ps->dualSabers)
+		if (pm->ps->SHR_saberAnimLevel == SS_BLASTER && !SHR_PM_DUALSABERS)
 		{
 			anim = BOTH_STAND2TO1; // SS_BLASTER: put-away anim placeholder
 		}
-		else if ((pm->ps->saber[0].holsterPlace == HOLSTER_LHIP
-			|| pm->ps->saber[0].holsterPlace == HOLSTER_LHIPF
-			|| pm->ps->saber[0].holsterPlace == HOLSTER_LHIPB)
-			&& !pm->ps->dualSabers && pm->ps->saber[0].putawayAnim == -1)
+		else if ((SHR_PM_HOLSTER(0) == HOLSTER_LHIP
+			|| SHR_PM_HOLSTER(0) == HOLSTER_LHIPF
+			|| SHR_PM_HOLSTER(0) == HOLSTER_LHIPB)
+			&& !SHR_PM_DUALSABERS && SHR_PM_SABER(0).putawayAnim == -1)
 		{
 		}
-		else if ((pm->ps->saber[0].holsterPlace == HOLSTER_LHIP
-			|| pm->ps->saber[0].holsterPlace == HOLSTER_LHIPF
-			|| pm->ps->saber[0].holsterPlace == HOLSTER_LHIPB)
-			&& pm->ps->dualSabers
-			&& (pm->ps->saber[1].holsterPlace == HOLSTER_LHIP
-				|| pm->ps->saber[1].holsterPlace == HOLSTER_LHIPF
-				|| pm->ps->saber[1].holsterPlace == HOLSTER_LHIPB
-				|| pm->ps->saber[1].holsterPlace == HOLSTER_RHIP
-				|| pm->ps->saber[1].holsterPlace == HOLSTER_RHIPF
-				|| pm->ps->saber[1].holsterPlace == HOLSTER_RHIPB)
-			&& !(pm->ps->saber[0].stylesForbidden & 1 << SS_DUAL)
-			&& !(pm->ps->saber[1].stylesForbidden & 1 << SS_DUAL)
-			&& pm->ps->saber[1].Active())
+		else if ((SHR_PM_HOLSTER(0) == HOLSTER_LHIP
+			|| SHR_PM_HOLSTER(0) == HOLSTER_LHIPF
+			|| SHR_PM_HOLSTER(0) == HOLSTER_LHIPB)
+			&& SHR_PM_DUALSABERS
+			&& (SHR_PM_HOLSTER(1) == HOLSTER_LHIP
+				|| SHR_PM_HOLSTER(1) == HOLSTER_LHIPF
+				|| SHR_PM_HOLSTER(1) == HOLSTER_LHIPB
+				|| SHR_PM_HOLSTER(1) == HOLSTER_RHIP
+				|| SHR_PM_HOLSTER(1) == HOLSTER_RHIPF
+				|| SHR_PM_HOLSTER(1) == HOLSTER_RHIPB)
+			&& !(SHR_PM_SABER(0).stylesForbidden & 1 << SS_DUAL)
+			&& !(SHR_PM_SABER(1).stylesForbidden & 1 << SS_DUAL)
+			&& SHR_PM_SABER2ON)
 		{
-			if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+			if (SHR_PM_STYLES)
 			{
 				if (flags.isGalenMarek == qtrue)
 				{
@@ -36266,19 +36325,19 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 				anim = BOTH_S6_S1;
 			}
 		}
-		else if (pm->ps->saber[0].putawayAnim != -1)
+		else if (SHR_PM_SABER(0).putawayAnim != -1)
 		{
-			anim = pm->ps->saber[0].putawayAnim;
+			anim = SHR_PM_SABER(0).putawayAnim;
 		}
-		else if (pm->ps->dualSabers && pm->ps->saber[1].putawayAnim != -1)
+		else if (SHR_PM_DUALSABERS && SHR_PM_SABER(1).putawayAnim != -1)
 		{
-			anim = pm->ps->saber[1].putawayAnim;
+			anim = SHR_PM_SABER(1).putawayAnim;
 		}
-		else if (pm->ps->saber[0].holsterPlace == HOLSTER_BACKU
-			|| pm->ps->saber[0].holsterPlace == HOLSTER_BACKL
-			|| pm->ps->saber[0].holsterPlace == HOLSTER_BACK)
+		else if (SHR_PM_HOLSTER(0) == HOLSTER_BACKU
+			|| SHR_PM_HOLSTER(0) == HOLSTER_BACKL
+			|| SHR_PM_HOLSTER(0) == HOLSTER_BACK)
 		{
-			if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+			if (SHR_PM_STYLES)
 			{
 				if (flags.isGalenMarek == qtrue)
 				{
@@ -36298,9 +36357,9 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 				anim = BOTH_S7_S1;
 			}
 		}
-		else if (DarthMaulHolster(pm->gent))
+		else if (SHR_PM_MAULHOLSTER(flags))
 		{
-			if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+			if (SHR_PM_STYLES)
 			{
 				if (flags.isGalenMarek == qtrue)
 				{
@@ -36320,10 +36379,10 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 				anim = BOTH_S7_S1;
 			}
 		}
-		else if (SaberStaffWeapon(pm->gent)
-			&& pm->ps->saber[0].holsterPlace == HOLSTER_RHIPB && !DarthMaulHolster(pm->gent))
+		else if (SHR_PM_STAFFWEAPON
+			&& SHR_PM_HOLSTER(0) == HOLSTER_RHIPB && !SHR_PM_MAULHOLSTER(flags))
 		{
-			if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+			if (SHR_PM_STYLES)
 			{
 				if (flags.isGalenMarek == qtrue)
 				{
@@ -36343,9 +36402,9 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 				anim = BOTH_S7_S1;
 			}
 		}
-		else if (pm->ps->saber[0].stylesLearned == 1 << SS_STAFF && pm->ps->saber[0].blade[1].active)
+		else if (SHR_PM_SABER(0).stylesLearned == 1 << SS_STAFF && SHR_PM_BLADE2ON)
 		{
-			if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+			if (SHR_PM_STYLES)
 			{
 				if (flags.isGalenMarek == qtrue)
 				{
@@ -36365,12 +36424,12 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 				anim = BOTH_S7_S1;
 			}
 		}
-		else if (pm->ps->dualSabers
-			&& !(pm->ps->saber[0].stylesForbidden & 1 << SS_DUAL)
-			&& !(pm->ps->saber[1].stylesForbidden & 1 << SS_DUAL)
-			&& pm->ps->saber[1].Active())
+		else if (SHR_PM_DUALSABERS
+			&& !(SHR_PM_SABER(0).stylesForbidden & 1 << SS_DUAL)
+			&& !(SHR_PM_SABER(1).stylesForbidden & 1 << SS_DUAL)
+			&& SHR_PM_SABER2ON)
 		{
-			if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+			if (SHR_PM_STYLES)
 			{
 				if (flags.isGalenMarek == qtrue)
 				{
@@ -36443,41 +36502,48 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 			}
 		}
 	}
-	else if (new_move == LS_A_JUMP_T__B_ && pm->ps->saberAnimLevel == SS_DESANN && g_SerenityJediEngineMode->integer)
+#ifdef SP_GAME
+	else if (new_move == LS_A_JUMP_T__B_ && pm->ps->SHR_saberAnimLevel == SS_DESANN && g_SerenityJediEngineMode->integer)
+#else
+	else if (new_move == LS_A_JUMP_T__B_ && pm->ps->SHR_saberAnimLevel == SS_DESANN)
+#endif
 	{
-		anim = Q_irand(BOTH_FJSS_TR_BL, BOTH_FJSS_TL_BR);
+		anim = SHR_PM_irand(BOTH_FJSS_TR_BL, BOTH_FJSS_TL_BR);
 	}
-	else if (new_move == LS_A_JUMP_T__B_ && pm->ps->saberAnimLevel == SS_BLASTER) // SS_BLASTER
+	else if (new_move == LS_A_JUMP_T__B_ && pm->ps->SHR_saberAnimLevel == SS_BLASTER) // SS_BLASTER
 	{
 		// SS_BLASTER (Jace 2026-10-31): the flip-over stab (BOTH_JUMPFLIPSTABDOWN) as its jump attack, launched as
 		// PM_SaberFlipOverAttackMove launches LS_A_FLIP_STAB: up as well as forward. Setting only the forward velocity
 		// wiped PM_SaberJumpAttackMove's upward one, so he dropped straight back down and stabbed the floor. Also
 		// ent->angle = his facing: PM_AdjustAnglesForSpinningFlip (bg_pangles.cpp) turns him 180 from it during the
 		// flip and pushes him along it, and it was left over from whatever set it last
-		vec3_t fwdAngles = {}, jumpFwd = {};
+		vec3_t fwdAngles = SHR_ZERO, jumpFwd = SHR_ZERO;
 
 		VectorCopy(pm->ps->viewangles, fwdAngles);
 		fwdAngles[PITCH] = fwdAngles[ROLL] = 0;
 		//do the lunge
-		AngleVectors(fwdAngles, jumpFwd, nullptr, nullptr);
+		AngleVectors(fwdAngles, jumpFwd, NULL, NULL);
 		VectorScale(jumpFwd, 150, pm->ps->velocity);
 		pm->ps->velocity[2] = 250;
-		pm->ps->forceJumpZStart = pm->ps->origin[2]; //so we don't take damage if we land at same height
+		SHR_PM_SetJumpZStart(pm->ps->origin[2]); //so we don't take damage if we land at same height
 		pm->ps->pm_flags |= PMF_JUMPING | PMF_SLOW_MO_FALL;
 		pm->cmd.upmove = 0;
-		if (pm->gent)
+#ifdef SP_GAME
+		if (SHR_PM_GENT)
 		{
 			pm->gent->angle = pm->ps->viewangles[YAW];
 		}
+#endif
+		SHR_PM_OwnLeap(150, 400);
 		PM_AddEvent(EV_JUMP);
 		anim = BOTH_JUMPFLIPSTABDOWN;
 	}
-	else if (pm->ps->saberAnimLevel == SS_BLASTER && new_move >= LS_V1_BR && new_move < LS_REFLECT_LL)
+	else if (pm->ps->SHR_saberAnimLevel == SS_BLASTER && new_move >= LS_V1_BR && new_move < LS_REFLECT_LL)
 	{
 		// SS_BLASTER: knockaways, parries, broken parries and reflects use the SS_DUAL set
 		anim = BOTH_P6_S6_T_ + (anim - BOTH_P1_S1_T_);
 	}
-	else if (pm->ps->saberAnimLevel == SS_BLASTER
+	else if (pm->ps->SHR_saberAnimLevel == SS_BLASTER
 		&& !PM_SaberInIdle(new_move) && !PM_SaberInParry(new_move) && !PM_SaberInKnockaway(new_move)
 		&& !PM_SaberInBrokenParry(new_move) && !PM_SaberInReflect(new_move) && !PM_SaberInSpecial(new_move))
 	{
@@ -36488,7 +36554,7 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 			anim = BOTH_PULL_IMPALE_STAB;
 		}
 	}
-	else if (pm->ps->saberAnimLevel == SS_STAFF && new_move >= LS_S_TL2BR && new_move < LS_REFLECT_LL)
+	else if (pm->ps->SHR_saberAnimLevel == SS_STAFF && new_move >= LS_S_TL2BR && new_move < LS_REFLECT_LL)
 	{
 		//staff has an entirely new set of anims, besides special attacks
 		if (new_move >= LS_V1_BR && new_move <= LS_REFLECT_LL)
@@ -36499,11 +36565,11 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 		else
 		{
 			//add the appropriate animLevel
-			anim += (pm->ps->saberAnimLevel - FORCE_LEVEL_1) * SABER_ANIM_GROUP_SIZE;
+			anim += (pm->ps->SHR_saberAnimLevel - FORCE_LEVEL_1) * SABER_ANIM_GROUP_SIZE;
 		}
 	}
-	else if ((pm->ps->saberAnimLevel == SS_DUAL
-		|| pm->ps->dualSabers && pm->ps->saber[1].Active())
+	else if ((pm->ps->SHR_saberAnimLevel == SS_DUAL
+		|| SHR_PM_DUALSABERS && SHR_PM_SABER2ON)
 		&& new_move >= LS_S_TL2BR
 		&& new_move < LS_REFLECT_LL)
 	{
@@ -36516,8 +36582,8 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 		else if ((new_move == LS_A_R2L || new_move == LS_S_R2L
 			|| new_move == LS_A_L2R || new_move == LS_S_L2R)
 			&& PM_CanDoDualDoubleAttacks()
-			&& G_CheckEnemyPresence(pm->gent, DIR_RIGHT, 150.0f)
-			&& G_CheckEnemyPresence(pm->gent, DIR_LEFT, 150.0f))
+			&& SHR_PM_EnemyPresence(DIR_RIGHT, 150.0f, 0.75f)
+			&& SHR_PM_EnemyPresence(DIR_LEFT, 150.0f, 0.75f))
 		{
 			//enemy both on left and right
 			new_move = LS_DUAL_LR;
@@ -36528,8 +36594,8 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 		else if ((new_move == LS_A_T2B || new_move == LS_S_T2B
 			|| new_move == LS_A_BACK || new_move == LS_A_BACK_CR)
 			&& PM_CanDoDualDoubleAttacks()
-			&& G_CheckEnemyPresence(pm->gent, DIR_FRONT, 150.0f)
-			&& G_CheckEnemyPresence(pm->gent, DIR_BACK, 150.0f))
+			&& SHR_PM_EnemyPresence(DIR_FRONT, 150.0f, 0.75f)
+			&& SHR_PM_EnemyPresence(DIR_BACK, 150.0f, 0.75f))
 		{
 			//enemy both in front and back
 			new_move = LS_DUAL_FB;
@@ -36540,10 +36606,10 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 		else
 		{
 			//add the appropriate animLevel
-			anim += (pm->ps->saberAnimLevel - FORCE_LEVEL_1) * SABER_ANIM_GROUP_SIZE;
+			anim += (pm->ps->SHR_saberAnimLevel - FORCE_LEVEL_1) * SABER_ANIM_GROUP_SIZE;
 		}
 	}
-	else if (pm->ps->saberAnimLevel > FORCE_LEVEL_1
+	else if (pm->ps->SHR_saberAnimLevel > FORCE_LEVEL_1
 		&& !PM_SaberInIdle(new_move)
 		&& !PM_SaberInParry(new_move)
 		&& !PM_SaberInKnockaway(new_move)
@@ -36552,14 +36618,14 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 		&& !PM_SaberInSpecial(new_move))
 	{
 		//readies, parries and reflections have only 1 level
-		if (pm->ps->saber[0].type == SABER_LANCE || pm->ps->saber[0].type == SABER_TRIDENT)
+		if (SHR_PM_SABER(0).type == SABER_LANCE || SHR_PM_SABER(0).type == SABER_TRIDENT)
 		{
 			//FIXME: hack for now - these use the fast anims, but slowed down.  Should have own style
 		}
 		else
 		{
 			//increment the anim to the next level of saber anims
-			anim += (pm->ps->saberAnimLevel - FORCE_LEVEL_1) * SABER_ANIM_GROUP_SIZE;
+			anim += (pm->ps->SHR_saberAnimLevel - FORCE_LEVEL_1) * SABER_ANIM_GROUP_SIZE;
 		}
 	}
 	else if (new_move == LS_KICK_F_AIR
@@ -36574,11 +36640,12 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 	}
 
 	if ((pm->ps->torsoAnim == anim || pm->ps->legsAnim == anim)
-		&& new_move > LS_PUTAWAY_YODA)
+		&& new_move > SHR_LS_LASTPUTAWAY)
 	{
 		setflags |= SETANIM_FLAG_RESTART;
 	}
 
+#ifdef SP_GAME
 	if ((anim == BOTH_STAND1 || anim == BOTH_STAND1_BDROID) && (pm->ps->saber[0].type == SABER_ARC || pm->ps->dualSabers && pm->ps->saber[1].Active())
 		|| anim == BOTH_STAND2
 		|| anim == BOTH_SABERDUAL_STANCE
@@ -36747,6 +36814,7 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 		case BOTH_RUNBACK2_GALEN:
 		case BOTH_RUNBACK2_GRIEV:
 		case BOTH_RUNBACK_DUAL_GALEN:
+		case BOTH_RUNBACK_DUAL:
 		case BOTH_RUNBACK_STAFF:
 		case BOTH_RUNBACK_STAFF_MAUL:
 		case BOTH_MENUIDLE1:
@@ -36808,10 +36876,19 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 		default:;
 		}
 	}
-
-	if (!PM_RidingVehicle())
+#else
+	int blendTime = saberMoveData[new_move].blendTime;
+	if (PM_InSaberStandAnim(anim) || BG_UnstyleAnim(anim) == BOTH_STAND1)
 	{
+		anim = PM_SaberStandPose(&blendTime);
+	}
+#endif
+
+	if (!SHR_PM_RIDES)
+	{
+#ifdef SP_GAME
 		if (!manual_blocking)
+#endif
 		{
 			if (new_move == LS_A_LUNGE
 				|| new_move == LS_A_JUMP_T__B_
@@ -36843,9 +36920,22 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 
 				//  NEW KATA ANIMS FOR ANIMATION SYSTEM
 				///////////////////////////////////////
+#ifdef SP_GAME
 				|| new_move == LS_A1_SPECIAL_YODA
 				|| new_move == LS_A2_SPECIAL_ANAKIN
 				|| new_move == LS_DUAL_SPIN_PROTECT_GRIEVOUS
+#else
+				// (only a .sab file can name these)
+				|| new_move == LS_A_JUMP_PALP_
+				|| new_move == LS_A_BACKSTAB_B
+				|| new_move == LS_GRIEVOUS_LUNGE
+				|| new_move == LS_STABDOWN_BACKHAND
+				|| new_move == LS_DUAL_SPIN_PROTECT_GRIE
+				|| new_move == LS_YODA_SPECIAL
+				|| new_move == LS_A4_SPECIAL
+				|| new_move == LS_A5_SPECIAL
+				|| new_move == LS_GRIEVOUS_SPECIAL
+#endif
 				|| new_move == LS_STABDOWN_WINDU
 				///////////////////////////////////////////
 				|| new_move == LS_SMASHDOWN_DUAL
@@ -36855,7 +36945,9 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 
 				|| new_move == LS_UPSIDE_DOWN_ATTACK
 				|| new_move == LS_PULL_ATTACK_STAB
+#ifdef SP_GAME
 				|| new_move == LS_GRAPPLE_FIRE
+#endif
 				|| new_move == LS_PULL_ATTACK_SWING
 				|| PM_KickMove(new_move))
 			{
@@ -36866,11 +36958,18 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 				//spins must be played on entire body
 				parts = SETANIM_BOTH;
 			}
-			else if (PM_SpinningSaberAnim(pm->ps->legsAnim))
+			else if (PM_SpinningSaberAnim(pm->ps->legsAnim)
+#ifndef SP_GAME
+				// (2026-12-27) not out of a character's own clip which a script plays on an NPC whose saber was ready all along: SP
+				// does not take that for a spin. Ended here in the next frame, he stood where he should strike (md_ga/starwars_sith)
+				&& !(new_move == LS_READY && pm->ps->saberMove == LS_READY && pm->ps->clientNum >= MAX_CLIENTS
+					&& BG_UnstyleAnim(pm->ps->legsAnim) != pm->ps->legsAnim)
+#endif
+				)
 			{
 				//spins must be played on entire body
 				parts = SETANIM_BOTH;
-				pm->ps->legsAnimTimer = pm->ps->torsoAnimTimer = 0;
+				pm->ps->SHR_legsAnimTimer = pm->ps->SHR_torsoAnimTimer = 0;
 			}
 			else if (!pm->cmd.forwardmove && !pm->cmd.rightmove && !pm->cmd.upmove || pm->ps->speed == 0)
 			{
@@ -36883,8 +36982,11 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 					!PM_InSpecialJump(pm->ps->legsAnim) &&
 					!PM_InSlopeAnim(pm->ps->legsAnim) &&
 					!(pm->ps->pm_flags & PMF_DUCKED) &&
-					new_move != LS_PUTAWAY &&
-					new_move != LS_PUTAWAY_YODA && new_move != LS_PUTAWAY_VADER && new_move != LS_PUTAWAY_GALEN && new_move != LS_PUTAWAY_MAUL && new_move != LS_PUTAWAY_DOOKU && new_move != LS_PUTAWAY_PAL && new_move != LS_PUTAWAY_GRIEV && new_move != LS_PUTAWAY_CAL && new_move != LS_PUTAWAY_REN)
+					new_move != LS_PUTAWAY
+#ifdef SP_GAME
+					&& new_move != LS_PUTAWAY_YODA && new_move != LS_PUTAWAY_VADER && new_move != LS_PUTAWAY_GALEN && new_move != LS_PUTAWAY_MAUL && new_move != LS_PUTAWAY_DOOKU && new_move != LS_PUTAWAY_PAL && new_move != LS_PUTAWAY_GRIEV && new_move != LS_PUTAWAY_CAL && new_move != LS_PUTAWAY_REN
+#endif
+					)
 				{
 					parts = SETANIM_BOTH;
 				}
@@ -36896,6 +36998,7 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 			}
 		}
 	}
+#ifdef SP_GAME
 	else
 	{
 		if (!pm->ps->saberBlocked)
@@ -36904,25 +37007,56 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 			setflags &= ~SETANIM_FLAG_RESTART;
 		}
 	}
+#endif
 
 	//////////////////////////////////////////
-	if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+	if (SHR_PM_STYLES)
 	{
 		// Apply Anim override BEFORE setting the animation
 		anim = PM_ApplySaberAnimOverride(anim, new_move, flags);
 	}
 	////////////////////////////////////////////////////
 
-	if (anim != -1)
+	// (2026-12-27) he stands: the figure's own draw into its stance (md_stance.h)
+#ifdef SP_GAME
+	const qboolean draws = new_move == LS_DRAW || new_move >= LS_DRAW_YODA && new_move <= LS_DRAW_REN ? qtrue : qfalse;
+#else
+	const qboolean draws = new_move == LS_DRAW || new_move == LS_DRAW2 || new_move == LS_DRAW3 ? qtrue : qfalse;
+#endif
+	const int stance_clip = draws ? PM_StanceDrawClip() : -1;
+	if (stance_clip != -1)
 	{
+		anim = stance_clip;
+		PM_PlayStanceClip(anim);
+	}
+#ifdef SP_GAME
+	else if (anim != -1)
+#else
+	else if (anim != -1 && !pm->ps->m_iVehicleNum) // (a rider's clips are his vehicle's)
+#endif
+	{
+#ifndef SP_GAME
+		if (new_move == LS_DRAW && (anim != BOTH_STAND1TO2 || PM_RunningAnim(pm->ps->legsAnim)))
+		{
+			BG_KeepStyleAnim(anim); // SP: chosen above already, and who runs draws as everybody does (PM_FinishWeaponChange)
+		}
+		if (parts == SETANIM_BOTH && new_move == LS_READY
+			&& !PM_SaberInAttack(pm->ps->saberMove) && !PM_SaberInTransitionAny(pm->ps->saberMove))
+		{// only legs that joined a swing glide into the stance with the arms: SP's PM_Footsteps has set them by now (100 msec)
+			PM_SetAnim(SETANIM_LEGS, anim, setflags);
+		}
+		PM_SetAnimBlend(parts, anim, setflags, blendTime);
+#else
 		PM_SetAnim(pm, parts, anim, setflags, saberMoveData[new_move].blend_time);
+#endif
 	}
 
-	if (pm->ps->torsoAnim == anim)
+	if (SHR_PM_ONTORSO(anim))
 	{
 		//successfully changed anims
-		if (pm->gent && pm->ps->SaberLength() > 1)
+		if (SHR_PM_SABERLIT)
 		{// saber is on.
+#ifdef SP_GAME
 			if (g_SerenityJediEngineMode->integer)
 			{
 				if (pm->ps->clientNum < MAX_CLIENTS || PM_ControlledByPlayer())
@@ -36934,6 +37068,10 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 					PM_NPCFatigue(pm->ps, new_move); //drainblockpoints low cost
 				}
 			}
+#else
+			PM_SaberMoveCosts(new_move);
+#endif
+
 			//update the attack fake flag
 			PM_SaberFakeFlagUpdate(new_move);
 
@@ -36968,34 +37106,37 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 					//wasn't playing that attack before
 					if (PM_SaberInSpecialAttack(anim))
 					{
-						WP_SaberSwingSound(pm->gent, 0, SWING_FAST);
+						SHR_PM_SwingSound(SWING_FAST);
 						if (!PM_InCartwheel(pm->ps->torsoAnim))
 						{
 							//can still attack during a cartwheel/arial
-							pm->ps->weaponTime = pm->ps->torsoAnimTimer; //so we know our weapon is busy
+							pm->ps->weaponTime = pm->ps->SHR_torsoAnimTimer; //so we know our weapon is busy
 						}
 					}
 					else
 					{
-						switch (pm->ps->saberAnimLevel)
+						switch (pm->ps->SHR_saberAnimLevel)
 						{
 						case SS_DESANN:
 						case SS_BLASTER: // SS_BLASTER
 						case SS_STRONG:
-							WP_SaberSwingSound(pm->gent, 0, SWING_STRONG);
+							SHR_PM_SwingSound(SWING_STRONG);
 							break;
 						case SS_MEDIUM:
 						case SS_DUAL:
 						case SS_STAFF:
-							WP_SaberSwingSound(pm->gent, 0, SWING_MEDIUM);
+							SHR_PM_SwingSound(SWING_MEDIUM);
 							break;
 						case SS_TAVION:
 						case SS_FAST:
-							WP_SaberSwingSound(pm->gent, 0, SWING_FAST);
+							SHR_PM_SwingSound(SWING_FAST);
 							break;
 						default:;
 						}
 					}
+#ifndef SP_GAME
+					PM_BrokenArmHurts();
+#endif
 				}
 				else if (setflags & SETANIM_FLAG_RESTART && PM_SaberInSpecialAttack(anim))
 				{
@@ -37003,25 +37144,33 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 					if (!PM_InCartwheel(pm->ps->torsoAnim))
 					{
 						//can still attack during a cartwheel/arial
-						pm->ps->weaponTime = pm->ps->torsoAnimTimer; //so we know our weapon is busy
+						pm->ps->weaponTime = pm->ps->SHR_torsoAnimTimer; //so we know our weapon is busy
 					}
 				}
 			}
 			else if (PM_SaberInStart(new_move))
 			{// 2026-11-10 (audit, harmless): removed the "start anim damage delay" stub here. It worked out a delay and then
 				// threw it away (the line that used it, saberDamageDebounceTime, was already commented out in base JKA).
-				if (pm->ps->saberAnimLevel == SS_STRONG)
+				if (pm->ps->SHR_saberAnimLevel == SS_STRONG)
 				{
-					WP_SaberSwingSound(pm->gent, 0, SWING_FAST);
+					SHR_PM_SwingSound(SWING_FAST);
 				}
 			}
 		}
+
+#ifndef SP_GAME
+		if (!bg_spMoves && pm_entSelf->s.eType != ET_NPC && PM_SaberInSpecial(new_move) && pm->ps->weaponTime < pm->ps->torsoTimer)
+		{	// (where SP's rules don't count a player can't cut a kick or a flip short)
+			pm->ps->weaponTime = pm->ps->torsoTimer;
+		}
+#endif
 
 		//Some special attacks can be started when sabers are off, make sure we turn them on, first!
 		switch (new_move)
 		{//make sure the saber is on!
 		case LS_A_LUNGE:
 		case LS_ROLL_STAB:
+#ifdef SP_GAME
 			if (PM_InSecondaryStyle())
 			{//staff as medium or dual as fast
 				if (pm->ps->dualSabers)
@@ -37037,6 +37186,9 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 			{//turn on all blades on all sabers
 				pm->ps->SaberActivate();
 			}
+#else
+			PM_LightSaber(PM_InSecondaryStyle());
+#endif
 			break;
 		case LS_SPINATTACK_ALORA:
 		case LS_SPINATTACK_DUAL:
@@ -37048,9 +37200,18 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 
 			//  NEW KATA ANIMS FOR ANIMATION SYSTEM
 			///////////////////////////////////////
+#ifdef SP_GAME
 		case LS_A1_SPECIAL_YODA:
 		case LS_A2_SPECIAL_ANAKIN:
 		case LS_DUAL_SPIN_PROTECT_GRIEVOUS:
+#else
+		case LS_SPINATTACK_GRIEV:
+		case LS_YODA_SPECIAL:
+		case LS_A4_SPECIAL:
+		case LS_A5_SPECIAL:
+		case LS_GRIEVOUS_SPECIAL:
+		case LS_DUAL_SPIN_PROTECT_GRIE:
+#endif
 		case LS_STABDOWN_WINDU:
 			///////////////////////////////////////////
 		case LS_SMASHDOWN_DUAL:
@@ -37061,12 +37222,16 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 		case LS_DUAL_SPIN_PROTECT:
 		case LS_STAFF_SOULCAL:
 			//FIXME: probably more...
+#ifdef SP_GAME
 			pm->ps->SaberActivate();
 			if (pm->ps->dualSabers && pm->gent->weaponModel[1] == -1)
 			{
 				G_RemoveHolsterModels(pm->gent);
 				WP_SaberAddG2SaberModels(pm->gent, qtrue);
 			}
+#else
+			PM_LightSaber(qfalse);
+#endif
 			break;
 		default:
 			break;
@@ -37075,7 +37240,7 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 		pm->ps->saberMove = new_move;
 		pm->ps->saberBlocking = saberMoveData[new_move].blocking;
 
-		if (pm->ps->clientNum == 0 || PM_ControlledByPlayer())
+		if (SHR_PM_IS_PLAYER)
 		{
 			if (pm->ps->saberBlocked >= BLOCKED_UPPER_RIGHT_PROJ && pm->ps->saberBlocked <= BLOCKED_TOP_PROJ
 				&& new_move >= LS_REFLECT_UP && new_move <= LS_REFLECT_LL)
@@ -37087,14 +37252,19 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 				pm->ps->saberBlocked = BLOCKED_NONE;
 			}
 		}
+#ifdef SP_GAME
 		else if (pm->ps->saberBlocked <= BLOCKED_ATK_BOUNCE ||
 			!pm->ps->SaberActive() ||
 			(new_move < LS_PARRY_UR || new_move > LS_REFLECT_LL))
+#else
+		else // (in MP a block is answered once)
+#endif
 		{
 			//NPCs only clear blocked if not blocking?
 			pm->ps->saberBlocked = BLOCKED_NONE;
 		}
 
+#ifdef SP_GAME
 		if (pm->gent && pm->gent->client)
 		{
 			if (saberMoveData[new_move].trailLength > 0)
@@ -37107,9 +37277,11 @@ void PM_SetSaberMove(saberMoveName_t new_move)
 				pm->gent->client->ps.SaberDeactivateTrail(0);
 			}
 		}
+#endif
 	}
 }
 
+#ifdef SP_GAME
 /*
 ==============
 PM_Use
@@ -37165,16 +37337,14 @@ static saberMoveName_t PM_NPCSaberAttackFromBlock(const int quad)
 {
 	saberMoveName_t auto_move = LS_NONE;
 
-#ifdef SP_GAME
-	if (pm->gent &&
-		pm->gent->NPC &&
-		pm->gent->client &&
-		(pm->gent->client->NPC_class == CLASS_TAVION ||
-			pm->gent->client->NPC_class == CLASS_ALORA))
+	if (SHR_PM_GENT &&
+		SHR_PM_NPC &&
+		SHR_PM_CLIENT &&
+		(SHR_PM_IsClass(CLASS_TAVION) ||
+			SHR_PM_IsClass(CLASS_ALORA)))
 	{
 		auto_move = PM_AttackForEnemyPos(qtrue, qtrue);
 	}
-#endif
 
 	if (auto_move != LS_NONE && PM_SaberInSpecial(auto_move))
 	{
@@ -37188,84 +37358,51 @@ static saberMoveName_t PM_NPCSaberAttackFromBlock(const int quad)
 	switch (quad)
 	{
 	case Q_T:
-#ifdef SP_GAME
-		return Q_irand(0, 1) ? LS_A_T2B : LS_A_TR2BL;
+		return SHR_PM_irand(0, 1) ? LS_A_T2B : LS_A_TR2BL;
 
 	case Q_TR:
-		switch (Q_irand(0, 2))
+		switch (SHR_PM_irand(0, 2))
 		{
-#else
-		return PM_irand_timesync(0, 1) ? LS_A_T2B : LS_A_TR2BL;
-
-	case Q_TR:
-		switch (PM_irand_timesync(0, 2))
-		{
-#endif
 		case 0: return LS_A_R2L;
 		case 1: return LS_A_TR2BL;
 		default: return LS_T1_TR_BR;
 		}
 
 	case Q_TL:
-#ifdef SP_GAME
-		switch (Q_irand(0, 2))
+		switch (SHR_PM_irand(0, 2))
 		{
-#else
-		switch (PM_irand_timesync(0, 2))
-		{
-#endif
 		case 0: return LS_A_L2R;
 		case 1: return LS_A_TL2BR;
 		default: return LS_T1_TL_BL;
 		}
 
 	case Q_BR:
-#ifdef SP_GAME
-		switch (Q_irand(0, 2))
+		switch (SHR_PM_irand(0, 2))
 		{
-#else
-		switch (PM_irand_timesync(0, 2))
-		{
-#endif
 		case 0: return LS_A_BR2TL;
 		case 1: return LS_T1_BR_TR;
 		default: return LS_A_R2L;
 		}
 
 	case Q_BL:
-#ifdef SP_GAME
-		switch (Q_irand(0, 2))
+		switch (SHR_PM_irand(0, 2))
 		{
-#else
-		switch (PM_irand_timesync(0, 2))
-		{
-#endif
 		case 0: return LS_A_BL2TR;
 		case 1: return LS_T1_BL_TL;
 		default: return LS_A_L2R;
 		}
 
 	case Q_L:
-#ifdef SP_GAME
-		switch (Q_irand(0, 2))
+		switch (SHR_PM_irand(0, 2))
 		{
-#else
-		switch (PM_irand_timesync(0, 2))
-		{
-#endif
 		case 0: return LS_A_L2R;
 		case 1: return LS_T1__L_T_;
 		default: return LS_A_R2L;
 		}
 
 	case Q_R:
-#ifdef SP_GAME
-		switch (Q_irand(0, 2))
+		switch (SHR_PM_irand(0, 2))
 		{
-#else
-		switch (PM_irand_timesync(0, 2))
-		{
-#endif
 		case 0: return LS_A_R2L;
 		case 1: return LS_T1__R_T_;
 		default: return LS_A_L2R;
@@ -37281,20 +37418,17 @@ static saberMoveName_t PM_NPCSaberAttackFromBlock(const int quad)
 	return newmove;
 }
 
-#ifdef SP_GAME
-extern saberMoveName_t PM_NPCSmartDFAMove(); // bg_panimate.cpp, item 369
-
 saberMoveName_t PM_NPCSaberAttackFromQuad(const int quad)
 {
 	saberMoveName_t auto_move = LS_NONE;
 
-	if (pm->gent &&
-		(pm->gent->NPC &&
-			pm->gent->NPC->rank != RANK_ENSIGN &&
-			pm->gent->NPC->rank != RANK_CIVILIAN ||
-			Jedi_StabDownWanted(pm->gent) || // going for a ground stab on purpose (item 367)
-			pm->gent->client &&
-			(pm->gent->client->NPC_class == CLASS_TAVION || pm->gent->client->NPC_class == CLASS_ALORA)))
+	if (SHR_PM_GENT &&
+		(SHR_PM_NPC &&
+			SHR_PM_RANK != RANK_ENSIGN &&
+			SHR_PM_RANK != RANK_CIVILIAN ||
+			SHR_PM_StabDownWanted() || // going for a ground stab on purpose (item 367)
+			SHR_PM_CLIENT &&
+			(SHR_PM_IsClass(CLASS_TAVION) || SHR_PM_IsClass(CLASS_ALORA))))
 	{
 		auto_move = PM_AttackForEnemyPos(qtrue, qtrue);
 	}
@@ -37311,10 +37445,10 @@ saberMoveName_t PM_NPCSaberAttackFromQuad(const int quad)
 	switch (quad)
 	{
 	case Q_T:
-		return Q_irand(0, 1) ? LS_A_T2B : LS_A_TR2BL;
+		return SHR_PM_irand(0, 1) ? LS_A_T2B : LS_A_TR2BL;
 
 	case Q_TR:
-		switch (Q_irand(0, 2))
+		switch (SHR_PM_irand(0, 2))
 		{
 		case 0: return LS_A_R2L;
 		case 1: return LS_A_TR2BL;
@@ -37322,7 +37456,7 @@ saberMoveName_t PM_NPCSaberAttackFromQuad(const int quad)
 		}
 
 	case Q_TL:
-		switch (Q_irand(0, 2))
+		switch (SHR_PM_irand(0, 2))
 		{
 		case 0: return LS_A_L2R;
 		case 1: return LS_A_TL2BR;
@@ -37330,7 +37464,7 @@ saberMoveName_t PM_NPCSaberAttackFromQuad(const int quad)
 		}
 
 	case Q_BR:
-		switch (Q_irand(0, 2))
+		switch (SHR_PM_irand(0, 2))
 		{
 		case 0: return LS_A_BR2TL;
 		case 1: return LS_T1_BR_TR;
@@ -37338,7 +37472,7 @@ saberMoveName_t PM_NPCSaberAttackFromQuad(const int quad)
 		}
 
 	case Q_BL:
-		switch (Q_irand(0, 2))
+		switch (SHR_PM_irand(0, 2))
 		{
 		case 0: return LS_A_BL2TR;
 		case 1: return LS_T1_BL_TL;
@@ -37346,7 +37480,7 @@ saberMoveName_t PM_NPCSaberAttackFromQuad(const int quad)
 		}
 
 	case Q_L:
-		switch (Q_irand(0, 2))
+		switch (SHR_PM_irand(0, 2))
 		{
 		case 0: return LS_A_L2R;
 		case 1: return LS_T1__L_T_;
@@ -37354,7 +37488,7 @@ saberMoveName_t PM_NPCSaberAttackFromQuad(const int quad)
 		}
 
 	case Q_R:
-		switch (Q_irand(0, 2))
+		switch (SHR_PM_irand(0, 2))
 		{
 		case 0: return LS_A_R2L;
 		case 1: return LS_T1__R_T_;
@@ -37368,6 +37502,7 @@ saberMoveName_t PM_NPCSaberAttackFromQuad(const int quad)
 		return LS_NONE;
 	}
 
+#ifdef SP_GAME
 	if ((g_SerenityJediEngineMode->integer > 1) && (g_npc_is_smart != nullptr && g_npc_is_smart->integer != 0) &&
 		G_EnoughPowerForSpecialMove(pm->ps->forcePower, SABER_ALT_ATTACK_POWER, qtrue) &&
 		!pm->ps->forcePowersActive &&
@@ -37548,9 +37683,13 @@ saberMoveName_t PM_NPCSaberAttackFromQuad(const int quad)
 			}
 		}
 	}
+#endif
 
 	return newmove;
 }
+
+#ifdef SP_GAME
+extern saberMoveName_t PM_NPCSmartDFAMove(); // bg_panimate.cpp, item 369
 
 static int PM_SaberMoveQuadrantForMovement(const usercmd_t* ucmd)
 {
@@ -38481,18 +38620,15 @@ qboolean PM_InSaberLock(const int anim)
 	case BOTH_LK_ST_ST_T_L_2:
 		return qtrue;
 	default:
-#ifdef _CGAME
+#ifdef SP_GAME
+		return PM_InSaberLockOld(anim);
+#else
 		return BG_InSaberLockOld(anim);
+#endif
 	}
 }
 
-float PM_GroundDistance(void)
-{
-#else
 #ifdef SP_GAME
-		return PM_InSaberLockOld(anim);
-	}
-}
 extern qboolean G_CheckIncrementLockAnim(int anim, int win_or_lose);
 extern qboolean WP_SaberBlasterLockCharge(gentity_t* ent, gentity_t* enemy); // SS_BLASTER
 
@@ -38809,12 +38945,10 @@ static qboolean PM_SaberLocked()
 		}
 	}
 	return qtrue;
-#else
-		return BG_InSaberLockOld(anim);
-	}
-#endif
 }
+#endif
 
+#ifndef _CGAME
 static qboolean G_EnemyInKickRange(const gentity_t* self, const gentity_t* enemy)
 {
 	//is the enemy within kick range?
@@ -38837,7 +38971,6 @@ static qboolean G_EnemyInKickRange(const gentity_t* self, const gentity_t* enemy
 
 qboolean G_CanKickEntity(const gentity_t* self, const gentity_t* target)
 {
-#ifdef SP_GAME
 	if (target && target->client
 		&& !PM_InKnockDown(&target->client->ps)
 		&& !PM_SaberInMassiveBounce(self->client->ps.torsoAnim)
@@ -38848,24 +38981,10 @@ qboolean G_CanKickEntity(const gentity_t* self, const gentity_t* target)
 
 	return qfalse;
 }
-
-static float PM_GroundDistance()
-{
-#else
-	//can we kick the given target?
-	if (target && target->client
-		&& !BG_InKnockDown(target->client->ps.legsAnim)
-		&& G_EnemyInKickRange(self, target))
-	{
-		return qtrue;
-	}
-	return qfalse;
-}
-
-float PM_GroundDistance(void)
-{
 #endif
-#endif
+
+SHR_STATIC float PM_GroundDistance(void)
+{
 	trace_t tr;
 	vec3_t down = { 0 };
 
@@ -38873,20 +38992,15 @@ float PM_GroundDistance(void)
 
 	down[2] -= 4096;
 
-#ifdef SP_GAME
-	pm->trace(&tr, pm->ps->origin, pm->mins, pm->maxs, down, pm->ps->clientNum, pm->tracemask,
-		static_cast<EG2_Collision>(0), 0);
-#else
-	pm->trace(&tr, pm->ps->origin, pm->mins, pm->maxs, down, pm->ps->clientNum, MASK_SOLID);
-#endif
+	SHR_PM_Trace(&tr, pm->ps->origin, pm->mins, pm->maxs, down, pm->ps->clientNum, pm->tracemask);
 
 	VectorSubtract(pm->ps->origin, tr.endpos, down);
 
 	return VectorLength(down);
 }
 
-#ifdef SP_GAME
-static float G_GroundDistance(const gentity_t* self)
+#ifndef _CGAME
+SHR_STATIC float G_GroundDistance(const gentity_t* self)
 {
 	if (!self)
 	{
@@ -38894,14 +39008,13 @@ static float G_GroundDistance(const gentity_t* self)
 		return Q3_INFINITE;
 	}
 	trace_t tr;
-	vec3_t down = {};
+	vec3_t down = { 0 };
 
 	VectorCopy(self->SHR_currentOrigin, down);
 
 	down[2] -= 4096;
 
-	gi.trace(&tr, self->currentOrigin, self->mins, self->maxs, down, self->s.number, self->clipmask,
-		static_cast<EG2_Collision>(0), 0);
+	SHR_Trace(&tr, self->SHR_currentOrigin, self->SHR_mins, self->SHR_maxs, down, self->s.number, self->clipmask);
 
 	VectorSubtract(self->SHR_currentOrigin, tr.endpos, down);
 
@@ -38923,11 +39036,11 @@ saberMoveName_t G_PickAutoKick(const gentity_t* self, const gentity_t* enemy, co
 	{
 		return LS_NONE;
 	}
-	vec3_t v_fwd = {}, v_rt = {}, enemy_dir = {};
+	vec3_t v_fwd = { 0 }, v_rt = { 0 }, enemy_dir = { 0 };
 	const vec3_t fwd_angs = { 0, self->client->ps.viewangles[YAW], 0 };
-	VectorSubtract(enemy->currentOrigin, self->currentOrigin, enemy_dir);
+	VectorSubtract(enemy->SHR_currentOrigin, self->SHR_currentOrigin, enemy_dir);
 	VectorNormalize(enemy_dir); //not necessary, I guess, but doesn't happen often
-	AngleVectors(fwd_angs, v_fwd, v_rt, nullptr);
+	AngleVectors(fwd_angs, v_fwd, v_rt, NULL);
 	const float f_dot = DotProduct(enemy_dir, v_fwd);
 	const float r_dot = DotProduct(enemy_dir, v_rt);
 	if (fabs(r_dot) > 0.5f && fabs(f_dot) < 0.5f)
@@ -38936,8 +39049,7 @@ saberMoveName_t G_PickAutoKick(const gentity_t* self, const gentity_t* enemy, co
 		if (r_dot > 0)
 		{
 			//kick right
-			if (g_SerenityJediEngineMode->integer == 2 && self->client->ps.weapon == WP_SABER && self->client->ps.
-				SaberActive())
+			if (SHR_MODE2_SABER(&self->client->ps))
 			{
 				kick_move = LS_SLAP_R;
 			}
@@ -38949,8 +39061,7 @@ saberMoveName_t G_PickAutoKick(const gentity_t* self, const gentity_t* enemy, co
 		else
 		{
 			//kick left
-			if (g_SerenityJediEngineMode->integer == 2 && self->client->ps.weapon == WP_SABER && self->client->ps.
-				SaberActive())
+			if (SHR_MODE2_SABER(&self->client->ps))
 			{
 				kick_move = LS_SLAP_L;
 			}
@@ -38966,10 +39077,9 @@ saberMoveName_t G_PickAutoKick(const gentity_t* self, const gentity_t* enemy, co
 		if (f_dot > 0)
 		{
 			//kick fwd
-			if (self->client->ps.groundEntityNum != ENTITYNUM_NONE && g_SerenityJediEngineMode->integer == 2 && self
-				->client->ps.weapon == WP_SABER && self->client->ps.SaberActive())
+			if (self->client->ps.groundEntityNum != ENTITYNUM_NONE && SHR_MODE2_SABER(&self->client->ps))
 			{
-				if (G_CheckEnemyPresence(self, DIR_FRONT, 64)) // default tolerance 0.75: "12.0f" can never be reached by a dot product, so this never ran
+				if (G_CheckEnemyPresence(self, DIR_FRONT, 64, 0.75f)) // default tolerance 0.75: "12.0f" can never be reached by a dot product, so this never ran
 				{
 					if (self->client->ps.saberFatigueChainCount >= MISHAPLEVEL_TEN)
 					{
@@ -39017,7 +39127,7 @@ saberMoveName_t G_PickAutoKick(const gentity_t* self, const gentity_t* enemy, co
 			//let's only allow air kicks if a certain distance from the ground
 			//it's silly to be able to do them right as you land.
 			//also looks wrong to transition from a non-complete flip anim...
-			if ((!PM_FlippingAnim(self->client->ps.legsAnim) || self->client->ps.legsAnimTimer <= 0) &&
+			if ((!PM_FlippingAnim(self->client->ps.legsAnim) || self->client->ps.SHR_legsAnimTimer <= 0) &&
 				g_dist > 64.0f && //strict minimum
 				g_dist > -self->client->ps.velocity[2] - 64.0f)
 				//make sure we are high to ground relative to downward velocity as well
@@ -39071,7 +39181,7 @@ saberMoveName_t G_PickAutoKick(const gentity_t* self, const gentity_t* enemy, co
 		}
 		if (store_move)
 		{
-			self->client->ps.saberMoveNext = kick_move;
+			self->client->SHR_saberMoveNext = kick_move;
 		}
 	}
 	return kick_move;
@@ -39079,7 +39189,7 @@ saberMoveName_t G_PickAutoKick(const gentity_t* self, const gentity_t* enemy, co
 
 static saberMoveName_t PM_PickAutoKick(const gentity_t* enemy)
 {
-	return G_PickAutoKick(pm->gent, enemy, qfalse);
+	return G_PickAutoKick(SHR_PM_SERVERENT, enemy, qfalse);
 }
 
 #ifdef _MSC_VER
@@ -39103,10 +39213,10 @@ saberMoveName_t g_pick_auto_multi_kick(gentity_t* self, const qboolean allow_sin
 		return LS_NONE;
 	}
 
-	vec3_t center = {};
-	VectorCopy(self->currentOrigin, center);
+	vec3_t center = { 0 };
+	VectorCopy(self->SHR_currentOrigin, center);
 
-	const float half_width = self->maxs[0] * 1.5f;
+	const float half_width = self->SHR_maxs[0] * 1.5f;
 	const float radius = half_width + half_width + STAFF_KICK_RANGE + 24.0f;
 	const float radius_sq = radius * radius;
 
@@ -39117,10 +39227,10 @@ saberMoveName_t g_pick_auto_multi_kick(gentity_t* self, const qboolean allow_sin
 		maxs[i] = center[i] + radius;
 	}
 
-	const int num_listed_entities = gi.EntitiesInBox(mins, maxs, entity_list, MAX_GENTITIES);
+	const int num_listed_entities = SHR_EntitiesInBox(mins, maxs, entity_list, MAX_GENTITIES);
 
 	saberMoveName_t best_kick = LS_NONE;
-	gentity_t* best_ent = nullptr;
+	gentity_t* best_ent = NULL;
 	float            best_dist_to_ent = Q3_INFINITE;
 
 	int enemies_front = 0;
@@ -39137,7 +39247,7 @@ saberMoveName_t g_pick_auto_multi_kick(gentity_t* self, const qboolean allow_sin
 			continue;
 		}
 
-		if (ent->owner == self)
+		if (SHR_IsOwner(ent, self))
 		{
 			continue;
 		}
@@ -39152,7 +39262,7 @@ saberMoveName_t g_pick_auto_multi_kick(gentity_t* self, const qboolean allow_sin
 			continue;
 		}
 
-		if (ent->client->playerTeam == self->client->playerTeam)
+		if (!SHR_KickFoe(self, ent))
 		{
 			continue;
 		}
@@ -39162,7 +39272,7 @@ saberMoveName_t g_pick_auto_multi_kick(gentity_t* self, const qboolean allow_sin
 			continue;
 		}
 
-		const float dist_to_ent = DistanceSquared(ent->currentOrigin, center);
+		const float dist_to_ent = DistanceSquared(ent->SHR_currentOrigin, center);
 		if (dist_to_ent > radius_sq)
 		{
 			continue;
@@ -39228,20 +39338,20 @@ saberMoveName_t g_pick_auto_multi_kick(gentity_t* self, const qboolean allow_sin
 		if (enemies_front && enemies_back &&
 			enemies_front + enemies_back - (enemies_right + enemies_left) > 1)
 		{
-			kick_move = (self->client->NPC_class == CLASS_VADER) ? LS_KICK_F : LS_KICK_BF;
+			kick_move = SHR_IsVader(self) ? LS_KICK_F : LS_KICK_BF;
 		}
 		else if (enemies_right && enemies_left &&
 			enemies_right + enemies_left - (enemies_front + enemies_back) > 1)
 		{
-			kick_move = (self->client->NPC_class == CLASS_VADER) ? LS_KICK_R : LS_KICK_RL;
+			kick_move = SHR_IsVader(self) ? LS_KICK_R : LS_KICK_RL;
 		}
 		else if ((enemies_front || enemies_back) && (enemies_right || enemies_left))
 		{
-			kick_move = (self->client->NPC_class == CLASS_VADER) ? LS_KICK_SWEEP : LS_KICK_S;
+			kick_move = SHR_IsVader(self) ? LS_KICK_SWEEP : LS_KICK_S;
 		}
 		else if (enemies_spin > 1)
 		{
-			kick_move = (self->client->NPC_class == CLASS_VADER) ? LS_KICK_SWEEP : LS_KICK_S;
+			kick_move = SHR_IsVader(self) ? LS_KICK_SWEEP : LS_KICK_S;
 		}
 	}
 
@@ -39250,15 +39360,15 @@ saberMoveName_t g_pick_auto_multi_kick(gentity_t* self, const qboolean allow_sin
 		kick_move = best_kick;
 
 		if ((self->s.number < MAX_CLIENTS || G_ControlledByPlayer(self)) &&
-			best_ent != nullptr)
+			best_ent != NULL)
 		{
-			G_SetEnemy(self, best_ent);
+			SHR_SetPlayerEnemy(self, best_ent);
 		}
 	}
 
 	if (kick_move != LS_NONE && store_move)
 	{
-		self->client->ps.saberMoveNext = kick_move;
+		self->client->SHR_saberMoveNext = kick_move;
 	}
 
 	return kick_move;
@@ -39266,7 +39376,7 @@ saberMoveName_t g_pick_auto_multi_kick(gentity_t* self, const qboolean allow_sin
 
 static qboolean PM_PickAutoMultiKick(const qboolean allow_singles)
 {
-	const saberMoveName_t kick_move = g_pick_auto_multi_kick(pm->gent, allow_singles, qfalse);
+	const saberMoveName_t kick_move = g_pick_auto_multi_kick(SHR_PM_SERVERENT, allow_singles, qfalse);
 	if (kick_move != LS_NONE)
 	{
 		PM_SetSaberMove(kick_move);
@@ -39275,13 +39385,15 @@ static qboolean PM_PickAutoMultiKick(const qboolean allow_singles)
 	return qfalse;
 }
 
-static qboolean PM_CheckKickAttack()
+#endif
+
+static qboolean PM_CheckKickAttack(void)
 {
 	if (pm->cmd.buttons & BUTTON_KICK
 		&& !(pm->cmd.buttons & BUTTON_DASH)
-		&& pm->gent->client->NPC_class != CLASS_DROIDEKA
-		&& !(pm->ps->forcePowersActive & 1 << FP_LIGHTNING)
-		&& (!PM_FlippingAnim(pm->ps->legsAnim) || pm->ps->legsAnimTimer <= 250))
+		&& !SHR_PM_DROIDEKA
+		&& !(pm->ps->SHR_forcePowersActive & 1 << FP_LIGHTNING)
+		&& (!PM_FlippingAnim(pm->ps->legsAnim) || pm->ps->SHR_legsAnimTimer <= 250))
 	{
 		return qtrue;
 	}
@@ -39292,51 +39404,13 @@ static qboolean PM_CheckAltKickAttack(void)
 {
 	if (pm->cmd.buttons & BUTTON_ALT_ATTACK || pm->cmd.buttons & BUTTON_KICK
 		&& !(pm->cmd.buttons & BUTTON_DASH)
-		&& pm->gent->client->NPC_class != CLASS_DROIDEKA
-		&& (!PM_FlippingAnim(pm->ps->legsAnim) || pm->ps->legsAnimTimer <= 250))
+		&& !SHR_PM_DROIDEKA
+		&& (!PM_FlippingAnim(pm->ps->legsAnim) || pm->ps->SHR_legsAnimTimer <= 250))
 	{
 		return qtrue;
 	}
 	return qfalse;
 }
-#else
-#ifdef _CGAME
-static qboolean PM_CheckAltKickAttack(void)
-{
-#else
-float G_GroundDistance(const gentity_t* self)
-{
-	if (!self)
-	{
-		//wtf?!!
-		return Q3_INFINITE;
-	}
-	trace_t tr;
-	vec3_t down = { 0 };
-
-	VectorCopy(self->SHR_currentOrigin, down);
-
-	down[2] -= 4096;
-
-	trap->Trace(&tr, self->client->ps.origin, self->r.mins, self->r.maxs, down, self->s.clientNum, MASK_SOLID, qfalse,
-		0, 0);
-
-	VectorSubtract(self->SHR_currentOrigin, tr.endpos, down);
-
-	return VectorLength(down);
-}
-
-static qboolean PM_CheckAltKickAttack(void)
-{
-#endif
-	if ((pm->cmd.buttons & BUTTON_ALT_ATTACK || pm->cmd.buttons & BUTTON_KICK)
-		&& (!PM_FlippingAnim(pm->ps->legsAnim) || pm->ps->legsTimer <= 250) && !(pm->cmd.buttons & BUTTON_DASH))
-	{
-		return qtrue;
-	}
-	return qfalse;
-}
-#endif
 
 static qboolean PM_CheckUpsideDownAttack(void)
 {
@@ -39429,9 +39503,9 @@ static qboolean PM_SaberMoveOkayForKata(void)
 	return qfalse;
 }
 
-#ifdef SP_GAME
 static qboolean PM_CanDoKata(void)
 {
+	const qboolean fourArmSpin = PM_FourArmSpinReady(); // (2026-12-26) in every direction, and it takes the Force bit by bit
 	const qboolean is_holding_block_button = pm->ps->ManualBlockingFlags & 1 << MBF_HOLDINGBLOCK ? qtrue : qfalse;
 	const qboolean is_holding_block_button_and_attack = pm->ps->ManualBlockingFlags & 1 << MBF_HOLDINGBLOCKANDATTACK ? qtrue : qfalse;
 
@@ -39442,33 +39516,42 @@ static qboolean PM_CanDoKata(void)
 		return qfalse;
 	}
 
+#ifdef SP_GAME
 	if (g_SerenityJediEngineMode->integer)
 	{
 		if (!isPlayer //npc kata restrictions
-			&& (g_SerenityJediEngineMode->integer == 2 && pm->ps->blockPoints <= BLOCKPOINTS_FOURTY
-				|| g_SerenityJediEngineMode->integer == 1 && pm->ps->forcePower <= BLOCKPOINTS_FOURTY))
+			&& (g_SerenityJediEngineMode->integer == 2 && pm->ps->SHR_blockPoints <= BLOCKPOINTS_FOURTY
+				|| g_SerenityJediEngineMode->integer == 1 && pm->ps->SHR_forcePower <= BLOCKPOINTS_FOURTY))
 		{
 			return qfalse;
 		}
 	}
+#else
+	if (!isPlayer && pm->ps->fd.blockPoints <= BLOCKPOINTS_FOURTY) //npc kata restrictions
+	{
+		return qfalse;
+	}
+#endif
 
 	if (!pm->ps->saberInFlight //not throwing saber
 		&& PM_SaberMoveOkayForKata()
-		&& !PM_SaberInKata(static_cast<saberMoveName_t>(pm->ps->saberMove))
-		&& !PM_SaberInSmashdown(static_cast<saberMoveName_t>(pm->ps->saberMove))
+		&& !PM_SaberInKata((saberMoveName_t)pm->ps->saberMove)
+		&& !PM_SaberInSmashdown((saberMoveName_t)pm->ps->saberMove)
 		&& !PM_InKataAnim(pm->ps->legsAnim)
 		&& !PM_InKataAnim(pm->ps->torsoAnim)
 		&& !PM_FaceProtectAnim(pm->ps->legsAnim)
 		&& !PM_FaceProtectAnim(pm->ps->torsoAnim)
 		&& pm->ps->groundEntityNum != ENTITYNUM_NONE //not in the air
 		&& pm->cmd.buttons & BUTTON_ATTACK //pressing attack
-		&& pm->cmd.forwardmove >= 0 //not moving back (used to be !pm->cmd.forwardmove)
-		&& !pm->cmd.rightmove //not moving r/l
+		&& (fourArmSpin || pm->cmd.forwardmove >= 0 //not moving back (used to be !pm->cmd.forwardmove)
+			&& !pm->cmd.rightmove) //not moving r/l
 		&& pm->cmd.upmove <= 0 //not jumping...?
-		&& G_TryingKataAttack(&pm->cmd)
+		&& SHR_PM_TryingKata()
+#ifdef SP_GAME
 		&& pm->ps->damageTime < cg.time //Not Already taking damage
-		&& pm->ps->saberFatigueChainCount < MISHAPLEVEL_TEN
-		&& G_EnoughPowerForSpecialMove(pm->ps->forcePower, SABER_KATA_ATTACK_POWER, qtrue, isPlayer)) // have enough power
+#endif
+		&& SHR_PM_NotTired(MISHAPLEVEL_TEN)
+		&& (fourArmSpin || SHR_PM_EnoughForKata(SABER_KATA_ATTACK_POWER, isPlayer))) // have enough power
 	{
 		return qtrue;
 	}
@@ -39479,15 +39562,21 @@ static qboolean PM_CanDoRollStab(void)
 {
 	const qboolean isPlayer = (pm->ps->clientNum < MAX_CLIENTS || PM_ControlledByPlayer()) ? qtrue : qfalse;
 
+#ifndef SP_GAME
+	if (pm->ps->userInt3 & 1 << FLAG_DODGEROLL)
+	{	// (MP only: he rolled away from a blade)
+		return qfalse;
+	}
+#endif
 	if (!pm->ps->saberInFlight //not throwing saber
 		&& pm->ps->groundEntityNum != ENTITYNUM_NONE //not in the air
 		&& pm->cmd.buttons & BUTTON_ATTACK //pressing attack
 		&& pm->cmd.forwardmove >= 0 //not moving back (used to be !pm->cmd.forwardmove)
 		&& !pm->cmd.rightmove //not moving r/l
 		&& pm->cmd.upmove <= 0 //not jumping...?
-		&& (!(pm->ps->saber[0].saberFlags & SFL_NO_ROLL_STAB)
-			&& (!pm->ps->dualSabers || !(pm->ps->saber[1].saberFlags & SFL_NO_ROLL_STAB)))
-		&& G_EnoughPowerForSpecialMove(pm->ps->forcePower, SABER_KATA_ATTACK_POWER, qtrue, isPlayer)) // have enough power
+		&& (!(SHR_PM_SABER(0).saberFlags & SFL_NO_ROLL_STAB)
+			&& (!SHR_PM_DUALSABERS || !(SHR_PM_SABER(1).saberFlags & SFL_NO_ROLL_STAB)))
+		&& SHR_PM_EnoughForKata(SABER_KATA_ATTACK_POWER, isPlayer)) // have enough power
 	{
 		return qtrue;
 	}
@@ -39503,13 +39592,14 @@ qboolean PM_Can_Do_Kill_Move(void)
 		&& pm->cmd.forwardmove >= 0 //not moving back (used to be !pm->cmd.forwardmove)
 		&& !pm->cmd.rightmove //not moving r/l
 		&& !in_camera //not in camera mode
-		&& G_EnoughPowerForSpecialMove(pm->ps->forcePower, SABER_ALT_ATTACK_POWER_FB, qtrue, isPlayer)) // have enough power
+		&& SHR_PM_EnoughForKata(SABER_ALT_ATTACK_POWER_FB, isPlayer)) // have enough power
 	{
 		return qtrue;
 	}
 	return qfalse;
 }
 
+#ifdef SP_GAME
 static void PM_SaberDroidWeapon(void)
 {
 	// make weapon function
@@ -39617,35 +39707,6 @@ static void PM_TryGrab()
 		pm->ps->SaberDeactivate();
 	}
 }
-#else
-#ifdef _CGAME
-static qboolean PM_CanDoRollStab(void)
-{
-#else
-static qboolean PM_CanDoRollStab(void)
-{
-#endif
-	if (pm->ps->weapon == WP_SABER && !(pm->ps->userInt3 & 1 << FLAG_DODGEROLL))
-	{
-		const saberInfo_t* saber = BG_MySaber(pm->ps->clientNum, 0);
-		if (saber
-			&& saber->saberFlags & SFL_NO_ROLL_STAB)
-		{
-			return qfalse;
-		}
-		saber = BG_MySaber(pm->ps->clientNum, 1);
-		if (saber
-			&& saber->saberFlags & SFL_NO_ROLL_STAB)
-		{
-			return qfalse;
-		}
-	}
-	else
-	{
-		return qfalse;
-	}
-	return qtrue;
-}
 #endif
 
 static void PM_TryAirKick(const saberMoveName_t kick_move)
@@ -39680,15 +39741,8 @@ static void PM_TryAirKick(const saberMoveName_t kick_move)
 				switch (kick_move)
 				{
 				case LS_KICK_F_AIR:
-#ifdef SP_GAME
 				case LS_FLYING_KICK:
 					PM_SetSaberMove(LS_KICK_F);
-#else
-					PM_SetSaberMove(LS_KICK_F);
-					break;
-				case LS_KICK_F_AIR2:
-					PM_SetSaberMove(LS_KICK_F2);
-#endif
 					break;
 				case LS_KICK_B_AIR:
 					PM_SetSaberMove(LS_KICK_B);
@@ -40161,11 +40215,47 @@ static void PM_MeleeKickForConditions()
 	}
 }
 
-static void PM_MeleeMoveForConditions()
+#endif
+
+#ifdef _GAME
+static qboolean PM_BotShoves(void)
 {
-	if (pm->gent && (pm->gent->s.number < MAX_CLIENTS || G_ControlledByPlayer(pm->gent))) //player only restrictions
+	if (!(pm->ps->clientNum < MAX_CLIENTS && g_entities[pm->ps->clientNum].r.svFlags & SVF_BOT)
+		|| pm->ps->groundEntityNum == ENTITYNUM_NONE
+		|| PM_SaberInBounce(pm->ps->saberMove)
+		|| PM_SaberInKnockaway(pm->ps->saberMove)
+		|| PM_SaberInBrokenParry(pm->ps->saberMove)
+		|| PM_KickMove(pm->ps->saberMove)
+		|| PM_KickingAnim(pm->ps->torsoAnim)
+		|| PM_KickingAnim(pm->ps->legsAnim)
+		|| PM_InRoll(pm->ps)
+		|| PM_InKnockDown(pm->ps))
 	{
-		if (pm->ps->weapon == WP_SABER && pm->ps->SaberActive() && !pm->ps->saberInFlight)
+		return qfalse;
+	}
+	const int shove = Bot_ShoveMove(pm->ps->clientNum); // (ai_main.c, Bot_TooCloseShove)
+
+	if (shove == -1)
+	{
+		return qfalse;
+	}
+	pm->cmd.forwardmove = pm->cmd.rightmove = 0;
+	PM_SetSaberMove((saberMoveName_t)shove);
+	return qtrue;
+}
+#endif
+
+static void PM_MeleeMoveForConditions(void)
+{
+#ifdef _GAME
+	if (PM_BotShoves())
+	{
+		return;
+	}
+#endif
+	if (SHR_PM_PLAYERONLY) //player only restrictions
+	{
+		if (pm->ps->weapon == WP_SABER && SHR_SaberActive(pm->ps) && !pm->ps->saberInFlight)
 		{
 			if (!(pm->ps->communicatingflags & 1 << CF_KICKING))
 			{
@@ -40196,7 +40286,7 @@ static void PM_MeleeMoveForConditions()
 				}
 				else
 				{
-					if (g_SerenityJediEngineMode->integer == 2)
+					if (SHR_SJE_MODE2)
 					{
 						if (pm->ps->weapon == WP_SABER && SHR_SaberActive(pm->ps))
 						{
@@ -40222,7 +40312,7 @@ static void PM_MeleeMoveForConditions()
 				}
 				else
 				{
-					if (g_SerenityJediEngineMode->integer == 2)
+					if (SHR_SJE_MODE2)
 					{
 						if (pm->ps->weapon == WP_SABER && SHR_SaberActive(pm->ps))
 						{
@@ -40249,7 +40339,7 @@ static void PM_MeleeMoveForConditions()
 				//kick fwd
 				if (pm->ps->groundEntityNum == ENTITYNUM_NONE || pm->cmd.upmove > 0)
 				{
-					if (g_SerenityJediEngineMode->integer == 2)
+					if (SHR_SJE_MODE2)
 					{
 						PM_TryAirKick(LS_FLYING_KICK);
 					}
@@ -40258,10 +40348,9 @@ static void PM_MeleeMoveForConditions()
 						PM_TryAirKick(LS_KICK_F_AIR);
 					}
 				}
-				else if (pm->ps->groundEntityNum != ENTITYNUM_NONE && g_SerenityJediEngineMode->integer == 2 && pm->
-					ps->weapon == WP_SABER && pm->ps->SaberActive())
+				else if (pm->ps->groundEntityNum != ENTITYNUM_NONE && SHR_MODE2_SABER(pm->ps))
 				{
-					if (G_CheckEnemyPresence(pm->gent, DIR_FRONT, 64)) // default tolerance 0.75: "12.0f" can never be reached by a dot product, so this never ran
+					if (SHR_PM_EnemyPresence(DIR_FRONT, 64, 0.75f)) // default tolerance 0.75: "12.0f" can never be reached by a dot product, so this never ran
 					{
 						if (pm->ps->saberFatigueChainCount >= MISHAPLEVEL_TEN)
 						{
@@ -40300,9 +40389,10 @@ static void PM_MeleeMoveForConditions()
 			}
 			pm->cmd.forwardmove = 0;
 		}
-		else if (pm->gent
-			&& pm->gent->enemy
-			&& G_CanKickEntity(pm->gent, pm->gent->enemy))
+#ifndef _CGAME // whom he kicks when he presses no direction the server chooses; a client sees it in its next snapshot
+		else if (SHR_PM_SERVERENT
+			&& SHR_PM_SERVERFOE
+			&& G_CanKickEntity(SHR_PM_SERVERENT, SHR_PM_SERVERFOE))
 		{
 			//auto-pick?
 			if (PM_PickAutoMultiKick(qfalse))
@@ -40321,11 +40411,12 @@ static void PM_MeleeMoveForConditions()
 			}
 			else
 			{
-				const saberMoveName_t kick_move = PM_PickAutoKick(pm->gent->enemy);
+				const saberMoveName_t kick_move = PM_PickAutoKick(SHR_PM_SERVERFOE);
 				if (kick_move != LS_NONE)
 				{
 					//Matrix?
 					PM_SetSaberMove(kick_move);
+#ifdef SP_GAME
 					int me_flags = 0;
 					switch (kick_move)
 					{
@@ -40342,6 +40433,7 @@ static void PM_MeleeMoveForConditions()
 					default:
 						break;
 					}
+#endif
 				}
 			}
 		}
@@ -40349,6 +40441,7 @@ static void PM_MeleeMoveForConditions()
 		{
 			if (PM_PickAutoMultiKick(qtrue))
 			{
+#ifdef SP_GAME
 				int me_flags = 0;
 				switch (pm->ps->saberMove)
 				{
@@ -40366,6 +40459,7 @@ static void PM_MeleeMoveForConditions()
 				default:
 					break;
 				}
+#endif
 				if (pm->ps->groundEntityNum == ENTITYNUM_NONE
 					&& (pm->ps->saberMove == LS_KICK_S
 						|| pm->ps->saberMove == LS_KICK_BF
@@ -40378,9 +40472,9 @@ static void PM_MeleeMoveForConditions()
 				pm->cmd.upmove = 0;
 			}
 		}
+#endif
 	}
 }
-#endif
 
 static void PM_CheckClearSaberBlock(void)
 {
@@ -40672,7 +40766,7 @@ static qboolean PM_SaberBlocking(void)
 #ifdef SP_GAME
 									next_move = Q_irand(LS_R_BL2TR, LS_R_BR2TL);
 #else
-							next_move = LS_R_BL2TR;
+							next_move = PM_irand_timesync(LS_R_BL2TR, LS_R_BR2TL);
 #endif
 								}
 								else if (saberMoveData[pm->ps->saberMove].startQuad < Q_T)
@@ -41785,19 +41879,8 @@ int PM_ReturnforQuad(const int quad)
 	case Q_R:
 		return LS_R_L2R;
 	case Q_TR:
-		return LS_R_BL2TR;
 	case Q_T:
-#ifdef SP_GAME
 		return LS_R_BL2TR;
-#else
-	{
-		if (!PM_irand_timesync(0, 1))
-		{
-			return LS_R_BL2TR;
-		}
-		return LS_R_BR2TL;
-	}
-#endif
 	case Q_TL:
 		return LS_R_BR2TL;
 	case Q_L:
@@ -42243,13 +42326,8 @@ static qboolean PM_SaberSmashOnCooldown(const playerState_t* ps)
 		return qfalse;
 	}
 
-#ifdef SP_GAME
-	if (ps->Smash_Count > 0 && (level.time - ps->SaberSmashLastStartTime) < SABER_SMASH_COOLDOWN_MS)
+	if (ps->Smash_Count > 0 && (SHR_PM_TIME - ps->SaberSmashLastStartTime) < SABER_SMASH_COOLDOWN_MS)
 	{
-#else
-	if (ps->Smash_Count > 0 && (pm->cmd.serverTime - ps->SaberSmashLastStartTime) < SABER_SMASH_COOLDOWN_MS)
-	{
-#endif
 		return qtrue;
 	}
 	return qfalse;
@@ -42404,22 +42482,14 @@ static qboolean PM_CanDoSmashdown(const pmove_t* pm)
 	}
 
 	// Difficulty chance
-#ifdef SP_GAME
-	int roll = Q_irand(0, 99);
-#else
-	int roll = PM_irand_timesync(0, 99);
-#endif
+	int roll = SHR_PM_irand(0, 99);
 	int chanceThreshold = 0;
 
 	switch (pm->ps->SHR_saberAnimLevel)
 	{// chance based on saber style NPC is using.
 	case SS_DUAL:
 	case SS_STAFF:
-#ifdef SP_GAME
 		chanceThreshold = 75;
-#else
-		chanceThreshold = 66;
-#endif
 		break;
 	case SS_FAST:
 	case SS_TAVION:
@@ -42427,11 +42497,7 @@ static qboolean PM_CanDoSmashdown(const pmove_t* pm)
 	case SS_DESANN:
 	case SS_BLASTER: // SS_BLASTER
 	case SS_MEDIUM:
-#ifdef SP_GAME
 		chanceThreshold = 95;
-#else
-		chanceThreshold = 75;
-#endif
 		break;
 	case SS_NONE:
 	default:
@@ -42448,22 +42514,21 @@ static qboolean PM_CanDoSmashdown(const pmove_t* pm)
 	const int forceMax = pm->ps->SHR_forcePowerMax;
 
 	const qboolean hasEnoughForce = (forceCurrent >= (int)(forceMax * 0.99f)) ? qtrue : qfalse;
-#ifdef SP_GAME
 	// NPCs / bots: half their force (the kata cost is checked in PM_CanDoKata); was 99%, which they hardly ever had
 	const qboolean npcHasEnoughForce = (forceCurrent >= forceMax / 2) ? qtrue : qfalse;
-#endif
 	// Cooldown
 	const qboolean smashReady = (PM_SaberSmashOnCooldown(pm->ps) == qfalse) ? qtrue : qfalse;
 #ifdef SP_GAME
 	// Serenity mode
 	const qboolean serenityMode = (g_SerenityJediEngineMode->integer != 0) ? qtrue : qfalse;
+#else
+	const qboolean serenityMode = qtrue; // (MP knows no other)
 #endif
 	// Server toggle
 	const qboolean AllowSmashDown = (SHR_CVAR(g_AllowSmashDown).integer != 0) ? qtrue : qfalse;
 	const qboolean ButtonUse = (pm->cmd.buttons & BUTTON_USE) ? qtrue : qfalse;
 
-#ifdef SP_GAME
-	if (pm->ps->clientNum >= MAX_CLIENTS && !PM_ControlledByPlayer())
+	if (!SHR_PM_IS_HUMAN)
 	{
 		// Final combined rule
 		if (smashReady == qtrue &&                 // Not on cooldown
@@ -42486,36 +42551,6 @@ static qboolean PM_CanDoSmashdown(const pmove_t* pm)
 			AllowSmashDown == qtrue &&             // Server must allow Smashdown
 			ButtonUse == qtrue)
 		{
-#else
-#ifndef _CGAME
-	// NPCs / bots: half their force (the kata cost is checked in PM_CanDoKata); was 99%, which they hardly ever had
-	const qboolean npcHasEnoughForce = (forceCurrent >= forceMax / 2) ? qtrue : qfalse;
-	if (g_entities[pm->ps->clientNum].r.svFlags & SVF_BOT || pm->ps->clientNum >= MAX_CLIENTS) // bots and NPCs
-	{
-		// Final combined rule
-		if (smashReady == qtrue &&                 // Not on cooldown
-			NPCMustHaveForceSaberOffense >= FORCE_LEVEL_1 &&  // Must have Force saber offense level 1
-			npcHasEnoughForce == qtrue &&             // Must have enough Force
-			AllowSmashDown == qtrue &&             // Server must allow Smashdown
-			Chance == qtrue &&                     // style chance (was worked out but never used)
-			PM_SmashdownWorthIt() == qtrue)        // it pays off (PM_SmashdownWorthIt)
-		{
-			return qtrue;
-		}
-		return qfalse;
-	}
-#endif
-
-	{
-		// players (Jace 2026-12-17): a full Force pool (99%), the Use key held with the special attack, not on cooldown -
-		// no Force Push level any more. Outside #ifdef _GAME so the client predicts the same (it always said no, so the
-		// player saw his special first and the smashdown only when the server's state came in)
-		if (smashReady == qtrue &&                 // Not on cooldown
-			hasEnoughForce == qtrue &&             // Must have enough Force power
-			AllowSmashDown == qtrue &&             // Server must allow Smashdown
-			ButtonUse == qtrue)
-		{
-#endif
 			return qtrue;
 		}
 	}
@@ -42526,38 +42561,37 @@ static qboolean PM_CanDoSmashdown(const pmove_t* pm)
 static void PM_KataAnimationStyle(void)
 {
 	// Safety
-#ifdef SP_GAME
-	if (pm == nullptr ||
-		pm->ps == nullptr ||
-		pm->gent == nullptr ||
-		pm->gent->client == nullptr)
+	if (pm == NULL ||
+		pm->ps == NULL ||
+		SHR_PM_GENT == NULL ||
+		SHR_PM_CLIENT == NULL)
 	{
 		return;
 	}
 
-	animFlags_t flags = PM_Animationstyletable(pm);
+	animFlags_t flags = SHR_PM_STYLEFLAGS;
 
 	saberMoveName_t override_move = LS_INVALID;
 
 	// Check kata override from first saber
-	if (pm->ps->saber[0].kataMove != LS_INVALID)
+	if (SHR_PM_SABER(0).kataMove != LS_INVALID)
 	{
-		if (pm->ps->saber[0].kataMove != LS_NONE)
+		if (SHR_PM_SABER(0).kataMove != LS_NONE)
 		{
-			override_move = static_cast<saberMoveName_t>(pm->ps->saber[0].kataMove);
+			override_move = (saberMoveName_t)SHR_PM_SABER(0).kataMove;
 		}
 	}
 
 	// Check kata override from second saber
 	if (override_move == LS_INVALID)
 	{
-		if (pm->ps->dualSabers)
+		if (SHR_PM_DUALSABERS)
 		{
-			if (pm->ps->saber[1].kataMove != LS_INVALID)
+			if (SHR_PM_SABER(1).kataMove != LS_INVALID)
 			{
-				if (pm->ps->saber[1].kataMove != LS_NONE)
+				if (SHR_PM_SABER(1).kataMove != LS_NONE)
 				{
-					override_move = static_cast<saberMoveName_t>(pm->ps->saber[1].kataMove);
+					override_move = (saberMoveName_t)SHR_PM_SABER(1).kataMove;
 				}
 			}
 		}
@@ -42566,73 +42600,14 @@ static void PM_KataAnimationStyle(void)
 	// Cancelled?
 	if (override_move == LS_INVALID)
 	{
-		if (pm->ps->saber[0].kataMove == LS_NONE)
+		if (SHR_PM_SABER(0).kataMove == LS_NONE)
 		{
 			override_move = LS_NONE;
 		}
-		else if (pm->ps->dualSabers)
+		else if (SHR_PM_DUALSABERS)
 		{
-			if (pm->ps->saber[1].kataMove == LS_NONE)
+			if (SHR_PM_SABER(1).kataMove == LS_NONE)
 			{
-#else
-	if (pm == NULL ||
-		pm->ps == NULL)
-	{
-		return;
-	}
-
-	// 2026-11-10: removed six unused locals here (one ran a 3-way trace on every kata)
-	saberInfo_t* saber0 = BG_MySaber(pm->ps->clientNum, 0); // right hand saber
-	saberInfo_t* saber1 = BG_MySaber(pm->ps->clientNum, 1); // left hand saber
-	qboolean dualSabers = qfalse;
-	qboolean Active = qfalse;
-
-	if (saber1 && saber1->model[0])
-	{
-		dualSabers = qtrue;
-	}
-
-	if (saber1 && saber1->model[0])
-	{
-		Active = qtrue;
-	}
-
-	saberMoveName_t override_move = LS_INVALID;
-
-	//see if we have an overridden (or cancelled) kata move
-	if (saber0 && saber0->kataMove != LS_INVALID)
-	{
-		if (saber0->kataMove != LS_NONE)
-		{
-			override_move = (saberMoveName_t)saber0->kataMove;
-		}
-	}
-	if (override_move == LS_INVALID)
-	{//not overridden by first saber, check second
-		if (dualSabers)
-		{
-			if (saber1 && saber1->kataMove != LS_INVALID)
-			{
-				if (saber1 && saber1->kataMove != LS_NONE)
-				{
-					override_move = (saberMoveName_t)saber1->kataMove;
-				}
-			}
-		}
-	}
-
-	// Cancelled?
-	if (override_move == LS_INVALID)
-	{
-		if (saber0 && saber0->kataMove == LS_NONE)
-		{
-			override_move = LS_NONE;
-		}
-		else if (dualSabers)
-		{
-			if (saber1 && saber1->kataMove == LS_NONE)
-			{
-#endif
 				override_move = LS_NONE;
 			}
 		}
@@ -42643,17 +42618,16 @@ static void PM_KataAnimationStyle(void)
 	{
 		switch (pm->ps->SHR_saberAnimLevel)
 		{
-#ifdef SP_GAME
 		case SS_BLASTER: // SS_BLASTER: the SS_FAST kata
 		case SS_FAST:
 		{
-			if (pm->ps->dualSabers && pm->ps->saber[1].Active())
+			if (SHR_PM_DUALSABERS && SHR_PM_SABER2ON)
 			{
 				PM_SetSaberMove(LS_DUAL_SPIN_PROTECT); // special , do not touch
 			}
 			else
 			{
-				if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1) // permission for the new anims
+				if (SHR_PM_STYLES) // permission for the new anims
 				{
 					if (PM_CanDoSmashdown(pm) == qtrue)
 					{
@@ -42695,7 +42669,7 @@ static void PM_KataAnimationStyle(void)
 
 		case SS_TAVION:
 		{
-			if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1) // permission for the new anims
+			if (SHR_PM_STYLES) // permission for the new anims
 			{
 				if (PM_CanDoSmashdown(pm) == qtrue)
 				{
@@ -42736,7 +42710,7 @@ static void PM_KataAnimationStyle(void)
 
 		case SS_MEDIUM:
 		{
-			if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1) // permission for the new anims
+			if (SHR_PM_STYLES) // permission for the new anims
 			{
 				if (PM_CanDoSmashdown(pm) == qtrue)
 				{
@@ -42754,41 +42728,12 @@ static void PM_KataAnimationStyle(void)
 					if (flags.isAnakin == qtrue)
 					{
 						PM_SetSaberMove(LS_A2_SPECIAL_ANAKIN); // ANAKIN get his own special attack
-#else
-		case SS_FAST:
-		case SS_BLASTER: // SS_BLASTER: the SS_FAST special
-		{
-			if (PM_CanDoSmashdown(pm) == qtrue)
-			{
-				PM_SetSaberMove(PM_SingleSmashdownMove()); // Mace Windu: his own stab down (MD SP)
-			}
-			else if (PM_SaberStyleActive() && PM_SaberStyleFlags().isYoda)
-			{
-							PM_SetSaberMove(LS_A1_SPECIAL); // every one else does this
-						}
-			else if (saber0 && saber0->type == SABER_SINGLE_YODA)
-			{
-				PM_SetSaberMove(LS_YODA_SPECIAL);
-			}
-			else
-			{
-				PM_SetSaberMove(LS_A1_SPECIAL);
-			}
-		}
-		break;
-		case SS_MEDIUM:
-		{
-			if (PM_CanDoSmashdown(pm) == qtrue)
-			{
-				PM_SetSaberMove(PM_SingleSmashdownMove()); // Mace Windu: his own stab down (MD SP)
-#endif
 					}
 					else
 					{
 						PM_SetSaberMove(LS_A2_SPECIAL); // every one else does this
 					}
 				}
-#ifdef SP_GAME
 			}
 			else
 			{
@@ -42806,7 +42751,7 @@ static void PM_KataAnimationStyle(void)
 
 		case SS_STRONG:
 		{
-			if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1) // permission for the new anims
+			if (SHR_PM_STYLES) // permission for the new anims
 			{
 				if (PM_CanDoSmashdown(pm) == qtrue)
 				{
@@ -42840,7 +42785,7 @@ static void PM_KataAnimationStyle(void)
 
 		case SS_DESANN:
 		{
-			if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1) // permission for the new anims
+			if (SHR_PM_STYLES) // permission for the new anims
 			{
 				if (PM_CanDoSmashdown(pm) == qtrue)
 				{
@@ -42874,71 +42819,12 @@ static void PM_KataAnimationStyle(void)
 
 		case SS_DUAL:
 		{
-			if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1) // permission for the new anims
+			if (SHR_PM_STYLES) // permission for the new anims
 			{
-#else
-		break;
-
-		case SS_STRONG:
-		{
-			if (PM_CanDoSmashdown(pm) == qtrue)
-			{
-				PM_SetSaberMove(PM_SingleSmashdownMove()); // Mace Windu: his own stab down (MD SP)
-			}
-			else if (saber0 && saber0->type == SABER_SINGLE_PALP)
-			{
-				PM_SetSaberMove(LS_A_JUMP_PALP_);
-			}
-			else
-			{
-				PM_SetSaberMove(LS_A3_SPECIAL);
-			}
-		}
-		break;
-		case SS_DESANN:
-		{
-			if (PM_CanDoSmashdown(pm) == qtrue)
-			{
-				PM_SetSaberMove(PM_SingleSmashdownMove()); // Mace Windu: his own stab down (MD SP)
-			}
-			else if (saber0 && saber0->type == SABER_SINGLE_PALP)
-			{
-				PM_SetSaberMove(LS_A_JUMP_PALP_);
-			}
-			else
-			{
-				PM_SetSaberMove(LS_A5_SPECIAL);
-			}
-		}
-		break;
-		case SS_TAVION:
-		{
-			if (PM_CanDoSmashdown(pm) == qtrue)
-			{
-				PM_SetSaberMove(PM_SingleSmashdownMove()); // Mace Windu: his own stab down (MD SP)
-			}
-			else if (PM_SaberStyleActive() && PM_SaberStyleFlags().isYoda)
-			{
-				PM_SetSaberMove(LS_A1_SPECIAL); // SP: Yoda's own special attack (PM_ApplySaberAnimOverride)
-			}
-			else if (saber0 && saber0->type == SABER_SINGLE_YODA)
-			{
-				PM_SetSaberMove(LS_YODA_SPECIAL);
-			}
-			else
-			{
-				PM_SetSaberMove(LS_A4_SPECIAL);
-			}
-		}
-		break;
-		case SS_DUAL:
-		{
-#endif
 				if (PM_CanDoSmashdown(pm) == qtrue)
 				{
 					PM_SetSaberMove(LS_SMASHDOWN_DUAL); // If you have enough power and are level 3, you can do a smashdown attack.
 				}
-#ifdef SP_GAME
 				else
 				{
 					if (flags.isGrievous == qtrue)
@@ -42961,40 +42847,13 @@ static void PM_KataAnimationStyle(void)
 				{
 					PM_SetSaberMove(LS_DUAL_SPIN_PROTECT); // or just do this
 				}
-#else
-			else if (PM_SaberStyleActive() && PM_SaberStyleFlags().isGrievous)
-			{
-				PM_SetSaberMove(LS_DUAL_SPIN_PROTECT); // SP: Grievous' own spin protect (PM_ApplySaberAnimOverride)
-			}
-			else if (saber0 && (saber0->type == SABER_DUAL_GRIE ||
-				saber0->type == SABER_DUAL_GRIE4))
-			{
-				PM_SetSaberMove(LS_DUAL_SPIN_PROTECT_GRIE);
-			}
-			else if (PM_SaberStyleActive() && PM_SaberStyleFlags().isGalenMarek
-				&& BG_StyledAnimIsOwn(pm->animations, BOTH_A6_SABERPROTECT))
-			{
-				// SP: Starkiller's own dual kata (BOTH_A6_SABERPROTECT_GALEN, 09.12.2026) - also with his backhand hilts,
-				// which would take the staff kata below
-				PM_SetSaberMove(LS_DUAL_SPIN_PROTECT);
-			}
-			else if (saber0 && (saber0->type == SABER_DAGGER ||
-				saber0->type == SABER_SINGLE_BACKHAND ||
-				saber0->type == SABER_SINGLE_ASBACKHAND))
-			{
-				PM_SetSaberMove(LS_STAFF_SOULCAL);
-			}
-			else
-			{
-				PM_SetSaberMove(LS_DUAL_SPIN_PROTECT);
-#endif
 			}
 		}
 		break;
 
 		case SS_STAFF:
 		{
-			// 2026-11-10 (audit): "if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)" had the same code in both branches; kept one
+			// 2026-11-10 (audit): "if (SHR_PM_STYLES)" had the same code in both branches; kept one
 			if (PM_CanDoSmashdown(pm) == qtrue)
 			{
 				PM_SetSaberMove(LS_SMASHDOWN_STAFF);
@@ -43004,40 +42863,22 @@ static void PM_KataAnimationStyle(void)
 				PM_SetSaberMove(LS_STAFF_SOULCAL); // or just do this
 			}
 		}
-#ifdef SP_GAME
 		break;
 		default:
 			break;
-#elif defined(_CGAME)
-		break;
-		default:;
-#else
-		break;
-		default:;
-#endif
 		}
 
 		pm->ps->weaponstate = WEAPON_FIRING;
 
-		if (pm->ps)
+		if (!MD_FourArmSpinAnim(pm->ps->torsoAnim))
 		{
-#ifdef SP_GAME
-			if (PM_SaberInSmashdown(static_cast<saberMoveName_t>(pm->ps->saberMove)))
+			if (PM_SaberInSmashdown((saberMoveName_t)pm->ps->saberMove))
 			{
-				G_DrainPowerForSpecialMove(pm->gent, FP_PUSH, SABER_KATA_ATTACK_POWER, qtrue);
+				SHR_PM_DrainKata(FP_PUSH, SABER_KATA_ATTACK_POWER);
 			}
 			else
 			{
-				G_DrainPowerForSpecialMove(pm->gent, FP_PUSH, SABER_ALT_ATTACK_POWER, qfalse);
-#else
-			if (PM_SaberInSmashdown(pm->ps->saberMove))
-			{
-				WP_ForcePowerDrain(pm->ps, FP_PUSH, SABER_KATA_ATTACK_POWER);
-			}
-			else
-			{
-				WP_ForcePowerDrain(pm->ps, FP_PUSH, SABER_ALT_ATTACK_POWER);
-#endif
+				SHR_PM_DrainSpecial(FP_PUSH, SABER_ALT_ATTACK_POWER);
 			}
 		}
 	}
@@ -43048,23 +42889,13 @@ static void PM_KataAnimationStyle(void)
 
 		if (pm->ps)
 		{
-#ifdef SP_GAME
-			if (PM_SaberInSmashdown(static_cast<saberMoveName_t>(pm->ps->saberMove)))
+			if (PM_SaberInSmashdown((saberMoveName_t)pm->ps->saberMove))
 			{
-				G_DrainPowerForSpecialMove(pm->gent, FP_PUSH, SABER_KATA_ATTACK_POWER, qtrue);
+				SHR_PM_DrainKata(FP_PUSH, SABER_KATA_ATTACK_POWER);
 			}
 			else
 			{
-				G_DrainPowerForSpecialMove(pm->gent, FP_PUSH, SABER_ALT_ATTACK_POWER, qfalse);
-#else
-			if (PM_SaberInSmashdown(pm->ps->saberMove))
-			{
-				WP_ForcePowerDrain(pm->ps, FP_PUSH, SABER_KATA_ATTACK_POWER);
-			}
-			else
-			{
-				WP_ForcePowerDrain(pm->ps, FP_PUSH, SABER_ALT_ATTACK_POWER);
-#endif
+				SHR_PM_DrainSpecial(FP_PUSH, SABER_ALT_ATTACK_POWER);
 			}
 		}
 	}
@@ -43279,7 +43110,12 @@ static void PM_WeaponLightsaber(void)
 				!PM_SaberInAttack(pm->ps->saberMove))
 			{
 				//don't allow changes when in the middle of an attack set...(or delay the change until it's done)
+				const int stance_clip = PM_StanceClip(pm->ps->saberAnimLevel, cg.saberAnimLevelPending);
 				pm->ps->saberAnimLevel = cg.saberAnimLevelPending;
+				if (stance_clip != -1)
+				{
+					PM_PlayStanceClip(stance_clip); // (2026-12-27) he stands: from stance to stance (md_stance.h)
+				}
 			}
 		}
 	}
@@ -43699,6 +43535,7 @@ static void PM_WeaponLightsaber(void)
 				case BOTH_RUNBACK2_GALEN:
 				case BOTH_RUNBACK2_GRIEV:
 				case BOTH_RUNBACK_DUAL_GALEN:
+				case BOTH_RUNBACK_DUAL:
 				case BOTH_RUNBACK_STAFF:
 				case BOTH_RUNBACK_STAFF_MAUL:
 				case BOTH_MENUIDLE1:
@@ -44620,6 +44457,7 @@ static void PM_WeaponLightsaber(void)
 					case BOTH_RUNBACK2_GALEN:
 					case BOTH_RUNBACK2_GRIEV:
 					case BOTH_RUNBACK_DUAL_GALEN:
+					case BOTH_RUNBACK_DUAL:
 					case BOTH_RUNBACK_STAFF:
 					case BOTH_RUNBACK_STAFF_MAUL:
 					case BOTH_MENUIDLE1:
@@ -45061,6 +44899,48 @@ static qboolean PM_EmptyGunPutAway(void)
 	return qtrue;
 }
 
+// A player's disruptor with SP's rules for its scope (ClientThink, PM_AdjustAttackStates): he leaves it as soon as he walks
+// or jumps, may use it while he creeps along, and it doesn't slow him down
+static qboolean PM_SPScope(void)
+{
+	return pm->ps->weapon == WP_DISRUPTOR && pm->ps->clientNum < MAX_CLIENTS && BG_MissionWeaponsSP() && !PM_IsAI() ? qtrue : qfalse;
+}
+
+// A player's grenade where SP's rules count (missions), as SP (PM_Weapon, fireDelay): letting go he begins to swing his arm,
+// 0.3 s later the grenade leaves his hand and the time to the next one begins. Until then the weapon stays in the state it
+// was charged in, its weaponChargeSubtractTime (nothing a grenade needs) at 0.
+#define THERMAL_THROW_DELAY	300
+
+static qboolean PM_SPGunLastShotAlt(void);
+
+static qboolean PM_ThermalSwing(void)
+{
+	return pm->ps->weapon == WP_THERMAL && pm->ps->clientNum < MAX_CLIENTS && BG_MissionWeaponsSP()
+		&& (pm->ps->weaponstate == WEAPON_CHARGING || pm->ps->weaponstate == WEAPON_CHARGING_ALT)
+		&& !pm->ps->weaponChargeSubtractTime ? qtrue : qfalse;
+}
+
+// qtrue: he has just let go of it
+static qboolean PM_StartThermalSwing(void)
+{
+	if (pm->ps->weapon != WP_THERMAL || pm->ps->clientNum >= MAX_CLIENTS || pm->ps->m_iVehicleNum || !BG_MissionWeaponsSP()
+		|| pm->ps->weaponstate != WEAPON_CHARGING && pm->ps->weaponstate != WEAPON_CHARGING_ALT || PM_ThermalSwing())
+	{
+		return qfalse;
+	}
+	if (PM_StandingAnim(pm->ps->legsAnim) || pm->ps->legsAnim == BOTH_THERMAL_READY)
+	{
+		PM_SetAnim(SETANIM_LEGS, BOTH_THERMAL_THROW, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+	}
+	PM_SetAnim(SETANIM_TORSO, BOTH_THERMAL_THROW, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_RESTART | SETANIM_FLAG_HOLD);
+	pm->ps->weaponChargeSubtractTime = 0;
+	pm->ps->weaponTime = THERMAL_THROW_DELAY;
+	return qtrue;
+}
+
+static qboolean PM_ZapsWithGun(void);
+static qboolean PM_ForceHoldRunsOut(void);
+
 //---------------------------------------
 static qboolean PM_DoChargedWeapons(const qboolean vehicleRocketLock, const bgEntity_t* veh)
 //---------------------------------------
@@ -45277,6 +45157,11 @@ static qboolean PM_DoChargedWeapons(const qboolean vehicleRocketLock, const bgEn
 			break;
 
 		case WP_DISRUPTOR:
+			if (PM_SPScope())
+			{// as SP: he charges while he looks through the scope, and the shot leaves the gun when he puts it down
+				charging = alt_fire = pm->cmd.buttons & BUTTON_ATTACK && pm->ps->zoomMode == 1 ? qtrue : qfalse;
+				break;
+			}
 			if (pm->cmd.buttons & BUTTON_ATTACK &&
 				pm->ps->zoomMode == 1 &&
 				pm->ps->zoomLocked)
@@ -45308,6 +45193,12 @@ static qboolean PM_DoChargedWeapons(const qboolean vehicleRocketLock, const bgEn
 		// end switch
 	} // end switch
 
+#ifndef SP_GAME
+	if (PM_ThermalSwing())
+	{
+		charging = qfalse; // the grenade he swings leaves his hand, whatever he presses
+	}
+#endif
 	// set up the appropriate weapon state based on the button that's down.
 	//	Note that we ALWAYS return if charging is set ( meaning the buttons are still down )
 	if (charging)
@@ -45474,7 +45365,12 @@ static qboolean PM_DoChargedWeapons(const qboolean vehicleRocketLock, const bgEn
 			}
 		}
 
-		if (pm->ps->weapon == WP_THERMAL && pm->ps->clientNum < MAX_CLIENTS && !pm->ps->m_iVehicleNum)
+		const qboolean zaps = PM_ZapsWithGun();
+
+		if (PM_SPForce() && !zaps && PM_ForceAnim(pm->ps->torsoAnim) && pm->ps->torsoTimer > 0)
+		{// (SP: the clip of a power plays out first)
+		}
+		else if (pm->ps->weapon == WP_THERMAL && pm->ps->clientNum < MAX_CLIENTS && !pm->ps->m_iVehicleNum)
 		{// SP PM_TorsoAnimation: a player pulling back to throw a thermal holds BOTH_THERMAL_READY on the torso, and on
 			// the legs while standing (held so PM_Footsteps doesn't override it). MP kept the ready pose. (parity batch 9)
 			if (PM_StandingAnim(pm->ps->legsAnim))
@@ -45485,29 +45381,36 @@ static qboolean PM_DoChargedWeapons(const qboolean vehicleRocketLock, const bgEn
 			{
 				pm->ps->legsTimer = 100;
 			}
-			PM_SetAnim(SETANIM_TORSO, BOTH_THERMAL_READY, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+			if (!zaps || PM_ForceHoldRunsOut()) // (while he holds the lightning's key its pose has his arm back at once)
+			{
+				PM_SetAnim(SETANIM_TORSO, BOTH_THERMAL_READY, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+			}
 		}
 		else if (pm->ps->weapon == WP_BOWCASTER && pm->ps->clientNum < MAX_CLIENTS && !pm->ps->m_iVehicleNum
-			&& BG_UnstyleAnim(pm->ps->torsoAnim) != TORSO_WEAPONREADY4)
-		{// SP PM_TorsoAnimation: charging the bowcaster, the torso holds its aim pose (traced with d_animLog, batch 9)
-			PM_StartTorsoAnim(TORSO_WEAPONREADY4);
+			&& (!zaps || PM_ForceHoldRunsOut()) && !PM_PlayerInAimedGait(pm->ps->legsAnim))
+		{// SP PM_TorsoAnimation: charging the bowcaster, the torso holds its aim pose (traced with d_animLog, batch 9), but
+			// not in his aimed gaits (the gait took the arms back in every move, its clip began anew each time)
+			const int aim = PM_SPGunLastShotAlt() ? TORSO_WEAPONREADY3 : TORSO_WEAPONREADY4;
+
+			if (BG_UnstyleAnim(pm->ps->torsoAnim) != aim)
+			{
+				PM_StartTorsoAnim(aim);
+			}
 		}
 
 		return qtrue; // short-circuit rest of weapon code
 	}
 rest:
+	if (PM_StartThermalSwing())
+	{
+		return qtrue;
+	}
 #endif
 
 	// Only charging weapons should be able to set these states...so....
 	//	let's see which fire mode we need to set up now that the buttons are up
 	if (pm->ps->weaponstate == WEAPON_CHARGING)
 	{
-#ifndef SP_GAME
-		if (pm->ps->weapon == WP_BOWCASTER)
-		{// set the weapon anims
-			PM_StartTorsoAnim(WeaponAltAttackAnim[pm->ps->weapon]);
-		}
-#endif
 		// weapon has a charge, so let us do an attack
 		// dumb, but since we shoot a charged weapon on button-up, we need to repress this button for now
 		pm->cmd.buttons |= BUTTON_ATTACK;
@@ -45524,7 +45427,10 @@ rest:
 			pm->ps->weapon == WP_REY ||
 			pm->ps->weapon == WP_CLONEPISTOL)
 		{
-			if (pm->ps->eFlags & EF3_DUAL_WEAPONS)
+			if (pm->ps->clientNum < MAX_CLIENTS || PM_SPNPCTorso())
+			{// (the shot's own anim follows, and none over a player's aimed gait)
+			}
+			else if (pm->ps->eFlags & EF3_DUAL_WEAPONS)
 			{
 				PM_StartTorsoAnim(WeaponAimingAnim2[pm->ps->weapon]);
 			}
@@ -46823,38 +46729,12 @@ static qboolean PM_InWallRunAnim(const int anim)
 		|| anim == BOTH_WALL_RUN_RIGHT_FLIP || anim == BOTH_WALL_RUN_LEFT_FLIP ? qtrue : qfalse;
 }
 
-// The two-handed push on the ground (no weapon, melee or sabers off). SP ForceThrow plays BOTH_DUAL_PUSH there and
-// Galen Marek's own BOTH_DUAL_PUSH_GALEN with the animation styles on. MP played Raven's BOTH_2HANDPUSH, another clip:
-// that one stays only for an anim set without SP's.
-static int PM_TwoHandedPushAnim(void)
+// SP: the gesture of a push, a pull or another Force power plays on the upper body to its end, only a shot or a new move cuts it
+static qboolean PM_PowerGesture(void)
 {
-	if (PM_ANIMSTYLE_ACTIVE && PM_Animationstyletable().isGalenMarek
-		&& pm->animations && pm->animations[BOTH_DUAL_PUSH_GALEN].numFrames > 0)
-	{
-		return BOTH_DUAL_PUSH_GALEN;
-	}
-	if (pm->animations && pm->animations[BOTH_DUAL_PUSH].numFrames > 0)
-	{
-		return BOTH_DUAL_PUSH;
-	}
-	return BOTH_2HANDPUSH;
-}
+	const int anim = BG_UnstyleAnim(pm->ps->torsoAnim);
 
-// (2026-12-23) SP's PM_TorsoAnimation has one switch for the player and the NPCs: also a trooper on patrol carries his gun
-// in the weapon's rest pose and keeps the aim pose while it is busy, over any legs. In MP the upper body of every NPC with
-// a gun played the walk / the run with the legs, both arms swinging with the rifle in one hand. In the missions the NPCs
-// follow the rules below as well. (Not Galak in his armour and the super battle droid: they have their own.)
-static qboolean PM_SPGunNPC(void)
-{
-	return pm->ps->clientNum >= MAX_CLIENTS && pm->gametype == GT_SINGLE_PLAYER
-		&& !PM_MoveClass(CLASS_GALAKMECH, -1) && !PM_MoveClass(CLASS_SBD, BCLASS_SBD)
-		&& !PM_MoveClass(CLASS_VEHICLE, -1) ? qtrue : qfalse;
-}
-
-// (MP's AI holds the walk button also while he stands; SP's only while he walks)
-static qboolean PM_SPGunNPCWalks(void)
-{
-	return pm->cmd.buttons & BUTTON_WALKING && (pm->cmd.forwardmove || pm->cmd.rightmove) ? qtrue : qfalse;
+	return pm->ps->torsoTimer > 0 && (PM_ForceAnim(anim) || anim == BOTH_FORCE_REPULSE || anim == BOTH_2HANDPUSH) ? qtrue : qfalse;
 }
 
 // SP remembers how a figure shot last (gent->alt_fire: an alt shot sets it, a primary shot clears it) and aims the
@@ -46863,43 +46743,14 @@ static qboolean PM_SPGunNPCWalks(void)
 // lowest bit of the playerstate's lastShotTime (PM_Weapon), so the server and the client's prediction agree on it.
 static qboolean PM_SPGunLastShotAlt(void)
 {
-	return (pm->ps->clientNum < MAX_CLIENTS || PM_SPGunNPC()) && pm->ps->lastShotTime > 0
-		&& pm->ps->lastShotTime & 1 ? qtrue : qfalse;
+	return pm->ps->lastShotTime > 0 && pm->ps->lastShotTime & 1 ? qtrue : qfalse;
 }
 
 // SP PM_TorsoAnimation for a player with a gun (third person, AMD mode): the aim pose it holds while the gun is busy
 // and the rest pose it plays otherwise, per weapon, as traced in MD 9 SP with d_animLog (2026-11-03, parity batch 3).
-// -1: not ported (MP keeps its own poses: dual pistols, Tusken / Noghri weapons, which MP uses as melee weapons...)
+// -1: not ported (MP keeps its own poses)
 static void PM_SPGunTorsoPoses(const int weapon, int* aim, int* rest)
 {
-	if (PM_SPGunNPC())
-	{// the weapons only NPCs carry, and two pistols
-		if (PM_MoveDualPistols() && PM_MovePistol(weapon) && weapon != WP_STUN_BATON)
-		{
-			*aim = BOTH_ATTACK_DUAL;
-			*rest = PM_SPGunNPCWalks() ? TORSO_WEAPONIDLE2P : TORSO_WEAPONIDLE2;
-			return;
-		}
-		switch (weapon)
-		{
-		case WP_NOGHRI_STICK:
-			*aim = TORSO_WEAPONREADY3;
-			*rest = TORSO_WEAPONIDLE3;
-			return;
-		case WP_TUSKEN_RIFLE:
-			*aim = TORSO_WEAPONREADY4;
-			*rest = TORSO_WEAPONREADY4;
-			return;
-		case WP_THERMAL:
-		case WP_TRIP_MINE:
-		case WP_DET_PACK:
-			*aim = -1;
-			*rest = -1;
-			return;
-		default:
-			break;
-		}
-	}
 	switch (weapon)
 	{
 	case WP_BRYAR_PISTOL:
@@ -46907,6 +46758,12 @@ static void PM_SPGunTorsoPoses(const int weapon, int* aim, int* rest)
 	case WP_REY:
 	case WP_JANGO:
 	case WP_CLONEPISTOL:
+		if (PM_MoveDualPistols())
+		{
+			*aim = BOTH_ATTACK_DUAL;
+			*rest = pm->cmd.buttons & BUTTON_WALKING ? TORSO_WEAPONIDLE2P : TORSO_WEAPONIDLE2;
+			return;
+		}
 		*aim = BOTH_ATTACKJANGO;
 		*rest = TORSO_WEAPONREST2;
 		return;
@@ -46925,7 +46782,7 @@ static void PM_SPGunTorsoPoses(const int weapon, int* aim, int* rest)
 	case WP_BOWCASTER:
 	case WP_STUN_BATON: // (SP: one case with the bowcaster. Without poses here nothing took the upper body back
 		// from a run / sprint clip when he stopped at a wall or walked on with walk + block held: the team, 2026-12-13)
-		*aim = TORSO_WEAPONREADY4;
+		*aim = PM_SPGunLastShotAlt() ? TORSO_WEAPONREADY3 : TORSO_WEAPONREADY4;
 		*rest = TORSO_WEAPONIDLE3;
 		return;
 	case WP_REPEATER:
@@ -46935,14 +46792,19 @@ static void PM_SPGunTorsoPoses(const int weapon, int* aim, int* rest)
 	case WP_CONCUSSION:
 	case WP_CLONERIFLE:
 	case WP_Z6_ROTARY_CANNON:
+	case WP_NOGHRI_STICK:
 		*aim = TORSO_WEAPONREADY3;
 		*rest = TORSO_WEAPONIDLE3;
 		return;
+	case WP_TUSKEN_RIFLE:
+		*aim = TORSO_WEAPONREADY4;
+		*rest = TORSO_WEAPONREADY4;
+		return;
 	case WP_THERMAL:
-	case WP_TRIP_MINE:
 		*aim = TORSO_WEAPONIDLE10;
 		*rest = BOTH_STAND9;
 		return;
+	case WP_TRIP_MINE:
 	case WP_DET_PACK:
 		*aim = TORSO_WEAPONIDLE3;
 		*rest = BOTH_STAND9;
@@ -46955,15 +46817,18 @@ static void PM_SPGunTorsoPoses(const int weapon, int* aim, int* rest)
 }
 
 // SP PM_TorsoAnimation's weaponBusy (third person): firing / charging, the weapon time running, shot in the last 2 s
-// (1 s while aiming), or ducked ("on alert")
+// (1 s while aiming), the scope put away in the last 5 s, or ducked ("on alert")
 static qboolean PM_SPGunBusy(void)
 {
 	const int hold = pm->ps->communicatingflags & 1u << CF_AIMINGGUN ? 1000 : 2000;
 	const int since = pm->cmd.serverTime - pm->ps->lastShotTime;
+	const int sinceZoom = pm->cmd.serverTime - pm->ps->zoomTime;
 
 	if (pm->ps->weaponstate == WEAPON_FIRING || pm->ps->weaponstate == WEAPON_CHARGING
 		|| pm->ps->weaponstate == WEAPON_CHARGING_ALT || pm->ps->weaponTime > 0
 		|| pm->ps->lastShotTime > 0 && since >= 0 && since < hold
+		|| pm->ps->zoomTime > 0 && sinceZoom >= 0 && sinceZoom < 5000 // (looked through the scope or the binoculars)
+		|| pm->ps->forceHandExtend == HANDEXTEND_FORCEPUSH // (its weapon time is 50 ms longer than the clip)
 		|| pm->ps->pm_flags & PMF_DUCKED)
 	{
 		return qtrue;
@@ -46971,14 +46836,13 @@ static qboolean PM_SPGunBusy(void)
 	return qfalse;
 }
 
-// walking with this gun, SP keeps the torso pose (a weapon with SP poses, not a grenade, dual pistols or a zoomed
-// disruptor): PM_Footsteps doesn't put the walk anim on the torso
+// walking with this gun, SP keeps the torso pose (a weapon with SP poses, not a grenade or a zoomed disruptor):
+// PM_Footsteps doesn't put the walk anim on the torso
 static qboolean PM_SPGunWalkKeepsTorso(void)
 {
 	int aim = 0, rest = 0;
 	PM_SPGunTorsoPoses(pm->ps->weapon, &aim, &rest);
-	return aim >= 0 && rest != BOTH_STAND9 && !PM_MoveDualPistols()
-		&& (pm->ps->weapon != WP_DISRUPTOR || pm->ps->zoomMode != 1) ? qtrue : qfalse;
+	return aim >= 0 && rest != BOTH_STAND9 && (pm->ps->weapon != WP_DISRUPTOR || pm->ps->zoomMode != 1) ? qtrue : qfalse;
 }
 
 // SP holds the aim pose of the pistols, the blaster's group, the bowcaster and the disruptor (PM_HoldTorsoAimPose):
@@ -46989,14 +46853,25 @@ static qboolean PM_SPGunWalkKeepsTorso(void)
 // MP's torso timer is not used for the hold (it holds back other things here): per client, the time the pose rules
 // started the aim pose and the last move they asked for it. (Game and cgame each keep their own; both see the same
 // commands.)
-static int s_gunAimSince[MAX_GENTITIES];
-static int s_gunAimAsked[MAX_GENTITIES];
+static int s_gunAimSince[MAX_CLIENTS];
+static int s_gunAimAsked[MAX_CLIENTS];
 static int pm_gunTorsoBefore = -1; // the torso anim PM_Weapon found when it came to its poses in this move
 
 static qboolean PM_SPGunAimHolds(const int aim)
 {
-	return aim == BOTH_ATTACKJANGO || aim == BOTH_ATTACK3 || aim == BOTH_ATTACK4 || aim == TORSO_WEAPONREADY4
-		|| aim == BOTH_ATTACK_DUAL ? qtrue : qfalse;
+	switch (aim)
+	{
+	case BOTH_ATTACKJANGO:
+	case BOTH_ATTACK_DUAL:
+	case BOTH_ATTACK3:
+	case BOTH_ATTACK4:
+	case TORSO_WEAPONREADY4:
+		return qtrue;
+	case TORSO_WEAPONREADY3: // (the heavy guns' isn't held)
+		return pm->ps->weapon == WP_DISRUPTOR || pm->ps->weapon == WP_BOWCASTER || pm->ps->weapon == WP_STUN_BATON ? qtrue : qfalse;
+	default:
+		return qfalse;
+	}
 }
 
 static qboolean PM_SPGunAimHeld(void)
@@ -47005,8 +46880,7 @@ static qboolean PM_SPGunAimHeld(void)
 	const int num = pm->ps->clientNum;
 	const int torso = pm->ps->torsoAnim;
 
-	if (num < 0 || num >= MAX_CLIENTS && !PM_SPGunNPC() || num >= MAX_GENTITIES
-		|| !pm->animations || torso < 0 || torso >= MAX_ANIMATIONS)
+	if (num < 0 || num >= MAX_CLIENTS || !pm->animations || torso < 0 || torso >= MAX_ANIMATIONS)
 	{
 		return qfalse;
 	}
@@ -47023,26 +46897,71 @@ static qboolean PM_SPGunAimHeld(void)
 		|| s_gunAimAsked[num] && sinceAsked >= 0 && sinceAsked < 100 ? qtrue : qfalse;
 }
 
+// The shot of a pistol or the disruptor is a clip of its own, SP's torso timer holds it for its length: a stance that
+// begins now (he got up, landed, came out of a taunt) leaves him the arms until then
+static qboolean PM_SPGunShotPlays(void)
+{
+	const int num = pm->ps->clientNum;
+	const int torso = pm->ps->torsoAnim;
+
+	if (num < 0 || num >= MAX_CLIENTS || pm->ps->weapon == WP_THERMAL || torso < 0 || torso >= MAX_ANIMATIONS
+		|| torso != PM_OwnGunAnim(WeaponAttackAnim[pm->ps->weapon]) && torso != PM_OwnGunAnim(WeaponAltAttackAnim[pm->ps->weapon]))
+	{
+		return qfalse;
+	}
+	const int since = pm->cmd.serverTime - s_gunShotAt[num];
+
+	return s_gunShotAt[num] && since >= 0 && since < (pm->animations[torso].numFrames - 1) * abs(pm->animations[torso].frameLerp) ? qtrue : qfalse;
+}
+
 // SP is ducked in a roll (PM_CheckDuck) and still is in the move the roll's hold runs out: the gun counts as busy there,
 // so the upper body comes out of every roll in the aim pose and plays it for its hold (the rifle's: 250 ms) before the
 // rest pose or the stance take it. MP is not ducked in a roll (PMF_ROLLING) and went from the roll straight to the rest
-// pose. Here: the legs still play the roll clip. (Only the poses SP holds - the others would show for one move.)
+// pose. Here: the legs still play the roll clip, or have just left it in the air. (Only the poses SP holds - the others
+// would show for one move.)
 static qboolean PM_SPGunAimAfterRoll(const int legsAnim, const int aim)
 {
-	return PM_SPGunAimHolds(aim) && PM_RollingAnim(legsAnim) ? qtrue : qfalse;
+	return PM_SPGunAimHolds(aim) && (PM_RollingAnim(legsAnim) || pm->ps->pm_flags & PMF_ROLLING) ? qtrue : qfalse;
 }
 
-// The stun baton has no aim mode in MP (PM_CanAimGun: PM_HandleGunnerAim sets no pose for it), so with walk + block
-// held its upper body follows SP's rules like everywhere else. Before, nothing set it there: PM_Footsteps left the
-// upper body to "the aim", and it kept the clip it played last - the sprint, over walking legs (the team, 2026-12-13).
-static qboolean PM_SPGunNoAimMode(const int weapon)
+// MD's aim mode, walk + block held: how SP holds a gun that isn't busy then. -1: as without it
+static int PM_SPGunAimModePose(void)
 {
-	return weapon == WP_STUN_BATON ? qtrue : qfalse;
+	switch (pm->ps->weapon)
+	{
+	case WP_BRYAR_PISTOL:
+	case WP_REBELBLASTER:
+	case WP_REY:
+	case WP_JANGO:
+	case WP_CLONEPISTOL:
+		return PM_MoveDualPistols() ? BOTH_READY_DUAL : TORSO_WEAPONREADY2;
+	case WP_BLASTER:
+	case WP_BATTLEDROID:
+	case WP_THEFIRSTORDER:
+	case WP_CLONECARBINE:
+	case WP_CLONECOMMANDO:
+	case WP_REBELRIFLE:
+	case WP_BOBA:
+		return PM_BattleDroidHipGun(pm->ps->weapon) ? TORSO_WEAPONREADY3 : TORSO_WEAPONREADY4;
+	case WP_DISRUPTOR:
+	case WP_BOWCASTER:
+	case WP_STUN_BATON:
+		return TORSO_WEAPONIDLE4;
+	case WP_REPEATER:
+	case WP_DEMP2:
+	case WP_FLECHETTE:
+	case WP_ROCKET_LAUNCHER:
+	case WP_CONCUSSION:
+	case WP_CLONERIFLE:
+	case WP_Z6_ROTARY_CANNON:
+		return TORSO_WEAPONREADY3;
+	default:
+		return -1;
+	}
 }
 
 // the torso pose SP plays for a player's gun over these legs (PM_SPGunTorsoPoses / PM_SPGunBusy), the legs anim where
-// SP's upper body plays the legs' clip, or -1: MP's own (no SP pose for the weapon, or moving with a grenade, where the
-// torso plays the legs anim as in SP)
+// SP's upper body plays the legs' clip, or -1: MP's own (no SP pose for the weapon)
 static int PM_SPGunTorsoPoseFor(const int legsAnim)
 {
 	int aim = 0, rest = 0;
@@ -47050,6 +46969,10 @@ static int PM_SPGunTorsoPoseFor(const int legsAnim)
 	if (aim < 0)
 	{
 		return -1;
+	}
+	if (PM_InSpecialJump(legsAnim))
+	{// SP: over a flip, a leap, a wall run the upper body stays in what it plays
+		return pm->ps->torsoAnim;
 	}
 	if (PM_SPGunAimHeld())
 	{
@@ -47061,8 +46984,8 @@ static int PM_SPGunTorsoPoseFor(const int legsAnim)
 		return legsAnim;
 	}
 	if (rest == BOTH_STAND9)
-	{// a grenade, as before
-		return pm->cmd.forwardmove || pm->cmd.rightmove ? -1 : PM_SPGunBusy() ? aim : rest;
+	{// a grenade, a mine, a detpack: walking and running with the whole body, busy or not
+		return PM_RunningAnim(legsAnim) || PM_WalkingAnim(legsAnim) ? legsAnim : PM_SPGunBusy() ? aim : rest;
 	}
 	// SP decides by the legs' clip, not by the move keys: while the gun is busy (shot in the last 2 s, ducked...) the
 	// upper body holds the aim pose over any legs - crouch-walking, running; with the gun at rest it plays a run with
@@ -47073,18 +46996,17 @@ static int PM_SPGunTorsoPoseFor(const int legsAnim)
 	{
 		return aim;
 	}
-	if (PM_RunningAnim(legsAnim) && pm->ps->clientNum < MAX_CLIENTS)
+	if (PM_RunningAnim(legsAnim))
 	{// (SP: only the player's upper body plays the run)
 		return legsAnim;
 	}
-	if (rest == TORSO_WEAPONREST3 && pm->cmd.buttons & BUTTON_WALKING
-		&& (pm->ps->clientNum < MAX_CLIENTS || PM_SPGunNPCWalks()))
+	if (pm->cmd.buttons & BUTTON_WALKING && pm->cmd.buttons & BUTTON_BLOCK && PM_SPGunAimModePose() != -1)
+	{
+		return PM_SPGunAimModePose();
+	}
+	if (rest == TORSO_WEAPONREST3 && pm->cmd.buttons & BUTTON_WALKING)
 	{// SP (the blaster's group): with the walk key held the rifle is carried in TORSO_WEAPONIDLE3, not in the rest pose
 		return TORSO_WEAPONIDLE3;
-	}
-	if (PM_SPGunNoAimMode(pm->ps->weapon) && pm->cmd.buttons & BUTTON_WALKING && pm->cmd.buttons & BUTTON_BLOCK)
-	{// SP (the stun baton, with walk + block held): TORSO_WEAPONIDLE4
-		return TORSO_WEAPONIDLE4;
 	}
 	return rest;
 }
@@ -47095,20 +47017,12 @@ static int PM_SPGunTorsoPose(void)
 }
 
 // A player whose gun has SP's torso poses over these legs: PM_Weapon gives his upper body what SP's PM_TorsoAnimation
-// plays (MD's aim mode - walk + block -, a zoomed disruptor, two pistols and the jetpack flight keep MP's poses)
+// plays (a zoomed disruptor and the jetpack flight keep MP's poses)
 static qboolean PM_SPGunTorsoOwnedFor(const int legsAnim)
 {
-	if (PM_SPGunNPC())
-	{// (a figure whose set lacks the pose keeps MP's)
-		const int pose = PM_SPGunTorsoPoseFor(legsAnim);
-
-		return pm->ps->pm_type != PM_JETPACK && pose >= 0 && pm->animations && pm->animations[pose].numFrames > 0
-			? qtrue : qfalse;
-	}
 	return !PM_IsRocketTrooper() && pm->ps->clientNum < MAX_CLIENTS && pm->ps->pm_type != PM_JETPACK
-		&& !(pm->cmd.buttons & BUTTON_WALKING && pm->cmd.buttons & BUTTON_BLOCK && !PM_SPGunNoAimMode(pm->ps->weapon))
 		&& (pm->ps->weapon != WP_DISRUPTOR || pm->ps->zoomMode != 1)
-		&& !PM_MoveDualPistols() && PM_SPGunTorsoPoseFor(legsAnim) >= 0 ? qtrue : qfalse;
+		&& PM_SPGunTorsoPoseFor(legsAnim) >= 0 ? qtrue : qfalse;
 }
 
 static qboolean PM_SPGunTorsoOwned(void)
@@ -47123,21 +47037,65 @@ static qboolean PM_SPGunTorsoOwned(void)
 // (PmoveSingle), when PM_Weapon came as far as its torso poses in this move.
 static qboolean pm_gunTorsoPoseDue = qfalse;
 
-static void PM_GunTorsoAfterLegs(void)
+// He can't shoot yet, but it isn't his gun that keeps him busy: he has reached out for somebody to grip and found nobody
+static qboolean PM_BusyWithoutGun(void)
 {
+	return pm->ps->weaponstate == WEAPON_READY && pm->ps->weaponTime > 0 && pm->ps->forceHandExtend == HANDEXTEND_NONE ? qtrue : qfalse;
+}
+
+// SP raises the gun while he charges it, over any legs but a special jump's (a grenade has its own clip: PM_DoChargedWeapons)
+static qboolean PM_SPGunCharges(const int rest)
+{
+	return (pm->ps->weaponstate == WEAPON_CHARGING || pm->ps->weaponstate == WEAPON_CHARGING_ALT) && rest != BOTH_STAND9 ? qtrue : qfalse;
+}
+
+// SP's rules count and he holds the lightning, nothing else
+static qboolean PM_OnlyLightning(void)
+{
+	return PM_SPForce() && pm->ps->forceHandExtend == HANDEXTEND_FORCE_HOLD
+		&& (pm->ps->fd.forcePowersActive & (1 << FP_GRIP | 1 << FP_LIGHTNING | 1 << FP_DRAIN)) == 1 << FP_LIGHTNING ? qtrue : qfalse;
+}
+
+// He throws lightning with a gun in his hand and can shoot meanwhile. SP (PM_TorsoAnimation): no pose of the gun takes that arm
+static qboolean PM_ZapsWithGun(void)
+{
+	return pm->ps->weapon != WP_SABER ? PM_OnlyLightning() : qfalse;
+}
+
+static void PM_GunTorsoPoseAfterLegs(void)
+{
+	int aim = 0, rest = 0;
+
 	if (!pm_gunTorsoPoseDue)
 	{
-		return;
+		if (!PM_BusyWithoutGun() && pm->ps->forceHandExtend != HANDEXTEND_FORCEPUSH)
+		{
+			return;
+		}
+		pm_gunTorsoBefore = pm->ps->torsoAnim;
 	}
 	pm_gunTorsoPoseDue = qfalse;
+	PM_SPGunTorsoPoses(pm->ps->weapon, &aim, &rest);
+	const qboolean charging = PM_SPGunCharges(rest);
+	if (PM_ZapsWithGun())
+	{
+		if (!charging || !PM_ForceHoldRunsOut())
+		{
+			return;
+		}
+		if (BG_UnstyleAnim(pm->ps->torsoAnim) == BOTH_FORCELIGHTNING_HOLD)
+		{
+			pm->ps->torsoTimer = 0; // (but the gun he charges does, once he has let go of the lightning's key)
+		}
+	}
 	if (PM_GunStanceOn() || PM_BotHoldsGunAim() || !PM_CanSetWeaponAnims()
-		|| pm->ps->weaponstate != WEAPON_READY || pm->ps->weaponTime > 0 || pm->ps->torsoTimer > 0
+		|| pm->ps->weaponstate != WEAPON_READY && !charging || pm->ps->torsoTimer > 0
 		|| PM_PlayerInAimedGait(pm->ps->legsAnim) // (PM_SetSPMoveAnim: the upper body plays the gait)
 		|| !PM_SPGunTorsoOwned())
 	{
 		return;
 	}
-	const int desTAnim = PM_SPGunTorsoPose();
+	const int desTAnim = charging && !PM_InSpecialJump(pm->ps->legsAnim) ? aim : PM_SPGunTorsoPose();
 	if (pm->ps->torsoAnim != desTAnim && BG_UnstyleAnim(pm->ps->torsoAnim) != desTAnim)
 	{
 		PM_StartGunTorsoPose(desTAnim);
@@ -47145,11 +47103,17 @@ static void PM_GunTorsoAfterLegs(void)
 
 	// the aim pose's hold (PM_SPGunAimHeld): SP asks for the pose in the moves the gun is busy over legs that leave the
 	// upper body to the weapon
-	int aim = 0, rest = 0;
-	PM_SPGunTorsoPoses(pm->ps->weapon, &aim, &rest);
-	if (PM_SPGunAimHolds(aim) && BG_UnstyleAnim(pm->ps->torsoAnim) == aim
-		&& (PM_SPGunBusy() || PM_SPGunAimAfterRoll(pm->ps->legsAnim, aim))
-		&& !PM_JumpingAnim(pm->ps->legsAnim) && !PM_SwimmingAnim(pm->ps->legsAnim))
+	if (rest == BOTH_STAND9 || !charging && (PM_JumpingAnim(pm->ps->legsAnim) || PM_SwimmingAnim(pm->ps->legsAnim)))
+	{
+		return;
+	}
+	const qboolean busy = PM_SPGunBusy() || PM_SPGunAimAfterRoll(pm->ps->legsAnim, aim) ? qtrue : qfalse;
+
+	if (pm->cmd.buttons & BUTTON_WALKING && pm->cmd.buttons & BUTTON_BLOCK && (busy || !PM_RunningAnim(pm->ps->legsAnim)))
+	{
+		PM_HandleGunnerAim(qtrue);
+	}
+	if (busy && PM_SPGunAimHolds(aim) && BG_UnstyleAnim(pm->ps->torsoAnim) == aim)
 	{
 		if (BG_UnstyleAnim(pm_gunTorsoBefore) != aim)
 		{
@@ -47159,21 +47123,145 @@ static void PM_GunTorsoAfterLegs(void)
 	}
 }
 
+// SP (PM_StandAnimFallback): he stands, and his upper body still plays a walk or run that nothing holds
+qboolean PM_StandsWithMovingArms(void)
+{
+	const int torso = pm->ps->torsoAnim;
+	const int legs = pm->ps->legsAnim;
+
+	return !pm->cmd.forwardmove && !pm->cmd.rightmove && pm->ps->groundEntityNum != ENTITYNUM_NONE
+		&& pm->ps->torsoTimer == 0 && torso != BOTH_MENUIDLE1 && (PM_WalkingAnim(torso) || PM_RunningAnim(torso))
+		&& (legs == BOTH_MENUIDLE1 || !PM_WalkingAnim(legs) && !PM_RunningAnim(legs)) ? qtrue : qfalse;
+}
+
+static qboolean PM_ForcePoseOver(void);
+
+// PM_Weapon has stopped before the arms, but they are free: a push or pull whose clip is over, a block with bare fists
+// that leans nowhere, once the punch before it is over
+static qboolean PM_FistsLeftAlone(void)
+{
+	return pm->ps->forceHandExtend == HANDEXTEND_FORCEPUSH || pm->ps->forceHandExtend == HANDEXTEND_FORCEPULL
+		|| pm->ps->ManualBlockingFlags & 1 << MBF_MELEEBLOCK && pm->ps->weaponTime <= 0 && !PM_MeleeblockAnim(pm->ps->torsoAnim)
+		? qtrue : qfalse;
+}
+
+// The upper body of who fights with his fists goes along with his legs, once nothing else plays on it
+static void PM_FistsTorsoPose(void)
+{
+	if (pm->ps->torsoTimer != 0) // a taunt (or other held torso anim, a script's too: timer -1) plays out first
+	{
+		return;
+	}
+	int anim = pm->ps->legsAnim;
+
+	if (BG_UnstyleAnim(anim) == BOTH_STAND1 ||
+		anim == BOTH_STAND2 || anim == BOTH_STAND6
+		|| anim == BOTH_MD_CIN_1 || anim == BOTH_STANDYODA_STICK
+		|| PM_SaberDrawPutawayAnim(anim)) // (the legs still in the saber's put-away: SP's stand too, 2026-12-16)
+	{
+		//remap the standard standing anims for melee stance: SP's (PM_TorsoAnimation, a player with fists) is
+		// BOTH_MD_CIN_1 standing (was BOTH_STAND6, 2026-11-03 parity batch 7), Yoda's his stand with the stick
+		anim = PM_FistsStandAnim();
+	}
+	else if (PM_CrouchAnim(anim))
+	{
+		// SP: BOTH_STAND6 on the torso while crouched, Yoda's stand with the stick
+		anim = pm->ps->animStyle == ANIMSTYLE_YODA && PM_FistsStandAnim() == BOTH_STANDYODA_STICK
+			? BOTH_STANDYODA_STICK : BOTH_STAND6;
+	}
+
+	if (!(pm->cmd.buttons & (BUTTON_ATTACK | BUTTON_ALT_ATTACK)) || PM_FistsLeftAlone())
+	{
+		//don't do this while holding attack
+		if (pm->ps->torsoAnim != anim)
+		{
+			PM_StartTorsoAnim(anim);
+		}
+	}
+}
+
+static void PM_GunTorsoAfterLegs(void)
+{
+	PM_GunTorsoPoseAfterLegs();
+	if (pm->ps->weapon == WP_MELEE && (PM_BusyWithoutGun() || PM_ForcePoseOver() || PM_FistsLeftAlone()) && !PM_SPNPCTorso())
+	{
+		PM_FistsTorsoPose();
+	}
+
+	if (pm->ps->clientNum < MAX_CLIENTS && pm->ps->weapon != WP_SABER && !PM_GunStanceOn() && PM_StandsWithMovingArms())
+	{// (he stopped before his next shot is due: the gun has no pose for him yet)
+		PM_SetAnim(SETANIM_TORSO, BOTH_STAND1, SETANIM_FLAG_NORMAL);
+	}
+}
+
+// A player's shot, as SP (PM_Weapon). The blaster's group shoots from the hip or from the shoulder by the shot before
+// (gent->alt_fire: this shot sets it when it leaves the gun). The clip plays to its end, also past the time between two
+// shots; only an aim pose SP holds takes the arms as soon as that time is over.
+static void PM_StartGunShotAnim(const qboolean alt)
+{
+	int shot = alt ? WeaponAltAttackAnim[pm->ps->weapon] : WeaponAttackAnim[pm->ps->weapon];
+	int aim = 0, rest = 0;
+
+	PM_SPGunTorsoPoses(pm->ps->weapon, &aim, &rest);
+	if (aim == BOTH_ATTACK3 || aim == BOTH_ATTACK4)
+	{
+		shot = aim;
+	}
+	const qboolean overGait = pm->ps->clientNum < MAX_CLIENTS && !PM_BotHoldsGunAim() && PM_AimedWeaponGaitAnim(pm->ps->legsAnim)
+		? qtrue : qfalse; // (something else has his arms, the draw, a power, the aim pose: the shot plays out before the gait takes them)
+
+	if (aim < 0 || PM_SPGunAimHolds(aim) && (shot == aim || !overGait))
+	{
+		PM_StartTorsoAnim(PM_OwnGunAnim(shot));
+		if (shot == aim && pm->ps->clientNum < MAX_CLIENTS)
+		{// SP holds it from here for its length: a stance or a run that begins now leaves him the arms (PM_SPGunAimHeld)
+			s_gunAimSince[pm->ps->clientNum] = pm->cmd.serverTime;
+		}
+	}
+	else
+	{
+		PM_SetAnim(SETANIM_TORSO, shot, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_RESTART | SETANIM_FLAG_HOLD);
+	}
+}
+
 #ifndef _CGAME
 // (2026-12-22) as SP (PM_Weapon, fireDelay): an NPC aims his homing rocket for a while, ticking, before it leaves the
 // tube (g_local.h, fireDelay; the AI sets it). qtrue: it leaves now
+// (2026-12-26) And his grenade leaves the hand 0.7 s after he has begun to throw it (NPC_ApplyWeaponFireDelay)
+// (2026-12-28) And the blow of his fist, his staff or his rifle's butt lands 0.3 s after he has begun to swing
 static qboolean PM_NPCFireDelay(void)
 {
 	gentity_t* shooter = &g_entities[pm->ps->clientNum];
+	const int weapon = pm->ps->weapon;
 
 	if (pm->ps->clientNum < MAX_CLIENTS || !shooter->client || shooter->client->fireDelay <= 0)
 	{
 		return qfalse;
 	}
-	if (pm->ps->weapon != WP_ROCKET_LAUNCHER || pm->ps->stats[STAT_HEALTH] <= 0 || PM_InKnockDown(pm->ps))
+	if (weapon != WP_ROCKET_LAUNCHER && weapon != WP_THERMAL && weapon != WP_MELEE && weapon != WP_TUSKEN_STAFF
+		&& weapon != WP_TUSKEN_RIFLE || pm->ps->stats[STAT_HEALTH] <= 0 || PM_InKnockDown(pm->ps))
 	{
 		shooter->client->fireDelay = 0; // he has another weapon in his hand now, lies on the ground or is dead
 		return qfalse;
+	}
+	if (weapon != WP_ROCKET_LAUNCHER)
+	{
+		shooter->client->fireDelay -= pml.msec;
+		if (shooter->client->fireDelay > 0)
+		{
+			return qfalse;
+		}
+		shooter->client->fireDelay = 0;
+		if (weapon == WP_THERMAL && BG_UnstyleAnim(pm->ps->torsoAnim) != BOTH_ATTACK10)
+		{
+			return qfalse; // (as SP: he still holds it up and throws when he lets go, or something has knocked him out of the throw)
+		}
+		if (!(pm->cmd.buttons & BUTTON_ALT_ATTACK))
+		{
+			pm->cmd.buttons |= weapon == WP_TUSKEN_RIFLE ? BUTTON_ALT_ATTACK : BUTTON_ATTACK; // (its butt is the second fire here)
+		}
+		pm->ps->eFlags |= EF_FIRING;
+		return qtrue;
 	}
 
 	pm->cmd.buttons &= ~(BUTTON_ATTACK | BUTTON_ALT_ATTACK);
@@ -47195,44 +47283,675 @@ static qboolean PM_NPCFireDelay(void)
 }
 #endif
 
-// (2026-12-22) SP (PM_TorsoAnimation): the upper body of one without a weapon goes with the legs as soon as its own anim is
-// over. MP's torso poses are the weapons' poses, so an NPC with empty hands kept the last frame of the anim before: the
-// Emperor stood with his arms stretched out after the lightning (md_ithote_sith), Yoda with his head down after a nod
-// (md_toaj_jedi).
-static void PM_UnarmedNPCTorso(void)
+#ifndef _CGAME
+// ---------------------------------------------------------------------------------------------------------------------
+// The upper body of the NPCs, SP's rules (PM_TorsoAnimation, PM_Weapon) in every game type: PM_SPNPCTorso says whose.
+// ---------------------------------------------------------------------------------------------------------------------
+static qboolean PM_WindBraceTest(void);
+static qboolean PM_BlastShieldHolds(void);
+extern qboolean BG_FullBodyCowerstartAnim(int anim);
+
+// an anim for his upper body, the character's own version of it. One his set doesn't have is not set, as in SP
+static qboolean PM_NPCTorsoAnim(const int anim, const int setAnimFlags)
 {
-#ifdef _CGAME
+	const int own = anim == pm->ps->legsAnim ? anim : PM_OwnGunAnim(anim);
+
+	if (pm->animations[own].numFrames > 0)
+	{
+		BG_KeepStyleAnim(own); // (its style is decided)
+		PM_SetAnim(SETANIM_TORSO, own, setAnimFlags);
+		BG_KeepStyleAnim(-1);
+	}
+	return qtrue;
 }
 
-static void PM_Weapon(void)
+static qboolean PM_NPCTorsoPose(const int anim)
 {
-#else
-	if (pm->ps->clientNum < MAX_CLIENTS || pm->ps->weapon != WP_NONE
-		|| pm->ps->torsoTimer != 0 || pm->ps->torsoAnim == pm->ps->legsAnim
-		|| pm->ps->pm_type == PM_DEAD || pm->ps->forceHandExtend != HANDEXTEND_NONE
-		|| pm->ps->torsoAnim == BOTH_WIND // (PM_TorsoAgainstWind)
+	return PM_NPCTorsoAnim(anim, SETANIM_FLAG_NORMAL);
+}
+
+// the gun stays up on the target (SP: PM_HoldTorsoAimPose)
+static qboolean PM_NPCHoldAim(const int anim)
+{
+	if (!pm_gunStanceTorsoLock && pm->ps->torsoTimer != -1)
+	{
+		PM_NPCTorsoAnim(anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD | SETANIM_FLAG_HOLDLESS); // (does not start it again)
+		if (pm->ps->torsoTimer < 100)
+		{
+			pm->ps->torsoTimer = 100;
+		}
+	}
+	return qtrue;
+}
+
+// bare fists over legs that stand
+static qboolean PM_NPCFistsPose(const int legs)
+{
+	if (PM_DroidMelee(pm_entSelf->s.NPC_class))
+	{
+		return PM_NPCTorsoPose(BOTH_STAND1);
+	}
+	const int stand = PM_FistsStandAnim(); // (Yoda has his own)
+
+	return PM_NPCTorsoPose(PM_CrouchAnim(legs) && stand != BOTH_STANDYODA_STICK ? BOTH_STAND6 : stand);
+}
+
+// What the upper body does while no shot, reload, push or blow plays on it. It comes after the legs, because it goes by
+// what they do: WEAPON_READY stands for an enemy, WEAPON_IDLE for none (NPC.c, PM_WeaponAtRest). qfalse: SP sets nothing
+// here, so the arms stay as they are (a move of the whole body goes on on them: PM_NPCTorsoAfterLegs)
+static qboolean PM_NPCTorsoAnimation(void)
+{
+	const gentity_t* self = &g_entities[pm->ps->clientNum];
+	const int npcClass = pm_entSelf->s.NPC_class;
+	const int weapon = pm->ps->weapon;
+	const int legs = pm->ps->legsAnim;
+	const int torso = BG_UnstyleAnim(pm->ps->torsoAnim);
+	int state = pm->ps->weaponstate;
+
+	if (pm->ps->userInt3 & 1 << FLAG_FROZEN || pm->ps->eFlags2 & EF2_HELD_BY_MONSTER
+		|| pm->ps->forceHandExtend != HANDEXTEND_NONE
 		|| pm->ps->fd.forcePowersActive & (1 << FP_GRIP | 1 << FP_LIGHTNING | 1 << FP_DRAIN)
 		|| PM_InKnockDown(pm->ps) || PM_InRoll(pm->ps)
-		|| !pm_entSelf || !BG_AnimSetIsHumanoidLike(pm_entSelf->localAnimIndex))
+		|| pm->ps->pm_flags & PMF_STUCK_TO_WALL && PM_InLedgeMove(legs) && PM_InLedgeMove(torso)
+		|| self->NPC && self->NPC->scriptFlags & SCF_FORCED_MARCH // (his hands stay up)
+		|| torso == BOTH_BUTTON_HOLD // (the use code lets go of it)
+		|| torso == BOTH_CONSOLE1 && pm->ps->torsoTimer > 0) // (he revives someone, or works at a console)
+	{
+		return qfalse;
+	}
+	if (pm->ps->torsoTimer > 0 && (PM_ForceAnim(torso) || PM_KickingAnim(torso)
+		|| BG_IsAlreadyinTauntAnim(torso) || BG_FullBodyTauntAnim(torso) || BG_FullBodyEmoteAnim(torso)
+		|| BG_FullBodyCowerstartAnim(torso) || BG_FullBodyCowerAnim(torso))) // (the reloads are in the taunts)
+	{
+		return qfalse;
+	}
+	if (torso == BOTH_WIND && (pm->ps->torsoTimer > 0 || PM_WindBraceTest() || PM_BlastShieldHolds()))
+	{
+		return qtrue; // he shields himself against the wind or a blast
+	}
+	if (weapon == WP_NONE)
+	{
+		return PM_NPCTorsoPose(legs); // empty hands go with the legs
+	}
+	if (state == WEAPON_RAISING && pm->ps->torsoTimer <= 0 && torso != TORSO_RAISEWEAP1 && torso != TORSO_DROPWEAP1)
+	{// the end of a push, or of a hold on him: he has had his gun in his hand all the time
+		state = self->enemy ? WEAPON_READY : WEAPON_IDLE;
+	}
+
+	const qboolean busy = state == WEAPON_CHARGING || state == WEAPON_CHARGING_ALT || pm->ps->pm_flags & PMF_DUCKED ? qtrue : qfalse;
+	const qboolean jumping = PM_JumpingAnim(legs) || PM_SwimmingAnim(legs) ? qtrue : qfalse;
+	const qboolean moving = PM_RunningAnim(legs) || PM_WalkingAnim(legs) || jumping ? qtrue : qfalse;
+	const qboolean twoPistols = PM_MoveDualPistols();
+	const qboolean alt = self->alt_fire; // how he shot last
+	const qboolean isGalak = npcClass == CLASS_GALAKMECH ? qtrue : qfalse;
+	const int riflePose = alt || npcClass == CLASS_BATTLEDROID ? BOTH_ATTACK3 : BOTH_ATTACK4; // from the hip / the shoulder
+
+	if (state == WEAPON_READY || state == WEAPON_CHARGING || state == WEAPON_CHARGING_ALT)
+	{// he has an enemy
+		if (PM_InSpecialJump(legs))
+		{
+			return PM_NPCTorsoPose(legs);
+		}
+		switch (weapon)
+		{
+		case WP_BRYAR_PISTOL:
+		case WP_BRYAR_OLD: // (the super battle droid's)
+		case WP_REBELBLASTER:
+		case WP_REY:
+		case WP_JANGO:
+		case WP_CLONEPISTOL:
+			if (busy)
+			{
+				return PM_NPCHoldAim(twoPistols ? BOTH_ATTACK_DUAL : BOTH_ATTACKJANGO);
+			}
+			return PM_NPCTorsoPose(twoPistols ? TORSO_WEAPONIDLE2P : TORSO_WEAPONREADY2);
+		case WP_DROIDEKA:
+			return PM_NPCTorsoPose(busy ? BOTH_ATTACK_DUAL : moving ? legs
+				: npcClass == CLASS_DROIDEKA ? BOTH_READY_DUAL : TORSO_WEAPONREADY2);
+		case WP_MELEE:
+			return moving ? PM_NPCTorsoPose(legs) : PM_NPCFistsPose(legs);
+		case WP_TUSKEN_STAFF:
+			return PM_NPCTorsoPose(moving ? legs : BOTH_STAND3);
+		case WP_STUN_BATON:
+		case WP_BOWCASTER:
+			return PM_NPCHoldAim(alt ? TORSO_WEAPONREADY3 : TORSO_WEAPONREADY4);
+		case WP_BLASTER:
+		case WP_BATTLEDROID:
+		case WP_THEFIRSTORDER:
+		case WP_CLONECARBINE:
+		case WP_CLONECOMMANDO:
+		case WP_REBELRIFLE:
+		case WP_BOBA:
+			return busy ? PM_NPCHoldAim(riflePose) : PM_NPCTorsoPose(TORSO_WEAPONREADY3);
+		case WP_REPEATER:
+			return PM_NPCTorsoPose(isGalak && !alt ? TORSO_WEAPONREADY1 : TORSO_WEAPONREADY3);
+		case WP_DISRUPTOR:
+		case WP_TUSKEN_RIFLE:
+			return PM_NPCTorsoAnim(TORSO_WEAPONREADY4, state != WEAPON_READY && !moving
+				? SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD : SETANIM_FLAG_NORMAL);
+		case WP_THERMAL:
+			if (state == WEAPON_READY && moving)
+			{
+				return PM_NPCTorsoPose(legs);
+			}
+			return PM_NPCTorsoPose(busy ? TORSO_WEAPONREADY10 : BOTH_STAND1);
+		case WP_TRIP_MINE:
+		case WP_DET_PACK:
+			return PM_NPCTorsoPose(moving ? legs : busy ? TORSO_WEAPONREADY3 : BOTH_STAND1);
+		case WP_WRIST_BLASTER:
+			return PM_NPCTorsoPose(!alt && moving ? legs : TORSO_WEAPONREADY3);
+		default: // the noghri stick, the heavy guns
+			return PM_NPCTorsoPose(TORSO_WEAPONREADY3);
+		}
+	}
+
+	if (state != WEAPON_IDLE)
+	{
+		return qfalse; // he shoots, or takes another gun
+	}
+
+	switch (BG_UnstyleAnim(legs))
+	{// the legs' idle anims are for the whole body
+	case BOTH_GUARD_LOOKAROUND1:
+	case BOTH_GUARD_IDLE1:
+	case BOTH_STAND1IDLE1:
+	case BOTH_STAND9IDLE1:
+	case BOTH_STAND_SABER_ON_IDLE:
+	case BOTH_STAND_SABER_ON_IDLE_DUELS:
+	case BOTH_STAND_SABER_ON_IDLE_STAFF:
+	case BOTH_STAND2IDLE1:
+	case BOTH_STAND2IDLE2:
+	case BOTH_STAND3IDLE1:
+	case BOTH_STAND5IDLE1:
+	case BOTH_MENUIDLE1:
+	case BOTH_STANDYODAIDLE_STICK:
+	case TORSO_WEAPONIDLE2:
+	case TORSO_WEAPONIDLE2P:
+	case TORSO_WEAPONIDLE3:
+	case TORSO_WEAPONIDLE4:
+	case BOTH_STANCE_MINIGUN:
+	case BOTH_STANCE_READY_MINIGUN_IDLE:
+	case BOTH_STAND2TO4:
+	case BOTH_STAND4TO2:
+	case BOTH_STAND4:
+	case BOTH_SWIM_IDLE1:
+	case BOTH_SWIMFORWARD:
+		return PM_NPCTorsoPose(legs);
+	default:
+		break;
+	}
+	if (PM_InSpecialJump(legs))
+	{
+		return qfalse;
+	}
+	if (jumping)
+	{
+		return PM_NPCTorsoPose(legs);
+	}
+
+	// (MP's AI holds the walk button also while he stands, SP's only while he walks)
+	const qboolean walks = pm->cmd.buttons & BUTTON_WALKING && (pm->cmd.forwardmove || pm->cmd.rightmove) ? qtrue : qfalse;
+
+	switch (weapon)
+	{
+	case WP_BRYAR_PISTOL:
+	case WP_BRYAR_OLD:
+	case WP_REBELBLASTER:
+	case WP_REY:
+	case WP_JANGO:
+	case WP_CLONEPISTOL:
+		if (busy)
+		{
+			return PM_NPCHoldAim(twoPistols ? BOTH_ATTACK_DUAL : BOTH_ATTACKJANGO);
+		}
+		return PM_NPCTorsoPose(!twoPistols ? TORSO_WEAPONREST2 : walks ? TORSO_WEAPONIDLE2P : TORSO_WEAPONIDLE2);
+	case WP_DROIDEKA:
+		return PM_NPCTorsoPose(busy ? BOTH_ATTACK_DUAL : moving ? legs
+			: npcClass == CLASS_DROIDEKA ? BOTH_READY_DUAL : TORSO_WEAPONIDLE2);
+	case WP_MELEE:
+		if (moving)
+		{
+			return PM_NPCTorsoPose(legs);
+		}
+		if (!PM_DroidMelee(npcClass) && (PM_LandingAnim(legs) || PM_InCartwheel(legs) || PM_FlippingAnim(legs)))
+		{
+			return qfalse;
+		}
+		return PM_NPCFistsPose(legs);
+	case WP_TUSKEN_STAFF:
+		return PM_NPCTorsoPose(moving ? legs : BOTH_STAND3);
+	case WP_STUN_BATON:
+	case WP_BOWCASTER:
+	case WP_DISRUPTOR:
+		return busy ? PM_NPCHoldAim(alt ? TORSO_WEAPONREADY3 : TORSO_WEAPONREADY4) : PM_NPCTorsoPose(TORSO_WEAPONIDLE3);
+	case WP_BLASTER:
+	case WP_BATTLEDROID:
+	case WP_THEFIRSTORDER:
+	case WP_CLONECARBINE:
+	case WP_CLONECOMMANDO:
+	case WP_REBELRIFLE:
+	case WP_BOBA:
+		return busy ? PM_NPCHoldAim(riflePose) : PM_NPCTorsoPose(walks ? TORSO_WEAPONIDLE3 : TORSO_WEAPONREST3);
+	case WP_REPEATER:
+		if (isGalak)
+		{
+			return PM_NPCTorsoPose(alt ? TORSO_WEAPONIDLE3 : TORSO_WEAPONIDLE1);
+		}
+		return PM_NPCTorsoPose(busy ? TORSO_WEAPONREADY3 : TORSO_WEAPONIDLE3);
+	case WP_TUSKEN_RIFLE:
+		return PM_NPCTorsoPose(TORSO_WEAPONREADY4);
+	case WP_THERMAL:
+		return PM_NPCTorsoPose(moving ? legs : busy ? TORSO_WEAPONIDLE10 : BOTH_STAND9);
+	case WP_TRIP_MINE:
+	case WP_DET_PACK:
+		return PM_NPCTorsoPose(moving ? legs : busy ? TORSO_WEAPONIDLE3 : BOTH_STAND9);
+	case WP_WRIST_BLASTER:
+		return PM_NPCTorsoPose(busy ? TORSO_WEAPONREADY3 : moving ? legs : TORSO_WEAPONIDLE3);
+	default: // the noghri stick, the heavy guns
+		return PM_NPCTorsoPose(busy ? TORSO_WEAPONREADY3 : TORSO_WEAPONIDLE3);
+	}
+}
+
+// SP (Pmove): one who walks against something and hasn't got on for a second stands, he doesn't run on the spot. The
+// last time he got on is SP's gentity_t lastMoveTime (AI_Stormtrooper.c asks for it too)
+static int s_npcMovedAt[MAX_GENTITIES];
+
+int PM_NPCLastMoveTime(const int num)
+{
+	return s_npcMovedAt[num] <= level.time ? s_npcMovedAt[num] : 0; // (a new map starts the clock again)
+}
+
+static void PM_NPCBlockedStands(void)
+{
+	const int num = pm->ps->clientNum;
+
+	if (num < MAX_CLIENTS || num >= MAX_GENTITIES || pml.msec <= 0 || pm_entSelf && pm_entSelf->s.NPC_class == CLASS_VEHICLE)
 	{
 		return;
 	}
-	const gentity_t* self = &g_entities[pm->ps->clientNum];
-	if (self->NPC && self->NPC->scriptFlags & SCF_FORCED_MARCH)
+	if (Distance(pm->ps->origin, pml.previous_origin) * 1000.0f / (float)pml.msec > 5.0f)
 	{
-		return; // (his hands stay up)
+		s_npcMovedAt[num] = level.time;
 	}
-	BG_KeepStyleAnim(pm->ps->legsAnim); // (the legs' anim itself: its style is decided)
-	PM_SetAnim(SETANIM_TORSO, pm->ps->legsAnim, SETANIM_FLAG_NORMAL);
-	BG_KeepStyleAnim(-1);
+	else if (pml.walking && level.time - PM_NPCLastMoveTime(num) > 1000)
+	{
+		pm->cmd.forwardmove = pm->cmd.rightmove = 0;
+	}
+}
+
+// After the legs: his upper body, else the run or walk of the whole body. One whose set lacks the pose for standing and
+// who still plays a walk or run gets the plain stand (SP: PM_StandAnimFallback)
+static void PM_NPCTorsoAfterLegs(void)
+{
+	if (!PM_NPCTorsoAnimation() && pm_npcTorsoWithLegs != -1)
+	{
+		PM_SetAnim(SETANIM_TORSO, pm_npcTorsoWithLegs, SETANIM_FLAG_NORMAL);
+	}
+	if (PM_StandsWithMovingArms())
+	{
+		PM_NPCTorsoPose(BOTH_STAND1);
+	}
+}
+
+// The shots, throws and swings of such an NPC, as SP (PM_Weapon). (Bare fists and the gun stances: in PM_Weapon)
+static void PM_NPCShotAnim(void)
+{
+	const int shotFlags = SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_RESTART | SETANIM_FLAG_HOLD | SETANIM_FLAG_HOLDLESS;
+	const qboolean alt = pm->cmd.buttons & BUTTON_ALT_ATTACK ? qtrue : qfalse;
+
+	switch (pm_entSelf->s.NPC_class)
+	{
+	case CLASS_ROCKETTROOPER:
+		PM_NPCTorsoAnim(pm->ps->eFlags2 & EF2_FLYING ? BOTH_ATTACK2 : BOTH_ATTACK1, shotFlags);
+		return;
+	case CLASS_HAZARD_TROOPER:
+		PM_NPCTorsoAnim(pm->cmd.upmove == -127 ? BOTH_KNEELATTACK : BOTH_ATTACK1, shotFlags);
+		return;
+	case CLASS_ASSASSIN_DROID: // (SP holds neither of them: his aim pose follows at once)
+		PM_NPCTorsoAnim(PM_CrouchAnim(pm->ps->legsAnim) ? BOTH_ATTACK2 : BOTH_ATTACK3, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_RESTART);
+		return;
+	default:
+		break;
+	}
+
+	switch (pm->ps->weapon)
+	{
+	case WP_NONE:
+		return;
+	case WP_BRYAR_PISTOL:
+	case WP_BRYAR_OLD:
+	case WP_REBELBLASTER:
+	case WP_REY:
+	case WP_JANGO:
+	case WP_CLONEPISTOL:
+		PM_NPCTorsoAnim(PM_MoveDualPistols() ? BOTH_ATTACK_DUAL : BOTH_ATTACK2, shotFlags);
+		return;
+	case WP_DROIDEKA: // (the droideka's two guns)
+		PM_NPCTorsoAnim(pm_entSelf->s.NPC_class == CLASS_DROIDEKA ? BOTH_ATTACK_DUAL : BOTH_ATTACK2,
+			SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_RESTART | SETANIM_FLAG_HOLD);
+		return;
+	case WP_NOGHRI_STICK:
+		if (!alt)
+		{
+			PM_NPCTorsoAnim(BOTH_ATTACK3, shotFlags);
+			return;
+		}
+		PM_StartStickSwingAnim(BOTH_TUSKENATTACK1 + PM_irand_timesync(0, 2));
+		return;
+	case WP_TUSKEN_RIFLE:
+		if (!alt)
+		{
+			PM_NPCTorsoAnim(BOTH_ATTACK4, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD | SETANIM_FLAG_HOLDLESS);
+			return;
+		}
+		PM_StartStickSwingAnim(BOTH_TUSKENATTACK1 + PM_irand_timesync(0, 2)); // the butt
+		return;
+	case WP_TUSKEN_STAFF:
+		if (!alt)
+		{
+			PM_StartStickSwingAnim(BOTH_TUSKENATTACK1 + PM_irand_timesync(0, 2));
+		}
+		else if (pm->ps->torsoAnim != BOTH_TUSKENLUNGE1 || pm->ps->torsoTimer <= 0) // (his lunge plays to its end)
+		{
+			PM_StartStickSwingAnim(BOTH_TUSKENLUNGE1);
+		}
+		return;
+	case WP_THERMAL:
+		if (PM_StandingAnim(pm->ps->legsAnim))
+		{
+			PM_SetAnim(SETANIM_LEGS, BOTH_ATTACK10, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD | SETANIM_FLAG_HOLDLESS);
+		}
+		PM_NPCTorsoAnim(BOTH_ATTACK10, shotFlags);
+		return;
+	case WP_DISRUPTOR: // from the shoulder, the second fire too
+		PM_NPCTorsoAnim(BOTH_ATTACK4, alt ? SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD | SETANIM_FLAG_HOLDLESS : shotFlags);
+		return;
+	case WP_TRIP_MINE:
+	case WP_DET_PACK:
+		PM_NPCTorsoAnim(BOTH_ATTACK11, shotFlags);
+		return;
+	case WP_REPEATER:
+		PM_NPCTorsoAnim(!alt && pm_entSelf->s.NPC_class == CLASS_GALAKMECH ? BOTH_ATTACK1 : BOTH_ATTACK3, shotFlags);
+		return;
+	case WP_DEMP2:
+	case WP_FLECHETTE:
+	case WP_ROCKET_LAUNCHER:
+	case WP_CONCUSSION:
+	case WP_CLONERIFLE:
+	case WP_Z6_ROTARY_CANNON:
+		PM_NPCTorsoAnim(BOTH_ATTACK3, shotFlags); // from the hip
+		return;
+	case WP_STUN_BATON:
+	case WP_BOWCASTER: // from the shoulder, the second fire from the hip
+		PM_NPCTorsoAnim(alt ? BOTH_ATTACK3 : BOTH_ATTACK4, shotFlags);
+		return;
+	default: // from the shoulder, a battle droid's shots and those after a second fire from the hip (gent->alt_fire: how he
+		// shot before, this shot sets it when it leaves the gun)
+		PM_NPCTorsoAnim(g_entities[pm->ps->clientNum].alt_fire || PM_BattleDroidHipGun(pm->ps->weapon) ? BOTH_ATTACK3 : BOTH_ATTACK4, shotFlags);
+		return;
+	}
+}
+#endif
+
+// Nobody shoots now: a player's gun is ready again. An NPC's goes idle, as in SP (PM_Weapon), and NPC.c makes it ready
+// while he has an enemy: his upper body goes by it (PM_NPCTorsoAnimation)
+static void PM_WeaponAtRest(void)
+{
+#ifndef _CGAME
+	if (PM_SPNPCTorso())
+	{
+		const gentity_t* self = &g_entities[pm->ps->clientNum];
+
+		if (self->client && self->client->fireDelay > 0)
+		{
+			pm->ps->weaponstate = WEAPON_FIRING; // (his rocket is about to leave)
+		}
+		else if (pm->ps->weaponstate != WEAPON_READY && self->attackDebounceTime < level.time)
+		{
+			pm->ps->weaponstate = WEAPON_IDLE;
+		}
+		return;
+	}
+#endif
+	pm->ps->weaponstate = WEAPON_READY;
+}
+
+// The kick key is down and PM_Weapon ends there. SP's arms go on meanwhile (PM_TorsoAnimation): after the kick they come down, and
+// they follow him when he crouches or stops
+static void PM_ArmsUnderKickKey(void)
+{
+	if (pm->ps->weaponstate == WEAPON_FIRING && !(pm->cmd.buttons & (BUTTON_ATTACK | BUTTON_ALT_ATTACK)))
+	{
+		PM_WeaponAtRest(); // (his last shot is over)
+	}
+	if (pm->ps->weapon == WP_MELEE && !PM_SPNPCTorso() && pm->ps->weaponTime <= 0 && pm->ps->forceHandExtend == HANDEXTEND_NONE)
+	{
+		PM_FistsTorsoPose();
+	}
+	pm_gunTorsoPoseDue = qtrue; // (a gun's pose: PM_GunTorsoAfterLegs)
+	pm_gunTorsoBefore = pm->ps->torsoAnim;
+}
+
+// The clip of a gun that fails its owner (the misfire, g_weapon.c): SP plays it to its end, no shot shows over it
+static qboolean PM_GunFailClip(void)
+{
+	if (pm->ps->torsoTimer <= 0)
+	{
+		return qfalse;
+	}
+	switch (pm->ps->torsoAnim)
+	{
+	case BOTH_PISTOLFAIL:
+	case BOTH_PISTOLFAIL_JANGO:
+	case BOTH_2PISTOLFAIL:
+	case BOTH_2PISTOLFAIL_JANGO:
+	case BOTH_RIFLEFAIL:
+	case BOTH_RIFLEFAIL_BDROID:
+	case BOTH_ROCKETFAIL:
+	case BOTH_RELOAD_FAIL_MINIGUN:
+		return qtrue;
+	default:
+		return qfalse;
+	}
+}
+
+// SP (WP_ForcePoseAnim): the pose of a power that he holds, or its gesture, a figure's own one for its stance (md_force.h)
+static void PM_ForcePose(const int anim, const int moreFlags)
+{
+	const int parts = BG_ForcePoseParts(pm->ps, pm->animations, anim, moreFlags & SETANIM_FLAG_RESTART ? qtrue : qfalse);
+
+	PM_SetAnim(parts, BG_ForceClip(pm->ps, pm->animations, anim), SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD | moreFlags);
+}
+
+// SP (WP_ForcePowerStop): a grip, the lightning or a drain is over, his arm comes back with the release clip of the pose it
+// still holds (the grip's on the whole body). qfalse: it holds none, he runs with it already
+static qboolean PM_ReleaseForceHold(void)
+{
+	int parts = SETANIM_TORSO;
+	int release = 0;
+
+	switch (BG_UnstyleAnim(pm->ps->torsoAnim))
+	{
+	case BOTH_FORCELIGHTNING_START:
+	case BOTH_FORCELIGHTNING_HOLD:
+		release = BOTH_FORCELIGHTNING_RELEASE;
+		break;
+	case BOTH_FORCE_2HANDEDLIGHTNING_START:
+	case BOTH_FORCE_2HANDEDLIGHTNING_HOLD:
+		release = BOTH_FORCE_2HANDEDLIGHTNING_RELEASE;
+		break;
+	case BOTH_FORCE_DRAIN_HOLD:
+		release = BOTH_FORCE_DRAIN_RELEASE;
+		break;
+	case BOTH_FORCEGRIP_HOLD:
+		release = BG_GripRelease(pm->ps, pm->animations); // (the grasp's, where he held with that)
+		parts = SETANIM_BOTH;
+		break;
+	case BOTH_FORCELIGHTNING_RELEASE:
+	case BOTH_FORCE_2HANDEDLIGHTNING_RELEASE:
+	case BOTH_FORCE_DRAIN_RELEASE:
+	case BOTH_FORCEGRIP_RELEASE:
+		return pm->ps->torsoTimer > 0 ? qtrue : qfalse; // (on its way)
+	default:
+		return qfalse;
+	}
+	if (BG_HasForceClip(pm->ps, pm->animations, release))
+	{
+		PM_ForcePose(release, 0); // (2026-12-27: the figure's own for its stance)
+	}
+	else
+	{
+		PM_SetAnim(parts, release, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+	}
+	return qtrue;
+}
+
+// (2026-12-27, md_force.h) SP: he holds a power with clips of his own (WP_ForcePoseAnim, WP_HoldForcePose). qfalse: he has none for
+// this pose, he holds the standard one (PM_Weapon). Lightning (ForceLightningAnim): the arm comes up first, then the pose holds as
+// long as it goes on, whether he still presses the key or not. Only Palpatine has clips for both hands
+static qboolean PM_OwnForceHold(const int pose)
+{
+	playerState_t* ps = pm->ps;
+	const int playing = BG_UnstyleAnim(ps->torsoAnim);
+	int start = 0;
+
+	if (pose == BOTH_FORCELIGHTNING_HOLD || pose == BOTH_FORCE_2HANDEDLIGHTNING_HOLD && ps->animStyle == ANIMSTYLE_PALPATINE)
+	{
+		start = pose == BOTH_FORCELIGHTNING_HOLD ? BOTH_FORCELIGHTNING_START : BOTH_FORCE_2HANDEDLIGHTNING_START;
+		if (!BG_HasForceClip(ps, pm->animations, playing == BOTH_FORCELIGHTNING_HOLD ? playing : BOTH_FORCELIGHTNING_START))
+		{
+			return qfalse;
+		}
+	}
+	else if (!BG_HasForceClip(ps, pm->animations, pose))
+	{
+		return qfalse;
+	}
+	if (start && playing != pose && (playing != start || ps->torsoTimer > 100))
+	{
+		if (playing != start)
+		{
+			PM_ForcePose(start, SETANIM_FLAG_RESTART);
+		}
+		return qtrue;
+	}
+	PM_ForcePose(pose, playing == start ? SETANIM_FLAG_RESTART : 0);
+	if (ps->legsAnim == ps->torsoAnim && ps->legsTimer < 200)
+	{
+		ps->legsTimer = 200;
+	}
+	if (ps->torsoTimer < 200)
+	{
+		ps->torsoTimer = 200;
+	}
+	return qtrue;
+}
+
+// he holds the key of the lightning or a drain that is at work, or his script does
+static qboolean PM_HoldsForceKey(const int power)
+{
+	if (power < 0 || !(pm->ps->fd.forcePowersActive & 1 << power)) // (-1: none of them is at work)
+	{
+		return qfalse;
+	}
+#ifdef _GAME
+	if (g_entities[pm->ps->clientNum].client && g_entities[pm->ps->clientNum].client->forcePowersForced & 1 << power)
+	{
+		return qtrue;
+	}
+#endif
+	return pm->cmd.buttons & (power == FP_LIGHTNING ? BUTTON_FORCE_LIGHTNING : BUTTON_FORCE_DRAIN)
+		|| pm->cmd.buttons & BUTTON_FORCEPOWER && (int)pm->ps->fd.forcePowerSelected == power ? qtrue : qfalse;
+}
+
+// A grip, the lightning or a drain: which of them has his arms. SP (WP_ForcePowersUpdate): the last in this order whose key he holds, a
+// figure's own lightning (md_force.h) and the grip without it too. With neither his arm stays in the pose it is in
+static int PM_ForceHoldPower(void)
+{
+	const int active = pm->ps->fd.forcePowersActive & (1 << FP_GRIP | 1 << FP_LIGHTNING | 1 << FP_DRAIN);
+
+	if (PM_SPForce() && active & 1 << FP_DRAIN && active != 1 << FP_DRAIN && (PM_HoldsForceKey(FP_DRAIN) || !(active & 1 << FP_GRIP)
+		&& !PM_HoldsForceKey(FP_LIGHTNING) && BG_UnstyleAnim(pm->ps->torsoAnim) == BOTH_FORCE_DRAIN_HOLD))
+	{
+		return FP_DRAIN;
+	}
+	if (active & 1 << FP_GRIP && !(PM_SPForce() && PM_HoldsForceKey(FP_LIGHTNING)))
+	{
+		return FP_GRIP;
+	}
+	return active & 1 << FP_LIGHTNING ? FP_LIGHTNING : active ? FP_DRAIN : -1;
+}
+
+// He holds the pose of the lightning or a drain, but let go of the key: SP takes the pose up again only while the key is
+// held (ForceLightningAnim). The power runs on for half a second, the arms are free as soon as the clip is over
+static qboolean PM_ForceHoldRunsOut(void)
+{
+	return PM_SPForce() && !PM_HoldsForceKey(PM_ForceHoldPower()) ? qtrue : qfalse;
+}
+
+// ... but with a saber in his hand they stay in the pose as long as the power works, no run takes them (SP: PM_TorsoAnimation)
+static qboolean PM_ArmsKeepForcePose(void)
+{
+	return pm->ps->weapon == WP_SABER ? qtrue : qfalse;
+}
+
+// ... and who fights with his fists has them free as soon as the clip is over, whether the power still works or not
+static qboolean PM_ForcePoseOver(void)
+{
+	return pm->ps->forceHandExtend == HANDEXTEND_FORCE_HOLD && pm->ps->weapon == WP_MELEE && pm->ps->torsoTimer <= 0
+		&& !(pm->ps->fd.forcePowersActive & 1 << FP_GRIP) && PM_ForceHoldRunsOut() ? qtrue : qfalse;
+}
+
+// how long SETANIM_FLAG_HOLD holds a clip (bg_panimate.c BG_HoldTime)
+static int PM_HoldTime(const int anim)
+{
+	return (pm->animations[anim].numFrames - 1) * abs(pm->animations[anim].frameLerp);
+}
+
+// The lightning goes on: he can strike, kick or take another weapon as soon as its first clip is over. As long as he does nothing of it
+// his arm stays in the pose, no stance takes it (SP: PM_TorsoAnimation)
+static void PM_WeaponUnderLightning(const int pose)
+{
+	playerState_t* ps = pm->ps;
+	const int torso = ps->torsoAnim;
+	const qboolean flip = ps->torsoFlip;
+	const qboolean rests = ps->weaponTime <= pml.msec && BG_UnstyleAnim(torso) == pose ? qtrue : qfalse;
+	const int timer = ps->torsoTimer;
+
+	if (rests)
+	{
+		ps->torsoTimer = 0;
+	}
+	PM_WeaponLightsaber();
+	if (rests && ps->weaponTime <= 0 && (ps->saberMove == LS_READY || ps->saberMove == LS_NONE))
+	{
+		ps->torsoAnim = torso;
+		ps->torsoFlip = flip;
+		ps->torsoTimer = timer;
+	}
+}
+
+// Lightning as SP (ForceLightning): a short burst at level 1, both hands only at level 3 and only bare ones. The client doesn't get his
+// level (msg.cpp): it goes on with the pose that the server took
+static int PM_LightningPose(void)
+{
+#ifdef _GAME
+	const int lvl = pm->ps->fd.forcePowerLevel[FP_LIGHTNING];
+#else
+	const int pose = BG_UnstyleAnim(pm->ps->torsoAnim);
+	const int lvl = pose == BOTH_FORCELIGHTNING ? FORCE_LEVEL_1
+		: pose == BOTH_FORCE_2HANDEDLIGHTNING_HOLD || pose == BOTH_FORCE_2HANDEDLIGHTNING_START ? FORCE_LEVEL_3 : FORCE_LEVEL_2;
+#endif
+
+	return lvl < FORCE_LEVEL_2 ? BOTH_FORCELIGHTNING : lvl > FORCE_LEVEL_2 && (pm->ps->weapon == WP_MELEE || pm->ps->weapon == WP_NONE
+		|| pm->ps->weapon == WP_SABER && BG_SabersOff(pm->ps)) ? BOTH_FORCE_2HANDEDLIGHTNING_HOLD : BOTH_FORCELIGHTNING_HOLD;
 }
 
 static void PM_Weapon(void)
 {
-#endif
 	qboolean delayedFire = qfalse; // an NPC's delayed shot leaves now
 	int add_time = 0;
-	int amount = 0;
+	int amount = 0, true_count = 1;
 	int killAfterItem = 0;
 	bgEntity_t* veh = NULL;
 	qboolean delayed_fire = qfalse;
@@ -47346,20 +48065,32 @@ static void PM_Weapon(void)
 		}
 	}
 
+	if (PM_SPForce() && (pm->ps->forceHandExtend == HANDEXTEND_FORCEPUSH || pm->ps->forceHandExtend == HANDEXTEND_FORCEPULL))
+	{
+		if (pm->ps->weaponTime > pml.msec)
+		{
+			pm->ps->weaponTime -= pml.msec;
+		}
+		else
+		{
+			pm->ps->forceHandExtend = HANDEXTEND_NONE; // (as SP: with this command, the rest of the time is counted below)
+		}
+	}
+
+	if (PM_SPForce() && pm->ps->forceHandExtend == HANDEXTEND_FORCE_HOLD
+		&& !(pm->ps->fd.forcePowersActive & (1 << FP_GRIP | 1 << FP_LIGHTNING | 1 << FP_DRAIN)) && !PM_ReleaseForceHold())
+	{
+		pm->ps->forceHandExtend = HANDEXTEND_NONE; // the power has just ended, he strikes or shoots already and goes on with it
+	}
+
 	if (pm->ps->forceHandExtend == HANDEXTEND_WEAPONREADY && PM_CanSetWeaponAnims())
 	{
-		// SP (WP_ForcePowerStop): when the lightning ends, the arm comes back with the release clip - out of the hold
-		// pose the upper body is still in here
-		const int heldAnim = BG_UnstyleAnim(pm->ps->torsoAnim);
-		const int releaseAnim = heldAnim == BOTH_FORCELIGHTNING_HOLD ? BOTH_FORCELIGHTNING_RELEASE
-			: heldAnim == BOTH_FORCE_2HANDEDLIGHTNING_HOLD ? BOTH_FORCE_2HANDEDLIGHTNING_RELEASE : -1;
+		// the arm comes back from a grip, the lightning or a drain
+		const qboolean released = PM_ReleaseForceHold();
 
-		if (releaseAnim != -1)
-		{
-			PM_SetAnim(SETANIM_TORSO, releaseAnim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-		}
 		//reset into weapon stance
-		else if (pm->ps->weapon != WP_SABER && pm->ps->weapon != WP_MELEE && !PM_IsRocketTrooper())
+		if (!released && pm->ps->weapon != WP_SABER && pm->ps->weapon != WP_MELEE && !PM_IsRocketTrooper() && !PM_SPNPCTorso()
+			&& !PM_PowerGesture())
 		{
 			//saber handles its own anims
 			if (pm->ps->weapon == WP_DISRUPTOR && pm->ps->zoomMode == 1)
@@ -47389,10 +48120,46 @@ static void PM_Weapon(void)
 
 		//we now go into a weapon raise anim after every force hand extend.
 		//this is so that my holster-view-weapon-when-hand-extend stuff works.
-		pm->ps->weaponstate = WEAPON_RAISING;
-		pm->ps->weaponTime += 250;
+		// (SP: nothing follows the release of a power he held)
+		if (!released || !PM_SPForce())
+		{
+			pm->ps->weaponstate = WEAPON_RAISING;
+			pm->ps->weaponTime += 250;
+		}
 
 		pm->ps->forceHandExtend = HANDEXTEND_NONE;
+	}
+	else if (pm->ps->forceHandExtend == HANDEXTEND_FORCEPUSH || pm->ps->forceHandExtend == HANDEXTEND_FORCEPULL
+		|| pm->ps->forceHandExtend == HANDEXTEND_SABERCATCH)
+	{
+		// a push, a pull or the catch of his saber: its clip came with it (w_force.c WP_ThrowGesture, w_saber.c WP_SaberCaught),
+		// here his hand is just busy. (LS_NONE: his blade still goes in, after the clip he puts the saber away, PM_SaberInHand)
+		pm->ps->saberMove = PM_SaberGoesIn() ? LS_NONE : LS_READY;
+		if (bg_spForce && pm->ps->forceHandExtend == HANDEXTEND_FORCEPULL && pm->ps->weapon == WP_SABER)
+		{
+			// SP: with the attack pressed the pull goes over into the pull attack at once
+			const saberMoveName_t move = PM_CheckPullAttack();
+
+			if (move != LS_NONE)
+			{
+				pm->ps->torsoTimer = pm->ps->legsTimer = 0;
+				pm->ps->forceHandExtend = HANDEXTEND_NONE;
+				pm->ps->weaponstate = WEAPON_READY;
+				PM_SetSaberMove(move);
+			}
+		}
+		if (pm->ps->weapon == WP_SABER && !pm->cmd.forwardmove && PM_SPMoves() && !BG_SabersOff(pm->ps) && PM_CanDoKata())
+		{
+			// SP: standing he begins the special attack out of it
+			pm->ps->forceHandExtend = HANDEXTEND_NONE;
+			PM_KataAnimationStyle();
+		}
+		if (pm->ps->torsoTimer <= 0 && pm->ps->weapon == WP_SABER && BG_SabersOff(pm->ps) && pm->ps->saberMove != LS_NONE)
+		{
+			// (SP: bare arms go along with the legs as soon as the gesture is over)
+			PM_SetAnim(SETANIM_TORSO, pm->ps->legsAnim, SETANIM_FLAG_NORMAL);
+		}
+		return;
 	}
 	else if (pm->ps->forceHandExtend != HANDEXTEND_NONE)
 	{
@@ -47404,122 +48171,36 @@ static void PM_Weapon(void)
 
 		switch (pm->ps->forceHandExtend)
 		{
-		case HANDEXTEND_FORCEPUSH:
-			if (pm->ps->weapon == WP_MELEE ||
-				pm->ps->weapon == WP_NONE ||
-				pm->ps->weapon == WP_SABER && pm->ps->saberHolstered)
-			{
-				//2-handed PUSH
-				if (pm->ps->groundEntityNum == ENTITYNUM_NONE)
-				{
-					desiredAnim = BOTH_FORCE_REPULSE;
-
-					pm->ps->powerups[PW_INVINCIBLE] = pm->cmd.serverTime + pm->ps->torsoTimer + 2000;
-				}
-				else
-				{
-					desiredAnim = PM_TwoHandedPushAnim();
-
-					pm->ps->powerups[PW_FORCE_PUSH_RHAND] = pm->cmd.serverTime + pm->ps->torsoTimer + 1000;
-				}
-			}
-			else
-			{
-				desiredAnim = BOTH_FORCEPUSH;
-
-				pm->ps->powerups[PW_FORCE_PUSH] = pm->cmd.serverTime + pm->ps->torsoTimer + 1000;
-			}
-			break;
-		case HANDEXTEND_FORCEPULL:
-			desiredAnim = BOTH_FORCEPULL;
-			break;
 		case HANDEXTEND_FORCE_HOLD:
-			if (pm->ps->fd.forcePowersActive & 1 << FP_GRIP)
+			switch (PM_ForceHoldPower())
 			{
-				//gripping
-				if (pm->ps->weapon == WP_MELEE ||
-					pm->ps->weapon == WP_NONE ||
-					pm->ps->weapon == WP_SABER && pm->ps->saberHolstered)
-				{
-					//2-handed
-					desiredAnim = BOTH_FORCEGRIP_HOLD;
-				}
-				else
-				{
-					desiredAnim = BOTH_FORCEGRIP_OLD;
-				}
-			}
-			else if (pm->ps->fd.forcePowersActive & 1 << FP_LIGHTNING)
-			{
-				//lightning
-				if (pm->ps->weapon == WP_MELEE ||
-					pm->ps->weapon == WP_NONE ||
-					pm->ps->weapon == WP_SABER && pm->ps->saberHolstered)
-				{
-					//2-handed lightning
-					desiredAnim = BOTH_FORCE_2HANDEDLIGHTNING_HOLD;
-				}
-				else
-				{
-					desiredAnim = BOTH_FORCELIGHTNING_HOLD;
-				}
-			}
-			else if (pm->ps->fd.forcePowersActive & 1 << FP_DRAIN)
-			{
-				//draining
-				if (pm->ps->weapon == WP_MELEE ||
-					pm->ps->weapon == WP_NONE ||
-					pm->ps->weapon == WP_SABER && pm->ps->saberHolstered)
-				{
-					//2-handed draining
-					desiredAnim = BOTH_FORCE_2HANDEDLIGHTNING_NEW;
-				}
-				else
-				{
-					desiredAnim = BOTH_FORCE_DRAIN_HOLD;
-				}
-			}
-			else
-			{
-				//???
-				desiredAnim = BOTH_FORCELIGHTNING_HOLD;
+			case FP_GRIP:
+				//gripping, the same with a weapon and without (SP)
+				desiredAnim = BOTH_FORCEGRIP_HOLD;
+				break;
+			case FP_LIGHTNING:
+				desiredAnim = PM_LightningPose();
+				break;
+			case FP_DRAIN:
+				//draining, with the left hand, bare hands too (SP)
+				desiredAnim = BOTH_FORCE_DRAIN_HOLD;
+				break;
+			default:
+				// the power has just ended
+				PM_ReleaseForceHold();
+				pm->ps->saberMove = LS_READY;
+				return;
 			}
 			break;
 		case HANDEXTEND_SABERPULL:
-			desiredAnim = PM_ThrownSaberAnim();
-			break;
-		case HANDEXTEND_SABERCATCH:
-
-			switch (pm->ps->fd.saberAnimLevel)
-			{
-			case SS_FAST:
-			case SS_TAVION:
-			case SS_MEDIUM:
-			case SS_STRONG:
-			case SS_DESANN:
-			case SS_BLASTER: // SS_BLASTER
-				// the plain draw for every figure, as SP's catch (WP_SaberCatch): not the figure's own draw
-				desiredAnim = PM_KeepStyleAnim(BOTH_STAND1TO2);
-				break;
-			case SS_DUAL:
-				desiredAnim = BOTH_SABERTHROW1STOP;
-				break;
-			case SS_STAFF:
-				desiredAnim = BOTH_SABERTHROW1STOP;
-				break;
-			default:;
-			}
+			desiredAnim = BOTH_SABERPULL;
 			break;
 		case HANDEXTEND_CHOKE:
-			if (in_camera)
-			{
-				desiredAnim = PM_SceneChokeAnim();
-			}
-			else if (pm->ps->stats[STAT_HEALTH] > 50)
+			if (pm->ps->stats[STAT_HEALTH] > 70)
 			{
 				desiredAnim = BOTH_CHOKE4;
 			}
-			else if (pm->ps->stats[STAT_HEALTH] > 30)
+			else if (pm->ps->stats[STAT_HEALTH] > 50)
 			{
 				desiredAnim = BOTH_CHOKE3;
 			}
@@ -47553,7 +48234,7 @@ static void PM_Weapon(void)
 
 					//now specify the torso anim
 					seperateOnTorso = qtrue;
-					desiredOnTorso = BOTH_FORCEPUSH;
+					desiredOnTorso = BG_ForceClip(pm->ps, pm->animations, BOTH_FORCEPUSH);
 				}
 				else if (pm->ps->forceDodgeAnim == 2)
 				{
@@ -47637,24 +48318,7 @@ static void PM_Weapon(void)
 			desiredAnim = PM_BobaFlameAnim(); // (DH 2026-12-06) Boba's own one for Boba and the Mandalorians
 			break;
 		default:
-			if (pm->ps->weapon == WP_MELEE ||
-				pm->ps->weapon == WP_NONE ||
-				pm->ps->weapon == WP_SABER && pm->ps->saberHolstered)
-			{
-				//2-handed PUSH
-				if (pm->ps->groundEntityNum == ENTITYNUM_NONE)
-				{
-					desiredAnim = BOTH_FORCE_REPULSE;
-				}
-				else
-				{
-					desiredAnim = PM_TwoHandedPushAnim();
-				}
-			}
-			else
-			{
-				desiredAnim = BOTH_FORCEPUSH;
-			}
+			desiredAnim = BOTH_FORCEPUSH; // (the hand comes back, WEAPONREADY, while he rides a vehicle)
 			break;
 		}
 
@@ -47662,44 +48326,45 @@ static void PM_Weapon(void)
 		// md_ithote_sith raises his hands for the lightning as his script says
 		qboolean scriptPose = qfalse;
 #ifndef _CGAME
-		scriptPose = (pm->ps->forceHandExtend == HANDEXTEND_FORCE_HOLD || pm->ps->forceHandExtend == HANDEXTEND_FORCEPUSH
-				|| pm->ps->forceHandExtend == HANDEXTEND_FORCEPULL)
+		scriptPose = pm->ps->forceHandExtend == HANDEXTEND_FORCE_HOLD
 			&& pm_entSelf && G_ScriptForcesTorsoAnim(pm_entSelf->s.number) ? qtrue : qfalse;
 #endif
+
+		// SP: the lightning keeps him from striking and shooting for one clip only (ForceLightning: weaponTime), and goes on while he
+		// does. The next part of a swing comes when the pose of his arm is over, before it begins again
+		const qboolean lightning = PM_OnlyLightning();
+		const qboolean swings = lightning && pm->ps->weapon == WP_SABER && pm->ps->saberMove != LS_READY
+			&& pm->ps->saberMove != LS_NONE ? qtrue : qfalse;
+
+		if (swings)
+		{
+			PM_WeaponLightsaber();
+		}
 
 		if (!seperateOnTorso && !scriptPose)
 		{
 			//of seperateOnTorso, handle it after setting the legs
-			const int torsoAnimBefore = pm->ps->torsoAnim;
-
-			PM_SetAnim(SETANIM_TORSO, desiredAnim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-
-			// (2026-12-15) SP (ForceThrow) holds a push / pull anim on the torso for its whole length; an attack ends it.
-			// MP set the timer to 1 here in every frame, so a saber / melee figure dropped into its stance when the hand
-			// extend ended while its legs still played the anim (Anakin's BF2 pull: torso 0.85 s of 2.86 s). Such a
-			// figure now keeps the timer the anim got when it started (the same anim does not restart it); guns go on as
-			// before, into their raise anim at the end of the hand extend.
-			if (!((pm->ps->forceHandExtend == HANDEXTEND_FORCEPUSH || pm->ps->forceHandExtend == HANDEXTEND_FORCEPULL)
-				&& (pm->ps->weapon == WP_SABER || pm->ps->weapon == WP_MELEE)
-				&& pm->ps->torsoAnim == desiredAnim && PM_ForceAnim(desiredAnim)))
+			if (pm->ps->forceHandExtend == HANDEXTEND_FORCE_HOLD && PM_OwnForceHold(desiredAnim))
 			{
+				// (2026-12-27: he holds the power with clips of his own)
+			}
+			else if (pm->ps->forceHandExtend != HANDEXTEND_FORCE_HOLD || pm->ps->fd.forcePowersActive & 1 << FP_GRIP)
+			{
+				PM_SetAnim(SETANIM_TORSO, desiredAnim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 				pm->ps->torsoTimer = 1;
 			}
-
-			// SP (ForceThrow): a figure that stands still, not crouched, pushes / pulls with its whole body - its legs
-			// play the anim too, once; a step cuts it (PM_Footsteps: moving overrides a force anim on the legs). MP
-			// played it on the torso only. Decided in the frame the anim starts on the torso, as SP decides at the throw.
-			// (PW_DISINT_4 is set by the push / pull itself: the mind trick extends the same hand without it.)
-			if (pm->ps->torsoAnim != torsoAnimBefore
-				&& (pm->ps->forceHandExtend == HANDEXTEND_FORCEPUSH || pm->ps->forceHandExtend == HANDEXTEND_FORCEPULL)
-				&& pm->ps->powerups[PW_DISINT_4] > pm->cmd.serverTime
-				&& PM_ForceAnim(pm->ps->torsoAnim)
-				&& pm->ps->groundEntityNum != ENTITYNUM_NONE
-				&& !pm->ps->velocity[0] && !pm->ps->velocity[1] && !pm->ps->velocity[2]
-				&& !(pm->ps->pm_flags & PMF_DUCKED)
-				&& !PM_InKnockDown(pm->ps))
+			else if (!PM_ForceHoldRunsOut())
 			{
-				PM_SetAnim(SETANIM_LEGS, desiredAnim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+				PM_SetAnim(SETANIM_TORSO, desiredAnim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+				if (pm->ps->torsoTimer <= 0)
+				{
+					pm->ps->torsoTimer = PM_HoldTime(pm->ps->torsoAnim); // (and once more)
+				}
+			}
+			else if (pm->ps->torsoTimer <= 0 && BG_UnstyleAnim(pm->ps->torsoAnim) == desiredAnim && PM_ArmsKeepForcePose()
+				&& (pm->ps->saberMove == LS_READY || pm->ps->saberMove == LS_NONE)) // (nor when he strikes meanwhile)
+			{
+				pm->ps->torsoTimer = 1;
 			}
 		}
 
@@ -47727,20 +48392,46 @@ static void PM_Weapon(void)
 				pm->ps->legsTimer = 1;
 			}
 		}
-		//reset the saberMove so we don't hang at the end of the handextend if we were in a saber move.
-		pm->ps->saberMove = LS_READY;
+		if (!lightning)
+		{
+			//reset the saberMove so we don't hang at the end of the handextend if we were in a saber move.
+			pm->ps->saberMove = LS_READY;
 
-		if (pm->ps->fd.forcePowersActive & 1 << FP_GRIP)
+			if (!(pm->ps->fd.forcePowersActive & 1 << FP_GRIP))
+			{
+				if (PM_SPForce() && pm->ps->forceHandExtend == HANDEXTEND_FORCE_HOLD)
+				{
+					pm->ps->weaponTime = Q_max(0, pm->ps->weaponTime - pml.msec); // (SP: it runs on in a drain too)
+				}
+				return;
+			}
+		}
+		if (pm->ps->weapon == WP_SABER || !PM_SPForce() || pm->ps->forceHandExtend != HANDEXTEND_FORCE_HOLD)
+		{
+			if (lightning)
+			{
+				if (!swings)
+				{
+					PM_WeaponUnderLightning(desiredAnim);
+				}
+				return;
+			}
 			PM_WeaponLightsaber();
-
-		return;
+			if (PM_SPForce() && (PM_SaberInStart(pm->ps->saberMove) || PM_SaberInAttack(pm->ps->saberMove)))
+			{
+				pm->ps->forceHandExtend = HANDEXTEND_NONE; // (SP: he strikes, and lets go of him)
+			}
+			return;
+		}
+		// (SP: with a gun or his fists he goes on while he grips somebody, as soon as weaponTime is over: at level 1)
 	}
 
 	// Wall runs are special jumps too, but SP has no weapon lock for them: the saber can swing (on the torso)
 	// while the legs run along the wall, and the flip off the wall can attack.
 	// Nor for the force long leap: SP attacks out of its start anim (the leap attack, PM_WeaponLightsaber), and
 	// PM_WeaponLightsaber itself keeps the saber still during the rest of the leap.
-	if ((PM_InSpecialJump(pm->ps->legsAnim) && !PM_InWallRunAnim(pm->ps->legsAnim)
+	// Where SP's rules for moves count no jump locks it, as in SP: he strikes and shoots out of a flip.
+	if ((!PM_SPMoves() && PM_InSpecialJump(pm->ps->legsAnim) && !PM_InWallRunAnim(pm->ps->legsAnim)
 		&& pm->ps->legsAnim != BOTH_FORCELONGLEAP_START && pm->ps->legsAnim != BOTH_FORCELONGLEAP_ATTACK
 		&& pm->ps->legsAnim != BOTH_FORCELONGLEAP_ATTACK2 && pm->ps->legsAnim != BOTH_FORCELONGLEAP_LAND
 		&& pm->ps->legsAnim != BOTH_FORCEJUMPDASH_START && pm->ps->legsAnim != BOTH_FORCEJUMPDASH_ATTACK
@@ -47748,9 +48439,11 @@ static void PM_Weapon(void)
 		BG_InRoll(pm->ps, pm->ps->legsAnim) ||
 		PM_InRollComplete(pm->ps, pm->ps->legsAnim))
 	{
-		if (pm->ps->weaponTime < pm->ps->legsTimer)
+		const int held = pm->ps->legsTimer - (PM_SPMoves() && BG_InRoll(pm->ps, pm->ps->legsAnim) ? 200 : 0); // (SP: G_StartRoll)
+
+		if (pm->ps->weaponTime < held)
 		{
-			pm->ps->weaponTime = pm->ps->legsTimer;
+			pm->ps->weaponTime = held;
 		}
 	}
 
@@ -47771,11 +48464,19 @@ static void PM_Weapon(void)
 		}
 	}
 
-	if (pm->ps->weapon == WP_SABER && pm->ps->saberMove != LS_READY && pm->ps->saberMove != LS_NONE
+	// (where SP's moves count he has the other weapon as in SP: after the part of the swing he is in, PM_WeaponLightsaber)
+	if (!bg_spMoves && pm->ps->weapon == WP_SABER && pm->ps->saberMove != LS_READY && pm->ps->saberMove != LS_NONE
 		&& pm->ps->saberMove != LS_PUTAWAY)
 	{// (the put-away twirl of a weapon switch, PM_BeginWeaponChange, is no attack: it let the switch finish on the
 		// saber, which drew it again - a loop. 2026-12-16)
 		pm->cmd.weapon = WP_SABER; //don't allow switching out mid-attack
+	}
+
+	// As SP: only PM_WeaponLightsaber moves a saberMove on, a kick with a gun or the fists ends with its clip
+	if (pm->ps->weapon != WP_SABER && PM_KickMove(pm->ps->saberMove)
+		&& !PM_KickingAnim(pm->ps->legsAnim) && !PM_KickingAnim(pm->ps->torsoAnim))
+	{
+		pm->ps->saberMove = LS_NONE;
 	}
 
 	if (pm->ps->weapon == WP_SABER)
@@ -47789,29 +48490,15 @@ static void PM_Weapon(void)
 		pm->ps->saberHolstered = 0;
 	}
 
-	if (PM_CanSetWeaponAnims())
+	if (PM_CanSetWeaponAnims() && !PM_SPNPCTorso())
 	{
 		if (pm->ps->weapon == WP_THERMAL ||
 			pm->ps->weapon == WP_TRIP_MINE ||
 			pm->ps->weapon == WP_DET_PACK)
-		{// set the weapon anims
+		{
 			if ((pm->ps->communicatingflags & (1 << CF_AIMINGGUN)) != 0)
 			{
 				PM_RemoveGunnerAimFlag(qtrue);
-			}
-			if (pm->ps->weapon == WP_THERMAL)
-			{
-				if (pm->ps->torsoAnim == WeaponAttackAnim[pm->ps->weapon] && pm->ps->weaponTime - 200 <= 0)
-				{
-					PM_StartTorsoAnim(WeaponReadyAnim[pm->ps->weapon]);
-				}
-			}
-			else
-			{
-				if (pm->ps->torsoAnim == WeaponAttackAnim[pm->ps->weapon] && pm->ps->weaponTime - 700 <= 0)
-				{
-					PM_StartTorsoAnim(WeaponReadyAnim[pm->ps->weapon]);
-				}
 			}
 		}
 	}
@@ -47981,100 +48668,12 @@ static void PM_Weapon(void)
 			PM_DoChargedWeapons())
 		{
 #else
-		else if (pm->cmd.buttons & BUTTON_KICK && pm->ps->communicatingflags & 1 << CF_KICKING)
+		else if (pm->cmd.buttons & BUTTON_KICK && !SHR_PM_DROIDEKA && (bg_spMoves || pm->ps->communicatingflags & 1 << CF_KICKING) && PM_CheckKickAttack())
 		{
-			//ok, try a kick I guess.//allow them to do the kick now!
-			if (!PM_SaberInBounce(pm->ps->saberMove)
-				&& !PM_SaberInKnockaway(pm->ps->saberMove)
-				&& !PM_SaberInBrokenParry(pm->ps->saberMove)
-				&& !PM_KickMove(pm->ps->saberMove)
-				&& !PM_KickingAnim(pm->ps->torsoAnim)
-				&& !PM_KickingAnim(pm->ps->legsAnim)
-				&& !BG_InRoll(pm->ps, pm->ps->legsAnim)
-				&& !PM_InKnockDown(pm->ps)) //not already in a kick
-			{
-				//player kicks
-				int kick_move = PM_MeleeMoveForConditions();
-
-				if (kick_move != -1)
-				{
-					if (pm->ps->groundEntityNum == ENTITYNUM_NONE)
-					{
-						//if in air, convert kick to an in-air kick
-						float gDist = PM_GroundDistance();
-
-						if ((!PM_FlippingAnim(pm->ps->legsAnim) || pm->ps->legsTimer <= 0) &&
-							gDist > 64.0f && //strict minimum
-							gDist > -pm->ps->velocity[2] - 64.0f)
-						{
-							switch (kick_move)
-							{
-							case LS_KICK_F:
-								kick_move = LS_KICK_F_AIR;
-								break;
-							case LS_KICK_F2:
-								kick_move = LS_KICK_F_AIR2;
-								break;
-							case LS_KICK_B:
-								kick_move = LS_KICK_B_AIR;
-								break;
-							case LS_KICK_B2:
-								kick_move = LS_KICK_B_AIR;
-								break;
-							case LS_KICK_B3:
-								kick_move = LS_KICK_B_AIR;
-								break;
-							case LS_SLAP_R:
-								kick_move = LS_KICK_R_AIR;
-								break;
-							case LS_SMACK_R:
-								kick_move = LS_KICK_R_AIR;
-								break;
-							case LS_KICK_R:
-								kick_move = LS_KICK_R_AIR;
-								break;
-							case LS_SLAP_L:
-								kick_move = LS_KICK_L_AIR;
-								break;
-							case LS_SMACK_L:
-								kick_move = LS_KICK_L_AIR;
-								break;
-							case LS_KICK_L:
-								kick_move = LS_KICK_L_AIR;
-								break;
-							default: //oh well, can't do any other kick move while in-air
-								kick_move = -1;
-								break;
-							}
-						}
-						else
-						{
-							//off ground, but too close to ground
-							kick_move = -1;
-						}
-					}
-				}
-				if (kick_move != -1)
-				{
-					int kickAnim = saberMoveData[kick_move].animToUse;
-
-					if (kickAnim != -1)
-					{
-						PM_SetAnim(SETANIM_BOTH, kickAnim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						if (pm->ps->legsAnim == kickAnim)
-						{
-							pm->ps->weaponTime = pm->ps->legsTimer;
-							return;
-						}
-					}
-				}
-			}
-			//if got here then no move to do so put torso into leg idle or whatever
-			if (pm->ps->torsoAnim != pm->ps->legsAnim)
-			{
-				PM_SetAnim(SETANIM_BOTH, pm->ps->legsAnim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-			}
+			//allow them to do the kick now!
 			pm->ps->weaponTime = 0;
+			PM_MeleeMoveForConditions();
+			PM_ArmsUnderKickKey();
 			return;
 		}
 	}
@@ -48205,6 +48804,11 @@ static void PM_Weapon(void)
 #ifndef SP_GAME
 	}
 
+	if (pm->ps->weaponstate == WEAPON_FIRING && !(pm->cmd.buttons & (BUTTON_ATTACK | BUTTON_ALT_ATTACK)) && PM_SPNPCTorso())
+	{
+		PM_WeaponAtRest(); // (SP's NPCs have no weaponTime: his gun is ready again while his pause runs)
+	}
+
 	if (pm->ps->weaponTime > 0 && pm->ps->weapon != WP_FLECHETTE)
 	{
 		return;
@@ -48228,7 +48832,7 @@ static void PM_Weapon(void)
 	}
 
 	if (pm->ps->weapon == WP_DISRUPTOR &&
-		pm->ps->zoomMode == 1)
+		pm->ps->zoomMode == 1 && !PM_SPScope())
 	{
 		if (pm_cancelOutZoom)
 		{
@@ -48600,9 +49204,9 @@ static void PM_Weapon(void)
 
 	if (pm->ps->weaponstate == WEAPON_RAISING)
 	{
-		pm->ps->weaponstate = WEAPON_READY;
+		pm->ps->weaponstate = PM_SPNPCTorso() ? WEAPON_IDLE : WEAPON_READY; // (SP: idle, NPC.c makes it ready)
 
-		if (PM_CanSetWeaponAnims())
+		if (PM_CanSetWeaponAnims() && !PM_SPNPCTorso() && !PM_PowerGesture())
 		{
 			if (pm->ps->weapon == WP_SABER)
 			{
@@ -48679,9 +49283,13 @@ static void PM_Weapon(void)
 
 	pm_gunTorsoPoseDue = qtrue; // (the poses below once more after PM_Footsteps: PM_GunTorsoAfterLegs)
 	pm_gunTorsoBefore = pm->ps->torsoAnim;
+	const qboolean zaps = PM_ZapsWithGun();
 
-	if (PM_GunStanceOn())
+	if (PM_GunStanceOn() || zaps)
 	{// SP g_gunStance: standing with a gun both halves play the weapon set's clips (PM_GunStance after PM_Footsteps)
+	}
+	else if (PM_SPNPCTorso())
+	{// (PM_NPCTorsoAnimation, after the legs)
 	}
 	else if (PM_BotHoldsGunAim())
 	{
@@ -48736,36 +49344,9 @@ static void PM_Weapon(void)
 		pm->ps->weapon == WP_MELEE)
 	{
 		if (pm->ps->weaponTime <= 0 &&
-			pm->ps->forceHandExtend == HANDEXTEND_NONE
-			&& pm->ps->torsoTimer == 0) // a taunt (or other held torso anim, a script's too: timer -1) plays out first
+			pm->ps->forceHandExtend == HANDEXTEND_NONE)
 		{
-			int anim = pm->ps->legsAnim;
-
-			if (BG_UnstyleAnim(anim) == BOTH_STAND1 ||
-				anim == BOTH_STAND2 || anim == BOTH_STAND6 // BOTH_STAND6: the fists stand of a model without SP's
-				|| anim == BOTH_MD_CIN_1 || anim == BOTH_STANDYODA_STICK
-				|| PM_SaberDrawPutawayAnim(anim)) // (the legs still in the saber's put-away: SP's stand too, 2026-12-16)
-			{
-				//remap the standard standing anims for melee stance: SP's (PM_TorsoAnimation, a player with fists) is
-				// BOTH_MD_CIN_1 standing (was BOTH_STAND6, 2026-11-03 parity batch 7), Yoda's his stand with the stick
-				anim = pm->ps->animStyle == ANIMSTYLE_YODA && PM_FistsStandAnim() == BOTH_STANDYODA_STICK
-					? BOTH_STANDYODA_STICK : BOTH_MD_CIN_1;
-			}
-			else if (PM_CrouchAnim(anim))
-			{
-				// SP: BOTH_STAND6 on the torso while crouched, Yoda's stand with the stick
-				anim = pm->ps->animStyle == ANIMSTYLE_YODA && PM_FistsStandAnim() == BOTH_STANDYODA_STICK
-					? BOTH_STANDYODA_STICK : BOTH_STAND6;
-			}
-
-			if (!(pm->cmd.buttons & (BUTTON_ATTACK | BUTTON_ALT_ATTACK)))
-			{
-				//don't do this while holding attack
-				if (pm->ps->torsoAnim != anim)
-				{
-					PM_StartTorsoAnim(anim);
-				}
-			}
+			PM_FistsTorsoPose();
 		}
 	}
 	else if (PM_CanSetWeaponAnims() && PM_IsRocketTrooper())
@@ -48782,13 +49363,13 @@ static void PM_Weapon(void)
 		}
 	}
 
-	if (PM_GunStanceOn())
-	{// (the gun stance)
+	if (PM_GunStanceOn() || PM_SPNPCTorso() || zaps)
+	{// (the gun stance, PM_NPCTorsoAnimation)
 	}
 	else if ((BG_UnstyleAnim(pm->ps->torsoAnim) == TORSO_WEAPONREADY4 || BG_UnstyleAnim(pm->ps->torsoAnim) == BOTH_ATTACK4) &&
 		(pm->ps->weapon != WP_DISRUPTOR || pm->ps->zoomMode != 1) &&
 		!PM_BotHoldsGunAim() && // a bot holds the aim after a shot
-		!((pm->ps->clientNum < MAX_CLIENTS || PM_SPGunNPC()) && PM_SPGunTorsoPose() >= 0)) // SP's aim pose holds while the gun is busy (batch 3)
+		!(pm->ps->clientNum < MAX_CLIENTS && PM_SPGunTorsoPose() >= 0)) // SP's aim pose holds while the gun is busy (batch 3)
 	{
 		if (pm->ps->weapon == WP_EMPLACED_GUN)
 		{
@@ -49597,7 +50178,7 @@ static void PM_Weapon(void)
 							|| pm->ps->legsAnim == BOTH_THERMAL_READY)
 						{
 #else
-		pm->ps->weaponstate = WEAPON_READY;
+		PM_WeaponAtRest();
 		return;
 	}
 
@@ -49635,7 +50216,7 @@ static void PM_Weapon(void)
 
 	if (pm->ps->weapon == WP_DISRUPTOR &&
 		pm->cmd.buttons & BUTTON_ALT_ATTACK &&
-		!pm->ps->zoomLocked)
+		!pm->ps->zoomLocked && !PM_SPScope())
 	{
 		return;
 	}
@@ -49647,8 +50228,24 @@ static void PM_Weapon(void)
 		//can't use disruptor secondary while zoomed binoculars
 		return;
 	}
+	if (!delayedFire && PM_PowerGesture())
+	{
+		pm->ps->torsoTimer = 0; // the shot shows over it
+	}
+	if (PM_GunFailClip())
+	{// as SP: the clip of his gun's misfire plays on, no shot shows over it
+	}
+#ifndef _CGAME
+	else if (delayedFire || PM_ThermalSwing())
+	{// (his clip has been playing since he began to swing, to throw or to aim: as SP no new one)
+	}
+	else if (pm->ps->weapon != WP_MELEE && !PM_GunStanceOn() && PM_SPNPCTorso())
+	{
+		PM_NPCShotAnim();
+	}
+#endif
 	//special fire animation overrides for NPCs
-	if (pm_entSelf && pm_entSelf->s.NPC_class == CLASS_ROCKETTROOPER)
+	else if (pm_entSelf && pm_entSelf->s.NPC_class == CLASS_ROCKETTROOPER)
 	{
 		if (pm->ps->eFlags2 & EF2_FLYING)
 		{
@@ -49727,233 +50324,41 @@ static void PM_Weapon(void)
 				}
 #endif
 			}
-			if (pm->cmd.buttons & BUTTON_ALT_ATTACK && pm->ps->weapon == WP_MELEE)
+			if (pm->ps->clientNum < MAX_CLIENTS || PM_ControlledByPlayer())
 			{
-				//kicks
-				if (!PM_KickingAnim(pm->ps->torsoAnim) &&
-					!PM_KickingAnim(pm->ps->legsAnim) &&
-					!BG_InRoll(pm->ps, pm->ps->legsAnim) &&
-					pm->ps->communicatingflags & 1 << CF_KICKING)
+				// kicks, as SP: with the throw button once a press, or with the kick button. An NPC only punches
+				if (pm->cmd.buttons & BUTTON_ALT_ATTACK)
 				{
-					int kick_move = PM_CheckKick();
-					if (kick_move == LS_HILT_BASH)
+					if (!(pm->ps->pm_flags & PMF_ALT_ATTACK_HELD) && !SHR_PM_DROIDEKA && (bg_spMoves || pm->ps->communicatingflags & 1 << CF_KICKING))
 					{
-						//yeah.. no hilt to bash with!
-						kick_move = LS_KICK_F;
+						PM_MeleeMoveForConditions();
 					}
-
-					if (kick_move != -1)
-					{
-						if (pm->ps->groundEntityNum == ENTITYNUM_NONE)
-						{
-							//if in air, convert kick to an in-air kick
-							float gDist = PM_GroundDistance();
-							//let's only allow air kicks if a certain distance from the ground
-							//it's silly to be able to do them right as you land.
-							//also looks wrong to transition from a non-complete flip anim...
-							if ((!PM_FlippingAnim(pm->ps->legsAnim) || pm->ps->legsTimer <= 0) &&
-								gDist > 64.0f && //strict minimum
-								gDist > -pm->ps->velocity[2] - 64.0f)
-								//make sure we are high to ground relative to downward velocity as well
-							{
-								switch (kick_move)
-								{
-								case LS_KICK_F:
-									kick_move = LS_KICK_F_AIR;
-									break;
-								case LS_KICK_F2:
-									kick_move = LS_KICK_F_AIR2;
-									break;
-								case LS_KICK_B:
-									kick_move = LS_KICK_B_AIR;
-									break;
-								case LS_KICK_B2:
-									kick_move = LS_KICK_B_AIR;
-									break;
-								case LS_KICK_B3:
-									kick_move = LS_KICK_B_AIR;
-									break;
-								case LS_SLAP_R:
-									kick_move = LS_KICK_R_AIR;
-									break;
-								case LS_SMACK_R:
-									kick_move = LS_KICK_R_AIR;
-									break;
-								case LS_KICK_R:
-									kick_move = LS_KICK_R_AIR;
-									break;
-								case LS_SLAP_L:
-									kick_move = LS_KICK_L_AIR;
-									break;
-								case LS_SMACK_L:
-									kick_move = LS_KICK_L_AIR;
-									break;
-								case LS_KICK_L:
-									kick_move = LS_KICK_L_AIR;
-									break;
-								default: //oh well, can't do any other kick move while in-air
-									kick_move = -1;
-									break;
-								}
-							}
-							else
-							{
-								//off ground, but too close to ground
-								kick_move = -1;
-							}
-						}
-					}
-
-					if (kick_move != -1)
-					{
-						int kickAnim = saberMoveData[kick_move].animToUse;
-
-						if (kickAnim != -1)
-						{
-							PM_SetAnim(SETANIM_BOTH, kickAnim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-							if (pm->ps->legsAnim == kickAnim)
-							{
-								pm->ps->weaponTime = pm->ps->legsTimer;
-								return;
-							}
-						}
-					}
+					return;
 				}
-
-				//if got here then no move to do so put torso into leg idle or whatever
-				if (pm->ps->torsoAnim != pm->ps->legsAnim)
+				if (pm->cmd.buttons & BUTTON_KICK && !SHR_PM_DROIDEKA && (bg_spMoves || pm->ps->communicatingflags & 1 << CF_KICKING))
 				{
-					PM_SetAnim(SETANIM_BOTH, pm->ps->legsAnim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+					PM_MeleeMoveForConditions();
+					return;
 				}
-				pm->ps->weaponTime = 0;
-				return;
 			}
-			if (pm->cmd.buttons & BUTTON_KICK && pm->ps->communicatingflags & 1 << CF_KICKING)
+			//just punch: as SP one of the two by chance, with the whole body when he stands
+			const int punchAnim = BOTH_MELEE1 + PM_irand_timesync(0, 1);
+
+			if (pm_entSelf && PM_DroidMelee(pm_entSelf->s.NPC_class))
 			{
-				//kicks
-				if (!PM_SaberInBounce(pm->ps->saberMove)
-					&& !PM_SaberInKnockaway(pm->ps->saberMove)
-					&& !PM_SaberInBrokenParry(pm->ps->saberMove)
-					&& !PM_KickMove(pm->ps->saberMove)
-					&& !PM_KickingAnim(pm->ps->torsoAnim)
-					&& !PM_KickingAnim(pm->ps->legsAnim)
-					&& !BG_InRoll(pm->ps, pm->ps->legsAnim)
-					&& !PM_InKnockDown(pm->ps)) //not already in a kick
-				{
-					//player kicks
-					int kick_move = PM_MeleeMoveForConditions();
-
-					if (kick_move == LS_HILT_BASH)
-					{
-						//yeah.. no hilt to bash with!
-						kick_move = LS_KICK_F2;
-					}
-
-					if (kick_move != -1)
-					{
-						if (pm->ps->groundEntityNum == ENTITYNUM_NONE)
-						{
-							//if in air, convert kick to an in-air kick
-							float gDist = PM_GroundDistance();
-
-							if ((!PM_FlippingAnim(pm->ps->legsAnim) || pm->ps->legsTimer <= 0) &&
-								gDist > 64.0f && //strict minimum
-								gDist > -pm->ps->velocity[2] - 64.0f)
-								//make sure we are high to ground relative to downward velocity as well
-							{
-								switch (kick_move)
-								{
-								case LS_KICK_F:
-									kick_move = LS_KICK_F_AIR;
-									break;
-								case LS_KICK_F2:
-									kick_move = LS_KICK_F_AIR2;
-									break;
-								case LS_KICK_B:
-									kick_move = LS_KICK_B_AIR;
-									break;
-								case LS_KICK_B2:
-									kick_move = LS_KICK_B_AIR;
-									break;
-								case LS_KICK_B3:
-									kick_move = LS_KICK_B_AIR;
-									break;
-								case LS_SLAP_R:
-									kick_move = LS_KICK_R_AIR;
-									break;
-								case LS_SMACK_R:
-									kick_move = LS_KICK_R_AIR;
-									break;
-								case LS_KICK_R:
-									kick_move = LS_KICK_R_AIR;
-									break;
-								case LS_SLAP_L:
-									kick_move = LS_KICK_L_AIR;
-									break;
-								case LS_SMACK_L:
-									kick_move = LS_KICK_L_AIR;
-									break;
-								case LS_KICK_L:
-									kick_move = LS_KICK_L_AIR;
-									break;
-								default: //oh well, can't do any other kick move while in-air
-									kick_move = -1;
-									break;
-								}
-							}
-							else
-							{
-								//off ground, but too close to ground
-								kick_move = -1;
-							}
-						}
-					}
-
-					if (kick_move != -1)
-					{
-						int kickAnim = saberMoveData[kick_move].animToUse;
-
-						if (kickAnim != -1)
-						{
-							PM_SetAnim(SETANIM_BOTH, kickAnim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-							if (pm->ps->legsAnim == kickAnim)
-							{
-								pm->ps->weaponTime = pm->ps->legsTimer;
-								return;
-							}
-						}
-					}
-				}
-
-				//if got here then no move to do so put torso into leg idle or whatever
-				if (pm->ps->torsoAnim != pm->ps->legsAnim)
-				{
-					PM_SetAnim(SETANIM_BOTH, pm->ps->legsAnim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-				}
-				pm->ps->weaponTime = 0;
-				return;
+				PM_SetAnim(SETANIM_BOTH, punchAnim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 			}
-			//just punch
-			int anim = BOTH_MELEE1;
-
-			if (pm->ps->torsoAnim == BOTH_MELEE1)
+			else
 			{
-				anim = BOTH_MELEE2;
-			}
-			PM_StartTorsoAnim(anim);
-
-			if (pm->ps->torsoAnim == anim)
-			{
-				pm->ps->weaponTime = pm->ps->torsoTimer;
+				PM_StartStickSwingAnim(punchAnim);
 			}
 		}
 	}
 	else if (PM_GunStanceOn())
 	{// SP g_gunStance: the shot of the weapon set, whole body (PM_GunStance at the end of the move)
-		pm_gunShotEnt = pm->ps->clientNum;
-		pm_gunShotTime = pm->cmd.serverTime;
 	}
-	else if (PM_PlayerInAimedGait(pm->ps->legsAnim) && pm->ps->torsoAnim == pm->ps->legsAnim)
+	else if ((PM_PlayerInAimedGait(pm->ps->legsAnim) || zaps && pm->ps->clientNum < MAX_CLIENTS && PM_AimedWeaponGaitAnim(pm->ps->legsAnim))
+		&& pm->ps->torsoAnim == pm->ps->legsAnim)
 	{// SP PM_Weapon: the player shoots out of his aimed weapon gait - it holds the gun on target, the whole clip stays
 	 // on his upper body (no fire anim)
 	}
@@ -49997,7 +50402,7 @@ static void PM_Weapon(void)
 			}
 			else
 			{
-				PM_StartTorsoAnim(PM_OwnGunAnim(WeaponAltAttackAnim[pm->ps->weapon]));
+				PM_StartGunShotAnim(qtrue);
 			}
 		}
 		else
@@ -50140,8 +50545,7 @@ static void PM_Weapon(void)
 				}
 				break;
 #else
-				PM_StartTorsoAnim(PM_OwnGunAnim(PM_BattleDroidHipGun(pm->ps->weapon) ? WeaponAltAttackAnim[pm->ps->weapon]
-					: WeaponAttackAnim[pm->ps->weapon])); // SP: battle droids fire from the hip
+				PM_StartGunShotAnim(qfalse);
 #endif
 			}
 		}
@@ -50173,11 +50577,20 @@ static void PM_Weapon(void)
 	if (BG_MissionWeaponsSP() && pm->ps->clientNum < MAX_CLIENTS
 		&& (pm->ps->weaponstate == WEAPON_CHARGING || pm->ps->weaponstate == WEAPON_CHARGING_ALT))
 	{
-		PM_DoChargingAmmoUsage(&amount); // (SP: every step of the charge costs the price of a shot)
+		true_count = PM_DoChargingAmmoUsage(&amount); // (SP: every step of the charge costs the price of a shot)
 #endif
 	}
 
 	pm->ps->weaponstate = WEAPON_FIRING;
+
+#ifdef _GAME
+	if (!delayedFire && pm->ps->clientNum >= MAX_CLIENTS && g_entities[pm->ps->clientNum].client
+		&& g_entities[pm->ps->clientNum].client->fireDelay > 0)
+	{// as SP: he begins to swing now, the grenade leaves his hand or the blow lands later (PM_NPCFireDelay)
+		pm->ps->eFlags &= ~(EF_FIRING | EF_ALT_FIRING);
+		return;
+	}
+#endif
 
 	// take an ammo away if not infinite
 #ifdef SP_GAME
@@ -50246,9 +50659,12 @@ static void PM_Weapon(void)
 		}
 	}
 
+	// a fire event follows (for PM_GunStance), as SP: who has only begun to swing shows the set's shot when his blow lands
+	PM_GunShotLeft();
+
 	if (pm->cmd.buttons & BUTTON_ALT_ATTACK)
 	{
-		if (pm->ps->weapon == WP_DISRUPTOR && pm->ps->zoomMode != 1)
+		if (pm->ps->weapon == WP_DISRUPTOR && pm->ps->zoomMode != 1 && !PM_SPScope())
 		{
 #endif
 			//emplaced gun always shoots normal fire
@@ -50316,6 +50732,18 @@ static void PM_Weapon(void)
 		}
 #endif
 		add_time = weaponData[pm->ps->weapon].fireTime;
+#ifndef SP_GAME
+		if (BG_MissionWeaponsSP() && pm->ps->weapon == WP_MELEE && pm->ps->clientNum < MAX_CLIENTS && !pm->ps->m_iVehicleNum
+			&& pm_entSelf && BG_AnimSetIsHumanoidLike(pm_entSelf->localAnimIndex))
+		{// as SP: the next blow a second after this one began (weapons.dat), however long its clip is
+			pm->ps->weaponTime = 0;
+			add_time = 1000;
+		}
+		else if (BG_MissionWeaponsSP() && pm->ps->weapon == WP_BOWCASTER && true_count < 3 && pm->ps->clientNum < MAX_CLIENTS)
+		{
+			add_time = (int)(add_time * 0.35f); // (as SP: less time after a small charge)
+		}
+#endif
 
 #ifdef SP_GAME
 		switch (pm->ps->weapon)
@@ -50732,7 +51160,7 @@ void PM_CheckForceUseButton(gentity_t* ent, usercmd_t* ucmd)
 		add_time *= 2;
 #ifndef _CGAME
 	}
-	if (pm->ps->clientNum >= MAX_CLIENTS && pm->ps->weapon != WP_MELEE && pm->ps->weapon != WP_STUN_BATON)
+	if (pm->ps->clientNum >= MAX_CLIENTS)
 	{
 		// NPCs have their own refire logic, as in SP (2026-12-22): the weapon is ready again when ShootThink wants the next
 		// shot. A longer fire time swallowed shots of a burst, and whole shots where the pause is shorter than it
@@ -50756,14 +51184,27 @@ void PM_CheckForceUseButton(gentity_t* ent, usercmd_t* ucmd)
 	{
 		pm->ps->lastShotTime = 2; // (0 stands for "no shot yet")
 	}
+#ifndef _CGAME
+	if (pm->ps->clientNum >= MAX_CLIENTS)
+	{
+		g_entities[pm->ps->clientNum].alt_fire = pm->cmd.buttons & BUTTON_ALT_ATTACK ? qtrue : qfalse; // (PM_NPCTorsoAnimation)
+	}
+#endif
 
 	if ((pm->ps->weapon == WP_NOGHRI_STICK && pm->cmd.buttons & BUTTON_ALT_ATTACK
 		|| pm->ps->weapon == WP_TUSKEN_RIFLE && pm->cmd.buttons & BUTTON_ALT_ATTACK
-		|| pm->ps->weapon == WP_TUSKEN_STAFF) && pm->ps->torsoTimer > pm->ps->weaponTime)
+		|| pm->ps->weapon == WP_TUSKEN_STAFF) && pm->ps->clientNum < MAX_CLIENTS && pm->ps->torsoTimer > pm->ps->weaponTime)
 	{
 		// no dart or new swing until the swing is done
 		pm->ps->weaponTime = pm->ps->torsoTimer;
 	}
+#ifndef _CGAME
+	if (pm->ps->clientNum >= MAX_CLIENTS && pm->ps->weapon == WP_THERMAL && BG_UnstyleAnim(pm->ps->torsoAnim) == BOTH_ATTACK10)
+	{
+		// as SP: the next grenade when this swing is nearly done
+		pm->ps->weaponTime = pm->ps->torsoTimer > 500 ? pm->ps->torsoTimer - 500 : 0;
+	}
+#endif
 }
 
 /*
@@ -51230,18 +51671,28 @@ static void PM_AdjustAttackStates(pmove_t* pm)
 
 #ifdef SP_GAME
 	if (pm->ps->weapon == WP_SABER && (!cg.zoomMode || pm->ps->clientNum))
+#else
+	if (pm->ps->weapon == WP_SABER)
+#endif
 	{
+#ifndef SP_GAME
+		if (PM_SPMoves())
+		{
+			PM_ThrowSaber(); // (as SP: before the move)
+		}
+#endif
 		//don't let the alt-attack be interpreted as an actual attack command
 		if (pm->ps->saberInFlight)
 		{
 			pm->cmd.buttons &= ~BUTTON_ALT_ATTACK;
 			//FIXME: what about alt-attack modifier button?
-			if (!pm->ps->dualSabers || !pm->ps->saber[1].Active())
+			if (!SHR_PM_DUALSABERS || !SHR_PM_SABER2ON)
 			{
 				//saber not in hand, can't swing it
 				pm->cmd.buttons &= ~BUTTON_ATTACK;
 			}
 		}
+#ifdef SP_GAME
 		//saber staff alt-attack does a special attack anim, non-throwable sabers do kicks
 		if (!(pm->ps->saber[0].saberFlags & SFL_NOT_THROWABLE))
 		{
@@ -51256,8 +51707,15 @@ static void PM_AdjustAttackStates(pmove_t* pm)
 				pm->cmd.buttons &= ~BUTTON_ALT_ATTACK;
 			}
 		}
+#else
+		if (PM_SPMoves() && !(PM_SaberOf(0)->saberFlags & SFL_NOT_THROWABLE) && !PM_CanDoKata())
+		{
+			pm->cmd.buttons &= ~BUTTON_ALT_ATTACK; // (as SP: thrown it is already, and no special attack can begin now)
+		}
+#endif
 	}
 
+#ifdef SP_GAME
 	// disruptor alt-fire should toggle the zoom mode, but only bother doing this for the player?
 	if (pm->ps->weapon == WP_DISRUPTOR && pm->gent && (pm->gent->s.number < MAX_CLIENTS ||
 		G_ControlledByPlayer(pm->gent)) && pm->ps->weaponstate != WEAPON_DROPPING)
@@ -51293,11 +51751,23 @@ static void PM_AdjustAttackStates(pmove_t* pm)
 				// were zooming in, so now lock the zoom
 				cg.zoomLocked = qtrue;
 #else
+	const qboolean spScope = PM_SPScope();
+
+	if (spScope && pm->ps->zoomMode == 1 && (pm->cmd.upmove > 0
+		|| (pm->cmd.forwardmove || pm->cmd.rightmove) && pm->cmd.upmove >= 0 && !(pm->cmd.buttons & BUTTON_USE)))
+	{// as SP (ClientThink): he walks or jumps, down with the scope
+		pm->ps->zoomMode = 0;
+		pm->ps->zoomTime = pm->ps->commandTime;
+		pm->ps->zoomLocked = qfalse;
+		PM_AddEvent(EV_DISRUPTOR_ZOOMSOUND);
+	}
+
 	// disruptor alt-fire should toggle the zoom mode, but only bother doing this for the player?
-	if (pm->ps->weapon == WP_DISRUPTOR && pm->ps->weaponstate == WEAPON_READY)
+	if (pm->ps->weapon == WP_DISRUPTOR
+		&& (spScope ? pm->ps->weaponstate != WEAPON_DROPPING : pm->ps->weaponstate == WEAPON_READY))
 	{
-		if (!(pm->ps->eFlags & EF_ALT_FIRING) && pm->cmd.buttons & BUTTON_ALT_ATTACK /*&&
-			pmove->cmd.upmove <= 0 && !pmove->cmd.forwardmove && !pmove->cmd.rightmove*/)
+		if (!(pm->ps->eFlags & EF_ALT_FIRING) && pm->cmd.buttons & BUTTON_ALT_ATTACK
+			&& (!spScope || pm->cmd.upmove < 0 || !pm->cmd.forwardmove && !pm->cmd.rightmove))
 		{
 			// We just pressed the alt-fire key
 			if (!pm->ps->zoomMode && pm->ps->pm_type != PM_DEAD)
@@ -51317,7 +51787,10 @@ static void PM_AdjustAttackStates(pmove_t* pm)
 				pm->ps->zoomTime = pm->ps->commandTime;
 				pm->ps->zoomLocked = qfalse;
 				PM_AddEvent(EV_DISRUPTOR_ZOOMSOUND);
-				pm->ps->weaponTime = 1000;
+				if (!spScope)
+				{
+					pm->ps->weaponTime = 1000;
+				}
 			}
 		}
 		else if (!(pm->cmd.buttons & BUTTON_ALT_ATTACK) && pm->ps->zoomLockTime < pm->cmd.serverTime)
@@ -51492,7 +51965,7 @@ static void PM_AdjustAttackStates(pmove_t* pm)
 	// disruptor should convert a main fire to an alt-fire if the gun is currently zoomed
 	if (pm->ps->weapon == WP_DISRUPTOR)
 	{
-		if (pm->cmd.buttons & BUTTON_ATTACK && pm->ps->zoomMode == 1 && pm->ps->zoomLocked)
+		if (pm->cmd.buttons & BUTTON_ATTACK && pm->ps->zoomMode == 1 && (pm->ps->zoomLocked || spScope))
 		{
 #endif
 			// converting the main fire to an alt-fire
@@ -51503,13 +51976,16 @@ static void PM_AdjustAttackStates(pmove_t* pm)
 		else
 		{
 #else
-		else if (pm->cmd.buttons & BUTTON_ALT_ATTACK && pm->ps->zoomMode == 1 && pm->ps->zoomLocked)
+		else if (pm->cmd.buttons & BUTTON_ALT_ATTACK && (spScope || pm->ps->zoomMode == 1 && pm->ps->zoomLocked))
 		{
 #endif
 			// don't let an alt-fire through
 			pm->cmd.buttons &= ~BUTTON_ALT_ATTACK;
 #ifndef SP_GAME
-			pm->ps->eFlags &= ~EF_ALT_FIRING;
+			if (!spScope)
+			{
+				pm->ps->eFlags &= ~EF_ALT_FIRING;
+			}
 #endif
 		}
 	}
@@ -51579,7 +52055,7 @@ static void BG_AdjustClientSpeed(playerState_t* ps, const usercmd_t* cmd, const 
 		ps->speed *= 0.75f;
 	}
 
-	if (ps->fd.forcePowersActive & 1 << FP_GRIP)
+	if (ps->fd.forcePowersActive & 1 << FP_GRIP && !PM_SPForce())
 	{
 		ps->speed *= 0.4f;
 	}
@@ -51597,7 +52073,7 @@ static void BG_AdjustClientSpeed(playerState_t* ps, const usercmd_t* cmd, const 
 	}
 
 	if (pm->ps->weapon == WP_DISRUPTOR &&
-		pm->ps->zoomMode == 1 && pm->ps->zoomLockTime < pm->cmd.serverTime)
+		pm->ps->zoomMode == 1 && pm->ps->zoomLockTime < pm->cmd.serverTime && !PM_SPScope())
 	{
 		ps->speed *= 0.5f;
 	}
@@ -51622,7 +52098,7 @@ static void BG_AdjustClientSpeed(playerState_t* ps, const usercmd_t* cmd, const 
 	{
 		// (sprinting: in basespeed)
 	}
-	else if ((ps->weapon == WP_BRYAR_PISTOL || ps->weapon == WP_THERMAL ||
+	else if ((ps->weapon == WP_BRYAR_PISTOL && !bg_spMoves || ps->weapon == WP_THERMAL || // (SP's list has another pistol)
 		ps->weapon == WP_DET_PACK || ps->weapon == WP_TRIP_MINE) &&
 		!(ps->PlayerEffectFlags & (1 << PEF_SPRINTING | 1 << PEF_WEAPONSPRINTING)))
 	{
@@ -51701,7 +52177,8 @@ static void BG_AdjustClientSpeed(playerState_t* ps, const usercmd_t* cmd, const 
 	{
 		if (BG_InRoll(ps, ps->legsAnim) && ps->speed > 50)
 		{
-			ps->speed = 400; // (SP: G_CheckClampUcmd)
+			ps->speed = 400; // (SP: G_CheckClampUcmd, after the saber's own speed)
+			return;
 		}
 	}
 #ifdef _CGAME
@@ -51788,49 +52265,18 @@ static void BG_AdjustClientSpeed(playerState_t* ps, const usercmd_t* cmd, const 
 	}
 }
 
-static qboolean BG_InRollAnim(const entityState_t* cent)
-{
-	switch (cent->legsAnim)
-	{
-	case BOTH_ROLL_F:
-	case BOTH_ROLL_F1:
-	case BOTH_ROLL_F2:
-	case BOTH_ROLL_B:
-	case BOTH_ROLL_R:
-	case BOTH_ROLL_L:
-		return qtrue;
-	default:;
-	}
-	return qfalse;
-}
-
-static qboolean BG_InRollES(entityState_t* ps, const int anim)
-{
-	switch (anim)
-	{
-	case BOTH_ROLL_F:
-	case BOTH_ROLL_F1:
-	case BOTH_ROLL_F2:
-	case BOTH_ROLL_B:
-	case BOTH_ROLL_R:
-	case BOTH_ROLL_L:
-		return qtrue;
-	default:;
-	}
-	return qfalse;
-}
-
-void BG_IK_MoveArm(void* ghoul2, const int lHandBolt, const int time, const entityState_t* ent, const int basePose,
+// (2026-12-26: anims - the base pose is a frame of the figure's own GLA, it was the Master set's)
+void BG_IK_MoveArm(void* ghoul2, const int lHandBolt, const int time, const entityState_t* ent, const animation_t* anims, const int basePose,
 	vec3_t desiredPos, qboolean* ikInProgress, vec3_t origin, vec3_t angles, vec3_t scale, const int blendTime, const qboolean forceHalt)
 {
 	mdxaBone_t l_hand_matrix = { 0 };
 
-	if (!ghoul2)
+	if (!ghoul2 || !anims || basePose < 0 || basePose >= MAX_ANIMATIONS)
 	{
 		return;
 	}
 
-	assert(bgHumanoidAnimations[basePose].firstFrame > 0);
+	assert(anims[basePose].firstFrame > 0);
 
 	if (!*ikInProgress && !forceHalt)
 	{
@@ -51853,8 +52299,8 @@ void BG_IK_MoveArm(void* ghoul2, const int lHandBolt, const int time, const enti
 		VectorCopy(scale, ikP.scale);
 
 		//base pose frames for the limb
-		ikP.startFrame = bgHumanoidAnimations[basepose_anim].firstFrame + bgHumanoidAnimations[basepose_anim].numFrames;
-		ikP.endFrame = bgHumanoidAnimations[basepose_anim].firstFrame + bgHumanoidAnimations[basepose_anim].numFrames;
+		ikP.startFrame = anims[basepose_anim].firstFrame + anims[basepose_anim].numFrames;
+		ikP.endFrame = anims[basepose_anim].firstFrame + anims[basepose_anim].numFrames;
 
 		ikP.forceAnimOnBone = qfalse; //let it use existing anim if it's the same as this one.
 
@@ -52006,17 +52452,11 @@ static void BG_BoneOrientationsForClass(const int NPC_class, const char* boneNam
 	//switch off class
 	switch (NPC_class)
 	{
-	case CLASS_DROIDEKA: // as SP (g_client.cpp)
 	case CLASS_RANCOR:
-		if (Q_stricmp("pelvis", boneName) == 0
-			|| Q_stricmp("lower_lumbar", boneName) == 0
-			|| Q_stricmp("upper_lumbar", boneName) == 0)
-		{
-			//only these 3 bones on them are wrong
-			*oUp = NEGATIVE_X;
-			*oRt = POSITIVE_Y;
-			*oFwd = POSITIVE_Z;
-		}
+		// every bone of its back (as SP; the thoracic one, SP's upper_spine, had the humanoid's axes and would bend it the wrong way)
+		*oUp = NEGATIVE_X;
+		*oRt = POSITIVE_Y;
+		*oFwd = POSITIVE_Z;
 		break;
 	case CLASS_ROCKETTROOPER:
 	case CLASS_HAZARD_TROOPER:
@@ -52067,6 +52507,7 @@ static void BG_BoneOrientationsForClass(const int NPC_class, const char* boneNam
 		}
 		break;
 	case CLASS_ASSASSIN_DROID:
+	case CLASS_DROIDEKA: // as SP (g_client.cpp)
 		if (Q_stricmp("pelvis", boneName) == 0
 			|| Q_stricmp("lower_lumbar", boneName) == 0
 			|| Q_stricmp("upper_lumbar", boneName) == 0)
@@ -52079,6 +52520,58 @@ static void BG_BoneOrientationsForClass(const int NPC_class, const char* boneNam
 		break;
 	default:;
 	}
+}
+
+// SP knows the bones to turn by the model (G_SetG2PlayerModelInfo, g_client.cpp): what this skeleton calls a bone of the
+// back, the neck or the head. NULL: SP turns no such bone on it, the animation alone moves it
+static const char* BG_BackBoneName(const int skelClass, const char* boneName)
+{
+	switch (skelClass)
+	{
+	case CLASS_HOWLER:
+	case CLASS_WAMPA:
+	case CLASS_SAND_CREATURE:
+	case CLASS_SEEKER:
+	case CLASS_REMOTE:
+		return NULL;
+	case CLASS_MARK1:
+		return Q_stricmp("cranium", boneName) ? NULL : boneName;
+	case CLASS_MARK2:
+		return Q_stricmp("cranium", boneName) && Q_stricmp("thoracic", boneName) ? NULL : boneName;
+	case CLASS_MINEMONSTER:
+		return !Q_stricmp("thoracic", boneName) ? "thoracic1" : Q_stricmp("cranium", boneName) ? NULL : boneName;
+	case CLASS_SABER_DROID:
+		return Q_stricmp("cranium", boneName) && Q_stricmp("cervical", boneName) ? NULL : boneName;
+	case CLASS_RANCOR:
+		return !Q_stricmp("lower_lumbar", boneName) ? "lower_spine"
+			: !Q_stricmp("upper_lumbar", boneName) ? "mid_spine"
+			: !Q_stricmp("thoracic", boneName) ? "upper_spine" : NULL;
+	default:
+		return boneName;
+	}
+}
+
+// turns one bone of the back, the neck or the head, on any skeleton (one that lacks it stays as it is)
+static void BG_SetBackBone(void* ghoul2, const int skelClass, const char* boneName, const vec3_t angles, const int time)
+{
+	int oUp = 0, oRt = 0, oFwd = 0;
+	const char* bone = BG_BackBoneName(skelClass, boneName);
+
+	if (!bone)
+	{
+		return;
+	}
+	BG_BoneOrientationsForClass(skelClass, boneName, &oUp, &oRt, &oFwd);
+	trap->G2API_SetBoneAngles(ghoul2, 0, bone, angles, BONE_ANGLES_POSTMULT, oUp, oRt, oFwd, 0, 0, time);
+}
+
+static void BG_StraightenBack(void* ghoul2, const int skelClass, const int time)
+{
+	BG_SetBackBone(ghoul2, skelClass, "lower_lumbar", vec3_origin, time);
+	BG_SetBackBone(ghoul2, skelClass, "upper_lumbar", vec3_origin, time);
+	BG_SetBackBone(ghoul2, skelClass, "thoracic", vec3_origin, time);
+	BG_SetBackBone(ghoul2, skelClass, "cervical", vec3_origin, time);
+	BG_SetBackBone(ghoul2, skelClass, "cranium", vec3_origin, time);
 }
 
 //Adjust the head/neck desired angles
@@ -52142,6 +52635,11 @@ static void BG_UpdateLookAngles(const int lookingDebounceTime, vec3_t lastHeadAn
 	VectorCopy(lookAngles, lastHeadAngles);
 }
 
+#ifdef _CGAME
+// Face9 (cg_face.cpp): breath, nods and attitudes of the head
+extern void CG_FaceHeadOffset(int entityNum, vec3_t neckAngles);
+#endif
+
 //for setting visual look (headturn) angles
 static void BG_G2ClientNeckAngles(void* ghoul2, const int time, const vec3_t lookAngles, vec3_t headAngles,
 	vec3_t neckAngles,
@@ -52185,7 +52683,7 @@ static void BG_G2ClientNeckAngles(void* ghoul2, const int time, const vec3_t loo
 		lA[ROLL] = headClampMaxAngles[ROLL];
 	}
 
-	if (skelClass == CLASS_ASSASSIN_DROID)
+	if (skelClass == CLASS_ASSASSIN_DROID || skelClass == CLASS_DROIDEKA)
 	{
 		//each bone has only 1 axis of rotation!
 		//thoracic only pitches, split with cervical
@@ -52278,56 +52776,19 @@ static void BG_G2ClientNeckAngles(void* ghoul2, const int time, const vec3_t loo
 		}
 	}
 
-	if (BG_ClassHasBadBones(skelClass))
+	if (skelClass == CLASS_RANCOR)
 	{
-		int oUp = 0, oRt = 0, oFwd = 0;
-		if (skelClass != CLASS_RANCOR)
-		{
-			//Rancor doesn't use cranium and cervical
-			BG_BoneOrientationsForClass(skelClass, "cranium", &oUp, &oRt, &oFwd);
-			trap->G2API_SetBoneAngles(ghoul2, 0, "cranium", headAngles, BONE_ANGLES_POSTMULT, oUp, oRt, oFwd, 0, 0,
-				time);
-			BG_BoneOrientationsForClass(skelClass, "cervical", &oUp, &oRt, &oFwd);
-			trap->G2API_SetBoneAngles(ghoul2, 0, "cervical", neckAngles, BONE_ANGLES_POSTMULT, oUp, oRt, oFwd, 0, 0,
-				time);
-		}
-		if (skelClass != CLASS_SABER_DROID)
-		{
-			//saber droid doesn't use thoracic
-			if (skelClass == CLASS_RANCOR)
-			{
-				thoracicAngles[YAW] = thoracicAngles[ROLL] = 0.0f;
-			}
-			BG_BoneOrientationsForClass(skelClass, "thoracic", &oUp, &oRt, &oFwd);
-			trap->G2API_SetBoneAngles(ghoul2, 0, "thoracic", thoracicAngles, BONE_ANGLES_POSTMULT, oUp, oRt, oFwd, 0, 0,
-				time);
-		}
+		thoracicAngles[YAW] = thoracicAngles[ROLL] = 0.0f;
 	}
-	else
-	{
-		//normal humanoid
-		trap->G2API_SetBoneAngles(ghoul2, 0, "cranium", headAngles, BONE_ANGLES_POSTMULT, POSITIVE_X, NEGATIVE_Y,
-			NEGATIVE_Z, 0, 0, time);
-		trap->G2API_SetBoneAngles(ghoul2, 0, "cervical", neckAngles, BONE_ANGLES_POSTMULT, POSITIVE_X, NEGATIVE_Y,
-			NEGATIVE_Z, 0, 0, time);
-		trap->G2API_SetBoneAngles(ghoul2, 0, "thoracic", thoracicAngles, BONE_ANGLES_POSTMULT, POSITIVE_X, NEGATIVE_Y,
-			NEGATIVE_Z, 0, 0, time);
-	}
+#ifdef _CGAME
+	CG_FaceHeadOffset(cent->number, neckAngles);
+#endif
+	BG_SetBackBone(ghoul2, skelClass, "cranium", headAngles, time);
+	BG_SetBackBone(ghoul2, skelClass, "cervical", neckAngles, time);
+	BG_SetBackBone(ghoul2, skelClass, "thoracic", thoracicAngles, time);
 }
 
 //rww - Finally decided to convert all this stuff to BG form.
-// SS_BLASTER: BOTH_PULL_IMPALE_STAB is the SS_BLASTER top-to-bottom swing, an ordinary attack there: it keeps
-// the motion bone correction (as in SP), without it the torso followed the anim's own body turn and twisted to the right.
-// Everywhere else (the real pull-stab special) it counts as a special attack as before.
-static qboolean BG_SpecialAttackNoMotionComp(const entityState_t* cent, const int anim)
-{
-	if (anim == BOTH_PULL_IMPALE_STAB && cent->fireflag == SS_BLASTER)
-	{
-		return qfalse;
-	}
-	return PM_SaberInSpecialAttack(anim);
-}
-
 static void BG_G2ClientSpineAngles(void* ghoul2, const int motionBolt, vec3_t cent_lerpOrigin, vec3_t cent_lerpAngles,
 	entityState_t* cent,
 	int time, vec3_t viewAngles, int ciLegs, int ciTorso, const vec3_t angles,
@@ -52348,34 +52809,15 @@ static void BG_G2ClientSpineAngles(void* ghoul2, const int motionBolt, vec3_t ce
 		return;
 	}
 
+	// as SP (cg_players.cpp CG_G2ClientSpineAngles): only a flip or a spinning saber move goes without. MP left the
+	// correction out in special jumps, rolls, knockdowns and saber specials too: with another anim on his upper body he
+	// turned and leaned with his legs' clip there
 	if (!PM_FlippingAnim(cent->legsAnim) &&
 		!PM_SpinningSaberAnim(cent->legsAnim) &&
 		!PM_SpinningSaberAnim(cent->torsoAnim) &&
-		!PM_InSpecialJump(cent->legsAnim) &&
-		!PM_InSpecialJump(cent->torsoAnim) &&
-		!BG_InDeathAnim(cent->legsAnim) &&
-		!BG_InDeathAnim(cent->torsoAnim) &&
-		!BG_InRollES(cent, cent->legsAnim) &&
-		!BG_InRollAnim(cent) &&
-		!PM_SaberInSpecial(cent->saberMove) &&
-		!BG_SpecialAttackNoMotionComp(cent, cent->torsoAnim) &&
-		!BG_SpecialAttackNoMotionComp(cent, cent->legsAnim) &&
-
-		!BG_InKnockDown(cent->torsoAnim) &&
-		!BG_InKnockDown(cent->legsAnim) &&
-		!BG_InKnockDown(ciTorso) &&
-		!BG_InKnockDown(ciLegs) &&
-
 		!PM_FlippingAnim(ciLegs) &&
 		!PM_SpinningSaberAnim(ciLegs) &&
 		!PM_SpinningSaberAnim(ciTorso) &&
-		!PM_InSpecialJump(ciLegs) &&
-		!PM_InSpecialJump(ciTorso) &&
-		!BG_InDeathAnim(ciLegs) &&
-		!BG_InDeathAnim(ciTorso) &&
-		!BG_SpecialAttackNoMotionComp(cent, ciTorso) &&
-		!BG_SpecialAttackNoMotionComp(cent, ciLegs) &&
-
 		!(cent->eFlags & EF_DEAD) &&
 		cent->legsAnim != cent->torsoAnim &&
 		ciLegs != ciTorso &&
@@ -52386,7 +52828,11 @@ static void BG_G2ClientSpineAngles(void* ghoul2, const int motionBolt, vec3_t ce
 		doCorr = qtrue;
 	}
 
-	if (doCorr)
+	// (2026-12-27) it comes and goes with the blend of Grievous' arms and of the players' taunts (md_fourarmspin.h)
+	const float share = cent->number < MAX_CLIENTS || cent->animStyle == ANIMSTYLE_GRIEVOUS || cent->animStyle == ANIMSTYLE_GRIEVOUS4
+		? MD_MotionShare(cent->number, cent->torsoAnim, PM_WalkingAnim(cent->legsAnim) || PM_RunningAnim(cent->legsAnim)
+			? qtrue : qfalse, doCorr, time) : doCorr ? 1.0f : 0.0f;
+	if (share > 0.0f && motionBolt >= 0) // (a skeleton without the Motion bone: nothing to correct, as SP)
 	{
 		//FIXME: no need to do this if legs and torso on are same frame
 		//adjust for motion offset
@@ -52409,9 +52855,34 @@ static void BG_G2ClientSpineAngles(void* ghoul2, const int motionBolt, vec3_t ce
 		vectoangles(motionRt, tempAng);
 		motionAngles[ROLL] = -tempAng[PITCH];
 
+		// as SP (cg_players.cpp CG_G2ClientSpineAngles, 2026-12-22): some clips have a Motion bone that lies flat (pitch 89)
+		// on a body that stands upright: the BOTH_KISSER1* ones, BOTH_TALKGESTURE3 / 5, BOTH_THUMBING1, BOTH_EXAMINE2...
+		// Taken off the view angles it folded the upper body backwards, arms in the air. The pelvis tells how the body
+		// really stands: use its angles then. (In the lying clips the two agree.)
+		if (fabsf(AngleNormalize180(motionAngles[PITCH])) > 45.0f)
+		{
+			const int pelvisBolt = trap->G2API_AddBolt(ghoul2, 0, "pelvis");
+
+			if (pelvisBolt >= 0)
+			{
+				vec3_t pelvisFwd = { 0 }, pelvisAngles = { 0 };
+
+				trap->G2API_GetBoltMatrix_NoRecNoRot(ghoul2, 0, pelvisBolt, &boltMatrix, vec3_origin, cent_lerpOrigin, time, 0,
+					modelScale);
+				pelvisFwd[0] = -boltMatrix.matrix[0][2];
+				pelvisFwd[1] = -boltMatrix.matrix[1][2];
+				pelvisFwd[2] = -boltMatrix.matrix[2][2];
+				vectoangles(pelvisFwd, pelvisAngles);
+				if (fabsf(AngleNormalize180(pelvisAngles[PITCH])) < 30.0f)
+				{
+					VectorSet(motionAngles, pelvisAngles[PITCH], pelvisAngles[YAW], 0);
+				}
+			}
+		}
+
 		for (int ang = 0; ang < 3; ang++)
 		{
-			viewAngles[ang] = AngleNormalize180(viewAngles[ang] - AngleNormalize180(motionAngles[ang]));
+			viewAngles[ang] = AngleNormalize180(viewAngles[ang] - share * AngleNormalize180(motionAngles[ang]));
 		}
 	}
 
@@ -52430,7 +52901,7 @@ static void BG_G2ClientSpineAngles(void* ghoul2, const int motionBolt, vec3_t ce
 		ulAngles[ROLL] = viewAngles[ROLL] * 0.45f;
 		llAngles[ROLL] = viewAngles[ROLL] * 0.55f;
 	}
-	else if (NPC_class == CLASS_ASSASSIN_DROID)
+	else if (NPC_class == CLASS_ASSASSIN_DROID || NPC_class == CLASS_DROIDEKA)
 	{
 		//each bone has only 1 axis of rotation!
 		//upper lumbar does not pitch
@@ -52584,7 +53055,40 @@ extern qboolean CG_TurnInPlace(void* ghoul2, const entityState_t* es, int time, 
 extern qboolean CG_JetpackLegsYaw(const entityState_t* es, int time, float viewYaw, float* legsYaw);
 // cg_players.c - flying with the jetpack the body lowers into its lean slowly (DH 2026-12-06, as SP)
 extern void CG_JetpackLean(const entityState_t* es, int time, const vec3_t viewAngles, vec3_t legsAngles);
+// cg_players.c - whoever hangs in the air in a Force grip leans with the way he is moved (as SP)
+extern void CG_ForceHeldLean(const entityState_t* es, const vec3_t viewAngles, vec3_t legsAngles);
+// cg_players.c - how fast the head turns (as SP)
+extern float CG_HeadTurnSpeed(void);
+extern float CG_HeadLookSpeed(void);
+// cg_face.cpp - Face9 turns the head on a spring: qfalse if it leaves this one to BG_UpdateLookAngles
+extern int CG_FaceEaseLook(int entityNum, int lookTime, vec3_t lastHeadAngles, vec3_t lookAngles, float lookSpeed);
 #endif
+
+// SP (CG_G2PlayerAngles, cg_players.cpp): how far a rancor bends its back up or down to the one it is after. wayToEnemy: the
+// angles from 0.6 of its height to him, by the caller. It counts only with a look target: the game gives it none while it
+// holds somebody or is after a wall (w_saber.c). It never bends down for a swing at something on the ground, and bends up
+// twice as far to breathe
+static float BG_RancorBackPitch(const entityState_t* es, const vec3_t wayToEnemy)
+{
+	const float pitch = AngleNormalize180(wayToEnemy[PITCH]);
+
+	if (!es->hasLookTarget || es->legsAnim == BOTH_MELEE1)
+	{
+		return 0.0f;
+	}
+	switch (es->legsAnim)
+	{
+	case BOTH_ATTACK2:
+	case BOTH_ATTACK2_JANGO:
+	case BOTH_ATTACK2_REB:
+	case BOTH_ATTACK2_CLO:
+		return pitch > 0.0f ? 0.0f : pitch;
+	case BOTH_ATTACK4:
+		return pitch > 0.0f ? 0.0f : pitch * 2.0f;
+	default:
+		return pitch > 0.0f ? pitch * 0.5f : pitch;
+	}
+}
 
 void BG_G2PlayerAngles(void* ghoul2, const int motionBolt, entityState_t* cent, int time, vec3_t cent_lerpOrigin,
 	vec3_t cent_lerpAngles, matrix3_t legs, vec3_t legsAngles, qboolean* tYawing,
@@ -52598,7 +53102,11 @@ void BG_G2PlayerAngles(void* ghoul2, const int motionBolt, entityState_t* cent, 
 	static float dif;
 	static float dest;
 	static float speed; //, speed_dif, speed_desired;
+#ifdef _CGAME
+	const float lookSpeed = CG_HeadTurnSpeed();
+#else
 	static const float lookSpeed = 1.5f;
+#endif
 	static vec3_t eyeAngles;
 	static vec3_t neckAngles;
 	static vec3_t velocity;
@@ -52610,25 +53118,17 @@ void BG_G2PlayerAngles(void* ghoul2, const int motionBolt, entityState_t* cent, 
 	// (rockettrooper, droideka...), as SJE
 	const int skelClass = BG_SkeletonClass(cent->NPC_class, animIndex);
 
-	if (cent->eType == ET_NPC && cent->eFlags2 & EF2_NO_ANGLES && cent->NPC_class != CLASS_RANCOR)
+	if (cent->eType == ET_NPC && cent->eFlags2 & EF2_NO_ANGLES && cent->NPC_class != CLASS_RANCOR
+		|| cent->userInt3 & 1 << FLAG_FROZEN && !cent->m_iVehicleNum)
 	{
-		// a script set SET_NO_ANGLES on this NPC (SP's FL_NO_ANGLES, CG_G2PlayerAngles): no pitch, no roll and none of
-		// the head and spine turns - the anim alone poses him
+		// a script set SET_NO_ANGLES on this NPC (SP's FL_NO_ANGLES, CG_G2PlayerAngles), or he is frozen (SP: stasisTime,
+		// stasisJediTime): no pitch, no roll and none of the head and spine turns - the anim alone poses him
 		VectorSet(legsAngles, 0, cent_lerpAngles[YAW], 0);
 		*lYawAngle = *tYawAngle = legsAngles[YAW];
 		*tPitchAngle = 0;
 		VectorCopy(legsAngles, turAngles);
 		AnglesToAxis(legsAngles, legs);
-		trap->G2API_SetBoneAngles(ghoul2, 0, "lower_lumbar", vec3_origin, BONE_ANGLES_POSTMULT, POSITIVE_X, NEGATIVE_Y,
-			NEGATIVE_Z, 0, 0, time);
-		trap->G2API_SetBoneAngles(ghoul2, 0, "upper_lumbar", vec3_origin, BONE_ANGLES_POSTMULT, POSITIVE_X, NEGATIVE_Y,
-			NEGATIVE_Z, 0, 0, time);
-		trap->G2API_SetBoneAngles(ghoul2, 0, "thoracic", vec3_origin, BONE_ANGLES_POSTMULT, POSITIVE_X, NEGATIVE_Y,
-			NEGATIVE_Z, 0, 0, time);
-		trap->G2API_SetBoneAngles(ghoul2, 0, "cervical", vec3_origin, BONE_ANGLES_POSTMULT, POSITIVE_X, NEGATIVE_Y,
-			NEGATIVE_Z, 0, 0, time);
-		trap->G2API_SetBoneAngles(ghoul2, 0, "cranium", vec3_origin, BONE_ANGLES_POSTMULT, POSITIVE_X, NEGATIVE_Y,
-			NEGATIVE_Z, 0, 0, time);
+		BG_StraightenBack(ghoul2, skelClass, time);
 		return;
 	}
 
@@ -52708,9 +53208,9 @@ void BG_G2PlayerAngles(void* ghoul2, const int motionBolt, entityState_t* cent, 
 
 	VectorCopy(cent->pos.trDelta, velocity);
 
-	if (BG_InRoll2(cent))
+	if (BG_InRoll2(cent) || cent->eFlags & EF_DEAD || PM_SpinningSaberAnim(cent->legsAnim))
 	{
-		//don't affect angles based on vel then
+		//don't affect angles based on vel then (as SP: nor those of the dead, nor in a spinning saber move)
 		VectorClear(velocity);
 	}
 	else if (cent->weapon == WP_SABER &&
@@ -52932,6 +53432,8 @@ void BG_G2PlayerAngles(void* ghoul2, const int motionBolt, entityState_t* cent, 
 #ifdef _CGAME
 	if (!cent->heldByClient)
 	{
+		// held in the air by the Force he leans with the way he is moved (the client's drawing only, as SP)
+		CG_ForceHeldLean(cent, cent_lerpAngles, legsAngles);
 		// flying with the jetpack the body leans with the speed, lowering into it slowly (the client's drawing only; the
 		// holstered guns go by turAngles, so they lean with the body)
 		CG_JetpackLean(cent, time, cent_lerpAngles, legsAngles);
@@ -52944,7 +53446,18 @@ void BG_G2PlayerAngles(void* ghoul2, const int motionBolt, entityState_t* cent, 
 
 	VectorCopy(cent_lerpAngles, viewAngles);
 	viewAngles[YAW] = viewAngles[ROLL] = 0;
-	viewAngles[PITCH] *= 0.5;
+	if (cent->eFlags & EF_DEAD)
+	{
+		viewAngles[PITCH] = 0; // SP: the dead lie as their anim says, whatever they looked at
+	}
+	else if (skelClass == CLASS_RANCOR)
+	{
+		viewAngles[PITCH] = BG_RancorBackPitch(cent, lookAngles);
+	}
+	else
+	{
+		viewAngles[PITCH] *= 0.5;
+	}
 
 	VectorSet(angles, 0, legsAngles[1], 0);
 
@@ -53068,35 +53581,35 @@ void BG_G2PlayerAngles(void* ghoul2, const int motionBolt, entityState_t* cent, 
 		eyeAngles[i] = AngleNormalize180(eyeAngles[i]);
 	}
 	AnglesSubtract(lookAngles, eyeAngles, lookAngles);
+	if (cent->eFlags & EF_DEAD)
+	{
+		VectorClear(lookAngles);
+		VectorClear(lastHeadAngles);
+	}
+	else if (skelClass == CLASS_RANCOR)
+	{
+		VectorCopy(viewAngles, lookAngles); // SP: "always use the viewAngles we calced"
+	}
 
-	BG_UpdateLookAngles(lookTime, lastHeadAngles, time, lookAngles, lookSpeed, -50.0f, 50.0f, -70.0f, 70.0f, -30.0f,
-		30.0f);
+#ifdef _CGAME
+	if (!CG_FaceEaseLook(cent->number, lookTime, lastHeadAngles, lookAngles, CG_HeadLookSpeed()))
+#endif
+	{
+		BG_UpdateLookAngles(lookTime, lastHeadAngles, time, lookAngles, lookSpeed, -50.0f, 50.0f, -70.0f, 70.0f, -30.0f,
+			30.0f);
+	}
 
 	BG_G2ClientNeckAngles(ghoul2, time, lookAngles, headAngles, neckAngles, thoracicAngles, headClampMinAngles,
 		headClampMaxAngles, cent, skelClass);
 
-	if (BG_ClassHasBadBones(skelClass))
+	if (skelClass == CLASS_RANCOR)
 	{
-		int oUp = 0, oRt = 0, oFwd = 0;
-		if (skelClass == CLASS_RANCOR)
-		{
-			llAngles[YAW] = llAngles[ROLL] = 0.0f;
-			ulAngles[YAW] = ulAngles[ROLL] = 0.0f;
-		}
-		BG_BoneOrientationsForClass(skelClass, "upper_lumbar", &oUp, &oRt, &oFwd);
-		trap->G2API_SetBoneAngles(ghoul2, 0, "lower_lumbar", ulAngles, BONE_ANGLES_POSTMULT, oUp, oRt, oFwd, 0, 0,
-			time);
-		BG_BoneOrientationsForClass(skelClass, "lower_lumbar", &oUp, &oRt, &oFwd);
-		trap->G2API_SetBoneAngles(ghoul2, 0, "upper_lumbar", llAngles, BONE_ANGLES_POSTMULT, oUp, oRt, oFwd, 0, 0,
-			time);
+		llAngles[YAW] = llAngles[ROLL] = 0.0f;
+		ulAngles[YAW] = ulAngles[ROLL] = 0.0f;
 	}
-	else
-	{
-		trap->G2API_SetBoneAngles(ghoul2, 0, "lower_lumbar", llAngles, BONE_ANGLES_POSTMULT, POSITIVE_X, NEGATIVE_Y,
-			NEGATIVE_Z, 0, 0, time);
-		trap->G2API_SetBoneAngles(ghoul2, 0, "upper_lumbar", ulAngles, BONE_ANGLES_POSTMULT, POSITIVE_X, NEGATIVE_Y,
-			NEGATIVE_Z, 0, 0, time);
-	}
+	// (the skeletons with odd bones - rocket trooper, hazard trooper... - had the two the wrong way round)
+	BG_SetBackBone(ghoul2, skelClass, "lower_lumbar", llAngles, time);
+	BG_SetBackBone(ghoul2, skelClass, "upper_lumbar", ulAngles, time);
 }
 
 void BG_G2ATSTAngles(void* ghoul2, const int time, vec3_t cent_lerpAngles)
@@ -54034,7 +54547,7 @@ static void PM_MoveForKata(usercmd_t* ucmd)
 			pm->cmd.forwardmove = 0;
 		}
 	}
-	else if (pm->ps->legsAnim == BOTH_A3_SPECIAL)
+	else if (pm->ps->legsAnim == BOTH_A3_SPECIAL || pm->ps->legsAnim == BOTH_A3_SPECIAL_JKA)
 	{
 		//strong kata
 		pm->cmd.rightmove = 0;
@@ -54136,6 +54649,32 @@ static qboolean PM_WindBraceTest(void)
 	return brace;
 }
 
+#ifdef _GAME
+extern qboolean G_BlastShielding(const gentity_t* ent); // g_combat.c
+#endif
+
+// a held BOTH_WIND (it has a timer, the wind's has none) stays until he does something with his hands
+static qboolean PM_BlastShieldHolds(void)
+{
+#ifdef _GAME
+	// NPCs and bots, only the server moves them: their arms stay up until the time is over (G_BlastShieldThink holds their fire)
+	const gentity_t* self = &g_entities[pm->ps->clientNum];
+	if (self->NPC || self->r.svFlags & SVF_BOT)
+	{
+		return G_BlastShielding(self) && pm->ps->forceHandExtend == HANDEXTEND_NONE
+			&& pm->ps->stats[STAT_HEALTH] > 0 ? qtrue : qfalse;
+	}
+#endif
+	return pm->ps->clientNum < MAX_CLIENTS
+		&& pm->ps->torsoTimer > 0
+		&& pm->ps->forceHandExtend == HANDEXTEND_NONE
+		&& pm->ps->stats[STAT_HEALTH] > 0
+		&& pm->cmd.weapon == pm->ps->weapon
+		// (weaponTime: his gun waits, he has held the button since before the blast. A new press: G_BlastShieldThink)
+		&& (pm->ps->weaponTime > 0
+			|| !(pm->cmd.buttons & (BUTTON_ATTACK | BUTTON_ALT_ATTACK | BUTTON_BLOCK))) ? qtrue : qfalse;
+}
+
 static void PM_TorsoAgainstWind(void)
 {
 	const qboolean brace = PM_WindBraceTest();
@@ -54154,7 +54693,7 @@ static void PM_TorsoAgainstWind(void)
 		{
 			PM_SetSaberMove(LS_READY);
 		}
-		else if (pm->ps->weapon == WP_MELEE)
+		else if (pm->ps->weapon == WP_MELEE || pm->ps->weapon == WP_NONE) // (an NPC with empty hands)
 		{
 			PM_StartTorsoAnim(pm->ps->legsAnim);
 		}
@@ -54422,6 +54961,496 @@ extern int pm_irandCount; // bg_saber.c PM_irand_timesync
 static void PM_RepulseHover(void);
 static void PM_AdjustAngleForWallGrab(playerState_t* ps, usercmd_t* ucmd);
 
+// SP's level 1 pose of protect, absorb, rage, seeing and projection (WP_PowerPose), and in missions the moment after a grip has
+// let go of him (WP_ChokeEnd): he does nothing else until it is over. With SP's moves a player who is being knocked back can't
+// do anything at all, whatever pose he is in (SP: ClientThink_real; the NPCs there too)
+qboolean BG_InForcePose(const playerState_t* ps)
+{
+	if (ps->pm_time <= 0 || !(ps->pm_flags & PMF_TIME_KNOCKBACK))
+	{
+		return qfalse;
+	}
+	if (bg_spMoves && ps->clientNum < MAX_CLIENTS)
+	{
+		return qtrue;
+	}
+	if (ps->torsoTimer <= 0)
+	{
+		return qfalse;
+	}
+	switch (BG_UnstyleAnim(ps->torsoAnim))
+	{
+	case BOTH_FORCE_PROTECT:
+	case BOTH_FORCE_ABSORB:
+	case BOTH_FORCE_RAGE:
+	case BOTH_FORCE_DRAIN_HOLD:
+		return qtrue;
+	case BOTH_CHOKE1:
+	case BOTH_CHOKE3:
+	case BOTH_CHOKE4:
+		return bg_spForce;
+	default:
+		return qfalse;
+	}
+}
+
+// SP's PM_AdjustAnglesForSpinningFlip: the leap over the enemy turns him half round, from 0.3 to 1.4 seconds of its clip, so he
+// faces the enemy again as he comes down. SP also keeps him going the way he leapt until shortly before the clip ends.
+static void PM_SpinningFlip(void)
+{
+	const float spin_start = 300.0f, spin_end = 1400.0f, spin_amt = 180.0f;
+
+	if (pm->ps->legsAnim != BOTH_JUMPFLIPSTABDOWN && pm->ps->legsAnim != BOTH_JUMPFLIPSLASHDOWN1)
+	{
+		return;
+	}
+	const float elapsed = (float)(BG_AnimLength(pm_entSelf->localAnimIndex, (animNumber_t)pm->ps->legsAnim) - pm->ps->legsTimer);
+	const float turned = spin_amt * (Com_Clamp(spin_start, spin_end, elapsed) - spin_start) / (spin_end - spin_start);
+	const float leap_yaw = pm->ps->viewangles[YAW] - turned; // SP's ent->angle, how he faced when he leapt
+
+	if (elapsed >= spin_start && elapsed <= spin_end)
+	{
+		// (pml.msec is only set further down)
+		const float next = Com_Clamp(spin_start, spin_end, elapsed + Com_Clampi(1, 200, pm->cmd.serverTime - pm->ps->commandTime));
+
+		pm->ps->viewangles[YAW] = leap_yaw + spin_amt * (next - spin_start) / (spin_end - spin_start);
+		PM_SetPMViewAngle(pm->ps, pm->ps->viewangles, &pm->cmd);
+	}
+	if (pm->ps->legsTimer > 300 && (bg_spMoves || pm->ps->clientNum >= MAX_CLIENTS))
+	{
+		vec3_t push_dir;
+		const vec3_t push_angles = { 0, leap_yaw, 0 };
+
+		AngleVectors(push_angles, push_dir, NULL, NULL);
+		if (DotProduct(pm->ps->velocity, push_dir) < 100)
+		{
+			VectorMA(pm->ps->velocity, 10, push_dir, pm->ps->velocity);
+		}
+	}
+}
+
+// SP's PM_AdjustAnglesForBackAttack: a player who strikes behind him can't look round, and the backstab keeps
+// his back to his enemy
+static void PM_BackAttackView(void)
+{
+	if (pm->ps->clientNum >= MAX_CLIENTS
+		|| pm->ps->saberMove != LS_A_BACK && pm->ps->saberMove != LS_A_BACK_CR && pm->ps->saberMove != LS_A_BACKSTAB
+		&& pm->ps->saberMove != LS_A_BACKSTAB_B
+		|| !PM_InAnimForSaberMove(pm->ps->torsoAnim, pm->ps->saberMove))
+	{
+		return;
+	}
+	if (pm->ps->saberMove == LS_A_BACKSTAB)
+	{
+		const pmEnemy_t* foe = PM_Enemy();
+
+		if (foe)
+		{
+			vec3_t enemy_behind_dir;
+
+			VectorSubtract(pm->ps->origin, foe->currentOrigin, enemy_behind_dir);
+			pm->ps->viewangles[YAW] += Com_Clamp(-1, 1, AngleSubtract(vectoyaw(enemy_behind_dir), pm->ps->viewangles[YAW]));
+		}
+	}
+	PM_SetPMViewAngle(pm->ps, pm->ps->viewangles, &pm->cmd);
+}
+
+// ---- What a clip does with his keys (SP: G_CheckClampUcmd) -------------------------------------------------------------------
+// Which special clip keeps him where he stands, which carries him forwards or leaps, and when he can't look round: SP's rules,
+// for every NPC and for players where SP's rules for moves count. The older tests in PmoveSingle, PM_MoveForKata and
+// PM_CmdForSaberMoves are for the other players. As in SP this comes behind BG_AdjustClientSpeed: how fast he may go is worked out
+// by the keys he really holds.
+
+static void PM_NoKeys(void)
+{
+	pm->cmd.forwardmove = pm->cmd.rightmove = pm->cmd.upmove = 0;
+}
+
+static void PM_LockView(void)
+{
+	PM_SetPMViewAngle(pm->ps, pm->ps->viewangles, &pm->cmd);
+}
+
+// how long a clip has been playing (msec)
+static int PM_ClipElapsed(const int anim, const int timer)
+{
+	return PM_AnimLength((animNumber_t)anim) - timer;
+}
+
+// the clip leaps, if his feet are on the ground
+static void PM_ClipLeap(const float up)
+{
+	if (pm->ps->groundEntityNum == ENTITYNUM_NONE)
+	{
+		return;
+	}
+	pm->ps->velocity[2] = up;
+	PM_SetForceJumpZStart(pm->ps->origin[2]); //so we don't take damage if we land at same height
+	pm->ps->pm_flags |= PMF_JUMPING;
+	PM_AddEvent(EV_JUMP);
+#ifdef _GAME
+	G_Sound(&g_entities[pm->ps->clientNum], CHAN_BODY, G_SoundIndex(pm->ps->fd.forcePowerLevel[FP_LEVITATION] < FORCE_LEVEL_3
+		? "sound/weapons/force/jumpsmall.mp3" : "sound/weapons/force/jump.mp3"));
+#endif
+}
+
+// the leaps and somersaults: they ask for the legs' clip and the saber move
+static void PM_LeapingClipKeys(void)
+{
+	playerState_t* ps = pm->ps;
+	const int legs = ps->legsAnim, move = ps->saberMove;
+
+	if (move == LS_A_LUNGE)
+	{
+		//can't move during lunge
+		pm->cmd.rightmove = pm->cmd.upmove = 0;
+		pm->cmd.forwardmove = ps->legsTimer > 500 ? 127 : 0;
+	}
+
+	if (move == LS_A_JUMP_T__B_)
+	{
+		//can't move during leap
+		if (ps->groundEntityNum != ENTITYNUM_NONE)
+		{
+			//hit the ground
+			pm->cmd.forwardmove = 0;
+		}
+		pm->cmd.rightmove = pm->cmd.upmove = 0;
+	}
+
+	if (move == LS_A_BACKFLIP_ATK && legs == BOTH_JUMPATTACK7)
+	{
+		//backflip attack
+		if (ps->legsTimer > 800 //not at end
+			&& PM_ClipElapsed(legs, ps->legsTimer) >= 400 //not in beginning
+			&& ps->groundEntityNum != ENTITYNUM_NONE)
+		{
+			//middle of anim: push backwards some, and jump
+			const vec3_t back_angles = { 0, ps->viewangles[YAW] + 180, 0 };
+			vec3_t back_dir;
+
+			AngleVectors(back_angles, back_dir, NULL, NULL);
+			VectorScale(back_dir, 100, ps->velocity);
+			PM_ClipLeap(180);
+			ps->pm_flags |= PMF_SLOW_MO_FALL;
+		}
+		PM_NoKeys();
+	}
+
+	if ((legs == BOTH_JUMPATTACK6 || legs == BOTH_JUMPATTACK6_GRIEV) && ps->legsTimer > 0)
+	{
+		const int elapsed = PM_ClipElapsed(legs, ps->legsTimer);
+
+		PM_NoKeys();
+		//FIXME: don't slide off people/obstacles?
+		if (ps->legsTimer >= 100 && elapsed >= 250)
+		{
+			//middle of anim: push forward
+			pm->cmd.forwardmove = 127;
+		}
+		if (ps->legsTimer >= 900 && elapsed >= 950 || ps->legsTimer >= 1600 && elapsed >= 400)
+		{
+			//one of the two jumps
+			PM_ClipLeap(250);
+		}
+	}
+
+	if (legs == BOTH_BUTTERFLY_FL1 && move == LS_JUMPATTACK_STAFF_LEFT
+		|| legs == BOTH_BUTTERFLY_FR1 && move == LS_JUMPATTACK_STAFF_RIGHT
+		|| legs == BOTH_BUTTERFLY_RIGHT && move == LS_BUTTERFLY_RIGHT
+		|| legs == BOTH_BUTTERFLY_LEFT && move == LS_BUTTERFLY_LEFT)
+	{
+		//forward flip/spin attack
+		PM_NoKeys();
+		//FIXME: don't slide off people/obstacles?
+		if (legs != BOTH_BUTTERFLY_LEFT && legs != BOTH_BUTTERFLY_RIGHT
+			&& ps->legsTimer >= 100 && PM_ClipElapsed(legs, ps->legsTimer) >= 250)
+		{
+			//middle of anim: push forward
+			pm->cmd.forwardmove = 127;
+		}
+		if (ps->legsTimer >= 1700 && ps->legsTimer < 1800)
+		{
+			//one of the two jumps
+			PM_ClipLeap(250);
+		}
+	}
+
+	if (legs == BOTH_A7_SOULCAL && BG_StaffKataInPlace(pm->animations, legs) && PM_ComboRootMotion(qtrue))
+	{
+		// a style's own staff kata (Starkiller's) goes by its own table: no push forward, no jump, no roll out of it
+	}
+	else if (legs == BOTH_A7_SOULCAL && move == LS_STAFF_SOULCAL && BG_StaffKataInPlace(pm->animations, legs))
+	{
+		// or it stands in place
+		PM_NoKeys();
+	}
+	else if (legs == BOTH_A7_SOULCAL && move == LS_STAFF_SOULCAL)
+	{
+		//forward spinning staff attack
+		pm->cmd.upmove = 0;
+		if (PM_CanRollFromSoulCal(ps))
+		{
+			pm->cmd.upmove = -127;
+		}
+		else
+		{
+			//FIXME: don't slide off people/obstacles?
+			pm->cmd.rightmove = 0;
+			pm->cmd.forwardmove = ps->legsTimer >= 2750 ? 64 : 0; //push forward, not at end
+		}
+		if (ps->legsTimer >= 2650 && ps->legsTimer < 2850)
+		{
+			//the jump
+			PM_ClipLeap(250);
+		}
+	}
+}
+
+// the special attacks that walk him forwards, at a pace of their own
+static void PM_WalkingKataKeys(const qboolean push)
+{
+	PM_NoKeys();
+	if (push)
+	{
+		pm->cmd.forwardmove = 64;
+		pm->ps->speed = 200;
+	}
+}
+
+// the others: only the first rule that fits counts
+static void PM_SpecialClipKeys(void)
+{
+	playerState_t* ps = pm->ps;
+	const int legs = ps->legsAnim, torso = ps->torsoAnim, move = ps->saberMove;
+	const int elapsed = PM_ClipElapsed(torso, ps->torsoTimer);
+
+	if (torso == BOTH_A6_FB || torso == BOTH_A6_LR)
+	{
+		//can't turn or move during dual attack
+		PM_LockView();
+		PM_NoKeys();
+	}
+	else if (legs == BOTH_ROLL_STAB)
+	{
+		PM_LockView();
+		PM_NoKeys();
+		if (ps->legsTimer)
+		{
+			pm->cmd.upmove = -127;
+		}
+	}
+	else if (PM_SuperBreakLoseAnim(torso))
+	{
+		PM_LockView();
+		PM_NoKeys();
+		if (legs == BOTH_LK_DL_ST_T_SB_1_L)
+		{
+			//kicked backwards
+			PM_CmdForRoll(ps, legs, &pm->cmd);
+			ps->speed = 400;
+		}
+	}
+	else if (torso == BOTH_FORCE_DRAIN_GRAB_START || torso == BOTH_FORCE_DRAIN_GRAB_HOLD || torso == BOTH_FORCE_DRAIN_GRAB_END
+		|| legs == BOTH_FORCE_DRAIN_GRABBED)
+	{
+		//can't turn or move
+		PM_NoKeys();
+		PM_LockView();
+	}
+	else if (move == LS_A_BACK || move == LS_A_BACK_CR || move == LS_A_BACKSTAB)
+	{
+		//can't move or turn during back attacks (PM_BackAttackView)
+		pm->cmd.forwardmove = pm->cmd.rightmove = 0;
+	}
+	else if (torso == BOTH_A6_SABERPROTECT)
+	{
+		//in the dual spin thing
+		PM_NoKeys();
+		PM_ComboRootMotion(qtrue); // (Starkiller's own goes forward by its table, the others stay where they are)
+		if (ps->torsoTimer)
+		{
+			//flatten and lock our angles
+			ps->viewangles[PITCH] = 0;
+			PM_LockView();
+		}
+	}
+	else if (torso == BOTH_A6_SABERPROTECT_GRIEV || torso == BOTH_STABDOWN_WINDU || torso == BOTH_SMASHDOWN_SINGLE
+		|| torso == BOTH_SMASHDOWN_DUAL || torso == BOTH_SMASHDOWN_STAFF || torso == BOTH_A1_SPECIAL_YODA)
+	{
+		PM_NoKeys();
+	}
+	else if (PM_ComboRootMotion(qtrue))
+	{
+		//a style's BF2 combo special: the body goes the way the original went, not JKA's pushes below
+	}
+	else if (legs == BOTH_A3_SPECIAL || legs == BOTH_A3_SPECIAL_JKA)
+	{
+		PM_WalkingKataKeys(elapsed >= 350 && elapsed < 1500 ? qtrue : qfalse);
+	}
+	else if (legs == BOTH_A2_SPECIAL)
+	{
+		PM_WalkingKataKeys(ps->legsTimer > 200 && (elapsed < 750 || elapsed >= 1650 && elapsed < 2400) ? qtrue : qfalse);
+	}
+	else if ((legs == BOTH_A1_SPECIAL || legs == BOTH_A1_SPECIAL_JKA || legs == BOTH_A1_SPECIAL_YODA)
+		&& (pm->cmd.forwardmove || pm->cmd.rightmove || VectorCompare(ps->moveDir, vec3_origin) && ps->speed > 0))
+	{
+		//moving during full-body fast special: don't hold this legsAnim, allow them to run
+		ps->legsTimer = 0;
+	}
+	else if (legs == BOTH_FLIP_LAND)
+	{
+		PM_NoKeys();
+		if (elapsed > 600 && elapsed < 800 && ps->groundEntityNum != ENTITYNUM_NONE)
+		{
+			//jump - FIXME: how do we stop double-jumps?
+			ps->pm_flags |= PMF_JUMP_HELD;
+			ps->groundEntityNum = ENTITYNUM_NONE;
+			PM_SPJumpZStart(ps->origin[2]);
+			ps->velocity[2] = JUMP_VELOCITY;
+			PM_AddEvent(EV_JUMP);
+		}
+	}
+	else if (PM_SuperBreakWinAnim(torso) && ps->torsoTimer)
+	{
+		//can't move or turn
+		PM_NoKeys();
+		PM_LockView();
+	}
+	else if (legs == BOTH_PULL_IMPALE_STAB || legs == BOTH_GRAPPLE_FIRE || legs == BOTH_GRAPPLE_FIRE_GALEN || PM_MeleeblockAnim(torso))
+	{
+		//can't move during a pull stab, nor while he blocks with his fists
+		PM_NoKeys();
+	}
+	else if (!in_camera && ps->clientNum >= MAX_CLIENTS && !PM_ControlledByPlayer()
+		&& PM_SaberInMassiveBounce(torso) && ps->torsoTimer)
+	{
+		//npc can't move or turn
+		PM_NoKeys();
+		PM_LockView();
+	}
+	else if (ps->legsTimer > 0 && PM_Is_A_Dash_Anim(legs))
+	{
+		pm->cmd.upmove = 0;
+	}
+}
+
+// cartwheels and butterflies carry him to their side
+static void PM_CartwheelKeys(void)
+{
+	const int legs = pm->ps->legsAnim;
+
+	if (PM_InCartwheel(legs) && pm->ps->legsTimer > 100)
+	{
+		//can't keep moving in cartwheel
+		PM_NoKeys();
+		switch (legs)
+		{
+		case BOTH_ARIAL_LEFT:
+		case BOTH_CARTWHEEL_LEFT:
+			pm->cmd.rightmove = -127;
+			break;
+		case BOTH_ARIAL_RIGHT:
+		case BOTH_CARTWHEEL_RIGHT:
+			pm->cmd.rightmove = 127;
+			break;
+		case BOTH_ARIAL_F1:
+			pm->cmd.forwardmove = 127;
+			break;
+		default:
+			break;
+		}
+	}
+	if ((legs == BOTH_BUTTERFLY_LEFT || legs == BOTH_BUTTERFLY_RIGHT) && pm->ps->legsTimer > 100)
+	{
+		PM_NoKeys();
+		if (pm->ps->legsTimer > 450)
+		{
+			pm->cmd.rightmove = legs == BOTH_BUTTERFLY_LEFT ? -127 : 127;
+		}
+	}
+}
+
+// SP's PM_AdjustAnglesForStabDown: who stabs at somebody on the floor goes to him, as fast as it takes, and turns to him
+static void PM_StabDownKeys(void)
+{
+	playerState_t* ps = pm->ps;
+	const int legs = ps->legsAnim, torso = ps->torsoAnim;
+
+	if (torso != BOTH_STABDOWN && torso != BOTH_STABDOWN_STAFF && torso != BOTH_STABDOWN_DUAL || !ps->torsoTimer)
+	{
+		return;
+	}
+	const int elapsed = PM_ClipElapsed(torso, ps->torsoTimer);
+	const pmEnemy_t* enemy = PM_Enemy();
+
+	PM_NoKeys();
+	ps->speed = 150;
+	if (enemy)
+	{
+		//none if right next to him (so we don't slide off!)
+		const float dist = DistanceHorizontal(enemy->currentOrigin, ps->origin);
+
+		ps->speed = dist > enemy->maxs[0] * 1.5f + pm->maxs[0] * 1.5f ? (int)(dist * 2.0f) : 0;
+	}
+	switch (legs)
+	{
+	case BOTH_STABDOWN:
+	case BOTH_STABDOWN_DUAL:
+		if (elapsed >= 300 && elapsed < 900)
+		{
+			pm->cmd.forwardmove = 127;
+		}
+		break;
+	case BOTH_STABDOWN_STAFF:
+		if (elapsed > 400 && elapsed < 950)
+		{
+			pm->cmd.forwardmove = 127;
+		}
+		break;
+	default:
+		break;
+	}
+	// (by the clip alone, that is what his own client knows of the other)
+	if (enemy && enemy->client && (BG_KnockDownAnim(enemy->client->ps.legsAnim) || enemy->client->ps.legsAnim == BOTH_RELEASED
+		|| PM_GetupAnimNoMove(enemy->client->ps.legsAnim)))
+	{
+		//still on the ground or getting straight up: aim at the enemy
+		vec3_t enemy_dir;
+
+		VectorSubtract(enemy->currentOrigin, ps->origin, enemy_dir);
+		const float yaw_error = AngleNormalize180(vectoyaw(enemy_dir) - ps->viewangles[YAW]);
+
+		pm->cmd.angles[YAW] = ANGLE2SHORT(AngleNormalize180(ps->viewangles[YAW] + Com_Clamp(-1.0f, 1.0f, yaw_error)))
+			- ps->delta_angles[YAW];
+		pm->cmd.angles[PITCH] = ANGLE2SHORT(ps->viewangles[PITCH]) - ps->delta_angles[PITCH];
+	}
+	else
+	{
+		//can't turn
+		PM_LockView();
+	}
+}
+
+static void PM_ClipKeys(void)
+{
+	if (PM_IsCreatureOf(CLASS_PROTOCOL, BCLASS_PROTOCOL) || PM_IsCreatureOf(CLASS_R2D2, BCLASS_R2D2)
+		|| PM_IsCreatureOf(CLASS_R5D2, BCLASS_R5D2) || PM_IsCreatureOf(CLASS_GONK, BCLASS_GONK)
+		|| PM_IsCreatureOf(CLASS_MOUSE, BCLASS_MOUSE))
+	{
+		//these droids *cannot* strafe (looks bad)
+		pm->cmd.rightmove = 0;
+	}
+	if (BG_InRoll(pm->ps, pm->ps->legsAnim))
+	{
+		return; // (PM_CmdForRoll: a roll has the last word)
+	}
+	PM_LeapingClipKeys();
+	PM_SpecialClipKeys();
+	PM_CartwheelKeys();
+	PM_StabDownKeys();
+}
+
 static void PmoveSingle(pmove_t* pmove)
 {
 	qboolean stiffenedUp = qfalse;
@@ -54487,6 +55516,7 @@ static void PmoveSingle(pmove_t* pmove)
 	gPMDoSlowFall = PM_DoSlowFall();
 
 	PM_LedgeFastFlag();
+	PM_SlowSwingFlags();
 	PM_SaberBlasterFilterCmd(); // SS_BLASTER
 	PM_CheckGunnerAimRelease(); // the aiming camera goes when walk + block are let go (2026-10-31)
 
@@ -54508,9 +55538,12 @@ static void PmoveSingle(pmove_t* pmove)
 		}
 	}
 
-	// (2026-12-23) an actor of a cutscene goes where his script sends him, whatever animation it gives him, as SP: there only
-	// the end of a super break holds him. He stood still through a step back from a saber lock and through a leap
-	const qboolean sceneActor = in_camera && pm->ps->clientNum >= MAX_CLIENTS ? qtrue : qfalse;
+	// SP's rules for the keys of whoever plays a special clip (PM_ClipKeys, further down): every NPC, an actor of a cutscene
+	// too, and players where SP's rules for moves count. The older tests here are for the other players
+	const qboolean spClips = PM_SPMoves();
+
+	PM_SpinningFlip();
+	PM_BackAttackView();
 
 	if (pm->ps->pm_type == PM_FLOAT)
 	{
@@ -54521,50 +55554,24 @@ static void PmoveSingle(pmove_t* pmove)
 	{
 		stiffenedUp = qtrue;
 	}
-	else if (!sceneActor && (PM_SaberLockBreakAnim(pm->ps->legsAnim)
+	else if (!spClips && (PM_SaberLockBreakAnim(pm->ps->legsAnim)
 		|| PM_SaberLockBreakAnim(pm->ps->torsoAnim))
-		|| sceneActor && (PM_SuperBreakLoseAnim(pm->ps->torsoAnim) || PM_SuperBreakWinAnim(pm->ps->torsoAnim))
 		|| pm->ps->saberLockTime >= pm->cmd.serverTime)
 	{
 		//can't move or turn
 		stiffenedUp = qtrue;
 		PM_SetPMViewAngle(pm->ps, pm->ps->viewangles, &pm->cmd);
 	}
-	else if (pm->ps->saberMove == LS_A_BACK || pm->ps->saberMove == LS_A_BACK_CR ||
+	else if (!spClips && (pm->ps->saberMove == LS_A_BACK || pm->ps->saberMove == LS_A_BACK_CR ||
 		pm->ps->saberMove == LS_A_BACKSTAB || pm->ps->saberMove == LS_A_BACKSTAB_B ||
 		pm->ps->saberMove == LS_A_FLIP_STAB || pm->ps->saberMove == LS_A_FLIP_SLASH ||
 		pm->ps->saberMove == LS_DUAL_LR || pm->ps->saberMove == LS_DUAL_FB
 		// SS_BLASTER (2026-10-31): its jump attack is the flip-over stab: the same turn in the air
-		|| pm->ps->saberMove == LS_A_JUMP_T__B_ && pm->ps->legsAnim == BOTH_JUMPFLIPSTABDOWN)
+		|| pm->ps->saberMove == LS_A_JUMP_T__B_ && pm->ps->legsAnim == BOTH_JUMPFLIPSTABDOWN))
 	{
-		// this pmove's step: pml.frametime is only set further down, so it still held the previous pmove's - on the
-		// server often a bot's or an NPC's (50 ms). The server turned the flip about three times as fast as the
-		// client's prediction (16 ms steps), and the camera jumped back at every snapshot.
-		const float flipTurnStep = Com_Clampi(1, 200, pm->cmd.serverTime - pm->ps->commandTime) * 0.001f;
-
-		if (pm->ps->fd.saberAnimLevel == SS_FAST || pm->ps->fd.saberAnimLevel == SS_TAVION)
-		{
-			if (pm->ps->legsAnim == BOTH_JUMPFLIPSTABDOWN)
-			{ //flipover fast stance attack
-				if (pm->ps->legsTimer < 1600 && pm->ps->legsTimer > 900)
-				{
-					pm->ps->viewangles[YAW] += flipTurnStep * 180.0f;
-					PM_SetPMViewAngle(pm->ps, pm->ps->viewangles, &pm->cmd);
-				}
-			}
-		}
-		else
-		{
-			if ((pm->ps->legsAnim == BOTH_JUMPFLIPSTABDOWN && pm->ps->legsTimer < 1600 && pm->ps->legsTimer > 1150)
-				|| (pm->ps->legsAnim == BOTH_JUMPFLIPSLASHDOWN1 && pm->ps->legsTimer < 1600 && pm->ps->legsTimer > 900))
-			{ //flipover medium stance attack
-				pm->ps->viewangles[YAW] += flipTurnStep * 180.0f;
-				PM_SetPMViewAngle(pm->ps, pm->ps->viewangles, &pm->cmd);
-			}
-		}
 		stiffenedUp = qtrue;
 	}
-	else if (!sceneActor && (pm->ps->legsAnim == BOTH_A2_STABBACK1 ||
+	else if (!spClips && (pm->ps->legsAnim == BOTH_A2_STABBACK1 ||
 		pm->ps->legsAnim == BOTH_A2_STABBACK1B ||
 		pm->ps->legsAnim == BOTH_ATTACK_BACK ||
 		pm->ps->legsAnim == BOTH_CROUCHATTACKBACK1 ||
@@ -54575,7 +55582,7 @@ static void PmoveSingle(pmove_t* pmove)
 	{
 		stiffenedUp = qtrue;
 	}
-	else if (pm->ps->legsAnim == BOTH_ROLL_STAB)
+	else if (!spClips && pm->ps->legsAnim == BOTH_ROLL_STAB)
 	{
 		stiffenedUp = qtrue;
 		PM_SetPMViewAngle(pm->ps, pm->ps->viewangles, &pm->cmd);
@@ -54597,10 +55604,10 @@ static void PmoveSingle(pmove_t* pmove)
 	{
 		stiffenedUp = qtrue;
 	}
-	else if (pm->ps->saberMove == LS_STABDOWN_DUAL ||
+	else if (!spClips && (pm->ps->saberMove == LS_STABDOWN_DUAL ||
 		pm->ps->saberMove == LS_STABDOWN_STAFF ||
 		pm->ps->saberMove == LS_STABDOWN_BACKHAND ||
-		pm->ps->saberMove == LS_STABDOWN)
+		pm->ps->saberMove == LS_STABDOWN))
 	{
 		//FIXME: need to only move forward until we bump into our target...?
 		if (pm->ps->legsTimer < 800)
@@ -54620,12 +55627,34 @@ static void PmoveSingle(pmove_t* pmove)
 	else if (pm->ps->saberMove == LS_PULL_ATTACK_STAB || pm->ps->saberMove == LS_PULL_ATTACK_SWING)
 	{
 		stiffenedUp = qtrue;
+		if (bg_spForce && pm->ps->fd.saberAnimLevel <= SS_STRONG)
+		{
+			PM_SetPMViewAngle(pm->ps, pm->ps->viewangles, &pm->cmd); // SP (G_PullAttack). Tavion's lunge is the same stab, there he may look about
+		}
 	}
-	else if (PM_SaberInKata(pm->ps->saberMove) ||
+	else if (MD_FourArmSpinAnim(pm->ps->torsoAnim))
+	{
+		// (2026-12-26) he moves as he likes (PM_FourArmSpinCmd)
+	}
+	else if (!spClips && (PM_SaberInKata(pm->ps->saberMove) ||
 		PM_InKataAnim(pm->ps->torsoAnim) ||
-		PM_InKataAnim(pm->ps->legsAnim))
+		PM_InKataAnim(pm->ps->legsAnim)))
 	{
 		PM_MoveForKata(&pm->cmd);
+	}
+	else if (MD_BodyTauntAnim(pm->ps->torsoAnim) && PM_TauntsWithLegs())
+	{
+		// (2026-12-27) he moves in his taunts, only the legs change (PM_TauntLegs); what he does next ends them
+		if (pm->ps->torsoAnim != BOTH_GRIEV4_INTRO && (pm->cmd.upmove || pm->cmd.buttons & (BUTTON_ATTACK | BUTTON_ALT_ATTACK
+			| BUTTON_FORCEPOWER | BUTTON_FORCEGRIP | BUTTON_FORCE_LIGHTNING | BUTTON_FORCE_DRAIN | BUTTON_BLOCK | BUTTON_KICK
+			| BUTTON_USE | BUTTON_DASH)))
+		{
+			pm->ps->torsoTimer = 0;
+			if (pm->ps->legsAnim == pm->ps->torsoAnim)
+			{
+				pm->ps->legsTimer = 0;
+			}
+		}
 	}
 	else if (BG_FullBodyTauntAnim(pm->ps->legsAnim))
 	{
@@ -54706,10 +55735,10 @@ static void PmoveSingle(pmove_t* pmove)
 		pm->cmd.forwardmove = 0;
 		pm->cmd.buttons = 0;
 	}
-	else if (BG_UnstyleAnim(pm->ps->legsAnim) == BOTH_FORCELAND1 ||
+	else if (!spClips && (BG_UnstyleAnim(pm->ps->legsAnim) == BOTH_FORCELAND1 ||
 		pm->ps->legsAnim == BOTH_FORCELANDBACK1 ||
 		pm->ps->legsAnim == BOTH_FORCELANDRIGHT1 ||
-		pm->ps->legsAnim == BOTH_FORCELANDLEFT1)
+		pm->ps->legsAnim == BOTH_FORCELANDLEFT1))
 	{
 		//can't move while in a force land
 		stiffenedUp = qtrue;
@@ -54734,7 +55763,7 @@ static void PmoveSingle(pmove_t* pmove)
 			//stop the anim
 			if (pm->ps->torsoAnim == PLAYER_SURRENDER_START)
 			{
-				PM_SetAnim(SETANIM_TORSO, PLAYER_SURRENDER_STOP, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+				PM_SetAnim(SETANIM_BOTH, PLAYER_SURRENDER_STOP, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 			}
 			else
 			{
@@ -54770,7 +55799,7 @@ static void PmoveSingle(pmove_t* pmove)
 		pm->cmd.forwardmove = 0;
 		pm->cmd.buttons = 0;
 	} //stiffenedup
-	else if (!in_camera && (PM_SaberInAttack(pm->ps->saberMove)
+	else if (!spClips && !in_camera && (PM_SaberInAttack(pm->ps->saberMove)
 		|| PM_SaberInSpecialAttack(pm->ps->torsoAnim)
 		|| PM_SpinningSaberAnim(pm->ps->legsAnim)
 		|| PM_SaberInStart(pm->ps->saberMove)
@@ -54804,11 +55833,7 @@ static void PmoveSingle(pmove_t* pmove)
 			|| pm->cmd.forwardmove)
 		{
 			//stop the anim
-			if (pm->ps->torsoAnim == BOTH_COWER1_START)
-			{
-				PM_SetAnim(SETANIM_BOTH, BOTH_COWER1_STOP, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-			}
-			else if (pm->ps->torsoAnim == BOTH_COWER1)
+			if (pm->ps->torsoAnim == BOTH_COWER1)
 			{
 				PM_SetAnim(SETANIM_BOTH, BOTH_COWER1_STOP, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 			}
@@ -54826,13 +55851,6 @@ static void PmoveSingle(pmove_t* pmove)
 					pm->ps->legsTimer = 100;
 				}
 			}
-			if (pm->ps->torsoAnim == BOTH_COWER1_START)
-			{
-				if (pm->ps->torsoTimer < 100)
-				{
-					pm->ps->legsTimer = 100;
-				}
-			}
 			if (pm->ps->legsTimer > 0 || pm->ps->torsoTimer > 0)
 			{
 				stiffenedUp = qtrue;
@@ -54844,7 +55862,7 @@ static void PmoveSingle(pmove_t* pmove)
 			}
 		}
 	}
-	else if (pm->ps->torsoAnim == BOTH_COWER1_STOP && pm->ps->torsoTimer > 0)
+	else if (pm->ps->legsAnim == BOTH_COWER1_STOP && pm->ps->legsTimer > 0)
 	{
 		stiffenedUp = qtrue;
 		PM_SetPMViewAngle(pm->ps, pm->ps->viewangles, &pm->cmd);
@@ -54854,11 +55872,11 @@ static void PmoveSingle(pmove_t* pmove)
 		pm->cmd.buttons = 0;
 	}
 	// END EMOTE
-	else if (pm->ps->saberMove == LS_GRIEVOUS_SPECIAL || pm->ps->legsAnim == BOTH_GRIEVOUS_SPIN)
+	else if (!spClips && (pm->ps->saberMove == LS_GRIEVOUS_SPECIAL || pm->ps->legsAnim == BOTH_GRIEVOUS_SPIN))
 	{
 		stiffenedUp = qtrue;
 	}
-	else if (pm->ps->legsAnim == BOTH_GRIEVOUS_LUNGE)
+	else if (!spClips && pm->ps->legsAnim == BOTH_GRIEVOUS_LUNGE)
 	{
 		pm->cmd.rightmove = 0;
 		pm->cmd.upmove = 0;
@@ -54873,7 +55891,7 @@ static void PmoveSingle(pmove_t* pmove)
 		PM_SetPMViewAngle(pm->ps, pm->ps->viewangles, &pm->cmd);
 	}
 
-	if (pm->ps->saberMove == LS_A_LUNGE)
+	if (!spClips && pm->ps->saberMove == LS_A_LUNGE)
 	{
 		//can't move during lunge
 		pm->cmd.rightmove = pm->cmd.upmove = 0;
@@ -54887,7 +55905,7 @@ static void PmoveSingle(pmove_t* pmove)
 		}
 	}
 
-	if (pm->ps->saberMove == LS_A_JUMP_T__B_ || pm->ps->saberMove == LS_A_JUMP_PALP_)
+	if (!spClips && (pm->ps->saberMove == LS_A_JUMP_T__B_ || pm->ps->saberMove == LS_A_JUMP_PALP_))
 	{
 		//can't move during leap
 		if (pm->ps->groundEntityNum != ENTITYNUM_NONE)
@@ -55004,7 +56022,11 @@ static void PmoveSingle(pmove_t* pmove)
 		stiffenedUp = qtrue;
 	}
 
-	if (pm->ps->weapon == WP_DISRUPTOR && pm->ps->weaponstate == WEAPON_CHARGING_ALT)
+	if (PM_SPScope())
+	{
+		// (as SP: he moves freely, that puts the scope down: PM_AdjustAttackStates)
+	}
+	else if (pm->ps->weapon == WP_DISRUPTOR && pm->ps->weaponstate == WEAPON_CHARGING_ALT)
 	{
 		//not allowed to move while charging the disruptor
 		if (pm->cmd.forwardmove ||
@@ -55027,11 +56049,43 @@ static void PmoveSingle(pmove_t* pmove)
 		}
 	}
 
+	// SP (G_CheckClampUcmd): who stands still while he uses the Force
+	if (BG_InForcePose(pm->ps))
+	{
+		stiffenedUp = qtrue;
+		pm->cmd.buttons = 0;
+	}
+	else if (pm->ps->fd.forcePowersActive & 1 << FP_REPULSE && pm->ps->torsoAnim == BOTH_FORCE_PROTECT_FAST
+		|| (PM_SPForce() || pm->ps->fd.forcePowersActive & 1 << FP_REPULSE)
+			&& pm->ps->torsoTimer > 0 && BG_UnstyleAnim(pm->ps->torsoAnim) == BOTH_FORCE_REPULSE)
+	{
+		// a repulse, while he gathers it and when it goes off, in missions a push in the air too: he doesn't turn either
+		stiffenedUp = qtrue;
+		PM_SetPMViewAngle(pm->ps, pm->ps->viewangles, &pm->cmd);
+	}
+	else if (PM_SPForce() && pm->ps->fd.forcePowersActive & 1 << FP_DRAIN)
+	{
+		stiffenedUp = qtrue;
+		pm->cmd.buttons &= ~(BUTTON_ATTACK | BUTTON_ALT_ATTACK);
+	}
+
 	if (stiffenedUp)
 	{
 		pm->cmd.forwardmove = 0;
 		pm->cmd.rightmove = 0;
 		pm->cmd.upmove = 0;
+	}
+	else if ((bg_spMoves || pm->ps->clientNum >= MAX_CLIENTS) && PM_GetupAnimNoMove(pm->ps->legsAnim))
+	{
+		// (SP: ClientThink_real) no sliding over the floor while he gets up
+		pm->cmd.forwardmove = 0;
+		pm->cmd.rightmove = 0;
+	}
+
+	if (PM_SPMoves() && pm->ps->leanofs)
+	{
+		// (SP: ClientThink_real) no shooting while leaning, but he can still zoom around corners
+		pm->cmd.buttons &= pm->ps->weapon == WP_DISRUPTOR ? ~BUTTON_ATTACK : ~(BUTTON_ATTACK | BUTTON_ALT_ATTACK);
 	}
 
 	if (pm->ps->fd.forceGripCripple)
@@ -55073,11 +56127,21 @@ static void PmoveSingle(pmove_t* pmove)
 		}
 	}
 
-	PM_CmdForSaberMoves(&pm->cmd);
+	if (!spClips)
+	{
+		PM_CmdForSaberMoves(&pm->cmd);
+	}
 
 	BG_AdjustClientSpeed(pm->ps, &pm->cmd, pm->cmd.serverTime);
 
-	PM_ComboRootMotion(qtrue); // a style's BF2 combo special: its own travel (BG_AdjustClientSpeed has set the speed)
+	if (spClips)
+	{
+		PM_ClipKeys();
+	}
+	else
+	{
+		PM_ComboRootMotion(qtrue); // a style's BF2 combo special: its own travel (BG_AdjustClientSpeed has set the speed)
+	}
 
 	if (pm->ps->stats[STAT_HEALTH] <= 0)
 	{
@@ -55233,9 +56297,9 @@ static void PmoveSingle(pmove_t* pmove)
 		PM_AdjustAnglesForLongJump(pm->ps, &pm->cmd);
 	}
 
-	if (pm->ps->saberMove == LS_A_LUNGE ||
+	if (!spClips && (pm->ps->saberMove == LS_A_LUNGE ||
 		pm->ps->saberMove == LS_A_BACK_CR || pm->ps->saberMove == LS_A_BACK ||
-		pm->ps->saberMove == LS_A_BACKSTAB || pm->ps->saberMove == LS_A_BACKSTAB_B)
+		pm->ps->saberMove == LS_A_BACKSTAB || pm->ps->saberMove == LS_A_BACKSTAB_B))
 	{
 		PM_SetPMViewAngle(pm->ps, pm->ps->viewangles, &pm->cmd);
 	}
@@ -55290,6 +56354,8 @@ static void PmoveSingle(pmove_t* pmove)
 		pm->cmd.rightmove = 0; //*= 0.1;
 	}
 
+	PM_FourArmSpinCmd();
+
 	if (pm->ps->pm_type == PM_SPECTATOR)
 	{
 		PM_CheckDuck();
@@ -55323,6 +56389,7 @@ static void PmoveSingle(pmove_t* pmove)
 
 	// set watertype, and waterlevel
 	PM_SetWaterLevel();
+	PM_SetWaterHeight();
 	pml.previous_waterlevel = pmove->waterlevel;
 
 	// Missions, as SP: water does not slow an NPC who is force jumping, nor does he swim. His jump out of the water got
@@ -55485,7 +56552,7 @@ static void PmoveSingle(pmove_t* pmove)
 		//on ground
 		pm->ps->fd.forceJumpZStart = 0;
 		PM_SPJumpZStart(0.0f); // (SP: jumpZStart)
-		pm->ps->pm_flags &= ~PMF_SLOW_MO_FALL; // as SP
+		pm->ps->pm_flags &= ~(PMF_JUMPING | PMF_SLOW_MO_FALL); // as SP
 	}
 
 	if (pm->ps->pm_type == PM_DEAD)
@@ -55504,6 +56571,8 @@ static void PmoveSingle(pmove_t* pmove)
 	}
 
 	PM_DropTimers();
+	PM_FourArmSpin();
+	PM_StanceClips();
 
 	if (pm_entSelf->s.NPC_class != CLASS_VEHICLE
 		&& pm->ps->m_iVehicleNum)
@@ -55526,22 +56595,11 @@ static void PmoveSingle(pmove_t* pmove)
 		pm->ps->groundEntityNum < ENTITYNUM_WORLD &&
 		pm->ps->groundEntityNum >= MAX_CLIENTS)
 	{
-		//I am a player client, not riding on a vehicle, and potentially standing on an NPC
+		//I am a player client, not riding on a vehicle, and potentially standing on one (an NPC: PM_StandingOnSomebody)
+#ifndef _CGAME
 		bgEntity_t* pEnt = PM_BGEntForNum(pm->ps->groundEntityNum);
 
-		if (pEnt && pEnt->s.eType == ET_NPC &&
-			pEnt->s.NPC_class != CLASS_VEHICLE) //don't bounce on vehicles
-		{
-			//this is actually an NPC, let's try to bounce of its head to make sure we can't just stand around on top of it.
-			if (pm->ps->velocity[2] < 270)
-			{
-				//try forcing velocity up and also force him to jump
-				pm->ps->velocity[2] = 270; //seems reasonable
-				pm->cmd.upmove = 127;
-#ifndef _CGAME
-			}
-		}
-		else if (!pm->ps->zoomMode &&
+		if (pEnt && !pm->ps->zoomMode &&
 			pm_entSelf //I exist
 			&& pEnt->m_pVehicle) //ent has a vehicle
 		{
@@ -55559,9 +56617,9 @@ static void PmoveSingle(pmove_t* pmove)
 				//it's a vehicle, see if we should get in it
 				//if land on an empty, suspended vehicle, get in it
 				pEnt->m_pVehicle->m_pVehicleInfo->Board(pEnt->m_pVehicle, pm_entSelf);
-#endif
 			}
 		}
+#endif
 	}
 
 	if (pm->ps->clientNum >= MAX_CLIENTS &&
@@ -55771,6 +56829,7 @@ static void PmoveSingle(pmove_t* pmove)
 	}
 
 	PM_SetWaterLevel();
+	PM_SetWaterHeight();
 
 	if (pm->cmd.forcesel != (byte)-1 && pm->ps->fd.forcePowersKnown & 1 << pm->cmd.forcesel)
 	{
@@ -55824,7 +56883,9 @@ static void PmoveSingle(pmove_t* pmove)
 		// a brace against the wind that goes on holds the torso too: PM_Weapon put the idle pose back on it every move and
 		// PM_TorsoAgainstWind BOTH_WIND again - a change there and back within one move restarts the clip (the torso flip),
 		// so the brace stood on its first frames
-		const qboolean windHold = !pm_gunStanceTorsoLock && pm->ps->torsoAnim == BOTH_WIND && PM_WindBraceTest() ? qtrue : qfalse;
+		// ... and so do the arms before a face when something explodes near (g_combat.c G_BlastShieldEnd)
+		const qboolean windHold = !pm_gunStanceTorsoLock && pm->ps->torsoAnim == BOTH_WIND
+			&& (PM_WindBraceTest() || PM_BlastShieldHolds()) ? qtrue : qfalse;
 		if (windHold)
 		{
 			pm_gunStanceTorsoLock = qtrue;
@@ -55844,6 +56905,9 @@ static void PmoveSingle(pmove_t* pmove)
 	}
 
 	PM_Use();
+#ifndef _CGAME
+	PM_NPCBlockedStands();
+#endif
 
 	if (!pm->ps->m_iVehicleNum &&
 		(pm->ps->clientNum < MAX_CLIENTS ||
@@ -55861,12 +56925,20 @@ static void PmoveSingle(pmove_t* pmove)
 		{
 			PM_CheckMoveBlocked(); // pressing against something he stands and his sprint ends (Bug 72)
 			pm_gunStanceTorsoLock = PM_GunStanceOn(); // (standing: the stance holds the legs)
+			pm_npcTorsoWithLegs = -1;
 			PM_Footsteps();
+#ifndef _CGAME
+			if (PM_SPNPCTorso())
+			{
+				PM_NPCTorsoAfterLegs();
+			}
+#endif
 			pm_gunStanceTorsoLock = qfalse;
 			PM_GunTorsoAfterLegs(); // SP order: a gun figure's torso pose by the legs anim of this move
-			PM_UnarmedNPCTorso(); // (and that of an NPC with empty hands)
 			PM_JetpackLandingTorsoFollow();
 			PM_GunStance(); // the stance / its idle / the shot of the weapon set, both halves (bg_gunStance)
+			PM_ThrownSaberPose(); // his arms while his thrown saber flies
+			PM_ArmsRunWithSaber();
 		}
 		// a rolling droideka's torso stays on its legs anim (game code may have set another one since the last pmove)
 		PM_DekaSyncTorso();
@@ -55875,9 +56947,19 @@ static void PmoveSingle(pmove_t* pmove)
 	{
 		PM_CheckInVehicleSaberAttackAnim();
 	}
+#ifndef _CGAME
+	PM_SaberInHand(); // did his blade light up or go out since his last move?
+#endif
 
 	// entering / leaving water splashes
 	PM_WaterEvents();
+
+#ifndef _CGAME
+	if (!pm->cmd.rightmove && !pm->cmd.forwardmove && pm->cmd.upmove <= 0 && VectorCompare(pm->ps->velocity, vec3_origin))
+	{
+		g_entities[pm->ps->clientNum].client->lastStationary = level.time;
+	}
+#endif
 
 	// DH 2026-10-26: a whole-body creature / droid player on its own skeleton (wampa, rancor...): the torso always plays
 	// the legs anim. The cgame drives its whole body (model_root) with the torso anim too, so a different torso anim
@@ -55890,13 +56972,13 @@ static void PmoveSingle(pmove_t* pmove)
 	}
 
 	// snap velocity to integer coordinates to save network bandwidth
-	// (2026-12-22) Not that of an NPC on his way over the ground, as in SP: at a walk's speed the acceleration is hardly more
-	// than the friction, half a unit a move. Rounded off, he stayed at two thirds of his speed on a way across the axes
-	// (2026-12-22) Nor of one whom a script lets sink with a small gravity (SET_GRAVITY 7): it is less than half a unit a
-	// move, rounded off he hung in the air. In md_ft_jedi's last scene Luke floated a hand over his rock
-	if (!pm->pmove_float && (pm->ps->groundEntityNum == ENTITYNUM_NONE ? !PM_NPCSinks()
-		: !(PM_NPCHasMoveDir() && pm_entSelf->s.NPC_class != CLASS_VEHICLE)))
+	// Not where SP's rules for moves count, SP never does it. A move at 125 fps takes 6.4 from a jump's speed; rounded off it
+	// was 6, so he fell slower than in SP, and how high and how long he jumped went by the frame rate. NPCs walked too slowly on
+	// a way across the axes, and one whom a script lets sink with a small gravity (SET_GRAVITY 7) hung in the air
+	if (!pm->pmove_float && !spClips)
+	{
 		trap->SnapVector(pm->ps->velocity);
+	}
 
 	if (pm->ps->pm_type == PM_JETPACK || gPMDoSlowFall || slowMoFallGravity)
 	{
@@ -55999,6 +57081,104 @@ void Pmove(pmove_t* pmove)
 	pm = outerPm;
 	pml = outerPml;
 }
+
+#ifndef SP_GAME
+// SP's rule for whoever stands on a living figure (ClientThink_real): he does not stay there. He hops off to some side, or
+// rolls off if he ducks, and the one below feels it and may fall (G_StoodUpon, g_active.c). It is done here because his own
+// client has to foresee the hop. A vehicle, a rancor and a sand creature below have rules of their own. Two players, a case
+// SP doesn't know, both fall over instead (PM_GroundTrace) as long as SP's moves are off.
+static void PM_StandingOnSomebody(void)
+{
+	playerState_t* ps = pm->ps;
+	const qboolean npc = ps->clientNum >= MAX_CLIENTS ? qtrue : qfalse;
+
+	if (ps->groundEntityNum < 0 || ps->groundEntityNum >= ENTITYNUM_WORLD || ps->fd.forceJumpCharge || ps->m_iVehicleNum)
+	{
+		return;
+	}
+
+	pm_entSelf = PM_BGEntForNum(ps->clientNum);
+	const bgEntity_t* below = PM_BGEntForNum(ps->groundEntityNum);
+
+	if (!pm_entSelf || !below
+		|| below->s.eType != ET_NPC && (below->s.eType != ET_PLAYER || !npc && !bg_spMoves)
+		|| below->s.NPC_class == CLASS_VEHICLE || below->s.NPC_class == CLASS_RANCOR
+		|| below->s.NPC_class == CLASS_SAND_CREATURE)
+	{
+		return;
+	}
+
+	// these never do
+	if (npc
+		? pm_entSelf->s.NPC_class == CLASS_GONK || pm_entSelf->s.NPC_class == CLASS_MOUSE
+		|| pm_entSelf->s.NPC_class == CLASS_R2D2 || pm_entSelf->s.NPC_class == CLASS_R5D2
+		|| pm_entSelf->s.NPC_class == CLASS_ATST || pm_entSelf->s.NPC_class == CLASS_RANCOR
+		: ps->botclass == BCLASS_GONK || ps->botclass == BCLASS_MOUSE || ps->botclass == BCLASS_R2D2
+		|| ps->botclass == BCLASS_R5D2 || ps->botclass == BCLASS_RANCOR)
+	{
+		return;
+	}
+
+	// one below who is in the air, dead, rolling, at a gun or in a creature's grip is left alone, and so is one below a
+	// somersault attack that turns in the air
+	if (below->s.groundEntityNum == ENTITYNUM_NONE || below->s.eFlags & EF_DEAD || PM_RollingAnim(below->s.legsAnim)
+		|| below->s.weapon == WP_EMPLACED_GUN || below->s.eFlags2 & EF2_HELD_BY_MONSTER
+		|| ps->legsAnim == BOTH_JUMPFLIPSTABDOWN || ps->legsAnim == BOTH_JUMPFLIPSLASHDOWN1)
+	{
+		return;
+	}
+
+#ifdef _GAME
+	G_StoodUpon(&g_entities[ps->clientNum], &g_entities[ps->groundEntityNum]);
+#endif
+
+	// a vehicle and a corpse stay, an NPC with Force Jump slides on (G_StoodUpon): too many ledges, and it looks weird
+	if (npc && (pm_entSelf->s.NPC_class == CLASS_VEHICLE || ps->fd.forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_0)
+		|| ps->stats[STAT_HEALTH] <= 0 || PM_InRoll(ps) || PM_FlippingAnim(ps->legsAnim))
+	{
+		return;
+	}
+
+	if (npc && ps->weapon == WP_SABER)
+	{
+		ps->fd.forceJumpCharge = 320; //FIXME: calc this intelligently?
+	}
+	else if (!pm->cmd.upmove)
+	{
+		//if not ducking (which should cause a roll), then jump
+		pm->cmd.upmove = 127;
+	}
+	if (!pm->cmd.forwardmove && !pm->cmd.rightmove)
+	{
+		//  If not moving, don't want to jump straight up
+		pm_irandCount = 100; // not the draws of the move itself, which start at 0
+		if (!PM_irand_timesync(0, 3))
+		{
+			pm->cmd.forwardmove = 127;
+		}
+		else if (!PM_irand_timesync(0, 3))
+		{
+			pm->cmd.forwardmove = -127;
+		}
+		else if (!PM_irand_timesync(0, 1))
+		{
+			pm->cmd.rightmove = 127;
+		}
+		else
+		{
+			pm->cmd.rightmove = -127;
+		}
+	}
+	if (!npc && pm->cmd.upmove < 0)
+	{
+		//player who should roll- force it
+		PM_SetAnim(SETANIM_BOTH, pm->cmd.forwardmove >= 0 ? BOTH_ROLL_F : BOTH_ROLL_B,
+			SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+		PM_AddEventWithParm(EV_ROLL, 0);
+		ps->saberMove = LS_NONE;
+	}
+}
+#endif
 
 static void Pmove_Internal(pmove_t* pmove)
 {
@@ -56174,6 +57354,8 @@ static void Pmove_Internal(pmove_t* pmove)
 		}
 	}
 
+	PM_FourArmSpinCmd();
+
 	if (pm->ps->pm_type == PM_SPECTATOR)
 	{
 		PM_CheckDuck();
@@ -56265,6 +57447,8 @@ static void Pmove_Internal(pmove_t* pmove)
 	}
 
 	PM_DropTimers();
+	PM_FourArmSpin();
+	PM_StanceClips();
 
 	if ((pm->ps->eFlags & EF_LOCKED_TO_WEAPON
 		|| pm->ps->eFlags & EF_HELD_BY_RANCOR
@@ -56480,25 +57664,18 @@ static void Pmove_Internal(pmove_t* pmove)
 	{
 		PM_Weapon();
 #else
+	PM_StandingOnSomebody();
+
 	// chop the move up if it is too long, to prevent framerate
 	// dependent behavior
 	while (pmove->ps->commandTime != finalTime)
 	{
 		int msec = finalTime - pmove->ps->commandTime;
+		const int longest = pmove->oneStep ? 200 : pmove->pmove_fixed ? pmove->pmove_msec : 66; // (200: as SP)
 
-		if (pmove->pmove_fixed)
+		if (msec > longest)
 		{
-			if (msec > pmove->pmove_msec)
-			{
-				msec = pmove->pmove_msec;
-			}
-		}
-		else
-		{
-			if (msec > 66)
-			{
-				msec = 66;
-			}
+			msec = longest;
 		}
 		pmove->cmd.serverTime = pmove->ps->commandTime + msec;
 
@@ -56691,14 +57868,14 @@ static void Pmove_Internal(pmove_t* pmove)
 		}
 		else if (pm->ps->stasisTime < level.time)
 		{
-			pm_gunStanceTorsoLock = PM_GunStanceOn(); // in a gun stance: for its flags only, its clip choices are off
+			pm_gunStanceTorsoLock = PM_GunStanceOn() || PM_TauntOutOfGunStance() ? qtrue : qfalse; // in a gun stance: for its flags only, its clip choices are off
 			PM_TorsoAnimation();
 			PM_StandAnimFallback(SETANIM_TORSO);
 			pm_gunStanceTorsoLock = qfalse;
 		}
 		else if (pm->ps->stasisJediTime < level.time)
 		{
-			pm_gunStanceTorsoLock = PM_GunStanceOn(); // in a gun stance: for its flags only, its clip choices are off
+			pm_gunStanceTorsoLock = PM_GunStanceOn() || PM_TauntOutOfGunStance() ? qtrue : qfalse; // in a gun stance: for its flags only, its clip choices are off
 			PM_TorsoAnimation();
 			PM_StandAnimFallback(SETANIM_TORSO);
 			pm_gunStanceTorsoLock = qfalse;
@@ -56855,6 +58032,11 @@ qboolean PM_SaberInFullDamageMove(const playerState_t* ps, const int animSetInde
 #ifdef SP_GAME
 		case BOTH_FORCELEAP2_T__B__PAL:
 #endif
+			if (MD_FourArmStyle(ps)) // (2026-12-26) General Grievous' own
+			{
+				if (torso_anim_point >= MD_LEAP_HIT_FROM && torso_anim_point <= MD_LEAP_HIT_TO) { return qtrue; }
+				break;
+			}
 			if (torso_anim_point >= 0.50f && torso_anim_point <= 0.75f) { return qtrue; }
 			break;
 
@@ -56924,6 +58106,8 @@ qboolean PM_SaberInFullDamageMove(const playerState_t* ps, const int animSetInde
 		case BOTH_A1_SPECIAL:
 		case BOTH_A2_SPECIAL:
 		case BOTH_A3_SPECIAL:
+		case BOTH_A1_SPECIAL_JKA:
+		case BOTH_A3_SPECIAL_JKA:
 			if (torso_anim_point >= 0.20f && torso_anim_point <= 0.90f) { return qtrue; }
 			break;
 
@@ -57277,6 +58461,30 @@ void BG_LetGoofLedge(playerState_t* ps)
 	ps->SHR_legsAnimTimer = 0;
 }
 
+// Who may hold on to a ledge: players. An NPC only while his climbing code wants it (NPC_move.c NPC_ObstacleClimb,
+// g_npcLedgeGrab)
+static qboolean PM_LedgeIsNpc(void)
+{
+#ifdef SP_GAME
+	return pm->ps->clientNum >= MAX_CLIENTS && !PM_ControlledByPlayer() ? qtrue : qfalse;
+#else
+	return pm->ps->clientNum >= MAX_CLIENTS ? qtrue : qfalse;
+#endif
+}
+
+#if defined(SP_GAME) || defined(_GAME)
+qboolean NPC_LedgeClimbing(int entNum);
+#endif
+
+static qboolean PM_LedgeNotForHim(void)
+{
+#if defined(SP_GAME) || defined(_GAME)
+	return PM_LedgeIsNpc() && !NPC_LedgeClimbing(pm->ps->clientNum) ? qtrue : qfalse;
+#else
+	return PM_LedgeIsNpc();
+#endif
+}
+
 static qboolean LedgeGrabableEntity(const int entityNum)
 {
 #ifdef SP_GAME
@@ -57314,6 +58522,7 @@ static void PM_SetVelocityforLedgeMove(playerState_t* ps, const int anim)
 	case BOTH_LEDGE_GRAB:
 	case BOTH_LEDGE_GRAB_GALEN:
 	case BOTH_LEDGE_HOLD:
+	case BOTH_LEDGE_HOLD_JKA:
 	case BOTH_LEDGE_HOLD_GALEN:
 	case BOTH_LEDGE_HOLD_IDLE_GALEN:
 #else
@@ -58714,11 +59923,11 @@ static void PM_LedgeMoveModern(playerState_t* ps, usercmd_t* ucmd)
 				| BUTTON_FORCE_DRAIN | BUTTON_FORCEGRIP | BUTTON_KICK | BUTTON_DASH)
 			|| PM_LedgeBlockPressed(ps, ucmd)
 			|| pm->gent && pm->gent->painDebounceTime > level.time
-			|| ps->clientNum >= MAX_CLIENTS && !PM_ControlledByPlayer())
+			|| PM_LedgeNotForHim())
 		{
 #else
 		if (!found
-			|| ps->clientNum >= MAX_CLIENTS
+			|| PM_LedgeNotForHim()
 			|| ucmd->buttons & (BUTTON_FORCEPOWER | BUTTON_FORCE_LIGHTNING | BUTTON_FORCE_DRAIN | BUTTON_FORCEGRIP
 				| BUTTON_KICK | BUTTON_DASH)
 			|| PM_LedgeBlockPressed(ps, ucmd))
@@ -59121,7 +60330,14 @@ static void PM_CheckGrabModern(void)
 	grab_anim = PM_LedgeGrabAnim(hang, ls.normal);
 #endif
 
-	PM_LedgeHandsFree();
+	if (PM_LedgeIsNpc())
+	{
+		PM_LedgeMantleHands(); // (he keeps his gun: nobody would give it back to him)
+	}
+	else
+	{
+		PM_LedgeHandsFree();
+	}
 	// no snap and no turn here: PM_LedgeMoveModern takes him to the hang spot, facing the wall
 	VectorClear(pm->ps->velocity);
 	PM_RemoveSprintFlag(qtrue); // (2026-12-14) on the ledge he no longer sprints
@@ -59180,7 +60396,7 @@ void PM_AdjustAngleForWallGrab(playerState_t* ps, usercmd_t* ucmd)
 				|| pm->cmd.buttons & BUTTON_KICK
 				|| pm->cmd.buttons & BUTTON_DASH
 				|| pm->gent->painDebounceTime > level.time
-				|| pm->ps->clientNum >= MAX_CLIENTS && !PM_ControlledByPlayer())
+				|| PM_LedgeNotForHim())
 			{
 				//that's not good, we lost the ledge so let go.
 				BG_LetGoofLedge(ps);
@@ -59195,7 +60411,7 @@ void PM_AdjustAngleForWallGrab(playerState_t* ps, usercmd_t* ucmd)
 #else
 			pm->trace(&trace, trace_from, NULL, NULL, trace_to, ps->clientNum, pm->tracemask);
 
-			if (trace.fraction == 1 || !LedgeGrabableEntity(trace.entityNum) || pm->ps->clientNum >= MAX_CLIENTS
+			if (trace.fraction == 1 || !LedgeGrabableEntity(trace.entityNum) || PM_LedgeNotForHim()
 				|| pm->cmd.buttons & BUTTON_FORCEPOWER
 				|| pm->cmd.buttons & BUTTON_FORCE_LIGHTNING
 				|| pm->cmd.buttons & BUTTON_FORCE_DRAIN
@@ -59281,7 +60497,7 @@ void PM_AdjustAngleForWallGrab(playerState_t* ps, usercmd_t* ucmd)
 			}
 		}
 #ifdef SP_GAME
-		else if ((ps->legsAnim == BOTH_LEDGE_HOLD || ps->legsAnim == BOTH_LEDGE_HOLD_GALEN
+		else if ((ps->legsAnim == BOTH_LEDGE_HOLD || ps->legsAnim == BOTH_LEDGE_HOLD_JKA || ps->legsAnim == BOTH_LEDGE_HOLD_GALEN
 			|| ps->legsAnim == BOTH_LEDGE_HOLD_IDLE_GALEN))
 		{
 #else
@@ -59346,7 +60562,7 @@ void PM_AdjustAngleForWallGrab(playerState_t* ps, usercmd_t* ucmd)
 				}
 			}
 #ifdef SP_GAME
-			else if (ucmd->forwardmove < 0 || pm->ps->clientNum >= MAX_CLIENTS && !PM_ControlledByPlayer()
+			else if (ucmd->forwardmove < 0 || PM_LedgeNotForHim()
 				|| pm->cmd.buttons & BUTTON_USE_FORCE
 				|| pm->cmd.buttons & BUTTON_FORCE_LIGHTNING
 				|| pm->cmd.buttons & BUTTON_LIGHTNING_STRIKE
@@ -59359,7 +60575,7 @@ void PM_AdjustAngleForWallGrab(playerState_t* ps, usercmd_t* ucmd)
 				|| pm->gent->painDebounceTime > level.time)
 			{
 #else
-			else if (ucmd->forwardmove < 0 || pm->ps->clientNum >= MAX_CLIENTS
+			else if (ucmd->forwardmove < 0 || PM_LedgeNotForHim()
 				|| pm->cmd.buttons & BUTTON_FORCEPOWER
 				|| pm->cmd.buttons & BUTTON_FORCE_LIGHTNING
 				|| pm->cmd.buttons & BUTTON_FORCE_DRAIN
@@ -59659,7 +60875,7 @@ void PM_CheckGrab(void)
 		return;
 	}
 
-	if (pm_entSelf->s.eType == ET_NPC)
+	if (pm_entSelf->s.eType == ET_NPC && PM_LedgeNotForHim())
 	{
 #endif
 		//Not moving forward
@@ -59679,7 +60895,7 @@ void PM_CheckGrab(void)
 		return;
 	}
 
-	if (pm->ps->clientNum >= MAX_CLIENTS && !PM_ControlledByPlayer())
+	if (PM_LedgeNotForHim())
 	{
 #endif
 		//the ledge must be jumped up to (g_ledgeGrabMinAir)
@@ -59805,7 +61021,7 @@ void PM_CheckGrab(void)
 			G_SetWeapon(pm->gent, WP_NONE);
 			G_SoundOnEnt(pm->gent, CHAN_BODY, "sound/weapons/change.wav");
 #else
-	if (pm->ps->weapon == WP_SABER && !pm->ps->saberHolstered)
+	if (SHR_PM_SABERLIT)
 	{
 		pm->ps->saberHolstered = 2;
 #ifndef _CGAME
@@ -59861,7 +61077,6 @@ int G_MinGetUpTime(playerState_t* ps)
 	// a mission, reading through a null 'pm->ps', when a shot stormtrooper was knocked down.)
 	const bgEntity_t* pEnt = (const bgEntity_t*)&g_entities[ps->clientNum];
 #endif
-	const int npcget_up_time = NPC_KNOCKDOWN_HOLD_EXTRA_TIME;
 
 	if (ps->legsAnim == BOTH_PLAYER_PA_3_FLY
 		|| ps->legsAnim == BOTH_LK_DL_ST_T_SB_1_L
@@ -59873,17 +61088,11 @@ int G_MinGetUpTime(playerState_t* ps)
 	{
 		return 1000;
 	}
-	if (pEnt->s.NPC_class == CLASS_STORMTROOPER)
+	if (pEnt->s.NPC_class == CLASS_STORMTROOPER
+		|| pEnt->s.NPC_class == CLASS_GUARD
+		|| pEnt->s.NPC_class == CLASS_STORMCOMMANDO)
 	{
-		return npcget_up_time + 100;
-	}
-	if (pEnt->s.NPC_class == CLASS_CLONETROOPER)
-	{
-		return npcget_up_time + 100;
-	}
-	if (pEnt->s.NPC_class == CLASS_STORMCOMMANDO)
-	{
-		return npcget_up_time + 100;
+		return 100; // slow to get up
 #ifndef _CGAME
 	}
 
@@ -59911,7 +61120,7 @@ int G_MinGetUpTime(playerState_t* ps)
 		{
 			return get_up_time + 200;
 		}
-		if (ps->fd.forcePowerLevel[FP_LEVITATION] <= FORCE_LEVEL_2)
+		if (ps->fd.forcePowerLevel[FP_LEVITATION] == FORCE_LEVEL_1 || !bg_spMoves)
 		{
 			return get_up_time + 100;
 		}
@@ -59981,6 +61190,29 @@ static qboolean PM_CheckRollSafety(const int anim, const float testDist)
 	return qtrue;
 }
 
+// he leaps up with the Force (SP): an NPC, and a bot, who has Force Jump always does, a player when he presses jump. SP lets a
+// tired player do it too
+static qboolean PM_ForceGetUp(void)
+{
+	const playerState_t* ps = pm->ps;
+
+	if (ps->fd.forcePowerLevel[FP_LEVITATION] <= FORCE_LEVEL_0)
+	{
+		return qfalse;
+	}
+	if (ps->clientNum >= MAX_CLIENTS)
+	{
+		return qtrue;
+	}
+#ifndef _CGAME
+	if (g_entities[ps->clientNum].r.svFlags & SVF_BOT)
+	{
+		return qtrue;
+	}
+#endif
+	return pm->cmd.upmove > 0 && (bg_spMoves || !(ps->userInt3 & 1 << FLAG_FATIGUED)) ? qtrue : qfalse;
+}
+
 static qboolean PM_CheckRollGetup(void)
 {
 #ifndef _CGAME
@@ -60011,7 +61243,7 @@ static qboolean PM_CheckRollGetup(void)
 		// Player logic
 		qboolean canPlayerRoll =
 			pm->ps->clientNum < MAX_CLIENTS &&
-			!(pm->ps->userInt3 & (1 << FLAG_FATIGUED)) &&
+			(bg_spMoves || !(pm->ps->userInt3 & (1 << FLAG_FATIGUED))) && // (SP lets a tired player roll, too)
 			(pm->cmd.rightmove ||
 				(pm->cmd.forwardmove &&
 					pm->ps->fd.forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_0));
@@ -60028,6 +61260,7 @@ static qboolean PM_CheckRollGetup(void)
 		{
 			if (pm->ps->clientNum >= MAX_CLIENTS &&
 				pm->ps->fd.forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_0 &&
+				!(pm->ps->userInt3 & (1 << FLAG_FATIGUED)) &&
 				self->enemy != NULL &&
 				self->enemy->client != NULL &&
 				self->enemy->enemy == self &&
@@ -60335,11 +61568,7 @@ qboolean PM_GettingUpFromKnockDown(const float standheight, const float crouchhe
 				case BOTH_SLAPDOWNRIGHT:
 				case BOTH_SLAPDOWNLEFT:
 				case BOTH_LK_DL_ST_T_SB_1_L:
-					if ((pm->ps->clientNum && pm->ps->fd.forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_0) ||
-						(pm->ps->clientNum < MAX_CLIENTS &&
-							!(pm->ps->userInt3 & (1 << FLAG_FATIGUED)) &&
-							pm->cmd.upmove > 0 &&
-							pm->ps->fd.forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_0))
+					if (PM_ForceGetUp())
 					{
 						// Force getup
 						if (legs_anim == BOTH_KNOCKDOWN3 ||
@@ -60439,272 +61668,20 @@ qboolean PM_GettingUpFromKnockDown(const float standheight, const float crouchhe
 
 int PM_irand_timesync(const int val1, const int val2)
 {
-	int seed = pm->cmd.serverTime * 31 + pm->ps->clientNum * 1103 + pm_irandCount++ * 7919;
-	Q_random(&seed); // mix the seed once
-	int i = val1 + (int)(Q_random(&seed) * (val2 - val1 + 1));
-	if (i < val1)
+#ifdef _GAME
+	if (pm->ps->clientNum >= MAX_CLIENTS)
 	{
-		i = val1;
+		return Q_irand(val1, val2); // (as SP. An NPC moves on the server alone, nobody predicts him)
 	}
-	if (i > val2)
-	{
-		i = val2;
-	}
-
-	return i;
-}
-
-#ifdef _CGAME
-static saberMoveName_t PM_NPCSaberAttackFromQuad(const int quad)
-{
-#else
-saberMoveName_t PM_NPCSaberAttackFromQuad(const int quad)
-{
 #endif
-	saberMoveName_t auto_move = LS_NONE;
+	// (every bit of the seed counts in every bit of the number: otherwise two draws of one command, or of commands at regular
+	// intervals, hang together)
+	unsigned int seed = pm->cmd.serverTime * 31 + pm->ps->clientNum * 1103 + pm_irandCount++ * 7919;
+	seed = (seed ^ seed >> 16) * 0x85ebca6bu;
+	seed = (seed ^ seed >> 13) * 0xc2b2ae35u;
+	seed ^= seed >> 16;
 
-	if (auto_move != LS_NONE && PM_SaberInSpecial(auto_move))
-	{
-		return auto_move;
-	}
-
-	//pick another one
-	saberMoveName_t newmove = LS_NONE;
-
-	// Default quadrant‑based selection
-	switch (quad)
-	{
-	case Q_T:
-		return PM_irand_timesync(0, 1) ? LS_A_T2B : LS_A_TR2BL;
-
-	case Q_TR:
-		switch (PM_irand_timesync(0, 2))
-		{
-		case 0: return LS_A_R2L;
-		case 1: return LS_A_TR2BL;
-		default: return LS_T1_TR_BR;
-		}
-
-	case Q_TL:
-		switch (PM_irand_timesync(0, 2))
-		{
-		case 0: return LS_A_L2R;
-		case 1: return LS_A_TL2BR;
-		default: return LS_T1_TL_BL;
-		}
-
-	case Q_BR:
-		switch (PM_irand_timesync(0, 2))
-		{
-		case 0: return LS_A_BR2TL;
-		case 1: return LS_T1_BR_TR;
-		default: return LS_A_R2L;
-		}
-
-	case Q_BL:
-		switch (PM_irand_timesync(0, 2))
-		{
-		case 0: return LS_A_BL2TR;
-		case 1: return LS_T1_BL_TL;
-		default: return LS_A_L2R;
-		}
-
-	case Q_L:
-		switch (PM_irand_timesync(0, 2))
-		{
-		case 0: return LS_A_L2R;
-		case 1: return LS_T1__L_T_;
-		default: return LS_A_R2L;
-		}
-
-	case Q_R:
-		switch (PM_irand_timesync(0, 2))
-		{
-		case 0: return LS_A_R2L;
-		case 1: return LS_T1__R_T_;
-		default: return LS_A_L2R;
-		}
-
-	case Q_B:
-		return PM_SaberLungeAttackMove(qtrue);
-
-	default:
-		return LS_NONE;
-#ifndef _CGAME
-	}
-
-	if (bot_thinklevel.integer >= 1 &&
-		BG_EnoughForcePowerForMove(SABER_KATA_ATTACK_POWER, qfalse) &&
-		!pm->ps->fd.forcePowersActive &&
-		!in_camera)
-	{
-		// Some special stuff.
-		if (Next_Kill_Attack_Move_Check[pm->ps->clientNum] <= level.time
-			&& SHR_CVAR(g_attackskill).integer >= 0)
-		{
-			int check_val = 0; // Times 500 for next check interval.
-
-			//
-			// BACKSTAB / BACK-LUNGE LOGIC
-			//
-			if (PM_Can_Do_Kill_Lunge_back())
-			{
-				if ((pm->ps->pm_flags & PMF_DUCKED) || pm->cmd.upmove < 0)
-				{
-					newmove = LS_A_BACK_CR;
-				}
-				else
-				{
-					int choice = PM_irand_timesync(0, 3); // all 4 branches reachable
-
-					switch (choice)
-					{
-					case 0:
-						newmove = LS_A_BACK;
-						break;
-
-					case 1:
-						newmove = PM_SaberBackflipAttackMove();
-						break;
-
-					case 2:
-						newmove = LS_A_BACKFLIP_ATK;
-						break;
-
-					case 3:
-					default:
-						newmove = LS_A_BACKSTAB;
-						break;
-					}
-				}
-			}
-
-			//
-			// LUNGE / SPECIAL ATTACK LOGIC
-			//
-			else if (PM_Can_Do_Kill_Lunge())
-			{
-				if (pm->ps->pm_flags & PMF_DUCKED)
-				{
-					newmove = PM_SaberLungeAttackMove(qtrue);
-
-					if (SHR_CVAR(d_attackinfo).integer)
-					{
-						SHR_Printf(S_COLOR_MAGENTA"Next_Kill_Attack_Move_Check 0\n");
-					}
-				}
-				else
-				{
-					const int choice = PM_irand_timesync(0, 8);
-
-					switch (choice)
-					{
-					case 0:
-						newmove = pm->ps->SHR_saberAnimLevel == SS_DUAL || pm->ps->SHR_saberAnimLevel == SS_STAFF || PM_NPCRandomDFAAllowed() ? PM_NPC_Force_Leap_Attack() : LS_A_T2B; // item 369: DFAs only when the AI chose one
-						if (d_attackinfo.integer)
-							Com_Printf(S_COLOR_MAGENTA "Next_Kill_Attack_Move_Check 1\n");
-						break;
-
-					case 1:
-						newmove = PM_DoAI_Fake(qtrue);
-						if (d_attackinfo.integer)
-							Com_Printf(S_COLOR_MAGENTA "Next_Kill_Attack_Move_Check 2\n");
-						break;
-
-					case 2:
-						newmove = LS_A1_SPECIAL;
-						if (d_attackinfo.integer)
-							Com_Printf(S_COLOR_MAGENTA "Next_Kill_Attack_Move_Check 3\n");
-						break;
-
-					case 3:
-						newmove = LS_A2_SPECIAL;
-						if (d_attackinfo.integer)
-							Com_Printf(S_COLOR_MAGENTA "Next_Kill_Attack_Move_Check 4\n");
-						break;
-
-					case 4:
-						newmove = LS_A3_SPECIAL;
-						if (d_attackinfo.integer)
-							Com_Printf(S_COLOR_MAGENTA "Next_Kill_Attack_Move_Check 5\n");
-						break;
-
-					case 5:
-						newmove = LS_A4_SPECIAL;
-						if (d_attackinfo.integer)
-							Com_Printf(S_COLOR_MAGENTA "Next_Kill_Attack_Move_Check 6\n");
-						break;
-
-					case 6:
-						newmove = LS_A5_SPECIAL;
-						if (d_attackinfo.integer)
-							Com_Printf(S_COLOR_MAGENTA "Next_Kill_Attack_Move_Check 7\n");
-						break;
-
-					case 7:
-						if (pm->ps->SHR_saberAnimLevel == SS_DUAL)
-						{
-							newmove = LS_DUAL_SPIN_PROTECT;
-						}
-						else if (pm->ps->SHR_saberAnimLevel == SS_STAFF)
-						{
-							newmove = LS_STAFF_SOULCAL;
-						}
-						else
-						{
-							newmove = PM_NPCRandomDFAAllowed() ? LS_A_JUMP_T__B_ : LS_A_T2B; // item 369
-						}
-
-						if (d_attackinfo.integer)
-							Com_Printf(S_COLOR_MAGENTA "Next_Kill_Attack_Move_Check 8\n");
-						break;
-
-					case 8:
-						if (pm->ps->SHR_saberAnimLevel == SS_DUAL)
-						{
-							newmove = LS_JUMPATTACK_DUAL;
-						}
-						else if (pm->ps->SHR_saberAnimLevel == SS_STAFF)
-						{
-							newmove = LS_JUMPATTACK_STAFF_RIGHT;
-						}
-						else
-						{
-							newmove = LS_SPINATTACK;
-						}
-
-						if (d_attackinfo.integer)
-							Com_Printf(S_COLOR_MAGENTA "Next_Kill_Attack_Move_Check 9\n");
-						break;
-
-					default:
-						newmove = PM_SaberLungeAttackMove(qtrue);
-						if (d_attackinfo.integer)
-							Com_Printf(S_COLOR_MAGENTA "Next_Kill_Attack_Move_Check 10\n");
-						break;
-					}
-				}
-
-				pm->ps->weaponstate = WEAPON_FIRING;
-				WP_ForcePowerDrain(pm->ps, FP_SABER_OFFENSE, SABER_ALT_ATTACK_POWER_FB);
-			}
-
-			//
-			// COOLDOWN UPDATE
-			//
-			check_val = SHR_CVAR(g_attackskill).integer;
-
-			if (check_val <= 0)
-			{
-				check_val = 1;
-			}
-
-			Next_Kill_Attack_Move_Check[pm->ps->clientNum] = level.time + (40000 / check_val);
-		}
-#endif
-	}
-
-	return newmove;
+	return val2 > val1 ? val1 + (int)(seed % (unsigned int)(val2 - val1 + 1)) : val1;
 }
 
 static int PM_SaberMoveQuadrantForMovement(const usercmd_t* ucmd)
@@ -60754,310 +61731,6 @@ static int PM_SaberMoveQuadrantForMovement(const usercmd_t* ucmd)
 	}
 	//Not moving at all
 	return Q_R;
-}
-
-int PM_CheckKick(void)
-{
-	int kick_move = -1;
-
-	if (!PM_SaberInBounce(pm->ps->saberMove)
-		&& !PM_SaberInKnockaway(pm->ps->saberMove)
-		&& !PM_SaberInBrokenParry(pm->ps->saberMove)
-		&& !PM_KickMove(pm->ps->saberMove)
-		&& !PM_KickingAnim(pm->ps->torsoAnim)
-		&& !PM_KickingAnim(pm->ps->legsAnim)
-		&& !BG_InRoll(pm->ps, pm->ps->legsAnim)
-		&& !PM_InKnockDown(pm->ps)) //not already in a kick
-	{
-		//player kicks
-		if (pm->cmd.rightmove)
-		{
-			//kick to side
-			if (pm->cmd.rightmove > 0)
-			{
-				//kick right
-				if (pm->ps->groundEntityNum == ENTITYNUM_NONE || pm->cmd.upmove > 0)
-				{
-					PM_TryAirKick(LS_KICK_R_AIR);
-				}
-				else
-				{
-					if (pm->ps->weapon == WP_SABER && SHR_SaberActive(pm->ps))
-					{
-						kick_move = LS_SLAP_R;
-					}
-					else
-					{
-						kick_move = LS_KICK_R;
-					}
-				}
-			}
-			else
-			{
-				//kick left
-				if (pm->ps->groundEntityNum == ENTITYNUM_NONE || pm->cmd.upmove > 0)
-				{
-					PM_TryAirKick(LS_KICK_L_AIR);
-				}
-				else
-				{
-					if (pm->ps->weapon == WP_SABER && SHR_SaberActive(pm->ps))
-					{
-						kick_move = LS_SLAP_L;
-					}
-					else
-					{
-						kick_move = LS_KICK_L;
-					}
-				}
-			}
-			pm->cmd.rightmove = 0;
-		}
-		else if (pm->cmd.forwardmove)
-		{
-			//kick front/back
-			if (pm->cmd.forwardmove > 0)
-			{
-				//kick fwd
-				if (pm->ps->groundEntityNum == ENTITYNUM_NONE || pm->cmd.upmove > 0)
-				{
-					PM_TryAirKick(LS_KICK_F_AIR);
-				}
-				else if (pm->ps->groundEntityNum != ENTITYNUM_NONE && pm->ps->weapon == WP_SABER && !
-					BG_SabersOff(pm->ps))
-				{
-					kick_move = LS_KICK_F2;
-				}
-				else
-				{
-					kick_move = LS_KICK_F;
-				}
-			}
-			else if (pm->ps->groundEntityNum == ENTITYNUM_NONE || pm->cmd.upmove > 0)
-			{
-				PM_TryAirKick(LS_KICK_B_AIR);
-			}
-			else
-			{
-				//kick back
-				if (PM_CrouchingAnim(pm->ps->legsAnim))
-				{
-					kick_move = LS_KICK_B3;
-				}
-				else
-				{
-					kick_move = LS_KICK_B2;
-				}
-			}
-			pm->cmd.forwardmove = 0;
-		}
-		else
-		{
-#ifndef _CGAME
-			// (2026-12-14) SP PM_CheckKick: a kick without a direction picks its own - a multi kick when enemies
-			// stand around (Vader his own ones), else a kick at the nearest enemy in reach (G_PickAutoMultiKick). The
-			// server picks it, it knows who stands where; the client takes it from the next snapshot
-			extern saberMoveName_t G_PickAutoMultiKick(gentity_t * self, qboolean allowSingles, qboolean storeMove);
-			const saberMoveName_t auto_kick = G_PickAutoMultiKick(&g_entities[pm->ps->clientNum], qtrue, qfalse);
-			if (auto_kick != LS_NONE)
-			{
-				kick_move = auto_kick;
-			}
-#endif
-		}
-	}
-
-	return kick_move;
-}
-
-int PM_MeleeMoveForConditions(void)
-{
-	int kick_move = -1;
-
-#ifndef _CGAME
-	// saber bots too close for too long: the move their AI picked (ai_main.c Bot_TooCloseShove), on the ground and
-	// not busy with another kick / bounce / knockdown (as below)
-	if (pm->ps->clientNum < MAX_CLIENTS && g_entities[pm->ps->clientNum].r.svFlags & SVF_BOT
-		&& pm->ps->groundEntityNum != ENTITYNUM_NONE
-		&& !PM_SaberInBounce(pm->ps->saberMove)
-		&& !PM_SaberInKnockaway(pm->ps->saberMove)
-		&& !PM_SaberInBrokenParry(pm->ps->saberMove)
-		&& !PM_KickMove(pm->ps->saberMove)
-		&& !PM_KickingAnim(pm->ps->torsoAnim)
-		&& !PM_KickingAnim(pm->ps->legsAnim)
-		&& !BG_InRoll(pm->ps, pm->ps->legsAnim)
-		&& !PM_InKnockDown(pm->ps))
-	{
-		const int shove = Bot_ShoveMove(pm->ps->clientNum);
-
-		if (shove != -1)
-		{
-			pm->cmd.forwardmove = pm->cmd.rightmove = 0;
-			return shove;
-		}
-	}
-#endif
-
-	if (!PM_SaberInBounce(pm->ps->saberMove)
-		&& !PM_SaberInKnockaway(pm->ps->saberMove)
-		&& !PM_SaberInBrokenParry(pm->ps->saberMove)
-		&& !PM_KickMove(pm->ps->saberMove)
-		&& !PM_KickingAnim(pm->ps->torsoAnim)
-		&& !PM_KickingAnim(pm->ps->legsAnim)
-		&& !BG_InRoll(pm->ps, pm->ps->legsAnim)
-		&& !PM_InKnockDown(pm->ps)) //not already in a kick
-	{
-		//player kicks
-		if (pm->cmd.rightmove)
-		{
-			//kick to side
-			if (pm->cmd.rightmove > 0)
-			{
-				//kick right
-				if (pm->ps->groundEntityNum == ENTITYNUM_NONE || pm->cmd.upmove > 0)
-				{
-					PM_TryAirKick(LS_KICK_R_AIR);
-				}
-				else
-				{
-					if (pm->ps->weapon == WP_SABER && SHR_SaberActive(pm->ps))
-					{
-						kick_move = LS_SLAP_R;
-					}
-					else
-					{
-						kick_move = LS_KICK_R;
-					}
-				}
-			}
-			else
-			{
-				//kick left
-				if (pm->ps->groundEntityNum == ENTITYNUM_NONE || pm->cmd.upmove > 0)
-				{
-					PM_TryAirKick(LS_KICK_L_AIR);
-				}
-				else
-				{
-					if (pm->ps->weapon == WP_SABER && SHR_SaberActive(pm->ps))
-					{
-						kick_move = LS_SLAP_L;
-					}
-					else
-					{
-						kick_move = LS_KICK_L;
-					}
-				}
-			}
-			pm->cmd.rightmove = 0;
-		}
-		else if (pm->cmd.forwardmove)
-		{
-			//kick front/back
-			if (pm->cmd.forwardmove > 0)
-			{
-				//kick fwd
-				if (pm->ps->groundEntityNum == ENTITYNUM_NONE || pm->cmd.upmove > 0)
-				{
-					PM_TryAirKick(LS_KICK_F_AIR);
-				}
-				else if (pm->ps->groundEntityNum != ENTITYNUM_NONE && pm->ps->weapon == WP_SABER && !
-					BG_SabersOff(pm->ps))
-				{
-					kick_move = LS_KICK_F2;
-				}
-				else
-				{
-					kick_move = LS_KICK_F;
-				}
-			}
-			else if (pm->ps->groundEntityNum == ENTITYNUM_NONE || pm->cmd.upmove > 0)
-			{
-				PM_TryAirKick(LS_KICK_B_AIR);
-			}
-			else
-			{
-				//kick back
-				if (PM_CrouchingAnim(pm->ps->legsAnim))
-				{
-					kick_move = LS_KICK_B3;
-				}
-				else
-				{
-					kick_move = LS_KICK_B2;
-				}
-			}
-			pm->cmd.forwardmove = 0;
-		}
-		else
-		{
-#ifndef _CGAME
-			// (2026-12-14) SP PM_CheckKick: a kick without a direction picks its own - a multi kick when enemies
-			// stand around (Vader his own ones), else a kick at the nearest enemy in reach (G_PickAutoMultiKick). The
-			// server picks it, it knows who stands where; the client takes it from the next snapshot, as the bots' shoves above
-			extern saberMoveName_t G_PickAutoMultiKick(gentity_t * self, qboolean allowSingles, qboolean storeMove);
-			const saberMoveName_t auto_kick = G_PickAutoMultiKick(&g_entities[pm->ps->clientNum], qtrue, qfalse);
-			if (auto_kick != LS_NONE)
-			{
-				kick_move = auto_kick;
-			}
-#endif
-		}
-	}
-
-	return kick_move;
-}
-
-static qboolean PM_CanDoKata(void)
-{
-	const qboolean isPlayer = (pm->ps->clientNum < MAX_CLIENTS) ? qtrue : qfalse;
-
-	const qboolean is_holding_block_button = pm->ps->ManualBlockingFlags & 1 << MBF_HOLDINGBLOCK ? qtrue : qfalse;
-	const qboolean is_holding_block_button_and_attack = pm->ps->ManualBlockingFlags & 1 << MBF_HOLDINGBLOCKANDATTACK ? qtrue : qfalse;
-	// SP: holding block shows the blocking poses (walking or standing); while the legs run / sprint the torso
-	// follows the legs instead (SP PM_TorsoAnimLightsaber), so not then
-	const qboolean is_walking_and_blocking = (is_holding_block_button && (pm->cmd.buttons & BUTTON_WALKING || !PM_RunningAnim(pm->ps->legsAnim))) ? qtrue : qfalse;
-
-	if (is_holding_block_button || is_holding_block_button_and_attack || is_walking_and_blocking)
-	{
-		return qfalse;
-	}
-
-	if (!pm->ps->saberInFlight //not throwing saber
-		&& PM_SaberMoveOkayForKata()
-		&& !PM_SaberInKata(pm->ps->saberMove)
-		&& !PM_InKataAnim(pm->ps->legsAnim)
-		&& !PM_InKataAnim(pm->ps->torsoAnim)
-		&& pm->ps->groundEntityNum != ENTITYNUM_NONE //not in the air
-		&& pm->cmd.buttons & BUTTON_ATTACK //pressing attack
-		&& pm->cmd.buttons & BUTTON_ALT_ATTACK //pressing alt attack
-		// (2026-12-20) as SP (bg_pmove.cpp PM_CanDoKata: "used to be !pm->cmd.forwardmove"): a kata also starts while
-		// running or walking forward. Here it started only standing still, so in MP the same key press gave a normal
-		// swing whenever the player was on his way to the enemy - measured: SP kata, MP swing.
-		&& pm->cmd.forwardmove >= 0 //not moving back
-		&& !pm->cmd.rightmove //not moving r/l
-		&& pm->cmd.upmove <= 0 //not jumping...?
-		&& BG_EnoughForcePowerForMove(SABER_KATA_ATTACK_POWER, isPlayer)) // have enough power
-	{
-		return qtrue;
-	}
-	return qfalse;
-}
-
-qboolean PM_Can_Do_Kill_Move(void)
-{
-	const qboolean isPlayer = (pm->ps->clientNum < MAX_CLIENTS) ? qtrue : qfalse;
-
-	if (!pm->ps->saberInFlight //not throwing saber
-		&& pm->cmd.buttons & BUTTON_ATTACK //pressing attack
-		&& pm->cmd.forwardmove >= 0 //not moving back (used to be !pm->cmd.forwardmove)
-		&& !pm->cmd.rightmove //not moving r/l
-		&& !in_camera //not in camera mode (as SP)
-		&& BG_EnoughForcePowerForMove(SABER_ALT_ATTACK_POWER_FB, isPlayer)) // have enough power
-	{
-		return qtrue;
-	}
-	return qfalse;
 }
 
 void PM_SetMeleeBlock(void)
@@ -61189,8 +61862,9 @@ void PM_SetMeleeBlock(void)
 		if (anim != -1)
 		{
 			int extra_hold_time = 0;
-			if (PM_MeleeblockAnim(pm->ps->torsoAnim) && !PM_MeleeblockHoldAnim(pm->ps->torsoAnim))
-			{//use the hold pose, don't start it all over again
+			if (!PM_MeleeblockHoldAnim(anim))
+			{//use the hold pose, don't start it all over again. (At once: SP leans in PM_UpdateViewAngles and here again. The
+			 // first pose has no length, the legs had forgotten it a move later)
 				anim = MELEE_STANCE_HOLD_LT + (anim - MELEE_STANCE_LT);
 				extra_hold_time = 600;
 			}
@@ -61559,6 +62233,78 @@ static void PM_SaberDroidWeapon(void)
 	}
 }
 
+// The throw key. SP asks it before the move (WP_SaberThrow): he throws out of a swing, a parry, a kick, a roll or a Force gesture too,
+// and a saber that is off lights up as it leaves his hand. By MP's rules only his free arm throws.
+qboolean PM_ThrowSaber(void)
+{
+	const int throwLevel = pm->ps->fd.forcePowerLevel[FP_SABERTHROW];
+	const int torso = pm->ps->torsoAnim;
+	const int hand = pm->ps->forceHandExtend;
+	const saberInfo_t* saber = BG_MySaber(pm->ps->clientNum, 0);
+
+	if (!(pm->cmd.buttons & BUTTON_ALT_ATTACK) || pm->cmd.buttons & BUTTON_ATTACK // (both keys: the special attack, and no throw)
+		|| pm->ps->weapon != WP_SABER || pm->ps->weaponstate == WEAPON_DROPPING || pm->ps->stats[STAT_HEALTH] <= 0
+		|| pm->ps->pm_flags & PMF_RESPAWNED || throwLevel <= FORCE_LEVEL_0 || !pm->ps->saberCanThrow || pm->ps->saberInFlight
+		|| pm->ps->m_iVehicleNum // (2026-12-12, Jace / DH) no saber throw from a vehicle (swoop, animal, ...)
+		|| hand > HANDEXTEND_FORCE_HOLD && hand != HANDEXTEND_WEAPONREADY && hand != HANDEXTEND_SABERCATCH
+		|| PM_SaberInKata(pm->ps->saberMove) || PM_InKataAnim(torso) || torso == BOTH_LOSE_SABER
+		|| pm->ps->torsoTimer > 0 && (PM_LockedAnim(torso) || PM_SuperBreakLoseAnim(torso) || PM_SuperBreakWinAnim(torso))
+		|| pm_waterHeightLevel >= WHL_TORSO && !(saber && saber->saberFlags & SFL_ON_IN_WATER)
+		|| !BG_CanUseFPNow(pm->gametype, pm->ps, pm->cmd.serverTime, FP_SABERTHROW) || !PM_SaberPowerCheck())
+	{
+		return qfalse;
+	}
+
+#ifdef _CGAME
+	if (cgs.m_nerf & (1 << EOC_CLOSETHROW))
+#else
+	if (m_nerf.integer & (1 << EOC_CLOSETHROW))
+#endif
+	{
+		trace_t sab_tr = { 0 };
+		vec3_t fwd = { 0 };
+		vec3_t min_fwd = { 0 };
+		vec3_t sab_mins = { 0 };
+		vec3_t sab_maxs = { 0 };
+
+		VectorSet(sab_mins, SABERMINS_X, SABERMINS_Y, SABERMINS_Z);
+		VectorSet(sab_maxs, SABERMAXS_X, SABERMAXS_Y, SABERMAXS_Z);
+
+		AngleVectors(pm->ps->viewangles, fwd, NULL, NULL);
+		VectorMA(pm->ps->origin, SABER_MIN_THROW_DIST, fwd, min_fwd);
+		pm->trace(&sab_tr, pm->ps->origin, sab_mins, sab_maxs, min_fwd,
+			pm->ps->clientNum, MASK_PLAYERSOLID);
+		if (sab_tr.allsolid || sab_tr.startsolid || sab_tr.fraction < 1.0f)
+		{
+			return qfalse;
+		}
+	}
+
+	if (BG_SabersOff(pm->ps))
+	{
+		pm->ps->saberHolstered = SHR_PM_DUALSABERS ? 1 : 0; // (only the one he throws)
+		PM_AddEvent(EV_SABER_UNHOLSTER);
+	}
+	// (SP: cheaper at level 3, there the flight costs too, w_saber.c WP_saberFirstThrown)
+	pm->ps->fd.forcePower -= PM_SPForce() && throwLevel >= FORCE_LEVEL_3 ? 10 : forcePowerNeeded[throwLevel][FP_SABERTHROW];
+	pm->ps->saberInFlight = qtrue;
+	return qtrue;
+}
+
+// The blade key in the middle of a strike. SP puts the blade out, but the strike goes on and its next part lights it again
+static void PM_StrikeLightsBlade(void)
+{
+	const int move = pm->ps->saberMove;
+
+	if (bg_spMoves && pm->ps->clientNum < MAX_CLIENTS && pm->ps->weapon == WP_SABER && pm->ps->saberHolstered == 2
+		&& !pm->ps->saberInFlight && pm->ps->weaponTime <= pml.msec && pm->watertype != CONTENTS_WATER
+		&& (move >= LS_S_TL2BR && move <= LS_S_T2B || move >= LS_A_TL2BR && move <= LS_A_T2B || PM_SaberInTransition(move)
+			|| PM_SaberInBounce(move)))
+	{
+		pm->ps->saberHolstered = 0;
+	}
+}
+
 /*
 =================
 PM_WeaponLightsaber
@@ -61583,7 +62329,6 @@ void PM_WeaponLightsaber(void)
 	// follows the legs instead (SP PM_TorsoAnimLightsaber), so not then
 	const qboolean is_walking_and_blocking = (is_holding_block_button && (pm->cmd.buttons & BUTTON_WALKING || !PM_RunningAnim(pm->ps->legsAnim))) ? qtrue : qfalse;
 
-	qboolean isPlayer = (pm->ps->clientNum < MAX_CLIENTS) ? qtrue : qfalse;
 
 	qboolean check_only_weap = qfalse;
 
@@ -61599,6 +62344,7 @@ void PM_WeaponLightsaber(void)
 	// Not on a vehicle (2026-12-16): a tauntaun rider's block press lit it, and the lit blade stuck out through the
 	// animal; the attack press below leaves a rider's saber off too, and SP's rider never lights it by block (SP's
 	// block needs the ground).
+	PM_StrikeLightsBlade();
 	const qboolean blockSprinting = pm->ps->PlayerEffectFlags & 1 << PEF_SPRINTING ||
 		pm->cmd.forwardmove > 0 && !(pm->cmd.buttons & BUTTON_WALKING) && pm->ps->sprintFuel > 15 ? qtrue : qfalse;
 	if (pm->cmd.buttons & BUTTON_BLOCK && !(pm->ps->pm_flags & PMF_BLOCK_HELD) && !blockSprinting
@@ -61643,7 +62389,7 @@ void PM_WeaponLightsaber(void)
 		}
 
 #ifndef _CGAME
-		if ((g_entities[pm->ps->clientNum].r.svFlags & SVF_BOT) || (pm_entSelf->s.eType == ET_NPC))
+		if (g_entities[pm->ps->clientNum].r.svFlags & SVF_BOT || !SHR_PM_IS_HUMAN)
 		{
 			if (!(pm->cmd.buttons & BUTTON_ATTACK) &&
 				!PM_SaberInSpecial(pm->ps->saberMove) &&
@@ -61653,18 +62399,11 @@ void PM_WeaponLightsaber(void)
 				pm->ps->saberMove > LS_PUTAWAY)
 			{
 				// Always return to ready when attack is released...
-				// 2026-11-15 (DH, item 372): this early return also skipped the weaponTime countdown further down, so a
-				// bot / NPC not holding attack kept its weaponTime (and WEAPON_RAISING) frozen: a force pull (the hand
-				// extend's weapon raise adds 250 ms each time), a landing, kick or bounce left it at 250 - 3000+ ms, and
-				// it only ran down in the frames attack was held. Meanwhile it stood in the ready pose and couldn't
-				// swing (and the AI's weaponTime checks, the SS_BLASTER pistol, the DFA and stab-down waited too).
-				if (pm->ps->weaponTime > 0)
+				// An NPC's weaponTime stands still until the return's clip is over, as in SP, and runs out while he stands
+				// ready: that is his pause before the next swing. A bot's runs on like a player's (2026-11-15, DH, item 372)
+				if (SHR_PM_IS_HUMAN && pm->ps->weaponTime > 0)
 				{
-					pm->ps->weaponTime -= pml.msec;
-					if (pm->ps->weaponTime < 0)
-					{
-						pm->ps->weaponTime = 0;
-					}
+					pm->ps->weaponTime = Q_max(0, pm->ps->weaponTime - pml.msec);
 				}
 				if (pm->ps->weaponTime <= 0 && pm->ps->weaponstate == WEAPON_RAISING)
 				{
@@ -61676,6 +62415,17 @@ void PM_WeaponLightsaber(void)
 		}
 #endif
 
+	}
+
+	// The kick button, as SP: a kick starts as soon as the swing is over, with the saber off or in the air too. (A saber lock is
+	// not broken off by it)
+	if (pm->cmd.buttons & BUTTON_KICK && pm->ps->communicatingflags & 1 << CF_KICKING
+		&& pm->ps->weaponTime <= 0 && pm->ps->stats[STAT_HEALTH] > 0
+		&& pm->ps->saberLockTime <= pm->cmd.serverTime && !SHR_PM_DROIDEKA)
+	{
+		pm->ps->weaponTime = 0;
+		PM_MeleeMoveForConditions();
+		return;
 	}
 
 	// Knockdown / roll handling.
@@ -61699,23 +62449,18 @@ void PM_WeaponLightsaber(void)
 		{
 			if (pm->cmd.buttons & BUTTON_ATTACK)
 			{
-				if (BG_EnoughForcePowerForMove(SABER_KATA_ATTACK_POWER, isPlayer) &&
-					!pm->ps->saberInFlight &&
-					pm->watertype != CONTENTS_WATER)
+				if ((bg_spMoves || pm->watertype != CONTENTS_WATER) && PM_CanDoRollStab())
 				{
-					if (PM_CanDoRollStab())
+					// Make sure the saber is on for this move.
+					if (pm->ps->saberHolstered == 2)
 					{
-						// Make sure the saber is on for this move.
-						if (pm->ps->saberHolstered == 2)
-						{
-							// All the way off.
-							pm->ps->saberHolstered = 0;
-							PM_AddEvent(EV_SABER_UNHOLSTER);
-						}
-
-						PM_SetSaberMove(LS_ROLL_STAB);
-						WP_ForcePowerDrain(pm->ps, FP_SABER_OFFENSE, SABER_ALT_ATTACK_POWER_FB);
+						// All the way off.
+						pm->ps->saberHolstered = 0;
+						PM_AddEvent(EV_SABER_UNHOLSTER);
 					}
+
+					PM_SetSaberMove(LS_ROLL_STAB);
+					WP_ForcePowerDrain(pm->ps, FP_SABER_OFFENSE, SABER_ALT_ATTACK_POWER_FB);
 				}
 			}
 		}
@@ -61749,6 +62494,9 @@ void PM_WeaponLightsaber(void)
 	if (pm->ps->saberLockTime > pm->cmd.serverTime)
 	{
 		pm->ps->saberMove = LS_NONE;
+#ifndef _CGAME
+		g_entities[pm->ps->clientNum].client->saberMoveNext = LS_NONE; // an NPC doesn't keep a kick for the whole lock
+#endif
 		PM_SaberLocked();
 		return;
 	}
@@ -61799,6 +62547,18 @@ void PM_WeaponLightsaber(void)
 		pm->ps->weaponTime = 0;
 	}
 
+#ifndef _CGAME
+	// The kick an NPC chose (AI_Jedi.c), as SP: at the end of his swing
+	int* next_move = &g_entities[pm->ps->clientNum].client->saberMoveNext;
+
+	if (*next_move != LS_NONE && (pm->ps->saberMove == LS_READY || pm->ps->saberMove == LS_NONE))
+	{
+		PM_SetSaberMove((saberMoveName_t)*next_move);
+		*next_move = LS_NONE;
+		return;
+	}
+#endif
+
 	if (PM_SuperBreakLoseAnim(pm->ps->torsoAnim)
 		|| PM_SuperBreakWinAnim(pm->ps->torsoAnim))
 	{
@@ -61811,7 +62571,9 @@ void PM_WeaponLightsaber(void)
 	// Saber off handling.
 	if (BG_SabersOff(pm->ps))
 	{
-		if (pm->ps->saberMove != LS_READY)
+		const qboolean goes_in = PM_SaberGoesIn();
+
+		if (pm->ps->saberMove != LS_READY && !goes_in)
 		{
 			PM_SetSaberMove(LS_READY);
 		}
@@ -61824,7 +62586,7 @@ void PM_WeaponLightsaber(void)
 		// whose PM_TorsoAnimation sets these poses with SETANIM_FLAG_NORMAL. This OVERRIDE took it in every move and
 		// the hold's watchdog put it back, restarted - demo's hiding_kyle, crouched, never got past the start of his
 		// comlink talk.
-		const qboolean torso_free = pm->ps->torsoTimer == 0 ? qtrue : qfalse;
+		const qboolean torso_free = pm->ps->torsoTimer == 0 && !PM_ThrownSaberInAir() && !goes_in ? qtrue : qfalse;
 
 		if ((pm->ps->legsAnim) != (pm->ps->torsoAnim) && !PM_InSlopeAnim(pm->ps->legsAnim) &&
 			torso_free && (!is_holding_block_button || torso_follows_run))
@@ -61856,6 +62618,13 @@ void PM_WeaponLightsaber(void)
 			}
 		}
 
+		// Weapon time countdown while sabers are off. (No rest below 0: it would never go away, and he would count as busy for
+		// ever, so that he couldn't heal himself at level 1 and 2)
+		if (pm->ps->weaponTime > 0)
+		{
+			pm->ps->weaponTime = Q_max(0, pm->ps->weaponTime - pml.msec);
+		}
+
 		// Unholster saber if attack pressed and conditions allow.
 		if (pm->ps->weaponTime < 1 &&
 			((pm->cmd.buttons & BUTTON_ALT_ATTACK) || (pm->cmd.buttons & BUTTON_ATTACK)) &&
@@ -61877,158 +62646,15 @@ void PM_WeaponLightsaber(void)
 			}
 		}
 
-		// Weapon time countdown while sabers are off.
-		if (pm->ps->weaponTime > 0)
-		{
-			pm->ps->weaponTime -= pml.msec;
-		}
-
 		check_only_weap = qtrue;
 		goto weapChecks;
 	}
 
-	// Saber knocked away handling.
-	if (!pm->ps->saberEntityNum && pm->ps->saberInFlight)
+	// (Saber knocked away: PM_AdjustAttackStates takes the keys, WP_LostSaberGoesOut the light)
+
+	if (!PM_SPMoves() && pm->ps->weaponTime < 1 && PM_ThrowSaber())
 	{
-		// This means our saber has been knocked away.
-		if (pm->ps->fd.saberAnimLevel == SS_DUAL)
-		{
-			if (pm->ps->saberHolstered > 1 || !pm->ps->saberHolstered)
-			{
-				pm->ps->saberHolstered = 1;
-			}
-		}
-		else
-		{
-			pm->cmd.buttons &= ~BUTTON_ATTACK;
-		}
-		pm->cmd.buttons &= ~BUTTON_ALT_ATTACK;
-	}
-
-	// ALT-ATTACK handling (saber throw / kick / slap / pull).
-	if (pm->cmd.buttons & BUTTON_ALT_ATTACK)
-	{
-		// Kick after doing a saber throw while saber is still being controlled.
-		if (pm->ps->saberInFlight &&
-			(pm->cmd.buttons & BUTTON_KICK) &&
-			(pm->ps->communicatingflags & (1 << CF_KICKING)))
-		{
-			if (!(pm->cmd.buttons & BUTTON_ATTACK))
-			{
-				if ((pm->cmd.forwardmove || pm->cmd.rightmove) &&
-					PM_CheckAltKickAttack())
-				{
-					int entNum = PM_MeleeMoveForConditions();
-					if (entNum == LS_HILT_BASH)
-					{
-						// No hilt to bash with while saber is thrown.
-						entNum = LS_KICK_F2;
-					}
-					if (entNum != -1)
-					{
-						pm->ps->weaponTime = 0;
-						PM_SetSaberMove(entNum);
-						return;
-					}
-				}
-			}
-		}
-		else if (!PM_SaberThrowable() &&
-			(pm->cmd.buttons & BUTTON_ALT_ATTACK) &&
-			(pm->ps->communicatingflags & (1 << CF_KICKING)))
-		{
-			// Kick instead of doing a throw.
-			if (PM_DoKick())
-			{
-				return;
-			}
-		}
-		else if (!PM_SaberThrowable() &&
-			(pm->cmd.buttons & BUTTON_KICK) &&
-			(pm->ps->communicatingflags & (1 << CF_KICKING)))
-		{
-			// Slap instead of doing a throw.
-			if (PM_DoSlap())
-			{
-				return;
-			}
-		}
-		else if (pm->ps->saberInFlight && pm->ps->saberEntityNum)
-		{
-			// Saber is already in flight, continue moving it with the force.
-			if (pm->ps->torsoAnim != BOTH_FORCEGRIP_HOLD || pm->ps->torsoTimer < 300)
-			{ // (2026-12-22: not over the pose of one who holds somebody with Force Grasp - w_force.c SJE_GraspPose)
-				PM_SetAnim(SETANIM_TORSO, PM_ThrownSaberAnim(), SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-				pm->ps->torsoTimer = 1;
-			}
-			return;
-		}
-		else if (((pm->cmd.buttons & BUTTON_ATTACK) && !pm->ps->saberInFlight) ||
-			PM_SaberInKata(pm->ps->saberMove) ||
-			PM_InKataAnim(pm->ps->torsoAnim))
-		{
-			// As SP (WP_SaberThrow): attack + alt attack with the saber in hand is the special attack, and no throw
-			// during one. Without this the throw below took every attack + alt attack, so no special ever started.
-		}
-		else if (pm->ps->weaponTime < 1 &&
-			pm->ps->saberCanThrow &&
-			!pm->ps->m_iVehicleNum && // (2026-12-12, Jace / DH) no saber throw from a vehicle (swoop, animal, ...)
-			!BG_HasYsalamiri(pm->gametype, pm->ps) &&
-			BG_CanUseFPNow(pm->gametype, pm->ps, pm->cmd.serverTime, FP_SABERTHROW) &&
-			pm->ps->fd.forcePowerLevel[FP_SABERTHROW] > 0 &&
-			PM_SaberPowerCheck())
-		{
-			trace_t sab_tr = { 0 };
-			vec3_t fwd = { 0 };
-			vec3_t min_fwd = { 0 };
-			vec3_t sab_mins = { 0 };
-			vec3_t sab_maxs = { 0 };
-
-			VectorSet(sab_mins, SABERMINS_X, SABERMINS_Y, SABERMINS_Z);
-			VectorSet(sab_maxs, SABERMAXS_X, SABERMAXS_Y, SABERMAXS_Z);
-
-			AngleVectors(pm->ps->viewangles, fwd, NULL, NULL);
-			VectorMA(pm->ps->origin, SABER_MIN_THROW_DIST, fwd, min_fwd);
-#ifdef _CGAME
-			if (cgs.m_nerf & (1 << EOC_CLOSETHROW))
-			{
-#else
-			if (m_nerf.integer & (1 << EOC_CLOSETHROW))
-			{
-#endif
-				pm->trace(&sab_tr, pm->ps->origin, sab_mins, sab_maxs, min_fwd,
-					pm->ps->clientNum, MASK_PLAYERSOLID);
-
-				if (sab_tr.allsolid || sab_tr.startsolid || sab_tr.fraction < 1.0f)
-				{
-					// Not enough room to throw.
-				}
-				else
-				{
-					// Throw it.
-					if (!pm->ps->saberInFlight)
-					{
-						pm->ps->fd.forcePower -= forcePowerNeeded[pm->ps->fd.forcePowerLevel[FP_SABERTHROW]][FP_SABERTHROW];
-					}
-
-					pm->ps->saberInFlight = qtrue;
-				}
-			}
-			else
-			{
-				// Always throw no matter how close.
-				if (!pm->ps->saberInFlight)
-				{
-					pm->ps->fd.forcePower -= forcePowerNeeded[pm->ps->fd.forcePowerLevel[FP_SABERTHROW]][FP_SABERTHROW];
-				}
-
-				pm->ps->saberInFlight = qtrue;
-
-				PM_SetAnim(SETANIM_TORSO, PM_ThrownSaberAnim(), SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-				pm->ps->torsoTimer = 1;
-				return;
-			}
-		}
+		return;
 	}
 
 	// check for dead player
@@ -62065,10 +62691,9 @@ void PM_WeaponLightsaber(void)
 		pm->ps->weaponstate = WEAPON_READY;
 	}
 
-	// Saber in water: disable attack-related buttons.
-	if ((pm->ps->saberEventFlags & SEF_INWATER) ||
-		pm->waterlevel > 1 ||
-		pm->watertype == CONTENTS_WATER)
+	// Saber in water: disable attack-related buttons. (Where SP's moves count, as SP: once his hand is in it, not with wet feet)
+	if (bg_spMoves ? pm_waterHeightLevel >= WHL_TORSO && !(saber1 && saber1->saberFlags & SFL_ON_IN_WATER)
+		: pm->ps->saberEventFlags & SEF_INWATER || pm->waterlevel > 1 || pm->watertype == CONTENTS_WATER)
 	{
 		pm->cmd.buttons &= ~(BUTTON_ATTACK | BUTTON_ALT_ATTACK | BUTTON_FORCEPOWER | BUTTON_DASH);
 	}
@@ -62086,12 +62711,16 @@ void PM_WeaponLightsaber(void)
 	// Busy blocking: no attacks.
 	if (PM_SaberBlocking())
 	{
+		if (pm->ps->weaponTime <= 0 && pm->ps->saberMove > LS_READY)
+		{	// the move has no time (block and walk held: only the pose shows): ready again at once, as SP (PM_TorsoAnimLightsaber)
+			PM_SetSaberMove(saberMoveData[pm->ps->saberMove].chain_idle);
+		}
 		return;
 	}
 
 weapChecks:
 
-	if (pm->ps->saberEntityNum)
+	if (pm->ps->saberEntityNum && !PM_ThrownSaberInAir())
 	{ //only check if we have our saber with us
 		if (pm->ps->weaponTime <= 0 && pm->ps->SHR_torsoAnimTimer <= 0)
 		{
@@ -62102,14 +62731,24 @@ weapChecks:
 		}
 	}
 
-	if (PM_CanDoKata())
-	{
-		PM_KataAnimationStyle();
-	}
-
 	if (pm->ps->weaponTime > 0)
 	{
-		return;
+		// As SP: he can kick already while the blade returns from a swing
+		if (SHR_PM_IS_HUMAN && PM_SaberInReturn(pm->ps->saberMove) && pm->ps->saberBlocked == BLOCKED_NONE
+			&& !(pm->cmd.buttons & BUTTON_ATTACK) && (pm->cmd.forwardmove || pm->cmd.rightmove)
+			&& pm->ps->communicatingflags & 1 << CF_KICKING && PM_CheckAltKickAttack())
+		{
+			pm->ps->weaponTime = 0;
+			PM_MeleeMoveForConditions();
+			return;
+		}
+		// Standing with the attack held he can kick or begin the special attack at any time (below), has the other weapon in his hand at
+		// once, and nothing else
+		if (check_only_weap || pm->cmd.forwardmove || pm->cmd.rightmove || !(pm->cmd.buttons & BUTTON_ATTACK)
+			|| pm->ps->weaponstate == WEAPON_RAISING)
+		{
+			return;
+		}
 	}
 
 	// *********************************************************
@@ -62134,7 +62773,7 @@ weapChecks:
 #ifndef _CGAME
 		if (!(g_entities[pm->ps->clientNum].r.svFlags & SVF_BOT) && !(pm_entSelf->s.eType == ET_NPC))
 		{// player only
-			if (!(is_holding_block_button))
+			if (!is_holding_block_button && !PM_ThrownSaberInAir())
 			{
 				switch (BG_UnstyleAnim(pm->ps->legsAnim))
 				{
@@ -62176,6 +62815,7 @@ weapChecks:
 				case BOTH_RUNBACK1:
 				case BOTH_RUNBACK2:
 				case BOTH_RUNBACK_STAFF:
+				case BOTH_RUNBACK_DUAL:
 				case SBD_WALK_WEAPON:
 				case SBD_WALK_NORMAL:
 				case SBD_WALKBACK_NORMAL:
@@ -62212,13 +62852,11 @@ weapChecks:
 			// report). The thrown saber is left alone: guiding it sets the saber-pull pose further up.
 			PM_SetSaberMove(LS_READY);
 		}
-
-		if (pm->ps->weaponstate == WEAPON_RAISING)
-		{
-			return;
-		}
 #endif
 
+		// As SP: that was all for now, a strike comes with the next frame. (2026-12-27) It went on from here with the pose's
+		// clip still in "anim", so an attack held since the draw found no strike and waited for the end of the whole draw clip
+		return;
 	}
 
 	if (check_only_weap)
@@ -62230,121 +62868,39 @@ weapChecks:
 	// Check for WEAPON ATTACK
 	// *********************************************************
 
-	// If saber is in flight and not being pulled, allow slap instead of kick.
-	if (pm->ps->saberInFlight &&
-		pm->ps->forceHandExtend != HANDEXTEND_SABERPULL &&
-		(pm->cmd.buttons & BUTTON_KICK) &&
-		(pm->ps->communicatingflags & (1 << CF_KICKING)))
+	if (PM_CanDoKata())
 	{
-		PM_DoSlap();
+		PM_KataAnimationStyle();
+	}
+
+	// A kick with the throw button, as SP (a saber that is not to be thrown, or none lit)
+	if (SHR_PM_IS_HUMAN && PM_CheckAltKickAttack() && pm->ps->communicatingflags & 1 << CF_KICKING)
+	{
+		if (pm->ps->fd.saberAnimLevel == SS_STAFF && bg_spMoves)
+		{
+			PM_SetSaberMove(LS_SPINATTACK);
+			return;
+		}
+		PM_MeleeMoveForConditions();
 		return;
 	}
 
-	// Kick handling.
-	if ((pm->cmd.buttons & BUTTON_KICK) &&
-		(pm->ps->communicatingflags & (1 << CF_KICKING)))
+	if (pm->ps->weaponTime > 0)
 	{
-		if (!PM_KickingAnim(pm->ps->torsoAnim) &&
-			!PM_KickingAnim(pm->ps->legsAnim) &&
-			!BG_InRoll(pm->ps, pm->ps->legsAnim))
+#ifndef _CGAME
+		// As SP: an NPC who winds up without a step thinks about a feint the whole time. One he wants before the wind-up is over comes
+		// to nothing, but it counts, the next one has to wait
+		if (pm_entSelf->s.eType == ET_NPC && PM_SaberInStart(pm->ps->saberMove) && WP_SaberAIFeintWanted(&g_entities[pm->ps->clientNum]))
 		{
-			int entNum = PM_MeleeMoveForConditions();
-
-			if (entNum != -1)
-			{
-				if (pm->ps->groundEntityNum == ENTITYNUM_NONE)
-				{
-					const float gDist = PM_GroundDistance();
-
-					if ((!PM_FlippingAnim(pm->ps->legsAnim) || pm->ps->legsTimer <= 0) &&
-						gDist > 64.0f &&
-						gDist > -pm->ps->velocity[2] - 64.0f)
-					{
-						switch (entNum)
-						{
-						case LS_KICK_F:
-							entNum = LS_KICK_F_AIR;
-							break;
-						case LS_KICK_F2:
-							entNum = LS_KICK_F_AIR2;
-							break;
-						case LS_KICK_B:
-							entNum = LS_KICK_B_AIR;
-							break;
-						case LS_KICK_B2:
-							entNum = LS_KICK_B_AIR;
-							break;
-						case LS_KICK_B3:
-							entNum = LS_KICK_B_AIR;
-							break;
-						case LS_SLAP_R:
-							entNum = LS_KICK_R_AIR;
-							break;
-						case LS_SMACK_R:
-							entNum = LS_KICK_R_AIR;
-							break;
-						case LS_KICK_R:
-							entNum = LS_KICK_R_AIR;
-							break;
-						case LS_SLAP_L:
-							entNum = LS_KICK_L_AIR;
-							break;
-						case LS_SMACK_L:
-							entNum = LS_KICK_L_AIR;
-							break;
-						case LS_KICK_L:
-							entNum = LS_KICK_L_AIR;
-							break;
-						default:
-							entNum = -1;
-							break;
-						}
-					}
-					else
-					{
-						if (gDist > 128.0f || pm->ps->velocity[2] >= 0)
-						{
-							entNum = -1;
-						}
-					}
-				}
-			}
-
-			if (entNum != -1)
-			{
-				const int kick_anim = saberMoveData[entNum].animToUse;
-
-				if (kick_anim != -1)
-				{
-					PM_SetAnim(SETANIM_BOTH, kick_anim,
-						SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-					if (pm->ps->legsAnim == kick_anim)
-					{
-						pm->ps->weaponTime = pm->ps->legsTimer;
-						return;
-					}
-				}
-			}
+			pm->ps->userInt3 |= 1 << FLAG_ATTACKFAKE;
 		}
-
-		// If got here then no move to do, so put torso into leg idle or whatever.
-		if (pm->ps->torsoAnim != pm->ps->legsAnim)
-		{
-			PM_SetAnim(SETANIM_BOTH, pm->ps->legsAnim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-		}
-		pm->ps->weaponTime = 0;
+#endif
 		return;
 	}
 
-	// the thrown saber is still in the air and the throw button is no longer down: SP's pull pose stays
-	if (PM_ThrownSaberInAir()
-		&& !(pm->cmd.buttons & (BUTTON_ATTACK | BUTTON_KICK))
-		&& (!PM_ForceAnim(pm->ps->torsoAnim) || pm->ps->torsoTimer < 300)
-		&& ((pm->ps->torsoAnim != BOTH_LOSE_SABER && !PM_SaberInMassiveBounce(pm->ps->torsoAnim)) || pm->ps->torsoTimer <= 0))
+	if (PM_ThrownSaberInAir())
 	{
-		PM_SetAnim(SETANIM_TORSO, PM_ThrownSaberAnim(), SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-		pm->ps->torsoTimer = 1;
-		return;
+		return; // (his arms: PM_ThrownSaberPose)
 	}
 
 	if (PM_CheckUpsideDownAttack())
@@ -62639,18 +63195,13 @@ weapChecks:
 			// ----------------------------------------------------------------------
 			if (curmove >= LS_PARRY_UP && curmove <= LS_REFLECT_LL)
 			{
-#ifdef _CGAME
+				if (PM_IsAI())
 				{
-#else
-				// Bots/NPCs use a dedicated attack-from-block helper.
-				if ((g_entities[pm->ps->clientNum].r.svFlags & SVF_BOT) || (pm_entSelf->s.eType == ET_NPC))
-				{
-					// From a parry or reflection, can go directly into an attack.
+					// NPCs and bots: choose an attack based on the ending quad of the parry.
 					newmove = PM_NPCSaberAttackFromBlock(saberMoveData[curmove].endQuad);
 				}
 				else
 				{
-#endif
 					// Players: map the ending quad to a specific attack direction.
 					switch (saberMoveData[curmove].endQuad)
 					{
@@ -62677,7 +63228,7 @@ weapChecks:
 			}
 
 			// If we already have a valid final LS_ move picked, skip transition lookup and get its anim.
-			if (newmove != LS_NONE)
+			if (newmove != LS_NONE && BG_HasAnimation(pm_entSelf->localAnimIndex, saberMoveData[newmove].animToUse))
 			{
 				anim = saberMoveData[newmove].animToUse;
 			}
@@ -62710,28 +63261,26 @@ weapChecks:
 				}
 				else
 				{
-#ifdef _CGAME
-					// 5. Get attack move from movement command and bot/NPC logic.
+					// 5. SP's choice: the leap his AI wants, an NPC's or a bot's attack, or the one the keys ask for.
+					const pmEnemy_t* foe = PM_Enemy();
+					const saberMoveName_t smart_dfa = PM_NPCSmartDFAMove(); // the AI chose a DFA (g_saberAIDFA, item 369)
+
+					if (smart_dfa != LS_NONE)
 					{
-#else
-					if (PM_NPCSmartDFAWanted())
-					{// the AI chose a DFA (g_saberAIDFA, item 369)
-						newmove = PM_NPCSmartDFAMove();
+						newmove = smart_dfa;
 					}
-					else if (((g_entities[pm->ps->clientNum].r.svFlags & SVF_BOT) ||
-						(pm_entSelf->s.eType == ET_NPC)) &&
-						!Jedi_StabDownWanted(&g_entities[pm->ps->clientNum]) && // going for a ground stab: movement attack (item 367)
-						(PM_irand_timesync(0, pm->ps->fd.forcePowerLevel[FP_SABER_OFFENSE] - 1) ||
-							(pm->ps->fd.saberAnimLevel == SS_FAST && PM_irand_timesync(0, 1))))
+					else if (PM_IsAI() &&
+						(PM_Qirand(0, pm->ps->fd.forcePowerLevel[FP_SABER_OFFENSE] - 1) ||
+							(foe && foe->client && foe->client->lies) ||
+							(pm->ps->fd.saberAnimLevel == SS_FAST && PM_Qirand(0, 1))))
 					{
-						// Bots/NPCs: use more randomized attacks the more skilled they are.
+						// NPCs and bots use more randomized attacks the more skilled they are.
 						newmove = PM_NPCSaberAttackFromQuad(saberMoveData[curmove].endQuad);
 					}
 					else
 					{
-#endif
 						// Players: choose attack based on movement input and current move.
-						newmove = PM_SaberAttackForMovement(curmove);
+						newmove = PM_SaberAttackForMovement(pm->cmd.forwardmove, pm->cmd.rightmove, curmove);
 
 						// 6. Fatigue < 10 → prevent repeating blocked direction.
 						if (pm->ps->saberFatigueChainCount < MISHAPLEVEL_TEN)
@@ -62781,7 +63330,10 @@ weapChecks:
 						// Don't do transitions when cartwheeling - could make you spin!
 						newmove = PM_SaberAnimTransitionMove(curmove, newmove);
 
-						anim = saberMoveData[newmove].animToUse;
+						if (BG_HasAnimation(pm_entSelf->localAnimIndex, saberMoveData[newmove].animToUse))
+						{
+							anim = saberMoveData[newmove].animToUse;
+						}
 					}
 				}
 			}
@@ -62831,7 +63383,7 @@ weapChecks:
 				}
 
 				// If we have a valid new move, try to get its animation.
-				if (newmove != LS_NONE)
+				if (newmove != LS_NONE && BG_HasAnimation(pm_entSelf->localAnimIndex, saberMoveData[newmove].animToUse))
 				{
 					anim = saberMoveData[newmove].animToUse;
 				}
@@ -62894,6 +63446,7 @@ weapChecks:
 					case BOTH_RUNBACK1:
 					case BOTH_RUNBACK2:
 					case BOTH_RUNBACK_STAFF:
+					case BOTH_RUNBACK_DUAL:
 					case SBD_WALK_WEAPON:
 					case SBD_WALK_NORMAL:
 					case SBD_WALKBACK_NORMAL:
@@ -62936,9 +63489,9 @@ weapChecks:
 			PM_SetSaberMove(newmove);
 
 			// If we decided to apply the anim to both torso and legs, sync legs to torso.
-			if (both && pm->ps->torsoAnim == anim)
+			if (both && pm->ps->legsAnim != pm->ps->torsoAnim && !pm->ps->m_iVehicleNum)
 			{
-				PM_SetAnim(SETANIM_LEGS, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+				PM_SetAnim(SETANIM_LEGS, pm->ps->torsoAnim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 			}
 
 			// ----------------------------------------------------------------------
@@ -62973,23 +63526,18 @@ weapChecks:
 	}
 #endif
 
-	// If we are still in weaponTime and holding block, force a blocking pose.
-	if (pm->ps->weaponTime > 0 && (is_walking_and_blocking))
-	{
-		if (pm->ps->fd.saberAnimLevel == SS_STAFF)
+	if (bg_spForce && pm_entSelf->s.eType != ET_NPC && !PM_InCartwheel(pm->ps->torsoAnim))
+	{// as SP: in a rage the player's next swing comes sooner, while he recovers from it later
+		if (pm->ps->fd.forcePowersActive & 1 << FP_RAGE)
 		{
-			PM_SetAnim(SETANIM_TORSO, PM_BlockingPoseForsaber_anim_levelStaff(), SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+			pm->ps->weaponTime = pm->ps->weaponTime * 3 / 4;
 		}
-		else if (pm->ps->fd.saberAnimLevel == SS_DUAL)
+		else if (pm->ps->fd.forceRageRecoveryTime > pm->cmd.serverTime)
 		{
-			PM_SetAnim(SETANIM_TORSO, PM_BlockingPoseForsaber_anim_levelDual(), SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+			pm->ps->weaponTime = pm->ps->weaponTime * 3 / 2;
 		}
-		else
-		{
-			PM_SetAnim(SETANIM_TORSO, PM_BlockingPoseForsaber_anim_levelSingle(), SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-		}
-		PM_SetSaberMove(LS_READY);
 	}
+
 	// If this entity has a fireDelay, we are not actually firing yet.
 	if (pm->ps->weaponTime > 0)
 	{
@@ -63247,6 +63795,10 @@ qboolean In_LedgeIdle(const int anim)
 #ifndef _CGAME
 qboolean PM_SaberDrawPutawayAnim(const int anim)
 {
+	if (MD_StanceClipAnim(anim))
+	{
+		return qtrue; // (2026-12-27) a figure's own clips into and between its stances
+	}
 	switch (BG_UnstyleAnim(anim))
 	{
 	case BOTH_STAND1TO2:
@@ -63269,6 +63821,83 @@ qboolean PM_SaberDrawPutawayAnim(const int anim)
 }
 #endif
 
+// SP (WP_ForceThrowable): too heavy for Force pull and push; only a push of level 3 moves the Mark1 (w_force.c)
+qboolean PM_TooHeavyToPull(const int npcClass)
+{
+	switch (npcClass)
+	{
+	case CLASS_MARK1:
+	case CLASS_GALAKMECH:
+	case CLASS_ATST:
+	case CLASS_RANCOR:
+	case CLASS_WAMPA:
+	case CLASS_SAND_CREATURE:
+		return qtrue;
+	default:
+		return qfalse;
+	}
+}
+
+// SP (PM_CheckPullAttack, G_TryingPullAttack): whom the pull attack of this player brings to his blade, ENTITYNUM_NONE: nobody.
+// Only a player with Force Pull 3, in a single saber's style and not with one blade of two, and only somebody in the crosshair
+// who stands: for the stab up to 384 units away, for the swing 192 to 512
+int PM_PullAttackTarget(const playerState_t* ps)
+{
+	const saberInfo_t* saber1 = BG_MySaber(ps->clientNum, 0);
+	const saberInfo_t* saber2 = BG_MySaber(ps->clientNum, 1);
+	const qboolean stab = ps->fd.saberAnimLevel == SS_FAST ? qtrue : qfalse;
+	trace_t tr = { 0 };
+	vec3_t eye = { 0 }, fwd = { 0 }, end = { 0 };
+
+	if (ps->clientNum >= MAX_CLIENTS || ps->fd.forcePowerLevel[FP_PULL] < FORCE_LEVEL_3
+		|| ps->fd.saberAnimLevel < SS_FAST || ps->fd.saberAnimLevel > SS_STRONG
+		|| ps->fd.saber_anim_levelBase == SS_STAFF || ps->fd.saber_anim_levelBase == SS_DUAL
+		|| saber1 && saber1->saberFlags & SFL_NO_PULL_ATTACK || saber2 && saber2->saberFlags & SFL_NO_PULL_ATTACK)
+	{
+		return ENTITYNUM_NONE;
+	}
+	VectorCopy(ps->origin, eye);
+	eye[2] += ps->viewheight;
+	AngleVectors(ps->viewangles, fwd, NULL, NULL);
+	VectorMA(eye, 512.0f, fwd, end);
+#ifdef _GAME
+	trap->Trace(&tr, eye, vec3_origin, vec3_origin, end, ps->clientNum, MASK_PLAYERSOLID, qfalse, 0, 0); // (the throw asks too: no pm)
+#else
+	pm->trace(&tr, eye, vec3_origin, vec3_origin, end, ps->clientNum, MASK_PLAYERSOLID);
+#endif
+	if (tr.entityNum >= ENTITYNUM_WORLD)
+	{
+		return ENTITYNUM_NONE;
+	}
+
+#ifdef _GAME
+	const bgEntity_t* person = (const bgEntity_t*)&g_entities[tr.entityNum];
+#else
+	const bgEntity_t* person = PM_BGEntForNum(tr.entityNum);
+#endif
+	const entityState_t* target = &person->s;
+	const float dist = Distance(ps->origin, target->pos.trBase);
+
+	if (target->eType != ET_PLAYER && target->eType != ET_NPC || target->eFlags & EF_DEAD
+		|| (stab ? dist > 384.0f : dist < 192.0f || dist > 512.0f))
+	{
+		return ENTITYNUM_NONE;
+	}
+	if (target->eType == ET_NPC && (PM_TooHeavyToPull(target->NPC_class) || target->weapon == WP_EMPLACED_GUN
+		|| target->eFlags & EF_NODRAW || PM_PersonLies(person) || PM_LockedAnim(target->legsAnim)
+		|| PM_SuperBreakLoseAnim(target->legsAnim) || PM_SuperBreakWinAnim(target->legsAnim)))
+	{
+		return ENTITYNUM_NONE;
+	}
+#ifdef _GAME
+	if (!WP_MayPullAttack(&g_entities[ps->clientNum], &g_entities[tr.entityNum]))
+	{
+		return ENTITYNUM_NONE;
+	}
+#endif
+	return tr.entityNum;
+}
+
 static saberMoveName_t PM_CheckPullAttack(void)
 {
 	const qboolean isPlayer = (pm->ps->clientNum < MAX_CLIENTS) ? qtrue : qfalse;
@@ -63281,532 +63910,39 @@ static saberMoveName_t PM_CheckPullAttack(void)
 
 	if ((pm->ps->saberMove == LS_READY || PM_SaberInReturn(pm->ps->saberMove) || PM_SaberInReflect(pm->ps->saberMove))
 		//ready
-		&& pm->ps->groundEntityNum != ENTITYNUM_NONE
+		&& (bg_spForce || pm->ps->groundEntityNum != ENTITYNUM_NONE) // (SP: in the air too)
 		&& pm->ps->fd.saberAnimLevel >= SS_FAST
 		&& pm->ps->fd.saberAnimLevel <= SS_STRONG
 		&& pm->ps->powerups[PW_DISINT_4] > pm->cmd.serverTime
 		&& !(pm->ps->fd.forcePowersActive & 1 << FP_PULL)
 		&& pm->ps->powerups[PW_PULL] > pm->cmd.serverTime
 		&& pm->cmd.buttons & BUTTON_ATTACK
-		&& BG_EnoughForcePowerForMove(FATIGUE_JUMPATTACK, isPlayer))
+		&& (bg_spForce || BG_EnoughForcePowerForMove(FATIGUE_JUMPATTACK, isPlayer))) // (SP: it costs nothing)
 	{
-		const qboolean doMove = qtrue;
+		const saberMoveName_t pullAttackMove = pm->ps->fd.saberAnimLevel == SS_FAST ? LS_PULL_ATTACK_STAB : LS_PULL_ATTACK_SWING;
 
-		saberMoveName_t pullAttackMove = LS_NONE;
-		if (pm->ps->fd.saberAnimLevel == SS_FAST)
-		{
-			pullAttackMove = LS_PULL_ATTACK_STAB;
-		}
-		else
-		{
-			pullAttackMove = LS_PULL_ATTACK_SWING;
-		}
-
-		if (doMove)
+		if (!bg_spForce)
 		{
 			WP_ForcePowerDrain(pm->ps, FP_PULL, FATIGUE_JUMPATTACK);
+			return pullAttackMove;
+		}
+
+		const int target = PM_PullAttackTarget(pm->ps);
+
+		if (target != ENTITYNUM_NONE)
+		{
+			// SP: his hand glows for one more second
+			pm->ps->powerups[PW_DISINT_4] = pm->ps->powerups[PW_FORCE_PUSH] = pm->ps->powerups[PW_PULL] = pm->cmd.serverTime + 1000;
+#ifdef _GAME
+			WP_StartPullAttack(&g_entities[pm->ps->clientNum], &g_entities[target], saberMoveData[pullAttackMove].animToUse);
+#endif
 			return pullAttackMove;
 		}
 	}
 	return LS_NONE;
 }
 
-#ifndef _CGAME
-// the DFA for the style: strong / desann / blaster leap into the overhead slash (LS_A_JUMP_T__B_, LS_A_JUMP_PALP_ for
-// yoda / palpatine sabers), medium flip slash, fast / tavion flip stab. Both set their own jump. Only after
-// PM_NPCSmartDFAWanted; falls back to the plain overhead slash when the DFA can't be done (power, saber cancels it).
-static saberMoveName_t PM_NPCSmartDFAMove(void)
-{
-	saberMoveName_t move = LS_NONE;
-
-	switch (pm->ps->fd.saberAnimLevel)
-	{
-	case SS_STRONG:
-	case SS_DESANN:
-	case SS_BLASTER:
-		if (PM_Can_Do_Kill_Move())
-		{
-			move = PM_SaberJumpForwardAttackMove();
-			WP_ForcePowerDrain(pm->ps, FP_SABER_OFFENSE, SABER_ALT_ATTACK_POWER_FB);
-		}
-		break;
-	default: //medium, fast, tavion
-		if (BG_EnoughForcePowerForMove(FATIGUE_JUMPATTACK, qfalse))
-		{
-			move = PM_SaberFlipOverAttackMove();
-		}
-		break;
-	}
-	return move == LS_NONE ? LS_A_T2B : move;
-}
-
-// the AI committed to a DFA and can do one now (on the ground, single saber, a style with a DFA)
-static qboolean PM_NPCSmartDFAWanted(void)
-{
-	gentity_t* self = &g_entities[pm->ps->clientNum];
-
-	if (!Jedi_SmartDFAOn() || (!(self->r.svFlags & SVF_BOT) && self->s.eType != ET_NPC)
-		|| pm->ps->groundEntityNum == ENTITYNUM_NONE
-		|| !Jedi_DFAStyle(self)
-		|| !Jedi_DFAWanted(self))
-	{
-		return qfalse;
-	}
-	return qtrue;
-}
-#endif
-
-static saberMoveName_t PM_SaberAttackForMovement(const int curmove)
-{
-	saberMoveName_t newmove = LS_NONE;
-	const qboolean noSpecials = PM_InSecondarySaberStyle() || PM_InCartwheel(pm->ps->legsAnim);
-	qboolean allowCartwheels = qtrue;
-	saberMoveName_t overrideJumpRightAttackMove = LS_INVALID;
-	saberMoveName_t overrideJumpLeftAttackMove = LS_INVALID;
-
-	const saberInfo_t* saber1 = BG_MySaber(pm->ps->clientNum, 0);
-	const saberInfo_t* saber2 = BG_MySaber(pm->ps->clientNum, 1);
-	const qboolean isPlayer = (pm->ps->clientNum < MAX_CLIENTS) ? qtrue : qfalse;
-
-	if (pm->ps->weapon == WP_SABER)
-	{
-		if (saber1
-			&& saber1->jumpAtkRightMove != LS_INVALID)
-		{
-			if (saber1->jumpAtkRightMove != LS_NONE)
-			{
-				//actually overriding
-				overrideJumpRightAttackMove = (saberMoveName_t)saber1->jumpAtkRightMove;
-			}
-			else if (saber2
-				&& saber2->jumpAtkRightMove > LS_NONE)
-			{
-				//would be cancelling it, but check the second saber, too
-				overrideJumpRightAttackMove = (saberMoveName_t)saber2->jumpAtkRightMove;
-			}
-			else
-			{
-				//nope, just cancel it
-				overrideJumpRightAttackMove = LS_NONE;
-			}
-		}
-		else if (saber2
-			&& saber2->jumpAtkRightMove != LS_INVALID)
-		{
-			//first saber not overridden, check second
-			overrideJumpRightAttackMove = (saberMoveName_t)saber2->jumpAtkRightMove;
-		}
-
-		if (saber1
-			&& saber1->jumpAtkLeftMove != LS_INVALID)
-		{
-			if (saber1->jumpAtkLeftMove != LS_NONE)
-			{
-				//actually overriding
-				overrideJumpLeftAttackMove = (saberMoveName_t)saber1->jumpAtkLeftMove;
-			}
-			else if (saber2
-				&& saber2->jumpAtkLeftMove > LS_NONE)
-			{
-				//would be cancelling it, but check the second saber, too
-				overrideJumpLeftAttackMove = (saberMoveName_t)saber2->jumpAtkLeftMove;
-			}
-			else
-			{
-				//nope, just cancel it
-				overrideJumpLeftAttackMove = LS_NONE;
-			}
-		}
-		else if (saber2
-			&& saber2->jumpAtkLeftMove != LS_INVALID)
-		{
-			//first saber not overridden, check second
-			overrideJumpLeftAttackMove = (saberMoveName_t)saber1->jumpAtkLeftMove;
-		}
-
-		if (saber1
-			&& saber1->saberFlags & SFL_NO_CARTWHEELS)
-		{
-			allowCartwheels = qfalse;
-		}
-		if (saber2
-			&& saber2->saberFlags & SFL_NO_CARTWHEELS)
-		{
-			allowCartwheels = qfalse;
-		}
-	}
-
-	if (pm->cmd.rightmove > 0)
-	{
-		//moving right
-		if (!noSpecials
-			&& overrideJumpRightAttackMove != LS_NONE
-			&& pm->ps->velocity[2] > 20.0f
-			&& (pm->cmd.buttons & BUTTON_ATTACK && !(pm->cmd.buttons & BUTTON_BLOCK)) //hitting attack
-			&& PM_GroundDistance() < 70.0f //not too high above ground
-			&& (pm->cmd.upmove > 0 || pm->ps->pm_flags & PMF_JUMP_HELD) //focus-holding player
-			&& BG_EnoughForcePowerForMove(SABER_ALT_ATTACK_POWER_LR, isPlayer)) //have enough power
-		{
-			//cartwheel right
-			WP_ForcePowerDrain(pm->ps, FP_GRIP, SABER_ALT_ATTACK_POWER_LR);
-
-			if (overrideJumpRightAttackMove != LS_INVALID)
-			{
-				//overridden with another move
-				return overrideJumpRightAttackMove;
-			}
-			vec3_t right = { 0 }, fwdAngles = { 0 };
-
-			VectorSet(fwdAngles, 0.0f, pm->ps->viewangles[YAW], 0.0f);
-
-			AngleVectors(fwdAngles, NULL, right, NULL);
-			pm->ps->velocity[0] = pm->ps->velocity[1] = 0.0f;
-			VectorMA(pm->ps->velocity, 190.0f, right, pm->ps->velocity);
-
-			if (pm->ps->fd.saberAnimLevel == SS_STAFF)
-			{
-				newmove = LS_BUTTERFLY_RIGHT;
-				pm->ps->velocity[2] = 350.0f;
-			}
-			else if (allowCartwheels)
-			{
-				PM_AddEvent(EV_JUMP);
-				pm->ps->velocity[2] = 300.0f;
-				if (1)
-				{
-					newmove = LS_JUMPATTACK_ARIAL_RIGHT;
-				}
-			}
-		}
-		else if (pm->cmd.forwardmove > 0)
-		{
-			//forward right = TL2BR slash
-			newmove = LS_A_TL2BR;
-		}
-		else if (pm->cmd.forwardmove < 0)
-		{
-			//backward right = BL2TR uppercut
-			newmove = LS_A_BL2TR;
-		}
-		else
-		{
-			//just right is a left slice
-			newmove = LS_A_L2R;
-		}
-	}
-	else if (pm->cmd.rightmove < 0)
-	{
-		//moving left
-		if (!noSpecials
-			&& overrideJumpLeftAttackMove != LS_NONE
-			&& pm->ps->velocity[2] > 20.0f
-			&& (pm->cmd.buttons & BUTTON_ATTACK && !(pm->cmd.buttons & BUTTON_BLOCK)) //hitting attack
-			&& PM_GroundDistance() < 70.0f //not too high above ground
-			&& (pm->cmd.upmove > 0 || pm->ps->pm_flags & PMF_JUMP_HELD) //focus-holding player
-			&& BG_EnoughForcePowerForMove(SABER_ALT_ATTACK_POWER_LR, isPlayer)) //have enough power
-		{
-			//cartwheel left
-			WP_ForcePowerDrain(pm->ps, FP_GRIP, SABER_ALT_ATTACK_POWER_LR);
-
-			if (overrideJumpLeftAttackMove != LS_INVALID)
-			{
-				//overridden with another move
-				return overrideJumpLeftAttackMove;
-			}
-			vec3_t right = { 0 }, fwdAngles = { 0 };
-
-			VectorSet(fwdAngles, 0.0f, pm->ps->viewangles[YAW], 0.0f);
-			AngleVectors(fwdAngles, NULL, right, NULL);
-			pm->ps->velocity[0] = pm->ps->velocity[1] = 0.0f;
-			VectorMA(pm->ps->velocity, -190.0f, right, pm->ps->velocity);
-			if (pm->ps->fd.saberAnimLevel == SS_STAFF)
-			{
-				newmove = LS_BUTTERFLY_LEFT;
-				pm->ps->velocity[2] = 250.0f;
-			}
-			else if (allowCartwheels)
-			{
-				PM_AddEvent(EV_JUMP);
-				pm->ps->velocity[2] = 350.0f;
-
-				if (1)
-				{
-					newmove = LS_JUMPATTACK_ARIAL_LEFT;
-				}
-			}
-		}
-		else if (pm->cmd.forwardmove > 0)
-		{
-			//forward left = TR2BL slash
-			newmove = LS_A_TR2BL;
-		}
-		else if (pm->cmd.forwardmove < 0)
-		{
-			//backward left = BR2TL uppercut
-			newmove = LS_A_BR2TL;
-		}
-		else
-		{
-			//just left is a right slice
-			newmove = LS_A_R2L;
-		}
-	}
-	else
-	{
-		//not moving left or right
-		if (pm->cmd.forwardmove > 0)
-		{
-			//forward= T2B slash
-			if (!noSpecials &&
-				(pm->ps->fd.saberAnimLevel == SS_DUAL || pm->ps->fd.saberAnimLevel == SS_STAFF) &&
-				pm->ps->fd.forceRageRecoveryTime < pm->cmd.serverTime &&
-				(pm->ps->groundEntityNum != ENTITYNUM_NONE || PM_GroundDistance() <= 40) &&
-				pm->ps->velocity[2] >= 0 &&
-				(pm->cmd.upmove > 0 || pm->ps->pm_flags & PMF_JUMP_HELD) &&
-				!PM_SaberInTransitionAny(pm->ps->saberMove) &&
-				!PM_SaberInAttack(pm->ps->saberMove) &&
-				pm->ps->weaponTime <= 0 &&
-				pm->ps->forceHandExtend == HANDEXTEND_NONE &&
-				(pm->cmd.buttons & BUTTON_ATTACK && !(pm->cmd.buttons & BUTTON_BLOCK)) &&
-				BG_EnoughForcePowerForMove(FATIGUE_JUMPATTACK, isPlayer))
-			{
-				//DUAL/STAFF JUMP ATTACK
-				newmove = PM_SaberJumpAttackMove2();
-				if (newmove != LS_A_T2B && newmove != LS_NONE)
-				{
-					WP_ForcePowerDrain(pm->ps, FP_GRIP, FATIGUE_JUMPATTACK);
-				}
-			}
-			else if (!noSpecials &&
-				(pm->ps->fd.saberAnimLevel == SS_FAST
-					|| pm->ps->fd.saberAnimLevel == SS_MEDIUM
-					|| pm->ps->fd.saberAnimLevel == SS_TAVION) &&
-				pm->ps->velocity[2] > 100 &&
-				PM_GroundDistance() < 32 &&
-				!PM_InSpecialJump(pm->ps->legsAnim) &&
-				!PM_SaberInSpecialAttack(pm->ps->torsoAnim) &&
-				BG_EnoughForcePowerForMove(FATIGUE_JUMPATTACK, isPlayer) &&
-				PM_NPCRandomDFAAllowed()) // item 369: NPCs / bots only when the AI chose it
-			{
-				//FLIP AND DOWNWARD ATTACK: PM_SaberFlipOverAttackMove drains SP's cost (SABER_ALT_ATTACK_POWER_FB) itself; the
-				// FATIGUE_JUMPATTACK drain here charged it twice (2026-11-03, parity batch 7, DH: only this one)
-				newmove = PM_SaberFlipOverAttackMove();
-			}
-			else if (!noSpecials &&
-				(pm->ps->fd.saberAnimLevel == SS_STRONG
-					|| (pm->ps->fd.saberAnimLevel == SS_DESANN || pm->ps->fd.saberAnimLevel == SS_BLASTER)) && // SS_BLASTER
-				pm->ps->velocity[2] > 100 &&
-				PM_GroundDistance() < 32 &&
-				!PM_InSpecialJump(pm->ps->legsAnim) &&
-				!PM_SaberInSpecialAttack(pm->ps->torsoAnim) &&
-				PM_Can_Do_Kill_Move() &&
-				PM_NPCRandomDFAAllowed()) // item 369: NPCs / bots only when the AI chose it
-			{
-				//DFA
-				newmove = PM_SaberJumpForwardAttackMove();
-
-				WP_ForcePowerDrain(pm->ps, FP_SABER_OFFENSE, SABER_ALT_ATTACK_POWER_FB);
-			}
-			else if (pm->ps->groundEntityNum != ENTITYNUM_NONE &&
-				pm->ps->pm_flags & PMF_DUCKED &&
-				pm->ps->weaponTime <= 0 &&
-				!PM_SaberInSpecialAttack(pm->ps->torsoAnim) &&
-				PM_Can_Do_Kill_Move())
-			{
-				newmove = PM_SaberLungeAttackMove(noSpecials);
-			}
-			else if (!noSpecials)
-			{
-				const saberMoveName_t stabDownMove = PM_CheckStabDown();
-				if (stabDownMove != LS_NONE
-					&& BG_EnoughForcePowerForMove(FATIGUE_GROUNDATTACK, isPlayer))
-				{
-					newmove = stabDownMove;
-					WP_ForcePowerDrain(pm->ps, FP_GRIP, FATIGUE_GROUNDATTACK);
-				}
-				else
-				{
-					newmove = LS_A_T2B;
-				}
-			}
-		}
-		else if (pm->cmd.forwardmove < 0)
-		{
-			//backward= T2B slash//B2T uppercut?
-			if (!noSpecials &&
-				pm->ps->fd.saberAnimLevel == SS_STAFF &&
-				pm->ps->fd.forceRageRecoveryTime < pm->cmd.serverTime &&
-				pm->ps->fd.forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_1 &&
-				(pm->ps->groundEntityNum != ENTITYNUM_NONE || PM_GroundDistance() <= 40) &&
-				pm->ps->velocity[2] >= 0 &&
-				(pm->cmd.upmove > 0 || pm->ps->pm_flags & PMF_JUMP_HELD) &&
-				!PM_SaberInTransitionAny(pm->ps->saberMove) &&
-				!PM_SaberInAttack(pm->ps->saberMove) &&
-				pm->ps->weaponTime <= 0 &&
-				pm->ps->forceHandExtend == HANDEXTEND_NONE &&
-				pm->cmd.buttons & BUTTON_ATTACK)
-			{
-				//BACKFLIP ATTACK
-				newmove = PM_SaberBackflipAttackMove();
-			}
-			else if (PM_CanBackstab() && !PM_SaberInSpecialAttack(pm->ps->torsoAnim))
-			{
-				//BACKSTAB (attack varies by level)
-				if (pm->ps->fd.saberAnimLevel >= FORCE_LEVEL_2 && pm->ps->fd.saberAnimLevel != SS_STAFF)
-				{
-					//medium and higher attacks
-					if (pm->ps->pm_flags & PMF_DUCKED || pm->cmd.upmove < 0)
-					{
-						newmove = LS_A_BACK_CR;
-					}
-					else
-					{
-						newmove = LS_A_BACK;
-					}
-				}
-				else
-				{
-					//weak attack
-					if (pm->ps->pm_flags & PMF_DUCKED || pm->cmd.upmove < 0)
-					{
-						newmove = LS_A_BACK_CR;
-					}
-					else
-					{
-						if (saber1 && (saber1->type == SABER_SINGLE_BACKHAND
-							|| saber1->type == SABER_SINGLE_ASBACKHAND)) //saber backhand
-						{
-							newmove = LS_A_BACKSTAB_B;
-						}
-						else
-						{
-							newmove = LS_A_BACKSTAB;
-						}
-					}
-				}
-			}
-			else
-			{
-				newmove = LS_A_T2B;
-			}
-		}
-		else
-		{
-			//not moving in any direction
-			if (PM_SaberInParry(curmove) || PM_SaberInBrokenParry(curmove))
-			{
-				//parries, return to the start position if a direction isn't given.
-				newmove = LS_READY;
-			}
-			else if (PM_SaberInBounce(curmove) || PM_SaberInMassiveBounce(pm->ps->torsoAnim))
-			{
-#ifdef _CGAME
-				//bounces, parries, etc return to the start position if a direction isn't given.
-				{
-#else
-				if (g_entities[pm->ps->clientNum].r.svFlags & SVF_BOT)
-				{
-					newmove = LS_READY;
-				}
-				else
-				{
-#endif
-					//player uses chain-attack
-					newmove = saberMoveData[curmove].chain_attack;
-				}
-				if (PM_SaberKataDone(curmove, newmove))
-				{
-					return saberMoveData[curmove].chain_idle;
-				}
-				return newmove;
-			}
-			else if (PM_SaberInKnockaway(curmove))
-			{//bounces should go to their default attack if you don't specify a direction but are attacking
-#ifdef _CGAME
-				{
-#else
-				if ((g_entities[pm->ps->clientNum].r.svFlags & SVF_BOT ||
-					pm_entSelf->s.eType == ET_NPC) &&
-					PM_irand_timesync(0, 3))// randomly use NPC random or chain attack for knockaways
-				{
-					newmove = PM_NPCSaberAttackFromQuad(saberMoveData[curmove].endQuad);
-				}
-				else
-				{
-#endif
-					if (pm->ps->fd.saberAnimLevel == SS_FAST || pm->ps->fd.saberAnimLevel == SS_TAVION)
-					{
-						//player is in fast attacks, so come right back down from the same spot
-						newmove = PM_AttackMoveForQuad(saberMoveData[curmove].endQuad);
-					}
-					else
-					{
-						//use a transition to wrap to another attack from a different dir
-						newmove = saberMoveData[curmove].chain_attack;
-					}
-				}
-				if (PM_SaberKataDone(curmove, newmove))
-				{
-					return saberMoveData[curmove].chain_idle;
-				}
-				return newmove;
-			}
-			else if (curmove == LS_A_FLIP_STAB
-				|| curmove == LS_A_FLIP_SLASH
-				|| curmove >= LS_PARRY_UP && curmove <= LS_REFLECT_LL)
-			{
-				//Not moving at all, not too busy to attack
-				//checked all special attacks, if we're in a parry, attack from that move
-				const saberMoveName_t parryAttackMove = PM_CheckPlayerAttackFromParry(curmove);
-
-				if (parryAttackMove != LS_NONE)
-				{
-					return parryAttackMove;
-				}
-				//check regular attacks
-				if (fabs(pm->ps->viewangles[0]) > 30)
-				{
-					//looking far up or far down uses the top to bottom attack, presuming you want a vertical attack
-					return LS_A_T2B;
-				}
-				//for now, just pick a random attack
-				return PM_irand_timesync(LS_A_TL2BR, LS_A_T2B);
-			}
-			else if (curmove == LS_READY)
-			{
-				return PM_irand_timesync(LS_A_TL2BR, LS_A_T2B);
-			}
-		}
-	}
-
-	if (pm->ps->fd.saberAnimLevel == SS_DUAL)
-	{
-		if ((newmove == LS_A_R2L || newmove == LS_S_R2L
-			|| newmove == LS_A_L2R || newmove == LS_S_L2R)
-			&& PM_CanDoDualDoubleAttacks()
-			&& G_CheckEnemyPresence(DIR_RIGHT, 100.0f)
-			&& G_CheckEnemyPresence(DIR_LEFT, 100.0f))
-		{
-			//enemy both on left and right
-			newmove = LS_DUAL_LR;
-			//probably already moved, but...
-			pm->cmd.rightmove = 0;
-		}
-		else if ((newmove == LS_A_T2B || newmove == LS_S_T2B
-			|| newmove == LS_A_BACK || newmove == LS_A_BACK_CR)
-			&& PM_CanDoDualDoubleAttacks()
-			&& G_CheckEnemyPresence(DIR_FRONT, 100.0f)
-			&& G_CheckEnemyPresence(DIR_BACK, 100.0f))
-		{
-			//enemy both in front and back
-			newmove = LS_DUAL_FB;
-			//probably already moved, but...
-			pm->cmd.forwardmove = 0;
-		}
-	}
-
-	return newmove;
-}
+#define SABERLOCK_LEGS_HOLD	200 // ms the legs keep the lock's anim from each move in it (more than a move takes)
 
 static void PM_SaberLocked(void)
 {
@@ -63869,6 +64005,12 @@ static void PM_SaberLocked(void)
 		pm->ps->weaponTime = 0;
 		genemy->torsoTimer = 0;
 		genemy->weaponTime = 0;
+		// (2026-12-26) the legs stay in the lock as long as it goes on, as SP (there both timers are the lock's time): they
+		// stood up after the length of the anim, a second or so, under a body still leaning into the lock
+		if (PM_InSaberLock(pm->ps->legsAnim) && pm->ps->legsTimer < SABERLOCK_LEGS_HOLD)
+		{
+			pm->ps->legsTimer = SABERLOCK_LEGS_HOLD;
+		}
 
 		const float dist = DistanceSquared(pm->ps->origin, genemy->origin);
 
@@ -64174,97 +64316,6 @@ static qboolean PM_SaberPowerCheck(void)
 	return qfalse;
 }
 
-static qboolean PM_SaberThrowable(void)
-{
-	const saberInfo_t* saber = BG_MySaber(pm->ps->clientNum, 0);
-	if (!saber)
-	{
-		//this is bad, just drop out.
-		return qfalse;
-	}
-
-	if (!(saber->saberFlags & SFL_NOT_THROWABLE))
-	{
-		//yes, this saber is always throwable
-		return qtrue;
-	}
-
-	//saber is not normally throwable
-	if (saber->saberFlags & SFL_SINGLE_BLADE_THROWABLE)
-	{
-		//it is throwable if only one blade is on
-		if (saber->numBlades > 1)
-		{
-			//it has more than one blade
-			int i = 0;
-			int numBladesActive = 0;
-			for (; i < saber->numBlades; i++)
-			{
-				if (saber->blade[i].active)
-				{
-					numBladesActive++;
-				}
-			}
-			if (numBladesActive == 1)
-			{
-				//only 1 blade is on
-				return qtrue;
-			}
-		}
-	}
-	//nope, can't throw it
-	return qfalse;
-}
-
-// MD SP PM_KataAnimationStyle: with the animation style on, Mace Windu does his own stab down (LS_STABDOWN_WINDU)
-// in place of the single saber smashdown
-static saberMoveName_t PM_SingleSmashdownMove(void)
-{
-	if (PM_SaberStyleActive() && PM_SaberStyleFlags().isMaceWindu && PM_SaberStyleHasAnim(BOTH_STABDOWN_WINDU))
-	{
-		return LS_STABDOWN_WINDU;
-	}
-	return LS_SMASHDOWN_SINGLE;
-}
-
-static qboolean PM_CanBackstab(void)
-{
-	trace_t tr = { 0 };
-	vec3_t flat_ang = { 0 };
-	vec3_t fwd = { 0 }, back = { 0 };
-	const vec3_t trmins = { -15, -15, -8 };
-	const vec3_t trmaxs = { 15, 15, 8 };
-
-	VectorCopy(pm->ps->viewangles, flat_ang);
-	flat_ang[PITCH] = 0;
-
-	AngleVectors(flat_ang, fwd, 0, 0);
-
-	back[0] = pm->ps->origin[0] - fwd[0] * BACK_STAB_DISTANCE;
-	back[1] = pm->ps->origin[1] - fwd[1] * BACK_STAB_DISTANCE;
-	back[2] = pm->ps->origin[2] - fwd[2] * BACK_STAB_DISTANCE;
-
-	pm->trace(&tr, pm->ps->origin, trmins, trmaxs, back, pm->ps->clientNum, MASK_PLAYERSOLID);
-
-	if (tr.fraction != 1.0 && tr.entityNum >= 0 && tr.entityNum < ENTITYNUM_NONE)
-	{
-		const bgEntity_t* bgEnt = PM_BGEntForNum(tr.entityNum);
-
-		if (bgEnt && (bgEnt->s.eType == ET_PLAYER || bgEnt->s.eType == ET_NPC))
-		{
-			return qtrue;
-		}
-	}
-
-	return qfalse;
-}
-
-/*
-=================
-Kata Animationstyles
-=================
-*/
-
 static qboolean PM_EnemyCloseEnoughForNormalKata(void)
 {
 #ifndef _CGAME
@@ -64340,18 +64391,6 @@ static qboolean PM_EnemyCloseEnoughForNormalKata(void)
 	return qfalse;
 }
 
-static qboolean PM_InSecondarySaberStyle(void)
-{
-	if (pm->ps->fd.saber_anim_levelBase == SS_STAFF || pm->ps->fd.saber_anim_levelBase == SS_DUAL)
-	{
-		if (pm->ps->fd.saberAnimLevel != pm->ps->fd.saber_anim_levelBase)
-		{
-			return qtrue;
-		}
-	}
-	return qfalse;
-}
-
 // Kata or smashdown (bots and NPCs): the kata only hits an enemy close by; the smashdown reaches further
 // (PM_KATA_REACH / PM_SMASHDOWN_REACH in bg_public.h, also used by the bots' kata choice in ai_main.c).
 // The bot's / NPC's enemy: horizontal distance, height difference and how much in front (dot); qfalse = none known
@@ -64401,51 +64440,6 @@ static const gentity_t* PM_KataEnemyEnt(void)
 	}
 	return enemy;
 #endif
-}
-
-static saberMoveName_t PM_SaberJumpAttackMove2(void)
-{
-	const saberInfo_t* saber1 = BG_MySaber(pm->ps->clientNum, 0);
-	const saberInfo_t* saber2 = BG_MySaber(pm->ps->clientNum, 1);
-
-	//see if we have an overridden (or cancelled) lunge move
-	if (saber1
-		&& saber1->jumpAtkFwdMove != LS_INVALID)
-	{
-		if (saber1->jumpAtkFwdMove != LS_NONE)
-		{
-			return saber1->jumpAtkFwdMove;
-		}
-	}
-	if (saber2
-		&& saber2->jumpAtkFwdMove != LS_INVALID)
-	{
-		if (saber2->jumpAtkFwdMove != LS_NONE)
-		{
-			return saber2->jumpAtkFwdMove;
-		}
-	}
-	//no overrides, cancelled?
-	if (saber1
-		&& saber1->jumpAtkFwdMove == LS_NONE)
-	{
-		return LS_A_T2B;
-	}
-	if (saber2
-		&& saber2->jumpAtkFwdMove == LS_NONE)
-	{
-		return LS_A_T2B;
-	}
-	//just do it
-	if (pm->ps->fd.saberAnimLevel == SS_DUAL)
-	{
-		return PM_SaberDualJumpAttackMove();
-	}
-	if (PM_irand_timesync(0, 1))
-	{
-		return LS_JUMPATTACK_STAFF_LEFT;
-	}
-	return LS_JUMPATTACK_STAFF_RIGHT;
 }
 
 static void PM_SetAnimFrame(playerState_t* gent, const int frame)
@@ -64507,19 +64501,4 @@ static int PM_SmashdownEnemiesNear(const gentity_t* enemy, const float range)
 }
 #endif
 
-static int PM_SaberDualJumpAttackMove(void)
-{
-	const saberInfo_t* saber1 = BG_MySaber(pm->ps->clientNum, 0);
-
-	pm->cmd.upmove = 0; //no jump just yet
-
-	if (saber1 && saber1->type == SABER_DUAL_GRIE4
-		|| saber1 && saber1->type == SABER_DUAL_GRIE
-		|| saber1 && saber1->type == SABER_SINGLE_PALP
-		&& pm->ps->fd.saberAnimLevel == SS_DUAL)
-	{
-		return LS_GRIEVOUS_LUNGE;
-	}
-	return LS_JUMPATTACK_DUAL;
-}
 #endif

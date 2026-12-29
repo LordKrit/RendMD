@@ -235,7 +235,8 @@ void CG_RegisterWeapon(const int weapon_num)
 		weaponInfo->muzzleEffect = trap->FX_RegisterEffect("concussion/muzzle_flash");
 		weaponInfo->missileModel = NULL_HANDLE;
 		weaponInfo->missileSound = trap->S_RegisterSound("sound/weapons/concussion/missileloop.wav");
-		weaponInfo->missileDlight = 0;
+		weaponInfo->missileDlight = 125; // as SP (weapons.dat); the alt fire has none there either
+		VectorSet(weaponInfo->missileDlightColor, 0.75f, 0.25f, 1.0f);
 		weaponInfo->missilehit_sound = NULL_SOUND;
 		weaponInfo->missileTrailFunc = FX_ConcussionProjectileThink;
 

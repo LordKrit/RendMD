@@ -48,8 +48,8 @@ void deka_bubble_shield_update(void)
 		return;
 	}
 
-	// Turn shield off if NPC is dead
-	if (self->health <= 0)
+	// Turn shield off if NPC is dead or stunned
+	if (self->health <= 0 || SHR_Stunned(self))
 	{
 		Droideka_ShieldOff(self);
 		return;

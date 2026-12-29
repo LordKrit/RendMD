@@ -1209,7 +1209,7 @@ void Svcmd_AddBot_f(void)
 	trap->Argv(2, string, sizeof string);
 	if (!string[0])
 	{
-		skill = 4;
+		skill = g_spSkill.integer;
 	}
 	else
 	{

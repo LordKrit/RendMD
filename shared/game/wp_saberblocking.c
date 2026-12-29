@@ -61,10 +61,7 @@ extern bot_state_t* botstates[MAX_CLIENTS];
 
 extern void g_fatigue_bp_knockaway(gentity_t* blocker);
 extern qboolean WP_ButterFingers(gentity_t* saberent, gentity_t* saber_owner, const gentity_t* other, const trace_t* tr);
-extern qboolean WP_SaberMBlockDirection(gentity_t* self, vec3_t hitloc, qboolean missileBlock);
-extern qboolean WP_SaberMBlockDirectionNPC(gentity_t* self, vec3_t hitloc, qboolean missileBlock);
-extern qboolean WP_SaberFatigueDirection(gentity_t* self, vec3_t hitloc, qboolean missileBlock);
-extern qboolean WP_SaberFatiguedParryDirection(gentity_t* self, vec3_t hitloc, qboolean missileBlock);
+#define WP_SaberParry(blocker, attacker, saberNum, bladeNum) WP_SaberNPCParry((blocker), (attacker), (saberNum), (bladeNum), hit_loc)
 void sab_beh_animate_heavy_slow_bounce_attacker(gentity_t* attacker);
 extern void g_bounce_attacker(gentity_t* atk);
 #endif
@@ -75,14 +72,14 @@ extern cvar_t* g_debugFatigueBars;
 extern void SabBeh_AnimateSmallBounce(const gentity_t* self);
 extern void G_StartStasisEffect_FORCE_LEVEL_1(const gentity_t* ent, int me_flags = 0, int length = 1000, float time_scale = 0.0f, int spin_time = 0);
 extern void SabBeh_SaberShouldBeDisarmedBlocker(gentity_t* blocker, int saberNum);
+extern qboolean WP_SaberParry(gentity_t* victim, gentity_t* attacker, int saberNum, int bladeNum);
+#endif
 extern qboolean WP_SaberMBlock(gentity_t* victim, gentity_t* attacker, int saberNum, int bladeNum, vec3_t hit_loc);
 extern qboolean WP_SaberFatiguedParry(gentity_t* victim, gentity_t* attacker, int saberNum, int bladeNum, vec3_t hit_loc);
-extern qboolean WP_SaberParry(gentity_t* victim, gentity_t* attacker, int saberNum, int bladeNum);
 extern qboolean WP_SaberBlockedBounceBlock(gentity_t* victim, gentity_t* attacker, int saberNum, int bladeNum, vec3_t hit_loc);
 extern qboolean WP_SaberNPCParry(gentity_t* victim, gentity_t* attacker, int saberNum, int bladeNum, vec3_t hit_loc);
 extern qboolean WP_SaberNPCFatiguedParry(gentity_t* victim, gentity_t* attacker, int saberNum, int bladeNum, vec3_t hit_loc);
 extern qboolean WP_SaberNPCMBlock(gentity_t* victim, gentity_t* attacker, int saberNum, int bladeNum, vec3_t hit_loc);
-#endif
 extern void g_do_m_block_response(const gentity_t* speaker_npc_self);
 
 #ifdef SP_GAME
@@ -556,6 +553,11 @@ static qboolean sab_beh_npc_only(const gentity_t* ent)
 	return ent->NPC && !G_ControlledByPlayer(ent) ? qtrue : qfalse;
 }
 
+qboolean WP_SaberNPCOnly(const struct gentity_s* ent)
+{
+	return ent->client && sab_beh_npc_only(ent) ? qtrue : qfalse;
+}
+
 // SP sab_beh_add_mishap_attacker: on a mishap roll, a stagger or a disarm (an AI attacker: 20% stagger, 80% disarm)
 static void sab_beh_add_mishap_attacker(gentity_t* attacker, const gentity_t* saberNum)
 {
@@ -783,6 +785,8 @@ static qboolean sab_beh_attack_blocked(gentity_t* attacker, gentity_t* blocker, 
 {
 	if (!attacker || !attacker->client || !blocker || !blocker->client)
 		return qfalse;
+	if (bg_spSaber && attacker->client->ps.saberInFlight)
+		return qtrue; // (as SP: no stagger and no bounce for him whose blade is not in his hand)
 #endif
 	//JaceSolaris
 	//if the attack is blocked -(Im the attacker)
@@ -1112,7 +1116,7 @@ static void sab_beh_add_balance(const gentity_t* self, int amount)
 	else if (self->client->ps.saberFatigueChainCount >= MISHAPLEVEL_OVERLOAD)
 	{
 #else
-	else if (self->client->ps.saberFatigueChainCount > MISHAPLEVEL_OVERLOAD)
+	else if (self->client->ps.saberFatigueChainCount > (bg_spSaber ? MISHAPLEVEL_MAX : MISHAPLEVEL_OVERLOAD))
 	{
 #endif
 		self->client->ps.saberFatigueChainCount = MISHAPLEVEL_MAX;
@@ -1362,6 +1366,17 @@ qboolean sab_beh_attack_vs_block(gentity_t* attacker, gentity_t* blocker, const 
 		WP_SaberClashRunBreak(attacker);
 		WP_SaberClashRunBreak(blocker);
 	}
+#ifndef SP_GAME
+	// (SP's damage trace ends with this) whoever was blocked bounces off, also when his swing was a feint
+	if (attacker->client->ps.saberEventFlags & SEF_BLOCKED && attacker->client->ps.saberBlocked == BLOCKED_NONE
+		&& attacker->client->ps.saberLockTime < level.time && !attacker->client->ps.saberInFlight
+		&& PM_SaberInAttack(attacker->client->ps.saberMove)
+		&& (attacker->s.eType == ET_NPC || bg_spSaber && !(attacker->r.svFlags & SVF_BOT)))
+	{
+		attacker->client->ps.saberBlocked = BLOCKED_ATK_BOUNCE;
+		attacker->client->ps.userInt3 |= 1 << FLAG_SLOWBOUNCE;
+	}
+#endif
 	return result;
 }
 
@@ -2431,7 +2446,7 @@ static qboolean sab_beh_attack_vs_block_body(gentity_t* attacker, gentity_t* blo
 			// Remove damage
 			wp_saber_clear_damage_for_ent_num(attacker, blocker->s.number, saberNum, bladeNum);
 			// as SJE: a perfect parry of an unblockable swing punishes the attacker's block points (g_saberPerfectParry)
-			if (g_saberPerfectParry.integer)
+			if (g_saberPerfectParry.integer || bg_spSaber)
 			{
 #endif
 
@@ -2866,8 +2881,9 @@ static qboolean WP_SaberAIAdaptRead(const gentity_t* blocker, const gentity_t* a
 #ifndef SP_GAME
 		return qfalse; // this NPC / bot read a swing a moment ago (the 6000 check drops stale times after a map restart)
 	}
-	skill = WP_SaberAISkill(blocker);
-	if (skill < 2 && Q_irand(0, 3) >= 2 + skill)
+	// (SP's NPC reads every swing it may, by the plain difficulty)
+	skill = bg_spSaber && sab_beh_npc_only(blocker) ? Com_Clampi(0, 3, g_npcspskill.integer) : WP_SaberAISkill(blocker);
+	if (skill < 2 && Q_irand(0, 3) >= 2 + skill && !(bg_spSaber && sab_beh_npc_only(blocker)))
 	{
 #endif
 		return qfalse; // this NPC read a swing a moment ago (the 6000 check drops stale times after a map / load)
@@ -2881,6 +2897,41 @@ static qboolean WP_SaberAIAdaptRead(const gentity_t* blocker, const gentity_t* a
 	return qtrue;
 }
 
+#ifndef SP_GAME
+// SP's "some other kind of in-hand saber collision" (WP_SaberDamageTrace): the blade isn't striking, its swing begins, goes on
+// to the next one or is over, or the other one doesn't defend himself, he swings too. A blow bounces off. The other one parries, at no
+// price, unless he is at a blow of his own. A player who doesn't hold block gets his blade knocked aside, or out of his hand when he is
+// worn out
+void sab_beh_blade_touched(gentity_t* blocker, gentity_t* attacker, vec3_t hit_loc)
+{
+	const playerState_t* ps = &attacker->client->ps;
+
+	if (PM_SaberInAttack(ps->saberMove) && !PM_SaberInMassiveBounce(ps->torsoAnim) && ps->saberBlocked != BLOCKED_PARRY_BROKEN)
+	{
+		attacker->client->ps.saberEventFlags |= SEF_BLOCKED;
+		attacker->client->ps.saberBlocked = BLOCKED_ATK_BOUNCE;
+		attacker->client->ps.userInt3 |= 1 << FLAG_SLOWBOUNCE;
+	}
+
+	ps = &blocker->client->ps;
+	if (ps->saberLockTime < level.time && !PM_SaberInBrokenParry(ps->saberMove)
+		&& !PM_SaberInAttack(ps->saberMove) && !PM_SaberInSpecialAttack(ps->torsoAnim)
+		&& !WP_SaberParry(blocker, attacker, 0, 0))
+	{
+		if (ps->fd.blockPoints < BLOCKPOINTS_FATIGUE)
+		{
+			SabBeh_SaberShouldBeDisarmedBlocker(blocker, attacker);
+			wp_block_points_regenerate_over_ride(blocker, BLOCKPOINTS_TEN);
+		}
+		else
+		{
+			g_fatigue_bp_knockaway(blocker);
+			PM_AddBlockFatigue(&blocker->client->ps, WP_ClassBlockPointCost(blocker, BLOCKPOINTS_TEN, qfalse));
+		}
+	}
+}
+
+#endif
 qboolean sab_beh_block_vs_attack(gentity_t* blocker, gentity_t* attacker, const int saberNum, const int bladeNum, vec3_t hit_loc)
 {
 	// Early exits
@@ -2892,11 +2943,9 @@ qboolean sab_beh_block_vs_attack(gentity_t* blocker, gentity_t* attacker, const 
 		return qfalse;
 	}
 
-#ifdef SP_GAME
 	if (G_InCinematicSaberAnim(blocker) || G_NPCCinematicNoBlock(blocker)) { //g_cinematicblocking
 		return qfalse;
 	}
-#endif
 
 	if (PM_SuperBreakLoseAnim(blocker->client->ps.torsoAnim) ||
 		PM_SuperBreakWinAnim(blocker->client->ps.torsoAnim)) {
@@ -3020,7 +3069,8 @@ qboolean sab_beh_block_vs_attack(gentity_t* blocker, gentity_t* attacker, const 
 			// ACTIVE BLOCK (block + attack)
 			// ----------------------------------------------------
 			// Adaptive duel AI (g_saberAIAdapt, 2026-11-09): a blocking saber NPC / bot that read this swing perfect-blocks it
-			const qboolean npc_read = WP_SaberAIAdaptRead(blocker, attacker);
+			const qboolean npc_read = (!bg_spSaber || npc_blocking || accurate_parry || blocker->r.svFlags & SVF_BOT)
+				&& WP_SaberAIAdaptRead(blocker, attacker) ? qtrue : qfalse;
 #endif
 
 					if (is_holding_block_button_and_attack || npc_read) //Holding Block Button + attack button
@@ -3028,11 +3078,7 @@ qboolean sab_beh_block_vs_attack(gentity_t* blocker, gentity_t* attacker, const 
 						//perfect Blocking
 						if (m_blocking || npc_read) // A perfectly timed block
 						{//Parry the attack
-#ifdef SP_GAME
 							WP_SaberMBlock(blocker, attacker, saberNum, bladeNum, hit_loc);
-#else
-					WP_SaberMBlockDirection(blocker, hit_loc, qfalse);
-#endif
 
 							if (WP_SaberIsAI(attacker))
 							{// 2026-11-10 (DH): a perfect-blocked NPC is staggered
@@ -3138,15 +3184,10 @@ qboolean sab_beh_block_vs_attack(gentity_t* blocker, gentity_t* attacker, const 
 							//Spamming block + attack buttons
 							if (blocker->client->ps.SHR_blockPoints <= BLOCKPOINTS_HALF)
 							{
-#ifdef SP_GAME
 								WP_SaberFatiguedParry(blocker, attacker, saberNum, bladeNum, hit_loc);
-#else
-						WP_SaberFatiguedParryDirection(blocker, hit_loc, qfalse);
-#endif
 							}
 							else if (attacker->client->ps.SHR_saberAnimLevel == SS_DESANN || attacker->client->ps.SHR_saberAnimLevel == SS_BLASTER || attacker->client->ps.SHR_saberAnimLevel == SS_STRONG)
 							{
-#ifdef SP_GAME
 								WP_SaberFatiguedParry(blocker, attacker, saberNum, bladeNum, hit_loc);
 							}
 							else
@@ -3154,16 +3195,10 @@ qboolean sab_beh_block_vs_attack(gentity_t* blocker, gentity_t* attacker, const 
 								WP_SaberParry(blocker, attacker, saberNum, bladeNum);
 							}
 
+#ifdef SP_GAME
 							if (attacker->NPC && !G_ControlledByPlayer(attacker)) //NPC only
 							{
 #else
-						WP_SaberFatiguedParryDirection(blocker, hit_loc, qfalse);
-					}
-					else
-					{
-						WP_SaberBlockNonRandom_MD(blocker, hit_loc, qfalse); // SP WP_SaberParry (MD modes)
-					}
-
 					if (sab_beh_ai_controlled(attacker))
 					{
 #endif
@@ -3210,16 +3245,11 @@ qboolean sab_beh_block_vs_attack(gentity_t* blocker, gentity_t* attacker, const 
 					{
 						if (blocker->client->ps.SHR_blockPoints <= BLOCKPOINTS_HALF)
 						{
-#ifdef SP_GAME
 							WP_SaberFatiguedParry(blocker, attacker, saberNum, bladeNum, hit_loc);
-#else
-					WP_SaberFatiguedParryDirection(blocker, hit_loc, qfalse);
-#endif
 						}
 						else if (attacker->client->ps.SHR_saberAnimLevel == SS_DESANN || attacker->client->ps.SHR_saberAnimLevel == SS_BLASTER ||
 							attacker->client->ps.SHR_saberAnimLevel == SS_STRONG)
 						{
-#ifdef SP_GAME
 							WP_SaberFatiguedParry(blocker, attacker, saberNum, bladeNum, hit_loc);
 						}
 						else
@@ -3227,6 +3257,7 @@ qboolean sab_beh_block_vs_attack(gentity_t* blocker, gentity_t* attacker, const 
 							WP_SaberBlockedBounceBlock(blocker, attacker, saberNum, bladeNum, hit_loc);
 						}
 
+#ifdef SP_GAME
 						if (blocker->NPC && !G_ControlledByPlayer(blocker)) //NPC only
 						{
 							//
@@ -3234,13 +3265,6 @@ qboolean sab_beh_block_vs_attack(gentity_t* blocker, gentity_t* attacker, const 
 						else
 						{
 #else
-					WP_SaberFatiguedParryDirection(blocker, hit_loc, qfalse);
-				}
-				else
-				{
-					WP_SaberBlockBolt_MD(blocker, hit_loc, qfalse); // SP WP_SaberBlockedBounceBlock
-				}
-
 				if (!(blocker->r.svFlags & SVF_BOT))
 				{
 					CGCam_BlockShakeMP(blocker->s.origin, blocker, 0.45f, 100);
@@ -3295,16 +3319,9 @@ qboolean sab_beh_block_vs_attack(gentity_t* blocker, gentity_t* attacker, const 
 					{
 						if (attacker->client->ps.SHR_saberAnimLevel == SS_DESANN || attacker->client->ps.SHR_saberAnimLevel == SS_BLASTER || attacker->client->ps.SHR_saberAnimLevel == SS_STRONG)
 						{
-#ifdef SP_GAME
-							WP_SaberFatiguedParry(blocker, attacker, saberNum, bladeNum, hit_loc);
-
-							// 2026-11-10 bug fix: blocking a heavy style cost nothing here. Now it costs the normal
-							// block cost for the blocker's block points plus 2.
 							int heavy_cost = 0;
-#else
-					int heavy_cost = 0;
-					WP_SaberFatiguedParryDirection(blocker, hit_loc, qfalse);
-#endif
+
+							WP_SaberFatiguedParry(blocker, attacker, saberNum, bladeNum, hit_loc);
 
 					// 2026-11-10 bug fix: blocking a heavy style cost nothing here. Now it costs the normal block
 					// cost for the blocker's block points plus 2.
@@ -3328,15 +3345,13 @@ qboolean sab_beh_block_vs_attack(gentity_t* blocker, gentity_t* attacker, const 
 						{
 							if (blocker->client->ps.SHR_blockPoints <= BLOCKPOINTS_FOURTY)
 							{
-#ifdef SP_GAME
 								WP_SaberNPCFatiguedParry(blocker, attacker, saberNum, bladeNum, hit_loc);
 
+#ifdef SP_GAME
 								if ((d_blockinfo->integer || g_DebugSaberCombat->integer) && (blocker->NPC && !
 									G_ControlledByPlayer(blocker)))
 								{
 #else
-						WP_SaberFatigueDirection(blocker, hit_loc, qfalse); // SP WP_SaberNPCFatiguedParry
-
 						if ((d_blockinfo.integer || g_DebugSaberCombat.integer) &&
 							!(blocker->r.svFlags & SVF_BOT))
 						{
@@ -3348,15 +3363,13 @@ qboolean sab_beh_block_vs_attack(gentity_t* blocker, gentity_t* attacker, const 
 							}
 							else
 							{
-#ifdef SP_GAME
 								WP_SaberNPCParry(blocker, attacker, saberNum, bladeNum, hit_loc);
 
+#ifdef SP_GAME
 								if ((d_blockinfo->integer || g_DebugSaberCombat->integer) && (blocker->NPC && !
 									G_ControlledByPlayer(blocker)))
 								{
 #else
-						WP_SaberBlockNonRandom_MD(blocker, hit_loc, qfalse); // SP WP_SaberNPCParry
-
 						if ((d_blockinfo.integer || g_DebugSaberCombat.integer) &&
 							!(blocker->r.svFlags & SVF_BOT))
 						{
@@ -3369,15 +3382,13 @@ qboolean sab_beh_block_vs_attack(gentity_t* blocker, gentity_t* attacker, const 
 						}
 						else
 						{ //good parry
-#ifdef SP_GAME
 							WP_SaberNPCMBlock(blocker, attacker, saberNum, bladeNum, hit_loc);
 
+#ifdef SP_GAME
 							if (blocker->NPC && !G_ControlledByPlayer(blocker)) //NPC only
 							{
 								g_do_m_block_response(blocker);
 #else
-					WP_SaberMBlockDirectionNPC(blocker, hit_loc, qfalse); // SP WP_SaberNPCMBlock
-
 					if (sab_beh_ai_controlled(blocker))
 					{
 								g_do_m_block_response(blocker);

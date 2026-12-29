@@ -20,6 +20,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
 #include "tr_local.h"
+#include "tr_weather.h"	// R_WeatherRoofPass
 
 #include <map>
 #include <vector>
@@ -45,6 +46,12 @@ added to the sorting list.
 ================
 */
 static qboolean	R_CullSurface(msurface_t* surf, int entityNum) {
+	// the weather's depth map: a sky surface is no roof (its underside would be one now)
+	const bool roofPass = R_WeatherRoofPass();
+	if (roofPass && (surf->shader->isSky || surf->shader->surfaceFlags & SURF_SKY)) {
+		return qtrue;
+	}
+
 	if (r_nocull->integer || surf->cullinfo.type == CULLINFO_NONE) {
 		return qfalse;
 	}
@@ -65,7 +72,7 @@ static qboolean	R_CullSurface(msurface_t* surf, int entityNum) {
 
 		ct = surf->shader->cullType;
 
-		if (ct == CT_TWO_SIDED)
+		if (ct == CT_TWO_SIDED || roofPass)
 		{
 			return qfalse;
 		}
@@ -325,6 +332,30 @@ static int R_PshadowSurface(msurface_t* surf, int pshadowBits) {
 
 /*
 ======================
+R_NoPshadowSurface
+
+No figure's shadow reaches this surface now. It kept the ones that reached it when a figure last stood there, and was drawn
+once more for each of them although none of it showed (2026-12-28)
+======================
+*/
+static void R_NoPshadowSurface(const msurface_t* surf)
+{
+	switch (*surf->data)
+	{
+	case SF_FACE:
+	case SF_GRID:
+	case SF_TRIANGLES:
+	case SF_VBO_MESH:
+		reinterpret_cast<srfBspSurface_t*>(surf->data)->pshadowBits = 0;
+		break;
+
+	default:
+		break;
+	}
+}
+
+/*
+======================
 R_AddWorldSurface
 ======================
 */
@@ -354,6 +385,10 @@ static void R_AddWorldSurface(msurface_t* surf, const trRefEntity_t* entity, int
 	// set pshadows
 	if (pshadowBits) {
 		R_PshadowSurface(surf, pshadowBits);
+	}
+	else if (!(tr.viewParms.flags & VPF_DEPTHSHADOW))
+	{
+		R_NoPshadowSurface(surf);
 	}
 
 	bool isPostRenderEntity = false;

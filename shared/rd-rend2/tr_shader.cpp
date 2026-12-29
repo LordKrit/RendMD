@@ -5516,6 +5516,21 @@ static void CreateExternalShaders(void) {
 		stages[0].stateBits = GLS_DEFAULT;
 		tr.sunFlareShader = FinishShader();
 	}
+#ifdef REND2_RENDMD
+
+	// the streak behind a solid blade: added to the view, both sides, its colour and its fading come from the corners
+	Com_Memset(&shader, 0, sizeof(shader));
+	Com_Memset(&stages, 0, sizeof(stages));
+	Q_strncpyz(shader.name, "gfx/effects/sabers/rendmd_streak", sizeof(shader.name));
+	Com_Memcpy(shader.lightmapIndex, lightmapsNone, sizeof(shader.lightmapIndex));
+	shader.cullType = CT_TWO_SIDED;
+	stages[0].bundle[0].image[0] = tr.whiteImage;
+	stages[0].active = qtrue;
+	stages[0].rgbGen = CGEN_EXACT_VERTEX;
+	stages[0].alphaGen = AGEN_IDENTITY;
+	stages[0].stateBits = GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE;
+	tr.saberTrailShader = FinishShader();
+#endif /* REND2_RENDMD */
 }
 
 /*

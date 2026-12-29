@@ -129,6 +129,14 @@ void Con_Clear_f()
 	{
 		con.text[i] = (ColorIndex(COLOR_WHITE) << 8) | ' ';
 #else
+// the cgame's chat box takes the messagemode commands (cg_chatbox.c): asked with the command as it was typed. If it
+// doesn't, the chat line below as ever
+static qboolean Con_CGameChat(void)
+{
+	chat_cgame = cls.state == CA_ACTIVE && CL_GameCommand() ? qtrue : qfalse;
+	return chat_cgame;
+}
+
 /*
 ================
 Con_MessageMode_f
@@ -136,6 +144,11 @@ Con_MessageMode_f
 */
 void Con_MessageMode_f(void)
 {
+	if (Con_CGameChat())
+	{
+		return;
+	}
+
 	//yell
 	chat_playerNum = -1;
 	chat_team = qfalse;
@@ -152,6 +165,11 @@ Con_MessageMode2_f
 */
 void Con_MessageMode2_f(void)
 {
+	if (Con_CGameChat())
+	{
+		return;
+	}
+
 	//team chat
 	chat_playerNum = -1;
 	chat_team = qtrue;
@@ -167,6 +185,11 @@ Con_MessageMode3_f
 */
 void Con_MessageMode3_f(void)
 {
+	if (Con_CGameChat())
+	{
+		return;
+	}
+
 	//target chat
 	if (!cls.cgameStarted)
 	{
@@ -193,6 +216,11 @@ Con_MessageMode4_f
 */
 void Con_MessageMode4_f(void)
 {
+	if (Con_CGameChat())
+	{
+		return;
+	}
+
 	//attacker
 	if (!cls.cgameStarted)
 	{
@@ -1032,7 +1060,7 @@ void Con_DrawNotify(void)
 	}
 
 	// draw the chat line
-	if (Key_GetCatcher() & KEYCATCH_MESSAGE)
+	if (Key_GetCatcher() & KEYCATCH_MESSAGE && !chat_cgame)
 	{
 		const char* chattext = nullptr;
 		int skip = 0;

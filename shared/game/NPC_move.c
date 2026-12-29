@@ -64,9 +64,9 @@ static animFlags_t NPCMove_Animationstyletable(const gentity_t* NPC)
 	if (MATCH(CS_CLONETROOPER))   flags.isCloneTrooper = qtrue;
 	if (MATCH(CS_DARKFORCES2))    flags.isDarkForces2 = qtrue;
 	if (MATCH(CS_COUNT_DOOKU))    flags.isCountDooku = qtrue;
-	if (MATCH(CS_GALEN_MAREK))    flags.isGalenMarek = qtrue;
+	if (MATCH(CS_GALEN_MAREK) || MATCH(CS_AHSOKA)) flags.isGalenMarek = qtrue; // Ahsoka moves as he does, with her own clips
 	if (MATCH(CS_QUI_GON_JINN))   flags.isQuiGonJinn = qtrue;
-	if (MATCH(CS_GRIEVOUS))       flags.isGrievous = qtrue;
+	if (MATCH(CS_GRIEVOUS) || MATCH(CS_GRIEVOUS4)) flags.isGrievous = qtrue; // (four arms: with his four-armed clips)
 	if (MATCH(CS_JANGO))          flags.isJango = qtrue;
 	if (MATCH(CS_KOTOR))          flags.isKotor = qtrue;
 	if (MATCH(CS_LUKE_SKYWALKER)) flags.isLukeSkywalker = qtrue;
@@ -2599,6 +2599,14 @@ static int NPC_JumpRoute_Direction(gentity_t* self, gentity_t* goal, navInfo_t* 
 	{
 		return 0;
 	}
+	// (2026-12-27) a cutscene's actor to a mark that is cut off from the net: no way for SP either. He stands for two seconds,
+	// then leaps right to it (NPC_CinematicMoveToGoal). Over the jump link beside him Qui-Gon was down from md_dotf's catwalk
+	// before the camera showed him up there
+	if ((self->NPC->tempBehavior ? self->NPC->tempBehavior : self->NPC->behaviorState) == BS_CINEMATIC
+		&& NAV_CutOffNavgoal(goal->r.currentOrigin))
+	{
+		return 0;
+	}
 
 	jumpRoute_t* route = &jump_route[self->s.number];
 
@@ -2706,10 +2714,56 @@ static int NPC_JumpRoute_Direction(gentity_t* self, gentity_t* goal, navInfo_t* 
 	return 1;
 }
 
+/*
+-------------------------
+NPC_NetWay
+
+SP's navigator (NPC_nav.c), as in SP's NPC_MoveToGoal: he goes straight only to what is next to him, to everything else from
+point to point over the map's net. MP's NPCs went straight whenever the line was free, however far away the goal was. So a
+trooper came right up to a man with a saber and stood there; SP's runs around him and shoots on his way.
+Not for who flies, for vehicles, and for the rancor, who has a way of his own through what he breaks
+(NPC_BreakerRoute_Direction).
+-------------------------
+*/
+typedef enum
+{
+	NETWAY_NONE, // the map has no net, he does not use it, or it has no way for him: MP's own ways
+	NETWAY_STRAIGHT, // to the goal, it is next to him
+	NETWAY_POINT, // to the next point of his way
+	NETWAY_TRAIL, // along the trail a player left, or to him (NPC_trail.c)
+	NETWAY_BLOCKED // no way, and in a fight he stands there then, as in SP
+} netWay_t;
+
+static netWay_t netway = NETWAY_NONE;
+static vec3_t netway_point;
+static float netway_slowing = 0.0f; // so far before the point he slows down
+
+static netWay_t NPC_NetWay(const gentity_t* self, const gentity_t* goal)
+{
+	if (NAV_NetGoTo(self, goal, goal->r.currentOrigin, netway_point, &netway_slowing))
+	{
+		VectorSubtract(netway_point, self->r.currentOrigin, frameNavInfo.direction);
+		VectorNormalize(frameNavInfo.direction);
+		return NETWAY_POINT;
+	}
+	return self->enemy && (goal == self->enemy || goal == self->NPC->tempGoal) ? NETWAY_BLOCKED : NETWAY_NONE;
+}
+
+// a straight way there that MP's own ways would take
+//(2026-12-24: SP never looks at tryStraight. Without it he goes straight on too, but only with ground under the line. It
+//was always the net: a Jedi who hunts, a droid on its way and a wampa went from point to point in the open)
+static qboolean NPC_StraightWay(const qboolean tryStraight)
+{
+	return NPC_ClearPathToGoal(NPCS.NPCInfo->goalEntity) && (tryStraight || FlyingCreature(NPCS.NPC)
+		|| NPC_JumpRoute_Ground(NPCS.NPC->r.currentOrigin, NPCS.NPCInfo->goalEntity->r.currentOrigin, JUMPNET_GROUND))
+		? qtrue : qfalse;
+}
+
 static qboolean NPC_GetMoveDirectionAltRoute(vec3_t out, const qboolean tryStraight)
 {
 	vec3_t angles = { 0 };
 
+	netway = NETWAY_NONE;
 	NPCS.NPCInfo->aiFlags &= ~NPCAI_BLOCKED;
 
 	//Clear the struct
@@ -2729,24 +2783,79 @@ static qboolean NPC_GetMoveDirectionAltRoute(vec3_t out, const qboolean tryStrai
 		return qtrue;
 	}
 
+	//to a player on a map without waypoints: along the trail he left, or straight to him (NPC_trail.c)
+	gentity_t* goal = NPCS.NPCInfo->goalEntity;
+	const qboolean reached = STEER_Reached(NPCS.NPC, goal->r.currentOrigin,
+		(float)(NPCS.NPCInfo->goalRadius & ~NAVGOAL_USE_RADIUS));
+	vec3_t trail_dir = { 0 };
+	const int trail_way = reached ? 0 : NPC_TrailDirection(NPCS.NPC, goal, trail_dir);
+
+	if (trail_way < 0 && NPCS.NPCInfo->aiFlags & NPCAI_JUMP)
+	{
+		VectorCopy(frameNavInfo.direction, out);
+		return qtrue; // (he has just taken off)
+	}
+
+	//SP's net
+	const qboolean by_net = !trail_way && NAV_NetUses(NPCS.NPC) ? qtrue : qfalse;
+
+	//SP's STEER::GoTo comes first, on a map without the net too: he goes straight to what is next to him, or near and in a
+	//clear line
+	if ((trail_way == 2 || !trail_way && NAV_WalksAsSP(NPCS.NPC))
+		&& (reached || STEER_SafeToGoTo(NPCS.NPC, goal, goal->r.currentOrigin)))
+	{
+		netway = NETWAY_STRAIGHT;
+	}
+
 	//Attempt a straight move to goal
 	//(missions: for a jumper, a clear line over a gap or to somebody far away is no straight way if there is a jump in
 	//his way over the net)
-	//(2026-12-24: SP never looks at tryStraight. Without it he goes straight on too, but only with ground under the line. It
-	//was always the net: a Jedi who hunts, a droid on its way and a wampa went from point to point in the open)
-	const qboolean straight = NPC_ClearPathToGoal(NPCS.NPCInfo->goalEntity)
-		&& (tryStraight || FlyingCreature(NPCS.NPC) || NPC_JumpRoute_Ground(NPCS.NPC->r.currentOrigin,
-			NPCS.NPCInfo->goalEntity->r.currentOrigin, JUMPNET_GROUND)) ? qtrue : qfalse;
-	const int jumper = NPC_JumpRoute_Wanted(NPCS.NPC, NPCS.NPCInfo->goalEntity, straight)
-		? NPC_JumpRoute_Direction(NPCS.NPC, NPCS.NPCInfo->goalEntity, &frameNavInfo) : 0;
+	qboolean straight = netway == NETWAY_STRAIGHT || !by_net && !trail_way && NPC_StraightWay(tryStraight) ? qtrue : qfalse;
+	const int jumper = NPC_JumpRoute_Wanted(NPCS.NPC, goal, straight)
+		? NPC_JumpRoute_Direction(NPCS.NPC, goal, &frameNavInfo) : 0;
 
-	if (!straight || jumper)
+	if (jumper)
+	{
+		netway = NETWAY_NONE;
+	}
+	else if (by_net || netway == NETWAY_STRAIGHT)
+	{
+		if (netway == NETWAY_STRAIGHT)
+		{
+			NAV_NetClearPath(NPCS.NPC);
+		}
+		else
+		{
+			netway = NPC_NetWay(NPCS.NPC, goal);
+			frameNavInfo.flags |= NIF_MACRO_NAV;
+		}
+		if (netway == NETWAY_BLOCKED)
+		{
+			return qfalse;
+		}
+		if (netway != NETWAY_NONE)
+		{
+			VectorCopy(frameNavInfo.direction, out);
+			return qtrue;
+		}
+		frameNavInfo.flags &= ~NIF_MACRO_NAV;
+		straight = NPC_StraightWay(tryStraight);
+	}
+
+	if (trail_way > 0)
+	{
+		VectorCopy(trail_dir, frameNavInfo.direction);
+		VectorMA(NPCS.NPC->r.currentOrigin, 64.0f, trail_dir, netway_point);
+		netway = NETWAY_TRAIL;
+		frameNavInfo.flags |= NIF_MACRO_NAV;
+	}
+	else if (!straight || jumper)
 	{
 		//blocked
 		//Can't get straight to goal, use macro nav
 		//(missions: a jumper's way over the map's jump links, or a rancor's own way over the net - SP's size and
 		//breakable rules - comes before the net's)
-		const int breaker = jumper ? jumper
+		const int breaker = trail_way < 0 ? -1 : jumper ? jumper // (he waits for a lift, or can't jump over a gap)
 			: NPC_BreakerRoute_Direction(NPCS.NPC, NPCS.NPCInfo->goalEntity, frameNavInfo.direction);
 
 		if (breaker <= 0 && (breaker < 0 || NAVNEW_MoveToGoal(NPCS.NPC, &frameNavInfo) == WAYPOINT_NONE
@@ -2876,7 +2985,7 @@ static qboolean NPC_BlockedJump(const qboolean blocked)
 		return qfalse;
 	}
 	if (!blocked || !goal || (info->tempBehavior ? info->tempBehavior : info->behaviorState) == BS_CINEMATIC
-		|| Distance(self->r.currentOrigin, goal->r.currentOrigin) < info->goalRadius) // (SP STEER::Reached)
+		|| Distance(self->r.currentOrigin, goal->r.currentOrigin) < (float)(info->goalRadius & ~NAVGOAL_USE_RADIUS)) // (SP STEER::Reached)
 	{
 		info->blockedSince = 0;
 		return qfalse;
@@ -3049,11 +3158,14 @@ qboolean NPC_MoveToGoal(qboolean tryStraight) //FIXME: tryStraight not even used
 	{
 		// Attempt To Steer Directly To Our Goal
 		//---------------------------------------
-		moveSuccess = STEER::GoTo(NPC, NPCInfo->goalEntity, NPCInfo->goalRadius);
+		// (to a player on a map without waypoints: along the trail he left, NPC_trail.c)
+		const int trail_way = NPC_TrailSteer(NPC, NPCInfo->goalEntity, NPCInfo->goalRadius);
+
+		moveSuccess = trail_way > 0 || trail_way == 0 && STEER::GoTo(NPC, NPCInfo->goalEntity, NPCInfo->goalRadius);
 
 		// Perhaps Not Close Enough?  Try To Use The Navigation Grid
 		//-----------------------------------------------------------
-		if (!moveSuccess)
+		if (!moveSuccess && trail_way == 0)
 		{
 			moveSuccess = NAV::GoTo(NPC, NPCInfo->goalEntity);
 			if (!moveSuccess)
@@ -3071,6 +3183,16 @@ qboolean NPC_MoveToGoal(qboolean tryStraight) //FIXME: tryStraight not even used
 }
 #else
 #define NAV_TURNED_BACK	500 // he turned back on his way over the net: not again for so long
+#define NAV_ON_HIS_WAY	250 // he was on his way over the net at his last decision
+
+// the way over the net that he took last
+typedef struct netDir_s
+{
+	vec3_t dir;
+	int time;
+} netDir_t;
+
+static netDir_t netdirs[MAX_GENTITIES];
 
 /*
 From the direction that MP's nav has found on it is SP's steering (NPC_steer.c): within a step or two he goes there at the full
@@ -3080,28 +3202,71 @@ its radius, and stops at the radius.
 static void NPC_SteerToGoal(const vec3_t dir)
 {
 	gentity_t* npc = NPCS.NPC;
-	vec3_t last = { 0 }, ahead = { 0 };
+	vec3_t ahead = { 0 };
 	navInfo_t way = { 0 };
 
 	NAV_GetLastMove(&way);
-	AngleVectors(NPCS.NPCInfo->lastPathAngles, last, NULL, NULL);
 	VectorCopy(dir, ahead);
 
 	STEER_Activate(npc);
-	if (way.flags & NIF_MACRO_NAV && DotProduct(last, dir) < -0.5f)
+	if (netway != NETWAY_NONE)
 	{
-		// at a waypoint the way over the net can change there and back from one decision to the next: he ran to and fro
-		if (!TIMER_Done(npc, "navTurnedBack"))
+		// SP's navigator (NPC_NetWay)
+		const gentity_t* goal = NPCS.NPCInfo->goalEntity;
+		const float radius = (float)(NPCS.NPCInfo->goalRadius & ~NAVGOAL_USE_RADIUS);
+
+		if (netway == NETWAY_BLOCKED)
 		{
-			VectorCopy(last, ahead);
+			STEER_Blocked(npc, goal->r.currentOrigin);
+			STEER_Stop(npc);
+		}
+		else if (netway == NETWAY_STRAIGHT && STEER_Reached(npc, goal->r.currentOrigin, radius))
+		{
+			STEER_Stop(npc);
+		}
+		else if (netway == NETWAY_TRAIL)
+		{
+			STEER_Seek(npc, netway_point, 0.0f, 1.0f, 0.0f); // (as SP's NPC_TrailSteer)
 		}
 		else
 		{
-			TIMER_Set(npc, "navTurnedBack", NAV_TURNED_BACK);
+			if (netway == NETWAY_STRAIGHT)
+			{
+				STEER_Persue(npc, goal, radius * 4.0f);
+			}
+			else
+			{
+				STEER_Seek(npc, netway_point, netway_slowing, 1.0f, 0.0f);
+			}
+			STEER_AvoidCollisions(npc, npc->client->leader);
 		}
+		STEER_DeActivate(npc, &NPCS.ucmd);
+		return;
 	}
-	if (way.flags & (NIF_MACRO_NAV | NIF_COLLISION)
-		|| !STEER_GoToEnt(npc, NPCS.NPCInfo->goalEntity, NPCS.NPCInfo->goalRadius, qtrue))
+	if (way.flags & NIF_MACRO_NAV)
+	{
+		netDir_t* last = &netdirs[npc->s.number];
+		const int since = level.time - last->time;
+
+		if (since >= 0 && since <= NAV_ON_HIS_WAY && DotProduct(last->dir, dir) < -0.5f)
+		{
+			// at a waypoint the way over the net can change there and back from one decision to the next: he ran to and fro
+			if (!TIMER_Done(npc, "navTurnedBack"))
+			{
+				VectorCopy(last->dir, ahead);
+			}
+			else
+			{
+				TIMER_Set(npc, "navTurnedBack", NAV_TURNED_BACK);
+			}
+		}
+		VectorCopy(ahead, last->dir);
+		last->time = level.time;
+	}
+	// (2026-12-25) a waypoint_navgoal with a radius of its own has a flag in it: with that, everyone within 16384 units was
+	// there already and never took a step (doom_comm's Kyle in the intro, he looked to yaw 0 and the scene waited for good)
+	if (way.flags & NIF_MACRO_NAV || way.flags & NIF_COLLISION && way.blocker != NPCS.NPCInfo->goalEntity
+		|| !STEER_GoToEnt(npc, NPCS.NPCInfo->goalEntity, (float)(NPCS.NPCInfo->goalRadius & ~NAVGOAL_USE_RADIUS), qtrue))
 	{
 		// over the net, around somebody, or far: along the direction
 		VectorMA(npc->r.currentOrigin, 64.0f, ahead, ahead);
@@ -3143,6 +3308,10 @@ qboolean NPC_MoveToGoal(qboolean tryStraight) //FIXME: tryStraight not even used
 	}
 	if (!moving)
 	{
+		if (netway == NETWAY_BLOCKED && !STEER_Active(NPCS.NPC))
+		{
+			NPC_SteerToGoal(dir);
+		}
 		return qfalse;
 	}
 
@@ -3286,6 +3455,7 @@ something for OC_STUCK_TIME looks at what is in his way:
 - a ledge he can get onto (a plain hop up to OC_HOP_HEIGHT, higher with force jump, by his force jump level) he jumps
   straight up beside it and, once his feet are over the top, on over the edge (straight up first, so he never touches
   the wall on the way up and the wall grab / rebound never starts);
+- a higher one he jumps up to, grabs its edge and pulls himself up (g_npcLedgeGrab 1);
 - a wall too high, a ledge with no room or no floor on top, or a class that can't jump (droids, beasts, ATST...,
   SCF_NO_ACROBATICS): he steps round it to the side that is open, or backs off a little for the steering to try again.
 People in the way are left to the normal avoidance, he only climbs toward where he is going (not a sideways strafe in a
@@ -3307,6 +3477,7 @@ enum
 {
 	OC_NONE,
 	OC_CLIMB,
+	OC_LEDGE, // up to a ledge with his hands (g_npcLedgeGrab)
 	OC_SIDESTEP,
 	OC_BACKOFF
 };
@@ -3334,6 +3505,7 @@ something for OC_STUCK_TIME looks at what is in his way:
 - a ledge he can get onto (a plain hop up to OC_HOP_HEIGHT, higher with force jump, by his force jump level) he jumps
   straight up beside it and, once his feet are over the top, on over the edge (straight up first, so he never touches
   the wall on the way up and the wall grab / rebound never starts);
+- a higher one he jumps up to, grabs its edge and pulls himself up (g_npcLedgeGrab 1);
 - a wall too high, a ledge with no room or no floor on top, or a class that can't jump (droids, beasts, ATST...,
   SCF_NO_ACROBATICS): he steps round it to the side that is open, or backs off a little for the steering to try again.
 People in the way are left to the normal avoidance, he only climbs toward where he is going (not a sideways strafe in a
@@ -3354,6 +3526,7 @@ enum
 {
 	OC_NONE,
 	OC_CLIMB,
+	OC_LEDGE, // up to a ledge with his hands (g_npcLedgeGrab)
 	OC_SIDESTEP,
 	OC_BACKOFF
 };
@@ -3369,11 +3542,13 @@ typedef struct
 	int modeStart;
 	int modeEnd;
 	int nextTry;
+	int ledgeFails; // the same for his hands on a ledge
 	int climbFails; // climbs in a row that didn't get him up
 	int roundTries; // side steps / back offs in a row
 	int lastEnd;
 	vec3_t dir;
 	float topZ;
+	float hands; // his hands on the edge, over his feet
 	qboolean pushed;
 #ifdef SP_GAME
 };
@@ -3454,6 +3629,122 @@ static float OC_MaxClimb(const gentity_t* ent)
 		return 104.0f;
 	}
 	return OC_HOP_HEIGHT;
+}
+
+#ifdef SP_GAME
+#define OC_NPC	NPC
+#define OC_UCMD	ucmd
+#else
+#define OC_NPC	NPCS.NPC
+#define OC_UCMD	NPCS.ucmd
+#endif
+
+// NPCs and the ledge grab (2026-12-25, g_npcLedgeGrab 1): what is too high for a hop he climbs as a player does. He jumps
+// up to it - no higher than his hands need - holds on to the edge and pulls himself up (bg_pmove.c PM_CheckGrabModern,
+// PM_CheckMantle). The higher his force jump, the higher the ledge he gets to.
+#define OC_JUMP_HEIGHT		30.0f	// how high his feet come with a plain jump
+#define OC_HANDS_HEIGHT		76.0f	// his hands on the edge are this high over his feet
+#define OC_LEDGE_TIMEOUT	8000	// (the long climb without a wall under the ledge takes about 5 s)
+
+static qboolean OC_LedgeGrabOn(void)
+{
+	static qboolean registered = qfalse;
+#ifdef SP_GAME
+	static cvar_t* g_npcLedgeGrab = NULL;
+	extern cvar_t* g_AllowLedgeGrab;
+	extern cvar_t* g_ledgeGrabModern;
+
+	if (!registered)
+	{
+		g_npcLedgeGrab = gi.cvar("g_npcLedgeGrab", "1", CVAR_ARCHIVE);
+		registered = qtrue;
+	}
+	return g_npcLedgeGrab && g_npcLedgeGrab->integer && g_AllowLedgeGrab && g_AllowLedgeGrab->integer
+		&& g_ledgeGrabModern && g_ledgeGrabModern->integer ? qtrue : qfalse;
+#else
+	static vmCvar_t g_npcLedgeGrab;
+
+	if (!registered)
+	{
+		trap->Cvar_Register(&g_npcLedgeGrab, "g_npcLedgeGrab", "1", CVAR_ARCHIVE);
+		registered = qtrue;
+	}
+	else
+	{
+		trap->Cvar_Update(&g_npcLedgeGrab);
+	}
+	return g_npcLedgeGrab.integer && g_AllowLedgeGrab.integer && g_ledgeGrabModern.integer ? qtrue : qfalse;
+#endif
+}
+
+// how high over his feet he gets hold of an edge, 0 = he has no hands for that
+static float OC_HandsHeight(const gentity_t* ent)
+{
+	float scale = 1.0f;
+
+	if (!OC_LedgeGrabOn() || OC_MaxClimb(ent) <= 0.0f)
+	{
+		return 0.0f;
+	}
+#ifdef SP_GAME
+	if (!PM_HasAnimation(ent, BOTH_LEDGE_GRAB) || !PM_HasAnimation(ent, BOTH_LEDGE_MERCPULL))
+	{
+		return 0.0f;
+	}
+	if (ent->s.modelScale[2] > 0.0f)
+	{
+		scale = ent->s.modelScale[2];
+	}
+#else
+	if (!BG_HasAnimation(ent->localAnimIndex, BOTH_LEDGE_GRAB) || !BG_HasAnimation(ent->localAnimIndex, BOTH_LEDGE_MERCPULL))
+	{
+		return 0.0f;
+	}
+	if (ent->client->ps.iModelScale > 0)
+	{
+		scale = (float)ent->client->ps.iModelScale / 100.0f;
+	}
+#endif
+	return OC_HANDS_HEIGHT * scale;
+}
+
+// highest ledge (feet to top) he can get his hands on
+static float OC_MaxLedge(const gentity_t* ent)
+{
+	const float hands = OC_HandsHeight(ent);
+	const float jump = OC_MaxClimb(ent);
+
+	if (hands <= 0.0f)
+	{
+		return jump;
+	}
+	// (his force jump, less the step that OC_MaxClimb has in it)
+	return hands + (jump > OC_HOP_HEIGHT ? jump - 12.0f : OC_JUMP_HEIGHT) - 4.0f;
+}
+
+// for NPC_trail.c: the highest wall he gets onto
+float NPC_MaxClimb(const gentity_t* ent)
+{
+	const float jump = OC_MaxClimb(ent);
+	const float ledge = OC_MaxLedge(ent);
+
+#ifdef SP_GAME
+	if (!g_obstacleClimb || !g_obstacleClimb->integer)
+#else
+	if (!g_obstacleClimb.integer)
+#endif
+	{
+		return 0.0f;
+	}
+	return jump > ledge ? jump : ledge;
+}
+
+// for bg_pmove.c: he is on his way up to a ledge, or hangs on it
+qboolean NPC_LedgeClimbing(const int entNum)
+{
+	return entNum >= 0 && entNum < MAX_GENTITIES && oc_state[entNum].mode == OC_LEDGE
+		&& level.time >= oc_state[entNum].modeStart && level.time - oc_state[entNum].modeStart <= OC_LEDGE_TIMEOUT
+		? qtrue : qfalse;
 }
 
 static void OC_Trace(trace_t* tr, const gentity_t* ent, const vec3_t start, const vec3_t mins, const vec3_t maxs,
@@ -3681,6 +3972,46 @@ void NPC_ObstacleClimb(void)
 
 	switch (oc->mode)
 	{
+	case OC_LEDGE:
+		{
+			const qboolean holds = ps->pm_flags & PMF_STUCK_TO_WALL && PM_InLedgeMove(ps->legsAnim) ? qtrue : qfalse;
+			const float to_top = oc->topZ - feet;
+			vec3_t dir = { 0 };
+
+			if (level.time - oc->modeStart > OC_LEDGE_TIMEOUT || !holds && on_ground && level.time - oc->modeStart > 250)
+			{
+				oc->ledgeFails = to_top > 4.0f ? oc->ledgeFails + 1 : 0;
+				OC_EndMode(oc);
+				return;
+			}
+			OC_UCMD.buttons = 0; // (a kick, a dash or a force power lets go of the ledge)
+			OC_UCMD.rightmove = 0;
+			OC_UCMD.upmove = 0;
+			if (!holds && (to_top > oc->hands * 1.2f || to_top < oc->hands * 0.85f && ps->velocity[2] > 40.0f))
+			{
+				// the edge is out of his reach: straight up beside the wall
+				OC_UCMD.forwardmove = 0;
+				VectorClear(ps->moveDir);
+				ps->velocity[0] = 0.0f;
+				ps->velocity[1] = 0.0f;
+			}
+			else
+			{
+				// to the edge, and up
+				VectorCopy(oc->dir, dir);
+				G_UcmdMoveForDir(OC_NPC, &OC_UCMD, dir);
+				OC_UCMD.forwardmove = 127;
+				OC_UCMD.rightmove = 0;
+				OC_UCMD.upmove = 0;
+			}
+			if (!holds)
+			{
+				OC_NPC->NPC->desiredYaw = AngleNormalize360(vectoyaw(oc->dir));
+				OC_UCMD.angles[YAW] = ANGLE2SHORT(OC_NPC->NPC->desiredYaw) - ps->delta_angles[YAW];
+			}
+		}
+		return;
+
 	case OC_CLIMB:
 		if (level.time - oc->modeStart > OC_CLIMB_TIMEOUT || (on_ground && level.time - oc->modeStart > 250))
 		{
@@ -3749,6 +4080,7 @@ void NPC_ObstacleClimb(void)
 		if (level.time - oc->lastEnd > 4000)
 		{
 			oc->climbFails = 0; // he has been moving freely a while
+			oc->ledgeFails = 0;
 			oc->roundTries = 0;
 		}
 		return;
@@ -3757,7 +4089,9 @@ void NPC_ObstacleClimb(void)
 	{
 		oc->stuckSince = level.time;
 	}
-	if (level.time - oc->stuckSince < OC_STUCK_TIME || level.time < oc->nextTry)
+	// (the player went up here, NPC_trail.c: no need to find out first)
+	const qboolean trail_climb = NPC_TrailClimbing(OC_NPC);
+	if (level.time - oc->stuckSince < (trail_climb ? OC_STUCK_TIME / 6 : OC_STUCK_TIME) || level.time < oc->nextTry)
 	{
 		return;
 	}
@@ -3765,8 +4099,13 @@ void NPC_ObstacleClimb(void)
 	oc->nextTry = level.time + 500;
 
 	// climb only toward where he is going, and not after two climbs that didn't get him up
+	const float hands = oc->ledgeFails < 2 ? OC_HandsHeight(OC_NPC) : 0.0f;
 	float max_climb = oc->climbFails < 2 ? OC_MaxClimb(SHR_NPC) : 0.0f;
-	if (max_climb > 0.0f && SHR_NPCInfo->goalEntity && SHR_NPCInfo->goalEntity != SHR_NPC)
+	if (max_climb > 0.0f && hands > 0.0f)
+	{
+		max_climb = OC_MaxLedge(SHR_NPC);
+	}
+	if (max_climb > 0.0f && !trail_climb && SHR_NPCInfo->goalEntity && SHR_NPCInfo->goalEntity != SHR_NPC)
 	{
 		vec3_t to_goal = { 0 };
 		VectorSubtract(SHR_NPCInfo->goalEntity->SHR_currentOrigin, SHR_NPC->SHR_currentOrigin, to_goal);
@@ -3781,6 +4120,37 @@ void NPC_ObstacleClimb(void)
 	const int probe = OC_Probe(SHR_NPC, want, max_climb, &top_z);
 	if (probe == OC_PROBE_CLEAR || probe == OC_PROBE_PERSON)
 	{
+		return;
+	}
+	if (probe == OC_PROBE_LEDGE && ps->gravity > 0 && hands > 0.0f && top_z - feet > OC_HOP_HEIGHT)
+	{
+		// up until his hands are at the edge
+		const float needs = top_z - feet - hands + 2.0f;
+		const float apex = needs > OC_JUMP_HEIGHT - 4.0f ? needs : OC_JUMP_HEIGHT - 4.0f;
+
+		VectorSet(ps->velocity, 0.0f, 0.0f, sqrtf(2.0f * (float)ps->gravity * apex));
+		ps->SHR_forceJumpZStart = OC_NPC->SHR_currentOrigin[2];
+		ps->pm_flags |= PMF_JUMPING;
+		if (apex > OC_JUMP_HEIGHT)
+		{
+			ps->SHR_forcePowersActive |= 1 << FP_LEVITATION;
+			NPC_SetAnim(OC_NPC, SETANIM_BOTH, BOTH_FORCEJUMP1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+			G_SoundOnEnt(OC_NPC, CHAN_BODY, "sound/weapons/force/jump.wav");
+		}
+		else
+		{
+			NPC_SetAnim(OC_NPC, SETANIM_BOTH, BOTH_JUMP1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+			G_AddEvent(OC_NPC, EV_JUMP, 0);
+		}
+		OC_UCMD.forwardmove = 0;
+		OC_UCMD.rightmove = 0;
+		OC_UCMD.upmove = 0;
+		VectorClear(ps->moveDir);
+		VectorCopy(want, oc->dir);
+		oc->topZ = top_z;
+		oc->hands = hands;
+		oc->mode = OC_LEDGE;
+		oc->modeStart = level.time;
 		return;
 	}
 	if (probe == OC_PROBE_LEDGE && ps->gravity > 0)
@@ -3842,5 +4212,6 @@ void NPC_ObstacleClimb(void)
 		oc->nextTry = level.time + 5000;
 		oc->roundTries = 0;
 		oc->climbFails = 0;
+		oc->ledgeFails = 0;
 	}
 }

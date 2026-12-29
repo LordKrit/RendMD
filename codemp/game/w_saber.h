@@ -48,10 +48,8 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #define	SEF_LOCK_WON	0x100	//Won a saberLock
 //saberEntityState
 #define SES_LEAVING		1
-#define SES_HOVERING	1//2
-#define SES_RETURNING	1//3
-//This is a hack because ATM the saberEntityState is only non-0 if out or 0 if in, and we
-//at least want NPCs knowing when their saber is out regardless.
+#define SES_HOVERING	2
+#define SES_RETURNING	3
 
 #define JSF_AMBUSH		16	//ambusher Jedi
 
@@ -109,6 +107,8 @@ extern int forcePowerNeeded[NUM_FORCE_POWER_LEVELS][NUM_FORCE_POWERS];
 extern float forceJumpHeight[NUM_FORCE_POWER_LEVELS];
 extern float forceJumpStrength[NUM_FORCE_POWER_LEVELS];
 extern float forcePushPullRadius[NUM_FORCE_POWER_LEVELS];
+struct gentity_s;
+extern qboolean WP_SaberNPCOnly(const struct gentity_s* ent); // wp_saberblocking.c: an NPC his own AI moves
 
 #define SABER_ELASTIC_RATIO          .5
 
@@ -125,6 +125,7 @@ extern float forcePushPullRadius[NUM_FORCE_POWER_LEVELS];
 #define DODGE_LOWDPBOOST		     10
 #define DODGE_LOWFPBOOST		     5
 #define BOT_PARRYRATE			     50
+#define NPC_PARRYRATE			     50 // (SP's, per g_npcspskill)
 #define SABBEH_RUN_MODIFIER		     2
 #define MELEE_SWING1_DAMAGE		     3
 #define MELEE_SWING2_DAMAGE		     5

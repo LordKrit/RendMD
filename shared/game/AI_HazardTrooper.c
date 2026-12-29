@@ -1507,7 +1507,7 @@ static float Troop_ClampScale(float val)
 
 static qboolean Troop_LitSaber(const gentity_t* target)
 {
-	return target->client && target->client->ps.weapon == WP_SABER && !target->client->ps.saberHolstered ? qtrue : qfalse;
+	return target->client && target->client->ps.weapon == WP_SABER && SHR_SaberActive(&target->client->ps) ? qtrue : qfalse;
 }
 
 static float Troop_TargetVisibility(const gentity_t* target)

@@ -50,7 +50,9 @@ extern	cvar_t* g_Weather;
 #ifndef SP_GAME
 #include "qcommon/q_windgust.h"
 #endif
+#include <algorithm>
 #include <mutex>
+#include <vector>
 
 // r_smp: the render thread simulates and draws the weather (RB_RenderWorldEffects) while the game
 // and cgame ask about it (wind, outside) and change it. With r_smp on, every use takes this lock.
@@ -667,6 +669,20 @@ private:
 	bool			mCacheInit;			// Has It Been Cached?
 	bool			mNoMarks = false;	// no inside / outside weather brush in this map: PointOutside looks for open sky instead
 
+	// The roofs of a map without weather brushes that has a sky, for the particles (CacheRoofs): the map from above in
+	// cells, each with the heights of what lies over it, lowest first. Empty: all of the map has its weather.
+	struct SRoof
+	{
+		float	mHeight;
+		bool	mSky;		// up to this height the next thing above is the sky, else a ceiling or a roof
+	};
+	std::vector<int>	mRoofFirst;	// by cell: its first entry in mRoofs (one more at the end)
+	std::vector<SRoof>	mRoofs;
+	float			mRoofOrigin[2] = {};
+	float			mRoofCell = 0.0f;
+	int				mRoofWidth = 0;
+	int				mRoofHeight = 0;
+
 	struct SWeatherZone
 	{
 		static bool	mMarkedOutside;
@@ -769,6 +785,8 @@ public:
 		mOutsidePain = 0.0;
 		mCacheInit = false;
 		mNoMarks = false;
+		mRoofFirst.clear();
+		mRoofs.clear();
 		SWeatherZone::mMarkedOutside = false;
 
 #ifdef SP_GAME
@@ -1020,6 +1038,169 @@ public:
 	}
 
 	////////////////////////////////////////////////////////////////////////////////////
+	// EachRoofCell - calls add(cell, height, sky) for every cell whose middle lies under or over a triangle of the world
+	////////////////////////////////////////////////////////////////////////////////////
+	template <typename Add>
+	void EachRoofCell(const Add& add) const
+	{
+		const auto triangle = [&](const float* a, const float* b, const float* c, const bool sky)
+			{
+				const float area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+				if (area > -0.01f && area < 0.01f)
+				{
+					return; // a wall
+				}
+				const auto cellOf = [&](const float at, const int axis, const int count)
+					{
+						return Q_max(0, Q_min(count - 1, static_cast<int>((at - mRoofOrigin[axis]) / mRoofCell)));
+					};
+				const int x0 = cellOf(Q_min(a[0], Q_min(b[0], c[0])), 0, mRoofWidth);
+				const int x1 = cellOf(Q_max(a[0], Q_max(b[0], c[0])), 0, mRoofWidth);
+				const int y0 = cellOf(Q_min(a[1], Q_min(b[1], c[1])), 1, mRoofHeight);
+				const int y1 = cellOf(Q_max(a[1], Q_max(b[1], c[1])), 1, mRoofHeight);
+				for (int y = y0; y <= y1; y++)
+				{
+					const float py = mRoofOrigin[1] + (y + 0.5f) * mRoofCell;
+					for (int x = x0; x <= x1; x++)
+					{
+						const float px = mRoofOrigin[0] + (x + 0.5f) * mRoofCell;
+						const float wb = ((px - a[0]) * (c[1] - a[1]) - (py - a[1]) * (c[0] - a[0])) / area;
+						const float wc = ((b[0] - a[0]) * (py - a[1]) - (b[1] - a[1]) * (px - a[0])) / area;
+						if (wb >= -0.001f && wc >= -0.001f && wb + wc <= 1.001f)
+						{
+							add(y * mRoofWidth + x, a[2] + wb * (b[2] - a[2]) + wc * (c[2] - a[2]), sky);
+						}
+					}
+				}
+			};
+
+		const bmodel_t& world = tr.world->bmodels[0];
+		for (int i = 0; i < world.numSurfaces; i++)
+		{
+			const msurface_t& surf = world.firstSurface[i];
+			if (!surf.shader || !surf.data)
+			{
+				continue;
+			}
+			const bool sky = surf.shader->sky || surf.shader->surfaceFlags & SURF_SKY;
+			if (!sky && surf.shader->sort != SS_OPAQUE)
+			{
+				continue; // glass, water, decals
+			}
+			if (*surf.data == SF_FACE)
+			{
+				const auto* face = reinterpret_cast<const srfSurfaceFace_t*>(surf.data);
+				const auto* indices = reinterpret_cast<const int*>(reinterpret_cast<const byte*>(face) + face->ofsIndices);
+				for (int j = 0; j + 2 < face->numIndices; j += 3)
+				{
+					triangle(face->points[indices[j]], face->points[indices[j + 1]], face->points[indices[j + 2]], sky);
+				}
+			}
+			else if (*surf.data == SF_TRIANGLES)
+			{
+				const auto* tris = reinterpret_cast<const srfTriangles_t*>(surf.data);
+				for (int j = 0; j + 2 < tris->numIndexes; j += 3)
+				{
+					triangle(tris->verts[tris->indexes[j]].xyz, tris->verts[tris->indexes[j + 1]].xyz, tris->verts[tris->indexes[j + 2]].xyz, sky);
+				}
+			}
+			else if (*surf.data == SF_GRID)
+			{
+				const auto* grid = reinterpret_cast<const srfGridMesh_t*>(surf.data);
+				for (int y = 0; y + 1 < grid->height; y++)
+				{
+					for (int x = 0; x + 1 < grid->width; x++)
+					{
+						const drawVert_t* v = grid->verts + y * grid->width + x;
+						triangle(v[0].xyz, v[1].xyz, v[grid->width].xyz, sky);
+						triangle(v[1].xyz, v[grid->width + 1].xyz, v[grid->width].xyz, sky);
+					}
+				}
+			}
+		}
+	}
+
+	////////////////////////////////////////////////////////////////////////////////////
+	// CacheRoofs - a map without weather brushes said nothing about its rooms, so it rained and snowed in all of them.
+	// On such a map with a sky a particle is outside when the next thing above it is the sky or nothing at all. From the
+	// drawn surfaces, no traces: the render thread (r_smp) asks for every particle in every frame.
+	////////////////////////////////////////////////////////////////////////////////////
+	void CacheRoofs()
+	{
+		mRoofFirst.clear();
+		mRoofs.clear();
+
+		bool anySky = false;
+		for (int i = 0; i < tr.world->numShaders && !anySky; i++)
+		{
+			anySky = (tr.world->shaders[i].surfaceFlags & SURF_SKY) != 0;
+		}
+		if (!anySky)
+		{
+			return;
+		}
+
+		const bmodel_t& world = tr.world->bmodels[0];
+		const float sizeX = world.bounds[1][0] - world.bounds[0][0];
+		const float sizeY = world.bounds[1][1] - world.bounds[0][1];
+		mRoofOrigin[0] = world.bounds[0][0];
+		mRoofOrigin[1] = world.bounds[0][1];
+		mRoofCell = Q_max(16.0f, Q_max(sizeX, sizeY) / 1024.0f);
+		mRoofWidth = static_cast<int>(sizeX / mRoofCell) + 1;
+		mRoofHeight = static_cast<int>(sizeY / mRoofCell) + 1;
+		const int cells = mRoofWidth * mRoofHeight;
+
+		// how many each cell has, then the heights themselves
+		std::vector<int> next(static_cast<size_t>(cells) + 1, 0);
+		EachRoofCell([&](const int cell, float, bool) { next[cell + 1]++; });
+		for (int i = 0; i < cells; i++)
+		{
+			next[i + 1] += next[i];
+		}
+		const std::vector<int> first = next;
+		std::vector<SRoof> all(first[cells]);
+		EachRoofCell([&](const int cell, const float height, const bool sky) { all[next[cell]++] = { height, sky }; });
+
+		// lowest first; of neighbours of one kind only the highest is needed
+		mRoofFirst.reserve(static_cast<size_t>(cells) + 1);
+		for (int i = 0; i < cells; i++)
+		{
+			std::sort(all.begin() + first[i], all.begin() + first[i + 1], [](const SRoof& a, const SRoof& b)
+				{
+					return a.mHeight != b.mHeight ? a.mHeight < b.mHeight : !a.mSky && b.mSky;
+				});
+			mRoofFirst.push_back(static_cast<int>(mRoofs.size()));
+			for (int j = first[i]; j < first[i + 1]; j++)
+			{
+				if (j + 1 == first[i + 1] || all[j + 1].mSky != all[j].mSky)
+				{
+					mRoofs.push_back(all[j]);
+				}
+			}
+		}
+		mRoofFirst.push_back(static_cast<int>(mRoofs.size()));
+	}
+
+	bool UnderOpenSky(const CVec3& pos) const
+	{
+		const float x = (pos[0] - mRoofOrigin[0]) / mRoofCell;
+		const float y = (pos[1] - mRoofOrigin[1]) / mRoofCell;
+		if (x < 0.0f || y < 0.0f || x >= static_cast<float>(mRoofWidth) || y >= static_cast<float>(mRoofHeight))
+		{
+			return true;
+		}
+		const int cell = static_cast<int>(y) * mRoofWidth + static_cast<int>(x);
+		for (int i = mRoofFirst[cell]; i < mRoofFirst[cell + 1]; i++)
+		{
+			if (mRoofs[i].mHeight >= pos[2])
+			{
+				return mRoofs[i].mSky;
+			}
+		}
+		return true;
+	}
+
+	////////////////////////////////////////////////////////////////////////////////////
 	// Cache - Will Scan the World, Creating The Cache
 	////////////////////////////////////////////////////////////////////////////////////
 	void			Cache()
@@ -1050,6 +1231,7 @@ public:
 				mCacheInit = true;
 				mNoMarks = true;
 				SWeatherZone::mMarkedOutside = false;		// Assume All Is Outside, Except Solid
+				CacheRoofs();
 				return;
 			}
 		}
@@ -1116,6 +1298,7 @@ public:
 			mCacheInit = true;
 			mNoMarks = true;
 			SWeatherZone::mMarkedOutside = false;		// Assume All Is Outside, Except Solid
+			CacheRoofs();
 		}
 	}
 
@@ -1138,8 +1321,8 @@ public:
 		}
 		// A map without inside / outside weather brushes says nothing about its rooms: all of it counted as outside,
 		// and the weather wind blew capes and braced characters in every room. There: open sky straight above the
-		// point (as MP's game, bg_weather.c BG_WeatherPointOutside); in a wall or in water never. The particles keep
-		// the old rule.
+		// point (as MP's game, bg_weather.c BG_WeatherPointOutside); in a wall or in water never. The particles go
+		// by the drawn roofs (CacheRoofs).
 		if (mNoMarks)
 		{
 			if (ri.CM_PointContents(pos.v, 0) & (CONTENTS_SOLID | CONTENTS_WATER | CONTENTS_SLIME | CONTENTS_LAVA))
@@ -1166,6 +1349,10 @@ public:
 	////////////////////////////////////////////////////////////////////////////////////
 	bool	PointOutside(const CVec3& pos, const float width, const float height)
 	{
+		if (mNoMarks && !mRoofFirst.empty())
+		{
+			return UnderOpenSky(pos);
+		}
 		for (int zone = 0; zone < mWeatherZones.size(); zone++)
 		{
 			SWeatherZone	wz = mWeatherZones[zone];
@@ -1609,13 +1796,6 @@ public:
 				mSpawnPlaneNorm = force;
 				mSpawnSpeed = VectorNormalize(mSpawnPlaneNorm.v);
 				MakeNormalVectors(mSpawnPlaneNorm.v, mSpawnPlaneRight.v, mSpawnPlaneUp.v);
-#ifndef SP_GAME
-				if (mOrientWithVelocity)
-				{
-					mCameraDown = mSpawnPlaneNorm;
-					mCameraDown *= mHeight * -1;
-				}
-#endif
 			}
 
 			// Optimization For Quad Position Calculation
@@ -1889,6 +2069,10 @@ public:
 #ifdef SP_GAME
 			WFXParticle* part = &mParticles[particleNum];
 			if (!part->mFlags.get_bit(WFXParticle::FLAG_RENDER))
+#else
+			CWeatherParticle* part = &mParticles[particleNum];
+			if (!part->mFlags.get_bit(CWeatherParticle::FLAG_RENDER))
+#endif
 			{
 				continue;
 			}
@@ -1910,12 +2094,6 @@ public:
 				{
 					mCameraLeftPlusUp = mCameraDown + mCameraLeft;
 				}
-#else
-			CWeatherParticle* part = &mParticles[particleNum];
-			if (!part->mFlags.get_bit(CWeatherParticle::FLAG_RENDER))
-			{
-				continue;
-#endif
 			}
 
 			// Blend Mode Zero -> Apply Alpha Just To Alpha Channel
@@ -2698,10 +2876,14 @@ void RE_WorldEffectCommand(const char* command) // vanilla sp
 			return;
 		}
 
+		// (2026-12-28) as SP: the number the map's entity gives ("spacedust 500"), 1000 for its weather file's
+		// "r_weather 9", and flakes of 1.2 (MP always had 1000 of 2.5)
+		const int count = Q_stricmp(token, "spacedust") == 0 ? atoi(COM_ParseExt(&command, qfalse)) : 0;
+
 		CWeatherParticleCloud& nCloud = mParticleClouds.push_back();
-		nCloud.Initialize(1000, "gfx/effects/snowpuff1.tga");
-		nCloud.mHeight = 2.5f;
-		nCloud.mWidth = 2.5f;
+		nCloud.Initialize(count > 0 ? count : 1000, "gfx/effects/snowpuff1.tga");
+		nCloud.mHeight = 1.2f;
+		nCloud.mWidth = 1.2f;
 #endif
 		nCloud.mGravity = 0.0f;
 		nCloud.mBlendMode = 1;

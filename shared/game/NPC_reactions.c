@@ -50,49 +50,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #else
 extern void Boba_Pain(gentity_t* self, int mod);	// shared/game/AI_BobaFett.c, MP version
 #define TURN_OFF			0x00000100
-
-static void npc_push(gentity_t* self, gentity_t* other, trace_t* trace)
-{
-	if (!other)
-		return;
-
-	if (!other->client)
-		return;
-
-	if (other->client->pushEffectTime > level.time
-		|| other->client->ps.fd.forceGripBeingGripped > level.time)
-	{
-		//Other player was pushed!
-		const float speed = (vec_t)sqrt(other->client->ps.velocity[0] *
-			other->client->ps.velocity[0] + other->client->ps.velocity[1] *
-			other->client->ps.velocity[1]) / 2;
-		if (speed > 30)
-		{
-			const int damage = speed >= 100 ? 35 : 10;
-			gentity_t* gripper = NULL;
-
-			G_Knockdown(self, other, other->client->ps.velocity, 100, qfalse);
-			self->client->ps.velocity[1] = other->client->ps.velocity[1] * 5.5f;
-			self->client->ps.velocity[0] = other->client->ps.velocity[0] * 5.5f;
-
-			for (int i = 0; i < 1024; i++)
-			{
-				gripper = &g_entities[i];
-				if (gripper && gripper->client)
-				{
-					if (gripper->client->ps.fd.forceGripentity_num == other->client->ps.clientNum)
-						break;
-				}
-			}
-
-			if (gripper == NULL)
-				return;
-
-			G_Damage(other, gripper, gripper, NULL, NULL, damage, DAMAGE_NO_ARMOR, MOD_FORCE_DARK);
-			G_Damage(self, other, other, NULL, NULL, damage, DAMAGE_NO_ARMOR, 0);
-		}
-	}
-}
 #endif
 
 //NPC_reactions.cpp
@@ -275,48 +232,17 @@ NPC_ChoosePainAnimation
 
 extern int G_PickPainAnim(const gentity_t* self, const vec3_t point, int hit_loc);
 
-#ifdef SP_GAME
 static void NPC_ChoosePainAnimation(gentity_t* self, const gentity_t* other, const vec3_t point, const int damage,
 	const int mod, const int hit_loc,
 	const int voice_event)
 {
-#else
-void NPC_ChoosePainAnimation(gentity_t* self, const gentity_t* other, const vec3_t point, const int damage,
-	const int mod, const int hit_loc,
-	const int voice_event)
-{
-	int   pain_anim = -1;
-	float pain_chance = 0.0f;
-
-	// ----------------------------------------------------------------------
-	// Safety: validate self, client, NPC
-	// ----------------------------------------------------------------------
-	if (self == NULL)
-	{
-		Com_Printf("NPC_ChoosePainAnimation ERROR: self == NULL\n");
-		return;
-	}
-
-	if (self->client == NULL)
-	{
-		Com_Printf("NPC_ChoosePainAnimation ERROR: self->client == NULL (ent %d)\n", self->s.number);
-		return;
-	}
-
-	if (self->NPC == NULL)
-	{
-		Com_Printf("NPC_ChoosePainAnimation ERROR: self->NPC == NULL (ent %d)\n", self->s.number);
-		return;
-	}
-#endif
 	//If we've already taken pain, then don't take it again
 	if (level.time < self->painDebounceTime && mod != MOD_ELECTROCUTE && mod != MOD_MELEE)
 	{
-		//FIXME: if hit while recoving from losing a saber lock, we should still play a pain anim?
+		//FIXME: if hit while recovering from losing a saber lock, we should still play a pain anim?
 		return;
 	}
 
-#ifdef SP_GAME
 	int pain_anim = -1;
 	float pain_chance = 0.0f;
 
@@ -327,20 +253,9 @@ void NPC_ChoosePainAnimation(gentity_t* self, const gentity_t* other, const vec3
 	}
 	if (self->client->ps.powerups[PW_GALAK_SHIELD])
 	{
-#else
-	// ----------------------------------------------------------------------
-	// Thermal throwing cannot be interrupted
-	// ----------------------------------------------------------------------
-	if (self->s.weapon == WP_THERMAL &&
-		self->client->ps.weaponTime > 0)
-	{
-#endif
 		return;
 	}
 
-	// ----------------------------------------------------------------------
-	// Pain chance calculation
-	// ----------------------------------------------------------------------
 	if (self->client->NPC_class == CLASS_GALAKMECH)
 	{
 		if (hit_loc == HL_GENERIC1)
@@ -365,15 +280,8 @@ void NPC_ChoosePainAnimation(gentity_t* self, const gentity_t* other, const vec3
 			pain_chance = (200.0f - self->health) / 100.0f + damage / 50.0f;
 		}
 	}
-#ifdef SP_GAME
-	else if (self->client && self->client->playerTeam == TEAM_PLAYER && other && !other->s.number)
+	else if (self->client && self->client->playerTeam == SHR_TEAM_PLAYER && other && SHR_IsPlayer(other))
 	{
-#else
-	else if (self->client->playerTeam == NPCTEAM_PLAYER &&
-		other != NULL &&
-		other->s.number < MAX_CLIENTS) // (hit by a player - any of them, MP co-op)
-	{
-#endif
 		//ally shot by player always complains
 		pain_chance = 1.1f;
 	}
@@ -382,7 +290,6 @@ void NPC_ChoosePainAnimation(gentity_t* self, const gentity_t* other, const vec3
 		if (other && (other->s.weapon == WP_SABER || mod == MOD_ELECTROCUTE || mod == MOD_CRUSH
 			/*FIXME:MOD_FORCE_GRIP*/))
 		{
-#ifdef SP_GAME
 			if (self->client->ps.weapon == WP_SABER
 				&& other->s.number < MAX_CLIENTS)
 			{
@@ -391,11 +298,8 @@ void NPC_ChoosePainAnimation(gentity_t* self, const gentity_t* other, const vec3
 			}
 			else
 			{
-#endif
 				pain_chance = 1.0f; //always take pain from saber
-#ifdef SP_GAME
 			}
-#endif
 		}
 		else if (mod == MOD_GAS)
 		{
@@ -415,15 +319,10 @@ void NPC_ChoosePainAnimation(gentity_t* self, const gentity_t* other, const vec3
 			pain_chance = NPC_GetPainChance(self, damage);
 		}
 
-#ifdef SP_GAME
 		if (self->client->NPC_class == CLASS_DESANN ||
 			self->client->NPC_class == CLASS_SITHLORD ||
 			self->client->NPC_class == CLASS_VADER)
 		{
-#else
-		if (self->client->NPC_class == CLASS_DESANN)
-		{
-#endif
 			pain_chance *= 0.5f;
 		}
 	}
@@ -431,13 +330,22 @@ void NPC_ChoosePainAnimation(gentity_t* self, const gentity_t* other, const vec3
 	//See if we're going to flinch
 	if (Q_flrand(0.0f, 1.0f) < pain_chance)
 	{
-#ifdef SP_GAME
 		//Pick and play our animation
+#ifdef SP_GAME
 		if (self->client->ps.eFlags & EF_FORCE_GRIPPED)
+#else
+		const qboolean grasped = jedi_being_grasped(self);
+
+		if (self->client->ps.fd.forceGripBeingGripped > level.time && !grasped)
+#endif
 		{
 			G_AddVoiceEvent(self, Q_irand(EV_CHOKE1, EV_CHOKE3), 0);
 		}
+#ifdef SP_GAME
 		else if (self->client->ps.eFlags & EF_FORCE_GRASPED)
+#else
+		else if (grasped)
+#endif
 		{
 			G_AddVoiceEvent(self, Q_irand(EV_ANGER1, EV_ANGER3), 0);
 		}
@@ -446,21 +354,16 @@ void NPC_ChoosePainAnimation(gentity_t* self, const gentity_t* other, const vec3
 			//SIGH... because our choke sounds are inappropriately long, I have to debounce them in code!
 			if (TIMER_Done(self, "gasChokeSound"))
 			{
-#else
-		if (mod == MOD_GAS)
-		{
-			if (TIMER_Done(self, "gasChokeSound") == qtrue)
-			{
-#endif
 				TIMER_Set(self, "gasChokeSound", Q_irand(1000, 2000));
 				G_AddVoiceEvent(self, Q_irand(EV_CHOKE1, EV_CHOKE3), 0);
 			}
 		}
-#ifdef SP_GAME
+#ifdef SP_GAME // (MP has no close-up drain)
 		else if (self->client->ps.eFlags & EF_FORCE_DRAINED)
 		{
 			NPC_SetPainEvent(self);
 		}
+#endif
 		else
 		{
 			//not being force-gripped or force-drained
@@ -471,18 +374,6 @@ void NPC_ChoosePainAnimation(gentity_t* self, const gentity_t* other, const vec3
 				|| PM_RollingAnim(self->client->ps.legsAnim)
 				|| PM_FlippingAnim(self->client->ps.legsAnim) && !PM_InCartwheel(self->client->ps.legsAnim))
 			{
-#else
-		else if (self->client->ps.fd.forceGripBeingGripped < level.time)
-		{
-			if (G_CheckForStrongAttackMomentum(self) == qtrue ||
-				PM_SpinningAnim(self->client->ps.legsAnim) == qtrue ||
-				PM_SaberInSpecialAttack(self->client->ps.torsoAnim) == qtrue ||
-				PM_InKnockDown(&self->client->ps) == qtrue ||
-				PM_RollingAnim(self->client->ps.legsAnim) == qtrue ||
-				(PM_FlippingAnim(self->client->ps.legsAnim) == qtrue &&
-					PM_InCartwheel(self->client->ps.legsAnim) == qfalse))
-			{
-#endif
 				//strong attacks, rolls, knockdowns, flips and spins cannot be interrupted by pain
 				return;
 			}
@@ -495,20 +386,12 @@ void NPC_ChoosePainAnimation(gentity_t* self, const gentity_t* other, const vec3
 			}
 			else if (mod == MOD_MELEE)
 			{
-#ifdef SP_GAME
-				pain_anim = PM_PickAnim(self, BOTH_PAIN2, BOTH_PAIN3);
-#else
-				pain_anim = PM_PickAnim(self->localAnimIndex, BOTH_PAIN2, BOTH_PAIN3);
-#endif
+				pain_anim = SHR_PickAnim(self, BOTH_PAIN2, BOTH_PAIN3);
 			}
 			else if (self->s.weapon == WP_SABER)
 			{
-#ifdef SP_GAME
 				//temp HACK: these are the only 2 pain anims that look good when holding a saber
-				pain_anim = PM_PickAnim(self, BOTH_PAIN2, BOTH_PAIN3);
-#else
-				pain_anim = PM_PickAnim(self->localAnimIndex, BOTH_PAIN2, BOTH_PAIN3);
-#endif
+				pain_anim = SHR_PickAnim(self, BOTH_PAIN2, BOTH_PAIN3);
 			}
 			else if (mod != MOD_ELECTROCUTE)
 			{
@@ -517,19 +400,14 @@ void NPC_ChoosePainAnimation(gentity_t* self, const gentity_t* other, const vec3
 
 			if (pain_anim == -1)
 			{
+				pain_anim = SHR_PickAnim(self, BOTH_PAIN1, BOTH_PAIN18); // (not 19: it is not next to the others in anims.h)
+			}
 #ifdef SP_GAME
-				pain_anim = PM_PickAnim(self, BOTH_PAIN1, BOTH_PAIN18); // (not 19: it is not next to the others in anims.h)
-			}
 			if (self->client->ps.saberStylesKnown & 1 << SS_FAST)
-			{
 #else
-				pain_anim = PM_PickAnim(self->localAnimIndex, BOTH_PAIN1, BOTH_PAIN18);
-			}
-
-			// as SP (2026-12-21): only if he knows the fast style, and a staff stays a staff
 			if (self->client->saberStylesKnown & 1 << SS_FAST)
-			{
 #endif
+			{
 				self->client->ps.SHR_saberAnimLevel = SS_FAST; //next attack must be a quick attack
 			}
 			if (self->client->SHR_saber[0].type == SABER_STAFF)
@@ -538,25 +416,16 @@ void NPC_ChoosePainAnimation(gentity_t* self, const gentity_t* other, const vec3
 			}
 			self->client->ps.saberMove = LS_READY; //don't finish whatever saber move you may have been in
 			int parts = SETANIM_BOTH;
-#ifdef SP_GAME
 			if (PM_CrouchAnim(self->client->ps.legsAnim) || PM_InCartwheel(self->client->ps.legsAnim))
 			{
-#else
-			if (PM_CrouchAnim(self->client->ps.legsAnim) == qtrue ||
-				PM_InCartwheel(self->client->ps.legsAnim) == qtrue)
-			{
-#endif
 				parts = SETANIM_LEGS;
 			}
 			self->NPC->aiFlags &= ~NPCAI_KNEEL;
 #ifndef SP_GAME
 			if (pain_anim >= 0) // (-1: his model has none, e.g. the sentry; it dropped the clients out, 2026-12-22)
-			{
 #endif
 			NPC_SetAnim(self, parts, pain_anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-#ifndef SP_GAME
-			}
-#endif
+
 			if (voice_event != -1)
 			{
 				G_AddVoiceEvent(self, voice_event, Q_irand(2000, 4000));
@@ -565,12 +434,6 @@ void NPC_ChoosePainAnimation(gentity_t* self, const gentity_t* other, const vec3
 			{
 				NPC_SetPainEvent(self);
 			}
-#ifndef SP_GAME
-		}
-		else
-		{
-			G_AddVoiceEvent(self, Q_irand(EV_CHOKE1, EV_CHOKE3), 0);
-#endif
 		}
 
 		//Setup the timing for it
@@ -578,21 +441,8 @@ void NPC_ChoosePainAnimation(gentity_t* self, const gentity_t* other, const vec3
 		{
 			self->painDebounceTime = level.time + 4000;
 		}
-
-#ifdef SP_GAME
 		self->painDebounceTime = level.time + SHR_AnimLength(self, pain_anim);
 		self->client->fireDelay = 0;
-#else
-		if (pain_anim >= 0)
-		{
-			const int animLength =
-				G_EntAnims(self)[pain_anim].numFrames *
-				fabs(bgHumanoidAnimations[pain_anim].frameLerp);
-
-			self->painDebounceTime = level.time + animLength;
-			self->client->ps.weaponTime = 0;
-		}
-#endif
 	}
 }
 
@@ -619,6 +469,7 @@ gentity_t* G_CheckControlledTurretEnemy(const gentity_t* self, gentity_t* enemy,
 
 #ifdef SP_GAME
 extern void Boba_Pain(gentity_t* self, gentity_t* inflictor, int damage, int mod);
+#endif
 /*
 ===============
 NPC_Pain
@@ -626,33 +477,20 @@ NPC_Pain
 */
 void NPC_Pain(SHR_PAIN_PARAMS)
 {
-#else
-/*
-===============
-NPC_Pain
-===============
-*/
-void NPC_Pain(gentity_t* self, gentity_t* attacker, const int damage)
-{
-#endif
 	SHR_team_t other_team = SHR_TEAM_FREE;
 	int voice_event = -1;
 
-#ifdef SP_GAME
 	if (self->NPC == NULL)
 		return;
-#else
-	gentity_t* other = attacker;
+
+#ifndef SP_GAME
 	const int mod = gPainMOD;
 	const int hit_loc = gPainHitLoc;
 	vec3_t point = { 0 };
 
 	VectorCopy(gPainPoint, point);
 
-	if (self->NPC == NULL)
-		return;
-
-	Boba_Pain(self, mod); // (bounty hunters: hurt by a saber, new tactics; NPC_AI_BobaFett.c)
+	Boba_Pain(self, mod); // (bounty hunters: hurt by a saber, new tactics; AI_BobaFett.c)
 #endif
 
 	if (other == NULL)
@@ -665,13 +503,11 @@ void NPC_Pain(gentity_t* self, gentity_t* attacker, const int damage)
 	if (other == self)
 		return;
 
-#ifdef SP_GAME
 	other = G_CheckControlledTurretEnemy(self, other, qfalse);
 	if (!other)
 	{
 		return;
 	}
-#endif
 
 	//MCG: Ignore damage from your own team for now
 	if (other->client)
@@ -681,21 +517,23 @@ void NPC_Pain(gentity_t* self, gentity_t* attacker, const int damage)
 
 	if (self->client->playerTeam
 		&& other->client
-#ifdef SP_GAME
 		&& other_team == self->client->playerTeam
+#ifdef SP_GAME
 		&& (!player->client->ps.viewEntity || other->s.number != player->client->ps.viewEntity))
-	{
 #else
-		&& other_team == self->client->playerTeam)
-	{
+		&& !G_ControlledByPlayer(other))
 #endif
+	{
 		//hit by a teammate
 		if (other != self->enemy && self != other->enemy)
 		{
 			//we weren't already enemies
-#ifdef SP_GAME
 			if (self->enemy || other->enemy
+#ifdef SP_GAME
 				|| other->s.number && other->s.number != player->client->ps.viewEntity
+#else
+				|| other->s.number >= MAX_CLIENTS
+#endif
 				/*|| (!other->s.number&&Q_irand( 0, 3 ))*/)
 			{
 				//if one of us actually has an enemy already, it's okay, just an accident OR wasn't hit by player or someone controlled by player OR player hit ally and didn't get 25% chance of getting mad (FIXME:accumulate anger+base on diff?)
@@ -706,19 +544,6 @@ void NPC_Pain(gentity_t* self, gentity_t* attacker, const int damage)
 					//Run any pain instructions
 					if (self->health <= SHR_MAXHEALTH(self) / 3 && G_ActivateBehavior(self, BSET_FLEE))
 					{
-#else
-			if (self->enemy || other->enemy)
-			{
-				//if one of us actually has an enemy already, it's okay, just an accident OR wasn't hit by player or someone controlled by player OR player hit ally and didn't get 25% chance of getting mad (FIXME:accumulate anger+base on diff?)
-				//FIXME: player should have to do a certain amount of damage to ally or hit them several times to make them mad
-				//Still run pain and flee scripts
-				if (self->client && self->NPC)
-				{
-					//Run any pain instructions
-					if (self->health <= self->client->ps.stats[STAT_MAX_HEALTH] / 3 && G_ActivateBehavior(
-						self, BSET_FLEE))
-					{
-#endif
 					}
 					else // if( VALIDSTRING( self->behaviorSet[BSET_PAIN] ) )
 					{
@@ -731,19 +556,11 @@ void NPC_Pain(gentity_t* self, gentity_t* attacker, const int damage)
 					//Set our proper pain animation
 					if (Q_irand(0, 1))
 					{
-#ifdef SP_GAME
-						NPC_ChoosePainAnimation(self, other, SHR_PAIN_POINT, damage, SHR_PAIN_MOD, SHR_PAIN_HITLOC, EV_FFWARN);
-					}
-					else
-					{
-						NPC_ChoosePainAnimation(self, other, SHR_PAIN_POINT, damage, SHR_PAIN_MOD, SHR_PAIN_HITLOC, -1);
-#else
 						NPC_ChoosePainAnimation(self, other, point, damage, mod, hit_loc, EV_FFWARN);
 					}
 					else
 					{
 						NPC_ChoosePainAnimation(self, other, point, damage, mod, hit_loc, -1);
-#endif
 					}
 				}
 				return;
@@ -751,17 +568,12 @@ void NPC_Pain(gentity_t* self, gentity_t* attacker, const int damage)
 			if (self->NPC && SHR_IsPlayer(other)) //should be assumed, but...
 			{
 				//dammit, stop that!
-#ifdef SP_GAME
 				if (self->NPC->charmedTime > level.time)
 				{
-#else
-				if (self->NPC->charmedTime)
-				{
-#endif
 					//mindtricked
 					return;
 				}
-				if (self->NPC->ffireCount < 3 + (2 - SHR_SPSKILL) * 2)
+				if (self->NPC->ffireCount < 3 + (2 - SHR_SPSKILL_MAX2) * 2)
 				{
 					//not mad enough yet
 					//Com_Printf( "chck: %d < %d\n", self->NPC->ffireCount, 3+((2-SHR_CVAR(g_spskill).integer)*2) );
@@ -771,19 +583,11 @@ void NPC_Pain(gentity_t* self, gentity_t* attacker, const int damage)
 						//Set our proper pain animation
 						if (Q_irand(0, 1))
 						{
-#ifdef SP_GAME
-							NPC_ChoosePainAnimation(self, other, SHR_PAIN_POINT, damage, SHR_PAIN_MOD, SHR_PAIN_HITLOC, EV_FFWARN);
-						}
-						else
-						{
-							NPC_ChoosePainAnimation(self, other, SHR_PAIN_POINT, damage, SHR_PAIN_MOD, SHR_PAIN_HITLOC, -1);
-#else
 							NPC_ChoosePainAnimation(self, other, point, damage, mod, hit_loc, EV_FFWARN);
 						}
 						else
 						{
 							NPC_ChoosePainAnimation(self, other, point, damage, mod, hit_loc, -1);
-#endif
 						}
 					}
 					return;
@@ -800,13 +604,13 @@ void NPC_Pain(gentity_t* self, gentity_t* attacker, const int damage)
 				other->flags &= ~FL_NOTARGET;
 #ifdef SP_GAME
 				self->SHR_svFlags &= ~(SVF_IGNORE_ENEMIES | SVF_ICARUS_FREEZE | SVF_NO_COMBAT_SOUNDS);
-				G_SetEnemy(self, other);
-				self->SHR_svFlags |= SVF_LOCKEDENEMY;
 #else
 				self->NPC->scriptFlags &= ~SCF_IGNORE_ENEMIES;
 				self->r.svFlags &= ~SVF_ICARUS_FREEZE;
-				G_SetEnemy(self, other);
 #endif
+				G_SetEnemy(self, other);
+				self->SHR_svFlags |= SVF_LOCKEDENEMY;
+
 				self->NPC->scriptFlags &= ~(SCF_DONT_FIRE | SCF_CROUCHED | SCF_WALKING | SCF_NO_COMBAT_TALK |
 					SCF_FORCED_MARCH);
 				self->NPC->scriptFlags |= SCF_CHASE_ENEMIES | SCF_NO_MIND_TRICK;
@@ -834,26 +638,19 @@ void NPC_Pain(gentity_t* self, gentity_t* attacker, const int damage)
 		{
 			G_StopEffect("force/confusion", NPCS.NPC->playerModel, NPCS.NPC->headBolt, NPCS.NPC->s.number);
 		}
-		if (damage != -1)
-		{
-			//-1 == don't play pain anim
-			//Set our proper pain animation
-			NPC_ChoosePainAnimation(self, other, SHR_PAIN_POINT, damage, SHR_PAIN_MOD, SHR_PAIN_HITLOC, voice_event);
-#else
+#endif
 		if (damage != -1)
 		{
 			//-1 == don't play pain anim
 			//Set our proper pain animation
 			NPC_ChoosePainAnimation(self, other, point, damage, mod, hit_loc, voice_event);
-#endif
 		}
 		//Check to take a new enemy
 		if (NPCS.NPC->enemy != other && NPCS.NPC != other)
 		{
-#ifdef SP_GAME
 			//not already mad at them
 			//if it's an eweb or emplaced gun, get mad at the owner, not the gun
-			NPC_CheckAttacker(other, SHR_PAIN_MOD);
+			NPC_CheckAttacker(other, mod);
 		}
 	}
 
@@ -863,19 +660,6 @@ void NPC_Pain(gentity_t* self, gentity_t* attacker, const int damage)
 		//FIXME: This needs better heuristics perhaps
 		if (self->health <= SHR_MAXHEALTH(self) / 3 && G_ActivateBehavior(self, BSET_FLEE))
 		{
-#else
-			//not already mad at them
-			NPC_CheckAttacker(other, mod);
-		}
-	}
-
-	//Attempt to run any pain instructions
-	if (self->client && self->NPC)
-	{
-		//FIXME: This needs better heuristics perhaps
-		if (self->health <= self->client->ps.stats[STAT_MAX_HEALTH] / 3 && G_ActivateBehavior(self, BSET_FLEE))
-		{
-#endif
 		}
 		else //if( VALIDSTRING( self->behaviorSet[BSET_PAIN] ) )
 		{
@@ -887,18 +671,34 @@ void NPC_Pain(gentity_t* self, gentity_t* attacker, const int damage)
 	if (self->paintarget && self->paintarget[0])
 	{
 		G_UseTargets2(self, other, self->paintarget);
-#ifdef SP_GAME
 	}
 
+#ifdef SP_GAME
 	if (self->client && (self->client->NPC_class == CLASS_BOBAFETT || self->client->NPC_class == CLASS_MANDALORIAN ||
 		self->client->NPC_class == CLASS_JANGO || self->client->NPC_class == CLASS_JANGODUAL))
 	{
 		Boba_Pain(self, inflictor, damage, SHR_PAIN_MOD);
-#endif
 	}
+#endif
 
 	RestoreNPCGlobals();
 }
+
+#ifndef SP_GAME
+// SP's GEntity_PainFunc for a hurt that doesn't come from G_Damage (a push, a fall, somebody who lands on him): the NPC's own
+// pain function with the kind of hurt. MP's pain functions read it from the globals that G_Damage sets
+void NPC_PainBy(gentity_t* self, gentity_t* attacker, const int damage, const int mod)
+{
+	if (!self->NPC || !self->pain)
+	{
+		return;
+	}
+	gPainMOD = mod;
+	gPainHitLoc = HL_NONE;
+	VectorCopy(self->r.currentOrigin, gPainPoint);
+	self->pain(self, attacker, damage);
+}
+#endif
 
 /*
 -------------------------
@@ -1101,12 +901,9 @@ void NPC_Touch(gentity_t* self, gentity_t* other, trace_t* trace)
 
 #ifdef SP_GAME
 	}
+#endif
 
 	RestoreNPCGlobals();
-#else
-	RestoreNPCGlobals();
-	npc_push(self, other, trace);
-#endif
 }
 
 /*

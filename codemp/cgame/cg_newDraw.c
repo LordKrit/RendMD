@@ -326,6 +326,10 @@ void CG_EventHandling(int type) {
 }
 
 void CG_KeyEvent(int key, qboolean down) {
+	if (CG_ChatBox_KeyEvent(key, down)) {
+		return;
+	}
+
 	if (!down) {
 		return;
 	}
@@ -396,7 +400,10 @@ What MP has more is shown too: its holdable items, the team force powers.
 #define DP_OBJ_WIDTH	500
 #define DP_OBJ_HEIGHT	300
 #define DP_OBJ_GRAPHIC	240
-#define DP_MISSION_Y	79
+#define DP_CODE_Y		232		// the door codes' row: the blue box ends at 279
+#define DP_CODE_Y_MAX	244		// with so many lines that the text comes down to the codes
+#define DP_CODE_HEIGHT	32
+#define DP_CODE_GAP		24
 #define DP_WEAPON_SIDE	1		// icons on each side of the weapon
 
 typedef struct
@@ -842,6 +849,42 @@ static void CG_DatapadObjectiveNumbers(char* text, const int size)
 
 extern int CG_MissionObjectiveAt(int index, char* name, int nameSize); // cg_servercmds.c: its state, -1 = no more
 
+// (2026-12-25) the door codes some objectives come with (kejim_post, doom_comm): in one row, left to right in the order of
+// their objectives, in the lower part of the blue box. They stood below each other and in the text.
+typedef struct
+{
+	const char* shader;
+	int width;
+} dpCode_t;
+
+static void CG_DatapadObjectiveCodes(const dpCode_t* codes, const int count, const int text_bottom)
+{
+	int row_width = (count - 1) * DP_CODE_GAP;
+	int y = DP_CODE_Y;
+
+	if (!count)
+	{
+		return;
+	}
+	for (int i = 0; i < count; i++)
+	{
+		row_width += codes[i].width;
+	}
+	if (y < text_bottom + 4)
+	{
+		y = text_bottom + 4 < DP_CODE_Y_MAX ? text_bottom + 4 : DP_CODE_Y_MAX;
+	}
+
+	int x = 320 - row_width / 2;
+
+	trap->R_SetColor(colorTable[CT_WHITE]);
+	for (int i = 0; i < count; i++)
+	{
+		CG_DrawPic(x, y, codes[i].width, DP_CODE_HEIGHT, trap->R_RegisterShaderNoMip(codes[i].shader));
+		x += codes[i].width + DP_CODE_GAP;
+	}
+}
+
 // SP cg_info.cpp CG_DrawDataPadObjectives
 static void CG_DatapadObjectives(void)
 {
@@ -849,7 +892,19 @@ static void CG_DatapadObjectives(void)
 	const int graphic_size = 16;
 	const int graphic_x = DP_OBJ_X - graphic_size - 8;
 	const int graphic_y_offset = (line_height - graphic_size) / 2;
-	qboolean graphics[4] = { qfalse, qfalse, qfalse, qfalse };
+	static const struct
+	{
+		const char* objective;
+		dpCode_t code;
+	} code_objectives[] =
+	{
+		{ "DOOM_COMM_OBJ4", { "textures/system/securitycode", 128 } },
+		{ "KEJIM_POST_OBJ3", { "textures/system/securitycode_red", 32 } },
+		{ "KEJIM_POST_OBJ4", { "textures/system/securitycode_green", 32 } },
+		{ "KEJIM_POST_OBJ5", { "textures/system/securitycode_blue", 32 } },
+	};
+	dpCode_t codes[ARRAY_LEN(code_objectives)] = { { NULL, 0 } };
+	int num_codes = 0;
 	char text[1024] = { 0 }, name[64] = { 0 };
 	int lines = 0, state = 0;
 
@@ -880,36 +935,20 @@ static void CG_DatapadObjectives(void)
 			dpMedia.fontMedium, 1.0f, 1.0f, colorTable[CT_BLUE3]);
 
 		// SP's pictures with some of them
-		int gy = DP_MISSION_Y + line_height * lines + 8;
-		trap->R_SetColor(colorTable[CT_WHITE]);
 		if (!Q_stricmp(name, "T3_BOUNTY_OBJ1"))
 		{
+			trap->R_SetColor(colorTable[CT_WHITE]);
 			CG_DrawPic(355, 50, DP_OBJ_GRAPHIC, DP_OBJ_GRAPHIC, trap->R_RegisterShaderNoMip("textures/system/viewscreen1"));
-			graphics[3] = qtrue;
 		}
-		else if (!Q_stricmp(name, "DOOM_COMM_OBJ4"))
+		for (int k = 0; k < (int)ARRAY_LEN(code_objectives) && num_codes < (int)ARRAY_LEN(codes); k++)
 		{
-			CG_DrawPic(320 - 128 / 2, gy, 128, 32, trap->R_RegisterShaderNoMip("textures/system/securitycode"));
-			graphics[0] = qtrue;
-		}
-		else if (!Q_stricmp(name, "KEJIM_POST_OBJ3"))
-		{
-			CG_DrawPic(320 - 32 / 2, gy, 32, 32, trap->R_RegisterShaderNoMip("textures/system/securitycode_red"));
-			graphics[1] = qtrue;
-		}
-		else if (!Q_stricmp(name, "KEJIM_POST_OBJ4"))
-		{
-			gy += graphics[1] ? 36 : 0;
-			CG_DrawPic(320 - 32 / 2, gy, 32, 32, trap->R_RegisterShaderNoMip("textures/system/securitycode_green"));
-			graphics[2] = qtrue;
-		}
-		else if (!Q_stricmp(name, "KEJIM_POST_OBJ5"))
-		{
-			gy += (graphics[1] ? 36 : 0) + (graphics[2] ? 36 : 0);
-			CG_DrawPic(320 - 32 / 2, gy, 32, 32, trap->R_RegisterShaderNoMip("textures/system/securitycode_blue"));
-			graphics[3] = qtrue;
+			if (!Q_stricmp(name, code_objectives[k].objective))
+			{
+				codes[num_codes++] = code_objectives[k].code;
+			}
 		}
 	}
+	CG_DatapadObjectiveCodes(codes, num_codes, DP_OBJ_Y + line_height * lines);
 
 	if (!lines)
 	{

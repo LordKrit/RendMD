@@ -936,7 +936,8 @@ void WP_FireDisruptor(gentity_t* ent, qboolean alt_fire)
 //---------------------------------------------------------
 {
 #ifndef SP_GAME
-	if (!ent || !ent->client || ent->client->ps.zoomMode != 1)
+	if (!ent || !ent->client || ent->client->ps.zoomMode != 1
+		&& (!WP_MissionPlayerShot(ent) || ent->r.svFlags & SVF_BOT)) // (as SP: he put the scope down, the charged shot goes off)
 	{
 		//do not ever let it do the alt fire when not zoomed
 		alt_fire = qfalse;

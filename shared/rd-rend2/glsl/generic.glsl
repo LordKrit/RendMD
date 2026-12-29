@@ -1164,7 +1164,13 @@ void main()
 #endif
 
 #ifdef REND2_RENDMD
-	if (u_EnableTextures.x < -99.5)
+	if (u_EnableTextures.x > 19.5)
+	{	// the limit after a picture that multiplies what is behind it (tr_shade.cpp, RB_GrowsWithoutEnd)
+		if (max(color.r, max(color.g, color.b)) < 0.004)
+			discard;
+		color = vec4(vec3(u_EnableTextures.x - 20.0), 1.0);
+	}
+	else if (u_EnableTextures.x < -99.5)
 	{	// flat sabers: nothing goes into the scene, the last picture step puts them on
 	}
 	else if (u_EnableTextures.x < -9.5)

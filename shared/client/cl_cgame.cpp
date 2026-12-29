@@ -1450,6 +1450,12 @@ CL_ShutdonwCGame
 void CL_ShutdownCGame(void)
 {
 	Key_SetCatcher(Key_GetCatcher() & ~KEYCATCH_CGAME);
+	if (chat_cgame)
+	{
+		// the cgame's chat box goes with it
+		Key_SetCatcher(Key_GetCatcher() & ~KEYCATCH_MESSAGE);
+		chat_cgame = qfalse;
+	}
 
 	if (!cls.cgameStarted)
 		return;

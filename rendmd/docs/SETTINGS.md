@@ -40,7 +40,7 @@ Both looks leave solid 3D blades and saber shadows off, because those cost the m
 | `rmd_saberWidth` | 1 |  |
 | `rmd_saberGlow` | 1 |  |
 | `rmd_saberBlur` | 1 | blur along the swing, the length of the trail. Only solid blades have it |
-| `rmd_saberTrail` | 0 | 0 the blade blurs like film (Clone Wars and Shadow Lord blades have Zinney's strokes), 1 Zinney's Clone Wars stroke behind every blade, 2 his Shadow Lord stroke |
+| `rmd_saberStroke` | 0 | 0 the blade blurs like film (Clone Wars and Shadow Lord blades have Zinney's strokes), 1 Zinney's Clone Wars stroke behind every blade, 2 his Shadow Lord stroke |
 | `rmd_saberReach` | 260 | how far a blade lights the room |
 | `rmd_saberShadows` | 0 | blades with real shadows, 0-4 |
 | `rmd_mapFog` | 2.2 | how thin the map's own fog is over dark things |

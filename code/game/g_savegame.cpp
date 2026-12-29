@@ -750,6 +750,14 @@ static void copy_retail_gclient_to_current(
 		src_post_size);
 }
 
+// (2026-12-26) the save holds a block of another size than this build's: it is from an older or newer build, which had other
+// animations for instance. The player reads this in the main menu's error window
+static void SG_WrongBuildError(const unsigned int ulChid)
+{
+	gi.Printf(S_COLOR_YELLOW "EvaluateFields(): chunk '%s' has another size than in this build\n", SG_GetChidText(ulChid));
+	G_Error("This saved game was made with a different version of the game and can't be loaded any more. Please start the mission again.");
+}
+
 template <typename T>
 static void EvaluateFields(
 	const save_field_t* pFields,
@@ -764,9 +772,12 @@ static void EvaluateFields(
 
 	if (ulChid != INT_ID('G', 'C', 'L', 'I'))
 	{
-		saved_game.read_chunk(
+		if (!saved_game.try_read_chunk(
 			ulChid,
-			instance);
+			instance))
+		{
+			SG_WrongBuildError(ulChid);
+		}
 	}
 	else
 	{
@@ -787,9 +798,7 @@ static void EvaluateFields(
 			}
 			else
 			{
-				G_Error(
-					va("EvaluateFields(): variable-sized chunk '%s' without handler!",
-						SG_GetChidText(ulChid)));
+				SG_WrongBuildError(ulChid);
 			}
 		}
 	}
@@ -1245,11 +1254,14 @@ static void ReadGEntities(const qboolean qbAutosave)
 }
 
 extern void CG_WriteTheEvilCGHackStuff();
+extern void CG_FaceBeforeSave(); // (cg_face.cpp: the bones Face9 turns go back, they would be saved)
 extern void G_NPCDownSave(); // (g_combat.cpp: the mission NPCs that are down)
 extern void G_NPCDownLoad();
 
 void WriteLevel(const qboolean qbAutosave)
 {
+	CG_FaceBeforeSave();
+
 	// the MP map powerups are not saved: write the real force levels (2026-12-03, g_items.cpp)
 	G_MPPowerupsRestoreAll();
 

@@ -23,6 +23,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #include "tr_local.h"
 #include "tr_allocator.h"
+#include "tr_weather.h"	// R_WeatherRoofPass
 
 /*
 
@@ -515,7 +516,7 @@ static cullType_t RB_GetCullType(const viewParms_t* viewParms, const trRefEntity
 	cullType_t cullType = CT_TWO_SIDED;
 	if (!backEnd.projection2D)
 	{
-		if (shaderCullType != CT_TWO_SIDED)
+		if (shaderCullType != CT_TWO_SIDED && !R_WeatherRoofPass())
 		{
 			bool cullFront = (shaderCullType == CT_FRONT_SIDED);
 			if (viewParms->isMirror)
@@ -1004,6 +1005,11 @@ static void ProjectPshadowVBOGLSL(const shaderCommands_t* input, const VertexArr
 		// 3 = sharp and darker (DH 2026-10-26)
 		vec4_t quality;
 		VectorSet4(quality, r_shadows->integer >= 3 ? 0.6f : 2.5f, r_shadows->integer >= 3 ? 0.8f : 0.6f, 0.0f, 0.0f);
+#ifndef REND2_RENDMD
+		// z, w: the depth of a spot in the shadow map. Feet often stand a little in the ground, so 10 units are allowed (as in lightall)
+		quality[2] = 1.0f / (ps->depthFar - ps->depthNear);
+		quality[3] = (-ps->depthNear + 10.0f) * quality[2];
+#endif /* REND2_RENDMD */
 		uniformDataWriter.SetUniformVec4(UNIFORM_COLOR, quality);
 
 		// include GLS_DEPTHFUNC_EQUAL so alpha tested surfaces don't add light
@@ -1046,6 +1052,62 @@ static void ProjectPshadowVBOGLSL(const shaderCommands_t* input, const VertexArr
 		RB_BinTriangleCounts();
 	}
 }
+
+#ifndef REND2_RENDMD
+/*
+===================
+RB_LightallPshadows
+
+The shadows of the figures that lightall works out with the light of this surface (SomaZ 2026-12-28): on the ground, and on a
+figure its own. For that lightall has to light the first stage. Where it doesn't, the ground gets them as a pass over
+the finished surface (ProjectPshadowVBOGLSL)
+===================
+*/
+static int RB_LightallPshadows(const shaderCommands_t* input)
+{
+	if (!tess.pshadowBits || r_shadows->integer < 2 || !tr.pshadowArrayImage)
+	{
+		return 0;
+	}
+	if (backEnd.currentEntity == &tr.worldEntity
+		&& (input->shader->sort > SS_SEE_THROUGH || input->shader->surfaceFlags & (SURF_NODLIGHT | SURF_SKY)))
+	{
+		return 0;
+	}
+
+	for (int stage = 0; stage < MAX_SHADER_STAGES && input->xstages[stage]; stage++)
+	{
+		if (!input->xstages[stage]->ss)
+		{
+			return input->xstages[stage]->glslShaderGroup == tr.lightallShader
+				&& input->xstages[stage]->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK ? tess.pshadowBits : 0;
+		}
+	}
+	return 0;
+}
+
+/*
+===================
+RB_StageTakesPshadows
+
+The ground: every lit stage but the ones that glow or only colour what is there already (it has the shadow by then).
+A figure: where it takes the light of the place it stands in
+===================
+*/
+static bool RB_StageTakesPshadows(const shaderStage_t* stage)
+{
+	const int lightType = stage->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK;
+	if (backEnd.currentEntity != &tr.worldEntity)
+	{
+		return lightType == LIGHTDEF_USE_LIGHT_VECTOR;
+	}
+
+	const uint32_t blend = stage->stateBits & (GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS);
+	return lightType && !stage->glow
+		&& blend != (GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_ZERO)
+		&& blend != (GLS_SRCBLEND_ZERO | GLS_DSTBLEND_SRC_COLOR);
+}
+#endif /* REND2_RENDMD */
 
 /*
 ===================
@@ -1592,6 +1654,19 @@ static int RB_BladeLayer(const shader_t* shader, const int stateBits, const shad
 }
 
 #endif /* REND2_RENDMD */
+#ifdef REND2_RENDMD
+// (2026-12-27) The cryo grenade throws 20 to 40 big pictures into the air that multiply what is behind them (gfx/effects/
+// cloakedShader, GL_DST_COLOR GL_ONE). On an 8 bit screen that ends at white, here it went on without end, and the bloom made
+// a glaring blue cloud of it. Each such picture is followed by the same picture with GL_MIN: nothing under it stays brighter than white
+static bool RB_GrowsWithoutEnd(const int stateBits, const shaderProgram_t* sp)
+{
+	return (stateBits & (GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS)) == (GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_ONE)
+		&& !backEnd.depthFill && !backEnd.projection2D && backEnd.currentEntity
+		&& (backEnd.currentEntity->e.reType == RT_SPRITE || backEnd.currentEntity->e.reType == RT_ORIENTED_QUAD)
+		&& sp >= tr.genericShader && sp < tr.genericShader + GENERICDEF_COUNT && R_AAA();
+}
+
+#endif /* REND2_RENDMD */
 static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysProperties* vertexArrays)
 {
 	Allocator& frameAllocator = *backEndData->perFrameMemory;
@@ -1602,6 +1677,9 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 
 	UniformDataWriter uniformDataWriter;
 	SamplerBindingsWriter samplerBindingsWriter;
+#ifndef REND2_RENDMD
+	const int pshadowBits = RB_LightallPshadows(input);
+#endif /* REND2_RENDMD */
 
 	for (int stage = 0; stage < MAX_SHADER_STAGES; stage++)
 	{
@@ -1670,7 +1748,7 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 				stateBits = GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA;
 
 			if (input->shader->useDistortion == qtrue || backEnd.currentEntity->e.renderfx & RF_DISTORTION)
-				forceRefraction = true;
+				forceRefraction = stage == 0; // only the first stage bends what lies behind (SomaZ 2026-12-28)
 
 			if (backEnd.currentEntity->e.renderfx & RF_FORCE_ENT_ALPHA)
 			{
@@ -1725,11 +1803,17 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 		// r_ssr material mask (Jace 2026-11-04): grass, sand, mud... mark their pixels so r_ssr leaves them alone
 		// saber blades (2026-11-17): < 0 = "add your brightness" (-2: times alpha, for SRC_ALPHA blends)
 		const bool ssrMaskBlend = RB_SsrMaskBlend(stateBits, sp);
-		// (2026-12-20) r_ssr 1 (floors only): a character is no floor. The pass takes its normals from the depth buffer,
-		// so every part of a model that faces up took the floor's reflection as well: a robe or cape that lies on the
-		// ground when its wearer crouches, shoulders, a body on the floor. In this mode Ghoul2 models mark their pixels
-		// like matte ground does; r_ssr 2 (all surfaces) is as before.
-		const bool ssrNoModel = r_ssr->integer == 1 && backEnd.currentEntity && backEnd.currentEntity->e.ghoul2;
+		// (2026-12-20) A character is no floor. The pass takes its normals from the depth buffer, so every part of a model
+		// that faces up took the floor's reflection as well: a robe or cape that lies on the ground when its wearer
+		// crouches, shoulders, a body on the floor. Ghoul2 models mark their pixels like matte ground does.
+		// (2026-12-28) With r_ssr 2 (all surfaces) too: a normal out of the depth buffer is flat over each triangle, and
+		// in close-ups the jaw, neck and cheeks of a face showed grey see-through splinters.
+		bool ssrNoModel = r_ssr->integer > 0 && backEnd.currentEntity && backEnd.currentEntity->e.ghoul2;
+#ifdef REND2_RENDMD
+		// RendMD doesn't run that pass, and its rmd_taa takes a marked pixel for a saber blade: nothing new is marked there
+		if (r_ssr->integer != 1 && R_AAA())
+			ssrNoModel = false;
+#endif /* REND2_RENDMD */
 #ifdef REND2_RENDMD
 		const int bladeLayer = RB_BladeLayer(input->shader, stateBits, sp);
 #endif /* REND2_RENDMD */
@@ -2002,6 +2086,13 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 			else
 				uniformDataWriter.SetUniformInt(UNIFORM_LIGHTMASK, 0);
 
+#ifndef REND2_RENDMD
+			const int stagePshadows = pshadowBits && RB_StageTakesPshadows(pStage) ? pshadowBits : 0;
+			uniformDataWriter.SetUniformInt(UNIFORM_SHADOWMASK, stagePshadows);
+			if (stagePshadows)
+				samplerBindingsWriter.AddStaticImage(tr.pshadowArrayImage, TB_PSHADOWMAPARRAY);
+#endif /* REND2_RENDMD */
+
 			if ((r_lightmap->integer == 1 || r_lightmap->integer == 2) &&
 				(pStage->bundle[0].isLightmap || pStage->bundle[1].isLightmap))
 			{
@@ -2135,6 +2226,9 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 				enableTextures[0] = 9.0f;	// made for the screen: into linear light
 			else if (ssrMaskBlend && R_AAA() && backEnd.currentEntity->e.reType == RT_LINE && !R_AAA_SaberPicture(input->shader))
 				enableTextures[0] = -10.0f - R_AAA_PaintedScale();	// shots, beams: rmd_3dSabers and rmd_sabers are for sabers only
+			else if (input->shader->aaaBlade && !bladeLayer && !backEnd.depthFill && R_AAA() && !R_AAA_FlatSabers() && backEnd.currentEntity == &tr.worldEntity
+				&& (stateBits & (GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS)) == (GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE))
+				enableTextures[0] = -10.0f - R_AAA_PaintedScale() * (input->shader == tr.saberTrailShader ? R_AAA_TrailScale() : 1.0f);	// the streaks behind solid blades have no layer of their own
 			else if (pStage->bundle[0].isVideoMap && R_AAA_Linear() && !backEnd.projection2D)
 				enableTextures[0] = -1.0f;	// video on a wall or in the air (the holograms of the cutscenes): its frames come without sRGB decoding
 			if (bladeLayer == 1)
@@ -2195,6 +2289,24 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 			key = RB_CreateSortKey(item, stage, R_IsHologram(backEnd.currentEntity) && input->shader->sort < 8 ? 9 : input->shader->sort);
 #endif /* REND2_RENDMD */
 
+#ifdef REND2_RENDMD
+		if (RB_GrowsWithoutEnd(stateBits, sp) && !forceRefraction)
+		{
+			static uint32_t seq = 0;	// only the order counts: the picture, then its limit
+			seq = (seq + 2) & 0x7ffffffe;
+			key |= 1;	// programs lie at even addresses: after everything else of this program
+			item.renderState.growSeq = seq + 1;
+			RB_AddDrawItem(backEndData->currentPass, key, item);
+			// all other values are still the ones of the picture just drawn
+			UniformDataWriter limitWriter;
+			limitWriter.Start(sp);
+			limitWriter.SetUniformVec4(UNIFORM_ENABLETEXTURES, 20.0f + R_AAA_PaintedScale(), 0.0f, 0.0f, 0.0f);
+			item.uniformData = limitWriter.Finish(frameAllocator);
+			item.renderState.growSeq = seq + 2;
+			RB_AddDrawItem(backEndData->currentPass, key, item);
+			continue;
+		}
+#endif /* REND2_RENDMD */
 		RB_AddDrawItem(backEndData->currentPass, key, item);
 
 		// allow skipping out to show just lightmaps during development
@@ -2288,6 +2400,10 @@ void RB_StageIteratorGeneric(void)
 			tess.pshadowBits &&
 			tess.shader->sort <= SS_OPAQUE &&
 			!(tess.shader->surfaceFlags & (SURF_NODLIGHT | SURF_SKY)) &&
+#ifndef REND2_RENDMD
+			backEnd.currentEntity == &tr.worldEntity &&
+			!RB_LightallPshadows(input) &&
+#endif /* REND2_RENDMD */
 			tr.pshadowArrayImage)
 		{
 			ProjectPshadowVBOGLSL(input, &vertexArrays);

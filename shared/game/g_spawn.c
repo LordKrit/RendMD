@@ -2199,9 +2199,9 @@ static qboolean SpawnForCurrentDifficultySetting(const gentity_t* ent)
 		//always spawn when building a pak file
 		return qtrue;
 	}
-	if (ent->spawnflags & (1 << (8 + g_spskill->integer)))
+	if (ent->spawnflags & (1 << (8 + SHR_SPSKILL_MAX2)))
 	{
-		// easy -256	medium -512		hard -1024
+		// easy -256	medium -512		hard -1024 (and Jedi Master: 2048 is the classes' own)
 		return qfalse;
 	}
 	return qtrue;
@@ -2290,8 +2290,8 @@ void G_SpawnGEntityFromSpawnVars(qboolean inSubBSP)
 			return;
 		}
 		// SP's SpawnForCurrentDifficultySetting: an SP map leaves things out by the difficulty - spawnflag 256 is not
-		// there on easy, 512 not on medium, 1024 not on hard (g_npcspskill is SP's g_spskill here). SP never loads a
-		// map above 2, so 2048 stays free for the classes' own flags and the hardest setting spawns as hard does.
+		// there on easy, 512 not on medium, 1024 not on hard (g_npcspskill is SP's g_spskill here). 2048 is free for
+		// the classes' own flags, so the hardest setting, 3, spawns as hard does.
 		// Without it a Mission had all its enemies and all its supplies on every difficulty, and ns_starpad the
 		// counters for Lando's path of all three difficulties at once.
 		if (ent->spawnflags & 1 << (8 + Com_Clampi(0, 2, g_npcspskill.integer)))

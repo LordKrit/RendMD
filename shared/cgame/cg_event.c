@@ -2492,18 +2492,18 @@ void CG_EntityEvent(centity_t* cent, vec3_t position)
 		DEBUGNAME("EV_FOOTWADE");
 		if (cg_footsteps.integer)
 		{
-#ifdef SP_GAME
-			cgi_S_StartSound(nullptr, es->number, CHAN_BODY, cgs.media.footsteps[FOOTSTEP_WADE][rand() & 3]);
+			cgi_S_StartSound(NULL, es->number, CHAN_BODY, cgs.media.footsteps[FOOTSTEP_WADE][rand() & 3]);
 		}
 		break;
 	case EV_SWIM:
 		DEBUGNAME("EV_SWIM");
 		if (cg_footsteps.integer)
 		{
-			cgi_S_StartSound(nullptr, es->number, CHAN_BODY, cgs.media.footsteps[FOOTSTEP_SWIM][rand() & 3]);
+			cgi_S_StartSound(NULL, es->number, CHAN_BODY, cgs.media.footsteps[FOOTSTEP_SWIM][rand() & 3]);
 		}
 		break;
 
+#ifdef SP_GAME
 	case EV_FALL_SHORT:
 		DEBUGNAME("EV_FALL_SHORT");
 		cgi_S_StartSound(nullptr, es->number, CHAN_AUTO, cgs.media.landSound);
@@ -2555,19 +2555,6 @@ void CG_EntityEvent(centity_t* cent, vec3_t position)
 			cg.landTime = cg.time;
 		}
 #else
-			trap->S_StartSound(NULL, es->number, CHAN_BODY,
-				cgs.media.footsteps[FOOTSTEP_SPLASH][rand() & 3]);
-		}
-		break;
-	case EV_SWIM:
-		DEBUGNAME("EV_SWIM");
-		if (cg_footsteps.integer)
-		{
-			trap->S_StartSound(NULL, es->number, CHAN_BODY,
-				cgs.media.footsteps[FOOTSTEP_SPLASH][rand() & 3]);
-		}
-		break;
-
 	case EV_FALL:
 		DEBUGNAME("EV_FALL");
 		if (es->number == cg.snap->ps.clientNum && cg.snap->ps.fallingToDeath)
@@ -4040,7 +4027,10 @@ void CG_EntityEvent(centity_t* cent, vec3_t position)
 	case EV_SABER_ATTACK:
 		DEBUGNAME("EV_SABER_ATTACK");
 		{
-			qhandle_t swing_sound = trap->S_RegisterSound(va("sound/weapons/saber/saberhup%i.wav", Q_irand(1, 11)));
+			// SP's WP_SaberSwingSound: how heavy the swing is (1 fast, 2 medium, 3 strong; 0: a vehicle's)
+			const int swing = es->eventParm > 0 && es->eventParm <= 3 ? es->eventParm : 0;
+			qhandle_t swing_sound = trap->S_RegisterSound(va("sound/weapons/saber/saberhup%i.wav",
+				swing ? Q_irand(swing * 3 - 2, swing * 3) : Q_irand(1, 11)));
 			clientInfo_t* client = NULL;
 			if (es->number >= 0 && es->number < MAX_GENTITIES && cg_entities[es->number].currentState.eType == ET_NPC)
 			{
@@ -4055,6 +4045,10 @@ void CG_EntityEvent(centity_t* cent, vec3_t position)
 				//custom swing sound
 				swing_sound = client->saber[0].swingSound[Q_irand(0, 2)];
 			}
+			else if (client && client->infoValid && client->saber[0].type == SABER_SITH_SWORD)
+			{
+				swing_sound = trap->S_RegisterSound(va("sound/weapons/sword/swing%i.wav", Q_irand(1, 4)));
+			}
 			trap->S_StartSound(es->pos.trBase, es->number, CHAN_WEAPON, swing_sound);
 		}
 		break;
@@ -4066,7 +4060,8 @@ void CG_EntityEvent(centity_t* cent, vec3_t position)
 			int hit_person_fx_id = CG_SaberBloodEffectForMode();
 			int hit_person_small_fx_id = hit_person_fx_id;
 			int hit_person_mid_fx_id = hit_person_fx_id;
-			int hit_other_fx_id = CG_SaberCutEffectForMode();
+			int hit_other_fx_id = es->eventParm == SABERHIT_EVPARM_WALL_BOUNCE ? cgs.effects.mSaberBodyHit
+				: es->eventParm == SABERHIT_EVPARM_WALL_REFLECT ? cgs.effects.mSaberCutPlain : CG_SaberCutEffectForMode();
 			int hit_droid_fx_id = cgs.effects.mDroidCut;
 			int hit_other_fx_id2 = cgs.effects.mSaberBodyHit;
 
@@ -4144,7 +4139,7 @@ void CG_EntityEvent(centity_t* cent, vec3_t position)
 							}
 							else
 							{
-								hit_other_fx_id = client->saber[0].hitOtherEffect;
+								hit_other_fx_id = client->saber[saberNum].hitOtherEffect;
 							}
 						}
 
@@ -4161,6 +4156,13 @@ void CG_EntityEvent(centity_t* cent, vec3_t position)
 						}
 					}
 				}
+			}
+
+			if (es->eventParm == SABERHIT_EVPARM_WALL_BOUNCE || es->eventParm == SABERHIT_EVPARM_WALL_REFLECT)
+			{
+				// a wall stopped the blade: SP's effect, no sound of a hit (w_saber.c WP_SaberWallEffect, 2026-12-27)
+				trap->FX_PlayEffectID(hit_other_fx_id, es->origin, es->angles, -1, -1, qfalse);
+				break;
 			}
 
 			// ------------------------------------------------------------
@@ -5763,12 +5765,15 @@ void CG_EntityEvent(centity_t* cent, vec3_t position)
 		DEBUGNAME("EV_GLOBAL_SOUND");
 		if (cgs.sound_precache[es->eventParm])
 		{
-			trap->S_StartSound(NULL, cg.snap->ps.clientNum, CHAN_MENU1, cgs.sound_precache[es->eventParm]);
+			// (2026-12-25) a script's line (time2) on a channel of its own, as SP: on CHAN_MENU1 the next global sound cut it off
+			trap->S_StartSound(NULL, cg.snap->ps.clientNum,
+				es->time2 == CHAN_PRIORITY ? CHAN_LESS_ATTEN | CHAN_PRIORITY : CHAN_MENU1, cgs.sound_precache[es->eventParm]);
 		}
 		else
 		{
 			s = CG_ConfigString(CS_SOUNDS + es->eventParm);
-			trap->S_StartSound(NULL, cg.snap->ps.clientNum, CHAN_MENU1, CG_CustomSound(es->number, s));
+			trap->S_StartSound(NULL, cg.snap->ps.clientNum,
+				es->time2 == CHAN_PRIORITY ? CHAN_LESS_ATTEN | CHAN_PRIORITY : CHAN_MENU1, CG_CustomSound(es->number, s));
 		}
 		break;
 
@@ -5853,7 +5858,9 @@ void CG_EntityEvent(centity_t* cent, vec3_t position)
 			trap->S_UpdateEntityPosition(es->clientNum, position);
 		}
 		//somewhat of a hack - weapon is the caller entity's index, trickedentindex is the proper sound channel
-		if (es->trickedentindex == CHAN_VOICE || es->trickedentindex == CHAN_VOICE_GLOBAL || es->trickedentindex == CHAN_VOICE_ATTEN)
+		// (a script's line has CHAN_PRIORITY too)
+		if ((es->trickedentindex & ~CHAN_PRIORITY) == CHAN_VOICE || (es->trickedentindex & ~CHAN_PRIORITY) == CHAN_VOICE_GLOBAL
+			|| (es->trickedentindex & ~CHAN_PRIORITY) == CHAN_VOICE_ATTEN)
 		{
 			int gender = 0;
 
@@ -5959,7 +5966,7 @@ void CG_EntityEvent(centity_t* cent, vec3_t position)
 	case EV_DEATH2:
 	case EV_DEATH3:
 		DEBUGNAME("EV_DEATHx");
-		trap->S_StartSound(NULL, es->number, CHAN_VOICE,
+		trap->S_StartSound(NULL, es->number, CHAN_VOICE_PRIORITY, // (it ends a script's line, too)
 			CG_CustomSound(es->number, va("*death%i.wav", event - EV_DEATH1 + 1)));
 		if (es->eventParm && es->number == cg.snap->ps.clientNum)
 		{
@@ -6079,7 +6086,7 @@ void CG_EntityEvent(centity_t* cent, vec3_t position)
 						npc_class != CLASS_ASSASSIN_DROID && npc_class != CLASS_SABER_DROID)
 					{
 						//Only the humanoids scream
-						cgi_S_StartSound(nullptr, cent->gent->owner->s.number, CHAN_VOICE, disint_sound1);
+						cgi_S_StartSound(nullptr, cent->gent->owner->s.number, CHAN_VOICE_PRIORITY, disint_sound1);
 					}
 					else
 					{
@@ -6173,12 +6180,16 @@ void CG_EntityEvent(centity_t* cent, vec3_t position)
 		DEBUGNAME("EV_GLOBAL_SOUND");
 		if (cgs.sound_precache[es->eventParm])
 		{
-			cgi_S_StartSound(nullptr, cg.snap->ps.clientNum, CHAN_AUTO, cgs.sound_precache[es->eventParm]);
+			// (time2: a script's line has CHAN_PRIORITY)
+			cgi_S_StartSound(nullptr, cg.snap->ps.clientNum,
+				es->time2 == CHAN_PRIORITY ? static_cast<soundChannel_t>(CHAN_AUTO | CHAN_PRIORITY) : CHAN_AUTO,
+				cgs.sound_precache[es->eventParm]);
 		}
 		else
 		{
 			s = CG_ConfigString(CS_SOUNDS + es->eventParm);
-			CG_TryPlayCustomSound(nullptr, cg.snap->ps.clientNum, CHAN_AUTO, s, CS_BASIC);
+			CG_TryPlayCustomSound(nullptr, cg.snap->ps.clientNum,
+				es->time2 == CHAN_PRIORITY ? static_cast<soundChannel_t>(CHAN_AUTO | CHAN_PRIORITY) : CHAN_AUTO, s, CS_BASIC);
 		}
 		break;
 
@@ -6251,7 +6262,7 @@ void CG_EntityEvent(centity_t* cent, vec3_t position)
 	case EV_DEATH2:
 	case EV_DEATH3:
 		DEBUGNAME("EV_DEATHx");
-		CG_TryPlayCustomSound(nullptr, es->number, CHAN_VOICE, va("*death%i.wav", event - EV_DEATH1 + 1), CS_BASIC);
+		CG_TryPlayCustomSound(nullptr, es->number, CHAN_VOICE_PRIORITY, va("*death%i.wav", event - EV_DEATH1 + 1), CS_BASIC);
 		break;
 
 		// Called by the FxRunner entity...usually for Environmental FX Events

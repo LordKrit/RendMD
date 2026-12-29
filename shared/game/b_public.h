@@ -109,6 +109,7 @@ qboolean NPC_IsSJEBoss(const gentity_t* ent);	//Trying to fix lightningblock wit
 #define NPCAI2_BESKAR		0x00000002	//its .npc file's "beskar": beskar armour (SP charBeskar, 2026-12-16)
 #define NPCAI2_DUAL_PISTOLS	0x00000004	//its .npc file's "dualPistols": a pistol in each hand (SP charDualPistols)
 #define NPCAI2_FORCE_USER	0x00000008	//its .npc file's "forceUser": force powers only (SP charForceUser)
+#define NPCAI2_NO_KNOCKBACK	0x00000010	//its .npc file's "noKnockback": a kick only makes him stagger (SP charNoKnockback)
 #endif
 
 //Script flags

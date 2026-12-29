@@ -1384,10 +1384,9 @@ qboolean G2_Set_Bone_Anim_Index(
 	if (set_frame != -1)
 	{
 #endif
-#if !defined(SP_GAME) && defined(REND2)
-		assert((set_frame >= startFrame) && (set_frame <= endFrame));
-#elif !defined(SP_GAME)
-		assert(set_frame >= startFrame && set_frame <= endFrame);
+#ifndef SP_GAME
+		// (a clip that plays backwards starts above its end: as SP checks it)
+		assert((set_frame >= startFrame && set_frame <= endFrame) || (set_frame > endFrame && set_frame <= startFrame + 1));
 #endif
 #ifndef SP_GAME
 	}

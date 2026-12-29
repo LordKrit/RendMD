@@ -75,6 +75,7 @@ field_t historyEditLines[COMMAND_HISTORY];
 field_t chatField;
 qboolean chat_team;
 int chat_playerNum;
+qboolean chat_cgame;
 #endif
 
 keyGlobals_t kg;
@@ -1015,9 +1016,67 @@ Message_Key
 In game talk message
 ================
 */
+static void Message_Char(int ch);
+
+// the clipboard goes to the cgame's chat box as if it were typed
+static void Message_PasteToCGame(void)
+{
+	char* cbd = Sys_GetClipboardData();
+	char* c = cbd;
+
+	if (!cbd)
+	{
+		return;
+	}
+	for (int i = 0; *c && i < MAX_EDIT_LINE; i++)
+	{
+		const int ch = ConvertUTF32ToExpectedCharset(ConvertUTF8ToUTF32(c, &c));
+
+		if (ch >= ' ')
+		{
+			Message_Char(ch); // (no control characters: a tab or a new line is not an order)
+		}
+	}
+	Z_Free(cbd);
+}
+
+static void Message_Char(const int ch)
+{
+	if (!chat_cgame)
+	{
+		Field_CharEvent(&chatField, ch);
+	}
+	else if (ch == 'v' - 'a' + 1)
+	{
+		Message_PasteToCGame();
+	}
+	else if (cls.cgameStarted)
+	{
+		CGVM_KeyEvent(ch | K_CHAR_FLAG, qtrue);
+	}
+}
+
 static void Message_Key(const int key)
 {
 	char buffer[MAX_STRING_CHARS] = { 0 };
+
+	if (chat_cgame)
+	{
+		// the cgame's chat box (cg_chatbox.c)
+		if ((key == A_INSERT || key == A_KP_0) && kg.keys[A_SHIFT].down)
+		{
+			Message_PasteToCGame();
+		}
+		else if (cls.cgameStarted)
+		{
+			CGVM_KeyEvent(key, qtrue);
+		}
+		if (key == A_ESCAPE || !cls.cgameStarted)
+		{
+			Key_SetCatcher(Key_GetCatcher() & ~KEYCATCH_MESSAGE); // always a way out
+		}
+		return;
+	}
 
 	if (key == A_ESCAPE)
 	{
@@ -1890,7 +1949,7 @@ void CL_CharEvent(const int key)
 #else
 	else if (Key_GetCatcher() & KEYCATCH_UI) UIVM_KeyEvent(key | K_CHAR_FLAG, qtrue);
 	else if (Key_GetCatcher() & KEYCATCH_CGAME) CGVM_KeyEvent(key | K_CHAR_FLAG, qtrue);
-	else if (Key_GetCatcher() & KEYCATCH_MESSAGE) Field_CharEvent(&chatField, key);
+	else if (Key_GetCatcher() & KEYCATCH_MESSAGE) Message_Char(key);
 #endif
 	else if (cls.state == CA_DISCONNECTED) Field_CharEvent(&g_consoleField, key);
 }

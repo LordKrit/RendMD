@@ -46,9 +46,7 @@ constexpr auto FX_ALPHA_LINEAR = 0x00000001;
 constexpr auto FX_ALPHA_RAND = 0x00000002;
 constexpr auto FX_ALPHA_NONLINEAR = 0x00000004;
 constexpr auto FX_ALPHA_WAVE = 0x00000008;
-#ifdef SP_GAME
 constexpr auto FX_ALPHA_CLAMP = 0x0000000C;
-#endif
 
 constexpr auto FX_RGB_SHIFT = 4;
 constexpr auto FX_RGB_PARM_MASK = 0x000000C0;
@@ -81,9 +79,8 @@ constexpr auto FX_SIZE2_RAND = 0x00020000;
 constexpr auto FX_SIZE2_NONLINEAR = 0x00040000;
 constexpr auto FX_SIZE2_WAVE = 0x00080000;
 
-#ifdef SP_GAME
 constexpr auto FX_SIZE2_CLAMP = 0x000C0000;
-#else
+#ifndef SP_GAME
 // Shared flag--these flags, at first glance would appear to be shared, but are safe.  I'd rather not do this, but as you can see, features flags are currently all accounted for
 constexpr auto FX_PAPER_PHYSICS = 0x00010000; // emitters ONLY.  shared with FX_SIZE_2_LINEAR;
 constexpr auto FX_LOCALIZED_FLASH = 0x00010000; // full screen flashes ONLY.  shared with FX_SIZE_2_LINEAR;

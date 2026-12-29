@@ -48,7 +48,13 @@ struct blade_t
 	const bladeStyle_t* st; float radius, glow, power;
 	int track;
 };
-struct bladeTrack_t { int seen; const shader_t* sh; vec3_t color; float radius; vec3_t edge; int n; struct { int time; vec3_t base, dir; float len; } h[16]; };
+static const int BLADE_PAST = 80;	// places a blade remembers: 70 ms of trail even at 1000 fps
+struct bladeTrack_t
+{
+	int seen; const shader_t* sh; vec3_t color; float radius; vec3_t edge;
+	bool trail; int trailTime, trailShown; float trailOn; byte trailRgb[3];	// the game last asked for a trail then, in this colour
+	int n; struct { int time; vec3_t base, dir; float len; } h[BLADE_PAST];
+};
 struct clash_t { vec3_t at, color; float power; int start, seen, spat; };
 struct spark_t { vec3_t from, vel; int born; float life; };
 
@@ -59,6 +65,7 @@ static bladeTrack_t	s_track[16];
 static clash_t		s_clash[4];
 static spark_t		s_spark[48];
 static int			s_nextSpark, s_sparksAlive;
+extern int			r_numpolys;
 
 // SerenityJediEngine names its blade pictures differently from Movie Duels (gfx/effects/Ep3Sabers/saber_core, not
 // .../sabers_ep3/..._line), so no blade was found with cg_SFXSabers 2 and up. The row in s_styles, 0 = not one of these.
@@ -86,10 +93,11 @@ static bool SaberPicture(const shader_t* sh)
 
 bool R_AAA_SaberPicture(const shader_t* sh) { return SaberPicture(sh) || Q_stristr(sh->name, "saber"); }
 
-// the streaks the game paints behind a blade: the 3D blade is blurred along its swing instead
-bool R_AAA_HidePoly(const shader_t* sh)
+// the streaks the game paints behind a blade. They stay, but for those of the film styles, see FilmTrails (their corners are gone then)
+bool R_AAA_HidePoly(const srfPoly_t* poly, const shader_t* sh)
 {
-	return s_active && V(V_SABER3D) > 0.0f && !(tr.refdef.rdflags & RDF_NOWORLDMODEL) && (Q_stristr(sh->name, "SFX_Sabers/saber_trail") || Q_stristr(sh->name, "effects/sabers/saber_trail") || Q_stristr(sh->name, "TFASabers/trail") || (Q_stristr(sh->name, "effects/sabers") && Q_stristr(sh->name, "Blur")));
+	if (poly->numVerts < 3) return true;
+	return V(V_SABERTRAIL) <= 0.0f && s_active && V(V_SABER3D) > 0.0f && !(tr.refdef.rdflags & RDF_NOWORLDMODEL) && (Q_stristr(sh->name, "SFX_Sabers/saber_trail") || Q_stristr(sh->name, "effects/sabers/saber_trail") || Q_stristr(sh->name, "TFASabers/trail") || (Q_stristr(sh->name, "effects/sabers") && Q_stristr(sh->name, "Blur")));
 }
 
 static void Hue(const char* name, const byte* rgba, vec3_t out, bool* dark)
@@ -114,6 +122,138 @@ static void SegmentGap(const blade_t& a, const blade_t& b, float* gap, vec3_t at
 	vec3_t p, q; VectorMA(a.base, s, a.dir, p); VectorMA(b.base, t, b.dir, q);
 	*gap = Distance(p, q);
 	VectorAdd(p, q, at); VectorScale(at, 0.5f, at);
+}
+
+// The film styles of the game have no real trail: they put a flat white fan (SFX_Sabers/saber_trail, gfx/effects/sabers/saber_trail)
+// between this frame's blade and the last one, 5 ms at 180 fps, to go with the second blade drawn there. Behind a solid blade that
+// is a white splinter or nothing. So where the game asks for one, the way the blade really took is painted: in the colour the game
+// gave its fan, gone after 70 ms, however fast the game runs. Only the turning of the blade counts: running, falling and riding move the hilt as well.
+static const float TRAIL_MS = 70.0f, TRAIL_SLOW = 150.0f, TRAIL_FAST = 310.0f;	// a tip that turns around the hilt slower than this many units a second leaves none, a faster one all of it
+
+static bool FilmTrail(const shader_t* sh) { return Q_stristr(sh->name, "saber_trail") != nullptr; }
+
+static void PaintTrail(const blade_t& b, const bladeTrack_t& k, const int now, const float strength)
+{
+	// how far back the way can be followed
+	vec3_t tip[BLADE_PAST];
+	for (int j = 0; j < k.n; j++) VectorMA(k.h[j].base, k.h[j].len, k.h[j].dir, tip[j]);
+	int last = 0;
+	while (last + 1 < k.n && now - k.h[last].time < TRAIL_MS)
+	{
+		const int dt = k.h[last].time - k.h[last + 1].time;
+		// a pause, a jump to another place
+		if (dt <= 0 || dt > 120 || Distance(tip[last], tip[last + 1]) > 8.0f * dt + 8.0f || DotProduct(k.h[last].dir, k.h[last + 1].dir) < -0.2f) break;
+		last++;
+	}
+	if (last < 1) return;
+
+	float fast[BLADE_PAST] = {};
+	for (int j = 0; j <= last; j++)
+	{	// over 12 ms: the times are whole milliseconds, the steps between frames are not
+		int m = j;
+		while (m < last && k.h[j].time - k.h[m].time < 12) m++;
+		if (m == j) { fast[j] = j > 0 ? fast[j - 1] : 0.0f; continue; }
+		vec3_t way, hilt;
+		VectorSubtract(tip[j], tip[m], way);
+		VectorSubtract(k.h[j].base, k.h[m].base, hilt);
+		const float speed = 1000.0f * Distance(way, hilt) / (k.h[j].time - k.h[m].time);
+		const float f = Com_Clamp(0.0f, 1.0f, (speed - TRAIL_SLOW) / (TRAIL_FAST - TRAIL_SLOW));
+		fast[j] = f * f * (3.0f - 2.0f * f);
+	}
+
+	// the lines the streak is made of, newest first. The way between two frames is an arc
+	struct { vec3_t base, dir; float len, keep, age; } line[BLADE_PAST] = {};
+	int lines = 0; bool end = false;
+	for (int j = 0; j < last && !end; j++)
+	{
+		const auto& p = k.h[j]; const auto& q = k.h[j + 1];
+		const int steps = static_cast<int>(Com_Clamp(1.0f, 8.0f, ceilf(acosf(Com_Clamp(-1.0f, 1.0f, DotProduct(p.dir, q.dir))) / 0.12f)));
+		for (int s = j ? 1 : 0; s <= steps && !end; s++)
+		{
+			float f = static_cast<float>(s) / steps, age = now - p.time + (p.time - q.time) * f;
+			if (age >= TRAIL_MS) { f = Com_Clamp(0.0f, 1.0f, (TRAIL_MS - (now - p.time)) / (p.time - q.time)); age = TRAIL_MS; end = true; }
+			auto& to = line[lines++];
+			for (int a = 0; a < 3; a++) { to.base[a] = p.base[a] + (q.base[a] - p.base[a]) * f; to.dir[a] = p.dir[a] + (q.dir[a] - p.dir[a]) * f; }
+			VectorNormalize(to.dir);
+			to.len = Q_max(0.0f, p.len + (q.len - p.len) * f - 1.5f);
+			to.age = age;
+			to.keep = (fast[j] + (fast[j + 1] - fast[j]) * f) * strength;
+			if (lines == BLADE_PAST) end = true;
+		}
+	}
+	if (lines < 2) return;
+	// a strike starts within a few milliseconds: the streak fades out towards the place where it began, no hard edge there
+	int oldest = lines - 1;
+	while (oldest > 0 && line[oldest - 1].keep < 0.02f) oldest--;
+	const float life = Q_max(1.0f, line[oldest].age);
+	for (int i = 0; i < lines; i++) line[i].keep *= Q_max(0.0f, 1.0f - line[i].age / life);
+
+	// painted colours to linear light, the fading as well
+	vec3_t col;
+	const bool none = Q_max(k.trailRgb[0], Q_max(k.trailRgb[1], k.trailRgb[2])) < 8;	// a colour the game gives as 0..1
+	for (int a = 0; a < 3; a++) col[a] = none ? b.color[a] : powf(k.trailRgb[a] / 255.0f, 2.2f);
+
+	static const float at[4] = { 0.0f, 0.12f, 0.88f, 1.0f }, full[4] = { 0.0f, 0.75f, 1.0f, 0.0f };	// soft at the hilt and the tip
+	const auto corner = [&](const int i, const int r, polyVert_t* v)
+	{
+		VectorMA(line[i].base, line[i].len * at[r], line[i].dir, v->xyz);
+		const float power = 0.55f * powf(Com_Clamp(0.0f, 1.0f, line[i].keep * full[r]), 1.2f);	// brighter than this it turns white next to the blade
+		for (int a = 0; a < 3; a++) v->modulate[a] = static_cast<byte>(Com_Clamp(0.0f, 255.0f, col[a] * power * 255.0f + 0.5f));
+		v->modulate[3] = 255;
+	};
+	for (int i = 0; i + 1 < lines; i++)
+	{
+		if (line[i].keep < 0.02f && line[i + 1].keep < 0.02f) continue;
+		for (int r = 0; r < 3; r++)
+		{
+			polyVert_t v[4] = {};
+			corner(i, r, &v[0]); corner(i, r + 1, &v[1]); corner(i + 1, r + 1, &v[2]); corner(i + 1, r, &v[3]);
+			RE_AddPolyToScene(tr.saberTrailShader->index, 4, v);
+		}
+	}
+}
+
+static void FilmTrails(trRefdef_t* rd)
+{
+	if (V(V_SABERTRAIL) <= 0.0f || !tr.saberTrailShader) return;
+	const int now = rd->time, polys = rd->numPolys, before = r_numpolys;
+	for (int i = 0; i < polys; i++)
+	{	// two triangles each: hilt, tip, old hilt - old hilt, old tip, tip (CTrail::Draw)
+		srfPoly_t& p = rd->polys[i];
+		if (p.numVerts != 3 || !FilmTrail(R_GetShaderByHandle(p.hShader))) continue;
+		vec3_t along; VectorSubtract(p.verts[1].xyz, p.verts[0].xyz, along);
+		if (VectorNormalize(along) < 0.5f) continue;
+		int mine = -1; float bestD = 6.0f;
+		for (int a = 0; a < s_blades; a++)
+		{
+			const float d = Distance(p.verts[0].xyz, s_blade[a].base);
+			if (d < bestD && DotProduct(along, s_blade[a].dir) > 0.9f) { bestD = d; mine = a; }
+		}
+		if (mine < 0) continue;	// not one of ours: as the game has it
+		bladeTrack_t& k = s_track[s_blade[mine].track];
+		k.trail = true; k.trailTime = now;
+		for (int a = 0; a < 3; a++) k.trailRgb[a] = p.verts[0].modulate[a];
+		if (i + 1 < polys)
+		{
+			srfPoly_t& q = rd->polys[i + 1];
+			if (q.numVerts == 3 && q.hShader == p.hShader && Distance(q.verts[2].xyz, p.verts[1].xyz) < 0.1f) q.numVerts = 0;
+		}
+		p.numVerts = 0;
+	}
+	for (int a = 0; a < s_blades; a++)
+	{	// the game asks frame by frame, in MP only when the tip moved more than 2 units since the last one: what is painted fades out, it does not blink
+		const blade_t& b = s_blade[a];
+		bladeTrack_t& k = s_track[b.track];
+		if (!k.trail) continue;
+		const int since = now - k.trailTime, dt = now - k.trailShown;
+		const bool wanted = since >= 0 && since <= static_cast<int>(TRAIL_MS);
+		k.trailOn = dt < 0 || dt > 200 ? (wanted ? 1.0f : 0.0f) : Com_Clamp(0.0f, 1.0f, k.trailOn + (wanted ? dt : -dt) / 20.0f);
+		k.trailShown = now;
+		if (k.trailOn <= 0.0f) { k.trail = false; continue; }
+		// the black blade leaves light, as it does in its own shader
+		PaintTrail(b, k, now, k.trailOn * (b.dark ? 0.5f : 1.0f));
+	}
+	rd->numPolys += r_numpolys - before;
 }
 
 static float R_AAA_ClashPower(const clash_t& k, int now);
@@ -252,16 +392,16 @@ void R_AAA_Sabers(trRefdef_t* rd)
 		if (k.n && now < k.h[0].time) k.n = 0;	// a new game
 		if (!k.n || now > k.h[0].time)
 		{
-			for (int j = 15; j > 0; j--) k.h[j] = k.h[j - 1];
+			for (int j = BLADE_PAST - 1; j > 0; j--) k.h[j] = k.h[j - 1];
 			k.h[0].time = now; VectorCopy(b.base, k.h[0].base); VectorCopy(b.dir, k.h[0].dir); k.h[0].len = b.len;
-			if (k.n < 16) k.n++;
+			if (k.n < BLADE_PAST) k.n++;
 			k.radius += (b.radius - k.radius) * 0.15f;	// the game jitters the thickness every frame
 		}
 		b.radius = k.radius;
 		b.track = best;
 
 		// where it was when the shutter opened (film: 1/48 s)
-		const int pick = static_cast<int>(V(V_SABERTRAIL));
+		const int pick = static_cast<int>(V(V_SABERSTROKE));
 		b.stroke = !s_zinney[0] || b.dark ? 0 : pick == 1 ? 2 : pick == 2 ? 1 : b.st->zinney == 3 ? 1 : b.st->zinney == 1 ? 2 : b.st->zinney ? 3 : 0;
 		const float shutter = (b.stroke ? 62.0f : 20.8f) * Com_Clamp(0.0f, 4.0f, V(V_SABERBLUR)), when = now - shutter;
 		b.swept = false;
@@ -299,6 +439,7 @@ void R_AAA_Sabers(trRefdef_t* rd)
 		glow = nullptr;
 	}
 	for (int i = 0; i < rd->num_entities; i++) if (rd->entities[i].rmdHidden == 2) rd->entities[i].rmdHidden = 0;
+	FilmTrails(rd);
 
 	// the game's own light for these blades (one round light in the middle): out
 	int keep = 0;

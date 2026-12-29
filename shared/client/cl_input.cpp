@@ -491,6 +491,11 @@ static void IN_GenCMD29(void)
 
 static void IN_GenCMD30(void)
 {
+	if (cls.state == CA_ACTIVE && cl.snap.valid && cl.snap.ps.weapon != WP_SABER)
+	{// as SP (Svcmd_SaberAttackCycle_f): with another weapon in his hand the key takes his saber
+		Cbuf_AddText("weapon 1\n");
+		return;
+	}
 	if (Cvar_VariableIntegerValue("d_saberStanceDebug"))
 	{
 		Com_Printf("SABERSTANCEDEBUG: Gencmd on client set successfully.\n");

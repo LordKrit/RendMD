@@ -23,7 +23,7 @@ enum
 {
 	V_ON, V_SSR, V_SSRSTEPS, V_SSRDIST, V_CONTACT, V_EMISSIVE, V_SABER, V_SABERLIGHT, V_FILM, V_HERO, V_BODY, V_TAA, V_BLOOM, V_MBLUR, V_DOF, V_DOFFOCUS,
 	V_FOG, V_SCATTER, V_EXPOSURE, V_CONTRAST, V_SATURATION, V_VIGNETTE, V_GRAIN, V_DEBUG, V_MATERIALS, V_MSAA,
-	V_ALLMAPS, V_SABER3D, V_SABERSTYLE, V_SABERWIDTH, V_SABERGLOW, V_SABERBLUR, V_SABERTRAIL, V_SABERREACH, V_SABERSHADOWS, V_CLASH, V_FACES, V_HEAT, V_DUST, V_GLARE, V_PRESET, V_MAPFOG, V_MAPFOGCOLOR, V_COUNT
+	V_ALLMAPS, V_SABER3D, V_SABERSTYLE, V_SABERWIDTH, V_SABERGLOW, V_SABERBLUR, V_SABERTRAIL, V_SABERSTROKE, V_SABERREACH, V_SABERSHADOWS, V_CLASH, V_FACES, V_HEAT, V_DUST, V_GLARE, V_PRESET, V_MAPFOG, V_MAPFOGCOLOR, V_COUNT
 };
 static struct { const char* name; const char* def; cvar_t* cv; } s_v[V_COUNT] = {
 	{ "rmd_enable", "1", nullptr },					// map load: the whole path
@@ -58,7 +58,8 @@ static struct { const char* name; const char* def; cvar_t* cv; } s_v[V_COUNT] = 
 	{ "rmd_saberWidth", "1", nullptr },
 	{ "rmd_saberGlow", "1", nullptr },
 	{ "rmd_saberBlur", "1", nullptr },			// 1 = blurred along the swing like film
-	{ "rmd_saberTrail", "0", nullptr },		// 0 = the blade blurs like film (Zinney's blades have his strokes), 1 Zinney's Clone Wars stroke behind every blade, 2 his Shadow Lord stroke
+	{ "rmd_saberTrail", "0", nullptr },		// the streak a swing leaves behind a solid blade, on top of the film blur: strength, 0 = none, 1 = normal, up to 2 = twice as strong
+	{ "rmd_saberStroke", "0", nullptr },		// 0 = the blade blurs like film (Zinney's blades have his strokes), 1 Zinney's Clone Wars stroke behind every blade, 2 his Shadow Lord stroke
 	{ "rmd_saberReach", "260", nullptr },		// how far a blade lights the room
 	{ "rmd_saberShadows", "0", nullptr },		// blades that throw real shadows, nearest first
 	{ "rmd_clash", "1", nullptr },				// flash where blades meet
@@ -391,6 +392,7 @@ static bool s_bladeDrawn = false;
 bool R_AAA_BladeLayer() { return tr.bladeImage && tr.ssrMaskImage && s_texDown && R_AAA_FlatSabers() && !s_cubemapPass && !(backEnd.refdef.rdflags & RDF_NOWORLDMODEL) && !(backEnd.viewParms.flags & VPF_DEPTHSHADOW) && !backEnd.viewParms.targetFbo; }
 void R_AAA_BladeDrawn() { s_bladeDrawn = true; }
 extern float s_adaptNow;
+float R_AAA_TrailScale() { return 1.8f * Com_Clamp(0.0f, 2.0f, V(V_SABERTRAIL)); }
 float R_AAA_PaintedScale() { return 1.0f / Q_max(0.05f, s_adaptNow * powf(2.0f, V(V_EXPOSURE) + s_scene.exposure)); }
 bool R_AAA_Film() { return s_active && s_scene.own && V(V_FILM) > 0.0f; }
 float R_AAA_LightScale()
@@ -2499,6 +2501,7 @@ static void DrawBlades(const GLuint target, const float focus)
 		Draw();
 	}
 	GL_SetViewportAndScissor(0, 0, s_width, s_height);
+	qglScissor(0, 0, s_width, s_height);	// the call above skips an unchanged viewport: the last blade's box would stay and cut the finished picture
 	GL_State(GLS_DEPTHTEST_DISABLE);
 }
 

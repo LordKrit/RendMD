@@ -1685,7 +1685,7 @@ int Q3_PlaySound(const int taskID, const int entID, const char* name, const char
 
 			te->s.eventParm = G_SoundIndex(finalName);
 			te->s.clientNum = ent->s.number;
-			te->s.trickedentindex = voice_chan;
+			te->s.trickedentindex = voice_chan | CHAN_PRIORITY; // nothing but his next line or his death cuts it off
 			te->r.svFlags |= SVF_BROADCAST;
 		}
 		//Remember we're waiting for this
@@ -1702,6 +1702,7 @@ int Q3_PlaySound(const int taskID, const int entID, const char* name, const char
 
 		gentity_t* te = G_TempEntity(ent->r.currentOrigin, EV_GLOBAL_SOUND);
 		te->s.eventParm = soundHandle;
+		te->s.time2 = CHAN_PRIORITY; // a script's line: nothing cuts it off
 		te->r.svFlags |= SVF_BROADCAST;
 	}
 	else
@@ -2425,7 +2426,7 @@ int Q3_GetFloat(const int entID, int type, const char* name, float* value)
 		break;
 
 	case SET_SKILL:
-		*value = g_npcspskill.integer;
+		*value = Q_min(g_npcspskill.integer, 2); // (the maps' scripts know easy, medium and hard)
 		break;
 
 	case SET_XVELOCITY: //## %f="0.0" # Velocity along X axis
@@ -3342,7 +3343,7 @@ int Q3_GetString(const int entID, int type, const char* name, char** value)
 		return 0;
 
 	case SET_FULLNAME: //## %s="NULL" # Set/change your targetname
-		*value = ent->fullName;
+		*value = ent->fullName ? ent->fullName : "";
 		break;
 	default:
 
@@ -3699,6 +3700,7 @@ Q3_SetEnemy
 Sets the enemy of an entity
 =============
 */
+extern qboolean g_scriptSetsEnemy; // NPC_combat.c
 static void Q3_SetEnemy(const int entID, const char* name)
 {
 	gentity_t* ent = &g_entities[entID];
@@ -3798,7 +3800,9 @@ static void Q3_SetEnemy(const int entID, const char* name)
 		}
 		if (ent->NPC)
 		{
+			g_scriptSetsEnemy = qtrue;
 			G_SetEnemy(ent, enemy);
+			g_scriptSetsEnemy = qfalse;
 			ent->cantHitEnemyCounter = 0;
 			// (a script's enemy: NPC_MissionCloserEnemy leaves it - "player" only for a boss)
 			ent->NPC->scriptEnemy = ent->enemy == enemy ? enemy->s.number + 1 : 0;
@@ -4111,8 +4115,9 @@ void G_ScriptHeldAnimThink(gentity_t* ent)
 // BOTH_DEADn). BG_SetAnim refuses every anim at PM_DEAD, so the corpse played its death anim in the scene instead (t1_fatal,
 // kejim_base, artus_mine). As player_die sets the death anim, the script's anim is set as PM_NORMAL.
 // (2026-12-22) The anim the script names is played, as in SP (Q3_SetAnimUpper / Lower), not the character's style version
-// BG_SetAnim takes for the game's own anims: md_ft_jedi's opening has Luke wait in BOTH_SABERFAST_STANCE_JKA and he stood in
-// BOTH_SABERFAST_STANCE_JKA_LUKE. The script did not wait for such an anim either (another anim than the one asked for).
+// BG_SetAnim takes for the game's own anims: the script waits for the anim it asked for and never saw the other one end.
+// (2026-12-27) A script that wants the character's own version of a hand-made anim names it (BOTH_SABERFAST_STANCE_JKA_LUKE):
+// the mission scripts of Update 9 do, as every character had an animation set of its own when they were written.
 static void G_ScriptSetAnim(gentity_t* ent, const int setAnimParts, const int animID)
 {
 	const int pmType = ent->client->ps.pm_type;
@@ -4311,40 +4316,16 @@ static int G_ScriptAnimForActor(const int entID, const int anim)
 // A JKA map's cutscene anims (2026-12-15, as SP): SP plays a JKA map's plain BOTH_CIN_N from the map's own cutscene GLA
 // (models/players/_humanoid_<map>, code/game/NPC_stats.cpp G_CinematicGLAHandles); MP has only the master, whose plain
 // BOTH_CIN_N are MD's own cutscene clips. The master has the maps' clips as BOTH_CIN_N_<MAP> (anims_variants.h).
+// SJE's has them by their plain names, only the played map's (bg_panimate.c BG_AddMapCutsceneAnims, 2026-12-28)
 static int G_MapCinematicAnim(const int entID, const int anim, const char* animName)
 {
 	const gentity_t* ent = &g_entities[entID];
-	const char* p;
-	char suffix[MAX_QPATH];
-	int mapAnim;
 
-	if (anim < 0 || !ent->client || ent->localAnimIndex != 0 || !animName || Q_stricmpn(animName, "BOTH_CIN_", 9)
-		|| !animName[9])
+	if (anim < 0 || !ent->client || ent->localAnimIndex != 0)
 	{
 		return anim;
 	}
-	for (p = animName + 9; *p; p++)
-	{
-		if (*p < '0' || *p > '9')
-		{
-			return anim; // only the plain BOTH_CIN_N
-		}
-	}
-	if (!Q_stricmp(level.sjemapname, "t1_surprise"))
-	{
-		Q_strncpyz(suffix, "T1_SURPISE", sizeof suffix); // the master's spelling
-	}
-	else if (!Q_stricmp(level.sjemapname, "academy4"))
-	{
-		Q_strncpyz(suffix, "ACADEMY6", sizeof suffix); // _humanoid_academy4.gla is academy6's (all but its name)
-	}
-	else
-	{
-		Q_strncpyz(suffix, level.sjemapname, sizeof suffix);
-		Q_strupr(suffix);
-	}
-	mapAnim = GetIDForString(animTable, va("%s_%s", animName, suffix));
-	return mapAnim >= 0 && BG_HasAnimation(ent->localAnimIndex, mapAnim) ? mapAnim : anim;
+	return BG_MapCinematicAnim(level.sjemapname, anim, animName);
 }
 
 /*
@@ -5795,7 +5776,7 @@ that weapon they are taken as if they did (g_active.c, at most SCRIPT_WEAPON_TIM
 */
 #define SCRIPT_WEAPON_TIME 1000
 
-static void G_ScriptWeaponSwitch(gentity_t* ent, const int wp)
+void G_ScriptWeaponSwitch(gentity_t* ent, const int wp)
 {
 	if (!ent->client || ent->NPC || ent->s.number >= MAX_CLIENTS || ent->r.svFlags & SVF_BOT)
 	{
@@ -9952,7 +9933,7 @@ static void G_MissionWipeCheck(void)
 			continue;
 		}
 		inGame++;
-		if (ent->health > 0 && ent->client->ps.pm_type != PM_DEAD && !G_MissionIsDowned(i)) // (a downed player is not up, g_target.c)
+		if (ent->health > 0 && ent->client->ps.pm_type != PM_DEAD && (!G_MissionIsDowned(i) || G_MissionNPCsCanHelp(i))) // (a downed player is not up, g_target.c)
 		{
 			alive++;
 		}
@@ -12300,6 +12281,13 @@ static void G_MissionRunScript(gentity_t* ent, const char* name)
 	mission_skip_start = level.time;
 }
 
+// a script can be run on him now. Not in the think ClientSpawn runs for him: his ICARUS is set up new right after it, so a
+// skip script started there never ran (that of an intro that a trigger_always starts, before the first player is in)
+static qboolean G_MissionCanRunScript(const gentity_t* ent)
+{
+	return level.time != ent->client->respawnTime && trap->ICARUS_IsInitialized(ent->s.number) ? qtrue : qfalse;
+}
+
 // a skip script still waits on the entity it was run on (an intro's skip run from the map start in co-op, or a replayed
 // map's, has no camera: t3_stamp's intro_skip holds the players' own block 25 s) - at most MISSION_SKIP_MAX_TIME
 qboolean G_MissionSkipRunning(void)
@@ -12466,7 +12454,7 @@ void G_MissionCutsceneSkip(void)
 	{
 		// (a skip script set after the camera came on runs as soon as it is set)
 		gentity_t* player = G_MissionCutscenePlayer();
-		if (player)
+		if (player && G_MissionCanRunScript(player))
 		{
 			G_MissionRunScript(player, cinematicSkipScript);
 			cinematicSkipScript[0] = 0;
@@ -13301,6 +13289,10 @@ static void G_MissionIntroThink(void)
 	{
 		mission_intro_firstPlayer = level.time;
 	}
+	if (!G_MissionCanRunScript(player))
+	{
+		return; // (at his next think)
+	}
 	for (int n = 0; n < mission_intro_numPending; n++)
 	{
 		const int i = mission_intro_pending[n];
@@ -13376,7 +13368,7 @@ static void G_MissionReplayThink(void)
 	if (mission_replay_skip[0])
 	{
 		gentity_t* player = G_MissionCutscenePlayer();
-		if (player)
+		if (player && G_MissionCanRunScript(player))
 		{
 			char checkpointMap[MAX_QPATH] = { 0 }, mapname[MAX_QPATH] = { 0 };
 			trap->Cvar_VariableStringBuffer("g_missionCheckpointMap", checkpointMap, sizeof checkpointMap);
@@ -13744,6 +13736,25 @@ void G_CameraSkipShutdown(void)
 	skippingCutscene = qfalse;
 }
 
+// the map starts again (map_restart) in the middle of a cutscene: its camera goes off on the clients and no fade stays on
+// their screens, SP starts anew without either. The new game knows of no camera, so nobody else would tell them: the view
+// stayed where the camera was until another cutscene was over
+void G_CameraRestart(void)
+{
+	char last[MAX_STRING_CHARS] = { 0 };
+
+	trap->GetConfigstring(CS_CAMERA, last, sizeof last);
+	if (!last[0] || !Q_strncmp(last, "disable", 7))
+	{
+		return; // (no camera and no fade is on)
+	}
+	if (in_camera)
+	{
+		trap->SetConfigstring(CS_CAMERA, "disable");
+	}
+	trap->SetConfigstring(CS_CAMERA, "fade 0 0 0 0 0 0 0 0 0");
+}
+
 void G_CameraSkip(gentity_t* ent)
 {
 	if (!in_camera || camera_skip_time || G_MissionCreditsOn()) // (the closing credits are not skipped, as in SP)
@@ -13823,7 +13834,17 @@ void ICam_Enable(void)
 		mission_shot_have = 0; // (a camera of this map: nothing of an earlier one)
 	}
 	mission_script_camera_level = level.startTime;
-	if (mission_hold_ff && !G_MissionSkipsCutscenes())
+	if (!in_camera && mission_skip_noCamera && (mission_skip_starting || mission_skip_updating)
+		&& !G_MissionSkipsCutscenes())
+	{
+		// (SOLO: the skip script run in place of an intro turns a camera on itself, as taspir2's does. As in SP nobody sees
+		// that camera, the skip goes on until it is off. Shown, it was 5 s of a black screen, and black it stayed: the
+		// script's fade-in after its DISABLE is not sent, ICam_SendToClients)
+		G_CameraSkipFFStart();
+		camera_skip_time = level.time;
+		camera_skipped = qtrue;
+	}
+	else if (mission_hold_ff && !G_MissionSkipsCutscenes())
 	{
 		G_CameraSkipFFEnd(); // (SOLO: a skip script ran on fast, now comes a cutscene to watch)
 	}
@@ -14032,7 +14053,7 @@ static qboolean G_MissionSpawnMate(const gentity_t* mate, const gentity_t* ent)
 // from ClientSpawn, after the map's own spot is chosen: qtrue if he starts next to a team mate instead (origin, angles)
 qboolean G_MissionSpawnBesideTeam(const gentity_t* ent, vec3_t origin, vec3_t angles)
 {
-	static const vec3_t mins = { -15.0f, -15.0f, DEFAULT_MINS_2 }, maxs = { 15.0f, 15.0f, DEFAULT_MAXS_2 };
+	static const vec3_t mins = { -16.0f, -16.0f, DEFAULT_MINS_2 }, maxs = { 16.0f, 16.0f, DEFAULT_MAXS_2 };
 	const gentity_t* mate = NULL;
 	vec3_t spot = { 0 };
 

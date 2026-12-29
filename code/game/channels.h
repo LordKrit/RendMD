@@ -53,4 +53,10 @@ using soundChannel_t = enum soundChannel_e // soundChannel_e
 	//## %s !!"W:\game\base\!!sound\*.wav;*.mp3" #attenuates similar to chan_voice, but uses empty channel auto-pick behaviour
 	CHAN_MUSIC,
 	//played as a looping sound - added by BTO (VV)
+
+	// (2026-12-25) a script's line: no other sound of the speaker (jump, landing, taunt, Vader's breath) and no lack of
+	// free channels cuts it off, only his next line or his death. Added to a channel in S_StartSound; same in q_shared.h
+	CHAN_PRIORITY = 0x100,
+	CHAN_VOICE_PRIORITY = CHAN_VOICE | CHAN_PRIORITY,
+	CHAN_VOICE_ATTEN_PRIORITY = CHAN_VOICE_ATTEN | CHAN_PRIORITY,
 };

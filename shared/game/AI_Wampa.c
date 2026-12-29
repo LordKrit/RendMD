@@ -40,7 +40,7 @@ void Wampa_SetBolts(gentity_t* self)
 	}
 }
 
-static qboolean Wampa_CheckDropVictim(gentity_t* self);
+static qboolean Wampa_CheckDropVictim(gentity_t* self, qboolean exclude_me);
 static qboolean Wampa_TryGrab(void);
 static gentity_t* G_MonsterVictim(const gentity_t* self);
 
@@ -81,7 +81,7 @@ static qboolean Wampa_GrabThink(void)
 		if (cl->ps.legsTimer < BG_AnimLength(self->localAnimIndex, (animNumber_t)cl->ps.legsAnim) - 500)
 		{
 			//at least half a second into the anim
-			if (Wampa_CheckDropVictim(self))
+			if (Wampa_CheckDropVictim(self, qfalse))
 			{
 				TIMER_Set(self, "attacking", 1000 + Q_irand(500, 1000) * (3 - g_npcspskill.integer));
 			}
@@ -89,13 +89,13 @@ static qboolean Wampa_GrabThink(void)
 	}
 	else if (!TIMER_Done(self, "takingPain"))
 	{
-		Wampa_CheckDropVictim(self);
+		Wampa_CheckDropVictim(self, qfalse);
 	}
 	else if (vic->health <= 0)
 	{
 		if (TIMER_Done(self, "sniffCorpse"))
 		{
-			Wampa_CheckDropVictim(self);
+			Wampa_CheckDropVictim(self, qfalse);
 		}
 	}
 	else if (self->useDebounceTime >= level.time)
@@ -779,7 +779,7 @@ void NPC_Wampa_Pain(SHR_PAIN_PARAMS)
 						NPC_SetAnim(self, SETANIM_BOTH, BOTH_PAIN1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 					}
 					TIMER_Set(self, "takingPain",
-						self->client->ps.SHR_legsAnimTimer + Q_irand(0, 500 * (2 - SHR_SPSKILL)));
+						self->client->ps.SHR_legsAnimTimer + Q_irand(0, 500 * (2 - SHR_SPSKILL_MAX2)));
 					TIMER_Set(self, "attacking", -level.time);
 					//allow us to re-evaluate our running speed/anim
 					TIMER_Set(self, "runfar", -1);
@@ -925,7 +925,9 @@ qboolean Wampa_CheckDropVictim(gentity_t* self, const qboolean exclude_me)
 	self->client->monsterDropTime = 0;
 }
 
-static qboolean Wampa_CheckDropVictim(gentity_t* self)
+// 2026-12-28: exclude_me as SP. The wampa itself was always left out of the test here: it let go of its victim inside its
+// own box, and he hung in the air above its head until it moved on or died, instead of falling to the ground.
+static qboolean Wampa_CheckDropVictim(gentity_t* self, const qboolean exclude_me)
 {
 	gentity_t* vic = G_MonsterVictim(self);
 	trace_t trace = { 0 };
@@ -941,9 +943,15 @@ static qboolean Wampa_CheckDropVictim(gentity_t* self)
 	VectorSet(maxs, vic->r.maxs[0] + 1, vic->r.maxs[1] + 1, 1);
 	VectorSet(start, vic->r.currentOrigin[0], vic->r.currentOrigin[1], vic->r.absmin[2]);
 	VectorSet(end, vic->r.currentOrigin[0], vic->r.currentOrigin[1], vic->r.absmax[2] - 1);
-	SHR_UnlinkEntity(self);
+	if (exclude_me)
+	{
+		SHR_UnlinkEntity(self);
+	}
 	trap->Trace(&trace, start, mins, maxs, end, vic->s.number, vic->clipmask, qfalse, 0, 0);
-	trap->LinkEntity((sharedEntity_t*)self);
+	if (exclude_me)
+	{
+		trap->LinkEntity((sharedEntity_t*)self);
+	}
 
 	if (!self->client->monsterDropTime)
 	{
@@ -2458,7 +2466,7 @@ qboolean G_WampaHeldDeath(gentity_t* self, const gentity_t* attacker, const int 
 	{
 		Wampa_DropVictim(self);
 	}
-	else if (!Wampa_CheckDropVictim(self))
+	else if (!Wampa_CheckDropVictim(self, qtrue))
 	{
 		return qfalse;
 	}

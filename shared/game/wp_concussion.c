@@ -146,6 +146,11 @@ void WP_FireConcussionAlt(gentity_t* ent)
 	//Make it a little easier to hit guys at long range
 	vec3_t shot_mins = {}, shot_maxs = {};
 #else
+	if (WP_SPA(ent, qfalse, qtrue))
+	{
+		ent->client->ps.pm_flags |= PMF_TIME_KNOCKBACK | PMF_TIME_NOFRICTION; // (as SP: the shove carries him that long)
+	}
+
 	VectorCopy(muzzle, start);
 	WP_TraceSetStart(ent, start, vec3_origin, vec3_origin);
 
@@ -382,7 +387,8 @@ void WP_FireConcussionAlt(gentity_t* ent)
 								if (G_HasKnockdownAnims(traceEnt))
 								{
 #else
-							if (!traceEnt->localAnimIndex && BG_KnockDownable(&traceEnt->client->ps))
+							// (2026-12-26: not only the Master set, General Grievous' own one has the knockdowns too)
+							if (BG_AnimSetIsHumanoidLike(traceEnt->localAnimIndex) && BG_KnockDownable(&traceEnt->client->ps))
 							{
 								//knock-downable (humanoids)
 								traceEnt->client->ps.otherKiller = ent->s.number;

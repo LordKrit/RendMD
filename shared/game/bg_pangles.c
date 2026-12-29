@@ -75,9 +75,9 @@ static animFlags_t PANG_Animationstyletable(const pmove_t* pm)
 	if (MATCH(CS_CLONETROOPER))   flags.isCloneTrooper = qtrue;
 	if (MATCH(CS_DARKFORCES2))    flags.isDarkForces2 = qtrue;
 	if (MATCH(CS_COUNT_DOOKU))    flags.isCountDooku = qtrue;
-	if (MATCH(CS_GALEN_MAREK))    flags.isGalenMarek = qtrue;
+	if (MATCH(CS_GALEN_MAREK) || MATCH(CS_AHSOKA)) flags.isGalenMarek = qtrue; // Ahsoka moves as he does, with her own clips
 	if (MATCH(CS_QUI_GON_JINN))   flags.isQuiGonJinn = qtrue;
-	if (MATCH(CS_GRIEVOUS))       flags.isGrievous = qtrue;
+	if (MATCH(CS_GRIEVOUS) || MATCH(CS_GRIEVOUS4)) flags.isGrievous = qtrue; // (four arms: with his four-armed clips)
 	if (MATCH(CS_JANGO))          flags.isJango = qtrue;
 	if (MATCH(CS_KOTOR))          flags.isKotor = qtrue;
 	if (MATCH(CS_LUKE_SKYWALKER)) flags.isLukeSkywalker = qtrue;
@@ -154,29 +154,6 @@ qboolean PM_AdjustAnglesToGripper(gentity_t* ent, usercmd_t* ucmd)
 		return qtrue;
 	}
 	return qfalse;
-}
-
-qboolean PM_AdjustAnglesToPuller(gentity_t* ent, const gentity_t* puller, usercmd_t* ucmd, const qboolean face_away)
-{
-	//FIXME: make this more generic and have it actually *tell* the client what cmd angles it should be locked at?
-	vec3_t dir = {}, angles = {};
-
-	VectorSubtract(puller->currentOrigin, ent->currentOrigin, dir);
-	vectoangles(dir, angles);
-	angles[PITCH] = AngleNormalize180(angles[PITCH]);
-	if (face_away)
-	{
-		angles[YAW] += 180;
-	}
-	angles[YAW] = AngleNormalize180(angles[YAW]);
-	if (ent->client->ps.viewEntity <= 0 || ent->client->ps.viewEntity >= ENTITYNUM_WORLD)
-	{
-		//don't clamp angles when looking through a viewEntity
-		SetClientViewAngle(ent, angles);
-	}
-	ucmd->angles[PITCH] = ANGLE2SHORT(angles[PITCH]) - ent->client->ps.delta_angles[PITCH];
-	ucmd->angles[YAW] = ANGLE2SHORT(angles[YAW]) - ent->client->ps.delta_angles[YAW];
-	return qtrue;
 }
 
 // Original Jedi Academy wall run, used for Force Levitation levels 0-2.
@@ -517,8 +494,12 @@ qboolean PM_AdjustAngleForWallRun(playerState_t* ent, usercmd_t* ucmd, const qbo
 	// ----------------------------------------------------------------------
 	const int levitationLevel = ent->fd.forcePowerLevel[FP_LEVITATION];
 
-	// Levitation 0-2: original Jedi Academy wall run
-	if (levitationLevel < FORCE_LEVEL_3)
+	// Levitation 0-2, and NPCs that aren't smart: original Jedi Academy wall run
+	if (levitationLevel < FORCE_LEVEL_3
+#ifdef _GAME
+		|| ent->clientNum >= MAX_CLIENTS && !PM_ControlledByPlayer() && !g_npc_is_smart.integer
+#endif
+		)
 	{
 #endif
 		return PM_AdjustAngleForWallRunold(ent, ucmd, doMove);
@@ -1225,8 +1206,9 @@ qboolean PM_AdjustAnglesForKnockdown(playerState_t* ent, usercmd_t* ucmd)
 			VectorClear(ent->moveDir);
 		}
 
-		if (!PM_InForceGetUp(ent) || (ent->legsTimer > 800 || pm->ps->weapon != WP_SABER) &&
-			BG_GetSelfTorsoAnimPoint(ent, pm_entSelf->localAnimIndex) < .9f && ent->stats[STAT_HEALTH] > 0)
+		if (!PM_InForceGetUp(ent) || (bg_spMoves || ent->clientNum >= MAX_CLIENTS ||
+			(ent->legsTimer > 800 || pm->ps->weapon != WP_SABER) &&
+			BG_GetSelfTorsoAnimPoint(ent, pm_entSelf->localAnimIndex) < .9f) && ent->stats[STAT_HEALTH] > 0)
 		{
 			//can only attack if you've started a force-getup and are using the saber
 			ucmd->buttons = 0;
@@ -1270,8 +1252,8 @@ qboolean PM_AdjustAngleForWallRunUp(playerState_t* ent, usercmd_t* ucmd, const q
 		trace_t trace;
 		const float dist = 128;
 
-		VectorSet(mins, -15, -15, 0);
-		VectorSet(maxs, 15, 15, 24);
+		VectorSet(mins, pm->mins[0], pm->mins[1], 0);
+		VectorSet(maxs, pm->maxs[0], pm->maxs[1], 24);
 		VectorSet(fwdAngles, 0, pm->ps->viewangles[YAW], 0);
 
 		AngleVectors(fwdAngles, fwd, NULL, NULL);
@@ -1426,9 +1408,9 @@ qboolean PM_AdjustAngleForWallJump(gentity_t* ent, usercmd_t* ucmd, const qboole
 #else
 				//cool, do the alt-flip and land on whetever it is we just scaled up
 				VectorScale(fwd, 100, pm->ps->velocity);
-				pm->ps->velocity[2] += 400;
+				pm->ps->velocity[2] += PM_SPMoves() ? 200 : 400;
 				PM_SetAnim(SETANIM_BOTH, BOTH_FORCEWALLRUNFLIP_ALT, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-				pm->ps->pm_flags |= PMF_JUMP_HELD;
+				pm->ps->pm_flags |= PMF_JUMP_HELD | PM_LeapFlags();
 				PM_AddEvent(EV_JUMP);
 				ucmd->upmove = 0;
 				return qfalse;
@@ -1439,7 +1421,7 @@ qboolean PM_AdjustAngleForWallJump(gentity_t* ent, usercmd_t* ucmd, const qboole
 			ent->legsTimer > 0 &&
 			ucmd->forwardmove > 0 &&
 			trace.fraction < 1.0f &&
-			(trace.plane.normal[2] >= 0.0f && trace.plane.normal[2] <= 0.4f/*MAX_WALL_RUN_Z_NORMAL*/))
+			(trace.plane.normal[2] >= 0.0f && trace.plane.normal[2] <= MAX_WALL_RUN_Z_NORMAL))
 		{
 			//still a vertical wall there
 			//make sure there's not a ceiling above us!
@@ -1471,7 +1453,7 @@ qboolean PM_AdjustAngleForWallJump(gentity_t* ent, usercmd_t* ucmd, const qboole
 					if (doMove)
 					{
 						//pull me toward the wall
-						VectorScale(trace.plane.normal, -dist * trace.fraction, ent->velocity);
+						VectorScale(trace.plane.normal, -128.0f, ent->velocity);
 						//push me up
 						if (ent->legsTimer > 200)
 						{
@@ -1489,10 +1471,10 @@ qboolean PM_AdjustAngleForWallJump(gentity_t* ent, usercmd_t* ucmd, const qboole
 		if (doMove)
 		{
 			//stop it
-			VectorScale(fwd, -300.0f, ent->velocity);
+			VectorScale(fwd, WALL_RUN_UP_BACKFLIP_SPEED, ent->velocity);
 			ent->velocity[2] += 200;
 			PM_SetAnim(SETANIM_BOTH, BOTH_FORCEWALLRUNFLIP_END, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-			ent->pm_flags |= PMF_JUMP_HELD;
+			ent->pm_flags |= PMF_JUMP_HELD | PM_LeapFlags();
 			PM_AddEvent(EV_JUMP);
 			ucmd->upmove = 0;
 		}
@@ -2015,9 +1997,9 @@ qboolean G_OkayToLean(const playerState_t* ps, const usercmd_t* cmd, const qbool
 			ent->velocity[0] = ent->velocity[1] = 0;
 			VectorScale(check_dir, -JUMP_OFF_WALL_SPEED, ent->velocity);
 			ent->velocity[2] = BG_ForceWallJumpStrength();
-			ent->pm_flags |= PMF_JUMP_HELD;
+			ent->pm_flags |= PMF_JUMPING | PMF_JUMP_HELD;
 			ent->fd.forceJumpSound = 1; //this is a stupid thing, i should fix it.
-			if (ent->origin[2] < ent->fd.forceJumpZStart)
+			if (!PM_SPMoves() && ent->origin[2] < ent->fd.forceJumpZStart)
 			{
 				ent->fd.forceJumpZStart = ent->origin[2];
 			}
@@ -2029,26 +2011,13 @@ qboolean G_OkayToLean(const playerState_t* ps, const usercmd_t* cmd, const qbool
 			ent->pm_time = 500;
 			ucmd->forwardmove = 0;
 			ucmd->rightmove = 0;
-			ucmd->upmove = 127;
+			ucmd->upmove = PM_SPMoves() ? 0 : 127; // (SP: the key doesn't carry him any higher)
 
 			if (PM_InReboundHold(ent->legsAnim))
 			{
 				//if was in hold pose, release now
 				PM_SetAnim(SETANIM_BOTH, BOTH_FORCEWALLRELEASE_FORWARD + (ent->legsAnim - BOTH_FORCEWALLHOLD_FORWARD),
 					SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-			}
-			else
-			{
-				if (pm->ps->weapon == WP_SABER)
-				{
-					PM_SetAnim(SETANIM_LEGS, BOTH_FORCEJUMP2,
-						SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD | SETANIM_FLAG_RESTART);
-				}
-				else
-				{
-					PM_SetAnim(SETANIM_LEGS, BOTH_FORCEJUMP1,
-						SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD | SETANIM_FLAG_RESTART);
-				}
 			}
 		}
 	}
@@ -2759,6 +2728,7 @@ void PM_UpdateViewAngles(int saberAnimLevel, playerState_t* ps, const usercmd_t*
 	{
 #else
 	if (ps->weapon == WP_SABER
+		&& !(ps->ManualBlockingFlags & 1 << MBF_HOLDINGBLOCKANDATTACK)
 		&& !BG_SabersOff(ps)
 		&& !ps->saberInFlight
 		&& !PM_KickMove(ps->saberMove)
@@ -2935,7 +2905,12 @@ void PM_UpdateViewAngles(int saberAnimLevel, playerState_t* ps, const usercmd_t*
 						}
 					}
 				}
-				else if (!cmd->forwardmove && !cmd->rightmove && cmd->buttons & BUTTON_ATTACK)
+				else if (!cmd->forwardmove && !cmd->rightmove && cmd->buttons & BUTTON_ATTACK && !PM_SPMoves()
+#ifdef _CGAME
+					// the server has taken attack out of the command while block is held (g_active.c), the client's has it still
+					&& !(ps->ManualBlockingFlags & 1 << MBF_HOLDINGBLOCK)
+#endif
+					)
 				{
 					ps->saberBlocked = BLOCKED_TOP;
 #endif
@@ -3029,7 +3004,7 @@ void PM_UpdateViewAngles(int saberAnimLevel, playerState_t* ps, const usercmd_t*
 #else
 					if (ps->groundEntityNum != ENTITYNUM_NONE && !pm->cmd.upmove)
 					{
-						PM_SetAnim(SETANIM_LEGS, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+						PM_SetAnim(SETANIM_TORSO, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 #endif
 						ps->SHR_legsAnimTimer = ps->SHR_torsoAnimTimer;
 					}
@@ -3038,7 +3013,7 @@ void PM_UpdateViewAngles(int saberAnimLevel, playerState_t* ps, const usercmd_t*
 #ifdef SP_GAME
 						NPC_SetAnim(gent, SETANIM_TORSO, anim, SETANIM_FLAG_NORMAL);
 #else
-						PM_SetAnim(SETANIM_LEGS, anim, SETANIM_FLAG_NORMAL);
+						PM_SetAnim(SETANIM_TORSO, anim, SETANIM_FLAG_NORMAL);
 #endif
 					}
 					ps->weaponTime = ps->SHR_torsoAnimTimer;
@@ -3433,8 +3408,7 @@ void PM_UpdateViewAngles(int saberAnimLevel, playerState_t* ps, const usercmd_t*
 	{
 		ps->leanStopDebounceTime -= 1;
 		pm->cmd.rightmove = 0;
-		pm->cmd.buttons &= ~BUTTON_USE;
-		pm->cmd.buttons &= ~BUTTON_BLOCK;
+		pm->cmd.buttons &= PM_SPMoves() ? ~BUTTON_USE : ~(BUTTON_USE | BUTTON_BLOCK);
 	}
 }
 
@@ -3483,5 +3457,30 @@ static qboolean PM_WallRunCanMove(const playerState_t* ps)
 	}
 #endif
 	return (ps->userInt3 & 1 << FLAG_FROZEN) ? qfalse : qtrue;
+}
+#endif
+
+#ifndef _CGAME
+qboolean PM_AdjustAnglesToPuller(gentity_t* ent, const gentity_t* puller, usercmd_t* ucmd, const qboolean face_away)
+{
+	//FIXME: make this more generic and have it actually *tell* the client what cmd angles it should be locked at?
+	vec3_t dir = { 0 }, angles = { 0 };
+
+	VectorSubtract(puller->SHR_currentOrigin, ent->SHR_currentOrigin, dir);
+	vectoangles(dir, angles);
+	angles[PITCH] = AngleNormalize180(angles[PITCH]);
+	if (face_away)
+	{
+		angles[YAW] += 180;
+	}
+	angles[YAW] = AngleNormalize180(angles[YAW]);
+	if (ent->client->ps.viewEntity <= 0 || ent->client->ps.viewEntity >= ENTITYNUM_WORLD)
+	{
+		//don't clamp angles when looking through a viewEntity
+		SetClientViewAngle(ent, angles);
+	}
+	ucmd->angles[PITCH] = ANGLE2SHORT(angles[PITCH]) - ent->client->ps.delta_angles[PITCH];
+	ucmd->angles[YAW] = ANGLE2SHORT(angles[YAW]) - ent->client->ps.delta_angles[YAW];
+	return qtrue;
 }
 #endif

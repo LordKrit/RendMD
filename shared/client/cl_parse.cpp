@@ -815,7 +815,10 @@ void CL_SystemInfoChanged()
 		// (2026-12-16) this game runs the server itself: the timescale is the server's own already. A late copy of the
 		// system info (the server's slow motion changes it every few frames: g_combat.c G_RunMatrixEffect) would set an
 		// old value back - and the server would send that on again
-		if (com_sv_running && com_sv_running->integer && !Q_stricmp(key, "timescale"))
+		// (these two belong to the server that runs in this program. Its client can still be reading an older list: with the
+		// sv_serverid of before a map_restart put back, the server took all it sent for old and the player's keys were dead)
+		if (com_sv_running && com_sv_running->integer
+			&& (!Q_stricmp(key, "timescale") || !Q_stricmp(key, "sv_serverid")))
 		{
 			continue;
 		}

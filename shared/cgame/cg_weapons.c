@@ -518,6 +518,7 @@ void CG_RegisterWeapon(const int weapon_num)
 	case WP_SABER:
 		//saber/force FX
 		theFxScheduler.RegisterEffect("sparks/spark_nosnd"); //was "sparks/spark"
+		theFxScheduler.RegisterEffect("sparks/wreck_sparks"); // a dead droid's: no smoke in it (CG_DroidWreckFx)
 
 		theFxScheduler.RegisterEffect("sparks/blood_sparks2");
 		theFxScheduler.RegisterEffect("sparks/blood_sparks");
@@ -1046,7 +1047,7 @@ void CG_RegisterWeapon(const int weapon_num)
 		theFxScheduler.RegisterEffect("disruptor/alt_miss");
 		theFxScheduler.RegisterEffect("disruptor/alt_hit");
 		theFxScheduler.RegisterEffect("disruptor/line_cap");
-		theFxScheduler.RegisterEffect("disruptor/death_smoke");
+		theFxScheduler.RegisterEffect("emitter/tiny_smoke_trailer");
 
 		cgi_R_RegisterShader("gfx/effects/redLine");
 		cgi_R_RegisterShader("gfx/misc/whiteline2");
@@ -1560,7 +1561,10 @@ CG_MapTorsoToWeaponFrame
 */
 static int CG_MapTorsoToWeaponFrame(const int frame, const int anim_num)
 {
-	const animation_t* animations = BG_StyledAnims(bgHumanoidAnimations, cg.predictedPlayerState.animStyle); // his style's copy (2026-11-22)
+	// his style's copy (2026-11-22), of the set his model has (2026-12-26: the frame is its GLA's, not always the Master's)
+	const centity_t* me = &cg_entities[cg.predictedPlayerState.clientNum];
+	const animation_t* animations = BG_AnimSetFourArms(me->localAnimIndex) ? CG_EntAnims(me)
+		: BG_StyledAnims(bgHumanoidAnimations, cg.predictedPlayerState.animStyle);
 #ifdef WEAPON_FORCE_BUSY_HOLSTER
 	if (cg.snap->ps.forceHandExtend != HANDEXTEND_NONE || cgWeapFrameTime > cg.time)
 	{
@@ -3788,6 +3792,29 @@ The main player will have this called for BOTH cases, so effects like light and
 sound should only be done on the world model case.
 =============
 */
+// (2026-12-27) Galak in his armour, as in SP: his guns are part of his arm, no gun model is put on him (CG_CopyG2WeaponInstance)
+static qboolean CG_IsGalakMech(const centity_t* cent)
+{
+	return cent->currentState.eType == ET_NPC && cent->currentState.NPC_class == CLASS_GALAKMECH ? qtrue : qfalse;
+}
+
+// the ghoul2 model with the muzzle, and its bolt: the gun in the hand (gunModel), or Galak's arm (SP: handRBolt, genericBolt3)
+static int CG_GunFlashModel(const centity_t* cent, const int gunModel, int* bolt)
+{
+	if (cent->ghoul2 && CG_IsGalakMech(cent))
+	{
+		const int armBolt = trap->G2API_AddBolt(cent->ghoul2, 0, cent->currentState.eFlags & EF_ALT_FIRING ? "*flashb" : "*flasha");
+
+		if (armBolt >= 0)
+		{
+			*bolt = armBolt;
+			return 0;
+		}
+	}
+	*bolt = 0;
+	return gunModel;
+}
+
 // Draws a player's weapon (dual-capable version).
 // - Handles first-person and third-person
 // - Handles muzzle flashes, charge glows, and overload FX
@@ -4169,15 +4196,18 @@ void CG_AddViewWeaponDuals(refEntity_t* parent, playerState_t* ps, centity_t* ce
 		else
 		{
 			// Third-person: use the correct Ghoul2 weapon model (1 = right, 2 = left)
-			if (!trap->G2API_HasGhoul2ModelOnIndex(&cent->ghoul2, wpmdlidx))
+			int flashBolt = 0;
+			const int flashModel = CG_GunFlashModel(cent, wpmdlidx, &flashBolt);
+
+			if (!trap->G2API_HasGhoul2ModelOnIndex(&cent->ghoul2, flashModel))
 			{
 				// No weapon model on this index; nothing to do
 				return;
 			}
 
 			if (!trap->G2API_GetBoltMatrix(cent->ghoul2,
-				wpmdlidx,
-				0,
+				flashModel,
+				flashBolt,
 				&fov_offset,
 				new_angles,
 				cent->lerpOrigin,
@@ -4540,14 +4570,17 @@ void CG_AddPlayerWeapon(refEntity_t* parent, playerState_t* ps, centity_t* cent,
 		}
 		else
 		{
-			if (!trap->G2API_HasGhoul2ModelOnIndex(&cent->ghoul2, 1))
+			int flashBolt = 0;
+			const int flashModel = CG_GunFlashModel(cent, 1, &flashBolt);
+
+			if (!trap->G2API_HasGhoul2ModelOnIndex(&cent->ghoul2, flashModel))
 			{
 				//it's quite possible that we may have have no weapon model and be in a valid state, so return here if this is the case
 				return;
 			}
 
 			// go away and get me the bolt position for this frame please
-			if (!trap->G2API_GetBoltMatrix(cent->ghoul2, 1, 0, &boltMatrix, new_angles, cent->lerpOrigin, cg.time,
+			if (!trap->G2API_GetBoltMatrix(cent->ghoul2, flashModel, flashBolt, &boltMatrix, new_angles, cent->lerpOrigin, cg.time,
 				cgs.game_models, cent->modelScale))
 			{
 				// Couldn't find bolt point.
@@ -9466,7 +9499,7 @@ void CG_CopyG2WeaponInstance(const centity_t* cent, const int weapon_num, void* 
 		hasWeaponInstance = qtrue;
 	}
 
-	if (cent->currentState.eType != ET_NPC && cent->currentState.number >= 0 && cent->currentState.number < MAX_CLIENTS &&
+	if (CG_IsGalakMech(cent) || cent->currentState.eType != ET_NPC && cent->currentState.number >= 0 && cent->currentState.number < MAX_CLIENTS &&
 		cgs.clientinfo[cent->currentState.number].noHandBolt)
 	{
 		// MovieDuels (port of SJE MP): a creature / droid model without a right hand (R2-D2's stun arm is inside the body,
@@ -9727,31 +9760,7 @@ void CG_CheckPlayerG2Weapons(const playerState_t* ps, centity_t* cent)
 		}
 
 		// Saber sound transitions
-		if (cent->weapon == WP_SABER &&
-			cent->weapon != ps->weapon &&
-			ps->saberHolstered == qfalse)
-		{
-			// switching away from the saber
-			if (cgs.clientinfo[ps->clientNum].saber[0].soundOff &&
-				ps->saberHolstered == qfalse)
-			{
-				trap->S_StartSound(cent->lerpOrigin,
-					cent->currentState.number,
-					CHAN_AUTO,
-					cgs.clientinfo[ps->clientNum].saber[0].soundOff);
-			}
-
-			if (cgs.clientinfo[ps->clientNum].saber[1].soundOff &&
-				cgs.clientinfo[ps->clientNum].saber[1].model[0] &&
-				ps->saberHolstered == qfalse)
-			{
-				trap->S_StartSound(cent->lerpOrigin,
-					cent->currentState.number,
-					CHAN_AUTO,
-					cgs.clientinfo[ps->clientNum].saber[1].soundOff);
-			}
-		}
-		else if (ps->weapon == WP_SABER &&
+		if (ps->weapon == WP_SABER && // (the blade that goes out is heard from the server, PM_BeginWeaponChange)
 			cent->weapon != ps->weapon &&
 			cent->saberWasInFlight == qfalse)
 		{

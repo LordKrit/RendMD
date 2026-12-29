@@ -636,6 +636,12 @@ static qboolean PM_ClientImpact(const trace_t* trace, qboolean damageSelf)
 
 	if (otherEntityNum >= ENTITYNUM_WORLD)
 	{
+		if (bg_spMoves && otherEntityNum == ENTITYNUM_WORLD && pm->ps->clientNum < MAX_CLIENTS
+			&& VectorLength(pm->ps->velocity) >= 100.0f && pm->ps->lastOnGround + 100 < level.time)
+		{
+			// a player who is thrown against a wall: the thump and the dust, as in SP (an NPC: G_NPCPmoveImpacts)
+			DoImpact((gentity_t*)pm_entSelf, &g_entities[ENTITYNUM_WORLD], qfalse);
+		}
 		return qfalse;
 	}
 
@@ -1221,7 +1227,18 @@ void PM_StepSlideMove(qboolean grav_mod)
 	{
 		// (2026-12-22) as SP: one the map puts into a solid on purpose stays in it. The step up lifted him out of it:
 		// md_toaj_jedi's Luke sat 16 units too high on his crate in the opening, his head out of the picture
-		return;
+		// (2026-12-25) not one who only touches the floor: a map puts its NPCs down at the floor's own height, and that counts
+		// as in it. doom_comm's Kyle could not take a step in the intro, the cameras waited for him at the window
+		vec3_t above = { 0 };
+		trace_t touching = { 0 };
+
+		VectorCopy(start_o, above);
+		above[2] += 0.25f;
+		pm->trace(&touching, above, pm->mins, pm->maxs, above, pm->ps->clientNum, pm->tracemask);
+		if (touching.startsolid || touching.allsolid)
+		{
+			return;
+		}
 	}
 #endif
 

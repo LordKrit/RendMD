@@ -61,12 +61,10 @@ extern qboolean Manual_NPCKickAbsorbing(const gentity_t* defender);
 extern void TryUse(gentity_t* ent);
 extern void WP_SaberUpdateMD(gentity_t* self, const usercmd_t* ucmd);
 extern void WP_SaberUpdateJKA(gentity_t* self, const usercmd_t* ucmd);
-extern void wp_saber_start_missile_block_check(gentity_t* self, const usercmd_t* ucmd);
 extern void wp_saber_start_missile_block_check_md(gentity_t* self, const usercmd_t* ucmd);
 extern void WP_ForcePowersUpdate(gentity_t* self, usercmd_t* ucmd);
 extern qboolean InFront(vec3_t spot, vec3_t from, vec3_t fromAngles, float threshHold = 0.0f);
 extern qboolean PM_LockAngles(gentity_t* ent, usercmd_t* ucmd);
-extern qboolean PM_AdjustAnglesToPuller(gentity_t* ent, const gentity_t* puller, usercmd_t* ucmd, qboolean face_away);
 extern qboolean PM_AdjustAngleForWallRun(gentity_t* ent, usercmd_t* ucmd, qboolean doMove);
 extern qboolean PM_AdjustAngleForWallRunUp(gentity_t* ent, usercmd_t* ucmd, qboolean doMove);
 extern void PM_WallRunChain(gentity_t* ent, const usercmd_t* ucmd);
@@ -84,7 +82,6 @@ extern qboolean PM_AdjustAnglesForHeldByMonster(gentity_t* ent, const gentity_t*
 extern qboolean PM_LeapingSaberAnim(int anim);
 extern int PM_AnimLength(const int index, const animNumber_t anim);
 extern qboolean PM_InAttackRoll(int anim);
-extern qboolean PM_GetupAnimNoMove(int legs_anim);
 extern void CG_TargetLockViewOrg(vec3_t out); // cg_draw.cpp: the camera position (cg.refdef.vieworg)
 extern qboolean CG_TargetLockEntOrigin(int num, vec3_t out); // cg_draw.cpp: the interpolated origin (cg_entities lerpOrigin)
 extern void G_GetBoltPosition(gentity_t* self, int bolt_index, vec3_t pos, int modelIndex = 0);
@@ -97,8 +94,6 @@ extern qboolean manual_running_and_saberblocking(const gentity_t* defender);
 extern qboolean Manual_NPCSaberblocking(const gentity_t* defender);
 extern qboolean Manual_JKAMode_NPCSaberblocking(const gentity_t* defender);
 extern void SabBeh_AnimateSlowBounce(gentity_t* self);
-extern void G_Slapdown(gentity_t* self, gentity_t* attacker, const vec3_t push_dir, float strength,
-	qboolean breakSaberLock);
 extern qboolean BG_FullBodyCowerAnim(int anim);
 extern void WP_BlockPointsUpdate(const gentity_t* self);
 extern int IsPressingDestructButton(const gentity_t* self);
@@ -114,9 +109,7 @@ extern qboolean IsRESPECTING(const gentity_t* self);
 extern qboolean is_anim_requires_responce(const gentity_t* self);
 extern int IsPressingKickButton(const gentity_t* self);
 extern qboolean IsSurrenderingAnimRequiresResponce(const gentity_t* self);
-extern int BotCanAbsorbKick(const gentity_t* defender, const vec3_t push_dir);
 extern void WP_DeactivateSaber(const gentity_t* self, qboolean clear_length = qfalse);
-extern int PlayerCanAbsorbKick(const gentity_t* defender, const vec3_t push_dir); //Can the player absorb a kick
 extern qboolean G_InScriptedCinematicSaberAnim(const gentity_t* self);
 extern void WP_DeactivateLightSaber(const gentity_t* self, qboolean clear_length = qfalse);
 static qboolean s_dashHeld[MAX_GENTITIES]; // the dash button is still held since the last dash (one dash per press)
@@ -143,11 +136,11 @@ extern cvar_t* g_SaberPerfectBlockingTimerHard;
 #include "game/teams.h"
 #include <stdlib.h>
 extern void G_Kick_Throw(gentity_t* targ, const vec3_t new_dir, const float push);
-extern qboolean WP_AbsorbKick(gentity_t* hit_ent, gentity_t* pusher, vec3_t push_dir);
-static void WP_HolsterSaberAndPlayOffSounds(gentity_t* hit_ent);
 extern void sab_beh_animate_slow_bounce_blocker(gentity_t* blocker);
 extern void G_SaberRiposteUpdate(gentity_t* ent); // w_saberblocking.c: riposte window / swing timers (g_saberPerfectParry, 2026-11-09)
 #endif
+#include "game/g_grievous.h"
+extern void wp_saber_start_missile_block_check(gentity_t* self, const usercmd_t* ucmd);
 extern qboolean WP_SaberPerfectBlockPress(const gentity_t* ent, int window); // w_saberblocking.c: perfect block mash lockout (2026-11-10)
 #ifndef SP_GAME
 extern int IsPressingKickButton(const gentity_t* self);
@@ -189,9 +182,9 @@ static animFlags_t G_Animationstyletable(const gentity_t* ent)
 	if (MATCH(CS_CLONETROOPER))   flags.isCloneTrooper = qtrue;
 	if (MATCH(CS_DARKFORCES2))    flags.isDarkForces2 = qtrue;
 	if (MATCH(CS_COUNT_DOOKU))    flags.isCountDooku = qtrue;
-	if (MATCH(CS_GALEN_MAREK))    flags.isGalenMarek = qtrue;
+	if (MATCH(CS_GALEN_MAREK) || MATCH(CS_AHSOKA)) flags.isGalenMarek = qtrue; // Ahsoka moves as he does, with her own clips
 	if (MATCH(CS_QUI_GON_JINN))   flags.isQuiGonJinn = qtrue;
-	if (MATCH(CS_GRIEVOUS))       flags.isGrievous = qtrue;
+	if (MATCH(CS_GRIEVOUS) || MATCH(CS_GRIEVOUS4)) flags.isGrievous = qtrue; // (four arms: with his four-armed clips)
 	if (MATCH(CS_JANGO))          flags.isJango = qtrue;
 	if (MATCH(CS_KOTOR))          flags.isKotor = qtrue;
 	if (MATCH(CS_LUKE_SKYWALKER)) flags.isLukeSkywalker = qtrue;
@@ -724,6 +717,8 @@ static void G_ViewEntityThink(gentity_t* ent, usercmd_t* ucmd)
 }
 #endif
 
+extern void G_BlastShieldThink(gentity_t* ent, usercmd_t* ucmd); // g_combat.c
+
 qboolean G_ControlledByPlayer(const gentity_t* self)
 {
 	if (self && self->NPC && self->NPC->controlledTime > level.time)
@@ -1026,8 +1021,13 @@ static void P_DamageFeedback(gentity_t* player)
 		}
 	}
 
+	if (bg_spMoves && client->damage_blood)
+	{
+		// as SP: the screen shows every hit; PlayerPain (g_combat.c) has made the sound and counted the event
+		client->ps.damageType = client->damage_armor ? 2 : 0;
+	}
 	// play an appropriate pain sound
-	if (level.time > player->pain_debounce_time && !(player->flags & FL_GODMODE) && !(player->s.eFlags & EF_DEAD) &&
+	else if (level.time > player->pain_debounce_time && !(player->flags & FL_GODMODE) && !(player->s.eFlags & EF_DEAD) &&
 		player->client->tempSpectate < level.time)
 	{
 		// don't do more than two pain sounds a second
@@ -1281,7 +1281,7 @@ static void P_WorldEffects(gentity_t* ent)
 					G_Damage(ent, NULL, NULL, NULL, NULL, 10 * waterlevel, 0, MOD_SLIME);
 				}
 			}
-			if (ent->s.eType == ET_NPC)
+			if (ent->s.eType == ET_NPC || bg_spMoves)
 			{	// (2026-12-14) a player's pain sets this (P_DamageFeedback), an NPC's never did: a hit every frame
 				ent->pain_debounce_time = level.time + 700;
 			}
@@ -1323,9 +1323,11 @@ static void P_WorldEffects(gentity_t* ent)
 #else
 	if (ent->client->stunDamage && ent->client->tempSpectate < level.time && ent->client->stunTime < level.time)
 	{
-		ent->client->stunDamage -= 2;
+		const int stun = BG_MissionWeaponsSP() ? 3 : 2; // in missions as SP: 3 a second
+
+		ent->client->stunDamage -= stun;
 		ent->client->stunTime = level.time + 1000;
-		G_Damage(ent, NULL, NULL, 0, 0, 2, DAMAGE_NO_KNOCKBACK | DAMAGE_NO_ARMOR, MOD_UNKNOWN);
+		G_Damage(ent, NULL, NULL, 0, 0, stun, DAMAGE_NO_KNOCKBACK | DAMAGE_NO_ARMOR, BG_MissionWeaponsSP() ? MOD_ELECTROCUTE : MOD_UNKNOWN);
 #endif
 
 		if (ent->client->stunDamage < 0)
@@ -1504,6 +1506,15 @@ void G_GetMassAndVelocityForEnt(const gentity_t* ent, float* mass, vec3_t veloci
 		}
 	}
 }
+
+#ifndef SP_GAME
+// he is being thrown about: knocked down, or hanging in a grip or a grasp (SP: EF_FORCE_GRIPPED, EF_FORCE_GRASPED)
+static qboolean G_ThrownAbout(const gentity_t* self)
+{
+	return self->client && (PM_InKnockDown(&self->client->ps) || self->client->ps.fd.forceGripBeingGripped > level.time)
+		? qtrue : qfalse;
+}
+#endif
 
 #ifdef SP_GAME
 extern int pm_pmoveDepth;
@@ -1844,7 +1855,7 @@ void DoImpact(gentity_t* self, gentity_t* other, const qboolean damage_self)
 
 		VectorSet(vehicle_hit_owner, 0, 0, 1);
 
-		if (self->client && PM_InKnockDown(&self->client->ps) && magnitude >= 120)
+		if (G_ThrownAbout(self) && magnitude >= 120)
 		{
 #endif
 			//FORCE-SMACKED into something
@@ -1940,7 +1951,7 @@ void DoImpact(gentity_t* self, gentity_t* other, const qboolean damage_self)
 			if ((force >= 1 || p_self_veh) && other->s.number >= MAX_CLIENTS || force >= 10)
 			{
 #else
-			if (self->s.number >= MAX_CLIENTS && self->client && PM_InKnockDown(&self->client->ps))
+			if (self->s.number >= MAX_CLIENTS && G_ThrownAbout(self))
 			{
 				force *= 10;
 			}
@@ -2052,8 +2063,12 @@ void DoImpact(gentity_t* self, gentity_t* other, const qboolean damage_self)
 					}
 					else
 					{
+						NPC_PainBy(other, self, (int)force, MOD_UNKNOWN); // (SP: MOD_IMPACT)
 						//Hmm, maybe knockdown?
-						G_Throw(other, dir2, force);
+						if (!(other->flags & FL_NO_KNOCKBACK))
+						{
+							G_Throw(other, dir2, force);
+						}
 					}
 					if (other->health > 0)
 					{
@@ -2062,7 +2077,7 @@ void DoImpact(gentity_t* self, gentity_t* other, const qboolean damage_self)
 						{
 							if (self->client)
 							{
-								if (PM_InKnockDown(&self->client->ps))
+								if (G_ThrownAbout(self))
 								{
 #endif
 								G_Knockdown(other, self, dir2, Q_irand(200, 400), qtrue);
@@ -2092,7 +2107,10 @@ void DoImpact(gentity_t* self, gentity_t* other, const qboolean damage_self)
 				else
 				{
 					//Hmm, maybe knockdown?
-					G_ApplyKnockback(other, dir2, force);
+					if (!(other->flags & FL_NO_KNOCKBACK))
+					{
+						G_ApplyKnockback(other, dir2, force);
+					}
 #endif
 				}
 			}
@@ -2435,13 +2453,20 @@ void Client_CheckImpactBBrush(gentity_t* self, gentity_t* other)
 		return;
 	}
 
-	if (level.gametype == GT_SINGLE_PLAYER)
+	if (self->s.number >= MAX_CLIENTS)
+	{
+		// an NPC: G_NPCPmoveImpacts does it after his move, with SP's harm to himself. Doing it here too doubled the push
+		return;
+	}
+
+	if (level.gametype == GT_SINGLE_PLAYER || bg_spMoves && other->client)
 	{
 		// Missions, as SP (g_active.cpp DoImpact, the one the NPCs use here): a player breaks something by landing
 		// on it or flying into it only with a hard impact - speed / 5 has to reach 100, twice as easy against glass,
 		// grates and thin brushes - and the damage is small (speed 500: 2). MP's rule below takes every breakable
 		// brush of 10 health or less for fragile and breaks it at a touch after 100 ms in the air: a crate blew up
 		// when jumped on (DH 2026-12-13). No harm to himself from it, MP's own falling damage does that.
+		// Somebody he is thrown into may fall, too.
 		DoImpact(self, other, qfalse);
 		return;
 	}
@@ -2570,8 +2595,8 @@ G_NPCPmoveImpacts
 SP's impacts for NPCs (bg_pmove.cpp PM_ClientImpact -> DoImpact, 2026-11-19): an NPC flying into something at speed
 (a force push or pull, a throw), after 100 ms off the ground, smacks into it: the dust and thump when knocked down,
 glass and thin breakables broken, someone it flies into hurt or knocked down, a very hard hit hurts it. MP had DoImpact
-but never called it. The wall, floor or brush in its way this frame, and anyone it touched. Players and bots keep MP's
-rules.
+but never called it. The wall, floor or brush in its way this frame, and anyone it touched. A player's
+impacts: PM_ClientImpact (bg_slidemove.c).
 ============
 */
 static void G_NPCPmoveImpacts(gentity_t* ent, const vec3_t pre_org, const vec3_t pre_vel, const int pre_last_on_ground,
@@ -3951,6 +3976,20 @@ static void ClientIntermissionThink(gclient_t* client)
 	}
 }
 
+// Shot while he flinches: as SP no shot now and none for half a second (players: where SP's weapon rules count)
+static qboolean G_FiresInPain(gentity_t* shooter)
+{
+	if (!PM_PainAnim(shooter->client->ps.torsoAnim))
+	{
+		return qfalse;
+	}
+	if (shooter->NPC || BG_MissionWeaponsSP())
+	{
+		cancel_firing(shooter);
+	}
+	return qtrue;
+}
+
 void G_CheapWeaponFire(const int entNum, const int ev)
 {
 	gentity_t* ent = &g_entities[entNum];
@@ -3973,7 +4012,7 @@ void G_CheapWeaponFire(const int entNum, const int ev)
 		}
 
 		// Shooter cannot fire while in pain anim
-		if (PM_PainAnim(shooter->client->ps.torsoAnim))
+		if (G_FiresInPain(shooter))
 		{
 			return;
 		}
@@ -4020,7 +4059,7 @@ void G_CheapWeaponFire(const int entNum, const int ev)
 		}
 
 		// Shooter cannot fire while in pain anim
-		if (PM_PainAnim(shooter->client->ps.torsoAnim))
+		if (G_FiresInPain(shooter))
 		{
 			return;
 		}
@@ -4257,7 +4296,7 @@ static void ClientEvents(gentity_t* ent, int old_event_sequence)
 			}
 
 			// Shooter cannot fire while in pain anim
-			if (PM_PainAnim(shooter->client->ps.torsoAnim))
+			if (G_FiresInPain(shooter))
 			{
 				return;
 			}
@@ -4289,7 +4328,7 @@ static void ClientEvents(gentity_t* ent, int old_event_sequence)
 			}
 
 			// Shooter cannot fire while in pain anim
-			if (PM_PainAnim(shooter->client->ps.torsoAnim))
+			if (G_FiresInPain(shooter))
 			{
 				return;
 			}
@@ -4513,6 +4552,10 @@ static void WP_SP_SaberDeactivateWithSound(gentity_t* ent)
 
 	ent->client->ps.SaberDeactivate();
 }
+#else
+#include "game/g_neutralmodels.h"
+#endif
+
 // ============================================================
 // Helper: Knockdown + drain + fatigue + punch sound
 // ============================================================
@@ -4526,20 +4569,6 @@ static void WP_KnockdownAndDrain(gentity_t* hitEnt, const gentity_t* pusher, int
 	}
 
 	NPC_SetAnim(hitEnt, SETANIM_BOTH, (knockAnimMin == knockAnimMax) ? knockAnimMin : Q_irand(knockAnimMin, knockAnimMax), SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-#else
-#include "game/g_neutralmodels.h"
-
-void WP_KnockdownAndDrain(gentity_t* hitEnt, gentity_t* pusher, int knockAnimMin, int knockAnimMax, qboolean addFatigueBonus, qboolean useAbsorbDrain)
-{
-	if (!hitEnt || !hitEnt->client)
-	{
-		return;
-	}
-
-	const qboolean isNPC = (qboolean)((hitEnt->r.svFlags & SVF_BOT) != 0); // read after the null check (2026-11-09)
-
-	G_SetAnim(hitEnt, &hitEnt->client->pers.cmd, SETANIM_BOTH, (knockAnimMin == knockAnimMax) ? knockAnimMin : Q_irand(knockAnimMin, knockAnimMax), SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
-#endif
 
 	if (useAbsorbDrain)
 	{
@@ -4555,14 +4584,12 @@ void WP_KnockdownAndDrain(gentity_t* hitEnt, gentity_t* pusher, int knockAnimMin
 		AddFatigueMeleeBonus(pusher, hitEnt);
 	}
 
-#ifdef SP_GAME
-	G_Sound(hitEnt, G_SoundIndex(va("sound/weapons/melee/punch%d", Q_irand(1, 4))));
+	SHR_Sound(hitEnt, G_SoundIndex(va("sound/weapons/melee/punch%d", Q_irand(1, 4))));
 
+#ifdef SP_GAME
 	WP_SP_SaberDeactivateWithSound(hitEnt);
 #else
-	G_Sound(hitEnt, CHAN_BODY, G_SoundIndex(va("sound/weapons/melee/punch%d", Q_irand(1, 4))));
-
-	WP_HolsterSaberAndPlayOffSounds(hitEnt);
+	G_SabersOffInFall(hitEnt);
 #endif
 
 	if (isNPC)
@@ -4575,13 +4602,18 @@ void WP_KnockdownAndDrain(gentity_t* hitEnt, gentity_t* pusher, int knockAnimMin
 		//player holds extra long so you have more time to decide to do the quick getup
 		if (PM_KnockDownAnim(hitEnt->client->ps.legsAnim))
 		{
-			hitEnt->client->ps.SHR_legsAnimTimer += PLAYER_KNOCKDOWN_HOLD_EXTRA_TIME;
-			hitEnt->client->ps.SHR_torsoAnimTimer += PLAYER_KNOCKDOWN_HOLD_EXTRA_TIME;
+#ifdef SP_GAME
+			const int add_time = PLAYER_KNOCKDOWN_HOLD_EXTRA_TIME;
+#else
+			const int add_time = hitEnt->r.svFlags & SVF_BOT ? BOT_KNOCKDOWN_HOLD_EXTRA_TIME : PLAYER_KNOCKDOWN_HOLD_EXTRA_TIME;
+#endif
+			hitEnt->client->ps.SHR_legsAnimTimer += add_time;
+			hitEnt->client->ps.SHR_torsoAnimTimer += add_time;
 		}
 	}
 }
 
-#ifdef SP_GAME
+// what a kick, a slap or a blow with the hilt does to whoever is hit. qfalse: it hurts him like any other blow
 qboolean WP_AbsorbKick(gentity_t* hitEnt, gentity_t* pusher, const vec3_t push_dir)
 {
 	if (!hitEnt || !hitEnt->client || !pusher || !pusher->client)
@@ -4594,7 +4626,11 @@ qboolean WP_AbsorbKick(gentity_t* hitEnt, gentity_t* pusher, const vec3_t push_d
 		return qfalse;
 	}
 
+#ifdef SP_GAME
 	if (G_InScriptedCinematicSaberAnim(hitEnt))
+#else
+	if (G_NPCCinematicNoBlock(hitEnt))
+#endif
 	{
 		return qfalse;
 	}
@@ -4604,7 +4640,7 @@ qboolean WP_AbsorbKick(gentity_t* hitEnt, gentity_t* pusher, const vec3_t push_d
 		return qfalse;
 	}
 
-	if (hitEnt->client->moveType == MT_FLYSWIM)
+	if (SHR_Flies(hitEnt))
 	{
 		return qfalse;
 	}
@@ -4612,11 +4648,13 @@ qboolean WP_AbsorbKick(gentity_t* hitEnt, gentity_t* pusher, const vec3_t push_d
 	// ============================================================
 	// Cached values (qboolean-safe)
 	// ============================================================
+#ifdef SP_GAME
 	const int mode = g_SerenityJediEngineMode->integer;
 
 	const qboolean isAMD = (qboolean)(mode == 2);
 	const qboolean isJKA = (qboolean)(mode == 0);
 
+#endif
 	const qboolean isPlayerSide = (qboolean)(hitEnt->s.number < MAX_CLIENTS || G_ControlledByPlayer(hitEnt));
 	const qboolean isNPCSide = (qboolean)(hitEnt->s.clientNum >= MAX_CLIENTS && !G_ControlledByPlayer(hitEnt));
 
@@ -4626,34 +4664,39 @@ qboolean WP_AbsorbKick(gentity_t* hitEnt, gentity_t* pusher, const vec3_t push_d
 	// Helper lambdas (C-style inline blocks)
 	// ============================================================
 #define DRAIN_BLOCKPOINTS(ent, amt) WP_BlockPointsDrain((ent), (amt))
+#ifdef SP_GAME
 #define DRAIN_FORCE(ent, amt)       WP_ForcePowerDrain((ent), FP_SABER_DEFENSE, (amt))
+#endif
 
 #define MAYBE_DEACTIVATE_SABER(ent) \
-        if (!Q_irand(0,4)) WP_DeactivateSaber((ent), qtrue)
+        if (!Q_irand(0,4)) SHR_PutOutSaber(ent)
 
 #define PLAY_PUNCH_SOUND(ent) \
-        G_Sound((ent), G_SoundIndex(va("sound/weapons/melee/punch%d", Q_irand(1,4))))
+        SHR_Sound((ent), G_SoundIndex(va("sound/weapons/melee/punch%d", Q_irand(1,4))))
 
 #define PLAY_SWING_SOUND(ent) \
-        G_Sound((ent), G_SoundIndex(va("sound/weapons/melee/swing%d", Q_irand(1,4))))
+        SHR_Sound((ent), G_SoundIndex(va("sound/weapons/melee/swing%d", Q_irand(1,4))))
 
 	// ============================================================
-	// 1. PLAYER ABSORB (MD / AMD / JKA)
+	// 1. PLAYER ABSORB (MD / AMD / JKA; MP always plays AMD)
 	// ============================================================
 	if (PlayerCanAbsorbKick(hitEnt, push_dir) && isPlayerSide)
 	{
+#ifdef SP_GAME
 		if (!isJKA)
 		{
 			// MD / AMD
 			if (isAMD)
+#endif
 			{
-				if (hitEnt->client->ps.blockPoints > 50)
+				if (hitEnt->client->ps.SHR_blockPoints > 50)
 					G_Stagger(hitEnt);
 				else
 					G_Stumble(hitEnt);
 
 				DRAIN_BLOCKPOINTS(hitEnt, FATIGUE_BP_ABSORB);
 			}
+#ifdef SP_GAME
 			else
 			{
 				if (hitEnt->client->ps.forcePower > 50)
@@ -4673,6 +4716,7 @@ qboolean WP_AbsorbKick(gentity_t* hitEnt, gentity_t* pusher, const vec3_t push_d
 				DRAIN_FORCE(hitEnt, FATIGUE_KICKHIT);
 			}
 		}
+#endif
 
 		PLAY_PUNCH_SOUND(hitEnt);
 		return qtrue;
@@ -4681,29 +4725,45 @@ qboolean WP_AbsorbKick(gentity_t* hitEnt, gentity_t* pusher, const vec3_t push_d
 	// ============================================================
 	// 2. NPC ABSORB (bots only)
 	// ============================================================
+#ifdef SP_GAME
 	if (BotCanAbsorbKick(hitEnt, push_dir) && isNPCSide)
+#else
+	if (WP_NPCAbsorbsKick(hitEnt, push_dir))
+#endif
 	{
+#ifdef SP_GAME
 		if (!isJKA)
 		{
 			// MD / AMD
 			if (isAMD)
+#endif
 			{
 				// 2026-11-09 (same as SJE, mode 2 only): it was the wrong way round. A fresh NPC (BP > 50) staggered
 				// and could switch its saber off, a tired one backflipped, and the flip was played standing on the
 				// floor with no lift. Now a fresh NPC (BP and FP > 50) backflips out of it as a real jump, a tired one
 				// (or a kick resistant one) only staggers, and the saber stays on. Sabers with SFL_NO_FLIPS stagger.
-				const qboolean can_flip = (qboolean)(!(hitEnt->client->ps.saber[0].saberFlags & SFL_NO_FLIPS)
-					&& (!hitEnt->client->ps.dualSabers || !(hitEnt->client->ps.saber[1].saberFlags & SFL_NO_FLIPS)));
+#ifdef SP_GAME
+				const qboolean two_sabers = (qboolean)hitEnt->client->ps.dualSabers;
+#else
+				const qboolean two_sabers = hitEnt->client->saber[1].model[0] ? qtrue : qfalse;
+#endif
+				const qboolean can_flip = (qboolean)(!(hitEnt->client->SHR_saber[0].saberFlags & SFL_NO_FLIPS)
+					&& (!two_sabers || !(hitEnt->client->SHR_saber[1].saberFlags & SFL_NO_FLIPS)));
 
-				if (hitEnt->client->ps.blockPoints > 50
-					&& hitEnt->client->ps.forcePower > 50
+				if (hitEnt->client->ps.SHR_blockPoints > 50
+					&& hitEnt->client->ps.SHR_forcePower > 50
 					&& can_flip
 					&& !kickResistant)
 				{
 					NPC_SetAnim(hitEnt, SETANIM_BOTH, Q_irand(BOTH_FLIP_BACK1, BOTH_FLIP_BACK3), SETANIM_AFLAG_PACE);
 					hitEnt->client->ps.pm_flags |= PMF_JUMP_HELD;
 					hitEnt->client->ps.groundEntityNum = ENTITYNUM_NONE;
+#ifdef SP_GAME
 					hitEnt->client->ps.jumpZStart = hitEnt->currentOrigin[2];
+#else
+					hitEnt->client->ps.fd.forceJumpZStart = hitEnt->client->ps.origin[2];
+					hitEnt->client->spJumpZStart = hitEnt->client->ps.origin[2]; // (SP: jumpZStart; g_missionSPFall)
+#endif
 					hitEnt->client->ps.velocity[2] = JUMP_VELOCITY;
 					G_AddEvent(hitEnt, EV_JUMP, 0);
 					DRAIN_BLOCKPOINTS(hitEnt, FATIGUE_BP_ABSORB);
@@ -4715,6 +4775,7 @@ qboolean WP_AbsorbKick(gentity_t* hitEnt, gentity_t* pusher, const vec3_t push_d
 					if (kickResistant) jedi_play_blocked_push_sound(hitEnt);
 				}
 			}
+#ifdef SP_GAME
 			else
 			{
 				if (hitEnt->client->ps.forcePower > 50 || kickResistant)
@@ -4753,6 +4814,7 @@ qboolean WP_AbsorbKick(gentity_t* hitEnt, gentity_t* pusher, const vec3_t push_d
 				DRAIN_FORCE(hitEnt, FATIGUE_KICKHIT);
 			}
 		}
+#endif
 
 		PLAY_PUNCH_SOUND(hitEnt);
 		return qtrue;
@@ -4764,6 +4826,11 @@ qboolean WP_AbsorbKick(gentity_t* hitEnt, gentity_t* pusher, const vec3_t push_d
 	// To keep this readable, we collapse repeated patterns:
 	// (a knocked down NPC stays on the ground for NPC_KNOCKDOWN_HOLD_EXTRA_TIME before it gets up:
 	//  the knockdown anim alone is over almost as soon as they hit the floor)
+#ifdef SP_GAME
+#define KICK_PUTS_SABER_OUT(ent) if ((ent)->client->ps.SaberActive()) WP_DeactivateLightSaber((ent), qtrue)
+#else
+#define KICK_PUTS_SABER_OUT(ent) if ((ent)->client->ps.weapon == WP_SABER) WP_DeactivateSaber(ent)
+#endif
 #define HANDLE_RESIST_OR_KNOCKDOWN(KNOCK_ANIM_MIN, KNOCK_ANIM_MAX) \
         if (kickResistant) { \
             G_MawStagger(hitEnt); \
@@ -4772,18 +4839,22 @@ qboolean WP_AbsorbKick(gentity_t* hitEnt, gentity_t* pusher, const vec3_t push_d
         } else { \
             NPC_SetAnim(hitEnt, SETANIM_BOTH, Q_irand((KNOCK_ANIM_MIN),(KNOCK_ANIM_MAX)), SETANIM_AFLAG_PACE); \
             if (isNPCSide) { \
-                hitEnt->client->ps.legsAnimTimer += NPC_KNOCKDOWN_HOLD_EXTRA_TIME; \
-                hitEnt->client->ps.torsoAnimTimer += NPC_KNOCKDOWN_HOLD_EXTRA_TIME; \
+                hitEnt->client->ps.SHR_legsAnimTimer += NPC_KNOCKDOWN_HOLD_EXTRA_TIME; \
+                hitEnt->client->ps.SHR_torsoAnimTimer += NPC_KNOCKDOWN_HOLD_EXTRA_TIME; \
             } \
-            if (hitEnt->client->ps.SaberActive()) WP_DeactivateLightSaber(hitEnt, qtrue); \
+            KICK_PUTS_SABER_OUT(hitEnt); \
         }
 
+#ifdef SP_GAME
 #define APPLY_DRAIN() \
         if (isAMD) { \
             DRAIN_BLOCKPOINTS(hitEnt, FATIGUE_BLOCKPOINTDRAIN); \
         } else { \
             DRAIN_FORCE(hitEnt, FATIGUE_KICKHIT); \
         }
+#else
+#define APPLY_DRAIN() DRAIN_BLOCKPOINTS(hitEnt, FATIGUE_BLOCKPOINTDRAIN)
+#endif
 	// -------------------------
 	// Uppercut / melee stance
 	// -------------------------
@@ -4821,7 +4892,7 @@ qboolean WP_AbsorbKick(gentity_t* hitEnt, gentity_t* pusher, const vec3_t push_d
 
 		if (pusher->client->ps.torsoAnim >= BOTH_TUSKENATTACK1 &&
 			pusher->client->ps.torsoAnim <= BOTH_TUSKENATTACK3)
-			G_Sound(hitEnt, G_SoundIndex("sound/movers/objects/saber_slam"));
+			SHR_Sound(hitEnt, G_SoundIndex("sound/movers/objects/saber_slam"));
 		else
 			PLAY_PUNCH_SOUND(hitEnt);
 
@@ -4920,7 +4991,7 @@ qboolean WP_AbsorbKick(gentity_t* hitEnt, gentity_t* pusher, const vec3_t push_d
 		NPC_SetAnim(hitEnt, SETANIM_BOTH, BOTH_BASHED1, SETANIM_AFLAG_PACE);
 		APPLY_DRAIN();
 
-		G_Sound(hitEnt, G_SoundIndex("sound/movers/objects/saber_slam"));
+		SHR_Sound(hitEnt, G_SoundIndex("sound/movers/objects/saber_slam"));
 		PLAY_SWING_SOUND(pusher);
 
 		hitEnt->client->ps.saberMove = LS_NONE;
@@ -4947,17 +5018,16 @@ extern void G_Kick_Throw(gentity_t* targ, const vec3_t new_dir, float push);
 static gentity_t* G_KickTrace(gentity_t* ent, vec3_t kick_dir, const float kick_dist, vec3_t kick_end, const int kick_damage,
 	const float kick_push, const qboolean do_sound_on_walls)
 {
-	vec3_t traceOrg = {}, trace_end = {};
+	vec3_t traceOrg = SHR_ZERO, trace_end = SHR_ZERO;
+#ifdef SP_GAME
 	constexpr vec3_t kick_maxs = { 8, 8, 8 };
 	constexpr vec3_t kick_mins = { -4, -4, -4 };
 #else
-gentity_t* G_KickTrace(gentity_t* ent, vec3_t kick_dir, const float kick_dist, vec3_t kick_end, const int kick_damage,
-	const float kick_push,
-	const qboolean do_sound_on_walls)
-{
-	vec3_t traceOrg = { 0 }, trace_end = { 0 };
-	const vec3_t kick_maxs = { 4, 4, 4 };
-	const vec3_t kick_mins = { -2, -2, -2 };
+	// SP's rules, and its box, twice as wide, for an NPC's kick and where SP's moves are played
+	const qboolean sp_kick = bg_spMoves || ent->s.eType == ET_NPC;
+	const float reach = sp_kick ? 2.0f : 1.0f;
+	const vec3_t kick_maxs = { 4.0f * reach, 4.0f * reach, 4.0f * reach };
+	const vec3_t kick_mins = { -2.0f * reach, -2.0f * reach, -2.0f * reach };
 #endif
 	trace_t trace;
 	gentity_t* hitEnt = NULL;
@@ -4982,55 +5052,40 @@ gentity_t* G_KickTrace(gentity_t* ent, vec3_t kick_dir, const float kick_dist, v
 		VectorMA(traceOrg, kick_dist, kick_dir, trace_end);
 	}
 
+
 #ifndef SP_GAME
-	if (d_saberKickTweak.integer)
+	if (d_saberKickTweak.integer && !sp_kick) // (SP asks for the box round him, not for his figure)
 	{
 		trap->Trace(&trace, traceOrg, kick_mins, kick_maxs, trace_end, ent->s.number, MASK_SHOT, qfalse,
 			G2TRFLAG_DOGHOULTRACE | G2TRFLAG_GETSURFINDEX | G2TRFLAG_THICK | G2TRFLAG_HITCORPSES,
 			g_g2TraceLod.integer);
 	}
 	else
+#endif
 	{
-#endif
-
-	SHR_Trace(&trace, traceOrg, kick_mins, kick_maxs, trace_end, ent->s.number, MASK_SHOT);
-#ifndef SP_GAME
+		SHR_Trace(&trace, traceOrg, kick_mins, kick_maxs, trace_end, ent->s.number, MASK_SHOT);
 	}
-#endif
 
 	if (trace.fraction < 1.0f || trace.startsolid && trace.entityNum < ENTITYNUM_NONE)
 	{
-#ifdef SP_GAME
+#ifndef SP_GAME
+		if (!sp_kick && ent->client->jediKickTime > level.time && ent->client->SHR_lastKickedEntNum == trace.entityNum)
+		{
+			//we are hitting the same ent we last hit in this same anim, don't hit it again
+			return NULL;
+		}
+		ent->client->jediKickTime = level.time + ent->client->ps.legsTimer;
+#endif
 		hitEnt = &g_entities[trace.entityNum];
 
-		if (ent->client->ps.lastKickedEntNum != trace.entityNum)
+		if (ent->client->SHR_lastKickedEntNum != trace.entityNum)
 		{
-#else
-		if (ent->client->jediKickTime > level.time)
-		{
-			if (trace.entityNum == ent->client->jediKickIndex)
-			{
-				//we are hitting the same ent we last hit in this same anim, don't hit it again
-				return NULL;
-			}
-#endif
 			TIMER_Remove(ent, "kickSoundDebounce");
-#ifdef SP_GAME
-			ent->client->ps.lastKickedEntNum = trace.entityNum;
+			ent->client->SHR_lastKickedEntNum = trace.entityNum;
 		}
 
 		if (hitEnt)
 		{
-#else
-		}
-		ent->client->jediKickIndex = trace.entityNum;
-		ent->client->jediKickTime = level.time + ent->client->ps.legsTimer;
-
-		hitEnt = &g_entities[trace.entityNum];
-
-		if (hitEnt->inuse)
-		{
-#endif
 			//we hit an entity
 			if (hitEnt->client)
 			{
@@ -5039,13 +5094,6 @@ gentity_t* G_KickTrace(gentity_t* ent, vec3_t kick_dir, const float kick_dist, v
 				{
 					if (PM_InKnockDown(&hitEnt->client->ps) && !PM_InGetUp(&hitEnt->client->ps))
 					{
-#ifndef SP_GAME
-						//don't hit people who are knocked down or being knocked down (okay to hit people getting up, though)
-						return NULL;
-					}
-					if (PM_InRoll(&hitEnt->client->ps))
-					{
-#endif
 						//don't hit people who are knocked down or being knocked down (okay to hit people getting up, though)
 						return NULL;
 					}
@@ -5054,11 +5102,10 @@ gentity_t* G_KickTrace(gentity_t* ent, vec3_t kick_dir, const float kick_dist, v
 						//don't hit people who are in a death anim
 						return NULL;
 					}
-#ifdef SP_GAME
 					if (PM_InRoll(&hitEnt->client->ps))
 					{
 						//can't hit people who are rolling
-						return nullptr;
+						return NULL;
 					}
 					//don't hit same ent more than once per kick
 					if (hitEnt->takedamage)
@@ -5068,14 +5115,6 @@ gentity_t* G_KickTrace(gentity_t* ent, vec3_t kick_dir, const float kick_dist, v
 						{
 							if (WP_AbsorbKick(hitEnt, ent, kick_dir))
 							{
-#else
-					//don't hit same ent more than once per kick
-					if (hitEnt->takedamage)
-					{
-						//hurt it
-						if (!in_camera && WP_AbsorbKick(hitEnt, ent, kick_dir))
-						{
-#endif
 								//but the lucky devil absorbed it by backflipping
 								//toss them back a bit and make sure that the kicker gets the kill if the
 								//player falls off a cliff or something.
@@ -5089,14 +5128,18 @@ gentity_t* G_KickTrace(gentity_t* ent, vec3_t kick_dir, const float kick_dist, v
 									hitEnt->client->otherKillerWeaponType = WP_NONE;
 									hitEnt->client->ps.saberMove = LS_READY;
 								}
-#ifdef SP_GAME
 								// a hilt bash only shoves him a little (MD team 2026-10-29). Each kick counts once: this path never set
 								// kickedDebounce, so while the kick anim lasted it hit again each time the knockback timer ran out and each
 								// hit added to the throw - a hilt bash could send him flying across the map
 								if (ent->client->ps.torsoAnim == BOTH_A7_HILT)
 								{
+#ifdef SP_GAME
 									G_Kick_Throw(hitEnt, kick_dir, 20);
-									TIMER_Set(hitEnt, "kickedDebounce", ent->client->ps.torsoAnimTimer > 500 ? ent->client->ps.torsoAnimTimer : 500);
+#else
+									// (between two players outside SP's missions it throws as it always did here)
+									G_Kick_Throw(hitEnt, kick_dir, sp_kick || hitEnt->s.eType == ET_NPC ? 20 : 75);
+#endif
+									TIMER_Set(hitEnt, "kickedDebounce", ent->client->ps.SHR_torsoAnimTimer > 500 ? ent->client->ps.SHR_torsoAnimTimer : 500);
 								}
 								else
 								{
@@ -5105,18 +5148,6 @@ gentity_t* G_KickTrace(gentity_t* ent, vec3_t kick_dir, const float kick_dist, v
 								}
 								return hitEnt;
 							}
-#else
-							// a hilt bash only shoves him, as SP (2026-10-29: 20, a kick throws harder), where an NPC gives or takes it.
-							// Between two players it throws as it always did here (2026-12-23)
-							G_Kick_Throw(hitEnt, kick_dir, ent->client->ps.torsoAnim == BOTH_A7_HILT
-								&& (ent->s.eType == ET_NPC || hitEnt->s.eType == ET_NPC) ? 20 : 70);
-							// Each kick counts once, as SP (g_active.cpp G_KickTrace, 2026-12-22): this path never set kickedDebounce.
-							// The kicker's own memory (jediKickIndex) is lost as soon as his trace hits something else in between,
-							// then the same kick hit again and each hit added to the throw.
-							TIMER_Set(hitEnt, "kickedDebounce",
-								ent->client->ps.torsoAnim == BOTH_A7_HILT && ent->client->ps.torsoTimer > 500 ? ent->client->ps.torsoTimer : 500);
-							return hitEnt;
-#endif
 						}
 						G_Damage(hitEnt, ent, ent, kick_dir, trace.endpos, kick_damage * 0.2f, DAMAGE_NO_KNOCKBACK,
 							MOD_MELEE);
@@ -5142,19 +5173,11 @@ gentity_t* G_KickTrace(gentity_t* ent, vec3_t kick_dir, const float kick_dist, v
 					TIMER_Set(hitEnt, "kickedDebounce", 500);
 
 					if (ent->client->ps.torsoAnim == BOTH_A7_HILT ||
-#ifdef SP_GAME
 						ent->client->ps.torsoAnim == BOTH_SLAP_L ||
 						ent->client->ps.torsoAnim == BOTH_SLAP_R ||
 						(ent->client->ps.torsoAnim == BOTH_A7_SLAP_R || ent->client->ps.torsoAnim == BOTH_A7_SLAP_R_GALEN) ||
 						(ent->client->ps.torsoAnim == BOTH_A7_SLAP_L || ent->client->ps.torsoAnim == BOTH_A7_SLAP_L_GALEN))
 					{
-#else
-						ent->client->ps.torsoAnim == BOTH_SMACK_L ||
-						ent->client->ps.torsoAnim == BOTH_SMACK_R ||
-						PM_StyleSaberAnimToBase(ent->client->ps.torsoAnim, SS_DESANN) == BOTH_A7_SLAP_R ||
-						PM_StyleSaberAnimToBase(ent->client->ps.torsoAnim, SS_DESANN) == BOTH_A7_SLAP_L)
-					{
-#endif
 						//hit in head
 						if (hitEnt->health > 0)
 						{
@@ -5166,7 +5189,6 @@ gentity_t* G_KickTrace(gentity_t* ent, vec3_t kick_dir, const float kick_dist, v
 								{
 									G_Kick_Throw(hitEnt, kick_dir, 80);
 								}
-#ifdef SP_GAME
 								G_Slapdown(hitEnt, ent, kick_dir, 80, qtrue);
 							}
 							else
@@ -5178,17 +5200,8 @@ gentity_t* G_KickTrace(gentity_t* ent, vec3_t kick_dir, const float kick_dist, v
 								}
 								else
 								{
-									GEntity_PainFunc(hitEnt, ent, ent, hitEnt->currentOrigin, 0, MOD_MELEE);
+									SHR_KnockedPain(hitEnt, ent);
 								}
-#else
-								G_Knockdown(hitEnt, ent, kick_dir, 80, qtrue);
-							}
-							else
-							{
-								//force them to play a pain anim
-								// 2026-11-10 (audit): "if (hit_ent->s.number < MAX_CLIENTS)" had the same code in both branches; kept one
-								NPC_SetPainEvent(hitEnt);
-#endif
 							}
 							//just so we don't hit him again...
 							hitEnt->client->ps.pm_flags |= PMF_TIME_KNOCKBACK;
@@ -5227,11 +5240,7 @@ gentity_t* G_KickTrace(gentity_t* ent, vec3_t kick_dir, const float kick_dist, v
 								hitEnt->client->ps.pm_time = 100;
 							}
 							//knock them down
-#ifdef SP_GAME
 							G_Slapdown(hitEnt, ent, kick_dir, 80, qtrue);
-#else
-							G_Knockdown(hitEnt, ent, kick_dir, 80, qtrue);
-#endif
 						}
 						else
 						{
@@ -5265,8 +5274,7 @@ gentity_t* G_KickTrace(gentity_t* ent, vec3_t kick_dir, const float kick_dist, v
 							//knockdown
 							if (hitEnt->client->ps.SHR_saberAnimLevel == SS_STAFF)
 							{
-#ifdef SP_GAME
-								SabBeh_AnimateSlowBounce(hitEnt);
+								SHR_SlowBounce(hitEnt);
 							}
 							else
 							{
@@ -5277,19 +5285,6 @@ gentity_t* G_KickTrace(gentity_t* ent, vec3_t kick_dir, const float kick_dist, v
 								else
 								{
 									G_Slapdown(hitEnt, ent, kick_dir, 80, qtrue);
-#else
-								sab_beh_animate_slow_bounce_blocker(hitEnt);
-							}
-							else
-							{
-								if (kick_push >= 150.0f && !Q_irand(0, 2))
-								{
-									G_Knockdown(hitEnt, ent, kick_dir, 90, qtrue);
-								}
-								else
-								{
-									G_Knockdown(hitEnt, ent, kick_dir, 80, qtrue);
-#endif
 								}
 							}
 						}
@@ -5301,7 +5296,6 @@ gentity_t* G_KickTrace(gentity_t* ent, vec3_t kick_dir, const float kick_dist, v
 							//knockdown
 							if (kick_push >= 150.0f && !Q_irand(0, 2))
 							{
-#ifdef SP_GAME
 								G_Slapdown(hitEnt, ent, kick_dir, 90, qtrue);
 							}
 							else
@@ -5315,28 +5309,14 @@ gentity_t* G_KickTrace(gentity_t* ent, vec3_t kick_dir, const float kick_dist, v
 						}
 						else
 						{
-							if (g_SerenityJediEngineMode->integer)
+							if (SHR_SJE_MODE)
 							{
-								AnimateStun(hitEnt, ent);
-#else
-								G_Knockdown(hitEnt, ent, kick_dir, 90, qtrue);
-#endif
+								SHR_AnimateStun(hitEnt, ent, trace.endpos);
 							}
 							else
 							{
 								G_Knockdown(hitEnt, ent, kick_dir, 80, qtrue);
 							}
-#ifndef SP_GAME
-						}
-						else if (kick_push >= 150.0f && !Q_irand(0, 2))
-						{
-							G_Knockdown(hitEnt, ent, kick_dir, 90, qtrue);
-						}
-						else
-						{
-							//stumble
-							AnimateStun(hitEnt, ent, trace.endpos);
-#endif
 						}
 					}
 				}
@@ -5355,9 +5335,7 @@ gentity_t* G_KickTrace(gentity_t* ent, vec3_t kick_dir, const float kick_dist, v
 						else // 2026-11-10 (audit): the "else if (ent->client->ps.torsoAnim == BOTH_SLAP_L || ent->client->ps.torsoAnim == BOTH_SLAP_R ||...)" branch here was the same code; merged
 						{
 							SHR_Sound(ent, G_SoundIndex(va("sound/weapons/melee/punch%d", Q_irand(1, 4))));
-#ifdef SP_GAME
-							G_PlayEffect(G_EffectIndex("melee/kick_impact.efx"), trace.endpos, trace.plane.normal);
-#endif
+							SHR_PlayEffectID(G_EffectIndex("melee/kick_impact.efx"), trace.endpos, trace.plane.normal);
 						}
 						TIMER_Set(ent, "kickSoundDebounce", 1000);
 					}
@@ -5367,6 +5345,34 @@ gentity_t* G_KickTrace(gentity_t* ent, vec3_t kick_dir, const float kick_dist, v
 	}
 	return hitEnt;
 }
+
+// his feet strike in these clips too, though they are no kicks (PM_KickingAnim)
+#define G_FEET_STRIKE(anim) ((anim) == BOTH_ARIAL_F1 \
+	|| (anim) == BOTH_ARIAL_LEFT \
+	|| (anim) == BOTH_ARIAL_RIGHT \
+	|| (anim) == BOTH_CARTWHEEL_LEFT \
+	|| (anim) == BOTH_CARTWHEEL_RIGHT \
+	|| (anim) == BOTH_JUMPATTACK7 \
+	|| (anim) == BOTH_BUTTERFLY_FL1 \
+	|| (anim) == BOTH_BUTTERFLY_FR1 \
+	|| (anim) == BOTH_BUTTERFLY_RIGHT \
+	|| (anim) == BOTH_BUTTERFLY_LEFT \
+	|| (anim) == BOTH_A7_SOULCAL)
+
+#ifndef SP_GAME
+// he kicks, or his feet strike in a flip: that only an NPC's do and a player's where SP's moves are played
+qboolean G_LimbsStrike(const gentity_t* ent)
+{
+	return PM_KickingAnim(ent->client->ps.legsAnim)
+		|| (bg_spMoves || ent->s.eType == ET_NPC) && G_FEET_STRIKE(ent->client->ps.legsAnim);
+}
+
+// how far a kick reaches when his foot can't be found: MP's own kicks further than SP's
+static float G_KickRange(const gentity_t* ent)
+{
+	return bg_spMoves || ent->s.eType == ET_NPC || m_nerf.integer & 1 << EOC_STAFFKICK ? STAFF_KICK_RANGE : 2.25f * STAFF_KICK_RANGE;
+}
+#endif
 
 qboolean G_CheckRollSafety(const gentity_t* self, const int anim, const float test_dist)
 {
@@ -5572,9 +5578,14 @@ static qboolean G_GrabClient(gentity_t* ent, const usercmd_t* ucmd)
 	return qfalse;
 }
 
+#endif
+
+// The pull attack (PM_CheckPullAttack): who pulls stands still and keeps his view (in MP his own move sees to that, PmoveSingle),
+// and whom he pulls flies to his blade until the attack's clip ends
 static qboolean G_PullAttack(gentity_t* ent, usercmd_t* ucmd)
 {
 	qboolean overridAngles = qfalse;
+#ifdef SP_GAME
 	if (ent->client->ps.torsoAnim == BOTH_PULL_IMPALE_STAB
 		|| ent->client->ps.torsoAnim == BOTH_PULL_IMPALE_SWING)
 	{
@@ -5586,29 +5597,39 @@ static qboolean G_PullAttack(gentity_t* ent, usercmd_t* ucmd)
 		overridAngles = PM_LockAngles(ent, ucmd) ? qtrue : overridAngles;
 		ucmd->forwardmove = ucmd->rightmove = ucmd->upmove = 0;
 	}
-	else if (ent->client->ps.torsoAnim == BOTH_PULLED_INAIR_B
+	else
+#endif
+	if (ent->client->ps.torsoAnim == BOTH_PULLED_INAIR_B
 		|| ent->client->ps.torsoAnim == BOTH_PULLED_INAIR_F)
 	{
 		//being pulled
-		const gentity_t* puller = &g_entities[ent->client->ps.pullAttackEntNum];
+		const gentity_t* puller = &g_entities[ent->client->SHR_pullAttackEntNum];
 		if (puller
 			&& puller->inuse
 			&& puller->client
 			&& (puller->client->ps.torsoAnim == BOTH_PULL_IMPALE_STAB
 				|| puller->client->ps.torsoAnim == BOTH_PULL_IMPALE_SWING))
 		{
-			vec3_t pull_dir = {};
-			vec3_t pull_pos = {};
-			vec3_t puller_fwd = {};
-			AngleVectors(puller->client->ps.viewangles, puller_fwd, nullptr, nullptr);
-			VectorMA(puller->currentOrigin, puller->maxs[0] * 1.5f + 16.0f, puller_fwd, pull_pos);
+			vec3_t pull_dir = { 0 };
+			vec3_t pull_pos = { 0 };
+			vec3_t puller_fwd = { 0 };
+			AngleVectors(puller->client->ps.viewangles, puller_fwd, NULL, NULL);
+#ifdef SP_GAME
+			VectorMA(puller->SHR_currentOrigin, puller->SHR_maxs[0] * 1.5f + 16.0f, puller_fwd, pull_pos);
+#else
+			VectorMA(puller->SHR_currentOrigin, 40.0f, puller_fwd, pull_pos); // (the same for a player who is as narrow as MP's)
+#endif
 			//pull me towards that pos
-			VectorSubtract(pull_pos, ent->currentOrigin, pull_dir);
+			VectorSubtract(pull_pos, ent->SHR_currentOrigin, pull_dir);
 			const float pull_dist = VectorNormalize(pull_dir);
 			const int sweet_spot_time = puller->client->ps.torsoAnim == BOTH_PULL_IMPALE_STAB ? 1250 : 1350;
+#ifdef SP_GAME
 			float pull_length = PM_AnimLength(puller->client->clientInfo.animFileIndex,
 				static_cast<animNumber_t>(puller->client->ps.torsoAnim)) -
 				sweet_spot_time;
+#else
+			float pull_length = (float)(BG_AnimLength(puller->localAnimIndex, puller->client->ps.torsoAnim) - sweet_spot_time);
+#endif
 			if (pull_length <= 0.25f)
 			{
 				pull_length = 0.25f;
@@ -5624,7 +5645,7 @@ static qboolean G_PullAttack(gentity_t* ent, usercmd_t* ucmd)
 			ent->forcePushTime = level.time + 100; // let the push effect last for 100 more ms
 			//look at him
 			PM_AdjustAnglesToPuller(ent, puller, ucmd,
-				static_cast<qboolean>(ent->client->ps.legsAnim == BOTH_PULLED_INAIR_B));
+				ent->client->ps.legsAnim == BOTH_PULLED_INAIR_B ? qtrue : qfalse);
 			overridAngles = qtrue;
 			//don't move
 			if (ent->NPC)
@@ -5637,6 +5658,7 @@ static qboolean G_PullAttack(gentity_t* ent, usercmd_t* ucmd)
 	return overridAngles;
 }
 
+#ifdef SP_GAME
 static void G_FixMins(gentity_t* ent)
 {
 	//do a trace to make sure it's okay
@@ -5709,6 +5731,7 @@ static void G_FixMins(gentity_t* ent)
 }
 
 #include "game/combo_root_motion.h"
+#include "game/md_fourarmspin.h"
 
 // A style's own staff kata that stands in place (Starkiller's BOTH_A7_SOULCAL_GALEN, a Force Unleashed combo,
 // 09.12.2026): JKA's push forward, its jump, its kick and its roll out are timed for Raven's clip and have nothing to
@@ -6608,18 +6631,7 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 			ent->client->ps.saberDamageDebounceTime = level.time + wait;
 		}
 	}
-	else if (PM_KickingAnim(ent->client->ps.legsAnim)
-		|| ent->client->ps.legsAnim == BOTH_ARIAL_F1
-		|| ent->client->ps.legsAnim == BOTH_ARIAL_LEFT
-		|| ent->client->ps.legsAnim == BOTH_ARIAL_RIGHT
-		|| ent->client->ps.legsAnim == BOTH_CARTWHEEL_LEFT
-		|| ent->client->ps.legsAnim == BOTH_CARTWHEEL_RIGHT
-		|| ent->client->ps.legsAnim == BOTH_JUMPATTACK7
-		|| ent->client->ps.legsAnim == BOTH_BUTTERFLY_FL1
-		|| ent->client->ps.legsAnim == BOTH_BUTTERFLY_FR1
-		|| ent->client->ps.legsAnim == BOTH_BUTTERFLY_RIGHT
-		|| ent->client->ps.legsAnim == BOTH_BUTTERFLY_LEFT
-		|| ent->client->ps.legsAnim == BOTH_A7_SOULCAL)
+	else if (PM_KickingAnim(ent->client->ps.legsAnim) || G_FEET_STRIKE(ent->client->ps.legsAnim))
 	{
 		//can't move, check for damage frame
 		if (PM_KickingAnim(ent->client->ps.legsAnim))
@@ -6630,13 +6642,16 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 				VectorClear(ent->client->ps.moveDir);
 			}
 		}
+#else // MP: the same strikes, as a function of its own (WP_SaberPositionUpdate calls it, w_saber.c)
+	void G_KickSomeMofos(gentity_t* ent)
+	{
+#endif
 		vec3_t kick_dir = { 0, 0, 0 }, kick_dir2 = { 0, 0, 0 }, kick_end = { 0, 0, 0 }, kick_end2 = { 0, 0, 0 },
 			fwd_angs = { 0, ent->client->ps.viewangles[YAW], 0 };
-		float anim_length = PM_AnimLength(ent->client->clientInfo.animFileIndex,
-			static_cast<animNumber_t>(ent->client->ps.legsAnim));
-		float elapsed_time = anim_length - ent->client->ps.legsAnimTimer;
+		float anim_length = SHR_AnimLength(ent, ent->client->ps.legsAnim);
+		float elapsed_time = anim_length - ent->client->ps.SHR_legsAnimTimer;
 		float remaining_time = anim_length - elapsed_time;
-		float kick_dist = ent->maxs[0] * 1.5f + STAFF_KICK_RANGE + 8.0f; //fudge factor of 8
+		float kick_dist = ent->SHR_maxs[0] * 1.5f + SHR_KICK_RANGE(ent) + 8.0f; //fudge factor of 8
 		float kick_dist2 = kick_dist;
 		int kick_damage = Q_irand(3, 8);
 		int kick_damage2 = Q_irand(3, 8);
@@ -6652,11 +6667,11 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 			{
 				//front
 				do_kick = qtrue;
-				if (ent->handRBolt != -1)
+				if (ent->SHR_handRBolt != -1)
 				{
 					//actually trace to a bolt
-					G_GetBoltPosition(ent, ent->handRBolt, kick_end);
-					VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+					G_GetBoltPosition(ent, ent->SHR_handRBolt, kick_end, 0);
+					VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 					kick_dir[2] = 0; //ah, flatten it, I guess...
 					VectorNormalize(kick_dir);
 					//NOTE: have to fudge this a little because it's not getting enough range with the anim as-is
@@ -6665,7 +6680,7 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 				else
 				{
 					//guess
-					AngleVectors(fwd_angs, kick_dir, nullptr, nullptr);
+					AngleVectors(fwd_angs, kick_dir, NULL, NULL);
 				}
 			}
 		}
@@ -6676,15 +6691,15 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 			case BOTH_A7_SOULCAL:
 				kick_push = Q_flrand(150.0f, 250.0f);
 				if (elapsed_time >= 1400 && elapsed_time <= 1500
-					&& !G_StaffKataInPlace(ent)) // (a style's own kata without Raven's kick)
+					&& !SHR_STAFFKATA_IN_PLACE(ent)) // (a style's own kata without Raven's kick)
 				{
 					//right leg
 					do_kick = qtrue;
-					if (ent->footRBolt != -1)
+					if (ent->SHR_footRBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->footRBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_footRBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 8.0f, kick_dir, kick_end);
@@ -6692,7 +6707,7 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, kick_dir, nullptr, nullptr);
+						AngleVectors(fwd_angs, kick_dir, NULL, NULL);
 					}
 				}
 				break;
@@ -6701,11 +6716,11 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 				{
 					//right leg
 					do_kick = qtrue;
-					if (ent->footRBolt != -1)
+					if (ent->SHR_footRBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->footRBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_footRBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 8.0f, kick_dir, kick_end);
@@ -6713,18 +6728,18 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, kick_dir, nullptr, nullptr);
+						AngleVectors(fwd_angs, kick_dir, NULL, NULL);
 					}
 				}
 				if (elapsed_time >= 800 && elapsed_time <= 1200)
 				{
 					//left leg
 					do_kick2 = qtrue;
-					if (ent->footLBolt != -1)
+					if (ent->SHR_footLBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->footLBolt, kick_end2);
-						VectorSubtract(kick_end2, ent->currentOrigin, kick_dir2);
+						G_GetBoltPosition(ent, ent->SHR_footLBolt, kick_end2, 0);
+						VectorSubtract(kick_end2, ent->SHR_currentOrigin, kick_dir2);
 						kick_dir2[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir2);
 						VectorMA(kick_end2, 8.0f, kick_dir2, kick_end2);
@@ -6732,7 +6747,7 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, kick_dir2, nullptr, nullptr);
+						AngleVectors(fwd_angs, kick_dir2, NULL, NULL);
 					}
 				}
 				break;
@@ -6741,14 +6756,14 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 				if (elapsed_time >= 200 && elapsed_time <= 600)
 				{
 					//lead leg
-					int foot_bolt = ent->client->ps.legsAnim == BOTH_ARIAL_LEFT ? ent->footRBolt : ent->footLBolt;
+					int foot_bolt = ent->client->ps.legsAnim == BOTH_ARIAL_LEFT ? ent->SHR_footRBolt : ent->SHR_footLBolt;
 					//mirrored anims
 					do_kick = qtrue;
 					if (foot_bolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, foot_bolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, foot_bolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 8.0f, kick_dir, kick_end);
@@ -6756,20 +6771,20 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, kick_dir, nullptr, nullptr);
+						AngleVectors(fwd_angs, kick_dir, NULL, NULL);
 					}
 				}
 				if (elapsed_time >= 400 && elapsed_time <= 850)
 				{
 					//trailing leg
-					int foot_bolt = ent->client->ps.legsAnim == BOTH_ARIAL_LEFT ? ent->footLBolt : ent->footRBolt;
+					int foot_bolt = ent->client->ps.legsAnim == BOTH_ARIAL_LEFT ? ent->SHR_footLBolt : ent->SHR_footRBolt;
 					//mirrored anims
 					do_kick2 = qtrue;
 					if (foot_bolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, foot_bolt, kick_end2);
-						VectorSubtract(kick_end2, ent->currentOrigin, kick_dir2);
+						G_GetBoltPosition(ent, foot_bolt, kick_end2, 0);
+						VectorSubtract(kick_end2, ent->SHR_currentOrigin, kick_dir2);
 						kick_dir2[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir2);
 						VectorMA(kick_end2, 8.0f, kick_dir2, kick_end2);
@@ -6777,7 +6792,7 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, kick_dir2, nullptr, nullptr);
+						AngleVectors(fwd_angs, kick_dir2, NULL, NULL);
 					}
 				}
 				break;
@@ -6786,14 +6801,14 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 				if (elapsed_time >= 200 && elapsed_time <= 600)
 				{
 					//lead leg
-					int foot_bolt = ent->client->ps.legsAnim == BOTH_CARTWHEEL_LEFT ? ent->footRBolt : ent->footLBolt;
+					int foot_bolt = ent->client->ps.legsAnim == BOTH_CARTWHEEL_LEFT ? ent->SHR_footRBolt : ent->SHR_footLBolt;
 					//mirrored anims
 					do_kick = qtrue;
 					if (foot_bolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, foot_bolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, foot_bolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 8.0f, kick_dir, kick_end);
@@ -6801,20 +6816,20 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, kick_dir, nullptr, nullptr);
+						AngleVectors(fwd_angs, kick_dir, NULL, NULL);
 					}
 				}
 				if (elapsed_time >= 350 && elapsed_time <= 650)
 				{
 					//trailing leg
-					int foot_bolt = ent->client->ps.legsAnim == BOTH_CARTWHEEL_LEFT ? ent->footLBolt : ent->footRBolt;
+					int foot_bolt = ent->client->ps.legsAnim == BOTH_CARTWHEEL_LEFT ? ent->SHR_footLBolt : ent->SHR_footRBolt;
 					//mirrored anims
 					do_kick2 = qtrue;
 					if (foot_bolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, foot_bolt, kick_end2);
-						VectorSubtract(kick_end2, ent->currentOrigin, kick_dir2);
+						G_GetBoltPosition(ent, foot_bolt, kick_end2, 0);
+						VectorSubtract(kick_end2, ent->SHR_currentOrigin, kick_dir2);
 						kick_dir2[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir2);
 						VectorMA(kick_end2, 8.0f, kick_dir2, kick_end2);
@@ -6822,7 +6837,7 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, kick_dir2, nullptr, nullptr);
+						AngleVectors(fwd_angs, kick_dir2, NULL, NULL);
 					}
 				}
 				break;
@@ -6831,11 +6846,11 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 				{
 					//right knee
 					do_kick = qtrue;
-					if (ent->kneeRBolt != -1)
+					if (ent->SHR_kneeRBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->kneeRBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_kneeRBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 8.0f, kick_dir, kick_end);
@@ -6843,18 +6858,18 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, kick_dir, nullptr, nullptr);
+						AngleVectors(fwd_angs, kick_dir, NULL, NULL);
 					}
 				}
 				if (elapsed_time >= 600 && elapsed_time <= 900)
 				{
 					//left leg
 					do_kick2 = qtrue;
-					if (ent->footLBolt != -1)
+					if (ent->SHR_footLBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->footLBolt, kick_end2);
-						VectorSubtract(kick_end2, ent->currentOrigin, kick_dir2);
+						G_GetBoltPosition(ent, ent->SHR_footLBolt, kick_end2, 0);
+						VectorSubtract(kick_end2, ent->SHR_currentOrigin, kick_dir2);
 						kick_dir2[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir2);
 						VectorMA(kick_end2, 8.0f, kick_dir2, kick_end2);
@@ -6862,7 +6877,7 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, kick_dir2, nullptr, nullptr);
+						AngleVectors(fwd_angs, kick_dir2, NULL, NULL);
 					}
 				}
 				break;
@@ -6871,14 +6886,14 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 				if (elapsed_time >= 950 && elapsed_time <= 1300)
 				{
 					//lead leg
-					int foot_bolt = ent->client->ps.legsAnim == BOTH_BUTTERFLY_FL1 ? ent->footRBolt : ent->footLBolt;
+					int foot_bolt = ent->client->ps.legsAnim == BOTH_BUTTERFLY_FL1 ? ent->SHR_footRBolt : ent->SHR_footLBolt;
 					//mirrored anims
 					do_kick = qtrue;
 					if (foot_bolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, foot_bolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, foot_bolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 8.0f, kick_dir, kick_end);
@@ -6886,20 +6901,20 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, kick_dir, nullptr, nullptr);
+						AngleVectors(fwd_angs, kick_dir, NULL, NULL);
 					}
 				}
 				if (elapsed_time >= 1150 && elapsed_time <= 1600)
 				{
 					//trailing leg
-					int foot_bolt = ent->client->ps.legsAnim == BOTH_BUTTERFLY_FL1 ? ent->footLBolt : ent->footRBolt;
+					int foot_bolt = ent->client->ps.legsAnim == BOTH_BUTTERFLY_FL1 ? ent->SHR_footLBolt : ent->SHR_footRBolt;
 					//mirrored anims
 					do_kick2 = qtrue;
 					if (foot_bolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, foot_bolt, kick_end2);
-						VectorSubtract(kick_end2, ent->currentOrigin, kick_dir2);
+						G_GetBoltPosition(ent, foot_bolt, kick_end2, 0);
+						VectorSubtract(kick_end2, ent->SHR_currentOrigin, kick_dir2);
 						kick_dir2[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir2);
 						VectorMA(kick_end2, 8.0f, kick_dir2, kick_end2);
@@ -6907,7 +6922,7 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, kick_dir2, nullptr, nullptr);
+						AngleVectors(fwd_angs, kick_dir2, NULL, NULL);
 					}
 				}
 				break;
@@ -6917,14 +6932,14 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					|| elapsed_time >= 1100 && elapsed_time <= 1350)
 				{
 					//lead leg
-					int foot_bolt = ent->client->ps.legsAnim == BOTH_BUTTERFLY_LEFT ? ent->footLBolt : ent->footRBolt;
+					int foot_bolt = ent->client->ps.legsAnim == BOTH_BUTTERFLY_LEFT ? ent->SHR_footLBolt : ent->SHR_footRBolt;
 					//mirrored anims
 					do_kick = qtrue;
 					if (foot_bolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, foot_bolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, foot_bolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 8.0f, kick_dir, kick_end);
@@ -6932,20 +6947,20 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, kick_dir, nullptr, nullptr);
+						AngleVectors(fwd_angs, kick_dir, NULL, NULL);
 					}
 				}
 				if (elapsed_time >= 900 && elapsed_time <= 1600)
 				{
 					//trailing leg
-					int foot_bolt = ent->client->ps.legsAnim == BOTH_BUTTERFLY_LEFT ? ent->footRBolt : ent->footLBolt;
+					int foot_bolt = ent->client->ps.legsAnim == BOTH_BUTTERFLY_LEFT ? ent->SHR_footRBolt : ent->SHR_footLBolt;
 					//mirrored anims
 					do_kick2 = qtrue;
 					if (foot_bolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, foot_bolt, kick_end2);
-						VectorSubtract(kick_end2, ent->currentOrigin, kick_dir2);
+						G_GetBoltPosition(ent, foot_bolt, kick_end2, 0);
+						VectorSubtract(kick_end2, ent->SHR_currentOrigin, kick_dir2);
 						kick_dir2[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir2);
 						VectorMA(kick_end2, 8.0f, kick_dir2, kick_end2);
@@ -6953,7 +6968,7 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, kick_dir2, nullptr, nullptr);
+						AngleVectors(fwd_angs, kick_dir2, NULL, NULL);
 					}
 				}
 				break;
@@ -6966,11 +6981,11 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 				{
 					//front
 					do_kick = qtrue;
-					if (ent->footRBolt != -1)
+					if (ent->SHR_footRBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->footRBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_footRBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 8.0f, kick_dir, kick_end);
@@ -6978,15 +6993,17 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, kick_dir, nullptr, nullptr);
+						AngleVectors(fwd_angs, kick_dir, NULL, NULL);
 					}
 				}
+#ifdef SP_GAME
 				if (ent->client->ps.legsAnim == BOTH_GETUP_BROLL_B
 					|| ent->client->ps.legsAnim == BOTH_GETUP_FROLL_B)
 				{
 					//rolling back, pull back the view
 					G_CamPullBackForLegsAnim(ent);
 				}
+#endif
 				break;
 			case BOTH_FLYING_KICK:
 			case BOTH_FLYING_KICK_GALEN:
@@ -6997,11 +7014,11 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 				{
 					//front
 					do_kick = qtrue;
-					if (ent->footRBolt != -1)
+					if (ent->SHR_footRBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->footRBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_footRBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 16.0f, kick_dir, kick_end);
@@ -7009,7 +7026,7 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, kick_dir, nullptr, nullptr);
+						AngleVectors(fwd_angs, kick_dir, NULL, NULL);
 					}
 				}
 				break;
@@ -7020,11 +7037,11 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 				{
 					//front
 					do_kick = qtrue;
-					if (ent->footRBolt != -1)
+					if (ent->SHR_footRBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->footRBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_footRBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 8.0f, kick_dir, kick_end);
@@ -7032,7 +7049,7 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, kick_dir, nullptr, nullptr);
+						AngleVectors(fwd_angs, kick_dir, NULL, NULL);
 					}
 				}
 				break;
@@ -7044,11 +7061,11 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 				{
 					//front
 					do_kick = qtrue;
-					if (ent->footRBolt != -1)
+					if (ent->SHR_footRBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->footRBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_footRBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 16.0f, kick_dir, kick_end);
@@ -7056,7 +7073,7 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, kick_dir, nullptr, nullptr);
+						AngleVectors(fwd_angs, kick_dir, NULL, NULL);
 					}
 				}
 				break;
@@ -7067,11 +7084,11 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 				{
 					//back
 					do_kick = qtrue;
-					if (ent->footRBolt != -1)
+					if (ent->SHR_footRBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->footRBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_footRBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 8.0f, kick_dir, kick_end);
@@ -7079,7 +7096,7 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, kick_dir, nullptr, nullptr);
+						AngleVectors(fwd_angs, kick_dir, NULL, NULL);
 						VectorScale(kick_dir, -1, kick_dir);
 					}
 				}
@@ -7090,11 +7107,11 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 				{
 					//back
 					do_kick = qtrue;
-					if (ent->footRBolt != -1)
+					if (ent->SHR_footRBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->footRBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_footRBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 8.0f, kick_dir, kick_end);
@@ -7102,7 +7119,7 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, kick_dir, nullptr, nullptr);
+						AngleVectors(fwd_angs, kick_dir, NULL, NULL);
 						VectorScale(kick_dir, -1, kick_dir);
 					}
 				}
@@ -7114,11 +7131,11 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 				{
 					//back
 					do_kick = qtrue;
-					if (ent->footRBolt != -1)
+					if (ent->SHR_footRBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->footRBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_footRBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 16.0f, kick_dir, kick_end);
@@ -7126,7 +7143,7 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, kick_dir, nullptr, nullptr);
+						AngleVectors(fwd_angs, kick_dir, NULL, NULL);
 						VectorScale(kick_dir, -1, kick_dir);
 					}
 				}
@@ -7138,11 +7155,11 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 				{
 					//left
 					do_kick = qtrue;
-					if (ent->footLBolt != -1)
+					if (ent->SHR_footLBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->footLBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_footLBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 8.0f, kick_dir, kick_end);
@@ -7150,7 +7167,7 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, nullptr, kick_dir, nullptr);
+						AngleVectors(fwd_angs, NULL, kick_dir, NULL);
 						VectorScale(kick_dir, -1, kick_dir);
 					}
 				}
@@ -7162,11 +7179,11 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 				{
 					//right
 					do_kick = qtrue;
-					if (ent->footRBolt != -1)
+					if (ent->SHR_footRBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->footRBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_footRBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 8.0f, kick_dir, kick_end);
@@ -7174,7 +7191,7 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, nullptr, kick_dir, nullptr);
+						AngleVectors(fwd_angs, NULL, kick_dir, NULL);
 					}
 				}
 				break;
@@ -7182,21 +7199,21 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 				//	if (level.framenum & 1)
 				//	{
 				//		//back
-				//		int handBolt = ent->client->ps.torsoAnim == BOTH_A7_SLAP_R ? ent->handRBolt : ent->handLBolt;
+				//		int handBolt = ent->client->ps.torsoAnim == BOTH_A7_SLAP_R ? ent->SHR_handRBolt : ent->SHR_handLBolt;
 				//		//mirrored anims
 				//		doKick = qtrue;
 				//		kickDist = 80;
 				//		if (handBolt != -1) //changed to accomadate teh new hand hand anim
 				//		{
 				//			//actually trace to a bolt
-				//			G_GetBoltPosition(ent, handBolt, kickEnd);
-				//			VectorSubtract(kickEnd, ent->currentOrigin, kickDir);
+				//			G_GetBoltPosition(ent, handBolt, kickEnd, 0);
+				//			VectorSubtract(kickEnd, ent->SHR_currentOrigin, kickDir);
 				//			kickDir[2] = 0; //ah, flatten it, I guess...
 				//			VectorNormalize(kickDir);
 				//			VectorMA(kickEnd, 20.0f, kickDir, kickEnd);
 				//		}
 				//	}
-				//	else if (ent->handLBolt != -1) //for hand slap
+				//	else if (ent->SHR_handLBolt != -1) //for hand slap
 				//	{
 				//		//actually trace to a bolt
 				//		if (elapsedTime >= 250 && remainingTime >= 250)
@@ -7204,14 +7221,14 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 				//			//right, though either would do
 				//			doKick = qtrue;
 				//			kickDist = 80;
-				//			G_GetBoltPosition(ent, ent->handLBolt, kickEnd);
-				//			VectorSubtract(kickEnd, ent->currentOrigin, kickDir);
+				//			G_GetBoltPosition(ent, ent->SHR_handLBolt, kickEnd, 0);
+				//			VectorSubtract(kickEnd, ent->SHR_currentOrigin, kickDir);
 				//			kickDir[2] = 0;
 				//			VectorNormalize(kickDir);
 				//			VectorMA(kickEnd, 20.0f, kickDir, kickEnd);
 				//		}
 				//	}
-				//	else if (ent->elbowLBolt != -1) //for hand slap
+				//	else if (ent->SHR_elbowLBolt != -1) //for hand slap
 				//	{
 				//		//actually trace to a bolt
 				//		if (elapsedTime >= 250 && remainingTime >= 250)
@@ -7219,8 +7236,8 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 				//			//right, though either would do
 				//			doKick = qtrue;
 				//			kickDist = 80;
-				//			G_GetBoltPosition(ent, ent->elbowLBolt, kickEnd);
-				//			VectorSubtract(kickEnd, ent->currentOrigin, kickDir);
+				//			G_GetBoltPosition(ent, ent->SHR_elbowLBolt, kickEnd, 0);
+				//			VectorSubtract(kickEnd, ent->SHR_currentOrigin, kickDir);
 				//			kickDir[2] = 0;
 				//			VectorNormalize(kickDir);
 				//			VectorMA(kickEnd, 20.0f, kickDir, kickEnd);
@@ -7236,20 +7253,20 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 				{
 					//right
 					do_kick = qtrue;
-					if (ent->handRBolt != -1)
+					if (ent->SHR_handRBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->handRBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_handRBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 20.0f, kick_dir, kick_end);
 					}
-					else if (ent->elbowRBolt != -1)
+					else if (ent->SHR_elbowRBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->elbowRBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_elbowRBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 20.0f, kick_dir, kick_end);
@@ -7257,7 +7274,7 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, nullptr, kick_dir, nullptr);
+						AngleVectors(fwd_angs, NULL, kick_dir, NULL);
 					}
 				}
 				break;
@@ -7279,29 +7296,29 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 				{
 					//right
 					do_kick = qtrue;
-					if (ent->handRBolt != -1)
+					if (ent->SHR_handRBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->handRBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_handRBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 20.0f, kick_dir, kick_end);
 					}
-					else if (ent->handLBolt != -1)
+					else if (ent->SHR_handLBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->handLBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_handLBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 20.0f, kick_dir, kick_end);
 					}
-					else if (ent->elbowRBolt != -1)
+					else if (ent->SHR_elbowRBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->elbowRBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_elbowRBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 20.0f, kick_dir, kick_end);
@@ -7309,7 +7326,7 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, nullptr, kick_dir, nullptr);
+						AngleVectors(fwd_angs, NULL, kick_dir, NULL);
 					}
 				}
 				break;
@@ -7320,38 +7337,38 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 				{
 					//right
 					do_kick = qtrue;
-					if (ent->handRBolt != -1)
+					if (ent->SHR_handRBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->handRBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_handRBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 20.0f, kick_dir, kick_end);
 					}
-					else if (ent->handLBolt != -1)
+					else if (ent->SHR_handLBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->handLBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_handLBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 20.0f, kick_dir, kick_end);
 					}
-					else if (ent->elbowRBolt != -1)
+					else if (ent->SHR_elbowRBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->elbowRBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_elbowRBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 20.0f, kick_dir, kick_end);
 					}
-					else if (ent->elbowLBolt != -1)
+					else if (ent->SHR_elbowLBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->elbowLBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_elbowLBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 20.0f, kick_dir, kick_end);
@@ -7359,7 +7376,7 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, nullptr, kick_dir, nullptr);
+						AngleVectors(fwd_angs, NULL, kick_dir, NULL);
 					}
 				}
 				break;
@@ -7370,11 +7387,11 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 				{
 					//left
 					do_kick = qtrue;
-					if (ent->footLBolt != -1)
+					if (ent->SHR_footLBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->footLBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_footLBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 8.0f, kick_dir, kick_end);
@@ -7382,7 +7399,7 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, nullptr, kick_dir, nullptr);
+						AngleVectors(fwd_angs, NULL, kick_dir, NULL);
 						VectorScale(kick_dir, -1, kick_dir);
 					}
 				}
@@ -7394,11 +7411,11 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 				{
 					//left
 					do_kick = qtrue;
-					if (ent->footLBolt != -1)
+					if (ent->SHR_footLBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->footLBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_footLBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 8.0f, kick_dir, kick_end);
@@ -7406,7 +7423,7 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, nullptr, kick_dir, nullptr);
+						AngleVectors(fwd_angs, NULL, kick_dir, NULL);
 						VectorScale(kick_dir, -1, kick_dir);
 					}
 				}
@@ -7416,21 +7433,21 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 				if (level.framenum & 1)
 				{
 					//back
-					int hand_bolt = (ent->client->ps.torsoAnim == BOTH_A7_SLAP_L || ent->client->ps.torsoAnim == BOTH_A7_SLAP_L_GALEN) ? ent->handRBolt : ent->handLBolt;
+					int hand_bolt = (ent->client->ps.torsoAnim == BOTH_A7_SLAP_L || ent->client->ps.torsoAnim == BOTH_A7_SLAP_L_GALEN) ? ent->SHR_handRBolt : ent->SHR_handLBolt;
 					//mirrored anims
 					do_kick = qtrue;
 					kick_dist = 80;
 					if (hand_bolt != -1) //changed to accommodate teh new hand hand anim
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, hand_bolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, hand_bolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 20.0f, kick_dir, kick_end);
 					}
 				}
-				else if (ent->handLBolt != -1) //for hand slap
+				else if (ent->SHR_handLBolt != -1) //for hand slap
 				{
 					//actually trace to a bolt
 					if (elapsed_time >= 250 && remaining_time >= 250)
@@ -7438,14 +7455,14 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 						//right, though either would do
 						do_kick = qtrue;
 						kick_dist = 80;
-						G_GetBoltPosition(ent, ent->handLBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_handLBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0;
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 20.0f, kick_dir, kick_end);
 					}
 				}
-				else if (ent->elbowLBolt != -1) //for hand slap
+				else if (ent->SHR_elbowLBolt != -1) //for hand slap
 				{
 					//actually trace to a bolt
 					if (elapsed_time >= 250 && remaining_time >= 250)
@@ -7453,8 +7470,8 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 						//right, though either would do
 						do_kick = qtrue;
 						kick_dist = 80;
-						G_GetBoltPosition(ent, ent->elbowLBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_elbowLBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0;
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 20.0f, kick_dir, kick_end);
@@ -7467,20 +7484,20 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 				{
 					//right
 					do_kick = qtrue;
-					if (ent->handLBolt != -1)
+					if (ent->SHR_handLBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->handLBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_handLBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 20.0f, kick_dir, kick_end);
 					}
-					else if (ent->elbowLBolt != -1)
+					else if (ent->SHR_elbowLBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->elbowLBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_elbowLBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 20.0f, kick_dir, kick_end);
@@ -7488,7 +7505,7 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, nullptr, kick_dir, nullptr);
+						AngleVectors(fwd_angs, NULL, kick_dir, NULL);
 						VectorScale(kick_dir, -1, kick_dir);
 					}
 				}
@@ -7501,20 +7518,20 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 				{
 					//right
 					do_kick = qtrue;
-					if (ent->handLBolt != -1)
+					if (ent->SHR_handLBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->handLBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_handLBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 20.0f, kick_dir, kick_end);
 					}
-					else if (ent->handRBolt != -1)
+					else if (ent->SHR_handRBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->handRBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_handRBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 20.0f, kick_dir, kick_end);
@@ -7522,7 +7539,7 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, nullptr, kick_dir, nullptr);
+						AngleVectors(fwd_angs, NULL, kick_dir, NULL);
 						VectorScale(kick_dir, -1, kick_dir);
 					}
 				}
@@ -7535,38 +7552,38 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 				{
 					//right
 					do_kick = qtrue;
-					if (ent->handLBolt != -1)
+					if (ent->SHR_handLBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->handLBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_handLBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 20.0f, kick_dir, kick_end);
 					}
-					else if (ent->handRBolt != -1)
+					else if (ent->SHR_handRBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->handRBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_handRBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 20.0f, kick_dir, kick_end);
 					}
-					else if (ent->elbowLBolt != -1)
+					else if (ent->SHR_elbowLBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->elbowLBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_elbowLBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 20.0f, kick_dir, kick_end);
 					}
-					else if (ent->elbowRBolt != -1)
+					else if (ent->SHR_elbowRBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->elbowRBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_elbowRBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						VectorMA(kick_end, 20.0f, kick_dir, kick_end);
@@ -7574,22 +7591,22 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, nullptr, kick_dir, nullptr);
+						AngleVectors(fwd_angs, NULL, kick_dir, NULL);
 						VectorScale(kick_dir, -1, kick_dir);
 					}
 				}
 				break;
 			case BOTH_A7_KICK_S:
 				kick_push = Q_flrand(150.0f, 250.0f);
-				if (ent->footRBolt != -1)
+				if (ent->SHR_footRBolt != -1)
 				{
 					//actually trace to a bolt
 					if (elapsed_time >= 550
 						&& elapsed_time <= 1050)
 					{
 						do_kick = qtrue;
-						G_GetBoltPosition(ent, ent->footRBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_footRBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						//NOTE: have to fudge this a little because it's not getting enough range with the anim as-is
@@ -7603,33 +7620,33 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					{
 						//front
 						do_kick = qtrue;
-						AngleVectors(fwd_angs, kick_dir, nullptr, nullptr);
+						AngleVectors(fwd_angs, kick_dir, NULL, NULL);
 					}
 					else if (elapsed_time >= 500 && elapsed_time < 600)
 					{
 						//front-right?
 						do_kick = qtrue;
 						fwd_angs[YAW] += 45;
-						AngleVectors(fwd_angs, kick_dir, nullptr, nullptr);
+						AngleVectors(fwd_angs, kick_dir, NULL, NULL);
 					}
 					else if (elapsed_time >= 600 && elapsed_time < 700)
 					{
 						//right
 						do_kick = qtrue;
-						AngleVectors(fwd_angs, nullptr, kick_dir, nullptr);
+						AngleVectors(fwd_angs, NULL, kick_dir, NULL);
 					}
 					else if (elapsed_time >= 700 && elapsed_time < 800)
 					{
 						//back-right?
 						do_kick = qtrue;
 						fwd_angs[YAW] += 45;
-						AngleVectors(fwd_angs, nullptr, kick_dir, nullptr);
+						AngleVectors(fwd_angs, NULL, kick_dir, NULL);
 					}
 					else if (elapsed_time >= 800 && elapsed_time < 900)
 					{
 						//back
 						do_kick = qtrue;
-						AngleVectors(fwd_angs, kick_dir, nullptr, nullptr);
+						AngleVectors(fwd_angs, kick_dir, NULL, NULL);
 						VectorScale(kick_dir, -1, kick_dir);
 					}
 					else if (elapsed_time >= 900 && elapsed_time < 1000)
@@ -7637,13 +7654,13 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 						//back-left?
 						do_kick = qtrue;
 						fwd_angs[YAW] += 45;
-						AngleVectors(fwd_angs, kick_dir, nullptr, nullptr);
+						AngleVectors(fwd_angs, kick_dir, NULL, NULL);
 					}
 					else if (elapsed_time >= 1000 && elapsed_time < 1100)
 					{
 						//left
 						do_kick = qtrue;
-						AngleVectors(fwd_angs, nullptr, kick_dir, nullptr);
+						AngleVectors(fwd_angs, NULL, kick_dir, NULL);
 						VectorScale(kick_dir, -1, kick_dir);
 					}
 					else if (elapsed_time >= 1100 && elapsed_time < 1200)
@@ -7651,13 +7668,14 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 						//front-left?
 						do_kick = qtrue;
 						fwd_angs[YAW] += 45;
-						AngleVectors(fwd_angs, nullptr, kick_dir, nullptr);
+						AngleVectors(fwd_angs, NULL, kick_dir, NULL);
 						VectorScale(kick_dir, -1, kick_dir);
 					}
 				}
 				break;
 			case BOTH_A7_KICK_BF:
 				kick_push = Q_flrand(150.0f, 250.0f); //Q_flrand( 75.0f, 125.0f );
+#ifdef SP_GAME // (MP turns him before his move, w_saber.c, G_AdjustAnglesForBFKick)
 				if (elapsed_time < 1500)
 				{
 					//auto-aim!
@@ -7666,7 +7684,8 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 						? qtrue
 						: overridAngles;
 				}
-				if (ent->footRBolt != -1)
+#endif
+				if (ent->SHR_footRBolt != -1)
 				{
 					//actually trace to a bolt
 					if (elapsed_time >= 750 && elapsed_time < 850
@@ -7674,8 +7693,8 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					{
 						//right, though either would do
 						do_kick = qtrue;
-						G_GetBoltPosition(ent, ent->footRBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_footRBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						//NOTE: have to fudge this a little because it's not getting enough range with the anim as-is
@@ -7689,13 +7708,13 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					{
 						//front
 						do_kick = qtrue;
-						AngleVectors(fwd_angs, kick_dir, nullptr, nullptr);
+						AngleVectors(fwd_angs, kick_dir, NULL, NULL);
 					}
 					else if (elapsed_time >= 350 && elapsed_time < 450)
 					{
 						//back
 						do_kick = qtrue;
-						AngleVectors(fwd_angs, kick_dir, nullptr, nullptr);
+						AngleVectors(fwd_angs, kick_dir, NULL, NULL);
 						VectorScale(kick_dir, -1, kick_dir);
 					}
 				}
@@ -7707,11 +7726,11 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 				{
 					//right
 					do_kick = qtrue;
-					if (ent->footRBolt != -1)
+					if (ent->SHR_footRBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->footRBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_footRBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						//NOTE: have to fudge this a little because it's not getting enough range with the anim as-is
@@ -7720,18 +7739,18 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, nullptr, kick_dir, nullptr);
+						AngleVectors(fwd_angs, NULL, kick_dir, NULL);
 					}
 				}
 				else if (elapsed_time >= 350 && elapsed_time < 450)
 				{
 					//left
 					do_kick = qtrue;
-					if (ent->footLBolt != -1)
+					if (ent->SHR_footLBolt != -1)
 					{
 						//actually trace to a bolt
-						G_GetBoltPosition(ent, ent->footLBolt, kick_end);
-						VectorSubtract(kick_end, ent->currentOrigin, kick_dir);
+						G_GetBoltPosition(ent, ent->SHR_footLBolt, kick_end, 0);
+						VectorSubtract(kick_end, ent->SHR_currentOrigin, kick_dir);
 						kick_dir[2] = 0; //ah, flatten it, I guess...
 						VectorNormalize(kick_dir);
 						//NOTE: have to fudge this a little because it's not getting enough range with the anim as-is
@@ -7740,7 +7759,7 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 					else
 					{
 						//guess
-						AngleVectors(fwd_angs, nullptr, kick_dir, nullptr);
+						AngleVectors(fwd_angs, NULL, kick_dir, NULL);
 						VectorScale(kick_dir, -1, kick_dir);
 					}
 				}
@@ -7757,6 +7776,7 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 			G_KickTrace(ent, kick_dir2, kick_dist2, kick_end2, kick_damage2, kick_push2, kick_sound_on_walls);
 		}
 	}
+#ifdef SP_GAME
 	else if (ent->client->ps.saberMove == LS_DUAL_FB)
 	{
 		//pull back the view
@@ -7885,7 +7905,7 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 	{
 		//a style's BF2 combo special: the body goes the way the original went, not JKA's pushes below
 	}
-	else if (ent->client->ps.legsAnim == BOTH_A3_SPECIAL)
+	else if (ent->client->ps.legsAnim == BOTH_A3_SPECIAL || ent->client->ps.legsAnim == BOTH_A3_SPECIAL_JKA)
 	{
 		//push forward
 		float anim_length = PM_AnimLength(ent->client->clientInfo.animFileIndex,
@@ -7918,7 +7938,7 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 			}
 		}
 	}
-	else if ((ent->client->ps.legsAnim == BOTH_A1_SPECIAL || ent->client->ps.legsAnim == BOTH_A1_SPECIAL_YODA)
+	else if ((ent->client->ps.legsAnim == BOTH_A1_SPECIAL || ent->client->ps.legsAnim == BOTH_A1_SPECIAL_JKA || ent->client->ps.legsAnim == BOTH_A1_SPECIAL_YODA)
 		&& (ucmd->forwardmove || ucmd->rightmove || VectorCompare(ent->client->ps.moveDir, vec3_origin) &&
 			ent->client->ps.speed > 0))
 	{//moving during full-body fast special
@@ -8007,6 +8027,20 @@ qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd)
 		ucmd->forwardmove = 0;
 	}
 	/////////////////////////////////////////////////////
+	else if (MD_BodyTauntAnim(ent->client->ps.torsoAnim) && (ent->s.number < MAX_CLIENTS || MD_GrievousStyle(&ent->client->ps)))
+	{
+		// (2026-12-27) he moves in his taunts, only the legs change (bg_pmove.c PM_TauntLegs); what he does next ends them
+		if (ent->client->ps.torsoAnim != BOTH_GRIEV4_INTRO && (ucmd->upmove || ucmd->buttons & (BUTTON_ATTACK | BUTTON_ALT_ATTACK
+			| BUTTON_USE_FORCE | BUTTON_FORCEGRIP | BUTTON_FORCE_LIGHTNING | BUTTON_LIGHTNING_STRIKE | BUTTON_PROJECTION
+			| BUTTON_FORCE_DRAIN | BUTTON_BLOCK | BUTTON_KICK | BUTTON_USE | BUTTON_DASH | BUTTON_FORCEGRASP | BUTTON_REPULSE)))
+		{
+			ent->client->ps.torsoAnimTimer = 0;
+			if (ent->client->ps.legsAnim == ent->client->ps.torsoAnim)
+			{
+				ent->client->ps.legsAnimTimer = 0;
+			}
+		}
+	}
 	else if (BG_FullBodyTauntAnim(ent->client->ps.legsAnim))
 	{
 		if (ucmd->buttons & BUTTON_ATTACK
@@ -9188,80 +9222,33 @@ static void G_UpdateClientBroadcasts(gentity_t* self)
 	trap->LinkEntity((sharedEntity_t*)self);
 }
 
-static qboolean G_ActionButtonPressed(const int buttons)
+// SP's idle anims (G_CheckClientIdleSabers, G_CheckClientIdleGuns): he does something while he moves, holds any button or
+// has an enemy. Turning his head or losing health is nothing to SP. What only MP knows of a busy player counts as well
+static qboolean G_ClientIsBusy(const gentity_t* ent, const usercmd_t* ucmd)
 {
-	if (buttons & BUTTON_ATTACK)
+	const playerState_t* ps = &ent->client->ps;
+	const qboolean npc = ent->s.eType == ET_NPC ? qtrue : qfalse;
+	int noButton = ent->r.svFlags & SVF_BOT ? BUTTON_TALK | BUTTON_BOTUSE : BUTTON_TALK; // (bots press use all the time)
+
+	if (npc && !(ent->NPC && ent->NPC->scriptFlags & SCF_WALKING))
 	{
-		return qtrue;
-	}
-	if (buttons & BUTTON_USE_HOLDABLE)
-	{
-		return qtrue;
-	}
-	if (buttons & BUTTON_GESTURE)
-	{
-		return qtrue;
-	}
-	if (buttons & BUTTON_GLOAT)
-	{
-		return qtrue;
-	}
-	if (buttons & BUTTON_RESPECT)
-	{
-		return qtrue;
-	}
-	if (buttons & BUTTON_FLOURISH)
-	{
-		return qtrue;
-	}
-	if (buttons & BUTTON_USE)
-	{
-		return qtrue;
-	}
-	if (buttons & BUTTON_FORCEGRIP)
-	{
-		return qtrue;
-	}
-	if (buttons & BUTTON_ALT_ATTACK)
-	{
-		return qtrue;
-	}
-	if (buttons & BUTTON_FORCEPOWER)
-	{
-		return qtrue;
-	}
-	if (buttons & BUTTON_FORCE_LIGHTNING)
-	{
-		return qtrue;
-	}
-	if (buttons & BUTTON_FORCE_DRAIN)
-	{
-		return qtrue;
-	}
-	if (buttons & BUTTON_KICK)
-	{
-		return qtrue;
-	}
-	if (buttons & BUTTON_BLOCK)
-	{
-		return qtrue;
-	}
-	if (buttons & BUTTON_BOTUSE)
-	{
-		return qtrue;
-	}
-	if (buttons & BUTTON_DASH)
-	{
-		return qtrue;
+		noButton |= BUTTON_WALKING; // (MP holds the walk key for an NPC at rest, SP only for one whom a script makes walk)
 	}
 
-	return qfalse;
+	return !VectorCompare(vec3_origin, ps->velocity)
+		|| ucmd->buttons & ~noButton || ucmd->forwardmove || ucmd->rightmove || ucmd->upmove
+		|| ent->enemy
+		|| !npc && ps->zoomMode // (an NPC who snipes stays in MP's zoom mode)
+		|| !npc && ps->weapon != WP_SABER && ps->weaponstate != WEAPON_READY && ps->weaponstate != WEAPON_IDLE
+		|| ps->weapon == WP_SABER && ps->weaponTime > 0 && ps->saberHolstered < 2 // (not the wait after he put it out)
+		|| ps->forceHandExtend != HANDEXTEND_NONE
+		|| ps->saberBlocked != BLOCKED_NONE
+		|| ps->saberBlocking >= level.time
+		|| !npc && ps->weapon != ent->client->pers.cmd.weapon ? qtrue : qfalse; // (he takes another weapon)
 }
 
 static void G_CheckClientIdleSabers(gentity_t* ent, usercmd_t* ucmd)
 {
-	vec3_t flags = { 0 };
-
 	if (!ent || !ent->client || ent->health <= 0 || ent->client->ps.stats[STAT_HEALTH] <= 0 ||
 		ent->client->sess.sessionTeam == TEAM_SPECTATOR || ent->client->ps.pm_flags & PMF_FOLLOW)
 	{
@@ -9273,52 +9260,15 @@ static void G_CheckClientIdleSabers(gentity_t* ent, usercmd_t* ucmd)
 		return;
 	}
 
-	int buttons = ucmd->buttons;
+	const qboolean busy = G_ClientIsBusy(ent, ucmd);
 
-	if (ent->r.svFlags & SVF_BOT)
-	{
-		//they press use all the time..
-		buttons &= ~BUTTON_BOTUSE;
-	}
-	const qboolean wants_other_weapon = G_ActionButtonPressed(buttons);
-
-	VectorSubtract(ent->client->ps.viewangles, ent->client->idleViewAngles, flags);
-
-	if (!VectorCompare(vec3_origin, ent->client->ps.velocity)
-		|| wants_other_weapon || ucmd->forwardmove || ucmd->rightmove || ucmd->upmove
+	if (busy
 		|| !PM_StandingAnim(ent->client->ps.legsAnim)
-		|| ent->health + ent->client->ps.stats[STAT_ARMOR] != ent->client->idleHealth
-		|| VectorLength(flags) > 10
 		|| ent->client->ps.legsTimer != 0 // (2026-12-17) as SP: -1 too - no idle anim over a script's held anim
-		|| ent->client->ps.torsoTimer != 0
-		|| ent->client->ps.weaponTime > 0
-		|| ent->client->ps.weaponstate == WEAPON_CHARGING
-		|| ent->client->ps.weaponstate == WEAPON_CHARGING_ALT
-		|| ent->client->ps.zoomMode
-		|| ent->client->ps.weaponstate != WEAPON_READY && ent->client->ps.weapon != WP_SABER
-		|| ent->client->ps.forceHandExtend != HANDEXTEND_NONE
-		|| ent->client->ps.saberBlocked != BLOCKED_NONE
-		|| ent->client->ps.saberBlocking >= level.time
-		|| ent->client->ps.weapon == WP_MELEE
-		|| ent->client->ps.weapon != ent->client->pers.cmd.weapon && ent->s.eType != ET_NPC)
+		|| ent->client->ps.torsoTimer != 0)
 	{
-		//FIXME: also check for turning?
-
-		if (!VectorCompare(vec3_origin, ent->client->ps.velocity)
-			|| wants_other_weapon || ucmd->forwardmove || ucmd->rightmove || ucmd->upmove
-			|| ent->health + ent->client->ps.stats[STAT_ARMOR] != ent->client->idleHealth
-			|| ent->client->ps.zoomMode
-			|| ent->client->ps.weaponstate != WEAPON_READY && ent->client->ps.weapon != WP_SABER
-			|| ent->client->ps.weaponTime > 0 && ent->client->ps.weapon == WP_SABER
-			|| ent->client->ps.weaponstate == WEAPON_CHARGING
-			|| ent->client->ps.weaponstate == WEAPON_CHARGING_ALT
-			|| ent->client->ps.forceHandExtend != HANDEXTEND_NONE
-			|| ent->client->ps.saberBlocked != BLOCKED_NONE
-			|| ent->client->ps.saberBlocking >= level.time
-			//|| ent->client->ps.weapon == WP_MELEE
-			|| ent->client->ps.weapon != ent->client->pers.cmd.weapon && ent->s.eType != ET_NPC)
+		if (busy)
 		{
-			qboolean broke_out = qfalse;
 			//if in an idle, break out
 			switch (BG_UnstyleAnim(ent->client->ps.legsAnim))
 			{
@@ -9333,7 +9283,6 @@ static void G_CheckClientIdleSabers(gentity_t* ent, usercmd_t* ucmd)
 			case BOTH_STAND_SABER_ON_IDLE_DUELS:
 			case BOTH_STAND_SABER_ON_IDLE_STAFF:
 				ent->client->ps.SHR_legsAnimTimer = 0;
-				broke_out = qtrue;
 				break;
 			default:;
 			}
@@ -9354,9 +9303,6 @@ static void G_CheckClientIdleSabers(gentity_t* ent, usercmd_t* ucmd)
 			default:;
 			}
 		}
-		//
-		ent->client->idleHealth = ent->health + ent->client->ps.stats[STAT_ARMOR];
-		VectorCopy(ent->client->ps.viewangles, ent->client->idleViewAngles);
 		if (ent->client->idleTime < level.time)
 		{
 			ent->client->idleTime = level.time;
@@ -9954,18 +9900,20 @@ static qboolean GunisMelee(const gentity_t* ent)
 	return qfalse;
 }
 
-#ifdef SP_GAME
 static qboolean GunisSbd(const gentity_t* ent)
 {
 	switch (ent->s.weapon)
 	{
+#ifdef SP_GAME
 	case WP_SBD_BLASTER:
+#else
+	case WP_BRYAR_OLD:
+#endif
 		return qtrue;
 	default:;
 	}
 	return qfalse;
 }
-#endif
 
 static qboolean GunisShort(const gentity_t* ent)
 {
@@ -9980,7 +9928,6 @@ static qboolean GunisShort(const gentity_t* ent)
 	case WP_REBELBLASTER:
 #else
 	case WP_BRYAR_PISTOL:
-	case WP_BRYAR_OLD:
 #endif
 	case WP_REY:
 	case WP_JANGO:
@@ -9998,10 +9945,8 @@ static qboolean GunisLong(const gentity_t* ent)
 {
 	switch (ent->s.weapon)
 	{
-#ifdef SP_GAME
 	case WP_NOGHRI_STICK:
-#endif
-	case WP_BLASTER: // SP's weapon groups (parity batch 9); Noghri / Tusken weapons: G_CheckClientIdleGuns
+	case WP_BLASTER: // SP's weapon groups (parity batch 9)
 	case WP_BOWCASTER:
 	case WP_BATTLEDROID:
 	case WP_THEFIRSTORDER:
@@ -10021,10 +9966,8 @@ static qboolean GunisMassive(const gentity_t* ent)
 	switch (ent->s.weapon)
 	{
 	case WP_DISRUPTOR:
-#ifdef SP_GAME
 	case WP_TUSKEN_RIFLE:
 	case WP_TUSKEN_STAFF:
-#endif
 	case WP_CLONERIFLE:
 	case WP_Z6_ROTARY_CANNON:
 	case WP_FLECHETTE:
@@ -10480,8 +10423,6 @@ static void G_CheckClientIdleGuns(gentity_t* ent, const usercmd_t* ucmd)
 #else
 static void G_CheckClientIdleGuns(gentity_t* ent, usercmd_t* ucmd)
 {
-	vec3_t flags = { 0 };
-
 	if (!ent || !ent->client || ent->health <= 0 || ent->client->ps.stats[STAT_HEALTH] <= 0 ||
 		ent->client->sess.sessionTeam == TEAM_SPECTATOR || ent->client->ps.pm_flags & PMF_FOLLOW)
 	{
@@ -10497,51 +10438,15 @@ static void G_CheckClientIdleGuns(gentity_t* ent, usercmd_t* ucmd)
 		return; // a gun stance has its own idle clip (PM_GunStance) - Raven's rest poses are for the split
 	}
 
-	int buttons = ucmd->buttons;
+	const qboolean busy = G_ClientIsBusy(ent, ucmd);
 
-	if (ent->r.svFlags & SVF_BOT)
-	{
-		//they press use all the time..
-		buttons &= ~BUTTON_BOTUSE;
-	}
-	const qboolean actionPressed = G_ActionButtonPressed(buttons);
-
-	VectorSubtract(ent->client->ps.viewangles, ent->client->idleViewAngles, flags);
-
-	if (!VectorCompare(vec3_origin, ent->client->ps.velocity)
-		|| actionPressed || ucmd->forwardmove || ucmd->rightmove || ucmd->upmove
+	if (busy
 		|| !PM_StandingAnim(ent->client->ps.legsAnim)
-		|| ent->health + ent->client->ps.stats[STAT_ARMOR] != ent->client->idleHealth
-		|| VectorLength(flags) > 10
 		|| ent->client->ps.legsTimer != 0 // (2026-12-17) as SP: -1 too - no idle anim over a script's held anim
-		|| ent->client->ps.torsoTimer != 0
-		|| ent->client->ps.weaponTime > 0
-		|| ent->client->ps.weaponstate == WEAPON_CHARGING
-		|| ent->client->ps.weaponstate == WEAPON_CHARGING_ALT
-		|| ent->client->ps.zoomMode
-		|| ent->client->ps.weaponstate != WEAPON_READY && ent->client->ps.weapon != WP_SABER
-		|| ent->client->ps.forceHandExtend != HANDEXTEND_NONE
-		|| ent->client->ps.saberBlocked != BLOCKED_NONE
-		|| ent->client->ps.saberBlocking >= level.time
-		|| ent->client->ps.weapon == WP_MELEE
-		|| ent->client->ps.weapon != ent->client->pers.cmd.weapon && ent->s.eType != ET_NPC)
+		|| ent->client->ps.torsoTimer != 0)
 	{
-		//FIXME: also check for turning?
-
-		if (!VectorCompare(vec3_origin, ent->client->ps.velocity)
-			|| actionPressed || ucmd->forwardmove || ucmd->rightmove || ucmd->upmove
-			|| ent->health + ent->client->ps.stats[STAT_ARMOR] != ent->client->idleHealth
-			|| ent->client->ps.zoomMode
-			|| ent->client->ps.weaponstate != WEAPON_READY && ent->client->ps.weapon != WP_SABER
-			|| ent->client->ps.weaponTime > 0 && ent->client->ps.weapon == WP_SABER
-			|| ent->client->ps.weaponstate == WEAPON_CHARGING
-			|| ent->client->ps.weaponstate == WEAPON_CHARGING_ALT
-			|| ent->client->ps.forceHandExtend != HANDEXTEND_NONE
-			|| ent->client->ps.saberBlocked != BLOCKED_NONE
-			|| ent->client->ps.saberBlocking >= level.time
-			|| ent->client->ps.weapon != ent->client->pers.cmd.weapon && ent->s.eType != ET_NPC)
+		if (busy)
 		{
-			qboolean broke_out = qfalse;
 			//if in an idle, break out
 			switch (BG_UnstyleAnim(ent->client->ps.legsAnim))
 			{
@@ -10560,7 +10465,6 @@ static void G_CheckClientIdleGuns(gentity_t* ent, usercmd_t* ucmd)
 			case TORSO_WEAPONREST4:
 			case BOTH_WEAPONREST2P:
 				ent->client->ps.SHR_legsAnimTimer = 0;
-				broke_out = qtrue;
 				break;
 			default:;
 			}
@@ -10585,9 +10489,6 @@ static void G_CheckClientIdleGuns(gentity_t* ent, usercmd_t* ucmd)
 			default:;
 			}
 		}
-		//
-		ent->client->idleHealth = ent->health + ent->client->ps.stats[STAT_ARMOR];
-		VectorCopy(ent->client->ps.viewangles, ent->client->idleViewAngles);
 		if (ent->client->idleTime < level.time)
 		{
 			ent->client->idleTime = level.time;
@@ -10606,6 +10507,14 @@ static void G_CheckClientIdleGuns(gentity_t* ent, usercmd_t* ucmd)
 	}
 	// SP G_CheckClientIdleGuns from here to the grenades: pistols rest after 3 s (two pistols: BOTH_WEAPONREST2P),
 	// rifles and heavy weapons after 5 s, on the torso; grenades after 5 s on the torso (parity batch 9)
+	else if (GunisSbd(ent) && level.time - ent->client->idleTime > 5000)
+	{
+		const int idle_anim = TORSO_WEAPONIDLE2;
+		if (BG_HasAnimation(ent->localAnimIndex, idle_anim))
+		{
+			G_SetAnim(ent, ucmd, SETANIM_TORSO, idle_anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
+		}
+	}
 	else if (GunisShort(ent) && level.time - ent->client->idleTime > 3000)
 	{
 		const int idle_anim = ent->client->ps.eFlags & EF3_DUAL_WEAPONS ? BOTH_WEAPONREST2P : TORSO_WEAPONREST2;
@@ -10637,11 +10546,6 @@ static void G_CheckClientIdleGuns(gentity_t* ent, usercmd_t* ucmd)
 		{
 			G_SetAnim(ent, ucmd, SETANIM_TORSO, idle_anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
 		}
-	}
-	else if ((ent->s.weapon == WP_NOGHRI_STICK || ent->s.weapon == WP_TUSKEN_RIFLE)
-		&& level.time - ent->client->idleTime > 5000)
-	{// MP's own (MP uses these as melee weapons)
-		G_SetAnim(ent, ucmd, SETANIM_TORSO, BOTH_STAND3IDLE1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
 	}
 	else
 	{
@@ -12282,6 +12186,15 @@ static int G_GunAnim(const gentity_t* ent, const gunAnimKind_t kind)
 	}
 	return anim;
 }
+
+// SP: a push, a pull and the saber he catches set weaponTime, and until it is over he doesn't reload, taunt or put his saber away. Here
+// that time is forceHandExtendTime
+qboolean G_HandBusy(const gentity_t* ent)
+{
+	const int hand = ent->client->ps.forceHandExtend;
+
+	return hand == HANDEXTEND_FORCEPUSH || hand == HANDEXTEND_FORCEPULL || hand == HANDEXTEND_SABERCATCH ? qtrue : qfalse;
+}
 #endif
 
 void WP_ReloadGun(gentity_t* ent)
@@ -12292,18 +12205,20 @@ void WP_ReloadGun(gentity_t* ent)
 
 	if (ent->reloadCooldown > level.time)
 	{
-#ifdef SP_GAME
 		return;
 	}
 
+#ifdef SP_GAME
 	if (ent->client->ps.weaponTime > 0 && ent->client->ps.weaponstate != WEAPON_READY)
+#else
+	if (ent->client->ps.weaponTime > 0 || G_HandBusy(ent)) // (who is WEAPON_READY here is WEAPON_IDLE in SP)
+#endif
 	{
 		// Weapon is busy, cannot reload at this moment
 		return;
 	}
 	if (ent->client->ps.weaponstate == WEAPON_CHARGING)
 	{
-#endif
 		return;
 	}
 
@@ -12398,7 +12313,6 @@ void WP_ReloadGun(gentity_t* ent)
 			else
 			{
 				NPC_SetAnim(ent, SETANIM_TORSO, G_GunAnim(ent, G_GUNANIM_FAIL), SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-				G_GunStancePlay(ent, 5); // standing in a gun stance: the set's whole-body clip instead (bg_gunStance)
 #endif
 			}
 
@@ -12517,7 +12431,6 @@ void WP_ReloadGun(gentity_t* ent)
 				{
 					ent->client->ps.ammo[AMMO_BLASTER] += magazine_size(AMMO_BLASTER, ent);
 					NPC_SetAnim(ent, SETANIM_TORSO, G_GunAnim(ent, G_GUNANIM_RELOAD), SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-					G_GunStancePlay(ent, 4); // standing in a gun stance: the set's whole-body clip instead (bg_gunStance)
 #endif
 
 					G_SoundOnEnt(ent, CHAN_WEAPON, "sound/weapons/reload.mp3");
@@ -12595,7 +12508,6 @@ void WP_ReloadGun(gentity_t* ent)
 					}
 #else
 					NPC_SetAnim(ent, SETANIM_TORSO, G_GunAnim(ent, G_GUNANIM_CHARGE), SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-					G_GunStancePlay(ent, 6); // standing in a gun stance: the set's whole-body clip instead (bg_gunStance)
 #endif
 					G_SoundOnEnt(ent, CHAN_WEAPON, "sound/weapons/recharge.mp3");
 				}
@@ -12642,7 +12554,6 @@ void WP_ReloadGun(gentity_t* ent)
 				{
 					ent->client->ps.ammo[AMMO_POWERCELL] += magazine_size(AMMO_POWERCELL, ent);
 					NPC_SetAnim(ent, SETANIM_TORSO, G_GunAnim(ent, G_GUNANIM_RELOAD), SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-					G_GunStancePlay(ent, 4); // standing in a gun stance: the set's whole-body clip instead (bg_gunStance)
 #endif
 
 					G_SoundOnEnt(ent, CHAN_WEAPON, "sound/weapons/reload.mp3");
@@ -12668,7 +12579,6 @@ void WP_ReloadGun(gentity_t* ent)
 					}
 #else
 					NPC_SetAnim(ent, SETANIM_TORSO, G_GunAnim(ent, G_GUNANIM_CHARGE), SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-					G_GunStancePlay(ent, 6); // standing in a gun stance: the set's whole-body clip instead (bg_gunStance)
 #endif
 					G_SoundOnEnt(ent, CHAN_WEAPON, "sound/weapons/recharge.mp3");
 				}
@@ -12761,7 +12671,6 @@ void WP_ReloadGun(gentity_t* ent)
 				{
 					ent->client->ps.ammo[AMMO_METAL_BOLTS] += magazine_size(AMMO_METAL_BOLTS, ent);
 					NPC_SetAnim(ent, SETANIM_TORSO, G_GunAnim(ent, G_GUNANIM_RELOAD), SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-					G_GunStancePlay(ent, 4); // standing in a gun stance: the set's whole-body clip instead (bg_gunStance)
 #endif
 					G_SoundOnEnt(ent, CHAN_WEAPON, "sound/weapons/reload.mp3");
 					ent->reloadTime = level.time + ReloadTime(ent);
@@ -12832,7 +12741,6 @@ void WP_ReloadGun(gentity_t* ent)
 					}
 #else
 					NPC_SetAnim(ent, SETANIM_TORSO, G_GunAnim(ent, G_GUNANIM_CHARGE), SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-					G_GunStancePlay(ent, 6); // standing in a gun stance: the set's whole-body clip instead (bg_gunStance)
 #endif
 					G_SoundOnEnt(ent, CHAN_WEAPON, "sound/weapons/recharge.mp3");
 				}
@@ -12849,7 +12757,6 @@ void WP_ReloadGun(gentity_t* ent)
 				{
 					ent->client->ps.ammo[AMMO_ROCKETS] += magazine_size(AMMO_ROCKETS, ent);
 					NPC_SetAnim(ent, SETANIM_TORSO, G_GunAnim(ent, G_GUNANIM_RELOAD), SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-					G_GunStancePlay(ent, 4); // standing in a gun stance: the set's whole-body clip instead (bg_gunStance)
 #endif
 					G_SoundOnEnt(ent, CHAN_WEAPON, "sound/weapons/reload.mp3");
 					ent->reloadTime = level.time + ReloadTime(ent);
@@ -12860,7 +12767,6 @@ void WP_ReloadGun(gentity_t* ent)
 					NPC_SetAnim(ent, SETANIM_TORSO, BOTH_ROCKETCHARGE, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 #else
 					NPC_SetAnim(ent, SETANIM_TORSO, G_GunAnim(ent, G_GUNANIM_CHARGE), SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-					G_GunStancePlay(ent, 6); // standing in a gun stance: the set's whole-body clip instead (bg_gunStance)
 #endif
 					G_SoundOnEnt(ent, CHAN_WEAPON, "sound/weapons/recharge.mp3");
 				}
@@ -12869,25 +12775,35 @@ void WP_ReloadGun(gentity_t* ent)
 			{
 				ent->reloadTime = 0;
 			}
-#ifdef SP_GAME
 			G_GunStanceReloadClip(ent); // standing in a gun stance: the set's whole-body reload / recharge / fail clip
-#endif
 			ent->client->ps.weaponTime = ent->client->ps.SHR_torsoAnimTimer;
 			BG_ReduceBlasterMishapLevelAdvanced(&ent->client->ps);
 #ifdef SP_GAME
 			ent->client->ps.muzzleOverheatTime = 0;
+#endif
 		}
 
+#ifdef SP_GAME
 		if (ent->s.number == 0 && cg.zoomMode)
 		{
 			// yeah, it should really toggle them so it plays the end sound....
 			cg.zoomMode = 0;
 		}
-
-		ent->client->ps.weaponstate = WEAPON_RELOADING;
 #else
+		if (ent->client->ps.zoomMode)
+		{// as SP: down with the scope or the binoculars
+			ent->client->ps.zoomMode = 0;
+			ent->client->ps.zoomTime = ent->client->ps.commandTime;
+			ent->client->ps.zoomLocked = qfalse;
+		}
+		if (ent->client->ps.weaponstate == WEAPON_CHARGING_ALT)
+		{// as SP: the charge is gone. A new one begins after the reload if he still holds the key
+			ent->client->ps.generic1 = 0;
+			BG_ClearRocketLock(&ent->client->ps);
 		}
 #endif
+
+		ent->client->ps.weaponstate = WEAPON_RELOADING;
 	}
 }
 
@@ -12960,7 +12876,7 @@ void FireOverheatFail(gentity_t* ent)
 		else
 		{
 			NPC_SetAnim(ent, SETANIM_TORSO, G_GunAnim(ent, G_GUNANIM_FAIL), SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-			G_GunStancePlay(ent, 5); // standing in a gun stance: the set's whole-body clip instead (bg_gunStance)
+			G_GunStanceReloadClip(ent); // standing in a gun stance: the set's whole-body fail clip
 		}
 		G_SoundOnEnt(ent, CHAN_WEAPON, "sound/weapons/reloadfail.mp3");
 		G_SoundOnEnt(ent, CHAN_VOICE_ATTEN, "*pain25.wav");
@@ -14535,6 +14451,135 @@ static qboolean G_SprintCharacter(const gentity_t* ent, const int npcClass, cons
 	return botClass != BCLASS_NONE && ent->client->pers.botclass == botClass ? qtrue : qfalse;
 }
 
+// can he be knocked down? (SP: a function of the same name in bg_panimate.c)
+static qboolean G_HasKnockdownAnims(const gentity_t* ent)
+{
+	return BG_HasAnimation(ent->localAnimIndex, BOTH_KNOCKDOWN1) && BG_HasAnimation(ent->localAnimIndex, BOTH_KNOCKDOWN2)
+		&& BG_HasAnimation(ent->localAnimIndex, BOTH_KNOCKDOWN3) && BG_HasAnimation(ent->localAnimIndex, BOTH_KNOCKDOWN4)
+		&& BG_HasAnimation(ent->localAnimIndex, BOTH_KNOCKDOWN5) && BG_HasAnimation(ent->localAnimIndex, BOTH_SLAPDOWNRIGHT)
+		&& BG_HasAnimation(ent->localAnimIndex, BOTH_SLAPDOWNLEFT) ? qtrue : qfalse;
+}
+
+// SP's ClientThink_real: ent stands on somebody who is on his feet. PM_StandingOnSomebody (bg_pmove.c) knows when, and lets
+// him hop off; here the one below feels it, and he may fall
+void G_StoodUpon(gentity_t* ent, gentity_t* below)
+{
+	qboolean force_knockdown = qfalse;
+
+	if (ent->s.NPC_class == CLASS_VEHICLE)
+	{
+		// If in a vehicle when land on someone, always knockdown.
+		force_knockdown = qtrue;
+	}
+	else if (ent->NPC && ent->client->ps.fd.forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_0)
+	{
+		//force-jumper landed on someone
+		if (below->client->playerTeam != ent->client->playerTeam)
+		{
+			//don't knock down own guys
+			force_knockdown = Q_irand(0, RANK_CAPTAIN + 4) < ent->NPC->rank ? qtrue : qfalse;
+		}
+		if (!ent->client->ps.velocity[0]
+			&& !ent->client->ps.velocity[1])
+		{
+			//not moving, shove us a little
+			vec3_t slide_fwd;
+			AngleVectors(ent->client->ps.viewangles, slide_fwd, NULL, NULL);
+			slide_fwd[2] = 0.0f;
+			VectorNormalize(slide_fwd);
+			ent->client->ps.velocity[0] = slide_fwd[0] * 10.0f;
+			ent->client->ps.velocity[1] = slide_fwd[1] * 10.0f;
+		}
+		//slide for a little
+		ent->client->ps.pm_flags |= PMF_TIME_NOFRICTION;
+		ent->client->ps.pm_time = 100;
+	}
+	else if (ent->health <= 0)
+	{
+		//Hmm, corpses should probably *always* knockdown...
+		force_knockdown = qtrue;
+		ent->clipmask &= ~CONTENTS_BODY;
+	}
+
+	if (below->NPC && below->pain)
+	{
+		gPainMOD = MOD_CRUSH;
+		gPainHitLoc = HL_NONE;
+		VectorCopy(below->r.currentOrigin, gPainPoint);
+		below->pain(below, ent, 0);
+	}
+
+	const qboolean same_team = ent->s.number < MAX_CLIENTS && below->s.number < MAX_CLIENTS
+		? OnSameTeam(ent, below) : below->client->playerTeam == ent->client->playerTeam ? qtrue : qfalse;
+
+	if (!force_knockdown
+		&& (G_SprintCharacter(below, CLASS_DESANN, BCLASS_DESANN)
+			|| G_SprintCharacter(below, CLASS_SITHLORD, BCLASS_SITHLORD)
+			|| G_SprintCharacter(below, CLASS_VADER, BCLASS_VADER))
+		&& !G_SprintCharacter(ent, CLASS_LUKE, BCLASS_LUKE))
+	{
+		//can't knock down desann unless you're luke
+		//FIXME: should he smack you away like Galak Mech?
+	}
+	else if (force_knockdown //forced
+		|| G_SprintCharacter(ent, CLASS_DESANN, BCLASS_DESANN)
+		|| G_SprintCharacter(ent, CLASS_SITHLORD, BCLASS_SITHLORD)
+		|| G_SprintCharacter(ent, CLASS_GROGU, BCLASS_NONE)
+		|| G_SprintCharacter(ent, CLASS_VADER, BCLASS_VADER) //desann always knocks people down
+		|| (below->s.number >= MAX_CLIENTS && (below->s.weapon != WP_SABER || !below->NPC
+			|| below->NPC->rank < Q_irand(RANK_CIVILIAN, RANK_CAPTAIN + 1))
+			//an NPC who is either not a saber user or passed the rank-based probability test
+			|| (ent->s.number < MAX_CLIENTS || G_ControlledByPlayer(below)) && !Q_irand(0, 3)
+			&& !ent->client->ps.zoomMode) //or a player, 25% of the time
+		&& !same_team //and not on the same team
+		&& ent->client->ps.legsAnim != BOTH_JUMPATTACK6
+		&& ent->client->ps.legsAnim != BOTH_JUMPATTACK6_GRIEV) //not in the sideways-spinning jump attack
+	{
+		int knock_anim = BOTH_KNOCKDOWN1;
+		if (PM_CrouchAnim(below->client->ps.legsAnim))
+		{
+			//knockdown from crouch
+			knock_anim = BOTH_KNOCKDOWN4;
+		}
+		else
+		{
+			vec3_t below_fwd;
+			const vec3_t below_angles = { 0, below->client->ps.viewangles[YAW], 0 };
+			AngleVectors(below_angles, below_fwd, NULL, NULL);
+			if (DotProduct(ent->client->ps.velocity, below_fwd) > 50)
+			{
+				//pushing him forward
+				knock_anim = BOTH_KNOCKDOWN3;
+			}
+		}
+		NPC_SetAnim(below, SETANIM_BOTH, knock_anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+	}
+}
+
+// SP's ClientThink_real: an AT-ST and a rancor crush whatever they stand on
+static void G_CrushWhatIsBelow(gentity_t* ent)
+{
+	if (ent->client->ps.groundEntityNum == ENTITYNUM_NONE)
+	{
+		return;
+	}
+
+	gentity_t* under = &g_entities[ent->client->ps.groundEntityNum];
+	if (under->health && under->takedamage)
+	{
+		vec3_t down = { 0, 0, -1 };
+		//FIXME: we'll be doing traces down from each foot, so we'll have a real impact origin
+		G_Damage(under, ent, ent, down, under->r.currentOrigin, 100, 0, MOD_CRUSH);
+	}
+	//so they know to run like hell when I get close
+	if (ent->s.NPC_class != CLASS_RANCOR && !Q_irand(0, 10))
+	{
+		//not so often...
+		AddSoundEvent(ent, ent->r.currentOrigin, ent->r.maxs[1] * 5, AEL_DANGER, qfalse, qtrue);
+		AddSightEvent(ent, ent->r.currentOrigin, ent->r.maxs[1] * 5, AEL_DANGER, 100);
+	}
+}
+
 // (2026-12-15) SP CommandNPCtoAttack (g_active.cpp): the use button orders an ally NPC to attack the enemy under the
 // crosshair (server cvar g_allowattackorder, default 1 as SP). The caller plays BOTH_ATTACK_COMMAND (Galen Marek's style:
 // _GALEN) and calls out - *chase when the enemy is 512 or more away from the ally, else *anger when it is in front of
@@ -14642,6 +14687,7 @@ extern int WP_ThermalCookTime(const gentity_t* ent); // g_weapon.c (g_thermalCoo
 extern void WP_ThermalCookWarn(gentity_t* ent);
 extern void G_AdjustAnglesForBFKick(gentity_t* self);
 extern void G_UseHint(gentity_t* ent);
+extern gentity_t* npc_set_down; // NPC_spawn.c
 
 static void ClientThink_real(gentity_t* ent)
 {
@@ -14659,6 +14705,7 @@ static void ClientThink_real(gentity_t* ent)
 	qboolean controlled_by_player = qfalse;
 	qboolean killJetFlags = qtrue;
 	qboolean isFollowing = qfalse;
+	qboolean lean_attack = qfalse;
 	playerState_t* p_veh = &ent->client->ps;
 
 	client = ent->client;
@@ -15097,8 +15144,10 @@ static void ClientThink_real(gentity_t* ent)
 		}
 		else if (client->saber[0].model[0] && client->saber[1].model[0])
 		{ //with two sabs always use akimbo style
-			if (client->ps.saberHolstered == 1)
+			if (client->ps.saberHolstered == 1
+				&& !(client->ps.saberInFlight && !client->ps.saberEntityNum && (bg_spForce || ent->s.number >= MAX_CLIENTS)))
 			{//one saber should be off, adjust saberAnimLevel accordinly
+				// (Not while he fights on with the second one because he has lost the first: as SP, w_saber.c WP_LostSaberGoesOut)
 				client->ps.fd.saber_anim_levelBase = SS_DUAL;
 				client->ps.fd.saberAnimLevel = SS_FAST;
 				client->ps.fd.saberDrawAnimLevel = client->ps.fd.saberAnimLevel;
@@ -15146,7 +15195,7 @@ static void ClientThink_real(gentity_t* ent)
 		client->ps.fd.saberDrawAnimLevel = SS_DUAL;
 	}
 
-	if (client && ent->s.eType == ET_NPC && client->ps.eFlags2 & EF2_SCEPTER
+	if (client && ent->s.eType == ET_NPC && (client->ps.eFlags2 & EF2_SCEPTER || client->saber[0].type == SABER_SITH_SWORD)
 		&& ent->s.loopSound && client->ps.torsoAnim != BOTH_TAVION_SWORDPOWER
 		&& ent->s.loopSound == G_SoundIndex("sound/weapons/scepter/recharge.wav"))
 	{
@@ -15257,8 +15306,15 @@ static void ClientThink_real(gentity_t* ent)
 			PM_AdjustAnglesToGripper(ent, ucmd);
 		}
 		if (ent->client->ps.leanofs)
+#else
+		}
+		if (bg_spMoves && ent->client->ps.leanofs)
+#endif
 		{
 			//no shooting while leaning
+#ifndef SP_GAME
+			lean_attack = ucmd->buttons & BUTTON_ATTACK ? qtrue : qfalse; // (SP: usercmd, a held block still sees it)
+#endif
 			ucmd->buttons &= ~BUTTON_ATTACK;
 			if (ent->client->ps.weapon != WP_DISRUPTOR)
 			{
@@ -15267,6 +15323,7 @@ static void ClientThink_real(gentity_t* ent)
 			}
 		}
 	}
+#ifdef SP_GAME
 	else
 	{
 		if (ent->s.eFlags & EF_LOCKED_TO_WEAPON)
@@ -15296,9 +15353,6 @@ static void ClientThink_real(gentity_t* ent)
 		}
 
 		G_NPCMunroMatchPlayerWeapon(ent);
-	}
-#else
-		}
 	}
 #endif
 	if (SHR_CVAR(g_VaderBreath).integer == 1)
@@ -15909,19 +15963,12 @@ static void ClientThink_real(gentity_t* ent)
 
 	if (ent->NPC && ent->s.NPC_class != CLASS_VEHICLE) //vehicles manage their own speed
 	{
-		// his speed is the one his steering has given him (STEER_DeActivate), or an AI that sets it itself, as in SP
-		if (controlled_by_player || client->ps.speed <= 0 && (ucmd->forwardmove || ucmd->rightmove))
+		// his speed is the one his steering has given him last (STEER_DeActivate), or an AI that sets it itself, as in SP: who
+		// goes by keys alone and was not on his way stands
+		if (controlled_by_player)
 		{
-			// a player steers it (G_SetViewEntity), or he goes by keys alone and was not on his way yet: his file's
+			// a player steers it (G_SetViewEntity): his file's
 			client->ps.speed = ucmd->buttons & BUTTON_WALKING ? NPC_GetWalkSpeed(ent) : NPC_GetRunSpeed(ent);
-		}
-		// as SP (g_active.cpp "ATST / Droideka start/stop ramp-up hack"): the droideka does not move while it folds
-		// into the ball (BOTH_RUN1START) or unfolds (BOTH_RUN1STOP)
-		if (client->NPC_class == CLASS_DROIDEKA &&
-			(client->ps.legsAnim == BOTH_RUN1START || client->ps.legsAnim == BOTH_RUN1STOP) &&
-			client->ps.legsTimer > 100)
-		{
-			client->ps.speed = 0;
 		}
 		client->ps.basespeed = client->ps.speed;
 	}
@@ -16357,7 +16404,7 @@ static void ClientThink_real(gentity_t* ent)
 				}
 			}
 
-			if (ucmd->buttons & BUTTON_ATTACK)
+			if (ucmd->buttons & BUTTON_ATTACK || lean_attack)
 			{
 #endif
 				if ((client->ps.ManualBlockingFlags & (1 << MBF_HOLDINGBLOCKANDATTACK)) == 0)
@@ -16368,7 +16415,10 @@ static void ClientThink_real(gentity_t* ent)
 #ifdef SP_GAME
 				client->usercmd.buttons &= ~BUTTON_ATTACK;
 #else
-				ucmd->buttons &= ~BUTTON_ATTACK;
+				if (!bg_spMoves) // (as SP: the move still sees the key)
+				{
+					ucmd->buttons &= ~BUTTON_ATTACK;
+				}
 
 				// 2026-11-10: one window table (g_SaberPerfectBlockingTimerEasy / Normal / Hard, 500 / 200 / 80, the
 				// same in SJE + MD 9, SP + MP), and a press too soon after one that parried nothing opens no window
@@ -16633,7 +16683,7 @@ static void ClientThink_real(gentity_t* ent)
 	// Manual_NPCSaberblocking). Only the Jedi AI set it here (an enemy within 150, never cleared) - 2026-12-14
 	if (ent->s.eType == ET_NPC && ent->NPC && !(ent->r.svFlags & SVF_BOT) && !G_ControlledByPlayer(ent))
 	{
-		if (!WP_NPCCinematicNoBlock(ent) && Manual_NPCSaberblocking(ent))
+		if (!G_NPCCinematicNoBlock(ent) && Manual_NPCSaberblocking(ent))
 		{
 #endif
 				client->ps.ManualBlockingFlags |= (1 << MBF_NPCBLOCKING);
@@ -17708,6 +17758,9 @@ static void ClientThink_real(gentity_t* ent)
 		client->ps.heldByClient = 0;
 	}
 
+	// SP (G_CheckClampUcmd): in a pull attack an NPC flies to the puller's blade, whatever else goes on
+	const qboolean pulled = ent->client->pullAttackTime > level.time && G_PullAttack(ent, ucmd) ? qtrue : qfalse;
+
 	// SP's: an NPC being knocked back or force pushed can't do anything (g_active.cpp ClientThink_real); and what
 	// it flies into (G_NPCPmoveImpacts, 2026-11-19). Players and bots keep MP's rules.
 	const qboolean npc_impacts = ent->s.number >= MAX_CLIENTS && ent->NPC && ent->client->NPC_class != CLASS_VEHICLE
@@ -17717,7 +17770,7 @@ static void ClientThink_real(gentity_t* ent)
 	const int npc_pre_ground = ent->client->ps.groundEntityNum;
 	VectorCopy(ent->client->ps.origin, npc_pre_org);
 	VectorCopy(ent->client->ps.velocity, npc_pre_vel);
-	if (npc_impacts
+	if (BG_InForcePose(&ent->client->ps) || npc_impacts && !pulled
 		&& (ent->client->ps.pm_time && ent->client->ps.pm_flags & PMF_TIME_KNOCKBACK || ent->forcePushTime > level.time))
 	{
 		//being knocked back, can't do anything!
@@ -17737,6 +17790,7 @@ static void ClientThink_real(gentity_t* ent)
 #ifdef SP_GAME
 	pm.gent = ent;
 	pm.ps = &client->ps;
+	G_BlastShieldThink(ent, ucmd);
 	pm.cmd = *ucmd;
 	//	pm.tracemask = MASK_PLAYERSOLID;	// used differently for navgen
 	pm.tracemask = ent->clipmask | CONTENTS_FIGUREMOVE; // (his own movement: the living and the dead do not block each other, DH 2026-12-11)
@@ -17811,6 +17865,7 @@ static void ClientThink_real(gentity_t* ent)
 		WP_ThermalCookWarn(ent);
 	}
 	pm.ps = &client->ps;
+	G_BlastShieldThink(ent, ucmd);
 	pm.cmd = *ucmd;
 	if (pm.ps->pm_type == PM_DEAD)
 	{
@@ -18030,6 +18085,7 @@ static void ClientThink_real(gentity_t* ent)
 
 	pm.pmove_fixed = pmove_fixed.integer | client->pers.pmoveFixed;
 	pm.pmove_msec = pmove_msec.integer;
+	pm.oneStep = ent == npc_set_down ? qtrue : qfalse;
 	pm.pmove_float = pmove_float.integer;
 
 	pm.animations = G_EntAnims(ent); //NULL;
@@ -18271,26 +18327,31 @@ static void ClientThink_real(gentity_t* ent)
 			}
 			if (ent->m_pVehicle->m_pVehicleInfo->type == VH_WALKER)
 			{
-				if (ent->client->ps.groundEntityNum != ENTITYNUM_NONE)
-				{
-					//ATST crushes anything underneath it
-					gentity_t* under = &g_entities[ent->client->ps.groundEntityNum];
-					if (under && under->health && under->takedamage)
-					{
-						vec3_t down = { 0, 0, -1 };
-						//FIXME: we'll be doing traces down from each foot, so we'll have a real impact origin
-						G_Damage(under, ent, ent, down, under->r.currentOrigin, 100, 0, MOD_CRUSH);
-					}
-					//so they know to run like hell when I get close (as SP, 2026-12-24)
-					if (!Q_irand(0, 10))
-					{
-						//not so often...
-						AddSoundEvent(ent, ent->r.currentOrigin, ent->r.maxs[1] * 5, AEL_DANGER, qfalse, qtrue);
-						AddSightEvent(ent, ent->r.currentOrigin, ent->r.maxs[1] * 5, AEL_DANGER, 100);
-					}
-				}
+				G_CrushWhatIsBelow(ent);
 			}
 		}
+		else if (ent->s.NPC_class == CLASS_GONK || ent->s.NPC_class == CLASS_MOUSE
+			|| ent->s.NPC_class == CLASS_R2D2 || ent->s.NPC_class == CLASS_R5D2)
+		{
+			//no jumping or strafing in these guys (as SP)
+			pm.cmd.upmove = pm.cmd.rightmove = 0;
+		}
+		else if (ent->s.NPC_class == CLASS_ATST || ent->s.NPC_class == CLASS_RANCOR)
+		{
+			//no jumping in atst (as SP)
+			if (ent->client->ps.pm_type != PM_NOCLIP)
+			{
+				pm.cmd.upmove = 0;
+			}
+			G_CrushWhatIsBelow(ent);
+		}
+	}
+
+	if (ent->s.eType == ET_NPC)
+	{
+		// as SP: after his thought, before his move. (It was done after the move: his next thought took the block away
+		// again, and no NPC ever raised his blade to a shot or a saber that came flying)
+		wp_saber_start_missile_block_check(ent, &pm.cmd);
 	}
 
 	// SS_BLASTER: remember the saberlock enemy, a lock shot breaks the lock inside Pmove
@@ -18318,6 +18379,11 @@ static void ClientThink_real(gentity_t* ent)
 			//stop the force push effect when he lands (SP)
 			ent->forcePushTime = 0;
 		}
+	}
+
+	if (ent->s.number < MAX_CLIENTS)
+	{// (as SP: a clip starts with the command for it, not with the server's next turn)
+		G_UpdateClientAnims(ent, Com_Clampi(level.time, level.time + 50, ucmd->serverTime));
 	}
 
 	G_SaberRiposteUpdate(ent); // riposte window 500 ms, riposte swing 1.5 s at most (g_saberPerfectParry, 2026-11-09)
@@ -18373,6 +18439,12 @@ static void ClientThink_real(gentity_t* ent)
 		gentity_t* rancorBelow = &g_entities[ent->client->ps.groundEntityNum];
 
 		if (rancorBelow->inuse && rancorBelow->client && rancorBelow->s.eType == ET_NPC
+			&& rancorBelow->s.NPC_class == CLASS_SAND_CREATURE && G_HasKnockdownAnims(ent))
+		{
+			//step on a sand creature = *you* fall down
+			G_Knockdown(ent, rancorBelow, vec3_origin, 300, qtrue);
+		}
+		else if (rancorBelow->inuse && rancorBelow->client && rancorBelow->s.eType == ET_NPC
 			&& rancorBelow->s.NPC_class == CLASS_RANCOR && rancorBelow->health > 0
 			&& rancorBelow->client->ps.legsAnim != BOTH_ATTACK3
 			&& rancorBelow->client->ps.legsAnim != BOTH_ATTACK4
@@ -18389,11 +18461,7 @@ static void ClientThink_real(gentity_t* ent)
 			{
 				G_Throw(ent, throwDir, Q_flrand(50, 200));
 			}
-			// SP G_HasKnockdownAnims
-			if (BG_HasAnimation(ent->localAnimIndex, BOTH_KNOCKDOWN1) && BG_HasAnimation(ent->localAnimIndex, BOTH_KNOCKDOWN2)
-				&& BG_HasAnimation(ent->localAnimIndex, BOTH_KNOCKDOWN3) && BG_HasAnimation(ent->localAnimIndex, BOTH_KNOCKDOWN4)
-				&& BG_HasAnimation(ent->localAnimIndex, BOTH_KNOCKDOWN5) && BG_HasAnimation(ent->localAnimIndex, BOTH_SLAPDOWNRIGHT)
-				&& BG_HasAnimation(ent->localAnimIndex, BOTH_SLAPDOWNLEFT))
+			if (G_HasKnockdownAnims(ent))
 			{
 				G_Knockdown(ent, rancorBelow, vec3_origin, 300, qtrue);
 			}
@@ -19077,8 +19145,14 @@ qboolean G_InScriptedEvent(const gentity_t* ent)
 		return qtrue;
 	}
 	if (Q3_TaskIDPending(ent, TID_MOVE_NAV) || Q3_TaskIDPending(ent, TID_ANIM_BOTH)
-		|| Q3_TaskIDPending(ent, TID_ANIM_UPPER) || Q3_TaskIDPending(ent, TID_ANIM_LOWER)
-		|| Q3_TaskIDPending(ent, TID_ANGLE_FACE))
+		|| Q3_TaskIDPending(ent, TID_ANIM_UPPER) || Q3_TaskIDPending(ent, TID_ANIM_LOWER))
+	{
+		return qtrue;
+	}
+	// A scripted turn counts for NPCs only (2026-12-26): just NPC_UpdateAngles ends this task, so a SET_DYAW /
+	// SET_DPITCH / SET_VIEWTARGET on the player left it pending for the rest of the level, and with it the saber system
+	// off for him: md_gd_jedi, no manual block from the change to Anakin on.
+	if (ent->NPC && Q3_TaskIDPending(ent, TID_ANGLE_FACE))
 	{
 		return qtrue;
 	}
@@ -19270,6 +19344,10 @@ void ClientThink(const int clientNum, usercmd_t* ucmd)
 		}
 	}
 
+	if (!ent->s.number)
+	{
+		G_FourArmsCmd(ent, ucmd);
+	}
 	ent->client->usercmd = *ucmd;
 
 	ClientThink_real(ent, ucmd);
@@ -19676,27 +19754,15 @@ void ClientThink(const int clientNum, const usercmd_t* ucmd)
 	}
 	if (clientNum < MAX_CLIENTS)
 	{
+		ent->client->force.commands++;
 		G_MDWheel_Move(ent->client);
 	}
 
 	if (ent->s.eType == ET_PLAYER)
 	{
-		if (ent->client->ps.pm_flags & PMF_DUCKED)
-		{
-			ent->r.maxs[2] = ent->client->ps.crouchheight;
-			ent->r.maxs[1] = 8;
-			ent->r.maxs[0] = 8;
-			ent->r.mins[1] = -8;
-			ent->r.mins[0] = -8;
-		}
-		else if (!(ent->client->ps.pm_flags & PMF_DUCKED))
-		{
-			ent->r.maxs[2] = ent->client->ps.standheight - 8;
-			ent->r.maxs[1] = 8;
-			ent->r.maxs[0] = 8;
-			ent->r.mins[1] = -8;
-			ent->r.mins[0] = -8;
-		}
+		ent->r.maxs[2] = ent->client->ps.pm_flags & PMF_DUCKED ? ent->client->ps.crouchheight : ent->client->ps.standheight - 8;
+		ent->r.maxs[0] = ent->r.maxs[1] = BG_PlayerHalfWidth();
+		ent->r.mins[0] = ent->r.mins[1] = -BG_PlayerHalfWidth();
 	}
 
 	if (!(ent->r.svFlags & SVF_BOT) && !g_synchronousClients.integer)
@@ -19953,25 +20019,3 @@ qboolean NPC_IsNotHavingEnoughForceSight(const gentity_t* self)
 	return qfalse;
 }
 
-#ifndef SP_GAME
-static void WP_HolsterSaberAndPlayOffSounds(gentity_t* hit_ent)
-{
-	if (!hit_ent || !hit_ent->client)
-	{
-		return;
-	}
-
-	if (!hit_ent->client->ps.saberHolstered)
-	{
-		if (hit_ent->client->saber[0].soundOff)
-		{
-			G_Sound(hit_ent, CHAN_WEAPON, hit_ent->client->saber[0].soundOff);
-		}
-		if (hit_ent->client->saber[1].soundOff)
-		{
-			G_Sound(hit_ent, CHAN_WEAPON, hit_ent->client->saber[1].soundOff);
-		}
-		hit_ent->client->ps.saberHolstered = 2;
-	}
-}
-#endif

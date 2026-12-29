@@ -46,6 +46,8 @@ void CGVM_MapChange(void);
 void CGVM_AutomapInput(void);
 void CGVM_CameraShake(void);
 void CGVM_DrawDataPad(int page);
+qboolean CGVM_EffectMark(qhandle_t shader, const vec3_t origin, const vec3_t dir, float orientation, float r, float g, float b,
+	float a, qboolean alpha_fade, float radius);
 
 void CL_BindCGame(void);
 void CL_UnbindCGame(void);

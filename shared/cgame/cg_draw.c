@@ -24383,6 +24383,8 @@ void CG_ChatBox_AddString(char* chat_str)
 {
 	chatBoxItem_t* chat = &cg.chatItems[cg.chatItemActive];
 
+	CG_ChatBox_AddHistory(chat_str); // the chat box shows it later too (cg_chatbox.c)
+
 	if (cg_chatBox.integer <= 0)
 	{
 		//don't bother then.
@@ -24391,10 +24393,10 @@ void CG_ChatBox_AddString(char* chat_str)
 
 	memset(chat, 0, sizeof(chatBoxItem_t));
 
-	if (strlen(chat_str) > sizeof chat->string)
+	if (strlen(chat_str) >= CHAT_LINE_SIZE)
 	{
 		//too long, terminate at proper len.
-		chat_str[sizeof chat->string - 1] = 0;
+		chat_str[CHAT_LINE_SIZE - 1] = 0;
 	}
 
 	strcpy(chat->string, chat_str);
@@ -24433,6 +24435,10 @@ void CG_ChatBox_AddString(char* chat_str)
 					i = j;
 				}
 
+				if (strlen(chat->string) + 2 >= sizeof chat->string)
+				{
+					break; // no room for another line break (2026-12-26)
+				}
 				chat->lines++;
 				CG_ChatBox_StrInsert(chat->string, i, "\n");
 				i++;
@@ -24476,6 +24482,11 @@ static void CG_ChatBox_DrawStrings(void)
 	int i = 0;
 	float y = cg.scoreBoardShowing ? 475 : cg_chatBoxHeight.integer;
 	const float font_scale = 0.65f;
+
+	if (CG_ChatBox_DrawOpen(y - 68))
+	{
+		return; // the player types: the chat box, with these lines in it
+	}
 
 	if (!cg_chatBox.integer)
 	{
@@ -26260,6 +26271,7 @@ static void CG_Draw2D(void)
 	{
 		gCGHasFallVector = qfalse;
 		VectorClear(gCGFallVector);
+		CG_ChatBox_DrawOpen(cg_chatBoxHeight.integer - 68); // (nobody should type blind; 68: above the health bars)
 		return;
 	}
 

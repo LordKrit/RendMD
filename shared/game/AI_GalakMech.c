@@ -1010,7 +1010,7 @@ static void NPC_BSGM_Attack(void)
 		else if (!NPCS.NPC->lockCount && NPCS.NPC->locationDamage[HL_GENERIC1] > GENERATOR_HEALTH
 			&& TIMER_Done(NPCS.NPC, "attackDelay")
 			&& InFront(NPCS.NPC->enemy->SHR_currentOrigin, NPCS.NPC->SHR_currentOrigin, NPCS.NPC->client->ps.viewangles, 0.3f)
-			&& (!Q_irand(0, 10 * (2 - SHR_SPSKILL)) && enemyDist > MIN_LOB_DIST_SQUARED && enemyDist <
+			&& (!Q_irand(0, 10 * (2 - SHR_SPSKILL_MAX2)) && enemyDist > MIN_LOB_DIST_SQUARED && enemyDist <
 				MAX_LOB_DIST_SQUARED
 				|| !TIMER_Done(NPCS.NPC, "noLob") && !TIMER_Done(NPCS.NPC, "noRapid"))
 			&& NPCS.NPC->enemy->s.weapon != WP_TURRET)

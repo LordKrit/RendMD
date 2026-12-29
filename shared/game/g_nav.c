@@ -24,6 +24,9 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 #include "game/b_local.h"
 #include "game/g_nav.h"
+#ifndef SP_GAME
+#include "game/NPC_steer.h"
+#endif
 #ifdef SP_GAME
 #include "game/g_navigator.h"
 #else
@@ -720,6 +723,7 @@ void SP_waypoint(gentity_t* ent)
 	VectorSet(ent->mins, DEFAULT_MINS_0, DEFAULT_MINS_1, DEFAULT_MINS_2);
 	VectorSet(ent->maxs, DEFAULT_MAXS_0, DEFAULT_MAXS_1, DEFAULT_MAXS_2);
 #else
+	NAV_NetWaypoint(ent, qfalse);
 	if (navCalculatePaths)
 	{
 		VectorSet(ent->r.mins, -15, -15, DEFAULT_MINS_2);
@@ -776,6 +780,7 @@ DROP_TO_FLOOR - will cause the point to auto drop to the floor
 void SP_waypoint_small(gentity_t* ent)
 {
 #ifndef SP_GAME
+	NAV_NetWaypoint(ent, qtrue);
 	if (navCalculatePaths)
 	{
 #endif
@@ -953,6 +958,8 @@ void SP_waypoint_navgoal(gentity_t* ent)
 
 #ifdef SP_GAME
 	SpawnedPoint(ent, NAV::PT_GOALNODE);
+#else
+	NAV_NetSpawnedPoint(ent, NET_NAVGOAL);
 #endif
 
 	G_FreeEntity(ent);
@@ -1284,6 +1291,7 @@ void NAV_ClearStoredWaypoints(void)
 	numStoredWaypoints = 0;
 	numNavgoalNodes = 0;
 	numNavJumpLinks = 0;
+	NAV_NetClear();
 }
 
 void NAV_StoreWaypoint(const gentity_t* ent)
@@ -1437,6 +1445,29 @@ static const waypointData_t* NAV_JumpPoint(const int i, int* node, vec3_t pos)
 	return &navgoalNodes[i - numStoredWaypoints].links;
 }
 
+// Missions: a navgoal the map maker keeps out of the net (NO_AUTO_CONNECT) and that no link reaches. In SP's graph it is a
+// point on its own: there is no way to it, with or without a jump (2026-12-27)
+qboolean NAV_CutOffNavgoal(const vec3_t pos)
+{
+	for (int i = 0; i < numNavgoalNodes; i++)
+	{
+		if (!(navgoalNodes[i].spawnflags & 4) || navgoalNodes[i].links.nodeID != -1
+			|| Distance(navgoalNodes[i].origin, pos) > 1.0f)
+		{
+			continue;
+		}
+		for (int k = 0; k < numNavJumpLinks; k++)
+		{
+			if (navJumpLinks[k].node[0] == -2 - i || navJumpLinks[k].node[1] == -2 - i)
+			{
+				return qfalse;
+			}
+		}
+		return qtrue;
+	}
+	return qfalse;
+}
+
 static void NAV_StoreJumpLinks(void)
 {
 	const int num = numStoredWaypoints + numNavgoalNodes;
@@ -1510,6 +1541,7 @@ void NAV_CalculatePaths(const char* filename, int checksum)
 	trap->Nav_SetPathsCalculated(qfalse);
 
 	NAV_StoreJumpLinks();
+	NAV_NetBuild();
 
 	//Calculate the paths based on the supplied waypoints
 	//trap->Nav_CalculatePaths();

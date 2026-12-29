@@ -1759,6 +1759,9 @@ public:
 	// the entity's dynamic lights and cubemap: the same for all its surfaces, so worked out once (RenderSurfaces)
 	bool			lightsDone = false;
 	int				dlightBits = 0;
+#ifndef REND2_RENDMD
+	int				pshadowBits = 0;	// its own shadow
+#endif /* REND2_RENDMD */
 	int				cubemapIndex = 0;
 
 	CRenderSurface(
@@ -3414,6 +3417,17 @@ static void RenderSurfaces(CRenderSurface& RS, const trRefEntity_t* ent, int ent
 			const float largestScale = MAX(ent->e.modelScale[0], MAX(ent->e.modelScale[1], ent->e.modelScale[2]));
 			const float radius = ent->e.radius * largestScale;
 			RS.dlightBits = R_DLightsForPoint(ent->e.origin, radius);
+#ifndef REND2_RENDMD
+			// the figure stands in its own shadow (SomaZ 2026-12-28)
+			for (int i = 0; r_pshadowSelfShadowing->integer && i < tr.refdef.num_pshadows; i++)
+			{
+				if (tr.refdef.pshadows[i].entityNums[0] == entityNum)
+				{
+					RS.pshadowBits = static_cast<int>(1u << i);
+					break;
+				}
+			}
+#endif /* REND2_RENDMD */
 			RS.cubemapIndex = R_CubemapForPoint(ent->e.origin);
 			RS.lightsDone = true;
 		}
@@ -3431,6 +3445,9 @@ static void RenderSurfaces(CRenderSurface& RS, const trRefEntity_t* ent, int ent
 			newSurf->surfaceData = surface;
 			newSurf->boneCache = RS.boneCache;
 			newSurf->dlightBits = dlightBits;
+#ifndef REND2_RENDMD
+			newSurf->pshadowBits = RS.pshadowBits;
+#endif /* REND2_RENDMD */
 
 			// render shadows? No stencil shadow volumes for Ghoul2 models in rend2 (DH 2026-10-25): the old test was
 			// inverted (it asked for RF_NOSHADOW | RF_DEPTHHACK), so only menu models (RF_NOSHADOW) and first person
@@ -6596,6 +6613,7 @@ static mcR2Surf_t* MC_R2Surface(const mdxmSurface_t* surface)
 	s.numIndexes = static_cast<int>(idx.size());
 	s.ibo = R_CreateIBO(reinterpret_cast<byte*>(idx.data()), sizeof(glIndex_t) * s.numIndexes, VBO_USAGE_STATIC,
 		va("meshcloth_ibo_%d", (int)mcR2Surfs.size()));
+	s.ibo->cloth = true;
 	return &s;
 }
 
@@ -7352,6 +7370,9 @@ static bool RB_MeshClothDraw(CRenderableSurface* surf)
 	tess.numVertexes += rs->drawVerts;
 	tess.useInternalVBO = qfalse;
 	tess.dlightBits |= surf->dlightBits;
+#ifndef REND2_RENDMD
+	tess.pshadowBits |= surf->pshadowBits;
+#endif /* REND2_RENDMD */
 	glState.skeletalAnimation = qtrue;
 
 	RB_EndSurface();
@@ -7768,6 +7789,9 @@ void RB_SurfaceGhoul(CRenderableSurface* surf)
 	tess.numVertexes += numVertexes;
 	tess.useInternalVBO = qfalse;
 	tess.dlightBits |= surf->dlightBits;
+#ifndef REND2_RENDMD
+	tess.pshadowBits |= surf->pshadowBits;
+#endif /* REND2_RENDMD */
 
 	glState.skeletalAnimation = qtrue;
 }

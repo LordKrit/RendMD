@@ -30,6 +30,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 // executed by a key binding
 
 #include "cgame/cg_media.h"	//just for cgs....
+#include "cgame/cg_face.h"
 void CG_NextInventory_f();
 void CG_PrevInventory_f();
 void CG_SelectForcePower_f();
@@ -64,6 +65,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 // executed by a key binding
 
 #include "cgame/cg_local.h"
+#include "cgame/cg_face.h"
 #include "game/bg_saga.h"
 #include "ui/ui_shared.h"
 #include <qcommon/q_string.h>
@@ -594,8 +596,12 @@ extern void CG_MissionObjectives_f(void); // (cg_servercmds.c: Missions, the obj
 
 // SP's direct force power binds (SP force_stasis etc., DH 2026-11-12). MP has these powers but only through the force
 // selection: holding the key selects the power and holds Use Force; letting go releases it and puts the old selection
-// back (CG_ForceBind_Frame). The press waits a frame so the new selection is already in the usercmd with the button.
+// back (CG_ForceBind_Frame). The press and the release wait for the next picture: with it the new selection goes into the
+// usercmd, and the button comes after it. (2026-12-26: they waited with "wait", which holds the commands back only once,
+// and they run twice a frame. The power chosen before went off.)
 static int cg_forceBindPower = -1; // power held through a bind, -1 = none
+static qboolean cg_forceBindPress = qfalse; // Use Force goes down with the next picture
+static qboolean cg_forceBindRelease = qfalse; // it goes up again with the one after
 static int cg_forceBindPrev = -1; // the force selection before it
 static int cg_forceBindRestoreTime = 0; // put cg_forceBindPrev back at this time
 
@@ -613,7 +619,8 @@ static void CG_ForceBind_Down(const int power)
 	cg_forceBindPower = power;
 	cg.forceSelect = power;
 	cg.forcepowerSelectTime = cg.time;
-	trap->SendConsoleCommand("wait\n+useforce\n");
+	cg_forceBindPress = qtrue;
+	cg_forceBindRelease = qfalse;
 }
 
 static void CG_ForceBind_Up(void)
@@ -622,9 +629,7 @@ static void CG_ForceBind_Up(void)
 	{
 		return;
 	}
-	cg_forceBindPower = -1;
-	trap->SendConsoleCommand("wait\n-useforce\n");
-	cg_forceBindRestoreTime = cg.time + 250; // after the release has reached the server
+	cg_forceBindRelease = qtrue;
 }
 
 // called every frame from CG_DrawActiveFrame (cg_view.c), before the selection goes into the usercmd: put the player's
@@ -635,6 +640,18 @@ void CG_ForceBind_Frame(void)
 	{
 		cg.forceSelect = cg_forceBindPower;
 		cg.forcepowerSelectTime = cg.time;
+		if (cg_forceBindPress)
+		{
+			cg_forceBindPress = qfalse;
+			trap->SendConsoleCommand("+useforce\n");
+		}
+		else if (cg_forceBindRelease)
+		{
+			cg_forceBindRelease = qfalse;
+			cg_forceBindPower = -1;
+			trap->SendConsoleCommand("-useforce\n");
+			cg_forceBindRestoreTime = cg.time + 250; // after the release has reached the server
+		}
 		return;
 	}
 	if (cg_forceBindRestoreTime && cg.time >= cg_forceBindRestoreTime)
@@ -694,12 +711,18 @@ static consoleCommand_t commands[] = {
 	{ "briefing", CG_SiegeBriefing_f },
 	{ "clientlist", CG_ClientList_f },
 #endif
+	{ "cineaudio", CG_CineAudio_f }, // (this and face...: Face9, cg_face.cpp)
 	{ "dpforcenext", CG_DPNextForcePower_f },
 	{ "dpforceprev", CG_DPPrevForcePower_f },
 	{ "dpinvnext", CG_DPNextInventory_f },
 	{ "dpinvprev", CG_DPPrevInventory_f },
 	{ "dpweapnext", CG_DPNextWeapon_f },
 	{ "dpweapprev", CG_DPPrevWeapon_f },
+	{ "faceexpr", CG_FaceExpr_f },
+	{ "faceidle", CG_FaceIdle_f },
+	{ "faceinfo", CG_FaceInfo_f },
+	{ "facelip", CG_FaceLip_f },
+	{ "facelook", CG_FaceLook_f },
 	{ "forcenext", CG_NextForcePower_f },
 	{ "forceprev", CG_PrevForcePower_f },
 #ifdef SP_GAME
@@ -873,6 +896,11 @@ qboolean CG_ConsoleCommand(void)
 {
 	const consoleCommand_t* command = (consoleCommand_t*)Q_LinearSearch(CG_Argv(0), commands, num_commands,
 		sizeof commands[0], cmdcmp);
+
+	if (CG_ChatBox_Command(CG_Argv(0)))
+	{
+		return qtrue; // messagemode and its like: the engine asks here first (cl_console.cpp)
+	}
 
 	if (!command || !command->func)
 		return qfalse;

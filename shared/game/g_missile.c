@@ -72,8 +72,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 constexpr auto TASER_DAMAGE = 20;
 qboolean LogAccuracyHit(const gentity_t* target, const gentity_t* attacker);
 extern qboolean InFront(vec3_t spot, vec3_t from, vec3_t fromAngles, float threshHold = 0.0f);
-extern qboolean WP_SaberBlockBolt_AMD(gentity_t* self, vec3_t hitloc, qboolean missileBlock);
-extern qboolean WP_SaberBounceDirection(gentity_t* self, vec3_t hitloc, qboolean missileBlock);
 extern int WP_SaberMustBoltBlockJKAMode(gentity_t* self, const gentity_t* atk, qboolean check_b_box_block, vec3_t point, int rSaberNum, int rBladeNum);
 #else
 #include "game/w_saber.h"
@@ -97,19 +95,20 @@ extern int WP_SaberMustBoltBlockJKAMode(gentity_t* self, const gentity_t* atk, q
 #define TASER_DAMAGE			20
 #endif
 extern int WP_SaberMustBoltBlock(gentity_t* self, const gentity_t* atk, qboolean check_b_box_block, vec3_t point, int rSaberNum, int rBladeNum);
+extern qboolean WP_SaberBlockBolt_AMD(gentity_t* self, vec3_t hitloc, qboolean missileBlock);
+extern qboolean WP_SaberBounceDirection(gentity_t* self, vec3_t hitloc, qboolean missileBlock);
 #ifndef SP_GAME
 void wp_stasis_missile_blow(gentity_t* ent);
 vec3_t g_crosshairWorldCoord = { 0, 0, 0 };
 extern void CalcEntitySpot(const gentity_t* ent, spot_t spot, vec3_t point);
 extern qboolean WP_BrokenBoltBlockKnockBack(gentity_t* victim);
-extern qboolean WP_SaberBlockBolt(gentity_t* self, vec3_t hitloc, qboolean missileBlock);
-extern qboolean WP_SaberBouncedSaberDirection(gentity_t* self, vec3_t hitloc, qboolean missileBlock);
 void WP_HandleBoltBlock(gentity_t* bolt, gentity_t* blocker, trace_t* trace, vec3_t fwd);
-extern void G_KnockOver(gentity_t* self, const gentity_t* attacker, const vec3_t push_dir, float strength,
-	qboolean breakSaberLock);
 extern int G_PickPainAnim(const gentity_t* self, vec3_t point, int hit_loc);
+extern qboolean G_GetHitLocFromSurfName(gentity_t* ent, const char* surfName, int* hit_loc, vec3_t point, vec3_t dir,
+	vec3_t blade_dir, int mod);
 #endif
 extern qboolean WP_BoltBlockVictimFatigued(gentity_t* victim);
+#include "game/g_grievous.h"
 
 #ifdef SP_GAME
 extern qboolean wp_bolt_block_victim_reflected(gentity_t* victim);
@@ -635,7 +634,7 @@ void G_MissileBouncedoffSaber(gentity_t* ent, gentity_t* missile, vec3_t forward
 	}
 
 	// On higher difficulty, must be actively blocking for perfect reflection
-	if (owner && owner->client && g_spskill->integer == 2 &&
+	if (owner && owner->client && g_spskill->integer >= 2 &&
 		owner->client->ps.saberBlockingTime < level.time)
 	{
 		perfect_reflection = qfalse;
@@ -945,7 +944,7 @@ void G_ReflectMissileAuto(gentity_t* ent, gentity_t* missile, vec3_t forward)
 		missile->s.weapon != G2_MODEL_PART)
 	{
 		// Bounce back toward the original shooter (safe lookup)
-		gentity_t* enemy = G_GetEntitySafe(missile->r.ownerNum);
+		gentity_t* enemy = G_BoltShooter(missile);
 		if (enemy)
 		{
 			VectorSubtract(enemy->r.currentOrigin,
@@ -2097,7 +2096,7 @@ void g_reflect_missile_bot(const gentity_t* ent, gentity_t* missile, vec3_t forw
 	float speed = VectorNormalize(missile->s.pos.trDelta);
 	/* Use safe owner lookup; the original code checked the address of g_entities which
 	 * is always true and could read out-of-range owner indices. */
-	gentity_t* origOwner = G_GetEntitySafe(missile->r.ownerNum);
+	gentity_t* origOwner = G_BoltShooter(missile);
 	if (origOwner && missile->s.weapon != WP_SABER && missile->s.weapon != G2_MODEL_PART && !isowner)
 	{
 		//bounce back at them if you can
@@ -2663,6 +2662,12 @@ void G_MissileImpacted(gentity_t* ent, gentity_t* other, vec3_t impact_pos, vec3
 		G_RadiusDamage(impact_pos, ent->owner, ent->splashDamage,
 			ent->splashRadius, other, ent->splashMethodOfDeath);
 		g_clothBlastByCgame = qfalse;
+		// The blast leaves out what the shot itself hit, that one has had its damage. If it is a thing (a box that was pushed
+		// before), it is thrown all the same, as the boxes that still are a part of the map (2026-12-27)
+		if (ent->splashMethodOfDeath != MOD_GAS)
+		{
+			G_ThingBlast(other, impact_pos, static_cast<float>(ent->splashDamage));
+		}
 	}
 
 	if (ent->s.weapon == WP_NOGHRI_STICK)
@@ -2801,6 +2806,13 @@ static void G_MissileImpact_MD(gentity_t* ent, trace_t* trace, const int hit_loc
 		trace->plane.normal[1] = -ent->s.pos.trDelta[1];
 		trace->plane.normal[2] = -ent->s.pos.trDelta[2];
 		VectorNormalize(trace->plane.normal);
+	}
+
+	if (G_FourArmSpinTurnsBolt(other, ent))
+	{
+		G_ReflectMissile_JKA(other, ent, trace->plane.normal);
+		G_MissileBounceEffect(ent, trace->endpos, trace->plane.normal, qfalse);
+		return; // (2026-12-26) General Grievous' held spin with four sabers
 	}
 
 	if (ent->owner && (other->takedamage || other->client))
@@ -2953,7 +2965,7 @@ static void G_MissileImpact_MD(gentity_t* ent, trace_t* trace, const int hit_loc
 				|| g_spskill->integer <= 0 //on easy, it reflects all shots
 				|| g_spskill->integer == 1 && ent->s.weapon != WP_FLECHETTE && ent->s.weapon != WP_DEMP2
 				//on medium it won't reflect flechette or demp shots
-				|| g_spskill->integer == 2 && ent->s.weapon != WP_FLECHETTE && ent->s.weapon != WP_DEMP2 && ent->s.
+				|| g_spskill->integer >= 2 && ent->s.weapon != WP_FLECHETTE && ent->s.weapon != WP_DEMP2 && ent->s.
 				weapon != WP_BOWCASTER && ent->s.weapon != WP_REPEATER)
 				//on hard it won't reflect flechette, demp, repeater or bowcaster shots
 			{
@@ -3326,6 +3338,13 @@ static void G_MissileImpactJKA(gentity_t* ent, trace_t* trace, const int hit_loc
 		VectorNormalize(trace->plane.normal);
 	}
 
+	if (G_FourArmSpinTurnsBolt(other, ent))
+	{
+		G_ReflectMissile_JKA(other, ent, trace->plane.normal);
+		G_MissileBounceEffect(ent, trace->endpos, trace->plane.normal, qfalse);
+		return; // (2026-12-26) General Grievous' held spin with four sabers
+	}
+
 	if (ent->owner && (other->takedamage || other->client))
 	{
 		if (!ent->lastEnemy || ent->lastEnemy == ent->owner)
@@ -3477,7 +3496,7 @@ static void G_MissileImpactJKA(gentity_t* ent, trace_t* trace, const int hit_loc
 			|| g_spskill->integer <= 0 //on easy, it reflects all shots
 			|| g_spskill->integer == 1 && ent->s.weapon != WP_FLECHETTE && ent->s.weapon != WP_DEMP2
 			//on medium it won't reflect flechette or demp shots
-			|| g_spskill->integer == 2 && ent->s.weapon != WP_FLECHETTE && ent->s.weapon != WP_DEMP2 && ent->s.weapon
+			|| g_spskill->integer >= 2 && ent->s.weapon != WP_FLECHETTE && ent->s.weapon != WP_DEMP2 && ent->s.weapon
 			!= WP_BOWCASTER && ent->s.weapon != WP_REPEATER)
 			//on hard it won't reflect flechette, demp, repeater or bowcaster shots
 		{
@@ -3575,7 +3594,7 @@ static void G_MissileImpactJKA(gentity_t* ent, trace_t* trace, const int hit_loc
 			(g_spskill->integer == 1 &&
 				ent->s.weapon != WP_FLECHETTE &&
 				ent->s.weapon != WP_DEMP2) ||
-			(g_spskill->integer == 2 &&
+			(g_spskill->integer >= 2 &&
 				ent->s.weapon != WP_FLECHETTE &&
 				ent->s.weapon != WP_DEMP2 &&
 				ent->s.weapon != WP_BOWCASTER &&
@@ -4304,80 +4323,23 @@ void G_RunMissile(gentity_t* ent)
 		}
 		return;
 #else
-//
-// Computes full SP‑style hit‑location for MP.
-//
-static int G_ComputeHitLocation(const gentity_t* target, const vec3_t impact_point)
+// Where a bolt hit him, as SP's G_RunMissile finds it: the surface of his model. HL_NONE: G_PickPainAnim goes by his box
+static int G_BoltHitLocation(gentity_t* target, vec3_t impact_point)
 {
-	if (!target || !target->client)
+	int hit_loc = HL_NONE;
+
+	VectorCopy(impact_point, target->client->ps.lastHitLoc); // (for effects)
+	if (target->ghoul2 && target->client->g2LastSurfaceTime == level.time)
 	{
-		return HL_NONE;
-	}
+		char surface[MAX_QPATH] = { 0 };
 
-	// Store last hit location for effects
-	VectorCopy(impact_point, target->client->ps.lastHitLoc);
-
-	//
-	// Vertical fraction of impact inside bounding box
-	//
-	float top = target->r.currentOrigin[2] + target->r.maxs[2];
-	float bottom = target->r.currentOrigin[2] + target->r.mins[2];
-	float height = top - bottom;
-
-	float frac = 0.5f;
-	if (height > 0.01f)
-	{
-		frac = (impact_point[2] - bottom) / height;
-		if (frac < 0.0f) frac = 0.0f;
-		if (frac > 1.0f) frac = 1.0f;
-	}
-
-	//
-	// Left / right (Y axis)
-	//
-	qboolean right_side = (impact_point[1] >= target->r.currentOrigin[1]) ? qtrue : qfalse;
-
-	//
-	// Front / back (X axis)
-	//
-	qboolean front_side = (impact_point[0] >= target->r.currentOrigin[0]) ? qtrue : qfalse;
-
-	//
-	// FULL HIT‑LOCATION MAPPING
-	//
-	if (frac >= 0.85f)
-	{
-		return HL_HEAD;
-	}
-	else if (frac >= 0.60f)
-	{
-		// Shoulders / upper chest / upper back
-		if (front_side == qtrue)
+		trap->G2API_GetSurfaceName(target->ghoul2, target->client->g2LastSurfaceHit, target->client->g2LastSurfaceModel, surface);
+		if (surface[0])
 		{
-			return right_side ? HL_CHEST_RT : HL_CHEST_LT;
-		}
-		else
-		{
-			return right_side ? HL_BACK_RT : HL_BACK_LT;
+			G_GetHitLocFromSurfName(target, surface, &hit_loc, impact_point, vec3_origin, vec3_origin, MOD_UNKNOWN);
 		}
 	}
-	else if (frac >= 0.40f)
-	{
-		// Chest / back center
-		return front_side ? HL_CHEST : HL_BACK;
-	}
-	else if (frac >= 0.25f)
-	{
-		return HL_WAIST;
-	}
-	else if (frac >= 0.15f)
-	{
-		return right_side ? HL_LEG_RT : HL_LEG_LT;
-	}
-	else
-	{
-		return right_side ? HL_FOOT_RT : HL_FOOT_LT;
-	}
+	return hit_loc;
 }
 
 /*
@@ -4419,7 +4381,9 @@ void NoghriGasCloudThink(gentity_t* self)
 
 	if (level.time - self->s.time <= NOGHRI_GAS_DAMAGE_TIME && NoghriGasBites())
 	{
-		G_RadiusDamage(self->r.currentOrigin, attacker, Q_irand(1, 4), self->splashRadius, NULL, self, MOD_GAS);
+		// (as SP: not the one who shot it, 2026-12-26)
+		G_RadiusDamage(self->r.currentOrigin, attacker, Q_irand(1, 4), self->splashRadius,
+			BG_MissionWeaponsSP() ? attacker : NULL, self, MOD_GAS);
 	}
 
 	if (level.time - self->s.time > NOGHRI_GAS_LIFE)
@@ -4429,6 +4393,68 @@ void NoghriGasCloudThink(gentity_t* self)
 }
 
 extern void G_LimbBlast(const vec3_t origin, float radius, float strength); // g_combat.c (g_limbPhysics)
+
+// (2026-12-27) After somebody's armour or shield, or a forcefield, has thrown a shot back.
+// It goes on from outside his box: in MP it hits him at his skin, inside the box (in SP it stops at the side of the box), and
+// from there it hit him again in the next frame, from inside.
+// Missions, as SP's G_BounceMissile ("now you can damage the guy you came from"): from now on it is nobody's shot.
+static void G_ShotThrownBack(gentity_t* ent, const gentity_t* other)
+{
+	if (other->s.number < ENTITYNUM_WORLD && !other->r.bmodel)
+	{
+		vec3_t dir = { 0 };
+		float way = 512.0f;
+
+		VectorCopy(ent->s.pos.trDelta, dir);
+		VectorNormalize(dir);
+		for (int i = 0; i < 3; i++)
+		{
+			if (dir[i] != 0.0f)
+			{
+				const float side = dir[i] > 0.0f ? other->r.absmax[i] : other->r.absmin[i];
+				const float left = (side - ent->r.currentOrigin[i]) / dir[i];
+
+				if (left < way)
+				{
+					way = left;
+				}
+			}
+		}
+
+		if (way > 0.0f)
+		{
+			vec3_t outside = { 0 };
+			trace_t tr = { 0 };
+
+			VectorMA(ent->r.currentOrigin, way + 32.0f, dir, outside); // (a bit further: he may run after it)
+			trap->Trace(&tr, ent->r.currentOrigin, ent->r.mins, ent->r.maxs, outside, other->s.number, ent->clipmask, qfalse, 0, 0);
+			VectorCopy(tr.endpos, ent->r.currentOrigin);
+			VectorCopy(tr.endpos, ent->s.pos.trBase);
+		}
+	}
+
+	if (level.gametype == GT_SINGLE_PLAYER && ent->s.weapon != WP_SABER && ent->s.weapon != WP_THERMAL
+		&& ent->s.weapon != G2_MODEL_PART)
+	{
+		ent->r.ownerNum = ENTITYNUM_WORLD;
+	}
+}
+
+// Missions: a shot thrown back by a shield or a forcefield, as in SP's G_MissileImpact: off the place it hit, with the deflect
+// effect. (Nobody notices the shooter by the place where it hit: SP has let him go before it asks for him.)
+static void G_MissionBounce(gentity_t* ent, trace_t* trace)
+{
+	int bounces = ent->bounceCount;
+	if (bounces > 0 && !--bounces)
+	{
+		ent->flags &= ~(FL_BOUNCE | FL_BOUNCE_HALF);
+	}
+	G_BounceMissile(ent, trace);
+	ent->bounceCount = bounces; // (SP counts a bounce once; G_BounceMissile would count this one again)
+
+	G_MissileBounceEffect(ent, trace->endpos, trace->plane.normal, trace->entityNum == ENTITYNUM_WORLD);
+	G_ShotThrownBack(ent, &g_entities[trace->entityNum]);
+}
 
 qboolean G_MissileImpact(gentity_t* ent, trace_t* trace)
 {
@@ -4442,6 +4468,13 @@ qboolean G_MissileImpact(gentity_t* ent, trace_t* trace)
 	qboolean bounce =
 		((!other->takedamage && (ent->flags & (FL_BOUNCE | FL_BOUNCE_HALF))) ||
 			((trace->surfaceFlags & SURF_FORCEFIELD) || (other->flags & FL_SHIELDED)));
+
+	if (VectorCompare(trace->plane.normal, vec3_origin))
+	{
+		//model moved into missile in flight probably... (as SP)
+		VectorNegate(ent->s.pos.trDelta, trace->plane.normal);
+		VectorNormalize(trace->plane.normal);
+	}
 
 	//
 	// Generic bounce for grenades / bouncing missiles
@@ -4473,6 +4506,14 @@ qboolean G_MissileImpact(gentity_t* ent, trace_t* trace)
 		return qtrue;
 	}
 
+	if (G_FourArmSpinTurnsBolt(other, ent))
+	{
+		AngleVectors(other->client->ps.viewangles, fwd, NULL, NULL);
+		g_manual_block_missile(other, ent, fwd);
+		G_MissileBounceEffect(ent, ent->r.currentOrigin, fwd, qfalse);
+		return qtrue; // (2026-12-26) General Grievous' held spin with four sabers
+	}
+
 	//
 	// Knocked‑away saber handling
 	//
@@ -4495,7 +4536,7 @@ qboolean G_MissileImpact(gentity_t* ent, trace_t* trace)
 	}
 
 	// Missions (2026-12-10): as SP's G_MissileImpact, every shot without splash bounces off a forcefield surface, with
-	// SP's deflect effect and the alert - however often it has bounced already. The MP block below lets a shot bounce
+	// SP's deflect effect - however often it has bounced already. The MP block below lets a shot bounce
 	// only while its bounce count lasts (a bolt 8 times) and shows nothing, so the bolts went back unseen from the
 	// shields of kejim_post's computer columns (textures/kejim/redfield1, surfaceparm forcefield) and burst at the
 	// ninth one. Not the heavy weapons, not the DEMP2 or the noghri stick, as in SP.
@@ -4507,19 +4548,7 @@ qboolean G_MissileImpact(gentity_t* ent, trace_t* trace)
 		ent->s.weapon != WP_DEMP2 &&
 		ent->s.weapon != WP_NOGHRI_STICK)
 	{
-		int bounces = ent->bounceCount;
-		if (bounces > 0 && !--bounces)
-		{
-			ent->flags &= ~(FL_BOUNCE | FL_BOUNCE_HALF);
-		}
-		G_BounceMissile(ent, trace);
-		ent->bounceCount = bounces; // (SP counts a bounce once; G_BounceMissile would count this one again)
-
-		if (G_BoltShooter(ent))
-		{
-			G_MissileAddAlerts(ent);
-		}
-		G_MissileBounceEffect(ent, trace->endpos, trace->plane.normal, trace->entityNum == ENTITYNUM_WORLD);
+		G_MissionBounce(ent, trace);
 		return qtrue;
 	}
 
@@ -4616,6 +4645,44 @@ qboolean G_MissileImpact(gentity_t* ent, trace_t* trace)
 		boba_fett = qfalse;
 	}
 
+	const qboolean armour = (beskar || boba_fett) &&
+		other->health > 0 &&
+		!PM_PainAnim(other->client->ps.torsoAnim) &&
+		!BG_InDeathAnim(other->client->ps.torsoAnim) &&
+		!PM_InKataAnim(other->client->ps.legsAnim) &&
+		!PM_InKataAnim(other->client->ps.torsoAnim) &&
+		!PM_InKnockDown(&other->client->ps) &&
+		!WP_DoingForcedAnimationForForcePowers(other);
+
+	//
+	// Missions (2026-12-27): as SP's G_MissileImpact. Whoever is shielded (Palpatine, an AT-ST, a maglock) throws a shot
+	// without splash back off the place it hit, and notices who fired it. Below MP turns it by his view, as if he blocked it
+	// with a saber. Not the heavy guns, the DEMP2 and the noghri stick; if his armour turns the shot, that comes first
+	//
+	if (level.gametype == GT_SINGLE_PLAYER &&
+		(other->flags & FL_SHIELDED) &&
+		!armour &&
+		!ent->splashDamage &&
+		!ent->splashRadius &&
+		!(ent->dflags & DAMAGE_HEAVY_WEAP_CLASS) &&
+		ent->s.weapon != WP_DEMP2 &&
+		ent->s.weapon != WP_NOGHRI_STICK &&
+		ent->s.weapon != WP_SABER &&
+		ent->s.weapon != G2_MODEL_PART &&
+		ent->s.weapon != WP_EMPLACED_GUN && // (these guns' shots have no heavy flag in MP)
+		ent->s.weapon != WP_TURRET &&
+		ent->methodOfDeath != MOD_TURBLAST &&
+		ent->methodOfDeath != MOD_VEHICLE &&
+		G_BoltShooter(ent))
+	{
+		if (other->NPC && other->health > 0)
+		{
+			NPC_PainBy(other, G_BoltShooter(ent), 0, MOD_UNKNOWN);
+		}
+		G_MissionBounce(ent, trace);
+		return qtrue;
+	}
+
 	//
 	// Targets that only take damage from heavy weapons
 	//
@@ -4656,8 +4723,10 @@ qboolean G_MissileImpact(gentity_t* ent, trace_t* trace)
 	// Shielded targets (non‑heavy, non‑explosive types)
 	//
 	if ((other->flags & FL_SHIELDED) &&
-		// (2026-12-23) as SP: a DEMP2 shot never bounces, it takes the assassin droid's shield down
-		!(ent->s.weapon == WP_DEMP2 && other->client && other->client->NPC_class == CLASS_ASSASSIN_DROID) &&
+		!(armour && level.gametype == GT_SINGLE_PLAYER) && // (his armour comes first, as in SP)
+		// (2026-12-23) as SP: a DEMP2 shot never bounces, it takes the assassin droid's shield down (in a mission nobody's)
+		!(ent->s.weapon == WP_DEMP2 && (level.gametype == GT_SINGLE_PLAYER ||
+			(other->client && other->client->NPC_class == CLASS_ASSASSIN_DROID))) &&
 		ent->s.weapon != WP_ROCKET_LAUNCHER &&
 		ent->s.weapon != WP_THERMAL &&
 		ent->s.weapon != WP_TRIP_MINE &&
@@ -4688,14 +4757,7 @@ qboolean G_MissileImpact(gentity_t* ent, trace_t* trace)
 	//
 	// Beskar / Boba Fett bounce handling
 	//
-	if ((beskar || boba_fett) &&
-		other->health > 0 &&
-		!PM_PainAnim(other->client->ps.torsoAnim) &&
-		!BG_InDeathAnim(other->client->ps.torsoAnim) &&
-		!PM_InKataAnim(other->client->ps.legsAnim) &&
-		!PM_InKataAnim(other->client->ps.torsoAnim) &&
-		!PM_InKnockDown(&other->client->ps) &&
-		!WP_DoingForcedAnimationForForcePowers(other))
+	if (armour)
 	{
 		bounce = qfalse;
 
@@ -4730,17 +4792,20 @@ qboolean G_MissileImpact(gentity_t* ent, trace_t* trace)
 			}
 		}
 
-		if (G_BoltShooter(ent))
+		if (level.gametype != GT_SINGLE_PLAYER && G_BoltShooter(ent)) // (not in SP: see G_MissionBounce)
 		{
 			G_MissileAddAlerts(ent);
 		}
 
 		G_MissileBounceBeskarEffect(ent,
 			ent->r.currentOrigin,
-			fwd,
+			trace->plane.normal,
 			(trace->entityNum == ENTITYNUM_WORLD));
+		G_ShotThrownBack(ent, other);
 
-		return qfalse;
+		// (2026-12-27) not qfalse: that means "he dodged it" and puts the shot on his other side (G_RunMissile), so it came back
+		// into him from behind and hurt him
+		return qtrue;
 	}
 
 	//
@@ -4762,10 +4827,11 @@ qboolean G_MissileImpact(gentity_t* ent, trace_t* trace)
 
 		G_MissileBounceBeskarEffect(ent,
 			ent->r.currentOrigin,
-			fwd,
+			trace->plane.normal,
 			(trace->entityNum == ENTITYNUM_WORLD));
+		G_ShotThrownBack(ent, other);
 
-		return qfalse;
+		return qtrue; // (as above)
 	}
 
 	//
@@ -4996,13 +5062,15 @@ qboolean G_MissileImpact(gentity_t* ent, trace_t* trace)
 						npc_class == CLASS_GONK ||
 						npc_class == CLASS_R2D2 ||
 						npc_class == CLASS_R5D2 ||
-						npc_class == CLASS_REMOTE ||
 						npc_class == CLASS_MARK1 ||
 						npc_class == CLASS_MARK2 ||
 						npc_class == CLASS_PROTOCOL ||
 						npc_class == CLASS_INTERROGATOR ||
 						npc_class == CLASS_ATST ||
-						npc_class == CLASS_SENTRY);
+						npc_class == CLASS_SENTRY ||
+						npc_class == CLASS_OBJECT ||
+						npc_class == CLASS_ASSASSIN_DROID ||
+						npc_class == CLASS_SABER_DROID);
 
 				qboolean is_bot_droid =
 					(bot_class == BCLASS_BATTLEDROID ||
@@ -5030,7 +5098,7 @@ qboolean G_MissileImpact(gentity_t* ent, trace_t* trace)
 				boba_fett == qfalse &&
 				other->health > 0 &&
 				is_knocked_saber == qfalse &&
-				other->s.eType != ET_NPC && // prevents vehicle anim corruption
+				other->client->NPC_class != CLASS_VEHICLE && // (no figure: the clip would spoil its own)
 				!BG_InDeathAnim(other->client->ps.torsoAnim) &&
 				!PM_PainAnim(other->client->ps.torsoAnim) &&
 				!PM_InKataAnim(other->client->ps.legsAnim) &&
@@ -5073,7 +5141,7 @@ qboolean G_MissileImpact(gentity_t* ent, trace_t* trace)
 								VectorCopy(ent->r.currentOrigin, impact_point);
 							}
 
-							int hit_loc = G_ComputeHitLocation(other, impact_point);
+							const int hit_loc = G_BoltHitLocation(other, impact_point);
 
 							pain_anim = G_PickPainAnim(other, impact_point, hit_loc);
 
@@ -5086,8 +5154,8 @@ qboolean G_MissileImpact(gentity_t* ent, trace_t* trace)
 							if (pain_anim >= 0) // (-1: none for this hit)
 							{
 								G_SetAnim(other, NULL, parts, pain_anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
-								other->client->ps.torsoTimer = 400;
 							}
+							other->client->ps.torsoTimer = 400; // (as SP: also without a clip)
 						}
 						other->client->painCooldownTime = level.time + 2000;// 2 second cooldown on pain anims
 					}
@@ -5254,12 +5322,14 @@ killProj:
 
 			if (other->takedamage && other->client)
 			{
-				other->client->stunDamage = 40;
-				other->client->stunTime = level.time + 1000;
+				const qboolean as_sp = BG_MissionWeaponsSP(); // in missions as SP: half as much, sooner, sparks for longer
+
+				other->client->stunDamage = as_sp ? 20 : 40;
+				other->client->stunTime = level.time + (as_sp ? 500 : 1000);
 
 				if (other->client->ps.electrifyTime < level.time + 100)
 				{
-					other->client->ps.electrifyTime = level.time + 4000;
+					other->client->ps.electrifyTime = level.time + (as_sp ? 6000 : 4000);
 				}
 
 				vec3_t dummy = { 0 };
@@ -5363,6 +5433,12 @@ killProj:
 			ent,
 			ent->splashMethodOfDeath);
 		g_clothBlastByCgame = qfalse;
+		// The blast leaves out what the shot itself hit, that one has had its damage. If it is a thing (a box that was pushed
+		// before), it is thrown all the same, as the boxes that still are a part of the map (2026-12-27)
+		if (ent->splashMethodOfDeath != MOD_GAS)
+		{
+			G_ThingBlast(other, trace->endpos, (float)ent->splashDamage);
+		}
 		if (splashHit)
 		{
 			gentity_t* splashOwner = G_GetEntitySafe(ent->r.ownerNum);
@@ -5897,18 +5973,18 @@ static void WP_BoltBlockPose(gentity_t* blocker, gentity_t* bolt, const qboolean
 #else
 		else if (!keep_swing)
 		{
-			WP_SaberBouncedSaberDirection(blocker, bolt->r.currentOrigin, qtrue); // SP WP_SaberBounceDirection
+			WP_SaberBounceDirection(blocker, bolt->r.currentOrigin, qfalse);
 		}
 	}
 	else if (!keep_swing)
 	{
 		if (to_crosshair)
 		{
-			WP_SaberBlockBolt(blocker, bolt->r.currentOrigin, qtrue); // SP WP_SaberBlockBolt_AMD: saber block poses
+			WP_SaberBlockBolt_AMD(blocker, bolt->r.currentOrigin, qfalse); // saber block poses
 		}
 		else
 		{
-			WP_SaberBlockBolt_MD(blocker, bolt->r.currentOrigin, qtrue); // SP: bolt block / NPC poses
+			WP_SaberBlockBolt_MD(blocker, bolt->r.currentOrigin, qfalse); // bolt block / NPC poses
 		}
 	}
 }
@@ -6718,6 +6794,33 @@ void WP_HandleBoltBlock(gentity_t* player, gentity_t* bolt, vec3_t forward)
 	}
 }
 
+// The pose goes by where the bolt meets SP's box, 16 units to each side. A player's in MP has 8, there nearly every bolt came
+// "from the side". So it goes back along its flight (of length 1 here), and flies off from there too.
+static void WP_BoltBackToSPBox(const gentity_t* blocker, gentity_t* bolt)
+{
+	float back = Distance(bolt->s.pos.trBase, bolt->r.currentOrigin); // (not behind the gun)
+
+	for (int i = 0; i < 3; i++)
+	{
+		const float dir = bolt->s.pos.trDelta[i];
+
+		if (dir != 0.0f)
+		{
+			const float side = i == 2 ? (dir > 0.0f ? blocker->r.mins[2] : blocker->r.maxs[2]) : dir > 0.0f ? -16.0f : 16.0f;
+			const float way = (bolt->r.currentOrigin[i] - blocker->r.currentOrigin[i] - side) / dir;
+
+			if (way < back)
+			{
+				back = way;
+			}
+		}
+	}
+	if (back > 0.0f)
+	{
+		VectorMA(bolt->r.currentOrigin, -back, bolt->s.pos.trDelta, bolt->r.currentOrigin);
+	}
+}
+
 // A saber blocks a bolt (block points), as SP (g_missile.cpp wp_handle_bolt_block_sje_blockpoints) 2026-12-14: holding
 // block sends it at the crosshair; block + attack, and an NPC's block, at an enemy's chest (the enemy, the closest enemy
 // in front, else the shooter); anything else only glances off the blade - a player's toward his crosshair, an NPC's
@@ -6760,6 +6863,7 @@ void WP_HandleBoltBlock(gentity_t* bolt, gentity_t* player, trace_t* trace, vec3
 
 	// Save the original speed
 	const float speed = VectorNormalize(bolt->s.pos.trDelta);
+	WP_BoltBackToSPBox(player, bolt);
 
 	// Aim forward from the blocker
 	AngleVectors(player->client->ps.viewangles, forward, NULL, NULL);

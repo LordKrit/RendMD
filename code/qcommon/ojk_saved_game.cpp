@@ -752,7 +752,14 @@ namespace ojk
 			error_message_ = "Generic error.";
 		}
 
-		error_message_ = "SG: " + error_message_;
+		if (error_message_ == "Not enough data." || error_message_ == "Not all expected data read.")
+		{	// (2026-12-26) the save is from an older or newer build whose data has another size. The player reads this in the main menu's error window
+			error_message_ = "This saved game was made with a different version of the game and can't be loaded any more. Please start the mission again.";
+		}
+		else
+		{
+			error_message_ = "SG: " + error_message_;
+		}
 
 		Com_Error(
 			ERR_DROP,

@@ -105,32 +105,22 @@ static float STEER_Truncate(vec3_t v, const float maxLen)
 	return len;
 }
 
-// a move trace of the actor's box (lifted by a step) to pos: qtrue = clear
-static qboolean STEER_MoveTrace(const gentity_t* actor, const vec3_t pos)
+// SP MoveTrace: a move trace of the actor's box (lifted by a step) to pos, also against "do not enter" brushes unless he
+// stands in one: qtrue = clear. ignoreAllEnts: nobody who stands in the way or at the goal counts (he is steered round)
+static qboolean STEER_MoveTrace(const gentity_t* actor, const vec3_t pos, const qboolean ignoreAllEnts)
 {
+	const int contents = ignoreAllEnts ? MASK_NPCSOLID & ~CONTENTS_BODY : MASK_NPCSOLID;
 	vec3_t mins = { 0 };
+
 	VectorCopy(actor->r.mins, mins);
 	mins[2] += STEPSIZE;
 	trap->Trace(&steerMoveTrace, actor->r.currentOrigin, mins, actor->r.maxs, pos, actor->s.number,
-		actor->clipmask & ~CONTENTS_BODY, qfalse, 0, 0);
+		contents | CONTENTS_BOTCLIP, qfalse, 0, 0);
 	if (steerMoveTrace.allsolid || steerMoveTrace.startsolid)
 	{
-		steerMoveTrace.fraction = 0.0f;
-		return qfalse;
+		trap->Trace(&steerMoveTrace, actor->r.currentOrigin, mins, actor->r.maxs, pos, actor->s.number, contents, qfalse, 0, 0);
 	}
-	if (steerMoveTrace.fraction < 1.0f)
-	{
-		// something in the way: a client counts (the AI steers round it), and so does the world
-		trace_t clients = { 0 };
-		trap->Trace(&clients, actor->r.currentOrigin, mins, actor->r.maxs, pos, actor->s.number, actor->clipmask, qfalse, 0,
-			0);
-		steerMoveTrace = clients;
-		return qfalse;
-	}
-	// the world is clear, now the clients
-	trap->Trace(&steerMoveTrace, actor->r.currentOrigin, mins, actor->r.maxs, pos, actor->s.number, actor->clipmask,
-		qfalse, 0, 0);
-	return steerMoveTrace.fraction >= 1.0f && !steerMoveTrace.startsolid ? qtrue : qfalse;
+	return !steerMoveTrace.allsolid && !steerMoveTrace.startsolid && steerMoveTrace.fraction >= 1.0f ? qtrue : qfalse;
 }
 
 // SP: moveType MT_FLYSWIM. Here whoever takes off with a jetpack has only the flag
@@ -320,6 +310,18 @@ float STEER_Stop(gentity_t* actor)
 	return 0.0f;
 }
 
+// SP STEER::Blocked: he cannot get there (NPCAI_BLOCKED, from STEER_DeActivate)
+void STEER_Blocked(const gentity_t* actor, const vec3_t pos)
+{
+	if (STEER_Active(actor))
+	{
+		steerUser_t* su = &steerUsers[actor->s.number];
+
+		su->blocked = qtrue;
+		VectorCopy(pos, su->blockedPosition);
+	}
+}
+
 float STEER_Seek(gentity_t* actor, const vec3_t pos, const float slowingDistance, const float weight,
 	const float desiredSpeed)
 {
@@ -484,7 +486,7 @@ float STEER_FollowLeader(gentity_t* actor, gentity_t* leader, const float dist)
 		VectorScale(leaderDir, -1.0f * (fabsf(dist) + su->radius), followPos);
 		VectorAdd(followPos, leader->r.currentOrigin, followPos);
 
-		STEER_MoveTrace(leader, followPos);
+		STEER_MoveTrace(leader, followPos, qtrue);
 		if (steerMoveTrace.fraction > 0.1f)
 		{
 			VectorMA(steerMoveTrace.endpos, su->radius, leaderDir, ld->followPos);
@@ -507,7 +509,7 @@ static qboolean STEER_TestCollision(gentity_t* actor, steerUser_t* su, const vec
 	const vec3_t projectPos, const qboolean side, const float weight)
 {
 	steerEntData_t* d = STEER_EntData(actor);
-	qboolean safe = STEER_MoveTrace(actor, projectPos);
+	qboolean safe = STEER_MoveTrace(actor, projectPos, qfalse);
 	const int contactNum = steerMoveTrace.entityNum;
 	vec3_t contactNormal = { 0 }, contactPoint = { 0 };
 
@@ -699,9 +701,15 @@ qboolean STEER_ReachedGoal(const gentity_t* actor, const vec3_t target, const fl
 		&& target[2] > actor->r.absmin[2] - 12.0f && target[2] < actor->r.absmax[2] + 12.0f ? qtrue : qfalse;
 }
 
-// SP SafeToGoTo, without SP's node safe radius: close enough, or a clear straight move (checked every 1.5 s, trusted 2 s)
-static qboolean STEER_SafeToGoTo(gentity_t* actor, const vec3_t targetPosition)
+// SP SafeToGoTo: close enough, next to the same point of SP's net (NPC_nav.c), or a clear straight move (checked every 1.5 s,
+// trusted 2 s)
+qboolean STEER_SafeToGoTo(gentity_t* actor, const gentity_t* target, const vec3_t targetPosition)
 {
+	if (NAV_NetReady())
+	{
+		return NAV_NetSafeToGoTo(actor, target, targetPosition);
+	}
+
 	const float dist = Distance(actor->r.currentOrigin, targetPosition);
 	if (dist < 110.0f && fabsf(targetPosition[2] - actor->r.currentOrigin[2]) < 50.0f)
 	{
@@ -716,7 +724,7 @@ static qboolean STEER_SafeToGoTo(gentity_t* actor, const vec3_t targetPosition)
 		if (TIMER_Done(actor, "SafeToGoToCHECK"))
 		{
 			TIMER_Set(actor, "SafeToGoToCHECK", 1500);
-			if (STEER_MoveTrace(actor, targetPosition))
+			if (STEER_MoveTrace(actor, targetPosition, qtrue))
 			{
 				TIMER_Set(actor, "SafeToGoToDURATION", 2000);
 				return qtrue;
@@ -737,7 +745,7 @@ qboolean STEER_GoToPos(gentity_t* actor, const vec3_t position, const float reac
 		STEER_Stop(actor);
 		return qtrue;
 	}
-	if (!STEER_SafeToGoTo(actor, position))
+	if (!STEER_SafeToGoTo(actor, NULL, position))
 	{
 		return qfalse;
 	}
@@ -765,7 +773,7 @@ qboolean STEER_GoToEnt(gentity_t* actor, const gentity_t* target, const float re
 		STEER_Stop(actor);
 		return qtrue;
 	}
-	if (!STEER_SafeToGoTo(actor, target->r.currentOrigin))
+	if (!STEER_SafeToGoTo(actor, target, target->r.currentOrigin))
 	{
 		return qfalse;
 	}
@@ -882,7 +890,8 @@ int NAV_ChooseFarthestNeighbor(gentity_t* actor, const vec3_t target, const floa
 	return best;
 }
 
-// SP NAV::GoTo: the way there along the waypoint graph, as a steering force. MP's NPC_MoveToGoal finds the direction (while
+// SP NAV::GoTo: the way there along the waypoint graph, as a steering force. SP's net has it (NPC_nav.c). On a map without one,
+// and for who can jump, MP's NPC_MoveToGoal finds the direction (while
 // he is being steered it only leaves it in lastPathAngles); its goal, the temp goal and its usercmd are put back as they
 // were (STEER_DeActivate makes the usercmd)
 qboolean NAV_GoToPos(gentity_t* actor, const vec3_t position, const float radius)
@@ -891,6 +900,17 @@ qboolean NAV_GoToPos(gentity_t* actor, const vec3_t position, const float radius
 	if (!STEER_Active(actor) || actor != NPCS.NPC || !NPCS.NPCInfo->tempGoal)
 	{
 		return qfalse;
+	}
+	if (NAV_NetUses(actor) && !(actor->NPC->scriptFlags & SCF_NAV_CAN_JUMP))
+	{
+		float slowing = 0.0f;
+
+		if (NAV_NetGoTo(actor, NULL, position, pos, &slowing))
+		{
+			STEER_Seek(actor, pos, slowing, 1.0f, 0.0f);
+			STEER_AvoidCollisions(actor, actor->client->leader);
+			return qtrue;
+		}
 	}
 	gentity_t* tempGoal = NPCS.NPCInfo->tempGoal;
 	gentity_t* savedGoal = NPCS.NPCInfo->goalEntity;

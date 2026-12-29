@@ -659,9 +659,8 @@ static constexpr charMD_t charMD[] = {
 	{ "Durge",							"[The Clone Wars]",						"",				"md_durge",						"durge",				"model_default",				"menu_wp_rocket_launcher",	"",						"",				"",			0,		0,		ERA_SEPARATIST,		TORSO_WEAPONREST3,					BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/durge/misc/taunt1.mp3",				"",		1.0f,	"@MD_CHAR_DESC_DURGE",						qfalse },
 	{ "Durge",							"[The Clone Wars - Jetpack]",			"",				"md_durge_jetpack",				"durge",				"model_jetpack",				"menu_wp_rocket_launcher",	"",						"",				"",			0,		0,		ERA_SEPARATIST,		TORSO_WEAPONREST3,					BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/durge/misc/taunt1.mp3",				"",		1.0f,	"@MD_CHAR_DESC_DURGE",						 qtrue },
 	{ "Embo",							"[The Clone Wars]",						"",				"md_embo",						"embo",					"model_default",				"menu_wp_bowcaster",		"",						"",				"",			0,		0,		ERA_SEPARATIST,		TORSO_WEAPONREST3,					BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/embo/misc/taunt2.mp3",					"",		1.0f,	"@MD_CHAR_DESC_EMBO",						qfalse },
-	{ "General Grievous",				"[Episode III]",						"",				"md_grievous",					"grievous",				"model_default",				"single_1",					"single_1",				"blue",			"green",	6,		64,		ERA_SEPARATIST,		BOTH_SABERDUAL_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/grievous_bf2/misc/taunt1.mp3",			"",		1.0f,	"@MD_CHAR_DESC_GENERAL_GRIEVOUS",			qfalse },
-	{ "General Grievous",				"[Episode III - Robed]",				"",				"md_grievous_robed",			"grievous",				"model_cape",					"single_1",					"single_1",				"blue",			"green",	6,		64,		ERA_SEPARATIST,		BOTH_SABERDUAL_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/grievous_bf2/misc/taunt1.mp3",			"",		1.0f,	"@MD_CHAR_DESC_GENERAL_GRIEVOUS",			 qtrue },
-	{ "General Grievous",				"[Episode III - Four Arms]",			"",				"md_grievous4",					"grievous4",			"model_default",				"greeveeb4",				"greeveeg4",			"blue",			"green",	6,		64,		ERA_SEPARATIST,		BOTH_SABERDUAL_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/grievous_bf2/misc/taunt1.mp3",			"",		1.0f,	"@MD_CHAR_DESC_GENERAL_GRIEVOUS",			 qtrue },
+	{ "General Grievous",				"[Episode III]",						"",				"md_grievous",					"grievous_fa",			"model_nocape",				"single_1",					"single_1",				"blue",			"green",	6,		64,		ERA_SEPARATIST,		BOTH_SABERDUAL_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/grievous_bf2/misc/taunt1.mp3",			"",		1.0f,	"@MD_CHAR_DESC_GENERAL_GRIEVOUS",			qfalse },
+	{ "General Grievous",				"[Episode III - Robed]",				"",				"md_grievous_robed",			"grievous_fa",			"model_default",				"single_1",					"single_1",				"blue",			"green",	6,		64,		ERA_SEPARATIST,		BOTH_SABERDUAL_STANCE_JKA,			BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/grievous_bf2/misc/taunt1.mp3",			"",		1.0f,	"@MD_CHAR_DESC_GENERAL_GRIEVOUS",			 qtrue },
 	{ "Hondo Ohnaka",					"[The Clone Wars]",						"",				"md_hondo",						"hondo",				"model_default",				"menu_wp_blaster_pistol",	"",						"",				"",			0,		0,		ERA_SEPARATIST,		TORSO_WEAPONREST2,					BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/hondo/misc/taunt2.mp3"		,			"",		1.0f,	"@MD_CHAR_DESC_HONDO_OHNAKA",				qfalse },
 	{ "Jango Fett",						"[Episode II]",							"",				"md_jango",						"jangofett",			"model_default",				"menu_wp_jango",			"",						"",				"",			0,		0,		ERA_SEPARATIST,		TORSO_WEAPONREST2,					BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/jango_bf2/misc/anger2.mp3",			"",		1.0f,	"@MD_CHAR_DESC_JANGO_FETT",					qfalse },
 	{ "Jango Fett",						"[Episode II - Geonosis]",				"",				"md_jango_geo",					"jangofett",			"model_jetpack2",				"menu_wp_jango",			"",						"",				"",			0,		0,		ERA_SEPARATIST,		TORSO_WEAPONREST2,					BOTH_PAIN1,			BOTH_PAIN2,			"sound/chars/jango_bf2/misc/anger2.mp3",			"",		1.0f,	"@MD_CHAR_DESC_JANGO_FETT",					 qtrue },
@@ -2496,7 +2495,7 @@ static int MD_SelectAnimation(const int index)
 	trap->FS_Close(f);
 	MD_GlmAnimName(buf, got, animName, sizeof animName);
 
-	const int style = MD_StyleForAnimSet(animName);
+	const int style = MD_StyleForModel(charMD[index].model, animName);
 	char* slash = strrchr(animName, '/');
 	if (!style || !slash)
 	{
@@ -10357,7 +10356,10 @@ void UI_UpdateCharacterSkin(void)
 
 	if (!item)
 	{
-		Com_Error(ERR_FATAL, "UI_UpdateCharacterSkin: Could not find item (character) in menu (%s)", menu->window.name);
+		// (2026-12-26) the focused page has no such preview (a script of the page before it can still run): nothing to
+		// show. It was a fatal error and ended the game ("uimenu welcomeMenu" in SP's main menu)
+		Com_Printf(S_COLOR_YELLOW "UI_UpdateCharacterSkin: no item (character) in menu (%s)\n", menu->window.name);
+		return;
 	}
 
 	if (!Q_stricmp(menu->window.name, "ingamecharacter"))
@@ -10406,6 +10408,11 @@ static void MD_ShowPlayerModel(void)
 	{
 		return;
 	}
+
+	// The figure is drawn with ui_char_color_*, so give it the player's saved tint
+	trap->Cvar_Set("ui_char_color_red", UI_Cvar_VariableString("char_color_red"));
+	trap->Cvar_Set("ui_char_color_green", UI_Cvar_VariableString("char_color_green"));
+	trap->Cvar_Set("ui_char_color_blue", UI_Cvar_VariableString("char_color_blue"));
 
 	ItemParse_model_g2anim_go(item, ui_char_anim.string);
 	Com_sprintf(path, sizeof path, "models/players/%s/model.glm", model);
@@ -10884,7 +10891,10 @@ static void UI_UpdateCharacter(qboolean changedModel)
 
 	if (!item)
 	{
-		Com_Error(ERR_FATAL, "UI_UpdateCharacter: Could not find item (character) in menu (%s)", menu->window.name);
+		// (2026-12-26) the focused page has no such preview (a script of the page before it can still run): nothing to
+		// show. It was a fatal error and ended the game ("uimenu welcomeMenu" in SP's main menu)
+		Com_Printf(S_COLOR_YELLOW "UI_UpdateCharacter: no item (character) in menu (%s)\n", menu->window.name);
+		return;
 	}
 
 	if (!Q_stricmp(menu->window.name, "ingamecharacter"))
@@ -11258,6 +11268,209 @@ static void UI_ViewWeaponWheel(void);
 static void UI_ResetCharacterListBoxes(void);
 static void UI_Update(const char* name);
 static void UI_UpdateSaberType(void);
+
+// The admin menu's Spawn NPC and Spawn Vehicle panels (2026-12-27, dennis): two lists of names, read from this mod's own
+// files the first time a panel is opened: the NPC types of UI_NPC_FOLDER, and the vehicles of ext_data/vehicles that have
+// an NPC definition there (without one the server can't spawn them). "Find" shows only the names with that text in them.
+// The server checks the admin login and the room (NPC_AdminSpawn_f, NPC_spawn.c).
+#define UI_NPC_FOLDER "ext_data/MD_MP_NPC"
+#define MAX_SPAWN_NAMES 4096
+#define MAX_SPAWN_FILE 0x80000
+
+typedef struct spawnList_s
+{
+	int feeder;
+	const char* findCvar;
+	int count;
+	char names[MAX_SPAWN_NAMES][MAX_QPATH];
+	qboolean defined[MAX_SPAWN_NAMES]; // vehicles: there is an NPC definition of that name
+	int numShown;
+	int shown[MAX_SPAWN_NAMES];
+	qboolean built;
+	char find[MAX_QPATH];
+	char picked[MAX_QPATH];
+} spawnList_t;
+
+static spawnList_t spawnNPCs = { FEEDER_ADMIN_NPCS, "ui_adminFindNPC" };
+static spawnList_t spawnVehicles = { FEEDER_ADMIN_VEHICLES, "ui_adminFindVehicle" };
+
+static spawnList_t* UI_SpawnListFor(const int feeder)
+{
+	return feeder == FEEDER_ADMIN_NPCS ? &spawnNPCs : feeder == FEEDER_ADMIN_VEHICLES ? &spawnVehicles : NULL;
+}
+
+static int UI_SpawnNameIndex(const spawnList_t* list, const char* name)
+{
+	for (int i = 0; i < list->count; i++)
+	{
+		if (!Q_stricmp(list->names[i], name))
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+
+static void UI_SpawnNameAdd(spawnList_t* list, const char* name)
+{
+	if (list->count < MAX_SPAWN_NAMES && strlen(name) < MAX_QPATH && !strpbrk(name, ";\"%")
+		&& UI_SpawnNameIndex(list, name) < 0)
+	{
+		Q_strncpyz(list->names[list->count++], name, sizeof list->names[0]);
+	}
+}
+
+static int QDECL UI_SpawnNameCompare(const void* a, const void* b)
+{
+	return Q_stricmp((const char*)a, (const char*)b);
+}
+
+// every "name { ... }" of the folder's files
+static void UI_SpawnNamesRead(const char* folder, const char* extension, char* buffer, const qboolean vehicles)
+{
+	static char files[0x8000];
+	const char* file = files;
+	const int numFiles = trap->FS_GetFileList(folder, extension, files, sizeof files);
+
+	if (!buffer)
+	{
+		return;
+	}
+	for (int i = 0; i < numFiles; i++, file += strlen(file) + 1)
+	{
+		fileHandle_t f = 0;
+		const int len = trap->FS_Open(va("%s/%s", folder, file), &f, FS_READ);
+
+		if (!f)
+		{
+			continue;
+		}
+		if (len <= 0 || len >= MAX_SPAWN_FILE)
+		{
+			trap->FS_Close(f);
+			continue;
+		}
+		trap->FS_Read(buffer, len, f);
+		buffer[len] = 0;
+		trap->FS_Close(f);
+
+		const char* p = buffer;
+		COM_BeginParseSession("UI_SpawnNamesRead");
+		while (p)
+		{
+			char name[MAX_TOKEN_CHARS] = { 0 };
+			qboolean vehicleClass = qfalse;
+			int depth = 0;
+
+			Q_strncpyz(name, COM_ParseExt(&p, qtrue), sizeof name);
+			if (!name[0])
+			{
+				break;
+			}
+			do
+			{
+				const char* token = COM_ParseExt(&p, qtrue);
+
+				if (!token[0])
+				{
+					break;
+				}
+				if (!strcmp(token, "{"))
+				{
+					depth++;
+				}
+				else if (!strcmp(token, "}"))
+				{
+					depth--;
+				}
+				else if (!Q_stricmp(token, "class"))
+				{
+					vehicleClass = !Q_stricmp(COM_ParseExt(&p, qfalse), "CLASS_VEHICLE") ? qtrue : qfalse;
+				}
+			} while (depth > 0 && p);
+
+			if (vehicles)
+			{
+				UI_SpawnNameAdd(&spawnVehicles, name);
+				continue;
+			}
+			const int vehicle = UI_SpawnNameIndex(&spawnVehicles, name);
+			if (vehicle >= 0)
+			{
+				spawnVehicles.defined[vehicle] = qtrue;
+			}
+			else if (!vehicleClass && Q_stricmp(name, "player") && Q_stricmp(name, "test") && Q_stricmp(name, "nullDriver"))
+			{
+				UI_SpawnNameAdd(&spawnNPCs, name);
+			}
+		}
+	}
+}
+
+static void UI_LoadSpawnNames(void)
+{
+	int kept = 0;
+
+	if (spawnNPCs.count)
+	{
+		return; // read already
+	}
+	char* buffer = (char*)malloc(MAX_SPAWN_FILE);
+	if (!buffer)
+	{
+		return;
+	}
+	spawnVehicles.count = 0;
+	memset(spawnVehicles.defined, 0, sizeof spawnVehicles.defined);
+	UI_SpawnNamesRead("ext_data/vehicles", ".veh", buffer, qtrue);
+	UI_SpawnNamesRead(UI_NPC_FOLDER, ".npc", buffer, qfalse);
+	free(buffer);
+
+	for (int i = 0; i < spawnVehicles.count; i++)
+	{
+		if (spawnVehicles.defined[i])
+		{
+			if (kept != i)
+			{
+				Q_strncpyz(spawnVehicles.names[kept], spawnVehicles.names[i], sizeof spawnVehicles.names[0]);
+			}
+			kept++;
+		}
+	}
+	spawnVehicles.count = kept;
+	qsort(spawnNPCs.names, spawnNPCs.count, sizeof spawnNPCs.names[0], UI_SpawnNameCompare);
+	qsort(spawnVehicles.names, spawnVehicles.count, sizeof spawnVehicles.names[0], UI_SpawnNameCompare);
+	spawnNPCs.built = spawnVehicles.built = qfalse;
+}
+
+// how many names the list shows; after a change of "Find" the list starts at its top again
+static int UI_SpawnListCount(spawnList_t* list)
+{
+	char find[MAX_QPATH] = { 0 };
+
+	trap->Cvar_VariableStringBuffer(list->findCvar, find, sizeof find);
+	if (!list->built || strcmp(find, list->find))
+	{
+		list->built = qtrue;
+		Q_strncpyz(list->find, find, sizeof list->find);
+		list->numShown = 0;
+		for (int i = 0; i < list->count; i++)
+		{
+			if (!find[0] || Q_stristr(list->names[i], find))
+			{
+				list->shown[list->numShown++] = i;
+			}
+		}
+		list->picked[0] = 0;
+		Menu_SetFeederSelection(NULL, list->feeder, 0, "ingame_admin"); // (picks the first one)
+	}
+	return list->numShown;
+}
+
+static const char* UI_SpawnListName(const spawnList_t* list, const int index)
+{
+	return index >= 0 && index < list->numShown ? list->names[list->shown[index]] : "";
+}
 
 static void UI_RunMenuScript(char** args)
 {
@@ -12926,6 +13139,20 @@ static void UI_RunMenuScript(char** args)
 			Q_strcat(line, sizeof line, "\n");
 			trap->Cmd_ExecuteText(EXEC_APPEND, line);
 		}
+		else if (Q_stricmp(name, "adminSpawnNames") == 0)
+		{
+			UI_LoadSpawnNames();
+		}
+		else if (Q_stricmp(name, "AdminMenuSpawnNPC") == 0 || Q_stricmp(name, "AdminMenuSpawnVehicle") == 0)
+		{
+			const qboolean vehicle = Q_stricmp(name, "AdminMenuSpawnVehicle") == 0 ? qtrue : qfalse;
+			spawnList_t* list = vehicle ? &spawnVehicles : &spawnNPCs;
+
+			if (UI_SpawnListCount(list) && list->picked[0])
+			{
+				trap->Cmd_ExecuteText(EXEC_APPEND, va("Adminnpc spawn %s\"%s\"\n", vehicle ? "vehicle " : "", list->picked));
+			}
+		}
 		else if (Q_stricmp(name, "AdminMenuSpawnHolocron") == 0)
 		{
 			char typeBuf[MAX_QPATH] = { 0 };
@@ -14007,6 +14234,9 @@ static int UI_FeederCount(float feederID)
 		return count;
 	case FEEDER_HOLOCRON_LIST:
 		return uiInfo.holocronCount;
+	case FEEDER_ADMIN_NPCS:
+	case FEEDER_ADMIN_VEHICLES:
+		return UI_SpawnListCount(UI_SpawnListFor((int)feederID));
 	default:;
 	}
 
@@ -14843,6 +15073,10 @@ static const char* UI_FeederItemText(float feederID, int index, int column,
 		}
 		return "";
 	}
+	else if (feederID == FEEDER_ADMIN_NPCS || feederID == FEEDER_ADMIN_VEHICLES)
+	{
+		return UI_SpawnListName(UI_SpawnListFor((int)feederID), index);
+	}
 
 	return "";
 }
@@ -15471,6 +15705,12 @@ qboolean UI_FeederSelection(float feederFloat, int index, itemDef_t* item)
 	{
 		uiInfo.holocronIndex = index;  // store the selection
 		trap->Cvar_Set("ui_selectedHolocron", uiInfo.holocronNames[index]);
+	}
+	else if (feederID == FEEDER_ADMIN_NPCS || feederID == FEEDER_ADMIN_VEHICLES)
+	{
+		spawnList_t* list = UI_SpawnListFor((int)feederID);
+
+		Q_strncpyz(list->picked, UI_SpawnListName(list, index), sizeof list->picked);
 	}
 	else if (feederID == FEEDER_SINGLE_SABER_HILTS || feederID == FEEDER_STAFF_SABER_HILTS)
 	{
@@ -16893,18 +17133,21 @@ static void UI_MissionCutscenesDefault(void)
 }
 
 /*
-The NPCs' difficulty (g_npcspskill) starts on medium now, as single player's mission menus do (2026-12-22). It was hard,
-and every profile holds that archived 2: taken out once. Any other value was chosen, and stays.
+The NPCs' difficulty (g_npcspskill) starts on the hardest now, 3, as everything about difficulty (2026-12-28). It was hard,
+and every old profile holds that archived 2 (or the 1 that this function put there until now): taken out once. Any other
+value was chosen, and stays.
 */
 static void UI_NPCSkillDefault(void)
 {
-	if (!trap->Cvar_VariableValue("ui_npcSkillDefault"))
+	const int seen = (int)trap->Cvar_VariableValue("ui_npcSkillDefault");
+
+	if (seen < 2)
 	{
-		if (trap->Cvar_VariableValue("g_npcspskill") == 2)
+		if ((int)trap->Cvar_VariableValue("g_npcspskill") == (seen ? 1 : 2))
 		{
-			trap->Cvar_Set("g_npcspskill", "1");
+			trap->Cvar_Set("g_npcspskill", "3");
 		}
-		trap->Cvar_Set("ui_npcSkillDefault", "1");
+		trap->Cvar_Set("ui_npcSkillDefault", "2");
 	}
 }
 static int Text_Height(const char* text, float scale, int i_menu_font);
@@ -16925,6 +17168,7 @@ static void UI_Init(qboolean inGameLoad)
 	uiInfo.languageCount = trap->SE_GetNumLanguages(); // this does a dir scan, so use carefully
 
 	uiInfo.inGameLoad = inGameLoad;
+	uiInfo.skillIndex = (int)numSkillLevels - 1; // (the Add Bot menu starts on the hardest, as every difficulty setting)
 
 	//initialize all these cvars to "0"
 	UI_SiegeSetCvarsForClass(NULL);
@@ -17533,8 +17777,8 @@ void UI_LoadMenus(const char* menuFile, const qboolean reset)
 #endif
 	Com_Printf("-----------------------------------------------------------------\n");
 	Com_Printf("-------------------------- Update 9.0 ---------------------------\n");
-	Com_Printf("--------------------- Build Date 25/12/2026 ---------------------\n");// build date
-	Com_Printf("--------------------------- Build 14 ----------------------------\n");
+	Com_Printf("--------------------- Build Date 28/12/2026 ---------------------\n");// build date
+	Com_Printf("--------------------------- Build 15 ----------------------------\n");
 	Com_Printf("-----------------------------------------------------------------\n");
 	Com_Printf("-------------------------- Lightsaber ---------------------------\n");
 	Com_Printf("---------- An elegant weapon for a more civilized age -----------\n");
@@ -22509,7 +22753,10 @@ static void UI_UpdateCharacterSkin()
 
 	if (!item)
 	{
-		Com_Error(ERR_FATAL, "UI_UpdateCharacterSkin: Could not find item (character) in menu (%s)", menu->window.name);
+		// (2026-12-26) the focused page has no such preview (a script of the page before it can still run): nothing to
+		// show. It was a fatal error and ended the game ("uimenu welcomeMenu" in SP's main menu)
+		Com_Printf(S_COLOR_YELLOW "UI_UpdateCharacterSkin: no item (character) in menu (%s)\n", menu->window.name);
+		return;
 	}
 
 #ifdef NEW_FEEDER
@@ -22654,7 +22901,7 @@ static void UI_PlayOwnPreviewAnim(itemDef_t* item, const char* model_path)
 	{
 		return;
 	}
-	const int own = MD_PreviewOwnAnim(model_ptr->g2anim, MD_StyleForAnimSet(anim_name),
+	const int own = MD_PreviewOwnAnim(model_ptr->g2anim, MD_StyleForModel(model_path, anim_name),
 		ui_knownAnimFileSets[anim_index].animations, animTable);
 	if (own != model_ptr->g2anim)
 	{
@@ -22683,7 +22930,10 @@ static void UI_UpdateCharacter(const qboolean changedModel)
 
 	if (!item)
 	{
-		Com_Error(ERR_FATAL, "UI_UpdateCharacter: Could not find item (character) in menu (%s)", menu->window.name);
+		// (2026-12-26) the focused page has no such preview (a script of the page before it can still run): nothing to
+		// show. It was a fatal error and ended the game ("uimenu welcomeMenu" in SP's main menu)
+		Com_Printf(S_COLOR_YELLOW "UI_UpdateCharacter: no item (character) in menu (%s)\n", menu->window.name);
+		return;
 	}
 
 #ifdef NEW_FEEDER // Animation
@@ -22797,18 +23047,16 @@ static void UI_UpdateSaberHilt(qboolean secondSaber)
 
 #ifdef SP_GAME
 	const auto item = Menu_FindItemByName(menu, itemName);
-
-	if (!item)
-	{
 #else
 	itemDef_t* item = Menu_FindItemByName(menu, itemName);
+#endif
 
 	if (!item)
 	{
-		// Tell the analyzer this call never returns
-		__assume(0);
-#endif
-		Com_Error(ERR_FATAL, "UI_UpdateSaberHilt: Could not find item (%s) in menu (%s)", itemName, menu->window.name);
+		// (2026-12-26) the focused page has no such preview (a script of the page before it can still run): nothing to
+		// show. It was a fatal error and ended the game ("uimenu welcomeMenu" in SP's main menu)
+		Com_Printf(S_COLOR_YELLOW "UI_UpdateSaberHilt: no item (%s) in menu (%s)\n", itemName, menu->window.name);
+		return;
 	}
 
 #ifdef SP_GAME

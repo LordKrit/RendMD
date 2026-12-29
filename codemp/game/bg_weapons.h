@@ -170,8 +170,9 @@ int BG_ThermalCookTime(int cook);
 void BG_MissionWeaponData(int sp);
 int BG_MissionWeaponsSP(void);
 // SP's numbers for the weapons, the Force and the moves, by the game type and the three settings (bg_pmove.c)
-extern int bg_spForce, bg_spMoves;
-void BG_SPNumbers(int gametype, int weapons, int force, int moves);
+extern int bg_spForce, bg_spMoves, bg_spSaber;
+float BG_PlayerHalfWidth(void);
+void BG_SPNumbers(int gametype, int weapons, int force, int moves, int saber);
 // Force speed and rage slow the world down in the player's own game (bg_pmove.c)
 extern float bg_worldScale;
 float BG_ForceMoveMod(int powers);

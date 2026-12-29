@@ -24,7 +24,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 //NPC_sounds.cpp
 
-#include "game/b_local.h"
+#include "game/g_npcshared.h"
 #include "game/Q3_Interface.h"
 #ifdef SP_GAME
 #include "game/teams.h"
@@ -55,11 +55,10 @@ void G_AddVoiceEvent(const gentity_t* self, const int event, const int speak_deb
 		return;
 	}
 
-#ifdef SP_GAME
 	if (self->client && self->client->NPC_class == CLASS_SABOTEUR)
 	{
 		if (self->client->ps.powerups[PW_CLOAKED]
-			|| self->client->ps.powerups[PW_UNCLOAKING] > level.time)
+			|| SHR_Uncloaking(self))
 		{
 			//I'm cloaked (or still decloaking), so don't talk and give away my position...
 			//don't make any combat voice noises, but still make pain and death sounds
@@ -75,7 +74,6 @@ void G_AddVoiceEvent(const gentity_t* self, const int event, const int speak_deb
 			}
 		}
 	}
-#endif
 
 	if (self->NPC->scriptFlags & SCF_NO_COMBAT_TALK && (event >= EV_ANGER1 && event <= EV_VICTORY3 || event >=
 		EV_CHASE1 && event <= EV_SUSPICIOUS5))

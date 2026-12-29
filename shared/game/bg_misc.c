@@ -683,7 +683,7 @@ int WeaponAttackAnim[WP_NUM_WEAPONS] =
 {
 	BOTH_ATTACK1, //WP_NONE, //(shouldn't happen)
 
-	BOTH_ATTACK3, //WP_STUN_BATON,
+	BOTH_ATTACK4, //WP_STUN_BATON,
 	BOTH_ATTACK3, //WP_MELEE,
 	BOTH_STAND2,  //WP_SABER, //(has its own handling)
 	BOTH_ATTACK2, //WP_BRYAR_PISTOL,
@@ -713,7 +713,7 @@ int WeaponAttackAnim[WP_NUM_WEAPONS] =
 	BOTH_ATTACK2,//WP_CLONEPISTOL,
 	BOTH_ATTACK4, //WP_DROIDEKA,
 	BOTH_ATTACK3, //WP_NOGHRI_STICK,
-	BOTH_ATTACK3, //WP_TUSKEN_RIFLE,
+	BOTH_ATTACK4, //WP_TUSKEN_RIFLE,
 	BOTH_ATTACK3, //WP_TUSKEN_STAFF,
 	BOTH_ATTACK4, //WP_WRIST_BLASTER, (SP: as the blaster)
 
@@ -5039,6 +5039,7 @@ void BG_PlayerStateToEntityState(playerState_t* ps, entityState_t* s, const qboo
 	}
 	// set the trDelta for flag direction
 	VectorCopy(ps->velocity, s->pos.trDelta);
+	SnapVector(s->pos.trDelta); // (whole numbers take 13 bits each on their way to the others, not 32)
 
 	s->apos.trType = TR_INTERPOLATE;
 	VectorCopy(ps->viewangles, s->apos.trBase);
@@ -5268,6 +5269,7 @@ void BG_PlayerStateToEntityStateExtraPolate(playerState_t* ps, entityState_t* s,
 	}
 	// set the trDelta for flag direction and linear prediction
 	VectorCopy(ps->velocity, s->pos.trDelta);
+	SnapVector(s->pos.trDelta); // (whole numbers take 13 bits each on their way to the others, not 32)
 	// set the time for linear prediction
 	s->pos.trTime = time;
 	// set maximum extra polation time
@@ -5500,10 +5502,10 @@ int BG_ModelCache(const char* model_name, const char* skin_name)
 //#define MAX_POOL_SIZE 15728640   // 15 MB
 //#define MAX_POOL_SIZE 20971520   // 20 MB
 // Client game: less needed, but still safe
-#define MAX_POOL_SIZE   12582912   // 12 MB (MovieDuels: Classic animation style loads every model's own animation set, ~86 KB each since the 2026-11-22 Master set variants)
+#define MAX_POOL_SIZE   16777216   // 16 MB (MovieDuels: Classic animation style loads every model's own animation set, ~128 KB each since the 2026-12-26 set variants; was 12 MB)
 #else
 // UI: only G2 menu models + small allocations
-#define MAX_POOL_SIZE   4194304    // 4 MB (MovieDuels 2026-11-22: each preview animation set is ~86 KB since the Master set variants; was 1 MB)
+#define MAX_POOL_SIZE   6291456    // 6 MB (MovieDuels 2026-12-26: each preview animation set is ~128 KB since the Master set variants; was 4 MB)
 #endif
 //#define MAX_POOL_SIZE   2097152    // 2 MB Increase for larger menu count
 // ============================================================================

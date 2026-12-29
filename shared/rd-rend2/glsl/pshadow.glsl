@@ -24,11 +24,14 @@ uniform vec3 u_LightRight;
 uniform vec4 u_LightOrigin;
 uniform float u_LightRadius;
 uniform vec4 u_Color; // x = edge blur scale, y = darkest shadow (cg_shadows 2 soft, 3 sharp) (DH 2026-10-26)
+					  // z, w = the shadow map's depth of a spot: z times its distance down from the light, plus w
 
 in vec3 var_Position;
 in vec3 var_Normal;
 
 out vec4 out_Color;
+out vec4 out_Glow;
+out vec4 out_SsrMask;	// r_ssr material mask (Jace 2026-11-04)
 
 #define PCF_SAMPLES 9
 #define TEXTURE_SCALE float(1.0/1024.0)
@@ -79,16 +82,22 @@ void main()
 	intensity *= max(dot(normal, L), 0.0);
 	intensity *= fade;
 
+#ifndef REND2_RENDMD
+	// what is nearer to the light than the figure gets no shadow (SomaZ 2026-12-28)
+	float depth = min(dot(u_LightForward, lightToPos) * u_Color.z + u_Color.w, 1.0);
+#else /* REND2_RENDMD */
+	const float depth = 1.0;
+#endif /* REND2_RENDMD */
 	float part = 0.0;
 #if defined(USE_PCF)
 	float offsetScale = pow(lightDist, 4.0) * TEXTURE_SCALE * 0.00000001;
 	offsetScale = max(TEXTURE_SCALE, offsetScale) * u_Color.x;
 	for (int i = 0; i < PCF_SAMPLES; ++i)
 	{
-		part += 1.0 - float(texture(u_ShadowMap, vec4(st + offsetScale * poissonDisc[i], u_LightOrigin.w, 1.0)));
+		part += 1.0 - float(texture(u_ShadowMap, vec4(st + offsetScale * poissonDisc[i], u_LightOrigin.w, depth)));
 	}
 #else
-	part = 1.0 - float(texture(u_ShadowMap, vec4(st, u_LightOrigin.w, 1.0)));
+	part = 1.0 - float(texture(u_ShadowMap, vec4(st, u_LightOrigin.w, depth)));
 #endif
 
 	if (part <= 0.0)
@@ -104,4 +113,7 @@ void main()
 
 	out_Color.rgb = vec3(.0,.0,.0);
 	out_Color.a = clamp(intensity, 0.0, u_Color.y);
+	// a shadow neither glows nor mirrors. Without these two the driver may write anything there (a red shine at the feet, 2026-12-28)
+	out_Glow = vec4(0.0);
+	out_SsrMask = vec4(0.0);
 }

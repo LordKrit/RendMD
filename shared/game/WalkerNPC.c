@@ -613,7 +613,9 @@ static void AnimateVehicle(Vehicle_t* p_veh)
 		// Going in reverse...
 		if (f_speed_perc_to_max < -0.018f)
 		{
-			i_flags = SETANIM_FLAG_NORMAL;
+			// 2026-12-28: override, as when walking forward; the stand below is held for the length of its clip,
+			// with a long idle the walker slid backwards without moving its legs
+			i_flags = SETANIM_FLAG_OVERRIDE;
 			anim = BOTH_WALKBACK1;
 			i_blend = 500;
 		}

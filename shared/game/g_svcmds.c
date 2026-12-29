@@ -30,6 +30,8 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "game/g_local.h"
 #include "game/wp_saber.h"
 #include "game/g_functions.h"
+#include "game/g_grievous.h"
+#include "game/md_stance.h"
 #include <qcommon/q_math.h>
 
 extern void G_NextTestAxes();
@@ -64,9 +66,9 @@ static animFlags_t SVC_Animationstyletable(const gentity_t* self)
 	if (MATCH(CS_CLONETROOPER))   flags.isCloneTrooper = qtrue;
 	if (MATCH(CS_DARKFORCES2))    flags.isDarkForces2 = qtrue;
 	if (MATCH(CS_COUNT_DOOKU))    flags.isCountDooku = qtrue;
-	if (MATCH(CS_GALEN_MAREK))    flags.isGalenMarek = qtrue;
+	if (MATCH(CS_GALEN_MAREK) || MATCH(CS_AHSOKA)) flags.isGalenMarek = qtrue; // Ahsoka moves as he does, with her own clips
 	if (MATCH(CS_QUI_GON_JINN))   flags.isQuiGonJinn = qtrue;
-	if (MATCH(CS_GRIEVOUS))       flags.isGrievous = qtrue;
+	if (MATCH(CS_GRIEVOUS) || MATCH(CS_GRIEVOUS4)) flags.isGrievous = qtrue; // (four arms: with his four-armed clips)
 	if (MATCH(CS_JANGO))          flags.isJango = qtrue;
 	if (MATCH(CS_KOTOR))          flags.isKotor = qtrue;
 	if (MATCH(CS_LUKE_SKYWALKER)) flags.isLukeSkywalker = qtrue;
@@ -115,6 +117,8 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 #include "game/g_local.h"
 #include "game/g_things.h"	// (missionents put: a crate)
+#include "game/g_grievous.h"
+#include "game/md_stance.h"
 #include "game/g_nav.h"	// (missionents npc: the waypoint net)
 
 /*
@@ -853,6 +857,11 @@ static void Svcmd_SaberAttackCycle_f()
 		return;
 	}
 
+	if (G_FourArmsStyleKey(self))
+	{
+		return; // (2026-12-26) Grievous: two sabers or four
+	}
+
 	if (self->client->ps.dualSabers)
 	{
 		//can't cycle styles with dualSabers, so just toggle second saber on/off
@@ -1102,7 +1111,12 @@ static void Svcmd_SaberAttackCycle_f()
 			{
 				if (!(self->client->ps.ManualBlockingFlags & 1 << MBF_HOLDINGBLOCK)) // lets do a movement when changing styles // need better anims for this
 				{
-					if (saberAnimLevel == SS_DUAL)
+					if (BG_StanceClipStands(&self->client->ps, &self->client->usercmd)
+						&& BG_StanceClip(self, self->client->ps.saberAnimLevel, saberAnimLevel) != -1)
+					{
+						// (2026-12-27) the figure's own clip comes with the new style (PM_WeaponLightsaber, md_stance.h)
+					}
+					else if (saberAnimLevel == SS_DUAL)
 					{
 						NPC_SetAnim(self, SETANIM_TORSO, BOTH_STAND2TO1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 					}
@@ -1451,6 +1465,11 @@ static void Svcmd_PlayerAnimationStyle_f(void)
 		return;
 	}
 
+	if (G_FourArmsModel(&g_entities[0]))
+	{// (he has two of his own, the saber style key goes from the one to the other)
+		gi.Printf(S_COLOR_YELLOW "Grievous keeps his own animation style; the saber style key opens and closes his four arms.\n");
+		return;
+	}
 	g_entities[0].client->animationstyle = animationstyle;
 	// keep the menu choice (Select Animation Style) in step with the command, and remember it for later maps
 	gi.cvar_set("g_playeranimationstyle", GetStringForID(AnimationstylesTable, animationstyle));
@@ -1681,21 +1700,18 @@ static void Svcmd_Difficulty_f()
 		{
 			gi.Printf(S_COLOR_GREEN "Current Difficulty: Jedi" S_COLOR_WHITE "\n");
 		}
-		else if (g_spskill->integer == 2)
+		else if (g_spskill->integer <= 3)
 		{
+			const char* name = g_spskill->integer == 3 ? "Jedi Master" : "Jedi Knight";
 			const int crosshairHint = gi.Cvar_VariableIntegerValue("cg_crosshairForceHint");
 			const int handicap = gi.Cvar_VariableIntegerValue("handicap");
 			if (handicap == 100 && crosshairHint == 0)
 			{
-				gi.Printf(S_COLOR_GREEN "Current Difficulty: Jedi Knight" S_COLOR_WHITE "\n");
-			}
-			else if (handicap == 50 && crosshairHint == 0)
-			{
-				gi.Printf(S_COLOR_GREEN "Current Difficulty: Jedi Master" S_COLOR_WHITE "\n");
+				gi.Printf(S_COLOR_GREEN "Current Difficulty: %s" S_COLOR_WHITE "\n", name);
 			}
 			else
 			{
-				gi.Printf(S_COLOR_GREEN "Current Difficulty: Jedi Knight (Custom)" S_COLOR_WHITE "\n");
+				gi.Printf(S_COLOR_GREEN "Current Difficulty: %s (Custom)" S_COLOR_WHITE "\n", name);
 				gi.Printf(S_COLOR_GREEN "Crosshair Force Hint: %i" S_COLOR_WHITE "\n", crosshairHint != 0 ? 1 : 0);
 				gi.Printf(S_COLOR_GREEN "Handicap: %i" S_COLOR_WHITE "\n", handicap);
 			}
@@ -1703,7 +1719,7 @@ static void Svcmd_Difficulty_f()
 		else
 		{
 			gi.Printf(
-				S_COLOR_RED "Invalid difficulty cvar set! g_spskill (%i) [0-2] is valid range only" S_COLOR_WHITE "\n",
+				S_COLOR_RED "Invalid difficulty cvar set! g_spskill (%i) [0-3] is valid range only" S_COLOR_WHITE "\n",
 				g_spskill->integer);
 		}
 	}
@@ -2340,6 +2356,35 @@ int G_AdminMuteLeft(const gentity_t* ent)
 		return 0;
 	}
 	return e->expire ? e->expire - AL_Now() : -1;
+}
+
+// Adminmute mutes the microphone too (2026-12-25, dennis): the server (sv_voip.cpp) passes nobody's voice on who has
+// SVF_VOICEMUTED. Twice a second for every client, so a mute that runs out, an unmute, a player who comes back and the
+// next map all need nothing more
+void G_AdminVoiceMutes(void)
+{
+	static int nextTime = 0;
+	int i = 0;
+
+	if (level.time < nextTime && nextTime - level.time <= 500)
+	{
+		return; // (a new map starts its time anew)
+	}
+	nextTime = level.time + 500;
+
+	for (i = 0; i < MAX_CLIENTS; i++)
+	{
+		gentity_t* ent = &g_entities[i];
+
+		if (ent->client && ent->client->pers.connected != CON_DISCONNECTED && G_AdminMuteLeft(ent))
+		{
+			ent->r.svFlags |= SVF_VOICEMUTED;
+		}
+		else
+		{
+			ent->r.svFlags &= ~SVF_VOICEMUTED;
+		}
+	}
 }
 
 // seconds the admin login of this IP is still locked, 0 = it isn't

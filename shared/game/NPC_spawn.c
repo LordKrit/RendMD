@@ -499,8 +499,6 @@ static void G_ClassSetDontFlee(const gentity_t* self)
 #else
 	case CLASS_VEHICLE:
 	case CLASS_MANDALORIAN:
-	case CLASS_SBD:
-	case CLASS_WOOKIE:
 	case CLASS_AHSOKA: // SP's classes that never flee (2026-12-16)
 	case CLASS_BOC:
 	case CLASS_CALONORD:
@@ -516,6 +514,15 @@ static void G_ClassSetDontFlee(const gentity_t* self)
 #endif
 		self->NPC->scriptFlags |= SCF_DONT_FLEE;
 		break;
+#ifndef SP_GAME
+	case CLASS_SBD:
+	case CLASS_WOOKIE:
+		if (!NPC_UseSPParms()) // (2026-12-27: SP's do)
+		{
+			self->NPC->scriptFlags |= SCF_DONT_FLEE;
+		}
+		break;
+#endif
 	default:
 		break;
 #ifdef SP_GAME
@@ -630,6 +637,155 @@ static qboolean NPC_OutcastAltFire(const gentity_t* ent)
 		return ent->NPC->rank >= RANK_COMMANDER || !Q_stricmp("rodian2", ent->NPC_type) ? qtrue : qfalse;
 	}
 }
+
+// (2026-12-27) who gets on a swoop in SP (its NPC_SetMiscDefaultData): an ally who is a Jedi or has a gun, and every enemy but
+// the flying droids and whoever holds a disruptor, an ion gun, explosives, a droideka's guns or a Noghri's stick. (WP_BRYAR_OLD
+// stands for a super battle droid's gun; SP's blaster pistol, which its allies ride with none, is the bryar here: bg_saga.c)
+static qboolean NPC_SPPilot(const gentity_t* ent)
+{
+	const class_t npc_class = ent->client->NPC_class;
+	const int weapon = ent->client->ps.weapon;
+
+	if (ent->client->playerTeam == NPCTEAM_PLAYER)
+	{
+		switch (npc_class)
+		{
+		case CLASS_JEDI:
+		case CLASS_KYLE:
+		case CLASS_AHSOKA:
+		case CLASS_JEDIMASTER:
+		case CLASS_LUKE:
+			return qtrue;
+		case CLASS_SEEKER:
+			return qfalse;
+		default:
+			break;
+		}
+		switch (weapon)
+		{
+		case WP_JANGO:
+		case WP_CLONEPISTOL:
+		case WP_BLASTER:
+		case WP_DISRUPTOR:
+		case WP_BOWCASTER:
+		case WP_REPEATER:
+		case WP_DEMP2:
+		case WP_FLECHETTE:
+		case WP_ROCKET_LAUNCHER:
+		case WP_CONCUSSION:
+		case WP_THERMAL:
+			return qtrue;
+		case WP_REBELBLASTER:
+			return Calo_Nord(ent);
+		default:
+			return qfalse;
+		}
+	}
+	if (ent->client->playerTeam != NPCTEAM_ENEMY)
+	{
+		return qfalse;
+	}
+	switch (npc_class)
+	{
+	case CLASS_TAVION:
+	case CLASS_ALORA:
+	case CLASS_GALEN:
+	case CLASS_DESANN:
+	case CLASS_SITHLORD:
+	case CLASS_BOC:
+	case CLASS_VADER:
+	case CLASS_SHADOWTROOPER:
+		return qtrue;
+	case CLASS_PROBE:
+	case CLASS_REMOTE:
+	case CLASS_GLIDER:
+	case CLASS_INTERROGATOR:
+	case CLASS_SENTRY:
+		return qfalse;
+	default:
+		break;
+	}
+	switch (weapon)
+	{
+	case WP_MELEE:
+	case WP_DISRUPTOR:
+	case WP_DEMP2:
+	case WP_ROCKET_LAUNCHER:
+	case WP_CONCUSSION:
+	case WP_THERMAL:
+	case WP_DROIDEKA:
+	case WP_NOGHRI_STICK:
+		return qfalse;
+	case WP_REBELBLASTER:
+		return Calo_Nord(ent);
+	default:
+		return qtrue;
+	}
+}
+
+// (2026-12-27) what SP gives these people when they spawn (its NPC_SetMiscDefaultData) and MP left out. Missions only
+// (NPC_UseSPParms). Runs before G_ClassSetDontFlee
+static void NPC_SetSPMiscData(gentity_t* ent)
+{
+	gNPC_t* npc = ent->NPC;
+	const char* type = ent->NPC_type;
+
+	switch (ent->client->NPC_class)
+	{
+	case CLASS_SAND_CREATURE:
+		if (g_npcspskill.integer > 1)
+		{
+			npc->stats.runSpeed += npc->stats.runSpeed / 2;
+		}
+		break;
+	case CLASS_OBJECT:
+		ent->flags |= FL_UNDYING | FL_SHIELDED; //reflect normal shots
+		ent->flags |= FL_SABERDAMAGE_RESIST; //Partially resistant to sabers
+		break;
+	case CLASS_SHADOWTROOPER:
+		if (g_npc_is_smart.integer != 0 && !Q_stricmpn("shadowtrooper", type, 13))
+		{
+			ent->flags |= FL_SABERDAMAGE_RESIST; //Partially resistant to sabers
+		}
+		break;
+	case CLASS_SBD:
+		ent->flags &= ~FL_NO_KNOCKBACK;
+		npc->scriptFlags &= ~SCF_DONT_FLEE;
+		break;
+	default:
+		break;
+	}
+	if (!Q_stricmp("Captain_Phasma", type))
+	{
+		npc->scriptFlags |= SCF_ALT_FIRE;
+	}
+	else if (!Q_stricmp("Rax", type))
+	{
+		npc->scriptFlags |= SCF_DONT_FLEE;
+	}
+	else if (!Q_stricmp("chewie", type))
+	{
+		//in case chewie ever loses his gun...
+		npc->aiFlags |= NPCAI_HEAVY_MELEE;
+	}
+	if (ent->client->saber[0].type == SABER_SITH_SWORD)
+	{
+		//how many times can she recharge? (Tavion_SithSwordRecharge: at 0 never)
+		ent->count = g_npcspskill.integer * 2;
+		if (ent->targetname && !Q_stricmp("tavion_ragnos", ent->targetname))
+		{
+			ent->flags |= FL_UNDYING; //To make sure she can do it at least once
+		}
+	}
+	if (NPC_SPPilot(ent))
+	{
+		npc->scriptFlags |= SCF_PILOT;
+	}
+	else
+	{
+		npc->scriptFlags &= ~SCF_PILOT;
+	}
+}
 #endif
 
 static void NPC_SetMiscDefaultData(gentity_t* ent)
@@ -733,13 +889,24 @@ static void NPC_SetMiscDefaultData(gentity_t* ent)
 	{
 		ent->NPC->scriptFlags |= SCF_CHASE_ENEMIES;
 #else
-		ent->NPC->scriptFlags |= SCF_NO_GROUPS;
 		if (!NPC_UseSPParms())
 		{
-			ent->NPC->scriptFlags |= SCF_ALT_FIRE; // (2026-12-22: a mission: as SP, NPC_OutcastAltFire and his own AI)
+			ent->NPC->scriptFlags |= SCF_ALT_FIRE | SCF_NO_GROUPS; // (2026-12-22: a mission: as SP, NPC_OutcastAltFire and his own AI)
 		}
 #endif
 	}
+#ifndef SP_GAME
+	else if (ent->client->NPC_class == CLASS_MANDALORIAN
+		|| ent->client->NPC_class == CLASS_JANGO
+		|| ent->client->NPC_class == CLASS_JANGODUAL)
+	{
+		// (2026-12-25) as SP, and as Boba above: without it he could not make a single force jump (most of their NPC files say
+		// FP_LEVITATION 0), and a flight only ever starts out of a jump
+		ent->client->ps.SHR_forcePowersKnown |= 1 << FP_LEVITATION;
+		ent->client->ps.SHR_forcePowerLevel[FP_LEVITATION] = FORCE_LEVEL_3;
+		ent->client->ps.SHR_forcePower = 100;
+	}
+#endif
 	else if (ent->client->NPC_class == CLASS_ROCKETTROOPER)
 	{
 		//set some stuff, precache
@@ -854,7 +1021,10 @@ static void NPC_SetMiscDefaultData(gentity_t* ent)
 		ent->mass = 1000; //???
 		ent->flags |= FL_NO_KNOCKBACK;
 		ent->pain = NPC_Rancor_Pain;
-		ent->health *= 4;
+		if (!NPC_UseSPParms()) // (2026-12-26) not in a mission: SP's rancor has the health of its .npc file
+		{
+			ent->health *= 4;
+		}
 		ent->NPC->aiFlags |= NPCAI_NAV_THROUGH_BREAKABLES; // (SP)
 		if (Q_stricmp("mutant_rancor", ent->NPC_type) == 0)
 		{
@@ -1032,10 +1202,16 @@ static void NPC_SetMiscDefaultData(gentity_t* ent)
 #else
 		// (2026-12-21) WP_InitForcePowers puts the session's saber level (a player's) over the style of his NPC file
 		const int file_style = ent->client->ps.fd.saberAnimLevel;
+		const int file_force = ent->client->ps.fd.forcePowerMax; // (0: his file says nothing)
 
 		WP_InitForcePowers(ent);
 		WP_SpawnInitForcePowers(ent); //rww
 		ent->client->ps.fd.saberAnimLevel = file_style;
+		if (file_force > 0 && NPC_UseSPParms())
+		{
+			// (2026-12-27) as SP: the Force his file gives him. Everybody had 100
+			ent->client->ps.fd.forcePower = ent->client->ps.fd.forcePowerMax = file_force;
+		}
 	}
 	//allocate the NPC's skills based on their weapon selection
 	if (ent->client->ps.weapon == WP_BLASTER)
@@ -1168,7 +1344,7 @@ static void NPC_SetMiscDefaultData(gentity_t* ent)
 	}
 	else if (ent->client->NPC_class == CLASS_ASSASSIN_DROID)
 	{
-		ent->client->ps.stats[STAT_ARMOR] = 250; // start with full armor
+		ent->client->ps.stats[STAT_ARMOR] = NPC_UseSPParms() ? 100 : 250; // start with full armor (SP: 100)
 		if (ent->s.weapon == WP_BLASTER)
 		{
 			ent->NPC->scriptFlags |= SCF_ALT_FIRE;
@@ -1177,7 +1353,7 @@ static void NPC_SetMiscDefaultData(gentity_t* ent)
 	}
 	else if (ent->client->NPC_class == CLASS_SBD)
 	{
-		ent->client->ps.stats[STAT_ARMOR] = 250; // start with full armor
+		ent->client->ps.stats[STAT_ARMOR] = NPC_UseSPParms() ? 0 : 250; // start with full armor (SP: none)
 		ent->flags |= FL_NO_KNOCKBACK;
 		ent->NPC->scriptFlags = SCF_CHASE_ENEMIES | SCF_LOOK_FOR_ENEMIES;
 		ent->NPC->scriptFlags |= SCF_DONT_FLEE;
@@ -1188,6 +1364,10 @@ static void NPC_SetMiscDefaultData(gentity_t* ent)
 		ent->flags |= FL_NO_KNOCKBACK;
 		ent->NPC->scriptFlags = SCF_CHASE_ENEMIES | SCF_LOOK_FOR_ENEMIES;
 		ent->NPC->scriptFlags |= SCF_DONT_FLEE;
+	}
+	if (NPC_UseSPParms() && ent->spawnflags & 4096)
+	{
+		ent->NPC->scriptFlags |= SCF_NO_GROUPS; //don't use combat points or group AI (2026-12-26, as SP)
 	}
 	//rosh boss special flags
 	if (Q_stricmp("DKothos", ent->NPC_type) == 0
@@ -2097,6 +2277,10 @@ static void NPC_SetMiscDefaultData(gentity_t* ent)
 		|| ent->client->ps.weapon == WP_CLONECOMMANDO || ent->client->ps.weapon == WP_REBELRIFLE)
 	{
 		ent->NPC->scriptFlags |= SCF_CHASE_ENEMIES; // (SP)
+	}
+	if (NPC_UseSPParms())
+	{
+		NPC_SetSPMiscData(ent);
 #endif
 	}
 
@@ -2110,6 +2294,10 @@ static void NPC_SetMiscDefaultData(gentity_t* ent)
 		ent->client->NPC_class == CLASS_IMPWORKER ||
 		ent->client->NPC_class == CLASS_BOBAFETT ||
 		ent->client->NPC_class == CLASS_MANDALORIAN ||
+#ifndef SP_GAME
+		ent->client->NPC_class == CLASS_JANGO || // (SP: further up, with SCF_FLY_WITH_JET)
+		ent->client->NPC_class == CLASS_JANGODUAL ||
+#endif
 		ent->client->NPC_class == CLASS_ROCKETTROOPER
 		)
 	{
@@ -2543,7 +2731,7 @@ static void NPC_SetWeapons(gentity_t* ent)
 	{
 		weapon = 0;
 	}
-	for (int curWeap = WP_SABER; curWeap < WP_NUM_WEAPONS; curWeap++)
+	for (int curWeap = WP_SABER; curWeap < WP_NUM_WEAPONS && curWeap < 32; curWeap++) // the team weapons are a 32-bit mask
 	{
 		if (weapons & 1 << curWeap)
 		{
@@ -2860,8 +3048,6 @@ nor his type, so the server picks the name: it goes out once as a configstring (
 s.userInt1. No room left there: 0, and the client goes by his class alone.
 -------------------------
 */
-#define NPC_DEFAULT_FULLNAME "Humanoid Lifeform" // SP_NPC_spawner's filler, not a name (SP has none there)
-
 static const char* NPC_ClassNameFor(const gentity_t* ent)
 {
 	const char* name = NULL;
@@ -3475,7 +3661,7 @@ void NPC_NameUpdate(gentity_t* ent)
 		return;
 	}
 	ent->s.userInt1 &= NPC_LIMBS_CUT_MASK;
-	if (ent->fullName && ent->fullName[0] && Q_stricmp(ent->fullName, NPC_DEFAULT_FULLNAME))
+	if (ent->fullName && ent->fullName[0])
 	{
 		name = ent->fullName;
 		own = NPC_NAME_OWN;
@@ -3505,6 +3691,10 @@ void NPC_NameUpdate(gentity_t* ent)
 		return;
 	}
 }
+#endif
+
+#ifndef SP_GAME
+gentity_t* npc_set_down = NULL; // the NPC whose first client frame is running (NPC_Begin), it is not cut into steps
 #endif
 
 void NPC_Begin(gentity_t* ent)
@@ -3650,7 +3840,7 @@ void NPC_Begin(gentity_t* ent)
 	{
 		//sniper
 		//NOTE: this will get overridden by any aim settings in their spawnscripts
-		switch (SHR_SPSKILL)
+		switch (SHR_SPSKILL_MAX2)
 		{
 		case 0:
 			ent->NPC->stats.aim = 1;
@@ -3674,7 +3864,7 @@ void NPC_Begin(gentity_t* ent)
 		|| !Q_stricmp("rodian2", ent->NPC_type))
 	{
 		//tweak yawspeed for these NPCs based on difficulty
-		switch (SHR_SPSKILL)
+		switch (SHR_SPSKILL_MAX2)
 		{
 		case 0:
 			ent->NPC->stats.yawSpeed *= 0.75f;
@@ -3704,7 +3894,7 @@ void NPC_Begin(gentity_t* ent)
 		|| ent->client->NPC_class == CLASS_SHADOWTROOPER
 		|| ent->client->NPC_class == CLASS_GALEN)
 	{
-		switch (SHR_SPSKILL)
+		switch (SHR_SPSKILL_MAX2)
 		{
 		case 1:
 			ent->NPC->stats.yawSpeed *= 1.25f;
@@ -4018,9 +4208,18 @@ void NPC_Begin(gentity_t* ent)
 	// somewhere to go when he spawned jumped 150 to 235 units at once (prisoners of artus_topside: one over an edge)
 	ucmd.serverTime = level.time - 50; // (the stamp of an NPC's own commands, NPC_Think)
 	ent->client->ps.commandTime = ucmd.serverTime - 200;
+
+	// (2026-12-27) and in one step, as in SP: who was put up to 16 units above the floor comes down on it in this frame, and
+	// since he had no speed when it began, that is no landing. Cut into four steps it was one from 7 units on for everybody
+	// without Force Jump: BOTH_LAND1 took the place of the pose his spawn script had given him, and if he thought before it
+	// was over, the script's hold was gone (academy1: the player's stand-in stood among the sitting students)
+	npc_set_down = ent->client->NPC_class != CLASS_VEHICLE ? ent : NULL;
 #endif
 
 	ClientThink(ent->s.number, &ucmd);
+#ifndef SP_GAME
+	npc_set_down = NULL;
+#endif
 
 	SHR_LinkEntity(ent);
 
@@ -5726,12 +5925,6 @@ void SP_NPC_spawner(gentity_t* self)
 	}
 	// (2026-11-25, Jace: the per-map NPC bans here - t1_fatal, t3_hevil, vjun3, t3_rift, t1_rail, t1_sour, t2_rouge,
 	// t3_byss - were old crash workarounds for problems that no longer exist: gone, every NPC of the map spawns)
-
-	if (!self->fullName || !self->fullName[0])
-	{
-		//FIXME: make an index into an external string table for localization
-		self->fullName = NPC_DEFAULT_FULLNAME;
-	}
 #endif
 
 	if (!self->count)
@@ -7143,7 +7336,7 @@ void SP_NPC_Rebel(gentity_t* self)
 #ifdef SP_GAME
 		self->NPC_type = "Rebel";
 #else
-		switch (Q_irand(0, 3))
+		switch (NPC_UseSPParms() ? 0 : Q_irand(0, 3)) // (2026-12-26) in missions the one SP gives, here and below
 		{
 		case 0:
 			self->NPC_type = "Rebel";
@@ -7198,7 +7391,7 @@ void SP_NPC_Human_Merc(gentity_t* self)
 		else if (self->spawnflags & 1)
 		{
 #ifndef SP_GAME
-			if (Q_irand(0, 1))
+			if (NPC_UseSPParms() || Q_irand(0, 1))
 			{
 #endif
 			self->NPC_type = "human_merc_bow";
@@ -7214,7 +7407,7 @@ void SP_NPC_Human_Merc(gentity_t* self)
 		}
 		else if (self->spawnflags & 2)
 		{
-			if (Q_irand(0, 1))
+			if (NPC_UseSPParms() || Q_irand(0, 1))
 			{
 #endif
 			self->NPC_type = "human_merc_rep";
@@ -7230,7 +7423,7 @@ void SP_NPC_Human_Merc(gentity_t* self)
 		}
 		else if (self->spawnflags & 4)
 		{
-			if (Q_irand(0, 1))
+			if (NPC_UseSPParms() || Q_irand(0, 1))
 			{
 #endif
 			self->NPC_type = "human_merc_flc";
@@ -7253,7 +7446,7 @@ void SP_NPC_Human_Merc(gentity_t* self)
 		}
 	}
 #else
-			if (Q_irand(0, 1))
+			if (NPC_UseSPParms() || Q_irand(0, 1))
 			{
 				self->NPC_type = "human_merc";
 			}
@@ -7504,7 +7697,7 @@ void SP_NPC_Tie_Pilot(gentity_t* self)
 		self->NPC_type = "stormpilot";
 	}
 #else
-	if (Q_irand(0, 1))
+	if (NPC_UseSPParms() || Q_irand(0, 1))
 	{
 		self->NPC_type = "stormpilot";
 	}
@@ -7907,7 +8100,7 @@ void SP_NPC_ImpWorker(gentity_t* self)
 #else
 	if (!self->NPC_type)
 	{
-		if (!Q_irand(0, 2))
+		if (NPC_UseSPParms() || !Q_irand(0, 2))
 		{
 			self->NPC_type = "ImpWorker";
 		}
@@ -8206,13 +8399,8 @@ void SP_NPC_Cultist_Saber_Powers(gentity_t* self)
 				self->NPC_type = "cultist_saber_strong2";
 			}
 		}
-#ifdef SP_GAME
-		else if (self->spawnflags & 2)
+		else if (self->spawnflags & 4) // ALL (SP asked for STRONG twice, he never came)
 		{
-#else
-		else if (self->spawnflags & 4)
-		{
-#endif
 			if (self->spawnflags & 8)
 			{
 				self->NPC_type = "cultist_saber_all_throw2";
@@ -8295,7 +8483,7 @@ void SP_NPC_Cultist(gentity_t* self)
 		else if (self->spawnflags & 8)
 		{
 #ifndef SP_GAME
-			if (!Q_irand(0, 1))
+			if (NPC_UseSPParms() || !Q_irand(0, 1))
 			{
 #endif
 			self->NPC_type = "cultist_drain";
@@ -9296,7 +9484,9 @@ static void NPC_Kill_f()
 	if (!*name || !name[0])
 	{
 #else
-gentity_t* NPC_SpawnType(const gentity_t* ent, const char* npc_type, const char* targetname, const qboolean isVehicle)
+// spot: where, NULL = 128 units along his view
+static gentity_t* NPC_SpawnTypeAt(const gentity_t* ent, const char* npc_type, const char* targetname, const qboolean isVehicle,
+	const vec_t* spot)
 {
 	gentity_t* NPCspawner = G_Spawn();
 	vec3_t forward = { 0 }, end = { 0 };
@@ -9333,15 +9523,22 @@ gentity_t* NPC_SpawnType(const gentity_t* ent, const char* npc_type, const char*
 	//rwwFIXMEFIXME: Care about who is issuing this command/other clients besides 0?
 	//Spawn it at spot of first player
 	//FIXME: will gib them!
-	AngleVectors(ent->client->ps.viewangles, forward, NULL, NULL);
-	VectorNormalize(forward);
-	VectorMA(ent->r.currentOrigin, 128, forward, end);
-	trap->Trace(&trace, ent->r.currentOrigin, NULL, NULL, end, 0, MASK_SOLID, qfalse, 0, 0);
-	VectorCopy(trace.endpos, end);
-	end[2] -= 24;
-	trap->Trace(&trace, trace.endpos, NULL, NULL, end, 0, MASK_SOLID, qfalse, 0, 0);
-	VectorCopy(trace.endpos, end);
-	end[2] += 24;
+	if (spot)
+	{
+		VectorCopy(spot, end);
+	}
+	else
+	{
+		AngleVectors(ent->client->ps.viewangles, forward, NULL, NULL);
+		VectorNormalize(forward);
+		VectorMA(ent->r.currentOrigin, 128, forward, end);
+		trap->Trace(&trace, ent->r.currentOrigin, NULL, NULL, end, 0, MASK_SOLID, qfalse, 0, 0);
+		VectorCopy(trace.endpos, end);
+		end[2] -= 24;
+		trap->Trace(&trace, trace.endpos, NULL, NULL, end, 0, MASK_SOLID, qfalse, 0, 0);
+		VectorCopy(trace.endpos, end);
+		end[2] += 24;
+	}
 	G_SetOrigin(NPCspawner, end);
 	VectorCopy(NPCspawner->r.currentOrigin, NPCspawner->s.origin);
 	//set the yaw so that they face away from player
@@ -9359,6 +9556,8 @@ gentity_t* NPC_SpawnType(const gentity_t* ent, const char* npc_type, const char*
 	NPCspawner->count = 1;
 
 	NPCspawner->delay = 0;
+
+	NPCspawner->wait = 500; // (as SP: a rancor with a wait doesn't roar before he has seen anybody)
 
 	if (isVehicle)
 	{
@@ -9448,6 +9647,11 @@ gentity_t* NPC_SpawnType(const gentity_t* ent, const char* npc_type, const char*
 	}
 
 	return NPC_Spawn_Do(NPCspawner);
+}
+
+gentity_t* NPC_SpawnType(const gentity_t* ent, const char* npc_type, const char* targetname, const qboolean isVehicle)
+{
+	return NPC_SpawnTypeAt(ent, npc_type, targetname, isVehicle, NULL);
 }
 
 static void NPC_Spawn_f(gentity_t* ent)
@@ -9799,6 +10003,221 @@ void Cmd_NPC_f(gentity_t* ent)
 	}
 }
 
+// "Adminnpc spawn [vehicle] <type> [targetname]", also from the admin menu (2026-12-27, dennis). Unlike "npc spawn" it looks
+// for a free place in front of the admin, says what went wrong, and stops before the server is full: a full list of
+// models, sounds or effects drops everybody out of the game.
+#define ADMIN_SPAWN_MAX 50 // of them alive at a time
+static int adminSpawned[ADMIN_SPAWN_MAX];
+static int adminSpawnTime[ADMIN_SPAWN_MAX];
+
+extern int bgNumAllAnims;
+
+// a vehicle whose model or animation.cfg is missing ends the game for everybody ("NPC had an invalid GLA")
+static qboolean NPC_VehicleFilesOk(const vehicleInfo_t* info)
+{
+	char name[MAX_QPATH] = { 0 };
+	char header[136] = { 0 }; // mdxmHeader_t: ident, version, the model's name [64], its .gla's name [64]
+	fileHandle_t f = 0;
+
+	if (!info->model || !info->model[0])
+	{
+		return qfalse;
+	}
+	int len = trap->FS_Open(va("models/players/%s/model.glm", info->model), &f, FS_READ);
+	if (!f)
+	{
+		return qfalse;
+	}
+	if (len >= (int)sizeof header)
+	{
+		trap->FS_Read(header, sizeof header, f);
+	}
+	trap->FS_Close(f);
+
+	Q_strncpyz(name, header + 72, sizeof name);
+	char* slash = strrchr(name, '/');
+	if (!slash)
+	{
+		return qfalse;
+	}
+	*slash = 0;
+	f = 0;
+	len = trap->FS_Open(va("%s/animation.cfg", name), &f, FS_READ);
+	if (f)
+	{
+		trap->FS_Close(f);
+	}
+	return f && len > 0 ? qtrue : qfalse;
+}
+
+static qboolean NPC_ConfigstringRoom(const int start, const int max, int need)
+{
+	for (int i = max - 1; i > 0 && need > 0; i--)
+	{
+		char s[MAX_STRING_CHARS] = { 0 };
+
+		trap->GetConfigstring(start + i, s, sizeof s);
+		if (!s[0])
+		{
+			need--;
+		}
+	}
+	return need <= 0 ? qtrue : qfalse;
+}
+
+// a free place in front of the admin at his own height, wherever he looks up or down: straight ahead first, then more and
+// more to the sides (somebody may stand there from the last time)
+static qboolean NPC_AdminSpawnSpot(const gentity_t* ent, const float dist, const float half, const float box, const float height,
+	vec3_t spot)
+{
+	static const float turns[] = { 0, 30, -30, 60, -60, 90, -90 };
+	const vec3_t mins = { -15, -15, 0 }, maxs = { 15, 15, 32 };
+	const vec3_t boxMins = { -box, -box, 0 }, boxMaxs = { box, box, height };
+
+	for (size_t i = 0; i < ARRAY_LEN(turns); i++)
+	{
+		const vec3_t angles = { 0, ent->client->ps.viewangles[YAW] + turns[i], 0 };
+		vec3_t forward = { 0 }, end = { 0 };
+		trace_t trace = { 0 };
+
+		AngleVectors(angles, forward, NULL, NULL);
+		VectorMA(ent->r.currentOrigin, dist, forward, end);
+		trap->Trace(&trace, ent->r.currentOrigin, mins, maxs, end, ent->s.number, MASK_SOLID, qfalse, 0, 0); // no wall between
+		if (trace.startsolid || trace.fraction * dist < half + 32.0f)
+		{
+			continue;
+		}
+		VectorCopy(trace.endpos, spot);
+		trap->Trace(&trace, spot, boxMins, boxMaxs, spot, ent->s.number, MASK_NPCSOLID, qfalse, 0, 0); // its size, and nobody there
+		if (trace.startsolid || trace.allsolid)
+		{
+			continue;
+		}
+		VectorCopy(spot, end);
+		end[2] -= 24;
+		trap->Trace(&trace, spot, NULL, NULL, end, ent->s.number, MASK_SOLID, qfalse, 0, 0); // feet on the floor where it rises
+		VectorCopy(trace.endpos, spot);
+		spot[2] += 24;
+		return qtrue;
+	}
+	return qfalse;
+}
+
+static void NPC_AdminSpawn_f(gentity_t* ent)
+{
+	char npc_type[MAX_QPATH] = { 0 }, targetname[MAX_QPATH] = { 0 };
+	const char* problem = NULL;
+	qboolean isVehicle = qfalse, known = qfalse;
+	float half = 15.0f, box = 15.0f, height = 40.0f, dist = 128.0f; // half its length, half the width that must be free
+	vec3_t end = { 0 };
+	int slot = -1, entities = 0;
+
+	trap->Argv(2, npc_type, sizeof npc_type);
+	if (!Q_stricmp("vehicle", npc_type))
+	{
+		isVehicle = qtrue;
+		trap->Argv(3, npc_type, sizeof npc_type);
+		trap->Argv(4, targetname, sizeof targetname);
+	}
+	else
+	{
+		trap->Argv(3, targetname, sizeof targetname);
+	}
+	if (!npc_type[0] || strpbrk(npc_type, ";\"%\n\r"))
+	{
+		trap->SendServerCommand(ent - g_entities, "print \"Usage: /Adminnpc spawn [vehicle] <type> [targetname]\n\"");
+		return;
+	}
+
+	for (int i = 0; i < level.num_entities; i++)
+	{
+		const gentity_t* other = &g_entities[i];
+
+		if (other->inuse)
+		{
+			entities++;
+			if (other->NPC && other->NPC_type && !Q_stricmp(other->NPC_type, npc_type))
+			{
+				known = qtrue; // one is there: its models and sounds are loaded
+			}
+		}
+	}
+	for (int i = 0; i < ADMIN_SPAWN_MAX && slot < 0; i++)
+	{
+		const gentity_t* other = &g_entities[adminSpawned[i]];
+
+		// (a new one has no health for its first moments)
+		if (adminSpawned[i] < MAX_CLIENTS || !other->inuse || !other->NPC
+			|| other->health <= 0 && level.time - adminSpawnTime[i] > 2000)
+		{
+			slot = i;
+		}
+	}
+
+	if (slot < 0)
+	{
+		problem = va("there are %d spawned by admins already", ADMIN_SPAWN_MAX);
+	}
+	else if (entities > MAX_GENTITIES - 256)
+	{
+		problem = "the map is full";
+	}
+	else if (!known && (!NPC_ConfigstringRoom(CS_MODELS, MAX_MODELS, 8) || !NPC_ConfigstringRoom(CS_SOUNDS, MAX_SOUNDS, 40)
+		|| !NPC_ConfigstringRoom(CS_EFFECTS, MAX_FX, 6) || bgNumAllAnims > MAX_ANIM_FILES - 4))
+	{
+		problem = "this map has no room for another type";
+	}
+	else if (isVehicle)
+	{
+		const int index = BG_VehicleGetIndex(npc_type);
+
+		if (index == VEHICLE_NONE)
+		{
+			problem = "the server doesn't know that vehicle";
+		}
+		else
+		{
+			const vehicleInfo_t* info = &g_vehicleInfo[index];
+
+			if (!NPC_VehicleFilesOk(info))
+			{
+				problem = "its model or animation file is missing";
+			}
+			half = (info->length > info->width ? info->length : info->width) * 0.5f;
+			if (half + 64.0f > dist)
+			{
+				dist = half + 64.0f;
+			}
+			box = info->type == VH_FIGHTER ? half : info->width * 0.5f; // a ship turns on the spot: its whole size has to fit
+			height = info->height;
+		}
+	}
+
+	if (!problem)
+	{
+		if (!NPC_AdminSpawnSpot(ent, dist, half, box, height, end))
+		{
+			problem = "no room in front of you";
+		}
+	}
+
+	if (!problem)
+	{
+		const gentity_t* spawned = NPC_SpawnTypeAt(ent, npc_type, targetname, isVehicle, end);
+
+		if (spawned)
+		{
+			adminSpawned[slot] = spawned->s.number;
+			adminSpawnTime[slot] = level.time;
+			trap->SendServerCommand(ent - g_entities, va("print \"Spawned %s\n\"", npc_type));
+			G_LogPrintf("Admin %s spawned %s\n", ent->client->pers.netname, npc_type);
+			return;
+		}
+		problem = "the server doesn't know that type";
+	}
+	trap->SendServerCommand(ent - g_entities, va("print \"Can't spawn %s: %s\n\"", npc_type, problem));
+}
+
 void Cmd_AdminNPC_f(gentity_t* ent)
 {
 	char cmd[1024] = { 0 };
@@ -9819,7 +10238,7 @@ void Cmd_AdminNPC_f(gentity_t* ent)
 	}
 	else if (Q_stricmp(cmd, "spawn") == 0)
 	{
-		NPC_Spawn_f(ent);
+		NPC_AdminSpawn_f(ent);
 	}
 	else if (Q_stricmp(cmd, "kill") == 0)
 	{

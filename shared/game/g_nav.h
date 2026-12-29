@@ -86,6 +86,7 @@ typedef struct navJumpLink_s
 } navJumpLink_t;
 
 int NAV_GetJumpLinks(const navJumpLink_t** links);
+qboolean NAV_CutOffNavgoal(const vec3_t pos);
 
 #define MAX_STORED_WAYPOINTS	1024 // (512 left out the waypoints past it: md_twj_jedi has 522, with its linked navgoals 539)
 #define MAX_WAYPOINT_REACHED_DIST_SQUARED	1024	//32 squared

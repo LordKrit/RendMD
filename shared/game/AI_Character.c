@@ -19,6 +19,8 @@ You should have received a copy of the GNU General Public License
 along with this program; if not, see <http://www.gnu.org/licenses/>.
 ===========================================================================
 */
+#include "game/shr_names.h"
+
 #ifdef SP_GAME
 #include "game/b_local.h"
 #include <qcommon/q_shared.h>
@@ -164,21 +166,6 @@ qboolean Char_Dual_Pistols(const gentity_t* self)
 	return qfalse;
 }
 
-qboolean jedi_is_kick_resistant(gentity_t* self)
-{
-	if (!self || !self->client)
-	{
-		return qfalse;
-	}
-
-	if (self->client->charNoKnockback == 1)
-	{
-		self->flags |= FL_NO_KNOCKBACK;
-		return qtrue;
-	}
-	return qfalse;
-}
-
 qboolean char_is_force_user_attacker(const gentity_t* self)
 {
 	if (!self || !self->client)
@@ -207,7 +194,6 @@ qboolean char_has_beskar_armor(const gentity_t* self)
 	return qfalse;
 }
 #else
-#include "game/shr_names.h"
 #include "game/g_npcshared.h"
 #include "game/b_local.h"
 #include "game/anims.h"
@@ -240,7 +226,57 @@ qboolean Calo_Nord(const gentity_t* self)
 	return qfalse;
 }
 
+// his npc file says "noKnockback": a kick only makes him stagger
+qboolean jedi_is_kick_resistant(gentity_t* self)
+{
+	if (!self || !self->client)
+	{
+		return qfalse;
+	}
+
 #ifdef SP_GAME
+	if (self->client->charNoKnockback == 1)
+#else
+	if (self->NPC && self->NPC->aiFlags2 & NPCAI2_NO_KNOCKBACK)
+#endif
+	{
+		self->flags |= FL_NO_KNOCKBACK;
+		return qtrue;
+	}
+	return qfalse;
+}
+
+// a guard or a Jedi master who has no block points left: every push throws him down
+qboolean jedi_jedi_master_low(const gentity_t* self)
+{
+	if (!self || !self->client)
+	{
+		return qfalse;
+	}
+
+#ifdef SP_GAME
+	if (g_SerenityJediEngineMode->integer == 2)
+	{
+#endif
+		if (self->client->NPC_class == CLASS_JEDIMASTER
+			&& self->client->ps.SHR_blockPoints < BLOCKPOINTS_THIRTY)
+		{
+			return qtrue;
+		}
+#ifdef SP_GAME
+	}
+	else
+	{
+		if (self->client->NPC_class == CLASS_JEDIMASTER
+			&& self->client->ps.forcePower < BLOCKPOINTS_THIRTY)
+		{
+			return qtrue;
+		}
+	}
+#endif
+	return qfalse;
+}
+
 qboolean jedi_win_po(const gentity_t* self)
 {
 	if (!self)
@@ -255,6 +291,7 @@ qboolean jedi_win_po(const gentity_t* self)
 	return qfalse;
 }
 
+#ifdef SP_GAME
 qboolean Grievious_Classes(const gentity_t* self)
 {
 	if (!self)
@@ -273,31 +310,6 @@ qboolean Grievious_Classes(const gentity_t* self)
 	return qfalse;
 }
 
-qboolean jedi_jedi_master_low(const gentity_t* self)
-{
-	if (!self || !self->client)
-	{
-		return qfalse;
-	}
-
-	if (g_SerenityJediEngineMode->integer == 2)
-	{
-		if (self->client->NPC_class == CLASS_JEDIMASTER
-			&& self->client->ps.blockPoints < BLOCKPOINTS_THIRTY)
-		{
-			return qtrue;
-		}
-	}
-	else
-	{
-		if (self->client->NPC_class == CLASS_JEDIMASTER
-			&& self->client->ps.forcePower < BLOCKPOINTS_THIRTY)
-		{
-			return qtrue;
-		}
-	}
-	return qfalse;
-}
 
 qboolean jedi_jedi_master_high(const gentity_t* self)
 {

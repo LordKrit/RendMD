@@ -507,6 +507,16 @@ struct Light
 	float radius;
 };
 
+#if defined(USE_PSHADOWS)
+struct PShadow
+{
+	mat4 viewProjectionMatrix;	// of the light above the figure, w of the result is 1
+	vec4 origin;	// of that light
+	vec3 look;	// edge blur scale, darkest shadow, one unit of the world in the shadow map's depth
+	float radius;	// how far down the shadow reaches
+};
+#endif
+
 layout(std140) uniform Lights
 {
 	uniform mat4 u_ShadowMvp;
@@ -518,6 +528,9 @@ layout(std140) uniform Lights
 	float u_Rend2White;
 #endif /* REND2_RENDMD */
 	Light u_Lights[32];
+#if defined(USE_PSHADOWS)
+	PShadow u_PShadows[32];
+#endif
 };
 
 uniform int u_LightMask;
@@ -526,6 +539,11 @@ uniform sampler2D u_DiffuseMap;
 uniform sampler2D u_AAAHistoryMap;
 uniform sampler2D u_AAADepthMap;
 #endif /* REND2_RENDMD */
+
+#if defined(USE_PSHADOWS)
+uniform int u_ShadowMask;
+uniform sampler2DArrayShadow u_ShadowMap3;
+#endif
 
 #if defined(USE_LIGHTMAP)
 uniform sampler2D u_LightMap;
@@ -1528,6 +1546,47 @@ vec3 CalcDynamicLightContribution(
 #ifdef REND2_RENDMD
 
 #endif /* REND2_RENDMD */
+#if defined(USE_PSHADOWS)
+const vec2 pshadowDisc[9] = vec2[9](
+	vec2(-0.7055767, 0.196515), vec2(0.3524343, -0.7791386), vec2(0.2391056, 0.9189604),
+	vec2(-0.07580382, -0.09224417), vec2(0.5784913, -0.002528916), vec2(0.192888, 0.4064181),
+	vec2(-0.6335801, -0.5247476), vec2(-0.5579782, 0.7491854), vec2(0.7320465, 0.6317794)
+);
+
+// How much light the shadows of the figures leave here (cg_shadows 2 and 3; SomaZ 2026-12-28: worked out with the light, no longer
+// drawn over the finished surface). behind = so many units a part of the figure must be nearer to the light than this spot, below 0: may be further from it
+float FigureShadows(in vec3 position, in vec3 N, in float behind)
+{
+	float light = 1.0;
+	uint mask = uint(u_ShadowMask);
+	for (int i = 0; mask != 0u; i++, mask >>= 1)
+	{
+		if ((mask & 1u) == 0u)
+			continue;
+
+		// beside the figure, too far below it or turned away from the light: no look into the shadow map
+		vec3 L = u_PShadows[i].origin.xyz - position;
+		vec3 st = (u_PShadows[i].viewProjectionMatrix * vec4(position, 1.0)).xyz;
+		float sqrDist = dot(L, L), radius = u_PShadows[i].radius;
+		float strength = clamp(2.0 - 2.0 * sqrDist / (radius * radius), 0.0, 1.0)	// fades out downwards
+			* clamp(8.0 - 8.0 * length(st.xy), 0.0, 1.0)							// and round the figure
+			* dot(N, L) * inversesqrt(sqrDist);
+		if (strength <= 0.0)
+			continue;
+
+		vec3 look = u_PShadows[i].look;
+		float blur = max(sqrDist * sqrDist * 0.00000001, 1.0) * look.x / 1024.0;
+		st = st * 0.5 + 0.5;
+		st.z -= behind * look.z;
+		float lit = 0.0;
+		for (int j = 0; j < 9; j++)
+			lit += texture(u_ShadowMap3, vec4(st.xy + pshadowDisc[j] * blur, float(i), st.z));
+		light *= 1.0 - min(strength * (1.0 - lit / 9.0), look.y);
+	}
+	return light;
+}
+#endif
+
 float luma(vec3 color)
 {
 	const vec3 weight = vec3(0.2126, 0.7152, 0.0722);
@@ -2061,6 +2120,21 @@ void main()
     #endif
   #endif
 
+  #if defined(USE_PSHADOWS)
+	float figureShadow = 1.0;
+	if (u_ShadowMask != 0)
+	{
+    #if defined(USE_LIGHT_VECTOR)
+		// a figure in its own shadow: the light all round it stays
+		figureShadow = FigureShadows(u_ViewOrigin - viewDir + normalize(vertexNormal), N, 1.0);
+    #else
+		// feet often stand a little in the ground, so up to 10 units above them there is still shadow, as it always was
+		figureShadow = FigureShadows(u_ViewOrigin - viewDir, normalize(vertexNormal), -10.0);
+    #endif
+		lightColor *= figureShadow;
+	}
+  #endif
+
 #ifdef REND2_RENDMD
   #if defined(USE_SHADOWMAP)
 	float outSky = 1.0, outRough = 0.9, outAO = 1.0; bool outdoor = false;
@@ -2268,6 +2342,9 @@ void main()
     #if defined(USE_SHADOWMAP)
 	lightColor *= shadowValue;
     #endif
+    #if defined(USE_PSHADOWS) && !defined(USE_LIGHT_VECTOR)
+	lightColor *= figureShadow;
+    #endif
 
 	out_Color.rgb += lightColor * reflectance * NL2;
   #endif
@@ -2278,6 +2355,17 @@ void main()
 	lightColor = var_Color.rgb;
   #if defined(USE_LIGHTMAP)
 	lightColor *= lightmapColor.rgb;
+  #endif
+  #if defined(USE_PSHADOWS)
+	if (u_ShadowMask != 0)
+	{
+		vec3 facing = normalize(var_Normal);
+    #if defined(USE_LIGHT_VECTOR)
+		lightColor *= 0.5 + 0.5 * FigureShadows(var_Position + facing, facing, 1.0);	// (half of it is the light all round)
+    #else
+		lightColor *= FigureShadows(var_Position, facing, -10.0);
+    #endif
+	}
   #endif
 #ifndef REND2_RENDMD
 	lightColor += CalcDynamicLightContribution(var_Position, var_Normal);

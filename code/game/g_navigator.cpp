@@ -1125,8 +1125,20 @@ static void stupid_print(const char* data)
 ////////////////////////////////////////////////////////////////////////////////////////
 //
 ////////////////////////////////////////////////////////////////////////////////////////
+// waynodes this map has (NPC_trail.c: without a net NPCs follow the player's trail)
+static int s_num_waynodes;
+void NPC_TrailReset(void);
+
+int NAV::NumWaypoints()
+{
+	return s_num_waynodes;
+}
+
 bool NAV::LoadFromFile(const char* filename, int checksum)
 {
+	s_num_waynodes = 0;
+	NPC_TrailReset();
+
 	mZeroVec[0] = 0;
 	mZeroVec[1] = 0;
 	mZeroVec[2] = 0;
@@ -2255,6 +2267,10 @@ void NAV::SpawnedPoint(gentity_t* ent, const EPointType type)
 	const int NodeHandle = mGraph.insert_node(node);
 
 	ent->waypoint = NodeHandle;
+	if (type == PT_WAYNODE)
+	{
+		s_num_waynodes++;
+	}
 
 	mCells.expand_bounds(NodeHandle);
 

@@ -2024,13 +2024,11 @@ qboolean G2API_SetRootSurface(CGhoul2Info_v& ghlInfo, const int modelIndex, cons
 	{
 #ifdef SP_GAME
 		G2ERROR(modelIndex >= 0 && modelIndex < ghlInfo.size(), "Bad Model Index");
-		if (modelIndex >= 0 && modelIndex < ghlInfo.size())
+#endif
+		if (modelIndex >= 0 && modelIndex < ghlInfo.size() && ghlInfo[modelIndex].mValid)
 		{
-#endif
 			return G2_SetRootSurface(ghlInfo, modelIndex, surfaceName);
-#ifdef SP_GAME
 		}
-#endif
 	}
 	return qfalse;
 }
@@ -4726,7 +4724,8 @@ void G2API_CollisionDetectCache(CollisionRecord_t* collRecMap, CGhoul2Info_v& gh
 
 void G2API_CollisionDetect(CollisionRecord_t* coll_rec_map, CGhoul2Info_v& ghoul2, const vec3_t angles, const vec3_t position, int frame_number, int entNum, vec3_t ray_start, vec3_t ray_end, vec3_t scale, IHeapAllocator* G2VertSpace, int traceFlags, int useLod, float f_radius)
 {
-	if (G2_SetupModelPointers(ghoul2))
+	// (a person's own model is not set up when its file isn't on this computer, but the weapon's in the same list is)
+	if (G2_SetupModelPointers(ghoul2) && ghoul2[0].mValid)
 	{
 #endif
 
@@ -5370,7 +5369,8 @@ char* G2API_GetGLAName(CGhoul2Info_v& ghlInfo, const int modelIndex)
 {
 	if (G2_SetupModelPointers(ghlInfo))
 	{
-		if (ghlInfo.size() > modelIndex)
+		// (a person's own model is not set up when its file isn't on this computer, but the weapon's in the same list is)
+		if (ghlInfo.size() > modelIndex && ghlInfo[modelIndex].mValid)
 		{
 
 #ifdef REND2
@@ -5777,6 +5777,15 @@ void G2API_AddSkinGore(CGhoul2Info_v& ghoul2, SSkinGoreData& gore)
 	if (VectorLength(gore.rayDirection) < .1f)
 	{
 		assert(0); // can't add gore without a shot direction
+		return;
+	}
+
+	// Refresh mValid / currentModel first, like G2API_CollisionDetect does. Right after a
+	// save game is loaded they still describe the models from before the load, so a saber
+	// hit mark could trace into a MOD_BAD model (mdxm == NULL) and crash in G2_DecideTraceLod.
+	// (The marks go onto the first model, the person's own: it is not set up when its file isn't on this computer.)
+	if (!G2_SetupModelPointers(ghoul2) || !ghoul2[0].mValid)
+	{
 		return;
 	}
 

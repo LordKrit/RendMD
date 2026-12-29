@@ -190,7 +190,7 @@ void WP_FireTuskenRifle(gentity_t* ent)
 	missile->classname = "trifle_proj";
 	missile->s.weapon = WP_TUSKEN_RIFLE;
 
-	if (ent->s.number < MAX_CLIENTS || g_spskill->integer == 2)
+	if (ent->s.number < MAX_CLIENTS || g_spskill->integer >= 2)
 	{
 		missile->damage = TUSKEN_RIFLE_DAMAGE_HARD;
 	}
@@ -284,7 +284,7 @@ void WP_FireTuskenRifle(gentity_t* ent)
 	missile->classname = "trifle_proj";
 	missile->s.weapon = WP_TUSKEN_RIFLE;
 	// SP: a player's shot (and every shot on hard) the hard damage, else by the difficulty
-	missile->damage = ent->s.number < MAX_CLIENTS || g_npcspskill.integer == 2 ? TUSKEN_RIFLE_DAMAGE_HARD
+	missile->damage = ent->s.number < MAX_CLIENTS || g_npcspskill.integer >= 2 ? TUSKEN_RIFLE_DAMAGE_HARD
 		: g_npcspskill.integer > 0 ? TUSKEN_RIFLE_DAMAGE_MEDIUM : TUSKEN_RIFLE_DAMAGE_EASY;
 	missile->dflags = DAMAGE_DEATH_KNOCKBACK;
 	missile->methodOfDeath = MOD_BLASTER; // (SP: MOD_BRYAR - MP keeps its kill message)

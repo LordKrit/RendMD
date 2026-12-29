@@ -481,16 +481,8 @@ static void ParseFace(const dsurface_t* ds, mapVert_t* verts, msurface_t* surf, 
 		surf->shader = tr.defaultShader;
 	}
 
-#ifdef SP_GAME
+	// (2026-12-27: MP drew every flat surface with more than 64 points in the grey stand-in, SP has no such limit)
 	const int num_points = ds->numVerts;
-#else
-	int num_points = ds->numVerts;
-	if (num_points > MAX_FACE_POINTS) {
-		ri.Printf(PRINT_ALL, S_COLOR_YELLOW  "WARNING: MAX_FACE_POINTS exceeded: %i\n", num_points);
-		num_points = MAX_FACE_POINTS;
-		surf->shader = tr.defaultShader;
-	}
-#endif
 	const int numIndexes = ds->numIndexes;
 
 	// create the srfSurfaceFace_t

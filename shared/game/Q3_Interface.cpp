@@ -55,6 +55,7 @@ extern qboolean SpotWouldTelefrag2(const gentity_t* mover, vec3_t dest);
 extern cvar_t* g_sex;
 extern cvar_t* g_timescale;
 extern void G_SetEnemy(gentity_t* self, gentity_t* enemy);
+extern qboolean g_scriptSetsEnemy; // NPC_combat.c
 static void Q3_SetWeapon(int entID, const char* wp_name);
 static void Q3_SetItem(int entID, const char* item_name);
 extern void CG_ChangeWeapon(int num);
@@ -2489,7 +2490,9 @@ static void Q3_SetEnemy(const int entID, const char* name)
 		}
 		if (ent->NPC)
 		{
+			g_scriptSetsEnemy = qtrue;
 			G_SetEnemy(ent, enemy);
+			g_scriptSetsEnemy = qfalse;
 			ent->cantHitEnemyCounter = 0;
 		}
 		else
@@ -3585,6 +3588,14 @@ void G_SetWeapon(gentity_t* self, int wp)
 		//force it to change
 		CG_ChangeWeapon(wp);
 		G_AddEvent(self, EV_GENERAL_SOUND, G_SoundIndex("sound/weapons/change.wav"));
+
+		if (!in_camera && wp != WP_SABER && self->client->ps.weapon == WP_SABER)
+		{
+			// (2026-12-26) the change comes 200 ms later, or after the end of his swing or taunt: until then the hilts stay
+			// in his hands (they were gone at once: the lit blades hung in the air, or flashed up the wrong way on the empty
+			// hand for a moment). PM_FinishWeaponChange takes them.
+			return;
+		}
 	}
 	G_RemoveWeaponModels(self);
 
@@ -8656,7 +8667,7 @@ int CQuake3GameInterface::PlayIcarusSound(const int taskID, const int entID, con
 			return qtrue;
 		}
 		//This the voice channel
-		G_SoundOnEnt(ent, voice_chan, finalName);
+		G_SoundOnEnt(ent, static_cast<soundChannel_t>(voice_chan | CHAN_PRIORITY), finalName);
 		//Remember we're waiting for this
 		Q3_TaskIDSet(ent, TID_CHAN_VOICE, taskID);
 		//do not task_return complete
@@ -8670,7 +8681,17 @@ int CQuake3GameInterface::PlayIcarusSound(const int taskID, const int entID, con
 	if (bBroadcast)
 	{
 		//Broadcast the sound
-		G_SoundBroadcast(ent, soundHandle);
+		if (soundHandle)
+		{
+			gentity_t* te = G_TempEntity(ent->currentOrigin, EV_GLOBAL_SOUND);
+			te->s.eventParm = soundHandle;
+			te->s.time2 = CHAN_PRIORITY; // a script's line: nothing cuts it off
+			te->svFlags |= SVF_BROADCAST;
+		}
+		else
+		{
+			G_SoundBroadcast(ent, soundHandle); // (says who asked for no sound)
+		}
 	}
 	else
 	{
@@ -10997,7 +11018,7 @@ int CQuake3GameInterface::GetFloat(const int entID, const char* name, float* val
 		break;
 
 	case SET_SKILL:
-		*value = g_spskill->integer;
+		*value = Q_min(g_spskill->integer, 2); // (the maps' scripts know easy, medium and hard)
 		break;
 
 	case SET_XVELOCITY: //## %f="0.0" # Velocity along X axis

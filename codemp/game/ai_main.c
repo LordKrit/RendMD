@@ -1208,7 +1208,7 @@ static void bot_unapply_delta_angles(bot_state_t* bs)
 // Saber bots too close for too long (Jace 2026-11-05: two bots stuck blade to blade, jittering, neither getting a
 // swing in): after 1.2 - 2 s closer than BOT_SABER_TOO_CLOSE a bot breaks it up with a hilt bash, a front kick or a
 // slap (left / right; staff: smack), then waits 4 - 7 s before the next. The move is picked here and played by
-// PM_MeleeMoveForConditions (bg_saber.c) through Bot_ShoveMove, while the bot holds the kick button.
+// PM_MeleeMoveForConditions (bg_pmove.c) through Bot_ShoveMove, while the bot holds the kick button.
 #define BOT_SABER_TOO_CLOSE		60.0f	// inside the duel band's near end (BOT_SABER_IDEAL_MIN 65)
 #define BOT_SHOVE_HOLD			500		// ms the kick button is held for the chosen move (until it starts)
 static int s_botCloseSince[MAX_CLIENTS];
@@ -1285,7 +1285,7 @@ static void Bot_TooCloseShove(bot_state_t* bs, bot_input_t* bi)
 		}
 		else if (r < 55)
 		{
-			s_botShoveMove[c] = LS_KICK_F2;
+			s_botShoveMove[c] = LS_KICK_F_MD;
 		}
 		else if (r < 78)
 		{
@@ -12012,7 +12012,7 @@ static void bot_noghri_stick_aim(const bot_state_t* bs, vec3_t headlevel)
 	{
 		return;
 	}
-	if (enemy->client->ps.weapon == WP_SABER && !enemy->client->ps.saberHolstered)
+	if (enemy->client->ps.weapon == WP_SABER && !BG_SabersOff(&enemy->client->ps))
 	{
 		headlevel[2] = enemy->client->ps.origin[2] + enemy->r.mins[2] + 4.0f;
 	}
@@ -15888,7 +15888,7 @@ static void bot_boba_think(bot_state_t* bs)
 			bb->heightChange = 0;
 			bb->standTime = 0;
 			bb->targetZ = enemy->r.currentOrigin[2] + enemy->r.maxs[2];
-			G_Sound(self, CHAN_ITEM, G_SoundIndex("sound/boba/jeton.wav"));
+			G_Sound(self, CHAN_ITEM, G_SoundIndex("sound/chars/boba/jeton.wav"));
 		}
 	}
 

@@ -1460,6 +1460,29 @@ static qboolean S_CheckChannelStomp(const int chan1, const int chan2)
 	return qfalse;
 }
 
+// a script's line that still plays: only the speaker's next line, his death or S_MuteSound takes its channel
+static qboolean S_ChannelHasPriority(const channel_t* ch)
+{
+	return ch->thesfx && ch->priority ? qtrue : qfalse;
+}
+
+// would this sound cut off a script's line of the same speaker?
+static qboolean S_StompsPriority(const int entnum, const int entchannel)
+{
+	if (entchannel == CHAN_AUTO || entchannel == CHAN_LESS_ATTEN)
+	{
+		return qfalse; // these never take a playing sound's channel
+	}
+	for (const channel_t& ch : s_channels)
+	{
+		if (ch.entnum == entnum && S_ChannelHasPriority(&ch) && S_CheckChannelStomp(ch.entchannel, entchannel))
+		{
+			return qtrue;
+		}
+	}
+	return qfalse;
+}
+
 /*
 =================
 S_PickChannel
@@ -1484,6 +1507,10 @@ channel_t* S_PickChannel(const int entnum, const int entchannel)
 	// Check for replacement sound, or find the best one to replace
 
 	firstToDie = &s_channels[0];
+	while (S_ChannelHasPriority(firstToDie) && firstToDie < &s_channels[MAX_CHANNELS - 1])
+	{
+		firstToDie++;
+	}
 
 	for (int pass = 0; (pass < ((entchannel == CHAN_AUTO || entchannel == CHAN_LESS_ATTEN) ? 1 : 2)) && !foundChan; pass
 		++)
@@ -1521,6 +1548,12 @@ channel_t* S_PickChannel(const int entnum, const int entchannel)
 
 			// don't override loop sounds
 			if (ch->loopSound)
+			{
+				continue;
+			}
+
+			// nor a script's line: a long one is soon the oldest sound of all
+			if (S_ChannelHasPriority(ch))
 			{
 				continue;
 			}
@@ -1674,8 +1707,22 @@ channel_t* S_OpenALPickChannel(const int entnum, const int entchannel)
 			}
 		}
 
+		if (S_ChannelHasPriority(ch_firstToDie))
+		{
+#ifdef SP_GAME
+			longest_dist = -1; // a script's line: any other channel is better
+#else
+			longestDist = -1;
+#endif
+		}
+
 		for (ch_idx = 2, ch = s_channels + ch_idx; ch_idx < s_numChannels; ch_idx++, ch++)
 		{
+			if (S_ChannelHasPriority(ch))
+			{
+				continue;
+			}
+
 			if (ch->fixed_origin)
 			{
 				// Convert to Open AL co-ordinates
@@ -1744,6 +1791,7 @@ channel_t* S_OpenALPickChannel(const int entnum, const int entchannel)
 	}
 
 	// Reset channel variables
+	ch_firstToDie->priority = qfalse;
 	memset(&ch_firstToDie->MP3StreamHeader, 0, sizeof(MP3STREAM));
 	ch_firstToDie->bLooping = false;
 	ch_firstToDie->bProcessed = false;
@@ -2046,10 +2094,20 @@ if pos is NULL, the sound will be dynamically sourced from the entity
 entchannel 0 will never override a playing sound
 ====================
 */
-void S_StartSound(const vec3_t origin, const int entityNum, const int entchannel, const sfxHandle_t sfxHandle)
+void S_StartSound(const vec3_t origin, const int entityNum, int entchannel, const sfxHandle_t sfxHandle)
 {
 #endif
 	channel_t* ch = nullptr;
+	const qboolean priority = entchannel & CHAN_PRIORITY ? qtrue : qfalse;
+
+	if (priority)
+	{
+#ifdef SP_GAME
+		entchannel = static_cast<soundChannel_t>(entchannel & ~CHAN_PRIORITY);
+#else
+		entchannel &= ~CHAN_PRIORITY;
+#endif
+	}
 
 	if (!s_soundStarted || s_soundMuted)
 	{
@@ -2148,6 +2206,12 @@ void S_StartSound(const vec3_t origin, const int entityNum, const int entchannel
 	}
 #endif
 
+	// (2026-12-25) while a script's line of this speaker plays, his other sounds play beside it, not in its place
+	if (!priority && S_StompsPriority(entityNum, entchannel))
+	{
+		entchannel = CHAN_AUTO;
+	}
+
 	// pick a channel to play on
 
 	ch = S_PickChannel(entityNum, entchannel);
@@ -2170,6 +2234,7 @@ void S_StartSound(const vec3_t origin, const int entityNum, const int entchannel
 	ch->entnum = entityNum;
 	ch->entchannel = entchannel;
 	ch->thesfx = sfx;
+	ch->priority = priority;
 #ifndef SP_GAME
 	ch->uiSound = s_startingUISound;
 #endif

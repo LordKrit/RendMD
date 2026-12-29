@@ -1849,7 +1849,7 @@ void Com_Init(char* commandLine)
 		com_developer = Cvar_Get("developer", "0", CVAR_TEMP);
 		com_outcast = Cvar_Get("com_outcast", "0", CVAR_ARCHIVE | CVAR_SAVEGAME | CVAR_NORESTART);
 		com_kotor = Cvar_Get("com_kotor", "0", CVAR_ARCHIVE | CVAR_SAVEGAME | CVAR_NORESTART);
-		g_spskill = Cvar_Get("g_spskill", "2", CVAR_ARCHIVE | CVAR_SAVEGAME | CVAR_NORESTART);
+		g_spskill = Cvar_Get("g_spskill", "3", CVAR_ARCHIVE | CVAR_SAVEGAME | CVAR_NORESTART);
 		debugNPCFreeze = Cvar_Get("d_npcfreeze", "0", CVAR_ARCHIVE | CVAR_SAVEGAME | CVAR_NORESTART);
 
 		r_cubeMapping = Cvar_Get("r_cubeMapping", "1", CVAR_ARCHIVE | CVAR_LATCH);

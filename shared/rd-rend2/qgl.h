@@ -566,6 +566,9 @@ extern PFNGLGETQUERYOBJECTUIVPROC qglGetQueryObjectuiv;
 // GL state
 extern PFNGLGETSTRINGIPROC qglGetStringi;
 extern PFNGLCOLORMASKIPROC qglColorMaski;
+#ifdef REND2_RENDMD
+extern PFNGLBLENDEQUATIONPROC qglBlendEquation;
+#endif /* REND2_RENDMD */
 
 // Sync objects and fences
 extern PFNGLFENCESYNCPROC qglFenceSync;

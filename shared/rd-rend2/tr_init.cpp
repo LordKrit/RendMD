@@ -172,6 +172,9 @@ cvar_t* r_dlightIntensity;
 cvar_t* r_dlightRadius;
 cvar_t* r_baseRoughness;
 cvar_t* r_pshadowDist;
+#ifndef REND2_RENDMD
+cvar_t* r_pshadowSelfShadowing;
+#endif /* REND2_RENDMD */
 cvar_t* r_imageUpsample;
 cvar_t* r_imageUpsampleMaxSize;
 cvar_t* r_imageUpsampleType;
@@ -1887,6 +1890,9 @@ static void R_Register(void)
 	r_dlightRadius = ri_Cvar_Get_NoComm("r_dlightRadius", "2", CVAR_ARCHIVE, "Reach of dynamic lights; 1 = as before");
 	r_baseRoughness = ri_Cvar_Get_NoComm("r_baseRoughness", "0.8", CVAR_ARCHIVE | CVAR_LATCH, "Roughness of surfaces without a material map: lower = shinier, more reflection; 1 = matte as before");
 	r_pshadowDist = ri_Cvar_Get_NoComm("r_pshadowDist", "128", CVAR_ARCHIVE, "");
+#ifndef REND2_RENDMD
+	r_pshadowSelfShadowing = ri_Cvar_Get_NoComm("r_pshadowSelfShadowing", "1", CVAR_ARCHIVE, "Rend2 with cg_shadows 2 or 3: figures stand in their own shadow, 0 = only the ground does");
+#endif /* REND2_RENDMD */
 	r_imageUpsample = ri_Cvar_Get_NoComm("r_imageUpsample", "0", CVAR_ARCHIVE | CVAR_LATCH, "");
 	r_imageUpsampleMaxSize = ri_Cvar_Get_NoComm("r_imageUpsampleMaxSize", "1024", CVAR_ARCHIVE | CVAR_LATCH, "");
 	r_imageUpsampleType = ri_Cvar_Get_NoComm("r_imageUpsampleType", "1", CVAR_ARCHIVE | CVAR_LATCH, "");
@@ -2198,6 +2204,9 @@ static void R_Register(void)
 	r_dlightRadius = ri.Cvar_Get("r_dlightRadius", "2", CVAR_ARCHIVE, "Reach of dynamic lights; 1 = as before");
 	r_baseRoughness = ri.Cvar_Get("r_baseRoughness", "0.8", CVAR_ARCHIVE | CVAR_LATCH, "Roughness of surfaces without a material map: lower = shinier, more reflection; 1 = matte as before");
 	r_pshadowDist = ri.Cvar_Get("r_pshadowDist", "128", CVAR_ARCHIVE, "");
+#ifndef REND2_RENDMD
+	r_pshadowSelfShadowing = ri.Cvar_Get("r_pshadowSelfShadowing", "1", CVAR_ARCHIVE, "Rend2 with cg_shadows 2 or 3: figures stand in their own shadow, 0 = only the ground does");
+#endif /* REND2_RENDMD */
 	r_imageUpsample = ri.Cvar_Get("r_imageUpsample", "0", CVAR_ARCHIVE | CVAR_LATCH, "");
 	r_imageUpsampleMaxSize = ri.Cvar_Get("r_imageUpsampleMaxSize", "1024", CVAR_ARCHIVE | CVAR_LATCH, "");
 	r_imageUpsampleType = ri.Cvar_Get("r_imageUpsampleType", "1", CVAR_ARCHIVE | CVAR_LATCH, "");
@@ -3066,10 +3075,12 @@ RE_EndRegistration
 Touch all images to make sure they are resident
 =============
 */
+extern void RB_WarmCutsAndMarks(); // tr_backend.cpp
 static void RE_EndRegistration(void)
 {
 	R_ImagePrefetch_End(qtrue);	// map loaded: save its JPG list for the next load, free what is left
 	R_IssuePendingRenderCommands();
+	RB_WarmCutsAndMarks();
 #ifndef SP_GAME
 	if (!ri.Sys_LowPhysicalMemory()) {
 		RB_ShowImages();

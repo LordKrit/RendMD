@@ -100,6 +100,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #define SVF_PLAYING_SOUND		0x00200000	// In the middle of playing a sound
 #else
 #define SVF_ADMIN				0x00020000		// client has admin privs
+#define SVF_VOICEMUTED			0x02000000		// client muted by an admin (Adminmute): the server drops his voice chat (sv_voip.cpp, 2026-12-25)
 #define SVF_NONNPC_ENEMY		0x00040000
 #endif
 #define SVF_CUSTOM_GRAVITY		0x00400000	// Use personal gravity

@@ -685,6 +685,12 @@ static void CL_PlayDemo_f(void)
 
 	CL_Disconnect(qtrue);
 
+	if (com_sv_running->integer)
+	{// now and not in its next frame: the server takes the collision map with it, and by then that would be the demo's
+		SV_Shutdown("Server was killed.\n");
+		Cvar_Set("sv_killserver", "0");
+	}
+
 	Com_sprintf(extension, sizeof extension, ".dm_%d", PROTOCOL_VERSION);
 	if (!Q_stricmp(arg + strlen(arg) - strlen(extension), extension))
 	{
@@ -3292,9 +3298,8 @@ static CMiniHeap* GetG2VertSpaceServer()
 }
 
 // NOTENOTE: If you change the output name of rd-vanilla, change this define too!
-#define DEFAULT_RENDER_LIBRARY	"MovieDuels-rdsp-RendMD9"	// RendMD9 is the default (DH 2026-12-25)
-#define REND2_RENDER_LIBRARY	"MovieDuels-rdsp-rend2"	// used when the default renderer DLL is missing
-#define VANILLA_RENDER_LIBRARY	"MovieDuels-rdsp"	// used when that one is missing too
+#define DEFAULT_RENDER_LIBRARY	"MovieDuels-rdsp-rend2"	// rend2 is the default (DH 2026-12-26)
+#define VANILLA_RENDER_LIBRARY	"MovieDuels-rdsp"	// used when the default renderer DLL is missing
 
 void CL_InitRef()
 {
@@ -3325,9 +3330,8 @@ static IHeapAllocator* GetG2VertSpaceServer(void)
 	return G2VertSpaceServer;
 }
 
-#define DEFAULT_RENDER_LIBRARY "MovieDuels-rdmp-RendMD9"	// RendMD9 is the default (DH 2026-12-25)
-#define REND2_RENDER_LIBRARY "MovieDuels-rdmp-rend2"	// used when the default renderer DLL is missing
-#define VANILLA_RENDER_LIBRARY "MovieDuels-rdmp"	// used when that one is missing too
+#define DEFAULT_RENDER_LIBRARY "MovieDuels-rdmp-rend2"	// rend2 is the default (DH 2026-12-26)
+#define VANILLA_RENDER_LIBRARY "MovieDuels-rdmp"	// used when the default renderer DLL is missing
 
 void CL_InitRef(void)
 {
@@ -3347,18 +3351,6 @@ void CL_InitRef(void)
 		Cvar_ForceReset("cl_renderer");
 
 		Com_sprintf(dllName, sizeof(dllName), DEFAULT_RENDER_LIBRARY "_" ARCH_STRING DLL_EXT);
-		rendererLib = Sys_LoadDll(dllName, qfalse);
-	}
-
-	if (!rendererLib)
-	{
-		Com_Printf("failed: trying to load the rend2 renderer\n");
-#ifdef SP_GAME
-		Cvar_Set2("cl_renderer", REND2_RENDER_LIBRARY, qtrue);
-#else
-		Cvar_Set2("cl_renderer", REND2_RENDER_LIBRARY, 0, qtrue);
-#endif
-		Com_sprintf(dllName, sizeof(dllName), REND2_RENDER_LIBRARY "_" ARCH_STRING DLL_EXT);
 		rendererLib = Sys_LoadDll(dllName, qfalse);
 	}
 

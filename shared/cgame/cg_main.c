@@ -49,6 +49,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include <g_items.h>
 #include <rd-common/tr_types.h>
 #include "cgame/cg_local.h"
+#include "cgame/cg_face.h"
 #include <iterator>
 #include "cgame/cg_camera.h"
 #include <weapons.h>
@@ -171,6 +172,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 // cg_main.c -- initialization and primary entry point for cgame
 #include "cgame/cg_local.h"
+#include "cgame/cg_face.h"
 
 #include "ui/ui_shared.h"
 #include <game/bg_weapons.h>
@@ -896,6 +898,7 @@ vmCvar_t cg_neverHearThatDumbBeepingSoundAgain;
 
 vmCvar_t cg_VariantSoundCap; // 0 = no capping, else cap to (n) max (typically just 1, but allows more)
 vmCvar_t cg_turnAnims;
+vmCvar_t cg_face9; // Face9 (cg_face.cpp): 0 = the faces as they were, 1 = on
 vmCvar_t cg_motionBoneComp;
 vmCvar_t cg_distributeMBCorrection;
 vmCvar_t cg_reliableAnimEvents;
@@ -1171,6 +1174,7 @@ static cvarTable_t cvarTable[] = {
 
 	{ &cg_VariantSoundCap, "cg_VariantSoundCap", "0", 0 },
 	{ &cg_turnAnims, "cg_turnAnims", "0", 0 },
+	{ &cg_face9, "cg_face9", "1", CVAR_ARCHIVE },
 	{ &cg_motionBoneComp, "cg_motionBoneComp", "2", 0 },
 	{ &cg_distributeMBCorrection, "cg_distributeMBCorrection", "1", 0 },
 	{ &cg_reliableAnimEvents, "cg_reliableAnimEvents", "1", CVAR_ARCHIVE },
@@ -2080,6 +2084,12 @@ static void CG_RegisterSounds(void)
 
 	//FIXME: add to cg.media?
 	cgi_S_RegisterSound("sound/player/fallsplat.wav");
+	// a droid crushed by the grip (g_combat.c G_ForceCrushStart, G_ForceCrushThink)
+	cgi_S_RegisterSound("sound/weapons/force/force_crush_start.mp3");
+	for (i = 1; i <= 5; i++)
+	{
+		cgi_S_RegisterSound(va("sound/weapons/force/force_crush_metal_stress_%d.mp3", i));
+	}
 #else
 	char items[MAX_ITEMS + 1] = { 0 };
 	const char* soundName = NULL;
@@ -2091,6 +2101,12 @@ static void CG_RegisterSounds(void)
 	trap->S_RegisterSound("sound/weapons/melee/punch3.mp3");
 	trap->S_RegisterSound("sound/weapons/melee/punch4.mp3");
 	trap->S_RegisterSound("sound/movers/objects/saber_slam");
+	// a droid crushed by the grip (g_combat.c G_ForceCrushStart, G_ForceCrushThink)
+	trap->S_RegisterSound("sound/weapons/force/force_crush_start.mp3");
+	for (i = 1; i <= 5; i++)
+	{
+		trap->S_RegisterSound(va("sound/weapons/force/force_crush_metal_stress_%d.mp3", i));
+	}
 
 	trap->S_RegisterSound("sound/player/bodyfall_human1.wav");
 	trap->S_RegisterSound("sound/player/bodyfall_human2.wav");
@@ -3079,6 +3095,8 @@ void CG_RegisterClientRenderInfo(clientInfo_t* ci, const renderInfo_t* ri)
 //-------------------------------------
 extern void CG_InitGlass();
 
+#include "cgame/cg_firstuse.h"
+
 static void CG_RegisterEffects(void)
 {
 	char* effectName = nullptr;
@@ -3761,6 +3779,8 @@ qboolean NPCsPrecached = qfalse;
 //	and any shader, model, or sound
 //	files an effect may use.
 //-------------------------------------
+#include "cgame/cg_firstuse.h"
+
 static void CG_RegisterEffects(void)
 {
 	/*
@@ -3922,6 +3942,7 @@ static void CG_RegisterGraphics(void)
 	CG_LoadingString("effects");
 	FX_Init();
 	CG_RegisterEffects();
+	CG_RegisterFirstUse(); // what used to be loaded in the middle of a fight
 
 	// clear any references to old media
 	memset(&cg.refdef, 0, sizeof cg.refdef);
@@ -4023,6 +4044,7 @@ static void CG_RegisterGraphics(void)
 
 	trap->FX_InitSystem(&cg.refdef);
 	CG_RegisterEffects();
+	CG_RegisterFirstUse(); // what used to be loaded in the middle of a fight
 
 	cgs.media.boltShader = cgi_R_RegisterShader("gfx/misc/blueLine");
 
@@ -4083,6 +4105,7 @@ static void CG_RegisterGraphics(void)
 		cgs.effects.mBlasterDeflectpassthrough = trap->FX_RegisterEffect("blaster/deflect.efx");
 	}
 	cgs.effects.mBlasterSmoke = trap->FX_RegisterEffect("blaster/smoke_bolton");
+	trap->FX_RegisterEffect("env/small_fire"); // a droid's cut limb (cg_ents.c CG_LimbCutFx)
 	cgs.effects.mForceConfustionOld = trap->FX_RegisterEffect("force/confusion_old.efx");
 	cgs.effects.mSaberFriction = trap->FX_RegisterEffect("saber/saber_friction.efx");
 	cgs.effects.mSaberLock = trap->FX_RegisterEffect("saber/saber_lock.efx"); // as SP (was saber_lock2)
@@ -4112,7 +4135,7 @@ static void CG_RegisterGraphics(void)
 	cgs.effects.yellowlightningwide = trap->FX_RegisterEffect("force/yellowlightningwide");
 	cgs.effects.yellowlightning = trap->FX_RegisterEffect("force/yellowlightning");
 
-	cgs.effects.mDisruptorDeathSmoke = trap->FX_RegisterEffect("disruptor/death_smoke");
+	cgs.effects.mDisruptorDeathSmoke = trap->FX_RegisterEffect("emitter/tiny_smoke_trailer");
 #endif
 
 	//interface
@@ -4937,6 +4960,9 @@ static void CG_RegisterGraphics(void)
 		}
 		else
 		{
+			extern void CG_RegisterNPCSaber(const char* cs); // cg_servercmds.c
+
+			CG_RegisterNPCSaber(modelName);
 			//FIXME: register here so that stuff gets precached!!!
 			cgs.game_models[i] = 0;
 		}
@@ -6170,6 +6196,62 @@ void CG_ClosedModelMake(const char* name)
 	CG_CrateFreeFile(buffer);
 }
 
+// The bytes of the md3 a thing is drawn with (its model's 'name') go to 'take' - for the marks on it (cg_marks.c). A crate of
+// brushes and a closed model are made in memory here, the others are files.
+void CG_ThingModelRead(const char* name, void (*take)(const unsigned char* md3, int len))
+{
+	char model[MAX_QPATH];
+	void* buffer = NULL;
+	long len = 0;
+	if (!Q_stricmpn(name, "models/md_crates/", 17))
+	{
+		static unsigned char md3[MDC_MODEL_MOST];
+		const char* slash = strrchr(name, '/');
+		const int crate = slash ? atoi(slash + 1) : -1;
+		if (crate >= 0 && crate < MDC_Count())
+		{
+			MDC_ModelName(crate, model, sizeof model);
+			if (!Q_stricmp(model, name))
+			{
+				take(md3, MDC_Model(crate, md3, sizeof md3));
+			}
+		}
+		return;
+	}
+	const qboolean closed = MDM_OpenName(name, model, sizeof model) ? qtrue : qfalse;
+	len = CG_CrateReadFile(closed ? model : name, &buffer);
+	if (len <= 0 || !buffer)
+	{
+		return;
+	}
+	const unsigned char* bytes = (const unsigned char*)buffer;
+	if (closed)
+	{
+		const unsigned char* made = NULL;
+		int caps = 0;
+		const int made_len = MDM_Close(bytes, (int)len, &made, &caps);
+		if (made_len > 0 && made)
+		{
+			take(made, made_len);
+		}
+	}
+	else
+	{
+		take(bytes, (int)len);
+	}
+	CG_CrateFreeFile(buffer);
+}
+
+// how a crate of the map is drawn now (for the marks on it, cg_marks.c), -1: there is no such crate
+int CG_CrateState(const int crate)
+{
+#ifdef SP_GAME
+	return s_cratesWorld && crate >= 0 && crate < MDC_Count() ? s_cgCrates[crate].state : -1;
+#else
+	return cg_cratesWorld && crate >= 0 && crate < MDC_Count() ? cg_crates[crate].state : -1;
+#endif
+}
+
 #ifdef SP_GAME
 // a new map, a loaded game (G_ThingsReset): all are the world's again (the renderer reads the world anew)
 void CG_CratesReset()
@@ -6441,6 +6523,8 @@ void CG_DrawCrates(void)
 #endif
 		if (crate->hideFor && (cg_entities[crate->hideFor - 1].currentValid || cg.time >= crate->hideBy))
 		{
+			const mdCrate_t* stood = MDC_Crate(c);
+			CG_MarksOntoThing(crate->hideFor - 1, stood->origin, stood->yaw, stood->half);
 			CG_CrateThing(c); // (the game's entity of it is drawn now)
 		}
 		if (crate->state != CRATE_MODEL || !crate->hModel)
@@ -6520,6 +6604,7 @@ void CG_PreInit()
 	iCGResetCount = 0;
 
 	CG_RegisterCvars();
+	CG_FaceInit();
 
 	//moved from CG_GameStateReceived because it's loaded sooner now
 	CG_InitLocalEntities();
@@ -7275,6 +7360,7 @@ void CG_Init(const int serverMessageNum, const int serverCommandSequence, const 
 	}
 
 	CG_RegisterCvars();
+	CG_FaceInit();
 
 	CG_InitConsoleCommands();
 	CG_MDWheel_Reset();
@@ -10198,9 +10284,12 @@ cgameImport_t* trap = NULL;
 Q_EXPORT cgameExport_t* QDECL GetModuleAPI(const int apiVersion, cgameImport_t* import)
 {
 	static cgameExport_t cge = { 0 };
+	static cgameImport_t calls;
 
 	assert(import);
-	trap = import;
+	calls = *import; // our own copy of the engine's calls: the sounds go through cg_face.cpp
+	CG_FaceHookSounds(&calls);
+	trap = &calls;
 	Com_Printf = trap->Print;
 	Com_Error = trap->Error;
 
@@ -10240,6 +10329,7 @@ Q_EXPORT cgameExport_t* QDECL GetModuleAPI(const int apiVersion, cgameImport_t* 
 	cge.MiscEnt = CG_MiscEnt;
 	cge.CameraShake = CG_FX_CameraShake;
 	cge.DrawDataPad = CG_DrawDataPad;
+	cge.EffectMark = CG_EffectMark;
 
 	return &cge;
 }

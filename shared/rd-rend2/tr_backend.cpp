@@ -1142,6 +1142,9 @@ static bool RB_FilterBlend(const uint32_t stateBits)
 }
 
 static bool glowWriteOff = false; // the last draw item left the glow attachment's colour mask off
+#ifdef REND2_RENDMD
+static bool limitOn = false; // the last draw item was a limit at white (GL_MIN)
+#endif /* REND2_RENDMD */
 
 static void RB_SetRenderState(const RenderState& renderState)
 {
@@ -1179,6 +1182,12 @@ static void RB_SetRenderState(const RenderState& renderState)
 		qglColorMaski(2, write, write, write, write);
 	}
 #ifdef REND2_RENDMD
+	const bool limit = renderState.growSeq && !(renderState.growSeq & 1);
+	if (limit != limitOn)
+	{
+		qglBlendEquation(limit ? GL_MIN : GL_FUNC_ADD);
+		limitOn = limit;
+	}
 	if (tr.bladeImage && glState.currentFBO && glState.currentFBO == tr.renderFbo)
 	{
 		const GLboolean write = renderState.bladeLayer && !backEnd.depthFill && !(renderState.stateBits & (GLS_COLORMASK_BITS | GLS_COLORMASK_BUF1)) ? GL_TRUE : GL_FALSE;
@@ -1339,6 +1348,8 @@ static int RB_SliceCountForDrawItem(const DrawItem& drawItem)
 
 static void GL_SliceClip(int count)
 {
+	if (count > 0)
+		count = MAX_SABER_SLICES; // (the shaders leave the planes that are not used at 1.0: one version of them for any number of cuts)
 	if (glState.sliceClipCount == count)
 		return;
 	for (int i = 0; i < MAX_SABER_SLICES; i++)
@@ -1372,6 +1383,146 @@ static int RB_SliceCvar(const int which)
 	return c ? c->integer : 0;
 }
 
+// 2026-12-26: stops of 80 to 230 ms in saber fights. The driver makes a new version of a shader for each new way of drawing
+// with it (clip planes on, another vertex layout, another blend or target), and only at the first draw: when the first
+// body was cut or got a mark. So these are drawn once, into nothing, at the end of loading.
+void RB_WarmCutsAndMarks()
+{
+	VBO_t* vbos[2] = {}; // characters, saber marks
+	for (int i = 1; i < tr.numModels && !vbos[0]; i++)
+	{
+		const model_t* mod = tr.models[i];
+		if (mod && mod->type == MOD_MDXM && mod->data.glm && mod->data.glm->vboModels && mod->data.glm->vboModels[0].numVBOMeshes > 0)
+		{
+			vbos[0] = mod->data.glm->vboModels[0].vboMeshes[0].vbo;
+		}
+	}
+#ifdef _G2_GORE
+	vbos[1] = backEndData->currentFrame->goreVBO;
+#endif
+	if (!vbos[0] || !tr.renderFbo)
+	{
+		return;
+	}
+
+	constexpr uint32_t skin = ATTR_POSITION | ATTR_TEXCOORD0 | ATTR_NORMAL | ATTR_BONE_INDEXES | ATTR_BONE_WEIGHTS;
+	constexpr uint32_t opaque = GLS_DEPTHMASK_TRUE, add = GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE,
+		glow = GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE, blend = GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA;
+	shaderProgram_t* depth = &tr.lightallShader[LIGHTDEF_USE_SKELETAL_ANIMATION];
+	shaderProgram_t* lit = &tr.lightallShader[LIGHTDEF_USE_SKELETAL_ANIMATION | LIGHTDEF_USE_LIGHT_VECTOR];
+	shaderProgram_t* plain = &tr.genericShader[GENERICDEF_USE_SKELETAL_ANIMATION];
+	shaderProgram_t* coloured = &tr.genericShader[GENERICDEF_USE_SKELETAL_ANIMATION | GENERICDEF_USE_RGBAGEN];
+	shaderProgram_t* sliding = &tr.genericShader[GENERICDEF_USE_SKELETAL_ANIMATION | GENERICDEF_USE_TCGEN_AND_TCMOD];
+	shaderProgram_t* moving = &tr.genericShader[GENERICDEF_USE_SKELETAL_ANIMATION | GENERICDEF_USE_DEFORM_VERTEXES | GENERICDEF_USE_TCGEN_AND_TCMOD];
+	const struct
+	{
+		shaderProgram_t* program;
+		uint32_t stateBits;
+		int vbo;
+		uint32_t attribs;
+		bool depthOnly; // in the shadow maps, not on the screen
+		bool depthPass;
+	} draws[] = {
+		// the shadow maps and the depth pass
+		{ depth, opaque, 0, skin | ATTR_TANGENT, true, true },
+		{ depth, opaque | GLS_POLYGON_OFFSET_FILL, 0, skin | ATTR_TANGENT, true, true },
+		{ depth, opaque, 1, skin, true, true },
+		{ depth, opaque | GLS_POLYGON_OFFSET_FILL, 1, skin, true, true },
+		{ depth, opaque, 0, skin | ATTR_TANGENT, false, true },
+		{ depth, opaque, 1, skin, false, true },
+		// characters
+		{ lit, opaque, 0, skin | ATTR_TANGENT, false, false },
+		{ lit, blend, 0, skin | ATTR_TANGENT, false, false },
+		{ coloured, glow, 0, skin | ATTR_TANGENT, false, false },
+		{ coloured, blend, 0, skin | ATTR_TANGENT, false, false },
+		{ plain, add | GLS_POLYGON_OFFSET_FILL, 0, skin, false, false },
+		{ plain, blend | GLS_POLYGON_OFFSET_FILL, 0, skin, false, false },
+		{ plain, add, 0, skin | ATTR_TANGENT, false, false },
+		{ sliding, GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_SRC_COLOR, 0, skin | ATTR_TANGENT, false, false },
+		// marks
+		{ plain, add, 1, skin, false, false },
+		{ moving, GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_ONE, 1, skin, false, false },
+	};
+
+	const int start = ri.Milliseconds();
+	FBO_t* oldFbo = glState.currentFBO;
+	GLint oldScissor[4];
+	qglGetIntegerv(GL_SCISSOR_BOX, oldScissor);
+	const bool oldDepthFill = backEnd.depthFill;
+	const qboolean old2D = backEnd.projection2D;
+	backEnd.projection2D = qfalse; // (GL_Cull shows both sides of everything in 2D)
+
+	GLuint zeros;
+	qglGenBuffers(1, &zeros);
+	qglBindBuffer(GL_UNIFORM_BUFFER, zeros);
+	const std::vector<byte> nothing(65536);
+	qglBufferData(GL_UNIFORM_BUFFER, nothing.size(), nothing.data(), GL_STATIC_DRAW);
+	for (int i = 0; i < UNIFORM_BLOCK_COUNT; i++)
+	{
+		RB_BindUniformBlock(zeros, static_cast<uniformBlock_t>(i), 0);
+	}
+
+	int count = 0;
+	FBO_t* targets[] = { tr.renderFbo, tr.sunShadowFbo[0], tr.pshadowFbos[0], tr.shadowCubeFbo[0] };
+	for (int target = 0; target < static_cast<int>(ARRAY_LEN(targets)); target++)
+	{
+		if (!targets[target])
+		{
+			continue;
+		}
+		FBO_Bind(targets[target]);
+		qglScissor(0, 0, 0, 0);
+
+		for (const auto& draw : draws)
+		{
+			if (draw.depthOnly != (target > 0) || !vbos[draw.vbo])
+			{
+				continue;
+			}
+			shaderProgram_t* program = draw.program;
+			if (!program->program)
+			{
+				continue;
+			}
+
+			backEnd.depthFill = draw.depthPass ? qtrue : qfalse;
+			GLSL_BindProgram(program);
+			R_BindVBO(vbos[draw.vbo]);
+			VertexArraysProperties arrays = {};
+			CalculateVertexArraysFromVBO(draw.attribs, vbos[draw.vbo], &arrays);
+			vertexAttribute_t attribs[ATTR_INDEX_MAX] = {};
+			GL_VertexArraysToAttribs(attribs, ARRAY_LEN(attribs), &arrays);
+			GL_VertexAttribPointers(arrays.numVertexArrays, attribs);
+
+			RenderState state = {};
+			state.depthRange = { 0.0f, 1.0f };
+			state.stateBits = draw.stateBits;
+			for (const cullType_t cull : { CT_FRONT_SIDED, CT_BACK_SIDED, CT_TWO_SIDED })
+			{
+				state.cullType = cull;
+				RB_SetRenderState(state);
+				for (int cut = 0; cut < 2; cut++)
+				{
+					GL_SliceClip(cut);
+					qglDrawArrays(GL_TRIANGLES, 0, 3);
+					count++;
+				}
+				GL_SliceClip(0);
+			}
+		}
+	}
+
+	backEnd.depthFill = oldDepthFill ? qtrue : qfalse;
+	backEnd.projection2D = old2D;
+	FBO_Bind(oldFbo);
+	qglScissor(oldScissor[0], oldScissor[1], oldScissor[2], oldScissor[3]);
+	qglDeleteBuffers(1, &zeros);
+	memset(glState.currentUBOs, 0, sizeof glState.currentUBOs);
+	glState.currentGlobalUBO = 0;
+	qglFinish();
+	ri.Printf(PRINT_DEVELOPER, "cut bodies and saber marks: %i first draws, %i ms\n", count, ri.Milliseconds() - start);
+}
+
 static void RB_DrawItems(
 	int numDrawItems,
 	const DrawItem* drawItems,
@@ -1403,7 +1554,7 @@ static void RB_DrawItems(
 			const int sliceCount = RB_SliceCountForDrawItem(drawItem);
 			GL_SliceClip(sliceCount);
 			int molten = 0;
-			if (sliceCount > 0 && (drawItem.renderState.cullType == CT_FRONT_SIDED ||
+			if (sliceCount > 0 && !(drawItem.ibo && drawItem.ibo->cloth) && (drawItem.renderState.cullType == CT_FRONT_SIDED ||
 				drawItem.renderState.cullType == CT_BACK_SIDED))
 			{
 				// a closed, one sided surface: the faces that would be culled are only seen through the cut.
@@ -1482,6 +1633,14 @@ static void RB_DrawItems(
 	// saber slice: never leave clip distances on for draws outside this list
 	GL_SliceClip(0);
 
+#ifdef REND2_RENDMD
+	if (limitOn)
+	{
+		qglBlendEquation(GL_FUNC_ADD);
+		limitOn = false;
+	}
+
+#endif /* REND2_RENDMD */
 	// nor the glow attachment masked (2026-12-21): the next view's clear of it obeys the colour mask, and GL_State only
 	// sets the mask when its own bits change
 	if (glowWriteOff)
@@ -1832,10 +1991,18 @@ static void RB_SubmitRenderPass(
 		drawOrder[i] = i;
 
 	uint32_t* sortKeys = renderPass.sortKeys;
+#ifndef REND2_RENDMD
 	std::sort(drawOrder, drawOrder + numDrawItems, [sortKeys](uint32_t a, uint32_t b)
 		{
 			return sortKeys[a] < sortKeys[b];
 		});
+#else /* REND2_RENDMD */
+	const DrawItem* items = renderPass.drawItems;
+	std::sort(drawOrder, drawOrder + numDrawItems, [sortKeys, items](uint32_t a, uint32_t b)
+		{
+			return sortKeys[a] != sortKeys[b] ? sortKeys[a] < sortKeys[b] : items[a].renderState.growSeq < items[b].renderState.growSeq;
+		});
+#endif /* REND2_RENDMD */
 
 	RB_DrawItems(renderPass.numDrawItems, renderPass.drawItems, drawOrder);
 }
@@ -2923,8 +3090,25 @@ static void RB_UpdateLightsConstants(gpuFrame_t* frame, const trRefdef_t* refdef
 		VectorScale(dlight->color, dlightIntensity, lightData->color);
 		lightData->radius = dlight->radius;
 	}
-	// TODO: Add pshadow data
+#ifndef REND2_RENDMD
+	// the shadows of the figures. cg_shadows 2 = softer and lighter, 3 = sharp and darker (DH 2026-10-26)
+	const int numPshadows = MIN(refdef->num_pshadows, MAX_DRAWN_PSHADOWS);
+	for (int i = 0; i < numPshadows; ++i)
+	{
+		const pshadow_t* pshadow = refdef->pshadows + i;
+		LightsBlock::PShadow* shadowData = lightsBlock.pshadows + i;
 
+		memcpy(shadowData->viewProjectionMatrix, pshadow->viewProjectionMatrix, sizeof(matrix_t));
+		VectorCopy(pshadow->lightOrigin, shadowData->origin);
+		VectorSet(
+			shadowData->look,
+			r_shadows->integer >= 3 ? 0.6f : 2.5f,
+			r_shadows->integer >= 3 ? 0.8f : 0.6f,
+			1.0f / (pshadow->depthFar - pshadow->depthNear));
+		shadowData->radius = pshadow->lightRadius;
+	}
+
+#endif /* REND2_RENDMD */
 	tr.lightsUboOffset = RB_AppendConstantsData(
 		frame, &lightsBlock, sizeof(lightsBlock));
 }

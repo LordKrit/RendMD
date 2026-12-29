@@ -67,6 +67,7 @@ extern void ViewHeightFix(const gentity_t* ent);
 extern void subtract_lean_ofs(const gentity_t* ent, vec3_t point);
 #else
 #define	VALID_ATTACK_CONE	2.0f	//Degrees
+extern qboolean G_GunMuzzlePoint(const gentity_t* ent, vec3_t muzzlePoint); // g_weapon.c
 #endif
 
 /*
@@ -208,7 +209,10 @@ void CalcEntitySpot(const gentity_t* ent, const spot_t spot, vec3_t point)
 		if (ent->s.groundEntityNum != -1)
 		{
 #else
-		CalcMuzzlePoint((gentity_t*)ent, forward, right, point);
+		if (!G_GunMuzzlePoint(ent, point)) // (as SP: at his gun)
+		{
+			CalcMuzzlePoint((gentity_t*)ent, forward, right, point);
+		}
 		//NOTE: automatically takes leaning into account!
 		break;
 
@@ -1631,6 +1635,21 @@ static qboolean NPC_FindEnemy(const qboolean checkAlerts)
 	//Don't want a new enemy
 	if (ValidEnemy(NPCS.NPC->enemy) && NPCS.NPC->NPC->aiFlags2 & NPCAI2_LOCKEDENEMY)
 		return qtrue;
+
+	// 4b. As SP (Jedi Academy's maps, not the officers with a flechette): the player he is after is taken anew at every look
+	// while he is in sight, and that takes away a goal that is the enemy himself (G_ClearEnemy). So with the normal
+	// tactics, nearer than 150 units (NPC_ShouldUseAdvancedFighting), nobody goes for the player any more: he stands and
+	// shoots, or gets a combat point. In MP he walked on until he touched him. (SP leaves any other enemy for the player
+	// here as well, MP's NPCs go by who is closest: NPC_MissionCloserEnemy)
+	if (com_outcast.integer == 0 && NPCS.NPC->enemy && NPCS.NPC->enemy->s.number < MAX_CLIENTS
+		&& !(NPCS.NPC->client->ps.weapon == WP_FLECHETTE
+			&& (Q_stricmp(NPCS.NPC->NPC_type, "STOfficer") == 0 || Q_stricmp(NPCS.NPC->NPC_type, "STOfficerAlt") == 0))
+		&& NPC_ValidEnemy(NPCS.NPC->enemy)
+		&& NPC_CheckVisibility(NPCS.NPC->enemy, CHECK_PVS | CHECK_360 | CHECK_FOV | CHECK_VISRANGE) >= VIS_FOV)
+	{
+		G_SetEnemy(NPCS.NPC, NPCS.NPC->enemy);
+		return qtrue;
+	}
 #endif
 
 	// 5. Player-distance priority (except monsters)
@@ -2224,7 +2243,6 @@ int NPC_GetEntsNearBolt(gentity_t** radius_ents, const float radius, const int b
 	return G_GetEntsNearBolt(SHR_NPC, radius_ents, radius, bolt_index, bolt_org);
 }
 #ifdef SP_GAME
-extern void RT_FlyStop(gentity_t* self);
 
 qboolean rocket_trooper_player(const gentity_t* self)
 {
@@ -2346,7 +2364,14 @@ void jet_fly_stop(gentity_t* self)
 	}
 	else if (self->client->NPC_class == CLASS_ROCKETTROOPER)
 	{
+		const qboolean was_flying = RT_Flying(self);
+
 		RT_FlyStart(self); // as SP: the rocket trooper's own jets (his sounds, no time limit)
+
+		if (!was_flying && RT_Flying(self))
+		{
+			Jetpack_TakeOffClip(self);
+		}
 	}
 }
 
@@ -2367,7 +2392,7 @@ void jet_fly_stop(gentity_t* self)
 	}
 	else if (self->client->NPC_class == CLASS_ROCKETTROOPER)
 	{
-		Boba_FlyStop(self);
+		RT_FlyStop(self); // as SP: his own jets
 	}
 }
 #endif

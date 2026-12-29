@@ -35,6 +35,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "cgame/FxScheduler.h"
 #include "game/wp_saber.h"
 #include "game/g_vehicles.h"
+#include "qcommon/md_animstyle_sets.h" // MD_RearLimb
 
 extern void CG_AddSaberBlade(centity_t* cent, centity_t* scent, int renderfx, int modelIndex,
 	vec3_t origin, vec3_t angles);
@@ -81,6 +82,7 @@ Ghoul2 Insert Start
 #include <qcommon/q_platform.h>
 #include <rd-common/tr_types.h>
 #include <game/bg_public.h>
+#include "qcommon/md_animstyle_sets.h" // MD_RearLimb
 #include <assert.h>
 #include <game/bg_weapons.h>
 #include <qcommon/qfiles.h>
@@ -937,6 +939,8 @@ char* forceHolocronModels[NUM_FORCE_POWERS] = { // the ported SP powers (FP_STAS
 	"models/map_objects/mp/saber_throw.md3" //FP_SABERTHROW
 };
 
+extern qboolean CG_IsDroidBody(const centity_t* cent);
+
 void CG_Disintegration(centity_t* cent, refEntity_t* ent)
 {
 	vec3_t temp_ang = { 0 }, hit_loc = { 0 };
@@ -962,7 +966,10 @@ void CG_Disintegration(centity_t* cent, refEntity_t* ent)
 	ent->customShader = 0;
 	trap->R_AddRefEntityToScene(ent);
 
-	if (cg.time - ent->endTime < 1000 && timescale.value * timescale.value * Q_flrand(0.0f, 1.0f) > 0.05f)
+	// people give off a small wisp of smoke every 50 ms, droids none (dennis 2026-12-25). It was disruptor/death_smoke
+	// once or twice on every drawn frame, which filled the engine's whole effect limit at high fps
+	if (!CG_IsDroidBody(cent)
+		&& cg.time - ent->endTime < 1000 && cg.time / 50 != (cg.time - cg.frametime) / 50)
 	{
 		vec3_t fx_org = { 0 }, fx_dir = { 0 };
 		mdxaBone_t boltMatrix = { 0 };
@@ -975,13 +982,10 @@ void CG_Disintegration(centity_t* cent, refEntity_t* ent)
 		BG_GiveMeVectorFromMatrix(&boltMatrix, ORIGIN, fx_org);
 
 		VectorMA(fx_org, -18, cg.refdef.viewaxis[0], fx_org);
+		fx_org[0] += Q_flrand(-1.0f, 1.0f) * 8;
+		fx_org[1] += Q_flrand(-1.0f, 1.0f) * 8;
 		fx_org[2] += Q_flrand(-1.0f, 1.0f) * 20;
 		trap->FX_PlayEffectID(cgs.effects.mDisruptorDeathSmoke, fx_org, fx_dir, -1, -1, qfalse);
-
-		if (Q_flrand(0.0f, 1.0f) > 0.5f)
-		{
-			trap->FX_PlayEffectID(cgs.effects.mDisruptorDeathSmoke, fx_org, fx_dir, -1, -1, qfalse);
-		}
 	}
 }
 
@@ -1134,28 +1138,31 @@ extern void G_LimbBodyDrawPose(gentity_t* ent, int draw_time); // g_combat.cpp (
 #else
 void CG_G2ServerBoneAngles(const centity_t* cent);
 
-// SP g_Bloodmist 1: cut humanoid limbs give off the saber blood mist (saber/limb_bolton) instead of smoke; droids and
-// machines keep the smoke (SP g_combat.cpp G_Dismember / cg_ents.cpp class list) (DH 2026-11-11)
-static fxHandle_t CG_LimbCutEffect(const centity_t* owner)
+// whoever sparks and burns at a cut instead of bleeding (the machines of SP's G_Dismember), droid players too
+static qboolean CG_LimbCutDroid(const centity_t* owner)
 {
-	if (g_Bloodmist.integer == 1 && owner)
+	return CG_IsDroidBody(owner)
+		|| (owner->currentState.eType == ET_NPC && owner->currentState.NPC_class == CLASS_ATST) ? qtrue : qfalse;
+}
+
+// The effect at a cut, on the limb and on the stump, as SP (g_combat.c G_Dismember, CG_Limb): a droid's gives off one
+// small puff of fire, sparks and smoke that is gone after about 2 s (dennis 2026-12-26); everyone else's the saber blood
+// mist (saber/limb_bolton) with g_Bloodmist 1 or else smoke
+static void CG_LimbCutFx(const centity_t* cut, const centity_t* owner, const int bolt, vec3_t org, vec3_t dir)
+{
+	if (CG_LimbCutDroid(owner))
 	{
-		if (owner->currentState.number >= MAX_CLIENTS)
+		static fxHandle_t droid_fx = 0;
+
+		if (!droid_fx)
 		{
-			switch (owner->currentState.NPC_class)
-			{
-			case CLASS_ATST: case CLASS_GONK: case CLASS_INTERROGATOR: case CLASS_MARK1: case CLASS_MARK2:
-			case CLASS_MOUSE: case CLASS_PROBE: case CLASS_PROTOCOL: case CLASS_R2D2: case CLASS_R5D2:
-			case CLASS_SEEKER: case CLASS_SENTRY: case CLASS_SBD: case CLASS_BATTLEDROID: case CLASS_DROIDEKA:
-			case CLASS_ASSASSIN_DROID: case CLASS_SABER_DROID:
-				return cgs.effects.mBlasterSmoke;
-			default:
-				break;
-			}
+			droid_fx = trap->FX_RegisterEffect("env/small_fire"); // (loaded at the map's start, cg_main.c)
 		}
-		return cgs.effects.mSaberlimb_Bolton;
+		trap->FX_PlayBoltedEffectID(droid_fx, org, cut->ghoul2, bolt, cut->currentState.number, 0, 0, qtrue);
+		return;
 	}
-	return cgs.effects.mBlasterSmoke;
+	trap->FX_PlayEffectID(g_Bloodmist.integer == 1 ? cgs.effects.mSaberlimb_Bolton : cgs.effects.mBlasterSmoke, org, dir,
+		-1, -1, qfalse);
 }
 
 qboolean CG_JoltRagDrawn(const centity_t* cent);
@@ -1866,7 +1873,7 @@ static void CG_General(centity_t* cent)
 				BG_GiveMeVectorFromMatrix(&matrix, ORIGIN, spin_sound);
 				BG_GiveMeVectorFromMatrix(&matrix, NEGATIVE_Y, bolt_ang);
 
-				trap->FX_PlayEffectID(CG_LimbCutEffect(w_data), spin_sound, bolt_ang, -1, -1, qfalse);
+				CG_LimbCutFx(cent, w_data, new_bolt, spin_sound, bolt_ang);
 			}
 
 			cent->bolt4 = new_bolt;
@@ -1886,6 +1893,11 @@ static void CG_General(centity_t* cent)
 			trap->G2API_SetSurfaceOnOff(cent->ghoul2, boltMatrix, 0);
 
 			trap->G2API_SetSurfaceOnOff(w_data->ghoul2, limb_name, 0x00000100);
+			if (BG_AnimSetFourArms(w_data->localAnimIndex) && w_data->currentState.animStyle != ANIMSTYLE_GRIEVOUS4
+				&& MD_RearLimb(limb_name))
+			{
+				trap->G2API_SetSurfaceOnOff(w_data->ghoul2, MD_RearLimb(limb_name), 0x00000100);
+			}
 			trap->G2API_SetSurfaceOnOff(w_data->ghoul2, stub_cap_name, 0);
 
 			new_bolt = trap->G2API_AddBolt(w_data->ghoul2, 0, stub_tag_name);
@@ -1899,7 +1911,7 @@ static void CG_General(centity_t* cent)
 				BG_GiveMeVectorFromMatrix(&matrix, ORIGIN, spin_sound);
 				BG_GiveMeVectorFromMatrix(&matrix, NEGATIVE_Y, bolt_ang);
 
-				trap->FX_PlayEffectID(CG_LimbCutEffect(w_data), spin_sound, bolt_ang, -1, -1, qfalse);
+				CG_LimbCutFx(w_data, w_data, new_bolt, spin_sound, bolt_ang);
 			}
 
 			if (cent->currentState.modelGhoul2 == G2_MODELPART_RARM || cent->currentState.modelGhoul2 ==
@@ -1932,7 +1944,8 @@ static void CG_General(centity_t* cent)
 			cent->lerpOrigin[k] = cent->turAngles[k];
 		}
 
-		if (cent->ghoul2 && cent->bolt4 != -1 && cent->trailTime < cg.time)
+		// (a droid's limb leaves no trail of smoke, as in SP)
+		if (cent->ghoul2 && cent->bolt4 != -1 && cent->trailTime < cg.time && !CG_LimbCutDroid(w_data))
 		{
 			if (cent->bolt4 != -1 &&
 				(cent->currentState.pos.trDelta[0] || cent->currentState.pos.trDelta[1] || cent->currentState.pos.
@@ -1950,7 +1963,7 @@ static void CG_General(centity_t* cent)
 				{
 					bolt_ang[1] = 1;
 				}
-				trap->FX_PlayEffectID(CG_LimbCutEffect(w_data), spin_sound, bolt_ang, -1, -1, qfalse);
+				CG_LimbCutFx(cent, w_data, cent->bolt4, spin_sound, bolt_ang);
 
 				cent->trailTime = cg.time + 400;
 			}
@@ -2723,6 +2736,40 @@ static void CG_General(centity_t* cent)
 	else if (cent->currentState.time == -1 && cent->currentState.weapon == WP_EMPLACED_GUN)
 	{
 		ent.customShader = trap->R_RegisterShader("models/map_objects/imp_mine/turret_chair_dmg.tga");
+	}
+
+	if (cent->currentState.weapon == WP_EMPLACED_GUN && cent->currentState.eType == ET_GENERAL
+		&& cent->currentState.origin2[1] > 0.5f)
+	{
+		// an SP emplaced gun chair, as SP draws it (2026-12-28): its lights are on while it can be used, its shadow lies under it,
+		// a wreck stands in a big scorch mark, its guns askew
+		const vec3_t ground_up = { 0, 0, 1 };
+
+		if (cent->currentState.time == -1)
+		{
+			const qhandle_t burnt = trap->R_RegisterShader("gfx/damage/burnmark4");
+
+			ent.customShader = trap->R_RegisterShader("models/map_objects/imp_mine/turret_chair_dmg");
+			CG_ImpactMark(burnt, cent->lerpOrigin, ground_up, 0, 1, 1, 1, 1.0f, qfalse, 92, qtrue);
+			CG_ImpactMark(burnt, cent->lerpOrigin, ground_up, 90, 1, 1, 1, 1.0f, qfalse, 48, qtrue);
+			if (!cent->currentState.activeForcePass && cent->ghoul2)
+			{
+				const int n = cent->currentState.number;
+				vec3_t ugly = { 0 };
+
+				VectorSet(ugly, (float)(n * 7 % 13 - 6), 4, (float)(n * 5 % 15 - 7));
+				trap->G2API_SetBoneAngles(cent->ghoul2, 0, "swivel_bone", ugly, BONE_ANGLES_POSTMULT, POSITIVE_Y,
+					POSITIVE_Z, POSITIVE_X, NULL, 0, cg.time);
+			}
+		}
+		else
+		{
+			if (cent->currentState.origin2[1] < 1.5f)
+			{
+				ent.customShader = trap->R_RegisterShader("models/map_objects/imp_mine/turret_chair_on");
+			}
+			CG_ImpactMark(cgs.media.shadowMarkShader, cent->lerpOrigin, ground_up, 0, 1, 1, 1, 1.0f, qfalse, 32, qtrue);
+		}
 	}
 
 	if (cent->currentState.eFlags & EF_DISINTEGRATION && cent->currentState.eType == ET_BODY)
@@ -6360,6 +6407,11 @@ void CG_Limb(const centity_t* cent)
 				//turn the limb off
 				//NOTE: MUST use G2SURFACEFLAG_NODESCENDANTS
 				gi.G2API_SetSurfaceOnOff(&owner->ghoul2[owner->playerModel], cent->gent->target2, 0x00000100);
+				if (G_AnimSetFourArms(owner->client->clientInfo.animFileIndex) && owner->client->animationstyle != CS_GRIEVOUS4
+					&& MD_RearLimb(cent->gent->target2))
+				{
+					gi.G2API_SetSurfaceOnOff(&owner->ghoul2[owner->playerModel], MD_RearLimb(cent->gent->target2), 0x00000100);
+				}
 				//G2SURFACEFLAG_NODESCENDANTS
 			}
 			if (cent->gent->target3) //stubCapName )

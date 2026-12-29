@@ -23,6 +23,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 */
 
 #include "cgame/cg_headers.h"
+#include "cgame/cg_face.h"
 
 // this file is only included when building a dll
 
@@ -212,6 +213,7 @@ void cgi_S_StopSounds()
 void cgi_S_StartSound(const vec3_t origin, const int entityNum, const int entchannel, const sfxHandle_t sfx)
 {
 	Q_syscall(CG_S_STARTSOUND, origin, entityNum, entchannel, sfx);
+	CG_FaceOnVoice(entityNum, entchannel, sfx);
 }
 
 void cgi_AS_ParseSets()
@@ -267,7 +269,9 @@ void cgi_S_Respatialize(const int entityNum, const vec3_t origin, vec3_t axis[3]
 
 sfxHandle_t cgi_S_RegisterSound(const char* sample)
 {
-	return Q_syscall(CG_S_REGISTERSOUND, sample);
+	const sfxHandle_t sfx = Q_syscall(CG_S_REGISTERSOUND, sample);
+	CG_FaceRememberSound(sfx, sample);
+	return sfx;
 }
 
 void cgi_S_StartBackgroundTrack(const char* intro, const char* loop, const qboolean bForceStart)

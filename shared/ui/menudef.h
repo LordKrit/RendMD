@@ -182,6 +182,8 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #define FEEDER_SABER_SINGLE_INFO			0x2b			// saber single
 #define FEEDER_SABER_STAFF_INFO				0x2c			// saber staff
 #define FEEDER_HOLOCRON_LIST                0x2d
+#define FEEDER_ADMIN_NPCS					0x5a			// the admin menu's NPC types (the menu file has the number)
+#define FEEDER_ADMIN_VEHICLES				0x5b			// the admin menu's vehicles
 #endif
 
 // NEW_FEEDER

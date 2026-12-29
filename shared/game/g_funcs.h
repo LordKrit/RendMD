@@ -73,6 +73,7 @@ qboolean BG_WeaponSprintAnim(int anim);
 qboolean PM_CanRollFromSoulCal(const playerState_t* ps);
 qboolean PM_DeathCinAnim(int anim);
 qboolean PM_FaceProtectAnim(int anim);
+qboolean PM_GetupAnimNoMove(int legs_anim);
 qboolean PM_InAirKickingAnim(int anim);
 qboolean PM_InAnimForSaberMove(int anim, int saberMove);
 qboolean PM_InAttackRoll(int anim);
@@ -112,6 +113,7 @@ qboolean PM_CrouchAnim(const int anim);
 qboolean PM_DodgeAnim(int anim);
 qboolean PM_DodgeHoldAnim(int anim);
 qboolean PM_Dyinganim(const playerState_t* ps);
+qboolean PM_ForceAnim(int anim);
 qboolean PM_InForceGetUp(const playerState_t* ps);
 qboolean PM_InGetUp(const playerState_t* ps);
 qboolean PM_InKnockDown(const playerState_t* ps);
@@ -232,9 +234,11 @@ qboolean BG_IsValidCharacterModel(const char* model_name, const char* skin_name)
 int G_MinGetUpTime(playerState_t* ps);
 
 // bg_panimate.c
+qboolean BG_KnockDownAnim(int anim);
 void BG_SetAnim(playerState_t* ps, const animation_t* animations, int setAnimParts, int anim, int setAnimFlags);
 void BG_SetLegsAnimTimer(playerState_t* ps, int time);
 void BG_SetTorsoAnimTimer(playerState_t* ps, int time);
+int BG_BobaFlameAnim(const entityState_t* s, int animIndex);
 int PM_BobaFlameAnim(void);
 saberMoveName_t PM_BrokenParryForParry(int move);
 qboolean PM_InKnockDownOnly(int anim);
@@ -243,18 +247,18 @@ saberMoveName_t PM_KnockawayForParry(int move);
 int PM_PowerLevelForSaberAnim(const playerState_t* ps);
 saberMoveName_t PM_SaberBounceForAttack(int move);
 qboolean PM_SaberInSmashdown(saberMoveName_t saberMove);
-saberMoveName_t PM_SaberLungeAttackMove(qboolean fallback_to_normal_lunge);
 float PM_WaterDeathFrame(const playerState_t* ps, const animation_t* anims);
 extern saberMoveName_t transitionMove[Q_NUM_QUADS][Q_NUM_QUADS];
 
 // bg_pmove.c
+qboolean BG_InForcePose(const playerState_t* ps);
 qboolean BG_SabersOff(const playerState_t* ps);
-int PM_CheckKick(void);
 extern bgEntity_t* pm_entSelf;
 qboolean PM_InSlapDown(const playerState_t* ps);
-int PM_MeleeMoveForConditions(void);
+int PM_PullAttackTarget(const playerState_t* ps);
 qboolean PM_SaberInNonIdleDamageMove(const playerState_t* ps, const int animSetIndex);
 void PM_SetPMViewAngle(playerState_t* ps, vec3_t angle, const usercmd_t* ucmd);
+qboolean PM_TooHeavyToPull(int npcClass);
 
 // bg_saber.c
 qboolean BG_CheckIncrementLockAnim(const int anim, const int win_or_lose);
@@ -391,8 +395,14 @@ void Boba_StopFlameThrower(const gentity_t* self);
 #endif
 
 #ifndef _CGAME
+// AI_BobaFett.c
+qboolean Boba_StopKnockdown(gentity_t* self, const gentity_t* pusher, const vec3_t push_dir, qboolean force_knockdown);
+
 // AI_Character.c
 qboolean Calo_Nord(const gentity_t* self);
+qboolean jedi_is_kick_resistant(gentity_t* self);
+qboolean jedi_jedi_master_low(const gentity_t* self);
+qboolean jedi_win_po(const gentity_t* self);
 #endif
 
 #ifdef SP_GAME
@@ -402,8 +412,6 @@ qboolean char_is_force_user_attacker(const gentity_t* self);
 qboolean droideka_npc(const gentity_t* ent);
 qboolean Grievious_Classes(const gentity_t* self);
 qboolean HeIsJedi(const gentity_t* ent);
-qboolean jedi_is_kick_resistant(gentity_t* self);
-qboolean jedi_win_po(const gentity_t* self);
 
 // AI_HazardTrooper.c
 bool NPC_IsTrooper(const gentity_t* actor);
@@ -430,10 +438,13 @@ qboolean Jedi_DFAStyle(const gentity_t* self);
 qboolean Jedi_DFAWanted(gentity_t* self);
 #endif
 #ifdef _GAME
+qboolean jedi_being_drained(const gentity_t* ent);
+qboolean jedi_being_grasped(const gentity_t* ent);
 qboolean jedi_npc_disruptor_dodge_evasion(gentity_t* self, gentity_t* shooter, vec3_t dmg_origin, int hit_loc);
 #endif
 #ifndef _CGAME
 void jedi_play_blocked_push_sound(const gentity_t* self);
+void jedi_play_deflect_sound(const gentity_t* self);
 #endif
 #ifdef SP_GAME
 qboolean jedi_saber_busy(const gentity_t* self);
@@ -462,6 +473,7 @@ void Sphereshield_On(gentity_t* self);
 // AI_RocketTrooper.c
 qboolean RT_Flying(const gentity_t* self);
 void RT_FlyStart(gentity_t* self);
+void RT_FlyStop(gentity_t* self);
 
 // AI_Stormtrooper.c
 void Noghri_StickTracenew(gentity_t* self);
@@ -470,6 +482,11 @@ void Saboteur_Cloak(gentity_t* self);
 // AI_Tusken.c
 qboolean G_TuskenAttackAnimDamage(gentity_t* self);
 void Tusken_StaffTracenew(gentity_t* self);
+#endif
+
+#ifndef _CGAME
+// bg_pangles.c
+qboolean PM_AdjustAnglesToPuller(gentity_t* ent, const gentity_t* puller, usercmd_t* ucmd, qboolean face_away);
 #endif
 
 #ifdef SP_GAME
@@ -517,17 +534,15 @@ qboolean BG_LedgePullAnim(int anim);
 // bg_pmove.c
 qboolean FlyingCreature(const gentity_t* ent);
 void G_GunStancePlay(gentity_t* ent, int clip);
+void G_GunStanceReloadClip(gentity_t* ent);
 qboolean PM_DroidMelee(int npc_class);
 #endif
 #ifdef SP_GAME
-void G_GunStanceReloadClip(gentity_t* ent);
 void PM_CmdForRoll(playerState_t* ps, usercmd_t* p_cmd);
 qboolean PM_ControlledByPlayer();
 qboolean PM_FlippingAnim(const int anim);
 qboolean PM_GunStanceStanding(const gentity_t* ent, const usercmd_t* cmd, int* gun_class);
 qboolean PM_InForceFall();
-qboolean PM_InGetUpNoRoll(const playerState_t* ps);
-qboolean PM_InKnockDownOnGround(playerState_t* ps);
 qboolean PM_InReboundHold(int anim);
 qboolean PM_InReboundJump(int anim);
 qboolean PM_InSpecialJump(const int anim);
@@ -571,9 +586,13 @@ void CG_PlayerLockedWeaponSpeech(int jumping);
 
 // FighterNPC.c
 qboolean FighterIsLanded(const Vehicle_t* p_veh, playerState_t* parent_ps);
+#endif
 
+#ifndef _CGAME
 // g_active.c
 void cancel_firing(gentity_t* ent);
+#endif
+#ifdef SP_GAME
 void DoImpact(gentity_t* self, gentity_t* other, qboolean damage_self, const trace_t* trace);
 int fire_deley_time();
 qboolean G_ClearViewEntity(gentity_t* ent);
@@ -583,10 +602,18 @@ saberInfo_t* BG_MySaber(int clientNum, int saberNum);
 
 // g_active.c
 void DoImpact(gentity_t* self, gentity_t* other, qboolean damageSelf);
+qboolean G_HandBusy(const gentity_t* ent);
+void G_StoodUpon(gentity_t* ent, gentity_t* below);
 #endif
 #ifndef _CGAME
+// bg_pmove.c
+qboolean PM_InGetUpNoRoll(const playerState_t* ps);
+qboolean PM_InKnockDownOnGround(playerState_t* ps);
+
+// g_active.c
 qboolean G_CheckRollSafety(const gentity_t* self, int anim, float test_dist);
 qboolean G_ControlledByPlayer(const gentity_t* self);
+qboolean WP_AbsorbKick(gentity_t* hitEnt, gentity_t* pusher, const vec3_t push_dir);
 #endif
 #ifdef SP_GAME
 void G_MatchPlayerWeapon(gentity_t* ent);
@@ -594,8 +621,10 @@ void G_MatchPlayerWeapon(gentity_t* ent);
 #ifndef _CGAME
 void G_MoverTouchPushTriggers(gentity_t* ent, vec3_t old_org);
 #endif
-#ifdef SP_GAME
+#ifndef _CGAME
 qboolean G_NPCCinematicNoBlock(const gentity_t* ent);
+#endif
+#ifdef SP_GAME
 void G_SetViewEntity(gentity_t* self, gentity_t* view_entity);
 #endif
 #ifndef _CGAME
@@ -661,12 +690,15 @@ qboolean G_GetRootSurfNameWithVariant(gentity_t* ent, const char* rootSurfName, 
 void G_DamageFromKiller(gentity_t* pEnt, const gentity_t* pVehEnt, gentity_t* attacker, vec3_t org, int damage, int dflags, int mod);
 void G_Dismember(const gentity_t* ent, const gentity_t* enemy, vec3_t point, int limb_type);
 qboolean G_HeavyMelee(const gentity_t* attacker);
+void G_SabersOffInFall(gentity_t* self);
 #endif
 #ifndef _CGAME
+int G_CheckLedgeDive(gentity_t* self, float check_dist, const vec3_t check_vel, qboolean try_opposite, qboolean try_perp);
 void G_Knockdown(gentity_t* self, gentity_t* attacker, const vec3_t push_dir, float strength, const qboolean breakSaberLock);
+void G_KnockOver(gentity_t* self, gentity_t* attacker, const vec3_t push_dir, float strength, qboolean breakSaberLock);
+void G_Slapdown(gentity_t* self, gentity_t* attacker, const vec3_t push_dir, float strength, qboolean breakSaberLock);
 #endif
 #ifdef SP_GAME
-void G_KnockOver(gentity_t* self, gentity_t* attacker, const vec3_t push_dir, float strength, qboolean breakSaberLock);
 qboolean G_LimbPhysicsOn();
 #endif
 #ifndef _CGAME
@@ -687,6 +719,7 @@ void SP_fx_runner(gentity_t* ent);
 // g_ICARUScb.c
 qboolean G_MissionJoinMenuLater(const gentity_t* ent);
 void G_MissionLockedWeaponSpeech(const gentity_t* ent);
+qboolean G_ScriptForcesTorsoAnim(int entNum);
 
 // g_inventory.c
 qboolean INV_GoodieKeyGive(const gentity_t* target);
@@ -916,6 +949,9 @@ gentity_t* G_CheckControlledTurretEnemy(const gentity_t* self, gentity_t* enemy,
 #endif
 #ifdef SP_GAME
 extern int g_crosshairEntNum;
+#elif !defined(_CGAME)
+void NPC_Pain(gentity_t* self, gentity_t* attacker, int damage);
+void NPC_PainBy(gentity_t* self, gentity_t* attacker, int damage, int mod);
 #endif
 #ifndef _CGAME
 void NPC_SetPainEvent(gentity_t* self);
@@ -996,14 +1032,23 @@ qboolean NPC_SomeoneLookingAtMe(const gentity_t* ent);
 // w_force.c
 void DetermineDodgeMax(const gentity_t* ent);
 qboolean G_IsForceProjection(const gentity_t* ent);
+void WP_ChokeEnd(gentity_t* held, int lvl);
+void WP_GripChokeAnim(gentity_t* held, int lvl, qboolean arc);
 void WP_GripPutOut(const gentity_t* ent, const qboolean byGrip);
+qboolean WP_MayPullAttack(const gentity_t* self, const gentity_t* target);
+void WP_PowerPose(gentity_t* self, forcePowers_t power, int anim);
+qboolean WP_PushAlwaysKnocksDown(const gentity_t* pusher, const gentity_t* target);
+void WP_ForcePoseAnim(gentity_t* self, int anim, int moreFlags);
+qboolean WP_ShortLightning(const gentity_t* self);
+void WP_LightningBegins(gentity_t* self);
+qboolean WP_HandFree(const gentity_t* self);
+void WP_StartPullAttack(gentity_t* self, gentity_t* victim, int clip);
 
 // w_saber.c
 qboolean G_CanBeEnemy(const gentity_t* self, const gentity_t* enemy);
 qboolean G_DoDodge(gentity_t* self, gentity_t* shooter, vec3_t dmg_origin, int hit_loc, int* dmg, const int mod);
 void WP_ActivateSaber(gentity_t* self);
 qboolean WP_ComputerSaberistBlocking(const gentity_t* ent);
-qboolean WP_NPCCinematicNoBlock(const gentity_t* ent);
 int wp_player_must_dodge(const gentity_t* self, const gentity_t* shooter);
 void WP_SaberAddG2Model(gentity_t* saberent, const char* saber_model, qhandle_t saber_skin);
 void WP_saberBackToOwner(gentity_t* saberent);
@@ -1035,10 +1080,18 @@ void ForceDrain(gentity_t* self);
 void ForceFear(gentity_t* self);
 int WP_MostHealSP(const gentity_t* self);
 void WP_DropProtectionSP(gentity_t* self);
+qboolean WP_TwoHandedLightning(const gentity_t* self);
+int WP_CommandsSP(const gentity_t* self);
+qboolean WP_GraspDroid(const gentity_t* self, const gentity_t* ent);
+qboolean WP_ForceArcHoldsSP(const gentity_t* self, const gentity_t* ent, const forcePowers_t power);
 qboolean WP_PushesFreeSP(gentity_t* self, gentity_t* victim, forcePowers_t power);
 void WP_DeactivateSaber(gentity_t* self);
+float Manual_Forceblocking(const gentity_t* defender);
+qboolean WP_NPCAbsorbsKick(const gentity_t* defender, const vec3_t push_dir);
 #endif
 #ifndef _CGAME
+int BotCanAbsorbKick(const gentity_t* defender, const vec3_t push_dir);
+int PlayerCanAbsorbKick(const gentity_t* defender, const vec3_t push_dir);
 void ForceJump(gentity_t* self, const usercmd_t* ucmd);
 void ForceLightning(gentity_t* self);
 void ForceLightningStrike(gentity_t* self);
@@ -1061,11 +1114,9 @@ void ForceTelepathy(gentity_t* self);
 #ifndef _CGAME
 qboolean g_accurate_blocking(const gentity_t* blocker, const gentity_t* attacker, vec3_t hit_loc);
 #endif
-#ifdef SP_GAME
+#ifndef _CGAME
 qboolean G_InCinematicSaberAnim(const gentity_t* self);
 void G_MawStagger(gentity_t* hitEnt);
-#endif
-#ifndef _CGAME
 void G_SetOnFire(gentity_t* self, gentity_t* attacker);
 void G_Stagger(gentity_t* hitEnt);
 void G_Stumble(gentity_t* hitEnt);
@@ -1100,6 +1151,7 @@ qboolean WP_ForcePowerAvailable(const gentity_t* self, forcePowers_t forcePower,
 void WP_ForcePowerDrain(const gentity_t* self, forcePowers_t force_power, int override_amt);
 #endif
 #ifndef _CGAME
+void WP_ForceKnockdown(gentity_t* self, gentity_t* pusher, qboolean pull, qboolean strong_knockdown, qboolean breakSaberLock);
 void WP_ForcePowerRegenerate(const gentity_t* self, int override_amt);
 #endif
 #ifdef SP_GAME

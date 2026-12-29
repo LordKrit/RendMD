@@ -103,7 +103,7 @@ void R_AddPolygonSurfaces(const trRefdef_t* refdef)
 	{
 		shader_t* sh = R_GetShaderByHandle(poly->hShader);
 #ifdef REND2_RENDMD
-		if (R_AAA_HidePoly(sh)) continue;
+		if (R_AAA_HidePoly(poly, sh)) continue;
 #endif /* REND2_RENDMD */
 		R_AddDrawSurf((surfaceType_t*)poly, REFENTITYNUM_WORLD, sh, poly->fogIndex & fogMask, qfalse, qfalse, 0);
 	}
@@ -343,7 +343,10 @@ void RE_BeginScene(const refdef_t* fd)
 		R_WeatherSceneTime(fd->time);	// the changing winds follow the server time (not a menu model's)
 	}
 #endif
-	tr.refdef.frameTime = MIN(fd->time - tr.refdef.lastTime, 50.f);
+	// Never below 0: a menu's character preview runs on the program's own clock, which is ahead of the map's. The first
+	// world scene after it went back by the difference, the rain and embers were thrown far above the map in that one
+	// frame, and there was no weather for as long as the clocks differ (after ten minutes in the game: minutes).
+	tr.refdef.frameTime = MAX(0.0f, MIN(fd->time - tr.refdef.lastTime, 50.f));
 
 	// copy the areamask data over and note if it has changed, which
 	// will force a reset of the visible leafs even if the view hasn't moved

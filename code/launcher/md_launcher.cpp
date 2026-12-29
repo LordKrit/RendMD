@@ -242,7 +242,7 @@ namespace
 
 	struct Settings
 	{
-		int renderer = 2; // 0 Vanilla, 1 Rend2, 2 RendMD (rend_name.h; the default, DH 2026-12-25)
+		int renderer = 1; // 0 Vanilla, 1 Rend2 (the default, DH 2026-12-26), 2 RendMD (rend_name.h)
 		bool windowed = true;
 		bool controller = true; // in_joystick (on by default, DH 2026-12-25)
 		bool music = true;       // launcher background music (speaker button)
@@ -796,7 +796,7 @@ namespace
 	void LoadSettings()
 	{
 		const std::wstring ini = IniPath();
-		g_launcher.settings.renderer = (std::max)(0, (std::min)(2, static_cast<int>(GetPrivateProfileIntW(L"Options", L"Rend2", 2, ini.c_str())))); // 0 and 1 as in older versions
+		g_launcher.settings.renderer = (std::max)(0, (std::min)(2, static_cast<int>(GetPrivateProfileIntW(L"Options", L"Rend2", 1, ini.c_str())))); // 0 and 1 as in older versions
 		g_launcher.settings.windowed = GetPrivateProfileIntW(L"Options", L"Windowed", 0, ini.c_str()) != 0;
 		g_launcher.settings.controller = GetPrivateProfileIntW(L"Options", L"Controller", 1, ini.c_str()) != 0;
 		g_launcher.settings.music = GetPrivateProfileIntW(L"Options", L"Music", 1, ini.c_str()) != 0;
@@ -1021,7 +1021,7 @@ namespace
 
 	// renderer, display, resolution and controller from the game's config that was written last (SP's or MP's: the
 	// game that ran last, which writes its config when it quits). Without a config (a new install) they start as
-	// RendMD, windowed, desktop resolution and controller on.
+	// Rend2, windowed, desktop resolution and controller on.
 	void LoadGameConfig()
 	{
 		Settings& s = g_launcher.settings;
@@ -1034,7 +1034,7 @@ namespace
 		}
 		if (lines.empty())
 		{
-			s.renderer = 2;
+			s.renderer = 1;
 			s.windowed = true;
 			s.resolution = { 0, 0 };
 			s.controller = true;

@@ -1076,6 +1076,26 @@ static void SV_BuildClientSnapshot(client_t* client)
 	// find the client's viewpoint
 	VectorCopy(ps->origin, org);
 	org[2] += ps->viewheight;
+	if (ps->pm_type == PM_DEAD)
+	{
+		// (2026-12-27, dennis: "when i am killed by a saber my body is sinking in the floor in mp") a dead player's origin is
+		// where his model has to be drawn for its pelvis to lie on the hips of his ragdoll (the game's g_ragphys.c): it can
+		// be under the floor, and the dead's view height is 16 below it. From inside the floor nothing is visible: he was
+		// sent no entity any more, not even the one with his body's pose, and his client drew a ragdoll of its own at that
+		// origin, sunk into the floor. So he sees from the top of his body's box, which is round its parts
+		const sharedEntity_t* self = SV_GentityNum(ps->clientNum);
+
+		if (self && self->r.linked)
+		{
+			const vec3_t top = { (self->r.absmin[0] + self->r.absmax[0]) * 0.5f, (self->r.absmin[1] + self->r.absmax[1]) * 0.5f,
+				self->r.absmax[2] };
+
+			if (CM_LeafCluster(CM_PointLeafnum(top)) >= 0)
+			{
+				VectorCopy(top, org);
+			}
+		}
+	}
 	SV_ViewPointInLevel(org); // (DH) not from space the map wrongly sealed off
 #endif
 

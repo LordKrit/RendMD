@@ -217,6 +217,9 @@ PFNGLGETQUERYOBJECTUIVPROC qglGetQueryObjectuiv;
 // GL state
 PFNGLGETSTRINGIPROC qglGetStringi;
 PFNGLCOLORMASKIPROC qglColorMaski;
+#ifdef REND2_RENDMD
+PFNGLBLENDEQUATIONPROC qglBlendEquation;
+#endif /* REND2_RENDMD */
 
 // Sync objects and fences
 PFNGLFENCESYNCPROC qglFenceSync;
@@ -523,6 +526,9 @@ void GLimp_InitCoreFunctions()
 	// GL state
 	GetGLFunction(qglGetStringi, "glGetStringi", qtrue);
 	GetGLFunction(qglColorMaski, "glColorMaski", qtrue);
+#ifdef REND2_RENDMD
+	GetGLFunction(qglBlendEquation, "glBlendEquation", qtrue);
+#endif /* REND2_RENDMD */
 
 	// Sync objects and fences
 	GetGLFunction(qglFenceSync, "glFenceSync", qtrue);

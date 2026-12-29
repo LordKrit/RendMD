@@ -333,10 +333,9 @@ static void GunRackAddItem(gitem_t* gun, vec3_t org, vec3_t angs, const float ff
 				case 1:
 					it_ent->count *= 0.75f;
 					break;
-				case 2:
+				default: // 2 and 3
 					it_ent->count *= 0.5f;
 					break;
-				default:;
 				}
 			}
 #ifndef SP_GAME

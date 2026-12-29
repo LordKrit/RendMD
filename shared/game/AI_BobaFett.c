@@ -114,6 +114,7 @@ qboolean Boba_StopKnockdown(gentity_t* self, const gentity_t* pusher, const vec3
 	qboolean force_knockdown);
 
 void Boba_DoFlameThrower(gentity_t* self);
+void Boba_StopFlameThrower(const gentity_t* self);
 
 // Local: Called From Tactics()
 //----------------------------
@@ -252,8 +253,8 @@ void Boba_Precache(void)
 	G_EffectIndex("boba/fthrw");
 	G_EffectIndex("flamethrower/flame_impact");
 #else
-	G_SoundIndex("sound/boba/jeton.wav");
-	G_SoundIndex("sound/boba/jethover.wav");
+	G_SoundIndex("sound/chars/boba/jeton.wav");
+	G_SoundIndex("sound/chars/boba/jethover.wav");
 	G_SoundIndex("sound/effects/combustfire.mp3");
 	G_EffectIndex("boba/jet");
 	G_EffectIndex("effects/flamethrower/flamethrower_mp.efx");
@@ -360,10 +361,8 @@ qboolean Boba_StopKnockdown(gentity_t* self, const gentity_t* pusher, const vec3
 #else
 	vec3_t p_dir = { 0 }, fwd = { 0 }, right = { 0 }, ang = { 0 };
 
-	if (self->client->NPC_class != CLASS_BOBAFETT
-		|| self->client->pers.botclass != BCLASS_BOBAFETT
-		|| self->client->pers.botclass != BCLASS_MANDOLORIAN1
-		|| self->client->pers.botclass != BCLASS_MANDOLORIAN2)
+	// (2026-12-25: as SP. The old check was true for everybody, so no Fett ever kept his feet)
+	if (!self->NPC || !Boba_Class(self) || PM_InKnockDown(&self->client->ps))
 	{
 		return qfalse;
 	}
@@ -685,7 +684,7 @@ qboolean Boba_Flying(const gentity_t* self)
 
 void Boba_FireFlameThrower(gentity_t* self)
 {
-	const int damage = Q_irand(8, 12);
+	const int damage = self->NPC ? 1 : Q_irand(8, 12); // (an NPC's as SP, 2026-12-25: it is the burning that hurts)
 	trace_t tr = { qfalse };
 	mdxaBone_t boltMatrix = { 0 };
 	vec3_t start = { 0 }, end = { 0 }, dir = { 0 };
@@ -700,15 +699,32 @@ void Boba_FireFlameThrower(gentity_t* self)
 	BG_GiveMeVectorFromMatrix(&boltMatrix, NEGATIVE_Y, dir);
 	VectorMA(start, 128, dir, end);
 
-	trap->Trace(&tr, start, damage_md, trace_maxs, end, self->s.number, MASK_SHOT, qfalse, 0, 0);
+	if (self->NPC)
+	{
+		// as SP: as wide as himself, straight ahead
+		AngleVectors(self->r.currentAngles, dir, NULL, NULL);
+		dir[2] = 0.0f;
+		VectorCopy(self->r.currentOrigin, start);
+		start[2] += 40.0f;
+		VectorMA(start, 150.0f, dir, end);
+		trap->Trace(&tr, start, self->r.mins, self->r.maxs, end, self->s.number, MASK_SHOT, qfalse, 0, 0);
+	}
+	else
+	{
+		trap->Trace(&tr, start, damage_md, trace_maxs, end, self->s.number, MASK_SHOT, qfalse, 0, 0);
+	}
 
 	gentity_t* traceEnt = &g_entities[tr.entityNum];
 
-	if (tr.entityNum < ENTITYNUM_WORLD && traceEnt->takedamage)
+	if (tr.entityNum < ENTITYNUM_WORLD && traceEnt->takedamage
+		&& (!self->NPC || level.time + BOBA_FLAMEDURATION * 0.6f >= TIMER_Get(self, "flameTime"))) // (SP: not at once)
 	{
 		G_Damage(traceEnt, self, self, dir, tr.endpos, damage,
-			DAMAGE_NO_ARMOR | DAMAGE_NO_KNOCKBACK | DAMAGE_IGNORE_TEAM, MOD_BURNING);
-		G_Throw(traceEnt, dir, 30);
+			(self->NPC ? 0 : DAMAGE_NO_ARMOR) | DAMAGE_NO_KNOCKBACK | DAMAGE_IGNORE_TEAM, MOD_BURNING);
+		if (!self->NPC)
+		{
+			G_Throw(traceEnt, dir, 30);
+		}
 #endif
 
 		if (traceEnt->health > 0 && traceEnt->painDebounceTime > level.time)
@@ -2195,6 +2211,14 @@ void Boba_Update(void)
 #endif
 	}
 
+#ifndef SP_GAME
+	// (as SP above, 2026-12-25)
+	if (NPCS.NPCInfo->aiFlags & NPCAI_FLAMETHROW && TIMER_Done(NPCS.NPC, "flameTime"))
+	{
+		Boba_StopFlameThrower(NPCS.NPC);
+	}
+
+#endif
 	// Occasionally A Jump Turns Into A Rocket Fly
 	//---------------------------------------------
 	if (NPCS.NPC->client->ps.groundEntityNum == ENTITYNUM_NONE

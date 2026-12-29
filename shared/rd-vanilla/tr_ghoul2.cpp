@@ -5140,6 +5140,21 @@ static bool R_SliceSurfaceShowsCut(const mdxmSurface_t* surface, const CBoneCach
 	return R_SliceSurfaceCrossed(*m, refs, surface->numBoneReferences);
 }
 
+// (2026-12-26) A cloth surface (cape, robe: ext_data/meshcloth.dat) is an open sheet, not a body: its back faces are always
+// seen, not only through the cut. They glowed all over on a cape with a lining, two one sided sheets on top of each other.
+static const char* MC_ModelPath(const CBoneCache* bones, const mdxmHeader_t* mdxm);
+static bool R_SliceSurfaceCloth(const mdxmSurface_t* surface, const CBoneCache* surfBones)
+{
+	if (!surface || !surfBones)
+	{
+		return false;
+	}
+	const auto mdxm = reinterpret_cast<const mdxmHeader_t*>(reinterpret_cast<const byte*>(surface) + surface->ofsHeader);
+	const auto ho = reinterpret_cast<const mdxmHierarchyOffsets_t*>(reinterpret_cast<const byte*>(mdxm) + sizeof(mdxmHeader_t));
+	const auto sh = reinterpret_cast<const mdxmSurfHierarchy_t*>(reinterpret_cast<const byte*>(ho) + ho->offsets[surface->thisSurfaceIndex]);
+	return MC_IsClothSurface(surface, MC_ModelPath(surfBones, mdxm), sh->name, mdxm->name);
+}
+
 /*
 R_SliceSurfaceHidden (front end, SJE r_saberSliceFast 1, DH 2026-12-03 "die fps sinken ein bei vielen
 koerperteilen"): true when the clipper (RB_SaberSliceSurface) would leave nothing of this surface - every bone it is
@@ -5382,7 +5397,7 @@ static void RenderSurfaces(CRenderSurface& RS) //also ended up just ripping righ
 			{
 				const float heat = tr.currentEntity->e.sliceHeat;
 				const bool showsCut = !R_SliceOption(0) || R_SliceSurfaceShowsCut(surface, RS.boneCache);
-				if (showsCut && shader->cullType == CT_FRONT_SIDED)
+				if (showsCut && shader->cullType == CT_FRONT_SIDED && !R_SliceSurfaceCloth(surface, RS.boneCache))
 				{
 					const int level = heat > 0.75f ? 0 : heat > 0.45f ? 1 : heat > 0.2f ? 2 : 3;
 					shader_t* inside = R_SliceMetal(tr.currentEntity->e) && tr.saberSliceMetalShader[level]

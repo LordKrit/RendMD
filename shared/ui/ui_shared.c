@@ -3517,6 +3517,24 @@ static qboolean Script_SetColor(itemDef_t* item, char** args)
 	return qtrue;
 }
 
+// "open mainMenu;" - the SP menu parser leaves a ; that touches the name on it (MP's splits it off), and the menu
+// "mainMenu;" does not exist: the name without the ;
+static const char* Script_MenuName(const char* name)
+{
+	char clean[MAX_QPATH];
+	size_t len = strlen(name);
+	if (len < 2 || len >= sizeof clean || name[len - 1] != ';')
+	{
+		return name;
+	}
+	Q_strncpyz(clean, name, sizeof clean);
+	while (len > 1 && clean[len - 1] == ';')
+	{
+		clean[--len] = '\0';
+	}
+	return String_Alloc(clean);
+}
+
 /*
 =================
 Script_Open
@@ -3543,6 +3561,9 @@ static qboolean Script_Open(itemDef_t* item, char** args)
 	const char* name = NULL;
 	if (String_Parse(args, &name))
 	{
+#ifdef SP_GAME
+		name = Script_MenuName(name);
+#endif
 		Menus_OpenByName(name);
 	}
 
@@ -3572,6 +3593,9 @@ static qboolean Script_Close(itemDef_t* item, char** args)
 	const char* name = NULL;
 	if (String_Parse(args, &name))
 	{
+#ifdef SP_GAME
+		name = Script_MenuName(name);
+#endif
 		if (Q_stricmp(name, "all") == 0)
 		{
 			Menus_CloseAll();
@@ -16465,6 +16489,20 @@ void Menu_HandleKey(menuDef_t* menu, int key, qboolean down)
 #endif
 		return;
 	}
+
+#ifndef SP_GAME
+	// the admin menu's Find fields: the click that leaves the field also does what it clicks on (a name in the list, OKAY),
+	// in the other fields it only ends the typing
+	if (g_editingField && down && key == A_MOUSE1 && g_editItem && g_editItem->cvar
+		&& !Q_stricmpn(g_editItem->cvar, "ui_adminFind", 12)
+		&& !Rect_ContainsPoint(&g_editItem->window.rect, DC->cursorx, DC->cursory))
+	{
+		Leaving_EditField(g_editItem);
+		g_editingField = qfalse;
+		g_editItem = NULL;
+		Display_MouseMove(NULL, DC->cursorx, DC->cursory);
+	}
+#endif
 
 	if (g_editingField && down)
 	{

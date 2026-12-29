@@ -909,6 +909,7 @@ typedef struct renderInfo_s
 	int motionBolt;
 	int elbowLBolt;
 	int elbowRBolt;
+	int kneeRBolt;
 
 	int boltValidityTime;
 } renderInfo_t;
@@ -945,6 +946,9 @@ struct gclient_s
 	int tossableItemDebounce;
 
 	int fireDelay; // NPCs, as SP: ms until the shot they have begun leaves the gun (the homing rocket, bg_pmove.c PM_NPCFireDelay)
+	int saberMoveNext; // as SP: the kick an NPC wants (AI_Jedi.c), it comes once the move he is in is over
+	qboolean saberLit; // his blade was lit after his last move (PM_SaberInHand)
+	int saberOutTime; // when it went out
 
 	int bodyGrabTime;
 	int bodyGrabIndex;
@@ -961,6 +965,8 @@ struct gclient_s
 	// bot class). NPCs only switch among these (AI_Jedi.c, as SP, 2026-12-21); G_ValidSaberStyle asks it when it holds SS_BLASTER
 	qboolean saberStylesOwn; // saberStylesKnown holds the styles of the client's character (g_saberstyles.h, as SP's
 	// character menu): enforced too (G_ValidSaberStyle), 2026-12-08
+
+	qboolean fourArmsNPC; // (2026-12-26) an NPC file's CS_GRIEVOUS4: he opens his four arms by himself (g_grievous.c)
 
 	int legsAnimExecute;
 	int torsoAnimExecute;
@@ -1197,6 +1203,7 @@ struct gclient_s
 	int lastGenCmdTime;
 	vec3_t prevviewangle;
 	int prevviewtime;
+	vec3_t prevorigin; // where he was then
 
 	//the saberNum of the last enemy blade that you hit.
 	int lastSaberCollided;
@@ -1204,6 +1211,8 @@ struct gclient_s
 	int lastBladeCollided;
 
 	sabimpact_t sabimpact[MAX_SABERS][MAX_BLADES];
+	int saberTouchTime; // when his blade last touched, without a blow, the one of somebody who blocks (w_saber.c)
+	int saberLookTime; // when his blades last looked for something to hit (w_saber.c)
 	qboolean saberCollisions; // a script's SET_SABERCOLLISIONS: his blade sparks on others in a cutscene (w_saber.c, 2026-12-22)
 
 	//racc - used to debounce saber projectile blocks.
@@ -1239,6 +1248,7 @@ struct gclient_s
 		int regenDebounce;
 		int drainDebounce;
 		int lightningDebounce;
+		int commands; // client commands since the last shot of lightning or drain (WP_CommandsSP)
 	} force;
 
 	int hookDebounceTime;
@@ -1336,6 +1346,9 @@ struct gclient_s
 	int spFallDamage;			// what the landing of this move costs by SP's rule; ClientEvents deals it in place of MP's own
 	qboolean triggerPushed;		// a push trigger threw him (SP: PMF_TRIGGER_PUSHED): the landing after it costs nothing
 	float spJumpZStart;			// SP's ps.jumpZStart: the height his fall counts from (bg_pmove.c PM_SPJumpZStart); 0 on the ground
+	int pullAttackTime;			// SP's ps.pullAttackTime: until then he pulls somebody to his blade, or flies to somebody's (g_active.c G_PullAttack)
+	int pullAttackEntNum;		// ... and with whom
+	int lastStationary;			// SP's ps.lastStationary: when he last stood still (bg_pmove.c)
 
 	// the MD weapon / force wheel (its state comes in his moves, bg_misc.c BG_MDWheel_UserCmd; g_active.c G_MDWheel_Move)
 	qboolean mdWheelOpen;		// open in his last move
@@ -1402,6 +1415,8 @@ int G_StyledAnimFileIndex(int file_index, int style); // NPC_stats.cpp: a style'
 qboolean G_AnimSetHasOwnVersion(const gentity_t* ent, int anim); // NPC_stats.cpp: its set's own version, not the base
 struct gentity_s;
 void G_SyncAnimStyleSet(const struct gentity_s* ent);  // NPC_stats.cpp: keep a client on its style's animation set
+qboolean G_AnimSetFourArms(int file_index);            // NPC_stats.c: Grievous' own set, with a second pair of arms (2026-12-26)
+void BG_FourArmSabers(saberInfo_t* sabers, qboolean four, qboolean now); // wp_saberLoad.c: his two sabers with four arms / with two
 
 //Interest points
 
@@ -1430,6 +1445,7 @@ typedef struct
 {
 	vec3_t origin;
 	char* target;
+	int entNum; // the marker the clients turn a head to
 } interestPoint_t;
 
 //Combat points
@@ -1973,6 +1989,7 @@ void ItemUse_Sentry2(gentity_t* ent);
 
 void Jetpack_Off(const gentity_t* ent);
 void Jetpack_On(gentity_t* ent);
+void Jetpack_TakeOffClip(gentity_t* ent);
 void ItemUse_Jetpack(gentity_t* ent);
 void ItemUse_UseCloak(gentity_t* ent);
 void ItemUse_UseSphereshield(gentity_t* ent);
@@ -2260,6 +2277,9 @@ void G_DodgeDrain(const gentity_t* victim, const gentity_t* attacker, int amount
 #define	DAMAGE_SABER_KNOCKBACK2_B2 0x00080000	// scale knockback based on saber2's knockbackScale2 value
 #define DAMAGE_LIGHNING_KNOCKBACK  0x00100000	// small knockback for lightning death with saber
 #ifndef SP_GAME
+#define DAMAGE_NO_KILL			0x00200000	// do damage, but don't kill them (SP's)
+#endif
+#ifndef SP_GAME
 //
 // g_exphysics.c
 //
@@ -2433,6 +2453,9 @@ qboolean G_MissionCriticalNPC(const gentity_t* ent); // an NPC a mission fails w
 qboolean G_OutcastKyleType(const char* type); // NPC_stats.c: Kyle as the player's stand-in on a Jedi Outcast map
 extern int g_disintegratingHit;	// set around a G_Damage that disintegrates this entity if it kills him
 qboolean G_MissionIsDowned(int clientNum);
+gentity_t* G_MissionNPCReviveTarget(const gentity_t* self); // g_target.c: the downed player this friendly NPC is to revive
+qboolean G_MissionNPCsCanHelp(int clientNum); // (... a friendly NPC can still revive someone when all players are down)
+qboolean G_MissionNPCReviveWork(gentity_t* self, usercmd_t* ucmd, const gentity_t* downed);
 qboolean G_MissionUseIsRevive(const gentity_t* player); // g_target.c: his USE is for reviving (someone down near)
 qboolean G_PlayerAimsAt(int entNum); // g_utils.c: a player's crosshair is on it (SP's g_crosshairEntNum)
 void G_MissionClearDown(int clientNum);
@@ -2570,6 +2593,7 @@ int G_AdminListRemoveIP(char type, const char* ipstr);
 void G_AdminListPrint(int clientNum);
 const char* G_AdminBanCheck(const char* ipstr);
 int G_AdminMuteLeft(const gentity_t* ent);
+void G_AdminVoiceMutes(void);
 int G_AdminLoginLocked(const char* ipstr);
 int G_AdminLoginFailed(const char* ipstr);
 void G_AdminLoginGood(const char* ipstr);
@@ -2636,7 +2660,7 @@ qboolean client_userinfo_changed(int clientNum);
 void ClientDisconnect(int clientNum);
 void ClientBegin(const int clientNum, const qboolean allowTeamReset);
 void G_BreakArm(gentity_t* ent, int arm);
-void G_UpdateClientAnims(gentity_t* self, float animSpeedScale);
+void G_UpdateClientAnims(gentity_t* self, int time);
 void ClientCommand(int clientNum);
 void G_ClearVote(const gentity_t* ent);
 void G_ClearTeamVote(const gentity_t* ent, int team);
@@ -2871,10 +2895,26 @@ void g_load_arenas(void);
 void g_load_sp_arenas(void);
 
 // w_force.c / w_saber.c
+void WP_LookAtFoe(const gentity_t* self, const gentity_t* foe);
+qboolean G_KickFoe(const gentity_t* self, const gentity_t* ent);
+void WP_SetPlayerEnemy(gentity_t* self, gentity_t* foe);
+int G_EntitiesInBox(const vec3_t mins, const vec3_t maxs, gentity_t** list, int max_count);
+
+// a kick strikes (g_active.c)
+qboolean G_LimbsStrike(const gentity_t* ent);
+void G_KickSomeMofos(gentity_t* ent);
+
+// what is near him, whom he can kick (bg_pmove.c, bg_saber.c)
+qboolean G_CheckEnemyPresence(const gentity_t* ent, int dir, float radius, float tolerance);
+qboolean G_CanKickEntity(const gentity_t* self, const gentity_t* target);
+saberMoveName_t G_PickAutoKick(const gentity_t* self, const gentity_t* enemy, qboolean store_move);
+saberMoveName_t g_pick_auto_multi_kick(gentity_t* self, qboolean allow_singles, qboolean store_move);
+
 gentity_t* G_PreDefSound(vec3_t org, int pdSound);
 qboolean HasSetSaberOnly(void);
 void WP_ForcePowerStop(gentity_t* self, forcePowers_t forcePower);
 void WP_SaberPositionUpdate(gentity_t* self, usercmd_t* ucmd);
+qboolean WP_StyleCanChange(const gentity_t* self);
 void wp_saber_init_blade_data(const gentity_t* ent);
 void WP_InitForcePowers(gentity_t* ent);
 void WP_SpawnInitForcePowers(gentity_t* ent);

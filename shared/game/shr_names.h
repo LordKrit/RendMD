@@ -61,6 +61,9 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #define SHR_saberAnimLevel saberAnimLevel
 #define SHR_legsAnimTimer legsAnimTimer
 #define SHR_torsoAnimTimer torsoAnimTimer
+#define SHR_pullAttackEntNum ps.pullAttackEntNum
+#define SHR_lastKickedEntNum ps.lastKickedEntNum
+#define SHR_saberMoveNext ps.saberMoveNext
 
 // cvars, and a struct set to nothing at its declaration
 #define SHR_CVAR(cv) (*(cv))
@@ -113,6 +116,11 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #define SHR_handRBolt handRBolt
 #define SHR_handLBolt handLBolt
 #define SHR_headBolt headBolt
+#define SHR_footRBolt footRBolt
+#define SHR_footLBolt footLBolt
+#define SHR_elbowRBolt elbowRBolt
+#define SHR_elbowLBolt elbowLBolt
+#define SHR_kneeRBolt kneeRBolt
 
 // player movement
 #define SHR_PM_SetAnim(parts, anim, flags) PM_SetAnim(pm, (parts), (anim), (flags))
@@ -139,6 +147,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #define SHR_team_t team_t
 #define SHR_SPSKILL (g_spskill->integer)
 #define SHR_SJE_MODE (g_SerenityJediEngineMode->integer) // MP always plays mode 2
+#define SHR_SJE_MODE2 (g_SerenityJediEngineMode->integer == 2)
 
 // the player: number 0 in SP, one of the clients in MP
 #define SHR_IsPlayer(ent) (!(ent)->s.number)
@@ -146,6 +155,8 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 // sabers: SP keeps them in the player state
 #define SHR_saber ps.saber
 #define SHR_SaberActive(ps) ((ps)->SaberActive())
+#define SHR_SaberNum(cl) ((cl)->ps.saberEntityNum)
+#define SHR_SaberLies(cl) (g_entities[(cl)->ps.saberEntityNum].s.pos.trType == TR_STATIONARY)
 #define SHR_SabersOff(ps) ((ps)->SaberDeactivate())
 #define SHR_HasWeapon(ps, w) ((ps).weapons[(w)])
 #define SHR_MAXHEALTH(ent) ((ent)->max_health)
@@ -161,9 +172,19 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #define SHR_SET_REACHED(ent, func) ((ent)->e_ReachedFunc = reachedF_##func)
 #define SHR_IS_THINK(ent, func) ((ent)->e_ThinkFunc == thinkF_##func)
 #define SHR_IS_TOUCH(ent, func) ((ent)->e_TouchFunc == touchF_##func)
+#define SHR_KnockedPain(ent, attacker) GEntity_PainFunc((ent), (attacker), (attacker), (ent)->currentOrigin, 0, MOD_MELEE)
+#define SHR_PutOutSaber(ent) WP_DeactivateSaber((ent), qtrue)
+#define SHR_Flies(ent) ((ent)->client->moveType == MT_FLYSWIM)
 
 // sounds, effects, sight
 #define SHR_Sound(ent, index) G_Sound((ent), (index))
+#define SHR_EntitiesInBox(mins, maxs, list, max) gi.EntitiesInBox((mins), (maxs), (list), (max))
+#define SHR_STAFFKATA_IN_PLACE(ent) G_StaffKataInPlace(ent)
+#define SHR_AnimateStun(self, inflictor, impact) AnimateStun((self), (inflictor))
+#define SHR_SlowBounce(self) SabBeh_AnimateSlowBounce(self)
+#define SHR_AnimLength(ent, anim) PM_AnimLength((ent)->client->clientInfo.animFileIndex, (animNumber_t)(anim))
+#define SHR_IsOwner(ent, who) ((ent)->owner == (who))
+#define SHR_KICK_RANGE(ent) STAFF_KICK_RANGE
 #define SHR_PlayEffect(name, org, dir) G_PlayEffect((name), (org), (dir))
 #define SHR_PlayEffectUp(name, org) G_PlayEffect((name), (org))
 #define SHR_PlayEffectOnEnt(name, entnum) G_PlayEffect((name), (entnum))
@@ -178,6 +199,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #define SHR_FindItemForWeapon	FindItemForWeapon
 #define SHR_GiveMeVector(matrix, flags, out)	gi.G2API_GiveMeVectorFromMatrix((matrix), (flags), (out))
 #define SHR_HasAnimation(ent, anim)	PM_HasAnimation((ent), (anim))
+#define SHR_PickAnim(ent, first, last)	PM_PickAnim((ent), (first), (last))
 #define SHR_PAIN_PARAMS gentity_t* self, gentity_t* inflictor, gentity_t* other, const vec3_t point, \
 	const int damage, int mod, int hit_loc
 #define SHR_TaskIDComplete(ent, tid)					Q3_TaskIDComplete((ent), (tid))
@@ -215,6 +237,9 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #define SHR_saberAnimLevel fd.saberAnimLevel
 #define SHR_legsAnimTimer legsTimer
 #define SHR_torsoAnimTimer torsoTimer
+#define SHR_pullAttackEntNum pullAttackEntNum
+#define SHR_lastKickedEntNum jediKickIndex
+#define SHR_saberMoveNext saberMoveNext
 
 #define SHR_CVAR(cv) (cv)
 #define SHR_ZERO { 0 }
@@ -262,8 +287,13 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #define SHR_handRBolt client->renderInfo.handRBolt
 #define SHR_handLBolt client->renderInfo.handLBolt
 #define SHR_headBolt client->renderInfo.headBolt
+#define SHR_footRBolt client->renderInfo.footRBolt
+#define SHR_footLBolt client->renderInfo.footLBolt
+#define SHR_elbowRBolt client->renderInfo.elbowRBolt
+#define SHR_elbowLBolt client->renderInfo.elbowLBolt
+#define SHR_kneeRBolt client->renderInfo.kneeRBolt
 #define SHR_PM_SetAnim(parts, anim, flags) PM_SetAnim((parts), (anim), (flags))
-#define SHR_PM_SetAnimBlend(parts, anim, flags, blend) PM_SetAnim((parts), (anim), (flags)) // MP blends by itself
+#define SHR_PM_SetAnimBlend(parts, anim, flags, blend) PM_SetAnimBlend((parts), (anim), (flags), (blend))
 #define SHR_PM_Trace(tr, start, mins, maxs, end, pass, mask) pm->trace((tr), (start), (mins), (maxs), (end), (pass), (mask))
 #define SHR_Printf Com_Printf
 #define SHR_Error(...) trap->Error(ERR_DROP, __VA_ARGS__)
@@ -282,9 +312,12 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #define SHR_team_t npcteam_t
 #define SHR_SPSKILL (g_npcspskill.integer)
 #define SHR_SJE_MODE 2
+#define SHR_SJE_MODE2 1
 #define SHR_IsPlayer(ent) ((ent)->s.number < MAX_CLIENTS)
 #define SHR_saber saber
 #define SHR_SaberActive(ps) (!BG_SabersOff(ps))
+#define SHR_SaberNum(cl) ((cl)->saberStoredIndex) // (ps.saberEntityNum is 0 while his saber lies on the ground)
+#define SHR_SaberLies(cl) (!(cl)->ps.saberEntityNum && g_entities[(cl)->saberStoredIndex].aimDebounceTime) // (DownedSaberThink)
 #define SHR_SabersOff(ps) ((ps)->saberHolstered = 2)
 #define SHR_HasWeapon(ps, w) ((ps).stats[STAT_WEAPONS] & (1 << (w)))
 #define SHR_MAXHEALTH(ent) ((ent)->client->pers.maxHealth)
@@ -298,7 +331,17 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #define SHR_SET_REACHED(ent, func) ((ent)->reached = (func))
 #define SHR_IS_THINK(ent, func) ((ent)->think == (func))
 #define SHR_IS_TOUCH(ent, func) ((ent)->touch == (func))
+#define SHR_KnockedPain(ent, attacker) NPC_PainBy((ent), (attacker), 0, MOD_MELEE)
+#define SHR_PutOutSaber(ent) WP_DeactivateSaber(ent)
+#define SHR_Flies(ent) ((ent)->client->ps.eFlags2 & EF2_FLYING)
 #define SHR_Sound(ent, index) G_Sound((ent), CHAN_AUTO, (index))
+#define SHR_EntitiesInBox(mins, maxs, list, max) G_EntitiesInBox((mins), (maxs), (list), (max))
+#define SHR_STAFFKATA_IN_PLACE(ent) BG_StaffKataInPlace(G_EntAnims(ent), (ent)->client->ps.legsAnim)
+#define SHR_AnimateStun(self, inflictor, impact) AnimateStun((self), (inflictor), (impact))
+#define SHR_SlowBounce(self) sab_beh_animate_slow_bounce_blocker(self)
+#define SHR_AnimLength(ent, anim) BG_AnimLength((ent)->localAnimIndex, (anim))
+#define SHR_IsOwner(ent, who) ((ent)->r.ownerNum == (who)->s.number)
+#define SHR_KICK_RANGE(ent) G_KickRange(ent)
 #define SHR_PlayEffect(name, org, dir) G_PlayEffectID(G_EffectIndex(name), (float*)(org), (float*)(dir))
 #define SHR_PlayEffectUp(name, org) G_PlayEffectID(G_EffectIndex(name), (org), (float[3]){ 0.0f, 0.0f, 1.0f })
 #define SHR_PlayEffectOnEnt(name, entnum) G_PlayEffectID(G_EffectIndex(name), g_entities[(entnum)].r.currentOrigin, (float[3]){ 0.0f, 0.0f, 1.0f })
@@ -312,7 +355,11 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #define SHR_FindItemForWeapon	BG_FindItemForWeapon
 #define SHR_GiveMeVector(matrix, flags, out)	BG_GiveMeVectorFromMatrix(&(matrix), (flags), (out))
 #define SHR_HasAnimation(ent, anim)	BG_HasAnimation((ent)->localAnimIndex, (anim))
+#define SHR_PickAnim(ent, first, last)	PM_PickAnim((ent)->localAnimIndex, (first), (last))
 #define SHR_PAIN_PARAMS gentity_t* self, gentity_t* other, const int damage
 #define SHR_TaskIDComplete(ent, tid)	trap->ICARUS_TaskIDComplete((sharedEntity_t*)(ent), (tid))
 #define SHR_TaskIDPending(ent, tid)	trap->ICARUS_TaskIDPending((sharedEntity_t*)(ent), (tid))
 #endif
+
+// Rules that end at 2 (hard), SP's last level until 2026-12-28: there 3 (Jedi Master) counts as 2
+#define SHR_SPSKILL_MAX2 Q_min(SHR_SPSKILL, 2)

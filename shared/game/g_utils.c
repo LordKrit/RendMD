@@ -2393,6 +2393,8 @@ void G_FreeEntity(gentity_t* ed)
 		trap->SendServerCommand(-1, va("kls %i %i", ed->s.trickedentindex, ed->s.number));
 	}
 
+	TIMER_Clear2(ed); // (2026-12-26, as SP) the next one in this slot starts without his timers
+
 	memset(ed, 0, sizeof * ed);
 	ed->classname = "freed";
 	ed->freetime = level.time;
@@ -4054,6 +4056,24 @@ static gentity_t* G_MissionNotSolidUsableNPC(const gentity_t* ent, const vec3_t 
 	}
 	return best;
 }
+
+// Where the use key looks from. A player: his own view height. An NPC a player steers (g_active.c G_SetViewEntity): its own
+// eyes, as SP (renderInfo.eyePoint) and as the view he has through it (cg_view.c CG_ViewEntityView). The move gives an NPC
+// a standing man's view height, so a mouse droid's use key looked from 48 units above it, through the ceiling of its tunnel:
+// the small button of kejim_base's mouse door never got pressed (dennis 2026-12-25).
+static void G_UseViewPoint(const gentity_t* ent, vec3_t src)
+{
+	VectorCopy(ent->client->ps.origin, src);
+	if (ent->s.number >= MAX_CLIENTS && G_ViewEntityController(ent))
+	{
+		src[2] += ent->r.maxs[2] + STANDARD_VIEWHEIGHT_OFFSET;
+	}
+	else
+	{
+		src[2] += ent->client->ps.viewheight;
+	}
+}
+
 #endif
 
 void TryUse(gentity_t* ent)
@@ -4075,8 +4095,6 @@ void TryUse(gentity_t* ent)
 		return;
 	}
 #else
-	vec3_t viewspot = { 0 };
-
 	if (G_SiegeMissionRules() && // SJE (2026-10-16): also siege missions in Team FFA
 		!gSiegeRoundBegun)
 	{
@@ -4145,10 +4163,7 @@ void TryUse(gentity_t* ent)
 		return;
 	}
 
-	VectorCopy(ent->client->ps.origin, viewspot);
-	viewspot[2] += ent->client->ps.viewheight;
-
-	VectorCopy(viewspot, src);
+	G_UseViewPoint(ent, src);
 #endif
 
 	AngleVectors(ent->client->ps.viewangles, vf, NULL, NULL);
@@ -4463,8 +4478,7 @@ static qboolean G_CanUseInfrontOf(const gentity_t* ent)
 		return qfalse;
 	}
 	// what TryUse reaches: from his eyes along his view
-	VectorCopy(ent->client->ps.origin, src);
-	src[2] += ent->client->ps.viewheight;
+	G_UseViewPoint(ent, src);
 	AngleVectors(ent->client->ps.viewangles, vf, NULL, NULL);
 	VectorMA(src, USE_DISTANCE, vf, dest);
 	trap->Trace(&tr, src, vec3_origin, vec3_origin, dest, ent->s.number,
@@ -4494,7 +4508,14 @@ static qboolean G_CanUseInfrontOf(const gentity_t* ent)
 // g_active.c ClientThink_real, every move of a human player in a mission: FLAG_USEHINT for the cgame (CG_DrawTalkHint)
 void G_UseHint(gentity_t* ent)
 {
-	if (level.gametype == GT_SINGLE_PLAYER && !(ent->r.svFlags & SVF_BOT) && G_CanUseInfrontOf(ent))
+	const gentity_t* user = ent;
+
+	if (ent->client->ps.viewEntity > 0 && ent->client->ps.viewEntity < ENTITYNUM_WORLD
+		&& g_entities[ent->client->ps.viewEntity].inuse && g_entities[ent->client->ps.viewEntity].client)
+	{
+		user = &g_entities[ent->client->ps.viewEntity]; // (as SP's CanUseInfrontOf: what the NPC he steers can use)
+	}
+	if (level.gametype == GT_SINGLE_PLAYER && !(ent->r.svFlags & SVF_BOT) && G_CanUseInfrontOf(user))
 	{
 		ent->client->ps.userInt3 |= 1 << FLAG_USEHINT;
 	}

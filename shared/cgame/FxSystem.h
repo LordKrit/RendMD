@@ -297,7 +297,10 @@ public:
 		const float r, const float g, const float b, const float a, const qboolean alphaFade,
 		const float radius, const qboolean temporary)
 	{
-		re->AddDecalToScene(shader, origin, dir, orientation, r, g, b, a, alphaFade, radius, temporary);
+		if (temporary || !CGVM_EffectMark(shader, origin, dir, orientation, r, g, b, a, alphaFade, radius))
+		{
+			re->AddDecalToScene(shader, origin, dir, orientation, r, g, b, a, alphaFade, radius, temporary);
+		}
 	}
 #endif
 

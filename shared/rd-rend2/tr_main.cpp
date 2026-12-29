@@ -2509,6 +2509,23 @@ void R_GatherFrameViews(trRefdef_t* refdef)
 					// set viewParms.world
 					R_RotateForViewer(&tr.viewParms.world, &tr.viewParms);
 
+#ifndef REND2_RENDMD
+					{
+						// real depths, so that a spot can tell what stands between it and the light (SomaZ 2026-12-28). They begin
+						// above the light: a raised arm or weapon throws a shadow too
+						shadow->depthNear = -shadow->viewRadius;
+						shadow->depthFar = shadow->lightRadius;
+
+						vec3_t viewBounds[2];
+						VectorSet(viewBounds[0], shadow->depthNear, -shadow->viewRadius, -shadow->viewRadius);
+						VectorSet(viewBounds[1], shadow->depthFar, shadow->viewRadius, shadow->viewRadius);
+						R_SetupProjectionOrtho(&tr.viewParms, viewBounds);
+						Matrix16Multiply(
+							tr.viewParms.projectionMatrix,
+							tr.viewParms.world.modelViewMatrix,
+							shadow->viewProjectionMatrix);
+					}
+#else /* REND2_RENDMD */
 					{
 						float xmin = 0.0f, xmax = 0.0f, ymin = 0.0f, ymax = 0.0f, znear = 0.0f, zfar = 0.0f;
 						viewParms_t* dest = &tr.viewParms;
@@ -2567,6 +2584,7 @@ void R_GatherFrameViews(trRefdef_t* refdef)
 
 						dest->flags |= VPF_FARPLANEFRUSTUM;
 					}
+#endif /* REND2_RENDMD */
 
 					tr.viewParms.currentViewParm = tr.numCachedViewParms;
 #ifdef REND2_SP

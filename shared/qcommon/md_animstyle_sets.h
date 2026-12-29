@@ -48,22 +48,38 @@ static const mdAnimSetStyle_t md_animSetStyles[] =
 	{ "_humanoid_rey", 22 },     // CS_REY
 	{ "_humanoid_vader", 23 },   // CS_VADER
 	{ "_humanoid_yoda", 24 },    // CS_YODA
+	{ "_humanoid_ahsoka", 25 },  // CS_AHSOKA
+	{ "_humanoid_grievous_fa", 10 }, // CS_GRIEVOUS on his own skeleton, see MD_IsFourArmSet
 };
 
-// The style of the set in an animation set path (model.glm animName, "models/players/_humanoid_ani/_humanoid"):
-// 0 when it is no character set. Whole folder names only ("_humanoid_obi" is not "_humanoid_obi3").
-static inline int MD_StyleForAnimSet(const char* gla_name)
+// Models whose model.glm names another set than the one they play (2026-12-26): Ahsoka's name Starkiller's or the plain
+// one, she has a set of her own now; the new versions of Plo Koon and Eeth Koth name the plain set, they were made for
+// _humanoid_md
+static const mdAnimSetStyle_t md_modelStyles[] =
+{
+	{ "ahsoka", 25 },            // CS_AHSOKA
+	{ "ahsoka_rebels", 25 },     // CS_AHSOKA
+	{ "ahsoka_s7", 25 },         // CS_AHSOKA
+	{ "ahsoka_tm", 25 },         // CS_AHSOKA
+	{ "eeth_koth", 16 },         // CS_MOVIEDUELS
+	{ "plo_koon", 16 },          // CS_MOVIEDUELS
+	{ "plo_tcw", 16 },           // CS_MOVIEDUELS
+};
+
+// The style a table has for the folder in a path ("models/players/_humanoid_ani/_humanoid", "plo_koon/default"), 0 when
+// it is not listed. Whole folder names only ("_humanoid_obi" is not "_humanoid_obi3").
+static inline int MD_StyleForFolder(const mdAnimSetStyle_t* table, const int count, const char* path)
 {
 	const char* folder;
 	const char* end;
 	int len;
 	int i;
 
-	if (!gla_name || !gla_name[0])
+	if (!path || !path[0])
 	{
 		return 0;
 	}
-	folder = gla_name;
+	folder = path;
 	if (!Q_stricmpn(folder, "models/players/", 15))
 	{
 		folder += 15;
@@ -74,14 +90,83 @@ static inline int MD_StyleForAnimSet(const char* gla_name)
 		end++;
 	}
 	len = (int)(end - folder);
-	for (i = 0; i < (int)(sizeof md_animSetStyles / sizeof md_animSetStyles[0]); i++)
+	for (i = 0; i < count; i++)
 	{
-		if ((int)strlen(md_animSetStyles[i].folder) == len && !Q_stricmpn(folder, md_animSetStyles[i].folder, len))
+		if ((int)strlen(table[i].folder) == len && !Q_stricmpn(folder, table[i].folder, len))
 		{
-			return md_animSetStyles[i].style;
+			return table[i].style;
 		}
 	}
 	return 0;
+}
+
+// General Grievous' own skeleton (2026-12-26): the Master set's 53 bones, a second pair of arms (lclavical_b ...
+// rhand_b, bolts *r_hand_b / *l_hand_b), shoulder plates and cape bones. It is no copy of the Master set: his own table
+// has two copies, two arms (CS_GRIEVOUS: NAME_GRIEV in the base anims' place) and four arms (CS_GRIEVOUS4: NAME_GRIEV4
+// over them). path: a set folder, a path under models/players/ or a copy's name in SP ("..._fa@GRIEV4").
+#define MD_FOUR_ARM_SET "_humanoid_grievous_fa"
+static inline int MD_IsFourArmSet(const char* path)
+{
+	const int len = (int)(sizeof MD_FOUR_ARM_SET - 1);
+
+	if (!path || !path[0])
+	{
+		return 0;
+	}
+	if (!Q_stricmpn(path, "models/players/", 15))
+	{
+		path += 15;
+	}
+	return !Q_stricmpn(path, MD_FOUR_ARM_SET, len)
+		&& (!path[len] || path[len] == '/' || path[len] == '\\' || path[len] == '@') ? 1 : 0;
+}
+
+// His model on the Master set's skeleton: a scene's figure for the player. The scenes of Jedi Academy and Jedi Outcast play
+// the maps' own cutscene clips (_humanoid_<map>), his skeleton has none of them. skin: the one his own model wears - the
+// default has the cape there, the older model has it as a skin.
+#define MD_FOUR_ARM_SCENE_MODEL "grievous"
+static inline const char* MD_FourArmSceneSkin(const char* skin)
+{
+	return !skin || !skin[0] || !Q_stricmp(skin, "default") ? "cape" : "default";
+}
+
+// How far his sabers hang below the hip tags (5 for the others: his hips are flat plates, the long hilts stood up over them)
+// and, with all four on his belt, how far the rear hands' ones from the tags at the back of the hips (*hip_br / *hip_bl):
+// out to the side, back
+#define MD_FOUR_ARM_BELT_DOWN 10.0f
+#define MD_FOUR_ARM_BELT_OUT 1.5f
+#define MD_FOUR_ARM_BELT_BACK 2.0f
+
+// The surface of his second pair of arms behind this one of the first, NULL: none (a cut limb takes both, two arms)
+static inline const char* MD_RearLimb(const char* limb)
+{
+	static const char* const front[4] = { "l_arm", "r_arm", "l_hand", "r_hand" };
+	static const char* const rear[4] = { "l_arm_b", "r_arm_b", "l_hand_b", "r_hand_b" };
+	int i;
+
+	for (i = 0; limb && i < 4; i++)
+	{
+		if (!Q_stricmp(limb, front[i]))
+		{
+			return rear[i];
+		}
+	}
+	return 0;
+}
+
+// The style of the set in an animation set path (model.glm animName): 0 when it is no character set
+static inline int MD_StyleForAnimSet(const char* gla_name)
+{
+	return MD_StyleForFolder(md_animSetStyles, (int)(sizeof md_animSetStyles / sizeof md_animSetStyles[0]), gla_name);
+}
+
+// The style of a model ("folder", "folder/skin" or a path under models/players/): its own line in md_modelStyles, else
+// the one of the set its model.glm names (gla_name)
+static inline int MD_StyleForModel(const char* model, const char* gla_name)
+{
+	const int own = MD_StyleForFolder(md_modelStyles, (int)(sizeof md_modelStyles / sizeof md_modelStyles[0]), model);
+
+	return own ? own : MD_StyleForAnimSet(gla_name);
 }
 
 // The animation set a model.glm names: its header holds animName[64] at byte 72 (ident, version, name[64]).

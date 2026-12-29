@@ -880,7 +880,7 @@ void CParticle::UpdateAlpha()
 #else
 		perc1 = perc1 * cosf((theFxHelper.mTime - mTimeStart) * mAlphaParm);
 	}
-	else if ((mFlags & FX_ALPHA_PARM_MASK) == FX_RGB_LINEAR)
+	else if ((mFlags & FX_ALPHA_PARM_MASK) == FX_ALPHA_CLAMP)
 	{
 #endif
 		if (theFxHelper.mTime < mAlphaParm)
@@ -1937,7 +1937,7 @@ void CCylinder::UpdateSize2()
 #else
 		perc1 = perc1 * cosf((theFxHelper.mTime - mTimeStart) * mSize2Parm);
 	}
-	else if ((mFlags & FX_SIZE2_PARM_MASK) == FX_PAPER_PHYSICS)
+	else if ((mFlags & FX_SIZE2_PARM_MASK) == FX_SIZE2_CLAMP)
 	{
 #endif
 		if (theFxHelper.mTime < mSize2Parm)
@@ -2617,9 +2617,8 @@ void CLight::UpdateRGB(void)
 	mRefEnt.lightingOrigin[1] = res[1] + (1.0f - perc1) * mRGBEnd[1];
 	mRefEnt.lightingOrigin[2] = res[2] + (1.0f - perc1) * mRGBEnd[2];
 #else
-	VectorMA(res, 1.0f - perc1, mRGBEnd, res);
-
-	ClampRGB(res, reinterpret_cast<byte*>(&mRefEnt.shaderRGBA));
+	// CLight::Draw takes the colour from origin (2026-12-27: it went to shaderRGBA, so every light of an effect was black in MP)
+	VectorMA(res, 1.0f - perc1, mRGBEnd, mRefEnt.origin);
 #endif
 }
 
@@ -3383,7 +3382,7 @@ void CFlash::Init(void)
 	//to a localized flash (so I'll have the same initial RGBA values for both...I need them sync'd for an effect)
 
 	vec3_t dif;
-	constexpr float maxRange = 900;
+	constexpr float maxRange = 600; // as SP (2026-12-27: 900, so MP flashed from farther off and more strongly)
 
 	VectorSubtract(mOrigin1, theFxHelper.refdef->vieworg, dif);
 	const float dis = VectorNormalize(dif);

@@ -772,6 +772,8 @@ G_SetEnemy
 extern void G_SoundOnEnt(gentity_t* ent, soundChannel_t channel, const char* sound_path);
 #endif
 
+qboolean g_scriptSetsEnemy = qfalse; // a mission's script gives him this enemy (Q3_SetEnemy)
+
 void G_SetEnemy(gentity_t* self, gentity_t* enemy)
 {
 	int event = 0;
@@ -860,8 +862,9 @@ void G_SetEnemy(gentity_t* self, gentity_t* enemy)
 		}
 
 		// Fix TEAM_ENEMY NPCs trying to target the player who is on their team
+		// (not when a script lets two NPCs of one side practise with each other: yavin_temple's training room)
 		if (self->client->playerTeam != SHR_TEAM_FREE &&
-			self->client->playerTeam != SHR_TEAM_SOLO)
+			self->client->playerTeam != SHR_TEAM_SOLO && !(g_scriptSetsEnemy && enemy->NPC))
 		{
 			return;
 		}
@@ -913,7 +916,7 @@ void G_SetEnemy(gentity_t* self, gentity_t* enemy)
 		if (self->client && self->client->NPC_class == CLASS_SABOTEUR)
 		{
 			// saboteurs cloak before initially attacking.
-			Saboteur_Cloak(NPCS.NPC); // Cloak
+			Saboteur_Cloak(self); // Cloak
 #endif
 			TIMER_Set(self, "decloakwait", 3000); // Wait 3 sec before decloak and attack
 		}
@@ -1358,9 +1361,6 @@ void ChangeWeapon(const gentity_t* ent, int new_weapon)
 			ent->NPC->burstSpacing = 200; //attack debounce
 		break;
 
-	case WP_SABER:
-		ent->NPC->aiFlags &= ~NPCAI_BURST_WEAPON;
-		ent->NPC->burstSpacing = 0; //attackdebounce
 #else
 	case WP_BRYAR_OLD: // SP's WP_SBD_BLASTER
 		ent->NPC->aiFlags &= ~NPCAI_BURST_WEAPON;
@@ -1372,10 +1372,11 @@ void ChangeWeapon(const gentity_t* ent, int new_weapon)
 			ent->NPC->burstSpacing = 800; //attack debounce
 		break;
 
+#endif
+
 	case WP_SABER:
 		ent->NPC->aiFlags &= ~NPCAI_BURST_WEAPON;
-		ent->NPC->burstSpacing = 500; //attackdebounce
-#endif
+		ent->NPC->burstSpacing = 0; //attackdebounce
 		break;
 
 	case WP_DISRUPTOR:
@@ -1390,16 +1391,9 @@ void ChangeWeapon(const gentity_t* ent, int new_weapon)
 			case 1:
 				ent->NPC->burstSpacing = 2000; //attackdebounce
 				break;
-#ifdef SP_GAME
-			case 2:
-#else
-			default:
-#endif
+			default: // 2 and 3
 				ent->NPC->burstSpacing = 1750; //attackdebounce
 				break;
-#ifdef SP_GAME
-			default:;
-#endif
 			}
 		}
 		else
@@ -1421,10 +1415,9 @@ void ChangeWeapon(const gentity_t* ent, int new_weapon)
 			case 1:
 				ent->NPC->burstSpacing = 2000; //attackdebounce
 				break;
-			case 2:
+			default: // 2 and 3
 				ent->NPC->burstSpacing = 1750; //attackdebounce
 				break;
-			default:;
 			}
 		}
 		else
@@ -2246,70 +2239,58 @@ void NPC_ApplyWeaponFireDelay(void)
 		NPCInfo->burstCount = 0;
 		client->fireDelay = 500;
 		break;
-#endif
-		/*
-	case WP_BOT_LASER:
-		NPCInfo->burstCount = 0;
-		client->ps.weaponTime = 500;
-		break;
-		*/ //rwwFIXMEFIXME: support for this
+#endif // (MP's droids carry the pistol)
 
 	case WP_THERMAL:
 		if (SHR_client->ps.clientNum)
 		{
-#ifdef SP_GAME
 			//NPCs delay...
 			//FIXME: player should, too, but would feel weird in 1st person, even though it
 			//			would look right in 3rd person.  Really should have a wind-up anim
 			//			for player as he holds down the fire button to throw, then play
 			//			the actual throw when he lets go...
-			client->fireDelay = 700;
+			SHR_client->fireDelay = 700;
 		}
 		break;
 
 	case WP_MELEE:
 	case WP_TUSKEN_STAFF:
-		if (!PM_DroidMelee(client->NPC_class))
+		if (!PM_DroidMelee(SHR_client->NPC_class))
 		{
 			//FIXME: should be unique per melee anim
-			client->fireDelay = 300;
+			SHR_client->fireDelay = 300;
 		}
 		break;
 
 	case WP_TUSKEN_RIFLE:
-		if (!(NPCInfo->scriptFlags & SCF_ALT_FIRE))
+		if (!(SHR_NPCInfo->scriptFlags & SCF_ALT_FIRE))
 		{
 			//FIXME: should be unique per melee anim
-			client->fireDelay = 300;
+			SHR_client->fireDelay = 300;
 		}
 		break;
 
 	case WP_DROIDEKA:
-		if (NPCInfo->scriptFlags & SCF_ALT_FIRE)
+		if (SHR_NPCInfo->scriptFlags & SCF_ALT_FIRE)
 		{
-			client->fireDelay = Q_irand(500, 1000);
+			SHR_client->fireDelay = Q_irand(500, 1000);
 		}
 		break;
 
 	default:
-		client->fireDelay = 0;
+		SHR_client->fireDelay = 0;
 		break;
 	}
-};
-#else
-			NPCS.client->ps.weaponTime = 700;
-		}
-		break;
-	case WP_MELEE:
-		NPCS.client->ps.weaponTime = 300;
-		break;
+#ifndef SP_GAME
 
-	default:
-		NPCS.client->ps.weaponTime = 0;
-		break;
+	// what is left of the pause after his last shot ends now: SP keeps none in weaponTime. A flinch, a push or a swing of
+	// the saber still holds his weapon, as in SP
+	if (SHR_client->ps.weapon != WP_SABER && SHR_client->ps.weaponTime < FRAMETIME)
+	{
+		SHR_client->ps.weaponTime = 0;
 	}
-}
 #endif
+}
 
 /*
 -------------------------
@@ -2455,15 +2436,16 @@ void ShootThink(void)
 extern void WP_DeactivateSaber(const gentity_t* self, qboolean clear_length = qfalse);
 
 extern void BubbleShield_TurnOn();
+#endif
 
 void WeaponThink(void)
 {
-	if (!NPC || !NPC->client || !NPCInfo)
+	if (!SHR_NPC || !SHR_NPC->client || !SHR_NPCInfo)
 	{
 		return;
 	}
 
-	playerState_t* ps = &NPC->client->ps;
+	playerState_t* ps = &SHR_NPC->client->ps;
 	// ------------------------------------------------------------
 	// FIX: Only clear BUTTON_ATTACK for non-saber weapons.
 	// Saber NPCs rely on BUTTON_ATTACK being preserved.
@@ -2478,22 +2460,22 @@ void WeaponThink(void)
 		ps->weaponstate == WEAPON_DROPPING ||
 		ps->weaponstate == WEAPON_RELOADING)
 	{
-		ucmd.weapon = ps->weapon;
+		SHR_ucmd.weapon = ps->weapon;
 		return;
 	}
 
 	// Assassin droid shield prevents firing
-	if ((NPC->flags & FL_SHIELDED) &&
-		NPC->client->NPC_class == CLASS_ASSASSIN_DROID)
+	if ((SHR_NPC->flags & FL_SHIELDED) &&
+		SHR_NPC->client->NPC_class == CLASS_ASSASSIN_DROID)
 	{
 		return;
 	}
 
 	// Cloak / stun / shock prevents firing
 	if (ps->powerups[PW_CLOAKED] ||
-		level.time < ps->powerups[PW_UNCLOAKING] ||
-		ps->powerups[PW_STUNNED] ||
-		ps->powerups[PW_SHOCKED])
+		SHR_Uncloaking(SHR_NPC) ||
+		SHR_Stunned(SHR_NPC) ||
+		SHR_Shocked(SHR_NPC))
 	{
 		return;
 	}
@@ -2519,22 +2501,22 @@ void WeaponThink(void)
 	}
 
 	// DROIDEKA SHIELD HANDLING
-	if (droideka_npc(NPC))
+	if (SHR_IsDroideka(SHR_NPC))
 	{
 		// Turn shield on if needed
 		if (in_camera ||
-			!(NPC->flags & FL_SHIELDED) ||
+			!(SHR_NPC->flags & FL_SHIELDED) ||
 			!ps->powerups[PW_GALAK_SHIELD])
 		{
-			BubbleShield_TurnOn();
+			SHR_DroidekaShieldOn();
 		}
 
-		if (NPC->client->ps.powerups[PW_GALAK_SHIELD] == 0)
+		if (SHR_NPC->client->ps.powerups[PW_GALAK_SHIELD] == 0)
 		{
-			BubbleShield_TurnOn();
+			SHR_DroidekaShieldOn();
 		}
 
-		if (NPC->client->ps.powerups[PW_STUNNED] != 0)
+		if (SHR_Stunned(SHR_NPC))
 		{
 			return;
 		}
@@ -2547,123 +2529,33 @@ void WeaponThink(void)
 
 	const int mostPerShot = altCost > primaryCost ? altCost : primaryCost;
 
-	if (g_aiReload->integer && mostPerShot > 0 && ps->ammo[ammoIndex] < mostPerShot * 2)
+	if (SHR_CVAR(g_aiReload).integer && mostPerShot > 0 && ps->ammo[ammoIndex] < mostPerShot * 2)
 	{
 		// AI clips and reloads (2026-11-02, from SJE): the clip decides when to reload (G_AIClipShot); the reserve is
 		// topped up quietly
-		Add_Ammo(NPC, ps->weapon, mostPerShot * 20);
+		Add_Ammo(SHR_NPC, ps->weapon, mostPerShot * 20);
 	}
 	else if (ps->ammo[ammoIndex] < primaryCost)
 	{
-		Add_Ammo(NPC, ps->weapon, primaryCost * 10);
-		NPC_SetAnim(NPC, SETANIM_TORSO, BOTH_RELOAD,
+		Add_Ammo(SHR_NPC, ps->weapon, primaryCost * 10);
+		NPC_SetAnim(SHR_NPC, SETANIM_TORSO, BOTH_RELOAD,
 			SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 		ps->weaponstate = WEAPON_RELOADING;
 		return;
 	}
 	else if (ps->ammo[ammoIndex] < altCost)
 	{
-		Add_Ammo(NPC, ps->weapon, altCost * 5);
-		NPC_SetAnim(NPC, SETANIM_TORSO, BOTH_RELOAD,
+		Add_Ammo(SHR_NPC, ps->weapon, altCost * 5);
+		NPC_SetAnim(SHR_NPC, SETANIM_TORSO, BOTH_RELOAD,
 			SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 		ps->weaponstate = WEAPON_RELOADING;
 		return;
 	}
 
 	// Ready to fire
-	ucmd.weapon = ps->weapon;
+	SHR_ucmd.weapon = ps->weapon;
 	ShootThink();
 }
-#else
-// Handle NPC weapon logic and firing conditions.
-// Behaviour preserved; only safety and structure improved.
-void WeaponThink(void)
-{
-	// SAFETY FIX: NPC and client must exist
-	if (NPCS.NPC == NULL || NPCS.NPC->client == NULL || NPCS.client == NULL)
-	{
-		return;
-	}
-
-	// Clear attack button (SP: not for a saber NPC, the saber AI keeps it pressed)
-	if (SHR_client->ps.weapon != WP_SABER)
-	{
-		SHR_ucmd.buttons &= ~BUTTON_ATTACK;
-	}
-
-	// Cannot fire while raising, dropping or reloading the weapon (SP: WEAPON_RELOADING; MP's reload is an anim)
-	if (NPCS.client->ps.weaponstate == WEAPON_RAISING ||
-		NPCS.client->ps.weaponstate == WEAPON_DROPPING ||
-		PM_ReloadAnim(NPCS.client->ps.torsoAnim))
-	{
-		NPCS.ucmd.weapon = NPCS.client->ps.weapon;
-		return;
-	}
-
-	// Cannot fire while cloaked
-	if (NPCS.NPC->client->ps.powerups[PW_CLOAKED] != 0)
-	{
-		return;
-	}
-
-	// Assassin droid shield prevents firing (SP), and so does being electrified (SP's PW_SHOCKED)
-	if (NPCS.NPC->client->NPC_class == CLASS_ASSASSIN_DROID
-		&& (NPCS.NPC->flags & FL_SHIELDED || NPCS.NPC->client->ps.electrifyTime > level.time))
-	{
-		return;
-	}
-
-	// No weapon equipped
-	if (NPCS.client->ps.weapon == WP_NONE)
-	{
-		return;
-	}
-
-	// Only fire when weapon is ready/firing/idle
-	if (NPCS.client->ps.weaponstate != WEAPON_READY &&
-		NPCS.client->ps.weaponstate != WEAPON_FIRING &&
-		NPCS.client->ps.weaponstate != WEAPON_IDLE)
-	{
-		return;
-	}
-
-	// Fire rate timing
-	if (level.time < SHR_NPCInfo->shotTime)
-	{
-		return;
-	}
-
-	// as SP (WeaponThink, DROIDEKA SHIELD HANDLING): the droideka raises its shield when it opens fire (not during the
-	// "ShieldsDown" cooldown, see Droideka_ShieldOn)
-	if (Droideka_IsNPC(NPCS.NPC))
-	{
-		if (!(NPCS.NPC->flags & FL_SHIELDED) || !NPCS.NPC->client->ps.powerups[PW_GALAK_SHIELD])
-		{
-			Droideka_ShieldOn(NPCS.NPC);
-		}
-	}
-
-	// Ammo check (behaviour preserved: NPCs never run out)
-	const int ammoIndex = weaponData[NPCS.client->ps.weapon].ammoIndex;
-	const int primaryCost = weaponData[NPCS.client->ps.weapon].energyPerShot;
-	const int altCost = weaponData[NPCS.client->ps.weapon].altEnergyPerShot;
-
-	if (NPCS.NPC->client->ps.ammo[ammoIndex] < primaryCost)
-	{
-		Add_Ammo(NPCS.NPC, NPCS.client->ps.weapon, primaryCost * 10);
-	}
-	else if (NPCS.NPC->client->ps.ammo[ammoIndex] < altCost)
-	{
-		Add_Ammo(NPCS.NPC, NPCS.client->ps.weapon, altCost * 5);
-	}
-
-	// Set weapon for firing
-	NPCS.ucmd.weapon = NPCS.client->ps.weapon;
-
-	// Execute firing logic
-	ShootThink();
-}
-#endif
 
 qboolean EntIsGlass(const gentity_t* check)
 {
@@ -3864,7 +3756,10 @@ int NPC_ShotEntity(const gentity_t* ent, vec3_t impact_pos)
 #else
 	// add aim error
 	// use weapon instead of specific npc types, although you could add certain npc classes if you wanted
-	if (NPCS.NPC->s.weapon == WP_BLASTER) // any other guns to check for?
+	// (the same guns as in SP, the two pistols too)
+	if (NPCS.NPC->s.weapon == WP_BLASTER || NPCS.NPC->s.weapon == WP_BRYAR_PISTOL || NPCS.NPC->s.weapon == WP_DROIDEKA
+		|| (NPCS.NPC->s.weapon == WP_JANGO || NPCS.NPC->s.weapon == WP_CLONEPISTOL)
+		&& NPCS.NPC->client->ps.eFlags & EF3_DUAL_WEAPONS)
 	{
 		const vec3_t mins = { -2, -2, -2 };
 		const vec3_t maxs = { 2, 2, 2 };
@@ -4165,6 +4060,7 @@ void SP_point_combat(gentity_t* self)
 	G_FreeEntity(self);
 };
 #else
+	NAV_NetSpawnedPoint(self, NET_COMBAT_POINT);
 	G_FreeEntity(self);
 }
 #endif
@@ -4732,18 +4628,6 @@ int NPC_FindCombatPointRetry(const vec3_t position,
 			//but let's pick one that makes us duck
 			//*cpFlags |= CP_DUCK;
 		}
-#ifndef SP_GAME
-		else if (*cp_flags & CP_CLEAR)
-		{
-			//don't need a clear shot to enemy
-			*cp_flags &= ~CP_CLEAR;
-		}
-		else if (*cp_flags & CP_AVOID_ENEMY)
-		{
-			//don't need to avoid enemy
-			*cp_flags &= ~CP_AVOID_ENEMY;
-		}
-#endif
 		//	else if ( *cpFlags & CP_CLEAR )
 		//	{//don't need a clear shot to enemy
 		//		*cpFlags &= ~CP_CLEAR;

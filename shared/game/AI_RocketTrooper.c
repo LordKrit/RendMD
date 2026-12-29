@@ -586,13 +586,11 @@ static void RT_Flying_MaintainHeight(void)
 	// Update our angles regardless
 	NPC_UpdateAngles(qtrue, qtrue);
 
-#ifdef SP_GAME
 	if (NPCS.NPC->forcePushTime > level.time)
 	{
 		//if being pushed, we don't have control over our movement
 		return;
 	}
-#endif
 
 	if (NPCS.NPC->client->ps.pm_flags & PMF_TIME_KNOCKBACK)
 	{
@@ -918,7 +916,7 @@ static void RT_Flying_Hunt(const qboolean visible, const qboolean advance)
 		else if (!NPCS.NPC->delay)
 		{
 			//start a new delay
-			NPCS.NPC->delay = Q_irand(0, 10 + 20 * (2 - SHR_SPSKILL));
+			NPCS.NPC->delay = Q_irand(0, 10 + 20 * (2 - SHR_SPSKILL_MAX2));
 		}
 		else
 		{

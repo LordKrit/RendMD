@@ -124,7 +124,6 @@ enum
 
 extern qboolean NPC_IsAlive(const gentity_t* self, const gentity_t* npc);
 extern void AddNPCBlockPointBonus(const gentity_t* self);
-extern qboolean WP_AbsorbKick(gentity_t* hit_ent, gentity_t* pusher, vec3_t push_dir);
 // SP's g_SerenityJediEngineMode: MP always uses mode 2 (block points)
 int jedi_engine_mode = 2;
 
@@ -358,8 +357,8 @@ wristWeapon_t missileStates[4] =
 #define		BOBA_ROCKETRANGEMIN			300
 #define		BOBA_ROCKETRANGEMAX			2000
 #endif
-extern qboolean G_CanKickEntity(const gentity_t* self, const gentity_t* target);
 #ifdef SP_GAME
+extern qboolean G_CanKickEntity(const gentity_t* self, const gentity_t* target);
 extern saberMoveName_t G_PickAutoKick(const gentity_t* self, const gentity_t* enemy, qboolean store_move);
 extern saberMoveName_t g_pick_auto_multi_kick(gentity_t* self, qboolean allow_singles, qboolean store_move);
 extern qboolean NAV_MoveDirSafe(const gentity_t* self, const usercmd_t* cmd, float distScale = 1.0f);
@@ -378,9 +377,7 @@ NOTE: always blocking projectiles in this func!
 */
 extern cvar_t* g_saberAIDefend; // mode 2: saber NPCs defend first: quick parry re-think, no attack into a swing (2026-11-09)
 extern qboolean NPC_IsAlive(const gentity_t* self, const gentity_t* npc);
-extern qboolean WP_AbsorbKick(gentity_t* hitEnt, gentity_t* pusher, const vec3_t push_dir);
 #else
-extern saberMoveName_t G_PickAutoKick(gentity_t* self, const gentity_t* enemy);
 #define MELEE_DIST_SQUARED 6400
 
 extern qboolean PM_InRollIgnoreTimer(const playerState_t* ps);
@@ -419,7 +416,6 @@ void NPC_Jedi_Pain(gentity_t* self, gentity_t* attacker, const int damage);
 
 void Boba_ChangeWeapon(const int wp);
 void Boba_FireFlameThrower(gentity_t* self);
-saberMoveName_t G_PickAutoMultiKick(gentity_t* self, qboolean allowSingles, qboolean storeMove);
 static int FP_TableLevel(const int level);
 extern qboolean PM_EvasionAnim(const int anim);
 extern qboolean PM_EvasionHoldAnim(const int anim);
@@ -519,9 +515,9 @@ static animFlags_t Jedi_Animationstyletable(const gentity_t* NPC)
 	if (MATCH(CS_CLONETROOPER))   flags.isCloneTrooper = qtrue;
 	if (MATCH(CS_DARKFORCES2))    flags.isDarkForces2 = qtrue;
 	if (MATCH(CS_COUNT_DOOKU))    flags.isCountDooku = qtrue;
-	if (MATCH(CS_GALEN_MAREK))    flags.isGalenMarek = qtrue;
+	if (MATCH(CS_GALEN_MAREK) || MATCH(CS_AHSOKA)) flags.isGalenMarek = qtrue; // Ahsoka moves as he does, with her own clips
 	if (MATCH(CS_QUI_GON_JINN))   flags.isQuiGonJinn = qtrue;
-	if (MATCH(CS_GRIEVOUS))       flags.isGrievous = qtrue;
+	if (MATCH(CS_GRIEVOUS) || MATCH(CS_GRIEVOUS4)) flags.isGrievous = qtrue; // (four arms: with his four-armed clips)
 	if (MATCH(CS_JANGO))          flags.isJango = qtrue;
 	if (MATCH(CS_KOTOR))          flags.isKotor = qtrue;
 	if (MATCH(CS_LUKE_SKYWALKER)) flags.isLukeSkywalker = qtrue;
@@ -2109,37 +2105,33 @@ void player_cloak(gentity_t* self)
 
 void jedi_cloak(gentity_t* self)
 {
-#ifdef SP_GAME
 	if (self && self->client)
 	{
-#else
-	if (self)
-	{
-		self->flags |= FL_NOTARGET;
-		if (self->client)
-		{
+#ifndef SP_GAME
+		if (self->s.number < MAX_CLIENTS)
+		{// a bot: nobody aims at him now. The enemies of a cloaked NPC still do, as in SP (2026-12-27)
+			self->flags |= FL_NOTARGET;
+		}
 #endif
 		if (!self->client->ps.powerups[PW_CLOAKED])
 		{
 			//cloak
 			self->client->ps.powerups[PW_CLOAKED] = Q3_INFINITE;
+			SHR_SetUncloaking(self, 2000);
 #ifdef SP_GAME
-			self->client->ps.powerups[PW_UNCLOAKING] = level.time + 2000;
 			G_SoundOnEnt(self, CHAN_ITEM, "sound/chars/shadowtrooper/cloak.wav");
 
 			if (self->s.clientNum >= MAX_CLIENTS && !self->client->ps.SaberActive())
-			{
 #else
-				G_Sound(self, CHAN_ITEM, G_SoundIndex("sound/chars/shadowtrooper/cloak.wav"));
-				self->client->ps.cloakFuel -= 15;
+			G_Sound(self, CHAN_ITEM, G_SoundIndex("sound/chars/shadowtrooper/cloak.wav"));
+			self->client->ps.cloakFuel -= 15;
 
-				if (self->client->ps.saberHolstered > 1)
-				{
+			// (an NPC has no clientNum yet while he is being spawned: he appears without the gesture, as in SP)
+			if ((self->s.number < MAX_CLIENTS || self->s.clientNum >= MAX_CLIENTS)
+				&& (self->client->ps.weapon != WP_SABER || BG_SabersOff(&self->client->ps)))
 #endif
+			{
 				NPC_SetAnim(self, SETANIM_TORSO, BOTH_FORCE_PROTECT_FAST, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-#ifndef SP_GAME
-				}
-#endif
 			}
 		}
 	}
@@ -2147,37 +2139,27 @@ void jedi_cloak(gentity_t* self)
 
 void jedi_decloak(gentity_t* self)
 {
-#ifdef SP_GAME
 	if (self && self->client)
 	{
-#else
-	if (self)
-	{
-		self->flags &= ~FL_NOTARGET;
-		if (self->client)
+#ifndef SP_GAME
+		if (self->s.number < MAX_CLIENTS)
 		{
+			self->flags &= ~FL_NOTARGET;
+		}
 #endif
 		if (self->client->ps.powerups[PW_CLOAKED])
 		{
 			//Uncloak
 			self->client->ps.powerups[PW_CLOAKED] = 0;
-
+			SHR_SetUncloaking(self, 2000);
 #ifdef SP_GAME
-			self->client->ps.powerups[PW_UNCLOAKING] = level.time + 2000;
 			G_SoundOnEnt(self, CHAN_ITEM, "sound/chars/shadowtrooper/decloak.wav");
-
-			if (self->s.number < MAX_CLIENTS)
-			{
 #else
-				G_Sound(self, CHAN_ITEM, G_SoundIndex("sound/chars/shadowtrooper/decloak.wav"));
-
-				if (!(self->r.svFlags & SVF_BOT))
-				{
+			G_Sound(self, CHAN_ITEM, G_SoundIndex("sound/chars/shadowtrooper/decloak.wav"));
 #endif
+			if (self->s.number < MAX_CLIENTS)
+			{// (the player. An NPC draws his saber, that takes the cloak off)
 				NPC_SetAnim(self, SETANIM_TORSO, BOTH_FORCE_DRAIN_RELEASE, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-#ifndef SP_GAME
-				}
-#endif
 			}
 		}
 	}
@@ -2210,7 +2192,7 @@ static void jedi_check_cloak(void)
 			&& NPC->painDebounceTime < level.time)
 		{
 #else
-		if ((!NPCS.NPC->client->ps.saberHolstered) ||
+		if (SHR_SaberActive(&NPCS.NPC->client->ps) ||
 			NPCS.NPC->health <= 0 ||
 			NPCS.NPC->client->ps.saberInFlight ||
 			(NPCS.NPC->client->ps.fd.forceGripBeingGripped > level.time) ||
@@ -2355,7 +2337,7 @@ static void jedi_aggression_erosion(const int amt)
 #else
 	if ((jedi_engine_mode > 1 && NPCS.NPC->s.weapon == WP_SABER) && (g_npc_is_smart.integer != 0) && NPCS.NPCInfo->goalEntity)
 	{
-		if (TIMER_Done(NPCS.NPC, "DeactivateTime") && NPCS.NPCInfo->stats.aggression < 4 && (!NPCS.NPC->client->ps.saberHolstered))
+		if (TIMER_Done(NPCS.NPC, "DeactivateTime") && NPCS.NPCInfo->stats.aggression < 4 && SHR_SaberActive(&NPCS.NPC->client->ps))
 		{
 #endif
 			//turn off the saber
@@ -3036,11 +3018,7 @@ static void JediDirectionalDashDodge(gentity_t* NPC, gentity_t* enemy)
 
 		// ensure saber state is restored to "ready"
 		// set both current and next to avoid races with other logic
-#ifdef SP_GAME
-		NPC->client->ps.saberMove = NPC->client->ps.saberMoveNext = LS_READY;
-#else
-		NPC->client->ps.saberMove = LS_READY;
-#endif
+		NPC->client->ps.saberMove = NPC->client->SHR_saberMoveNext = LS_READY;
 	}
 }
 // ---------------------------------------------------------
@@ -3093,8 +3071,8 @@ static void JediDirectionalDashAttack(gentity_t* NPC, gentity_t* enemy)
 
 		// Saber ready for attack
 		NPC->client->ps.saberMove = LS_READY;
+		NPC->client->SHR_saberMoveNext = LS_READY;
 #ifdef SP_GAME
-		NPC->client->ps.saberMoveNext = LS_READY;
 	}
 }
 
@@ -3507,11 +3485,7 @@ static void kyle_try_grab(void)
 	NPC_SetAnim(SHR_NPC, SETANIM_BOTH, BOTH_KYLE_GRAB, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 	SHR_NPC->client->ps.SHR_torsoAnimTimer += 200;
 	SHR_NPC->client->ps.weaponTime = SHR_NPC->client->ps.SHR_torsoAnimTimer;
-#ifdef SP_GAME
-	NPC->client->ps.saberMove = NPC->client->ps.saberMoveNext = LS_READY;
-#else
-	NPCS.NPC->client->ps.saberMove = LS_READY;
-#endif
+	SHR_NPC->client->ps.saberMove = SHR_NPC->client->SHR_saberMoveNext = LS_READY;
 	VectorClear(SHR_NPC->client->ps.velocity);
 	VectorClear(SHR_NPC->client->ps.moveDir);
 	SHR_ucmd.rightmove = SHR_ucmd.forwardmove = SHR_ucmd.upmove = 0;
@@ -3986,7 +3960,7 @@ static qboolean Jedi_RecoverBackOff(const int enemy_dist)
 	{
 		ps->SaberActivate();
 #else
-	if (ps->saberHolstered)
+	if (!SHR_SaberActive(ps))
 	{
 		WP_ActivateSaber(NPCS.NPC);
 #endif
@@ -4035,7 +4009,7 @@ static qboolean Jedi_TacticalTaunt(const int enemy_dist)
 	if (!g_saberAITactics.integer
 		|| in_camera
 		|| !enemy || !enemy->client || enemy->health <= 0
-		|| ps->weapon != WP_SABER || ps->saberHolstered || ps->saberInFlight
+		|| ps->weapon != WP_SABER || !SHR_SaberActive(ps) || ps->saberInFlight
 		|| enemy_dist < 128 || enemy_dist > 400
 		|| ps->weaponTime > 0
 		|| ps->groundEntityNum == ENTITYNUM_NONE
@@ -4706,17 +4680,10 @@ static void Jedi_CombatDistance(const int enemy_dist)
 
 			if (jedi_decide_kick())
 			{
-#ifdef SP_GAME
-				if (g_pick_auto_multi_kick(NPC, qfalse, qtrue) != LS_NONE
-					|| (G_CanKickEntity(NPC, NPC->enemy) &&
-						G_PickAutoKick(NPC, NPC->enemy, qtrue) != LS_NONE))
+				if (g_pick_auto_multi_kick(SHR_NPC, qfalse, qtrue) != LS_NONE
+					|| (G_CanKickEntity(SHR_NPC, SHR_NPC->enemy) &&
+						G_PickAutoKick(SHR_NPC, SHR_NPC->enemy, qtrue) != LS_NONE))
 				{
-#else
-				if (G_PickAutoMultiKick(NPCS.NPC, qfalse, qtrue) != LS_NONE
-					|| (G_CanKickEntity(NPCS.NPC, NPCS.NPC->enemy) &&
-						G_PickAutoKick(NPCS.NPC, NPCS.NPC->enemy) != LS_NONE))
-				{
-#endif
 					TIMER_Set(SHR_NPC, "kickDebounce", Q_irand(8000, 15000));
 					return;
 				}
@@ -4784,17 +4751,10 @@ static void Jedi_CombatDistance(const int enemy_dist)
 
 		if (jedi_decide_kick())
 		{
-#ifdef SP_GAME
-			if (g_pick_auto_multi_kick(NPC, qfalse, qtrue) != LS_NONE
-				|| (G_CanKickEntity(NPC, NPC->enemy) &&
-					G_PickAutoKick(NPC, NPC->enemy, qtrue) != LS_NONE))
+			if (g_pick_auto_multi_kick(SHR_NPC, qfalse, qtrue) != LS_NONE
+				|| (G_CanKickEntity(SHR_NPC, SHR_NPC->enemy) &&
+					G_PickAutoKick(SHR_NPC, SHR_NPC->enemy, qtrue) != LS_NONE))
 			{
-#else
-			if (G_PickAutoMultiKick(NPCS.NPC, qfalse, qtrue) != LS_NONE
-				|| (G_CanKickEntity(NPCS.NPC, NPCS.NPC->enemy) &&
-					G_PickAutoKick(NPCS.NPC, NPCS.NPC->enemy) != LS_NONE))
-			{
-#endif
 				TIMER_Set(SHR_NPC, "kickDebounce", Q_irand(8000, 15000));
 			}
 		}
@@ -4822,17 +4782,10 @@ static void Jedi_CombatDistance(const int enemy_dist)
 
 			if (jedi_decide_kick())
 			{
-#ifdef SP_GAME
-				if (g_pick_auto_multi_kick(NPC, qfalse, qtrue) != LS_NONE
-					|| (G_CanKickEntity(NPC, NPC->enemy) &&
-						G_PickAutoKick(NPC, NPC->enemy, qtrue) != LS_NONE))
+				if (g_pick_auto_multi_kick(SHR_NPC, qfalse, qtrue) != LS_NONE
+					|| (G_CanKickEntity(SHR_NPC, SHR_NPC->enemy) &&
+						G_PickAutoKick(SHR_NPC, SHR_NPC->enemy, qtrue) != LS_NONE))
 				{
-#else
-				if (G_PickAutoMultiKick(NPCS.NPC, qfalse, qtrue) != LS_NONE
-					|| (G_CanKickEntity(NPCS.NPC, NPCS.NPC->enemy) &&
-						G_PickAutoKick(NPCS.NPC, NPCS.NPC->enemy) != LS_NONE))
-				{
-#endif
 					TIMER_Set(SHR_NPC, "kickDebounce", Q_irand(8000, 15000));
 				}
 			}
@@ -5604,17 +5557,10 @@ static void Jedi_CombatDistance(const int enemy_dist)
 		{
 			if (jedi_decide_kick())
 			{
-#ifdef SP_GAME
-				if (g_pick_auto_multi_kick(NPC, qfalse, qtrue) != LS_NONE
-					|| (G_CanKickEntity(NPC, NPC->enemy) &&
-						G_PickAutoKick(NPC, NPC->enemy, qtrue) != LS_NONE))
+				if (g_pick_auto_multi_kick(SHR_NPC, qfalse, qtrue) != LS_NONE
+					|| (G_CanKickEntity(SHR_NPC, SHR_NPC->enemy) &&
+						G_PickAutoKick(SHR_NPC, SHR_NPC->enemy, qtrue) != LS_NONE))
 				{
-#else
-				if (G_PickAutoMultiKick(NPCS.NPC, qfalse, qtrue) != LS_NONE
-					|| (G_CanKickEntity(NPCS.NPC, NPCS.NPC->enemy) &&
-						G_PickAutoKick(NPCS.NPC, NPCS.NPC->enemy) != LS_NONE))
-				{
-#endif
 					TIMER_Set(SHR_NPC, "kickDebounce", Q_irand(8000, 15000));
 					return;
 				}
@@ -6573,7 +6519,7 @@ qboolean jedi_dodge_evasion(gentity_t* self, const gentity_t* shooter, trace_t* 
 		return qtrue;
 	}
 #else
-	if (self->client->ps.forceHandExtend == HANDEXTEND_CHOKE
+	if (self->client->ps.forceHandExtend == HANDEXTEND_CHOKE || self->client->ps.fd.forceGripCripple
 		|| BG_InGrappleMove(self->client->ps.torsoAnim) > 1)
 	{
 		//in some effect that stops me from moving on my own
@@ -7699,7 +7645,7 @@ evasionType_t jedi_saber_block_go(gentity_t* self, usercmd_t* cmd, vec3_t p_hitl
 					|| (g_SerenityJediEngineMode->integer == 1 && self->client->ps.forcePower < BLOCKPOINTS_THIRTY))
 				{
 #else
-			|| !(!self->client->ps.saberHolstered)
+			|| !SHR_SaberActive(&self->client->ps)
 			|| (self->client->NPC_class == CLASS_REBORN && self->s.weapon != WP_SABER)
 			|| (self->client->NPC_class == CLASS_SITHLORD && self->s.weapon != WP_SABER)
 			|| (self->client->NPC_class == CLASS_CALONORD && self->s.weapon != WP_SABER)
@@ -7766,15 +7712,9 @@ evasionType_t jedi_saber_block_go(gentity_t* self, usercmd_t* cmd, vec3_t p_hitl
 		|| (self->client->NPC_class == CLASS_CALONORD && self->s.weapon != WP_SABER)
 		|| (self->client->NPC_class == CLASS_SITHLORD && self->s.weapon != WP_SABER)
 		|| (self->client->NPC_class == CLASS_GROGU && self->s.weapon != WP_SABER)
-#ifdef SP_GAME
-		|| (self->s.weapon == WP_SABER && !self->client->ps.SaberActive())
+		|| (self->s.weapon == WP_SABER && !SHR_SaberActive(&self->client->ps))
 		|| (self->s.weapon == WP_SABER && self->client->ps.saberInFlight))
 	{
-#else
-		|| (self->s.weapon == WP_SABER && !(!self->client->ps.saberHolstered))
-		|| (self->s.weapon == WP_SABER && self->client->ps.saberInFlight))
-	{
-#endif
 		npc_can_dodge = qtrue;
 	}
 
@@ -7805,15 +7745,9 @@ evasionType_t jedi_saber_block_go(gentity_t* self, usercmd_t* cmd, vec3_t p_hitl
 				|| (!incoming && fabs(hitdir[2]) < 0.25f))
 			{
 				// Prefer blocking over dodging
-#ifdef SP_GAME
-				if (self->s.weapon == WP_SABER && self->client->ps.SaberActive()
+				if (self->s.weapon == WP_SABER && SHR_SaberActive(&self->client->ps)
 					&& !self->client->ps.saberInFlight)
 				{
-#else
-				if (self->s.weapon == WP_SABER && (!self->client->ps.saberHolstered)
-					&& !self->client->ps.saberInFlight)
-				{
-#endif
 					wp_saber_block_check_random(self, hitloc);
 					evasion_type = EVASION_PARRY;
 				}
@@ -7868,15 +7802,9 @@ evasionType_t jedi_saber_block_go(gentity_t* self, usercmd_t* cmd, vec3_t p_hitl
 				|| (!incoming && fabs(hitdir[2]) < 0.25f))
 			{
 				// Prefer blocking
-#ifdef SP_GAME
-				if (self->s.weapon == WP_SABER && self->client->ps.SaberActive()
+				if (self->s.weapon == WP_SABER && SHR_SaberActive(&self->client->ps)
 					&& !self->client->ps.saberInFlight)
 				{
-#else
-				if (self->s.weapon == WP_SABER && (!self->client->ps.saberHolstered)
-					&& !self->client->ps.saberInFlight)
-				{
-#endif
 					wp_saber_block_check_random(self, hitloc);
 					evasion_type = EVASION_PARRY;
 				}
@@ -7939,7 +7867,7 @@ evasionType_t jedi_saber_block_go(gentity_t* self, usercmd_t* cmd, vec3_t p_hitl
 			else
 			{
 				// Strong preference for parry
-				if (self->s.weapon == WP_SABER && (!self->client->ps.saberHolstered)
+				if (self->s.weapon == WP_SABER && SHR_SaberActive(&self->client->ps)
 					&& !self->client->ps.saberInFlight)
 				{
 #endif
@@ -8062,15 +7990,9 @@ evasionType_t jedi_saber_block_go(gentity_t* self, usercmd_t* cmd, vec3_t p_hitl
 				|| (!incoming && fabs(hitdir[2]) < 0.25f))
 			{
 				// 1. Prefer parry
-#ifdef SP_GAME
-				if (self->s.weapon == WP_SABER && self->client->ps.SaberActive()
+				if (self->s.weapon == WP_SABER && SHR_SaberActive(&self->client->ps)
 					&& !self->client->ps.saberInFlight)
 				{
-#else
-				if (self->s.weapon == WP_SABER && (!self->client->ps.saberHolstered)
-					&& !self->client->ps.saberInFlight)
-				{
-#endif
 					wp_saber_block_check_random(self, hitloc);
 					evasion_type = EVASION_PARRY;
 
@@ -8138,15 +8060,9 @@ evasionType_t jedi_saber_block_go(gentity_t* self, usercmd_t* cmd, vec3_t p_hitl
 				|| (!incoming && fabs(hitdir[2]) < 0.25f))
 			{
 				// Prefer parry
-#ifdef SP_GAME
-				if (self->s.weapon == WP_SABER && self->client->ps.SaberActive()
+				if (self->s.weapon == WP_SABER && SHR_SaberActive(&self->client->ps)
 					&& !self->client->ps.saberInFlight)
 				{
-#else
-				if (self->s.weapon == WP_SABER && (!self->client->ps.saberHolstered)
-					&& !self->client->ps.saberInFlight)
-				{
-#endif
 					wp_saber_block_check_random(self, hitloc);
 					evasion_type = EVASION_PARRY;
 
@@ -8222,7 +8138,7 @@ evasionType_t jedi_saber_block_go(gentity_t* self, usercmd_t* cmd, vec3_t p_hitl
 			else
 			{
 				// Prefer parry
-				if (self->s.weapon == WP_SABER && (!self->client->ps.saberHolstered)
+				if (self->s.weapon == WP_SABER && SHR_SaberActive(&self->client->ps)
 					&& !self->client->ps.saberInFlight)
 				{
 #endif
@@ -8313,17 +8229,10 @@ evasionType_t jedi_saber_block_go(gentity_t* self, usercmd_t* cmd, vec3_t p_hitl
 				TIMER_Start(self, "duck", Q_irand(500, 1500));
 				evasion_type = EVASION_DUCK;
 
-#ifdef SP_GAME
-				if ((incoming && self->s.weapon == WP_SABER && self->client->ps.SaberActive()
+				if ((incoming && self->s.weapon == WP_SABER && SHR_SaberActive(&self->client->ps)
 					&& !self->client->ps.saberInFlight)
 					|| !saber_busy)
 				{
-#else
-				if ((incoming && self->s.weapon == WP_SABER && (!self->client->ps.saberHolstered)
-					&& !self->client->ps.saberInFlight)
-					|| !saber_busy)
-				{
-#endif
 					wp_saber_block_check_random(self, hitloc);
 					evasion_type = EVASION_DUCK_PARRY;
 
@@ -8348,7 +8257,7 @@ evasionType_t jedi_saber_block_go(gentity_t* self, usercmd_t* cmd, vec3_t p_hitl
 			else
 			{
 				// Prefer parry
-				if (self->s.weapon == WP_SABER && (!self->client->ps.saberHolstered)
+				if (self->s.weapon == WP_SABER && SHR_SaberActive(&self->client->ps)
 					&& !self->client->ps.saberInFlight)
 				{
 #endif
@@ -8429,7 +8338,7 @@ evasionType_t jedi_saber_block_go(gentity_t* self, usercmd_t* cmd, vec3_t p_hitl
 						Com_Printf("[DODGE] Low Flip Evasion\n");
 					}
 				}
-				else if ((incoming && self->s.weapon == WP_SABER && (!self->client->ps.saberHolstered)
+				else if ((incoming && self->s.weapon == WP_SABER && SHR_SaberActive(&self->client->ps)
 					&& !self->client->ps.saberInFlight)
 					|| !saber_busy)
 				{
@@ -8526,7 +8435,7 @@ evasionType_t jedi_saber_block_go(gentity_t* self, usercmd_t* cmd, vec3_t p_hitl
 			// --------------------------------
 			// Normal low parry (preferred)
 			// --------------------------------
-			if ((incoming && self->s.weapon == WP_SABER && (!self->client->ps.saberHolstered)
+			if ((incoming && self->s.weapon == WP_SABER && SHR_SaberActive(&self->client->ps)
 				&& !self->client->ps.saberInFlight)
 				|| !saber_busy)
 			{
@@ -8557,15 +8466,9 @@ evasionType_t jedi_saber_block_go(gentity_t* self, usercmd_t* cmd, vec3_t p_hitl
 				// Thrown saber case
 				if (incoming && incoming->s.weapon == WP_SABER)
 				{
-#ifdef SP_GAME
-					if (self->s.weapon == WP_SABER && self->client->ps.SaberActive()
+					if (self->s.weapon == WP_SABER && SHR_SaberActive(&self->client->ps)
 						&& !self->client->ps.saberInFlight)
 					{
-#else
-					if (self->s.weapon == WP_SABER && (!self->client->ps.saberHolstered)
-						&& !self->client->ps.saberInFlight)
-					{
-#endif
 						wp_saber_block_check_random(self, hitloc);
 						evasion_type = EVASION_PARRY;
 
@@ -9627,7 +9530,7 @@ static void Jedi_EvasionSaber(vec3_t enemy_movedir, const float enemy_dist, vec3
 					//he's thrown his saber!  See if it's coming at me
 					vec3_t saber_dir2_me = { 0 };
 					vec3_t saber_move_dir = { 0 };
-					const gentity_t* saber = &g_entities[SHR_NPC->enemy->client->ps.saberEntityNum];
+					const gentity_t* saber = &g_entities[SHR_SaberNum(SHR_NPC->enemy->client)];
 					VectorSubtract(SHR_NPC->SHR_currentOrigin, saber->SHR_currentOrigin, saber_dir2_me);
 					const float saber_dist = VectorNormalize(saber_dir2_me);
 					VectorCopy(saber->s.pos.trDelta, saber_move_dir);
@@ -9717,17 +9620,10 @@ static void Jedi_EvasionSaber(vec3_t enemy_movedir, const float enemy_dist, vec3
 			case 3:
 				if (jedi_decide_kick())
 				{
-#ifdef SP_GAME
-					if (g_pick_auto_multi_kick(NPC, qfalse, qtrue) != LS_NONE
-						|| (G_CanKickEntity(NPC, NPC->enemy) &&
-							G_PickAutoKick(NPC, NPC->enemy, qtrue) != LS_NONE))
+					if (g_pick_auto_multi_kick(SHR_NPC, qfalse, qtrue) != LS_NONE
+						|| (G_CanKickEntity(SHR_NPC, SHR_NPC->enemy) &&
+							G_PickAutoKick(SHR_NPC, SHR_NPC->enemy, qtrue) != LS_NONE))
 					{
-#else
-					if (G_PickAutoMultiKick(NPCS.NPC, qfalse, qtrue) != LS_NONE
-						|| (G_CanKickEntity(NPCS.NPC, NPCS.NPC->enemy) &&
-							G_PickAutoKick(NPCS.NPC, NPCS.NPC->enemy) != LS_NONE))
-					{
-#endif
 						TIMER_Set(SHR_NPC, "kickDebounce", Q_irand(8000, 15000));
 					}
 				}
@@ -10068,6 +9964,32 @@ void jedi_set_enemy_info(vec3_t enemy_dest, vec3_t enemy_dir, float* enemy_dist,
 	float* enemy_movespeed, const int prediction)
 {
 #else
+// SP's ps.SaberLengthMax(): how far the longest blade he owns reaches, 0 for who has no saber. In MP every NPC without one
+// carries Kyle's in his client: gunners and fist fighters took themselves to be 38 units nearer to their enemy than SP's do,
+// so they backed off and dodged too early.
+static float Jedi_SaberLengthMax(const gentity_t* self)
+{
+	float longest = 0.0f;
+
+	if (!(self->client->ps.stats[STAT_WEAPONS] & 1 << WP_SABER) && !Q_stricmp(self->client->saber[0].name, DEFAULT_SABER))
+	{
+		return 0.0f;
+	}
+	for (int s = 0; s < MAX_SABERS; s++)
+	{
+		const saberInfo_t* saber = &self->client->saber[s];
+
+		for (int b = 0; saber->model[0] && b < saber->numBlades; b++)
+		{
+			if (saber->blade[b].lengthMax > longest)
+			{
+				longest = saber->blade[b].lengthMax;
+			}
+		}
+	}
+	return longest;
+}
+
 static void jedi_set_enemy_info(vec3_t enemy_dest, vec3_t enemy_dir, float* enemy_dist, vec3_t enemy_movedir,
 	float* enemy_movespeed, const int prediction)
 {
@@ -10106,7 +10028,19 @@ static void jedi_set_enemy_info(vec3_t enemy_dest, vec3_t enemy_dir, float* enem
 		//FIXME: enemy_dist calc needs to include all blade lengths, and include distance from hand to start of blade....
 		// 2026-11-11 (DH, video: NPC vs NPC saber swings stopped just short of each other): the extra 16 units are left
 		// out, so saber NPCs keep a little closer (they back off below this distance) and only swing once in reach
-		*enemy_dist = VectorNormalize(enemy_dir) - (NPCS.NPC->client->saber[0].blade[0].lengthMax + NPCS.NPC->r.maxs[0] * 1.5);
+		*enemy_dist = VectorNormalize(enemy_dir) - (Jedi_SaberLengthMax(NPCS.NPC) + NPCS.NPC->r.maxs[0] * 1.5);
+		// MP's player is 8 units to each side, SP's 16: who touches him here stands nearer than anybody can in SP. That
+		// counts as SP's touch, else a gunner who pushes against him takes him to be within his reach and stands still
+		if (NPCS.NPC->enemy->s.number < MAX_CLIENTS)
+		{
+			const float touch = 16.0f + NPCS.NPC->r.maxs[0];
+			const float apart = Distance(NPCS.NPC->enemy->r.currentOrigin, NPCS.NPC->r.currentOrigin);
+
+			if (apart < touch)
+			{
+				*enemy_dist += touch - apart;
+			}
+		}
 #endif
 	}
 	//init this to false
@@ -10257,6 +10191,12 @@ static void Jedi_FaceEnemy(const qboolean do_pitch)
 	// Get eye positions
 	CalcEntitySpot(SHR_NPC, SPOT_HEAD, eyes);
 	CalcEntitySpot(SHR_NPC->enemy, SPOT_HEAD, enemy_eyes);
+#ifndef SP_GAME
+	if (NPCS.NPC->enemy->client && !NPCS.NPC->enemy->NPC)
+	{
+		G_PosedEyePoint(NPCS.NPC->enemy, enemy_eyes); // (as SP: a player's eyes, not the middle of his body)
+	}
+#endif
 
 #ifdef SP_GAME
 	// Default: face towards enemy
@@ -10284,6 +10224,8 @@ static void Jedi_FaceEnemy(const qboolean do_pitch)
 	// ----------------------------------------------------------------------
 	if ((NPCS.NPC->client->NPC_class == CLASS_BOBAFETT ||
 		NPCS.NPC->client->NPC_class == CLASS_MANDALORIAN ||
+		NPCS.NPC->client->NPC_class == CLASS_JANGO || // (2026-12-25, as SP)
+		NPCS.NPC->client->NPC_class == CLASS_JANGODUAL ||
 		NPCS.NPC->client->pers.botclass == BCLASS_BOBAFETT ||
 		NPCS.NPC->client->pers.botclass == BCLASS_MANDOLORIAN1 ||
 		NPCS.NPC->client->pers.botclass == BCLASS_MANDOLORIAN2) &&
@@ -10300,7 +10242,8 @@ static void Jedi_FaceEnemy(const qboolean do_pitch)
 	{
 #endif
 		// Lead target when injured
-		if (SHR_NPC->health < SHR_MAXHEALTH(SHR_NPC) * 0.5f)
+		// (2026-12-26: only a target with a client has a speed to lead by; a turret has none, that crashed the game)
+		if (SHR_NPC->health < SHR_MAXHEALTH(SHR_NPC) * 0.5f && SHR_NPC->enemy->client)
 		{
 			const float missile_speed = WP_SpeedOfMissileForWeapon(
 				SHR_NPC->s.weapon,
@@ -10825,13 +10768,15 @@ void Jedi_TimersApply(void)
 
 	if (!TIMER_Done(SHR_NPC, "grasping"))
 	{
-#ifdef SP_GAME
 		//FIXME: what do we do if we ran out of power?  NPC's can't?
 		//FIXME: don't keep turning to face enemy or we'll end up spinning around
+#ifdef SP_GAME
 		ucmd.buttons |= BUTTON_FORCEGRASP;
+#else
+		// (the grasp has no key of its own in MP)
+		NPCS.ucmd.buttons |= BUTTON_FORCEPOWER;
+		NPCS.ucmd.forcesel = FP_GRASP;
 #endif
-		//FIXME: what do we do if we ran out of power?  NPCS.NPC's can't?
-		//FIXME: don't keep turning to face enemy or we'll end up spinning around
 	}
 
 	if (!TIMER_Done(SHR_NPC, "draining"))
@@ -10914,7 +10859,7 @@ static void jedi_combat_timers_update(const int enemy_dist)
 				if (NPC->enemy->client->ps.SaberActive() == qfalse)
 				{
 #else
-				if ((!NPCS.NPC->enemy->client->ps.saberHolstered) == qfalse)
+				if ((SHR_SaberActive(&NPCS.NPC->enemy->client->ps)) == qfalse)
 				{
 #endif
 					// Enemy is standing around with saber off: charge harder
@@ -11287,6 +11232,33 @@ static void jedi_combat_timers_update(const int enemy_dist)
 	}
 }
 
+#ifndef SP_GAME
+// As SP (ps.taunting, PM_TorsoAnimation): he beckons to his enemy with his whole body. It ends as soon as he moves
+static void Jedi_TauntGesture(gentity_t* self)
+{
+	const playerState_t* ps = &self->client->ps;
+	int anim = BOTH_GESTURE1;
+
+	if (self->client->NPC_class == CLASS_ALORA)
+	{
+		anim = BOTH_ALORA_TAUNT;
+	}
+	else if (self->client->playerTeam == NPCTEAM_NEUTRAL && BG_HasAnimation(self->localAnimIndex, BOTH_ENGAGETAUNT))
+	{
+		anim = BG_MasterAnimStyleActive() && Jedi_Animationstyletable(self).isCountDooku == qtrue ? BOTH_ENGAGETAUNT_DOOKU : BOTH_ENGAGETAUNT;
+	}
+	else if (ps->fd.saberAnimLevel == SS_DUAL && BG_HasAnimation(self->localAnimIndex, BOTH_DUAL_TAUNT))
+	{
+		anim = BOTH_DUAL_TAUNT;
+	}
+	else if (ps->fd.saberAnimLevel == SS_STAFF && BG_HasAnimation(self->localAnimIndex, BOTH_STAFF_TAUNT))
+	{
+		anim = BOTH_STAFF_TAUNT;
+	}
+	NPC_SetAnim(self, SETANIM_BOTH, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+}
+#endif
+
 static void Jedi_CombatIdle(const int enemy_dist)
 {
 	if (!TIMER_Done(SHR_NPC, "parryTime"))
@@ -11352,7 +11324,7 @@ static void Jedi_CombatIdle(const int enemy_dist)
 					&& (NPCS.NPC->client->NPC_class != CLASS_SITHLORD || NPCS.NPC->s.weapon == WP_SABER)
 					&& (NPCS.NPC->client->NPC_class != CLASS_GROGU || NPCS.NPC->s.weapon == WP_SABER)
 					&& NPCS.NPC->client->NPC_class != CLASS_ROCKETTROOPER
-					&& (!NPCS.NPC->client->ps.saberHolstered)
+					&& SHR_SaberActive(&NPCS.NPC->client->ps)
 					&& !Q_irand(0, 5))
 				{
 #endif
@@ -11367,6 +11339,8 @@ static void Jedi_CombatIdle(const int enemy_dist)
 					{
 #ifdef SP_GAME
 						NPC->client->ps.taunting = level.time + 100;
+#else
+						Jedi_TauntGesture(NPCS.NPC);
 #endif
 						TIMER_Set(SHR_NPC, "chatter", Q_irand(12000, 15000));
 						TIMER_Set(SHR_NPC, "taunting", 12500);
@@ -11412,7 +11386,7 @@ static qboolean Jedi_DefendFirst(const int enemy_dist)
 		return qfalse;
 	}
 	if (!NPCS.NPC || !NPCS.NPC->client || NPCS.NPC->s.weapon != WP_SABER || NPCS.NPC->client->ps.saberInFlight
-		|| NPCS.NPC->client->ps.saberHolstered)
+		|| !SHR_SaberActive(&NPCS.NPC->client->ps))
 	{
 		return qfalse;
 	}
@@ -12325,7 +12299,7 @@ static qboolean Jedi_TryJump(const gentity_t* goal)
 									SHR_NPC->client->NPC_class == CLASS_JANGO ||
 									SHR_NPC->client->NPC_class == CLASS_JANGODUAL)
 								{
-									G_SoundOnEnt(SHR_NPC, CHAN_ITEM, "sound/boba/jeton.wav");
+									G_SoundOnEnt(SHR_NPC, CHAN_ITEM, "sound/chars/boba/jeton.wav");
 									SHR_NPC->client->jetPackTime = level.time + Q_irand(1000, 3000);
 								}
 								else
@@ -14577,7 +14551,7 @@ static void jedi_patrol(void)
 				{
 #else
 					(NPCS.NPCInfo->investigateCount >= 3 &&
-						(!NPCS.NPC->client->ps.saberHolstered) == qtrue))
+						(SHR_SaberActive(&NPCS.NPC->client->ps)) == qtrue))
 				{
 #endif
 					G_SetEnemy(SHR_NPC, enemy);
@@ -14591,13 +14565,13 @@ static void jedi_patrol(void)
 					enemy->client->ps.SaberActive() == qtrue)
 				{
 #else
-					(!enemy->client->ps.saberHolstered) == qtrue)
+					(SHR_SaberActive(&enemy->client->ps)) == qtrue)
 				{
 #endif
 					vec3_t saber_dir2_me = { 0 };
 					vec3_t saber_move_dir = { 0 };
 
-					const gentity_t* saber = &g_entities[enemy->client->ps.saberEntityNum];
+					const gentity_t* saber = &g_entities[SHR_SaberNum(enemy->client)];
 
 					VectorSubtract(SHR_NPC->SHR_currentOrigin, saber->SHR_currentOrigin, saber_dir2_me);
 					const float saber_dist = VectorNormalize(saber_dir2_me);
@@ -14755,6 +14729,18 @@ static qboolean Jedi_CanPullBackSaber(const gentity_t* self)
 	return qtrue;
 }
 
+#ifndef SP_GAME
+// He goes for the saber he lost, as in SP: to where he would stand over it (his box doesn't get down to the floor itself)
+static void Jedi_GoalOverSaber(void)
+{
+	vec3_t spot = { 0 };
+
+	VectorCopy(g_entities[NPCS.NPC->client->saberStoredIndex].r.currentOrigin, spot);
+	spot[2] -= NPCS.NPC->r.mins[2];
+	NPC_SetMoveGoal(NPCS.NPC, spot, 16, qtrue, -1, NULL);
+}
+#endif
+
 /*
 -------------------------
 npc_bs_jedi_follow_leader
@@ -14781,10 +14767,10 @@ void npc_bs_jedi_follow_leader(void)
 	if (SHR_NPC->client->ps.saberInFlight)
 	{
 		//saber is not in hand
-		if (SHR_NPC->client->ps.saberEntityNum < ENTITYNUM_NONE && SHR_NPC->client->ps.saberEntityNum > 0) //player is 0
+		if (SHR_SaberNum(SHR_NPC->client) < ENTITYNUM_NONE && SHR_SaberNum(SHR_NPC->client) > 0) //player is 0
 		{
 			//
-			if (g_entities[SHR_NPC->client->ps.saberEntityNum].s.pos.trType == TR_STATIONARY)
+			if (SHR_SaberLies(SHR_NPC->client))
 			{
 				//fell to the ground, try to pick it up...
 				if (Jedi_CanPullBackSaber(SHR_NPC))
@@ -14794,8 +14780,10 @@ void npc_bs_jedi_follow_leader(void)
 					//		otherwise we could end up running away from it while it's on its
 					//		way back to us and we could lose it again.
 					SHR_NPC->client->ps.saberBlocked = BLOCKED_NONE;
-					SHR_NPCInfo->goalEntity = &g_entities[SHR_NPC->client->ps.saberEntityNum];
-#ifndef SP_GAME
+#ifdef SP_GAME
+					NPCInfo->goalEntity = &g_entities[NPC->client->ps.saberEntityNum];
+#else
+					Jedi_GoalOverSaber();
 					NPCS.ucmd.buttons &= ~BUTTON_ALT_ATTACK;
 #endif
 					SHR_ucmd.buttons |= BUTTON_ATTACK;
@@ -14827,7 +14815,9 @@ void npc_bs_jedi_follow_leader(void)
 	if ((g_SerenityJediEngineMode->integer > 1 && NPC->s.weapon == WP_SABER /*&& g_spskill->integer > 1*/) && (g_npc_is_smart != nullptr && g_npc_is_smart->integer != 0) && NPCInfo->goalEntity)
 	{// If we're trying to get to a goal, but have been blocked for a bit, try jumping to it
 #else
-	if (NPCS.NPCInfo->goalEntity)
+	// (2026-12-26) missions, as SP: who only follows has no goal there and runs to his leader; here he flew to him with a flip
+	if (NPCS.NPCInfo->goalEntity
+		&& (level.gametype != GT_SINGLE_PLAYER || NPCS.NPCInfo->goalEntity != NPCS.NPC->client->leader))
 	{
 #endif
 		trace_t trace = { qfalse };
@@ -16314,16 +16304,20 @@ static void Jedi_Attack(void)
 	if (SHR_NPC->client->ps.saberInFlight)
 	{
 		// Saber is not in hand
-		if (SHR_NPC->client->ps.saberEntityNum > 0 &&
-			SHR_NPC->client->ps.saberEntityNum < ENTITYNUM_NONE) // player is 0
+		if (SHR_SaberNum(SHR_NPC->client) > 0 &&
+			SHR_SaberNum(SHR_NPC->client) < ENTITYNUM_NONE) // player is 0
 		{
-			if (g_entities[SHR_NPC->client->ps.saberEntityNum].s.pos.trType == TR_STATIONARY)
+			if (SHR_SaberLies(SHR_NPC->client))
 			{
 				// Saber fell to the ground, try to pull it back
 				if (Jedi_CanPullBackSaber(SHR_NPC))
 				{
 					SHR_NPC->client->ps.saberBlocked = BLOCKED_NONE;
-					SHR_NPCInfo->goalEntity = &g_entities[SHR_NPC->client->ps.saberEntityNum];
+#ifdef SP_GAME
+					NPCInfo->goalEntity = &g_entities[NPC->client->ps.saberEntityNum];
+#else
+					Jedi_GoalOverSaber();
+#endif
 					SHR_ucmd.buttons |= BUTTON_ATTACK;
 
 					if (SHR_NPC->enemy && SHR_NPC->enemy->health > 0)
@@ -16447,12 +16441,12 @@ static void Jedi_Attack(void)
 				if (!NPC->client->ps.SaberActive() && !NPC->client->ps.saberInFlight)
 				{
 #else
-			if ((!NPCS.NPC->client->ps.saberHolstered) || NPCS.NPC->client->ps.saberInFlight)
+			if (SHR_SaberActive(&NPCS.NPC->client->ps) || NPCS.NPC->client->ps.saberInFlight)
 			{
 				// Saber is still on (or in flight), erode aggression and keep facing enemy
 				jedi_aggression_erosion(-2);
 
-				if (!(!NPCS.NPC->client->ps.saberHolstered) && !NPCS.NPC->client->ps.saberInFlight)
+				if (!SHR_SaberActive(&NPCS.NPC->client->ps) && !NPCS.NPC->client->ps.saberInFlight)
 				{
 #endif
 					// Saber turned off in hand, gloat
@@ -16475,7 +16469,7 @@ static void Jedi_Attack(void)
 				!TIMER_Done(NPC, "gloatTime"))
 			{
 #else
-			if ((!NPCS.NPC->client->ps.saberHolstered) ||
+			if (SHR_SaberActive(&NPCS.NPC->client->ps) ||
 				NPCS.NPC->client->ps.saberInFlight ||
 				!TIMER_Done(NPCS.NPC, "gloatTime"))
 			{
@@ -17747,12 +17741,7 @@ qboolean jedi_in_special_move(void)
 							}
 						}
 						SHR_NPC->client->ps.saberBlocked = BLOCKED_NONE;
-#ifdef SP_GAME
-						NPC->client->ps.saberMove = NPC->client->ps.saberMoveNext = LS_NONE;
-#else
-						NPCS.NPC->client->ps.saberMove /* not sure what this is = NPC->client->ps.saberMoveNext*/ =
-							LS_NONE;
-#endif
+						SHR_NPC->client->ps.saberMove = SHR_NPC->client->SHR_saberMoveNext = LS_NONE;
 						SHR_NPC->painDebounceTime = level.time + 500;
 						SHR_NPC->client->ps.pm_time = 500;
 						SHR_NPC->client->ps.pm_flags |= PMF_TIME_KNOCKBACK;
@@ -18289,22 +18278,16 @@ void NPC_BSJedi_Default(void)
 #ifdef SP_GAME
 	}
 
-	if (!SHR_NPC->enemy)
-	{
-		//don't have an enemy, look for one
-		if (NPC->client->NPC_class == CLASS_BOBAFETT || NPC->client->NPC_class == CLASS_MANDALORIAN
-			|| NPC->client->NPC_class == CLASS_JANGO || NPC->client->NPC_class == CLASS_JANGODUAL
-			|| NPC->client->NPC_class == CLASS_REBORN && NPC->s.weapon != WP_SABER
-			|| NPC->client->NPC_class == CLASS_CALONORD && NPC->s.weapon != WP_SABER
-			|| NPC->client->NPC_class == CLASS_ROCKETTROOPER)
-		{
-#else
-	if (!SHR_NPC->enemy)
-	{
-		//don't have an enemy, look for one
-		if (!npc_is_jedi(NPCS.NPC))
-		{
 #endif
+	if (!SHR_NPC->enemy)
+	{
+		//don't have an enemy, look for one
+		if (SHR_NPC->client->NPC_class == CLASS_BOBAFETT || SHR_NPC->client->NPC_class == CLASS_MANDALORIAN
+			|| SHR_NPC->client->NPC_class == CLASS_JANGO || SHR_NPC->client->NPC_class == CLASS_JANGODUAL
+			|| SHR_NPC->client->NPC_class == CLASS_REBORN && SHR_NPC->s.weapon != WP_SABER
+			|| SHR_NPC->client->NPC_class == CLASS_CALONORD && SHR_NPC->s.weapon != WP_SABER
+			|| SHR_NPC->client->NPC_class == CLASS_ROCKETTROOPER)
+		{
 			NPC_BSST_Patrol();
 		}
 		else
@@ -18348,7 +18331,7 @@ void NPC_BSJedi_Default(void)
 #ifndef SP_GAME
 		}
 
-		if (NPCS.NPC->client->NPC_class == CLASS_BOBAFETT)
+		if (NPCS.NPC->client->NPC_class == CLASS_BOBAFETT && !NPC_UseSPParms()) // (2026-12-25: SP has no such sniper)
 		{
 			if (NPCS.NPC->enemy->enemy != NPCS.NPC && NPCS.NPC->health == NPCS.NPC->client->pers.maxHealth &&
 				DistanceSquared(NPCS.NPC->r.currentOrigin, NPCS.NPC->enemy->r.currentOrigin) > 800 * 800)
@@ -18526,7 +18509,8 @@ void NPC_BSJedi_Default(void)
 void Boba_FlyStart(gentity_t* self)
 {
 	//switch to seeker AI for a while
-	if (TIMER_Done(self, "jetRecharge"))
+	if (TIMER_Done(self, "jetRecharge")
+		&& (!self->NPC || !Boba_Flying(self))) // (2026-12-25, as SP: one take-off per flight)
 	{
 		self->client->ps.gravity = 0;
 		if (self->NPC)
@@ -18542,6 +18526,10 @@ void Boba_FlyStart(gentity_t* self)
 		if (self->NPC)
 		{
 			self->count = Q3_INFINITE; // SEEKER shot ammo count
+			if (NPC_UseSPParms())
+			{
+				self->NPC->jetJump = qtrue; // he flies until he is near the ground again (NPC_JetJumpThink)
+			}
 		}
 	}
 }
@@ -18565,11 +18553,19 @@ void Boba_ForceFlyStart(gentity_t* self, const int jetTime)
 	if (self->NPC)
 	{
 		self->count = Q3_INFINITE; // SEEKER shot ammo count
+		if (NPC_UseSPParms())
+		{
+			self->NPC->jetJump = qtrue;
+		}
 	}
 }
 
 void Boba_FlyThink(gentity_t* self)
 {
+	if (self->NPC && self->NPC->jetJump && !(self->NPC->aiFlags & NPCAI_FLY))
+	{
+		return; // (2026-12-25) as SP: not out of the sky when the time is up, NPC_JetJumpThink ends it near the ground
+	}
 	if (Boba_Flying(self))
 		if (self->client->jetPackTime < level.time)
 		{
@@ -18606,17 +18602,28 @@ void Boba_JetpackDecideCombat(void)
 	Boba_FlyThink(NPCS.NPC);
 }
 
+/*
+An NPC's flame thrower, as SP's (2026-12-25): 2 seconds of flame, then he picks a new tactic at once, and no second flame for a
+while. It costs no jetpack fuel: an NPC has none, and without any he stood there with empty hands, for 8 to 15 seconds each time
+somebody came near him.
+*/
+#define BOBA_NPC_FLAMETIME 2000
+#define BOBA_NPC_FLAMEPAUSE 10000
+
 static void Boba_StartFlameThrower(gentity_t* self)
 {
-	const int flameTime = 4000; //Q_irand( 1000, 3000 );
+	const int flameTime = self->NPC ? BOBA_NPC_FLAMETIME : 4000; //Q_irand( 1000, 3000 );
 	mdxaBone_t boltMatrix = { 0 };
 	vec3_t org = { 0 }, dir = { 0 };
 
-	self->client->ps.torsoTimer = flameTime; //+1000;
+	self->client->ps.torsoTimer = self->NPC ? flameTime + 500 : flameTime; //+1000;
 	if (self->NPC)
 	{
 		TIMER_Set(self, "nextAttackDelay", flameTime);
 		TIMER_Set(self, "walking", 0);
+		self->NPC->aiFlags |= NPCAI_FLAMETHROW;
+		TIMER_Set(self, "nextFlameDelay", BOBA_NPC_FLAMEPAUSE);
+		TIMER_Set(self, "Boba_TacticsSelect", flameTime);
 	}
 	TIMER_Set(self, "flameTime", flameTime);
 	G_SoundOnEnt(self, CHAN_WEAPON, "sound/effects/combustfire.mp3");
@@ -18631,13 +18638,45 @@ static void Boba_StartFlameThrower(gentity_t* self)
 	G_PlayEffectID(G_EffectIndex("flamethrower/flamethrower_mp"), org, dir);
 }
 
+// (Boba_Update: when the time is up)
+void Boba_StopFlameThrower(const gentity_t* self)
+{
+	if (!self->NPC || !(self->NPC->aiFlags & NPCAI_FLAMETHROW))
+	{
+		return;
+	}
+	self->NPC->aiFlags &= ~NPCAI_FLAMETHROW;
+	self->client->ps.torsoTimer = 0;
+	TIMER_Set(self, "flameTime", 0);
+	TIMER_Set(self, "nextAttackDelay", 0);
+	TIMER_Set(self, "Boba_TacticsSelect", 0);
+}
+
 void Boba_DoFlameThrower(gentity_t* self)
 {
+	if (self->NPC)
+	{
+		if (self->health < 5)
+		{
+			Boba_StopFlameThrower(self);
+			return;
+		}
+		if (!(self->NPC->aiFlags & NPCAI_FLAMETHROW) && TIMER_Done(self, "nextAttackDelay"))
+		{
+			Boba_StartFlameThrower(self);
+		}
+		if (self->NPC->aiFlags & NPCAI_FLAMETHROW)
+		{
+			NPC_SetAnim(self, SETANIM_TORSO, BG_BobaFlameAnim(&self->s, self->localAnimIndex), SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+			Boba_FireFlameThrower(self);
+		}
+		return;
+	}
 	if (self->client->ps.jetpackFuel < 10)
 	{
 		return;
 	}
-	NPC_SetAnim(self, SETANIM_TORSO, BOTH_FLAMETHROWER, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+	NPC_SetAnim(self, SETANIM_TORSO, BG_BobaFlameAnim(&self->s, self->localAnimIndex), SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 	if (TIMER_Done(self, "nextAttackDelay") && TIMER_Done(self, "flameTime"))
 	{
 		Boba_StartFlameThrower(self);
@@ -18759,7 +18798,7 @@ void Boba_TacticsSelect(void)
 
 	// Enemy Is Really Close
 	//-----------------------
-	if (!NPCS.NPC->enemy->health > 0)
+	if (NPCS.NPC->enemy->health <= 0) // (2026-12-25: was "!health > 0", SP: !enemy_alive)
 	{
 		nextState = BTS_RIFLE;
 	}
@@ -18782,7 +18821,7 @@ void Boba_TacticsSelect(void)
 
 	// Recently Saw The Enemy, Time For Some Good Ole Fighten!
 	//---------------------------------------------------------
-	else if (level.time - NPCS.NPCInfo->enemyLastSeenTime < 10000)
+	else if (level.time - NPCS.NPCInfo->enemyLastSeenTime < (NPC_UseSPParms() ? 1000 : 10000)) // (SP: Boba_CanSeeEnemy)
 	{
 		// At First, Boba will prefer to use his blaster against the player, but
 		//  the more times he is driven away (NPC->count), he will be less likely to
@@ -18841,8 +18880,66 @@ void Boba_TacticsSelect(void)
 	}
 }
 
+/*
+A mission: when he shoots, as SP's Boba_FireDecide (2026-12-25): whenever he saw his enemy within the last second. MP's own rules
+below also want a clear line and a clear hit at that moment, and light the flame thrower instead of shooting at everybody near him
+(in SP that is a tactic, Boba_TacticsSelect).
+*/
+static void Boba_FireDecideSP(void)
+{
+	if (G_GroundDistance(NPCS.NPC) > 512 && !Boba_Flying(NPCS.NPC))
+	{
+		// SP: the jets save him from a deep fall (PM_RocketeersAvoidDangerousFalls)
+		Boba_ForceFlyStart(NPCS.NPC, Q_irand(2000, 10000));
+	}
+	Boba_FlyThink(NPCS.NPC);
+
+	if (NPCS.NPC->s.weapon == WP_NONE
+		|| !TIMER_Done(NPCS.NPC, "nextAttackDelay")
+		|| level.time - NPCS.NPCInfo->enemyLastSeenTime >= 1000)
+	{
+		return;
+	}
+	const float enemy_dist = Distance(NPCS.NPC->r.currentOrigin, NPCS.NPC->enemy->r.currentOrigin);
+
+	if (NPCS.NPC->s.weapon == WP_ROCKET_LAUNCHER && enemy_dist <= 400.0f)
+	{
+		return;
+	}
+	if (!(NPCS.NPCInfo->scriptFlags & SCF_FIRE_WEAPON)) // we've already fired, no need to do it again here
+	{
+		WeaponThink();
+	}
+	if (NPCS.NPC->s.weapon == WP_ROCKET_LAUNCHER)
+	{
+		if (NPCS.ucmd.buttons & BUTTON_ATTACK)
+		{
+			TIMER_Set(NPCS.NPC, "nextAttackDelay", Q_irand(1000, 2000));
+			if (!Q_irand(0, 3))
+			{
+				//every now and then, shoot a homing rocket
+				NPCS.ucmd.buttons &= ~BUTTON_ATTACK;
+				NPCS.ucmd.buttons |= BUTTON_ALT_ATTACK;
+				NPCS.NPC->client->fireDelay = Q_irand(1000, 3000);
+			}
+		}
+	}
+	else if (NPCS.ucmd.buttons & (BUTTON_ATTACK | BUTTON_ALT_ATTACK))
+	{
+		Boba_AfterShot();
+	}
+}
+
 void Boba_FireDecide(void)
 {
+	if (NPC_UseSPParms())
+	{
+		if (NPCS.NPC->enemy)
+		{
+			Boba_FireDecideSP();
+		}
+		return;
+	}
 	qboolean enemyLOS = qfalse, enemyCS = qfalse, enemyInFOV = qfalse;
 	qboolean shoot = qfalse, hitAlly = qfalse;
 	vec3_t impactPos = { 0 }, enemyDir = { 0 }, shootDir = { 0 };
@@ -18863,11 +18960,7 @@ void Boba_FireDecide(void)
 
 	Boba_JetpackDecideCombat();
 
-	if (NPC_UseSPParms())
-	{
-		// (2026-12-22) as SP: his tactic has chosen the gun
-	}
-	else if (NPCS.NPC->enemy->s.weapon == WP_SABER)
+	if (NPCS.NPC->enemy->s.weapon == WP_SABER)
 	{
 		NPCS.NPCInfo->scriptFlags &= ~SCF_ALT_FIRE;
 		Boba_ChangeWeapon(WP_ROCKET_LAUNCHER);
@@ -18903,7 +18996,7 @@ void Boba_FireDecide(void)
 		enemyInFOV = qtrue;
 	}
 
-	if (enemyDist < 128 * 128 && enemyInFOV || !TIMER_Done(NPCS.NPC, "flameTime"))
+	if (enemyDist < 128 * 128 && enemyInFOV && TIMER_Done(NPCS.NPC, "nextFlameDelay") || !TIMER_Done(NPCS.NPC, "flameTime"))
 	{
 		//flamethrower
 		Boba_DoFlameThrower(NPCS.NPC);
@@ -18923,7 +19016,7 @@ void Boba_FireDecide(void)
 			//FIXME: we can never go back to alt-fire this way since, after this, we don't know if we were initially supposed to use alt-fire or not...
 		}
 	}
-	else if (enemyDist > 65536 && !NPC_UseSPParms()) //256 squared
+	else if (enemyDist > 65536) //256 squared
 	{
 		if (NPCS.NPC->client->ps.weapon == WP_DISRUPTOR)
 		{
@@ -18956,8 +19049,7 @@ void Boba_FireDecide(void)
 			{
 				//can we shoot our target?
 				if ((NPCS.NPC->client->ps.weapon == WP_ROCKET_LAUNCHER || NPCS.NPC->client->ps.weapon == WP_FLECHETTE
-					&& NPCS.NPCInfo->scriptFlags & SCF_ALT_FIRE) && enemyDist < MIN_ROCKET_DIST_SQUARED //128*128
-					|| NPCS.NPC->client->ps.weapon == WP_ROCKET_LAUNCHER && enemyDist <= 400 * 400 && NPC_UseSPParms()) // (SP)
+					&& NPCS.NPCInfo->scriptFlags & SCF_ALT_FIRE) && enemyDist < MIN_ROCKET_DIST_SQUARED) //128*128
 				{
 					enemyCS = qfalse; //not true, but should stop us from firing
 					hitAlly = qtrue; //us!
@@ -19165,10 +19257,6 @@ void Boba_FireDecide(void)
 						NPCS.ucmd.buttons |= BUTTON_ALT_ATTACK;
 						NPCS.NPC->client->fireDelay = Q_irand(1000, 3000);
 					}
-				}
-				else if (NPCS.ucmd.buttons & (BUTTON_ATTACK | BUTTON_ALT_ATTACK) && NPC_UseSPParms())
-				{
-					Boba_AfterShot();
 				}
 			}
 		}

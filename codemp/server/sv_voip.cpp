@@ -24,6 +24,9 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 //                   in Power Duel the two partners
 //   all             everyone - only with sv_voipAllTalk 1 (then every voice goes to everyone)
 //   near            everyone within sv_voipProximity units (only when that is > 0), heard from where he stands
+// (2026-12-25, dennis) An admin (logged in) who spectates talks with everyone and hears everyone, whatever the target
+// and the rules above say: he has no team and no place in the game, and must be able to talk to the players.
+// A player an admin muted (Adminmute, SVF_VOICEMUTED from the game) is heard by nobody; he still hears the others.
 // Nothing goes to a client whose userinfo does not announce cl_voipProtocol VOIP_PROTOCOL (an older program would
 // drop on svc_voip), and a client only sends voice when the systeminfo announces sv_voipProtocol.
 
@@ -134,6 +137,13 @@ static int SV_VoipTeam(const int clientNum)
 	return team;
 }
 
+// a logged in admin who is a spectator now (2026-12-25)
+static qboolean SV_VoipSpectatingAdmin(const int clientNum)
+{
+	const sharedEntity_t* ent = SV_GentityNum(clientNum);
+	return ent && ent->r.svFlags & SVF_ADMIN && SV_VoipTeam(clientNum) == TEAM_SPECTATOR ? qtrue : qfalse;
+}
+
 static qboolean SV_VoipHears(const int sender, const int target, const int listener)
 {
 	if (target == VOIP_TARGET_NEAR)
@@ -238,6 +248,12 @@ qboolean SV_VoipRead(client_t* cl, msg_t* msg)
 	}
 
 	const int sender = cl - svs.clients;
+	const sharedEntity_t* senderEnt = SV_GentityNum(sender);
+	if (senderEnt && senderEnt->r.svFlags & SVF_VOICEMUTED)
+	{
+		return qtrue; // muted by an admin (Adminmute): nobody hears him
+	}
+	const qboolean fromAdmin = SV_VoipSpectatingAdmin(sender);
 	for (int i = 0; i < sv_maxclients->integer; i++)
 	{
 		client_t* listener = &svs.clients[i];
@@ -246,7 +262,8 @@ qboolean SV_VoipRead(client_t* cl, msg_t* msg)
 		{
 			continue;
 		}
-		if (!SV_VoipHears(sender, target, i))
+		const qboolean adminTalk = fromAdmin || SV_VoipSpectatingAdmin(i) ? qtrue : qfalse;
+		if (!adminTalk && !SV_VoipHears(sender, target, i))
 		{
 			continue;
 		}
@@ -256,7 +273,8 @@ qboolean SV_VoipRead(client_t* cl, msg_t* msg)
 		}
 		voipServerPacket_t* packet = &listener->voipQueue[listener->voipQueueCount++];
 		packet->sender = sender;
-		packet->target = target;
+		// a near voice fades with the distance in the listener's program: to and from a spectating admin it must not
+		packet->target = adminTalk && target == VOIP_TARGET_NEAR ? VOIP_TARGET_TEAM : target;
 		packet->generation = generation;
 		packet->sequence = sequence;
 		packet->frames = frames;

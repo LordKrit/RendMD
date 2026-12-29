@@ -1461,6 +1461,11 @@ typedef enum {
 	CHAN_MENU1,		//## %s !!"W:\game\base\!!sound\*.wav;*.mp3" #menu stuff, etc
 	CHAN_VOICE_GLOBAL,  //## %s !!"W:\game\base\!!sound\voice\*.wav;*.mp3" # Causes mouth animation and is broadcast, like announcer
 	CHAN_MUSIC,	//## %s !!"W:\game\base\!!sound\*.wav;*.mp3" #music played as a looping sound - added by BTO (VV)
+	// (2026-12-25) a script's line: no other sound of the speaker (jump, landing, taunt, Vader's breath) and no lack of
+	// free channels cuts it off, only his next line or his death. Added to a channel in S_StartSound; same in channels.h
+	CHAN_PRIORITY = 0x100,
+	CHAN_VOICE_PRIORITY = CHAN_VOICE | CHAN_PRIORITY,
+	CHAN_VOICE_ATTEN_PRIORITY = CHAN_VOICE_ATTEN | CHAN_PRIORITY,
 } soundChannel_t;
 #endif
 
@@ -1945,6 +1950,8 @@ constexpr auto SFL_NO_ROLLS = 1 << 16; //if set, cannot roll;
 #define SFL_NO_MIRROR_ATTACKS		(1<<20)//if set, cannot do the simultaneous attack left/right moves (only available in Dual Lightsaber Combat Style)
 
 #define SFL_NO_ROLL_STAB			(1<<21)//if set, cannot do roll-stab move at end of roll
+#define SFL_FOUR_ARMS				(1<<28)//set by the game, not by a .sab file: General Grievous has four arms out, blade 1 is the one in the rear hand of this side (BG_FourArmSabers, 2026-12-26)
+#define SFL_FOUR_ARMS_THROW			(1<<29)//... and this saber could be thrown before
 //SABER FLAGS2
 //Primary Blade Style
 #define SFL2_NO_WALL_MARKS			(1<<0)//if set, stops the saber from drawing marks on the world (good for real-sword type mods)
@@ -4469,6 +4476,8 @@ typedef struct addspriteArgStruct_s
 	int life;
 	qhandle_t shader;
 	int flags;
+	float rotationDelta; // how fast it turns
+	vec3_t rgb; // its colour, 0 0 0 = white
 } addspriteArgStruct_t;
 
 typedef struct effectTrailVertStruct_s {
@@ -5634,6 +5643,10 @@ typedef enum
 #else
 	PEF_FLAMING,
 	PEF_LEDGEFAST, // Force Jump 2 or more: his ledge clips play faster (bg_pmove.c BG_LedgeAnimSpeed)
+	PEF_RAGETIRED, // for a while after a rage: his swings are slower (bg_panimate.c PM_SaberStartTransAnim)
+	PEF_NORANK, // an NPC whose file gives him no rank: his swings are slower
+	PEF_BLENDTORSO, // three bits each: how long his clips blend in (bg_panimate.c BG_ClipBlend)
+	PEF_BLENDLEGS = PEF_BLENDTORSO + 3,
 } PlayerEffectFlags_e;
 
 enum {

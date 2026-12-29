@@ -35,6 +35,8 @@ void Rancor_SetBolts(const gentity_t* self)
 		ri->handLBolt = trap->G2API_AddBolt(self->ghoul2, 0, "*l_hand");
 		ri->headBolt = trap->G2API_AddBolt(self->ghoul2, 0, "*head_eyes");
 		ri->torsoBolt = trap->G2API_AddBolt(self->ghoul2, 0, "jaw_bone");
+		// SP's gutBolt: Rancor_Bite looks round its mouth for whom it bites (it had no bolt and looked round its feet)
+		ri->crotchBolt = trap->G2API_AddBolt(self->ghoul2, 0, "*head_mouth");
 	}
 }
 
@@ -470,7 +472,7 @@ void Rancor_DropVictim(gentity_t* self)
 #else
 		TIMER_Set(self,
 			"attackDebounce",
-			Q_irand(1000, 2000 + (2 - g_npcspskill.integer) * 2000));
+			Q_irand(1000, 2000 + (2 - SHR_SPSKILL_MAX2) * 2000));
 	}
 
 	// ----------------------------------------------------------------------
@@ -1748,7 +1750,7 @@ void NPC_Rancor_Pain(SHR_PAIN_PARAMS)
 					}
 
 					const int pain_time = self->client->ps.SHR_legsAnimTimer +
-						Q_irand(0, 500 * (2 - SHR_SPSKILL));
+						Q_irand(0, 500 * (2 - SHR_SPSKILL_MAX2));
 					TIMER_Set(self, "takingPain", pain_time);
 
 					if (self->NPC)
@@ -1999,6 +2001,14 @@ void NPC_BSRancor_Default(void)
 	else
 	{
 		NPCS.NPC->client->ps.eFlags2 &= ~(EF2_USE_ALT_ANIM | EF2_GENERIC_NPC_FLAG);
+	}
+	if (NPCS.NPC->enemy || NPCS.NPC->wait)
+	{//has an enemy or had one: he stands ready, as SP (PM_Footsteps)
+		NPCS.NPC->client->ps.eFlags2 |= EF2_ALERTED;
+	}
+	else
+	{
+		NPCS.NPC->client->ps.eFlags2 &= ~EF2_ALERTED;
 	}
 #endif
 

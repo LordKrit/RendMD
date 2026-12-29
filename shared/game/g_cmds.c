@@ -29,6 +29,8 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "game/wp_saber.h"
 #include "game/g_vehicles.h"
 #include "game/g_functions.h"
+#include "game/g_grievous.h"
+#include "game/md_stance.h"
 #include "game/g_pazaak.h"
 #include "cgame/cg_local.h"
 #include "game/b_local.h"
@@ -67,9 +69,9 @@ static animFlags_t CMD_Animationstyletable(const gentity_t* ent)
 	if (MATCH(CS_CLONETROOPER))   flags.isCloneTrooper = qtrue;
 	if (MATCH(CS_DARKFORCES2))    flags.isDarkForces2 = qtrue;
 	if (MATCH(CS_COUNT_DOOKU))    flags.isCountDooku = qtrue;
-	if (MATCH(CS_GALEN_MAREK))    flags.isGalenMarek = qtrue;
+	if (MATCH(CS_GALEN_MAREK) || MATCH(CS_AHSOKA)) flags.isGalenMarek = qtrue; // Ahsoka moves as he does, with her own clips
 	if (MATCH(CS_QUI_GON_JINN))   flags.isQuiGonJinn = qtrue;
-	if (MATCH(CS_GRIEVOUS))       flags.isGrievous = qtrue;
+	if (MATCH(CS_GRIEVOUS) || MATCH(CS_GRIEVOUS4)) flags.isGrievous = qtrue; // (four arms: with his four-armed clips)
 	if (MATCH(CS_JANGO))          flags.isJango = qtrue;
 	if (MATCH(CS_KOTOR))          flags.isKotor = qtrue;
 	if (MATCH(CS_LUKE_SKYWALKER)) flags.isLukeSkywalker = qtrue;
@@ -133,8 +135,11 @@ qboolean CheatsOk(const gentity_t* ent)
 #include <qcommon/q_shared.h>
 #define VEH_RELOAD_TIME	2500
 #include "game/g_neutralmodels.h"
+#include "game/g_grievous.h"
+#include "game/md_stance.h"
 extern qboolean Block_Button_Held(const gentity_t* defender);
 extern void CancelReload(gentity_t* ent);
+extern qboolean PM_StanceIdleAnim(int anim);
 static void G_TauntAnim(gentity_t* ent, const int parts, const int anim);
 extern qboolean G_TauntDualSabers(const gentity_t* ent);
 static int G_TauntEngageAnim(const animFlags_t* flags);
@@ -3312,6 +3317,10 @@ qboolean G_SetSaber(const gentity_t* ent, const int saberNum, const char* saber_
 	{ //can't remove saber 0 like this
 		Q_strncpyz(truncSaberName, DEFAULT_SABER, sizeof(truncSaberName));
 	}
+	if (!siege_override && G_ClientModelFourArms(ent))
+	{ // (2026-12-26) Grievous has a saber in each hand, always: no single one, no staff
+		G_FourArmsSaberName(saberNum, ent->client->saber[0].name, truncSaberName, sizeof(truncSaberName));
+	}
 
 	//Set the saber with the arg given. If the arg is
 	//not a valid sabername defaults will be used.
@@ -6112,6 +6121,7 @@ static void G_TauntSound(const gentity_t* ent, const int taunt)
 extern qboolean Block_Button_Held(const gentity_t* defender);
 extern void WP_ReloadGun(gentity_t* ent);
 extern void CancelReload(gentity_t* ent);
+extern qboolean PM_StanceIdleAnim(int anim);
 
 static void G_SetTauntAnim(gentity_t* ent, const int taunt)
 {
@@ -6325,6 +6335,57 @@ int G_ItemUsable(const playerState_t* ps, int forcedUse)
 	}
 }
 
+// (2026-12-27) A new saber style while he stands and does nothing else: the figure's own clip from stance to stance (md_stance.h)
+qboolean G_StanceSwitchClip(gentity_t* ent, const int from, const int to)
+{
+	if (!BG_StanceClipStands(&ent->client->ps, &ent->client->pers.cmd))
+	{
+		return qfalse;
+	}
+	const int clip = BG_StanceClip(&ent->client->ps, G_EntAnims(ent), from, to);
+	if (clip == -1)
+	{
+		return qfalse;
+	}
+	BG_KeepStyleAnim(clip);
+	G_SetAnim(ent, &ent->client->pers.cmd, SETANIM_BOTH, clip, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
+	BG_KeepStyleAnim(-1);
+	return qtrue;
+}
+
+// The gesture and the sound for a new style. As SP: also over the pose of a Force power, while he draws the saber and while his
+// weapon is busy with something else than a swing (2026-12-27)
+static void G_NewStyleGesture(gentity_t* ent, const int from, const int to)
+{
+	const playerState_t* ps = &ent->client->ps;
+
+	if (ps->saberInFlight || ps->ManualBlockingFlags & 1 << MBF_HOLDINGBLOCK || PM_SaberInAttack(ps->saberMove) || ps->saberLockTime >= level.time
+		|| !WP_StyleCanChange(ent))
+	{
+		return;
+	}
+	if (!G_StanceSwitchClip(ent, from, to) // the figure's own clip
+		&& bg_realisticBlocking.integer // (as SP: only there, where he stands the same way in every style)
+		&& !(ps->fd.forcePowersActive & (1 << FP_LIGHTNING | 1 << FP_DRAIN))) // (their pose is asked for in every frame: it would begin again)
+	{
+		// lets do a movement when changing styles // need better anims for this
+		BG_KeepStyleAnim(BOTH_STAND2TO1); // SP: the same one for every figure
+		G_SetAnim(ent, &ent->client->pers.cmd, SETANIM_TORSO, BOTH_STAND2TO1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
+		BG_KeepStyleAnim(-1);
+	}
+	if (!(ent->r.svFlags & SVF_BOT)) // only player
+	{
+		if (ps->saberHolstered)
+		{
+			G_Sound(ent, CHAN_AUTO, G_SoundIndex("sound/weapons/saber/saber_catch.mp3"));
+		}
+		else
+		{
+			G_Sound(ent, CHAN_AUTO, G_SoundIndex(va("sound/weapons/saber/lowswing%i.wav", Q_irand(1, 7))));
+		}
+	}
+}
+
 void Cmd_ToggleSaber_f(gentity_t* ent)
 {
 	if (ent->client->ps.weapon != WP_SABER)
@@ -6438,8 +6499,10 @@ void Cmd_ToggleSaber_f(gentity_t* ent)
 			ent->client->ps.saberLockFrame = 0;
 			ent->client->ps.saberLockTime = 0;
 
-			//prevent anything from being done for 400ms after holster
-			ent->client->ps.weaponTime = 400;
+			if (!bg_spMoves)
+			{//prevent anything from being done for 400ms after holster (SP: he can strike again at once)
+				ent->client->ps.weaponTime = 400;
+			}
 		}
 	}
 }
@@ -6598,6 +6661,11 @@ void Cmd_SaberAttackCycle_f(gentity_t* ent)
 	if (WP_SaberBlasterAIKeep(ent))
 	{//a bot / NPC Kyle stays in SS_BLASTER (g_saberAIBlaster, 2026-11-15, item 371)
 		return;
+	}
+
+	if (G_FourArmsStyleKey(ent))
+	{
+		return; // (2026-12-26) Grievous: two sabers or four
 	}
 
 	if ((ent->client->saber[0].type == SABER_SINGLE_BACKHAND) && ent->client->ps.fd.saberAnimLevel == SS_STAFF)
@@ -6844,44 +6912,18 @@ void Cmd_SaberAttackCycle_f(gentity_t* ent)
 		Com_Printf("SABERSTANCEDEBUG: picked style %d (weaponTime %d)\n", select_level, ent->client->ps.weaponTime);
 	}
 
-	if (ent->client->ps.weaponTime <= 0)
-	{ //not busy, set it now
-		ent->client->ps.fd.saber_anim_levelBase = ent->client->ps.fd.saberAnimLevel = select_level;
+	const int old_level = ent->client->ps.fd.saberAnimLevel;
 
-		if (!ent->client->ps.saberInFlight)
-		{
-			if (!((ent->client->ps.ManualBlockingFlags & 1 << MBF_HOLDINGBLOCK) != 0) && !PM_SaberInAttack(ent->client->ps.saberMove) && ent->client->ps.saberLockTime < level.time) // lets do a movement when changing styles // need better anims for this
-			{
-				if (select_level == SS_DUAL)
-				{
-					G_SetAnim(ent, &ent->client->pers.cmd, SETANIM_TORSO, BOTH_STAND2TO1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
-				}
-				else if (select_level == SS_STAFF)
-				{
-					G_SetAnim(ent, &ent->client->pers.cmd, SETANIM_TORSO, BOTH_STAND2TO1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
-				}
-				else
-				{
-					G_SetAnim(ent, &ent->client->pers.cmd, SETANIM_TORSO, BOTH_STAND2TO1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
-				}
-				if (!(ent->r.svFlags & SVF_BOT)) // only player
-				{
-					if (ent->client->ps.saberHolstered)
-					{
-						G_Sound(ent, CHAN_AUTO, G_SoundIndex("sound/weapons/saber/saber_catch.mp3"));
-					}
-					else
-					{
-						G_Sound(ent, CHAN_AUTO, G_SoundIndex(va("sound/weapons/saber/lowswing%i.wav", Q_irand(1, 7))));
-					}
-				}
-			}
-		}
+	if (WP_StyleCanChange(ent))
+	{ //not busy (2026-12-27: with a swing. As SP, not while he draws the saber or uses a power), set it now
+		ent->client->ps.fd.saber_anim_levelBase = ent->client->ps.fd.saberAnimLevel = select_level;
+		ent->client->saberCycleQueue = 0; // (else the one chosen in a swing before would come back)
 	}
 	else
 	{ //can't set it now or we might cause unexpected chaining, so queue it
 		ent->client->ps.fd.saber_anim_levelBase = ent->client->saberCycleQueue = select_level;
 	}
+	G_NewStyleGesture(ent, old_level, select_level);
 }
 
 void Cmd_EngageDuel_f(gentity_t* ent)
@@ -7731,8 +7773,8 @@ void G_SetTauntAnim(gentity_t* ent, int taunt)
 		return;
 	}
 
-	if (ent->client->ps.emplacedIndex)
-	{// MP: on an emplaced gun
+	if (ent->client->ps.emplacedIndex || G_HandBusy(ent))
+	{// MP: on an emplaced gun, or his hand still pushes
 #endif
 		return;
 	}
@@ -7783,12 +7825,39 @@ void G_SetTauntAnim(gentity_t* ent, int taunt)
 	BG_ClearRocketLock(&ent->client->ps);
 #endif
 
+	// (2026-12-27) the idle he falls into when he stands still ends with a taunt, as it does with a step: it holds the whole
+	// body for as long as its clip is (up to 17 seconds), and no taunt came before its end
+	if (ent->client->ps.SHR_torsoAnimTimer > 0 && PM_StanceIdleAnim(ent->client->ps.torsoAnim))
+	{
+		ent->client->ps.SHR_torsoAnimTimer = 0;
+	}
+	if (ent->client->ps.SHR_legsAnimTimer > 0 && PM_StanceIdleAnim(ent->client->ps.legsAnim))
+	{
+		ent->client->ps.SHR_legsAnimTimer = 0;
+	}
+#ifndef SP_GAME
+	// As SP: the pose he holds the lightning with has no time of its own, he can taunt while the lightning goes on. (Not with his fists
+	// nor before the clip is over that his arm goes out with: weaponTime)
+	if ((bg_spForce || ent->s.number >= MAX_CLIENTS) && ent->client->ps.forceHandExtend == HANDEXTEND_FORCE_HOLD
+		&& (ent->client->ps.fd.forcePowersActive & (1 << FP_GRIP | 1 << FP_LIGHTNING | 1 << FP_DRAIN)) == 1 << FP_LIGHTNING
+		&& ent->client->ps.weapon != WP_MELEE && ent->client->ps.weaponTime <= 0)
+	{
+		ent->client->ps.torsoTimer = 0;
+	}
+#endif
+
 	if (!ent->client->ps.SHR_torsoAnimTimer
 		&& !ent->client->ps.SHR_legsAnimTimer && ent->client->ps.weaponTime <= 0 && ent->client->ps.saberLockTime < level.time)
 	{
 #ifndef SP_GAME
 		const qboolean moving = PM_WalkingAnim(ent->client->ps.legsAnim) || PM_RunningAnim(ent->client->ps.legsAnim) ? qtrue : qfalse;
 #endif
+		if (G_FourArmsTaunt(ent, taunt, qfalse))
+		{// (2026-12-26) Grievous' entrance, his taunts with four arms
+			G_TauntSound(ent, taunt);
+			G_FourArmsTaunt(ent, taunt, qtrue);
+			return;
+		}
 		int anim = -1;
 		switch (taunt)
 		{
@@ -9237,8 +9306,10 @@ static void G_SetsaberdownorAnim(gentity_t* ent)
 				ent->client->ps.SaberActivate();
 			}
 #else
-			//prevent anything from being done for 400ms after holster
-			ent->client->ps.weaponTime = 400;
+			if (!bg_spMoves)
+			{//prevent anything from being done for 400ms after holster (SP: he can strike again at once)
+				ent->client->ps.weaponTime = 400;
+			}
 #endif
 		}
 	}

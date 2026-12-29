@@ -51,6 +51,8 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "game/g_public.h"
 #include "game/g_shared.h"
 #include <qcommon/q_platform.h>
+#else
+#include "game/NPC_steer.h"
 #endif
 qboolean G_ClearLineOfSight(const vec3_t point1, const vec3_t point2, const int ignore, const int clipmask)
 {
@@ -1114,6 +1116,15 @@ static int G_NewAlertEvent(const gentity_t* self, const int alertIndex)
 			return -1;
 		}
 		self->NPC->lastAlertID = level.alertEvents[alertIndex].ID;
+
+		// as SP (G_RememberAlertEvent): he keeps off the ways next to something dangerous for a while
+		const alertEvent_t* event = &level.alertEvents[alertIndex];
+
+		if (event->level >= AEL_DANGER
+			&& (!event->owner || !event->owner->client || event->owner->client->playerTeam != self->client->playerTeam))
+		{
+			NAV_NetRegisterDanger(self, event->position, event->radius);
+		}
 	}
 	return alertIndex;
 }
@@ -1809,9 +1820,17 @@ void SP_target_interest(gentity_t* self)
 		level.interestPoints[level.numInterestPoints].target = G_NewString(self->target);
 	}
 
+#ifndef SP_GAME
+	// the clients turn the heads, so they must know the place: it stays as a marker (as Q3_ShowLookTargetToClients)
+	level.interestPoints[level.numInterestPoints].entNum = self->s.number;
+	self->r.svFlags |= SVF_BROADCAST;
+	trap->LinkEntity((sharedEntity_t*)self);
+#endif
 	level.numInterestPoints++;
 
+#ifdef SP_GAME
 	G_FreeEntity(self);
+#endif
 }
 
 #ifndef SP_GAME

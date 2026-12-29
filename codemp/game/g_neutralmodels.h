@@ -111,6 +111,7 @@ static const neutralModel_t neutralModels[] =
 	{ "grievous", qtrue },	// General Grievous [Episode III]
 	{ "grievous/cape", qtrue },	// General Grievous [Robed]
 	{ "grievous4", qtrue },	// General Grievous [Four Arms]
+	{ "grievous_fa", qtrue },	// General Grievous on his own skeleton (two arms and four)
 	{ "gungan", qtrue },	// Gungan Warrior [Episode I]
 	{ "gunray_ep3", qtrue },	// Nute Gunray [Episode I-III]
 	{ "han_young", qtrue },	// Han Solo [Young]

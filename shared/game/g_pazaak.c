@@ -372,6 +372,87 @@ static qboolean Pzk_EnemyNear(const gentity_t* ent)
 static const char pzkNoGround[] = "You need solid ground to sit down."; // Pzk_BusyReason; a jump doesn't close the shop
 #endif
 
+// DH: on kejim_post (Jan) and vjun1 (Kyle) nobody can be talked to for 30 seconds after the opening: the USE press that
+// skips it would otherwise go straight to the pazaak / shop question. (2026-12-27) Counted from the END of the opening;
+// from the map's start, as before, the opening itself used the time up (a skip runs at 100 times the speed).
+#define SHOP_OPENING_WAIT	30000
+#ifndef SP_GAME
+extern qboolean G_MissionFastSkip(void);    // g_ICARUScb.c: a skip runs on fast behind the black screen, its camera is off
+#endif
+static int shopTalkWait = 0;                // ms left (0 = NPCs can be talked to)
+static int shopWaitGame = 0;                // ... in the game's time
+static int shopWaitReal = 0;                // ... in real time (what still runs on fast can't use the wait up)
+static int shopWaitLast = 0;                // real time of the last frame
+static qboolean shopOpeningMap = qfalse;    // this map has such an opening, and it isn't over yet
+static qboolean shopOpeningSeen = qfalse;   // its cutscene has run
+
+static void Shop_OpeningInit(void)
+{
+#ifdef SP_GAME
+	const char* map = level.mapname;
+	shopWaitLast = gi.Milliseconds();
+#else
+	char map[MAX_QPATH] = { 0 }; // (level.mapname isn't set yet here, and is "maps/<map>.bsp" in MP)
+	trap->Cvar_VariableStringBuffer("mapname", map, sizeof(map));
+	shopWaitLast = trap->Milliseconds();
+#endif
+	shopOpeningMap = !Q_stricmp(map, "kejim_post") || !Q_stricmp(map, "vjun1") ? qtrue : qfalse;
+	shopOpeningSeen = qfalse;
+	shopTalkWait = shopWaitGame = shopWaitReal = shopOpeningMap ? SHOP_OPENING_WAIT : 0;
+}
+
+// Every frame
+static void Shop_OpeningFrame(void)
+{
+	int step = 0, real = 0, now = 0;
+	qboolean opening = qfalse;
+
+	if (!shopOpeningMap)
+	{
+		return;
+	}
+#ifdef SP_GAME
+	now = gi.Milliseconds();
+	opening = Pzk_InCutscene();
+#else
+	now = trap->Milliseconds();
+	opening = Pzk_InCutscene() || G_MissionFastSkip() ? qtrue : qfalse;
+#endif
+	step = level.time - level.previousTime;
+	real = now - shopWaitLast;
+	shopWaitLast = now;
+	if (opening)
+	{
+		shopOpeningSeen = qtrue;
+		shopTalkWait = shopWaitGame = shopWaitReal = SHOP_OPENING_WAIT;
+		return;
+	}
+#ifndef SP_GAME
+	{
+		// Not while everybody is still loading or only looks on
+		int i = 0;
+		while (i < MAX_CLIENTS && (!g_entities[i].inuse || !g_entities[i].client || g_entities[i].r.svFlags & SVF_BOT
+			|| g_entities[i].client->pers.connected != CON_CONNECTED
+			|| g_entities[i].client->sess.sessionTeam == TEAM_SPECTATOR))
+		{
+			i++;
+		}
+		if (i == MAX_CLIENTS)
+		{
+			return;
+		}
+	}
+#endif
+	// (at most 1 s a frame: the clock jumps after a video or a loaded game)
+	shopWaitGame -= step < 0 ? 0 : step > 1000 ? 1000 : step;
+	shopWaitReal -= real < 0 ? 0 : real > 1000 ? 1000 : real;
+	shopTalkWait = shopWaitGame > shopWaitReal ? shopWaitGame : shopWaitReal;
+	if (shopTalkWait <= 0 && shopOpeningSeen)
+	{
+		shopOpeningMap = qfalse; // over: later cutscenes on the map don't count
+	}
+}
+
 // Why the player can't start a match now (nullptr: he can)
 static const char* Pzk_BusyReason(const gentity_t* ent)
 {
@@ -738,6 +819,7 @@ static void Pzk_Result(gentity_t* ent, const int winner)
 // Every frame: open the board once they sit
 void G_Pazaak_RunFrame(void)
 {
+	Shop_OpeningFrame();
 	if (!pzkStartAt)
 	{
 		return;
@@ -1517,6 +1599,7 @@ void G_Pazaak_RunFrame(void)
 	const qboolean cutscene = Pzk_InCutscene();
 	int i = 0;
 
+	Shop_OpeningFrame();
 	Pzk_ExpireChallenges();
 	Pzk_AskFrame();
 
@@ -1771,7 +1854,6 @@ static int shopOpenHealth = 0;
 static int shopNextCheck = 0;
 static qboolean shopTalkBar = qfalse; // the open talk question is a bar challenge (Pzk_TryChallenge)
 static qboolean shopBarHeld = qfalse; // the bar's held script waits until the shop menu is closed
-static int shopTalkFrom = 0;          // nobody can be talked to before this time (kejim_post: Jan, vjun1: Kyle, the first 30 s)
 #else
 	if (tr.entityNum >= ENTITYNUM_MAX_NORMAL || tr.entityNum == ent->s.number)
 	{
@@ -1937,10 +2019,7 @@ static void G_Shop_Init(void)
 	shopIsOpen = qfalse;
 	shopTalkBar = qfalse;
 	shopBarHeld = qfalse;
-	// DH: on kejim_post Jan can't be talked to for the first 30 seconds (the opening: skipping the intro video would
-	// otherwise go straight to the pazaak / shop question)
-	// DH 2026-11-01: vjun1 too (Kyle stands in front of the player after the opening cutscene)
-	shopTalkFrom = !Q_stricmp(level.mapname, "kejim_post") || !Q_stricmp(level.mapname, "vjun1") ? level.time + 30000 : 0;
+	Shop_OpeningInit();
 }
 #else
 	{
@@ -1957,6 +2036,7 @@ static void G_Shop_Init(void)
 	memset(shopNextCheck, 0, sizeof(shopNextCheck));
 	memset(shopTalkTime, 0, sizeof(shopTalkTime));
 	memset(shopPartner, 0, sizeof(shopPartner));
+	Shop_OpeningInit();
 	shopNumItems = -1; // read again on this map (the file may have changed)
 }
 
@@ -3028,7 +3108,7 @@ qboolean G_Shop_CanTalk(const gentity_t* player, const gentity_t* npc)
 {
 	if (!pzkCampaignMap || !g_npcTalk || !g_npcTalk->integer || !player || player->s.number != 0 || !player->client || !npc || !npc->NPC
 		|| !npc->client || npc->health <= 0 || npc->client->ps.pm_type >= PM_DEAD || Pzk_InCutscene()
-		|| level.time < shopTalkFrom)
+		|| shopTalkWait > 0)
 	{
 		return qfalse;
 	}
@@ -3186,6 +3266,10 @@ static qboolean Shop_CanTalk(gentity_t* player, gentity_t* other)
 	}
 	if (other->s.eType == ET_NPC)
 	{
+		if (shopTalkWait > 0)
+		{
+			return qfalse; // the opening of kejim_post / vjun1 has only just ended
+		}
 		if (!other->NPC || other->client->playerTeam != player->client->playerTeam && other->client->playerTeam != NPCTEAM_NEUTRAL)
 		{
 			return qfalse;
@@ -3236,9 +3320,17 @@ static gentity_t* Shop_UseTarget(const gentity_t* ent)
 	return &g_entities[tr.entityNum];
 }
 
+// (2026-12-26) USE is still down since the talk question was sent. TryUse runs every 100 ms while USE is held, so the
+// question went out again and again; SP asks once per press
+static qboolean shopTalkHeld[MAX_CLIENTS];
+
 // The use icon (cgame CG_DrawTalkHint): FLAG_TALKHINT in ps.userInt3 while the one he faces can be talked to
 static void Shop_TalkHint(gentity_t* ent)
 {
+	if (!(ent->client->pers.cmd.buttons & (BUTTON_USE | BUTTON_BOTUSE)))
+	{
+		shopTalkHeld[ent->s.number] = qfalse; // USE is let go: the next press may ask again
+	}
 	if (Shop_Cvar(&g_npcTalk) && !shopTalkNPC[ent->s.number] && !shopIsOpen[ent->s.number]
 		&& Shop_CanTalk(ent, Shop_UseTarget(ent)))
 	{
@@ -3301,6 +3393,11 @@ qboolean G_Shop_TryTalk(gentity_t* player, const gentity_t* npc)
 	{
 		return qfalse;
 	}
+	if (shopTalkHeld[player->s.number])
+	{
+		return qtrue; // this press has asked already
+	}
+	shopTalkHeld[player->s.number] = qtrue;
 	if (other->s.number < MAX_CLIENTS)
 	{
 		Pzk_Face(other, player); // a bot turns to him and stands still while they talk (G_Shop_BotTalkingTo)

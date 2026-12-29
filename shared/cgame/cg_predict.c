@@ -728,6 +728,8 @@ qboolean CG_PlayerMeditating()
 	return anim == BOTH_MEDITATE || anim == BOTH_MEDITATE1 || anim == BOTH_MEDITATE_SABER ? qtrue : qfalse;
 }
 
+extern qboolean G_PlayerReviving(); // g_combat.c: the same while he revives someone (cg_view.c CG_DownedLook)
+
 qboolean CG_CheckModifyUCmd(usercmd_t* cmd, vec3_t viewangles)
 {
 	qboolean overridAngles = qfalse;
@@ -768,7 +770,8 @@ qboolean CG_CheckModifyUCmd(usercmd_t* cmd, vec3_t viewangles)
 		}
 		if (G_CheckClampUcmd(&g_entities[0], cmd))
 		{
-			if (!CG_PlayerMeditating()) // meditating: the view is held, the mouse is left for the camera orbit
+			// meditating or reviving: the view is held, the mouse is left for the camera
+			if (!CG_PlayerMeditating() && !G_PlayerReviving())
 			{
 				CG_SetClientViewAngles(g_entities[0].client->ps.viewangles, qfalse);
 			}
@@ -1635,6 +1638,7 @@ void CG_PredictPlayerState(void)
 	if (cg.nextSnap && !cg.nextFrameTeleport && !cg.thisFrameTeleport)
 	{
 		cg.nextSnap->ps.slopeRecalcTime = cg.predictedPlayerState.slopeRecalcTime;
+		cg.nextSnap->ps.lastOnGround = cg.predictedPlayerState.lastOnGround;
 		//this is the only value we want to maintain seperately on server/client
 		cg.predictedPlayerState = cg.nextSnap->ps;
 		if (CG_Piloting(cg.nextSnap->ps.m_iVehicleNum))
@@ -1646,6 +1650,7 @@ void CG_PredictPlayerState(void)
 	else
 	{
 		cg.snap->ps.slopeRecalcTime = cg.predictedPlayerState.slopeRecalcTime;
+		cg.snap->ps.lastOnGround = cg.predictedPlayerState.lastOnGround;
 		//this is the only value we want to maintain seperately on server/client
 		cg.predictedPlayerState = cg.snap->ps;
 		if (CG_Piloting(cg.snap->ps.m_iVehicleNum))

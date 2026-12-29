@@ -158,6 +158,27 @@ namespace
 		return false;
 	}
 
+	// true while GenerateDepthMap draws a map without weather brushes: ceilings count as roofs too (R_WeatherRoofPass)
+	bool weatherRoofPass = false;
+
+	// A map without inside / outside weather brushes that has a sky: what is not under the open sky is a room there
+	// (as bg_weather.c BG_WeatherPointOutside). Without any sky all of the map has its weather, as before.
+	bool R_WeatherRoofsBothSides()
+	{
+		if (tr.weatherSystem->numWeatherBrushes > 0)
+		{
+			return false;
+		}
+		for (int i = 0; i < tr.world->numShaders; i++)
+		{
+			if (tr.world->shaders[i].surfaceFlags & SURF_SKY)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	void GenerateDepthMap()
 	{
 		R_IssuePendingRenderCommands();
@@ -412,6 +433,16 @@ namespace
 		if (tr.weatherSystem->numWeatherBrushes > 0)
 			tr.viewParms.flags |= VPF_NOCLEAR;
 
+		// The flags of the last scene are still here: after a menu's model view (RDF_NOWORLDMODEL) the world was left out,
+		// the depth map stayed empty and the weather fell through every roof.
+		const int oldRdflags = tr.refdef.rdflags;
+		tr.refdef.rdflags = 0;
+
+		// Seen from above, only the top sides of roofs were drawn. Most rooms have none (the map maker leaves the side nobody
+		// sees without a texture, the compiler drops it): just their ceiling, which looks down, and it rained and snowed in
+		// there. Both sides are drawn now.
+		weatherRoofPass = R_WeatherRoofsBothSides();
+
 		tr.refdef.numDrawSurfs = 0;
 		tr.refdef.drawSurfs = backEndData->drawSurfs;
 
@@ -436,6 +467,8 @@ namespace
 		R_SortAndSubmitDrawSurfs(tr.refdef.drawSurfs, tr.refdef.numDrawSurfs);
 
 		R_IssuePendingRenderCommands();
+		weatherRoofPass = false;
+		tr.refdef.rdflags = oldRdflags;
 		tr.refdef.numDrawSurfs = 0;
 		tr.numCachedViewParms = 0;
 
@@ -528,6 +561,11 @@ namespace
 		ws->vboLastUpdateFrame = backEndData->realFrameNumber;
 		std::swap(ws->lastVBO, ws->vbo);
 	}
+}
+
+bool R_WeatherRoofPass()
+{
+	return weatherRoofPass;
 }
 
 // Repeated weather makes it heavier: a map's Weather/<mapname>.cfg repeats a line for denser weather ("r_weather 4"
@@ -1670,7 +1708,7 @@ bool R_IsOutside(vec3_t pos)
 
 	// A map without weather brushes says nothing about its rooms: all of it counted as outside, and the weather wind
 	// blew capes (and in SP braced characters) in every room. There: open sky straight above the point (as MP's game,
-	// bg_weather.c BG_WeatherPointOutside); in a wall or in water never. The weather particles keep the old rule.
+	// bg_weather.c BG_WeatherPointOutside); in a wall or in water never. The weather particles go by the depth map.
 	if (tr.weatherSystem->numWeatherBrushes <= 0)
 	{
 		if (ri.CM_PointContents(pos, 0) & (CONTENTS_SOLID | CONTENTS_WATER | CONTENTS_SLIME | CONTENTS_LAVA))

@@ -258,7 +258,8 @@ void CG_ParseServerinfo(void)
 	bg_shotClip = cgs.gametype == GT_SINGLE_PLAYER ? CONTENTS_SHOTCLIP : 0; // SP's MASK_SHOT (bg_public.h)
 	// SP's numbers for the weapons, the Force and the moves, as the server has them (bg_pmove.c; without the cvars: MP's)
 	BG_SPNumbers(cgs.gametype, atoi(Info_ValueForKey(info, "g_missionSPWeapons")),
-		atoi(Info_ValueForKey(info, "g_missionSPForce")), atoi(Info_ValueForKey(info, "g_missionSPMoves")));
+		atoi(Info_ValueForKey(info, "g_missionSPForce")), atoi(Info_ValueForKey(info, "g_missionSPMoves")),
+		atoi(Info_ValueForKey(info, "g_missionSPSaber")));
 	bg_opaqueMask = cgs.gametype == GT_SINGLE_PLAYER ? MASK_OPAQUE_SP : MASK_OPAQUE_BASE; // SP's MASK_OPAQUE
 	trap->Cvar_Set("g_gametype", va("%i", cgs.gametype));
 	cgs.needpass = atoi(Info_ValueForKey(info, "g_needpass"));
@@ -823,6 +824,28 @@ extern void CG_ParseSiegeState(const char* str); //cg_main.c
 void CG_CameraParse(void);
 #endif
 
+#ifndef SP_GAME
+extern qboolean WP_SaberParseParms(const char* saber_name, saberInfo_t* saber);
+
+// a saber of an NPC, "@name" or "@name|colours": its hilt and skin
+void CG_RegisterNPCSaber(const char* cs)
+{
+	static saberInfo_t saber;
+	char name[MAX_QPATH] = { 0 };
+
+	if (cs[0] != '@' || !cs[1] || strchr(cs, '|')) // (with colours: the same saber came by its name before)
+	{
+		return;
+	}
+	Q_strncpyz(name, cs + 1, sizeof name);
+	memset(&saber, 0, sizeof saber);
+	if (WP_SaberParseParms(name, &saber) && saber.model[0])
+	{
+		trap->R_RegisterModel(saber.model);
+	}
+}
+#endif
+
 static void CG_ConfigStringModified(void)
 {
 	const int num = atoi(CG_Argv(1));
@@ -990,6 +1013,7 @@ static void CG_ConfigStringModified(void)
 		else
 		{
 			cgs.gameModels[num - CS_MODELS] = 0;
+			CG_RegisterNPCSaber(modelName);
 		}
 #endif
 		// Ghoul2 Insert end
@@ -2005,7 +2029,7 @@ static void CG_LCARSText_f()
 }
 #else
 static void CG_Chat_f(void) {
-	char cmd[MAX_STRING_CHARS] = { 0 }, text[MAX_SAY_TEXT] = { 0 };
+	char cmd[MAX_STRING_CHARS] = { 0 }, text[CHAT_LINE_SIZE] = { 0 };
 
 	trap->Cmd_Argv(0, cmd, sizeof(cmd));
 
@@ -2014,6 +2038,7 @@ static void CG_Chat_f(void) {
 			if (cg_chatBeep.integer)
 				trap->S_StartLocalSound(cgs.media.talkSound, CHAN_LOCAL_SOUND);
 			trap->Cmd_Argv(1, text, sizeof(text));
+			CG_ChatBox_NoteTell(text, atoi(CG_Argv(2)));
 			CG_RemoveChatEscapeChar(text);
 			CG_ChatBox_AddString(text);
 			trap->Print("*%s\n", text);
@@ -2038,6 +2063,7 @@ static void CG_Chat_f(void) {
 
 			if (cg_chatBeep.integer)
 				trap->S_StartLocalSound(cgs.media.talkSound, CHAN_LOCAL_SOUND);
+			CG_ChatBox_NoteTell(name, atoi(CG_Argv(5)));
 			Com_sprintf(text, sizeof(text), "%s^7<%s> ^%s%s", name, loc, color, message);
 			CG_RemoveChatEscapeChar(text);
 			CG_ChatBox_AddString(text);
@@ -2048,6 +2074,7 @@ static void CG_Chat_f(void) {
 		if (cg_teamChatBeep.integer)
 			trap->S_StartLocalSound(cgs.media.talkSound, CHAN_LOCAL_SOUND);
 		trap->Cmd_Argv(1, text, sizeof(text));
+		CG_ChatBox_NoteTell(text, atoi(CG_Argv(2)));
 		CG_RemoveChatEscapeChar(text);
 		CG_ChatBox_AddString(text);
 		trap->Print("*%s\n", text);
@@ -2070,6 +2097,7 @@ static void CG_Chat_f(void) {
 
 		if (cg_teamChatBeep.integer)
 			trap->S_StartLocalSound(cgs.media.talkSound, CHAN_LOCAL_SOUND);
+		CG_ChatBox_NoteTell(name, atoi(CG_Argv(5)));
 		Com_sprintf(text, sizeof(text), "%s^7<%s> ^%s%s", name, loc, color, message);
 		CG_RemoveChatEscapeChar(text);
 		CG_ChatBox_AddString(text);

@@ -51,6 +51,8 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include "qcommon/md_animsets.h"
 #include "qcommon/md_animstyle_sets.h"
+#include "game/md_fourarms.h"
+#include "game/md_force.h"
 #include <map>
 #include <string>
 
@@ -203,11 +205,16 @@ stringID_table_t AnimationstylesTable[] =
 	ENUM2STRING(CS_VADER),
 	{ "yoda",           CS_YODA },
 	ENUM2STRING(CS_YODA),
+	{ "ahsoka",         CS_AHSOKA },
+	ENUM2STRING(CS_AHSOKA),
+	{ "grievous4",      CS_GRIEVOUS4 },
+	ENUM2STRING(CS_GRIEVOUS4),
 	{ "", -1 }
 };
 #else
 #include "ghoul2/G2.h"
 #include "qcommon/md_animstyle_sets.h" // model.glm's humanoid set -> animation style (2026-11-22)
+#include "game/g_grievous.h" // G_ModelFourArms
 qboolean NPC_AddMissingParms(const char* npc_name); // (2026-11-18)
 static const char* NPC_ParmsFor(const char* npc_name);
 
@@ -751,14 +758,24 @@ static const char* const g_animStyleSetSuffix[CS_NUM_ANIMATION_STYLES] =
 	"REN",    // CS_KYLO_REN
 	"REY",    // CS_REY
 	"VADER",  // CS_VADER
-	"YODA"    // CS_YODA
+	"YODA",   // CS_YODA
+	"AHSOKA", // CS_AHSOKA
+	"GRIEV4"  // CS_GRIEVOUS4
 };
+
+// A style that moves as another one does, with clips of its own over that one's (Ahsoka: Starkiller; Grievous with four
+// arms: Grievous): the code plays the other style's NAME_<SET> anims for it, in its copy they have its frames
+static int G_StyleMovesAs(const int style)
+{
+	return style == CS_AHSOKA ? CS_GALEN_MAREK : style == CS_GRIEVOUS4 ? CS_GRIEVOUS : style;
+}
 
 #define MD_STYLE_SET_PREFIX "_humanoid@"
 #define MD_STYLE_EVENTS_DIR "_humanoid/styles"
 
 static short g_styleVariantBase[MAX_ANIMATIONS];        // NAME_SET id -> NAME id (-1: not a style variant)
 static signed char g_styleVariantStyle[MAX_ANIMATIONS]; // NAME_SET id -> its CS_* style
+static short g_styleVariantParent[MAX_ANIMATIONS];      // NAME_AHSOKA id -> NAME_GALEN id (-1: none), see G_StyledAnimFileIndex
 static qboolean g_styleVariantsBuilt = qfalse;
 static int g_animEvtStyleFilter = CS_DEFAULT;           // ParseAnimationEvtBlock: only this style's variants
 static char g_styleSharedFrames[MAX_ANIMATIONS];        // the style version plays Master's own frames (other timing / events)
@@ -806,13 +823,14 @@ static void G_BuildStyleVariants()
 	{
 		g_styleVariantBase[a] = -1;
 		g_styleVariantStyle[a] = CS_DEFAULT;
+		g_styleVariantParent[a] = -1;
 	}
 	for (int i = 0; animTable[i].name; i++)
 	{
 		const int id = animTable[i].id;
-		if (id <= BOTH_FORCEJUMPDASH_LAND || id >= MAX_ANIMATIONS)
+		if (id <= BOTH_FORCEJUMPDASH_LAND || id >= MAX_ANIMATIONS || MD_ForceClipAnim(id))
 		{
-			continue; // only the merged set variants
+			continue; // only the merged set variants, and not a figure's Force clips for its stances (md_force.h: BG_ForceClip)
 		}
 		const char* name = animTable[i].name;
 		const int len = static_cast<int>(strlen(name));
@@ -830,6 +848,10 @@ static void G_BuildStyleVariants()
 			{
 				g_styleVariantBase[id] = static_cast<short>(base);
 				g_styleVariantStyle[id] = static_cast<signed char>(s);
+				if (G_StyleMovesAs(s) != s)
+				{
+					g_styleVariantParent[id] = static_cast<short>(AnimTable_GetID(va("%s_%s", base_name, g_animStyleSetSuffix[G_StyleMovesAs(s)])));
+				}
 				break;
 			}
 		}
@@ -895,10 +917,13 @@ static void ParseAnimationEvtBlock(const int gla_index, const unsigned short mod
 			continue;
 		}
 
-		// a style's copy of the Master set takes only its own style's variant events (G_StyledAnimFileIndex)
+		// a style's copy of the Master set takes only its own style's variant events (G_StyledAnimFileIndex), and those of a
+		// clip that stands for no base anim: the code plays it by its own name (2026-12-26: the held spin with four sabers was
+		// silent and without a step)
 		if (g_animEvtStyleFilter != CS_DEFAULT)
 		{
-			if (anim_num >= MAX_ANIMATIONS || g_styleVariantStyle[anim_num] != g_animEvtStyleFilter)
+			if (anim_num >= MAX_ANIMATIONS || g_styleVariantStyle[anim_num] != g_animEvtStyleFilter
+				&& (g_styleVariantStyle[anim_num] != CS_DEFAULT || anim_num <= BOTH_FORCEJUMPDASH_LAND))
 			{
 				SkipRestOfLine(text_p);
 				continue;
@@ -1729,15 +1754,111 @@ int G_ParseAnimFileSet(const char* skeletonName, const char* model_name)
 	return file_index;
 }
 
+// General Grievous' own set (2026-12-26, md_animstyle_sets.h MD_IsFourArmSet)? The set as it was read or one of its two
+// copies ("_humanoid_grievous_fa@GRIEV", "@GRIEV4")
+qboolean G_AnimSetFourArms(const int file_index)
+{
+	return file_index >= 0 && file_index < level.numKnownAnimFileSets
+		&& MD_IsFourArmSet(level.knownAnimFileSets[file_index].filename) ? qtrue : qfalse;
+}
+
+// His copy of it for a style, as the styles' copies of the Master set: with two arms (CS_GRIEVOUS) the base anims take
+// his NAME_GRIEV frames, with four (CS_GRIEVOUS4) his NAME_GRIEV4 ones over them. So a name without a four-armed version
+// plays the two-armed one, and one without either the base one. The NAME_GRIEV ids the code plays for him have the
+// four-armed frames there too. Their events: models/players/_humanoid_grievous_fa/styles/animevents.cfg
+static int G_FourArmAnimFileIndex(const int file_index, const int style)
+{
+	const qboolean four = style == CS_GRIEVOUS4 ? qtrue : qfalse;
+	int own = -1;
+	char copy_name[MAX_QPATH] = {};
+
+	Com_sprintf(copy_name, sizeof copy_name, "%s@%s", MD_FOUR_ARM_SET, g_animStyleSetSuffix[four ? CS_GRIEVOUS4 : CS_GRIEVOUS]);
+	for (int i = 0; i < level.numKnownAnimFileSets; i++)
+	{
+		if (!Q_stricmp(level.knownAnimFileSets[i].filename, copy_name))
+		{
+			return i;
+		}
+		if (!Q_stricmp(level.knownAnimFileSets[i].filename, MD_FOUR_ARM_SET))
+		{
+			own = i;
+		}
+	}
+	if (own < 0 || level.numKnownAnimFileSets >= MAX_ANIM_FILES)
+	{
+		return file_index;
+	}
+
+	G_BuildStyleVariants();
+
+	const int copy = level.numKnownAnimFileSets++;
+	animFileSet_t& set = level.knownAnimFileSets[copy];
+	set = level.knownAnimFileSets[own];
+	Q_strncpyz(set.filename, copy_name, sizeof set.filename);
+
+	const animation_t* read = level.knownAnimFileSets[own].animations;
+	const int own_gla = gi.G2API_PrecacheGhoul2Model("models/players/" MD_FOUR_ARM_SET "/_humanoid.gla");
+	for (int pass = 0; pass <= (four ? 1 : 0); pass++)
+	{
+		const int pass_style = pass ? CS_GRIEVOUS4 : CS_GRIEVOUS;
+		memset(g_styleSharedFrames, 0, sizeof g_styleSharedFrames);
+		for (int v = BOTH_FORCEJUMPDASH_LAND + 1; v < MAX_ANIMATIONS; v++)
+		{
+			const int base = g_styleVariantBase[v];
+			if (g_styleVariantStyle[v] != pass_style || base < 0 || read[v].numFrames <= 0)
+			{
+				continue;
+			}
+			g_styleSharedFrames[v] = read[v].firstFrame == read[base].firstFrame ? 1 : 0;
+			if (g_styleVariantParent[v] >= 0)
+			{
+				set.animations[g_styleVariantParent[v]] = read[v];
+			}
+			set.animations[base] = read[v];
+			G_SaberAnimSlowdown(set.animations, base);
+		}
+		g_animEvtStyleFilter = pass_style;
+		G_ParseAnimationEvtFile(0, MD_FOUR_ARM_SET "/styles", copy, own_gla, false);
+		g_animEvtStyleFilter = CS_DEFAULT;
+	}
+	for (int i = 0; i < MD_FOUR_ARM_MOVES; i++)
+	{// (his sabers off: he stands, walks and runs with four arms all the same)
+		const int to = mdFourArmMoves[i][0];
+		qboolean own_version = four || mdFourArmMoves[i][2] == 1 ? qfalse : qtrue;
+
+		for (int v = BOTH_FORCEJUMPDASH_LAND + 1; v < MAX_ANIMATIONS && !own_version; v++)
+		{
+			own_version = g_styleVariantStyle[v] == (four ? CS_GRIEVOUS4 : CS_GRIEVOUS) && g_styleVariantBase[v] == to && read[v].numFrames > 0 ? qtrue : qfalse;
+		}
+		for (int v = 0; v < MAX_ANIMATIONS && !own_version; v++)
+		{
+			if (MD_FourArmMoveIs(v, i))
+			{
+				MD_FourArmMove(set.animations, v, i);
+			}
+		}
+	}
+	return copy;
+}
+
 // The animation set a client with this style plays (g_ActivateAnimationStyle 1, see G_BuildStyleVariants): for a
 // client on the Master set (or on another style's copy of it), its style's copy, made the first time it is needed;
-// the Master set for CS_DEFAULT; any other set unchanged.
-int G_StyledAnimFileIndex(const int file_index, const int style)
+// the Master set for CS_DEFAULT; Grievous on his own set, one of its two copies; any other set unchanged.
+int G_StyledAnimFileIndex(const int file_index, int style)
 {
 	if (!g_ActivateAnimationStyle || g_ActivateAnimationStyle->integer != 1
 		|| file_index < 0 || file_index >= level.numKnownAnimFileSets)
 	{
 		return file_index;
+	}
+
+	if (G_AnimSetFourArms(file_index))
+	{
+		return G_FourArmAnimFileIndex(file_index, style);
+	}
+	if (style == CS_GRIEVOUS4)
+	{
+		style = CS_GRIEVOUS; // four arms: on his own skeleton only
 	}
 
 	const char* set_name = level.knownAnimFileSets[file_index].filename;
@@ -1807,6 +1928,19 @@ int G_StyledAnimFileIndex(const int file_index, const int style)
 			continue;
 		}
 		const int base = g_styleVariantBase[v];
+		// (2026-12-26) Ahsoka moves as Starkiller does (isGalenMarek): the code plays his NAME_GALEN anims for her, in her
+		// copy they have her frames. The ones made by hand (before BOTH_FORCEJUMPDASH_LAND) are played by their own id only,
+		// the base anim keeps Master's frames for her as it does for him - unless her clip is another one than his.
+		const int parent = g_styleVariantParent[v];
+		if (parent >= 0)
+		{
+			const animation_t his = level.knownAnimFileSets[master].animations[parent];
+			set.animations[parent] = set.animations[v];
+			if (parent <= BOTH_FORCEJUMPDASH_LAND && his.firstFrame == set.animations[v].firstFrame && his.numFrames == set.animations[v].numFrames)
+			{
+				continue;
+			}
+		}
 		g_styleSharedFrames[v] = set.animations[v].firstFrame == set.animations[base].firstFrame
 			&& set.animations[v].glaIndex == set.animations[base].glaIndex ? 1 : 0;
 		set.animations[base] = set.animations[v];
@@ -1891,7 +2025,7 @@ int G_ModelSetStyle(const char* model_name)
 		trap->FS_Read(buf, got, f);
 #endif
 		MD_GlmAnimName(buf, got, anim_name, sizeof anim_name);
-		style = MD_StyleForAnimSet(anim_name);
+		style = MD_StyleForModel(model_name, anim_name);
 	}
 	if (f)
 	{
@@ -1921,9 +2055,11 @@ qboolean G_AnimSetHasOwnVersion(const gentity_t* ent, const int anim)
 	{
 		return qfalse;
 	}
+	// (Grievous on his own set: against that one)
+	const char* base_set = G_AnimSetFourArms(file_index) ? MD_FOUR_ARM_SET : MD_MASTER_HUMANOID_DIR;
 	for (int master = 0; master < level.numKnownAnimFileSets; master++)
 	{
-		if (!Q_stricmp(level.knownAnimFileSets[master].filename, MD_MASTER_HUMANOID_DIR))
+		if (!Q_stricmp(level.knownAnimFileSets[master].filename, base_set))
 		{
 			const animation_t& base = level.knownAnimFileSets[master].animations[anim];
 			return master != file_index && (own.firstFrame != base.firstFrame || own.glaIndex != base.glaIndex) ? qtrue : qfalse;
@@ -2013,7 +2149,12 @@ void G_LoadAnimFileSet(gentity_t* ent, const char* p_model_name)
 	const int set_style = G_ModelSetStyle(model_name);
 	if (set_style > CS_DEFAULT && set_style < CS_NUM_ANIMATION_STYLES)
 	{
-		ent->client->parsedAnimationStyle = set_style;
+		// (2026-12-26) an NPC file's CS_GRIEVOUS4 stays in parsedAnimationStyle: he opens his four arms with the sabers
+		// lit (g_grievous.c)
+		if (!(ent->client->parsedAnimationStyle == CS_GRIEVOUS4 && G_AnimSetFourArms(ent->client->clientInfo.animFileIndex)))
+		{
+			ent->client->parsedAnimationStyle = set_style;
+		}
 		ent->client->animationstyle = ent->s.number == 0 ? G_PlayerAnimationStyleFor(ent) : static_cast<Animationstyles_t>(set_style);
 	}
 
@@ -2161,7 +2302,7 @@ static void NPC_PrecacheWeapons(const team_t player_team, const int spawnflags, 
 {
 	const int weapons = NPC_WeaponsForTeam(player_team, spawnflags, np_ctype);
 
-	for (int cur_weap = WP_SABER; cur_weap < WP_NUM_WEAPONS; cur_weap++)
+	for (int cur_weap = WP_SABER; cur_weap < WP_NUM_WEAPONS && cur_weap < 32; cur_weap++) // the team weapons are a 32-bit mask
 	{
 		if (weapons & 1 << cur_weap)
 		{
@@ -2905,6 +3046,22 @@ void NPC_Precache(gentity_t* spawner)
 				RegisterItem(BG_FindItemForWeapon(curWeap));
 			}
 		}
+
+		// (2026-12-26) his sabers, as SP: the client loads them with the map (CG_RegisterNPCSaber), not when he appears
+		if (!Q_stricmp(token, "saber") || !Q_stricmp(token, "saber2"))
+		{
+			if (COM_ParseString(&p, &value))
+			{
+				continue;
+			}
+			char last[MAX_QPATH] = { 0 };
+
+			trap->GetConfigstring(CS_MODELS + MAX_MODELS - 96, last, sizeof last);
+			if (value[0] && Q_stricmp(value, "none") && !last[0]) // (few free models left: not in advance)
+			{
+				G_ModelIndex(va("@%s", value)); // (the index he asks for when he spawns)
+			}
+		}
 	}
 
 	// If we're not a vehicle, then an error here would be valid...
@@ -3093,8 +3250,8 @@ qboolean NPC_ParseParms(const char* npc_name, gentity_t* npc)
 	int force_skin = 0;
 	int npcSaber2 = 0;
 
-	VectorSet(player_mins, -15, -15, DEFAULT_MINS_2);
-	VectorSet(player_maxs, 15, 15, DEFAULT_MAXS_2);
+	VectorSet(player_mins, -16, -16, DEFAULT_MINS_2); // (as SP)
+	VectorSet(player_maxs, 16, 16, DEFAULT_MAXS_2);
 #endif
 
 	strcpy(customSkin, "default");
@@ -4473,6 +4630,10 @@ qboolean NPC_ParseParms(const char* npc_name, gentity_t* npc)
 				}
 				npc->client->animationstyle = static_cast<Animationstyles_t>(GetIDForString(AnimationstylesTable, value));
 				npc->client->parsedAnimationStyle = npc->client->animationstyle; // the model's own style (the player keeps it, G_PlayerAnimationStyleFor)
+				if (npc->client->animationstyle == CS_GRIEVOUS4)
+				{
+					npc->client->animationstyle = CS_GRIEVOUS; // (2026-12-26) two arms until his sabers are lit (g_grievous.c)
+				}
 #else
 				Com_sprintf(tk, sizeof tk, "NPC%s", token);
 				npc->client->enemyTeam = (npcteam_t)GetIDForString(TeamTable, tk);
@@ -6516,11 +6677,13 @@ qboolean NPC_ParseParms(const char* npc_name, gentity_t* npc)
 			}
 
 			// (2026-12-16) beskar armour, a pistol in each hand, force powers only: as SP (NPC_spawn.c
-			// NPC_SetMiscDefaultData uses them). SP sets them for any value after the key.
-			if (!Q_stricmp(token, "beskar") || !Q_stricmp(token, "dualPistols") || !Q_stricmp(token, "forceUser"))
+			// NPC_SetMiscDefaultData uses them), and who only staggers from a kick. SP sets them for any value after the key.
+			if (!Q_stricmp(token, "beskar") || !Q_stricmp(token, "dualPistols") || !Q_stricmp(token, "forceUser")
+				|| !Q_stricmp(token, "noKnockback"))
 			{
 				const int flag = !Q_stricmp(token, "beskar") ? NPCAI2_BESKAR
-					: !Q_stricmp(token, "dualPistols") ? NPCAI2_DUAL_PISTOLS : NPCAI2_FORCE_USER;
+					: !Q_stricmp(token, "dualPistols") ? NPCAI2_DUAL_PISTOLS
+					: !Q_stricmp(token, "forceUser") ? NPCAI2_FORCE_USER : NPCAI2_NO_KNOCKBACK;
 				if (COM_ParseInt(&p, &n))
 				{
 					SkipRestOfLine(&p);
@@ -6536,7 +6699,7 @@ qboolean NPC_ParseParms(const char* npc_name, gentity_t* npc)
 			// Keys of systems only SP has (factions, gun bash, KOTOR weapons ...): SP's .npc files, which a
 			// mission reads, carry them on most types. MP has nothing to set for them.
 			if (!Q_stricmp(token, "friendlyfaction") || !Q_stricmp(token, "enemyfaction")
-				|| !Q_stricmp(token, "gunBash") || !Q_stricmp(token, "kotorWeapons") || !Q_stricmp(token, "noKnockback")
+				|| !Q_stricmp(token, "gunBash") || !Q_stricmp(token, "kotorWeapons")
 				|| !Q_stricmp(token, "blockPointsMax") || !Q_stricmp(token, "blockPointRegenAmount"))
 			{
 				SkipRestOfLine(&p);
@@ -6661,6 +6824,13 @@ qboolean NPC_ParseParms(const char* npc_name, gentity_t* npc)
 				s--;
 				*s = '\0';
 			}
+			// (2026-12-26) General Grievous in a scene: his model on the skeleton the scenes are made for, as SP
+			// (g_client.c G_InitPlayerLookFromPlayer). A Force Projection is he himself, on his own.
+			if (!g_projectionCaster && G_ModelFourArms(player_model))
+			{
+				Q_strncpyz(customSkin, MD_FourArmSceneSkin(customSkin), sizeof customSkin);
+				Q_strncpyz(player_model, MD_FOUR_ARM_SCENE_MODEL, sizeof player_model);
+			}
 		}
 
 		if (force_skin == 0)
@@ -6687,6 +6857,7 @@ qboolean NPC_ParseParms(const char* npc_name, gentity_t* npc)
 
 		// the NPC's animation style (its animationstyle line, else its model's; DEFAULT with Classic)
 		npc->client->pers.animStyle = npc->client->ps.animStyle = G_NPCAnimStyle(player_model, npcAnimStyle);
+		npc->client->fourArmsNPC = npcAnimStyle == ANIMSTYLE_GRIEVOUS4 ? qtrue : qfalse;
 
 		if (!customSkin[0])
 		{

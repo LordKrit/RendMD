@@ -902,4 +902,10 @@ void RE_TakeVideoFrame(int width, int height,
 	cmd->captureBuffer = captureBuffer;
 	cmd->encodeBuffer = encodeBuffer;
 	cmd->motionJpeg = motionJpeg;
+#ifndef SP_GAME
+
+	// (2026-12-27) The picture is read at once. MP let it wait for the next frame, and when the film ended in between (stopvideo) it was
+	// written into a buffer that was already given back: a crash. SP writes its last pictures before it closes the film
+	R_IssuePendingRenderCommands();
+#endif /* !SP_GAME */
 }

@@ -151,7 +151,7 @@ XCVAR_DEF(g_saberAIAdaptTypes, "1", NULL, CVAR_ARCHIVE, qfalse) // the adaptive 
 XCVAR_DEF(g_saberAITurtleBreak, "1", NULL, CVAR_ARCHIVE, qfalse) // saber NPCs / bots work harder to open a player who holds block (w_saberblocking.c)
 XCVAR_DEF(g_saberAISpamPunish, "1", NULL, CVAR_ARCHIVE, qfalse) // 4+ swings in 3 s: saber NPCs / bots keep their guard
 XCVAR_DEF(g_saberAIFinisher, "1", NULL, CVAR_ARCHIVE, qfalse) // saber NPCs attack out of a parry when the enemy is worn down
-XCVAR_DEF(g_dynamicDifficulty, "1", NULL, CVAR_ARCHIVE, qfalse) // Missions: NPC skill +-1 step by how the human players do (w_saberblocking.c G_DynSkill)
+XCVAR_DEF(g_dynamicDifficulty, "0", NULL, CVAR_ARCHIVE, qfalse) // Missions: NPC skill +-1 step by how the human players do (w_saberblocking.c G_DynSkill)
 XCVAR_DEF(g_dynamicDifficultyDebug, "0", NULL, 0, qfalse)
 XCVAR_DEF(g_npcEvasionFix, "1", NULL, CVAR_ARCHIVE, qfalse)
 // 2026-11-23: registered at game start too (the code reads them through its own Cvar_Register getters), so they exist
@@ -162,7 +162,8 @@ XCVAR_DEF(g_npcLastKnownSearch, "1", NULL, CVAR_ARCHIVE, qfalse)
 XCVAR_DEF(g_npcDangerAvoid, "1", NULL, CVAR_ARCHIVE, qfalse)
 XCVAR_DEF(g_saberAIRhythm, "1", NULL, CVAR_ARCHIVE, qfalse)
 XCVAR_DEF(g_allyTactics, "1", NULL, CVAR_ARCHIVE, qfalse) // gunner NPCs dodge now and then instead of fleeing every frame they are aimed at (NPC_AI_Jedi.c NPC_GunnerEvasion)
-XCVAR_DEF(g_npcspskill, "3", CVU_NPCSkill, CVAR_ARCHIVE | CVAR_INTERNAL, qfalse) // NPC difficulty 0-3 (default 1, medium, as SP's mission menus; 2026-12-22, it was 2) (g_cvar.c CVU_NPCSkill); bots use g_spSkill
+XCVAR_DEF(g_spSkill, "5", NULL, CVAR_ARCHIVE | CVAR_INTERNAL, qfalse) // bot skill 1-5 (also the UI's; here so that a dedicated server has it)
+XCVAR_DEF(g_npcspskill, "3", CVU_NPCSkill, CVAR_ARCHIVE | CVAR_INTERNAL, qfalse) // NPC difficulty 0-3 (g_cvar.c CVU_NPCSkill); bots use g_spSkill
 XCVAR_DEF(g_npcThinkLod, "2048", NULL, CVAR_ARCHIVE, qfalse) // as SP: NPCs farther than this from every player decide less often (0: all alike)
 XCVAR_DEF(g_password, "", NULL, CVAR_NONE, qfalse)
 XCVAR_DEF(g_powerDuelEndHealth, "90", NULL, CVAR_ARCHIVE, qtrue)
@@ -355,6 +356,7 @@ XCVAR_DEF(g_missionPlayerForce, "1", NULL, CVAR_ARCHIVE, qfalse) // Missions: 1 
 XCVAR_DEF(g_thermalCook, "1", NULL, CVAR_ARCHIVE | CVAR_SYSTEMINFO, qtrue) // (the team 2026-12-13) 1 = a thermal detonator cooks: its fuse runs from the moment a player holds it ready, held to the end it goes off in his hand (g_weapon.c WP_ThermalCookTime). 0 = the fuse starts with the throw
 XCVAR_DEF(g_missionSPForce, "1", NULL, CVAR_ARCHIVE | CVAR_SERVERINFO | CVAR_LATCH, qfalse) // SP's numbers for the Force (dennis 2026-12-24): what the powers cost, do and last, and how the points come back. 1 = in missions, 2 = in every game type, 0 = never, MP's own (bg_pmove.c BG_SPNumbers, w_force.c). Latched as g_missionSPWeapons
 XCVAR_DEF(g_missionSPMoves, "1", NULL, CVAR_ARCHIVE | CVAR_SERVERINFO | CVAR_LATCH, qfalse) // SP's rolls, steering in a jump and jetpack fuel (dennis 2026-12-24): 1 = in missions, 2 = in every game type, 0 = never (bg_pmove.c). Latched as g_missionSPWeapons
+XCVAR_DEF(g_missionSPSaber, "1", NULL, CVAR_ARCHIVE | CVAR_SERVERINFO | CVAR_LATCH, qfalse) // the saber fight by SP's rules (dennis 2026-12-24): what swings and blocks cost, how block points and tiredness come back, who staggers. 1 = in missions, 2 = in every game type, 0 = never, MP's own (bg_pmove.c BG_SPNumbers). Latched as g_missionSPWeapons
 XCVAR_DEF(g_missionSPWeapons, "1", NULL, CVAR_ARCHIVE | CVAR_SERVERINFO | CVAR_LATCH, qfalse) // 1 = in missions, 2 = in every game type (dennis 2026-12-24): a player's weapons deal SP's damage and splash, fly at SP's speed and fire at SP's pace and ammo cost, and no missile has MP's close range bonus (g_weapon.c WP_MissionPlayerShot, bg_weapons.c BG_MissionWeaponData, g_missile.c); 0 = MP's own numbers. Latched: the players' games read it from the server info, both sides change with the next map
 XCVAR_DEF(g_emplacedChair, "1", NULL, CVAR_ARCHIVE, qfalse) // emplaced_gun is SP's chair: 1 on SP maps (no "mp/" in the name) and missions, 2 everywhere, 0 never (2026-11-18)
 XCVAR_DEF(g_AllowWeather, "1", NULL, CVAR_ARCHIVE, qtrue)
@@ -401,7 +403,7 @@ XCVAR_DEF(r_cubeMappingBounces, "2", NULL, CVAR_ARCHIVE, qtrue)
 XCVAR_DEF(g_spaceBattle, "1", NULL, CVAR_ARCHIVE, qtrue)
 XCVAR_DEF(g_spaceWingmen, "3", NULL, CVAR_ARCHIVE, qtrue) // team 1 (red: the Rebels) AI ships at most
 XCVAR_DEF(g_spaceEnemies, "5", NULL, CVAR_ARCHIVE, qtrue) // team 2 (blue: the Empire) AI ships at most
-XCVAR_DEF(g_spaceAISkill, "-1", NULL, CVAR_ARCHIVE, qtrue) // 0-3, -1: medium
+XCVAR_DEF(g_spaceAISkill, "-1", NULL, CVAR_ARCHIVE, qtrue) // 0-3, -1: g_npcspskill
 // weather damage to players / NPCs standing outside (g_weather.c)
 XCVAR_DEF(g_acidRainDamage, "1", NULL, CVAR_ARCHIVE, qtrue) // acid rain ("*acidrain" / "*outsidepain"), as SP
 XCVAR_DEF(g_windAnim, "1", NULL, CVAR_ARCHIVE | CVAR_SYSTEMINFO, qtrue) // BOTH_WIND: a client standing outside in a strong gust braces against it (bg_pmove.c PM_WindBraceTest; 0 = off). Systeminfo: the clients predict it with the server's value

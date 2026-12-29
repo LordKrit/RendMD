@@ -66,9 +66,9 @@ static animFlags_t GI_Animationstyletable(const gentity_t* self)
 	if (MATCH(CS_CLONETROOPER))   flags.isCloneTrooper = qtrue;
 	if (MATCH(CS_DARKFORCES2))    flags.isDarkForces2 = qtrue;
 	if (MATCH(CS_COUNT_DOOKU))    flags.isCountDooku = qtrue;
-	if (MATCH(CS_GALEN_MAREK))    flags.isGalenMarek = qtrue;
+	if (MATCH(CS_GALEN_MAREK) || MATCH(CS_AHSOKA)) flags.isGalenMarek = qtrue; // Ahsoka moves as he does, with her own clips
 	if (MATCH(CS_QUI_GON_JINN))   flags.isQuiGonJinn = qtrue;
-	if (MATCH(CS_GRIEVOUS))       flags.isGrievous = qtrue;
+	if (MATCH(CS_GRIEVOUS) || MATCH(CS_GRIEVOUS4)) flags.isGrievous = qtrue; // (four arms: with his four-armed clips)
 	if (MATCH(CS_JANGO))          flags.isJango = qtrue;
 	if (MATCH(CS_KOTOR))          flags.isKotor = qtrue;
 	if (MATCH(CS_LUKE_SKYWALKER)) flags.isLukeSkywalker = qtrue;
@@ -1151,6 +1151,26 @@ void Jetpack_Off(const gentity_t* ent)
 	ent->client->jetPackOn = qfalse;
 }
 
+// (DH 2026-12-06, as SP PM_JetpackTakeOff) the take-off clip in the direction he steers; two-handed guns play the
+// rifle set, everyone else the pistol set. Not for an NPC in a cutscene, nor for a model without the clips
+void Jetpack_TakeOffClip(gentity_t* ent)
+{
+	if (ent->health > 0 && !(ent->NPC && ent->NPC->behaviorState == BS_CINEMATIC))
+	{
+		const int weapon = ent->client->ps.weapon;
+		const qboolean gun = weapon > WP_NONE && weapon < WP_NUM_WEAPONS && WeaponReadyAnim[weapon] == TORSO_WEAPONREADY3
+			? qtrue : qfalse;
+		const usercmd_t* cmd = &ent->client->pers.cmd;
+		const int dir = cmd->rightmove > 0 ? 4 : cmd->rightmove < 0 ? 3 : cmd->forwardmove > 0 ? 1 : cmd->forwardmove < 0 ? 2 : 0;
+		const int anim = (gun ? BOTH_JETPACK_START_IDLE : BOTH_JETPACK_PISTOL_START_IDLE) + dir;
+		if (BG_HasAnimation(ent->localAnimIndex, anim))
+		{
+			G_SetAnim(ent, NULL, ent->client->ps.weaponTime > 0 && !ent->NPC ? SETANIM_LEGS : SETANIM_BOTH, anim,
+				SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
+		}
+	}
+}
+
 #define JETPACK_IGNITE_THRUST 300.0f
 
 void Jetpack_On(gentity_t* ent)
@@ -1197,22 +1217,7 @@ void Jetpack_On(gentity_t* ent)
 		}
 	}
 
-	// (DH 2026-12-06, as SP PM_JetpackTakeOff) the take-off clip in the direction he steers; two-handed guns play the
-	// rifle set, everyone else the pistol set. Not for an NPC in a cutscene, nor for a model without the clips
-	if (ent->health > 0 && !(ent->NPC && ent->NPC->behaviorState == BS_CINEMATIC))
-	{
-		const int weapon = ent->client->ps.weapon;
-		const qboolean gun = weapon > WP_NONE && weapon < WP_NUM_WEAPONS && WeaponReadyAnim[weapon] == TORSO_WEAPONREADY3
-			? qtrue : qfalse;
-		const usercmd_t* cmd = &ent->client->pers.cmd;
-		const int dir = cmd->rightmove > 0 ? 4 : cmd->rightmove < 0 ? 3 : cmd->forwardmove > 0 ? 1 : cmd->forwardmove < 0 ? 2 : 0;
-		const int anim = (gun ? BOTH_JETPACK_START_IDLE : BOTH_JETPACK_PISTOL_START_IDLE) + dir;
-		if (BG_HasAnimation(ent->localAnimIndex, anim))
-		{
-			G_SetAnim(ent, NULL, ent->client->ps.weaponTime > 0 ? SETANIM_LEGS : SETANIM_BOTH, anim,
-				SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
-		}
-	}
+	Jetpack_TakeOffClip(ent);
 }
 
 #define FLAMETHROWER_RADIUS 200

@@ -348,6 +348,12 @@ int R_MarkFragments(int num_points, const vec3_t* points, const vec3_t projectio
 	vec3_t			projection_dir;
 	vec3_t			v1, v2;
 
+	// (2026-12-26) no world yet: the first game frame of a loaded save, a cut-off body part that lands in it leaves its blood
+	if (!tr.world)
+	{
+		return 0;
+	}
+
 	//increment view count for double check prevention
 	tr.viewCount++;
 

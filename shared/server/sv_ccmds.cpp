@@ -124,10 +124,10 @@ static bool SV_Map_(const ForceReload_e e_force_reload)
 		return false;
 	}
 
-	// Clamp SP skill
-	if (g_spskill->integer > 2)
+	// Clamp SP skill (3 since 2026-12-28, "Jedi Master", as in MP)
+	if (g_spskill->integer > 3)
 	{
-		Cvar_Set("g_spskill", "2");
+		Cvar_Set("g_spskill", "3");
 	}
 
 	// -------------------------------------------------

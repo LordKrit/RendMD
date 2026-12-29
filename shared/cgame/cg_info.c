@@ -47,7 +47,6 @@ static constexpr short objectiveStartingYpos = 75; // Y starting position for ob
 static constexpr short objectiveStartingXpos = 60; // X starting position for objective text
 static constexpr int objectiveTextBoxWidth = 500; // Width (in pixels) of text box
 static constexpr int objectiveTextBoxHeight = 300; // Height (in pixels) of text box
-static constexpr short missionYpos = 79;
 extern vmCvar_t cg_com_outcast;
 
 const char* showLoadPowersName[] =
@@ -81,6 +80,61 @@ constexpr auto OBJ_GRAPHIC_SIZE = 240;
 int obj_graphics[MAX_OBJ_GRAPHICS];
 
 qboolean CG_ForcePower_Valid(int forceKnownBits, int index);
+
+// (2026-12-25) the door codes some objectives come with (kejim_post, doom_comm): in one row, left to right in the order of
+// their objectives, in the lower part of the blue box. They stood below each other and in the text.
+constexpr auto MAX_OBJ_CODES = 4;
+constexpr auto OBJ_CODE_HEIGHT = 32;
+constexpr auto OBJ_CODE_GAP = 24;
+constexpr auto OBJ_CODE_YPOS = 232; // the box ends at 279
+constexpr auto OBJ_CODE_YPOS_MAX = 244; // with so many lines that the text comes down to the codes
+
+struct objectiveCode_t
+{
+	const char* shader;
+	int width;
+};
+
+static objectiveCode_t objectiveCodes[MAX_OBJ_CODES];
+static int numObjectiveCodes;
+
+static void CG_AddObjectiveCode(const char* shader, const int width)
+{
+	if (numObjectiveCodes < MAX_OBJ_CODES)
+	{
+		objectiveCodes[numObjectiveCodes].shader = shader;
+		objectiveCodes[numObjectiveCodes].width = width;
+		numObjectiveCodes++;
+	}
+}
+
+static void CG_DrawObjectiveCodes(const int textBottom)
+{
+	int rowWidth = (numObjectiveCodes - 1) * OBJ_CODE_GAP;
+	int y = OBJ_CODE_YPOS;
+
+	if (!numObjectiveCodes)
+	{
+		return;
+	}
+	for (int i = 0; i < numObjectiveCodes; i++)
+	{
+		rowWidth += objectiveCodes[i].width;
+	}
+	if (y < textBottom + 4)
+	{
+		y = textBottom + 4 < OBJ_CODE_YPOS_MAX ? textBottom + 4 : OBJ_CODE_YPOS_MAX;
+	}
+
+	int x = 320 - rowWidth / 2;
+
+	cgi_R_SetColor(colorTable[CT_WHITE]);
+	for (int i = 0; i < numObjectiveCodes; i++)
+	{
+		CG_DrawPic(x, y, objectiveCodes[i].width, OBJ_CODE_HEIGHT, cgi_R_RegisterShaderNoMip(objectiveCodes[i].shader));
+		x += objectiveCodes[i].width + OBJ_CODE_GAP;
+	}
+}
 
 /*
 ====================
@@ -249,59 +303,25 @@ static void ObjectivePrint_Line(const int color, const int objectIndex, int& mis
 
 	if (objectIndex == T3_BOUNTY_OBJ1)
 	{
-		y = objectiveStartingYpos + iYPixelsPerLine * missionYcnt;
-
-		if (obj_graphics[1])
-		{
-			y += OBJ_GRAPHIC_SIZE + 4;
-		}
-		if (obj_graphics[2])
-		{
-			y += OBJ_GRAPHIC_SIZE + 4;
-		}
 		graphic = cgi_R_RegisterShaderNoMip("textures/system/viewscreen1");
 		CG_DrawPic(355, 50, OBJ_GRAPHIC_SIZE, OBJ_GRAPHIC_SIZE, graphic);
 		obj_graphics[3] = qtrue;
 	} //// Special case hack
 	else if (objectIndex == DOOM_COMM_OBJ4)
 	{
-		y = missionYpos + iYPixelsPerLine * missionYcnt;
-		graphic = cgi_R_RegisterShaderNoMip("textures/system/securitycode");
-		CG_DrawPic(320 - 128 / 2, y + 8, 128, 32, graphic);
-		obj_graphics[0] = qtrue;
+		CG_AddObjectiveCode("textures/system/securitycode", 128);
 	}
 	else if (objectIndex == KEJIM_POST_OBJ3)
 	{
-		y = missionYpos + iYPixelsPerLine * missionYcnt;
-		graphic = cgi_R_RegisterShaderNoMip("textures/system/securitycode_red");
-		CG_DrawPic(320 - 32 / 2, y + 8, 32, 32, graphic);
-		obj_graphics[1] = qtrue;
+		CG_AddObjectiveCode("textures/system/securitycode_red", 32);
 	}
 	else if (objectIndex == KEJIM_POST_OBJ4)
 	{
-		y = missionYpos + iYPixelsPerLine * missionYcnt;
-		if (obj_graphics[1])
-		{
-			y += 32 + 4;
-		}
-		graphic = cgi_R_RegisterShaderNoMip("textures/system/securitycode_green");
-		CG_DrawPic(320 - 32 / 2, y + 8, 32, 32, graphic);
-		obj_graphics[2] = qtrue;
+		CG_AddObjectiveCode("textures/system/securitycode_green", 32);
 	}
 	else if (objectIndex == KEJIM_POST_OBJ5)
 	{
-		y = missionYpos + iYPixelsPerLine * missionYcnt;
-		if (obj_graphics[1])
-		{
-			y += 32 + 4;
-		}
-		if (obj_graphics[2])
-		{
-			y += 32 + 4;
-		}
-		graphic = cgi_R_RegisterShaderNoMip("textures/system/securitycode_blue");
-		CG_DrawPic(320 - 32 / 2, y + 8, 32, 32, graphic);
-		obj_graphics[3] = qtrue;
+		CG_AddObjectiveCode("textures/system/securitycode_blue", 32);
 	}
 }
 
@@ -327,6 +347,8 @@ void CG_DrawDataPadObjectives(const centity_t* cent)
 
 	missionInfo_Updated = qfalse; // This will stop the text from flashing
 	cg.missionInfoFlashTime = 0;
+
+	numObjectiveCodes = 0;
 
 	// zero out objective graphics
 	for (i = 0; i < MAX_OBJ_GRAPHICS; i++)
@@ -364,6 +386,7 @@ void CG_DrawDataPadObjectives(const centity_t* cent)
 			ObjectivePrint_Line(CT_BLUE3, i, missionYcnt);
 		}
 	}
+	CG_DrawObjectiveCodes(objectiveStartingYpos + iYPixelsPerLine * missionYcnt);
 
 	// No mission text?
 	if (!missionYcnt)

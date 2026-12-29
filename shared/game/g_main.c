@@ -25,6 +25,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 #include "game/g_local.h"
 #include "game/g_things.h"
+#include "game/g_grievous.h"
 #include "game/md_physics.h"
 #ifdef SP_GAME
 #include "q_profile.h"
@@ -883,7 +884,7 @@ static void G_InitCvars()
 	g_gravity = gi.cvar("g_gravity", "800", CVAR_SAVEGAME | CVAR_ROM);
 	g_stepSlideFix = gi.cvar("g_stepSlideFix", "1", CVAR_ARCHIVE);
 	g_sex = gi.cvar("sex", "m", CVAR_USERINFO | CVAR_ARCHIVE | CVAR_SAVEGAME | CVAR_NORESTART);
-	g_spskill = gi.cvar("g_spskill", "2", CVAR_ARCHIVE | CVAR_SAVEGAME | CVAR_NORESTART);
+	g_spskill = gi.cvar("g_spskill", "3", CVAR_ARCHIVE | CVAR_SAVEGAME | CVAR_NORESTART);
 	g_knockback = gi.cvar("g_knockback", "1000", CVAR_CHEAT);
 	g_dismemberment = gi.cvar("g_dismemberment", "3", CVAR_ARCHIVE);
 	//0 = none, 1 = arms and hands, 2 = legs, 3 = waist and head
@@ -1160,7 +1161,7 @@ static void G_InitCvars()
 	gi.cvar("g_npcLastKnownSearch", "1", CVAR_ARCHIVE);
 	gi.cvar("g_npcDangerAvoid", "1", CVAR_ARCHIVE);
 	gi.cvar("g_allyTactics", "1", CVAR_ARCHIVE);
-	gi.cvar("g_dynamicDifficulty", "1", CVAR_ARCHIVE);
+	gi.cvar("g_dynamicDifficulty", "0", CVAR_ARCHIVE);
 	gi.cvar("g_dynamicDifficultyDebug", "0", 0);
 	g_saberAIRecover = gi.cvar("g_saberAIRecover", "1", CVAR_ARCHIVE);
 	g_saberAITactics = gi.cvar("g_saberAITactics", "1", CVAR_ARCHIVE);
@@ -1704,7 +1705,8 @@ static void G_CacheGametype(void)
 
 	bg_shotClip = level.gametype == GT_SINGLE_PLAYER ? CONTENTS_SHOTCLIP : 0; // SP's MASK_SHOT (bg_public.h)
 	// SP's numbers for the weapons, the Force and the moves (bg_pmove.c; the players' games do the same from the server info)
-	BG_SPNumbers(level.gametype, g_missionSPWeapons.integer, g_missionSPForce.integer, g_missionSPMoves.integer);
+	BG_SPNumbers(level.gametype, g_missionSPWeapons.integer, g_missionSPForce.integer, g_missionSPMoves.integer,
+		g_missionSPSaber.integer);
 	bg_opaqueMask = level.gametype == GT_SINGLE_PLAYER ? MASK_OPAQUE_SP : MASK_OPAQUE_BASE; // SP's MASK_OPAQUE
 
 	trap->Cvar_Set("g_gametype", va("%i", level.gametype));
@@ -3400,12 +3402,17 @@ G_ShutdownGame
 =================
 */
 extern void G_CameraSkipShutdown(void); // (g_ICARUScb.c: a solo cutscene skip's timescale)
+extern void G_CameraRestart(void); // (g_ICARUScb.c: a map_restart in the middle of a cutscene)
 
 void G_ShutdownGame(const int restart)
 {
 	int i = 0;
 
 	G_CameraSkipShutdown();
+	if (restart)
+	{
+		G_CameraRestart();
+	}
 
 	G_CleanAllFakeClients(); //get rid of dynamically allocated fake client structs.
 	G_ThingsShutdown(); // (the brushes of the map's crates that were taken out come back: g_things.c)
@@ -8402,6 +8409,10 @@ Animationstyles_t G_PlayerAnimationStyleFor(const gentity_t* ent)
 	{
 		return CS_DEFAULT;
 	}
+	if (G_AnimSetFourArms(ent->client->clientInfo.animFileIndex))
+	{// (2026-12-26) Grievous on his own skeleton: two arms or the four he has out, his set has no other style's clips
+		return ent->client->animationstyle == CS_GRIEVOUS4 ? CS_GRIEVOUS4 : CS_GRIEVOUS;
+	}
 	if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1 && g_PlayerAnimationStyle
 		&& g_ActivateAnimationStyleSetting && g_ActivateAnimationStyleSetting->integer == 1) // 0: his model's own style
 	{
@@ -8458,7 +8469,8 @@ static void G_ApplyPlayerAnimationStyle(void)
 			g_PlayerAnimationStyle->string);
 		return;
 	}
-	player_ent->client->animationstyle = style == CS_DEFAULT ? G_PlayerAnimationStyleFor(player_ent) : static_cast<Animationstyles_t>(style);
+	player_ent->client->animationstyle = style == CS_DEFAULT || G_AnimSetFourArms(player_ent->client->clientInfo.animFileIndex)
+		? G_PlayerAnimationStyleFor(player_ent) : static_cast<Animationstyles_t>(style);
 }
 
 // Corpse interaction (Jace 2026-11-04, as SJE MP): walking or running into a dead body pushes it along (at most once per
@@ -9283,8 +9295,8 @@ void G_RunFrame(const int level_time)
 								G_EntitySound(ent, CHAN_VOICE, G_SoundIndex(va("*choke%d.wav", Q_irand(1, 3))));
 
 								//make them grasp their throat
-								ent->client->ps.forceHandExtend = HANDEXTEND_CHOKE;
-								ent->client->ps.forceHandExtendTime = level.time + 2000;
+								G_SetAnim(ent, NULL, SETANIM_BOTH, ent->health > 70 ? BOTH_CHOKE4 : ent->health > 50 ? BOTH_CHOKE3
+									: BOTH_CHOKE1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
 							}
 						}
 
@@ -9441,6 +9453,7 @@ void G_RunFrame(const int level_time)
 				}
 			}
 
+			G_FourArmSpinForce(ent); // (2026-12-26) General Grievous' held spin with four sabers
 			if (ent->client->ps.PlayerEffectFlags & 1 << PEF_SPRINTING)
 			{
 				//using sprint fuel
@@ -9456,6 +9469,7 @@ void G_RunFrame(const int level_time)
 				}
 			}
 
+			G_FourArmSpinForce(ent); // (2026-12-26) General Grievous' held spin with four sabers
 			if (ent->client->ps.PlayerEffectFlags & 1 << PEF_SPRINTING || ent->client->ps.PlayerEffectFlags & 1 <<
 				PEF_WEAPONSPRINTING)
 			{
@@ -9547,6 +9561,7 @@ void G_RunFrame(const int level_time)
 		if (g_entities[i].inuse && g_entities[i].client)
 		{
 			WP_SaberHolsterCheckGuns(&g_entities[i]);
+			G_FourArmsThink(&g_entities[i]); // Grievous: two arms or four (g_grievous.c)
 		}
 	}
 
@@ -9722,8 +9737,10 @@ IGhoul2InfoArray& TheGameGhoul2InfoArray()
 			G_RunClient(ent);
 			continue;
 		}
-		if (ent->s.eType == ET_NPC)
-		{
+		G_RunThink(ent);
+
+		if (ent->inuse && ent->client && ent->s.eType == ET_NPC)
+		{// (as SP: when he has thought and moved. A swing of his came a turn late)
 			// turn off any expired powerups
 			for (int j = 0; j < MAX_POWERUPS; j++)
 			{
@@ -9735,7 +9752,6 @@ IGhoul2InfoArray& TheGameGhoul2InfoArray()
 
 			WP_ForcePowersUpdate(ent, &ent->client->pers.cmd);
 			WP_SaberPositionUpdate(ent, &ent->client->pers.cmd);
-			wp_saber_start_missile_block_check(ent, &ent->client->pers.cmd);
 
 			// an NPC's block points come back as SP's: one every 2 seconds (it ran the player's 10 a second, 2026-12-14)
 			WP_NPCBlockPointsRegen(ent);
@@ -9744,8 +9760,6 @@ IGhoul2InfoArray& TheGameGhoul2InfoArray()
 			G_WeatherDamageCheck(ent);
 			G_NPCWorldEffects(ent); // (2026-12-14) as SP: an NPC drowns in deep water (it never did in MP)
 		}
-
-		G_RunThink(ent);
 
 		if (level.gametype == GT_SINGLE_PLAYER) // (DH 2026-11-02: also at g_allowNPC 0, the needed NPCs walk)
 		{
@@ -9768,6 +9782,14 @@ IGhoul2InfoArray& TheGameGhoul2InfoArray()
 	}
 
 	trap->ROFF_UpdateEntities();
+
+	for (i = 0; i < level.num_entities; i++)
+	{
+		if (g_entities[i].inuse && g_entities[i].client)
+		{
+			G_FourArmsThink(&g_entities[i]); // Grievous: two arms or four (g_grievous.c)
+		}
+	}
 
 	// perform final fixups on the players
 	ent = &g_entities[0];
@@ -9805,6 +9827,9 @@ IGhoul2InfoArray& TheGameGhoul2InfoArray()
 
 	// for tracking changes
 	CheckCvars();
+
+	// Adminmute mutes the voice chat too: tell the server who is muted (2026-12-25)
+	G_AdminVoiceMutes();
 
 	// SJE cg_clothFans: the map's pushers as wind for mesh cloth (CS_CLOTH_ZONES, when they change)
 	G_ClothWindZones();

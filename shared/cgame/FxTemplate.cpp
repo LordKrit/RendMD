@@ -3100,8 +3100,9 @@ bool CPrimitiveTemplate::ParsePrimitive(const CGPGroup* grp)
 			ParseDelay(val);
 		else if (!Q_stricmp(key, "cullrange"))
 		{
-			//			mCullRange = atoi( val );
-			//			mCullRange *= mCullRange; // square it now so we don't have to square every time we compare
+			// (2026-12-27: MP left it out and drew every part of an effect at any distance, SP does not)
+			mCullRange = atoi(val);
+			mCullRange *= mCullRange; // square it now so we don't have to square every time we compare
 		}
 		else if (!Q_stricmp(key, "bounce") || !Q_stricmp(key, "intensity"))
 			// me==bad for reusing this...but it shouldn't hurt anything)

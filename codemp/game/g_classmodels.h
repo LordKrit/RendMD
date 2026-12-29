@@ -1655,5 +1655,6 @@ static const classModel_t classModels[] =
 	{ "grievous", BCLASS_SABERNOFP, BCLASS_NONE, BOTZIZE_MASSIVE },
 	{ "grievous4", BCLASS_SABERNOFP, BCLASS_NONE, BOTZIZE_MASSIVE },
 	{ "grievous/cape", BCLASS_SABERNOFP, BCLASS_NONE, BOTZIZE_MASSIVE },
+	{ "grievous_fa", BCLASS_SABERNOFP, BCLASS_NONE, BOTZIZE_MASSIVE },
 	{ "sabertraining_droid", BCLASS_SABERNOFP, BCLASS_NONE, BOTZIZE_MASSIVE },
 };

@@ -242,6 +242,12 @@ static void S_TransferStereo16(unsigned long* pbuf, const int endtime)
 
 		/* Advance painted time (divide by 2 safely) */
 		ls_paintedtime += (snd_linear_count >> 1);
+
+#ifndef SP_GAME
+		/* The sound of a demo that is filmed ("video"), as OpenJK. SP takes it from the buffer after it was played: S_CaptureVideoAudio */
+		if (CL_VideoRecording())
+			CL_WriteAVIAudioFrame((byte*)snd_out, snd_linear_count << 1);
+#endif
 	}
 }
 

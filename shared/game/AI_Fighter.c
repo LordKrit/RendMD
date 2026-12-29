@@ -35,7 +35,7 @@ is lined up, breaks away when too close, turns away from the Star Destroyer, ast
 uses turbo and its missiles now and then. Without an enemy, a wingman flies with the player's ship, an enemy patrols
 (along the map's ship route, if it has one: see "Ship routes" below).
 
-g_spaceBattle 0 switches it off, g_spaceAISkill sets how good they are (0-3, -1: the game's skill, g_spskill).
+g_spaceBattle 0 switches it off, g_spaceAISkill sets how good they are (0-3, -1: the game's skill, g_spskill or g_npcspskill).
 
 The AI's state is in fields that are saved: NPC->enemy (the target), NPC->pos3 (where it is heading to without an
 enemy, or away to when breaking off), NPC->pos4 (where it started, the centre of a patrol) and its TIMERs.
@@ -188,7 +188,7 @@ static int fighter_walk_since[MAX_GENTITIES]; // a pilot walking to his ship (fi
 // 0 (easy) .. 3 (hard)
 static int Fighter_Skill(void)
 {
-	const int skill = g_spaceAISkill.integer < 0 ? 2 : g_spaceAISkill.integer;
+	const int skill = g_spaceAISkill.integer < 0 ? g_npcspskill.integer : g_spaceAISkill.integer;
 	return skill > 3 ? 3 : skill;
 }
 #endif

@@ -64,6 +64,14 @@ extern npcSharedStatic_t NPCS;
 // cvars (SP cvar_t pointers, MP vmCvar_t structs of the same name): SHR_CVAR(g_x).integer
 
 #define SHR_SetShocked(ent, until)	do { (ent)->s.powerups |= 1 << PW_SHOCKED; (ent)->client->ps.powerups[PW_SHOCKED] = (until); } while (0)
+// who can't shoot for a moment (WeaponThink): who has just cloaked or uncloaked himself, who is stunned, who is under power
+#define SHR_SetUncloaking(ent, msec) ((ent)->client->ps.powerups[PW_UNCLOAKING] = level.time + (msec))
+#define SHR_Uncloaking(ent)	((ent)->client->ps.powerups[PW_UNCLOAKING] > level.time)
+#define SHR_Stunned(ent)	((ent)->client->ps.powerups[PW_STUNNED])
+#define SHR_Shocked(ent)	((ent)->client->ps.powerups[PW_SHOCKED])
+// the droideka with its shield (AI_AssassinDroid.c)
+#define SHR_IsDroideka(ent) droideka_npc(ent)
+#define SHR_DroidekaShieldOn() BubbleShield_TurnOn()
 #define SHR_CalcMuzzlePoint(ent, fwd, right, muzzle, lead)	CalcMuzzlePoint((ent), (fwd), (muzzle), (lead))
 #define SHR_NAVINFO_INIT		// SP: navInfo_t has its own constructor
 extern qboolean PM_InOnGroundAnims(int anim);
@@ -89,6 +97,7 @@ extern qboolean PM_InOnGroundAnims(int anim);
 #define STEER_AvoidCollisions(actor, leader)			STEER::AvoidCollisions((actor), (leader))
 #define STEER_Reached(actor, spot, radius)				STEER::Reached((actor), (spot), (radius))
 #define STEER_ReachedEnt(actor, target, radius)			STEER::Reached((actor), (target), (radius))
+#define SHR_GoalDistance(npcinfo)						((npcinfo)->goalRadius)
 #define STEER_GoToPos(actor, spot, radius, avoid)		STEER::GoTo((actor), (spot), (radius), !!(avoid))
 #define STEER_GoToEnt(actor, target, radius, avoid)		STEER::GoTo((actor), (target), (radius), !!(avoid))
 #define STEER_LastMoveTime(actor)						((actor)->lastMoveTime)
@@ -112,7 +121,6 @@ extern qboolean PM_InOnGroundAnims(int anim);
 #define SHR_DeactivateSaber(ent)	WP_DeactivateSaber((ent), qfalse)	// SP: game/wp_saber.h
 extern qboolean PM_HasAnimation(const gentity_t* ent, int animation);
 extern int PM_AnimLength(int index, animNumber_t anim);
-#define SHR_AnimLength(ent, anim)	PM_AnimLength((ent)->client->clientInfo.animFileIndex, (animNumber_t)(anim))
 #define SHR_ModelIndex			G_ModelIndex
 #define SHR_ClearLOSVec(end)			NPC_ClearLOS(end)
 #define SHR_ClearLOSStartEnt(start, ent)	NPC_ClearLOS((start), (ent))
@@ -136,6 +144,12 @@ extern int PM_AnimLength(int index, animNumber_t anim);
 #define SHR_PlayEffectBolted(name, ent, bolt, org, dir)	G_PlayEffectID(G_EffectIndex(name), (org), (dir))
 
 #define SHR_SetShocked(ent, until)	((ent)->client->ps.electrifyTime = (until))	// MP shows the shock this way
+#define SHR_SetUncloaking(ent, msec) TIMER_Set((ent), "uncloaking", (msec))
+#define SHR_Uncloaking(ent)	(!TIMER_Done((ent), "uncloaking"))
+#define SHR_Stunned(ent)	(!TIMER_Done((ent), "stunned"))
+#define SHR_Shocked(ent)	((ent)->client->ps.electrifyTime > level.time)
+#define SHR_IsDroideka(ent) Droideka_IsNPC(ent)
+#define SHR_DroidekaShieldOn() Droideka_ShieldOn(NPCS.NPC)
 #ifndef ARMOR_EFFECT_TIME
 #define ARMOR_EFFECT_TIME	500	// SP wp_saber.h
 #endif
@@ -157,6 +171,7 @@ extern qboolean PM_InOnGroundAnims(const playerState_t* ps, const animation_t* a
 #define SHR_NAV_GetLastMove(info)		NAV_GetLastMove(&(info))
 #define SHR_TryJumpEnt(goal, xy, z)		NPC_TryJump_Gent((goal), (xy), (z))
 #define STEER_ReachedEnt(actor, target, radius)			STEER_Reached((actor), (target)->r.currentOrigin, (radius))
+#define SHR_GoalDistance(npcinfo)						((float)((npcinfo)->goalRadius & ~NAVGOAL_USE_RADIUS))	// MP keeps a flag in it
 #define STEER_NavToEnt(actor, target, radius, danger)	NAV_GoToPos((actor), (target)->r.currentOrigin, (radius))
 #define STEER_NavToPos(actor, spot, radius, danger)		NAV_GoToPos((actor), (spot), (radius))
 #define STEER_ClearPath(actor)							// (MP's nav finds the way anew at each decision)
@@ -184,7 +199,6 @@ void G_SoundOnEnt(gentity_t* ent, soundChannel_t channel, const char* sound_path
 
 #define SHR_DeactivateSaber(ent)	WP_DeactivateSaber(ent)
 int G_GetHitLocation(const gentity_t* target, vec3_t ppoint);
-#define SHR_AnimLength(ent, anim)	BG_AnimLength((ent)->localAnimIndex, (anim))
 #define SHR_ModelIndex			G_model_index
 gitem_t* BG_FindItemForAmmo(const ammo_t ammo);
 

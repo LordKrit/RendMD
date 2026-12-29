@@ -348,6 +348,24 @@ void CGVM_DrawDataPad(const int page)
 	}
 }
 
+// the mark of a shot, an explosion ...: the client game puts it on the boxes the players can push, which the renderer does not
+// know (cg_marks.c). qtrue: and on the map, as far as it is on that
+qboolean CGVM_EffectMark(const qhandle_t shader, const vec3_t origin, const vec3_t dir, const float orientation, const float r,
+	const float g, const float b, const float a, const qboolean alpha_fade, const float radius)
+{
+	if (!cgvm || !cls.cgameStarted || cls.state != CA_ACTIVE || cgvm->isLegacy)
+	{
+		return qfalse;
+	}
+	VMSwap v(cgvm);
+
+	if (cge && cge->EffectMark)
+	{
+		return cge->EffectMark(shader, origin, dir, orientation, r, g, b, a, alpha_fade, radius);
+	}
+	return qfalse;
+}
+
 //
 // cgame syscalls
 //	only used by legacy mods!
@@ -461,8 +479,13 @@ static void CGFX_AddPrimitive(const effectTrailArgStruct_t* e)
 static void CGFX_AddSprite(addspriteArgStruct_t* s)
 {
 	vec3_t rgb = { 1.0f, 1.0f, 1.0f };
+
+	if (s->rgb[0] > 0.0f || s->rgb[1] > 0.0f || s->rgb[2] > 0.0f)
+	{
+		VectorCopy(s->rgb, rgb);
+	}
 	FX_AddParticle(s->origin, s->vel, s->accel, s->scale, s->dscale, 0, s->sAlpha, s->eAlpha, 0, rgb, rgb, 0,
-		s->rotation, 0, vec3_origin, vec3_origin, s->bounce, 0, 0, s->life, s->shader, s->flags);
+		s->rotation, s->rotationDelta, vec3_origin, vec3_origin, s->bounce, 0, 0, s->life, s->shader, s->flags);
 }
 
 static void CGFX_AddElectricity(addElectricityArgStruct_t* p)

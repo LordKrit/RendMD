@@ -2,7 +2,7 @@
 
 RendMD is the film-look renderer of Movie Duels: traced light, natural materials, 3D sabers, air and dust, and open worlds with times of day. Since Update 9 of 25 December 2026 it is a normal part of the game: "RendMD" in the launcher and in Setup, `MovieDuels-rdsp-RendMD9` in single player and `MovieDuels-rdmp-RendMD9` in multiplayer.
 
-This repository is that build (`a57167c` of `MovieDuels-SJE-MP-Rend2-master`) plus what is newer here:
+This repository is that build (`7555d32` of `MovieDuels-SJE-MP-Rend2-master`) plus what is newer here:
 
 - lamps of a room that go out (`rmd_roomLights`, `light_off.rmd`)
 - several places with fine light in one map (`light_vol.rmd`), ships and figures on every map
