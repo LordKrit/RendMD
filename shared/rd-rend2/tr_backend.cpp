@@ -3321,6 +3321,23 @@ static void ComputeDeformValues(
 			deformParams1[2] = 0.0f;
 			break;
 
+		case DEFORM_WIND:
+		{
+#ifdef REND2_RENDMD
+			extern float R_AAA_Wind();
+			const float wind = R_AAA_Wind();
+#else
+			const float wind = 1.0f;
+#endif
+			*type = DEFORM_WIND;
+			deformParams0[0] = ds->deformationWave.amplitude * wind;
+			deformParams0[1] = ds->deformationWave.base * wind;
+			deformParams0[2] = wind;
+			deformParams0[3] = ds->deformationWave.frequency;
+			deformParams1[0] = deformParams1[1] = deformParams1[2] = 0.0f;
+			break;
+		}
+
 		case DEFORM_BULGE:
 			*type = DEFORM_BULGE;
 

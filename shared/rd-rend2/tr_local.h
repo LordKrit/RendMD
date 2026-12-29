@@ -601,6 +601,7 @@ typedef enum {
 typedef enum {
 	DEFORM_NONE,
 	DEFORM_WAVE,
+	DEFORM_WIND,
 	DEFORM_NORMALS,
 	DEFORM_BULGE,
 	DEFORM_BULGE_UNIFORM,
@@ -1219,6 +1220,7 @@ QINLINE qboolean ShaderRequiresCPUDeforms(const shader_t* shader)
 		case DEFORM_NONE:
 		case DEFORM_NORMALS:
 		case DEFORM_WAVE:
+		case DEFORM_WIND:
 		case DEFORM_BULGE:
 		case DEFORM_MOVE:
 		case DEFORM_PROJECTION_SHADOW:

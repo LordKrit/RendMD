@@ -210,6 +210,17 @@ vec3 DeformPosition(const vec3 pos, const vec3 normal, const vec2 st)
 			return pos + normal * bulgeHeight;
 		}
 
+		case DEFORM_WIND:
+		{	// trees and plants: gusts travel over the land, stems lean and swing, leaves flutter. attr_Color.a: how freely this corner moves
+			float t = u_entityTime + u_frameTime + u_Time, w = attr_Color.a, ph = dot( pos.xy, vec2( 0.0021, 0.0033 ) );
+			vec2 way = vec2( 0.835, 0.550 );
+			float go = dot( pos.xy, way ), gust = 0.55 + 0.27 * sin( t * 0.53 - go * 0.0013 ) + 0.18 * sin( t * 0.29 - go * 0.0006 + 2.1 );
+			float sw = t * u_DeformParams0.w * 2.0 * M_PI, along = gust * ( 0.42 + 0.58 * sin( sw + ph ) ), over = gust * 0.34 * sin( sw * 0.77 + ph * 1.7 + 1.3 );
+			vec3 p = pos + vec3( way * along + vec2( -way.y, way.x ) * over, 0.0 ) * ( w * u_DeformParams0.x );
+			float fl = sin( t * 5.1 + dot( pos, vec3( 0.047, 0.039, 0.053 ) ) ) * 0.65 + sin( t * 8.7 + dot( pos, vec3( -0.061, 0.055, 0.031 ) ) ) * 0.35;
+			return p + normal * ( fl * gust * u_DeformParams0.y * min( w * 6.0, 1.0 ) );
+		}
+
 		case DEFORM_WAVE:
 		{
 			float base = u_DeformParams0.x;

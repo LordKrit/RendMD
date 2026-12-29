@@ -557,6 +557,8 @@ void RB_DeformTessGeometry(void)
 		case DEFORM_NORMALS:
 			RB_CalcDeformNormals(ds);
 			break;
+		case DEFORM_WIND:	// trees: only on the graphics card
+			break;
 		case DEFORM_WAVE:
 			RB_CalcDeformVertexes(ds);
 			break;

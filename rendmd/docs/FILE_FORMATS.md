@@ -28,6 +28,8 @@ sky r g b
 drop <picture>
 mist <z> <height> <density> r g b [wind x y]
 dry minx miny minz maxx maxy maxz
+vapor minx miny minz maxx maxy maxz  <floor> <height> <density> r g b [light]
+wind <strength>
 storm <sky> <stops> r g b
 bolt <seconds> <seconds ahead>
 shaft <middle x y z> <half side x y z> <other half side x y z> <way x y z> r g b [round]
@@ -38,6 +40,14 @@ use <map>
 Names are parts of names, except for `retex`, which wants the whole shader name. `materials` is a second folder in `rendmd/` for `_n` and `_rmo` pictures, used by maps that share them. With `use`, nothing else in the file counts.
 
 **mist** lies on the ground at height z and thins out over `height` units, in wisps that drift with the wind (units a second). Density per unit, 0.0002 thin to 0.002 thick; colour is the light in it. `dry` boxes (up to 8) keep it out of rooms. `rmd_haze` scales it together with the haze.
+
+**vapor** is fog inside a room, up to 6 boxes in a map: it lies on `floor`, thins out over `height`, drifts slowly in wisps and has soft edges at the walls of its box. It takes its colour from the lamps around it (the light volume of the place, times `light`, 1 if left out) and has a little of its own (r g b), so that it does not turn black where no lamp stands. Density per unit, 0.001 thin to 0.0025 thick.
+
+**wind** is how hard it blows for plants, 1 if left out, 0 = still. A plant moves when its shader has
+```
+deformVertexes wind <sway> <flutter> <seconds>
+```
+`sway` = how far the top leans (units), `flutter` = how far leaves tremble, `seconds` = how long one swing takes. How freely each corner moves is its vertex alpha: 0 at the foot, 255 at the top of a tall tree. Give the stage `alphaGen const 1` when it has an `alphaFunc`, otherwise the alpha would also cut holes into the leaves. Gusts travel over the land, so trees do not swing in step, and shadows move with them. Everything happens on the graphics card. Other renderers leave the plants standing still.
 
 **shaft** is a beam of light in the air, up to 24 in a map, the nearest twelve are drawn: the middle of the opening it comes through, the two half sides of that opening, where the light goes (as long as the beam is), its colour. `round` 2 = round opening, 4 = with corners. Dust drifts in it, and it is brighter when you look towards the light. It shows without `haze`.
 

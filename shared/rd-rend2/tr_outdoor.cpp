@@ -591,6 +591,7 @@ void R_OUT_LoadPlaces(const char* map)
   glm   <name> <model.glm> <skin> <legs animation> <body animation or -> <weapon.glm or -> <size> <seen from> [stand-in <name>]
         a character of the game itself (its own skeleton and animations); the stand-in is used when the game has no such model
 They are pictures only: nothing for the game to think about, so there can be many */
+static void RestOfLine(const char** p) { if (*p) SkipRestOfLine(p); }	// the last word of a file leaves nothing to skip
 struct cast_t { char name[32]; char md3[MAX_QPATH]; qhandle_t h; float fps, size, far_, speed; int frames;
 	bool glm; char weapon[MAX_QPATH]; qhandle_t skin; struct { int first, count, fps; } legs, body; };
 struct actor_t { int cast; vec3_t at; float yaw, start, size; std::vector<float> way; float len; CGhoul2Info_v* g2; };
@@ -672,7 +673,8 @@ static void LoadActors(const char* map)
 		const char* t = COM_ParseExt(&p, qtrue);
 		if (!t[0]) break;
 		char key[32], name[32]; Q_strncpyz(key, t, sizeof(key)); Q_strncpyz(name, COM_ParseExt(&p, qfalse), sizeof(name));
-		auto num = [&]() { return static_cast<float>(atof(COM_ParseExt(&p, qfalse))); };
+		bool more = true;	// a word that is not there has already taken the reader to the next line
+		auto num = [&]() { const char* w = more ? COM_ParseExt(&p, qfalse) : ""; if (!w[0]) more = false; return static_cast<float>(atof(w)); };
 		if (!Q_stricmp(key, "model"))
 		{
 			cast_t c{}; Q_strncpyz(c.name, name, sizeof(c.name)); Q_strncpyz(c.md3, COM_ParseExt(&p, qfalse), sizeof(c.md3));
@@ -688,7 +690,7 @@ static void LoadActors(const char* map)
 			char skin[64], legs[64], body[64], arms[MAX_QPATH], other[32];
 			Q_strncpyz(skin, COM_ParseExt(&p, qfalse), sizeof(skin)); Q_strncpyz(legs, COM_ParseExt(&p, qfalse), sizeof(legs)); Q_strncpyz(body, COM_ParseExt(&p, qfalse), sizeof(body)); Q_strncpyz(arms, COM_ParseExt(&p, qfalse), sizeof(arms));
 			c.size = num(); c.far_ = num(); c.speed = 55.0f; if (c.size <= 0.0f) c.size = 1.0f;
-			Q_strncpyz(other, COM_ParseExt(&p, qfalse), sizeof(other));
+			Q_strncpyz(other, more ? COM_ParseExt(&p, qfalse) : "", sizeof(other)); if (!other[0]) more = false;
 			if (Exists(c.md3) && FindAnim(c.md3, legs, c.legs))
 			{
 				char dir[MAX_QPATH]; Q_strncpyz(dir, c.md3, sizeof(dir)); if (char* s = strrchr(dir, '/')) *s = 0;
@@ -712,13 +714,13 @@ static void LoadActors(const char* map)
 			actor_t a{}; a.cast = find(name); a.start = num(); a.size = 1.0f; const int n = Com_Clampi(0, 4096, static_cast<int>(num()));
 			a.way.resize(n * 4 + 4);
 			for (int i = 0; i < n; i++) for (int k = 0; k < 3; k++) a.way[i * 4 + k] = num();
-			if (n < 2) { SkipRestOfLine(&p); continue; }
+			if (n < 2) { if (more) RestOfLine(&p); continue; }
 			for (int k = 0; k < 3; k++) a.way[n * 4 + k] = a.way[k];
 			for (int i = 0; i < n; i++) { a.way[i * 4 + 3] = a.len; a.len += Q_max(0.01f, Distance(&a.way[i * 4], &a.way[i * 4 + 4])); }
 			a.way[n * 4 + 3] = a.len;
 			if (a.cast >= 0 && s_cast[a.cast].frames) s_actors.push_back(a);
 		}
-		SkipRestOfLine(&p);
+		if (more) RestOfLine(&p);
 	}
 	RMD_EndParse();
 	ri.FS_FreeFile(buf);

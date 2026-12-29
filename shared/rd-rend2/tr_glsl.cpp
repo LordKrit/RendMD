@@ -324,6 +324,7 @@ static size_t GLSL_GetShaderHeader(
 			"#define deformGen_t\n"
 			"#define DEFORM_NONE %i\n"
 			"#define DEFORM_WAVE %i\n"
+			"#define DEFORM_WIND %i\n"
 			"#define DEFORM_NORMALS %i\n"
 			"#define DEFORM_BULGE %i\n"
 			"#define DEFORM_BULGE_UNIFORM %i\n"
@@ -339,6 +340,7 @@ static size_t GLSL_GetShaderHeader(
 			"#endif\n",
 			DEFORM_NONE,
 			DEFORM_WAVE,
+			DEFORM_WIND,
 			DEFORM_NORMALS,
 			DEFORM_BULGE,
 			DEFORM_BULGE_UNIFORM,
@@ -1656,7 +1658,7 @@ static int GLSL_LoadGPUProgramFogPass(
 		}
 
 		uint32_t attribs =
-			(ATTR_POSITION | ATTR_NORMAL | ATTR_TEXCOORD0);
+			(ATTR_POSITION | ATTR_NORMAL | ATTR_TEXCOORD0 | ATTR_COLOR);
 		Q_strncpyz(name, "fogpass\0", nameLen + 1);
 		extradefines[0] = '\0';
 
@@ -1736,7 +1738,7 @@ static int GLSL_LoadGPUProgramVelocityPass(
 		}
 
 		uint32_t attribs =
-			(ATTR_POSITION | ATTR_NORMAL | ATTR_TEXCOORD0);
+			(ATTR_POSITION | ATTR_NORMAL | ATTR_TEXCOORD0 | ATTR_COLOR);
 		Q_strncpyz(name, "velocity\0", nameLen + 1);
 		extradefines[0] = '\0';
 

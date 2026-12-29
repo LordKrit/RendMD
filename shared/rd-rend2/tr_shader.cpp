@@ -2413,6 +2413,16 @@ static void ParseDeform(const char** text) {
 		return;
 	}
 
+	if (!Q_stricmp(token, "wind"))
+	{	// deformVertexes wind <sway> <flutter> <seconds>: plants; how much a corner moves is its alpha (0 at the foot, 1 at the top of a tall tree)
+		ds->deformationWave.amplitude = atof(COM_ParseExt(text, qfalse));
+		ds->deformationWave.base = atof(COM_ParseExt(text, qfalse));
+		const float seconds = atof(COM_ParseExt(text, qfalse));	// (Q_max is a macro: it would read the word twice)
+		ds->deformationWave.frequency = 1.0f / Q_max(0.2f, seconds);
+		ds->deformation = DEFORM_WIND;
+		return;
+	}
+
 	if (!Q_stricmp(token, "normal"))
 	{
 		token = COM_ParseExt(text, qfalse);
@@ -3091,6 +3101,7 @@ static void ComputeVertexAttribs(void)
 				break;
 
 			case DEFORM_WAVE:
+			case DEFORM_WIND:
 			case DEFORM_NORMALS:
 			case DEFORM_TEXT0:
 			case DEFORM_TEXT1:

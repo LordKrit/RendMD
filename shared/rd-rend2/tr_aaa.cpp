@@ -116,6 +116,9 @@ rendmd/<map>/scene.cfg: what this map has. The file switches the path on for the
   sky <r g b>        colour the sky picture is multiplied with
   mist <z> <height> <density> r g b [wind x y]               mist that lies on the ground at z and thins out over that height, in drifting wisps
   dry minx miny minz maxx maxy maxz                          no mist in here (rooms), up to 8
+  vapor minx miny minz maxx maxy maxz  floor height density r g b [light]
+                     fog in a room, up to 6: lies on the floor and thins out over height; colour of its own and how much of the light around it it takes
+  wind <strength>    how hard it blows for plants with "deformVertexes wind", 1 if left out
   storm <sky> <stops> r g b                                  lightning: how much brighter the sky and, out of doors, the picture get, and its colour
   bolt <seconds> <seconds>                                   a flash every so many seconds, how far ahead; up to 6. A shader flashes with it by
                                                              rgbGen wave inversesawtooth -19 20 <ahead / seconds> <1 / seconds>
@@ -128,8 +131,9 @@ rendmd/<map>/scene.cfg: what this map has. The file switches the path on for the
   materials <folder>                                         rendmd/<folder> is looked through for _n and _rmo after rendmd/<map>
 ========================================================================
 */
-struct scene_t { bool own; int zones, columns, drops; vec4_t zmin[12], zmax[12], lamp[12], col[16]; char plasma[64], glass[64], strip[64], drop[8][64]; float stripY; char lava[64]; vec4_t haze; vec3_t emberMin, emberMax; int embers; float exposure; vec4_t sky; char materials[64]; float mist[8]; vec4_t dry[16]; int drys; float storm[5], bolt[6][2]; int bolts; };
+struct scene_t { float wind; int vapors; vec4_t vapor[24]; bool own; int zones, columns, drops; vec4_t zmin[12], zmax[12], lamp[12], col[16]; char plasma[64], glass[64], strip[64], drop[8][64]; float stripY; char lava[64]; vec4_t haze; vec3_t emberMin, emberMax; int embers; float exposure; vec4_t sky; char materials[64]; float mist[8]; vec4_t dry[16]; int drys; float storm[5], bolt[6][2]; int bolts; };
 static scene_t s_scene;
+float R_AAA_Wind() { return s_scene.wind > 0.0f || s_scene.own ? s_scene.wind : 1.0f; }
 struct retex_t { char from[64], to[64]; float units; vec3_t lo, hi; };
 static std::vector<retex_t> s_retex;
 struct shaft_t { vec4_t a, b, t, col; vec3_t dir, mid; float reach; };	// rows of the way from the world into the beam: across -1..1, across -1..1, along 0..1; col.w: roundness
@@ -140,7 +144,7 @@ static cvar_t* s_roomLights;			// rmd_roomLights: lamps of a room, 1 on, 0 out (
 static char s_dataMap[64];			// whose light.rmd: maps that are the same place share one
 static bool LoadScene(const char* map)
 {
-	memset(&s_scene, 0, sizeof(s_scene));
+	memset(&s_scene, 0, sizeof(s_scene)); s_scene.wind = 1.0f;
 	s_retex.clear(); s_shafts.clear();
 	Q_strncpyz(s_dataMap, map, sizeof(s_dataMap));
 	void* buf = nullptr;
@@ -176,6 +180,12 @@ static bool LoadScene(const char* map)
 		else if (!Q_stricmp(key, "exposure")) s_scene.exposure = f(0);
 		else if (!Q_stricmp(key, "mist")) for (int i = 0; i < 8; i++) s_scene.mist[i] = f(i);
 		else if (!Q_stricmp(key, "dry") && s_scene.drys < 8) { vec4_t* q = s_scene.dry + 2 * s_scene.drys++; VectorSet4(q[0], f(0), f(1), f(2), 0.0f); VectorSet4(q[1], f(3), f(4), f(5), 0.0f); }
+		else if (!Q_stricmp(key, "wind")) s_scene.wind = Q_max(0.0f, f(0));
+		else if (!Q_stricmp(key, "vapor") && s_scene.vapors < 6)
+		{
+			vec4_t* q = s_scene.vapor + 4 * s_scene.vapors++;
+			VectorSet4(q[0], f(0), f(1), f(2), f(8)); VectorSet4(q[1], f(3), f(4), f(5), Q_max(1.0f, f(7))); VectorSet4(q[2], f(9), f(10), f(11), f(12)); VectorSet4(q[3], f(6), 0.0f, 0.0f, 0.0f);
+		}
 		else if (!Q_stricmp(key, "storm")) for (int i = 0; i < 5; i++) s_scene.storm[i] = f(i);
 		else if (!Q_stricmp(key, "bolt") && s_scene.bolts < 6 && f(0) > 0.5f) { s_scene.bolt[s_scene.bolts][0] = f(0); s_scene.bolt[s_scene.bolts++][1] = f(1); }
 		else if (!Q_stricmp(key, "embers")) { s_scene.embers = static_cast<int>(f(0)); VectorSet(s_scene.emberMin, f(1), f(2), f(3)); VectorSet(s_scene.emberMax, f(4), f(5), f(6)); }
@@ -1864,6 +1874,7 @@ uniform vec4 lp[16];
 uniform vec4 lc[16];
 uniform vec4 lq[16];
 uniform vec4 mist, mistc, mistw, dry[16];
+uniform sampler3D v0; uniform vec4 vb[24], vv, vr0, vr1;	// fog in rooms: 4 rows each; how many, seconds; the light volume of this place
 float H3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float V3(vec3 p)
 {
@@ -1934,6 +1945,27 @@ void main()
 			}
 			float m = exp(-sum * mist.z); L = L * m + mistc.rgb * (1.0 - m); T *= m;
 		}
+	}
+	// fog in rooms: lit by the lamps around it
+	for (int i = 0; i < int(vv.x); i++)
+	{
+		vec4 lo = vb[i * 4], hi = vb[i * 4 + 1], c = vb[i * 4 + 2]; float fl = vb[i * 4 + 3].x;
+		vec3 iv = 1.0 / (rd + vec3(lessThan(abs(rd), vec3(1e-6))) * 1e-6), a = (lo.xyz - p0.xyz) * iv, b = (hi.xyz - p0.xyz) * iv, n = min(a, b), f = max(a, b);
+		float s0_ = max(max(n.x, n.y), max(n.z, 0.0)), s1_ = min(min(f.x, f.y), min(f.z, min(length(v), 9000.0)));
+		if (s1_ <= s0_) continue;
+		float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy + mistw.w * vec2(5.588, 3.21), vec2(0.06711056, 0.00583715)))), was = 0.0, Tr = 1.0; vec3 sum = vec3(0.0);
+		for (int k = 0; k < 18; k++)
+		{
+			float u = (float(k) + j) / 18.0, e = (float(k) + 1.0) / 18.0; u *= u; e *= e;
+			vec3 p = p0.xyz + rd * (s0_ + (s1_ - s0_) * u); float w = (s1_ - s0_) * (e - was); was = e;
+			vec3 z = vec3(p.xy + vec2(vv.y * 9.0, vv.y * -5.0), p.z * 1.6 - vv.y * 4.0); vec2 ed = min(p.xy - lo.xy, hi.xy - p.xy);
+			float N = V3(z / 260.0) * 0.55 + V3(z / 96.0 + 5.0) * 0.30 + V3(z / 41.0 + 3.0) * 0.15;
+			float D = lo.w * exp(-max(p.z - fl, 0.0) / hi.w) * (0.22 + 1.75 * smoothstep(0.28, 0.74, N)) * smoothstep(0.0, 90.0, min(ed.x, ed.y));
+			vec3 q3 = (p - vr0.xyz) * vr1.xyz, l = all(greaterThan(q3, vec3(-0.02))) && all(lessThan(q3, vec3(1.02))) && vr0.w > 0.5 ? texture(v0, q3).rgb : vec3(0.0);
+			float m = exp(-D * w); sum += (c.rgb + l * c.w) * (Tr * (1.0 - m)); Tr *= m;
+			if (Tr < 0.02) break;
+		}
+		L = L * Tr + sum; T *= Tr;
 	}
 	o = vec4(L, T);
 }
@@ -2559,6 +2591,11 @@ static void DrawHaze(FBO_t* srcFbo)
 		M("mistc", m[3] * f, m[4] * f, m[5] * f, 0.0f);
 		M("mistw", static_cast<float>(fmod(-m[6] * t, 1e6)), static_cast<float>(fmod(-m[7] * t, 1e6)), static_cast<float>(s_scene.drys), V(V_TAA) ? static_cast<float>(backEndData->realFrameNumber % 64) : 0.0f);
 		if (s_scene.drys) qglUniform4fv(Loc(p, "dry"), s_scene.drys * 2, s_scene.dry[0]);
+		M("vv", R_AAA_Own() && fog > 0.0f ? static_cast<float>(s_scene.vapors) : 0.0f, static_cast<float>(fmod(t, 36000.0)), 0.0f, 0.0f);
+		if (s_scene.vapors) qglUniform4fv(Loc(p, "vb"), s_scene.vapors * 4, s_scene.vapor[0]);
+		M("vr0", s_bake.org[0] - 0.5f * s_bake.step[0], s_bake.org[1] - 0.5f * s_bake.step[1], s_bake.org[2] - 0.5f * s_bake.step[2], room ? 1.0f : 0.0f);
+		M("vr1", room ? 1.0f / (s_bake.vol[0] * s_bake.step[0]) : 0.0f, room ? 1.0f / (s_bake.vol[1] * s_bake.step[1]) : 0.0f, room ? 1.0f / (s_bake.vol[2] * s_bake.step[2]) : 0.0f, 0.0f);
+		if (room) { GL_SelectTexture(5); qglBindTexture(GL_TEXTURE_3D, s_texRoom); }
 	}
 	GL_BindToTMU(tr.hdrDepthImage, 0);
 	Draw();
