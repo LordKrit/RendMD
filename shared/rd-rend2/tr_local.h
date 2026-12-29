@@ -2068,6 +2068,7 @@ typedef struct srfBspSurface_s
 	srfVert_t* verts;				// NULL in open worlds, which keep only this:
 	struct srfThin_t* thin;
 	const drawVert_t* raw;	// the file, while it loads
+	int rawFirst, rawPage;	// which corner of the file, which light page
 #endif /* REND2_RENDMD */
 
 	// BSP VBO offsets

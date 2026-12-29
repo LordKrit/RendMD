@@ -595,6 +595,8 @@ static void RB_SurfaceBSPTriangles(srfBspSurface_t* srf)
 		return;
 	}
 
+	if (!srf->verts) return;	// an empty one
+
 	RB_SurfaceVertsAndIndexes(srf->numVerts, srf->verts, srf->numIndexes,
 		srf->indexes, srf->dlightBits, srf->pshadowBits);
 }

@@ -14,6 +14,7 @@ Everything is a cvar (rmd_*), read live unless marked "map load".
 #include <vector>
 #include "tr_local.h"
 #include "tr_aaa.h"
+#include "tr_weather.h"
 
 extern bool r_levelsSnap;
 extern int r_numdlights;
@@ -112,13 +113,18 @@ rendmd/<map>/scene.cfg: what this map has. The file switches the path on for the
   lava <name>                                                lava shaders (part of the name; "lava" everywhere when left out)
   haze <density> r g b   embers <n> minx miny minz maxx maxy maxz   exposure <stops>
   sky <r g b>        colour the sky picture is multiplied with
+  mist <z> <height> <density> r g b [wind x y]               mist that lies on the ground at z and thins out over that height, in drifting wisps
+  dry minx miny minz maxx maxy maxz                          no mist in here (rooms), up to 8
+  storm <sky> <stops> r g b                                  lightning: how much brighter the sky and, out of doors, the picture get, and its colour
+  bolt <seconds> <seconds>                                   a flash every so many seconds, how far ahead; up to 6. A shader flashes with it by
+                                                             rgbGen wave inversesawtooth -19 20 <ahead / seconds> <1 / seconds>
   drop <image>                                               painted reflection stages to leave out (part of the image name)
   retex <shader> <new shader> [units]  [minx miny minz maxx maxy maxz]   other pictures on the map's surfaces, only in this look.
                      new shader "none" hides them. units: size of one repeat, laid straight over the world; 0 or missing keeps the map's own layout
   materials <folder>                                         rendmd/<folder> is looked through for _n and _rmo after rendmd/<map>
 ========================================================================
 */
-struct scene_t { bool own; int zones, columns, drops; vec4_t zmin[12], zmax[12], lamp[12], col[16]; char plasma[64], glass[64], strip[64], drop[8][64]; float stripY; char lava[64]; vec4_t haze; vec3_t emberMin, emberMax; int embers; float exposure; vec4_t sky; char materials[64]; };
+struct scene_t { bool own; int zones, columns, drops; vec4_t zmin[12], zmax[12], lamp[12], col[16]; char plasma[64], glass[64], strip[64], drop[8][64]; float stripY; char lava[64]; vec4_t haze; vec3_t emberMin, emberMax; int embers; float exposure; vec4_t sky; char materials[64]; float mist[8]; vec4_t dry[16]; int drys; float storm[5], bolt[6][2]; int bolts; };
 static scene_t s_scene;
 struct retex_t { char from[64], to[64]; float units; vec3_t lo, hi; };
 static std::vector<retex_t> s_retex;
@@ -162,6 +168,10 @@ static bool LoadScene(const char* map)
 		else if (!Q_stricmp(key, "haze")) VectorSet4(s_scene.haze, f(1), f(2), f(3), f(0));
 		else if (!Q_stricmp(key, "sky")) VectorSet4(s_scene.sky, f(0), f(1), f(2), 1.0f);
 		else if (!Q_stricmp(key, "exposure")) s_scene.exposure = f(0);
+		else if (!Q_stricmp(key, "mist")) for (int i = 0; i < 8; i++) s_scene.mist[i] = f(i);
+		else if (!Q_stricmp(key, "dry") && s_scene.drys < 8) { vec4_t* q = s_scene.dry + 2 * s_scene.drys++; VectorSet4(q[0], f(0), f(1), f(2), 0.0f); VectorSet4(q[1], f(3), f(4), f(5), 0.0f); }
+		else if (!Q_stricmp(key, "storm")) for (int i = 0; i < 5; i++) s_scene.storm[i] = f(i);
+		else if (!Q_stricmp(key, "bolt") && s_scene.bolts < 6 && f(0) > 0.5f) { s_scene.bolt[s_scene.bolts][0] = f(0); s_scene.bolt[s_scene.bolts++][1] = f(1); }
 		else if (!Q_stricmp(key, "embers")) { s_scene.embers = static_cast<int>(f(0)); VectorSet(s_scene.emberMin, f(1), f(2), f(3)); VectorSet(s_scene.emberMax, f(4), f(5), f(6)); }
 		else if (!Q_stricmp(key, "glass")) Q_strncpyz(s_scene.glass, arg[0], 64);
 		else if (!Q_stricmp(key, "strip")) { Q_strncpyz(s_scene.strip, arg[0], 64); s_scene.stripY = f(1); }
@@ -207,6 +217,21 @@ const char* R_AAA_Retex(const char* shader, drawVert_t* v, const int count)
 		for (int i = 0; i < count; i++) { v[i].st[0] = v[i].xyz[a] / r->units; v[i].st[1] = -v[i].xyz[b] / r->units; }
 	}
 	return r->to;
+}
+
+static bool EyeOutside() { vec3_t e; VectorCopy(backEnd.viewParms.ori.origin, e); return R_IsOutside(e); }
+bool R_AAA_Own() { return s_active && s_scene.own; }
+
+// lightning: 0 to 1, a sharp start that dies within a twentieth of its round. The same wave as rgbGen wave inversesawtooth -19 20
+static float Flash(const double seconds)
+{
+	float sum = 0.0f;
+	for (int i = 0; i < s_scene.bolts; i++)
+	{
+		double u = (seconds + s_scene.bolt[i][1]) / s_scene.bolt[i][0]; u -= floor(u);
+		sum = Q_max(sum, static_cast<float>(1.0 - 20.0 * u));
+	}
+	return sum;
 }
 
 int R_AAA_ShaderKind(const char* name)
@@ -806,7 +831,8 @@ static void SetRoomLights(const float f)
 				const int i = a->first - u.first;
 				dim_t::corner_t c;
 				c.vbo = u.cv->vbo->vertexesVBO; c.at = u.cv->vbo->offsets[ATTR_INDEX_COLOR] + static_cast<size_t>(u.cv->vbo->strides[ATTR_INDEX_COLOR]) * (u.cv->firstVert + i);
-				VectorCopy(u.cv->verts[i].vertexColors[0], c.lit); Unpack(a->second, c.dark);
+				if (u.cv->verts) VectorCopy(u.cv->verts[i].vertexColors[0], c.lit); else { vec4_t lit = { 0, 0, 0, 0 }; R_AAA_BakeVertex(a->first, lit); VectorCopy(lit, c.lit); }
+				Unpack(a->second, c.dark);
 				s_dim.corners.push_back(c);
 			}
 		}
@@ -1772,6 +1798,14 @@ static const char* const fsFog = R"(
 uniform vec4 lp[16];
 uniform vec4 lc[16];
 uniform vec4 lq[16];
+uniform vec4 mist, mistc, mistw, dry[16];
+float H3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float V3(vec3 p)
+{
+	vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(H3(i), H3(i + vec3(1, 0, 0)), f.x), mix(H3(i + vec3(0, 1, 0)), H3(i + vec3(1, 1, 0)), f.x), f.y),
+		mix(mix(H3(i + vec3(0, 0, 1)), H3(i + vec3(1, 0, 1)), f.x), mix(H3(i + vec3(0, 1, 1)), H3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
 void main()
 {
 	float d = texelFetch(t0, ivec2(gl_FragCoord.xy), 0).r;
@@ -1814,6 +1848,27 @@ void main()
 			g += exp(-q / 60.0) * 0.8 + exp(-q / 260.0) * 0.07;
 		}
 		L += vec3(0.075, 0.062, 0.135) * (g * p3.x);
+	}
+	// mist on the ground
+	if (mist.z > 0.0)
+	{
+		float top = mist.x + mist.y * 5.0, t0_ = 0.0, t1_ = min(length(v), 14000.0);
+		if (p0.z > top) t0_ = rd.z < -1e-4 ? (top - p0.z) / rd.z : 1e9; else if (rd.z > 1e-4) t1_ = min(t1_, (top - p0.z) / rd.z);
+		if (t1_ > t0_)
+		{
+			float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy + mistw.w * vec2(5.588, 3.21), vec2(0.06711056, 0.00583715)))), sum = 0.0, was = 0.0;
+			for (int i = 0; i < 14; i++)
+			{
+				float a = (float(i) + j) / 14.0, b = (float(i) + 1.0) / 14.0; a = a * a; b = b * b;
+				vec3 p = p0.xyz + rd * (t0_ + (t1_ - t0_) * a); float w = (t1_ - t0_) * (b - was); was = b;
+				bool in_ = false; for (int k = 0; k < int(mistw.z); k++) in_ = in_ || all(greaterThan(p, dry[k * 2].xyz)) && all(lessThan(p, dry[k * 2 + 1].xyz));
+				if (in_) continue;
+				vec3 s = vec3(p.xy + mistw.xy, p.z * 1.7 - mistw.x * 0.15);
+				float n = V3(s / 420.0) * 0.6 + V3(s / 150.0 + 7.0) * 0.28 + V3(s / 60.0 + 3.0) * 0.12;
+				sum += w * exp(-max(p.z - mist.x, 0.0) / mist.y) * smoothstep(-130.0, -40.0, p.z - mist.x) * smoothstep(0.26, 0.72, n) * 1.8;
+			}
+			float m = exp(-sum * mist.z); L = L * m + mistc.rgb * (1.0 - m); T *= m;
+		}
 	}
 	o = vec4(L, T);
 }
@@ -2350,6 +2405,14 @@ static void DrawHaze(FBO_t* srcFbo)
 		qglUniform4fv(p->lp, n, lp[0]);
 		qglUniform4fv(p->lc, n, lc[0]);
 	}
+	{
+		const auto M = [&](const char* name, const float a, const float b, const float c, const float d) { qglUniform4f(qglGetUniformLocation(p->id, name), a, b, c, d); };
+		const float* m = s_scene.mist; const double t = backEnd.refdef.time * 0.001; const float f = 1.0f + s_scene.storm[0] * 0.5f * Flash(t);
+		M("mist", m[0], Q_max(1.0f, m[1]), R_AAA_Own() ? m[2] * fog * 2.5f : 0.0f, 0.0f);
+		M("mistc", m[3] * f, m[4] * f, m[5] * f, 0.0f);
+		M("mistw", static_cast<float>(fmod(-m[6] * t, 1e6)), static_cast<float>(fmod(-m[7] * t, 1e6)), static_cast<float>(s_scene.drys), V(V_TAA) ? static_cast<float>(backEndData->realFrameNumber % 64) : 0.0f);
+		if (s_scene.drys) qglUniform4fv(qglGetUniformLocation(p->id, "dry"), s_scene.drys * 2, s_scene.dry[0]);
+	}
 	GL_BindToTMU(tr.hdrDepthImage, 0);
 	Draw();
 	qglColorMaski(1, GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
@@ -2765,7 +2828,7 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 		GL_SetViewportAndScissor(box[0], box[1], box[2], box[3]);
 	}
 	p = Use(debug == 1 ? P_MOTION : P_FINAL);
-	U(p->p[0], powf(2.0f, (V(V_EXPOSURE) + (tr.world && tr.world->globalFog ? 0.4f : 0.0f)) + s_scene.exposure + R_OUT_Exposure()), Com_Clamp(0.0f, 1.0f, V(V_BLOOM)), Com_Clamp(0.5f, 2.0f, V(V_CONTRAST)), Com_Clamp(0.0f, 2.0f, V(V_SATURATION)));	// maps with fog everywhere: as bright as rend2 shows them (measured on vjun1)
+	U(p->p[0], powf(2.0f, (V(V_EXPOSURE) + (tr.world && tr.world->globalFog ? 0.4f : 0.0f)) + s_scene.exposure + (s_scene.bolts && EyeOutside() ? s_scene.storm[1] * Flash(backEnd.refdef.time * 0.001) : 0.0f) + R_OUT_Exposure()), Com_Clamp(0.0f, 1.0f, V(V_BLOOM)), Com_Clamp(0.5f, 2.0f, V(V_CONTRAST)), Com_Clamp(0.0f, 2.0f, V(V_SATURATION)));	// maps with fog everywhere: as bright as rend2 shows them (measured on vjun1)
 	U(p->p[1], Com_Clamp(0.0f, 1.0f, V(V_VIGNETTE)), Q_max(0.0f, V(V_GRAIN)), (backEnd.refdef.time % 100000) * 0.001f, static_cast<float>(s_width) / s_height);
 	U(p->p[2], 0.105f, AdaptMin(), AdaptMax(), autoExp ? 1.0f : 0.0f);
 	const float sand = R_OUT_Day() && full && debug != 1 ? Com_Clamp(0.0f, 4.0f, V(V_HEAT)) : 0.0f;
@@ -2791,7 +2854,8 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 	if ((heat > 0.0f || sky) && debug != 1)
 	{
 		vec4_t hz[8] = {};
-		VectorCopy(s_scene.sky, hz[0] + 1);
+		const float fl = s_scene.bolts ? s_scene.storm[0] * Flash(backEnd.refdef.time * 0.001) : 0.0f;
+		for (int i = 0; i < 3; i++) hz[0][1 + i] = s_scene.sky[i] * (1.0f + fl * s_scene.storm[2 + i]);
 		for (int i = 0; i < 8; i++) hz[i][0] = s_heat.z[i];
 		qglUniform4fv(p->lp, 8, s_heat.box[0]);
 		qglUniform4fv(p->lc, 8, hz[0]);

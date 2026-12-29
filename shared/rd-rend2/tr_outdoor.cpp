@@ -117,7 +117,7 @@ float R_OUT_Exposure() { return R_OUT() ? Now().exposure * (1.0f - Com_Clamp(0.0
 // ---------------------------------------------------------------- surfaces
 void R_OUT_Surface(const int index, const int count, const float* lodbounds)
 {	// lodbounds: range, class, mark, then the two boxes of the levels of detail
-	if (!s_o.on) return;
+	if (!s_o.on && (lodbounds[2] != 52301.0f || !R_AAA_Own())) return;	// other maps made for this look may have ranges and levels of detail as well
 	if (s_range.size() != static_cast<size_t>(count)) { s_range.assign(count, 0.0f); s_lod.assign(count, lod_t{}); }
 	if (lodbounds[2] != 52301.0f) return;
 	s_range[index] = lodbounds[0]; s_lod[index].cls = lodbounds[1];
@@ -170,9 +170,11 @@ static int HouseOf(const vec3_t p)
 	return 0;
 }
 
+bool R_OUT_Ranges() { return !s_range.empty(); }
+
 bool R_OUT_Far(const int index, const vec3_t bounds[2])
 {
-	if (!s_o.on || index >= static_cast<int>(s_range.size())) return false;
+	if (index >= static_cast<int>(s_range.size())) return false;
 	const float k = Com_Clamp(0.25f, 4.0f, rmd_lod->value);
 	const lod_t& l = s_lod[index];
 	const bool shadow = (tr.viewParms.flags & VPF_DEPTHSHADOW) != 0;

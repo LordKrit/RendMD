@@ -3,6 +3,8 @@
 // lit windows are gathered in a tree, so far lamps count as groups. Writes the first light volume into light.rmd; the others go to
 // <out>.vol, see docs/FILE_FORMATS.md, light_vol.rmd. SKYMAP=<64x32 floats rgb> gives the light of the sky.
 // VONLY=1 writes only the light of the corners (int count, ids, rgb9e5), to renew it in a finished light.rmd.
+// Leaves: a material with two = 2 lets a part of the rays through, miny (0 to 1) says how many. A crown of a few thousand
+// leaf boughs then gives the soft, spotted shade of a forest without a look into the leaf pictures.
 #include <string>
 // RendMD light baker: path traced lightmaps, directions, vertex light and a light volume for characters.
 // bake scene.bin out.rmd [quality 1=normal] [scale 4]
@@ -60,14 +62,14 @@ static atomic<long long>rays;
 static bool trace(V o,V d,float tmax,Hit*h){ // h null: any hit
  V id(1/(fabsf(d.x)<1e-9f?1e-9f:d.x),1/(fabsf(d.y)<1e-9f?1e-9f:d.y),1/(fabsf(d.z)<1e-9f?1e-9f:d.z));int st[64],sp=0;st[sp++]=0;bool any=false;if(h){h->t=tmax;h->tri=-1;}
  while(sp){const N&n=B[st[--sp]];if(n.c){for(int i=n.l;i<n.l+n.c;i++){const PT&t=pt[i];V p=cross(d,t.e2);float det=dot(t.e1,p);if(fabsf(det)<1e-9f)continue;float q=1/det;V s=o-t.a;float u=dot(s,p)*q;if(u<0||u>1)continue;V r=cross(s,t.e1);float v=dot(d,r)*q;if(v<0||u+v>1)continue;float k=dot(t.e2,r)*q;if(k<=1e-3f||k>=tmax)continue;
-    if(!h){if(M[T[t.t].mat].sky)continue;return true;}tmax=k;h->t=k;h->tri=t.t;h->u=u;h->v=v;h->back=det<0;any=true;}continue;}
+    {const Mat&mm=M[T[t.t].mat];if(mm.two==2){uint32_t b;memcpy(&b,&k,4);b=(b^(b>>15))*2654435761u;b^=t.t*2246822519u;b=(b^(b>>13))*3266489917u;b^=b>>16;if((b&0xffffff)*(1.f/16777216.f)<mm.miny)continue;}}if(!h){if(M[T[t.t].mat].sky)continue;return true;}tmax=k;h->t=k;h->tri=t.t;h->u=u;h->v=v;h->back=det<0;any=true;}continue;}
   auto bx=[&](const N&n){float a=(n.a.x-o.x)*id.x,b=(n.b.x-o.x)*id.x;float t0=min(a,b),t1=max(a,b);a=(n.a.y-o.y)*id.y;b=(n.b.y-o.y)*id.y;t0=max(t0,min(a,b));t1=min(t1,max(a,b));a=(n.a.z-o.z)*id.z;b=(n.b.z-o.z)*id.z;t0=max(t0,min(a,b));t1=min(t1,max(a,b));return(t1>=max(t0,0.f)&&t0<tmax)?max(t0,0.f):1e30f;};
   float a=bx(B[n.l]),b=bx(B[n.l+1]);if(a<=b){if(b<1e30f)st[sp++]=n.l+1;if(a<1e30f)st[sp++]=n.l;}else{if(a<1e30f)st[sp++]=n.l;if(b<1e30f)st[sp++]=n.l+1;}}
  return any;}
 static void par(int n,function<void(int,int)>f,int chunk=256){atomic<int>k(0);int nt=max(1u,thread::hardware_concurrency());vector<thread>th;for(int t=0;t<nt;t++)th.emplace_back([&]{for(;;){int a=k.fetch_add(chunk);if(a>=n)break;f(a,min(n,a+chunk));}});for(auto&t:th)t.join();}
 static void basis(V n,V&a,V&b){a=norm(fabsf(n.z)<.9f?cross(V(0,0,1),n):cross(V(1,0,0),n));b=cross(n,a);}
 // ------------------------------------------------ emission and lights
-static V emis(const Tri&t,float u,float v,V p){const Mat&m=M[t.mat];if(m.sky)return skyL;if(lum(m.e)>0&&p.y>=m.miny)return m.e;if(m.glow<0)return V();
+static V emis(const Tri&t,float u,float v,V p){const Mat&m=M[t.mat];if(m.sky)return skyL;if(lum(m.e)>0&&(m.two==2||p.y>=m.miny))return m.e;if(m.glow<0)return V();
  float s=t.st[0][0]*(1-u-v)+t.st[1][0]*u+t.st[2][0]*v,q=t.st[0][1]*(1-u-v)+t.st[1][1]*u+t.st[2][1]*v;s-=floorf(s);q-=floorf(q);V g=G[m.glow][min(127,(int)(q*128))*128+min(127,(int)(s*128))];
  float k=max(g.x,max(g.y,g.z));k=min(1.f,max(0.f,(k-.012f)/.5f));return g*zone(p).lamp*(lampR*k*k*(3-2*k));}
 // lamps outside LZ are left out, surfaces outside QZ get a quarter of the rays (env LZ=lo,hi QZ=lo,hi; DOTF: LZ=-900,2600 QZ=350,1900)

@@ -8,6 +8,8 @@ This repository is that build (`7555d32` of `MovieDuels-SJE-MP-Rend2-master`) pl
 - several places with fine light in one map (`light_vol.rmd`), ships and figures on every map
 - saber light without a bright square on the floor
 - large maps in RendMD, plain rend2 and the classic renderer, their collision and sound
+- ground mist in drifting wisps, and thunderstorms: lightning that lights sky, picture and shaders at the same moment (`mist`, `dry`, `storm`, `bolt` in `scene.cfg`)
+- normal maps with millions of corners, and levels of detail on every map with its own `scene.cfg`
 - hover cars, calm sentries, door keys
 - a second settings page with what the game's own RendMD page leaves out
 - the tools that give a map its light
@@ -22,7 +24,7 @@ This repository is that build (`7555d32` of `MovieDuels-SJE-MP-Rend2-master`) pl
 | `shared/game` | inside `#ifdef SP_GAME`: `func_door` keys `radius` and `soundSet` as a path; `npc_post`: sentries that stay calm until hurt; `hoverCar` vehicles |
 | `rendmd/gamedata` | settings files, scene settings of the maps, lava picture, `RendMD.bat` |
 | `rendmd/gamedata/MD` | ready packs with the baked light and materials: `RendMD_duel_dotf.pk3` (Duel of the Fates) and `RendMD_mustafar.pk3` (seven Mustafar maps), `RendMD_md_jt.pk3`, `RendMD_md_jt2.pk3`, `RendMD_md_jt_prologue.pk3`, `RendMD_md_jt_intro.pk3` (Knightfall) and `RendMD_duel_jeditemple.pk3`, `RendMD_duel_jt_library.pk3`, `RendMD_duel_jt_training.pk3`, `RendMD_duel_jt_tfu.pk3`, `RendMD_duel_jt_outside.pk3`, `RendMD_md_ladder_jt.pk3` (temple duels). All ten temple maps need `RendMD_jedi_temple.pk3` with the surfaces. Copy them to `GameData/MD` |
-| `rendmd/tools` | `process_map.py` does a whole map; its steps `prep.py`, `bake`, `stats.py`, `scene.py`, `materials.py`; `bake_wide.cpp` (baker for maps with a landscape kilometres wide); `bake_city.cpp` (baker for a city with several places to visit); `lava.cpp`; `menu.py` (second settings page) |
+| `rendmd/tools` | `process_map.py` does a whole map; its steps `prep.py`, `bake`, `stats.py`, `scene.py`, `materials.py`; `bake_wide.cpp` (baker for maps with a landscape kilometres wide); `bake_city.cpp` (baker for a city with several places to visit; leaves can let a part of the light through); `lava.cpp`; `menu.py` (second settings page) |
 
 Not in this repository: the Tatooine map (only its light, haze and wind settings are here as an example), and the blade pictures by Zinney. Without his pictures the Clone Wars and Shadow Lord saber styles are drawn by RendMD's own code.
 

@@ -98,6 +98,8 @@ bool		R_OUT_Inside(const vec3_t p);
 bool		R_OUT_WideKept(const vec3_t eye, const vec3_t sun, float* mvp);
 void		R_OUT_WideDrawn(const vec3_t eye, const vec3_t sun, const float* mvp);
 bool		R_OUT_Far(int index, const vec3_t bounds[2]);
+bool		R_AAA_Own();						// this map has a scene.cfg
+bool		R_OUT_Ranges();						// surfaces of this map come and go with distance
 bool		R_OUT_Entity(const vec3_t p, trRefEntity_t* ent);
 void		R_OUT_Fill(vec4_t* o);
 void		R_OUT_Air(vec4_t* o, const vec3_t eye);

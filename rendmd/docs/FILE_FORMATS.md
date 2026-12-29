@@ -26,11 +26,19 @@ embers <n> minx miny minz maxx maxy maxz
 exposure <stops>
 sky r g b
 drop <picture>
+mist <z> <height> <density> r g b [wind x y]
+dry minx miny minz maxx maxy maxz
+storm <sky> <stops> r g b
+bolt <seconds> <seconds ahead>
 retex <shader> <new shader|none> [units] [minx miny minz maxx maxy maxz]
 materials <folder>
 use <map>
 ```
 Names are parts of names, except for `retex`, which wants the whole shader name. `materials` is a second folder in `rendmd/` for `_n` and `_rmo` pictures, used by maps that share them. With `use`, nothing else in the file counts.
+
+**mist** lies on the ground at height z and thins out over `height` units, in wisps that drift with the wind (units a second). Density per unit, 0.0002 thin to 0.002 thick; colour is the light in it. `dry` boxes (up to 8) keep it out of rooms. `rmd_haze` scales it together with the haze.
+
+**storm** is lightning: `sky` = how many times brighter the sky gets (in colour r g b), `stops` = how much brighter the picture gets for somebody out of doors. Each `bolt` line (up to 6) gives one flash every so many seconds; `ahead` shifts it. Two or three lines with periods like 11, 17 and 29 never seem to repeat. A shader (a bolt picture, light through a window) flashes at the same moment with `rgbGen wave inversesawtooth -19 20 <ahead / seconds> <1 / seconds>`, and thunder comes from a `target_speaker` with the same round.
 
 ## light.rmd (little endian)
 | bytes | content |
@@ -73,3 +81,7 @@ How to make one:
 1. Give the lamps of the room shaders of their own (`textures/<map>/suite_lamp`), so lamps elsewhere stay on.
 2. Bake the same scene twice: as usual, and without those lamps (leave their glow pictures, lamps and fill light of the room out). Lights that should stay on, such as a hologram, stay in.
 3. `python room_lights.py scene.bin light.rmd dark.rmd light_off.rmd <map>/suite_ x0 y0 z0 x1 y1 z1`, and put `light_off.rmd` next to `light.rmd`.
+
+## Large maps that are not open worlds
+- **Ranges and levels of detail** work on every map with a `scene.cfg` of its own since 28 December 2026, not only with an `outdoor.cfg`. They stand in the surface itself (`lightmapOrigin`, `lightmapVecs`, mark `52301`), see OPEN_WORLDS.md, "What the bsp holds".
+- **Above 1.2 million corners** (own `scene.cfg`, no HDR vertex file) RendMD keeps a corner in 56 bytes, makes tangents from the pictures' direction, keeps only what decals and shadows need in memory, and joins no leaf surfaces. A map with 3.6 million corners needs about 0.6 GB.
