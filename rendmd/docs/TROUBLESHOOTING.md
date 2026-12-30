@@ -17,6 +17,7 @@
 | A character's face looks wrong | Add it to `rendmd/leave_alone.cfg` |
 | `there is no maps/...bsp in base or MD` | Wrong name, or the map lies in another mod's folder: `--root` with an unpacked folder |
 | Textures "no picture" in the materials list | The texture is in no pk3 of base or MD, or smaller than 16 pixels |
+| A bright glare in a part of the sky without a sun | The sky shader names no sun, so the renderer uses its built-in direction for the light rays (`r_godRays`). Give the sky shader `sun r g b 1 <angle> <height>`, or `sun 1 1 1 1 0 -90` (below the ground) when the sky picture has its own sun or none |
 | Low frame rate | [SETTINGS.md](SETTINGS.md), at the end |
 
 The crash log of the game is `Documents\My Games\MovieDuels-UD9\crash-*.txt`.
