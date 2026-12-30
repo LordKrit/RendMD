@@ -800,7 +800,7 @@ void R_OUT_Actors(const refdef_t* fd)
 		if (c.glm)
 		{
 			if (!a.g2 && !Dress(a, c, fd->time)) continue;
-			e.ghoul2 = a.g2; e.radius = 80.0f * k; e.origin[2] += 24.0f * k; VectorCopy(e.origin, e.oldorigin); VectorCopy(e.origin, e.lightingOrigin);
+			e.ghoul2 = a.g2; e.customSkin = c.skin; /* single player only looks here */ e.radius = 80.0f * k; e.origin[2] += 24.0f * k; VectorCopy(e.origin, e.oldorigin); VectorCopy(e.origin, e.lightingOrigin);
 			if (fabsf(k - 1.0f) > 0.001f) VectorSet(e.modelScale, k, k, k);
 			e.shaderRGBA[0] = e.shaderRGBA[1] = e.shaderRGBA[2] = e.shaderRGBA[3] = 255;
 			RE_AddRefEntityToScene(&e);

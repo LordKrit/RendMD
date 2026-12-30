@@ -18,6 +18,10 @@
 | `there is no maps/...bsp in base or MD` | Wrong name, or the map lies in another mod's folder: `--root` with an unpacked folder |
 | Textures "no picture" in the materials list | The texture is in no pk3 of base or MD, or smaller than 16 pixels |
 | A bright glare in a part of the sky without a sun | The sky shader names no sun, so the renderer uses its built-in direction for the light rays (`r_godRays`). Give the sky shader `sun r g b 1 <angle> <height>`, or `sun 1 1 1 1 0 -90` (below the ground) when the sky picture has its own sun or none |
+| People of `actors.cfg` (`glm`) stand there grey, in single player | A DLL from before 30 Dec 2026: the skin of the line was not handed to the single player renderer. Fixed in `tr_outdoor.cpp` |
+| Triangles of light and dark on old maps that are lit in their corners only | The triangles are too large for lamp light, or face away from the room. Turn them to the side that is seen, halve long edges (by their length alone, then no cracks), and keep corners that stick into another wall out of any smoothing |
+| A hard, jagged edge across a ceiling although the baked light is even | Each surface takes its own reflection. Do not cut one smooth ceiling into several surfaces |
+| White specks along the top of a wall | One looks at the back of a thin strip, which is not drawn, and sees the sky behind it. Give it a second face |
 | Low frame rate | [SETTINGS.md](SETTINGS.md), at the end |
 
 The crash log of the game is `Documents\My Games\MovieDuels-UD9\crash-*.txt`.
