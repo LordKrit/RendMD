@@ -2171,10 +2171,11 @@ vec3 Rend2Before(vec3 y)
 	vec3 a = 0.22 * (1.0 - y), b = 0.03 - 0.30 * y, c = 0.002 - 0.06 * y;
 	return (-b + sqrt(max(b * b - 4.0 * a * c, vec3(0.0)))) / (2.0 * a);
 }
-// flat sabers   t4 blade t5 glow   p8 exposure, tone min avg max   p9 automatic brightness min max, glow blend, glow strength   p10 jitter of this frame
+// flat sabers   t4 blade t5 glow   p8 exposure, tone min avg max   p9 automatic brightness min max, glow blend, glow strength   p10 jitter of this frame, a solid Darksaber
 vec3 Blades(vec3 c, vec2 u)
 {
-	vec3 blade = textureLod(t4, u, 0.0).rgb;
+	vec4 layer = textureLod(t4, u, 0.0); vec3 blade = layer.rgb;
+	c *= 1.0 - clamp(layer.a, 0.0, 1.0);	// the Darksaber: haze, bloom and the film curve leave no grey on its black
 	if (max(blade.r, max(blade.g, blade.b)) > 0.0)
 	{	// where rend2 would have the room behind it, plus the blade, through the curve
 		float level = texelFetch(t2, ivec2(0), 0).g * 20.0 - 10.0;
@@ -2270,6 +2271,7 @@ void main()
 	float l = Luma(c);
 	c += n * (p1.y * 0.05 * sqrt(max(l, 0.0)) * (1.0 - l) + 1.0 / 255.0);
 	if (p8.w > 0.0) c = Blades(c, w + p10.xy);
+	else if (p10.z > 0.0) c *= 1.0 - clamp(textureLod(t4, w, 0.0).a, 0.0, 1.0) * (1.0 - smoothstep(0.12, 0.60, max(c.r, max(c.g, c.b))));	// the black of the solid Darksaber, not its edge or a clash in front of it
 	o = vec4(c, 1.0);
 }
 )";
@@ -2657,6 +2659,7 @@ static bool ScreenBox(const vec3_t* pts, const int n, const float reach, int* bo
 	return box[2] > 0 && box[3] > 0;
 }
 
+static bool s_darkDrawn;	// a solid Darksaber is in the picture, its black is in the alpha of tr.bladeImage
 // the blades over a finished picture. focus > 0: seen through the lens as well
 static void DrawBlades(const GLuint target, const float focus)
 {
@@ -2700,9 +2703,21 @@ static void DrawBlades(const GLuint target, const float focus)
 		Draw();
 	}
 	p = nullptr;
-	for (int i = 0; i < s_blades; i++)
-	{	// the Darksaber: a flat black blade with a white edge
-		const blade_t& b = s_blade[i];
+	int darks = 0;
+	for (int i = 0; i < s_blades; i++) darks += s_blade[i].dark;
+	for (int i = 0; i < s_blades * (darks && tr.bladeImage ? 2 : 1); i++)
+	{	// the Darksaber: a flat black blade with a white edge. drawn a second time for the last picture step, only where it is black
+		const blade_t& b = s_blade[i % s_blades];
+		const bool mask = i >= s_blades;
+		if (i == s_blades)
+		{
+			const vec4_t none = { 0.0f, 0.0f, 0.0f, 0.0f };
+			Target(tr.bladeImage->texnum, 0, s_width, s_height);
+			qglScissor(0, 0, s_width, s_height);
+			qglClearBufferfv(GL_COLOR, 0, none);
+			p = nullptr;
+			s_darkDrawn = true;
+		}
 		if (!b.dark) continue;
 		vec3_t pts[4]; int bx[4];
 		VectorCopy(b.base, pts[0]); VectorMA(b.base, b.len, b.dir, pts[1]);
@@ -2711,14 +2726,15 @@ static void DrawBlades(const GLuint target, const float focus)
 		if (!p) { p = Use(P_DARK); if (!p) break; qglUniformMatrix4fv(p->m0, 1, GL_FALSE, s_curInvVP); U(p->p[0], eye[0], eye[1], eye[2], px); }
 		GL_SetViewportAndScissor(0, 0, s_width, s_height);
 		qglScissor(bx[0], bx[1], bx[2], bx[3]);
-		U(p->p[1], b.base[0], b.base[1], b.base[2], b.radius * 1.6f);
+		U(p->p[1], b.base[0], b.base[1], b.base[2], b.radius * 0.70f);	// the blade in the picture, with its white edge
 		U(p->p[2], b.dir[0], b.dir[1], b.dir[2], b.len);
 		U(p->p[3], b.wasBase[0], b.wasBase[1], b.wasBase[2], b.swept ? 1.0f : 0.0f);
 		U(p->p[4], b.wasDir[0], b.wasDir[1], b.wasDir[2]);
 		U(p->p[5], b.edge[0], b.edge[1], b.edge[2], bright);
-		U(p->p[6], (now % 100000) * 0.001f, b.nearHack ? 1.0f : 0.0f, halo * b.glow);
+		U(p->p[6], (now % 100000) * 0.001f, b.nearHack ? 1.0f : 0.0f, halo * b.glow, mask ? 1.0f : 0.0f);
 		Draw();
 	}
+	if (darks && tr.bladeImage) Target(target, 0, s_width, s_height);
 	p = nullptr;
 	for (const auto& k : s_clash)
 	{
@@ -2999,6 +3015,7 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 		shown = shown == s_work ? tmp->colorImage[0] : s_work;
 	}
 
+	s_darkDrawn = false;
 	if (s_blades || s_sparksAlive || (s_scene.embers && V(V_HEAT) > 0.0f))
 	{	// after the lens and the blur of the scene: a blade has its own. the history stays clean
 		if (shown == cur)
@@ -3078,12 +3095,16 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 		const float* tone = tr.refdef.toneMinAvgMaxLinear;
 		U(p->p[8], powf(2.0f, r_cameraExposure->value + tr.overbright), tone[0], tone[1], tone[2]);
 		U(p->p[9], tr.refdef.autoExposureMinMax[0], tr.refdef.autoExposureMinMax[1], !r_dynamicGlow->integer ? 0.0f : r_dynamicGlowSoft->integer ? 2.0f : 1.0f, r_dynamicGlowIntensity->value);
-		U(p->p[10], s_jitter[0] * ix, s_jitter[1] * iy);
+		U(p->p[10], s_jitter[0] * ix, s_jitter[1] * iy, 0.0f);
 		GL_BindToTMU(tr.bladeImage, 4);
 		GL_BindToTMU(tr.glowImageScaled[0], 5);
 	}
 	else
+	{
 		U(p->p[8], 0.0f);
+		U(p->p[10], 0.0f, 0.0f, s_darkDrawn && debug != 1 ? 1.0f : 0.0f);
+		if (s_darkDrawn && debug != 1) GL_BindToTMU(tr.bladeImage, 4);
+	}
 	GL_BindToTMU(debug == 1 ? tr.velocityImage : shown, 0);
 	Tex(1, s_texUp);
 	GL_BindToTMU(autoExp ? tr.calcLevelsImage : tr.fixedLevelsImage, 2);

@@ -371,6 +371,7 @@ void R_AAA_Sabers(trRefdef_t* rd)
 		b.radius = Com_Clamp(0.12f, 3.0f, e.radius / gameCore * 0.60f) * b.st->radius * Com_Clamp(0.1f, 4.0f, V(V_SABERWIDTH));
 		const trRefEntity_t* hueFrom = glow ? glow : ent;
 		Hue(R_GetShaderByHandle(hueFrom->e.customShader)->name, hueFrom->e.shaderRGBA, b.color, &b.dark);
+		if (b.dark) b.radius = Com_Clamp(0.12f, 3.0f, e.radius) * Com_Clamp(0.1f, 4.0f, V(V_SABERWIDTH));	// a flat blade: as wide as the game's picture of it
 
 		// the same blade in the frames before
 		int best = -1; float bestD = 110.0f;
@@ -756,16 +757,27 @@ static const char* const fsDark = R"(
 uniform vec4 p5, p6;
 float H1(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(fract(sin(i * 91.7) * 43758.5453), fract(sin((i + 1.0) * 91.7) * 43758.5453), f); }
 float H2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7)), dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7)), dot(i + 1.0, vec2(127.1, 311.7)))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
-float Side(vec2 q, vec2 a, vec2 b) { vec2 d = normalize(b - a); return dot(q - a, vec2(-d.y, d.x)); }	// > 0 left of a to b
-// outline in the plane of the blade: s along, y towards the back. the edge runs straight, the back falls to the point over the last third
+// the outline of the game's own picture (black_line): s along, y towards the back. the edge runs straight to the point, the back
+// is cut away in one long slant over the last third and a short one at the tip. distance to it, < 0 inside
 float Shape(vec2 q)
 {
-	float L = p2.w, W = p1.w; vec2 tip = vec2(L, -0.62 * W);
-	float d = max(q.y - W, max(-q.y - W, -q.x));
-	d = max(d, Side(q, vec2(0.58 * L, W), vec2(0.84 * L, 0.42 * W)));
-	d = max(d, Side(q, vec2(0.84 * L, 0.42 * W), tip));
-	d = max(d, -Side(q, vec2(0.88 * L, -W), tip));
-	return max(d, Side(q, vec2(0.0, 0.62 * W), vec2(W * 0.9, W * 1.02)));	// the notch above the hilt
+	float L = p2.w, W = p1.w;
+	vec2 v[5] = vec2[5](vec2(0.0, -W), vec2(L, -W), vec2(0.962 * L, -0.08 * W), vec2(0.694 * L, W), vec2(0.0, W));
+	float d = dot(q - v[0], q - v[0]), s = 1.0;
+	for (int i = 0, j = 4; i < 5; j = i, i++)
+	{
+		vec2 e = v[j] - v[i], w = q - v[i], b = w - e * clamp(dot(w, e) / dot(e, e), 0.0, 1.0);
+		d = min(d, dot(b, b));
+		bvec3 c = bvec3(q.y >= v[i].y, q.y < v[j].y, e.x * w.y > e.y * w.x);
+		if (all(c) || all(not(c))) s = -s;
+	}
+	return s * sqrt(d);
+}
+// how far a place on the blade is from its back
+float Back(vec2 q)
+{
+	float L = p2.w, W = p1.w; vec2 a = vec2(0.694 * L, W), b = vec2(0.962 * L, -0.08 * W), e = b - a;
+	return min(W - q.y, q.x > a.x ? abs(e.x * (q.y - a.y) - e.y * (q.x - a.x)) / length(e) : 1e3);
 }
 // nearest pass of the ray: distance, place on the blade, how far
 float March(vec3 b, vec3 dir, vec3 rd, out vec3 P, out float T)
@@ -789,10 +801,10 @@ void main()
 	float best = March(p1.xyz, p2.xyz, rd, P, T), px = p0.w * max(T, 1.0), solid = clamp(1.0 - (best - 0.012) / max(px, 0.02), 0.0, 1.0);
 	float s = P.x, a = H1(s * 0.9 - p6.x * 23.0) * 0.6 + H1(s * 2.7 + p6.x * 41.0) * 0.4, inside = -Shape(P.xy);
 	// the outline: a hard white line, a little of it runs into the black
-	float line = 0.10 + 0.07 * a, rim = best > 0.02 ? exp(-max(best - 0.05, 0.0) / max(0.13 + 0.10 * a, px * 0.6)) : smoothstep(line + max(px, 0.05), line * 0.4, inside);
-	float vein = abs(H2(vec2(s * 1.7 + floor(p6.x * 14.0) * 3.1, P.y * 3.2)) - 0.5);
-	rim = max(rim, solid * smoothstep(0.045, 0.0, vein) * exp(-inside / 0.22) * step(0.45, H1(s * 0.35 + floor(p6.x * 14.0) * 1.7)) * 0.8);
-	float halo = (0.55 * exp(-max(best, 0.0) / 0.9) + 0.16 / (1.0 + best * best * 0.10) * smoothstep(15.0, 7.0, best)) * (0.85 + 0.3 * a);
+	float line = (0.12 + 0.05 * a) * p1.w, rim = best > 0.02 ? exp(-max(best - 0.03, 0.0) / max((0.12 + 0.08 * a) * p1.w, px * 0.6)) : smoothstep(line + max(px, 0.02), line * 0.4, inside);
+	float vein = abs(H2(vec2(s * 4.5 + floor(p6.x * 14.0) * 3.1, P.y * 2.2 / p1.w)) - 0.5);	// fine threads that grow out of the back
+	rim = max(rim, solid * smoothstep(0.07, 0.0, vein) * smoothstep(0.75, 0.2, Back(P.xy) / p1.w) * 0.35);
+	float halo = (0.42 * exp(-max(best, 0.0) / 0.55) + 0.085 / (1.0 + best * best * 0.45) * smoothstep(9.0, 4.0, best)) * (0.85 + 0.3 * a);
 	// a swing leaves only light behind, the blade itself stays solid
 	float trail = 0.0;
 	if (p3.w > 0.5)
@@ -808,6 +820,7 @@ void main()
 		if (z < 0.999999) { vec4 c = m0 * vec4(uv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0); vis = smoothstep(-0.8, 0.5, length(c.xyz / c.w - p0.xyz) - T); }
 	}
 	vec3 light = vec3(0.94, 0.97, 1.0) * rim * p5.w * 0.8 + vec3(0.72, 0.84, 1.0) * (halo * p6.z + trail * 1.1) * (1.0 - solid);
+	if (p6.w > 0.5) { o = vec4(0.0, 0.0, 0.0, solid * vis); return; }
 	o = vec4(light * vis, max(solid, clamp(rim, 0.0, 1.0)) * vis);
 }
 )";

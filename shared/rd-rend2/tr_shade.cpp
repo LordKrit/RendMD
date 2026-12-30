@@ -1640,7 +1640,8 @@ static bool RB_SsrMaskBlend(const int stateBits, const shaderProgram_t* sp)
 }
 
 #ifdef REND2_RENDMD
-// the layer of the flat sabers: 1 = a saber picture that is added to the view, 2 = something that covers what is behind it
+// the layer of the flat sabers: 1 = a saber picture that is added to the view, 2 = something that covers what is behind it,
+// 3 = the black blade of the Darksaber, it covers and has a white edge
 static int RB_BladeLayer(const shader_t* shader, const int stateBits, const shaderProgram_t* sp)
 {
 	if (backEnd.depthFill || sp < tr.genericShader || sp >= tr.genericShader + GENERICDEF_COUNT || !R_AAA_BladeLayer())
@@ -1650,6 +1651,8 @@ static int RB_BladeLayer(const shader_t* shader, const int stateBits, const shad
 	if (shader->aaaBlade && ((src == GLS_SRCBLEND_ONE && (dst == GLS_DSTBLEND_ONE || dst == GLS_DSTBLEND_ONE_MINUS_SRC_COLOR))
 		|| (src == GLS_SRCBLEND_SRC_ALPHA && dst == GLS_DSTBLEND_ONE)))
 		return 1;
+	if (shader->blackSaber == 2 && src == GLS_SRCBLEND_SRC_ALPHA && dst == GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA)
+		return 3;
 	return src == GLS_SRCBLEND_SRC_ALPHA && dst == GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA ? 2 : 0;
 }
 
@@ -2237,6 +2240,12 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 				enableTextures[0] = -100.0f - (pStage->glow ? 1.0f : 0.0f) - (picture && (picture->flags & IMGFLAG_SRGB) ? 2.0f : 0.0f);
 				R_AAA_BladeDrawn();
 			}
+			else if (bladeLayer == 3)
+			{
+				const image_t* picture = pStage->bundle[0].image[0];
+				enableTextures[0] = picture && (picture->flags & IMGFLAG_SRGB) ? -112.0f : -110.0f;
+				R_AAA_BladeDrawn();
+			}
 #endif /* REND2_RENDMD */
 			uniformDataWriter.SetUniformVec4(UNIFORM_ENABLETEXTURES, enableTextures);
 		}
@@ -2284,9 +2293,9 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 			key = RB_CreateSkySortKey(item, stage + 1, input->shader->isSky ? backEnd.skyNumber : 0, input->shader->sort);
 		else
 #ifndef REND2_RENDMD
-			key = RB_CreateSortKey(item, stage, input->shader->sort);
+			key = RB_CreateSortKey(item, input->shader->blackSaber == 2 ? Q_min(stage + 12, 15) : stage, input->shader->sort);	// the Darksaber's blade after its glow
 #else /* REND2_RENDMD */
-			key = RB_CreateSortKey(item, stage, R_IsHologram(backEnd.currentEntity) && input->shader->sort < 8 ? 9 : input->shader->sort);
+			key = RB_CreateSortKey(item, input->shader->blackSaber == 2 ? Q_min(stage + 12, 15) : stage, R_IsHologram(backEnd.currentEntity) && input->shader->sort < 8 ? 9 : input->shader->sort);
 #endif /* REND2_RENDMD */
 
 #ifdef REND2_RENDMD

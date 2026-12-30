@@ -1153,6 +1153,7 @@ typedef struct shader_s {
 
 	int			surfaceFlags;			// if explicitlyDefined, this will have SURF_* flags
 	int			contentFlags;
+	int			blackSaber;				// the Darksaber: 1 its white glow, 2 its black blade (tr_shader.cpp, BlackSaber)
 #ifdef REND2_RENDMD
 	int			aaaKind;				// r_aaa: 1 the plasma in the generator columns, 2 their glass, 3 the light strips down the pit
 	int			aaaLast;				// its last stage
@@ -4265,7 +4266,7 @@ struct RenderState
 	bool glowStage; // the shader stage is a "glow" stage (writes its colour to the glow attachment, 2026-12-03)
 	bool noGlowWrite; // the draw leaves the glow attachment alone (additive weather, 2026-12-21)
 #ifdef REND2_RENDMD
-	int bladeLayer; // 0 the draw is not on the layer of the flat sabers, 1 a saber, 2 smoke and the like in front of one
+	int bladeLayer; // 0 the draw is not on the layer of the flat sabers, 1 a saber, 2 smoke and the like in front of one, 3 the Darksaber's black blade
 	uint32_t growSeq; // effect pictures that multiply the view: odd = the picture, the even number after it = its limit at white
 #endif /* REND2_RENDMD */
 };

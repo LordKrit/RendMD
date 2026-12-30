@@ -1110,7 +1110,7 @@ void main()
 {
 	vec4 color  = texture(u_DiffuseMap, var_DiffuseTex);
 #ifdef REND2_RENDMD
-	if (u_EnableTextures.x < -101.5)	// a saber picture is added up as it was painted, not in linear light
+	if (u_EnableTextures.x < -101.5 && u_EnableTextures.x != -110.0)	// a saber picture is added up as it was painted, not in linear light
 		color.rgb = mix(12.92 * color.rgb, 1.055 * pow(max(color.rgb, vec3(0.0)), vec3(0.4166666)) - 0.055, greaterThanEqual(color.rgb, vec3(0.0031308)));
 #endif /* REND2_RENDMD */
 	color *= var_Color;
@@ -1233,6 +1233,11 @@ void main()
 		out_Blade = color;
 		out_Glow = mod(kind + 0.5, 2.0) >= 1.0 ? color : vec4(0.0);
 		out_Color = vec4(0.0);
+		if (kind > 9.5)
+		{	// the Darksaber's blade: black in the scene, its white edge on the finished picture
+			out_Glow = vec4(0.0, 0.0, 0.0, color.a);
+			out_Color = vec4(0.0, 0.0, 0.0, color.a);
+		}
 	}
 #endif /* REND2_RENDMD */
 	if (u_SsrNoReflect < 0.0)

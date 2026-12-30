@@ -21,6 +21,7 @@ Path tracer on the bsp's own light pages: direct light, four bounces, final gath
 ## What makes it fast
 Measured with `r_speeds 100` (time of each pass) and `r_speeds 1` (draws), before and after each step, and the pictures compared pixel by pixel.
 - **Maps with baked light draw no sun shadow maps.** Walls and floors ignored them already; three passes over the whole map were drawn for nothing. They only made people and models in rooms half as bright.
+- **Darksaber:** its glow goes behind the blade and stays out of the bloom, the blade covers it and writes depth. Where the blade is black is kept in the alpha of `tr.bladeImage`; the last picture step takes haze, bloom and the lift of the film curve off there. The solid one (`rmd_3dSabers 1`, `fsDark`) has the outline of the game's own picture.
 - **Saber shadows:** a side of a blade's shadow cube that has no part in what the camera sees is not drawn. Off on maps with mirrors or portals.
 - **Haze:** the half size light in the air carries its distance in alpha, so the way up to full size reads one picture instead of two, 25 times per pixel.
 - **Smoothing and the copy for the reflections are one pass** with two targets.

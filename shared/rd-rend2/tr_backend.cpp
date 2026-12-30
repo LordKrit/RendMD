@@ -1191,7 +1191,7 @@ static void RB_SetRenderState(const RenderState& renderState)
 	if (tr.bladeImage && glState.currentFBO && glState.currentFBO == tr.renderFbo)
 	{
 		const GLboolean write = renderState.bladeLayer && !backEnd.depthFill && !(renderState.stateBits & (GLS_COLORMASK_BITS | GLS_COLORMASK_BUF1)) ? GL_TRUE : GL_FALSE;
-		qglColorMaski(3, write, write, write, write);
+		qglColorMaski(3, write, write, write, renderState.bladeLayer == 3 ? write : GL_FALSE);	// alpha: where the black blade of the Darksaber is
 	}
 #endif /* REND2_RENDMD */
 	GL_DepthRange(

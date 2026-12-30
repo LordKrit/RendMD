@@ -4150,6 +4150,48 @@ static void VertexLightingCollapse(void) {
 	}
 }
 
+// The Darksaber is a black picture with a white edge (.../black_line, sabers_ot/ot_saberBlackCore, SFX_Sabers/saber_blade_black) and
+// a white glow (sabers/black_glow). The glow has to lie behind the blade. Here it was drawn in any order (both sort as SS_BLEND0, what
+// decides then is the address of the program), and it came a second time with the glow of the whole picture (r_dynamicGlow), which
+// spreads over everything: the black blade ended up light grey. So, whatever the shader file says:
+// the glow is added once and does not go into r_dynamicGlow, it is wide enough as painted;
+// the blade covers it (RB_BlackSaberKey) and goes into the depth buffer, so what glows behind the blade does not shine through it.
+static void BlackSaber(void)
+{
+	const char* n = shader.name;
+	const char* file = COM_SkipPath(const_cast<char*>(n));
+	shader.blackSaber = 0;
+	if (!stages[0].active || !Q_stristr(n, "saber") || (Q_stricmpn(n, "gfx/effects/", 12) && Q_stricmpn(n, "SFX_Sabers/", 11)))
+		return;
+	if (!Q_stristr(file, "black") || Q_stristr(file, "blur") || Q_stristr(file, "trail") || Q_stristr(file, "flare") || Q_stristr(file, "ignite") || Q_stristr(file, "end"))
+		return;
+	if (Q_stristr(file, "glow"))
+	{
+		shader.blackSaber = 1;
+		shader.sort = SS_BLEND0;
+		for (int i = 0; i < MAX_SHADER_STAGES && stages[i].active; i++)
+		{
+			stages[i].glow = qfalse;
+			if ((stages[i].stateBits & GLS_SRCBLEND_BITS) == GLS_SRCBLEND_DST_ALPHA)	// the picture has no alpha of its own here
+				stages[i].stateBits = (stages[i].stateBits & ~GLS_SRCBLEND_BITS) | GLS_SRCBLEND_ONE;
+		}
+		return;
+	}
+	if (!Q_stristr(file, "line") && !Q_stristr(file, "core") && !Q_stristr(file, "blade"))
+		return;
+	if ((stages[0].stateBits & (GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS)) != (GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA))
+		return;
+	int last = 0;
+	while (last + 1 < MAX_SHADER_STAGES && stages[last + 1].active) last++;
+	if (last + 1 >= MAX_SHADER_STAGES) return;
+	shader.blackSaber = 2;
+	shader.sort = SS_BLEND0;
+	stages[last + 1] = stages[0];	// the same picture once more, for the depth buffer alone
+	stages[last + 1].glow = qfalse;
+	stages[last + 1].alphaTestType = ALPHA_TEST_GE128;
+	stages[last + 1].stateBits = GLS_DEPTHMASK_TRUE | GLS_COLORMASK_BITS;
+}
+
 /*
 =========================
 FinishShader
@@ -4208,6 +4250,7 @@ static shader_t* FinishShader(void)
 	qboolean hasLightmapStage = qfalse;
 
 	R_LightCrateStages();
+	BlackSaber();
 
 	//
 	// set sky stuff appropriate
@@ -4230,7 +4273,7 @@ static shader_t* FinishShader(void)
 	shader.aaaKind = R_AAA_ShaderKind(shader.name);
 	// the blades, glows, trails and flares of a saber. Not its marks on walls and floors or the cut surfaces, they stay in the scene.
 	// Movie Duels keeps the pictures of one style outside gfx/effects/
-	shader.aaaBlade = !shader.aaaKind && (!Q_stricmpn(shader.name, "SFX_Sabers/", 11)
+	shader.aaaBlade = !shader.aaaKind && (shader.blackSaber || !Q_stricmpn(shader.name, "SFX_Sabers/", 11)
 		|| (!Q_stricmpn(shader.name, "gfx/effects/", 12) && Q_stristr(shader.name, "saber")
 			&& !Q_stristr(shader.name, "saberDamage") && !Q_stristr(shader.name, "saberslice")));
 #endif /* REND2_RENDMD */

@@ -11,6 +11,7 @@
 | Light in a colour nobody ordered | A glowing texture. Look for it in the `emits` list, skip it or change the zone's `lamp` |
 | Floors look wet | Roughness up: `materials`, kind `polished` in place of `lacquer`, or own `rough` |
 | Ripples on floors and metal | A painted reflection stage: `drop` |
+| The Darksaber is white or grey | A DLL from before 30 Dec 2026. Its glow was drawn over the blade and spread over it again with the glow of the whole picture. `BlackSaber` (`tr_shader.cpp`) finds its shaders by name (`black_glow`, `black_line`, `ot_saberBlackCore`, `saber_blade_black`), whatever blend their file asks for. Own blade pictures need `black` and one of `line`, `core`, `blade` in the name |
 | A bright square on the floor under a saber | A DLL from before 25 Dec 2026, afternoon: the floor shaded itself in the side faces of the blade's shadow map. Fixed in `AAABladeShadow` (`lightall.glsl`) |
 | A surface stays without its material | The name is too long: the game cuts names at 63 letters, `rendmd/<folder>/textures/..._rmo` included. `materials.py` says so; use a shorter folder with `materials` |
 | Characters too dark or bright | `rmd_characterLight`. The `volume` box must reach where they stand |
