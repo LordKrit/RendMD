@@ -304,6 +304,7 @@ void main()
 	// strong colours keep their hue, and burn out to white like on film
 	float top = max(c.r, max(c.g, c.b)), sat = 1.0 - min(c.r, min(c.g, c.b)) / max(top, 1e-6); vec3 film = Aces(c * 1.5), pure = mix(c / max(top, 1e-6), vec3(1.0), smoothstep(1.6, 11.0, top) * 0.96) * Aces(vec3(top * 1.5)).g;
 	c = mix(film, pure, smoothstep(0.70, 0.97, sat) * 0.85); c = mix(12.92 * c, 1.055 * pow(c, vec3(0.4166666)) - 0.055, greaterThanEqual(c, vec3(0.0031308)));
+	if (p4.w > 0.5) c *= 1.0 - clamp(textureLod(t5, uv, 0.0).a, 0.0, 1.0) * (1.0 - smoothstep(0.12, 0.60, max(c.r, max(c.g, c.b))));	// the black of the Darksaber stays black
 	if (p1.w > 0.0)
 	{	// silver: coarser than a pixel, strongest in the middle tones
 		float s = fract(p4.z * 7.13) * 91.0, sz = float(textureSize(t0, 0).y) / 1080.0; vec2 g = gl_FragCoord.xy / max(sz, 0.5); float q = Luma(c), a = 0.6 * Grain(g * 0.72, s) + 0.4 * Grain(g * 0.31, s + 31.0);

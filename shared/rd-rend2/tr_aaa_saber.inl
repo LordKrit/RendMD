@@ -96,6 +96,8 @@ bool R_AAA_SaberPicture(const shader_t* sh) { return SaberPicture(sh) || Q_stris
 bool R_AAA_HidePoly(const srfPoly_t* poly, const shader_t* sh)
 {
 	if (poly->numVerts < 3) return true;
+	// the black fan of a Darksaber is drawn here for every kind of blade, the game's own picture of it lags behind
+	if (s_active && !(tr.refdef.rdflags & RDF_NOWORLDMODEL) && Q_stristr(sh->name, "saber") && Q_stristr(COM_SkipPath(const_cast<char*>(sh->name)), "black") && (Q_stristr(sh->name, "Blur") || Q_stristr(sh->name, "trail"))) return true;
 	return V(V_SABERTRAIL) <= 0.0f && s_active && V(V_SABER3D) > 0.0f && !(tr.refdef.rdflags & RDF_NOWORLDMODEL) && (Q_stristr(sh->name, "SFX_Sabers/saber_trail") || Q_stristr(sh->name, "effects/sabers/saber_trail") || Q_stristr(sh->name, "TFASabers/trail") || (Q_stristr(sh->name, "effects/sabers") && Q_stristr(sh->name, "Blur")));
 }
 
@@ -315,6 +317,101 @@ static bool WithEye(const float when, const vec3_t base, const vec3_t dir, vec3_
 	return false;
 }
 
+// the same blade in the frames before: where it was when the shutter opened, how it is turned
+static int Follow(blade_t& b, const shader_t* sh, const trRefdef_t* rd)
+{
+	const int now = rd->time, frame = backEndData->realFrameNumber;
+	// the same blade in the frames before
+	int best = -1; float bestD = 110.0f;
+	for (int t = 0; t < 16; t++)
+	{
+		const bladeTrack_t& k = s_track[t];
+		if (!k.n || k.seen >= frame || k.seen < frame - 3 || k.sh != sh) continue;
+		const float d = Distance(k.h[0].base, b.base) + 0.35f * b.len * Distance(k.h[0].dir, b.dir) + 40.0f * Distance(k.color, b.color);
+		if (d < bestD) { bestD = d; best = t; }
+	}
+	if (best < 0)
+	{
+		for (int t = 0; t < 16; t++) if (best < 0 || s_track[t].seen < s_track[best].seen) best = t;
+		memset(&s_track[best], 0, sizeof(bladeTrack_t));
+		s_track[best].radius = b.radius;
+	}
+	bladeTrack_t& k = s_track[best];
+	k.seen = frame; k.sh = sh; VectorCopy(b.color, k.color);
+	if (k.n && now < k.h[0].time) k.n = 0;	// a new game
+	if (!k.n || now > k.h[0].time)
+	{
+		for (int j = BLADE_PAST - 1; j > 0; j--) k.h[j] = k.h[j - 1];
+		k.h[0].time = now; VectorCopy(b.base, k.h[0].base); VectorCopy(b.dir, k.h[0].dir); k.h[0].len = b.len;
+		if (k.n < BLADE_PAST) k.n++;
+		k.radius += (b.radius - k.radius) * 0.15f;	// the game jitters the thickness every frame
+	}
+	b.radius = k.radius;
+	b.track = best;
+
+	// where it was when the shutter opened (film: 1/48 s)
+	const int pick = static_cast<int>(V(V_SABERSTROKE));	// rmd_saberStroke (2026-12-29, RendMD): his strokes behind any blade
+	b.stroke = !s_zinney[0] || b.dark ? 0 : pick == 1 ? 2 : pick == 2 ? 1 : b.st->zinney == 3 ? 1 : b.st->zinney == 1 ? 2 : b.st->zinney ? 3 : 0;
+	const float shutter = (b.stroke ? 62.0f : FilmBladeShutter()) * Com_Clamp(0.0f, 4.0f, V(V_SABERBLUR)), when = now - shutter;
+	b.swept = false;
+	VectorCopy(b.base, b.wasBase); VectorCopy(b.dir, b.wasDir);
+	for (int j = 1; j < k.n && shutter > 0.0f; j++)
+	{
+		if (k.h[j - 1].time - k.h[j].time > 120) break;
+		const float f = Com_Clamp(0.0f, 1.0f, (k.h[j - 1].time - when) / Q_max(1, k.h[j - 1].time - k.h[j].time));
+		for (int a = 0; a < 3; a++)
+		{
+			b.wasBase[a] = k.h[j - 1].base[a] + (k.h[j].base[a] - k.h[j - 1].base[a]) * f;
+			b.wasDir[a] = k.h[j - 1].dir[a] + (k.h[j].dir[a] - k.h[j - 1].dir[a]) * f;
+		}
+		VectorNormalize(b.wasDir);
+		b.swept = true;
+		if (k.h[j].time <= when) break;
+	}
+	vec3_t eyeBase, eyeDir;
+	if (b.swept && WithEye(when, b.wasBase, b.wasDir, eyeBase, eyeDir)
+		&& Distance(eyeBase, b.base) + b.len * Distance(eyeDir, b.dir) < Distance(b.wasBase, b.base) + b.len * Distance(b.wasDir, b.dir))
+	{
+		VectorCopy(eyeBase, b.wasBase); VectorCopy(eyeDir, b.wasDir);
+	}
+	if (Distance(b.wasBase, b.base) + b.len * Distance(b.wasDir, b.dir) < 0.15f || DotProduct(b.wasDir, b.dir) < (b.stroke ? -0.8f : -0.2f))
+		b.swept = false;
+
+	{	// the game does not say how a blade is turned: its edge leads the swing, and stays that way when it rests
+		vec3_t want, tip, old; VectorMA(b.base, b.len * 0.7f, b.dir, tip); VectorMA(b.wasBase, b.len * 0.7f, b.wasDir, old); VectorSubtract(tip, old, want);
+		VectorMA(want, -DotProduct(want, b.dir), b.dir, want);
+		const float sp = VectorNormalize(want);
+		if (VectorLength(k.edge) < 0.5f) { vec3_t eye; VectorSubtract(rd->vieworg, b.base, eye); CrossProduct(b.dir, eye, k.edge); VectorNormalize(k.edge); if (k.edge[2] > 0.0f) VectorScale(k.edge, -1.0f, k.edge); }
+		if (sp > 2.0f) for (int a = 0; a < 3; a++) k.edge[a] += ((DotProduct(want, k.edge) < 0.0f ? -want[a] : want[a]) - k.edge[a]) * Q_min(0.35f, sp * 0.03f);
+		VectorMA(k.edge, -DotProduct(k.edge, b.dir), b.dir, k.edge);
+		if (VectorNormalize(k.edge) < 0.05f) { VectorSet(k.edge, b.dir[1], -b.dir[0], 0.01f); VectorNormalize(k.edge); }
+		VectorCopy(k.edge, b.edge);
+	}
+	return best;
+}
+
+// the Darksaber as the game paints it (rmd_3dSabers 0): only its swing is ours
+static blade_t s_flatDark[4]; static int s_flatDarks;
+static void FlatDarks(const trRefdef_t* rd)
+{
+	const shader_t* lastCore = nullptr; float lastRadius = -1.0f;
+	for (int i = 0; i < rd->num_entities && s_flatDarks < 4; i++)
+	{
+		const refEntity_t& e = rd->entities[i].e;
+		if (e.reType != RT_LINE || (e.renderfx & RF_THIRD_PERSON)) continue;
+		const shader_t* sh = R_GetShaderByHandle(e.customShader);
+		if (!CoreShader(sh) || !Q_stristr(COM_SkipPath(const_cast<char*>(sh->name)), "black")) continue;
+		if (sh == lastCore && e.radius == lastRadius) continue;	// the second blade of the film styles
+		lastCore = sh; lastRadius = e.radius;
+		blade_t& b = s_flatDark[s_flatDarks]; memset(&b, 0, sizeof(b));
+		VectorSubtract(e.origin, e.oldorigin, b.dir); b.len = VectorNormalize(b.dir); VectorCopy(e.oldorigin, b.base);
+		if (b.len < 4.0f) continue;
+		b.st = &s_styles[0]; b.dark = true; b.nearHack = (e.renderfx & RF_DEPTHHACK) != 0; b.glow = b.power = 1.0f; b.radius = Com_Clamp(0.12f, 3.0f, e.radius); VectorSet(b.color, 0.75f, 0.85f, 1.0f);
+		Follow(b, sh, rd);
+		if (b.swept) s_flatDarks++;
+	}
+}
+
 // front end, once the scene's things are known: find the blades
 void R_AAA_Sabers(trRefdef_t* rd)
 {
@@ -322,11 +419,12 @@ void R_AAA_Sabers(trRefdef_t* rd)
 	if (rd->rdflags & RDF_NOWORLDMODEL) return;
 	if (s_cubemapPass) { s_blades = 0; return; }
 	if (rd->rdflags & RDF_SKYBOXPORTAL) return;
-	s_blades = 0;
-	if (!s_active || V(V_SABER3D) <= 0.0f) return;
-
+	s_blades = s_flatDarks = 0;
+	if (!s_active) return;
 	RememberEye(rd);
-	const int now = rd->time, frame = backEndData->realFrameNumber;
+	if (V(V_SABER3D) <= 0.0f) { FlatDarks(rd); return; }
+
+	const int now = rd->time;
 	const int force = static_cast<int>(V(V_SABERSTYLE));
 	const trRefEntity_t* glow = nullptr;
 	vec3_t lastEnds[2] = {}; float lastRadius = -1.0f; const shader_t* lastCore = nullptr;
@@ -397,72 +495,7 @@ void R_AAA_Sabers(trRefdef_t* rd)
 		if (b.st->cel && !b.dark) CelHue(b.color);
 		if (b.dark) b.radius = Com_Clamp(0.12f, 3.0f, e.radius) * Com_Clamp(0.1f, 4.0f, V(V_SABERWIDTH));	// a flat blade: as wide as the game's picture of it
 
-		// the same blade in the frames before
-		int best = -1; float bestD = 110.0f;
-		for (int t = 0; t < 16; t++)
-		{
-			const bladeTrack_t& k = s_track[t];
-			if (!k.n || k.seen >= frame || k.seen < frame - 3 || k.sh != sh) continue;
-			const float d = Distance(k.h[0].base, b.base) + 0.35f * b.len * Distance(k.h[0].dir, b.dir) + 40.0f * Distance(k.color, b.color);
-			if (d < bestD) { bestD = d; best = t; }
-		}
-		if (best < 0)
-		{
-			for (int t = 0; t < 16; t++) if (best < 0 || s_track[t].seen < s_track[best].seen) best = t;
-			memset(&s_track[best], 0, sizeof(bladeTrack_t));
-			s_track[best].radius = b.radius;
-		}
-		bladeTrack_t& k = s_track[best];
-		k.seen = frame; k.sh = sh; VectorCopy(b.color, k.color);
-		if (k.n && now < k.h[0].time) k.n = 0;	// a new game
-		if (!k.n || now > k.h[0].time)
-		{
-			for (int j = BLADE_PAST - 1; j > 0; j--) k.h[j] = k.h[j - 1];
-			k.h[0].time = now; VectorCopy(b.base, k.h[0].base); VectorCopy(b.dir, k.h[0].dir); k.h[0].len = b.len;
-			if (k.n < BLADE_PAST) k.n++;
-			k.radius += (b.radius - k.radius) * 0.15f;	// the game jitters the thickness every frame
-		}
-		b.radius = k.radius;
-		b.track = best;
-
-		// where it was when the shutter opened (film: 1/48 s)
-		const int pick = static_cast<int>(V(V_SABERSTROKE));	// rmd_saberStroke (2026-12-29, RendMD): his strokes behind any blade
-		b.stroke = !s_zinney[0] || b.dark ? 0 : pick == 1 ? 2 : pick == 2 ? 1 : b.st->zinney == 3 ? 1 : b.st->zinney == 1 ? 2 : b.st->zinney ? 3 : 0;
-		const float shutter = (b.stroke ? 62.0f : FilmBladeShutter()) * Com_Clamp(0.0f, 4.0f, V(V_SABERBLUR)), when = now - shutter;
-		b.swept = false;
-		VectorCopy(b.base, b.wasBase); VectorCopy(b.dir, b.wasDir);
-		for (int j = 1; j < k.n && shutter > 0.0f; j++)
-		{
-			if (k.h[j - 1].time - k.h[j].time > 120) break;
-			const float f = Com_Clamp(0.0f, 1.0f, (k.h[j - 1].time - when) / Q_max(1, k.h[j - 1].time - k.h[j].time));
-			for (int a = 0; a < 3; a++)
-			{
-				b.wasBase[a] = k.h[j - 1].base[a] + (k.h[j].base[a] - k.h[j - 1].base[a]) * f;
-				b.wasDir[a] = k.h[j - 1].dir[a] + (k.h[j].dir[a] - k.h[j - 1].dir[a]) * f;
-			}
-			VectorNormalize(b.wasDir);
-			b.swept = true;
-			if (k.h[j].time <= when) break;
-		}
-		vec3_t eyeBase, eyeDir;
-		if (b.swept && WithEye(when, b.wasBase, b.wasDir, eyeBase, eyeDir)
-			&& Distance(eyeBase, b.base) + b.len * Distance(eyeDir, b.dir) < Distance(b.wasBase, b.base) + b.len * Distance(b.wasDir, b.dir))
-		{
-			VectorCopy(eyeBase, b.wasBase); VectorCopy(eyeDir, b.wasDir);
-		}
-		if (Distance(b.wasBase, b.base) + b.len * Distance(b.wasDir, b.dir) < 0.15f || DotProduct(b.wasDir, b.dir) < (b.stroke ? -0.8f : -0.2f))
-			b.swept = false;
-
-		{	// the game does not say how a blade is turned: its edge leads the swing, and stays that way when it rests
-			vec3_t want, tip, old; VectorMA(b.base, b.len * 0.7f, b.dir, tip); VectorMA(b.wasBase, b.len * 0.7f, b.wasDir, old); VectorSubtract(tip, old, want);
-			VectorMA(want, -DotProduct(want, b.dir), b.dir, want);
-			const float sp = VectorNormalize(want);
-			if (VectorLength(k.edge) < 0.5f) { vec3_t eye; VectorSubtract(rd->vieworg, b.base, eye); CrossProduct(b.dir, eye, k.edge); VectorNormalize(k.edge); if (k.edge[2] > 0.0f) VectorScale(k.edge, -1.0f, k.edge); }
-			if (sp > 2.0f) for (int a = 0; a < 3; a++) k.edge[a] += ((DotProduct(want, k.edge) < 0.0f ? -want[a] : want[a]) - k.edge[a]) * Q_min(0.35f, sp * 0.03f);
-			VectorMA(k.edge, -DotProduct(k.edge, b.dir), b.dir, k.edge);
-			if (VectorNormalize(k.edge) < 0.05f) { VectorSet(k.edge, b.dir[1], -b.dir[0], 0.01f); VectorNormalize(k.edge); }
-			VectorCopy(k.edge, b.edge);
-		}
+		const int best = Follow(b, sh, rd);
 		const float t = now * 0.001f + best * 3.7f;
 		const float wave = 0.5f * sinf(t * 71.0f) + 0.3f * sinf(t * 113.0f + 1.0f) + 0.2f * sinf(t * 173.0f + 2.0f);
 		b.power = 1.0f + b.st->flicker * wave;
@@ -845,6 +878,14 @@ float March(vec3 b, vec3 dir, vec3 rd, out vec3 P, out float T)
 	}
 	return best;
 }
+// ray against the axis: s along the blade (not cut at its ends), t along the ray, x signed distance
+void Line(vec3 b, vec3 d, vec3 rd, out float s, out float t, out float x)
+{
+	vec3 w = b - p0.xyz, c = cross(rd, d); float a = dot(rd, d), den = max(dot(c, c), 1e-7);
+	s = (a * dot(w, rd) - dot(w, d)) / den;
+	t = dot(w, rd) + s * a;
+	x = dot(w, c) / sqrt(den);
+}
 void main()
 {
 	vec4 q = m0 * vec4(uv * 2.0 - 1.0, 1.0, 1.0); vec3 rd = normalize(q.xyz / q.w - p0.xyz), P; float T;
@@ -855,13 +896,32 @@ void main()
 	float vein = abs(H2(vec2(s * 4.5 + floor(p6.x * 14.0) * 3.1, P.y * 2.2 / p1.w)) - 0.5);	// fine threads that grow out of the back
 	rim = max(rim, solid * smoothstep(0.07, 0.0, vein) * smoothstep(0.75, 0.2, Back(P.xy) / p1.w) * 0.35);
 	float halo = (0.42 * exp(-max(best, 0.0) / 0.55) + 0.085 / (1.0 + best * best * 0.45) * smoothstep(9.0, 4.0, best)) * (0.85 + 0.3 * a);
-	// a swing leaves only light behind, the blade itself stays solid
-	float trail = 0.0;
+	if (p6.w > 1.5) { solid = rim = halo = 0.0; best = 1e3; }	// the game's own picture is the blade, only the swing is missing
+	// a swing (2026-12-31): all it passed while the shutter was open is black, with one white outline and a white glow around it
 	if (p3.w > 0.5)
 	{
-		const int M = 8; float n = Noise(gl_FragCoord.xy); vec3 X; float t;
-		for (int j = 0; j < M; j++) { float u = (float(j) + n) / float(M), b = March(mix(p3.xyz, p1.xyz, u), normalize(mix(p4.xyz, p2.xyz, u)), rd, X, t); trail += (exp(-max(b, 0.0) / 0.35) * (b < 0.02 ? smoothstep(0.7, 0.1, -Shape(X.xy)) : 1.0)) * u; }
-		trail /= float(M);
+		float W = p1.w, L = p2.w, way = length(p1.xyz + p2.xyz * L - p3.xyz - p4.xyz * L), fan = smoothstep(1.2 * W, 5.0 * W, way);
+		float s0, t0_, x0, s1, t1, x1, u = 1.0; Line(p3.xyz, p4.xyz, rd, s0, t0_, x0); Line(p1.xyz, p2.xyz, rd, s1, t1, x1);
+		u = clamp(x0 / (abs(x0 - x1) < 1e-4 ? 1e-4 : x0 - x1), 0.0, 1.0);
+		float ua = 0.0, ub = 1.0, xa = x0, xb = x1;
+		for (int i = 0; i < 3 && xa * xb < 0.0; i++)
+		{
+			u = clamp(ua + (ub - ua) * xa / (xa - xb), 0.0, 1.0); float si, ti, xi; Line(mix(p3.xyz, p1.xyz, u), normalize(mix(p4.xyz, p2.xyz, u)), rd, si, ti, xi);
+			if (xi * xa > 0.0) { ua = u; xa = xi; } else { ub = u; xb = xi; }
+		}
+		float sf, tf, xf; Line(mix(p3.xyz, p1.xyz, u), normalize(mix(p4.xyz, p2.xyz, u)), rd, sf, tf, xf);
+		vec2 side = vec2(W) + abs(vec2(x0, x1)) * (x0 * x1 < 0.0 ? vec2(1.0) : abs(x1) < abs(x0) ? vec2(1.0, -1.0) : vec2(-1.0, 1.0)), C = vec2(W) + min(vec2(1.6, 0.3) * W, vec2(0.5, 0.2) * way);
+		vec2 q0 = C.x - vec2(side.x, L - sf), q1 = C.y - vec2(side.y, L - sf);
+		float sd = max(min(max(q0.x, q0.y), 0.0) + length(max(q0, 0.0)) - C.x, min(max(q1.x, q1.y), 0.0) + length(max(q1, 0.0)) - C.y); sd = max(sd, -sf);
+		if (tf > 1.0)
+		{
+			float b1 = H1(sf * 0.9 - p6.x * 29.0) * 0.6 + H1(sf * 2.7 + p6.x * 37.0) * 0.4, lw = (0.20 + 0.10 * b1) * W, pf = p0.w * tf;
+			float in_ = clamp(0.5 - sd / max(pf, 0.02), 0.0, 1.0) * fan, edge = sd > 0.0 ? exp(-sd / max((0.16 + 0.10 * b1) * W, pf * 0.6)) : smoothstep(lw + max(pf, 0.02), lw * 0.4, -sd);
+			float deep = fan * smoothstep(0.0, lw, -sd);	// the outline of the blade as it is now is not seen inside
+			if (fan > 0.0 && sd < best) T = tf;
+			rim = max(rim * (1.0 - deep), edge * fan); solid = max(solid, in_);
+			halo = max(halo, fan * (0.95 * exp(-max(sd, 0.0) / (0.95 * W)) + 0.10 / (1.0 + sd * sd * 0.45) * smoothstep(9.0, 4.0, sd)) * (0.85 + 0.3 * b1));
+		}
 	}
 	float vis = 1.0;
 	if (p6.y < 0.5)
@@ -869,8 +929,8 @@ void main()
 		float z = texelFetch(t0, ivec2(gl_FragCoord.xy), 0).r; if (z < 0.3) discard;
 		if (z < 0.999999) { vec4 c = m0 * vec4(uv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0); vis = smoothstep(-0.8, 0.5, length(c.xyz / c.w - p0.xyz) - T); }
 	}
-	vec3 light = vec3(0.94, 0.97, 1.0) * rim * p5.w * 0.8 + vec3(0.72, 0.84, 1.0) * (halo * p6.z + trail * 1.1) * (1.0 - solid);
-	if (p6.w > 0.5) { o = vec4(0.0, 0.0, 0.0, solid * vis); return; }
+	vec3 light = vec3(0.94, 0.97, 1.0) * rim * p5.w * 0.8 + vec3(0.72, 0.84, 1.0) * halo * p6.z * (1.0 - solid);
+	if ((p6.w > 0.5 && p6.w < 1.5) || p6.w > 2.5) { o = vec4(0.0, 0.0, 0.0, solid * vis); return; }
 	o = vec4(light * vis, max(solid, clamp(rim, 0.0, 1.0)) * vis);
 }
 )";

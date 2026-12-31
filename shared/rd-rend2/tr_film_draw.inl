@@ -93,7 +93,7 @@ static void FilmGrade(const GLuint shown, const vec4i_t box, const bool autoExp)
 	}
 	FBO_Bind(nullptr); GL_SetViewportAndScissor(box[0], box[1], box[2], box[3]);
 	const prog_t* p = Use(P_FGRADE); U(p->p[0], stops, autoExp ? s_film.map ? 1.0f : l->autoExp : 0.0f, l->contrast * V(V_CONTRAST) / 1.08f, l->saturation * V(V_SATURATION) / 1.04f); U(p->p[1], l->shadow[0], l->shadow[1], l->shadow[2], l->grain); U(p->p[2], l->light[0], l->light[1], l->light[2], l->vignette);
-	U(p->p[3], l->bloom, l->halation, l->streak * 0.12f, l->fringe); const int pic = s_film.rec ? s_film.frames : backEnd.refdef.time / 42; U(p->p[4], static_cast<float>(s_width) / s_height, s_film.bars->value > 1.05f ? s_film.bars->value : s_film.bars->value > 0.0f ? l->bars > 0.0f ? l->bars : 2.39f : 0.0f, (pic % 5000) * 0.0417f); U(p->p[5], s_film.map ? AdaptMin() : 0.5f, dbg >= 7 ? 1.0f : 0.0f, s_film.rec ? 0.15f : 0.5f, s_film.map ? AdaptMax() : 5.0f);	// lit by the map: as bright as the map was made
-	Tex(0, shown); Tex(1, s_texUp); GL_BindToTMU(autoExp ? tr.calcLevelsImage : tr.fixedLevelsImage, 2); Tex(3, s_texDown); Tex(4, s_film.streak[0]); Draw();
+	U(p->p[3], l->bloom, l->halation, l->streak * 0.12f, l->fringe); const int pic = s_film.rec ? s_film.frames : backEnd.refdef.time / 42; U(p->p[4], static_cast<float>(s_width) / s_height, s_film.bars->value > 1.05f ? s_film.bars->value : s_film.bars->value > 0.0f ? l->bars > 0.0f ? l->bars : 2.39f : 0.0f, (pic % 5000) * 0.0417f, s_darkDrawn ? 1.0f : 0.0f); U(p->p[5], s_film.map ? AdaptMin() : 0.5f, dbg >= 7 ? 1.0f : 0.0f, s_film.rec ? 0.15f : 0.5f, s_film.map ? AdaptMax() : 5.0f);	// lit by the map: as bright as the map was made
+	Tex(0, shown); Tex(1, s_texUp); GL_BindToTMU(autoExp ? tr.calcLevelsImage : tr.fixedLevelsImage, 2); Tex(3, s_texDown); Tex(4, s_film.streak[0]); if (s_darkDrawn) GL_BindToTMU(tr.bladeImage, 5); Draw();
 	if (s_film.rec && s_film.saveNow) FilmSave();
 }

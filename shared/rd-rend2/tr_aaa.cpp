@@ -2849,6 +2849,29 @@ static bool DrawSolid(const float focus, const int cel)
 	}
 	return any;
 }
+// the swings of flat Darksabers. mask: only where they are black, for the last picture step of the film mode
+static void DrawFlatDarks(const GLuint target, const bool mask)
+{
+	if (!s_flatDarks) return;
+	const prog_t* p = Use(P_DARK); if (!p) return;
+	const float* eye = backEnd.viewParms.ori.origin; const float px = 2.0f / (fabsf(backEnd.viewParms.projectionMatrix[5]) * s_height);
+	Target(target, 0, s_width, s_height);
+	GL_State(GLS_DEPTHTEST_DISABLE | GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA);
+	GL_BindToTMU(tr.hdrDepthImage, 0); qglUniformMatrix4fv(p->m0, 1, GL_FALSE, s_curInvVP); U(p->p[0], eye[0], eye[1], eye[2], px);
+	for (int i = 0; i < s_flatDarks; i++)
+	{
+		const blade_t& b = s_flatDark[i]; vec3_t pts[4]; int bx[4];
+		VectorCopy(b.base, pts[0]); VectorMA(b.base, b.len, b.dir, pts[1]); VectorCopy(b.wasBase, pts[2]); VectorMA(b.wasBase, b.len, b.wasDir, pts[3]);
+		if (!ScreenBox(pts, 4, 16.0f, bx)) continue;
+		GL_SetViewportAndScissor(0, 0, s_width, s_height); qglScissor(bx[0], bx[1], bx[2], bx[3]);
+		U(p->p[1], b.base[0], b.base[1], b.base[2], b.radius * 0.70f); U(p->p[2], b.dir[0], b.dir[1], b.dir[2], b.len);
+		U(p->p[3], b.wasBase[0], b.wasBase[1], b.wasBase[2], 1.0f); U(p->p[4], b.wasDir[0], b.wasDir[1], b.wasDir[2]);
+		U(p->p[5], b.edge[0], b.edge[1], b.edge[2], Q_max(0.0f, V(V_SABER))); U(p->p[6], (backEnd.refdef.time % 100000) * 0.001f, b.nearHack ? 1.0f : 0.0f, Q_max(0.0f, V(V_SABERGLOW)), mask ? 3.0f : 2.0f);
+		Draw();
+	}
+	qglScissor(0, 0, s_width, s_height);
+	GL_State(GLS_DEPTHTEST_DISABLE);
+}
 static void DrawBlades(const GLuint target, const float focus)
 {
 	const int embers = V(V_HEAT) > 0.0f ? Q_min(s_scene.embers, 96) : 0;
@@ -3235,6 +3258,19 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 			cel = DrawSolid(V(V_DOF) > 0.0f ? focus : 0.0f, 1);
 			qglScissor(0, 0, s_width, s_height);
 			GL_State(GLS_DEPTHTEST_DISABLE);
+		}
+	}
+
+	if (flat && !film) DrawFlatDarks(tr.bladeImage->texnum, false);
+	if (film && s_flatDarks)
+	{
+		if (shown == cur) { Target(s_work->texnum, 0, s_width, s_height); p = Use(P_COPY); U(p->p[0], 1.0f); GL_BindToTMU(cur, 0); Draw(); shown = s_work; }
+		DrawFlatDarks(shown->texnum, false);
+		if (tr.bladeImage)
+		{
+			const vec4_t none = { 0.0f, 0.0f, 0.0f, 0.0f };
+			Target(tr.bladeImage->texnum, 0, s_width, s_height); qglClearBufferfv(GL_COLOR, 0, none);
+			DrawFlatDarks(tr.bladeImage->texnum, true); s_darkDrawn = true;
 		}
 	}
 
