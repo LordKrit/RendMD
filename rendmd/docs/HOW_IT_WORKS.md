@@ -26,6 +26,9 @@ Measured with `r_speeds 100` (time of each pass) and `r_speeds 1` (draws), befor
 - **Haze:** the half size light in the air carries its distance in alpha, so the way up to full size reads one picture instead of two, 25 times per pixel.
 - **Smoothing and the copy for the reflections are one pass** with two targets.
 - Every render target has a framebuffer of its own, and uniform names are looked up once: both made the driver stop and check in every frame.
+- **What is behind walls is not drawn** (`vis.rmd`, 31 Dec). A map built out of triangles is one single cluster: from the castle gate of Sojourn 2.9 million triangles were drawn, in two passes, and 0.5 million of the whole map can be seen from there in all directions together. `tools/bake_vis.cpp` finds out once what each 3 m cube of the map can see, by lines through the open space (adaptive global visibility sampling, Bittner et al. 2009); the renderer only looks up a bit per surface. Figures of `actors.cfg` that stand still have a bit as well.
+- **Corners are used again:** the triangles of large maps are put in an order in which the card finds most corners still in its cache (Sander et al. 2007), 1.27 corners to work out for a triangle of Sojourn in place of 1.98. Done while the map loads, only for surfaces whose order cannot be seen.
+- **Mist and fog in rooms** look at the noise up to 108 times along a ray. Now at half size, with the way up to full size by depth; dots without a neighbour at their depth are still worked out in full, and nothing is looked up under the mist. The noise is a small 3D picture with the same numbers the shader worked out before.
 - The room loop in the shader runs only on maps with a dimmed room (`dim` other than 1). Rays for reflections stop at roughness 0.545 (they faded out at 0.56).
 
 ## Traps we fell into

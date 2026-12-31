@@ -46,7 +46,9 @@ void		R_AAA_FogColor(vec4_t color);	// the map's fog for the shaders
 float		R_AAA_ToLinear(float v);	// display value -> linear, unchanged when the path is off
 int			R_AAA_ShaderKind(const char* name);	// 1 plasma, 2 its glass, 3 light strip (scene.cfg)
 bool		R_AAA_DropStage(const shaderStage_t* stage, const char* shaderName);
-void		R_AAA_LoadOutdoor();
+void		R_AAA_LoadOutdoor(int surfaces);
+void		R_AAA_MovedCorners(drawVert_t* verts, int count);	// rendmd/<map>/moved.rmd
+bool		R_AAA_Moved(int first, int count);					// one of these corners was moved
 const char* R_AAA_Retex(const char* shader, drawVert_t* v, int count);	// scene.cfg: another shader for a surface of the map
 void		R_AAA_LoadBake();			// rendmd/<map>/light.rmd: lightmaps, vertex light, light volume
 bool		R_AAA_BakeActive();
@@ -80,7 +82,9 @@ int			R_OUT_Beams(vec4_t* to, int room, const vec3_t eye);				// its light shaft
 image_t* R_OUT_Picture(const char* name, imgType_t type, int flags);	// packed .dds of an open world
 int			R_SunMode();	// r_sunlightMode; an open world always has its sun
 void		R_OUT_Load(const char* map);
-void		R_OUT_LoadWorld(const char* map);
+void		R_OUT_LoadWorld(const char* map, int surfaces);
+const byte*	R_OUT_Sight(const viewParms_t* v);			// what is not behind walls (vis.rmd)
+void		R_OUT_Order(glIndex_t* index, int count, int corners);
 void		R_OUT_Actors(const refdef_t* fd);
 void		R_OUT_FreeActors();
 void		R_OUT_Dust(const refdef_t* fd, const trRefEntity_t* ents, int count);

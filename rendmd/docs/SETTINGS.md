@@ -53,6 +53,7 @@ Both looks leave solid 3D blades and saber shadows off, because those cost the m
 | `rmd_dust` | 1 | open worlds: wind, whirlwinds, plumes, 0-2 |
 | `rmd_glare` | 1 | open worlds: the suns dazzle, 0-2 |
 | `rmd_time` | 0 | open worlds: time of day by number (Tatooine: 0 day, 1 sunset, 2 night) |
+| `rmd_vis` | 1 | maps with `vis.rmd`: 0 draws what is behind walls as well, to compare. Not saved |
 | `rmd_lod` | 1 | open worlds: scales the distances where simpler shapes take over, 0.25-4 |
 | `rmd_shadowFar` | 13000 | map. Open worlds: reach of sun shadows |
 | `rmd_roomLights` | 1 | lamps of a room: 0 out, 1 on, between = dimmed. At once, fades in a third of a second. Only on maps with `light_off.rmd`. Not kept, every map starts with 1. `exec lights_off`, `exec lights_on`, `bind <key> "toggle rmd_roomLights"` |

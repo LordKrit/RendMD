@@ -1423,6 +1423,9 @@ static void ParseTriSurf(const world_t* worldData, dsurface_t* ds, drawVert_t* v
 		ri.Printf(PRINT_DEVELOPER, "Trisurf has bad triangles, originally shader %s %d tris %d verts, now %d tris\n", surf->shader->name, numIndexes / 3, numVerts, numIndexes / 3 - badTriangles);
 		cv->numIndexes -= badTriangles * 3;
 	}
+#ifdef REND2_RENDMD
+	if (thin && surf->shader->sort <= SS_OPAQUE) R_OUT_Order(cv->indexes, cv->numIndexes, numVerts);
+#endif /* REND2_RENDMD */
 }
 
 /*
@@ -2610,6 +2613,7 @@ static	void R_LoadSurfaces(world_t* worldData, lump_t* surfs, lump_t* verts, lum
 	}
 
 #ifdef REND2_RENDMD
+	if (worldData == &s_worldData) R_AAA_MovedCorners(dv, verts->filelen / sizeof(*dv));
 	s_big = R_AAA_Own() && !R_OUT_Map() && verts->filelen / sizeof(*dv) > 1200000 && !hdrVertColors;
 #endif /* REND2_RENDMD */
 
@@ -4868,6 +4872,20 @@ world_t* R_LoadBSP(const char* name, int* bspIndex)
 	}
 	R_LoadMarksurfaces(worldData, &header->lumps[LUMP_LEAFSURFACES]);
 	R_LoadNodesAndLeafs(worldData, &header->lumps[LUMP_NODES], &header->lumps[LUMP_LEAFS]);
+#ifdef REND2_RENDMD
+	if (worldData == &s_worldData)
+	{	// a surface that was moved (moved.rmd) must not leave the picture with the box it stood in before
+		const dsurface_t* in = (const dsurface_t*)(fileBase + header->lumps[LUMP_SURFACES].fileofs);
+		for (int l = worldData->numDecisionNodes; l < worldData->numnodes; l++)
+			for (int k = 0; k < worldData->nodes[l].nummarksurfaces; k++)
+			{
+				const int at = worldData->marksurfaces[worldData->nodes[l].firstmarksurface + k];
+				if (!R_AAA_Moved(LittleLong(in[at].firstVert), LittleLong(in[at].numVerts)) || !(worldData->surfaces[at].cullinfo.type & CULLINFO_BOX)) continue;
+				const vec3_t* const b = worldData->surfaces[at].cullinfo.bounds;
+				for (mnode_t* n = worldData->nodes + l; n; n = n->parent) for (int j = 0; j < 3; j++) { n->mins[j] = Q_min(n->mins[j], b[0][j]); n->maxs[j] = Q_max(n->maxs[j], b[1][j]); }
+			}
+	}
+#endif /* REND2_RENDMD */
 	R_LoadSubmodels(worldData, worldIndex, &header->lumps[LUMP_MODELS]);
 	R_LoadVisibility(worldData, &header->lumps[LUMP_VISIBILITY]);
 	R_LoadLightGrid(worldData, &header->lumps[LUMP_LIGHTGRID]);
@@ -4957,7 +4975,7 @@ world_t* R_LoadBSP(const char* name, int* bspIndex)
 	}
 
 #ifdef REND2_RENDMD
-	if (bspIndex == nullptr) R_AAA_LoadOutdoor();
+	if (bspIndex == nullptr) R_AAA_LoadOutdoor(worldData->numsurfaces);
 
 #endif /* REND2_RENDMD */
 	// create static VBOS from the world

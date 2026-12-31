@@ -973,11 +973,16 @@ void R_AddWorldSurfaces(viewParms_t* viewParms, trRefdef_t* refdef) {
 	// now add all the potentially visible surfaces
 	R_RotateForEntity(&tr.worldEntity, &tr.viewParms, &tr.ori);
 
+#ifdef REND2_RENDMD
+	const byte* const sight = R_OUT_Sight(&tr.viewParms);
+#endif /* REND2_RENDMD */
 	for (int i = 0; i < tr.world->numWorldSurfaces; i++)
 	{
 		if (tr.world->surfacesViewCount[i] != tr.viewCount)
 			continue;
 #ifdef REND2_RENDMD
+		if (sight && !(sight[i >> 3] >> (i & 7) & 1))
+			continue;
 		if (R_OUT_Far(i, tr.world->surfaces[i].cullinfo.bounds) || (R_OUT_Map() && (tr.viewParms.flags & VPF_DEPTHSHADOW) && tr.world->surfaces[i].shader->isSky))
 			continue;
 #endif /* REND2_RENDMD */

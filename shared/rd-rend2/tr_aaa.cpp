@@ -92,7 +92,7 @@ image_t* R_AAA_LavaImage() { return s_lava; }
 static image_t* s_zinney[3];		// Zinney's saber outlines and swing strokes
 static int		s_width, s_height;
 static const int MIPS = 7;
-static GLuint	s_texDown, s_texUp, s_texTile, s_texAir, s_texRoom;
+static GLuint	s_texDown, s_texUp, s_texTile, s_texAir, s_texThick, s_texRoom;
 static int		s_history;					// frames of usable history
 static int		s_taaIndex;
 
@@ -995,7 +995,31 @@ static void FreeBake()
 	s_bakeVols.clear();
 }
 
-void R_AAA_LoadOutdoor() { if (s_active || R_OUT_Map()) R_OUT_LoadWorld(s_dataMap); }
+/*
+rendmd/<map>/moved.rmd: small repairs of a map without a new bsp. "RMOV", version 2, how many, then for each the number of a corner, its place, normal and
+place on the picture, and its light (packed as in light.rmd, 0 = as it is). The map is changed as it lies in memory, before its surfaces are made.
+*/
+static std::vector<int> s_moved;	// numbers of the corners, in order
+void R_AAA_MovedCorners(drawVert_t* verts, const int count)
+{
+	s_moved.clear();
+	void* buf = nullptr; const int len = R_AAA_Own() ? ri.FS_ReadFile(va("rendmd/%s/moved.rmd", s_dataMap), &buf) : 0; if (len <= 0 || !buf) return;
+	const int* h = static_cast<const int*>(buf), n = len < 12 ? 0 : h[2];
+	if (n > 0 && !memcmp(h, "RMOV", 4) && h[1] == 2 && n <= (len - 12) / 40)
+		for (int i = 0; i < n; i++)
+		{
+			const int* r = h + 3 + i * 10; const float* f = reinterpret_cast<const float*>(r); if (r[0] < 0 || r[0] >= count) continue;
+			drawVert_t& v = verts[r[0]]; VectorCopy(f + 1, v.xyz); VectorCopy(f + 4, v.normal); VectorCopy2(f + 7, v.st); s_moved.push_back(r[0]);
+			if (!r[9] || !s_bake.on) continue;
+			const auto it = std::lower_bound(s_sorted.begin(), s_sorted.end(), r[0]); const size_t k = it - s_sorted.begin();
+			if (it != s_sorted.end() && s_bake.vertId[k] == r[0]) memcpy(s_bake.vertCol + k, r + 9, 4);
+		}
+	else ri.Printf(PRINT_WARNING, REND_LOOK_NAME ": moved.rmd is damaged\n");
+	ri.FS_FreeFile(buf);
+}
+bool R_AAA_Moved(const int first, const int count) { const auto it = std::lower_bound(s_moved.begin(), s_moved.end(), first); return it != s_moved.end() && *it < first + count; }
+
+void R_AAA_LoadOutdoor(const int surfaces) { if (s_active || R_OUT_Map()) R_OUT_LoadWorld(s_dataMap, surfaces); }
 void R_AAA_LoadBake()
 {
 	FreeBake();
@@ -1142,7 +1166,11 @@ bool R_AAA_BakeVertex(const int vertex, float* rgb)
 	{
 		if (++at >= s_bake.verts) at = 0;
 		if (s_bake.vertId[at] == vertex) { Unpack(s_bake.vertCol[at], rgb); return true; }
-		if (n == 64 && !std::binary_search(s_sorted.begin(), s_sorted.end(), vertex)) return false;
+		if (n != 8) continue;	// another surface: not the next one in the file
+		const auto it = std::lower_bound(s_sorted.begin(), s_sorted.end(), vertex);
+		if (it == s_sorted.end() || *it != vertex) return false;
+		const int there = static_cast<int>(it - s_sorted.begin());	// the file is in order as our bakers write it, then this is the place. It was looked for from here on, 20 seconds of loading for 5 million corners
+		if (s_bake.vertId[there] == vertex) { at = there; Unpack(s_bake.vertCol[at], rgb); return true; }
 	}
 	return false;
 }
@@ -1527,7 +1555,7 @@ static void Target(const GLuint tex, const int level, const int w, const int h, 
 void R_AAA_InitFBOs()
 {
 	// the textures live outside tr.images: drop those of the last map
-	GLuint* old[] = { &s_texDown, &s_texUp, &s_texTile, &s_texAir };
+	GLuint* old[] = { &s_texDown, &s_texUp, &s_texTile, &s_texAir, &s_texThick };
 	for (GLuint* t : old)
 	{
 		if (*t) qglDeleteTextures(1, t);
@@ -1541,6 +1569,7 @@ void R_AAA_InitFBOs()
 	s_texUp = MakeTex(s_width / 2, s_height / 2, MIPS - 1, GL_R11F_G11F_B10F, GL_LINEAR);
 	s_texTile = MakeTex((s_width + 15) / 16, (s_height + 15) / 16, 1, GL_RGBA16F, GL_NEAREST);
 	s_texAir = MakeTex(s_width / 2, s_height / 2, 1, GL_RGBA16F, GL_LINEAR);
+	s_texThick = MakeTex(s_width / 2, s_height / 2, 1, GL_RGBA16F, GL_LINEAR);
 	const float black[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 	for (int i = 0; i < MIPS; i++)
 	{
@@ -1884,20 +1913,97 @@ void main()
 }
 )";
 
+// mist on the ground and fog in rooms: rgb what they add to the picture, a = what they let through. Shared by the half size pass and by the few dots that
+// have no neighbour at their depth there
+#define THICK_GLSL R"(
+uniform vec4 mist, mistc, mistw, dry[16];
+uniform sampler3D v0; uniform vec4 vb[24], vv, vr0, vr1;	// fog in rooms: 4 rows each; how many, seconds; the light volume of this place
+uniform sampler3D v1;	// chance values at whole numbers, 128 each way (NoiseGrid): one lookup in place of eight sums
+float V3(vec3 p) { vec3 i = floor(p), f = p - i; return texture(v1, (i + f * f * (3.0 - 2.0 * f) + 0.5) / 128.0).r; }
+vec4 Thick(vec3 rd, float far_, vec2 at)
+{
+	vec3 C = vec3(0.0); float M = 1.0;
+	// mist on the ground
+	if (mist.z > 0.0)
+	{
+		float top = mist.x + mist.y * 5.0, t0_ = 0.0, t1_ = min(far_, 14000.0);
+		if (p0.z > top) t0_ = rd.z < -1e-4 ? (top - p0.z) / rd.z : 1e9; else if (rd.z > 1e-4) t1_ = min(t1_, (top - p0.z) / rd.z);
+		if (t1_ > t0_)
+		{
+			float j = fract(52.9829189 * fract(dot(at + mistw.w * vec2(5.588, 3.21), vec2(0.06711056, 0.00583715)))), sum = 0.0, was = 0.0;
+			for (int i = 0; i < 14; i++)
+			{
+				float a = (float(i) + j) / 14.0, b = (float(i) + 1.0) / 14.0; a = a * a; b = b * b;
+				vec3 p = p0.xyz + rd * (t0_ + (t1_ - t0_) * a); float w = (t1_ - t0_) * (b - was); was = b;
+				if (p.z < mist.x - 130.0) continue;	// under it
+				bool in_ = false; for (int k = 0; k < int(mistw.z); k++) in_ = in_ || all(greaterThan(p, dry[k * 2].xyz)) && all(lessThan(p, dry[k * 2 + 1].xyz));
+				if (in_) continue;
+				vec3 s = vec3(p.xy + mistw.xy, p.z * 1.7 - mistw.x * 0.15);
+				float n = V3(s / 420.0) * 0.6 + V3(s / 150.0 + 7.0) * 0.28 + V3(s / 60.0 + 3.0) * 0.12;
+				sum += w * exp(-max(p.z - mist.x, 0.0) / mist.y) * smoothstep(-130.0, -40.0, p.z - mist.x) * smoothstep(0.26, 0.72, n) * 1.8;
+			}
+			float m = exp(-sum * mist.z); C = mistc.rgb * (1.0 - m); M = m;
+		}
+	}
+	// fog in rooms: lit by the lamps around it
+	for (int i = 0; i < int(vv.x); i++)
+	{
+		vec4 lo = vb[i * 4], hi = vb[i * 4 + 1], c = vb[i * 4 + 2]; float fl = vb[i * 4 + 3].x;
+		vec3 iv = 1.0 / (rd + vec3(lessThan(abs(rd), vec3(1e-6))) * 1e-6), a = (lo.xyz - p0.xyz) * iv, b = (hi.xyz - p0.xyz) * iv, n = min(a, b), f = max(a, b);
+		float s0_ = max(max(n.x, n.y), max(n.z, 0.0)), s1_ = min(min(f.x, f.y), min(f.z, min(far_, 9000.0)));
+		if (s1_ <= s0_) continue;
+		float j = fract(52.9829189 * fract(dot(at + mistw.w * vec2(5.588, 3.21), vec2(0.06711056, 0.00583715)))), was = 0.0, Tr = 1.0; vec3 sum = vec3(0.0);
+		for (int k = 0; k < 18; k++)
+		{
+			float u = (float(k) + j) / 18.0, e = (float(k) + 1.0) / 18.0; u *= u; e *= e;
+			vec3 p = p0.xyz + rd * (s0_ + (s1_ - s0_) * u); float w = (s1_ - s0_) * (e - was); was = e;
+			vec3 z = vec3(p.xy + vec2(vv.y * 9.0, vv.y * -5.0), p.z * 1.6 - vv.y * 4.0); vec2 ed = min(p.xy - lo.xy, hi.xy - p.xy);
+			float N = V3(z / 260.0) * 0.55 + V3(z / 96.0 + 5.0) * 0.30 + V3(z / 41.0 + 3.0) * 0.15;
+			float D = lo.w * exp(-max(p.z - fl, 0.0) / hi.w) * (0.22 + 1.75 * smoothstep(0.28, 0.74, N)) * smoothstep(0.0, 90.0, min(ed.x, ed.y));
+			vec3 q3 = (p - vr0.xyz) * vr1.xyz, l = all(greaterThan(q3, vec3(-0.02))) && all(lessThan(q3, vec3(1.02))) && vr0.w > 0.5 ? texture(v0, q3).rgb : vec3(0.0);
+			float m = exp(-D * w); sum += (c.rgb + l * c.w) * (Tr * (1.0 - m)); Tr *= m;
+			if (Tr < 0.02) break;
+		}
+		C = C * Tr + sum; M *= Tr;
+	}
+	return vec4(C, M);
+}
+)"
+
+// half size: t0 depth, t1 half size light in the air with the depth it is for (p4.z > 0), p4.xy 1 / screen size
+static const char* const fsThick = THICK_GLSL R"(
+void main()
+{
+	ivec2 ip = ivec2(gl_FragCoord.xy); float d = texelFetch(t0, ip * 2, 0).r; o = vec4(0.0, 0.0, 0.0, 1.0);
+	if (d < 0.3) return;
+	vec4 q = m0 * vec4((vec2(ip * 2) + 0.5) * p4.xy * 2.0 - 1.0, min(d, 0.999999) * 2.0 - 1.0, 1.0); vec3 v = q.xyz / q.w - p0.xyz; float l = length(v);
+	o = Thick(v / max(l, 1e-3), l, gl_FragCoord.xy);
+}
+)";
+
 // haze: t0 depth, m0 inverse view projection, p0 camera + density, p1 haze colour + height falloff, p2 floor height, number of lights, scatter; lights below
-static const char* const fsFog = R"(
+static GLuint s_texNoise;
+static void NoiseGrid()
+{	// what the shader worked out at every corner of the noise, eight times a sample and up to 180 samples a dot. Repeats after 128 corners: 7 km of map and more
+	if (s_texNoise) { GL_SelectTexture(7); qglBindTexture(GL_TEXTURE_3D, s_texNoise); return; }
+	std::vector<uint16_t> v(128 * 128 * 128);
+	const auto fract = [](const float a) { return a - floorf(a); };
+	for (int z = 0; z < 128; z++) for (int y = 0; y < 128; y++) for (int x = 0; x < 128; x++)
+	{
+		vec3_t p = { static_cast<float>((x ^ 64) - 64), static_cast<float>((y ^ 64) - 64), static_cast<float>((z ^ 64) - 64) };
+		for (float& a : p) a = fract(a * 0.1031f);
+		const float d = p[0] * (p[2] + 31.32f) + p[1] * (p[1] + 31.32f) + p[2] * (p[0] + 31.32f); for (float& a : p) a += d;
+		v[(z * 128 + y) * 128 + x] = static_cast<uint16_t>(fract((p[0] + p[1]) * p[2]) * 65535.0f + 0.5f);
+	}
+	qglGenTextures(1, &s_texNoise); GL_SelectTexture(7); qglBindTexture(GL_TEXTURE_3D, s_texNoise);
+	qglTexImage3D(GL_TEXTURE_3D, 0, GL_R16, 128, 128, 128, 0, GL_RED, GL_UNSIGNED_SHORT, v.data());
+	qglTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); qglTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); qglTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAX_LEVEL, 0);
+	for (const GLenum e : { GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T, GL_TEXTURE_WRAP_R }) qglTexParameteri(GL_TEXTURE_3D, e, GL_REPEAT);
+}
+static const char* const fsFog = THICK_GLSL R"(
 uniform vec4 lp[16];
 uniform vec4 lc[16];
 uniform vec4 lq[16];
-uniform vec4 mist, mistc, mistw, dry[16];
-uniform sampler3D v0; uniform vec4 vb[24], vv, vr0, vr1;	// fog in rooms: 4 rows each; how many, seconds; the light volume of this place
-float H3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
-float V3(vec3 p)
-{
-	vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(mix(H3(i), H3(i + vec3(1, 0, 0)), f.x), mix(H3(i + vec3(0, 1, 0)), H3(i + vec3(1, 1, 0)), f.x), f.y),
-		mix(mix(H3(i + vec3(0, 0, 1)), H3(i + vec3(1, 0, 1)), f.x), mix(H3(i + vec3(0, 1, 1)), H3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-}
 void main()
 {
 	float d = texelFetch(t0, ivec2(gl_FragCoord.xy), 0).r;
@@ -1941,47 +2047,17 @@ void main()
 		}
 		L += vec3(0.075, 0.062, 0.135) * (g * p3.x);
 	}
-	// mist on the ground
-	if (mist.z > 0.0)
+	// the two that are marched, from the half size
+	if (vv.z > 0.5)
 	{
-		float top = mist.x + mist.y * 5.0, t0_ = 0.0, t1_ = min(length(v), 14000.0);
-		if (p0.z > top) t0_ = rd.z < -1e-4 ? (top - p0.z) / rd.z : 1e9; else if (rd.z > 1e-4) t1_ = min(t1_, (top - p0.z) / rd.z);
-		if (t1_ > t0_)
+		ivec2 hp = ivec2(gl_FragCoord.xy) / 2, hh = textureSize(t2, 0) - 1; vec4 sum = vec4(0.0); float ws = 0.0, zd = 1.0 / (1.0001 - min(d, 0.999999));
+		for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++)
 		{
-			float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy + mistw.w * vec2(5.588, 3.21), vec2(0.06711056, 0.00583715)))), sum = 0.0, was = 0.0;
-			for (int i = 0; i < 14; i++)
-			{
-				float a = (float(i) + j) / 14.0, b = (float(i) + 1.0) / 14.0; a = a * a; b = b * b;
-				vec3 p = p0.xyz + rd * (t0_ + (t1_ - t0_) * a); float w = (t1_ - t0_) * (b - was); was = b;
-				bool in_ = false; for (int k = 0; k < int(mistw.z); k++) in_ = in_ || all(greaterThan(p, dry[k * 2].xyz)) && all(lessThan(p, dry[k * 2 + 1].xyz));
-				if (in_) continue;
-				vec3 s = vec3(p.xy + mistw.xy, p.z * 1.7 - mistw.x * 0.15);
-				float n = V3(s / 420.0) * 0.6 + V3(s / 150.0 + 7.0) * 0.28 + V3(s / 60.0 + 3.0) * 0.12;
-				sum += w * exp(-max(p.z - mist.x, 0.0) / mist.y) * smoothstep(-130.0, -40.0, p.z - mist.x) * smoothstep(0.26, 0.72, n) * 1.8;
-			}
-			float m = exp(-sum * mist.z); L = L * m + mistc.rgb * (1.0 - m); T *= m;
+			ivec2 h = clamp(hp + ivec2(x, y), ivec2(0), hh); float z = 1.0 / (1.0001 - min(texelFetch(t0, h * 2, 0).r, 0.999999));
+			float k = exp(-abs(z - zd) / (zd * 0.04) - float(x * x + y * y) * 0.35); sum += texelFetch(t2, h, 0) * k; ws += k;
 		}
-	}
-	// fog in rooms: lit by the lamps around it
-	for (int i = 0; i < int(vv.x); i++)
-	{
-		vec4 lo = vb[i * 4], hi = vb[i * 4 + 1], c = vb[i * 4 + 2]; float fl = vb[i * 4 + 3].x;
-		vec3 iv = 1.0 / (rd + vec3(lessThan(abs(rd), vec3(1e-6))) * 1e-6), a = (lo.xyz - p0.xyz) * iv, b = (hi.xyz - p0.xyz) * iv, n = min(a, b), f = max(a, b);
-		float s0_ = max(max(n.x, n.y), max(n.z, 0.0)), s1_ = min(min(f.x, f.y), min(f.z, min(length(v), 9000.0)));
-		if (s1_ <= s0_) continue;
-		float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy + mistw.w * vec2(5.588, 3.21), vec2(0.06711056, 0.00583715)))), was = 0.0, Tr = 1.0; vec3 sum = vec3(0.0);
-		for (int k = 0; k < 18; k++)
-		{
-			float u = (float(k) + j) / 18.0, e = (float(k) + 1.0) / 18.0; u *= u; e *= e;
-			vec3 p = p0.xyz + rd * (s0_ + (s1_ - s0_) * u); float w = (s1_ - s0_) * (e - was); was = e;
-			vec3 z = vec3(p.xy + vec2(vv.y * 9.0, vv.y * -5.0), p.z * 1.6 - vv.y * 4.0); vec2 ed = min(p.xy - lo.xy, hi.xy - p.xy);
-			float N = V3(z / 260.0) * 0.55 + V3(z / 96.0 + 5.0) * 0.30 + V3(z / 41.0 + 3.0) * 0.15;
-			float D = lo.w * exp(-max(p.z - fl, 0.0) / hi.w) * (0.22 + 1.75 * smoothstep(0.28, 0.74, N)) * smoothstep(0.0, 90.0, min(ed.x, ed.y));
-			vec3 q3 = (p - vr0.xyz) * vr1.xyz, l = all(greaterThan(q3, vec3(-0.02))) && all(lessThan(q3, vec3(1.02))) && vr0.w > 0.5 ? texture(v0, q3).rgb : vec3(0.0);
-			float m = exp(-D * w); sum += (c.rgb + l * c.w) * (Tr * (1.0 - m)); Tr *= m;
-			if (Tr < 0.02) break;
-		}
-		L = L * Tr + sum; T *= Tr;
+		sum = ws > 0.3 ? sum / ws : Thick(rd, max(length(v), 1e-3), gl_FragCoord.xy);
+		L = L * sum.a + sum.rgb; T *= sum.a;
 	}
 	o = vec4(L, T);
 }
@@ -2269,11 +2345,11 @@ static const char* const fsBlade = "void main() { vec3 b = min(textureLod(t0, uv
 static const char* const fsShowMotion = "void main() { o = vec4(abs(texture(t0, uv).rg) * 40.0, 0.0, 1.0); }\n";
 
 struct prog_t { const char* name; const char* const* text; GLuint id; GLint p[11], m0, lp, lc, lb, ms; };
-enum { P_TAA, P_DOWN, P_UP, P_FOG, P_TILE, P_BLUR, P_DOF, P_FINAL, P_COPY, P_MOTION, P_SABER, P_CLASH, P_SPARK, P_AIR, P_DARK, P_OPEN, P_ROOM, P_DUST, P_BLADE, P_COUNT };
+enum { P_TAA, P_DOWN, P_UP, P_FOG, P_TILE, P_BLUR, P_DOF, P_FINAL, P_COPY, P_MOTION, P_SABER, P_CLASH, P_SPARK, P_AIR, P_DARK, P_OPEN, P_ROOM, P_DUST, P_BLADE, P_THICK, P_COUNT };
 static prog_t s_prog[P_COUNT] = {
 	{ "taa", &fsTaa },{ "down", &fsDown },{ "up", &fsUp },{ "fog", &fsFog },{ "tile", &fsTile },
 	{ "blur", &fsBlur },{ "dof", &fsDof },{ "final", &fsFinal },{ "copy", &fsCopy },{ "motion", &fsShowMotion },
-	{ "saber", &fsSaber },{ "clash", &fsClash },{ "spark", &fsSpark },{ "air", &fsAir },{ "dark", &fsDark },{ "open", &fsOpen },{ "room", &fsRoom },{ "dust", &fsDust },{ "blade", &fsBlade }
+	{ "saber", &fsSaber },{ "clash", &fsClash },{ "spark", &fsSpark },{ "air", &fsAir },{ "dark", &fsDark },{ "open", &fsOpen },{ "room", &fsRoom },{ "dust", &fsDust },{ "blade", &fsBlade },{ "thick", &fsThick }
 };
 
 // the GL context goes away: its names mean nothing in the next one
@@ -2391,7 +2467,7 @@ void R_AAA_Shutdown(const bool contextLost)
 		return;
 	for (auto& p : s_prog)
 		p.id = 0;
-	s_texDown = s_texUp = s_texTile = s_texAir = s_texRoom = 0;
+	s_texDown = s_texUp = s_texTile = s_texAir = s_texThick = s_texRoom = s_texNoise = 0;
 	DropTargets(true);
 	s_levelPbo[0] = s_levelPbo[1] = s_levelPbo[2] = 0;
 	FreeBake();	// this DLL may be about to go: another renderer was chosen
@@ -2452,6 +2528,7 @@ static bool LoadPrograms()
 			const GLint t = qglGetUniformLocation(p.id, va("t%d", i));
 			if (t >= 0) qglUniform1i(t, i);
 		}
+		{ const GLint t = qglGetUniformLocation(p.id, "v1"); if (t >= 0) qglUniform1i(t, 7); }
 		const char* const extra[2] = { "v0", "s0" };
 		for (int i = 0; i < 2; i++) { const GLint t = qglGetUniformLocation(p.id, extra[i]); if (t >= 0) qglUniform1i(t, 5 + i); }
 		p.m0 = qglGetUniformLocation(p.id, "m0");
@@ -2581,6 +2658,35 @@ static void DrawHaze(FBO_t* srcFbo)
 		Draw();
 	}
 
+	// mist and room fog: many looks at the noise along the way, so at half the size
+	const bool thick = R_AAA_Own() && fog > 0.0f && (s_scene.vapors || s_scene.mist[2] > 0.0f);
+	const auto thickRows = [&](const prog_t* p, const bool read)
+	{
+		const auto M = [&](const char* name, const float a, const float b, const float c, const float d) { qglUniform4f(Loc(p, name), a, b, c, d); };
+		const float* m = s_scene.mist; const double t = backEnd.refdef.time * 0.001; const float f = 1.0f + s_scene.storm[0] * 0.5f * Flash(t);
+		M("mist", m[0], Q_max(1.0f, m[1]), R_AAA_Own() ? m[2] * fog * 2.5f : 0.0f, 0.0f);
+		M("mistc", m[3] * f, m[4] * f, m[5] * f, 0.0f);
+		M("mistw", static_cast<float>(fmod(-m[6] * t, 1e6)), static_cast<float>(fmod(-m[7] * t, 1e6)), static_cast<float>(s_scene.drys), V(V_TAA) ? static_cast<float>(backEndData->realFrameNumber % 64) : 0.0f);
+		if (s_scene.drys) qglUniform4fv(Loc(p, "dry"), s_scene.drys * 2, s_scene.dry[0]);
+		M("vv", R_AAA_Own() && fog > 0.0f ? static_cast<float>(s_scene.vapors) : 0.0f, static_cast<float>(fmod(t, 36000.0)), read && thick ? 1.0f : 0.0f, 0.0f);
+		if (s_scene.vapors) qglUniform4fv(Loc(p, "vb"), s_scene.vapors * 4, s_scene.vapor[0]);
+		M("vr0", s_bake.org[0] - 0.5f * s_bake.step[0], s_bake.org[1] - 0.5f * s_bake.step[1], s_bake.org[2] - 0.5f * s_bake.step[2], room ? 1.0f : 0.0f);
+		M("vr1", room ? 1.0f / (s_bake.vol[0] * s_bake.step[0]) : 0.0f, room ? 1.0f / (s_bake.vol[1] * s_bake.step[1]) : 0.0f, room ? 1.0f / (s_bake.vol[2] * s_bake.step[2]) : 0.0f, 0.0f);
+		if (thick) NoiseGrid();
+		if (room) { GL_SelectTexture(5); qglBindTexture(GL_TEXTURE_3D, s_texRoom); }
+	};
+	if (thick)
+	{
+		Target(s_texThick, 0, s_width / 2, s_height / 2);
+		const prog_t* a = Use(P_THICK);
+		qglUniformMatrix4fv(a->m0, 1, GL_FALSE, s_curInvVP);
+		U(a->p[0], eye[0], eye[1], eye[2], 0.0f);
+		U(a->p[4], 1.0f / s_width, 1.0f / s_height);
+		thickRows(a, false);
+		GL_BindToTMU(tr.hdrDepthImage, 0);
+		Draw();
+	}
+
 	FBO_Bind(srcFbo);
 	GL_SetViewportAndScissor(0, 0, s_width, s_height);
 	GL_State(GLS_DEPTHTEST_DISABLE | GLS_SRCBLEND_ONE | GLS_DSTBLEND_SRC_ALPHA);
@@ -2614,19 +2720,8 @@ static void DrawHaze(FBO_t* srcFbo)
 		qglUniform4fv(p->lp, n, lp[0]);
 		qglUniform4fv(p->lc, n, lc[0]);
 	}
-	{
-		const auto M = [&](const char* name, const float a, const float b, const float c, const float d) { qglUniform4f(Loc(p, name), a, b, c, d); };
-		const float* m = s_scene.mist; const double t = backEnd.refdef.time * 0.001; const float f = 1.0f + s_scene.storm[0] * 0.5f * Flash(t);
-		M("mist", m[0], Q_max(1.0f, m[1]), R_AAA_Own() ? m[2] * fog * 2.5f : 0.0f, 0.0f);
-		M("mistc", m[3] * f, m[4] * f, m[5] * f, 0.0f);
-		M("mistw", static_cast<float>(fmod(-m[6] * t, 1e6)), static_cast<float>(fmod(-m[7] * t, 1e6)), static_cast<float>(s_scene.drys), V(V_TAA) ? static_cast<float>(backEndData->realFrameNumber % 64) : 0.0f);
-		if (s_scene.drys) qglUniform4fv(Loc(p, "dry"), s_scene.drys * 2, s_scene.dry[0]);
-		M("vv", R_AAA_Own() && fog > 0.0f ? static_cast<float>(s_scene.vapors) : 0.0f, static_cast<float>(fmod(t, 36000.0)), 0.0f, 0.0f);
-		if (s_scene.vapors) qglUniform4fv(Loc(p, "vb"), s_scene.vapors * 4, s_scene.vapor[0]);
-		M("vr0", s_bake.org[0] - 0.5f * s_bake.step[0], s_bake.org[1] - 0.5f * s_bake.step[1], s_bake.org[2] - 0.5f * s_bake.step[2], room ? 1.0f : 0.0f);
-		M("vr1", room ? 1.0f / (s_bake.vol[0] * s_bake.step[0]) : 0.0f, room ? 1.0f / (s_bake.vol[1] * s_bake.step[1]) : 0.0f, room ? 1.0f / (s_bake.vol[2] * s_bake.step[2]) : 0.0f, 0.0f);
-		if (room) { GL_SelectTexture(5); qglBindTexture(GL_TEXTURE_3D, s_texRoom); }
-	}
+	thickRows(p, true);
+	if (thick) Tex(2, s_texThick);
 	GL_BindToTMU(tr.hdrDepthImage, 0);
 	Draw();
 	qglColorMaski(1, GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);

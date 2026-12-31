@@ -38,6 +38,7 @@ static std::vector<room_t> s_rooms;
 static std::vector<std::vector<int>> s_roomGrid; static int s_gridN; static vec3_t s_gridLo; static float s_gridStep;
 struct lamp_t { vec3_t at; float out; vec3_t c; float pad; };
 static std::vector<lamp_t> s_lamps; static std::vector<std::vector<int>> s_lampGrid;	// squares as the rooms'
+static struct { int surfaces, figures, n[3], coarse; float cell; vec3_t lo; std::vector<int> first; std::vector<int> cells, at; std::vector<byte> sets, now; int is; } s_vis;	// what is seen from where: LoadVis
 static std::vector<byte> s_macro; static int s_macroSize;	// sky on the processor, for characters
 
 bool R_OUT() { return s_o.on && R_AAA(); }	// an open world with the RendMD9 look
@@ -320,7 +321,7 @@ void R_OUT_Shutdown(const bool lost)
 	if (!lost && s_tex[0]) qglDeleteTextures(6, s_tex);
 	if (!lost) qglDeleteTextures(6, s_sky);
 	memset(s_tex, 0, sizeof(s_tex)); memset(s_sky, 0, sizeof(s_sky));
-	s_rooms.clear(); s_inside.clear(); s_insideBits.clear(); s_roomGrid.clear(); s_macro.clear(); s_range.clear(); s_lod.clear(); s_lamps.clear(); s_lampGrid.clear();
+	s_rooms.clear(); s_inside.clear(); s_insideBits.clear(); s_roomGrid.clear(); s_macro.clear(); s_range.clear(); s_lod.clear(); s_lamps.clear(); s_lampGrid.clear(); s_vis.sets.clear();
 }
 
 void R_OUT_LoadPlaces(const char* map);
@@ -356,8 +357,106 @@ static void LoadRooms(const char* map)
 	}
 }
 
-void R_OUT_LoadWorld(const char* map)
+/*
+rendmd/<map>/vis.rmd: what can be seen from where, from tools/bake_vis.cpp. A map built out of triangles is one single cluster, all of it was drawn
+through every wall. Space is cut into cubes, each names one of the sets; a set has a bit for every surface and one for every figure of
+actors.cfg. Outside of the cubes, and in cubes that are solid, everything is drawn as before.
+*/
+static cvar_t* rmd_vis;
+static void LoadVis(const char* map, const int surfaces)
 {
+	s_vis.sets.clear(); s_vis.cells.clear(); s_vis.first.clear(); s_vis.is = 0;
+	rmd_vis = RMD_Cvar("rmd_vis", "1", CVAR_TEMP);	// 0: draw what is behind walls as well, to compare
+	void* buf = nullptr; int len = ri.FS_ReadFile(va("rendmd/%s/vis.rmd", map), &buf);
+	if (len > 4 && len < 100 && buf && !memcmp(buf, "use ", 4))
+	{	// versions of one map share it: "use <map>"
+		char other[MAX_QPATH]; Q_strncpyz(other, static_cast<char*>(buf) + 4, Q_min(static_cast<int>(sizeof(other)), len - 3)); other[strcspn(other, " \r\n")] = 0;
+		ri.FS_FreeFile(buf); buf = nullptr; len = ri.FS_ReadFile(va("rendmd/%s/vis.rmd", other), &buf);
+	}
+	if (len <= 0 || !buf) return;
+	const byte* p = static_cast<const byte*>(buf), * const end = p + len; bool bad = false;
+	auto I = [&]() { int v = 0; if (end - p < 4) { bad = true; return 0; } memcpy(&v, p, 4); p += 4; return v; };
+	auto F = [&]() { const int v = I(); float f; memcpy(&f, &v, 4); return f; };
+	const int magic = I(), version = I(); s_vis.surfaces = I(); s_vis.figures = I(); for (int& k : s_vis.n) k = I(); s_vis.coarse = I(); s_vis.cell = F(); for (float& k : s_vis.lo) k = F(); const int sets = I();
+	if (bad || magic != ('R' | 'V' << 8 | 'I' << 16 | 'S' << 24) || version != 2 || s_vis.surfaces != surfaces || s_vis.figures < 0 || s_vis.figures > 65536 || s_vis.coarse < 1 || s_vis.coarse > 16 || !(s_vis.cell > 1.0f) || sets < 1 || sets > (1 << 20)
+		|| s_vis.n[0] < 1 || s_vis.n[1] < 1 || s_vis.n[2] < 1 || s_vis.n[0] > 4096 || s_vis.n[1] > 4096 || s_vis.n[2] > 4096 || static_cast<int64_t>(s_vis.n[0]) * s_vis.n[1] * s_vis.n[2] > (1 << 22))
+	{ ri.Printf(PRINT_WARNING, REND_LOOK_NAME ": vis.rmd is not of this map\n"); ri.FS_FreeFile(buf); return; }
+	const int all = s_vis.n[0] * s_vis.n[1] * s_vis.n[2], fine = s_vis.coarse * s_vis.coarse * s_vis.coarse;
+	s_vis.first.resize(all + 1);
+	for (int i = 0; i < all && !bad; i++)
+	{
+		const int n = I(); s_vis.first[i] = static_cast<int>(s_vis.cells.size()); if (n != 1 && n != fine) { bad = true; break; }
+		for (int k = 0; k < n; k++) { const int v = I(); s_vis.cells.push_back(v >= 0 && v < sets ? v : 0); }
+	}
+	s_vis.first[all] = static_cast<int>(s_vis.cells.size());
+	s_vis.at.assign(1, 0); s_vis.is = 0;	// the sets stay packed, the one of the eye is unpacked when it changes
+	for (int i = 1; i < sets && !bad; i++)
+	{
+		const int n = I(); if (n < 0 || end - p < n) { bad = true; break; }
+		s_vis.at.push_back(static_cast<int>(s_vis.sets.size())); s_vis.sets.insert(s_vis.sets.end(), p, p + n); p += n;
+	}
+	s_vis.at.push_back(static_cast<int>(s_vis.sets.size()));
+	ri.FS_FreeFile(buf);
+	if (bad) { s_vis.sets.clear(); ri.Printf(PRINT_WARNING, REND_LOOK_NAME ": vis.rmd is damaged\n"); return; }
+	ri.Printf(PRINT_ALL, REND_LOOK_NAME ": sight of %d cells in %d sets\n", static_cast<int>(s_vis.cells.size()), sets - 1);
+}
+
+static const byte* VisAt(const vec3_t eye)
+{
+	if (s_vis.sets.empty() || !rmd_vis->integer) return nullptr;
+	int f[3]; for (int i = 0; i < 3; i++) { f[i] = static_cast<int>(floorf((eye[i] - s_vis.lo[i]) / s_vis.cell)); if (f[i] < 0 || f[i] >= s_vis.n[i] * s_vis.coarse) return nullptr; }
+	const int c = s_vis.coarse, m = f[0] / c + s_vis.n[0] * (f[1] / c + s_vis.n[1] * (f[2] / c)), at = s_vis.first[m];
+	const int set = s_vis.cells[s_vis.first[m + 1] - at == 1 ? at : at + f[0] % c + c * (f[1] % c + c * (f[2] % c))];
+	if (!set || set == s_vis.is) return set ? s_vis.now.data() : nullptr;
+	const size_t bytes = (s_vis.surfaces + s_vis.figures + 7) / 8; std::vector<byte>& o = s_vis.now; o.clear();
+	for (const byte* p = s_vis.sets.data() + s_vis.at[set], * const end = s_vis.sets.data() + s_vis.at[set + 1]; p < end;) { if (*p) o.push_back(*p++); else { o.insert(o.end(), end - p > 1 ? p[1] : 1, 0); p += 2; } }
+	o.resize(bytes); s_vis.is = set;
+	return o.data();
+}
+
+const byte* R_OUT_Sight(const viewParms_t* v)
+{	// a bit for every surface that may be seen in this view, null = all. A lamp's shadow map looks out of the lamp; the sun's and the rain's from nowhere
+	return v->isPortal || v->isMirror || (v->flags & (VPF_ORTHOGRAPHIC | VPF_SHADOWCASCADES)) ? nullptr : VisAt(v->ori.origin);
+}
+
+/*
+The triangles of a surface in an order in which the graphics card finds most corners still in its cache (Sander, Nehab and Barczak 2007). Out of the map tools
+they came with two corners to work out for each triangle, now it is about 1.3. Only for surfaces whose order cannot be seen.
+*/
+void R_OUT_Order(glIndex_t* index, const int count, const int corners)
+{
+	const int tris = count / 3; if (tris < 8 || corners < 3) return;
+	static std::vector<int> start, list, live, stamp, dead; static std::vector<char> done; static std::vector<glIndex_t> out;
+	start.assign(corners + 1, 0); live.assign(corners, 0); stamp.assign(corners, 0); done.assign(tris, 0); list.resize(count); dead.clear(); out.clear(); out.reserve(count);
+	for (int i = 0; i < tris * 3; i++) live[index[i]]++;
+	for (int i = 0; i < corners; i++) start[i + 1] = start[i] + live[i];
+	{ std::vector<int> at(start.begin(), start.end() - 1); for (int i = 0; i < tris * 3; i++) list[at[index[i]]++] = i / 3; }
+	const int cache = 20; int time = cache + 1, next = 0, v = 0;
+	while (v < corners && !live[v]) v++;
+	while (v >= 0 && v < corners)
+	{
+		const size_t from = dead.size();
+		for (int k = start[v]; k < start[v + 1]; k++)
+		{
+			const int t = list[k]; if (done[t]) continue; done[t] = 1;
+			for (int j = 0; j < 3; j++) { const glIndex_t c = index[t * 3 + j]; out.push_back(c); dead.push_back(c); live[c]--; if (time - stamp[c] > cache) stamp[c] = time++; }
+		}
+		int best = -1, high = -1;
+		for (size_t k = from; k < dead.size(); k++)
+		{
+			const int c = dead[k]; if (live[c] <= 0) continue;
+			const int p = time - stamp[c] + 2 * live[c] <= cache ? time - stamp[c] : 0; if (p > high) { high = p; best = c; }
+		}
+		while (best < 0 && !dead.empty()) { const int c = dead.back(); dead.pop_back(); if (live[c] > 0) best = c; }
+		while (best < 0 && next < corners) { if (live[next] > 0) best = next; next++; }
+		v = best;
+	}
+	if (out.size() == static_cast<size_t>(tris) * 3) memcpy(index, out.data(), out.size() * sizeof(glIndex_t));
+}
+
+void R_OUT_LoadWorld(const char* map, const int surfaces)
+{
+	LoadVis(map, surfaces);
 	LoadActors(map); LoadRides(map);	// people and ships live on any map that has the files, not only in open worlds
 	if (!s_o.on) return;
 	R_OUT_LoadPlaces(map);
@@ -781,8 +880,10 @@ void R_OUT_Actors(const refdef_t* fd)
 	if ((!R_AAA() && !R_OUT_Map()) || (s_actors.empty() && s_rides.empty()) || (fd->rdflags & (RDF_NOWORLDMODEL | RDF_SKYBOXPORTAL)) || rmd_actors->value <= 0.0f) return;
 	const float see = Com_Clamp(0.1f, 4.0f, rmd_actors->value), t = fd->time * 0.001f;
 	AddRides(fd, see);
+	const byte* const sight = VisAt(fd->vieworg); int number = s_vis.surfaces - 1; const bool same = s_vis.figures == static_cast<int>(s_actors.size());
 	for (actor_t& a : s_actors)
 	{
+		number++; if (sight && same && !(sight[number >> 3] >> (number & 7) & 1) && DistanceSquared(a.at, fd->vieworg) > 900.0f * 900.0f) continue;	// behind walls; near ones may still throw a shadow
 		const cast_t& c = s_cast[a.cast]; vec3_t at; float yaw = a.yaw;
 		if (a.g2 && Distance(a.len > 0.0f ? &a.way[0] : a.at, fd->vieworg) > c.far_ * see + a.len + 1000.0f) FreeActor(a);
 		VectorCopy(a.at, at);

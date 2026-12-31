@@ -7,6 +7,8 @@ All in `rendmd/<map>/` inside a pk3, `<map>` without its folder (`maps/mp/ffa1.b
 | `scene.cfg` | switches the map on | `scene.py` or by hand |
 | `light.rmd` | traced light | `bake` |
 | `light_vol.rmd` | more light volumes, for maps with places far apart, optional | `bake` (`volumes` in the profile), `bake_city` |
+| `moved.rmd` | corners of the map in another place, optional | by script |
+| `vis.rmd` | what can be seen from where, for maps without a vis of their own, optional | `bake_vis` |
 | `light_off.rmd` | the same with the lamps of one room out, optional | `room_lights.py` |
 | `<texture path>_n.jpg` | normal picture, green up as rend2 has it | `materials.py` or yours |
 | `<texture path>_rmo.jpg` | red roughness, green metal, blue cavity | `materials.py` or yours |
@@ -78,6 +80,26 @@ The volume in `light.rmd` lights characters and ships. A map with several places
 | nx x ny x nz x 8 uint32 | cells as in `light.rmd`, x fastest |
 
 A character takes the volume it stands in, the finer one where two overlap, and the nearest one between them. `bake_city.cpp` makes them: `SITES=<file>` names the places (`count`, then `x y z radius`) and the further volumes (`count`, then `corner step cells`); all in map units.
+
+## vis.rmd: what is behind walls
+Little endian. Belongs to one bsp: a map with another number of surfaces ignores it, and a new order of surfaces makes it wrong, so bake it last. Versions of a map that differ in light and sky only can share it.
+
+| bytes | content |
+|---|---|
+| 4 char, int32 | `RVIS`, version 2 |
+| 2 int32 | surfaces of the bsp, figures in `actors.cfg` |
+| 3 int32, int32 | coarse cubes in x, y, z; fine cubes along the side of a coarse one |
+| 4 float | side of a fine cube, lowest corner of the whole |
+| int32 | sets, the first (0) means "everything" and is not in the file |
+| for each coarse cube: int32 n, n int32 | n = 1: one set for all of it, or one for each fine cube, x first |
+| for each set from 1: int32 length, bytes | a bit for each surface, then for each figure. A zero byte is followed by how many there are |
+
+Or the file is only text, `use <map>`: the one of another version of the same map.
+
+`bake_vis <game folder> <map> vis.rmd 108 4 45 4 <lowest corner> <highest corner>` (unpacked `maps`, `shaders`, `rendmd`; 45 = minutes). The box should hold every place a camera gets to; outside of it everything is drawn. Closed surfaces hide what is behind them, seen from their front; leaves, glass, water, blended and moving things hide nothing. Half an hour of lines and an hour of aimed rays on two cores for 41,000 fine cubes and 4 million triangles; the log shows how many new things a line still finds. `rmd_vis 0` in the game shows whether something is missing.
+
+## moved.rmd: small repairs without a new bsp
+Little endian: `RMOV`, int32 version 2, int32 count, then for each corner 40 bytes: int32 number of the bsp vertex, float place x y z, float normal x y z, float place on the picture s t, uint32 light as in `light.rmd` (0 = as it is). The map is changed in memory before its surfaces are made, so a wall can be moved, closed or built out of stones nobody sees. What one walks on is not changed: that is in `maps/<map>.hit` or the brushes.
 
 ## light_off.rmd: a room that can go dark (`rmd_roomLights`)
 Only what differs from `light.rmd`. Little endian.
