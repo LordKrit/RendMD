@@ -97,7 +97,7 @@ static qboolean R_CheckFBO(const FBO_t* fbo)
 FBO_Create
 ============
 */
-static FBO_t* FBO_Create(const char* name, int width, int height)
+FBO_t* FBO_Create(const char* name, int width, int height)
 {
 	FBO_t* fbo = nullptr;
 

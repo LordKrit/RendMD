@@ -54,6 +54,7 @@ layout(std140) uniform Camera
 	vec4 u_AAABladeA[8];
 	vec4 u_AAABladeB[8];
 	vec4 u_Out[6];		// open worlds: on, shadow maps reach, tan of the sun's height; sun; sky; light from the sand; map corner, 1 / size, size; town
+	vec4 u_FilmHouse;	// film mode: how much of the light of rooms and sky stays
 #endif /* REND2_RENDMD */
 };
 
@@ -480,6 +481,7 @@ layout(std140) uniform Camera
 	vec4 u_AAABladeA[8];
 	vec4 u_AAABladeB[8];
 	vec4 u_Out[6];
+	vec4 u_FilmHouse;
 #endif /* REND2_RENDMD */
 };
 
@@ -616,6 +618,11 @@ in vec3 var_Normal;
 out vec4 out_Color;
 out vec4 out_Glow;
 out vec4 out_SsrMask;	// r_ssr material mask (Jace 2026-11-04)
+#ifdef REND2_RENDMD
+out vec4 out_FilmA;	// film mode (tr_film.inl): colour, roughness
+out vec4 out_FilmB;	// normal, metal or shine, kind and cavities
+vec3 FilmTraced = vec3(0.0);	// what the reflection ray found: lit by this frame's lamps already
+#endif /* REND2_RENDMD */
 uniform float u_SsrNoReflect;
 
 #if defined(USE_SHADOWMAP)
@@ -1343,6 +1350,59 @@ float AAASpecularOcclusion(float NE, float ao, float roughness)
 #if defined(PER_PIXEL_LIGHTING)
 #ifdef REND2_RENDMD
 // ---------------------------------------------------------------- skin, hair, eyes (u_SkinParams.w: -1 skin, -2 hair, -3 eye; > 0 is the map maker's own skin and stays as it was)
+// what a surface has that its picture is too coarse for: threads, grain, pores. Without it cloth and skin look like plastic (2026-12-31).
+// kind: 1 skin 2 hair 3 eye 4 cloth 5 armour 6 leather. shine: how much of the gloss stays, how rough it gets, how deep it lies
+float FineH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+vec3 FineN(vec2 p)	// smooth noise: slope x, slope y, value
+{
+	vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f), du = 6.0 * f * (1.0 - f); float a = FineH(i), b = FineH(i + vec2(1.0, 0.0)), c = FineH(i + vec2(0.0, 1.0)), d = FineH(i + vec2(1.0));
+	return vec3(du * (vec2(b - a, c - a) + (a - b - c + d) * u.yx), mix(mix(a, b, u.x), mix(c, d, u.x), u.y));
+}
+// threads or grain at one scale: slope, how much of the light gets into the gaps
+vec3 FineWeave(vec2 g, float foot)
+{	// woven threads, none like the other
+	float see = 1.0 - smoothstep(0.35, 0.95, foot * 2.0); if (see <= 0.0) return vec3(0.0, 0.0, 1.0);
+	g += (vec2(FineN(g * 0.13).z, FineN(g * 0.13 + 31.0).z) - 0.5) * 1.6; vec2 c = floor(g), f = fract(g) - 0.5; bool warp = mod(c.x + c.y, 2.0) < 0.5; float vary = 0.6 + 0.8 * FineH(warp ? vec2(c.x, 7.0) : vec2(c.y, 19.0));
+	return vec3((warp ? vec2(f.x * 1.5, f.y * 0.8) : vec2(f.x * 0.8, f.y * 1.5)) * see * 0.85 * vary, 1.0 - see * 0.40 * smoothstep(0.30, 0.52, max(abs(f.x), abs(f.y))));
+}
+vec3 FineGrain(vec2 g, float foot, float ridge)
+{
+	float see = 1.0 - smoothstep(0.35, 0.95, foot * 1.4); if (see <= 0.0) return vec3(0.0, 0.0, 1.0);
+	vec3 a = FineN(g), b = FineN(g * 2.1 + 9.0); vec2 r = ridge > 0.5 ? (a.z > 0.5 ? -a.xy : a.xy) * 0.24 + b.xy * 0.12 : a.xy * 0.18 + b.xy * 0.10; return vec3(r * see, 1.0 - see * (ridge > 0.5 ? (0.5 - abs(a.z - 0.5)) * 0.6 : (1.0 - a.z) * 0.3));
+}
+vec3 FineSurface(vec3 N, vec3 n, vec4 tangent, vec2 uv, vec3 P, float kind, bool ownBumps, out vec3 shine)
+{
+	shine = vec3(1.0, 0.0, 1.0); float much = u_FilmHouse.w; vec2 size = vec2(textureSize(u_DiffuseMap, 0)), slope = vec2(0.0), px = 1.0 / size; const vec3 w = vec3(0.2126, 0.7152, 0.0722);
+	// the picture knows folds, seams and wrinkles. brighter than around it: worn smooth; darker: a dull gap
+	float l0 = sqrt(dot(texture(u_DiffuseMap, uv, 0.5).rgb, w)), far = sqrt(dot(texture(u_DiffuseMap, uv, 4.0).rgb, w)), d = clamp((l0 - far) / (0.10 + 0.25 * far), -1.0, 1.0);
+	if (!ownBumps && kind != 2.0)
+	{
+		vec2 o = px * 1.5; float lx = sqrt(dot(texture(u_DiffuseMap, uv + vec2(o.x, 0.0), 1.0).rgb, w)), ly = sqrt(dot(texture(u_DiffuseMap, uv + vec2(0.0, o.y), 1.0).rgb, w)), l1 = sqrt(dot(texture(u_DiffuseMap, uv, 1.0).rgb, w));
+		slope -= clamp(vec2(lx - l1, ly - l1) / (0.12 + 0.5 * far), -0.5, 0.5) * (kind == 4.0 ? 1.4 : kind == 1.0 ? 0.55 : 0.8);
+	}
+	// threads and pores have a size of their own, however finely the picture lies on the body: units of the world in one texel here
+	vec2 dx = dFdx(uv * size), dy = dFdy(uv * size); vec3 px_ = dFdx(P), py_ = dFdy(P); float per = sqrt(length(cross(px_, py_)) / max(abs(dx.x * dy.y - dx.y * dy.x), 1e-9)), unit = max(length(px_), length(py_));
+	float wide = kind == 4.0 ? 0.125 : kind == 1.0 ? 0.075 : 0.14, F = log2(clamp(per / wide, 0.02, 60.0)), F0 = exp2(floor(F)), k = smoothstep(0.25, 0.75, fract(F)), foot = unit / wide;
+	vec2 g = uv * size * F0; vec3 fine = vec3(0.0, 0.0, 1.0);
+	if (foot < 0.8 && kind != 2.0)
+	{
+		if (kind == 4.0) fine = mix(FineWeave(g, foot), FineWeave(g * 2.0, foot), k); else if (kind != 5.0) { float r = kind == 6.0 ? 1.0 : 0.0; fine = mix(FineGrain(g, foot, r), FineGrain(g * 2.0, foot, r), k); }
+		slope += fine.xy;
+	}
+	vec2 big = uv * size * per;	// in units of the world
+	if (kind == 4.0)
+	{	// cloth is never even: slubs and rubbed places a hand wide and a finger wide
+		vec3 a = FineN(big * 0.55), b = FineN(big * vec2(3.2, 1.1) + 13.0); slope += b.xy * 0.05 + a.xy * 0.05;
+		shine = vec3(0.45 + 0.35 * d, 0.06 - 0.05 * d, fine.z * (1.0 + 0.16 * (a.z - 0.5) + 0.14 * (b.z - 0.5)));
+	}
+	else if (kind == 1.0) { float oil = FineN(big * 0.45 + 5.0).z - 0.5; shine.x = clamp(0.78 + 0.5 * d + 0.35 * oil, 0.2, 1.1) * fine.z; shine.y = -0.08 * d - 0.14 * oil; }
+	else if (kind == 6.0 || kind == 5.0)
+	{
+		float rub = FineN(big * 0.30).z * 0.6 + FineN(big * vec2(0.15, 1.5)).z * 0.4 - 0.5; shine.x = clamp(0.85 + 0.6 * d, 0.25, 1.15) * (0.4 + 0.6 * fine.z); shine.y = -0.10 * d - rub * (kind == 6.0 ? 0.24 : 0.16);
+	}
+	shine = mix(vec3(1.0, 0.0, 1.0), shine, much); slope *= much; if (dot(slope, slope) < 1e-8) return N;
+	vec3 T = normalize(tangent.xyz), B = cross(n, T) * tangent.w; return normalize(N + T * slope.x + B * slope.y);
+}
 vec3 AAAOrganic(vec3 N, vec3 n, vec3 L, vec3 E, float NE, vec3 diffuse, vec3 specular, float alpha, out vec3 shine)
 {
 	float kind = u_SkinParams.w; vec3 H = normalize(L + E); float raw = dot(N, L);
@@ -1412,7 +1472,7 @@ vec3 AAABladeLight(int b, Light light, int id, float mapped, vec3 P, vec3 N, vec
 	float form = 1.0 / (0.5 * (la * lc + dot(a, c)) + 2200.0), nl = 0.5 * (dot(N, a) / la + dot(N, c) / lc);
 	float soft = u_SkinParams.w > 0.0 ? 0.35 : 0.0;	// light wraps around skin
 	nl = clamp((mix(nl, dot(N, near) / d, 0.4) + soft) / (1.0 + soft), 0.0, 1.0);
-	bool organic = u_SkinParams.w < -0.5;
+	bool organic = u_SkinParams.w < -0.95;
 	if (nl <= 0.0 && !organic) return vec3(0.0);
 	if (organic) nl = max(nl, 0.25);
 	float I = u_AAABladeA[b].w * form * w;
@@ -1500,7 +1560,7 @@ vec3 CalcDynamicLightContribution(
 #ifdef REND2_RENDMD
 		if (u_AAA0.x > 0.5 && !flatSabers && u_AAA0.z > 0.0 && attenuation * NL > 0.02)
 			attenuation *= AAAContactShadow(position, vertexNormal, L, NL);
-		if (u_AAA0.x > 0.5 && !flatSabers && u_SkinParams.w < -0.5)
+		if (u_AAA0.x > 0.5 && !flatSabers && u_SkinParams.w < -0.95)
 		{
 			vec3 shine, d3 = AAAOrganic(N, vertexNormal, L, E, NE, diffuse, specular, roughness, shine);
 			outColor += light.color * attenuation * (d3 + shine);
@@ -1635,6 +1695,7 @@ vec3 CalcIBLContribution(
 			if (dot(Rs, G) < 0.02) Rs = normalize(Rs + G * (0.04 - dot(Rs, G)));
 			vec4 ssr = AAAReflection(viewOrigin - viewDir, G, Rs, bumpR, NE, roughness);
 			cubeLightColor.rgb = mix(cubeLightColor.rgb, ssr.rgb, ssr.a);
+			FilmTraced = ssr.rgb * ssr.a;
 			AAAView = vec3(ssr.a, roughness, luma(ssr.rgb));
 		}
 	}
@@ -1649,11 +1710,16 @@ vec3 CalcIBLContribution(
 #ifndef REND2_RENDMD
 		return cubeLightColor.rgb * (specular.rgb * EnvBRDF.x + EnvBRDF.y);
 #else /* REND2_RENDMD */
-		return cubeLightColor.rgb * (specular.rgb * EnvBRDF.x + EnvBRDF.y * (u_AAA0.x > 0.5 ? clamp(luma(specular.rgb) * 16.0, 0.0, 1.0) : 1.0));
+		vec3 mirror = specular.rgb * EnvBRDF.x + EnvBRDF.y * (u_AAA0.x > 0.5 ? clamp(luma(specular.rgb) * 16.0, 0.0, 1.0) : 1.0);
+		FilmTraced *= mirror;
+		return cubeLightColor.rgb * mirror;
 #endif /* REND2_RENDMD */
 	// Cloth BRDF
 	#else
 		float EnvBRDF = texture(u_EnvBrdfMap, vec2(roughness, NE)).b;
+#ifdef REND2_RENDMD
+		FilmTraced *= EnvBRDF;
+#endif /* REND2_RENDMD */
 		return cubeLightColor.rgb * EnvBRDF;
 	#endif
 #else
@@ -1970,6 +2036,9 @@ float OutSun(vec3 P, float near, float eye)
 #endif /* REND2_RENDMD */
 void main()
 {
+#ifdef REND2_RENDMD
+	out_FilmA = out_FilmB = vec4(0.0);
+#endif /* REND2_RENDMD */
 	vec3 viewDir, lightColor, ambientColor;
 	vec3 L, N, E;
 
@@ -2074,6 +2143,17 @@ void main()
 	vec3 vertexNormal = mix(var_Normal.xyz, -var_Normal.xyz, float(gl_FrontFacing)) * u_NormalScale.z;
 	N = CalcNormal(vertexNormal, var_Tangent, texCoords);
 	L /= sqrt(sqrLightDist);
+#ifdef REND2_RENDMD
+	vec3 fineShine = vec3(1.0, 0.0, 1.0);
+  #if defined(USE_LIGHT_VECTOR)
+	float fineKind = u_SkinParams.w >= 0.0 ? 0.0 : u_SkinParams.w < -0.95 ? floor(0.5 - u_SkinParams.w) : floor(0.5 - 10.0 * u_SkinParams.w);
+	if (u_AAA0.x > 0.5 && u_FilmHouse.w > 0.0 && fineKind > 0.5 && fineKind != 3.0)
+	{
+		N = FineSurface(N, normalize(vertexNormal), var_Tangent, texCoords, AAAWorld, fineKind, fract(-10.0 * u_SkinParams.w) > 0.1 && fract(-10.0 * u_SkinParams.w) < 0.4 && u_SkinParams.w > -0.95, fineShine);
+		diffuse.rgb *= fineShine.z;
+	}
+  #endif
+#endif /* REND2_RENDMD */
 #ifdef REND2_RENDMD
   #if defined(USE_DELUXEMAP) && defined(USE_LIGHTMAP)
 	if (u_AAA4.w > 0.5)
@@ -2212,12 +2292,18 @@ void main()
 	float screenAO = AO;	// SSAO only (not the material AO below); not const: AO is a runtime texture value (NVIDIA C1059)
 
 	vec4 specular = vec4(1.0);
+#ifdef REND2_RENDMD
+	vec3 filmBase = diffuse.rgb; float filmMetal = 0.0, filmShine = 0.03;
+#endif /* REND2_RENDMD */
 	float roughness = 0.99;
   #if defined(USE_SPECULARMAP)
   #if !defined(USE_SPECGLOSS)
 	vec4 ORMS = texture(u_SpecularMap, texCoords);
 	ORMS.xyzw *= u_SpecularScale.zwxy;
 
+#ifdef REND2_RENDMD
+	filmBase = diffuse.rgb; filmMetal = ORMS.z; filmShine = 0.08 * ORMS.w;
+#endif /* REND2_RENDMD */
 	specular.rgb = mix(vec3(0.08) * ORMS.w, diffuse.rgb, ORMS.z);
 	diffuse.rgb *= vec3(1.0 - ORMS.z);
 
@@ -2227,6 +2313,9 @@ void main()
 	specular = texture(u_SpecularMap, texCoords);
 	specular.rgb *= u_SpecularScale.xyz;
 	roughness = mix(1.0, 0.01, specular.a * (1.0 - u_SpecularScale.w));
+#ifdef REND2_RENDMD
+	{ float top = max(specular.r, max(specular.g, specular.b)); filmMetal = smoothstep(0.12, 0.35, top) * (1.0 - clamp(luma(diffuse.rgb) / max(top, 1e-3), 0.0, 1.0)); filmShine = min(top, 0.08); filmBase = mix(diffuse.rgb, specular.rgb, filmMetal); }
+#endif /* REND2_RENDMD */
   #endif
   #endif
 #ifdef REND2_RENDMD
@@ -2241,6 +2330,9 @@ void main()
 		lightColor *= body.x * body.y;
 	}
 #endif
+#endif /* REND2_RENDMD */
+#ifdef REND2_RENDMD
+	specular.rgb *= mix(fineShine.x, 1.0, filmMetal); filmShine *= fineShine.x; roughness = clamp(roughness + fineShine.y, 0.04, 1.0); AO *= mix(1.0, fineShine.z, 0.5);
 #endif /* REND2_RENDMD */
 	ambientColor *= AO;
   #if defined(USE_SSAO) && (defined(USE_LIGHTMAP) || defined(USE_LIGHT_VERTEX))
@@ -2289,7 +2381,7 @@ void main()
 #ifndef REND2_RENDMD
 	if (u_SkinParams.w > 0.0)
 #else /* REND2_RENDMD */
-	if (u_AAA0.x > 0.5 && u_SkinParams.w < -0.5)
+	if (u_AAA0.x > 0.5 && u_SkinParams.w < -0.95)
 	{
 		vec3 shine, d3 = AAAOrganic(N, vertexNormal, L, E, NE, diffuse.rgb, specular.rgb, roughness, shine);
 		out_Color.rgb = lightColor * attenuation * (d3 + shine);
@@ -2319,18 +2411,21 @@ void main()
 #ifndef REND2_RENDMD
 	out_Color.rgb += CalcDynamicLightContribution(roughness, N, E, u_ViewOrigin, viewDir, NE, diffuse.rgb, specular.rgb, vertexNormal);
 #else /* REND2_RENDMD */
+	vec3 filmKeep = out_Color.rgb;
 	vec3 gameLight = vec3(0.0);
 	if (FlatSabers())
 		gameLight = CalcDynamicLightContribution(iblRoughness, N, E, u_ViewOrigin, viewDir, NE, Painted(diffuse.rgb),
 			mix(specular.rgb, Painted(specular.rgb), smoothstep(0.08, 0.2, max(specular.r, max(specular.g, specular.b)))), vertexNormal);
 	else
 		out_Color.rgb += CalcDynamicLightContribution(roughness, N, E, u_ViewOrigin, viewDir, NE, diffuse.rgb, specular.rgb, vertexNormal);
+	filmKeep = out_Color.rgb - filmKeep;	// the light of blades, shots and fire: the film mode does not dim it
 #endif /* REND2_RENDMD */
 #ifndef REND2_RENDMD
 	out_Color.rgb += CalcIBLContribution(roughness, N, E, u_ViewOrigin, viewDir, NE, specular.rgb * AO, lightColor + ambientColor);
 #else /* REND2_RENDMD */
-	out_Color.rgb += CalcIBLContribution(iblRoughness, N, E, u_ViewOrigin, viewDir, NE,
+	vec3 filmEnv = CalcIBLContribution(iblRoughness, N, E, u_ViewOrigin, viewDir, NE,
 		specular.rgb * (u_AAA0.x > 0.5 ? AAASpecularOcclusion(NE, AO, iblRoughness) * (u_SkinParams.w < -1.5 && u_SkinParams.w > -2.5 ? 0.35 : 1.0) : AO), lightColor + ambientColor);
+	out_Color.rgb += filmEnv;
 #endif /* REND2_RENDMD */
 
   #if defined(USE_PRIMARY_LIGHT)
@@ -2354,6 +2449,15 @@ void main()
 	out_Color.rgb += lightColor * reflectance * NL2;
   #endif
 #ifdef REND2_RENDMD
+	if (u_AAA0.x > 0.5)
+	{	// film mode: the map's own light is dimmed, the lamps come later (tr_film.inl)
+		if (u_FilmHouse.z > 1.5 && iblRoughness < 0.61) { out_Color.rgb -= filmEnv; FilmTraced = vec3(0.0); }	// the rays of the film mode bring the mirrors
+		out_Color.rgb = max(out_Color.rgb - FilmTraced - filmKeep, vec3(0.0)) * u_FilmHouse.x + FilmTraced + filmKeep;
+		float kind = u_SkinParams.w > 0.0 ? 1.0 : u_SkinParams.w < -0.95 ? floor(0.5 - u_SkinParams.w) : floor(0.5 - 10.0 * u_SkinParams.w);
+		vec3 q = N / (abs(N.x) + abs(N.y) + abs(N.z)); vec2 oct = q.z >= 0.0 ? q.xy : (1.0 - abs(q.yx)) * vec2(q.x >= 0.0 ? 1.0 : -1.0, q.y >= 0.0 ? 1.0 : -1.0);
+		out_FilmA = vec4(sqrt(clamp(filmBase, 0.0, 1.0)), iblRoughness);
+		out_FilmB = vec4(oct * 0.5 + 0.5, filmMetal > 0.05 ? 0.5 + 0.5 * clamp(filmMetal, 0.0, 1.0) : min(filmShine / 0.16, 0.5) * 0.99, (min(kind, 7.0) + 0.02 + 0.96 * clamp(AO, 0.0, 1.0)) / 8.0);
+	}
 	out_Color.rgb = GameLight(out_Color.rgb, gameLight);
 #endif /* REND2_RENDMD */
 #else
@@ -2400,7 +2504,7 @@ void main()
 		if (u_EnableTextures.x < -0.5)
 		{	// sky picture: give its bright parts their range back
 			float l = dot(out_Color.rgb, vec3(0.2126, 0.7152, 0.0722));
-			out_Color.rgb *= 1.1 + 5.0 * l * l * l;
+			out_Color.rgb *= (1.1 + 5.0 * l * l * l) * u_FilmHouse.y;
 			if (u_AAA3.x > 0.0)	// the pale midday sky of the film
 				out_Color.rgb = mix(out_Color.rgb, vec3(0.92, 1.0, 1.06) * dot(out_Color.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.35) * 1.7;
 		}

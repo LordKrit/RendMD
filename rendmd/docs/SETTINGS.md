@@ -20,6 +20,7 @@ Both looks leave solid 3D blades and saber shadows off, because those cost the m
 | `rmd_characterLight` | 1.5 | light on characters over the room they stand in |
 | `rmd_characterFill` | 1 | the least light on people: in a dark room they keep a soft key light, as on a film set. 0 = none, 2 = a lot |
 | `rmd_characterShadows` | 0.8 | soft shadows of characters |
+| `rmd_characterDetail` | 1 | threads in cloth, pores in skin, grain in leather and uneven gloss, so that characters do not look like plastic. 0 = off |
 | `rmd_taa` | 0 | smooth edges over several frames |
 | `rmd_bloom` | 0.05 | glow around bright things |
 | `rmd_motionBlur` | 0 | 1 = the shutter is open the whole frame |
@@ -62,3 +63,6 @@ Both looks leave solid 3D blades and saber shadows off, because those cost the m
 RendMD needs `r_hdr 1` and `r_depthPrepass 1` (the defaults). Without them it stays off.
 
 **Slow?** In this order: `exec rmd_fast`, `rmd_reflectionSteps 8`, `rmd_saberShadows 0`, a smaller `r_shadowMapSize`. In open worlds also `rmd_shadowFar 6000`, `rmd_lod 0.7`, `rmd_actors 0.5`.
+
+## Film mode
+`rmd_film` and everything that belongs to it: [FILM.md](FILM.md).

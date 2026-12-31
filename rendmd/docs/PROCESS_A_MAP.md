@@ -80,6 +80,8 @@ What we learned from Duel of the Fates:
 - Walls are painted panels: roughness above 0.55, hardly any metal, small bumps. Strong bumps with gloss look like hammered tin.
 - Old painted reflection stages look like ripples on top of real ones. Leave them out with `drop`.
 
+Every pass follows the PBR guide in `tools/pbr`: the name of a texture picks a material of its catalogue (second column of the list), and the profile can name one: `"gate": "durastahl"`. Metal is 0 or 1, roughness comes from the catalogue. See [tools/pbr/README.md](../tools/pbr/README.md).
+
 `materials_duel_dotf.py` is the hand-tuned table for Duel of the Fates, as an example for a map that deserves the work.
 
 ## Special things

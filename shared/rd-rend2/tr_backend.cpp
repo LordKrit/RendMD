@@ -328,6 +328,7 @@ void GL_State(uint32_t stateBits)
 			if (tr.ssrMaskImage)
 				qglColorMaski(2, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE); // r_ssr material mask (Jace 2026-11-04)
 #ifdef REND2_RENDMD
+			if (R_FILM_Buffers()) { qglColorMaski(4, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE); qglColorMaski(5, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE); }
 			qglColorMaski(3, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
 #endif /* REND2_RENDMD */
 		}
@@ -1180,6 +1181,13 @@ static void RB_SetRenderState(const RenderState& renderState)
 			&& (renderState.ssrMaskBlend || !(renderState.stateBits & (GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS)))
 			? GL_TRUE : GL_FALSE;
 		qglColorMaski(2, write, write, write, write);
+#ifdef REND2_RENDMD
+		if (R_FILM_Buffers())
+		{	// what the lamps of the film mode need to know: solid surfaces only
+			const GLboolean solid = write && !(renderState.stateBits & (GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS)) ? GL_TRUE : GL_FALSE;
+			qglColorMaski(4, solid, solid, solid, solid); qglColorMaski(5, solid, solid, solid, solid);
+		}
+#endif /* REND2_RENDMD */
 	}
 #ifdef REND2_RENDMD
 	const bool limit = renderState.growSeq && !(renderState.growSeq & 1);
@@ -2854,6 +2862,11 @@ static void RB_RenderMainPass(drawSurf_t* drawSurfs, int numDrawSurfs)
 			qglClearBufferfv(GL_COLOR, 3, zero);
 			qglColorMaski(3, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
 		}
+		if (R_FILM_Buffers())
+			for (int i = 4; i < 6; i++)
+			{
+				qglColorMaski(i, GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE); qglClearBufferfv(GL_COLOR, i, zero); qglColorMaski(i, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+			}
 #endif /* REND2_RENDMD */
 	}
 
@@ -2864,6 +2877,7 @@ static void RB_RenderMainPass(drawSurf_t* drawSurfs, int numDrawSurfs)
 		qglColorMaski(2, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE); // sun, flares... never touch it
 #ifdef REND2_RENDMD
 		qglColorMaski(3, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+		if (R_FILM_Buffers()) { qglColorMaski(4, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE); qglColorMaski(5, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE); }
 #endif /* REND2_RENDMD */
 	}
 
@@ -4328,6 +4342,9 @@ static const void* RB_DrawSurfs(const void* data) {
 
 	// simulate cloth on the job workers before anything is drawn (r_threads)
 	RB_G2PrepareDrawSurfs(cmd->drawSurfs, cmd->numDrawSurfs);
+#ifdef REND2_RENDMD
+	R_FILM_Gather(cmd->drawSurfs, cmd->numDrawSurfs);
+#endif /* REND2_RENDMD */
 
 	// clear the z buffer, set the modelview, etc
 	RB_BeginDrawingView();

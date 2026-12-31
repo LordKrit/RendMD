@@ -807,6 +807,7 @@ struct aaaConst_t	// appended to the Camera uniform block
 	vec4_t bladeA[8];				// lit saber blades: base, light strength
 	vec4_t bladeB[8];				// tip, reach
 	vec4_t outdoor[6];				// open worlds, tr_outdoor.cpp
+	vec4_t film;					// film mode: how much of the light of rooms and sky stays
 };
 #endif /* REND2_RENDMD */
 struct CameraBlock

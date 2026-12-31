@@ -428,6 +428,10 @@ void main()
 }
 
 /*[Fragment]*/
+#ifdef REND2_RENDMD
+out vec4 out_FilmA;	// film mode, see tr_film.inl
+out vec4 out_FilmB;
+#endif /* REND2_RENDMD */
 #if defined(USE_ALPHA_TEST)
 uniform int u_AlphaTestType;
 uniform sampler2D u_DiffuseMap;
@@ -609,6 +613,9 @@ vec4 CalcFog(in vec3 viewOrigin, in vec3 position, in Fog fog)
 
 void main()
 {
+#ifdef REND2_RENDMD
+	out_FilmA = out_FilmB = vec4(0.0);
+#endif /* REND2_RENDMD */
 #if defined(USE_ALPHA_TEST)
 	float alpha = texture(u_DiffuseMap, var_TexCoords).a;
 	if (u_AlphaTestType == ALPHA_TEST_GT0)

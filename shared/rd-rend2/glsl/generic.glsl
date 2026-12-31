@@ -721,6 +721,10 @@ void main()
 
 
 /*[Fragment]*/
+#ifdef REND2_RENDMD
+out vec4 out_FilmA;	// film mode, see tr_film.inl
+out vec4 out_FilmB;
+#endif /* REND2_RENDMD */
 #if defined(USE_FOG)
 struct Fog
 {
@@ -1108,6 +1112,9 @@ vec3 AAALava(vec3 P)
 #endif /* REND2_RENDMD */
 void main()
 {
+#ifdef REND2_RENDMD
+	out_FilmA = out_FilmB = vec4(0.0);
+#endif /* REND2_RENDMD */
 	vec4 color  = texture(u_DiffuseMap, var_DiffuseTex);
 #ifdef REND2_RENDMD
 	if ((u_EnableTextures.x < -101.5 && u_EnableTextures.x != -110.0) || (u_EnableTextures.y > 0.5 && u_EnableTextures.y < 1.5))	// a saber picture is added up as it was painted, not in linear light

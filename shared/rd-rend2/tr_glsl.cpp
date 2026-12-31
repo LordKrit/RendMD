@@ -714,6 +714,7 @@ static void GLSL_BindShaderInterface(shaderProgram_t* program)
 		"out_SsrMask",  // r_ssr material mask (Jace 2026-11-04): 1 = no reflections on this pixel
 #ifdef REND2_RENDMD
 		"out_Blade",  // flat saber blades
+		"out_FilmA", "out_FilmB",  // film mode: colour + roughness; normal, metal, kind
 #endif /* REND2_RENDMD */
 	};
 

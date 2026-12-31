@@ -1,0 +1,3542 @@
+{
+ "version": 12,
+ "einheiten": "metallic/roughness linear 0-1, farbe sRGB 0-255, specular 1 = 4 % Reflexion",
+ "quellen": {
+  "B": "Messung an 71 fertigen Map-Saetzen, siehe Leitfaden Kapitel 16",
+  "R": "Roblox Material Reference",
+  "S": "Studio 397 Albedo",
+  "E": "Epic Physically Based Materials",
+  "G": "Google Sceneform",
+  "T": "Threedium Avatar-Anleitung",
+  "C": "Cosindra, Sand in Unreal",
+  "P": "Polycount, Untergrenze fuer Metallfarbe",
+  "M": "Farbmessungen, siehe Leitfaden Kapitel 3",
+  "*": "eigener Startwert, nicht gemessen"
+ },
+ "materialien": {
+  "stahl_poliert": {
+   "name": "Eisen, Stahl poliert",
+   "gruppe": "Blankes Metall",
+   "metallic": 1,
+   "roughness": {
+    "min": 0.2,
+    "start": 0.25,
+    "max": 0.3,
+    "quelle": "R"
+   },
+   "farbe": {
+    "rgb": [
+     198,
+     198,
+     200
+    ],
+    "quelle": "ES"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Farbe kommt nur aus der Spiegelung. Kratzer und Fingerabdrücke in die Roughness, nicht in die Farbe."
+  },
+  "stahl_benutzt": {
+   "name": "Stahl benutzt (Klingen, Rüstung)",
+   "gruppe": "Blankes Metall",
+   "metallic": 1,
+   "roughness": {
+    "min": 0.2,
+    "start": 0.35,
+    "max": 0.45,
+    "quelle": "R*"
+   },
+   "farbe": {
+    "rgb": [
+     198,
+     198,
+     200
+    ],
+    "quelle": "ES"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Kanten durch Reibung glatter, Flächen matter. Kerben in die Normal Map."
+  },
+  "stahl_gebuerstet": {
+   "name": "Stahl gebürstet",
+   "gruppe": "Blankes Metall",
+   "metallic": 1,
+   "roughness": {
+    "min": 0.3,
+    "start": 0.4,
+    "max": 0.5,
+    "quelle": "*"
+   },
+   "farbe": {
+    "rgb": [
+     198,
+     198,
+     200
+    ],
+    "quelle": "ES"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Anisotropie"
+   ],
+   "hinweis": "Striche nur in eine Richtung. Ohne anisotropen Shader feine Striche in Normal und Roughness."
+  },
+  "gusseisen": {
+   "name": "Eisen rau, gegossen",
+   "gruppe": "Blankes Metall",
+   "metallic": 1,
+   "roughness": {
+    "min": 0.5,
+    "start": 0.65,
+    "max": 0.8,
+    "quelle": "*"
+   },
+   "farbe": {
+    "rgb": [
+     198,
+     198,
+     200
+    ],
+    "quelle": "ES"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Körnige Oberfläche in Normal und Roughness. Nicht über eine dunkle Farbe lösen."
+  },
+  "gold": {
+   "name": "Gold",
+   "gruppe": "Blankes Metall",
+   "metallic": 1,
+   "roughness": {
+    "min": 0.2,
+    "start": 0.25,
+    "max": 0.3,
+    "quelle": "R"
+   },
+   "farbe": {
+    "rgb": [
+     255,
+     226,
+     155
+    ],
+    "quelle": "ES"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Gelb gemalte alte Goldtexturen sind meist zu dunkel. Farbe auf den Zielwert anheben."
+  },
+  "silber": {
+   "name": "Silber",
+   "gruppe": "Blankes Metall",
+   "metallic": 1,
+   "roughness": {
+    "min": 0.2,
+    "start": 0.25,
+    "max": 0.3,
+    "quelle": "R"
+   },
+   "farbe": {
+    "rgb": [
+     252,
+     250,
+     245
+    ],
+    "quelle": "ES"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Schwarz angelaufene Stellen sind Belag: eigene Maske mit Metallic 0."
+  },
+  "bronze": {
+   "name": "Bronze",
+   "gruppe": "Blankes Metall",
+   "metallic": 1,
+   "roughness": {
+    "min": 0.2,
+    "start": 0.3,
+    "max": 0.4,
+    "quelle": "R*"
+   },
+   "farbe": {
+    "rgb": [
+     219,
+     174,
+     118
+    ],
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "In Vertiefungen oft Patina: eigene Maske."
+  },
+  "messing": {
+   "name": "Messing",
+   "gruppe": "Blankes Metall",
+   "metallic": 1,
+   "roughness": {
+    "min": 0.2,
+    "start": 0.25,
+    "max": 0.35,
+    "quelle": "R*"
+   },
+   "farbe": {
+    "rgb": [
+     214,
+     185,
+     123
+    ],
+    "quelle": "S"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Beschläge, Schnallen, Nieten: kleine Masken sauber ziehen."
+  },
+  "kupfer": {
+   "name": "Kupfer",
+   "gruppe": "Blankes Metall",
+   "metallic": 1,
+   "roughness": {
+    "min": 0.2,
+    "start": 0.3,
+    "max": 0.4,
+    "quelle": "*"
+   },
+   "farbe": {
+    "rgb": [
+     250,
+     208,
+     192
+    ],
+    "quelle": "ES"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Grünspan ist kein Metall mehr, siehe Patina."
+  },
+  "aluminium": {
+   "name": "Aluminium",
+   "gruppe": "Blankes Metall",
+   "metallic": 1,
+   "roughness": {
+    "min": 0.2,
+    "start": 0.35,
+    "max": 0.5,
+    "quelle": "*"
+   },
+   "farbe": {
+    "rgb": [
+     245,
+     246,
+     246
+    ],
+    "quelle": "ES"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Heller als Stahl. Eloxiert: farbige Base Color, Metallic bleibt 1."
+  },
+  "chrom": {
+   "name": "Chrom",
+   "gruppe": "Blankes Metall",
+   "metallic": 1,
+   "roughness": {
+    "min": 0.02,
+    "start": 0.05,
+    "max": 0.1,
+    "quelle": "*"
+   },
+   "farbe": {
+    "rgb": [
+     196,
+     197,
+     197
+    ],
+    "quelle": "ES"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Fast Spiegel. Ohne Umgebungsreflexion im Spiel wirkt es schwarz."
+  },
+  "titan": {
+   "name": "Titan",
+   "gruppe": "Blankes Metall",
+   "metallic": 1,
+   "roughness": {
+    "min": 0.25,
+    "start": 0.35,
+    "max": 0.5,
+    "quelle": "*"
+   },
+   "farbe": {
+    "rgb": [
+     195,
+     186,
+     177
+    ],
+    "quelle": "ES"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Leicht warmer Grauton."
+  },
+  "kettenhemd": {
+   "name": "Kettenhemd",
+   "gruppe": "Blankes Metall",
+   "metallic": 1,
+   "roughness": {
+    "min": 0.3,
+    "start": 0.4,
+    "max": 0.5,
+    "quelle": "*"
+   },
+   "farbe": {
+    "rgb": [
+     198,
+     198,
+     200
+    ],
+    "quelle": "ES"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "AO",
+    "evtl. Opacity"
+   ],
+   "hinweis": "Ringe über Normal und AO. Die dunklen Löcher sind kein Metall."
+  },
+  "lack_verwittert": {
+   "name": "Lack verwittert (Fahrzeuge, Außenbau)",
+   "gruppe": "Beschichtetes und oxidiertes Metall",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.27,
+    "start": 0.5,
+    "max": 0.8,
+    "quelle": "B"
+   },
+   "farbe": {
+    "min": 75,
+    "max": 230,
+    "quelle": "B"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Mit \"schmutz\": 0.2 rechnen, dunkle Stellen sind rauer. Gemessen: AT-ST 0,45, BARC Speeder 0,52, Turm Kessel 0,6."
+  },
+  "metall_verbrannt": {
+   "name": "Verbranntes Triebwerk, Wrack",
+   "gruppe": "Beschichtetes und oxidiertes Metall",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.35,
+    "start": 0.7,
+    "max": 0.95,
+    "quelle": "B"
+   },
+   "farbe": {
+    "min": 57,
+    "max": 112,
+    "quelle": "B"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Triebwerk auf Jakku: überall Metallic 0. Hitze und Schmutz decken das Metall ab."
+  },
+  "metall_lackiert": {
+   "name": "Metall lackiert",
+   "gruppe": "Beschichtetes und oxidiertes Metall",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.2,
+    "start": 0.3,
+    "max": 0.5,
+    "quelle": "R*"
+   },
+   "farbe": {
+    "min": 107,
+    "max": 158,
+    "quelle": "S"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "evtl. Clearcoat"
+   ],
+   "hinweis": "Lack ist kein Metall: Metallic 0. Nur abgeplatzte Stellen bekommen 1."
+  },
+  "rost": {
+   "name": "Rost",
+   "gruppe": "Beschichtetes und oxidiertes Metall",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.7,
+    "start": 0.85,
+    "max": 0.95,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 70,
+    "max": 140,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Metallic 0. Eigene Maske, leicht erhabene, bröselige Normal Map."
+  },
+  "patina": {
+   "name": "Patina, Grünspan",
+   "gruppe": "Beschichtetes und oxidiertes Metall",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.6,
+    "start": 0.75,
+    "max": 0.9,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 110,
+    "max": 170,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Metallic 0, sitzt vor allem in Vertiefungen."
+  },
+  "zunder": {
+   "name": "Schmiedeeisen, schwarze Schicht",
+   "gruppe": "Beschichtetes und oxidiertes Metall",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.5,
+    "start": 0.65,
+    "max": 0.8,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 50,
+    "max": 70,
+    "quelle": "S*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Dunkle Oxidschicht, kein blankes Metall. An Kanten darf blanker Stahl durchkommen."
+  },
+  "holz_frisch": {
+   "name": "Holz frisch, roh",
+   "gruppe": "Holz",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.6,
+    "start": 0.7,
+    "max": 0.85,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 158,
+    "max": 172,
+    "quelle": "S"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Maserung gehört überwiegend in die Farbe. In der Normal Map nur schwach."
+  },
+  "holz_aussen": {
+   "name": "Holz außen, Bretter, Boote",
+   "gruppe": "Holz",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.36,
+    "start": 0.55,
+    "max": 0.8,
+    "quelle": "B"
+   },
+   "farbe": {
+    "min": 68,
+    "max": 205,
+    "quelle": "B"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Glatter als holz_alt. Gemessen an Wasserturm, Hütte und Kanu. Helle Bretter mit \"schmutz\": 0.1."
+  },
+  "holz_alt": {
+   "name": "Holz alt, verwittert",
+   "gruppe": "Holz",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.7,
+    "start": 0.8,
+    "max": 0.9,
+    "quelle": "R"
+   },
+   "farbe": {
+    "min": 97,
+    "max": 110,
+    "quelle": "S"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Tiefe Risse in Normal und AO. Astlöcher sind nicht automatisch Löcher."
+  },
+  "holz_lackiert": {
+   "name": "Holz lackiert, poliert",
+   "gruppe": "Holz",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.2,
+    "start": 0.25,
+    "max": 0.3,
+    "quelle": "R"
+   },
+   "farbe": {
+    "min": 90,
+    "max": 110,
+    "quelle": "S*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "evtl. Clearcoat"
+   ],
+   "hinweis": "Lack ist glatt: Normal der Maserung stark zurücknehmen."
+  },
+  "rinde": {
+   "name": "Baumrinde",
+   "gruppe": "Holz",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.8,
+    "start": 0.9,
+    "max": 0.95,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 70,
+    "max": 120,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Height"
+   ],
+   "hinweis": "Starke Normal, tiefe AO. Moos und Flechten als eigene Maske."
+  },
+  "holzkohle": {
+   "name": "Holzkohle, verbrannt",
+   "gruppe": "Holz",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.8,
+    "start": 0.9,
+    "max": 1.0,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 50,
+    "max": 65,
+    "quelle": "SE*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "evtl. Emissive"
+   ],
+   "hinweis": "Nicht reinschwarz. Glut in die Emissive Map."
+  },
+  "fels": {
+   "name": "Fels, roher Stein",
+   "gruppe": "Stein, Keramik und Bau",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.7,
+    "start": 0.85,
+    "max": 0.95,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 147,
+    "max": 168,
+    "quelle": "S"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Height"
+   ],
+   "hinweis": "Große Formen vom Mesh, Mittleres in Normal. Aufgemalte Schatten zuerst entfernen."
+  },
+  "sandstein": {
+   "name": "Sandstein",
+   "gruppe": "Stein, Keramik und Bau",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.75,
+    "start": 0.88,
+    "max": 0.96,
+    "quelle": "B"
+   },
+   "farbe": {
+    "min": 93,
+    "max": 150,
+    "quelle": "SB"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Gleichmäßig matt, feine Körnung. Passt zur gemessenen Statue."
+  },
+  "granit_poliert": {
+   "name": "Granit poliert",
+   "gruppe": "Stein, Keramik und Bau",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.1,
+    "start": 0.2,
+    "max": 0.35,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 147,
+    "max": 168,
+    "quelle": "S"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Muster nur in der Farbe, Normal fast flach."
+  },
+  "marmor": {
+   "name": "Marmor",
+   "gruppe": "Stein, Keramik und Bau",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.2,
+    "start": 0.38,
+    "max": 0.45,
+    "quelle": "R*"
+   },
+   "farbe": {
+    "min": 180,
+    "max": 235,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "evtl. SSS"
+   ],
+   "hinweis": "Adern nur in die Farbe, nicht in Normal oder Height."
+  },
+  "ziegel": {
+   "name": "Ziegel, Backstein",
+   "gruppe": "Stein, Keramik und Bau",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.75,
+    "start": 0.85,
+    "max": 0.95,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 122,
+    "max": 168,
+    "quelle": "S"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Height"
+   ],
+   "hinweis": "Stein und Fuge als zwei Masken. Fuge rauer und tiefer."
+  },
+  "terrakotta": {
+   "name": "Terrakotta, Dachziegel",
+   "gruppe": "Stein, Keramik und Bau",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.7,
+    "start": 0.8,
+    "max": 0.9,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 89,
+    "max": 158,
+    "quelle": "S"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Unglasiert matt. Glasierte Stellen wie Keramik behandeln."
+  },
+  "keramik": {
+   "name": "Keramik, Porzellan glasiert",
+   "gruppe": "Stein, Keramik und Bau",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.05,
+    "start": 0.12,
+    "max": 0.25,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 100,
+    "max": 235,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Glasur glatt, Risse nur sehr fein."
+  },
+  "putz": {
+   "name": "Putz, Gips",
+   "gruppe": "Stein, Keramik und Bau",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.8,
+    "start": 0.9,
+    "max": 0.95,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 168,
+    "max": 177,
+    "quelle": "S"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Feine Körnung, Risse in Normal."
+  },
+  "beton": {
+   "name": "Beton",
+   "gruppe": "Stein, Keramik und Bau",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.65,
+    "start": 0.8,
+    "max": 0.95,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 122,
+    "max": 186,
+    "quelle": "S"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Neu hell, alt dunkler. Flecken in Farbe und Roughness."
+  },
+  "asphalt": {
+   "name": "Asphalt",
+   "gruppe": "Stein, Keramik und Bau",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.75,
+    "start": 0.88,
+    "max": 0.95,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 59,
+    "max": 116,
+    "quelle": "S"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Neu sehr dunkel, alt heller."
+  },
+  "erde": {
+   "name": "Erde trocken",
+   "gruppe": "Boden und Natur",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.85,
+    "start": 0.92,
+    "max": 1.0,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 107,
+    "max": 147,
+    "quelle": "S"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Height"
+   ],
+   "hinweis": "Fast kein Glanz. Steine und Wurzeln als eigene Masken."
+  },
+  "schlamm": {
+   "name": "Schlamm, nasse Erde",
+   "gruppe": "Boden und Natur",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.15,
+    "start": 0.35,
+    "max": 0.6,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 60,
+    "max": 97,
+    "quelle": "SG"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Height"
+   ],
+   "hinweis": "Dunkler und glänzender als trocken. Pfützen fast glatt."
+  },
+  "lehm": {
+   "name": "Lehm, Ton trocken",
+   "gruppe": "Boden und Natur",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.8,
+    "start": 0.88,
+    "max": 0.95,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 107,
+    "max": 158,
+    "quelle": "S"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Risse in Normal und AO."
+  },
+  "sand": {
+   "name": "Sand trocken",
+   "gruppe": "Boden und Natur",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.85,
+    "start": 0.92,
+    "max": 1.0,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 135,
+    "max": 177,
+    "quelle": "S"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Nasser Sand etwa 130 sRGB und deutlich glatter."
+  },
+  "kies": {
+   "name": "Kies",
+   "gruppe": "Boden und Natur",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.75,
+    "start": 0.85,
+    "max": 0.95,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 90,
+    "max": 110,
+    "quelle": "S*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Height"
+   ],
+   "hinweis": "Tiefe über Normal und AO."
+  },
+  "schnee": {
+   "name": "Schnee",
+   "gruppe": "Boden und Natur",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.6,
+    "start": 0.8,
+    "max": 0.95,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 216,
+    "max": 243,
+    "quelle": "S"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "evtl. SSS"
+   ],
+   "hinweis": "Obergrenze beachten, nie 255. An einem echten Gebäude gemessen: Roughness 0,84."
+  },
+  "eis": {
+   "name": "Eis",
+   "gruppe": "Boden und Natur",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.05,
+    "start": 0.15,
+    "max": 0.35,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 186,
+    "max": 216,
+    "quelle": "S"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "SSS",
+    "Transmission"
+   ],
+   "hinweis": "Risse liegen im Inneren: eher Farbe als Normal."
+  },
+  "laub": {
+   "name": "Blätter, Laub",
+   "gruppe": "Boden und Natur",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.4,
+    "start": 0.55,
+    "max": 0.75,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 85,
+    "max": 147,
+    "quelle": "S"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Opacity",
+    "Transluzenz"
+   ],
+   "hinweis": "Grüne Blätter glatter, welke matter, Rückseite rauer. Durchlicht braucht einen eigenen Shader."
+  },
+  "gras": {
+   "name": "Gras",
+   "gruppe": "Boden und Natur",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.6,
+    "start": 0.75,
+    "max": 0.9,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 110,
+    "max": 136,
+    "quelle": "S"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Opacity",
+    "Transluzenz"
+   ],
+   "hinweis": "Alpha-Kanten mit Farbe unterfüttern, sonst heller Rand."
+  },
+  "moos": {
+   "name": "Moos",
+   "gruppe": "Boden und Natur",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.85,
+    "start": 0.95,
+    "max": 1.0,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 80,
+    "max": 125,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Weich und sehr matt."
+  },
+  "baumwolle": {
+   "name": "Baumwolle, Leinwand",
+   "gruppe": "Stoff",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.8,
+    "start": 0.85,
+    "max": 0.9,
+    "quelle": "R"
+   },
+   "farbe": {
+    "min": 50,
+    "max": 230,
+    "quelle": "*"
+   },
+   "specular": 0.5,
+   "zusatz": [],
+   "hinweis": "Webmuster in Normal, fein halten. Falten gehören ins Mesh oder in eine gebackene Normal."
+  },
+  "stoff_overall": {
+   "name": "Fester Stoff, Overall, Handschuh hell",
+   "gruppe": "Stoff",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.68,
+    "start": 0.71,
+    "max": 0.78,
+    "quelle": "B"
+   },
+   "farbe": {
+    "min": 95,
+    "max": 172,
+    "quelle": "B"
+   },
+   "specular": 0.5,
+   "zusatz": [],
+   "hinweis": "Boba Fett. Glatter als Baumwolle."
+  },
+  "stoff_schwarz": {
+   "name": "Schwarzer Stoff, Umhang, Uniform",
+   "gruppe": "Stoff",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.75,
+    "start": 0.87,
+    "max": 0.97,
+    "quelle": "B"
+   },
+   "farbe": {
+    "min": 20,
+    "max": 56,
+    "quelle": "B"
+   },
+   "specular": 0.5,
+   "zusatz": [],
+   "hinweis": "Vader, Maul und Iden: 47 bis 56. So dunkel nur bei schwarzem Stoff."
+  },
+  "jeans": {
+   "name": "Jeans, Köper",
+   "gruppe": "Stoff",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.8,
+    "start": 0.85,
+    "max": 0.9,
+    "quelle": "R"
+   },
+   "farbe": {
+    "min": 40,
+    "max": 160,
+    "quelle": "*"
+   },
+   "specular": 0.5,
+   "zusatz": [
+    "evtl. Sheen"
+   ],
+   "hinweis": "Schräge Webrippe in Normal. Abgewetzte Stellen heller in der Farbe, nicht glänzender."
+  },
+  "krepp": {
+   "name": "Krepp, geknitterte Baumwolle",
+   "gruppe": "Stoff",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.8,
+    "start": 0.87,
+    "max": 0.95,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 50,
+    "max": 230,
+    "quelle": "*"
+   },
+   "specular": 0.5,
+   "zusatz": [
+    "evtl. Sheen"
+   ],
+   "hinweis": "Viele feine, unregelmäßige Längsfältchen in Normal. Sie sind echte Form, nicht nur Schatten."
+  },
+  "jersey": {
+   "name": "Jersey, Strick fein",
+   "gruppe": "Stoff",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.75,
+    "start": 0.85,
+    "max": 0.92,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 50,
+    "max": 230,
+    "quelle": "*"
+   },
+   "specular": 0.5,
+   "zusatz": [
+    "evtl. Sheen"
+   ],
+   "hinweis": "Feine senkrechte Rippen statt Kreuzgewebe. Dehnt sich, daher weiche Falten."
+  },
+  "leinen": {
+   "name": "Leinen",
+   "gruppe": "Stoff",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.9,
+    "start": 0.92,
+    "max": 0.96,
+    "quelle": "R"
+   },
+   "farbe": {
+    "min": 90,
+    "max": 220,
+    "quelle": "*"
+   },
+   "specular": 0.5,
+   "zusatz": [],
+   "hinweis": "Ungleich dicke Fäden, sichtbares Kreuzgewebe. Falten scharf und eckig."
+  },
+  "wolle": {
+   "name": "Wolle",
+   "gruppe": "Stoff",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.9,
+    "start": 0.93,
+    "max": 0.96,
+    "quelle": "R"
+   },
+   "farbe": {
+    "min": 40,
+    "max": 220,
+    "quelle": "*"
+   },
+   "specular": 0.5,
+   "zusatz": [
+    "evtl. Sheen"
+   ],
+   "hinweis": "Kaum Glanz, Gewebe leicht verschwommen durch Fasern. Schwere, runde Falten."
+  },
+  "filz": {
+   "name": "Filz, Fleece",
+   "gruppe": "Stoff",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.92,
+    "start": 0.95,
+    "max": 1.0,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 40,
+    "max": 220,
+    "quelle": "*"
+   },
+   "specular": 0.5,
+   "zusatz": [
+    "evtl. Sheen"
+   ],
+   "hinweis": "Kein Webmuster, nur feines Rauschen."
+  },
+  "cord": {
+   "name": "Cord",
+   "gruppe": "Stoff",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.8,
+    "start": 0.88,
+    "max": 0.95,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 40,
+    "max": 180,
+    "quelle": "*"
+   },
+   "specular": 0.5,
+   "zusatz": [
+    "Sheen"
+   ],
+   "hinweis": "Breite Rippen in Normal oder Height, Täler dunkler in AO."
+  },
+  "gaze": {
+   "name": "Gaze, Schleier, dünner Stoff",
+   "gruppe": "Stoff",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.7,
+    "start": 0.8,
+    "max": 0.9,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 80,
+    "max": 235,
+    "quelle": "*"
+   },
+   "specular": 0.5,
+   "zusatz": [
+    "Opacity",
+    "Transluzenz"
+   ],
+   "hinweis": "Durchsicht über Alpha. Aus einer Farbtextur nicht sicher erkennbar, nachfragen."
+  },
+  "kunstfaser": {
+   "name": "Polyester, Nylon",
+   "gruppe": "Stoff",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.6,
+    "start": 0.7,
+    "max": 0.8,
+    "quelle": "R"
+   },
+   "farbe": {
+    "min": 50,
+    "max": 230,
+    "quelle": "*"
+   },
+   "specular": 0.5,
+   "zusatz": [],
+   "hinweis": "Etwas glatter als Baumwolle."
+  },
+  "seide": {
+   "name": "Seide, Satin",
+   "gruppe": "Stoff",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.4,
+    "start": 0.5,
+    "max": 0.6,
+    "quelle": "R"
+   },
+   "farbe": {
+    "min": 158,
+    "max": 194,
+    "quelle": "S"
+   },
+   "specular": 0.5,
+   "zusatz": [
+    "Sheen",
+    "Anisotropie"
+   ],
+   "hinweis": "Roblox nutzt hier Metallic 0,4-0,6 als Ersatz für fehlenden Sheen. Physikalisch richtig ist 0."
+  },
+  "samt": {
+   "name": "Samt, Wildleder",
+   "gruppe": "Stoff",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.6,
+    "start": 0.75,
+    "max": 0.85,
+    "quelle": "R*"
+   },
+   "farbe": {
+    "min": 40,
+    "max": 120,
+    "quelle": "*"
+   },
+   "specular": 0.5,
+   "zusatz": [
+    "Sheen"
+   ],
+   "hinweis": "Dunkle Grundfarbe, der helle Rand kommt aus dem Sheen."
+  },
+  "teppich": {
+   "name": "Teppich",
+   "gruppe": "Stoff",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.86,
+    "start": 0.93,
+    "max": 1.0,
+    "quelle": "B*"
+   },
+   "farbe": {
+    "min": 50,
+    "max": 200,
+    "quelle": "*"
+   },
+   "specular": 0.5,
+   "zusatz": [
+    "Height"
+   ],
+   "hinweis": "Flor über Height und Normal."
+  },
+  "metallfaden": {
+   "name": "Goldstickerei, Metallfaden",
+   "gruppe": "Stoff",
+   "metallic": 1,
+   "roughness": {
+    "min": 0.4,
+    "start": 0.5,
+    "max": 0.65,
+    "quelle": "*"
+   },
+   "farbe": {
+    "rgb": [
+     255,
+     226,
+     155
+    ],
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Einziger Stoff mit Metallic 1. Maske genau auf die Fäden."
+  },
+  "leder_schwarz": {
+   "name": "Schwarzes Leder, Handschuh",
+   "gruppe": "Leder",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.41,
+    "start": 0.49,
+    "max": 0.65,
+    "quelle": "B"
+   },
+   "farbe": {
+    "min": 30,
+    "max": 47,
+    "quelle": "B"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Handflächen und Griffe. Dunkler als andere Nichtmetalle, das ist hier richtig."
+  },
+  "leder_glatt": {
+   "name": "Leder glänzend",
+   "gruppe": "Leder",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.2,
+    "start": 0.3,
+    "max": 0.4,
+    "quelle": "R"
+   },
+   "farbe": {
+    "min": 40,
+    "max": 160,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Feine Poren. Knicke etwas rauer."
+  },
+  "leder_abgenutzt": {
+   "name": "Leder abgenutzt",
+   "gruppe": "Leder",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.5,
+    "start": 0.6,
+    "max": 0.7,
+    "quelle": "R"
+   },
+   "farbe": {
+    "min": 40,
+    "max": 160,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Berührte Stellen glatter, Risse rauer. Nähte in Normal, Nieten als eigenes Metall."
+  },
+  "haut_hell": {
+   "name": "Haut hell",
+   "gruppe": "Körper und Tier",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.4,
+    "start": 0.58,
+    "max": 0.8,
+    "quelle": "TRB"
+   },
+   "farbe": {
+    "min": 135,
+    "max": 206,
+    "quelle": "SB"
+   },
+   "specular": 0.7,
+   "zusatz": [
+    "SSS"
+   ],
+   "hinweis": "Stirn, Nase, Lippen glatter. Poren in eine Detail-Normal. Keine Schatten in der Farbe."
+  },
+  "haut_dunkel": {
+   "name": "Haut dunkel",
+   "gruppe": "Körper und Tier",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.4,
+    "start": 0.58,
+    "max": 0.8,
+    "quelle": "TR*"
+   },
+   "farbe": {
+    "min": 80,
+    "max": 115,
+    "quelle": "S*"
+   },
+   "specular": 0.7,
+   "zusatz": [
+    "SSS"
+   ],
+   "hinweis": "Nicht zu dunkel anlegen. Wirkung entsteht stark über Roughness."
+  },
+  "haut_hals": {
+   "name": "Haut: Hals, Nacken, Schläfen",
+   "gruppe": "Körper und Tier",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.55,
+    "start": 0.66,
+    "max": 0.88,
+    "quelle": "B"
+   },
+   "farbe": {
+    "min": 80,
+    "max": 190,
+    "quelle": "B"
+   },
+   "specular": 0.7,
+   "zusatz": [
+    "SSS"
+   ],
+   "hinweis": "Am mattesten. Gemessen: Dooku 0,87, Maul 0,63, Anakin 0,60."
+  },
+  "haut_tzone": {
+   "name": "Haut: Stirn, Nase, Kinn",
+   "gruppe": "Körper und Tier",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.35,
+    "start": 0.5,
+    "max": 0.7,
+    "quelle": "TB"
+   },
+   "farbe": {
+    "min": 80,
+    "max": 206,
+    "quelle": "SB"
+   },
+   "specular": 0.7,
+   "zusatz": [
+    "SSS"
+   ],
+   "hinweis": "Fettiger, also glatter als die Wangen. Weich in die übrige Haut überblenden."
+  },
+  "lippen": {
+   "name": "Lippen",
+   "gruppe": "Körper und Tier",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.35,
+    "start": 0.55,
+    "max": 0.78,
+    "quelle": "B"
+   },
+   "farbe": {
+    "min": 70,
+    "max": 181,
+    "quelle": "B"
+   },
+   "specular": 0.7,
+   "zusatz": [
+    "SSS"
+   ],
+   "hinweis": "Rötlicher und glatter als Haut, feine senkrechte Fältchen in Normal. Gemalten Glanzpunkt entfernen."
+  },
+  "naegel": {
+   "name": "Finger- und Fußnägel",
+   "gruppe": "Körper und Tier",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.2,
+    "start": 0.3,
+    "max": 0.45,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 130,
+    "max": 180,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "evtl. SSS"
+   ],
+   "hinweis": "Glatter als Haut. Der Nagelrand gehört ins Mesh oder in Normal."
+  },
+  "narbe": {
+   "name": "Narbe",
+   "gruppe": "Körper und Tier",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.25,
+    "start": 0.4,
+    "max": 0.55,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 90,
+    "max": 175,
+    "quelle": "*"
+   },
+   "specular": 0.7,
+   "zusatz": [
+    "SSS"
+   ],
+   "hinweis": "Oft glatter und ohne Poren. Form in Normal, nicht nur in die Farbe."
+  },
+  "bart": {
+   "name": "Bart, Stoppeln, Augenbrauen auf der Haut",
+   "gruppe": "Körper und Tier",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.6,
+    "start": 0.8,
+    "max": 0.95,
+    "quelle": "B"
+   },
+   "farbe": {
+    "min": 30,
+    "max": 160,
+    "quelle": "B"
+   },
+   "specular": 0.7,
+   "zusatz": [],
+   "hinweis": "Gemalte Haare auf Haut: eigene Maske, weich in die Haut überblenden. Haarstriche schwach in Normal."
+  },
+  "haare": {
+   "name": "Haare mit Haar-Shader",
+   "gruppe": "Körper und Tier",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.3,
+    "start": 0.45,
+    "max": 0.6,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 40,
+    "max": 170,
+    "quelle": "M*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Opacity",
+    "Anisotropie"
+   ],
+   "hinweis": "Nur wenn das Zielprogramm einen Haar-Shader hat. Gemalte Glanzstreifen ganz entfernen."
+  },
+  "haare_flaeche": {
+   "name": "Haare als Fläche, ohne Haar-Shader",
+   "gruppe": "Körper und Tier",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.6,
+    "start": 0.77,
+    "max": 0.95,
+    "quelle": "B"
+   },
+   "farbe": {
+    "min": 40,
+    "max": 190,
+    "quelle": "MB"
+   },
+   "specular": 0.5,
+   "zusatz": [],
+   "hinweis": "Für geschlossene Haar-Meshes und rend2. Normal schwach, Spiegelung halbieren, etwas gemalten Verlauf behalten."
+  },
+  "fell": {
+   "name": "Fell",
+   "gruppe": "Körper und Tier",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.65,
+    "start": 0.7,
+    "max": 0.75,
+    "quelle": "R"
+   },
+   "farbe": {
+    "min": 50,
+    "max": 200,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Opacity"
+   ],
+   "hinweis": "Strichrichtung in Normal."
+  },
+  "federn": {
+   "name": "Federn",
+   "gruppe": "Körper und Tier",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.45,
+    "start": 0.6,
+    "max": 0.75,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 50,
+    "max": 220,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Opacity"
+   ],
+   "hinweis": "Schaft und Fahne in Normal, evtl. leichter Sheen."
+  },
+  "schuppen": {
+   "name": "Schuppen",
+   "gruppe": "Körper und Tier",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.5,
+    "start": 0.55,
+    "max": 0.6,
+    "quelle": "R"
+   },
+   "farbe": {
+    "min": 60,
+    "max": 160,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Jede Schuppe gewölbt in Normal, Zwischenräume in AO."
+  },
+  "knochen_alt": {
+   "name": "Knochen verwittert, Fossil",
+   "gruppe": "Körper und Tier",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.8,
+    "start": 0.89,
+    "max": 0.97,
+    "quelle": "B"
+   },
+   "farbe": {
+    "min": 137,
+    "max": 205,
+    "quelle": "B"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Etwa 181/163/140. Mit \"schmutz\": 0.1 rechnen. Viel matter als frischer Knochen."
+  },
+  "horn_hell": {
+   "name": "Helles Horn (Zabrak)",
+   "gruppe": "Körper und Tier",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.7,
+    "start": 0.78,
+    "max": 0.85,
+    "quelle": "B"
+   },
+   "farbe": {
+    "min": 125,
+    "max": 183,
+    "quelle": "B"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Etwa 183/166/125. Matter als Haut."
+  },
+  "knochen": {
+   "name": "Knochen, Horn",
+   "gruppe": "Körper und Tier",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.4,
+    "start": 0.5,
+    "max": 0.65,
+    "quelle": "R*"
+   },
+   "farbe": {
+    "min": 170,
+    "max": 225,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "evtl. SSS"
+   ],
+   "hinweis": "Poren und Risse in Normal."
+  },
+  "auge": {
+   "name": "Auge, einteilig",
+   "gruppe": "Körper und Tier",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.02,
+    "start": 0.05,
+    "max": 0.1,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 40,
+    "max": 215,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Clearcoat"
+   ],
+   "hinweis": "Feuchte Oberfläche, fast spiegelglatt. Gemalten Lichtpunkt entfernen."
+  },
+  "augenweiss": {
+   "name": "Augenweiß",
+   "gruppe": "Körper und Tier",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.05,
+    "start": 0.12,
+    "max": 0.25,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 170,
+    "max": 215,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "evtl. SSS"
+   ],
+   "hinweis": "Nie reinweiß: leicht gelblich oder rosa, feine Adern, zum Rand dunkler."
+  },
+  "iris": {
+   "name": "Iris",
+   "gruppe": "Körper und Tier",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.3,
+    "start": 0.5,
+    "max": 0.7,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 30,
+    "max": 150,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Hornhaut als eigene Schicht"
+   ],
+   "hinweis": "Nur mit getrennter Hornhaut so matt. Sonst „auge“ nehmen. Dunkler Ring am Rand."
+  },
+  "zaehne": {
+   "name": "Zähne",
+   "gruppe": "Körper und Tier",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.1,
+    "start": 0.2,
+    "max": 0.35,
+    "quelle": "*"
+   },
+   "farbe": {
+    "rgb": [
+     192,
+     176,
+     148
+    ],
+    "quelle": "M"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "SSS"
+   ],
+   "hinweis": "Gelblich statt weiß, nass und glatt. Nach hinten dunkler durch AO."
+  },
+  "mundraum": {
+   "name": "Zunge, Zahnfleisch",
+   "gruppe": "Körper und Tier",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.15,
+    "start": 0.25,
+    "max": 0.4,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 70,
+    "max": 140,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "SSS"
+   ],
+   "hinweis": "Nass, also glatt mit deutlicher Normal."
+  },
+  "fleisch": {
+   "name": "Fleisch, Schleim, nass",
+   "gruppe": "Körper und Tier",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.1,
+    "start": 0.25,
+    "max": 0.4,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 60,
+    "max": 140,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "SSS"
+   ],
+   "hinweis": "Nass, also glatt mit starker Normal."
+  },
+  "plastik_glanz": {
+   "name": "Kunststoff glänzend",
+   "gruppe": "Kunststoff und Gummi",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.05,
+    "start": 0.1,
+    "max": 0.2,
+    "quelle": "R*"
+   },
+   "farbe": {
+    "min": 50,
+    "max": 240,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Farbe einheitlich, Leben kommt aus Roughness-Kratzern."
+  },
+  "plastik_matt": {
+   "name": "Kunststoff matt",
+   "gruppe": "Kunststoff und Gummi",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.35,
+    "start": 0.4,
+    "max": 0.55,
+    "quelle": "R*"
+   },
+   "farbe": {
+    "min": 50,
+    "max": 240,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Feine Körnung in Normal."
+  },
+  "gummi": {
+   "name": "Gummi",
+   "gruppe": "Kunststoff und Gummi",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.5,
+    "start": 0.55,
+    "max": 0.6,
+    "quelle": "R"
+   },
+   "farbe": {
+    "min": 50,
+    "max": 60,
+    "quelle": "S*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Dunkel, aber nicht schwarz."
+  },
+  "glas": {
+   "name": "Glas, klar",
+   "gruppe": "Transparent, Wachs und Sonderfälle",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.0,
+    "start": 0.05,
+    "max": 0.15,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 32,
+    "max": 240,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Transmission oder Alpha"
+   ],
+   "hinweis": "Von Hand markieren. Mit Transmission helle Farbe, mit Alpha fast schwarze Farbe und Deckkraft 0,1 bis 0,2."
+  },
+  "wasser": {
+   "name": "Wasser",
+   "gruppe": "Transparent, Wachs und Sonderfälle",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.0,
+    "start": 0.03,
+    "max": 0.1,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 50,
+    "max": 70,
+    "quelle": "S*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Transmission"
+   ],
+   "hinweis": "Wellen über Normal, nicht über Farbe."
+  },
+  "edelstein": {
+   "name": "Edelstein, Kristall",
+   "gruppe": "Transparent, Wachs und Sonderfälle",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.02,
+    "start": 0.08,
+    "max": 0.2,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 60,
+    "max": 220,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Transmission",
+    "evtl. Emissive"
+   ],
+   "hinweis": "Gemalte Facettenlichter entfernen. Facetten ins Mesh oder in Normal."
+  },
+  "jade": {
+   "name": "Jade",
+   "gruppe": "Transparent, Wachs und Sonderfälle",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.1,
+    "start": 0.15,
+    "max": 0.25,
+    "quelle": "R*"
+   },
+   "farbe": {
+    "min": 90,
+    "max": 170,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "SSS"
+   ],
+   "hinweis": "Glatt und leicht durchscheinend."
+  },
+  "wachs": {
+   "name": "Wachs, Kerze",
+   "gruppe": "Transparent, Wachs und Sonderfälle",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.3,
+    "start": 0.38,
+    "max": 0.5,
+    "quelle": "R*"
+   },
+   "farbe": {
+    "min": 170,
+    "max": 230,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "SSS"
+   ],
+   "hinweis": "Weiche Übergänge."
+  },
+  "papier": {
+   "name": "Papier, Pergament",
+   "gruppe": "Transparent, Wachs und Sonderfälle",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.8,
+    "start": 0.9,
+    "max": 0.95,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 150,
+    "max": 216,
+    "quelle": "S*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Schrift nur in die Farbe, nicht in Normal."
+  },
+  "leuchtend": {
+   "name": "Lava, Magie, Lichtschwert",
+   "gruppe": "Transparent, Wachs und Sonderfälle",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.4,
+    "start": 0.6,
+    "max": 0.9,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 30,
+    "max": 120,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Emissive"
+   ],
+   "hinweis": "Leuchten gehört in Emissive. Base Color dort dunkel halten."
+  },
+  "implantat": {
+   "name": "Implantat aus Titan, satiniert",
+   "gruppe": "Cyborg und Technik",
+   "metallic": 1,
+   "roughness": {
+    "min": 0.25,
+    "start": 0.4,
+    "max": 0.55,
+    "quelle": "*"
+   },
+   "farbe": {
+    "rgb": [
+     195,
+     186,
+     177
+    ],
+    "quelle": "ES"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Feine Schleifspuren in Normal. Harte Kante zur Haut, Rand der Haut als eigene Maske."
+  },
+  "waffenlack_schwarz": {
+   "name": "Blaster, schwarzer Lack",
+   "gruppe": "Cyborg und Technik",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.35,
+    "start": 0.55,
+    "max": 0.9,
+    "quelle": "B"
+   },
+   "farbe": {
+    "min": 50,
+    "max": 78,
+    "quelle": "B"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Der E-11 ist fast überall Metallic 0. Nur abgewetzte Kanten bekommen blaster_metall."
+  },
+  "blaster_metall": {
+   "name": "Blaster, blankes Metall matt",
+   "gruppe": "Cyborg und Technik",
+   "metallic": 1,
+   "roughness": {
+    "min": 0.3,
+    "start": 0.57,
+    "max": 0.63,
+    "quelle": "B"
+   },
+   "farbe": {
+    "min": 160,
+    "max": 218,
+    "quelle": "B"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Heller als erwartet und ziemlich matt."
+  },
+  "waffenstahl": {
+   "name": "Brünierter Stahl, Waffenstahl",
+   "gruppe": "Cyborg und Technik",
+   "metallic": 1,
+   "roughness": {
+    "min": 0.3,
+    "start": 0.42,
+    "max": 0.55,
+    "quelle": "*"
+   },
+   "farbe": {
+    "rgb": [
+     150,
+     153,
+     160
+    ],
+    "quelle": "P*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Sehr dünne Oxidschicht. Als dunkles Metall anlegen, Kanten auf blanken Stahl abgewetzt."
+  },
+  "eloxiert": {
+   "name": "Eloxiertes Aluminium, farbig",
+   "gruppe": "Cyborg und Technik",
+   "metallic": 1,
+   "roughness": {
+    "min": 0.3,
+    "start": 0.4,
+    "max": 0.5,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 150,
+    "max": 230,
+    "quelle": "P*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Metallic 1 mit farbiger Base Color. Kratzer bis aufs Metall hell und silbern."
+  },
+  "anlassfarben": {
+   "name": "Erhitzter Stahl, Anlassfarben",
+   "gruppe": "Cyborg und Technik",
+   "metallic": 1,
+   "roughness": {
+    "min": 0.25,
+    "start": 0.35,
+    "max": 0.5,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 150,
+    "max": 230,
+    "quelle": "P*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Reihenfolge vom kühlen zum heißen Rand: strohgelb, braun, violett, hellblau, dunkelblau."
+  },
+  "panzerplatte": {
+   "name": "Lackierte Panzerplatte",
+   "gruppe": "Cyborg und Technik",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.35,
+    "start": 0.5,
+    "max": 0.65,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 40,
+    "max": 230,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "evtl. Clearcoat"
+   ],
+   "hinweis": "Lack ist kein Metall. Abplatzer an Kanten als eigene Maske mit stahl_benutzt."
+  },
+  "keramikplatte": {
+   "name": "Keramik- oder Verbundplatte, matt",
+   "gruppe": "Cyborg und Technik",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.35,
+    "start": 0.5,
+    "max": 0.7,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 140,
+    "max": 225,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Gleichmäßig, wenig Kratzer. Bruchkanten rauer und heller."
+  },
+  "carbon": {
+   "name": "Kohlefaser mit Klarlack",
+   "gruppe": "Cyborg und Technik",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.08,
+    "start": 0.15,
+    "max": 0.3,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 40,
+    "max": 65,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Clearcoat",
+    "Anisotropie"
+   ],
+   "hinweis": "Webmuster in die Farbe, Normal der Lackschicht fast glatt. Matte Ausführung um 0,5."
+  },
+  "kunsthaut": {
+   "name": "Künstliche Haut, Silikon",
+   "gruppe": "Cyborg und Technik",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.35,
+    "start": 0.45,
+    "max": 0.55,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 90,
+    "max": 190,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "evtl. SSS"
+   ],
+   "hinweis": "Gleichmäßiger als echte Haut: kaum Farbflecken, keine Glanzzonen, sichtbare Nähte."
+  },
+  "hautrand": {
+   "name": "Haut am Implantat, gereizt",
+   "gruppe": "Cyborg und Technik",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.3,
+    "start": 0.42,
+    "max": 0.55,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 100,
+    "max": 190,
+    "quelle": "*"
+   },
+   "specular": 0.7,
+   "zusatz": [
+    "SSS"
+   ],
+   "hinweis": "Schmaler geröteter Saum, 1 bis 3 mm breit. Außen weich in die Haut, zum Metall hart."
+  },
+  "kabel": {
+   "name": "Kabel, Schlauch, gummiert",
+   "gruppe": "Cyborg und Technik",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.45,
+    "start": 0.55,
+    "max": 0.7,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 38,
+    "max": 90,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Dunkel, nicht schwarz. Metallgeflecht dagegen als kettenhemd."
+  },
+  "silikondichtung": {
+   "name": "Dichtung, Faltenbalg",
+   "gruppe": "Cyborg und Technik",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.5,
+    "start": 0.6,
+    "max": 0.7,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 38,
+    "max": 80,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Zwischen beweglichen Teilen. Staub in den Rillen."
+  },
+  "hydraulik": {
+   "name": "Kolbenstange, verchromt",
+   "gruppe": "Cyborg und Technik",
+   "metallic": 1,
+   "roughness": {
+    "min": 0.05,
+    "start": 0.1,
+    "max": 0.2,
+    "quelle": "*"
+   },
+   "farbe": {
+    "rgb": [
+     196,
+     197,
+     197
+    ],
+    "quelle": "ES"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Fast spiegelnd, Längsriefen, dünner Ölfilm. Immer glatter als das Gehäuse."
+  },
+  "oel": {
+   "name": "Öl, Schmierfett",
+   "gruppe": "Cyborg und Technik",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.05,
+    "start": 0.15,
+    "max": 0.3,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 32,
+    "max": 60,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Metallic 0, auch auf Metall. Läufer nach unten unter Gelenken."
+  },
+  "russ": {
+   "name": "Ruß, Brandspur",
+   "gruppe": "Cyborg und Technik",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.85,
+    "start": 0.95,
+    "max": 1.0,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 32,
+    "max": 55,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Sehr matt. Deckt Metall ab, dort Metallic 0."
+  },
+  "platine": {
+   "name": "Platine, Elektronik",
+   "gruppe": "Cyborg und Technik",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.3,
+    "start": 0.4,
+    "max": 0.55,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 50,
+    "max": 110,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Leiterbahnen und Kontakte als eigene Maske: gold oder kupfer."
+  },
+  "visier": {
+   "name": "Visier, Kameralinse, dunkles Glas",
+   "gruppe": "Cyborg und Technik",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.02,
+    "start": 0.05,
+    "max": 0.12,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 32,
+    "max": 55,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "evtl. Transmission"
+   ],
+   "hinweis": "Dunkel und sehr glatt. Gemalte Spiegelungen entfernen."
+  },
+  "led": {
+   "name": "LED, Display, Leuchtstreifen",
+   "gruppe": "Cyborg und Technik",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.15,
+    "start": 0.3,
+    "max": 0.5,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 32,
+    "max": 60,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Emissive"
+   ],
+   "hinweis": "Farbe in die Emissive Map, Base Color dunkel. Rahmen und Glas gehören nicht dazu."
+  },
+  "pulverlack": {
+   "name": "Pulverlack, Gerätegehäuse",
+   "gruppe": "Knöpfe, Konsolen und Maschinen",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.3,
+    "start": 0.5,
+    "max": 0.7,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 40,
+    "max": 235,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Einfarbig. Leichte Orangenhaut nur in Normal, sehr schwach."
+  },
+  "strukturlack": {
+   "name": "Strukturlack, körnig",
+   "gruppe": "Knöpfe, Konsolen und Maschinen",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.65,
+    "start": 0.75,
+    "max": 0.85,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 40,
+    "max": 220,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Körnung in Normal. Nie glänzend."
+  },
+  "maschinenstahl": {
+   "name": "Bearbeiteter Stahl, gefräst, gedreht",
+   "gruppe": "Knöpfe, Konsolen und Maschinen",
+   "metallic": 1,
+   "roughness": {
+    "min": 0.25,
+    "start": 0.35,
+    "max": 0.5,
+    "quelle": "*"
+   },
+   "farbe": {
+    "rgb": [
+     198,
+     198,
+     200
+    ],
+    "quelle": "ES"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Drehteile mit kreisförmigen, Platten mit geraden Riefen."
+  },
+  "schweissnaht": {
+   "name": "Schweißnaht",
+   "gruppe": "Knöpfe, Konsolen und Maschinen",
+   "metallic": 1,
+   "roughness": {
+    "min": 0.35,
+    "start": 0.5,
+    "max": 0.65,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 160,
+    "max": 200,
+    "quelle": "P*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Schuppen in Normal. Daneben schmaler Saum mit anlassfarben."
+  },
+  "knopf": {
+   "name": "Knopf aus Kunststoff, neu",
+   "gruppe": "Knöpfe, Konsolen und Maschinen",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.4,
+    "start": 0.5,
+    "max": 0.6,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 45,
+    "max": 235,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Fein gekörnt, einfarbig. Schrift ist nur Farbe, keine Höhe."
+  },
+  "knopf_abgegriffen": {
+   "name": "Knopf, blank gegriffen",
+   "gruppe": "Knöpfe, Konsolen und Maschinen",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.15,
+    "start": 0.25,
+    "max": 0.35,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 45,
+    "max": 235,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Nur die Druckfläche häufig benutzter Tasten. Rand und Seiten bleiben matt."
+  },
+  "taste_silikon": {
+   "name": "Gummitaste, Silikon",
+   "gruppe": "Knöpfe, Konsolen und Maschinen",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.55,
+    "start": 0.65,
+    "max": 0.8,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 45,
+    "max": 225,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Matt und weich, runde Kanten. Taste und Matte sind oft ein Stück."
+  },
+  "taste_lackiert": {
+   "name": "Taste mit Epoxid-Deckschicht",
+   "gruppe": "Knöpfe, Konsolen und Maschinen",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.05,
+    "start": 0.12,
+    "max": 0.25,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 45,
+    "max": 235,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "evtl. Clearcoat"
+   ],
+   "hinweis": "Glänzt nur oben auf der Taste. Die Umgebung bleibt matt."
+  },
+  "drehknopf": {
+   "name": "Drehregler, Schaltergriff",
+   "gruppe": "Knöpfe, Konsolen und Maschinen",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.25,
+    "start": 0.35,
+    "max": 0.5,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 40,
+    "max": 80,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Rändelung in Normal, Strich als Farbe. Metallkappe eigene Maske."
+  },
+  "symbol_an": {
+   "name": "Leuchtendes Symbol, Lampe an",
+   "gruppe": "Knöpfe, Konsolen und Maschinen",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.2,
+    "start": 0.35,
+    "max": 0.5,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 32,
+    "max": 90,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Emissive"
+   ],
+   "hinweis": "Maske nur auf Zeichen oder Lampenkappe, nicht auf die ganze Taste."
+  },
+  "lampe_aus": {
+   "name": "Signallampe aus",
+   "gruppe": "Knöpfe, Konsolen und Maschinen",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.05,
+    "start": 0.12,
+    "max": 0.25,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 60,
+    "max": 190,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "evtl. Transmission"
+   ],
+   "hinweis": "Dunklere, satte Farbe. Fassung getrennt, meist chrom."
+  },
+  "bildschirm_an": {
+   "name": "Bildschirm an",
+   "gruppe": "Knöpfe, Konsolen und Maschinen",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.05,
+    "start": 0.12,
+    "max": 0.3,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 32,
+    "max": 45,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Emissive"
+   ],
+   "hinweis": "Bildinhalt in Emissive, Base Color fast schwarz. Kein Inhalt in Normal."
+  },
+  "bildschirm_aus": {
+   "name": "Bildschirm aus",
+   "gruppe": "Knöpfe, Konsolen und Maschinen",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.05,
+    "start": 0.12,
+    "max": 0.3,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 32,
+    "max": 50,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Dunkles Glas. Fingerabdrücke nur in Roughness."
+  },
+  "folie": {
+   "name": "Folientastatur, Frontfolie",
+   "gruppe": "Knöpfe, Konsolen und Maschinen",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.3,
+    "start": 0.45,
+    "max": 0.6,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 45,
+    "max": 235,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Durchgehende, fast ebene Folie. Tasten nur sehr flach geprägt."
+  },
+  "aufkleber": {
+   "name": "Warnschild, Aufkleber",
+   "gruppe": "Knöpfe, Konsolen und Maschinen",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.25,
+    "start": 0.4,
+    "max": 0.6,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 38,
+    "max": 235,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Eigene Roughness. Rand höchstens hauchdünn erhöht, Druck ist keine Höhe."
+  },
+  "oeffnung": {
+   "name": "Lüftungsschlitz, Loch",
+   "gruppe": "Knöpfe, Konsolen und Maschinen",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.85,
+    "start": 0.95,
+    "max": 1.0,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 32,
+    "max": 45,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "AO"
+   ],
+   "hinweis": "Kein Metall, sonst spiegelt das Loch. AO dunkel, Relief nach innen."
+  },
+  "glas_getoent": {
+   "name": "Getöntes Glas, Cockpitscheibe",
+   "gruppe": "Glas, Licht und Energie",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.0,
+    "start": 0.05,
+    "max": 0.15,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 32,
+    "max": 90,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Transmission oder Alpha"
+   ],
+   "hinweis": "Deckkraft 0,3 bis 0,7. Tönung schwach gesättigt. Rahmen und Dichtung getrennt."
+  },
+  "milchglas": {
+   "name": "Milchglas, geätztes Glas",
+   "gruppe": "Glas, Licht und Energie",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.35,
+    "start": 0.5,
+    "max": 0.7,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 140,
+    "max": 225,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Transmission oder Alpha"
+   ],
+   "hinweis": "Gleichmäßig rau. Deckkraft 0,5 bis 0,8."
+  },
+  "tankfluessigkeit": {
+   "name": "Flüssigkeit im Tank",
+   "gruppe": "Glas, Licht und Energie",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.0,
+    "start": 0.05,
+    "max": 0.15,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 60,
+    "max": 180,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Transmission oder Alpha",
+    "evtl. Emissive"
+   ],
+   "hinweis": "Glaswand und Flüssigkeit als zwei Flächen. Blasen als eigene Textur."
+  },
+  "hologramm": {
+   "name": "Hologramm",
+   "gruppe": "Glas, Licht und Energie",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.8,
+    "start": 0.9,
+    "max": 1.0,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 32,
+    "max": 40,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Emissive"
+   ],
+   "hinweis": "Keine Oberfläche, nur Licht. Additiv zeichnen, ohne Normal und ohne Schatten."
+  },
+  "energieschild": {
+   "name": "Energieschild, Kraftfeld",
+   "gruppe": "Glas, Licht und Energie",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.8,
+    "start": 0.9,
+    "max": 1.0,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 32,
+    "max": 40,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Emissive"
+   ],
+   "hinweis": "Wie Hologramm. Muster zur Mitte schwächer, am Rand heller."
+  },
+  "glut": {
+   "name": "Glühendes Metall, Schnittkante",
+   "gruppe": "Glas, Licht und Energie",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.5,
+    "start": 0.7,
+    "max": 0.9,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 32,
+    "max": 60,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Emissive"
+   ],
+   "hinweis": "Innen fast weiß, dann gelb, orange, dunkelrot. Außen anlassfarben und russ."
+  },
+  "trooper_weiss": {
+   "name": "Weiße Sturmtruppen-Rüstung",
+   "gruppe": "Star Wars: Rüstung, Droiden, Raumschiffe",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.12,
+    "start": 0.22,
+    "max": 0.4,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 205,
+    "max": 235,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "evtl. Clearcoat"
+   ],
+   "hinweis": "Glänzender Kunststoff, nie reinweiß. Schwarze Fugen sind ein eigener Stoff oder Gummi."
+  },
+  "ruestung_schwarz": {
+   "name": "Schwarze Rüstung, Hochglanz",
+   "gruppe": "Star Wars: Rüstung, Droiden, Raumschiffe",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.09,
+    "start": 0.17,
+    "max": 0.4,
+    "quelle": "B"
+   },
+   "farbe": {
+    "min": 20,
+    "max": 50,
+    "quelle": "B"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "evtl. Clearcoat"
+   ],
+   "hinweis": "Form entsteht nur durch Spiegelung. Zweiter, leicht hellerer Ton möglich."
+  },
+  "beskar": {
+   "name": "Beskar, silbrige Rüstung",
+   "gruppe": "Star Wars: Rüstung, Droiden, Raumschiffe",
+   "metallic": 1,
+   "roughness": {
+    "min": 0.2,
+    "start": 0.3,
+    "max": 0.45,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 185,
+    "max": 215,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Blank bis seidig, feine Schleifspuren. Dunkle Ränder sind Schmutz in den Fugen, nicht Metallfarbe."
+  },
+  "droide_gold": {
+   "name": "Goldener Droide",
+   "gruppe": "Star Wars: Rüstung, Droiden, Raumschiffe",
+   "metallic": 1,
+   "roughness": {
+    "min": 0.1,
+    "start": 0.2,
+    "max": 0.35,
+    "quelle": "*"
+   },
+   "farbe": {
+    "rgb": [
+     255,
+     226,
+     155
+    ],
+    "quelle": "ES"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Wie gold, aber glatter. Matter Staub darüber als eigene Schicht."
+  },
+  "droide_stahl": {
+   "name": "Kampfdroide, graues Metall",
+   "gruppe": "Star Wars: Rüstung, Droiden, Raumschiffe",
+   "metallic": 1,
+   "roughness": {
+    "min": 0.26,
+    "start": 0.5,
+    "max": 0.9,
+    "quelle": "B"
+   },
+   "farbe": {
+    "min": 120,
+    "max": 176,
+    "quelle": "B"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Droideka und Grievous: etwa 130, dunkler als blanker Stahl. Sehr unterschiedliche Roughness je Bauteil."
+  },
+  "panzer_elfenbein": {
+   "name": "Elfenbeinfarbene Panzerplatte (Grievous)",
+   "gruppe": "Star Wars: Rüstung, Droiden, Raumschiffe",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.17,
+    "start": 0.4,
+    "max": 0.76,
+    "quelle": "B"
+   },
+   "farbe": {
+    "min": 155,
+    "max": 190,
+    "quelle": "B"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Saubere Flächen 0,33, verschmutzte 0,74. Beides als eigene Bereiche anlegen."
+  },
+  "droide_bronze": {
+   "name": "Kampfdroide, Bronze schillernd",
+   "gruppe": "Star Wars: Rüstung, Droiden, Raumschiffe",
+   "metallic": 1,
+   "roughness": {
+    "min": 0.27,
+    "start": 0.38,
+    "max": 0.51,
+    "quelle": "B"
+   },
+   "farbe": {
+    "rgb": [
+     107,
+     64,
+     50
+    ],
+    "quelle": "B"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Panzerschalen des Droideka. Farbe wandert leicht zwischen Rot, Braun und Grün."
+  },
+  "droide_lack": {
+   "name": "Droide, farbiger Lack",
+   "gruppe": "Star Wars: Rüstung, Droiden, Raumschiffe",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.2,
+    "start": 0.35,
+    "max": 0.5,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 40,
+    "max": 225,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Farbfelder sind Lack mit Metallic 0, die blanke Kuppel ist aluminium."
+  },
+  "rumpf": {
+   "name": "Raumschiffrumpf, gealterter Lack",
+   "gruppe": "Star Wars: Rüstung, Droiden, Raumschiffe",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.5,
+    "start": 0.65,
+    "max": 0.8,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 100,
+    "max": 205,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Platten leicht verschieden hell. Rußstreifen laufen nach hinten."
+  },
+  "rumpf_glanz": {
+   "name": "Raumschiffrumpf, gepflegter Glanzlack",
+   "gruppe": "Star Wars: Rüstung, Droiden, Raumschiffe",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.08,
+    "start": 0.18,
+    "max": 0.3,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 40,
+    "max": 235,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "evtl. Clearcoat"
+   ],
+   "hinweis": "Für edle Schiffe. Keine Abplatzer, nur feine Kratzer in Roughness."
+  },
+  "rumpf_blank": {
+   "name": "Raumschiffrumpf, blankes Blech",
+   "gruppe": "Star Wars: Rüstung, Droiden, Raumschiffe",
+   "metallic": 1,
+   "roughness": {
+    "min": 0.25,
+    "start": 0.38,
+    "max": 0.55,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 185,
+    "max": 235,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Wie Flugzeughaut: spiegelt, aber nie wie Chrom. Jede Platte etwas andere Roughness."
+  },
+  "solarpaneel": {
+   "name": "Solarfläche, dunkel",
+   "gruppe": "Star Wars: Rüstung, Droiden, Raumschiffe",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.2,
+    "start": 0.35,
+    "max": 0.5,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 32,
+    "max": 60,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Feine Rillen in Normal. Rahmen ist eine eigene Maske."
+  },
+  "triebwerk": {
+   "name": "Triebwerksglühen",
+   "gruppe": "Star Wars: Rüstung, Droiden, Raumschiffe",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.4,
+    "start": 0.6,
+    "max": 0.9,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 32,
+    "max": 60,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Emissive"
+   ],
+   "hinweis": "Mitte fast weiß, außen farbig. Düsenring getrennt: anlassfarben und russ."
+  },
+  "karbonit": {
+   "name": "Karbonit",
+   "gruppe": "Star Wars: Rüstung, Droiden, Raumschiffe",
+   "metallic": 1,
+   "roughness": {
+    "min": 0.35,
+    "start": 0.48,
+    "max": 0.6,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 150,
+    "max": 175,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Erfundenes Material. Dunkles, seidiges Metall mit weicher Normal."
+  },
+  "imperium_boden": {
+   "name": "Schwarzer, polierter Boden",
+   "gruppe": "Star Wars: Rüstung, Droiden, Raumschiffe",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.03,
+    "start": 0.08,
+    "max": 0.2,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 32,
+    "max": 45,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Umgebungsreflexion"
+   ],
+   "hinweis": "Lebt von Spiegelung. Laufspuren nur in Roughness."
+  },
+  "imperium_wand": {
+   "name": "Graue Wandplatte",
+   "gruppe": "Star Wars: Rüstung, Droiden, Raumschiffe",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.35,
+    "start": 0.5,
+    "max": 0.65,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 90,
+    "max": 170,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Einfarbig, saubere Fugen. Lichtschlitze sind led."
+  },
+  "haut_alien": {
+   "name": "Alienhaut, menschenähnlich",
+   "gruppe": "Aliens",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.35,
+    "start": 0.48,
+    "max": 0.6,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 45,
+    "max": 200,
+    "quelle": "*"
+   },
+   "specular": 0.7,
+   "zusatz": [
+    "SSS"
+   ],
+   "hinweis": "Wie Menschenhaut mit anderer Farbe. Farbe nie einheitlich, Flecken und wärmere Stellen."
+  },
+  "haut_feucht": {
+   "name": "Feuchte Haut, Amphibie",
+   "gruppe": "Aliens",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.15,
+    "start": 0.28,
+    "max": 0.45,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 50,
+    "max": 170,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "SSS",
+    "evtl. Clearcoat"
+   ],
+   "hinweis": "Falten und Bauch nasser, Rücken trockener. Mitteltöne eher dunkel."
+  },
+  "haut_ledrig": {
+   "name": "Dicke, trockene Haut (Yoda)",
+   "gruppe": "Aliens",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.54,
+    "start": 0.72,
+    "max": 0.88,
+    "quelle": "B"
+   },
+   "farbe": {
+    "min": 50,
+    "max": 170,
+    "quelle": "B*"
+   },
+   "specular": 0.7,
+   "zusatz": [],
+   "hinweis": "Tiefe Falten in Normal und AO. Kaum Glanz."
+  },
+  "chitin": {
+   "name": "Chitin, Insektenpanzer",
+   "gruppe": "Aliens",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.15,
+    "start": 0.3,
+    "max": 0.45,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 38,
+    "max": 130,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "evtl. Clearcoat"
+   ],
+   "hinweis": "Harte Platten, glatt. Haut in den Gelenken ist matter."
+  },
+  "horn_dunkel": {
+   "name": "Dunkles Horn, Kralle",
+   "gruppe": "Aliens",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.25,
+    "start": 0.38,
+    "max": 0.5,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 40,
+    "max": 110,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Ringe und Längsrillen in Normal. Spitze oft glatter."
+  },
+  "haut_gekoernt": {
+   "name": "Gekörnte Haut, kleine Schuppen",
+   "gruppe": "Aliens",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.42,
+    "start": 0.55,
+    "max": 0.7,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 50,
+    "max": 180,
+    "quelle": "*"
+   },
+   "specular": 0.7,
+   "zusatz": [],
+   "hinweis": "Kieselige Struktur in Normal. Schnauze und Hände glatter."
+  },
+  "haut_schleimig": {
+   "name": "Schleimige Haut",
+   "gruppe": "Aliens",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.08,
+    "start": 0.2,
+    "max": 0.4,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 60,
+    "max": 180,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "SSS",
+    "evtl. Clearcoat"
+   ],
+   "hinweis": "Falten, Mund und Bauch am nassesten. Fäden und Tropfen in Normal."
+  },
+  "auge_dunkel": {
+   "name": "Dunkles Alienauge ohne Pupille",
+   "gruppe": "Aliens",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.02,
+    "start": 0.05,
+    "max": 0.15,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 32,
+    "max": 50,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "evtl. Clearcoat"
+   ],
+   "hinweis": "Fast schwarz und sehr glatt. Gemalten Lichtpunkt entfernen."
+  },
+  "lehmputz": {
+   "name": "Lehmputz, gekalkte Wand",
+   "gruppe": "Orte und Planeten",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.8,
+    "start": 0.9,
+    "max": 1.0,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 145,
+    "max": 225,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Weiche, runde Kanten. Risse in Normal, Sand sammelt sich am Wandfuß."
+  },
+  "sand_nass": {
+   "name": "Nasser Sand",
+   "gruppe": "Orte und Planeten",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.3,
+    "start": 0.4,
+    "max": 0.5,
+    "quelle": "C"
+   },
+   "farbe": {
+    "min": 85,
+    "max": 140,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Deutlich dunkler als trocken, harte Kante an der Wasserlinie."
+  },
+  "salzkruste": {
+   "name": "Salzkruste, Salzebene",
+   "gruppe": "Orte und Planeten",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.55,
+    "start": 0.72,
+    "max": 0.9,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 195,
+    "max": 235,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "evtl. SSS"
+   ],
+   "hinweis": "Netz aus flachen Rändern in Normal. Abgetragene Stellen zeigen den Boden darunter."
+  },
+  "basalt": {
+   "name": "Basalt, dunkler Vulkanfels",
+   "gruppe": "Orte und Planeten",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.65,
+    "start": 0.8,
+    "max": 0.95,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 38,
+    "max": 75,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Porig, kantig. Nicht unter 32 sRGB."
+  },
+  "lava_kruste": {
+   "name": "Erkaltete Lavakruste",
+   "gruppe": "Orte und Planeten",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.7,
+    "start": 0.85,
+    "max": 0.95,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 32,
+    "max": 60,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Platten mit Spalten. Glühende Spalten sind glut."
+  },
+  "obsidian": {
+   "name": "Obsidian, Vulkanglas",
+   "gruppe": "Orte und Planeten",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.03,
+    "start": 0.1,
+    "max": 0.25,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 32,
+    "max": 45,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Muschelige Bruchflächen, scharf spiegelnd."
+  },
+  "reif": {
+   "name": "Reif, Frost",
+   "gruppe": "Orte und Planeten",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.5,
+    "start": 0.65,
+    "max": 0.8,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 190,
+    "max": 235,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "evtl. SSS"
+   ],
+   "hinweis": "Dünne Schicht über anderem Material, zuerst an Kanten und oben."
+  },
+  "sumpfwasser": {
+   "name": "Trübes Wasser, Sumpf",
+   "gruppe": "Orte und Planeten",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.02,
+    "start": 0.08,
+    "max": 0.2,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 32,
+    "max": 65,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "evtl. Alpha"
+   ],
+   "hinweis": "Dunkel und glatt. Algen sind eine eigene matte Maske."
+  },
+  "durastahl": {
+   "name": "Durastahl, unlackiert",
+   "gruppe": "Orte und Planeten",
+   "metallic": 1,
+   "roughness": {
+    "min": 0.3,
+    "start": 0.42,
+    "max": 0.55,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 165,
+    "max": 200,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Erfundenes Material, wie matter Baustahl. Lackierter Durastahl ist panzerplatte."
+  },
+  "weiss_paneel": {
+   "name": "Weiße, glatte Wandplatte",
+   "gruppe": "Orte und Planeten",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.12,
+    "start": 0.25,
+    "max": 0.4,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 205,
+    "max": 235,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [],
+   "hinweis": "Saubere Räume. Nur Fugen und feine Kratzer."
+  },
+  "neonroehre": {
+   "name": "Neonröhre, Leuchtschild",
+   "gruppe": "Orte und Planeten",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.1,
+    "start": 0.2,
+    "max": 0.4,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 32,
+    "max": 60,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "Emissive"
+   ],
+   "hinweis": "Kern fast weiß, Rand farbig. Schein auf der Wand nicht in die Base Color."
+  },
+  "plane": {
+   "name": "Plane, Markise, Zeltstoff",
+   "gruppe": "Orte und Planeten",
+   "metallic": 0,
+   "roughness": {
+    "min": 0.75,
+    "start": 0.85,
+    "max": 0.95,
+    "quelle": "*"
+   },
+   "farbe": {
+    "min": 55,
+    "max": 215,
+    "quelle": "*"
+   },
+   "specular": 1.0,
+   "zusatz": [
+    "evtl. Alpha"
+   ],
+   "hinweis": "Grobes Gewebe, ausgebleicht. Staub oben, Flecken an den Ösen."
+  }
+ }
+}

@@ -58,6 +58,9 @@ bool		R_AAA_HasRoomLights();		// rendmd/<map>/light_off.rmd, rmd_roomLights
 void		R_AAA_BakeSurface(int firstVert, int numVerts, struct srfBspSurface_s* cv);
 void		R_AAA_RoomProbes(void (*render)(int cubemap, bool bounce));
 void		R_AAA_RoomLights();			// once a frame
+void		R_FILM_Views(trRefdef_t* refdef);	// film mode (rmd_film), tr_film.inl: the views of its lamps
+void		R_FILM_Gather(const struct drawSurf_s* surfs, int count);	// ... characters and things for its rays, tr_film_scene.inl
+bool		R_FILM_Buffers();			// ... the lit pass writes what they need to know
 bool		R_AAA_BakeEntity(const vec3_t point, trRefEntity_t* ent);
 void		R_AAA_Body(const vec3_t bounds, const vec4_t* spheres, int count);	// a character this frame
 void		R_AAA_Sabers(trRefdef_t* rd);	// finds the blades in the scene, replaces their pictures and light

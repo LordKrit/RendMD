@@ -248,7 +248,16 @@ static	void R_LoadLightmaps(world_t* worldData, lump_t* l, lump_t* surfs)
 	}
 
 	if (numLightmaps == 0)
+#ifdef REND2_RENDMD
+	{	// all of its light is in the vertices (rmd_studio, rmd_stage): pictures have to be linear there as well
+		if (R_AAA_Linear())
+			tr.hdrLighting = qtrue;
+		R_AAA_LoadBake();
 		return;
+	}
+#else /* REND2_RENDMD */
+		return;
+#endif /* REND2_RENDMD */
 
 	// test for hdr lighting
 	if (hdr_capable && tr.worldInternalLightmapping)

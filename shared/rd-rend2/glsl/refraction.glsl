@@ -421,6 +421,10 @@ void main()
 
 
 /*[Fragment]*/
+#ifdef REND2_RENDMD
+out vec4 out_FilmA;	// film mode, see tr_film.inl
+out vec4 out_FilmB;
+#endif /* REND2_RENDMD */
 
 layout(std140) uniform Camera
 {
@@ -489,6 +493,9 @@ vec3 FilmicTonemap(vec3 x)
 
 void main()
 {
+#ifdef REND2_RENDMD
+	out_FilmA = out_FilmB = vec4(0.0);
+#endif /* REND2_RENDMD */
 	vec2 texR = (var_RefractPosR.xy / var_RefractPosR.w) * 0.5 + 0.5;
 	vec2 texG = (var_RefractPosG.xy / var_RefractPosG.w) * 0.5 + 0.5;
 	vec2 texB = (var_RefractPosB.xy / var_RefractPosB.w) * 0.5 + 0.5;

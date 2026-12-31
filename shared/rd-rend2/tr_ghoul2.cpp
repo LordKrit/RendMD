@@ -8761,3 +8761,42 @@ void G2_FastBonesReport_f(void)
 {
 	G2_FastBonesReport("g2fastreport");
 }
+#ifdef REND2_RENDMD
+// a surface of a character as it stands in this frame, in the world: for the rays of the film mode (tr_film_scene.inl)
+bool R_FILM_Skin(const CRenderableSurface* surf, const trRefEntity_t* ent, std::vector<float>& xyz, std::vector<float>& nrm, const float** st, const int** tris, int* numTris)
+{
+	const mdxmSurface_t* s = surf->surfaceData; const CBoneCache* bones = surf->boneCache;
+	if (!s || !bones || s->numVerts <= 0 || s->numTriangles <= 0) return false;
+	const int n = s->numVerts; const mdxmVertex_t* v = reinterpret_cast<const mdxmVertex_t*>(reinterpret_cast<const byte*>(s) + s->ofsVerts);
+	const int* refs = reinterpret_cast<const int*>(reinterpret_cast<const byte*>(s) + s->ofsBoneReferences);
+	*st = reinterpret_cast<const float*>(v + n); *tris = reinterpret_cast<const int*>(reinterpret_cast<const byte*>(s) + s->ofsTriangles); *numTris = s->numTriangles;
+	xyz.resize(static_cast<size_t>(n) * 3); nrm.resize(static_cast<size_t>(n) * 3);
+	const std::vector<g2GoreVert_t>* cloth = nullptr;	// robes and capes: where the wind has them
+	for (const mcR2Inst_t& in : mcR2Insts) if (in.key == bones && in.surface == s && static_cast<int>(in.pending.size()) >= n && in.pendingOk) { cloth = &in.pending; break; }
+	for (int i = 0; i < n; i++)
+	{
+		vec3_t p = {}, q = {};
+		if (cloth)
+		{
+			const float (*m)[4] = reinterpret_cast<const float(*)[4]>(bones->boneMatrices[(*cloth)[i].bonerefs[0]]); const float* c = (*cloth)[i].position;
+			for (int r = 0; r < 3; r++) p[r] = m[r][0] * c[0] + m[r][1] * c[1] + m[r][2] * c[2] + m[r][3];
+		}
+		float total = 0.0f; const int nw = G2_GetVertWeights(&v[i]);
+		for (int k = 0; k < nw; k++)
+		{
+			const float w = G2_GetVertBoneWeight(&v[i], k, total, nw); const float (*m)[4] = reinterpret_cast<const float(*)[4]>(bones->boneMatrices[refs[G2_GetVertBoneIndex(&v[i], k)]]);
+			for (int r = 0; r < 3; r++)
+			{
+				if (!cloth) p[r] += w * (m[r][0] * v[i].vertCoords[0] + m[r][1] * v[i].vertCoords[1] + m[r][2] * v[i].vertCoords[2] + m[r][3]);
+				q[r] += w * (m[r][0] * v[i].normal[0] + m[r][1] * v[i].normal[1] + m[r][2] * v[i].normal[2]);
+			}
+		}
+		for (int r = 0; r < 3; r++)
+		{
+			xyz[static_cast<size_t>(i) * 3 + r] = ent->e.origin[r] + ent->e.axis[0][r] * p[0] + ent->e.axis[1][r] * p[1] + ent->e.axis[2][r] * p[2];
+			nrm[static_cast<size_t>(i) * 3 + r] = ent->e.axis[0][r] * q[0] + ent->e.axis[1][r] * q[1] + ent->e.axis[2][r] * q[2];
+		}
+	}
+	return true;
+}
+#endif /* REND2_RENDMD */

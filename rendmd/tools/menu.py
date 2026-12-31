@@ -6,12 +6,17 @@ while RendMD is the renderer.      usage: menu.py <ui/settings/graphics.menu of 
 import sys,re
 OFF,ON='@MENUS_OFF','@MENUS_ON'
 ROWS=[ # text, cvar, default, choices, explanation
+ ('Film mode','rmd_film','0',[(OFF,0),(ON,1)],'Film lamps with soft shadows, real haze with beams, film lens and colours. For filming: slower than playing.'),
+ ('Film look','rmd_filmLook','auto',[('Auto','auto'),('Vader','vader'),('Fire','fire'),('Moonlight','moon'),('Duel','duel'),('Hologram','hologram'),('Sunset','sunset'),('Portrait','portrait'),('Clean','clean')],'Lamps, haze and colours of the film mode. A map can have looks of its own: film_look next in the console.'),
+ ('Film ray tracing','rmd_filmRays','1',[(OFF,0),('Renders only',1),('Always',2)],'Traced shadows, bounced light and mirrors on graphics cards with ray tracing. Always costs a lot of frame rate.'),
+ ('Film quality','rmd_filmQuality','2',[('Fast',1),('Normal',2),('Best',3)],'Steps through the haze, samples of soft shadows, rays for each point.'),
  ('Time of day','rmd_time','0',[('Day',0),('Sunset',1),('Night',2)],'Open worlds with day, sunset and night (Tatooine).'),
  ('Room lights','rmd_roomLights','1',[(OFF,0),('Low',.15),('Half',.4),(ON,1)],'Lamps of the room, for filming in the dark. Works at once, on maps made for it.'),
  ('Film room light','rmd_filmLight','1',[(OFF,0),(ON,1)],'Rooms lit after the film, with traced shadows. Takes effect when the map is loaded again.'),
  ('On every map','rmd_allMaps','1',[(OFF,0),(ON,1)],'Maps without RendMD light of their own as well, with the light they came with. Next map load.'),
  ('People in maps','rmd_actors','1',[(OFF,0),('Near',.5),('Normal',1),('Far',2)],'People, droids and ships that live in a map, and how far away they are drawn.'),
  ('Character light','rmd_characterLight','1.5',[('Natural',1),('Normal',1.5),('Bright',2),('Hero',2.6)],'Extra light on characters, so faces read in dark rooms.'),
+ ('Character detail','rmd_characterDetail','1',[(OFF,0),('Light',.6),('Normal',1)],'Threads in cloth, pores in skin, grain in leather. Without it characters look like plastic.'),
  ('Lamp glow','rmd_lights','9',[('Soft',5),('Normal',9),('Bright',14)],'Brightness of lamps and light strips.'),
  ('Mirror strength','rmd_reflections','0.85',[(OFF,0),('Soft',.5),('Normal',.85),('Strong',1)],'How strong polished floors and metal mirror the room.'),
  ('Sun glare','rmd_glare','1',[(OFF,0),('Normal',1),('Strong',1.7)],'The glare when you look at the sun.'),
@@ -39,9 +44,9 @@ def add(s):
     o=['','','\t\t'+MARK,'','\t\titemDef','\t\t{','\t\t\trow','\t\t\trenderer\t\t3','\t\t\ttype\t\t\tITEM_TYPE_TEXT','\t\t\ttext\t\t\t"RendMD: more settings"','\t\t}']
     for text,cv,de,opts,desc in ROWS:
         if '"%s"'%cv in t: continue                                         # the game has a row for it by now
-        assert float(de) in [float(v) for _,v in opts],cv
+        words=any(isinstance(v,str) for _,v in opts); assert de in [v for _,v in opts] if words else float(de) in [float(v) for _,v in opts],cv
         o+=['','\t\titemDef','\t\t{','\t\t\tname\t\t\t"%s"'%cv,'\t\t\trow','\t\t\trenderer\t\t3','\t\t\ttype\t\t\tITEM_TYPE_MULTI','\t\t\ttext\t\t\t"%s"'%text,'\t\t\tdesctext\t\t"%s"'%desc,
-            '\t\t\tcvar\t\t\t"%s"'%cv,'\t\t\tcvarFloatList\t{ %s }'%' '.join('"%s" %g'%x for x in opts),'\t\t\tdefault\t\t\t"%s"'%de,'\t\t}']
+            '\t\t\tcvar\t\t\t"%s"'%cv,'\t\t\tcvarStrList\t\t{ %s }'%' , '.join('"%s" , "%s"'%x for x in opts) if words else '\t\t\tcvarFloatList\t{ %s }'%' '.join('"%s" %g'%x for x in opts),'\t\t\tdefault\t\t\t"%s"'%de,'\t\t}']
     return (t[:i]+'\n'.join(o)+t[i:]).replace('\n',nl)
 if __name__=='__main__':
     s=open(sys.argv[1],encoding='latin1',newline='').read(); open(sys.argv[2],'w',encoding='latin1',newline='').write(add(s))

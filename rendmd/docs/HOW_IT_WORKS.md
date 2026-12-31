@@ -40,3 +40,6 @@ Measured with `r_speeds 100` (time of each pass) and `r_speeds 1` (draws), befor
 - Files in `shared/` compile twice: as C++ for single player (`SP_GAME`, `REND2_SP`) and as C for multiplayer. What only single player has goes inside `#ifdef SP_GAME`; what plain rend2 must not get goes inside `#ifdef REND2_RENDMD`.
 - A light direction of a vertex must never be zero: it is packed in 10 bits a part, which have no zero, so it comes back as light out of one fixed corner of the world (white trees, slopes black in one half). Large maps give the normal, bent upwards.
 - The plastic look of characters came from bumps made of painted shading (`r_genNormalMaps`), one shine for all materials, and old environment stages.
+- A map whose light is all in its corners (no light pages) came with pictures that were not linear: `R_LoadLightmaps` leaves early there. Such maps looked washed out until 31 December 2026.
+- `Q_max` and `Q_min` are macros: `Q_max(1.0f, VectorNormalize(v))` normalizes twice and always gives 1.
+- Software Vulkan (lavapipe) crashes when `GALLIUM_OVERRIDE_CPU_CAPS` or `LP_NATIVE_VECTOR_WIDTH=128` limits it. With 256 it traces rays under Wine, slowly, and the whole film mode can be tested without a graphics card.

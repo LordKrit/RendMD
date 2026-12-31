@@ -99,6 +99,10 @@ void main()
 }
 
 /*[Fragment]*/
+#ifdef REND2_RENDMD
+out vec4 out_FilmA;	// film mode, see tr_film.inl
+out vec4 out_FilmB;
+#endif /* REND2_RENDMD */
 uniform vec4 u_Color;
 uniform sampler2D u_DiffuseMap;
 
@@ -109,6 +113,9 @@ out vec4 out_SsrMask;	// r_ssr material mask (Jace 2026-11-04)
 
 void main()
 {
+#ifdef REND2_RENDMD
+	out_FilmA = out_FilmB = vec4(0.0);
+#endif /* REND2_RENDMD */
 	vec4 textureColor = texture(u_DiffuseMap, var_TexCoordAlpha.xy);
 	out_Color = textureColor * u_Color * var_TexCoordAlpha.z;
 

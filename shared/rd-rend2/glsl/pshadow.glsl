@@ -17,6 +17,10 @@ void main()
 }
 
 /*[Fragment]*/
+#ifdef REND2_RENDMD
+out vec4 out_FilmA;	// film mode, see tr_film.inl
+out vec4 out_FilmB;
+#endif /* REND2_RENDMD */
 uniform sampler2DArrayShadow u_ShadowMap;
 uniform vec3 u_LightForward;
 uniform vec3 u_LightUp;
@@ -46,6 +50,9 @@ vec2(0.7320465, 0.6317794)
 
 void main()
 {
+#ifdef REND2_RENDMD
+	out_FilmA = out_FilmB = vec4(0.0);
+#endif /* REND2_RENDMD */
 	vec3 lightToPos = var_Position - u_LightOrigin.xyz;
 	vec2 st = vec2(-dot(u_LightRight, lightToPos), dot(u_LightUp, lightToPos));
 	vec3 L = normalize(-lightToPos);

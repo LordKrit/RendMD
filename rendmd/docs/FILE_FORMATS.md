@@ -10,11 +10,12 @@ All in `rendmd/<map>/` inside a pk3, `<map>` without its folder (`maps/mp/ffa1.b
 | `moved.rmd` | corners of the map in another place, optional | by script |
 | `vis.rmd` | what can be seen from where, for maps without a vis of their own, optional | `bake_vis` |
 | `light_off.rmd` | the same with the lamps of one room out, optional | `room_lights.py` |
-| `<texture path>_n.jpg` | normal picture, green up as rend2 has it | `materials.py` or yours |
+| `<texture path>_n.jpg` | normal picture, green up (OpenGL). Only the pictures in this folder: rend2 reads all others green down (DirectX), see tools/pbr/README.md | `materials.py` or yours |
 | `<texture path>_rmo.jpg` | red roughness, green metal, blue cavity | `materials.py` or yours |
+| `film.cfg` | looks of the film mode, optional. `rendmd/film.cfg` is for every map | `film_save` or by hand, see FILM.md |
 | `outdoor.cfg` and others | open worlds | see OPEN_WORLDS.md |
 
-`rendmd/leave_alone.cfg` is for all maps: characters RendMD must not change. `all <word>`: nothing at all, `face <word>`: no new skin, eyes and hair. The word is looked for in the model's folder name. `plagueis`, `bf2` and `vader_kenobi` are always left alone.
+`rendmd/leave_alone.cfg` is for all maps: characters RendMD must not change. `all <word>`: nothing at all, `face <word>`: no new skin, eyes and hair. The word is looked for in the model's folder name. `bf2` and `vader_kenobi` are always left alone.
 
 `gfx/rendmd/lava.png` (made by `lava.cpp`): red heat, green and blue direction of the flow, alpha ripples.
 

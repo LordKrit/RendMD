@@ -405,7 +405,7 @@ R_RotateForViewer
 Sets up the modelview matrix for a given viewParm
 =================
 */
-static void R_RotateForViewer(orientationr_t* ori, viewParms_t* viewParms)
+void R_RotateForViewer(orientationr_t* ori, viewParms_t* viewParms)
 {
 	float	viewerMatrix[16]{};
 	vec3_t	origin;
@@ -669,7 +669,7 @@ R_SetupProjectionZ
 Sets the z-component transformation part in the projection matrix
 ===============
 */
-static void R_SetupProjectionZ(viewParms_t* dest)
+void R_SetupProjectionZ(viewParms_t* dest)
 {
 	float zNear = 0.0f, zFar = 0.0f, depth = 0.0f;
 
@@ -2517,6 +2517,9 @@ void R_GatherFrameViews(trRefdef_t* refdef)
 			}
 		}
 
+#ifdef REND2_RENDMD
+		R_FILM_Views(refdef);
+#endif /* REND2_RENDMD */
 		// pshadow shadowmaps: rend2 character shadows for cg_shadows 2 and 3 (stencil volumes can't be built from
 		// GPU-skinned ghoul2 models, so 2/3 drew nothing; 4 was the only setting with shadows) (DH 2026-10-26)
 		if (r_shadows->integer >= 2 && tr.pshadowArrayImage)
