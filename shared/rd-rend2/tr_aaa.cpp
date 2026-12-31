@@ -76,7 +76,7 @@ static struct { const char* name; const char* def; cvar_t* cv; } s_v[V_COUNT] = 
 };
 static float V(const int i) { return s_v[i].cv ? s_v[i].cv->value : 0.0f; }
 
-static bool FilmOn(); static bool FilmTaa(); static bool FilmRec(); static void FilmLensView(viewParms_t* vp); static int FilmSample(); static void FilmRegister(); static void FilmDrop(bool contextLost); static vec4_t s_filmHouse = { 1.0f, 1.0f, 0.0f, 0.0f };	// tr_film.inl
+static bool FilmOn(); static bool FilmTaa(); static bool FilmRec(); static float FilmBladeShutter(); static float FilmPainted(); static void FilmLensView(viewParms_t* vp); static int FilmSample(); static void FilmRegister(); static void FilmDrop(bool contextLost); static vec4_t s_filmHouse = { 1.0f, 1.0f, 0.0f, 0.0f };	// tr_film.inl
 FBO_t* FBO_Create(const char* name, int width, int height); void R_RotateForViewer(orientationr_t* ori, viewParms_t* viewParms); void R_SetupProjectionZ(viewParms_t* viewParms);
 static char		s_levelMap[MAX_QPATH];		// named by the level load, before the renderer starts again
 static char		s_map[MAX_QPATH];
@@ -473,6 +473,9 @@ void R_AAA_BladeDrawn() { s_bladeDrawn = true; }
 extern float s_adaptNow;
 float R_AAA_TrailScale() { return 1.8f * Com_Clamp(0.0f, 2.0f, V(V_SABERTRAIL)); }
 float R_AAA_PaintedScale() { return 1.0f / Q_max(0.05f, s_adaptNow * powf(2.0f, V(V_EXPOSURE) + s_scene.exposure)); }
+// the same for what is drawn into the picture of this frame. (2026-12-31) the film mode has an exposure of its own: with the one above
+// the streak of a swing, shots and beams came out far too bright or too dark in it
+float R_AAA_PaintedNow() { const float f = FilmPainted(); return f > 0.0f ? f : R_AAA_PaintedScale(); }
 bool R_AAA_Film() { return s_active && s_scene.own && V(V_FILM) > 0.0f; }
 float R_AAA_LightScale()
 {
@@ -2832,7 +2835,7 @@ static bool DrawSolid(const float focus, const int cel)
 		U(p->p[7], st.g1 * b.glow, st.i1, st.g2 * b.glow, st.i2);
 		U(p->p[8], st.noise, (now % 100000) * 0.001f + b.track * 11.3f, b.nearHack ? 1.0f : 0.0f, halo * b.power * bright * 0.2f);
 		U(p->p[9], focus, s_height * 0.014f * dof, dof > 0.0f ? 1.6f : 0.0f, 0.0f);
-		U(p->p[10], 0.0f, static_cast<float>(b.stroke), static_cast<float>(cel), R_AAA_PaintedScale());
+		U(p->p[10], 0.08f, static_cast<float>(b.stroke), static_cast<float>(cel), R_AAA_PaintedNow() * (FilmPainted() > 0.0f ? 3.0f : 1.0f));
 		any = true;
 		Draw();
 	}
@@ -3071,6 +3074,16 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 	// blurred copies: the reflections of the next frame and this frame's bloom
 	const prog_t* p;
 	DrawBlades(s_texDown, 0.0f);
+	bool cel = false;
+	for (int i = 0; i < s_blades; i++) cel |= s_blade[i].st->cel && !s_blade[i].dark;
+	cel = cel && full && tr.bladeImage;
+	if (cel && film)
+	{	// (2026-12-31) the film camera takes no layer on top of its picture: there the blades of the animated series are light like the others
+		Target(s_texDown, 0, s_width, s_height);
+		DrawSolid(0.0f, 2);
+		qglScissor(0, 0, s_width, s_height);
+		GL_State(GLS_DEPTHTEST_DISABLE);
+	}
 	const auto smaller = [&]()
 		{
 			p = Use(P_DOWN);
@@ -3122,10 +3135,7 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 		smaller();
 	}
 
-	bool cel = false;
-	for (int i = 0; i < s_blades; i++) cel |= s_blade[i].st->cel && !s_blade[i].dark;
-	cel = cel && full && tr.bladeImage;
-	if (cel && V(V_SSR) > 0.0f && V(V_SSRSTEPS) > 0.0f)
+	if (cel && !film && V(V_SSR) > 0.0f && V(V_SSRSTEPS) > 0.0f)
 	{	// the same for the blades of the animated series
 		Target(s_texDown, 0, s_width, s_height);
 		DrawSolid(0.0f, 2);
@@ -3194,7 +3204,15 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 			shown = s_work;
 		}
 		DrawBlades(shown->texnum, V(V_DOF) > 0.0f ? focus : 0.0f);
-		if (cel)
+		if (cel && film)
+		{
+			Target(shown->texnum, 0, s_width, s_height);
+			DrawSolid(V(V_DOF) > 0.0f ? focus : 0.0f, 2);
+			qglScissor(0, 0, s_width, s_height);
+			GL_State(GLS_DEPTHTEST_DISABLE);
+			cel = false;
+		}
+		else if (cel)
 		{
 			const vec4_t none = { 0.0f, 0.0f, 0.0f, 0.0f };
 			Target(tr.bladeImage->texnum, 0, s_width, s_height);

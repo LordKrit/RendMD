@@ -274,6 +274,47 @@ static dlight_t* NewLight(trRefdef_t* rd)
 	return d;
 }
 
+// where the camera was: a blade that is carried along with the view (running, riding, turning around) stands still in the picture
+static struct { int time; vec3_t org; vec3_t axis[3]; } s_eye[BLADE_PAST];
+static int s_eyes;
+static void RememberEye(const trRefdef_t* rd)
+{
+	if (s_eyes && rd->time < s_eye[0].time) s_eyes = 0;
+	if (s_eyes && rd->time == s_eye[0].time) s_eyes--;
+	else for (int j = BLADE_PAST - 1; j > 0; j--) s_eye[j] = s_eye[j - 1];
+	s_eye[0].time = rd->time; VectorCopy(rd->vieworg, s_eye[0].org);
+	for (int a = 0; a < 3; a++) VectorCopy(rd->viewaxis[a], s_eye[0].axis[a]);
+	if (s_eyes < BLADE_PAST) s_eyes++;
+}
+// the older place of a blade as today's camera would have seen it then. false: not known
+static bool WithEye(const float when, const vec3_t base, const vec3_t dir, vec3_t outBase, vec3_t outDir)
+{
+	for (int j = 1; j < s_eyes; j++)
+	{
+		const auto& p = s_eye[j - 1]; const auto& q = s_eye[j];
+		if (p.time - q.time > 120 || Distance(p.org, q.org) > 60.0f || DotProduct(p.axis[0], q.axis[0]) < 0.7f) return false;	// a pause, a cut
+		if (q.time > when && j + 1 < s_eyes) continue;
+		const float f = Com_Clamp(0.0f, 1.0f, (p.time - when) / Q_max(1, p.time - q.time));
+		vec3_t org, ax[3], d;
+		for (int a = 0; a < 3; a++)
+		{
+			org[a] = p.org[a] + (q.org[a] - p.org[a]) * f;
+			for (int c = 0; c < 3; c++) ax[a][c] = p.axis[a][c] + (q.axis[a][c] - p.axis[a][c]) * f;
+			VectorNormalize(ax[a]);
+		}
+		VectorSubtract(base, org, d);
+		VectorCopy(s_eye[0].org, outBase); VectorClear(outDir);
+		for (int a = 0; a < 3; a++)
+		{
+			VectorMA(outBase, DotProduct(d, ax[a]), s_eye[0].axis[a], outBase);
+			VectorMA(outDir, DotProduct(dir, ax[a]), s_eye[0].axis[a], outDir);
+		}
+		VectorNormalize(outDir);
+		return true;
+	}
+	return false;
+}
+
 // front end, once the scene's things are known: find the blades
 void R_AAA_Sabers(trRefdef_t* rd)
 {
@@ -284,6 +325,7 @@ void R_AAA_Sabers(trRefdef_t* rd)
 	s_blades = 0;
 	if (!s_active || V(V_SABER3D) <= 0.0f) return;
 
+	RememberEye(rd);
 	const int now = rd->time, frame = backEndData->realFrameNumber;
 	const int force = static_cast<int>(V(V_SABERSTYLE));
 	const trRefEntity_t* glow = nullptr;
@@ -386,7 +428,7 @@ void R_AAA_Sabers(trRefdef_t* rd)
 		// where it was when the shutter opened (film: 1/48 s)
 		const int pick = static_cast<int>(V(V_SABERSTROKE));	// rmd_saberStroke (2026-12-29, RendMD): his strokes behind any blade
 		b.stroke = !s_zinney[0] || b.dark ? 0 : pick == 1 ? 2 : pick == 2 ? 1 : b.st->zinney == 3 ? 1 : b.st->zinney == 1 ? 2 : b.st->zinney ? 3 : 0;
-		const float shutter = (b.stroke ? 62.0f : 20.8f) * Com_Clamp(0.0f, 4.0f, V(V_SABERBLUR)), when = now - shutter;
+		const float shutter = (b.stroke ? 62.0f : FilmBladeShutter()) * Com_Clamp(0.0f, 4.0f, V(V_SABERBLUR)), when = now - shutter;
 		b.swept = false;
 		VectorCopy(b.base, b.wasBase); VectorCopy(b.dir, b.wasDir);
 		for (int j = 1; j < k.n && shutter > 0.0f; j++)
@@ -401,6 +443,12 @@ void R_AAA_Sabers(trRefdef_t* rd)
 			VectorNormalize(b.wasDir);
 			b.swept = true;
 			if (k.h[j].time <= when) break;
+		}
+		vec3_t eyeBase, eyeDir;
+		if (b.swept && WithEye(when, b.wasBase, b.wasDir, eyeBase, eyeDir)
+			&& Distance(eyeBase, b.base) + b.len * Distance(eyeDir, b.dir) < Distance(b.wasBase, b.base) + b.len * Distance(b.wasDir, b.dir))
+		{
+			VectorCopy(eyeBase, b.wasBase); VectorCopy(eyeDir, b.wasDir);
 		}
 		if (Distance(b.wasBase, b.base) + b.len * Distance(b.wasDir, b.dir) < 0.15f || DotProduct(b.wasDir, b.dir) < (b.stroke ? -0.8f : -0.2f))
 			b.swept = false;
@@ -573,7 +621,7 @@ bool R_AAA_PickShadows(trRefdef_t* rd)
 // p0 eye, units per pixel at distance 1   p1 base, radius   p2 direction, length   p3 p4 the same when the shutter opened, p3.w swept
 // p5 colour, brightness   p6 taper, tip length, soft edge, where the colour starts   p7 halo   p8 noise, time, over everything, halo strength   p9 lens: focus, max radius px, strength, dark
 static const char* const fsSaber = R"(
-uniform vec4 p5, p6, p7, p8, p9, p10;	// p10: free, swing stroke (1 lord 2 tcw 3 rough), a blade of an animated series: 1 for the last picture step 2 for mirrors, what white is worth there
+uniform vec4 p5, p6, p7, p8, p9, p10;	// p10: how white a swing still is where the shutter opened, swing stroke (1 lord 2 tcw 3 rough), a blade of an animated series: 1 for the last picture step 2 for mirrors, what white is worth there
 float N1(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(fract(sin(i * 127.1) * 43758.5453), fract(sin((i + 1.0) * 127.1) * 43758.5453), f); }
 float gSide = 0.0;
 float Rad(float s)
@@ -639,15 +687,15 @@ void main()
 			}
 		}
 	}
-	// the light a swing leaves behind: thin, in the blade's colour, brightest at the blade and gone where the shutter opened.
-	// the blade itself is only drawn where it is now, so it keeps its width however fast it moves and however slow the game runs
-	float trail = 0.0;
-	if (!drawn && p3.w > 0.5 && x0 * x1 < 0.0)
+	// film (2026-12-31, back again): everything the blade passed while the shutter was open is in the picture. fan: the rays it swept
+	// over, 1 at the blade as it is now, falling towards where the shutter opened
+	float fan = 0.0; bool blur = !drawn && p3.w > 0.5;
+	if (blur && x0 * x1 < 0.0)
 	{
 		float sg, tg, xg; Line(bu, du, rd, sg, tg, xg);
-		if (tg > 1.0) trail = u * u * smoothstep(0.0, 2.0 * R, abs(x0)) * smoothstep(0.0, 0.35 * L, sg) * smoothstep(L, L - min(5.0 * R, 0.3 * L), sg);
+		if (tg > 1.0 && sg > 0.0 && sg < L) fan = mix(p10.x, 1.0, u * u) * smoothstep(0.0, 0.8 * R, L - sg);
 	}
-	s0 = s1; t0_ = t1; x0 = x1; bu = b; du = d;
+	if (drawn) { s0 = s1; t0_ = t1; x0 = x1; bu = b; du = d; }
 	float s, t, x; Line(bu, du, rd, s, t, x); gSide = x < 0.0 ? 1.0 : 0.0;
 	float tn, hn = Near(bu, du, rd, tn);
 	if (tn < 1.0) discard;
@@ -664,14 +712,27 @@ void main()
 		if (e < px * 0.5) cov *= 1.0;
 	}
 	// seen along its axis: the thickest slice
+	if (!blur)
 	{
 		float sb = L - min(p6.y, L * 0.5); vec3 v = b + d * sb - p0.xyz; float tb = dot(v, rd);
 		if (tb > 0.0) { float rb = Rad(sb), hb = length(v - rd * tb); float c = clamp((rb - hb) / soft * 0.5 + 0.5, 0.0, 1.0); if (c > cov) cov = c; }
 	}
 	hot = 1.0 - smoothstep(p6.w, 1.05, hn / max(r, 0.05));
 
-	vec2 g = Halo(hn - R); float k = p8.x > 0.0 ? 0.75 + 0.5 * N1(s * 0.4 - p8.y * 33.0) : 1.0;
-	g.x = max(g.x, trail * p7.y * 0.22);
+	// the core burns white all through the swing, only the rim of the fan has the colour
+	float thin = cov;
+	if (blur) cov = max(cov, fan * mix(sqrt(clamp(thin, 0.0, 1.0)), 1.0, 0.45) * smoothstep(0.0, 0.05, thin));
+
+	// halo, averaged over the shutter
+	vec2 g = vec2(0.0); float k = p8.x > 0.0 ? 0.75 + 0.5 * N1(s * 0.4 - p8.y * 33.0) : 1.0;
+	if (blur && p10.z < 0.5)
+	{
+		float n = Noise(gl_FragCoord.xy), tt; const int M = 7;
+		for (int i = 0; i < M; i++) { float f = (float(i) + n) / float(M); g += Halo(Near(mix(p3.xyz, b, f), normalize(mix(p4.xyz, d, f)), rd, tt) - R); }
+		g /= float(M);
+	}
+	else
+		g = Halo(hn - R);
 	if (drawn) { g.x = max(g.x, strokeGlow * p7.y * 0.9); g.y = max(g.y, strokeGlow * p7.w); }
 	g *= k * p8.w;
 
@@ -690,12 +751,11 @@ void main()
 	{	// how dense the light is, not how bright: the last picture step lets it cover what is behind it, so it looks the same in every room
 		float h = max(hn - p1.w * mix(1.0, p6.x, clamp(s / L, 0.0, 1.0)), 0.0), inner = exp(-h / p7.x), f = (p7.y * inner + p7.w * exp(-h / p7.z)) * (1.0 - smoothstep(4.0, 6.0, h / p7.z));
 		if (drawn) f = max(f, strokeGlow * 1.6);
-		f = max(f, trail * 1.2);
 		vec3 x = (p5.rgb * f + 0.12 * p7.y * inner) * (p8.w * vg) - log(1.0 - 0.997 * clamp(max(cov, stroke) * vc, 0.0, 1.0));
 		o = vec4(p10.z > 1.5 ? pow(1.0 - exp(-x), vec3(2.2)) * p10.w : x, 0.0);
 		return;
 	}
-	hot *= sqrt(clamp(cov, 0.0, 1.0));
+	hot *= blur ? mix(sqrt(clamp(thin, 0.0, 1.0)), 1.0, 0.9 * sqrt(fan)) : sqrt(clamp(cov, 0.0, 1.0));
 	if (drawn) { if (stroke > cov) hot = 1.0; cov = max(cov, stroke * 0.92); }
 	vec3 white = mix(vec3(1.0), p5.rgb, 0.10), deep = pow(p5.rgb, vec3(1.7));
 	vec3 core = p9.w > 0.5 ? mix(vec3(1.6, 1.8, 2.1), vec3(0.0), hot) : mix(p5.rgb * 1.35 + 0.05, white, hot) * p5.w;

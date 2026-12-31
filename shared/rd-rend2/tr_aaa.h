@@ -35,6 +35,7 @@ bool		R_AAA_Linear();				// lighting done in linear light
 void R_AAA_FillBody(trRefEntity_t* ent, vec3_t lightDir);
 void		R_AAA_LitBody(const trRefEntity_t* ent);	// light on a character near the camera, for the automatic brightness
 void		R_AAA_CheckLook();			// once a frame: rmd_preset names a look only while the values are that look's
+float		R_AAA_PaintedNow();			// painted colours to light for this frame, the film mode with its own exposure
 float		R_AAA_TrailScale();			// how bright the streak behind a solid blade is (rmd_saberTrail)
 float		R_AAA_PaintedScale();		// brings a picture to the screen as bright as it was painted, whatever the automatic brightness does
 bool		R_AAA_SaberPicture(const shader_t* sh);

@@ -133,6 +133,18 @@ static look_t* FilmLook()
 static bool FilmOn() { return s_active && s_film.on && s_film.on->integer > 0 && !s_film.failed && !tr.msaaResolveFbo && !s_cubemapPass; }
 static bool FilmTaa() { return V(V_TAA) > 0.0f || (FilmOn() && !s_film.rec); }
 static bool FilmRec() { return FilmOn() && s_film.rec != 0; }
+// how long a blade is seen in one picture, in ms: film's 1/48 s, or what a recording was asked for
+static float FilmBladeShutter() { return FilmOn() && s_film.rec == 1 && s_film.fps > 0.0 ? Com_Clamp(1.0f, 60.0f, static_cast<float>(s_film.shutter / 360.0 * 1000.0 / s_film.fps)) : 20.8f; }
+// what light has to be to come out of the film camera as it was painted (see FilmGrade), 0 = the film mode is not on
+static look_t* FilmLook();
+extern float s_adaptNow;
+static float FilmPainted()
+{
+	if (!FilmOn() || !s_film.attached) return 0.0f;
+	const look_t* l = FilmLook();
+	const bool autoExp = r_autoExposure->integer || r_forceAutoExposure->integer;
+	return 1.0f / Q_max(0.05f, powf(2.0f, l->stops + V(V_EXPOSURE)) * (autoExp ? 1.0f + (Com_Clamp(0.5f, 5.0f, s_adaptNow) - 1.0f) * Com_Clamp(0.0f, 1.0f, l->autoExp) : 1.0f));
+}
 
 // ---- console
 static void FilmStop(const char* why)

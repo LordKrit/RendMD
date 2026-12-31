@@ -2233,10 +2233,10 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 			if (R_IsHologram(backEnd.currentEntity) && R_AAA_Linear())
 				enableTextures[0] = 9.0f;	// made for the screen: into linear light
 			else if (ssrMaskBlend && R_AAA() && backEnd.currentEntity->e.reType == RT_LINE && !R_AAA_SaberPicture(input->shader))
-				enableTextures[0] = -10.0f - R_AAA_PaintedScale();	// shots, beams: rmd_3dSabers and rmd_sabers are for sabers only
+				enableTextures[0] = -10.0f - R_AAA_PaintedNow();	// shots, beams: rmd_3dSabers and rmd_sabers are for sabers only
 			else if (input->shader->aaaBlade && !bladeLayer && !backEnd.depthFill && R_AAA() && !R_AAA_FlatSabers() && backEnd.currentEntity == &tr.worldEntity
 				&& (stateBits & (GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS)) == (GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE))
-				enableTextures[0] = -10.0f - R_AAA_PaintedScale() * (input->shader == tr.saberTrailShader ? R_AAA_TrailScale() : 1.0f);	// the streaks behind solid blades have no layer of their own
+				enableTextures[0] = -10.0f - R_AAA_PaintedNow() * (input->shader == tr.saberTrailShader ? R_AAA_TrailScale() : 1.0f);	// the streaks behind solid blades have no layer of their own
 			else if (pStage->bundle[0].isVideoMap && R_AAA_Linear() && !backEnd.projection2D)
 				enableTextures[0] = -1.0f;	// video on a wall or in the air (the holograms of the cutscenes): its frames come without sRGB decoding
 			if (bladeLayer == 1)
