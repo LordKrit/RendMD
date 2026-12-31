@@ -12,6 +12,7 @@ All in `rendmd/<map>/` inside a pk3, `<map>` without its folder (`maps/mp/ffa1.b
 | `light_off.rmd` | the same with the lamps of one room out, optional | `room_lights.py` |
 | `<texture path>_n.jpg` | normal picture, green up (OpenGL). Only the pictures in this folder: rend2 reads all others green down (DirectX), see tools/pbr/README.md | `materials.py` or yours |
 | `<texture path>_rmo.jpg` | red roughness, green metal, blue cavity | `materials.py` or yours |
+| `lamps.cfg` | the lamps of the map for the GI mode, optional: without it glowing surfaces are taken | `lamps.py`, see FILM.md |
 | `film.cfg` | looks of the film mode, optional. `rendmd/film.cfg` is for every map | `film_save` or by hand, see FILM.md |
 | `outdoor.cfg` and others | open worlds | see OPEN_WORLDS.md |
 

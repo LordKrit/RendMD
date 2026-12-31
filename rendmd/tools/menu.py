@@ -5,11 +5,15 @@ while RendMD is the renderer.      usage: menu.py <ui/settings/graphics.menu of 
 (Builds before 18 had setup.menu and ingamesetup.menu instead: see the history of this file.)"""
 import sys,re
 OFF,ON='@MENUS_OFF','@MENUS_ON'
+LOOKS=[('Auto','auto'),('Cinema','cinema'),('Dust and beams','dust'),('Cold','cold'),('Warm','warm'),('Dark','dark'),('Clean','clean')]
+if '--looks' in sys.argv:      # more looks of one's own: --looks "Name=look,Name=look"
+    i=sys.argv.index('--looks'); LOOKS+=[tuple(x.split('=')) for x in sys.argv[i+1].split(',')]; del sys.argv[i:i+2]
 ROWS=[ # text, cvar, default, choices, explanation
- ('Film mode','rmd_film','0',[(OFF,0),(ON,1)],'Film lamps with soft shadows, real haze with beams, film lens and colours. For filming: slower than playing.'),
- ('Film look','rmd_filmLook','auto',[('Auto','auto'),('Vader','vader'),('Fire','fire'),('Moonlight','moon'),('Duel','duel'),('Hologram','hologram'),('Sunset','sunset'),('Portrait','portrait'),('Clean','clean')],'Lamps, haze and colours of the film mode. A map can have looks of its own: film_look next in the console.'),
- ('Film ray tracing','rmd_filmRays','1',[(OFF,0),('Renders only',1),('Always',2)],'Traced shadows, bounced light and mirrors on graphics cards with ray tracing. Always costs a lot of frame rate.'),
- ('Film quality','rmd_filmQuality','2',[('Fast',1),('Normal',2),('Best',3)],'Steps through the haze, samples of soft shadows, rays for each point.'),
+ ('GI mode','rmd_film','0',[(OFF,0),(ON,1)],'The lamps of the map light people and cast their shadows on the floor, beams in the air, film lens and colours. Slower.'),
+ ('GI look','rmd_filmLook','auto',LOOKS,'Colours, haze and lens of the GI mode. The light is always the map\'s own.'),
+ ('GI ray tracing','rmd_filmRays','1',[(OFF,0),('Renders only',1),('Always',2)],'Light that bounces from walls to people and back, and mirrors. Graphics cards with ray tracing. Always is slow.'),
+ ('GI quality','rmd_filmQuality','2',[('Fast',1),('Normal',2),('Best',3)],'Steps through the haze, samples of soft shadows, rays for each point.'),
+ ('GI black border','rmd_filmBars','0',[(OFF,0),(ON,1)],'Black bars above and below the picture as in the cinema, or the whole screen.'),
  ('Time of day','rmd_time','0',[('Day',0),('Sunset',1),('Night',2)],'Open worlds with day, sunset and night (Tatooine).'),
  ('Room lights','rmd_roomLights','1',[(OFF,0),('Low',.15),('Half',.4),(ON,1)],'Lamps of the room, for filming in the dark. Works at once, on maps made for it.'),
  ('Film room light','rmd_filmLight','1',[(OFF,0),(ON,1)],'Rooms lit after the film, with traced shadows. Takes effect when the map is loaded again.'),

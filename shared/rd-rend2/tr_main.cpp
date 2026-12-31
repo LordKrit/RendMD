@@ -1690,6 +1690,9 @@ static void R_AddEntitySurfaces(const trRefdef_t* refdef)
 	for (int i = entityStart; i < numEntities; i++)
 	{
 		trRefEntity_t* ent = refdef->entities + i;
+#ifdef REND2_RENDMD
+		if (tr.viewParms.flags & (VPF_FILMWORLD | VPF_FILMPEOPLE) && (ent->e.reType != RT_MODEL || (ent->e.ghoul2 != nullptr) != ((tr.viewParms.flags & VPF_FILMPEOPLE) != 0))) continue;
+#endif
 		R_AddEntitySurface(refdef, ent, i);
 	}
 }
@@ -1709,6 +1712,9 @@ void R_GenerateDrawSurfs(viewParms_t* viewParms, trRefdef_t* refdef) {
 		return;
 	}
 
+#ifdef REND2_RENDMD
+	if (viewParms->flags & VPF_FILMPEOPLE) { R_AddEntitySurfaces(refdef); return; }
+#endif
 	{
 		PROFILE_ZONE("R: world surfaces");
 		R_AddWorldSurfaces(viewParms, refdef);
@@ -2522,7 +2528,11 @@ void R_GatherFrameViews(trRefdef_t* refdef)
 #endif /* REND2_RENDMD */
 		// pshadow shadowmaps: rend2 character shadows for cg_shadows 2 and 3 (stencil volumes can't be built from
 		// GPU-skinned ghoul2 models, so 2/3 drew nothing; 4 was the only setting with shadows) (DH 2026-10-26)
-		if (r_shadows->integer >= 2 && tr.pshadowArrayImage)
+		if (r_shadows->integer >= 2 && tr.pshadowArrayImage
+#ifdef REND2_RENDMD
+			&& !R_FILM_MapLight()	// the film mode brings better ones
+#endif
+			)
 		{
 			R_SetupPshadowMaps(refdef);
 

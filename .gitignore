@@ -190,3 +190,7 @@ pip-log.txt
 rendmd/tools/work/
 rendmd/tools/bake
 __pycache__/
+
+# lamps of one's own for the film mode (tr_film.inl)
+shared/rd-rend2/tr_film_lamps.inl
+rendmd/gamedata/rendmd/film_lamps.cfg

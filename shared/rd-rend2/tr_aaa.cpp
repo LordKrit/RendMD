@@ -2414,7 +2414,7 @@ void R_AAA_Rend2Tone(float* exposure, float* white)
 // stays as it is. Most of it comes from one side, or faces would look flat.
 void R_AAA_FillBody(trRefEntity_t* ent, vec3_t lightDir)
 {
-	const float want = Com_Clamp(0.0f, 2.0f, V(V_HEROFILL));
+	const float want = Com_Clamp(0.0f, 2.0f, V(V_HEROFILL)) * (R_FILM_MapLight() ? 0.45f : 1.0f);
 	if (!s_active || want <= 0.0f || !ent->e.ghoul2 || (tr.refdef.rdflags & RDF_NOWORLDMODEL)) return;
 	const float* a = ent->ambientLight, * d = ent->directedLight;
 	const auto lum = [](const float* c) { return 0.2126f * c[0] + 0.7152f * c[1] + 0.0722f * c[2]; };
@@ -2428,7 +2428,7 @@ void R_AAA_FillBody(trRefEntity_t* ent, vec3_t lightDir)
 	VectorMA(key, 0.62f, tr.refdef.viewaxis[1], key);
 	key[2] += 0.60f;
 	VectorNormalize(key);
-	const float dl = lum(d), side = add * 0.95f;
+	const float dl = lum(d), side = R_FILM_MapLight() ? 0.0f : add * 0.95f;	// the film mode with the light of the map has no lamp of its own, only a little more light all round
 	for (int i = 0; i < 3; i++) dir[i] = lightDir[i] * dl + key[i] * side;
 	if (VectorNormalize(dir) > 0.001f) VectorCopy(dir, ent->lightDir);
 	for (int i = 0; i < 3; i++)
@@ -3020,6 +3020,8 @@ static void DrawRoomAir(FBO_t* srcFbo)
 
 #include "tr_film_scene.inl"
 static bool R_FILM_Rays() { return s_rays.now; }
+// how much brighter the map wants to be shown
+static float MapStops() { return static_cast<float>((tr.world && tr.world->globalFog ? 0.4f : 0.0f) + s_scene.exposure + (s_scene.bolts && EyeOutside() ? s_scene.storm[1] * Flash(backEnd.refdef.time * 0.001) : 0.0f) + R_OUT_Exposure()); }
 #include "tr_film_draw.inl"
 
 bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
@@ -3048,7 +3050,7 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 		DrawOpenAir(srcFbo, debug == 3);
 		if (debug != 3) { DrawDust(srcFbo); DrawRoomAir(srcFbo); }
 	}
-	if (debug != 3 && full && !(film && FilmLook()->haze[0] > 0.0f))
+	if (debug != 3 && full && !(film && !s_film.map && FilmLook()->haze[0] > 0.0f))
 		DrawHaze(srcFbo);
 	if (film) { if (!FilmShut(backEnd.refdef.time)) FilmScene(srcFbo); s_bladeDrawn = false; }
 
@@ -3258,7 +3260,7 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 		GL_SetViewportAndScissor(box[0], box[1], box[2], box[3]);
 	}
 	p = Use(debug == 1 ? P_MOTION : P_FINAL);
-	U(p->p[0], powf(2.0f, (V(V_EXPOSURE) + (tr.world && tr.world->globalFog ? 0.4f : 0.0f)) + s_scene.exposure + (s_scene.bolts && EyeOutside() ? s_scene.storm[1] * Flash(backEnd.refdef.time * 0.001) : 0.0f) + R_OUT_Exposure()), Com_Clamp(0.0f, 1.0f, V(V_BLOOM)), Com_Clamp(0.5f, 2.0f, V(V_CONTRAST)), Com_Clamp(0.0f, 2.0f, V(V_SATURATION)));	// maps with fog everywhere: as bright as rend2 shows them (measured on vjun1)
+	U(p->p[0], powf(2.0f, V(V_EXPOSURE) + MapStops()), Com_Clamp(0.0f, 1.0f, V(V_BLOOM)), Com_Clamp(0.5f, 2.0f, V(V_CONTRAST)), Com_Clamp(0.0f, 2.0f, V(V_SATURATION)));	// maps with fog everywhere: as bright as rend2 shows them (measured on vjun1)
 	U(p->p[1], Com_Clamp(0.0f, 1.0f, V(V_VIGNETTE)), Q_max(0.0f, V(V_GRAIN)), (backEnd.refdef.time % 100000) * 0.001f, static_cast<float>(s_width) / s_height);
 	U(p->p[2], 0.105f, AdaptMin(), AdaptMax(), autoExp ? 1.0f : 0.0f);
 	const float sand = R_OUT_Day() && full && debug != 1 ? Com_Clamp(0.0f, 4.0f, V(V_HEAT)) : 0.0f;

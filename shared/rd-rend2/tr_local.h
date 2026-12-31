@@ -1848,6 +1848,8 @@ enum viewParmFlag_t {
 	VPF_POINTSHADOW = 0x80,// Rendering pointlight shadow
 	VPF_SHADOWCASCADES = 0x100,// Rendering sun shadow cascades
 	VPF_NOCLEAR = 0x200,
+	VPF_FILMWORLD = 0x400,	// shadow map of the room, without people
+	VPF_FILMPEOPLE = 0x800,	// only people
 };
 using viewParmFlags_t = uint32_t;
 

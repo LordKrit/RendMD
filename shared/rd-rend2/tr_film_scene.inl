@@ -53,6 +53,14 @@ static bool RayMaterial(const shader_t* sh, uint32_t* mat)
 }
 static uint32_t RayLight(const float* rgb) { uint32_t o = 0; for (int i = 0; i < 3; i++) o |= static_cast<uint32_t>(Com_Clamp(0.0f, 255.0f, sqrtf(Q_max(0.0f, rgb[i]) * 0.25f) * 255.0f)) << (8 * i); return o; }
 
+// the map's light on a face, from its light volume
+static bool RayFace(const vec3_t mid, const vec3_t n, vec3_t out)
+{
+	vec3_t p, l; VectorMA(mid, 10.0f, n, p); trRefEntity_t e; memset(&e, 0, sizeof(e));
+	if (R_AAA_BakeEntity(p, &e)) { VectorCopy(e.lightDir, l); const float s = Q_max(0.0f, DotProduct(l, n)); for (int i = 0; i < 3; i++) { out[i] = e.directedLight[i] * s / 255.0f; for (int a = 0; a < 3; a++) out[i] += n[a] * n[a] * e.ambientCube[a * 2 + (n[a] < 0.0f ? 1 : 0)][i] / 255.0f; } }
+	else return false;
+	return true;
+}
 static void RaysWorld()
 {
 	if (s_rays.world == tr.world) return;
@@ -74,6 +82,7 @@ static void RaysWorld()
 				else VectorCopy(f->thin[v].xyz, p[c]);
 			}
 			if (!f->verts) { vec3_t a, b, m; VectorSubtract(p[1], p[0], a); VectorSubtract(p[2], p[0], b); CrossProduct(b, a, m); VectorNormalize(m); t.n[0] = t.n[1] = t.n[2] = RAY_Oct(m); }
+			{ vec3_t a, b, m, mid, q; VectorSubtract(p[1], p[0], a); VectorSubtract(p[2], p[0], b); CrossProduct(b, a, m); if (VectorNormalize(m) > 0.0f) { for (int c = 0; c < 3; c++) mid[c] = (p[0][c] + p[1][c] + p[2][c]) / 3.0f; if (RayFace(mid, m, q)) VectorCopy(q, l); } }
 			t.light = RayLight(l); tri.push_back(t); for (const vec3_t& q : p) pos.insert(pos.end(), q, q + 3);
 		}
 	}
@@ -95,7 +104,7 @@ void R_FILM_Gather(const drawSurf_t* surfs, const int count)
 		const void* what = type == SF_MDX ? static_cast<const void*>(reinterpret_cast<const CRenderableSurface*>(surfs[i].surface)->surfaceData) : surfs[i].surface;
 		// in a lamp's view many shaders are one plain one: the surface comes with the camera's view, or grey if only the lamp sees it
 		const uint64_t key = reinterpret_cast<uintptr_t>(what) * 31u + num; uint32_t mat; if (s_rays.seen.count(key) || !RayMaterial(sh, &mat)) continue;
-		vec3_t l; for (int k = 0; k < 3; k++) l[k] = (ent->ambientLight[k] + ent->directedLight[k] * 0.3f) / 255.0f; const uint32_t light = RayLight(l);
+		vec3_t l; for (int k = 0; k < 3; k++) l[k] = (ent->ambientLight[k] / s_film.grid + ent->directedLight[k] * 0.3f) / 255.0f; const uint32_t light = RayLight(l);
 		const auto add = [&](const float* P, const float* N, const float* st, const int a, const int b, const int c)
 			{
 				rayTri_t t = {}; t.mat = mat; t.light = light; int k = 0; for (const int v : { a, b, c }) { t.uv[k][0] = st[v * 2]; t.uv[k][1] = st[v * 2 + 1]; t.n[k++] = RAY_Oct(N + v * 3); s_rays.pos.insert(s_rays.pos.end(), P + v * 3, P + v * 3 + 3); }
@@ -147,10 +156,10 @@ static bool RaysTrace()
 	qglPixelStorei(GL_PACK_ALIGNMENT, 4); qglReadPixels(0, 0, w, h, GL_RGBA_INTEGER, GL_UNSIGNED_INT, in);
 	if (s_rays.picsNew) { if (!RAY_Pictures(s_rays.pics.data(), RAY_PIC, static_cast<int>(s_rays.pics.size() / (RAY_PIC * RAY_PIC * 4)))) return false; s_rays.picsNew = false; }
 	rayParams_t r = {}; memcpy(r.inv, s_curInvVP, sizeof(r.inv)); VectorCopy(backEnd.viewParms.ori.origin, r.eye); r.width = w; r.height = h; r.seed = s_film.rec ? s_film.sample : backEndData->realFrameNumber & 1023; r.lamps = s_film.lits;
-	VectorCopy(l->glow, r.amb); r.amb[3] = l->house; const int q = Com_Clampi(1, 3, s_film.quality->integer); r.shadowRays = s_film.rec ? 1 : 0; r.bounceRays = q; r.bounces = s_film.rec ? 3 : 2; r.mirrors = 1;
+	VectorCopy(l->glow, r.amb); r.amb[3] = l->house; const int q = Com_Clampi(1, 3, s_film.quality->integer); r.shadowRays = s_film.rec && !s_film.map ? 1 : 0; r.bounceRays = q; r.bounces = s_film.rec ? 3 : 2; r.mirrors = s_film.map ? 3 : 1;
 	for (int i = 0; i < s_film.lits; i++)
 	{
-		const lit_t& a = s_film.lit[i]; rayLamp_t& o = r.lamp[i]; VectorSet4(o.at, a.at[0], a.at[1], a.at[2], a.size); VectorSet4(o.left, a.ax[1][0], a.ax[1][1], a.ax[1][2], a.square ? 1.0f : 0.0f); VectorSet4(o.front, a.ax[0][0], a.ax[0][1], a.ax[0][2], a.co); VectorSet4(o.color, a.color[0] * a.power, a.color[1] * a.power, a.color[2] * a.power, a.ci);
+		const lit_t& a = s_film.lit[i]; rayLamp_t& o = r.lamp[i]; VectorSet4(o.at, a.at[0], a.at[1], a.at[2], a.size); VectorSet4(o.left, a.ax[1][0], a.ax[1][1], a.ax[1][2], a.square ? 1.0f : 0.0f); VectorSet4(o.front, a.ax[0][0], a.ax[0][1], a.ax[0][2], a.co); VectorSet4(o.color, a.color[0] * a.power, a.color[1] * a.power, a.color[2] * a.power, a.ci); o.more[0] = a.own ? 0.0f : 1.0f;
 	}
 	const bool dyn = s_rays.seenFrame == backEndData->realFrameNumber; const uint32_t* out = RAY_Trace(r, s_rays.pos.data(), s_rays.tri.data(), dyn ? static_cast<int>(s_rays.tri.size()) : 0);
 	if (!out) { ri.Printf(PRINT_WARNING, "film: the graphics card gave up on the rays, off\n"); s_rays.off = true; return false; }
@@ -181,6 +190,6 @@ static void RaysAdd(const GLuint pic)
 			GL_BindToTMU(tr.hdrDepthImage, 0); Tex(1, s_film.a); Tex(2, s_film.b); Tex(3, src[k]); Draw(); src[k] = dst;
 		}
 	}
-	Target(pic, 0, s_width, s_height); GL_State(GLS_DEPTHTEST_DISABLE | GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE); const prog_t* p = Use(P_FRAYADD); const float* e = backEnd.viewParms.ori.origin; qglUniformMatrix4fv(p->m0, 1, GL_FALSE, s_curInvVP);
-	U(p->p[0], e[0], e[1], e[2]); U(p->p[1], 1.0f / s_width, 1.0f / s_height, static_cast<float>(f)); U(p->p[2], m[14], m[10]); U(p->p[3], FilmLook()->bounce, FilmLook()->mirror); GL_BindToTMU(tr.hdrDepthImage, 0); Tex(1, s_film.a); Tex(2, s_film.b); Tex(3, src[0]); Tex(4, src[1]); Draw(); GL_State(GLS_DEPTHTEST_DISABLE);
+	Target(pic, 0, s_width, s_height); GL_State(GLS_DEPTHTEST_DISABLE | GLS_SRCBLEND_ONE | GLS_DSTBLEND_SRC_ALPHA); const prog_t* p = Use(P_FRAYADD); const float* e = backEnd.viewParms.ori.origin; qglUniformMatrix4fv(p->m0, 1, GL_FALSE, s_curInvVP);
+	U(p->p[0], e[0], e[1], e[2]); U(p->p[1], 1.0f / s_width, 1.0f / s_height, static_cast<float>(f)); U(p->p[2], m[14], m[10]); U(p->p[3], FilmLook()->bounce, FilmLook()->mirror, s_film.map ? 1.0f : 0.0f, Com_Clamp(0.2f, 4.0f, V(V_HERO))); GL_BindToTMU(tr.hdrDepthImage, 0); Tex(1, s_film.a); Tex(2, s_film.b); Tex(3, src[0]); Tex(4, src[1]); Draw(); GL_State(GLS_DEPTHTEST_DISABLE);
 }

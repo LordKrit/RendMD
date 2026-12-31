@@ -4,11 +4,11 @@
 #extension GL_EXT_ray_query : require
 layout(local_size_x = 8, local_size_y = 8) in;
 struct tri_t { vec2 uv[3]; uint n[3]; uint mat, light, spare; };	// mat: layer 0..11, glow 12..19; light: what the map itself throws on it, root of linear, 255 = 4
-struct lamp_t { vec4 at, left, front, color, more; };	// as in tr_film_glsl.inl: place + size | left axis + square | front axis + cos outer | colour * power + cos inner | haze, reach
+struct lamp_t { vec4 at, left, front, color, more; };	// as in tr_film_glsl.inl: place + size | left axis + square | front axis + cos outer | colour * power + cos inner (above 1.5: a flat lamp) | 1: a lamp of the map, its light is on the walls already
 layout(binding = 0) uniform accelerationStructureEXT world;
 layout(std430, binding = 1) readonly buffer T0 { tri_t fix[]; };
 layout(std430, binding = 2) readonly buffer T1 { tri_t dyn[]; };
-layout(std140, binding = 3) uniform P { mat4 inv; vec4 eye; ivec4 size; vec4 amb; ivec4 how; lamp_t lamp[8]; } p;	// size: w, h, seed, lamps; how: shadow rays, bounce rays, bounces, mirrors
+layout(std140, binding = 3) uniform P { mat4 inv; vec4 eye; ivec4 size; vec4 amb; ivec4 how; lamp_t lamp[8]; } p;	// size: w, h, seed, lamps; how: shadow rays, bounce rays, bounces, mirrors (+ 2: the map keeps its own light)
 layout(std430, binding = 4) readonly buffer G { uvec4 g[]; };	// depth, normal (oct), colour + roughness, kind
 layout(std430, binding = 5) writeonly buffer O { uint o[]; };	// three pictures of 2 numbers a point: bounce rgb + how open, mirror rgb + how far, shadows of 8 lamps
 layout(binding = 6) uniform sampler2DArray pics;
@@ -24,12 +24,12 @@ bool Free(vec3 a, vec3 d, float len)
 // two positive numbers as halves
 uint Half(float f) { uint u = floatBitsToUint(clamp(f, 0.0, 60000.0)); return u < 0x38800000u ? 0u : ((u - 0x38000000u) >> 13) & 0x7fffu; }
 uint Halves(vec2 v) { return Half(v.x) | Half(v.y) << 16; }
-struct hit_t { float t; vec3 n, c, glow, light; };
+struct hit_t { float t; vec3 n, c, glow, light; bool moves; };
 bool Trace(vec3 a, vec3 d, float len, out hit_t h)
 {
 	rayQueryEXT q; rayQueryInitializeEXT(q, world, gl_RayFlagsOpaqueEXT, 0xff, a, 0.05, d, len); while (rayQueryProceedEXT(q)) {}
-	if (rayQueryGetIntersectionTypeEXT(q, true) == gl_RayQueryCommittedIntersectionNoneEXT) { h.t = len; return false; }
-	int i = rayQueryGetIntersectionPrimitiveIndexEXT(q, true); tri_t t; if (rayQueryGetIntersectionInstanceCustomIndexEXT(q, true) == 0) t = fix[i]; else t = dyn[i];
+	if (rayQueryGetIntersectionTypeEXT(q, true) == gl_RayQueryCommittedIntersectionNoneEXT) { h.t = len; h.moves = false; return false; }
+	int i = rayQueryGetIntersectionPrimitiveIndexEXT(q, true); tri_t t; h.moves = rayQueryGetIntersectionInstanceCustomIndexEXT(q, true) != 0; if (!h.moves) t = fix[i]; else t = dyn[i];
 	vec2 b = rayQueryGetIntersectionBarycentricsEXT(q, true); vec3 w = vec3(1.0 - b.x - b.y, b);
 	h.t = rayQueryGetIntersectionTEXT(q, true); h.n = normalize(Oct(t.n[0]) * w.x + Oct(t.n[1]) * w.y + Oct(t.n[2]) * w.z); if (dot(h.n, d) > 0.0) h.n = -h.n;
 	vec3 c = textureLod(pics, vec3(t.uv[0] * w.x + t.uv[1] * w.y + t.uv[2] * w.z, float(t.mat & 0xfffu)), 0.0).rgb; float glow = float(t.mat >> 12 & 0xffu) / 8.0;
@@ -43,12 +43,13 @@ vec3 OnLamp(int i, vec2 u)
 	if (p.lamp[i].left.w > 0.5) u = (u * 2.0 - 1.0) * s; else { float a = u.y * 6.2831853, r = sqrt(u.x) * s; u = vec2(cos(a), sin(a)) * r; }
 	return p.lamp[i].at.xyz + L * u.x + U * u.y;
 }
-vec3 Lamps(vec3 X, vec3 n)
+vec3 Lamps(vec3 X, vec3 n, bool moves)
 {
 	vec3 sum = vec3(0.0);
 	for (int i = 0; i < p.size.w; i++)
 	{
-		vec3 d = OnLamp(i, vec2(R(), R())) - X; float r2 = dot(d, d), r = sqrt(r2); d /= r; float nl = dot(n, d), cs = -dot(normalize(p.lamp[i].at.xyz - X), p.lamp[i].front.xyz), cone = smoothstep(p.lamp[i].front.w, max(p.lamp[i].color.w, p.lamp[i].front.w + 1e-4), cs);
+		if (p.lamp[i].more.x > 0.5 && !moves) continue;
+		vec3 d = OnLamp(i, vec2(R(), R())) - X; float r2 = dot(d, d), r = sqrt(r2); d /= r; float nl = dot(n, d), cs = -dot(normalize(p.lamp[i].at.xyz - X), p.lamp[i].front.xyz), cone = p.lamp[i].color.w > 1.5 ? clamp((cs - p.lamp[i].front.w) * 1.02, 0.0, 1.0) : smoothstep(p.lamp[i].front.w, max(p.lamp[i].color.w, p.lamp[i].front.w + 1e-4), cs);
 		if (nl <= 0.0 || cone <= 0.0) continue;
 		vec3 c = p.lamp[i].color.rgb * (cone * nl / max(r2, 100.0)); if (max(c.r, max(c.g, c.b)) < 1e-4) continue;
 		if (Free(X + n * 0.1, d, r - 0.2)) sum += c;
@@ -56,13 +57,13 @@ vec3 Lamps(vec3 X, vec3 n)
 	return sum;
 }
 // what comes back along a ray: the lamps on what it meets, and a little of what the lamps do elsewhere
-vec3 Radiance(vec3 X, vec3 d, int bounces, out float dist)
+vec3 Radiance(vec3 X, vec3 d, int bounces, bool people, out float dist)	// people: only what moves counts, dist < 0 when it is in the way
 {
 	vec3 sum = vec3(0.0), f = vec3(1.0); dist = 0.0;
 	for (int b = 0; b < bounces; b++)
 	{
-		hit_t h; bool met = Trace(X, d, 6000.0, h); if (b == 0) dist = h.t; if (!met) { sum += f * p.amb.rgb; break; }
-		X += d * h.t; sum += f * h.glow; f *= h.c; sum += f * (Lamps(X, h.n) + h.light + p.amb.rgb);
+		hit_t h; bool met = Trace(X, d, 6000.0, h); if (b == 0) { dist = h.t; if (people) { if (!h.moves || h.t > 260.0) return vec3(0.0); dist = -h.t; } } if (!met) { sum += f * p.amb.rgb; break; }
+		X += d * h.t; sum += f * h.glow; f *= h.c; sum += f * (Lamps(X, h.n, h.moves) + h.light + p.amb.rgb);
 		if (b + 1 < bounces) { vec3 a, c; Basis(h.n, a, c); float u = R(), v = R() * 6.2831853, r = sqrt(u); d = normalize(a * (r * cos(v)) + c * (r * sin(v)) + h.n * sqrt(1.0 - u)); X += h.n * 0.1; }
 	}
 	return min(sum, vec3(60.0));
@@ -83,14 +84,15 @@ void main()
 				for (int k = 0; k < p.how.x; k++) { vec3 to = OnLamp(i, Even(uint(at), uint(i), uint(p.size.z * p.how.x + k))) - P; float r = length(to); lit += Free(X + N * side * (0.06 + away * 0.0004), to / r, r - 0.3) ? 1.0 : 0.0; }
 				uint v = uint(lit / float(p.how.x) * 255.0 + 0.5); int s = (i & 3) * 8; sh[i >> 2] = sh[i >> 2] & ~(0xffu << s) | v << s;
 			}
-		vec3 a, b; Basis(N, a, b); X += N * (0.06 + away * 0.0004); float open = 0.0;
-		for (int k = 0; k < p.how.y; k++) { vec2 e2 = Even(uint(at), 11u, uint(p.size.z * p.how.y + k)); float u = e2.x, v = e2.y * 6.2831853, r = sqrt(u), t; gi.rgb += Radiance(X, normalize(a * (r * cos(v)) + b * (r * sin(v)) + N * sqrt(1.0 - u)), p.how.z, t); open += min(t / 48.0, 1.0); }
+		vec3 a, b; Basis(N, a, b); X += N * (0.06 + away * 0.0004); float open = 0.0; bool room = p.how.w > 1 && kd == 1u;	// the room has its own light already: only what the people in it change
+		for (int k = 0; k < p.how.y; k++) { vec2 e2 = Even(uint(at), 11u, uint(p.size.z * p.how.y + k)); float u = e2.x, v = e2.y * 6.2831853, r = sqrt(u), t; gi.rgb += Radiance(X, normalize(a * (r * cos(v)) + b * (r * sin(v)) + N * sqrt(1.0 - u)), p.how.z, room, t); open += room ? t < 0.0 ? 1.0 - smoothstep(160.0, 260.0, -t) : 0.0 : min(t / 48.0, 1.0); }
 		if (p.how.y > 0) gi = vec4(gi.rgb / float(p.how.y), open / float(p.how.y));
-		if (p.how.w > 0 && rough < 0.62)
+		if (room) { float g_ = dot(gi.rgb, vec3(0.2126, 0.7152, 0.0722)); gi.rgb = vec3(gi.a, g_, gi.r / max(gi.r + gi.b, 1e-6)); }	// how much is hidden, what comes from them instead, warm or cold
+		if ((p.how.w & 1) > 0 && rough < 0.62)
 		{	// a mirror as rough as the surface: visible normals of GGX
 			float al = max(rough * rough, 0.0008); vec3 V = vec3(dot(E, a), dot(E, b), max(dot(E, N), 1e-3)), Vh = normalize(vec3(al * V.xy, V.z)); float l2 = dot(Vh.xy, Vh.xy); vec3 T1_ = l2 > 0.0 ? vec3(-Vh.y, Vh.x, 0.0) / sqrt(l2) : vec3(1.0, 0.0, 0.0), T2 = cross(Vh, T1_);
 			vec2 e3 = Even(uint(at), 13u, uint(p.size.z)); float r = sqrt(e3.x), ph = e3.y * 6.2831853, t1 = r * cos(ph), t2 = r * sin(ph), s = 0.5 * (1.0 + Vh.z); t2 = (1.0 - s) * sqrt(1.0 - t1 * t1) + s * t2; vec3 Nh = t1 * T1_ + t2 * T2 + sqrt(max(0.0, 1.0 - t1 * t1 - t2 * t2)) * Vh, H = normalize(vec3(al * Nh.xy, max(0.0, Nh.z)));
-			vec3 L = reflect(-V, H); if (L.z < 0.02) L.z = 0.02; float t; rf.rgb = Radiance(X, normalize(a * L.x + b * L.y + N * L.z), p.how.z, t); rf.a = t;
+			vec3 L = reflect(-V, H); if (L.z < 0.02) L.z = 0.02; float t; rf.rgb = Radiance(X, normalize(a * L.x + b * L.y + N * L.z), p.how.z, false, t); rf.a = t;
 		}
 	}
 	int n = p.size.x * p.size.y; at *= 2; o[at] = Halves(gi.xy); o[at + 1] = Halves(gi.zw); at += n * 2; o[at] = Halves(rf.xy); o[at + 1] = Halves(rf.zw); at += n * 2; o[at] = sh[0]; o[at + 1] = sh[1];

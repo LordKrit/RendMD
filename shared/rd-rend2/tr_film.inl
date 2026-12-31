@@ -6,42 +6,51 @@ and pictures made of many samples (film_render, film_still). Part of tr_aaa.cpp.
 rendmd/<map>/film.cfg, then rendmd/film.cfg for every map. A file is a list of looks:
   look <name>
   house <rooms> [sky]                         how much of the map's own light stays
-  light <name> x y z  tx ty tz  r g b  power  [angle a] [soft s] [size s] [square] [haze h] [flicker f] [target|camera] [noshadow] [off]
+  light <name> x y z  tx ty tz  r g b  power  [angle a] [soft s] [size s] [square] [haze h] [flicker f] [noshadow] [off]
         a lamp at x y z that shines at t. power: 1 = lights a white wall at t white. angle: width of its cone, soft: how much of it fades,
-        size: half width of the lamp, big lamps make soft shadows. target: both points are counted from the figure the camera looks at.
-        camera: the same, turned with the camera (x is away from it, y to its left), so that a rim light always stays behind the figure
+        size: half width of the lamp, big lamps make soft shadows. Only for sets that are built round their lamps, as the studio is
   haze <density> <floor z> <fall-off> <forward 0..0.9> <r g b own glow> <clouds 0..1> [wind x y z]
   lens <f-stop, 0 none> <focus, 0 = the figure> <oval 1..2> <glow> <halation> <streaks> <colour fringe>
+  map <people> <shadows> <beams>              a look without lamps of its own is lit by the lamps of the map (tr_film_map.inl): how much of them
   rays <bounce> <mirrors>                     how much of the light that bounces and of mirrors the ray tracing brings, 1 = as in nature
   grade <stops> <auto 0..1> <contrast> <saturation> <shadow r g b> <light r g b> <grain> <vignette> <bars, e.g. 2.39, 0 none>
-In the console the same lines work on the look that is on: film light key 0 0 200 0 0 40 1 1 1 3
+In the console the same lines, lamps apart, work on the look that is on: film haze 0.0004
 ========================================================================
 */
 static const int FILM_LAMPS = 8;
-struct lamp_t { char name[24]; vec3_t at, to, color; float power, angle, soft, size, haze, flicker; bool square, noShadow, off; int follow; };
+#ifdef __has_include
+#if __has_include("tr_film_lamps.inl")
+#define FILM_LAMPS_OWN	// a file for lamps of one's own, not part of RendMD
+#endif
+#endif
+struct lamp_t { char name[24]; vec3_t at, to, color; float power, angle, soft, size, haze, flicker; bool square, noShadow, off; int way; };	// way: 0, it stays where it is
 struct look_t
 {
 	char name[32]; float house, houseSky; lamp_t lamp[FILM_LAMPS]; int lamps;
 	float haze[4], glow[3], clouds, wind[3];
+	float figures, shades, beams;	// without lamps of its own a look uses the map's: how much of them on people, in their shadows, in the air
 	float bounce, mirror, fstop, focus, oval, bloom, halation, streak, fringe;
 	float stops, autoExp, contrast, saturation, shadow[3], light[3], grain, vignette, bars;
 	bool own;
 };
-struct lit_t { vec3_t at, ax[3], color; float ci, co, tanh, size, haze, reach, power; bool square; int layer; };
+struct lit_t { vec3_t at, ax[3], color; float ci, co, tanh, size, haze, reach, power; bool square, own; int layer; int fig; vec3_t fx[3]; float ftan, freach; };	// layer: its shadow map; fig: a second one, only the people in it and close to them; own: not a lamp of the map
 static struct
 {
-	bool shaders; std::vector<look_t> looks; int at; bool read, failed; cvar_t* on, * pick, * rays, * tune, * quality, * shadowSize, * res;
-	GLuint a, b, shadow, noise, haze, streak[2], acc, work8; FBO_t* fbo[FILM_LAMPS]; int size, w, h; bool attached;
+	bool shaders; std::vector<look_t> looks; int at; bool read, failed; cvar_t* on, * pick, * rays, * tune, * quality, * shadowSize, * res, * bars;
+	GLuint a, b, shadow, noise, haze, streak[2], acc, work8; FBO_t* fbo[FILM_LAMPS * 2]; int size, w, h; bool attached;
 	lit_t lit[FILM_LAMPS]; int lits; vec3_t target; float yaw; int targetFrame; float dist;
-	int bodies; vec4_t body[16];
+	bool map; float fig, around, grid;	// lit by the lamps of the map; how far the people stand apart; the light all round them; what the rays leave of the light grid's part
 	// recording
 	int rec, sample, samples, frames, lastTime; double t0, fps, shutter, weight, len; char dir[64]; char keep[3][32]; int startReal; bool closed, saveNow; float lens[2];
 } s_film;
+#ifdef FILM_LAMPS_OWN
+static bool FilmOwnWord(lamp_t* p, const char* w); static void FilmOwnPlace(const lamp_t& p, vec3_t at, vec3_t to); static void FilmOwnRead(); static void FilmOwnRegister(); static int FilmOwnLamps(const trRefdef_t* rd, int n, int most); static const char* FilmOwnSave(const lamp_t& p);
+#endif
 
 static void FilmDefault(look_t* l, const char* name)
 {
 	memset(l, 0, sizeof(*l)); Q_strncpyz(l->name, name, sizeof(l->name));
-	l->house = l->houseSky = l->bounce = l->mirror = 1.0f; l->haze[2] = 0.002f; l->haze[3] = 0.55f; l->clouds = 0.5f; l->oval = 1.0f; l->bloom = 0.05f; l->contrast = 1.0f; l->saturation = 1.0f; l->vignette = 0.3f;
+	l->house = l->houseSky = l->bounce = l->mirror = l->figures = l->shades = l->beams = 1.0f; l->haze[2] = 0.002f; l->haze[3] = 0.55f; l->clouds = 0.5f; l->oval = 1.0f; l->bloom = 0.05f; l->contrast = 1.0f; l->saturation = 1.0f; l->vignette = 0.3f;
 	VectorSet(l->shadow, 1.0f, 1.0f, 1.0f); VectorSet(l->light, 1.0f, 1.0f, 1.0f); VectorSet(l->wind, 6.0f, 3.0f, 1.5f);
 }
 static lamp_t* FilmLamp(look_t* l, const char* name, const bool make)
@@ -69,6 +78,7 @@ static bool FilmLine(look_t* l, const char arg[][32], const int n)	// arg[0] is 
 		float* v[13] = { &l->stops, &l->autoExp, &l->contrast, &l->saturation, l->shadow, l->shadow + 1, l->shadow + 2, l->light, l->light + 1, l->light + 2, &l->grain, &l->vignette, &l->bars };
 		for (int i = 0; i < 13 && 1 + i < n; i++) *v[i] = f(1 + i);
 	}
+	else if (!Q_stricmp(k, "map")) { l->figures = f(1, 1.0f); l->shades = f(2, 1.0f); l->beams = f(3, 1.0f); }
 	else if (!Q_stricmp(k, "rays")) { l->bounce = f(1, 1.0f); l->mirror = f(2, 1.0f); }
 	else if (!Q_stricmp(k, "light") && n > 1)
 	{
@@ -79,8 +89,10 @@ static bool FilmLine(look_t* l, const char arg[][32], const int n)	// arg[0] is 
 		for (; i < n; i++)
 		{
 			const char* w = arg[i];
-			if (!Q_stricmp(w, "target")) p->follow = 1; else if (!Q_stricmp(w, "camera")) p->follow = 2; else if (!Q_stricmp(w, "world")) p->follow = 0;
-			else if (!Q_stricmp(w, "square")) p->square = true; else if (!Q_stricmp(w, "round")) p->square = false;
+#ifdef FILM_LAMPS_OWN
+			if (FilmOwnWord(p, w)) continue;
+#endif
+			if (!Q_stricmp(w, "square")) p->square = true; else if (!Q_stricmp(w, "round")) p->square = false;
 			else if (!Q_stricmp(w, "noshadow")) p->noShadow = true; else if (!Q_stricmp(w, "shadow")) p->noShadow = false;
 			else if (!Q_stricmp(w, "off")) p->off = true; else if (!Q_stricmp(w, "on")) p->off = false;
 			else if (!Q_stricmp(w, "del")) { *p = l->lamp[--l->lamps]; return true; }
@@ -90,10 +102,6 @@ static bool FilmLine(look_t* l, const char arg[][32], const int n)	// arg[0] is 
 			else if (!Q_stricmp(w, "color") && i + 3 < n) { VectorSet(p->color, f(i + 1), f(i + 2), f(i + 3)); i += 3; }
 			else if (!Q_stricmp(w, "pos") && i + 3 < n) { VectorSet(p->at, f(i + 1), f(i + 2), f(i + 3)); i += 3; }
 			else if (!Q_stricmp(w, "aim") && i + 3 < n) { VectorSet(p->to, f(i + 1), f(i + 2), f(i + 3)); i += 3; }
-			else if (!Q_stricmp(w, "here"))
-			{	// where the camera is, looking where it looks
-				p->follow = 0; VectorCopy(tr.refdef.vieworg, p->at); VectorMA(p->at, s_film.dist > 20.0f ? s_film.dist : 200.0f, tr.refdef.viewaxis[0], p->to);
-			}
 			else ri.Printf(PRINT_ALL, "film: light has no \"%s\"\n", w);
 		}
 	}
@@ -120,6 +128,9 @@ static look_t* FilmLook()
 	{
 		s_film.read = true; s_film.looks.clear(); s_film.at = 0; s_film.targetFrame = -1;
 		FilmRead(va("rendmd/%s/film.cfg", s_map), true); FilmRead("rendmd/film.cfg", false);
+#ifdef FILM_LAMPS_OWN
+		FilmOwnRead();
+#endif
 		if (s_film.looks.empty()) { look_t l; FilmDefault(&l, "plain"); l.autoExp = 1.0f; s_film.looks.push_back(l); }
 	}
 	if (s_film.pick->modified)
@@ -136,13 +147,14 @@ static bool FilmRec() { return FilmOn() && s_film.rec != 0; }
 // how long a blade is seen in one picture, in ms: film's 1/48 s, or what a recording was asked for
 static float FilmBladeShutter() { return FilmOn() && s_film.rec == 1 && s_film.fps > 0.0 ? Com_Clamp(1.0f, 60.0f, static_cast<float>(s_film.shutter / 360.0 * 1000.0 / s_film.fps)) : 20.8f; }
 // what light has to be to come out of the film camera as it was painted (see FilmGrade), 0 = the film mode is not on
-static look_t* FilmLook();
+static look_t* FilmLook(); static float MapStops(); static float AdaptMin(); static float AdaptMax();
 extern float s_adaptNow;
 static float FilmPainted()
 {
 	if (!FilmOn() || !s_film.attached) return 0.0f;
 	const look_t* l = FilmLook();
 	const bool autoExp = r_autoExposure->integer || r_forceAutoExposure->integer;
+	if (s_film.map) return 1.0f / Q_max(0.05f, powf(2.0f, l->stops + V(V_EXPOSURE) + MapStops()) * (autoExp ? Com_Clamp(AdaptMin(), AdaptMax(), s_adaptNow) : 2.0f));
 	return 1.0f / Q_max(0.05f, powf(2.0f, l->stops + V(V_EXPOSURE)) * (autoExp ? 1.0f + (Com_Clamp(0.5f, 5.0f, s_adaptNow) - 1.0f) * Com_Clamp(0.0f, 1.0f, l->autoExp) : 1.0f));
 }
 
@@ -188,10 +200,18 @@ static void Film_f()
 {
 	look_t* l = FilmLook(); const int n = Q_min(ri.Cmd_Argc() - 1, 40); char arg[40][32] = {};
 	for (int i = 0; i < n; i++) Q_strncpyz(arg[i], ri.Cmd_Argv(i + 1), 32);
+#ifndef FILM_LAMPS_OWN
+	if (n > 0 && !Q_stricmp(arg[0], "light")) { ri.Printf(PRINT_ALL, "film: the light comes from the map, a set's own lamps stand in its film.cfg\n"); return; }
+#endif
 	if (n > 0 && FilmLine(l, arg, n)) return;
-	ri.Printf(PRINT_ALL, "film light|haze|lens|grade|house ...  (as in film.cfg)   film_look next|prev|list|reload|<name>   film_save   film_render <name> [seconds] [fps] [shutter]   film_still <name> [samples]   film_stop\n");
-	for (int i = 0; i < l->lamps; i++) { const lamp_t& p = l->lamp[i]; ri.Printf(PRINT_ALL, "  %-10s %s at %.0f %.0f %.0f to %.0f %.0f %.0f  colour %.2f %.2f %.2f power %.2f angle %.0f size %.0f%s\n", p.name, p.follow == 1 ? "target" : p.follow == 2 ? "camera" : "world", p.at[0], p.at[1], p.at[2], p.to[0], p.to[1], p.to[2], p.color[0], p.color[1], p.color[2], p.power, p.angle, p.size, p.off ? " off" : ""); }
+	ri.Printf(PRINT_ALL, "film haze|lens|grade|map|rays|house ...  (as in film.cfg)   film_look next|prev|list|reload|<name>   film_save   film_render <name> [seconds] [fps] [shutter]   film_still <name> [samples]   film_stop\n");
+	for (int i = 0; i < l->lamps; i++) { const lamp_t& p = l->lamp[i]; ri.Printf(PRINT_ALL, "  %-10s at %.0f %.0f %.0f to %.0f %.0f %.0f  colour %.2f %.2f %.2f power %.2f angle %.0f size %.0f%s\n", p.name, p.at[0], p.at[1], p.at[2], p.to[0], p.to[1], p.to[2], p.color[0], p.color[1], p.color[2], p.power, p.angle, p.size, p.off ? " off" : ""); }
 }
+#ifdef FILM_LAMPS_OWN
+#define FILM_WAY(p) FilmOwnSave(p)
+#else
+#define FILM_WAY(p) ""
+#endif
 static void FilmSave_f()
 {
 	const look_t* cur = FilmLook(); std::string s = "// made by film_save\n";
@@ -201,18 +221,20 @@ static void FilmSave_f()
 		l.own = true; s += va("look %s\nhouse %g %g\n", l.name, l.house, l.houseSky);
 		s += va("haze %g %g %g %g %g %g %g %g %g %g %g\n", l.haze[0], l.haze[1], l.haze[2], l.haze[3], l.glow[0], l.glow[1], l.glow[2], l.clouds, l.wind[0], l.wind[1], l.wind[2]);
 		s += va("lens %g %g %g %g %g %g %g\n", l.fstop, l.focus, l.oval, l.bloom, l.halation, l.streak, l.fringe);
-		s += va("rays %g %g\n", l.bounce, l.mirror);
+		s += va("rays %g %g\nmap %g %g %g\n", l.bounce, l.mirror, l.figures, l.shades, l.beams);
 		s += va("grade %g %g %g %g %g %g %g %g %g %g %g %g %g\n", l.stops, l.autoExp, l.contrast, l.saturation, l.shadow[0], l.shadow[1], l.shadow[2], l.light[0], l.light[1], l.light[2], l.grain, l.vignette, l.bars);
 		for (int i = 0; i < l.lamps; i++)
 		{
 			const lamp_t& p = l.lamp[i];
-			s += va("light %s %g %g %g %g %g %g %g %g %g %g angle %g soft %g size %g haze %g flicker %g %s %s%s%s\n", p.name, p.at[0], p.at[1], p.at[2], p.to[0], p.to[1], p.to[2], p.color[0], p.color[1], p.color[2], p.power,
-				p.angle, p.soft, p.size, p.haze, p.flicker, p.follow == 1 ? "target" : p.follow == 2 ? "camera" : "world", p.square ? "square" : "round", p.noShadow ? " noshadow" : "", p.off ? " off" : "");
+			s += va("light %s %g %g %g %g %g %g %g %g %g %g angle %g soft %g size %g haze %g flicker %g %s%s%s%s\n", p.name, p.at[0], p.at[1], p.at[2], p.to[0], p.to[1], p.to[2], p.color[0], p.color[1], p.color[2], p.power,
+				p.angle, p.soft, p.size, p.haze, p.flicker, FILM_WAY(p), p.square ? "square" : "round", p.noShadow ? " noshadow" : "", p.off ? " off" : "");
 		}
 		s += "\n";
 	}
 	ri.FS_WriteFile(va("rendmd/%s/film.cfg", s_map), s.c_str(), static_cast<int>(s.size())); ri.Printf(PRINT_ALL, "film: wrote rendmd/%s/film.cfg\n", s_map);
 }
+struct mapLamp_t { vec3_t at, n, color; float size; bool sun; };	// color: the light it gives at a distance of 1
+static std::vector<mapLamp_t> s_mapLamps; static char s_mapFor[64];
 static void FilmRegister()
 {
 	s_film.on = RMD_Cvar("rmd_film", "0", CVAR_ARCHIVE);
@@ -221,8 +243,12 @@ static void FilmRegister()
 	s_film.rays = RMD_Cvar("rmd_filmRays", "1", CVAR_ARCHIVE);				// ray tracing on the graphics card (Vulkan): 0 never, 1 for film_still and film_render, 2 always
 	s_film.quality = RMD_Cvar("rmd_filmQuality", "2", CVAR_ARCHIVE);		// 1 fast, 2 normal, 3 slow: steps through the haze, samples of soft shadows
 	s_film.shadowSize = RMD_Cvar("rmd_filmShadowSize", "2048", CVAR_ARCHIVE);
+	s_film.bars = RMD_Cvar("rmd_filmBars", "0", CVAR_ARCHIVE);				// black bars above and below: 0 none, 1 as wide as the look wants them, or 2.39
 	s_film.res = RMD_Cvar("rmd_filmShadows", "8", CVAR_ARCHIVE);			// how many lamps throw shadows
-	s_film.read = s_film.failed = false; s_film.rec = 0; s_film.at = 0;
+	s_film.read = s_film.failed = false; s_mapLamps.clear(); s_mapFor[0] = 0; s_film.rec = 0; s_film.at = 0; s_film.grid = 1.0f;
+#ifdef FILM_LAMPS_OWN
+	FilmOwnRegister();
+#endif
 	static const struct { const char* n; void (*f)(); } c[] = { { "film", Film_f }, { "film_look", FilmLook_f }, { "film_save", FilmSave_f }, { "film_render", FilmRender_f }, { "film_still", FilmStill_f }, { "film_stop", FilmStop_f } };
 	for (const auto& x : c)
 	{
@@ -276,11 +302,11 @@ static bool FilmTextures()
 		for (const GLenum w : { GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T, GL_TEXTURE_WRAP_R }) qglTexParameteri(GL_TEXTURE_3D, w, GL_REPEAT);
 	}
 	qglGenTextures(1, &s_film.shadow); GL_SelectTexture(9); qglBindTexture(GL_TEXTURE_2D_ARRAY, s_film.shadow);
-	qglTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_DEPTH_COMPONENT32F, size, size, FILM_LAMPS, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
+	qglTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_DEPTH_COMPONENT32F, size, size, FILM_LAMPS * 2, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
 	qglTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_LEVEL, 0); qglTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST); qglTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 	qglTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); qglTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); qglTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_COMPARE_MODE, GL_NONE);
 	bool ok = true;
-	for (int i = 0; i < FILM_LAMPS; i++)
+	for (int i = 0; i < FILM_LAMPS * 2; i++)
 	{
 		if (!s_film.fbo[i]) s_film.fbo[i] = FBO_Create(va("_filmLamp%i", i), size, size);
 		FBO_Bind(s_film.fbo[i]); qglFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, s_film.shadow, 0, i); qglDrawBuffer(GL_NONE); qglReadBuffer(GL_NONE);
@@ -314,26 +340,42 @@ static bool FilmShut(const int now) { if (s_film.rec != 1 || s_film.t0 < 0.0 || 
 // ---- front end
 static bool R_FILM_Rays();
 static float FilmNoise(const float x) { const float i = floorf(x), f = x - i, u = f * f * (3 - 2 * f); const auto h = [](const float n) { const float s = sinf(n * 12.9898f) * 43758.547f; return s - floorf(s); }; return h(i) + (h(i + 1) - h(i)) * u; }
-// a lamp that goes along must not end up in a wall: moved in to where there is room
+// is this inside a wall
 static bool FilmSolid(const vec3_t p)
 {
 	const mnode_t* n = tr.world->nodes; while (n->contents == -1) { const cplane_t* pl = n->plane; n = n->children[DotProduct(p, pl->normal) - pl->dist > 0.0f ? 0 : 1]; }
 	return n->cluster == -1;
 }
-static void FilmRoom(const vec3_t from, vec3_t lamp)
+#include "tr_film_map.inl"
+// a lamp that stands somewhere: its place in this frame's list, and the view that throws its shadows
+static bool FilmStand(const trRefdef_t* rd, const lamp_t& p, const int i, const int n, const int layer)
 {
-	vec3_t d, p; VectorSubtract(lamp, from, d); const float len = VectorNormalize(d); float last = -1.0f; if (tr.world->vis == nullptr) return;
-	for (float t = 8.0f; t < len; t += 12.0f) { VectorMA(from, t, d, p); if (FilmSolid(p)) { if (last > 24.0f) VectorMA(from, Q_max(24.0f, last - 10.0f), d, lamp); return; } last = t; }
+	if (p.off || p.power <= 0.0f) return false;
+	lit_t& q = s_film.lit[n]; vec3_t to; const float t = (rd->time % 3600000) * 0.001f; memset(&q, 0, sizeof(q)); q.own = true; VectorCopy(p.at, q.at); VectorCopy(p.to, to);
+#ifdef FILM_LAMPS_OWN
+	FilmOwnPlace(p, q.at, to);
+#endif
+	VectorSubtract(to, q.at, q.ax[0]); const float len = VectorNormalize(q.ax[0]), dist = Q_max(1.0f, len);
+	vec3_t up = { 0.0f, 0.0f, 1.0f }; if (fabsf(q.ax[0][2]) > 0.95f) VectorSet(up, 0.0f, 1.0f, 0.0f);
+	CrossProduct(up, q.ax[0], q.ax[1]); VectorNormalize(q.ax[1]); CrossProduct(q.ax[0], q.ax[1], q.ax[2]);
+	const float h = DEG2RAD(p.angle * 0.5f), fl = p.flicker > 0.0f ? 1.0f - p.flicker * (0.55f * FilmNoise(t * 7.0f + i * 17.3f) + 0.45f * FilmNoise(t * 19.0f + i * 5.1f)) : 1.0f;
+	q.power = p.power * fl * dist * dist; VectorCopy(p.color, q.color); q.co = cosf(h); q.ci = cosf(h * (1.0f - p.soft)); q.tanh = tanf(h) * 1.02f; q.size = p.size; q.square = p.square; q.haze = p.haze;
+	q.reach = Com_Clamp(400.0f, 9000.0f, dist * sqrtf(Q_max(p.power, 0.01f) * 400.0f)); q.layer = q.fig = -1;
+	if (!p.noShadow && !FilmShut(rd->time) && n < s_film.res->integer && FilmView(rd, q.at, q.ax, q.tanh, q.reach, layer, 0)) q.layer = layer;
+	return true;
 }
-// the lamps of this frame, and a view from each that throws shadows
+#ifdef FILM_LAMPS_OWN
+#include "tr_film_lamps.inl"
+#endif
+// the lamps of this frame
 void R_FILM_Views(trRefdef_t* rd)
 {
 	const bool world = !(rd->rdflags & (RDF_NOWORLDMODEL | RDF_SKYBOXPORTAL)) && tr.world;
 	if (!world) return;
 	const bool on = FilmOn() && s_texDown && tr.bladeImage && tr.ssrMaskImage && FilmTextures();
 	FilmAttach(on);
-	if (!on || s_film.failed) { s_film.lits = 0; VectorSet4(s_filmHouse, 1.0f, 1.0f, 0.0f, 0.0f); return; }
-	const look_t* l = FilmLook(); RaysBegin(rd->time); VectorSet4(s_filmHouse, l->house, l->houseSky, R_FILM_Rays() ? 2.0f : 1.0f, 0.0f); const float t = (rd->time % 3600000) * 0.001f;
+	if (!on || s_film.failed) { s_film.lits = 0; s_film.map = false; VectorSet4(s_filmHouse, 1.0f, 1.0f, 0.0f, 0.0f); return; }
+	const look_t* l = FilmLook(); RaysBegin(rd->time); VectorSet4(s_filmHouse, l->house, l->houseSky, R_FILM_Rays() ? 2.0f : 1.0f, 0.0f);
 	{	// the figure the camera looks at: near the middle and near
 		float best = 1e9f; vec3_t at; VectorMA(rd->vieworg, 160.0f, rd->viewaxis[0], at); at[2] -= 24.0f; bool found = false;
 		for (int i = 0; i < rd->num_entities; i++)
@@ -349,32 +391,12 @@ void R_FILM_Views(trRefdef_t* rd)
 		float dy = yaw - s_film.yaw; while (dy > M_PI) dy -= 2 * M_PI; while (dy < -M_PI) dy += 2 * M_PI; s_film.yaw += dy * k;
 		s_film.targetFrame = backEndData->realFrameNumber;
 	}
-	int n = 0, shadows = 0;
-	for (int i = 0; i < l->lamps; i++)
-	{
-		const lamp_t& p = l->lamp[i]; if (p.off || p.power <= 0.0f) continue;
-		lit_t& q = s_film.lit[n]; vec3_t to; const float c = cosf(s_film.yaw), s = sinf(s_film.yaw);
-		const auto place = [&](const vec3_t a, vec3_t o) { if (!p.follow) VectorCopy(a, o); else if (p.follow == 1) VectorAdd(a, s_film.target, o); else { o[0] = s_film.target[0] + a[0] * c - a[1] * s; o[1] = s_film.target[1] + a[0] * s + a[1] * c; o[2] = s_film.target[2] + a[2]; } };
-		place(p.at, q.at); place(p.to, to);
-		if (p.follow) FilmRoom(to, q.at);
-		VectorSubtract(to, q.at, q.ax[0]); const float len = VectorNormalize(q.ax[0]), dist = Q_max(1.0f, len);
-		vec3_t up = { 0.0f, 0.0f, 1.0f }; if (fabsf(q.ax[0][2]) > 0.95f) VectorSet(up, 0.0f, 1.0f, 0.0f);
-		CrossProduct(up, q.ax[0], q.ax[1]); VectorNormalize(q.ax[1]); CrossProduct(q.ax[0], q.ax[1], q.ax[2]);
-		const float h = DEG2RAD(p.angle * 0.5f), fl = p.flicker > 0.0f ? 1.0f - p.flicker * (0.55f * FilmNoise(t * 7.0f + i * 17.3f) + 0.45f * FilmNoise(t * 19.0f + i * 5.1f)) : 1.0f;
-		q.power = p.power * fl * dist * dist; VectorCopy(p.color, q.color); q.co = cosf(h); q.ci = cosf(h * (1.0f - p.soft)); q.tanh = tanf(h) * 1.02f; q.size = p.size; q.square = p.square; q.haze = p.haze;
-		q.reach = Com_Clamp(400.0f, 9000.0f, dist * sqrtf(Q_max(p.power, 0.01f) * 400.0f)); q.layer = -1;
-		if (!p.noShadow && !FilmShut(rd->time) && shadows < s_film.res->integer && tr.numCachedViewParms < static_cast<int>(ARRAY_LEN(tr.cachedViewParms)) - 4)
-		{
-			q.layer = shadows++;
-			viewParms_t v; memset(&v, 0, sizeof(v));
-			v.viewportWidth = v.viewportHeight = s_film.size; v.fovX = v.fovY = RAD2DEG(atanf(q.tanh)) * 2.0f; v.flags = VPF_DEPTHSHADOW | VPF_NOVIEWMODEL; v.viewParmType = VPT_POINT_SHADOWS;
-			v.zNear = 4.0f; v.zFar = q.reach; VectorCopy(q.at, v.ori.origin); for (int a = 0; a < 3; a++) VectorCopy(q.ax[a], v.ori.axis[a]);
-			v.targetFbo = s_film.fbo[q.layer]; v.currentViewParm = tr.numCachedViewParms;
-			R_RotateForViewer(&v.world, &v); R_SetupProjection(&v, v.zNear, v.zFar, qtrue); R_SetupProjectionZ(&v);
-			tr.cachedViewParms[tr.numCachedViewParms++] = v;
-		}
-		n++;
-	}
+	int n = 0; s_film.map = l->lamps == 0; s_film.grid = 1.0f;
+#ifdef FILM_LAMPS_OWN
+	n = FilmOwnLamps(rd, n, s_film.map ? 6 : FILM_LAMPS);
+#endif
+	if (s_film.map) n = FilmMapLamps(rd, l, n);
+	for (int i = 0; i < l->lamps && n < FILM_LAMPS; i++) if (FilmStand(rd, l->lamp[i], i, n, s_film.map ? FILM_LAMPS - 1 - n : n)) n++;
 	s_film.lits = n;
 	if (s_film.rec)
 	{	// where on the lens and on the picture's grain this sample looks

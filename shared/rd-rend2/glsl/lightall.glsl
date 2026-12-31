@@ -2454,6 +2454,9 @@ void main()
 		if (u_FilmHouse.z > 1.5 && iblRoughness < 0.61) { out_Color.rgb -= filmEnv; FilmTraced = vec3(0.0); }	// the rays of the film mode bring the mirrors
 		out_Color.rgb = max(out_Color.rgb - FilmTraced - filmKeep, vec3(0.0)) * u_FilmHouse.x + FilmTraced + filmKeep;
 		float kind = u_SkinParams.w > 0.0 ? 1.0 : u_SkinParams.w < -0.95 ? floor(0.5 - u_SkinParams.w) : floor(0.5 - 10.0 * u_SkinParams.w);
+  #if defined(USE_LIGHT_VECTOR)
+		if (kind < 0.5) kind = 6.0;	// not part of the map: lit by the film mode's lamps
+  #endif
 		vec3 q = N / (abs(N.x) + abs(N.y) + abs(N.z)); vec2 oct = q.z >= 0.0 ? q.xy : (1.0 - abs(q.yx)) * vec2(q.x >= 0.0 ? 1.0 : -1.0, q.y >= 0.0 ? 1.0 : -1.0);
 		out_FilmA = vec4(sqrt(clamp(filmBase, 0.0, 1.0)), iblRoughness);
 		out_FilmB = vec4(oct * 0.5 + 0.5, filmMetal > 0.05 ? 0.5 + 0.5 * clamp(filmMetal, 0.0, 1.0) : min(filmShine / 0.16, 0.5) * 0.99, (min(kind, 7.0) + 0.02 + 0.96 * clamp(AO, 0.0, 1.0)) / 8.0);

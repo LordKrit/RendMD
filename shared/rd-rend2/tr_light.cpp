@@ -720,6 +720,7 @@ void R_SetupEntityLighting(const trRefdef_t* refdef, trRefEntity_t* ent)
 
 #ifdef REND2_RENDMD
 	VectorNormalize(lightDir);
+	if (!holo && !(refdef->rdflags & RDF_NOWORLDMODEL)) R_FILM_Entity(ent, chest);
 	if (!holo) R_AAA_FillBody(ent, lightDir);
 	R_AAA_LitBody(ent);
 #endif /* REND2_RENDMD */

@@ -1,10 +1,12 @@
 // shaders of the film mode. t0 depth, t1 colour + roughness, t2 normal, metal, kind, t8 clouds, t9 the lamps' shadow maps
 static const char* const fsFilmCommon = R"(
 uniform mat4 m1; uniform sampler3D t8; uniform sampler2DArray t9; uniform vec4 p5, p6, p7, p8, p9;
-uniform vec4 la[8], lu[8], lf[8], lk[8], lz[8];	// place, size | left axis, square | front axis, cos outer | colour * power, cos inner | shadow layer, tan, haze, reach
+uniform vec4 la[8], lu[8], lf[8], lk[8], lz[8], fu[8], ff[8], fz[8];	// place, size | left axis, square | front axis, cos outer | colour * power, cos inner | shadow layer, tan, haze, reach | the people's shadow map: left axis, layer | front axis, tan | reach, 1: not a lamp of the map
 const float PI = 3.14159265;
 vec3 Up(int i) { return cross(lf[i].xyz, lu[i].xyz); }
-float LampZ(int i, float d) { float n = 4.0, f = lz[i].w; return 2.0 * n * f / (f + n - (d * 2.0 - 1.0) * (f - n)); }
+float LampZf(float f, float d) { float n = 4.0; return 2.0 * n * f / (f + n - (d * 2.0 - 1.0) * (f - n)); }
+float LampZ(int i, float d) { return LampZf(lz[i].w, d); }
+float Cone(int i, float cs) { return lk[i].w > 1.5 ? clamp((cs - lf[i].w) * 1.02, 0.0, 1.0) : smoothstep(lf[i].w, max(lk[i].w, lf[i].w + 1e-4), cs); }
 vec3 At(vec2 u, float d) { vec4 q = m0 * vec4(u * 2.0 - 1.0, min(d, 0.999999) * 2.0 - 1.0, 1.0); return q.xyz / q.w; }
 float Hash(vec2 p, float k) { return fract(52.9829189 * fract(dot(p + k * 5.588238, vec2(0.06711056, 0.00583715)))); }
 )";
@@ -12,10 +14,10 @@ float Hash(vec2 p, float k) { return fract(52.9829189 * fract(dot(p + k * 5.5882
 // p0 eye, lamps; p1 1/size, sample, quality; p2 clip z scale and bias; p3 debug
 static const char* const fsFilmLight = R"(
 uniform sampler2D t5, t6;	// shadows traced by rays, 4 lamps each
-float Shadow(int i, vec3 P, vec3 N, float rnd, out float thick)
+float ShadowIn(int i, vec3 U_, vec3 F, float layer, float tn, float far_, vec3 P, vec3 N, float rnd, out float thick)
 {
-	thick = 0.0; if (lz[i].x < 0.0) return 1.0;
-	vec3 U_ = lu[i].xyz, W = Up(i), F = lf[i].xyz, Q = P - la[i].xyz; float zr = dot(Q, F), tn = lz[i].y; if (zr < 5.0) return 1.0;
+	thick = 0.0; if (layer < 0.0) return 1.0;
+	vec3 W = cross(F, U_), Q = P - la[i].xyz; float zr = dot(Q, F); if (zr < 5.0) return 1.0;
 	float texel = 2.0 * zr * tn / p4.x; Q += N * (texel * 1.2 + 0.12); zr = dot(Q, F);
 	vec2 c = vec2(-dot(Q, U_), dot(Q, W)) / (zr * tn); if (max(abs(c.x), abs(c.y)) > 1.0) return 1.0;
 	float dn = dot(N, Q); vec2 ng = vec2(-dot(N, U_), dot(N, W)) * tn; float nf = dot(N, F);	// depth of the surface's own plane along each ray of the lamp
@@ -24,7 +26,7 @@ float Shadow(int i, vec3 P, vec3 N, float rnd, out float thick)
 	for (int k = 0; k < nb; k++)
 	{
 		float a = ang + float(k) * 2.3999632; vec2 o_ = c + vec2(cos(a), sin(a)) * sqrt((float(k) + 0.5) / float(nb)) * wide;
-		float z = LampZ(i, textureLod(t9, vec3(o_ * 0.5 + 0.5, lz[i].x), 0.0).r), m = dn / min(nf + dot(ng, o_), -1e-3); if (dn >= 0.0 || m < zr * 0.7 || m > zr * 1.4) m = zr;
+		float z = LampZf(far_, textureLod(t9, vec3(o_ * 0.5 + 0.5, layer), 0.0).r), m = dn / min(nf + dot(ng, o_), -1e-3); if (dn >= 0.0 || m < zr * 0.7 || m > zr * 1.4) m = zr;
 		if (z < m - 0.35 - texel) { bz += z; bn += 1.0; }
 	}
 	if (bn < 0.5) return 1.0;
@@ -32,10 +34,22 @@ float Shadow(int i, vec3 P, vec3 N, float rnd, out float thick)
 	for (int k = 0; k < np; k++)
 	{
 		float a = ang * 1.7 + float(k) * 2.3999632; vec2 o_ = c + vec2(cos(a), sin(a)) * sqrt((float(k) + 0.5) / float(np)) * pen;
-		float z = LampZ(i, textureLod(t9, vec3(o_ * 0.5 + 0.5, lz[i].x), 0.0).r), m = dn / min(nf + dot(ng, o_), -1e-3); if (dn >= 0.0 || m < zr * 0.7 || m > zr * 1.4) m = zr;
+		float z = LampZf(far_, textureLod(t9, vec3(o_ * 0.5 + 0.5, layer), 0.0).r), m = dn / min(nf + dot(ng, o_), -1e-3); if (dn >= 0.0 || m < zr * 0.7 || m > zr * 1.4) m = zr;
 		lit += step(m - 0.35 - texel, z);
 	}
 	return lit / float(np);
+}
+float Shadow(int i, vec3 P, vec3 N, float rnd, out float thick)
+{
+	float a = ShadowIn(i, lu[i].xyz, lf[i].xyz, lz[i].x, lz[i].y, lz[i].w, P, N, rnd, thick); if (a <= 0.0 || fu[i].w < 0.0) return a;
+	float th, b = ShadowIn(i, fu[i].xyz, ff[i].xyz, fu[i].w, ff[i].w, fz[i].x, P, N, rnd, th); thick = max(thick, th); return a * b;
+}
+// does the lamp get to this spot of the room at all? a few looks at its shadow map
+float Reaches(int i, vec3 P, vec3 N)
+{
+	vec3 Q = P + N * 3.0 - la[i].xyz; float zr = dot(Q, lf[i].xyz), tn = lz[i].y, r = 0.0; if (zr < 5.0 || lz[i].x < 0.0) return 1.0; float tx = 2.0 * zr * tn / p4.x; vec2 c = vec2(-dot(Q, lu[i].xyz), dot(Q, Up(i))) / (zr * tn);
+	for (int k = 0; k < 4; k++) { vec2 o_ = c + (vec2(k & 1, k >> 1) - 0.5) * 6.0 / p4.x; r += step(zr - 2.0 - tx * 5.0, LampZ(i, textureLod(t9, vec3(o_ * 0.5 + 0.5, lz[i].x), 0.0).r)); }
+	return r * 0.25;
 }
 float GGX(float nh, float a) { float a2 = a * a, d = nh * nh * (a2 - 1.0) + 1.0; return a2 / (PI * d * d); }
 float Vis(float nv, float nl, float a) { float a2 = a * a; return 0.5 / max(nl * sqrt(nv * nv * (1.0 - a2) + a2) + nv * sqrt(nl * nl * (1.0 - a2) + a2), 1e-4); }
@@ -53,16 +67,30 @@ float Contact(vec3 P, vec3 N, vec3 L, float rnd)
 }
 void main()
 {
-	ivec2 ip = ivec2(gl_FragCoord.xy); o = vec4(0.0); float d = texelFetch(t0, ip, 0).r; vec4 A = texelFetch(t1, ip, 0), B = texelFetch(t2, ip, 0);
+	ivec2 ip = ivec2(gl_FragCoord.xy); o = vec4(0.0, 0.0, 0.0, 1.0); float d = texelFetch(t0, ip, 0).r; vec4 A = texelFetch(t1, ip, 0), B = texelFetch(t2, ip, 0);
 	if (d < 0.3 || d >= 0.999999 || B.w <= 0.0) return;
 	vec3 P = At((vec2(ip) + 0.5) * p1.xy, d), E = normalize(p0.xyz - P); vec2 f = B.xy * 4.0 - 2.0; vec3 N; { vec2 e = B.xy * 2.0 - 1.0; N = vec3(e, 1.0 - abs(e.x) - abs(e.y)); float t = max(-N.z, 0.0); N.xy -= vec2(N.x >= 0.0 ? t : -t, N.y >= 0.0 ? t : -t); N = normalize(N); }
 	vec3 base = A.rgb * A.rgb; float kd = floor(B.w * 8.0), ao = fract(B.w * 8.0) / 0.98, rough = max(A.a * A.a, 0.004); int kind = int(kd);
 	float metal = B.z > 0.5 ? B.z * 2.0 - 1.0 : 0.0; vec3 f0 = mix(vec3(B.z > 0.5 ? 0.04 : B.z * 0.32), base, metal), diff = base * (1.0 - metal);
 	float nv = max(abs(dot(N, E)), 1e-3), rnd = Hash(gl_FragCoord.xy, p1.z); vec3 R = reflect(-E, N), sum = vec3(0.0);
 	if (dot(N, E) < 0.0) N = normalize(N - E * (dot(N, E) * 1.05));
+	bool room = false; if (p3.z > 0.5 && kind == 0 && p3.x < 6.5)
+	{	// the room is lit already. Only what the people keep from it is taken away: this lamp's share of the light there
+		float all = p6.x, lost = 0.0, more = 0.0;
+		for (int i = 0; i < int(p0.w); i++)
+		{
+			if (fz[i].y > 0.5) { more = 1.0; continue; }
+			vec3 L0 = la[i].xyz - P; float d2 = dot(L0, L0), di = sqrt(d2), ss = clamp(la[i].w / di, 0.0, 0.9), NL = dot(N, L0) / di, nl = NL >= ss ? NL : NL <= -ss ? 0.0 : (NL + ss) * (NL + ss) / (4.0 * ss);
+			float e = Luma(lk[i].rgb) * Cone(i, -dot(L0, lf[i].xyz) / di) * nl / max(d2, la[i].w * la[i].w * 0.5); if (e < 1e-5) continue; e *= Reaches(i, P, N); all += e; if (e < 1e-5 || fu[i].w < 0.0) continue;
+			float th; lost += e * (1.0 - ShadowIn(i, fu[i].xyz, ff[i].xyz, fu[i].w, ff[i].w, fz[i].x, P, N, rnd, th));
+		}
+		o.a = 1.0 - clamp(p6.y * lost / max(all, 1e-5), 0.0, 0.94); if (more < 0.5) return; room = true;
+	}
+	if (kind == 6) kind = 0;
 	for (int i = 0; i < int(p0.w); i++)
 	{
-		vec3 L0 = la[i].xyz - P; float d2 = dot(L0, L0), di = sqrt(d2); vec3 L = L0 / di; float cs = -dot(L, lf[i].xyz), cone = smoothstep(lf[i].w, max(lk[i].w, lf[i].w + 1e-4), cs); if (cone <= 0.0) continue;
+		if (room && fz[i].y < 0.5) continue;
+		vec3 L0 = la[i].xyz - P; float d2 = dot(L0, L0), di = sqrt(d2); vec3 L = L0 / di; float cs = -dot(L, lf[i].xyz), cone = Cone(i, cs); if (cone <= 0.0) continue;
 		float s = la[i].w, NL = dot(N, L), ss = clamp(s / di, 0.0, 0.9), back = kind == 1 || kind == 2 || kind == 4 ? 1.0 : 0.0;
 		// a big lamp still lights what already turns away from its middle
 		float nl = NL >= ss ? NL : NL <= -ss ? 0.0 : (NL + ss) * (NL + ss) / (4.0 * ss); if (nl <= 0.0 && NL < -0.35 - ss) continue;
@@ -82,7 +110,7 @@ void main()
 			if (kind == 1)
 			{	// skin: red goes further in than blue. soft terminator, warm edge of shadows, two layers of shine
 				vec3 w = vec3(0.34, 0.13, 0.07); vec3 v = clamp((vec3(max(NL, -1.0)) + w) / (1.0 + w), 0.0, 1.0); v = v * v * (3.0 - 2.0 * v) * 0.35 + v * 0.65;
-				vec3 s3 = pow(vec3(sh), vec3(0.62, 0.95, 1.10)); float tr = exp(-max(thick, 0.0) * 0.8) * (1.0 - sh) * clamp(-NL * 1.6 - 0.35, 0.0, 1.0);	// ears and nostrils against a lamp
+				vec3 s3 = pow(vec3(sh), vec3(0.80, 0.97, 1.05)); float tr = exp(-max(thick, 0.0) * 0.8) * (1.0 - sh) * clamp(-NL * 1.6 - 0.35, 0.0, 1.0);	// ears and nostrils against a lamp
 				float a2 = min(rough * 1.9, 1.0); spec = spec * 0.55 + min(GGX(nh, a2) * Vis(nv, max(ns, 1e-3), a2) * F * ns * PI, vec3(8.0)) * 0.35;
 				c3 = diff * v * s3 + spec * sh + diff * vec3(1.0, 0.24, 0.10) * tr * 0.7;
 			}
@@ -123,8 +151,9 @@ void main()
 		vec3 I = p5.rgb;
 		for (int i = 0; i < int(p0.w); i++)
 		{
-			if (lz[i].z <= 0.0) continue; vec3 Q = X - la[i].xyz; float z = dot(Q, lf[i].xyz); if (z < 1.0) continue; float d2 = dot(Q, Q), cs = z / sqrt(d2), cone = smoothstep(lf[i].w, max(lk[i].w, lf[i].w + 1e-4), cs); if (cone <= 0.0) continue;
+			if (lz[i].z <= 0.0) continue; vec3 Q = X - la[i].xyz; float z = dot(Q, lf[i].xyz); if (z < 1.0) continue; float d2 = dot(Q, Q), cs = z / sqrt(d2), cone = Cone(i, cs); if (cone <= 0.0) continue;
 			if (lz[i].x >= 0.0) { vec2 c = vec2(-dot(Q, lu[i].xyz), dot(Q, Up(i))) / (z * lz[i].y); if (LampZ(i, textureLod(t9, vec3(c * 0.5 + 0.5, lz[i].x), 0.0).r) < z) continue; }
+			if (fu[i].w >= 0.0) { float zf = dot(Q, ff[i].xyz); vec2 c = vec2(-dot(Q, fu[i].xyz), dot(Q, cross(ff[i].xyz, fu[i].xyz))) / (max(zf, 1.0) * ff[i].w); if (zf > 5.0 && max(abs(c.x), abs(c.y)) < 1.0 && LampZf(fz[i].x, textureLod(t9, vec3(c * 0.5 + 0.5, fu[i].w), 0.0).r) < zf) continue; }
 			float mu = dot(rd, -Q) / sqrt(d2); I += lk[i].rgb * (0.25 * cone * lz[i].z / max(d2, la[i].w * la[i].w + 400.0) * (0.72 * Phase(mu, p2.y) + 0.28 * Phase(mu, -0.25)));
 		}
 		for (int i = 0; i < int(p3.w); i++)
@@ -206,10 +235,12 @@ vec4 Pick(sampler2D t, ivec2 ip, float z)
 }
 void main()
 {
-	ivec2 ip = ivec2(gl_FragCoord.xy); o = vec4(0.0); float d = texelFetch(t0, ip, 0).r; vec4 A = texelFetch(t1, ip, 0), B = texelFetch(t2, ip, 0); if (d < 0.3 || d >= 0.999999 || B.w <= 0.0) return;
+	ivec2 ip = ivec2(gl_FragCoord.xy); o = vec4(0.0, 0.0, 0.0, 1.0); float d = texelFetch(t0, ip, 0).r; vec4 A = texelFetch(t1, ip, 0), B = texelFetch(t2, ip, 0); if (d < 0.3 || d >= 0.999999 || B.w <= 0.0) return;
 	vec3 P = At((vec2(ip) + 0.5) * p1.xy, d), E = normalize(p0.xyz - P), N; { vec2 e = B.xy * 2.0 - 1.0; N = vec3(e, 1.0 - abs(e.x) - abs(e.y)); float t = max(-N.z, 0.0); N.xy -= vec2(N.x >= 0.0 ? t : -t, N.y >= 0.0 ? t : -t); N = normalize(N); }
 	vec3 base = A.rgb * A.rgb; float metal = B.z > 0.5 ? B.z * 2.0 - 1.0 : 0.0, ao = fract(B.w * 8.0) / 0.98; int kind = int(B.w * 8.0); vec3 f0 = mix(vec3(B.z > 0.5 ? 0.04 : B.z * 0.32), base, metal), diff = base * (1.0 - metal); float nv = max(abs(dot(N, E)), 1e-3), z = Z(d);
 	vec4 g = Pick(t3, ip, z), m = Pick(t4, ip, z); if (any(isnan(g)) || any(isnan(m))) return;
+	if (p3.z > 0.5 && kind == 0) { o.a = 1.0 - clamp(g.r * 0.85, 0.0, 0.9); g.rgb = g.g * vec3(2.0 * g.b, 1.0, 2.0 - 2.0 * g.b); g.rgb /= max(Luma(g.rgb) / max(g.g, 1e-6), 0.3); }	// the room: darker where people stand in the way, and what light they throw back
+	else if (p3.z > 0.5) g.rgb *= p3.w;
 	vec4 k = A.a * vec4(-1.0, -0.0275, -0.572, 0.022) + vec4(1.0, 0.0425, 1.04, -0.04); float a004 = min(k.x * k.x, exp2(-9.28 * nv)) * k.x + k.y; vec2 ab = vec2(-1.04, 1.04) * a004 + k.zw; float fade = 1.0 - smoothstep(0.52, 0.61, A.a);
 	vec3 env = f0 * ab.x + ab.y * clamp(f0.g * 25.0, 0.0, 1.0); if (kind == 5) env += (0.04 + 0.96 * pow(1.0 - nv, 5.0)) * 0.5;
 	g.rgb *= p3.x; m.rgb *= p3.y; o.rgb = diff * g.rgb * ao + m.rgb * env * fade + g.rgb * env * (1.0 - fade) * 0.6; if (kind == 1) o.rgb += diff * g.rgb * vec3(0.12, 0.02, 0.0);
@@ -246,7 +277,7 @@ void main()
 }
 )";
 
-// lens, stock and print. t0 picture t1 glow t2 brightness t3 smaller copies t4 streaks t5 flat blades; p0 stops as a factor, auto, contrast, saturation; p1 shadow tint, grain; p2 light tint, vignette; p3 glow, halation, streaks, fringe; p4 aspect, bars, seconds, auto middle; p5 blades scale, debug
+// lens, stock and print. t0 picture t1 glow t2 brightness t3 smaller copies t4 streaks t5 flat blades; p0 stops as a factor, auto, contrast, saturation; p1 shadow tint, grain; p2 light tint, vignette; p3 glow, halation, streaks, fringe; p4 aspect, bars, seconds, auto middle; p5 least of the automatic brightness, debug, sharpness, most
 static const char* const fsFilmGrade = R"(
 uniform sampler2D t5;
 const mat3 AIn = mat3(0.59719, 0.35458, 0.04823, 0.07600, 0.90834, 0.01566, 0.02840, 0.13383, 0.83777), AOut = mat3(1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276, 1.07602);
@@ -266,7 +297,7 @@ void main()
 	vec3 b = textureLod(t1, uv, 0.0).rgb; c = mix(c, b, p3.x);
 	if (p3.y > 0.0) { vec3 h = max(textureLod(t3, uv, 3.4).rgb * 0.6 + textureLod(t3, uv, 4.6).rgb * 0.4 - 0.35 / p0.x, vec3(0.0)); c += Luma(h) * vec3(1.0, 0.22, 0.045) * p3.y * 0.34; }	// light that went through the film and came back
 	if (p3.z > 0.0) { vec3 s = textureLod(t4, uv, 0.0).rgb; c += mix(s, Luma(s) * vec3(0.45, 0.75, 1.25), 0.55) * p3.z; }
-	if (p0.y > 0.0) { float avg = exp2(texelFetch(t2, ivec2(0), 0).g * 20.0 - 10.0); c *= mix(1.0, clamp(pow(0.105 / max(avg, 1e-5), 0.58), 0.5, 5.0), p0.y); }
+	if (p0.y > 0.0) { float avg = exp2(texelFetch(t2, ivec2(0), 0).g * 20.0 - 10.0); c *= mix(1.0, clamp(pow(0.105 / max(avg, 1e-5), 0.58), p5.x, p5.w), p0.y); }
 	c *= p0.x * mix(1.0, 1.0 / pow(1.0 + r2 * 0.8, 2.0), p2.w);
 	float l = max(Luma(c), 1e-6), e = log2(l / 0.18); c *= mix(p1.rgb, p2.rgb, smoothstep(-5.0, 1.5, e));
 	c = 0.18 * pow(max(c, vec3(1e-6)) / 0.18, vec3(p0.z)); l = Luma(c); c = max(vec3(0.0), mix(vec3(l), c, p0.w * mix(0.80, 1.0, smoothstep(-6.0, -1.0, e))));

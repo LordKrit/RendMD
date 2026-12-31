@@ -60,6 +60,8 @@ void		R_AAA_BakeSurface(int firstVert, int numVerts, struct srfBspSurface_s* cv)
 void		R_AAA_RoomProbes(void (*render)(int cubemap, bool bounce));
 void		R_AAA_RoomLights();			// once a frame
 void		R_FILM_Views(trRefdef_t* refdef);	// film mode (rmd_film), tr_film.inl: the views of its lamps
+void		R_FILM_Entity(trRefEntity_t* ent, const vec3_t point);	// ... with the lamps of the map: tr_film_map.inl
+bool		R_FILM_MapLight();
 void		R_FILM_Gather(const struct drawSurf_s* surfs, int count);	// ... characters and things for its rays, tr_film_scene.inl
 bool		R_FILM_Buffers();			// ... the lit pass writes what they need to know
 bool		R_AAA_BakeEntity(const vec3_t point, trRefEntity_t* ent);
