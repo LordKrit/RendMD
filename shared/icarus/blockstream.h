@@ -170,7 +170,7 @@ public:
 
 		m_data = ICARUS_Malloc(sizeof(T));
 #endif
-		*static_cast<T*>(m_data) = data;
+		* static_cast<T*>(m_data) = data;
 		m_size = sizeof(T);
 	}
 
@@ -187,7 +187,7 @@ public:
 		m_data = game->Malloc(num * sizeof(T));
 #else
 	template <class T>
-	void WriteDataPointer(const T* data, const int num)
+	void WriteDataPointer(const T * data, const int num)
 	{
 		if (m_data)
 		{
@@ -204,7 +204,7 @@ protected:
 	int m_id; //ID of the value contained in data
 	int m_size; //Size of the data member variable
 	void* m_data; //Data for this member
-};
+	};
 
 //CBlock
 

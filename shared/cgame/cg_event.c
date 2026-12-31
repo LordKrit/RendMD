@@ -79,6 +79,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include <qcommon/q_math.h>
 #include <qcommon/q_platform.h>
 #include <game/bg_public.h>
+#include "game/bg_effectbolts.h"
 
 extern void CG_ToggleBinoculars(const centity_t* cent, const int force_zoom);
 //==========================================================================
@@ -500,7 +501,6 @@ static void CG_UseForce()
 	//{ //don't print messages for flags, they have their own pickup event broadcasts
 	//	char	text[1024];
 	//	char	upperKey[1024];
-
 }
 
 qboolean CG_ThereIsAMaster(void);
@@ -1478,7 +1478,7 @@ CG_PainEvent
 Also called by playerstate transition
 ================
 */
-void CG_PainEvent(centity_t* cent, const int health)
+void CG_PainEvent(centity_t * cent, const int health)
 {
 	char* snd = NULL;
 
@@ -1511,7 +1511,7 @@ void CG_PainEvent(centity_t* cent, const int health)
 	cent->pe.painDirection ^= 1;
 }
 
-void CG_ReattachLimb(centity_t* source)
+void CG_ReattachLimb(centity_t * source)
 {
 	const clientInfo_t* ci = NULL;
 
@@ -1600,7 +1600,7 @@ static const char* CG_TeamName(const int team)
 	return "FREE";
 }
 
-static void CG_PrintCTFMessage(clientInfo_t* ci, const char* team_name, const int ctf_message)
+static void CG_PrintCTFMessage(clientInfo_t * ci, const char* team_name, const int ctf_message)
 {
 	char printMsg[1024] = { 0 };
 	char* ref_name = NULL;
@@ -1687,7 +1687,7 @@ doPrint:
 	Com_Printf("%s\n", printMsg);
 }
 
-static void CG_GetCTFMessageEvent(const entityState_t* es)
+static void CG_GetCTFMessageEvent(const entityState_t * es)
 {
 	const int cl_index = es->trickedentindex;
 	const int team_index = es->trickedentindex2;
@@ -1712,7 +1712,7 @@ static void CG_GetCTFMessageEvent(const entityState_t* es)
 	CG_PrintCTFMessage(ci, team_name, es->eventParm);
 }
 
-static void DoFall(centity_t* cent, const entityState_t* es, const int clientNum)
+static void DoFall(centity_t * cent, const entityState_t * es, const int clientNum)
 {
 	const int delta = es->eventParm;
 
@@ -1776,7 +1776,7 @@ static void DoFall(centity_t* cent, const entityState_t* es, const int clientNum
 	}
 }
 
-static int CG_InClientBitflags(const entityState_t* ent, const int client)
+static int CG_InClientBitflags(const entityState_t * ent, const int client)
 {
 	int check_in = 0;
 	int sub = 0;
@@ -1809,8 +1809,8 @@ static int CG_InClientBitflags(const entityState_t* ent, const int client)
 	return 0;
 }
 
-void CG_PlayDoorLoopSound(const centity_t* cent);
-void CG_PlayDoorSound(const centity_t* cent, int type);
+void CG_PlayDoorLoopSound(const centity_t * cent);
+void CG_PlayDoorSound(const centity_t * cent, int type);
 
 static void CG_TryPlayCustomSound(vec3_t origin, const int entityNum, const soundChannel_t channel, const char* sound_name)
 {
@@ -1824,7 +1824,7 @@ static void CG_TryPlayCustomSound(vec3_t origin, const int entityNum, const soun
 	trap->S_StartSound(origin, entityNum, channel, c_sound);
 }
 
-static void CG_G2MarkEvent(entityState_t* es)
+static void CG_G2MarkEvent(entityState_t * es)
 {
 	//es->origin should be the hit location of the projectile,
 	//whereas es->origin2 is the predicted position of the
@@ -1962,7 +1962,7 @@ static void CG_G2MarkEvent(entityState_t* es)
 	}
 }
 
-void CG_CalcVehMuzzle(Vehicle_t* p_veh, centity_t* ent, const int muzzle_num)
+void CG_CalcVehMuzzle(Vehicle_t * p_veh, centity_t * ent, const int muzzle_num)
 {
 	mdxaBone_t boltMatrix = { 0 };
 	vec3_t veh_angles = { 0 };
@@ -1997,7 +1997,7 @@ void CG_CalcVehMuzzle(Vehicle_t* p_veh, centity_t* ent, const int muzzle_num)
 }
 
 //corresponds to G_VehMuzzleFireFX -rww
-static void CG_VehMuzzleFireFX(centity_t* veh, const entityState_t* broadcaster)
+static void CG_VehMuzzleFireFX(centity_t * veh, const entityState_t * broadcaster)
 {
 	Vehicle_t* p_veh = veh->m_pVehicle;
 
@@ -2199,10 +2199,10 @@ static void CG_ClothBlast(const int weapon, const qboolean altFire, const vec3_t
 	}
 	cgi_SendConsoleCommand(va("meshcloth_blast %.0f %.0f %.0f %.0f %.0f\n", origin[0], origin[1], origin[2],
 		strength * cg_clothExplosion.value, radius));
-}
+	}
 
 #ifdef SP_GAME
-void CG_EntityEvent(centity_t* cent, vec3_t position)
+void CG_EntityEvent(centity_t * cent, vec3_t position)
 {
 	const char* s = nullptr;
 	vec3_t dir = {};
@@ -2328,9 +2328,9 @@ static void CG_SaberBlasterEvent(const int owner_num, const int parm)
 	}
 }
 
-extern void CG_MatrixEffectEvent(const entityState_t* es); // cg_view.c (2026-12-16)
+extern void CG_MatrixEffectEvent(const entityState_t * es); // cg_view.c (2026-12-16)
 
-void CG_EntityEvent(centity_t* cent, vec3_t position)
+void CG_EntityEvent(centity_t * cent, vec3_t position)
 {
 	entityState_t* es = NULL;
 	int event = 0;
@@ -3574,14 +3574,14 @@ void CG_EntityEvent(centity_t* cent, vec3_t position)
 				if (item->pickup_sound && item->pickup_sound[0])
 				{
 #endif
-			cgi_S_StartSound(NULL, es->number, CHAN_AUTO, cgi_S_RegisterSound(item->pickup_sound));
+					cgi_S_StartSound(NULL, es->number, CHAN_AUTO, cgi_S_RegisterSound(item->pickup_sound));
 
 #ifdef SP_GAME
-			// show icon and name on status bar
-			if (es->number == cg.snap->ps.clientNum)
-			{
-				CG_ItemPickup(index, b_had_item);
-			}
+					// show icon and name on status bar
+					if (es->number == cg.snap->ps.clientNum)
+					{
+						CG_ItemPickup(index, b_had_item);
+					}
 #else
 				}
 			}
@@ -3681,7 +3681,7 @@ void CG_EntityEvent(centity_t* cent, vec3_t position)
 			{
 				CG_OutOfAmmoChange();
 			}
-		}
+				}
 		break;
 	case EV_CHANGE_WEAPON:
 		DEBUGNAME("EV_CHANGE_WEAPON");
@@ -3809,7 +3809,7 @@ void CG_EntityEvent(centity_t* cent, vec3_t position)
 				}
 				CG_OutOfAmmoChange(weap);
 			}
-		}
+			}
 		break;
 	case EV_CHANGE_WEAPON:
 		DEBUGNAME("EV_CHANGE_WEAPON");
@@ -5514,6 +5514,10 @@ void CG_EntityEvent(centity_t* cent, vec3_t position)
 
 	case EV_PLAY_EFFECT_BOLTED:
 		DEBUGNAME("EV_PLAY_EFFECT_BOLTED");
+		if (CG_ForceFxHidden(CG_ConfigString(CS_EFFECTS + es->eventParm)))
+		{
+			break; // (cg_immersiveForce)
+		}
 		{
 			centity_t* effect_on = &cg_entities[es->owner];
 
@@ -5555,7 +5559,9 @@ void CG_EntityEvent(centity_t* cent, vec3_t position)
 				}
 
 				// Validate bolt index in C (avoid C++ types/constructs)
-				const int boltIdx = es->generic1;
+				// The name of the bolt, as the server's number for it is not the client's (bg_effectbolts.h)
+				const int boltIdx = es->weapon > 0 && es->weapon <= NUM_EFFECT_BOLTS
+					? trap->G2API_AddBolt(effect_on->ghoul2, 0, bg_effectBolts[es->weapon - 1]) : es->generic1;
 				qboolean haveBolt = qfalse;
 
 				if (boltIdx >= 0)
@@ -5595,8 +5601,9 @@ void CG_EntityEvent(centity_t* cent, vec3_t position)
 				}
 
 				// attach the effect on the entity
+				// (a breath is blown out into the room, as SP: it does not turn with the head once it is out)
 				trap->FX_PlayBoltedEffectID(e_id, es->origin, effect_on->ghoul2,
-					es->generic1, es->owner, 0, 0, qtrue);
+					boltIdx, es->owner, 0, 0, es->weapon == EFFECT_BOLT_MOUTH ? qfalse : qtrue);
 			}
 		}
 		break;
@@ -5604,6 +5611,10 @@ void CG_EntityEvent(centity_t* cent, vec3_t position)
 	case EV_PLAY_EFFECT_ID:
 	case EV_PLAY_PORTAL_EFFECT_ID:
 		DEBUGNAME("EV_PLAY_EFFECT_ID");
+		if (CG_ForceFxHidden(CG_ConfigString(CS_EFFECTS + es->eventParm)))
+		{
+			break; // (cg_immersiveForce)
+		}
 		{
 			vec3_t fx_dir = { 0 };
 			qboolean portal_effect = qfalse;
@@ -6275,6 +6286,10 @@ void CG_EntityEvent(centity_t* cent, vec3_t position)
 
 			s = CG_ConfigString(CS_EFFECTS + es->eventParm);
 			// Ghoul2 Insert Start
+			if (CG_ForceFxHidden(s))
+			{
+				break; // (cg_immersiveForce)
+			}
 			if (es->boltInfo != 0)
 			{
 				const bool is_relative = !!es->weapon;
@@ -6305,6 +6320,10 @@ void CG_EntityEvent(centity_t* cent, vec3_t position)
 		// play an effect bolted onto a muzzle
 	case EV_PLAY_MUZZLE_EFFECT:
 		DEBUGNAME("EV_PLAY_MUZZLE_EFFECT");
+		if (CG_ForceFxHidden(CG_ConfigString(CS_EFFECTS + es->eventParm)))
+		{
+			break; // (cg_immersiveForce)
+		}
 		s = CG_ConfigString(CS_EFFECTS + es->eventParm);
 
 		theFxScheduler.PlayEffect(s, es->otherEntityNum);
@@ -6665,8 +6684,8 @@ void CG_EntityEvent(centity_t* cent, vec3_t position)
 	default:
 		DEBUGNAME("UNKNOWN");
 		CG_Error("Unknown event: %i", event);
-	}
-}
+		}
+		}
 #else
 	case EV_DRUGGED:
 		DEBUGNAME("EV_DRUGGED");
@@ -6825,7 +6844,7 @@ CG_CheckEvents
 
 ==============
 */
-void CG_CheckEvents(centity_t* cent)
+void CG_CheckEvents(centity_t * cent)
 {
 	// check for event-only entities
 	if (cent->currentState.eType > ET_EVENTS)

@@ -6032,7 +6032,6 @@ static void Q3_SetItem(int entID, const char* item_name)
 
 	//gitem_t *item = BG_FindItemForHoldable(inv);
 	//RegisterItem(item);	//make sure the item is cached in case this runs at startup
-
 }
 
 /*
@@ -9856,6 +9855,8 @@ static void G_MissionSetObjective(const char* name, const int state)
 	trap->SendServerCommand(-1, va("mobj %s %i", obj->name, obj->state));
 }
 
+static void G_MissionSendPrisoners(int clientNum);
+
 // a player came in: the whole table (g_client.c ClientBegin)
 void G_MissionSendObjectives(const int clientNum)
 {
@@ -9865,6 +9866,7 @@ void G_MissionSendObjectives(const int clientNum)
 	}
 	G_MissionObjectivesInit();
 	trap->SendServerCommand(clientNum, "mobjclear");
+	G_MissionSendPrisoners(clientNum);
 	for (int i = 0; i < numMissionObjectives; i++)
 	{
 		if (missionObjectives[i].state)
@@ -12624,6 +12626,13 @@ static qboolean G_MissionStandIn(const gentity_t* ent)
 	return ent && ent->NPC && G_MissionSceneActor(ent) ? qtrue : qfalse;
 }
 
+// a stand-in nobody sees and that is solid to nobody (co-op, G_MissionStandInsThink): it is in no mover's way, g_mover.c
+// G_MoverPush (2026-12-29)
+qboolean G_MissionStandInUnseen(const gentity_t* ent)
+{
+	return G_MissionStandIn(ent) && G_MissionSkipsCutscenes() ? qtrue : qfalse;
+}
+
 // Q3_PlaySound, a voice line: not heard in co-op if it is an actor's (sound/chars/) in a cutscene that plays out unseen -
 // from its camera's ENABLE until its script turns it off, also past MISSION_CUTSCENE_MAX_TIME - or a stand-in's. Its
 // script still waits for it as long as it plays, so the cutscene keeps its time.
@@ -13581,7 +13590,7 @@ What he picks there is given to him where he stands: no death, no map restart, n
 #define JOIN_MENU_QUIET		1200 // ms without a camera, a video or a lock before it opens (a cutscene's black bars are gone after 1000)
 #define JOIN_MENU_INTRO		5000 // ms a known intro has to begin
 #define JOIN_MENU_ANSWER	15000 // ms of play after it opened in which his changes count as made in it (its character page closes
-									 // everything on Apply: he may open the menu again for his sabers or force powers)
+// everything on Apply: he may open the menu again for his sabers or force powers)
 #define JOIN_MENU_APPLY		100	 // ms after the last change before it is given to him (they come one by one)
 
 static int join_menu_level = -1; // the map start the menu was opened on
@@ -15345,7 +15354,29 @@ static qboolean SetVar_IsNumber(const char* s)
 	return end && !*end ? qtrue : qfalse;
 }
 
-void SetVar(const char* type_name, const char* data)
+// Missions (2026-12-30): t2_rancor's script counts the freed prisoners in two variables, which are in the text of an objective
+// ("You have saved %d of %d prisoners."). SP copies them into cvars (PrisonerObjCheck); here every player is told:
+// "mobjnum <saved> <all>" (cg_servercmds.c)
+#define PRISONERS_SAVED	"ui_prisonerobj_currtotal"
+#define PRISONERS_ALL	"ui_prisonerobj_maxtotal"
+
+static void G_MissionSendPrisoners(const int clientNum)
+{
+	const DeclaredVariable_t* saved = GetDeclaredVariableFromName(PRISONERS_SAVED);
+	const DeclaredVariable_t* all = GetDeclaredVariableFromName(PRISONERS_ALL);
+
+	trap->SendServerCommand(clientNum, va("mobjnum %i %i", saved ? atoi(saved->Data) : 0, all ? atoi(all->Data) : 0));
+}
+
+static void G_MissionVarChanged(const char* name)
+{
+	if (level.gametype == GT_SINGLE_PLAYER && (!strcmp(name, PRISONERS_SAVED) || !strcmp(name, PRISONERS_ALL)))
+	{
+		G_MissionSendPrisoners(-1);
+	}
+}
+
+static void SetVar_Value(const char* type_name, const char* data)
 {
 	DeclaredVariable_t* var = GetDeclaredVariableFromName(type_name);
 	float incr = 0.0f;
@@ -15383,6 +15414,12 @@ void SetVar(const char* type_name, const char* data)
 	G_DebugPrint(WL_ERROR, "ICARUS Declared Variable %s could not be created!\n", type_name);
 }
 
+void SetVar(const char* type_name, const char* data)
+{
+	SetVar_Value(type_name, data);
+	G_MissionVarChanged(type_name);
+}
+
 // Missions (g_missionstate.c): this map's variables, for a checkpoint's state
 int G_MissionVarCount(void)
 {
@@ -15412,6 +15449,7 @@ void G_MissionVarSet(const char* name, const char* data)
 	if (var != NULL)
 	{
 		Q_strncpyz(var->Data, data, sizeof var->Data);
+		G_MissionVarChanged(name);
 	}
 }
 

@@ -10,6 +10,7 @@ set(LauncherName "MovieDuels-Launcher")
 
 set(LauncherFiles
 	"${SPDir}/launcher/md_launcher.cpp"
+	"${SPDir}/launcher/md_text.h"
 	"${SPDir}/launcher/md_launcher.rc"
 	"${SPDir}/launcher/resource.h"
 	)
@@ -19,9 +20,9 @@ add_executable(${LauncherName} WIN32 ${LauncherFiles})
 target_compile_definitions(${LauncherName} PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
 # ${SPDir}: win32/AutoVersion.h (the build shown in the corner); minizip + zlib: the update of the game's assets,
 # read from ui/main.menu in the MD folder's pk3s, and the installation check; winhttp: the news and the newest update
-# (MovieDuels-Launcher-News)
+# (MovieDuels-Launcher-News); dwrite: the text (md_text.h)
 target_include_directories(${LauncherName} PRIVATE "${SPDir}" ${MINIZIP_INCLUDE_DIRS} ${ZLIB_INCLUDE_DIR})
-target_link_libraries(${LauncherName} ${MINIZIP_LIBRARIES} ${ZLIB_LIBRARIES} gdiplus shlwapi winmm shell32 winhttp)
+target_link_libraries(${LauncherName} ${MINIZIP_LIBRARIES} ${ZLIB_LIBRARIES} gdiplus dwrite shlwapi winmm shell32 winhttp)
 set_target_properties(${LauncherName} PROPERTIES PROJECT_LABEL "Launcher")
 
 install(TARGETS ${LauncherName}

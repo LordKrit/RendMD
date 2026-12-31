@@ -105,7 +105,7 @@ Free
 */
 
 #ifdef SP_GAME
-void CBlockMember::Free(IGameInterface* game)
+void CBlockMember::Free(IGameInterface * game)
 {
 	if (m_data != nullptr)
 	{
@@ -146,17 +146,17 @@ SetData overloads
 */
 
 #ifdef SP_GAME
-void CBlockMember::SetData(const char* data, CIcarus* icarus)
+void CBlockMember::SetData(const char* data, CIcarus * icarus)
 {
 	WriteDataPointer(data, strlen(data) + 1, icarus);
 }
 
-void CBlockMember::SetData(vec3_t data, CIcarus* icarus)
+void CBlockMember::SetData(vec3_t data, CIcarus * icarus)
 {
 	WriteDataPointer(data, 3, icarus);
 }
 
-void CBlockMember::SetData(const void* data, const int size, const CIcarus* icarus)
+void CBlockMember::SetData(const void* data, const int size, const CIcarus * icarus)
 {
 	IGameInterface* game = icarus->GetGame();
 	if (m_data)
@@ -175,7 +175,7 @@ ReadMember
 -------------------------
 */
 
-int CBlockMember::ReadMember(char** stream, long* stream_pos, const CIcarus* icarus)
+int CBlockMember::ReadMember(char** stream, long* stream_pos, const CIcarus * icarus)
 {
 	IGameInterface* game = icarus->GetGame();
 #else
@@ -256,7 +256,7 @@ int CBlockMember::ReadMember(char** stream, int* stream_pos)
 	*stream_pos += m_size;
 
 	return true;
-}
+	}
 
 /*
 -------------------------
@@ -265,7 +265,7 @@ WriteMember
 */
 
 #ifdef SP_GAME
-int CBlockMember::WriteMember(FILE* m_file_handle) const
+int CBlockMember::WriteMember(FILE * m_file_handle) const
 {
 	fwrite(&m_id, sizeof m_id, 1, m_file_handle);
 	fwrite(&m_size, sizeof m_size, 1, m_file_handle);
@@ -274,7 +274,7 @@ int CBlockMember::WriteMember(FILE* m_file_handle) const
 	return true;
 }
 #else
-int CBlockMember::WriteMember(FILE* m_fileHandle) const
+int CBlockMember::WriteMember(FILE * m_fileHandle) const
 {
 	fwrite(&m_id, sizeof m_id, 1, m_fileHandle);
 	fwrite(&m_size, sizeof m_size, 1, m_fileHandle);
@@ -291,7 +291,7 @@ Duplicate
 */
 
 #ifdef SP_GAME
-CBlockMember* CBlockMember::Duplicate(const CIcarus* icarus) const
+CBlockMember* CBlockMember::Duplicate(const CIcarus * icarus) const
 {
 #else
 CBlockMember* CBlockMember::Duplicate(void) const
@@ -387,7 +387,7 @@ Free
 */
 
 #ifdef SP_GAME
-int CBlock::Free(const CIcarus* icarus)
+int CBlock::Free(const CIcarus * icarus)
 {
 	IGameInterface* game = icarus->GetGame();
 #else
@@ -429,7 +429,7 @@ Write
 */
 
 #ifdef SP_GAME
-int CBlock::Write(const int member_id, const char* member_data, CIcarus* icarus)
+int CBlock::Write(const int member_id, const char* member_data, CIcarus * icarus)
 {
 #else
 int CBlock::Write(const int member_id, const char* member_data)
@@ -452,7 +452,7 @@ int CBlock::Write(const int member_id, const char* member_data)
 }
 
 #ifdef SP_GAME
-int CBlock::Write(const int member_id, vec3_t member_data, CIcarus* icarus)
+int CBlock::Write(const int member_id, vec3_t member_data, CIcarus * icarus)
 {
 #else
 int CBlock::Write(const int member_id, vector_t member_data)
@@ -475,7 +475,7 @@ int CBlock::Write(const int member_id, vector_t member_data)
 }
 
 #ifdef SP_GAME
-int CBlock::Write(const int member_id, float member_data, CIcarus* icarus)
+int CBlock::Write(const int member_id, float member_data, CIcarus * icarus)
 {
 #else
 int CBlock::Write(const int member_id, float member_data)
@@ -497,7 +497,7 @@ int CBlock::Write(const int member_id, float member_data)
 }
 
 #ifdef SP_GAME
-int CBlock::Write(const int member_id, int member_data, CIcarus* icarus)
+int CBlock::Write(const int member_id, int member_data, CIcarus * icarus)
 {
 #else
 int CBlock::Write(const int member_id, int member_data)
@@ -519,10 +519,10 @@ int CBlock::Write(const int member_id, int member_data)
 }
 
 #ifdef SP_GAME
-int CBlock::Write(CBlockMember* b_member, CIcarus*)
+int CBlock::Write(CBlockMember * b_member, CIcarus*)
 {
 #else
-int CBlock::Write(CBlockMember* b_member)
+int CBlock::Write(CBlockMember * b_member)
 {
 #endif
 	// findme: this is wrong:	bMember->SetSize( sizeof(bMember->GetData()) );
@@ -540,7 +540,7 @@ AddMember
 -------------------------
 */
 
-int CBlock::AddMember(CBlockMember* member)
+int CBlock::AddMember(CBlockMember * member)
 {
 	m_members.insert(m_members.end(), member);
 	return true;
@@ -564,7 +564,7 @@ CBlockMember* CBlock::GetMember(const int member_num) const
 		return nullptr;
 	}
 	return m_members[member_num];
-}
+	}
 
 /*
 -------------------------
@@ -588,7 +588,7 @@ Duplicate
 */
 
 #ifdef SP_GAME
-CBlock* CBlock::Duplicate(const CIcarus* icarus)
+CBlock* CBlock::Duplicate(const CIcarus * icarus)
 {
 #else
 CBlock* CBlock::Duplicate(void)
@@ -787,10 +787,10 @@ WriteBlock
 */
 
 #ifdef SP_GAME
-int CBlockStream::WriteBlock(CBlock* block, const CIcarus* icarus) const
+int CBlockStream::WriteBlock(CBlock * block, const CIcarus * icarus) const
 {
 #else
-int CBlockStream::WriteBlock(CBlock* block) const
+int CBlockStream::WriteBlock(CBlock * block) const
 {
 #endif
 	const int id = block->GetBlockID();
@@ -837,10 +837,10 @@ ReadBlock
 */
 
 #ifdef SP_GAME
-int CBlockStream::ReadBlock(CBlock* get, const CIcarus* icarus)
+int CBlockStream::ReadBlock(CBlock * get, const CIcarus * icarus)
 {
 #else
-int CBlockStream::ReadBlock(CBlock* get)
+int CBlockStream::ReadBlock(CBlock * get)
 {
 #endif
 	if (!BlockAvailable())
@@ -934,4 +934,4 @@ int CBlockStream::Open(char* buffer, const long size)
 	}
 
 	return true;
-}
+	}

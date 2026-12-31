@@ -38,7 +38,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 #define RANDOMIZE		//randomize bot behaviour
 
-//FIXME: get rid of this global structure
+ //FIXME: get rid of this global structure
 typedef struct botlib_globals_s
 {
 	int botlibsetup;						//true when the bot library has been setup

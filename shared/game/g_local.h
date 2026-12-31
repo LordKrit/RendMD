@@ -2816,7 +2816,7 @@ extern int G_CheckAlertEvents(gentity_t* self, qboolean checkSight, qboolean che
 	float maxHearDist, int ignoreAlert = -1, qboolean mustHaveOwner = qfalse,
 	int minAlertLevel = AEL_MINOR, qboolean onGroundOnly = qfalse);
 #else
-	float maxHearDist, int ignoreAlert, qboolean mustHaveOwner, int minAlertLevel);
+float maxHearDist, int ignoreAlert, qboolean mustHaveOwner, int minAlertLevel);
 #endif
 //ignoreAlert = -1, mustHaveOwner = qfalse, minAlertLevel = AEL_MINOR
 extern qboolean G_CheckForDanger(const gentity_t* self, int alert_event);
@@ -3120,3 +3120,4 @@ typedef struct wristWeapon_s
 #endif
 
 #include "game/g_funcs.h"
+#include "game/g_forcebeast.h"

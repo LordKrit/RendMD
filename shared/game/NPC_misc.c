@@ -36,7 +36,7 @@ Debug_Printf
 void Debug_Printf(const cvar_t* cv, const int debug_level, char* fmt, ...)
 {
 #else
-void Debug_Printf(const vmCvar_t* cv, const int debug_level, char* fmt, ...)
+void Debug_Printf(const vmCvar_t * cv, const int debug_level, char* fmt, ...)
 {
 #endif
 	char* color = NULL;

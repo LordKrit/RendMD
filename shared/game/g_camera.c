@@ -51,10 +51,10 @@ void SP_misc_camera_track(gentity_t* self)
 #include "game/g_camera.h"
 #include "game/g_local.h"
 #include "game/g_roff.h"
-extern void misc_camera_marker(gentity_t* self);
+extern void misc_camera_marker(gentity_t * self);
 
 //prototypes
-void EnablePlayerCameraPos(gentity_t* player);
+void EnablePlayerCameraPos(gentity_t * player);
 
 qboolean in_camera = qfalse;
 camera_t client_camera = { 0 };
@@ -609,7 +609,7 @@ void UpdatePlayerCameraPos(void)
 }
 
 // a player held at the camera of a cutscene (he is no body there, see above)
-qboolean G_PlayerAtCamera(const gentity_t* ent)
+qboolean G_PlayerAtCamera(const gentity_t * ent)
 {
 	return in_camera && ent->client && ent->s.number < MAX_CLIENTS && playerCamPos[ent->s.number].inuse ? qtrue : qfalse;
 }
@@ -624,7 +624,7 @@ void G_PlayerLeavesCamera(const int clientNum)
 }
 
 // what a held player is made of once the scene is over (SET_SOLID in its script)
-void UpdatePlayerCameraContents(const gentity_t* ent, const int contents)
+void UpdatePlayerCameraContents(const gentity_t * ent, const int contents)
 {
 	if (G_PlayerAtCamera(ent))
 	{
@@ -632,9 +632,9 @@ void UpdatePlayerCameraContents(const gentity_t* ent, const int contents)
 	}
 }
 
-extern void WP_SaberUpdateSelf(gentity_t* ent);
+extern void WP_SaberUpdateSelf(gentity_t * ent);
 
-void EnablePlayerCameraPos(gentity_t* player)
+void EnablePlayerCameraPos(gentity_t * player)
 {
 	//set this player it be in camera mode
 
@@ -755,7 +755,7 @@ void DisablePlayerCameraPos(void)
 	}
 }
 
-void UpdatePlayerCameraOrigin(const gentity_t* ent, vec3_t newPos)
+void UpdatePlayerCameraOrigin(const gentity_t * ent, vec3_t newPos)
 {
 	//this alters the position at which the player will return to after the camera commands are over.
 	if (!in_camera || ent->s.number >= MAX_CLIENTS || !playerCamPos[ent->s.number].inuse)
@@ -767,7 +767,7 @@ void UpdatePlayerCameraOrigin(const gentity_t* ent, vec3_t newPos)
 	VectorCopy(newPos, playerCamPos[ent->s.number].origin);
 }
 
-void UpdatePlayerCameraAngle(const gentity_t* ent, vec3_t newAngle)
+void UpdatePlayerCameraAngle(const gentity_t * ent, vec3_t newAngle)
 {
 	//this function alters the angle at which the player will return to after the camera commands are over.
 	if (!in_camera || ent->s.number >= MAX_CLIENTS || !playerCamPos[ent->s.number].inuse)
@@ -788,7 +788,7 @@ camera( TRACK, "<first path_corner>", speed, initLerp ) and camera( PATH, "<roff
 (UpdatePlayerCameraPos), so what they are sent follows it. The client runs its own (cg_camera.c).
 -------------------------
 */
-void GCam_TrackPoints(const vec3_t* org, const float* radius, const float* speed, const int count, const int loop,
+void GCam_TrackPoints(const vec3_t * org, const float* radius, const float* speed, const int count, const int loop,
 	const float trackSpeed, const float initLerp)
 {
 	GCam_TrackDisable();
@@ -1016,7 +1016,7 @@ use "path_corner"s - path it should stay on- if that path_corner has a speed val
 
 "radius" - How far camera should try to stay from it's subject, default is 0 (dist doesn't matter), can pick this up from a path_corner too
 */
-void SP_misc_camera_track(gentity_t* self)
+void SP_misc_camera_track(gentity_t * self)
 {
 	misc_camera_marker(self);
 #endif

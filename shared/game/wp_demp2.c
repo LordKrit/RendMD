@@ -249,25 +249,25 @@ void DEMP2_AltRadiusDamage(gentity_t* ent)
 				ent->damage, DAMAGE_DEATH_KNOCKBACK, ent->splashMethodOfDeath);
 #endif
 
-		if (gent->takedamage && gent->client)
-		{
+			if (gent->takedamage && gent->client)
+			{
 #ifdef SP_GAME
-			gent->s.powerups |= 1 << PW_SHOCKED;
+				gent->s.powerups |= 1 << PW_SHOCKED;
 
-			if (gent->client->NPC_class == CLASS_VEHICLE &&
-				gent->m_pVehicle && (gent->m_pVehicle->m_pVehicleInfo->type == VH_SPEEDER || gent->m_pVehicle->
-					m_pVehicleInfo->type == VH_WALKER))
-			{
-				//do some extra stuff to speeders/walkers
-				gent->client->ps.powerups[PW_SHOCKED] = level.time + Q_irand(3000, 4000);
-			}
-			else
-			{
-				//don't do this to fighters
-				gent->client->ps.powerups[PW_SHOCKED] = level.time + 2000;
-			}
+				if (gent->client->NPC_class == CLASS_VEHICLE &&
+					gent->m_pVehicle && (gent->m_pVehicle->m_pVehicleInfo->type == VH_SPEEDER || gent->m_pVehicle->
+						m_pVehicleInfo->type == VH_WALKER))
+				{
+					//do some extra stuff to speeders/walkers
+					gent->client->ps.powerups[PW_SHOCKED] = level.time + Q_irand(3000, 4000);
+				}
+				else
+				{
+					//don't do this to fighters
+					gent->client->ps.powerups[PW_SHOCKED] = level.time + 2000;
+				}
 
-			Saboteur_Decloak(gent, Q_irand(3000, 10000));
+				Saboteur_Decloak(gent, Q_irand(3000, 10000));
 #else
 				if (gent->client->ps.electrifyTime < level.time)
 				{
@@ -287,11 +287,11 @@ void DEMP2_AltRadiusDamage(gentity_t* ent)
 					}
 				}
 #endif
-			if (gent->client->ps.powerups[PW_CLOAKED])
-			{
+				if (gent->client->ps.powerups[PW_CLOAKED])
+				{
 #ifdef SP_GAME
-				//disable cloak temporarily
-				player_Decloak(gent);
+					//disable cloak temporarily
+					player_Decloak(gent);
 #else
 					jedi_decloak(gent);
 					gent->client->cloakToggleTime = level.time + Q_irand(3000, 10000);
@@ -301,16 +301,16 @@ void DEMP2_AltRadiusDamage(gentity_t* ent)
 				{
 					Sphereshield_Off(gent);
 #endif
-				gent->client->cloakToggleTime = level.time + Q_irand(3000, 10000);
+					gent->client->cloakToggleTime = level.time + Q_irand(3000, 10000);
+				}
 			}
 		}
-	}
 
 #ifdef SP_GAME
-	// store the last fraction so that next time around we can test against those things that fall between that last point and where the current shockwave edge is
-	ent->radius = radius;
+		// store the last fraction so that next time around we can test against those things that fall between that last point and where the current shockwave edge is
+		ent->radius = radius;
 #else
-	}
+		}
 
 	ent->genericValue6 = radius;
 	ent->radius = radius; // (a mission's: not cut to a whole number, whoever stood close was hit up to five times)
@@ -332,10 +332,10 @@ void DEMP2_AltRadiusDamage(gentity_t* ent)
 		ent->nextthink = level.time;
 #endif
 	}
-}
+		}
 
 //---------------------------------------------------------
-void DEMP2_AltDetonate(gentity_t* ent)
+void DEMP2_AltDetonate(gentity_t * ent)
 //---------------------------------------------------------
 {
 	G_SetOrigin(ent, ent->SHR_currentOrigin);
@@ -371,7 +371,7 @@ void DEMP2_AltDetonate(gentity_t* ent)
 }
 
 //---------------------------------------------------------
-static void WP_DEMP2_AltFire(gentity_t* ent)
+static void WP_DEMP2_AltFire(gentity_t * ent)
 //---------------------------------------------------------
 {
 #ifdef SP_GAME
@@ -499,7 +499,7 @@ static void WP_DEMP2_AltFire(gentity_t* ent)
 }
 
 //---------------------------------------------------------
-void WP_FireDEMP2(gentity_t* ent, const qboolean alt_fire)
+void WP_FireDEMP2(gentity_t * ent, const qboolean alt_fire)
 //---------------------------------------------------------
 {
 	if (alt_fire)

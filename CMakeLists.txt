@@ -28,9 +28,9 @@ set(InMovieDuels TRUE)
 set(ProjectName "MD-SP-MP-Update 9.0" CACHE STRING "Project Name")
 project(${ProjectName})
 
-# C++ language standard: C++17 for every C++ project (shown in VS as "ISO C++17 Standard (/std:c++17)").
+# C++ language standard: C++20 for every C++ project (shown in VS as "ISO C++20 Standard (/std:c++20)").
 # Set here, not in the VS project properties - CMake rewrites those every time it regenerates the solution.
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
@@ -279,6 +279,15 @@ if(MSVC)
 		set(CMAKE_EXE_LINKER_FLAGS_RELEASE "${CMAKE_EXE_LINKER_FLAGS_RELEASE} ${PgoLinkFlag}")
 		set(CMAKE_SHARED_LINKER_FLAGS_RELEASE "${CMAKE_SHARED_LINKER_FLAGS_RELEASE} ${PgoLinkFlag}")
 	endif()
+
+	# C++20 (2026-12-29) also turns on MSVC's strict mode (/permissive-). The older code hands string literals to char*
+	# parameters in many places, which strict mode refuses: that one check stays off until those places are const.
+	# (The switch /permissive cannot be given here: CMake makes it the "Conformance mode" property, which stands before
+	# /std:c++20 on the command line and is undone by it.)
+	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /Zc:strictStrings-")
+	# C5055 (new in C++20): "deprecated between enumerations and floating-point types", e.g. shader->sort > SS_OPAQUE.
+	# Harmless: the result is the same as before.
+	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /wd5055")
 
 	# C++17 removed some old library pieces the engine code may use (std::random_shuffle, auto_ptr, unary_function...):
 	# keep them available. std::byte off, so it can't clash with the engine's own 'byte' type.

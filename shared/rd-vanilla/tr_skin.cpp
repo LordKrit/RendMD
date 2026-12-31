@@ -123,7 +123,7 @@ static char* CommaParse(char** data_p) {
 		{
 			break;
 		}
-	}
+		}
 
 	if (c == 0) {
 		return "";
@@ -166,7 +166,7 @@ static char* CommaParse(char** data_p) {
 
 	*data_p = data;
 	return com_token;
-}
+	}
 
 #ifdef SP_GAME
 /*
@@ -442,7 +442,7 @@ static qhandle_t RE_RegisterIndividualSkin(const char* name, const qhandle_t hSk
 #else
 			ri.Printf(PRINT_ALL, "WARNING: RE_RegisterSkin( '%s' ) more than %u surfaces!\n", name, std::size(skin->surfaces));
 			break;
-		}
+	}
 		const auto surf = static_cast<skinSurface_t*>(Hunk_Alloc(sizeof * skin->surfaces[0], h_low));
 		skin->surfaces[skin->numSurfaces] = (_skinSurface_t*)surf;
 #endif
@@ -587,7 +587,7 @@ qhandle_t RE_RegisterSkin(const char* name)
 			}
 			return h_skin;
 		}
-	}
+		}
 
 	// allocate a new skin
 	if (tr.numSkins == MAX_SKINS) {
@@ -655,7 +655,7 @@ qhandle_t RE_RegisterSkin(const char* name)
 		h_skin = RE_RegisterIndividualSkin(name, h_skin);
 	}
 	return h_skin;
-}
+	}
 
 #ifdef SP_GAME
 /*

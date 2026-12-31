@@ -204,7 +204,7 @@ protected:
 	int Flush(CSequence* owner, CIcarus* icarus);
 #else
 		Z_Free(pRawData);
-	}
+}
 
 	// moved to public on 2/12/2 to allow calling during shutdown
 	int Recall(void);

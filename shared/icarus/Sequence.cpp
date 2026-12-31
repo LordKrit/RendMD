@@ -121,7 +121,7 @@ Delete
 */
 
 #ifdef SP_GAME
-void CSequence::Delete(const CIcarus* icarus)
+void CSequence::Delete(const CIcarus * icarus)
 {
 #else
 void CSequence::Delete(void)
@@ -146,7 +146,7 @@ void CSequence::Delete(void)
 			si->SetParent(nullptr);
 #endif
 		}
-	}
+		}
 	m_children.clear();
 
 	//Clear all held commands
@@ -159,7 +159,7 @@ void CSequence::Delete(void)
 	}
 
 	m_commands.clear();
-}
+	}
 
 /*
 -------------------------
@@ -167,7 +167,7 @@ AddChild
 -------------------------
 */
 
-void CSequence::AddChild(CSequence* child)
+void CSequence::AddChild(CSequence * child)
 {
 	assert(child);
 	if (child == nullptr)
@@ -182,7 +182,7 @@ RemoveChild
 -------------------------
 */
 
-void CSequence::RemoveChild(CSequence* child)
+void CSequence::RemoveChild(CSequence * child)
 {
 	assert(child);
 	if (child == nullptr)
@@ -199,7 +199,7 @@ HasChild
 */
 
 #ifdef SP_GAME
-bool CSequence::HasChild(CSequence* sequence)
+bool CSequence::HasChild(CSequence * sequence)
 {
 	for (auto ci = m_children.begin(); ci != m_children.end(); ++ci)
 	{
@@ -213,7 +213,7 @@ bool CSequence::HasChild(CSequence* sequence)
 	return false;
 }
 #else
-bool CSequence::HasChild(CSequence* sequence) const
+bool CSequence::HasChild(CSequence * sequence) const
 {
 	for (const auto& ci : m_children)
 	{
@@ -234,7 +234,7 @@ SetParent
 -------------------------
 */
 
-void CSequence::SetParent(CSequence* parent)
+void CSequence::SetParent(CSequence * parent)
 {
 	m_parent = parent;
 
@@ -295,7 +295,7 @@ PushCommand
 -------------------------
 */
 
-int CSequence::PushCommand(CBlock* block, const int type)
+int CSequence::PushCommand(CBlock * block, const int type)
 {
 	//Make sure everything is ok
 	assert(type == PUSH_FRONT || type == PUSH_BACK);
@@ -356,8 +356,8 @@ void CSequence::RemoveFlag(const int flag, const bool children)
 			si->RemoveFlag(flag, true);
 #endif
 		}
+		}
 	}
-}
 
 /*
 -------------------------
@@ -376,7 +376,7 @@ SetReturn
 -------------------------
 */
 
-void CSequence::SetReturn(CSequence* sequence)
+void CSequence::SetReturn(CSequence * sequence)
 {
 	assert(sequence != this);
 	m_return = sequence;
@@ -431,11 +431,11 @@ SaveCommand
 */
 
 #ifdef SP_GAME
-int CSequence::SaveCommand(const CBlock* block)
+int CSequence::SaveCommand(const CBlock * block)
 {
 	const auto pIcarus = static_cast<CIcarus*>(IIcarusInterface::GetIcarus());
 #else
-int CSequence::SaveCommand(const CBlock* block) const
+int CSequence::SaveCommand(const CBlock * block) const
 {
 #endif
 
@@ -497,7 +497,7 @@ int CSequence::SaveCommand(const CBlock* block) const
 }
 
 #ifdef SP_GAME
-int CSequence::LoadCommand(CBlock* block, CIcarus* icarus)
+int CSequence::LoadCommand(CBlock * block, CIcarus * icarus)
 {
 	IGameInterface* game = icarus->GetGame();
 	int b_id = 0, b_size = 0;
@@ -683,7 +683,7 @@ Load
 */
 
 #ifdef SP_GAME
-int CSequence::Load(CIcarus* icarus)
+int CSequence::Load(CIcarus * icarus)
 {
 	CSequence* sequence = nullptr;
 	int id = 0;

@@ -22,6 +22,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // tr_extensions.c - extensions needed by the renderer not in sdl_glimp.c
 
 #include "tr_local.h"
+#include <thread>
 
 #define GL_GetProcAddress ri.GL_GetProcAddress
 
@@ -234,6 +235,9 @@ PFNGLTEXSTORAGE3DPROC qglTexStorage3D;
 
 // GL_ARB_buffer_storage
 PFNGLBUFFERSTORAGEPROC qglBufferStorage;
+
+// GL_KHR_parallel_shader_compile / GL_ARB_parallel_shader_compile
+PFNGLMAXSHADERCOMPILERTHREADSKHRPROC qglMaxShaderCompilerThreads;
 
 // GL_ARB_debug_output
 PFNGLDEBUGMESSAGECONTROLARBPROC qglDebugMessageControlARB;
@@ -661,6 +665,27 @@ void GLimp_InitExtensions()
 	}
 
 	// GL_ARB_debug_output
+	// GL_KHR_parallel_shader_compile (2026-12-28): the driver compiles several GLSL programs at once (GLSL_LoadGPUShaders). Half of
+	// the processors, 16 at most, so that the start does not load the whole machine
+	const bool khrParallel = GLimp_HaveExtension("GL_KHR_parallel_shader_compile");
+	extension = khrParallel ? "GL_KHR_parallel_shader_compile" : "GL_ARB_parallel_shader_compile";
+	if (khrParallel || GLimp_HaveExtension(extension))
+	{
+		const qboolean loaded = GetGLFunction(qglMaxShaderCompilerThreads,
+			khrParallel ? "glMaxShaderCompilerThreadsKHR" : "glMaxShaderCompilerThreadsARB", qfalse);
+
+		if (loaded)
+		{
+			const unsigned int threads = std::thread::hardware_concurrency() / 2;
+			qglMaxShaderCompilerThreads(threads < 2 ? 2 : threads > 16 ? 16 : threads);
+		}
+		ri.Printf(PRINT_ALL, result[loaded], extension);
+	}
+	else
+	{
+		ri.Printf(PRINT_ALL, result[2], "GL_KHR_parallel_shader_compile");
+	}
+
 	extension = "GL_ARB_debug_output";
 	if (GLimp_HaveExtension(extension))
 	{
@@ -707,7 +732,8 @@ void GLimp_InitExtensions()
 		loaded = (qboolean)(loaded && GetGLFunction(qglObjectLabel, "glObjectLabel", qfalse));
 		loaded = (qboolean)(loaded && GetGLFunction(qglObjectPtrLabel, "glObjectPtrLabel", qfalse));
 
-		glRefConfig.annotateResources = loaded;
+		// names for a graphics debugger (RenderDoc): only with r_debugContext 1, they cost every frame time in the driver
+		glRefConfig.annotateResources = (qboolean)(loaded && r_debugContext->integer);
 
 		ri.Printf(PRINT_ALL, result[loaded], extension);
 	}

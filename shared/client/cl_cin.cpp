@@ -1167,13 +1167,13 @@ static void setupQuad(const long x_off, const long y_off)
 		cin.q_status[0][i] = temp; // eoq
 		cin.q_status[1][i] = temp; // eoq
 #else
-	{
-		byte* temp = nullptr;
-		cin.qStatus[0][i] = temp; // eoq
-		cin.qStatus[1][i] = temp; // eoq
+		{
+			byte* temp = nullptr;
+			cin.qStatus[0][i] = temp; // eoq
+			cin.qStatus[1][i] = temp; // eoq
 #endif
+		}
 	}
-}
 
 /******************************************************************************
 *
@@ -1183,7 +1183,7 @@ static void setupQuad(const long x_off, const long y_off)
 *
 ******************************************************************************/
 
-static void readQuadInfo(const byte* q_data)
+static void readQuadInfo(const byte * q_data)
 {
 	if (currentHandle < 0) return;
 
@@ -1287,8 +1287,13 @@ static void RoQReset()
 {
 	if (currentHandle < 0) return;
 
-	FS_FCloseFile(cinTable[currentHandle].iFile);
-	FS_FOpenFileRead(cinTable[currentHandle].fileName, &cinTable[currentHandle].iFile, qtrue);
+	// back to the start of the open file. (It used to be closed and opened again: that opens the whole pk3 and searches it for
+	// its directory. With two videos on one menu page each of them starts over in every frame: a quarter of the frame time.)
+	if (!FS_Rewind(cinTable[currentHandle].iFile, cinTable[currentHandle].fileName))
+	{
+		FS_FCloseFile(cinTable[currentHandle].iFile);
+		FS_FOpenFileRead(cinTable[currentHandle].fileName, &cinTable[currentHandle].iFile, qtrue);
+	}
 	// let the background thread start reading ahead
 	FS_Read(cin.file, 16, cinTable[currentHandle].iFile);
 	RoQ_init();
@@ -1523,7 +1528,7 @@ redump:
 	default:
 		cinTable[currentHandle].status = FMV_EOF;
 		break;
-	}
+		}
 
 	/* ------------------------------
 	   Read next frame header
@@ -1608,7 +1613,7 @@ redump:
 	//	r = FS_Read( cin.file, cinTable[currentHandle].RoQFrameSize+8, cinTable[currentHandle].iFile );
 	cinTable[currentHandle].RoQPlayed +=
 		cinTable[currentHandle].RoQFrameSize + 8;
-}
+	}
 
 /******************************************************************************
 *
@@ -1881,7 +1886,7 @@ e_status CIN_RunCinematic(const int handle)
 	}
 
 	return cinTable[currentHandle].status;
-}
+	}
 
 #ifdef SP_GAME
 void Menus_CloseAll();
@@ -1998,7 +2003,7 @@ int CIN_PlayCinematic(const char* arg, const int x, const int y, const int w, co
 			UIVM_SetActiveMenu(UIMENU_NONE);
 #endif
 		}
-	}
+		}
 	else
 	{
 		cinTable[currentHandle].playonwalls = cl_inGameVideo->integer;
@@ -2033,7 +2038,7 @@ int CIN_PlayCinematic(const char* arg, const int x, const int y, const int w, co
 
 	RoQShutdown();
 	return -1;
-}
+	}
 
 void CIN_SetExtents(const int handle, const int x, const int y, const int w, const int h)
 {
@@ -2518,7 +2523,7 @@ void SCR_DrawCinematic()
 		cinTable[handle].dirty = qfalse;
 		Hunk_FreeTempMemory(buf2);
 		return;
-	}
+}
 
 	re->DrawStretchRaw(x, y, w, h, cinTable[handle].drawX, cinTable[handle].drawY, buf, handle, cinTable[handle].dirty);
 	cinTable[handle].dirty = qfalse;

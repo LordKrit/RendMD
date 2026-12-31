@@ -422,7 +422,7 @@ static long FS_HashFileName(const char* fname, const int hashSize) {
 FS_PakIsPure
 =================
 */
-static qboolean FS_PakIsPure(pack_t* pack)
+static qboolean FS_PakIsPure(pack_t * pack)
 {
 	if (fs_numServerPaks) {
 		// NOTE TTimo we are matching checksums without checking the pak names
@@ -471,7 +471,7 @@ static fileHandle_t FS_HandleForFile() {
 	hash = hash ^ hash >> 10 ^ hash >> 20;
 	hash &= hashSize - 1;
 	return hash;
-}
+	}
 
 static fileHandle_t FS_HandleForFile(void) {
 	for (int i = 1; i < MAX_FILE_HANDLES; i++) {
@@ -515,7 +515,7 @@ FS_fplength
 ================
 */
 
-static long FS_fplength(FILE* h)
+static long FS_fplength(FILE * h)
 {
 	const long pos = ftell(h);
 	if (pos == EOF)
@@ -944,7 +944,7 @@ static void FS_CopyFile(char* fromOSPath, char* toOSPath) {
 	}
 	fclose(f);
 	free(buf);
-}
+	}
 
 /*
 ===========
@@ -1164,7 +1164,7 @@ search for a file somewhere below the home path, base path or cd path
 we search in that order, matching FS_SV_FOpenFileRead order
 ===========
 */
-int FS_SV_FOpenFileRead(const char* filename, fileHandle_t* fp) {
+int FS_SV_FOpenFileRead(const char* filename, fileHandle_t * fp) {
 	FS_AssertInitialised();
 
 	fileHandle_t f = FS_HandleForFile();
@@ -1466,7 +1466,7 @@ static qboolean FS_IsDemoExt(const char* filename, int namelen)
 }
 
 #ifdef _WIN32
-static bool Sys_GetFileTime(const LPCSTR psFileName, FILETIME& ft)
+static bool Sys_GetFileTime(const LPCSTR psFileName, FILETIME & ft)
 {
 	bool bSuccess = false;
 
@@ -1520,7 +1520,7 @@ static bool Sys_FileOutOfDate(const LPCSTR psFinalFileName /* dest */, const LPC
 			return false;	// file not out of date, ie use it.
 		}
 		return true;	// flag return code to copy over a replacement version of this file
-	}
+		}
 
 	// extra error check, report as suspicious if you find a file locally but not out on the net.,.
 	//
@@ -1533,7 +1533,7 @@ static bool Sys_FileOutOfDate(const LPCSTR psFinalFileName /* dest */, const LPC
 	}
 
 	return false;
-}
+	}
 #endif // _WIN32
 
 static bool FS_FileCacheable(const char* const filename)
@@ -1641,7 +1641,7 @@ static void FS_SetGameData()
 	fs_gameDataSet = qtrue;
 }
 
-static qboolean FS_PakHasFile(const pack_t* pak, const char* filename)
+static qboolean FS_PakHasFile(const pack_t * pak, const char* filename)
 {
 	const long hash = FS_HashFileName(filename, pak->hashSize);
 
@@ -1663,7 +1663,7 @@ static qboolean FS_IsSoundPath(const char* filename)
 
 // qtrue: don't take this copy of a sound from the pk3 in 'hit' - it is the other game's own, and a pk3 further down
 // (of the running game or of neither game) has the same name
-static qboolean FS_OtherGameSound(const searchpath_t* hit, const char* filename)
+static qboolean FS_OtherGameSound(const searchpath_t * hit, const char* filename)
 {
 	if (!hit->pack || !FS_IsSoundPath(filename))
 	{
@@ -1691,15 +1691,15 @@ static qboolean FS_OtherGameSound(const searchpath_t* hit, const char* filename)
 #endif
 			return qtrue;
 		}
-	}
+		}
 	return qfalse;
-}
+	}
 
 // (2026-12-16) Language packs. A pk3 whose name ends in a language - "MD_German.pk3", "z_German.pk3" - holds that
 // language's sounds and music at their normal paths. Those are used only when the sound system asks for the language's
 // version ("deutsch/sound/...", S_LanguageFolder in snd_dma.cpp: voice language Deutsch) - then before every other pk3.
 // For the plain names the pk3 is skipped, so English stays English. Its other files (strings/German/...) as always.
-static void FS_SetPakLanguage(pack_t* pack)
+static void FS_SetPakLanguage(pack_t * pack)
 {
 	static const struct
 	{
@@ -1725,7 +1725,7 @@ static void FS_SetPakLanguage(pack_t* pack)
 }
 
 // the name to look for in this pk3, or nullptr to skip it (see FS_SetPakLanguage)
-static const char* FS_LanguagePakName(const pack_t* pak, const char* filename)
+static const char* FS_LanguagePakName(const pack_t * pak, const char* filename)
 {
 	if (!pak->language[0])
 	{
@@ -1753,9 +1753,9 @@ separate file or a ZIP file.
 extern qboolean		com_fullyInitialized;
 
 #ifdef SP_GAME
-long FS_FOpenFileRead(const char* filename, fileHandle_t* file, const qboolean uniqueFILE) {
+long FS_FOpenFileRead(const char* filename, fileHandle_t * file, const qboolean uniqueFILE) {
 #else
-long FS_FOpenFileRead(const char* filename, fileHandle_t* file, qboolean uniqueFILE) {
+long FS_FOpenFileRead(const char* filename, fileHandle_t * file, qboolean uniqueFILE) {
 	//unz_s			*zfi;
 	//void			*temp;
 	int				l = 0;
@@ -1802,7 +1802,7 @@ long FS_FOpenFileRead(const char* filename, fileHandle_t* file, qboolean uniqueF
 	// search through the path, one element at a time
 	//
 
-	*file = FS_HandleForFile();
+	* file = FS_HandleForFile();
 	fsh[*file].handleFiles.unique = uniqueFILE;
 
 	// this new bool is in for an optimisation, if you (eg) opened a BSP file under fs_copyfiles==2,
@@ -2323,6 +2323,25 @@ int FS_Seek(const fileHandle_t f, const long offset, int origin) {
 }
 
 /*
+=================
+FS_Rewind
+
+Back to the start of a file in a pk3 that was opened with uniqueFILE, without opening the pk3 again. qfalse if the handle
+is not (or no longer) that file: the caller opens it then.
+=================
+*/
+qboolean FS_Rewind(const fileHandle_t f, const char* filename) {
+	if (f <= 0 || f >= MAX_FILE_HANDLES || !filename || !fsh[f].zipFile || !fsh[f].handleFiles.unique || !fsh[f].handleFiles.file.z
+		|| Q_stricmp(fsh[f].name, filename) != 0) {
+		return qfalse;
+	}
+	if (unzSetOffset(fsh[f].handleFiles.file.z, fsh[f].zipFilePos) != UNZ_OK || unzOpenCurrentFile(fsh[f].handleFiles.file.z) != UNZ_OK) {
+		return qfalse;
+	}
+	return qtrue;
+}
+
+/*
 ======================================================================================
 
 CONVENIENCE FUNCTIONS FOR ENTIRE FILES
@@ -2489,8 +2508,8 @@ long FS_ReadFile(const char* qpath, void** buffer) {
 				*buffer = virtual_buf;
 			}
 			return len;
-		}
-	}
+}
+}
 
 	byte* buf = nullptr;	// quiet compiler warning
 
@@ -2773,7 +2792,7 @@ Frees a pak structure and releases all associated resources
 =================
 */
 
-static void FS_FreePak(pack_t* thepak)
+static void FS_FreePak(pack_t * thepak)
 {
 	unzClose(thepak->handle);
 	Z_Free(thepak->buildBuffer);
@@ -3632,7 +3651,7 @@ static void FS_AddGameDirectory(const char* path, const char* dir) {
 		if (sp->dir && Sys_PathCmp(sp->dir->path, path) && !Q_stricmp(sp->dir->gamedir, dir)) {
 			return;			// we've already got this one
 		}
-	}
+}
 #endif
 	Q_strncpyz(fs_gamedir, dir, sizeof(fs_gamedir));
 
@@ -4104,7 +4123,7 @@ static void FS_Startup(const char* gameName)
 #endif
 			FS_AddGameDirectory(fs_homepath->string, fs_basegame->string);
 		}
-	}
+		}
 
 	// check for additional game folder for mods
 	if (fs_gamedirvar->string[0] && Q_stricmp(fs_gamedirvar->string, gameName)) {
@@ -4121,7 +4140,7 @@ static void FS_Startup(const char* gameName)
 #endif
 			FS_AddGameDirectory(fs_homepath->string, fs_gamedirvar->string);
 		}
-	}
+		}
 
 	// add our commands
 #ifdef SP_GAME
@@ -4150,7 +4169,7 @@ static void FS_Startup(const char* gameName)
 	Com_Printf("----------------------\n");
 
 	Com_Printf("%d files in pk3 files\n", fs_packFiles);
-}
+	}
 
 #ifdef SP_GAME
 /*
@@ -4702,7 +4721,7 @@ Handle based file calls for virtual machines
 
 ========================================================================================
 */
-int		FS_FOpenFileByMode(const char* qpath, fileHandle_t* f, const fsMode_t mode) {
+int		FS_FOpenFileByMode(const char* qpath, fileHandle_t * f, const fsMode_t mode) {
 	int		r = 0;
 
 	qboolean sync = qfalse;

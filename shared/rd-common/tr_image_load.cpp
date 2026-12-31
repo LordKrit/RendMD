@@ -175,6 +175,7 @@ namespace {
 	{
 		bool										active = false;	// between Begin and End
 		bool										keepOnce = false;	// started at the start of a load: survives that load's renderer flush
+		bool										menu = false;	// R_ImagePrefetch_BeginMenu
 		std::string									listPath;
 		std::vector<std::string>					list;			// the last load's JPGs and PNGs, in order
 		std::unordered_map<std::string, int>		where;			// key -> index in list
@@ -589,6 +590,34 @@ void R_ImagePrefetch_End(const qboolean saveList)
 	s_pf = pfState_t();
 }
 
+// An image that R_LoadImage is not asked for because it was kept from the last map: not read ahead, but still listed for
+// a load from cold
+void R_ImagePrefetch_Kept(const char* name)
+{
+	if (!s_pf.active || s_pf.list.empty())
+	{
+		return;
+	}
+	char base[MAX_QPATH];
+	COM_StripExtension(name, base, sizeof(base));
+	for (const char* extension : { ".jpg", ".png" })
+	{
+		const auto w = s_pf.where.find(PF_Key((std::string(base) + extension).c_str()));
+		if (w == s_pf.where.end())
+		{
+			continue;
+		}
+		if (!s_pf.read[w->second])
+		{
+			s_pf.read[w->second] = 1;
+			std::lock_guard<std::mutex> lock(s_dec.mutex);
+			s_pf.slots[w->second].state = PF_GONE;
+		}
+		PF_Record(s_pf.list[w->second].c_str());
+		return;
+	}
+}
+
 // Called at the start of a map load (RE_RegisterMedia_LevelLoadBegin, loadStart qtrue - SP: before the game spawns
 // its entities, whose models load many of the map's images) and again when the world loads (RE_LoadWorldMap - MP
 // clients joining a server never get the first call). The second call for the same list keeps the one already
@@ -623,7 +652,7 @@ void R_ImagePrefetch_Begin(const char* mapName, const char* rendererTag, const q
 	{
 		return;	// already running for this load
 	}
-	R_ImagePrefetch_End(qfalse);	// anything left from an earlier load
+	R_ImagePrefetch_End(s_pf.menu ? qtrue : qfalse);	// anything left from an earlier load, or the menu's list
 	s_pf.listPath = listPath;
 	s_pf.active = true;
 	s_pf.keepOnce = loadStart != qfalse;
@@ -659,6 +688,26 @@ void R_ImagePrefetch_Begin(const char* mapName, const char* rendererTag, const q
 		PF_RI FS_FreeFile(buf);
 	}
 	PF_RI Printf(PRINT_DEVELOPER, "Image prefetch: %d images listed in %s\n", static_cast<int>(s_pf.list.size()), s_pf.listPath.c_str());
+}
+
+// (2026-12-28) The menu is loaded right after the renderer has started, at the start of the game and with each map, before the
+// first frame. Its images were all decoded one after the other on the main thread
+void R_ImagePrefetch_BeginMenu(const char* listName, const char* rendererTag)
+{
+	if (s_pf.active)
+	{
+		return;	// a map load has begun before
+	}
+	R_ImagePrefetch_Begin(listName, rendererTag);
+	s_pf.menu = s_pf.active;
+}
+
+void R_ImagePrefetch_EndMenu()
+{
+	if (s_pf.active && s_pf.menu)
+	{
+		R_ImagePrefetch_End(qtrue);
+	}
 }
 
 // RE_Shutdown. A map load shuts the renderer down (CL_MapLoading -> CL_FlushMemory, levelChange = not destroying the

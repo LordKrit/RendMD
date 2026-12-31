@@ -580,7 +580,7 @@ struct Muzzle
 #define SHIPSURF_BROKEN_F	(1<<5) //wing 4
 #define SHIPSURF_BROKEN_G	(1<<6) //front
 
-using vehWeaponStatus_t = struct
+struct vehWeaponStatus_t
 {
 	//linked firing mode
 	qboolean linked; //weapon 1's muzzles are in linked firing mode
@@ -610,7 +610,7 @@ using vehWeaponStatus_t = struct
 	}
 };
 
-using vehTurretStatus_t = struct
+struct vehTurretStatus_t
 {
 	//current weapon ammo
 	int ammo;

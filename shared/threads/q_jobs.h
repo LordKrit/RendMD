@@ -56,7 +56,8 @@ public:
 	// Worker threads to use by default: the CPU's hardware threads minus one
 	// (the calling thread works too), at least 0, at most kMaxThreads.
 	static int DefaultThreads() {
-		const int hw = static_cast<int>( std::thread::hardware_concurrency() );
+		// asked once: it is a slow call into Windows, and the renderers want this number many times in every frame
+		static const int hw = static_cast<int>( std::thread::hardware_concurrency() );
 		return std::max( 0, std::min( hw - 1, kMaxThreads ) );
 	}
 

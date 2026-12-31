@@ -1493,7 +1493,6 @@ static shaderProgram_t* SelectShaderProgram(int stageIndex, shaderStage_t* stage
 					index |= LIGHTDEF_USE_SKELETAL_ANIMATION;
 				}
 			}
-
 		}
 
 		result = &stage->glslShaderGroup[index];
@@ -2080,9 +2079,9 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 				}
 			}
 
-			if (pStage->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK &&
-				r_dlightMode->integer > 1)
-				samplerBindingsWriter.AddStaticImage(tr.pointShadowArrayImage, TB_SHADOWMAPARRAY);
+				if (pStage->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK &&
+					r_dlightMode->integer > 1)
+					samplerBindingsWriter.AddStaticImage(tr.pointShadowArrayImage, TB_SHADOWMAPARRAY);
 
 			if (enableDLights)
 				uniformDataWriter.SetUniformInt(UNIFORM_LIGHTMASK, tess.dlightBits);
@@ -2225,6 +2224,12 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 				enableTextures[0] = 6.0f;	// a saber cut
 			else if (input->shader->aaaKind && input->shader->aaaKind < 3 && R_AAA_Film())
 				enableTextures[0] = input->shader->aaaKind == 1 ? 3.0f : stage == input->shader->aaaLast ? 4.0f : 5.0f;
+			if (R_AAA_Linear() && (backEnd.refdef.rdflags & RDF_NOWORLDMODEL) && !backEnd.projection2D && (backEnd.currentEntity == &tr.worldEntity
+				|| backEnd.currentEntity->e.reType != RT_MODEL) && !R_IsHologram(backEnd.currentEntity))
+			{	// (2026-12-29) the blades and glows of a menu's saber: as they were painted, see generic.glsl. 1 an sRGB picture, 2 any other
+				const image_t* picture = pStage->bundle[0].image[0];
+				enableTextures[1] = picture && (picture->flags & IMGFLAG_SRGB) ? 1.0f : 2.0f;
+			}
 			if (R_IsHologram(backEnd.currentEntity) && R_AAA_Linear())
 				enableTextures[0] = 9.0f;	// made for the screen: into linear light
 			else if (ssrMaskBlend && R_AAA() && backEnd.currentEntity->e.reType == RT_LINE && !R_AAA_SaberPicture(input->shader))

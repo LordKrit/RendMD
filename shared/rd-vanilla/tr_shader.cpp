@@ -495,7 +495,7 @@ void R_RemapShader(const char* shaderName, const char* newShaderName, const char
 				sh->remappedShader = nullptr;
 			}
 		}
-	}
+}
 	if (timeOffset) {
 		sh2->timeOffset = atof(timeOffset);
 	}
@@ -1991,11 +1991,11 @@ static qboolean ParseStage(shaderStage_t* stage, const char** text)
 					stage->bundle[0].image = tr.lightmaps[shader.lightmapIndex[0]];
 				}
 				continue;
-			}
+				}
 #ifdef DEDICATED
 			stage->bundle[0].image = nullptr;
 			return qfalse;
-		}
+			}
 		//
 		// clampmap <name>
 		//
@@ -2138,8 +2138,8 @@ static qboolean ParseStage(shaderStage_t* stage, const char** text)
 						return qfalse;
 					}
 					stage->bundle[0].numImageAnimations++;
-				}
-			}
+		}
+		}
 			// Copy image ptrs into an array of ptrs
 #ifdef SP_GAME
 			stage->bundle[0].image = static_cast<image_t*>(R_Hunk_Alloc(stage->bundle[0].numImageAnimations * sizeof(image_t*), qfalse));
@@ -2153,7 +2153,7 @@ static qboolean ParseStage(shaderStage_t* stage, const char** text)
 #ifndef DEDICATED
 			}
 #endif
-		}
+	}
 		else if (!Q_stricmp(token, "videoMap"))
 		{
 			token = COM_ParseExt(text, qfalse);
@@ -2167,13 +2167,13 @@ static qboolean ParseStage(shaderStage_t* stage, const char** text)
 #elif !defined(DEDICATED)
 				ri.Printf(PRINT_ALL, S_COLOR_YELLOW  "WARNING: missing parameter for 'videoMap' keyword in shader '%s'\n", shader.name);
 				return qfalse;
-			}
+		}
 			stage->bundle[0].videoMapHandle = ri.CIN_PlayCinematic(token, 0, 0, 256, 256, CIN_loop | CIN_silent | CIN_shader);
 #else
 				Com_Printf(S_COLOR_YELLOW "WARNING: missing parameter for 'videoMap' keyword in shader '%s'\n",
 					shader.name);
 				return qfalse;
-			}
+}
 			stage->bundle[0].videoMapHandle = -1;
 #endif
 			if (stage->bundle[0].videoMapHandle != -1) {
@@ -2757,7 +2757,7 @@ static void ParseDeform(const char** text) {
 		ri.Printf(PRINT_ALL, S_COLOR_YELLOW  "WARNING: MAX_SHADER_DEFORMS in '%s'\n", shader.name);
 #endif
 		return;
-	}
+}
 
 	shader.deforms[shader.numDeforms] = static_cast<deformStage_t*>(Hunk_Alloc(sizeof(deformStage_t), h_low));
 #endif
@@ -2923,15 +2923,15 @@ static void ParseDeform(const char** text) {
 #elif !defined(DEDICATED)
 				ri.Printf(PRINT_ALL, S_COLOR_YELLOW  "WARNING: missing deformVertexes parm in shader '%s'\n", shader.name);
 				return;
-			}
+		}
 			ds->moveVector[i] = atof(token);
 #else
 				Com_Printf(S_COLOR_YELLOW "WARNING: missing deformVertexes parm in shader '%s'\n", shader.name);
 				return;
-			}
+		}
 			i = atof(token);
 #endif
-		}
+	}
 
 		ParseWaveForm(text, &ds->deformationWave);
 		ds->deformation = DEFORM_MOVE;
@@ -3347,7 +3347,7 @@ static qboolean ParseShader(const char** text)
 			stages[s].active = true;
 #else
 				return qfalse;
-			}
+		}
 			stages[s].active = qtrue;
 #endif
 
@@ -3357,7 +3357,7 @@ static qboolean ParseShader(const char** text)
 			}
 			s++;
 			continue;
-		}
+	}
 		// skip stuff that only the QuakeEdRadient needs
 		if (!Q_stricmpn(token, "qer", 3)) {
 			SkipRestOfLine(text);
@@ -3601,7 +3601,7 @@ static qboolean ParseShader(const char** text)
 #endif
 			return qfalse;
 		}
-	}
+		}
 
 	//
 	// ignore shaders that don't have any stages, unless it is a sky or fog
@@ -3652,7 +3652,7 @@ static qboolean ParseShader(const char** text)
 	COM_EndParseSession();
 #endif
 	return qtrue;
-}
+		}
 
 /*
 ========================================================================================
@@ -4002,12 +4002,12 @@ static shader_t* GeneratePermanentShader() {
 		ri.Printf(PRINT_ALL, "WARNING: GeneratePermanentShader - MAX_SHADERS hit\n");
 #endif
 		return tr.defaultShader;
-	}
+}
 
 	const auto new_shader = static_cast<shader_s*>(ri.Hunk_Alloc(sizeof(shader_t), h_low));
 #endif
 
-	*new_shader = shader;
+	* new_shader = shader;
 #ifndef DEDICATED
 	new_shader->grassCutPlant = R_GrassCutIsPlantShader(new_shader->name); // grass cutting (tr_grasscut_plant.h)
 #endif
@@ -4538,12 +4538,12 @@ static shader_t* FinishShader(void)
 		{
 #endif
 #ifndef DEDICATED
-		ri.Printf(PRINT_DEVELOPER, "WARNING: shader '%s' has lightmap but no lightmap stage!\n", shader.name);
+			ri.Printf(PRINT_DEVELOPER, "WARNING: shader '%s' has lightmap but no lightmap stage!\n", shader.name);
 #else
 			Com_DPrintf("WARNING: shader '%s' has lightmap but no lightmap stage!\n", shader.name);
 #endif
-		memcpy(shader.lightmapIndex, lightmapsNone, sizeof shader.lightmapIndex);
-		memcpy(shader.styles, stylesDefault, sizeof shader.styles);
+			memcpy(shader.lightmapIndex, lightmapsNone, sizeof shader.lightmapIndex);
+			memcpy(shader.styles, stylesDefault, sizeof shader.styles);
 #ifndef SP_GAME
 		}
 #endif
@@ -4578,7 +4578,7 @@ static shader_t* FinishShader(void)
 	}
 
 	return GeneratePermanentShader();
-}
+	}
 
 //========================================================================================
 
@@ -4637,7 +4637,7 @@ static const char* FindShaderInShaderText(const char* shadername) {
 #endif
 }
 
-inline qboolean IsShader(const shader_t* sh, const char* name, const int* lightmap_index, const byte* styles)
+inline qboolean IsShader(const shader_t * sh, const char* name, const int* lightmap_index, const byte * styles)
 {
 #else
 #ifdef DEDICATED
@@ -4729,7 +4729,7 @@ shader_t* R_FindShaderByName(const char* name) {
 	return tr.defaultShader;
 }
 
-inline static qboolean IsShader(const shader_t* sh, const char* name, const int* lightmapIndexes, const byte* styles)
+inline static qboolean IsShader(const shader_t * sh, const char* name, const int* lightmapIndexes, const byte * styles)
 {
 #endif
 	if (Q_stricmp(sh->name, name))
@@ -4754,11 +4754,11 @@ inline static qboolean IsShader(const shader_t* sh, const char* name, const int*
 			{
 				return qfalse;
 			}
+			}
 		}
-	}
 
 	return qtrue;
-}
+	}
 
 #ifndef DEDICATED
 /*
@@ -4840,7 +4840,7 @@ and src*dest blending applied with the texture, as apropriate for
 most world construction surfaces.
 ===============
 */
-shader_t* R_FindShader(const char* name, const int* lightmap_index, const byte* styles, const qboolean mip_raw_image) {
+shader_t* R_FindShader(const char* name, const int* lightmap_index, const byte * styles, const qboolean mip_raw_image) {
 #ifndef DEDICATED
 	PROFILE_ZONE("Load: shader find/parse");
 #endif
@@ -4965,912 +4965,911 @@ shader_t* R_FindShader(const char* name, const int* lightmap_index, const byte* 
 	{
 #endif
 #ifdef _DEBUG
-			ri.Printf(PRINT_DEVELOPER, S_COLOR_RED "Couldn't find image for shader %s\n", name);
+		ri.Printf(PRINT_DEVELOPER, S_COLOR_RED "Couldn't find image for shader %s\n", name);
 #endif
 #ifdef SP_GAME
-		}
-#endif
-		shader.defaultShader = true;
-		return FinishShader();
-	}
-
-	//
-	// create the default shading commands
-	//
-	if (shader.lightmapIndex[0] == LIGHTMAP_NONE) {
-		// dynamic colors at vertexes
-		stages[0].bundle[0].image = image;
-#ifdef SP_GAME
-		stages[0].active = true;
-#else
-		stages[0].active = qtrue;
-#endif
-		stages[0].rgbGen = CGEN_LIGHTING_DIFFUSE;
-		stages[0].stateBits = GLS_DEFAULT;
-	}
-	else if (shader.lightmapIndex[0] == LIGHTMAP_BY_VERTEX) {
-		// explicit colors at vertexes
-		stages[0].bundle[0].image = image;
-#ifdef SP_GAME
-		stages[0].active = true;
-#else
-		stages[0].active = qtrue;
-#endif
-		stages[0].rgbGen = CGEN_EXACT_VERTEX;
-		stages[0].alphaGen = AGEN_SKIP;
-		stages[0].stateBits = GLS_DEFAULT;
-	}
-	else if (shader.lightmapIndex[0] == LIGHTMAP_2D) {
-		// GUI elements
-		stages[0].bundle[0].image = image;
-#ifdef SP_GAME
-		stages[0].active = true;
-#else
-		stages[0].active = qtrue;
-#endif
-		stages[0].rgbGen = CGEN_VERTEX;
-		stages[0].alphaGen = AGEN_VERTEX;
-		stages[0].stateBits = GLS_DEPTHTEST_DISABLE |
-			GLS_SRCBLEND_SRC_ALPHA |
-			GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA;
-	}
-	else if (shader.lightmapIndex[0] == LIGHTMAP_WHITEIMAGE) {
-		// fullbright level
-		stages[0].bundle[0].image = tr.whiteImage;
-#ifdef SP_GAME
-		stages[0].active = true;
-#else
-		stages[0].active = qtrue;
-#endif
-		stages[0].rgbGen = CGEN_IDENTITY_LIGHTING;
-		stages[0].stateBits = GLS_DEFAULT;
-
-		stages[1].bundle[0].image = image;
-#ifdef SP_GAME
-		stages[1].active = true;
-#else
-		stages[1].active = qtrue;
-#endif
-		stages[1].rgbGen = CGEN_IDENTITY;
-		stages[1].stateBits |= GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_ZERO;
-	}
-	else {
-		// two pass lightmap
-		stages[0].bundle[0].image = tr.lightmaps[shader.lightmapIndex[0]];
-#ifdef SP_GAME
-		stages[0].bundle[0].isLightmap = true;
-		stages[0].active = true;
-#else
-		stages[0].bundle[0].isLightmap = qtrue;
-		stages[0].active = qtrue;
-#endif
-		stages[0].rgbGen = CGEN_IDENTITY;			// lightmaps are scaled on creation
-		// for identitylight
-		// light map 0 should always be style 0, which means
-		// that this will always be on
-		stages[0].stateBits = GLS_DEFAULT;
-
-		stages[1].bundle[0].image = image;
-#ifdef SP_GAME
-		stages[1].active = true;
-#else
-		stages[1].active = qtrue;
-#endif
-		stages[1].rgbGen = CGEN_IDENTITY;
-		stages[1].stateBits |= GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_ZERO;
 	}
 #endif
-
-	return FinishShader();
-}
-
-#ifndef SP_GAME
-shader_t* R_FindServerShader(const char* name, const int* lightmapIndexes, const byte* styles)
-{
-	char		stripped_name[MAX_QPATH];
-
-	if (name[0] == 0) {
-		return tr.defaultShader;
-	}
-
-	COM_StripExtension(name, stripped_name, sizeof stripped_name);
-
-	const int hash = generateHashValue(stripped_name, FILE_HASH_SIZE);
-
-	//
-	// see if the shader is already loaded
-	//
-	for (shader_t* sh = hashTable[hash]; sh; sh = sh->next) {
-		// NOTE: if there was no shader or image available with the name strippedName
-		// then a default shader is created with lightmapIndex == LIGHTMAP_NONE, so we
-		// have to check all default shaders otherwise for every call to R_FindShader
-		// with that same strippedName a new default shader is created.
-		if (IsShader(sh, stripped_name, lightmapIndexes, styles))
-		{
-			return sh;
-		}
-	}
-
-	// clear the global shader
-	ClearGlobalShader();
-	Q_strncpyz(shader.name, stripped_name, sizeof shader.name);
-	memcpy(shader.lightmapIndex, lightmapIndexes, sizeof shader.lightmapIndex);
-	memcpy(shader.styles, styles, sizeof shader.styles);
-
 	shader.defaultShader = true;
 	return FinishShader();
-}
-
-/*
-====================
-RE_RegisterShader
-
-This is the exported shader entry point for the rest of the system
-It will always return an index that will be valid.
-
-This should really only be used for explicit shaders, because there is no
-way to ask for different implicit lighting modes (vertex, lightmap, etc)
-====================
-*/
-qhandle_t RE_RegisterShaderLightMap(const char* name, const int* lightmap_index, const byte* styles)
-{
-	if (strlen(name) >= MAX_QPATH) {
-#ifdef DEDICATED
-		Com_Printf("Shader name exceeds MAX_QPATH\n");
-#else
-		ri.Printf(PRINT_ALL, "Shader name exceeds MAX_QPATH\n");
-#endif
-		return 0;
-	}
-
-	const shader_t* sh = R_FindShader(name, lightmap_index, styles, qtrue);
-
-	// we want to return 0 if the shader failed to
-	// load for some reason, but R_FindShader should
-	// still keep a name allocated for it, so if
-	// something calls RE_RegisterShader again with
-	// the same name, we don't try looking for it again
-	if (sh->defaultShader) {
-		return 0;
-	}
-
-	return sh->index;
-}
-#endif
-
-/*
-====================
-RE_RegisterShader
-
-This is the exported shader entry point for the rest of the system
-It will always return an index that will be valid.
-
-This should really only be used for explicit shaders, because there is no
-way to ask for different implicit lighting modes (vertex, lightmap, etc)
-====================
-*/
-qhandle_t RE_RegisterShader(const char* name) {
-#ifndef SP_GAME
-	if (strlen(name) >= MAX_QPATH) {
-#ifdef DEDICATED
-		Com_Printf("Shader name exceeds MAX_QPATH\n");
-#else
-		ri.Printf(PRINT_ALL, "Shader name exceeds MAX_QPATH\n");
-#endif
-		return 0;
-	}
-#endif
-	const shader_t* sh = R_FindShader(name, lightmaps2d, stylesDefault, qtrue);
-
-	// we want to return 0 if the shader failed to
-	// load for some reason, but R_FindShader should
-	// still keep a name allocated for it, so if
-	// something calls RE_RegisterShader again with
-	// the same name, we don't try looking for it again
-	if (sh->defaultShader) {
-		return 0;
-	}
-
-	return sh->index;
-}
-
-/*
-====================
-RE_RegisterShaderNoMip
-
-For menu graphics that should never be picmiped
-====================
-*/
-qhandle_t RE_RegisterShaderNoMip(const char* name) {
-#ifndef SP_GAME
-	if (strlen(name) >= MAX_QPATH) {
-#ifdef DEDICATED
-		Com_Printf("Shader name exceeds MAX_QPATH\n");
-#else
-		ri.Printf(PRINT_ALL, "Shader name exceeds MAX_QPATH\n");
-#endif
-		return 0;
-	}
-#endif
-	const shader_t* sh = R_FindShader(name, lightmaps2d, stylesDefault, qfalse);
-
-	// we want to return 0 if the shader failed to
-	// load for some reason, but R_FindShader should
-	// still keep a name allocated for it, so if
-	// something calls RE_RegisterShader again with
-	// the same name, we don't try looking for it again
-	if (sh->defaultShader) {
-		return 0;
-	}
-
-	return sh->index;
-}
-
-#ifndef SP_GAME
-//added for ui -rww
-const char* RE_ShaderNameFromIndex(const int index)
-{
-	assert(index >= 0 && index < tr.numShaders && tr.shaders[index]);
-	return tr.shaders[index]->name;
-}
-#endif
-
-/*
-====================
-R_GetShaderByHandle
-
-When a handle is passed in by another module, this range checks
-it and returns a valid (possibly default) shader_t to be used internally.
-====================
-*/
-shader_t* R_GetShaderByHandle(const qhandle_t hShader) {
-	if (hShader < 0) {
-#ifdef SP_GAME
-		ri.Printf(PRINT_WARNING, "R_GetShaderByHandle: out of range hShader '%d'\n", hShader);
-#elif !defined(DEDICATED)
-		ri.Printf(PRINT_ALL, S_COLOR_YELLOW  "R_GetShaderByHandle: out of range hShader '%d'\n", hShader);
-#else
-		Com_Printf(S_COLOR_YELLOW "R_GetShaderByHandle: out of range hShader '%d'\n", hShader);
-#endif
-		return tr.defaultShader;
-	}
-	if (hShader >= tr.numShaders) {
-#ifdef SP_GAME
-		ri.Printf(PRINT_WARNING, "R_GetShaderByHandle: out of range hShader '%d'\n", hShader);
-#elif !defined(DEDICATED)
-		ri.Printf(PRINT_ALL, S_COLOR_YELLOW  "R_GetShaderByHandle: out of range hShader '%d'\n", hShader);
-#else
-		Com_Printf(S_COLOR_YELLOW "R_GetShaderByHandle: out of range hShader '%d'\n", hShader);
-#endif
-		return tr.defaultShader;
-	}
-	return tr.shaders[hShader];
-}
-
-#ifdef DEDICATED
-/*
-==================
-R_InitShaders
-==================
-*/
-void R_InitShaders(const qboolean server)
-{
-	Com_Printf("Initializing Shaders\n");
-
-	memset(hashTable, 0, sizeof hashTable);
-#else
-/*
-===============
-R_ShaderList_f
-
-Dump information on all valid shaders to the console
-A second parameter will cause it to print in sorted order
-===============
-*/
-void	R_ShaderList_f() {
-	shader_t* shader = nullptr;
-
-	ri.Printf(PRINT_ALL, "-----------------------\n");
-
-	int count = 0;
-	for (int i = 0; i < tr.numShaders; i++) {
-		if (ri.Cmd_Argc() > 1) {
-			shader = tr.sortedShaders[i];
-		}
-		else {
-			shader = tr.shaders[i];
 		}
 
-		ri.Printf(PRINT_ALL, "%i ", shader->numUnfoggedPasses);
-
-		if (shader->lightmapIndex[0] >= 0) {
-			ri.Printf(PRINT_ALL, "L ");
-		}
-		else {
-			ri.Printf(PRINT_ALL, "  ");
-		}
-		if (shader->multitextureEnv == GL_ADD) {
-			ri.Printf(PRINT_ALL, "MT(a) ");
-		}
-		else if (shader->multitextureEnv == GL_MODULATE) {
-			ri.Printf(PRINT_ALL, "MT(m) ");
-		}
-		else if (shader->multitextureEnv == GL_DECAL) {
-			ri.Printf(PRINT_ALL, "MT(d) ");
-		}
-		else {
-			ri.Printf(PRINT_ALL, "      ");
-		}
-		if (shader->explicitlyDefined) {
-			ri.Printf(PRINT_ALL, "E ");
-		}
-		else {
-			ri.Printf(PRINT_ALL, "  ");
-		}
-
-		if (shader->sky)
-		{
-			ri.Printf(PRINT_ALL, "sky ");
-		}
-		else {
-			ri.Printf(PRINT_ALL, "gen ");
-		}
-		if (shader->defaultShader) {
-			ri.Printf(PRINT_ALL, ": %s (DEFAULTED)\n", shader->name);
-		}
-		else {
-			ri.Printf(PRINT_ALL, ": %s\n", shader->name);
-		}
-		count++;
-	}
-	ri.Printf(PRINT_ALL, "%i total shaders\n", count);
-	ri.Printf(PRINT_ALL, "------------------\n");
-}
-
-#ifdef SP_GAME
-#ifdef USE_STL_FOR_SHADER_LOOKUPS
-// setup my STL shortcut list as to where all the shaders are, saves re-parsing every line for every .TGA request.
 //
-static void SetupShaderEntryPtrs()
-{
-	const char* p = s_shaderText;
-
-	ShaderEntryPtrs_Clear();	// extra safe, though done elsewhere already
-
-	if (!p)
-		return;
-
-	// FIXED this nasty little bugger --eez
-	COM_BeginParseSession();
-
-	while (true)
-	{
-		char* token = COM_ParseExt(&p, qtrue);
-		if (token[0] == 0)
-			break;				// EOF
-
-		if (token[0] == '{')	// '}'	// counterbrace for matching
-		{
-			SkipBracedSection(&p);
-		}
-		else
-		{
-			Q_strlwr(token);
-			ShaderEntryPtrs_Insert(token, p);
-			SkipRestOfLine(&p);		// now legally skip over this name and go get the next one
-		}
-	}
-
-	COM_EndParseSession();
-}
-#endif
-#else
-static int COM_CompressShader(char* data_p)
-{
-	char* out = nullptr;
-	qboolean newline = qfalse, whitespace = qfalse;
-
-	char* in = out = data_p;
-	if (in)
-	{
-		int c = 0;
-		while ((c = *in) != 0)
-		{
-			// skip double slash comments
-			if (c == '/' && in[1] == '/')
-			{
-				while (*in && *in != '\n')
-				{
-					in++;
-				}
-			}
-			// skip number sign comments
-			else if (c == '#')
-			{
-				while (*in && *in != '\n')
-				{
-					in++;
-				}
-			}
-			// skip /* */ comments
-			else if (c == '/' && in[1] == '*')
-			{
-				while (*in && (*in != '*' || in[1] != '/'))
-					in++;
-				if (*in)
-					in += 2;
-			}
-			// record when we hit a newline
-			else if (c == '\n' || c == '\r')
-			{
-				newline = qtrue;
-				in++;
-			}
-			// record when we hit whitespace
-			else if (c == ' ' || c == '\t')
-			{
-				whitespace = qtrue;
-				in++;
-				// an actual token
-			}
-			else
-			{
-				// if we have a pending newline, emit it (and it counts as whitespace)
-				if (newline)
-				{
-					*out++ = '\n';
-					newline = qfalse;
-					whitespace = qfalse;
-				} if (whitespace)
-				{
-					*out++ = ' ';
-					whitespace = qfalse;
-				}
-
-				// copy quoted strings unmolested
-				if (c == '"')
-				{
-					*out++ = c;
-					in++;
-					while (true)
-					{
-						c = *in;
-						if (c && c != '"')
-						{
-							*out++ = c;
-							in++;
-						}
-						else
-						{
-							break;
-						}
-					}
-					if (c == '"')
-					{
-						*out++ = c;
-						in++;
-					}
-				}
-				else
-				{
-					*out = c;
-					out++;
-					in++;
-				}
-			}
-		}
-
-		*out = 0;
-	}
-	return out - data_p;
-}
-#endif
-
-/*
-====================
-ScanAndLoadShaderFiles
-
-Finds and loads all .shader files, combining them into
-a single large text block that can be scanned for shader names.
-=====================
-*/
-constexpr auto MAX_SHADER_FILES = 8192;
-
-#ifdef SP_GAME
-// Static so this large array lives in .bss, not on the stack
-static char* s_shaderBuffers[MAX_SHADER_FILES] = { nullptr };
-
-static void ScanAndLoadShaderFiles(void)
-{
-#else
-static void ScanAndLoadShaderFiles()
-{
-#endif
-	PROFILE_ZONE("Load: scan .shader files");
-#ifdef SP_GAME
-	int  numShaderFiles = 0;
-	int  i = 0;
-	long sum = 0;
-#else
-	// These arrays are huge — make them static to avoid 40 KB+ stack usage.
-	static char* buffers[MAX_SHADER_FILES];
-	static int shader_text_hash_table_sizes[MAX_SHADERTEXT_HASH];
-
-	const char* p = nullptr;
-	int numShaderFiles = 0;
-	int i = 0;
-	char* token = nullptr;
-	long sum = 0;
-
-	// Clear static arrays
-	memset(buffers, 0, sizeof(buffers));
-	memset(shader_text_hash_table_sizes, 0, sizeof(shader_text_hash_table_sizes));
-#endif
-
-	/*
-	==========================================================
-		SCAN FOR SHADER FILES
-	==========================================================
-	*/
-	char** shaderFiles = ri.FS_ListFiles("shaders", ".shader", &numShaderFiles);
-
-#ifdef SP_GAME
-	if (shaderFiles == nullptr || numShaderFiles == 0)
-	{
-		// Non-fatal: just warn and bail
-		ri.Printf(PRINT_WARNING, "WARNING: no shader files found\n");
-#else
-	if (!shaderFiles || !numShaderFiles)
-	{
-		ri.Error(ERR_FATAL, "ERROR: no shader files found");
-#endif
-		return;
-	}
-
-	if (numShaderFiles > MAX_SHADER_FILES)
-	{
-		numShaderFiles = MAX_SHADER_FILES;
-#ifdef SP_GAME
-	}
-
-	// Ensure the static buffer array is clean
-	for (i = 0; i < MAX_SHADER_FILES; i++)
-	{
-		s_shaderBuffers[i] = nullptr;
-#endif
-	}
-
-	/*
-	==========================================================
-		LOAD AND STORE SHADER FILES
-	==========================================================
-	*/
-	for (i = 0; i < numShaderFiles; i++)
-	{
-		char filename[MAX_QPATH];
-
-		Com_sprintf(filename, sizeof(filename), "shaders/%s", shaderFiles[i]);
-
-#ifdef SP_GAME
-		const long summand = ri.FS_ReadFile(filename, reinterpret_cast<void**>(&s_shaderBuffers[i]));
-
-		if (s_shaderBuffers[i] == nullptr)
-		{
-#else
-		ri.Printf(PRINT_DEVELOPER, "...loading '%s'\n", filename);
-
-		const long summand = ri.FS_ReadFile(filename, (void**)&buffers[i]);
-
-		if (!buffers[i])
-		{
-#endif
-			ri.Error(ERR_DROP, "Couldn't load %s", filename);
-		}
-
-#ifdef SP_GAME
-		if (s_shaderBuffers[i] != nullptr)
-		{
-			sum += summand;
-		}
-	}
-
-	/*
-	==========================================================
-		BUILD SINGLE LARGE SHADER TEXT BUFFER
-	==========================================================
-	*/
-	s_shaderText = static_cast<char*>(R_Hunk_Alloc(sum + numShaderFiles * 2, qtrue));
-#else
-		// Validate shader structure
-		p = buffers[i];
-		COM_BeginParseSession(filename);
-
-		while (true)
-		{
-			char shader_name[MAX_QPATH];
-			token = COM_ParseExt(&p, qtrue);
-
-			if (!*token)
-				break;
-
-			Q_strncpyz(shader_name, token, sizeof(shader_name));
-			const int shader_line = COM_GetCurrentParseLine();
-
-			if (token[0] == '#')
-			{
-				ri.Printf(PRINT_WARNING,
-					"WARNING: Deprecated shader comment \"%s\" on line %d in file %s. Ignoring line.\n",
-					shader_name, shader_line, filename);
-				SkipRestOfLine(&p);
-				continue;
-			}
-
-			token = COM_ParseExt(&p, qtrue);
-			if (token[0] != '{' || token[1] != '\0')
-			{
-				ri.Printf(PRINT_WARNING,
-					"WARNING: Ignoring shader file %s. Shader \"%s\" on line %d missing opening brace",
-					filename, shader_name, shader_line);
-
-				if (token[0])
-				{
-					ri.Printf(PRINT_WARNING, " (found \"%s\" on line %d)", token, COM_GetCurrentParseLine());
-				}
-
-				ri.Printf(PRINT_WARNING, ".\n");
-				ri.FS_FreeFile(buffers[i]);
-				buffers[i] = nullptr;
-				break;
-			}
-
-			if (!SkipBracedSection(&p, 1))
-			{
-				ri.Printf(PRINT_WARNING,
-					"WARNING: Ignoring shader file %s. Shader \"%s\" on line %d missing closing brace.\n",
-					filename, shader_name, shader_line);
-				ri.FS_FreeFile(buffers[i]);
-				buffers[i] = nullptr;
-				break;
-			}
-		}
-
-		if (buffers[i])
-			sum += summand;
-	}
-
-	// Build single large buffer
-	s_shaderText = static_cast<char*>(ri.Hunk_Alloc(sum + numShaderFiles * 2, h_low));
-#endif
-	s_shaderText[0] = '\0';
-	char* textEnd = s_shaderText;
-
-	// Free in reverse order so temp files are dumped predictably
-	for (i = numShaderFiles - 1; i >= 0; i--)
-	{
-#ifdef SP_GAME
-		if (s_shaderBuffers[i] == nullptr)
-		{
-			continue;
-		}
-
-		strcat(textEnd, s_shaderBuffers[i]);
-#else
-		if (!buffers[i])
-			continue;
-
-		strcat(textEnd, buffers[i]);
-#endif
-		strcat(textEnd, "\n");
-		textEnd += strlen(textEnd);
-
-#ifdef SP_GAME
-		ri.FS_FreeFile(s_shaderBuffers[i]);
-		s_shaderBuffers[i] = nullptr;
-	}
-
-	COM_Compress(s_shaderText);
-#else
-		ri.FS_FreeFile(buffers[i]);
-	}
-
-	COM_CompressShader(s_shaderText);
-#endif
-
-	// Free file list
-	ri.FS_FreeFileList(shaderFiles);
-
-#ifdef SP_GAME
-#ifdef USE_STL_FOR_SHADER_LOOKUPS
-	/*
-	==========================================================
-		OPTIONAL: BUILD STL-BASED LOOKUP STRUCTURES
-	==========================================================
-	*/
-	SetupShaderEntryPtrs();
-#endif
-#else
-	// Build hash table
-	memset(shader_text_hash_table_sizes, 0, sizeof(shader_text_hash_table_sizes));
-	int size = 0;
-
-	p = s_shaderText;
-
-	while (true)
-	{
-		token = COM_ParseExt(&p, qtrue);
-		if (token[0] == 0)
-			break;
-
-		if (token[0] == '#')
-		{
-			SkipRestOfLine(&p);
-			continue;
-		}
-
-		const int hash = generateHashValue(token, MAX_SHADERTEXT_HASH);
-		shader_text_hash_table_sizes[hash]++;
-		size++;
-
-		SkipBracedSection(&p, 0);
-	}
-
-	size += MAX_SHADERTEXT_HASH;
-
-	auto hash_mem = static_cast<char*>(ri.Hunk_Alloc(size * sizeof(char*), h_low));
-
-	for (i = 0; i < MAX_SHADERTEXT_HASH; i++)
-	{
-		shaderTextHashTable[i] = (char**)hash_mem;
-		hash_mem += (static_cast<unsigned long long>(shader_text_hash_table_sizes[i]) + 1) * sizeof(char*);
-	}
-
-	memset(shader_text_hash_table_sizes, 0, sizeof(shader_text_hash_table_sizes));
-
-	p = s_shaderText;
-
-	while (true)
-	{
-		const char* oldp = p;
-		token = COM_ParseExt(&p, qtrue);
-
-		if (token[0] == 0)
-			break;
-
-		if (token[0] == '#')
-		{
-			SkipRestOfLine(&p);
-			continue;
-		}
-
-		const int hash = generateHashValue(token, MAX_SHADERTEXT_HASH);
-		shaderTextHashTable[hash][shader_text_hash_table_sizes[hash]++] = (char*)oldp;
-
-		SkipBracedSection(&p, 0);
-	}
-#endif
-}
-
-/*
-====================
-CreateInternalShaders
-====================
-*/
-#ifdef SP_GAME
-static void CreateInternalShaders() {
-	tr.numShaders = 0;
-	tr.iNumDeniedShaders = 0;
-#else
-static void CreateInternalShaders(void) {
-	tr.numShaders = 0;
-#endif
-
-	// init the default shader
-	memset(&shader, 0, sizeof shader);
-	memset(&stages, 0, sizeof stages);
-
-	Q_strncpyz(shader.name, "<default>", sizeof shader.name);
-
-	memcpy(shader.lightmapIndex, lightmapsNone, sizeof shader.lightmapIndex);
-	memcpy(shader.styles, stylesDefault, sizeof shader.styles);
-	for (int i = 0; i < MAX_SHADER_STAGES; i++) {
-		stages[i].bundle[0].texMods = texMods[i];
-	}
-	stages[0].bundle[0].image = tr.defaultImage;
+// create the default shading commands
+//
+if (shader.lightmapIndex[0] == LIGHTMAP_NONE) {
+	// dynamic colors at vertexes
+	stages[0].bundle[0].image = image;
 #ifdef SP_GAME
 	stages[0].active = true;
 #else
 	stages[0].active = qtrue;
 #endif
+	stages[0].rgbGen = CGEN_LIGHTING_DIFFUSE;
 	stages[0].stateBits = GLS_DEFAULT;
-	tr.defaultShader = FinishShader();
-
-	// shadow shader is just a marker
-	Q_strncpyz(shader.name, "<stencil shadow>", sizeof shader.name);
-	shader.sort = SS_BANNER; //SS_STENCIL_SHADOW;
-	tr.shadowShader = FinishShader();
-
-	// distortion shader is just a marker
-	Q_strncpyz(shader.name, "internal_distortion", sizeof shader.name);
-	shader.sort = SS_BLEND0;
-#ifdef SP_GAME
-	shader.defaultShader = false;
-	tr.distortionShader = FinishShader();
-	shader.defaultShader = true;
-
-	ARB_InitGPUShaders();
 }
-
-static void CreateExternalShaders() {
-#else
-	shader.defaultShader = qfalse;
-	tr.distortionShader = FinishShader();
-	shader.defaultShader = qtrue;
-
-	ARB_InitGPUShaders();
-}
-
-static void CreateExternalShaders(void) {
-#endif
-	tr.projectionShadowShader = R_FindShader("projectionShadow", lightmapsNone, stylesDefault, qtrue);
-	tr.projectionShadowShader->sort = SS_STENCIL_SHADOW;
+else if (shader.lightmapIndex[0] == LIGHTMAP_BY_VERTEX) {
+	// explicit colors at vertexes
+	stages[0].bundle[0].image = image;
 #ifdef SP_GAME
-	tr.sunShader = R_FindShader("sun", lightmapsVertex, stylesDefault, qtrue);
+	stages[0].active = true;
 #else
-	tr.sunShader = R_FindShader("sun", lightmapsNone, stylesDefault, qtrue);
+	stages[0].active = qtrue;
+#endif
+	stages[0].rgbGen = CGEN_EXACT_VERTEX;
+	stages[0].alphaGen = AGEN_SKIP;
+	stages[0].stateBits = GLS_DEFAULT;
+}
+else if (shader.lightmapIndex[0] == LIGHTMAP_2D) {
+	// GUI elements
+	stages[0].bundle[0].image = image;
+#ifdef SP_GAME
+	stages[0].active = true;
+#else
+	stages[0].active = qtrue;
+#endif
+	stages[0].rgbGen = CGEN_VERTEX;
+	stages[0].alphaGen = AGEN_VERTEX;
+	stages[0].stateBits = GLS_DEPTHTEST_DISABLE |
+		GLS_SRCBLEND_SRC_ALPHA |
+		GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA;
+}
+else if (shader.lightmapIndex[0] == LIGHTMAP_WHITEIMAGE) {
+	// fullbright level
+	stages[0].bundle[0].image = tr.whiteImage;
+#ifdef SP_GAME
+	stages[0].active = true;
+#else
+	stages[0].active = qtrue;
+#endif
+	stages[0].rgbGen = CGEN_IDENTITY_LIGHTING;
+	stages[0].stateBits = GLS_DEFAULT;
+
+	stages[1].bundle[0].image = image;
+#ifdef SP_GAME
+	stages[1].active = true;
+#else
+	stages[1].active = qtrue;
+#endif
+	stages[1].rgbGen = CGEN_IDENTITY;
+	stages[1].stateBits |= GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_ZERO;
+}
+else {
+	// two pass lightmap
+	stages[0].bundle[0].image = tr.lightmaps[shader.lightmapIndex[0]];
+#ifdef SP_GAME
+	stages[0].bundle[0].isLightmap = true;
+	stages[0].active = true;
+#else
+	stages[0].bundle[0].isLightmap = qtrue;
+	stages[0].active = qtrue;
+#endif
+	stages[0].rgbGen = CGEN_IDENTITY;			// lightmaps are scaled on creation
+	// for identitylight
+	// light map 0 should always be style 0, which means
+	// that this will always be on
+	stages[0].stateBits = GLS_DEFAULT;
+
+	stages[1].bundle[0].image = image;
+#ifdef SP_GAME
+	stages[1].active = true;
+#else
+	stages[1].active = qtrue;
+#endif
+	stages[1].rgbGen = CGEN_IDENTITY;
+	stages[1].stateBits |= GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_ZERO;
+}
 #endif
 
-	// saber slice: the glowing inside of a cut model (shaders/saberslice.shader); missing shaders = no inside drawn
-	for (int i = 0; i < 4; i++)
-	{
-		char name[MAX_QPATH];
-		Com_sprintf(name, sizeof(name), "gfx/effects/saberslice_inside%i", i + 1);
-		tr.saberSliceInsideShader[i] = R_FindShader(name, lightmapsNone, stylesDefault, qtrue);
-		if (tr.saberSliceInsideShader[i] && tr.saberSliceInsideShader[i]->defaultShader)
-			tr.saberSliceInsideShader[i] = nullptr;
-		Com_sprintf(name, sizeof(name), "gfx/effects/saberslice_metal%i", i + 1);
-		tr.saberSliceMetalShader[i] = R_FindShader(name, lightmapsNone, stylesDefault, qtrue);
-		if (tr.saberSliceMetalShader[i] && tr.saberSliceMetalShader[i]->defaultShader)
-			tr.saberSliceMetalShader[i] = nullptr;
+return FinishShader();
 	}
-	// SJE: the cgame's cut cap shader (vertex coloured, glows) draws the seam band along the cut edge
-	tr.saberSliceSeamShader = R_FindShader("gfx/effects/saberslice_cap", lightmapsNone, stylesDefault, qtrue);
-	if (tr.saberSliceSeamShader && tr.saberSliceSeamShader->defaultShader)
-		tr.saberSliceSeamShader = nullptr;
-}
 
-/*
-==================
-R_InitShaders
-==================
-*/
-#ifdef SP_GAME
-void R_InitShaders() {
-
-	memset(sh_hashTable, 0, sizeof sh_hashTable);
-#else
-void R_InitShaders(const qboolean server)
-{
-	ri.Printf(PRINT_ALL, "Initializing Shaders\n");
-
-	memset(hashTable, 0, sizeof hashTable);
-
-	if (!server)
-	{
-#endif
-	/*
-	Ghoul2 Insert Start
-	*/
-	/*
-	Ghoul2 Insert End
-	*/
-
-	CreateInternalShaders();
-
-	ScanAndLoadShaderFiles();
-
-	CreateExternalShaders();
 #ifndef SP_GAME
+	shader_t* R_FindServerShader(const char* name, const int* lightmapIndexes, const byte * styles)
+	{
+		char		stripped_name[MAX_QPATH];
+
+		if (name[0] == 0) {
+			return tr.defaultShader;
+		}
+
+		COM_StripExtension(name, stripped_name, sizeof stripped_name);
+
+		const int hash = generateHashValue(stripped_name, FILE_HASH_SIZE);
+
+		//
+		// see if the shader is already loaded
+		//
+		for (shader_t* sh = hashTable[hash]; sh; sh = sh->next) {
+			// NOTE: if there was no shader or image available with the name strippedName
+			// then a default shader is created with lightmapIndex == LIGHTMAP_NONE, so we
+			// have to check all default shaders otherwise for every call to R_FindShader
+			// with that same strippedName a new default shader is created.
+			if (IsShader(sh, stripped_name, lightmapIndexes, styles))
+			{
+				return sh;
+			}
+		}
+
+		// clear the global shader
+		ClearGlobalShader();
+		Q_strncpyz(shader.name, stripped_name, sizeof shader.name);
+		memcpy(shader.lightmapIndex, lightmapIndexes, sizeof shader.lightmapIndex);
+		memcpy(shader.styles, styles, sizeof shader.styles);
+
+		shader.defaultShader = true;
+		return FinishShader();
+	}
+
+	/*
+	====================
+	RE_RegisterShader
+
+	This is the exported shader entry point for the rest of the system
+	It will always return an index that will be valid.
+
+	This should really only be used for explicit shaders, because there is no
+	way to ask for different implicit lighting modes (vertex, lightmap, etc)
+	====================
+	*/
+	qhandle_t RE_RegisterShaderLightMap(const char* name, const int* lightmap_index, const byte * styles)
+	{
+		if (strlen(name) >= MAX_QPATH) {
+#ifdef DEDICATED
+			Com_Printf("Shader name exceeds MAX_QPATH\n");
+#else
+			ri.Printf(PRINT_ALL, "Shader name exceeds MAX_QPATH\n");
+#endif
+			return 0;
+		}
+
+		const shader_t* sh = R_FindShader(name, lightmap_index, styles, qtrue);
+
+		// we want to return 0 if the shader failed to
+		// load for some reason, but R_FindShader should
+		// still keep a name allocated for it, so if
+		// something calls RE_RegisterShader again with
+		// the same name, we don't try looking for it again
+		if (sh->defaultShader) {
+			return 0;
+		}
+
+		return sh->index;
 	}
 #endif
+
+	/*
+	====================
+	RE_RegisterShader
+
+	This is the exported shader entry point for the rest of the system
+	It will always return an index that will be valid.
+
+	This should really only be used for explicit shaders, because there is no
+	way to ask for different implicit lighting modes (vertex, lightmap, etc)
+	====================
+	*/
+	qhandle_t RE_RegisterShader(const char* name) {
+#ifndef SP_GAME
+		if (strlen(name) >= MAX_QPATH) {
+#ifdef DEDICATED
+			Com_Printf("Shader name exceeds MAX_QPATH\n");
+#else
+			ri.Printf(PRINT_ALL, "Shader name exceeds MAX_QPATH\n");
 #endif
-}
+			return 0;
+		}
+#endif
+		const shader_t* sh = R_FindShader(name, lightmaps2d, stylesDefault, qtrue);
+
+		// we want to return 0 if the shader failed to
+		// load for some reason, but R_FindShader should
+		// still keep a name allocated for it, so if
+		// something calls RE_RegisterShader again with
+		// the same name, we don't try looking for it again
+		if (sh->defaultShader) {
+			return 0;
+		}
+
+		return sh->index;
+	}
+
+	/*
+	====================
+	RE_RegisterShaderNoMip
+
+	For menu graphics that should never be picmiped
+	====================
+	*/
+	qhandle_t RE_RegisterShaderNoMip(const char* name) {
+#ifndef SP_GAME
+		if (strlen(name) >= MAX_QPATH) {
+#ifdef DEDICATED
+			Com_Printf("Shader name exceeds MAX_QPATH\n");
+#else
+			ri.Printf(PRINT_ALL, "Shader name exceeds MAX_QPATH\n");
+#endif
+			return 0;
+		}
+#endif
+		const shader_t* sh = R_FindShader(name, lightmaps2d, stylesDefault, qfalse);
+
+		// we want to return 0 if the shader failed to
+		// load for some reason, but R_FindShader should
+		// still keep a name allocated for it, so if
+		// something calls RE_RegisterShader again with
+		// the same name, we don't try looking for it again
+		if (sh->defaultShader) {
+			return 0;
+		}
+
+		return sh->index;
+	}
+
+#ifndef SP_GAME
+	//added for ui -rww
+	const char* RE_ShaderNameFromIndex(const int index)
+	{
+		assert(index >= 0 && index < tr.numShaders && tr.shaders[index]);
+		return tr.shaders[index]->name;
+	}
+#endif
+
+	/*
+	====================
+	R_GetShaderByHandle
+
+	When a handle is passed in by another module, this range checks
+	it and returns a valid (possibly default) shader_t to be used internally.
+	====================
+	*/
+	shader_t* R_GetShaderByHandle(const qhandle_t hShader) {
+		if (hShader < 0) {
+#ifdef SP_GAME
+			ri.Printf(PRINT_WARNING, "R_GetShaderByHandle: out of range hShader '%d'\n", hShader);
+#elif !defined(DEDICATED)
+			ri.Printf(PRINT_ALL, S_COLOR_YELLOW  "R_GetShaderByHandle: out of range hShader '%d'\n", hShader);
+#else
+			Com_Printf(S_COLOR_YELLOW "R_GetShaderByHandle: out of range hShader '%d'\n", hShader);
+#endif
+			return tr.defaultShader;
+		}
+		if (hShader >= tr.numShaders) {
+#ifdef SP_GAME
+			ri.Printf(PRINT_WARNING, "R_GetShaderByHandle: out of range hShader '%d'\n", hShader);
+#elif !defined(DEDICATED)
+			ri.Printf(PRINT_ALL, S_COLOR_YELLOW  "R_GetShaderByHandle: out of range hShader '%d'\n", hShader);
+#else
+			Com_Printf(S_COLOR_YELLOW "R_GetShaderByHandle: out of range hShader '%d'\n", hShader);
+#endif
+			return tr.defaultShader;
+		}
+		return tr.shaders[hShader];
+	}
+
+#ifdef DEDICATED
+	/*
+	==================
+	R_InitShaders
+	==================
+	*/
+	void R_InitShaders(const qboolean server)
+	{
+		Com_Printf("Initializing Shaders\n");
+
+		memset(hashTable, 0, sizeof hashTable);
+#else
+	/*
+	===============
+	R_ShaderList_f
+
+	Dump information on all valid shaders to the console
+	A second parameter will cause it to print in sorted order
+	===============
+	*/
+	void	R_ShaderList_f() {
+		shader_t* shader = nullptr;
+
+		ri.Printf(PRINT_ALL, "-----------------------\n");
+
+		int count = 0;
+		for (int i = 0; i < tr.numShaders; i++) {
+			if (ri.Cmd_Argc() > 1) {
+				shader = tr.sortedShaders[i];
+			}
+			else {
+				shader = tr.shaders[i];
+			}
+
+			ri.Printf(PRINT_ALL, "%i ", shader->numUnfoggedPasses);
+
+			if (shader->lightmapIndex[0] >= 0) {
+				ri.Printf(PRINT_ALL, "L ");
+			}
+			else {
+				ri.Printf(PRINT_ALL, "  ");
+			}
+			if (shader->multitextureEnv == GL_ADD) {
+				ri.Printf(PRINT_ALL, "MT(a) ");
+			}
+			else if (shader->multitextureEnv == GL_MODULATE) {
+				ri.Printf(PRINT_ALL, "MT(m) ");
+			}
+			else if (shader->multitextureEnv == GL_DECAL) {
+				ri.Printf(PRINT_ALL, "MT(d) ");
+			}
+			else {
+				ri.Printf(PRINT_ALL, "      ");
+			}
+			if (shader->explicitlyDefined) {
+				ri.Printf(PRINT_ALL, "E ");
+			}
+			else {
+				ri.Printf(PRINT_ALL, "  ");
+			}
+
+			if (shader->sky)
+			{
+				ri.Printf(PRINT_ALL, "sky ");
+			}
+			else {
+				ri.Printf(PRINT_ALL, "gen ");
+			}
+			if (shader->defaultShader) {
+				ri.Printf(PRINT_ALL, ": %s (DEFAULTED)\n", shader->name);
+			}
+			else {
+				ri.Printf(PRINT_ALL, ": %s\n", shader->name);
+			}
+			count++;
+		}
+		ri.Printf(PRINT_ALL, "%i total shaders\n", count);
+		ri.Printf(PRINT_ALL, "------------------\n");
+	}
+
+#ifdef SP_GAME
+#ifdef USE_STL_FOR_SHADER_LOOKUPS
+	// setup my STL shortcut list as to where all the shaders are, saves re-parsing every line for every .TGA request.
+	//
+	static void SetupShaderEntryPtrs()
+	{
+		const char* p = s_shaderText;
+
+		ShaderEntryPtrs_Clear();	// extra safe, though done elsewhere already
+
+		if (!p)
+			return;
+
+		// FIXED this nasty little bugger --eez
+		COM_BeginParseSession();
+
+		while (true)
+		{
+			char* token = COM_ParseExt(&p, qtrue);
+			if (token[0] == 0)
+				break;				// EOF
+
+			if (token[0] == '{')	// '}'	// counterbrace for matching
+			{
+				SkipBracedSection(&p);
+			}
+			else
+			{
+				Q_strlwr(token);
+				ShaderEntryPtrs_Insert(token, p);
+				SkipRestOfLine(&p);		// now legally skip over this name and go get the next one
+			}
+		}
+
+		COM_EndParseSession();
+	}
+#endif
+#else
+	static int COM_CompressShader(char* data_p)
+	{
+		char* out = nullptr;
+		qboolean newline = qfalse, whitespace = qfalse;
+
+		char* in = out = data_p;
+		if (in)
+		{
+			int c = 0;
+			while ((c = *in) != 0)
+			{
+				// skip double slash comments
+				if (c == '/' && in[1] == '/')
+				{
+					while (*in && *in != '\n')
+					{
+						in++;
+					}
+				}
+				// skip number sign comments
+				else if (c == '#')
+				{
+					while (*in && *in != '\n')
+					{
+						in++;
+					}
+				}
+				// skip /* */ comments
+				else if (c == '/' && in[1] == '*')
+				{
+					while (*in && (*in != '*' || in[1] != '/'))
+						in++;
+					if (*in)
+						in += 2;
+				}
+				// record when we hit a newline
+				else if (c == '\n' || c == '\r')
+				{
+					newline = qtrue;
+					in++;
+				}
+				// record when we hit whitespace
+				else if (c == ' ' || c == '\t')
+				{
+					whitespace = qtrue;
+					in++;
+					// an actual token
+				}
+				else
+				{
+					// if we have a pending newline, emit it (and it counts as whitespace)
+					if (newline)
+					{
+						*out++ = '\n';
+						newline = qfalse;
+						whitespace = qfalse;
+					} if (whitespace)
+					{
+						*out++ = ' ';
+						whitespace = qfalse;
+					}
+
+					// copy quoted strings unmolested
+					if (c == '"')
+					{
+						*out++ = c;
+						in++;
+						while (true)
+						{
+							c = *in;
+							if (c && c != '"')
+							{
+								*out++ = c;
+								in++;
+							}
+							else
+							{
+								break;
+							}
+						}
+						if (c == '"')
+						{
+							*out++ = c;
+							in++;
+						}
+					}
+					else
+					{
+						*out = c;
+						out++;
+						in++;
+					}
+				}
+			}
+
+			*out = 0;
+		}
+		return out - data_p;
+	}
+#endif
+
+	/*
+	====================
+	ScanAndLoadShaderFiles
+
+	Finds and loads all .shader files, combining them into
+	a single large text block that can be scanned for shader names.
+	=====================
+	*/
+	constexpr auto MAX_SHADER_FILES = 8192;
+
+#ifdef SP_GAME
+	// Static so this large array lives in .bss, not on the stack
+	static char* s_shaderBuffers[MAX_SHADER_FILES] = { nullptr };
+
+	static void ScanAndLoadShaderFiles(void)
+	{
+#else
+	static void ScanAndLoadShaderFiles()
+	{
+#endif
+		PROFILE_ZONE("Load: scan .shader files");
+#ifdef SP_GAME
+		int  numShaderFiles = 0;
+		int  i = 0;
+		long sum = 0;
+#else
+		// These arrays are huge — make them static to avoid 40 KB+ stack usage.
+		static char* buffers[MAX_SHADER_FILES];
+		static int shader_text_hash_table_sizes[MAX_SHADERTEXT_HASH];
+
+		const char* p = nullptr;
+		int numShaderFiles = 0;
+		int i = 0;
+		char* token = nullptr;
+		long sum = 0;
+
+		// Clear static arrays
+		memset(buffers, 0, sizeof(buffers));
+		memset(shader_text_hash_table_sizes, 0, sizeof(shader_text_hash_table_sizes));
+#endif
+
+		/*
+		==========================================================
+			SCAN FOR SHADER FILES
+		==========================================================
+		*/
+		char** shaderFiles = ri.FS_ListFiles("shaders", ".shader", &numShaderFiles);
+
+#ifdef SP_GAME
+		if (shaderFiles == nullptr || numShaderFiles == 0)
+		{
+			// Non-fatal: just warn and bail
+			ri.Printf(PRINT_WARNING, "WARNING: no shader files found\n");
+#else
+		if (!shaderFiles || !numShaderFiles)
+		{
+			ri.Error(ERR_FATAL, "ERROR: no shader files found");
+#endif
+			return;
+		}
+
+		if (numShaderFiles > MAX_SHADER_FILES)
+		{
+			numShaderFiles = MAX_SHADER_FILES;
+#ifdef SP_GAME
+		}
+
+		// Ensure the static buffer array is clean
+		for (i = 0; i < MAX_SHADER_FILES; i++)
+		{
+			s_shaderBuffers[i] = nullptr;
+#endif
+		}
+
+		/*
+		==========================================================
+			LOAD AND STORE SHADER FILES
+		==========================================================
+		*/
+		for (i = 0; i < numShaderFiles; i++)
+		{
+			char filename[MAX_QPATH];
+
+			Com_sprintf(filename, sizeof(filename), "shaders/%s", shaderFiles[i]);
+
+#ifdef SP_GAME
+			const long summand = ri.FS_ReadFile(filename, reinterpret_cast<void**>(&s_shaderBuffers[i]));
+
+			if (s_shaderBuffers[i] == nullptr)
+			{
+#else
+			ri.Printf(PRINT_DEVELOPER, "...loading '%s'\n", filename);
+
+			const long summand = ri.FS_ReadFile(filename, (void**)&buffers[i]);
+
+			if (!buffers[i])
+			{
+#endif
+				ri.Error(ERR_DROP, "Couldn't load %s", filename);
+			}
+
+#ifdef SP_GAME
+			if (s_shaderBuffers[i] != nullptr)
+			{
+				sum += summand;
+			}
+			}
+
+		/*
+		==========================================================
+			BUILD SINGLE LARGE SHADER TEXT BUFFER
+		==========================================================
+		*/
+		s_shaderText = static_cast<char*>(R_Hunk_Alloc(sum + numShaderFiles * 2, qtrue));
+#else
+			// Validate shader structure
+			p = buffers[i];
+			COM_BeginParseSession(filename);
+
+			while (true)
+			{
+				char shader_name[MAX_QPATH];
+				token = COM_ParseExt(&p, qtrue);
+
+				if (!*token)
+					break;
+
+				Q_strncpyz(shader_name, token, sizeof(shader_name));
+				const int shader_line = COM_GetCurrentParseLine();
+
+				if (token[0] == '#')
+				{
+					ri.Printf(PRINT_WARNING,
+						"WARNING: Deprecated shader comment \"%s\" on line %d in file %s. Ignoring line.\n",
+						shader_name, shader_line, filename);
+					SkipRestOfLine(&p);
+					continue;
+				}
+
+				token = COM_ParseExt(&p, qtrue);
+				if (token[0] != '{' || token[1] != '\0')
+				{
+					ri.Printf(PRINT_WARNING,
+						"WARNING: Ignoring shader file %s. Shader \"%s\" on line %d missing opening brace",
+						filename, shader_name, shader_line);
+
+					if (token[0])
+					{
+						ri.Printf(PRINT_WARNING, " (found \"%s\" on line %d)", token, COM_GetCurrentParseLine());
+					}
+
+					ri.Printf(PRINT_WARNING, ".\n");
+					ri.FS_FreeFile(buffers[i]);
+					buffers[i] = nullptr;
+					break;
+				}
+
+				if (!SkipBracedSection(&p, 1))
+				{
+					ri.Printf(PRINT_WARNING,
+						"WARNING: Ignoring shader file %s. Shader \"%s\" on line %d missing closing brace.\n",
+						filename, shader_name, shader_line);
+					ri.FS_FreeFile(buffers[i]);
+					buffers[i] = nullptr;
+					break;
+				}
+			}
+
+			if (buffers[i])
+				sum += summand;
+		}
+
+		// Build single large buffer
+		s_shaderText = static_cast<char*>(ri.Hunk_Alloc(sum + numShaderFiles * 2, h_low));
+#endif
+		s_shaderText[0] = '\0';
+		char* textEnd = s_shaderText;
+
+		// Free in reverse order so temp files are dumped predictably
+		for (i = numShaderFiles - 1; i >= 0; i--)
+		{
+#ifdef SP_GAME
+			if (s_shaderBuffers[i] == nullptr)
+			{
+				continue;
+			}
+
+			strcat(textEnd, s_shaderBuffers[i]);
+#else
+			if (!buffers[i])
+				continue;
+
+			strcat(textEnd, buffers[i]);
+#endif
+			strcat(textEnd, "\n");
+			textEnd += strlen(textEnd);
+
+#ifdef SP_GAME
+			ri.FS_FreeFile(s_shaderBuffers[i]);
+			s_shaderBuffers[i] = nullptr;
+		}
+
+		COM_Compress(s_shaderText);
+#else
+			ri.FS_FreeFile(buffers[i]);
+		}
+
+		COM_CompressShader(s_shaderText);
+#endif
+
+		// Free file list
+		ri.FS_FreeFileList(shaderFiles);
+
+#ifdef SP_GAME
+#ifdef USE_STL_FOR_SHADER_LOOKUPS
+		/*
+		==========================================================
+			OPTIONAL: BUILD STL-BASED LOOKUP STRUCTURES
+		==========================================================
+		*/
+		SetupShaderEntryPtrs();
+#endif
+#else
+		// Build hash table
+		memset(shader_text_hash_table_sizes, 0, sizeof(shader_text_hash_table_sizes));
+		int size = 0;
+
+		p = s_shaderText;
+
+		while (true)
+		{
+			token = COM_ParseExt(&p, qtrue);
+			if (token[0] == 0)
+				break;
+
+			if (token[0] == '#')
+			{
+				SkipRestOfLine(&p);
+				continue;
+			}
+
+			const int hash = generateHashValue(token, MAX_SHADERTEXT_HASH);
+			shader_text_hash_table_sizes[hash]++;
+			size++;
+
+			SkipBracedSection(&p, 0);
+		}
+
+		size += MAX_SHADERTEXT_HASH;
+
+		auto hash_mem = static_cast<char*>(ri.Hunk_Alloc(size * sizeof(char*), h_low));
+
+		for (i = 0; i < MAX_SHADERTEXT_HASH; i++)
+		{
+			shaderTextHashTable[i] = (char**)hash_mem;
+			hash_mem += (static_cast<unsigned long long>(shader_text_hash_table_sizes[i]) + 1) * sizeof(char*);
+		}
+
+		memset(shader_text_hash_table_sizes, 0, sizeof(shader_text_hash_table_sizes));
+
+		p = s_shaderText;
+
+		while (true)
+		{
+			const char* oldp = p;
+			token = COM_ParseExt(&p, qtrue);
+
+			if (token[0] == 0)
+				break;
+
+			if (token[0] == '#')
+			{
+				SkipRestOfLine(&p);
+				continue;
+			}
+
+			const int hash = generateHashValue(token, MAX_SHADERTEXT_HASH);
+			shaderTextHashTable[hash][shader_text_hash_table_sizes[hash]++] = (char*)oldp;
+
+			SkipBracedSection(&p, 0);
+		}
+#endif
+	}
+
+	/*
+	====================
+	CreateInternalShaders
+	====================
+	*/
+#ifdef SP_GAME
+	static void CreateInternalShaders() {
+		tr.numShaders = 0;
+		tr.iNumDeniedShaders = 0;
+#else
+	static void CreateInternalShaders(void) {
+		tr.numShaders = 0;
+#endif
+
+		// init the default shader
+		memset(&shader, 0, sizeof shader);
+		memset(&stages, 0, sizeof stages);
+
+		Q_strncpyz(shader.name, "<default>", sizeof shader.name);
+
+		memcpy(shader.lightmapIndex, lightmapsNone, sizeof shader.lightmapIndex);
+		memcpy(shader.styles, stylesDefault, sizeof shader.styles);
+		for (int i = 0; i < MAX_SHADER_STAGES; i++) {
+			stages[i].bundle[0].texMods = texMods[i];
+		}
+		stages[0].bundle[0].image = tr.defaultImage;
+#ifdef SP_GAME
+		stages[0].active = true;
+#else
+		stages[0].active = qtrue;
+#endif
+		stages[0].stateBits = GLS_DEFAULT;
+		tr.defaultShader = FinishShader();
+
+		// shadow shader is just a marker
+		Q_strncpyz(shader.name, "<stencil shadow>", sizeof shader.name);
+		shader.sort = SS_BANNER; //SS_STENCIL_SHADOW;
+		tr.shadowShader = FinishShader();
+
+		// distortion shader is just a marker
+		Q_strncpyz(shader.name, "internal_distortion", sizeof shader.name);
+		shader.sort = SS_BLEND0;
+#ifdef SP_GAME
+		shader.defaultShader = false;
+		tr.distortionShader = FinishShader();
+		shader.defaultShader = true;
+
+		ARB_InitGPUShaders();
+	}
+
+	static void CreateExternalShaders() {
+#else
+		shader.defaultShader = qfalse;
+		tr.distortionShader = FinishShader();
+		shader.defaultShader = qtrue;
+
+		ARB_InitGPUShaders();
+	}
+
+	static void CreateExternalShaders(void) {
+#endif
+		tr.projectionShadowShader = R_FindShader("projectionShadow", lightmapsNone, stylesDefault, qtrue);
+		tr.projectionShadowShader->sort = SS_STENCIL_SHADOW;
+#ifdef SP_GAME
+		tr.sunShader = R_FindShader("sun", lightmapsVertex, stylesDefault, qtrue);
+#else
+		tr.sunShader = R_FindShader("sun", lightmapsNone, stylesDefault, qtrue);
+#endif
+
+		// saber slice: the glowing inside of a cut model (shaders/saberslice.shader); missing shaders = no inside drawn
+		for (int i = 0; i < 4; i++)
+		{
+			char name[MAX_QPATH];
+			Com_sprintf(name, sizeof(name), "gfx/effects/saberslice_inside%i", i + 1);
+			tr.saberSliceInsideShader[i] = R_FindShader(name, lightmapsNone, stylesDefault, qtrue);
+			if (tr.saberSliceInsideShader[i] && tr.saberSliceInsideShader[i]->defaultShader)
+				tr.saberSliceInsideShader[i] = nullptr;
+			Com_sprintf(name, sizeof(name), "gfx/effects/saberslice_metal%i", i + 1);
+			tr.saberSliceMetalShader[i] = R_FindShader(name, lightmapsNone, stylesDefault, qtrue);
+			if (tr.saberSliceMetalShader[i] && tr.saberSliceMetalShader[i]->defaultShader)
+				tr.saberSliceMetalShader[i] = nullptr;
+		}
+		// SJE: the cgame's cut cap shader (vertex coloured, glows) draws the seam band along the cut edge
+		tr.saberSliceSeamShader = R_FindShader("gfx/effects/saberslice_cap", lightmapsNone, stylesDefault, qtrue);
+		if (tr.saberSliceSeamShader && tr.saberSliceSeamShader->defaultShader)
+			tr.saberSliceSeamShader = nullptr;
+	}
+
+	/*
+	==================
+	R_InitShaders
+	==================
+	*/
+#ifdef SP_GAME
+	void R_InitShaders() {
+		memset(sh_hashTable, 0, sizeof sh_hashTable);
+#else
+	void R_InitShaders(const qboolean server)
+	{
+		ri.Printf(PRINT_ALL, "Initializing Shaders\n");
+
+		memset(hashTable, 0, sizeof hashTable);
+
+		if (!server)
+		{
+#endif
+			/*
+			Ghoul2 Insert Start
+			*/
+			/*
+			Ghoul2 Insert End
+			*/
+
+			CreateInternalShaders();
+
+			ScanAndLoadShaderFiles();
+
+			CreateExternalShaders();
+#ifndef SP_GAME
+		}
+#endif
+#endif
+	}

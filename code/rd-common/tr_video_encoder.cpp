@@ -168,24 +168,31 @@ namespace
 		}
 	}
 
-	// the finished frames at the front, in order (all: waits for every queued frame); called with s_lock held
-	void R_VideoEncoderWriteDone(std::unique_lock<std::mutex>& lock, void (*write)(const byte*, int), const bool all)
+	// the finished frames at the front, in order (all: waits for every queued frame). Takes s_lock itself, call it without;
+	// the lock is not held while a frame is written
+	void R_VideoEncoderWriteDone(void (*write)(const byte*, int), const bool all)
 	{
-		while (!s_jobs.empty())
+		for (;;)
 		{
-			if (!s_jobs.front()->done)
+			std::unique_ptr<videoJob_t> job;
 			{
-				if (!all)
+				std::unique_lock<std::mutex> lock(s_lock);
+				if (s_jobs.empty())
 				{
 					return;
 				}
-				s_done.wait(lock, [] { return s_jobs.front()->done; });
+				if (!s_jobs.front()->done)
+				{
+					if (!all)
+					{
+						return;
+					}
+					s_done.wait(lock, [] { return s_jobs.front()->done; });
+				}
+				job = std::move(s_jobs.front());
+				s_jobs.pop_front();
 			}
-			std::unique_ptr<videoJob_t> job = std::move(s_jobs.front());
-			s_jobs.pop_front();
-			lock.unlock();
 			write(job->out.data(), static_cast<int>(job->outSize));
-			lock.lock();
 		}
 	}
 }
@@ -223,27 +230,29 @@ void R_VideoEncoderSubmit(const int width, const int height, const int padding, 
 	s_next->padding = padding;
 	s_next->quality = quality;
 	s_next->motionJpeg = motionJpeg;
+	for (;;)
 	{
-		std::unique_lock<std::mutex> lock(s_lock);
-		// too far behind (a slow disk, 4K): wait for the oldest instead of using ever more memory
-		while (s_jobs.size() >= VIDEO_MAX_QUEUED)
 		{
+			std::unique_lock<std::mutex> lock(s_lock);
+			if (s_jobs.size() < VIDEO_MAX_QUEUED)
+			{
+				s_jobs.push_back(std::move(s_next));
+				break;
+			}
+			// too far behind (a slow disk, 4K): wait for the oldest instead of using ever more memory
 			s_done.wait(lock, [] { return s_jobs.front()->done; });
-			R_VideoEncoderWriteDone(lock, write, false);
 		}
-		s_jobs.push_back(std::move(s_next));
+		R_VideoEncoderWriteDone(write, false);
 	}
 	s_work.notify_one();
 
-	std::unique_lock<std::mutex> lock(s_lock);
-	R_VideoEncoderWriteDone(lock, write, false);
+	R_VideoEncoderWriteDone(write, false);
 }
 
 // writes the finished frames (all: every queued frame, waiting for them - before the AVI file is closed)
 void R_VideoEncoderFlush(void (*write)(const byte*, int), const qboolean all)
 {
-	std::unique_lock<std::mutex> lock(s_lock);
-	R_VideoEncoderWriteDone(lock, write, all ? true : false);
+	R_VideoEncoderWriteDone(write, all ? true : false);
 }
 
 // stops the workers (renderer shutdown); frames not flushed are dropped

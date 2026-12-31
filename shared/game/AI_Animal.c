@@ -211,7 +211,7 @@ static gentity_t* NPC_AnimalUpdateLeader(void)
 		}
 
 		SHR_NPC->client->leader = closest_leader;
-	}
+		}
 
 	// If I have a leader, validate it
 	if (SHR_NPC->client->leader)
@@ -238,7 +238,7 @@ static gentity_t* NPC_AnimalUpdateLeader(void)
 		{
 			SHR_NPC->client->leader = NULL;
 		}
-	}
+		}
 	else
 	{
 #ifdef SP_GAME
@@ -257,10 +257,10 @@ static gentity_t* NPC_AnimalUpdateLeader(void)
 			mPacks[mNumPacks++] = NPCS.NPC;
 #endif
 		}
-	}
+		}
 
 	return SHR_NPC->client->leader;
-}
+	}
 
 /*
 -------------------------
@@ -475,7 +475,7 @@ void NPC_BSAnimal_Default(void)
 				}
 				STEER_Separation(NPCS.NPC, 4.0f);
 				STEER_AvoidCollisions(NPCS.NPC, leader);
-			}
+				}
 
 			// Leader AI - Basically Wander
 			//------------------------------
@@ -571,24 +571,24 @@ void NPC_BSAnimal_Default(void)
 					}
 				}
 			}
-		}
-	}
-	STEER::DeActivate(NPC, &ucmd);
-#else
-							STEER_Wander(NPCS.NPC);
-							STEER_AvoidCollisions(NPCS.NPC, NULL);
-						}
-						else
-						{
-							STEER_Stop(NPCS.NPC);
-						}
-					}
-				}
 			}
 		}
+	STEER::DeActivate(NPC, &ucmd);
+#else
+								STEER_Wander(NPCS.NPC);
+								STEER_AvoidCollisions(NPCS.NPC, NULL);
 	}
-	STEER_DeActivate(NPCS.NPC, &NPCS.ucmd);
+							else
+							{
+								STEER_Stop(NPCS.NPC);
+							}
+		}
+	}
+}
+	}
+	}
+		STEER_DeActivate(NPCS.NPC, &NPCS.ucmd);
 #endif
 
-	NPC_UpdateAngles(qtrue, qtrue);
-}
+		NPC_UpdateAngles(qtrue, qtrue);
+		}

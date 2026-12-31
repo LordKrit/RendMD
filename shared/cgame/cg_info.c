@@ -1047,8 +1047,7 @@ char SCREENSHOT_CURRENT[64] = { 0 };
 			{
 				CG_DrawSmallProportionalString(400, 2, CG_GetStringEdString("MD_MENU_MP", "REND2TIP"), UI_CENTER | UI_SMALLFONT | UI_DROPSHADOW, colorWhite);
 			}
-		}
-
+}
 	}
 }
 #endif

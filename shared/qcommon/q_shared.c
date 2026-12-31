@@ -238,7 +238,7 @@ string will be returned if the next token is
 a newline.
 ==============
 */
-const char* SkipWhitespace(const char* data, qboolean* hasNewLines)
+const char* SkipWhitespace(const char* data, qboolean * hasNewLines)
 {
 	int c = 0;
 
@@ -260,7 +260,7 @@ const char* SkipWhitespace(const char* data, qboolean* hasNewLines)
 #else
 			com_lines++;
 #endif
-			*hasNewLines = qtrue;
+			* hasNewLines = qtrue;
 		}
 		data++;
 	}
@@ -350,20 +350,20 @@ int COM_Compress(char* data_p)
 						*out++ = c;
 						in++;
 					}
-				}
+					}
 				else
 				{
 					*out = c;
 					out++;
 					in++;
 				}
+				}
 			}
-		}
 
 		*out = 0;
-	}
+		}
 	return out - data_p;
-}
+	}
 
 char* COM_ParseExt(const char** data_p, const qboolean allow_line_breaks)
 {
@@ -510,7 +510,7 @@ char* COM_ParseExt(const char** data_p, const qboolean allow_line_breaks)
 
 	*data_p = (char*)data;
 	return com_token;
-}
+		}
 
 /*
 ===============
@@ -532,7 +532,7 @@ qboolean COM_ParseString(const char** data, const char** s)
 		return qtrue;
 	}
 	return qfalse;
-}
+	}
 
 /*
 ===============
@@ -583,7 +583,7 @@ qboolean COM_ParseFloat(const char** data, float* f)
 COM_ParseVec4
 ===============
 */
-qboolean COM_ParseVec4(const char** buffer, vec4_t* c)
+qboolean COM_ParseVec4(const char** buffer, vec4_t * c)
 {
 	float f = 0.0f;
 
@@ -1348,7 +1348,7 @@ void Info_RemoveKey(char* s, const char* key)
 		if (!*s)
 			return;
 	}
-}
+	}
 
 #ifndef SP_GAME
 /*
@@ -1575,7 +1575,7 @@ GetIDForString
 -------------------------
 */
 
-int GetIDForString(const stringID_table_t* table, const char* string)
+int GetIDForString(const stringID_table_t * table, const char* string)
 {
 	int index = 0;
 
@@ -1594,7 +1594,7 @@ int GetIDForString(const stringID_table_t* table, const char* string)
 	}
 
 	return -1;
-}
+	}
 
 /*
 -------------------------
@@ -1602,7 +1602,7 @@ GetStringForID
 -------------------------
 */
 
-const char* GetStringForID(const stringID_table_t* table, const int id)
+const char* GetStringForID(const stringID_table_t * table, const int id)
 {
 	int index = 0;
 
@@ -1621,9 +1621,9 @@ const char* GetStringForID(const stringID_table_t* table, const int id)
 	}
 
 	return NULL;
-}
+	}
 
-void Q_AddToBitflags(uint32_t* bits, const int index, const uint32_t bitsPerByte)
+void Q_AddToBitflags(uint32_t * bits, const int index, const uint32_t bitsPerByte)
 {
 	bits[index / bitsPerByte] |= 1 << index % bitsPerByte;
 }
@@ -1634,7 +1634,7 @@ void* Q_LinearSearch(const void* key, const void* ptr, const size_t count,
 	for (size_t i = 0; i < count; i++)
 	{
 		if (cmp(key, ptr) == 0) return (void*)ptr;
-		ptr = (const char*)(ptr) + size;
+		ptr = (const char*)(ptr)+size;
 	}
 	return NULL;
 }

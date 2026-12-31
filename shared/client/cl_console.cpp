@@ -414,52 +414,52 @@ void Con_CheckResize(void)
 		return;
 	}
 #else
-		}
 	}
+}
 	else
 	{
 #endif
 
-	// --- SAFE STATIC BUFFER (replaces huge stack array) ---
+		// --- SAFE STATIC BUFFER (replaces huge stack array) ---
 		static short tbuf[CON_TEXTSIZE]; // 384 KB, off the stack (C6262), as SJE: filled by the Com_Memcpy below before it is read; not reentrant
 
-	// Adjust text centering for widescreen
-	con.xadjust = 640.0f / cls.glconfig.vidWidth;
-	con.yadjust = 480.0f / cls.glconfig.vidHeight;
+		// Adjust text centering for widescreen
+		con.xadjust = 640.0f / cls.glconfig.vidWidth;
+		con.yadjust = 480.0f / cls.glconfig.vidHeight;
 
-	const int oldwidth = con.linewidth;
+		const int oldwidth = con.linewidth;
 #ifndef SP_GAME
 		con.linewidth = width;
 #endif
-	const int oldtotallines = con.totallines;
+		const int oldtotallines = con.totallines;
 
 #ifdef SP_GAME
-	con.linewidth = width;
+		con.linewidth = width;
 #endif
-	con.totallines = CON_TEXTSIZE / con.linewidth;
+		con.totallines = CON_TEXTSIZE / con.linewidth;
 
-	int numlines = oldtotallines;
+		int numlines = oldtotallines;
 
 #ifdef SP_GAME
-	if (con.totallines < numlines)
-	{
-		numlines = con.totallines;
-	}
+		if (con.totallines < numlines)
+		{
+			numlines = con.totallines;
+		}
 
-	int numchars = oldwidth;
-	if (con.linewidth < numchars)
-	{
-		numchars = con.linewidth;
-	}
+		int numchars = oldwidth;
+		if (con.linewidth < numchars)
+		{
+			numchars = con.linewidth;
+		}
 
-	// Copy old console text into static buffer
-	memcpy(tbuf, con.text, sizeof(tbuf));
+		// Copy old console text into static buffer
+		memcpy(tbuf, con.text, sizeof(tbuf));
 
-	// Clear console text
-	for (i = 0; i < CON_TEXTSIZE; i++)
-	{
-		con.text[i] = (ColorIndex(COLOR_WHITE) << 8) | ' ';
-	}
+		// Clear console text
+		for (i = 0; i < CON_TEXTSIZE; i++)
+		{
+			con.text[i] = (ColorIndex(COLOR_WHITE) << 8) | ' ';
+		}
 #else
 		if (con.totallines < numlines)
 			numlines = con.totallines;
@@ -475,27 +475,27 @@ void Con_CheckResize(void)
 			con.text[i] = ColorIndex(COLOR_WHITE) << 8 | ' ';
 #endif
 
-	// Rebuild console text with new width
-	for (i = 0; i < numlines; i++)
-	{
-		for (int j = 0; j < numchars; j++)
+		// Rebuild console text with new width
+		for (i = 0; i < numlines; i++)
 		{
-			con.text[(con.totallines - 1 - i) * con.linewidth + j] =
+			for (int j = 0; j < numchars; j++)
+			{
+				con.text[(con.totallines - 1 - i) * con.linewidth + j] =
 #ifdef SP_GAME
-				tbuf[((con.current - i + oldtotallines) % oldtotallines) * oldwidth + j];
-		}
-	}
-
-	// Clear notify lines
-	Con_ClearNotify();
-#else
-					tbuf[(con.current - i + oldtotallines) %
-					oldtotallines * oldwidth + j];
+					tbuf[((con.current - i + oldtotallines) % oldtotallines) * oldwidth + j];
 			}
 		}
 
+		// Clear notify lines
 		Con_ClearNotify();
+#else
+					tbuf[(con.current - i + oldtotallines) %
+					oldtotallines * oldwidth + j];
 	}
+	}
+
+		Con_ClearNotify();
+}
 #endif
 
 	// Reset scroll positions
@@ -623,7 +623,7 @@ void CL_ConsolePrint(char* txt)
 	Cmd_AddCommand("clear", Con_Clear_f, "Clear console text");
 	Cmd_AddCommand("condump", Con_Dump_f, "Dump console text to file");
 	Cmd_SetCommandCompletionFunc("condump", Cmd_CompleteTxtName);
-}
+	}
 
 /*
 ================
@@ -807,14 +807,14 @@ void CL_ConsolePrint(const char* txt)
 		}
 		break;
 		}
-	}
+		}
 
 	// Mark time for transparent overlay
 	if (con.current >= 0)
 	{
 		con.times[con.current % NUM_CON_TIMES] = cls.realtime;
 	}
-}
+	}
 #else
 		// word wrap
 		if (l != con.linewidth && con.x + l >= con.linewidth)
@@ -850,7 +850,7 @@ void CL_ConsolePrint(const char* txt)
 			break;
 		}
 		}
-	}
+}
 
 	// mark time for transparent overlay
 
@@ -1032,25 +1032,25 @@ void Con_DrawNotify(void)
 			}
 			v += SMALLCHAR_HEIGHT;
 		}
-	}
+		}
 
 	re.SetColor(nullptr);
 #else
-				{
-					currentColor = text[x] >> 8 & Q_COLOR_BITS;
-					re->SetColor(g_color_table[currentColor]);
-				}
+	{
+		currentColor = text[x] >> 8 & Q_COLOR_BITS;
+		re->SetColor(g_color_table[currentColor]);
+	}
 				if (!cl_conXOffset)
 				{
 					cl_conXOffset = Cvar_Get("cl_conXOffset", "0", 0);
 				}
 				SCR_DrawSmallChar(static_cast<int>(cl_conXOffset->integer + con.xadjust + (x + 1) * SMALLCHAR_WIDTH), v,
 					text[x] & 0xff);
-			}
+	}
 
 			v += SMALLCHAR_HEIGHT;
-		}
-	}
+}
+}
 
 	re->SetColor(nullptr);
 
@@ -1151,13 +1151,13 @@ void Con_DrawSolidConsole(const float frac)
 			(lines - (SMALLCHAR_HEIGHT + SMALLCHAR_HEIGHT / 2)), Q3_VERSION[x]);
 #else
 			re->SetColor(con_color);
-		}
+	}
 		else
 		{
 			re->SetColor(nullptr);
 		}
 		SCR_DrawPic(0, 0, SCREEN_WIDTH, static_cast<float>(y), cls.consoleShader);
-	}
+}
 
 	// draw the bottom bar and version number
 
@@ -1188,15 +1188,15 @@ void Con_DrawSolidConsole(const float frac)
 		for (x = 0; x < con.linewidth; x += 4)
 			SCR_DrawSmallChar(con.xadjust + (x + 1) * SMALLCHAR_WIDTH, y, '^');
 #else
-	{
-		// draw arrows to show the buffer is backscrolled
-		re->SetColor(console_color);
-		for (x = 0; x < con.linewidth; x += 4)
-			SCR_DrawSmallChar(static_cast<int>(con.xadjust + (x + 1) * SMALLCHAR_WIDTH), y, '^');
+		{
+			// draw arrows to show the buffer is backscrolled
+			re->SetColor(console_color);
+			for (x = 0; x < con.linewidth; x += 4)
+				SCR_DrawSmallChar(static_cast<int>(con.xadjust + (x + 1) * SMALLCHAR_WIDTH), y, '^');
 #endif
-		y -= SMALLCHAR_HEIGHT;
-		rows--;
-	}
+			y -= SMALLCHAR_HEIGHT;
+			rows--;
+		}
 
 	int row = con.display;
 
@@ -1305,20 +1305,20 @@ void Con_DrawSolidConsole(const float frac)
 				SCR_DrawSmallChar(con.xadjust + (x + 1) * SMALLCHAR_WIDTH, y, text[x] & 0xff);
 			}
 		}
-	}
+		}
 
 	// draw the input prompt, user text, and cursor if desired
 	Con_DrawInput();
 
 	re.SetColor(nullptr);
 #else
-				{
-					currentColor = text[x] >> 8 & Q_COLOR_BITS;
-					re->SetColor(g_color_table[currentColor]);
-				}
+	{
+		currentColor = text[x] >> 8 & Q_COLOR_BITS;
+		re->SetColor(g_color_table[currentColor]);
+	}
 				SCR_DrawSmallChar(static_cast<int>(con.xadjust + (x + 1) * SMALLCHAR_WIDTH), y, text[x] & 0xff);
-			}
-		}
+	}
+	}
 	}
 
 	// draw the input prompt, user text, and cursor if desired
@@ -1351,7 +1351,7 @@ void Con_DrawConsole()
 			Con_DrawSolidConsole(1.0);
 			return;
 		}
-	}
+		}
 
 	if (con.displayFrac)
 	{
@@ -1365,7 +1365,7 @@ void Con_DrawConsole()
 			Con_DrawNotify();
 		}
 	}
-}
+	}
 
 //================================================================
 

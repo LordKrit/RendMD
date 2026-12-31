@@ -20,7 +20,7 @@ The net is made once a map (NAV_NetBuild), from the waypoints, navgoals and comb
 maker made, and up to four more for a navgoal or a combat point. SP tries every link with a big and with a man-sized box, and
 knows doors, walls that come and go, and what can be broken.
 
-Not in here: jump links (NPC_JumpRoute_Direction has them) and links through the air. A map with three points or less has no net,
+Not in here: jump links (NPC_JumpRoute_Direction has them). Links through the air: NAV_FliesByNet. A map with three points or less has no net,
 as in SP.
 -------------------------
 */
@@ -303,6 +303,18 @@ static void NET_RemoveLink(const int num)
 	}
 }
 
+/*
+Who wears a jetpack flies by the net, as in SP (SCF_NAV_CAN_FLY; 2026-12-29): the links through the air are his too. t3_bounty has
+about 160 of them, up to its ledges and roofs. Here they were nobody's: Boba only had the jets a jump lights, and those go off
+near the ground. (Not the rocket trooper: AI_RocketTrooper.c flies him.)
+*/
+qboolean NAV_FliesByNet(const gentity_t* actor)
+{
+	return actor && actor->client && actor->NPC && actor->NPC->scriptFlags & SCF_NAV_CAN_FLY && NPC_UseSPParms()
+		&& (actor->client->NPC_class == CLASS_BOBAFETT || actor->client->NPC_class == CLASS_MANDALORIAN
+			|| actor->client->NPC_class == CLASS_JANGO || actor->client->NPC_class == CLASS_JANGODUAL) ? qtrue : qfalse;
+}
+
 // SP is_valid: can he (nobody = NULL) go over this link now?
 static qboolean NET_LinkOpen(const int num, const gentity_t* actor, const qboolean big)
 {
@@ -314,7 +326,7 @@ static qboolean NET_LinkOpen(const int num, const gentity_t* actor, const qboole
 	}
 	if (actor)
 	{
-		if (link->flags & (NETL_FLY | NETL_JUMP) || big && !(link->flags & NETL_BIG))
+		if (link->flags & NETL_JUMP || link->flags & NETL_FLY && !NAV_FliesByNet(actor) || big && !(link->flags & NETL_BIG))
 		{
 			return qfalse;
 		}
@@ -1178,7 +1190,7 @@ static int NET_AsPoint(const int num)
 // breaks: NPC_BreakerRoute_Direction)
 qboolean NAV_WalksAsSP(const gentity_t* actor)
 {
-	return actor && actor->client && actor->NPC && !NET_Flies(actor) && !FlyingCreature(actor)
+	return actor && actor->client && actor->NPC && (NAV_FliesByNet(actor) || !NET_Flies(actor) && !FlyingCreature(actor))
 		&& !actor->m_pVehicle && actor->client->NPC_class != CLASS_VEHICLE
 		&& !(actor->NPC->aiFlags & NPCAI_NAV_THROUGH_BREAKABLES) ? qtrue : qfalse;
 }
@@ -1506,6 +1518,10 @@ static qboolean NET_FindPath(const gentity_t* actor, int target)
 		{
 			reached = radius * 3.0f;
 		}
+		if (point->floating)
+		{
+			reached = 20.0f;
+		}
 		if (at == target)
 		{
 			// he slows down before the last one (SP takes the first point's radius for it, the one he starts from)
@@ -1563,7 +1579,7 @@ static qboolean NET_FindPath(const gentity_t* actor, int target)
 		vec3_t to = { 0 };
 
 		VectorSubtract(step->pos, from, to);
-		if (fabsf(to[2]) > NET_SAME_FLOOR)
+		if (fabsf(to[2]) > NET_SAME_FLOOR && !net_point[step->point].floating) // (up into the air takes its time)
 		{
 			to[2] = 0.0f;
 		}
@@ -1672,6 +1688,47 @@ qboolean NAV_NetGoTo(const gentity_t* actor, const gentity_t* target, const vec3
 	VectorCopy(user->step[user->num - 1].pos, point);
 	*slowing = user->step[user->num - 1].slowing;
 	return qtrue;
+}
+
+// SP STEER::Path: his next point is in the air, so he flies (his jets go on in NPC_HandleAIFlags), or it is on the ground, so he
+// comes down (they go off near the ground, NPC_JetJumpThink)
+void NAV_NetFlyToNext(gentity_t* actor)
+{
+	if (!NAV_FliesByNet(actor))
+	{
+		return;
+	}
+
+	const netUser_t* user = NET_User(actor, qfalse);
+
+	if (!user || user->num <= 0 || user->num > NET_MAX_WAY || !NET_IsPoint(user->step[user->num - 1].point))
+	{
+		return;
+	}
+	if (net_point[user->step[user->num - 1].point].floating)
+	{
+		actor->NPC->aiFlags |= NPCAI_FLY;
+	}
+	else
+	{
+		actor->NPC->aiFlags &= ~NPCAI_FLY;
+	}
+}
+
+// SP STEER::Stop: he stops, and the point next to him is on the ground: no need to fly any longer
+void NAV_NetFlyStop(gentity_t* actor)
+{
+	if (!NAV_FliesByNet(actor) || !(actor->NPC->aiFlags & NPCAI_FLY) || !net_ready)
+	{
+		return;
+	}
+
+	const int nearest = NET_NearestOf(actor, qfalse, 0);
+
+	if (nearest > 0 && NET_IsPoint(nearest) && !net_point[nearest].floating)
+	{
+		actor->NPC->aiFlags &= ~NPCAI_FLY;
+	}
 }
 
 // SP OnNeighboringPoints

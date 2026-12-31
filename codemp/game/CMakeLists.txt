@@ -86,6 +86,7 @@ set(MPGameGameFiles
 	"${MPDir}/game/g_autosave.c"
 	"${MPDir}/game/g_bot.c"
 	"${SharedDir}/game/g_breakable.c"
+	"${SharedDir}/game/g_forcebeast.c"
 	"${SharedDir}/game/g_camera.c"
 	"${SharedDir}/game/g_client.c"
 	"${SharedDir}/game/g_cmds.c"

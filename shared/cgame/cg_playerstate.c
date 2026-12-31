@@ -268,7 +268,7 @@ void CG_CheckPlayerstateEvents(playerState_t* ps, playerState_t* ops)
 	int event = 0;
 	centity_t* cent = nullptr;
 #else
-static void CG_CheckPlayerstateEvents(const playerState_t* ps, const playerState_t* ops)
+static void CG_CheckPlayerstateEvents(const playerState_t * ps, const playerState_t * ops)
 {
 	centity_t* cent = NULL;
 
@@ -312,10 +312,9 @@ static void CG_CheckPlayerstateEvents(const playerState_t* ps, const playerState
 
 			cg.eventSequence++;
 #endif
-
+		}
 		}
 	}
-}
 
 #ifdef SP_GAME
 /*
@@ -323,7 +322,7 @@ static void CG_CheckPlayerstateEvents(const playerState_t* ps, const playerState
 CG_CheckLocalSounds
 ==================
 */
-void CG_PainEvent(centity_t* cent, int health);
+void CG_PainEvent(centity_t * cent, int health);
 #else
 int cgAnnouncerTime = 0; //to prevent announce sounds from playing on top of each other
 #endif
@@ -333,7 +332,7 @@ int cgAnnouncerTime = 0; //to prevent announce sounds from playing on top of eac
 CG_CheckLocalSounds
 ==================
 */
-static void CG_CheckLocalSounds(const playerState_t* ps, const playerState_t* ops)
+static void CG_CheckLocalSounds(const playerState_t * ps, const playerState_t * ops)
 {
 #ifndef SP_GAME
 	// don't play the sounds if the player just changed teams
@@ -364,8 +363,8 @@ static void CG_CheckLocalSounds(const playerState_t* ps, const playerState_t* op
 	{
 #else
 			CG_PainEvent(&cg_entities[cg.predictedPlayerState.clientNum], ps->stats[STAT_HEALTH]);
-		}
 	}
+}
 
 	// if we are going into the intermission, don't start any voices
 	if (cg.intermissionStarted || cg.snap && cg.snap->ps.pm_type == PM_INTERMISSION)
@@ -480,7 +479,7 @@ CG_TransitionPlayerState
 ===============
 */
 #ifdef SP_GAME
-void CG_TransitionPlayerState(playerState_t* ps, playerState_t* ops)
+void CG_TransitionPlayerState(playerState_t * ps, playerState_t * ops)
 {
 	// teleporting
 	if ((ps->eFlags ^ ops->eFlags) & EF_TELEPORT_BIT)
@@ -492,7 +491,7 @@ void CG_TransitionPlayerState(playerState_t* ps, playerState_t* ops)
 		cg.thisFrameTeleport = qfalse;
 	}
 #else
-void CG_TransitionPlayerState(const playerState_t* ps, playerState_t* ops)
+void CG_TransitionPlayerState(const playerState_t * ps, playerState_t * ops)
 {
 #endif
 

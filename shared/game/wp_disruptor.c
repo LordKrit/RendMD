@@ -90,11 +90,11 @@ static void WP_DisruptorMainFire(gentity_t* ent)
 #define SPW_DISRUPTOR_ALT_DAMAGE	12		// per charge step (1..10, one every 150 ms), plus half of the main damage
 #define DISRUPTOR_MAIN_DAMAGE_SIEGE		50
 extern vec3_t forward, vright, up;
-static int DetermineDisruptorCharge(const gentity_t* ent);
-static qboolean G_CanDisruptify(const gentity_t* ent);
+static int DetermineDisruptorCharge(const gentity_t * ent);
+static qboolean G_CanDisruptify(const gentity_t * ent);
 
 //---------------------------------------------------------
-static void WP_DisruptorMainFire(gentity_t* ent)
+static void WP_DisruptorMainFire(gentity_t * ent)
 //---------------------------------------------------------
 {
 	int damage = DISRUPTOR_MAIN_DAMAGE;
@@ -194,54 +194,54 @@ static void WP_DisruptorMainFire(gentity_t* ent)
 		{
 #endif
 			// SP's beam rule (WP_SaberMustDisruptorBlock) and pose (_MD), wp_disruptor.cpp - 2026-12-14
-				if (WP_SaberMustDisruptorBlock(traceEnt, ent, qfalse, tr.endpos, -1, -1) && !
-					WP_DoingForcedAnimationForForcePowers(traceEnt))
-				{
-				// players can block or dodge disruptor shots
-					G_MissileReflectEffect(traceEnt, tr.plane.normal);
-#ifdef SP_GAME
-					WP_ForcePowerDrain(traceEnt, FP_SABER_DEFENSE, WP_SaberBlockCost(traceEnt, ent, tr.endpos));
-					//force player into a projective block move.
-					WP_SaberBlockBolt_MD(traceEnt, tr.endpos, qtrue);
-
-					VectorCopy(tr.endpos, start);
-					ignore = tr.entityNum;
-					traces++;
-					continue;
-				}
-				if (jedi_disruptor_dodge_evasion(traceEnt, ent, &tr, HL_NONE))
-				{
-					//act like we didn't even hit him
-					VectorCopy(tr.endpos, start);
-					ignore = tr.entityNum;
-					traces++;
-					continue;
-				}
-			}
-			else
+			if (WP_SaberMustDisruptorBlock(traceEnt, ent, qfalse, tr.endpos, -1, -1) && !
+				WP_DoingForcedAnimationForForcePowers(traceEnt))
 			{
-				if (WP_SaberMustDisruptorBlock(traceEnt, ent, qfalse, tr.endpos, -1, -1) && !
-					WP_DoingForcedAnimationForForcePowers(traceEnt))
-				{
-					G_MissileReflectEffect(traceEnt, tr.plane.normal);
-					WP_ForcePowerDrain(traceEnt, FP_SABER_DEFENSE, WP_SaberBlockCost(traceEnt, ent, tr.endpos));
-					//force player into a projective block move.
-					WP_SaberBlockBolt_MD(traceEnt, tr.endpos, qtrue);
+				// players can block or dodge disruptor shots
+				G_MissileReflectEffect(traceEnt, tr.plane.normal);
+#ifdef SP_GAME
+				WP_ForcePowerDrain(traceEnt, FP_SABER_DEFENSE, WP_SaberBlockCost(traceEnt, ent, tr.endpos));
+				//force player into a projective block move.
+				WP_SaberBlockBolt_MD(traceEnt, tr.endpos, qtrue);
 
-					VectorCopy(tr.endpos, start);
-					ignore = tr.entityNum;
-					traces++;
-					continue;
-				}
-				if (jedi_npc_disruptor_dodge_evasion(traceEnt, ent, &tr, HL_NONE))
-				{
-					//act like we didn't even hit him
-					VectorCopy(tr.endpos, start);
-					ignore = tr.entityNum;
-					traces++;
-					continue;
-				}
+				VectorCopy(tr.endpos, start);
+				ignore = tr.entityNum;
+				traces++;
+				continue;
 			}
+			if (jedi_disruptor_dodge_evasion(traceEnt, ent, &tr, HL_NONE))
+			{
+				//act like we didn't even hit him
+				VectorCopy(tr.endpos, start);
+				ignore = tr.entityNum;
+				traces++;
+				continue;
+			}
+		}
+		else
+		{
+			if (WP_SaberMustDisruptorBlock(traceEnt, ent, qfalse, tr.endpos, -1, -1) && !
+				WP_DoingForcedAnimationForForcePowers(traceEnt))
+			{
+				G_MissileReflectEffect(traceEnt, tr.plane.normal);
+				WP_ForcePowerDrain(traceEnt, FP_SABER_DEFENSE, WP_SaberBlockCost(traceEnt, ent, tr.endpos));
+				//force player into a projective block move.
+				WP_SaberBlockBolt_MD(traceEnt, tr.endpos, qtrue);
+
+				VectorCopy(tr.endpos, start);
+				ignore = tr.entityNum;
+				traces++;
+				continue;
+			}
+			if (jedi_npc_disruptor_dodge_evasion(traceEnt, ent, &tr, HL_NONE))
+			{
+				//act like we didn't even hit him
+				VectorCopy(tr.endpos, start);
+				ignore = tr.entityNum;
+				traces++;
+				continue;
+			}
+		}
 #else
 				WP_ForcePowerDrain(&traceEnt->client->ps, FP_SABER_DEFENSE,
 					WP_SaberBlockCost(traceEnt, ent, tr.endpos));
@@ -258,7 +258,7 @@ static void WP_DisruptorMainFire(gentity_t* ent)
 				VectorCopy(tr.endpos, start);
 				traces++;
 				continue;
-			}
+	}
 
 			if (wp_player_must_dodge(traceEnt, ent) &&
 				!WP_DoingForcedAnimationForForcePowers(traceEnt))
@@ -286,7 +286,7 @@ static void WP_DisruptorMainFire(gentity_t* ent)
 				traces++;
 				continue;
 			}
-		}
+}
 
 		if (traceEnt->flags & FL_SHIELDED)
 		{
@@ -296,7 +296,7 @@ static void WP_DisruptorMainFire(gentity_t* ent)
 		}
 		//a Jedi is not dodging this shot
 		break;
-	}
+			}
 
 	if (tr.surfaceFlags & SURF_NOIMPACT)
 	{
@@ -370,9 +370,9 @@ static void WP_DisruptorMainFire(gentity_t* ent)
 	}
 	VectorMA(start, shotDist - 4, forward_vec, spot);
 	AddSightEvent(ent, spot, 256, AEL_DISCOVERED, 50);
-}
+		}
 //---------------------------------------------------------
-static void WP_DisruptorAltFire(gentity_t* ent)
+static void WP_DisruptorAltFire(gentity_t * ent)
 //---------------------------------------------------------
 {
 	int damage = weaponData[WP_DISRUPTOR].altDamage, traces = DISRUPTOR_ALT_TRACES;
@@ -444,7 +444,7 @@ static void WP_DisruptorAltFire(gentity_t* ent)
 				// special case
 				G_Damage(traceEnt, ent, ent, forward, tr.endpos, 3,
 					DAMAGE_DEATH_KNOCKBACK, MOD_DISRUPTOR);
-			}
+	}
 			else
 			{
 				G_Damage(traceEnt, ent, ent, forward, tr.endpos, damage,
@@ -457,7 +457,7 @@ static void WP_DisruptorAltFire(gentity_t* ent)
 			{
 				tent->s.weapon = 1;
 			}
-		}
+}
 		else
 		{
 			// miss impact
@@ -466,10 +466,10 @@ static void WP_DisruptorAltFire(gentity_t* ent)
 			tent->s.weapon = 1;
 		}
 	}
-}
+		}
 
 //---------------------------------------------------------
-static void WP_DisruptorAltFire(gentity_t* ent)
+static void WP_DisruptorAltFire(gentity_t * ent)
 //---------------------------------------------------------
 {
 	qboolean render_impact = qtrue;
@@ -773,7 +773,7 @@ static void WP_DisruptorAltFire(gentity_t* ent)
 				skip = tr.entityNum;
 				VectorCopy(tr.endpos, start);
 				continue;
-			}
+	}
 
 			if (wp_player_must_dodge(traceEnt, ent) &&
 				!WP_DoingForcedAnimationForForcePowers(traceEnt))
@@ -803,7 +803,7 @@ static void WP_DisruptorAltFire(gentity_t* ent)
 				VectorCopy(tr.endpos, start);
 				continue;
 			}
-		}
+}
 
 		// always render a shot beam
 		gentity_t* tent = G_TempEntity(tr.endpos, EV_DISRUPTOR_SNIPER_SHOT);

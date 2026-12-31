@@ -88,7 +88,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 // Bolt List handling routines - so entities can attach themselves to any part of the model in question
 
 // Given a bone number, see if that bone is already in our bone list
-int G2_Find_Bolt_boneNum(const boltInfo_v& bltlist, const int bone_num)
+int G2_Find_Bolt_boneNum(const boltInfo_v & bltlist, const int bone_num)
 {
 #endif
 	// look through entire list
@@ -113,7 +113,7 @@ int G2_Find_Bolt_boneNum(const boltInfo_v& bltlist, const int bone_num)
 
 // Given a bone number, see if that surface is already in our surfacelist list
 #ifdef SP_GAME
-int G2_Find_Bolt_Surface_Num(const boltInfo_v& bltlist, const int surfaceNum, const int flags)
+int G2_Find_Bolt_Surface_Num(const boltInfo_v & bltlist, const int surfaceNum, const int flags)
 {
 #ifdef REND2
 	if (surfaceNum == -1)
@@ -122,7 +122,7 @@ int G2_Find_Bolt_Surface_Num(const boltInfo_v& bltlist, const int surfaceNum, co
 	}
 #endif
 #else
-int G2_Find_Bolt_surfaceNum(const boltInfo_v& bltlist, const int surfaceNum, const int flags)
+int G2_Find_Bolt_surfaceNum(const boltInfo_v & bltlist, const int surfaceNum, const int flags)
 {
 #endif
 	// look through entire list
@@ -144,15 +144,15 @@ int G2_Find_Bolt_surfaceNum(const boltInfo_v& bltlist, const int surfaceNum, con
 #endif
 			return i;
 		}
-	}
+		}
 
 	// didn't find it
 	return -1;
-}
+	}
 
 //=========================================================================================
 //// Public Bolt Routines
-int G2_Add_Bolt_Surf_Num(const CGhoul2Info* ghlInfo, boltInfo_v& bltlist, const surfaceInfo_v& slist, const int surf_num)
+int G2_Add_Bolt_Surf_Num(const CGhoul2Info * ghlInfo, boltInfo_v & bltlist, const surfaceInfo_v & slist, const int surf_num)
 {
 	assert(ghlInfo && ghlInfo->mValid);
 	boltInfo_t temp_bolt;
@@ -207,10 +207,10 @@ int G2_Add_Bolt_Surf_Num(const CGhoul2Info* ghlInfo, boltInfo_v& bltlist, const 
 void G2_Bolt_Not_Found(const char* boneName);
 #endif
 
-int G2_Add_Bolt(const CGhoul2Info* ghlInfo, boltInfo_v& bltlist, const surfaceInfo_v& slist, const char* boneName)
+int G2_Add_Bolt(const CGhoul2Info * ghlInfo, boltInfo_v & bltlist, const surfaceInfo_v & slist, const char* boneName)
 {
 #else
-int G2_Add_Bolt(const CGhoul2Info* ghlInfo, boltInfo_v& bltlist, surfaceInfo_v& slist, const char* boneName)
+int G2_Add_Bolt(const CGhoul2Info * ghlInfo, boltInfo_v & bltlist, surfaceInfo_v & slist, const char* boneName)
 {
 #endif
 	assert(ghlInfo && ghlInfo->mValid);
@@ -380,10 +380,10 @@ int G2_Add_Bolt(const CGhoul2Info* ghlInfo, boltInfo_v& bltlist, surfaceInfo_v& 
 	temp_bolt.surfaceType = 0;
 	bltlist.push_back(temp_bolt);
 	return bltlist.size() - 1;
-}
+	}
 
 // Given a model handle, and a bone name, we want to remove this bone from the bone override list
-qboolean G2_Remove_Bolt(boltInfo_v& bltlist, const int index)
+qboolean G2_Remove_Bolt(boltInfo_v & bltlist, const int index)
 {
 #if defined(SP_GAME) && !defined(REND2)
 	assert(index >= 0 && index < static_cast<int>(bltlist.size()));
@@ -421,26 +421,26 @@ qboolean G2_Remove_Bolt(boltInfo_v& bltlist, const int index)
 				{
 					break;
 				}
-			}
+				}
 			// do we need to resize?
 			if (newSize != bltlist.size())
 			{
 				// yes, so lets do it
 				bltlist.resize(newSize);
 			}
-		}
+			}
 		return qtrue;
-	}
+}
 
 	assert(0);
 #endif
 
 	// no
 	return qfalse;
-}
+	}
 
 // set the bolt list to all unused so the bone transformation routine ignores it.
-void G2_Init_Bolt_List(boltInfo_v& bltlist)
+void G2_Init_Bolt_List(boltInfo_v & bltlist)
 {
 	bltlist.clear();
 }
@@ -448,10 +448,10 @@ void G2_Init_Bolt_List(boltInfo_v& bltlist)
 #if !defined(SP_GAME) || defined(REND2)
 // remove any bolts that reference original surfaces, generated surfaces, or bones that aren't active anymore
 #ifndef SP_GAME
-void G2_RemoveRedundantBolts(boltInfo_v& bltlist, surfaceInfo_v& slist, const int* activeSurfaces, const int* active_bones)
+void G2_RemoveRedundantBolts(boltInfo_v & bltlist, surfaceInfo_v & slist, const int* activeSurfaces, const int* active_bones)
 {
 #else
-static void G2_RemoveRedundantBolts(boltInfo_v& bltlist, surfaceInfo_v& slist, int* activeSurfaces, int* active_bones)
+static void G2_RemoveRedundantBolts(boltInfo_v & bltlist, surfaceInfo_v & slist, int* activeSurfaces, int* active_bones)
 {
 #endif
 	// walk the bolt list
@@ -501,6 +501,6 @@ static void G2_RemoveRedundantBolts(boltInfo_v& bltlist, surfaceInfo_v& slist, i
 				}
 			}
 		}
+		}
 	}
-}
 #endif

@@ -185,16 +185,16 @@ static qboolean PM_AdjustAngleForWallRunold(gentity_t* ent, usercmd_t* ucmd, con
 #define	JUMP_OFF_WALL_SPEED	200.0f
 extern float BG_ForceWallJumpStrength(void);
 extern saberInfo_t* BG_MySaber(int clientNum, int saberNum);
-extern qboolean BG_UnrestrainedPitchRoll(const playerState_t* ps, const Vehicle_t* p_veh);
+extern qboolean BG_UnrestrainedPitchRoll(const playerState_t * ps, const Vehicle_t * p_veh);
 extern qboolean PM_BlockAnim(const int anim);
 extern qboolean PM_BlockDualAnim(const int anim);
 extern qboolean PM_BlockHoldAnim(const int anim);
 extern qboolean PM_BlockHoldDualAnim(const int anim);
 extern qboolean PM_BlockHoldStaffAnim(const int anim);
 extern qboolean PM_BlockStaffAnim(const int anim);
-static qboolean PM_DodgeLeanFirst(const playerState_t* ps, const usercmd_t* cmd);
-static qboolean PM_StateInEmplacedChair(const playerState_t* ps);
-static qboolean PM_WallRunCanMove(const playerState_t* ps);
+static qboolean PM_DodgeLeanFirst(const playerState_t * ps, const usercmd_t * cmd);
+static qboolean PM_StateInEmplacedChair(const playerState_t * ps);
+static qboolean PM_WallRunCanMove(const playerState_t * ps);
 extern float forceJumpStrength[NUM_FORCE_POWER_LEVELS];
 extern bgEntity_t* pm_entVeh;
 
@@ -202,12 +202,12 @@ extern bgEntity_t* pm_entVeh;
 // Uses the SP movement (pull to wall + forward push) so MP plays the same as SP.
 // Fallen Order wall run (PM_AdjustAngleForWallRun) is only used at Levitation 3.
 #ifdef _CGAME
-static qboolean PM_AdjustAngleForWallRunold(playerState_t* ent, usercmd_t* ucmd, const qboolean doMove)
+static qboolean PM_AdjustAngleForWallRunold(playerState_t * ent, usercmd_t * ucmd, const qboolean doMove)
 {
 	if ((ent->legsAnim == BOTH_WALL_RUN_RIGHT || ent->legsAnim == BOTH_WALL_RUN_LEFT) && ent->legsTimer > 500)
 	{//wall-running and not at end of anim
 #else
-static qboolean PM_AdjustAngleForWallRunold(playerState_t* ps, usercmd_t* ucmd, const qboolean doMove)
+static qboolean PM_AdjustAngleForWallRunold(playerState_t * ps, usercmd_t * ucmd, const qboolean doMove)
 {
 	if ((ps->legsAnim == BOTH_WALL_RUN_RIGHT || ps->legsAnim == BOTH_WALL_RUN_LEFT) && ps->legsTimer > 500)
 	{//wall-running and not at end of anim
@@ -370,15 +370,15 @@ static qboolean PM_AdjustAngleForWallRunold(playerState_t* ps, usercmd_t* ucmd, 
 				float zVel = ps->velocity[2];
 #endif
 #endif
-					if (zVel > forceJumpStrength[FORCE_LEVEL_2] / 2.0f)
-					{
-						zVel = forceJumpStrength[FORCE_LEVEL_2] / 2.0f;
-					}
+				if (zVel > forceJumpStrength[FORCE_LEVEL_2] / 2.0f)
+				{
+					zVel = forceJumpStrength[FORCE_LEVEL_2] / 2.0f;
+				}
 #ifdef SP_GAME
-					//pull me toward the wall
-					VectorScale(trace.plane.normal, -128.0f, ent->client->ps.velocity);
-					if (ent->client->ps.legsAnimTimer > 500)
-					{//not at end of anim yet, pushing forward
+				//pull me toward the wall
+				VectorScale(trace.plane.normal, -128.0f, ent->client->ps.velocity);
+				if (ent->client->ps.legsAnimTimer > 500)
+				{//not at end of anim yet, pushing forward
 #elif defined(_CGAME)
 				//pull me toward the wall
 				VectorScale(trace.plane.normal, -128.0f, ent->velocity);
@@ -389,19 +389,19 @@ static qboolean PM_AdjustAngleForWallRunold(playerState_t* ps, usercmd_t* ucmd, 
 				if (ps->legsTimer > 500)
 				{//not at end of anim yet, pushing forward
 #endif
-						float speed = 175.0f;
-						if (ucmd->forwardmove < 0)
-						{//slower
-							speed = 100.0f;
-						}
-						else if (ucmd->forwardmove > 0)
-						{
-							speed = 250.0f;//running speed
-						}
-#ifdef SP_GAME
-						VectorMA(ent->client->ps.velocity, speed, fwd, ent->client->ps.velocity);
+					float speed = 175.0f;
+					if (ucmd->forwardmove < 0)
+					{//slower
+						speed = 100.0f;
 					}
-					ent->client->ps.velocity[2] = zVel;//preserve z velocity
+					else if (ucmd->forwardmove > 0)
+					{
+						speed = 250.0f;//running speed
+					}
+#ifdef SP_GAME
+					VectorMA(ent->client->ps.velocity, speed, fwd, ent->client->ps.velocity);
+				}
+				ent->client->ps.velocity[2] = zVel;//preserve z velocity
 				}
 #elif defined(_CGAME)
 					VectorMA(ent->velocity, speed, fwd, ent->velocity);
@@ -409,13 +409,13 @@ static qboolean PM_AdjustAngleForWallRunold(playerState_t* ps, usercmd_t* ucmd, 
 				ent->velocity[2] = zVel;//preserve z velocity
 #else
 					VectorMA(ps->velocity, speed, fwd, ps->velocity);
-				}
+			}
 				ps->velocity[2] = zVel;//preserve z velocity
 #endif
-			}
+				}
 			ucmd->forwardmove = 0;
 			return qtrue;
-		}
+			}
 		if (doMove == qtrue)
 		{//stop it
 #ifdef SP_GAME
@@ -428,11 +428,11 @@ static qboolean PM_AdjustAngleForWallRunold(playerState_t* ps, usercmd_t* ucmd, 
 				NPC_SetAnim(ent, SETANIM_BOTH, BOTH_WALL_RUN_LEFT_STOP, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 			}
 		}
-	}
+				}
 	return qfalse;
-}
+			}
 
-qboolean PM_AdjustAngleForWallRun(gentity_t* ent, usercmd_t* ucmd, const qboolean doMove)
+qboolean PM_AdjustAngleForWallRun(gentity_t * ent, usercmd_t * ucmd, const qboolean doMove)
 {//Jedi Fallen order wall run code, adapted for Jedi Knight: Jedi Academy
 	// ----------------------------------------------------------------------
 	// Safety:
@@ -473,12 +473,12 @@ qboolean PM_AdjustAngleForWallRun(gentity_t* ent, usercmd_t* ucmd, const qboolea
 #endif
 				PM_SetAnim(SETANIM_BOTH, BOTH_WALL_RUN_LEFT_STOP, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 			}
-		}
-	}
+			}
+			}
 	return qfalse;
-}
+	}
 
-qboolean PM_AdjustAngleForWallRun(playerState_t* ent, usercmd_t* ucmd, const qboolean doMove)
+qboolean PM_AdjustAngleForWallRun(playerState_t * ent, usercmd_t * ucmd, const qboolean doMove)
 {//Jedi Fallen order wall run code, adapted for Jedi Knight: Jedi Academy
 	// ----------------------------------------------------------------------
 	// Safety:
@@ -732,12 +732,12 @@ qboolean PM_AdjustAngleForWallRun(playerState_t* ent, usercmd_t* ucmd, const qbo
 
 					ent->velocity[2] = zVel;
 #endif
+					}
 				}
-			}
 
 			ucmd->forwardmove = 0;
 			return qtrue;
-		}
+			}
 
 		// ----------------------------------------------------------------------
 		// Wall‑run ended → play stop animation
@@ -766,18 +766,18 @@ qboolean PM_AdjustAngleForWallRun(playerState_t* ent, usercmd_t* ucmd, const qbo
 					SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 #endif
 			}
+			}
 		}
-	}
 
 	return qfalse;
-}
+				}
 
 #ifdef SP_GAME
 extern int PM_AnimLength(const int index, const animNumber_t anim);
 
 // Wall-to-wall jump (Fallen Order style): after jumping off a wall-run (the WALL_RUN_*_FLIP), a wall close on the side
 // the player flies to starts a new wall-run on it, so wall-runs can be chained across a corridor.
-void PM_WallRunChain(gentity_t* ent, const usercmd_t* ucmd)
+void PM_WallRunChain(gentity_t * ent, const usercmd_t * ucmd)
 {
 	if (!ent || !ent->client)
 	{
@@ -788,7 +788,7 @@ void PM_WallRunChain(gentity_t* ent, const usercmd_t* ucmd)
 #else
 // Wall-to-wall jump (Fallen Order style, as SP PM_WallRunChain): after jumping off a wall-run (the WALL_RUN_*_FLIP),
 // a wall close on the side the player flies to starts a new wall-run on it, so wall-runs can be chained.
-void PM_WallRunChain(playerState_t* ent, const usercmd_t* ucmd)
+void PM_WallRunChain(playerState_t * ent, const usercmd_t * ucmd)
 {
 	const int legs_anim = ent->legsAnim;
 #endif
@@ -853,9 +853,9 @@ void PM_WallRunChain(playerState_t* ent, const usercmd_t* ucmd)
 		}
 		G_SoundOnEnt(ent, CHAN_BODY, "sound/weapons/force/jumpsmall.mp3");
 	}
-}
+	}
 
-qboolean PM_AdjustAnglesForSpinningFlip(gentity_t* ent, usercmd_t* ucmd, const qboolean angles_only)
+qboolean PM_AdjustAnglesForSpinningFlip(gentity_t * ent, usercmd_t * ucmd, const qboolean angles_only)
 {
 	float spin_start = 0.0f, spin_end = 0.0f, spin_amt = 0.0f;
 	animNumber_t spin_anim = FACE_TALK0;
@@ -947,7 +947,7 @@ qboolean PM_AdjustAnglesForSpinningFlip(gentity_t* ent, usercmd_t* ucmd, const q
 	return qtrue;
 }
 
-qboolean PM_AdjustAnglesForBackAttack(gentity_t* ent, usercmd_t* ucmd)
+qboolean PM_AdjustAnglesForBackAttack(gentity_t * ent, usercmd_t * ucmd)
 {
 	if (ent->s.number >= MAX_CLIENTS && !G_ControlledByPlayer(ent))
 	{
@@ -993,7 +993,7 @@ qboolean PM_AdjustAnglesForBackAttack(gentity_t* ent, usercmd_t* ucmd)
 	return qfalse;
 }
 
-qboolean PM_AdjustAnglesForSaberLock(gentity_t* ent, usercmd_t* ucmd)
+qboolean PM_AdjustAnglesForSaberLock(gentity_t * ent, usercmd_t * ucmd)
 {
 	if (ent->client->ps.saberLockTime > level.time)
 	{
@@ -1010,7 +1010,7 @@ qboolean PM_AdjustAnglesForSaberLock(gentity_t* ent, usercmd_t* ucmd)
 	return qfalse;
 }
 
-int G_MinGetUpTime(const gentity_t* ent)
+int G_MinGetUpTime(const gentity_t * ent)
 {
 	// Special animation cases
 	if (ent &&
@@ -1063,7 +1063,7 @@ int G_MinGetUpTime(const gentity_t* ent)
 	return 200;
 }
 
-qboolean PM_AdjustAnglesForKnockdown(gentity_t* ent, usercmd_t* ucmd, const qboolean angle_clamp_only)
+qboolean PM_AdjustAnglesForKnockdown(gentity_t * ent, usercmd_t * ucmd, const qboolean angle_clamp_only)
 {
 	if (PM_InKnockDown(&ent->client->ps))
 	{
@@ -1113,7 +1113,7 @@ qboolean PM_AdjustAnglesForKnockdown(gentity_t* ent, usercmd_t* ucmd, const qboo
 	return qfalse;
 }
 
-qboolean PM_AdjustAnglesForDualJumpAttack(gentity_t* ent, usercmd_t* ucmd)
+qboolean PM_AdjustAnglesForDualJumpAttack(gentity_t * ent, usercmd_t * ucmd)
 {
 	if (ent->client->ps.viewEntity <= 0 || ent->client->ps.viewEntity >= ENTITYNUM_WORLD)
 	{
@@ -1125,7 +1125,7 @@ qboolean PM_AdjustAnglesForDualJumpAttack(gentity_t* ent, usercmd_t* ucmd)
 	return qtrue;
 }
 
-qboolean PM_AdjustAnglesForLongJump(gentity_t* ent, usercmd_t* ucmd)
+qboolean PM_AdjustAnglesForLongJump(gentity_t * ent, usercmd_t * ucmd)
 {
 	if (ent->client->ps.viewEntity <= 0 || ent->client->ps.viewEntity >= ENTITYNUM_WORLD)
 	{
@@ -1137,7 +1137,7 @@ qboolean PM_AdjustAnglesForLongJump(gentity_t* ent, usercmd_t* ucmd)
 	return qtrue;
 }
 
-qboolean PM_AdjustAnglesForGrapple(gentity_t* ent, usercmd_t* ucmd)
+qboolean PM_AdjustAnglesForGrapple(gentity_t * ent, usercmd_t * ucmd)
 {
 	if (ent->client->ps.viewEntity <= 0 || ent->client->ps.viewEntity >= ENTITYNUM_WORLD)
 	{
@@ -1149,7 +1149,7 @@ qboolean PM_AdjustAnglesForGrapple(gentity_t* ent, usercmd_t* ucmd)
 	return qtrue;
 }
 
-qboolean PM_AdjustAngleForWallRunUp(gentity_t* ent, usercmd_t* ucmd, const qboolean doMove)
+qboolean PM_AdjustAngleForWallRunUp(gentity_t * ent, usercmd_t * ucmd, const qboolean doMove)
 {
 	if (ent->client->ps.legsAnim == BOTH_FORCEWALLRUNFLIP_START)
 	{
@@ -1181,9 +1181,9 @@ qboolean PM_AdjustAngleForWallRunUp(gentity_t* ent, usercmd_t* ucmd, const qbool
 		}
 		PM_AddEvent(EV_JUMP);
 	}
-}
+	}
 
-qboolean PM_AdjustAnglesForKnockdown(playerState_t* ent, usercmd_t* ucmd)
+qboolean PM_AdjustAnglesForKnockdown(playerState_t * ent, usercmd_t * ucmd)
 {
 	if (PM_InKnockDown(ent))
 	{
@@ -1230,7 +1230,7 @@ qboolean PM_AdjustAnglesForKnockdown(playerState_t* ent, usercmd_t* ucmd)
 	return qfalse;
 }
 
-qboolean PM_AdjustAnglesForLongJump(playerState_t* ent, usercmd_t* ucmd)
+qboolean PM_AdjustAnglesForLongJump(playerState_t * ent, usercmd_t * ucmd)
 {//can't turn
 	if (ent->viewEntity <= 0 || ent->viewEntity >= ENTITYNUM_WORLD)
 	{
@@ -1242,7 +1242,7 @@ qboolean PM_AdjustAnglesForLongJump(playerState_t* ent, usercmd_t* ucmd)
 	return qtrue;
 }
 
-qboolean PM_AdjustAngleForWallRunUp(playerState_t* ent, usercmd_t* ucmd, const qboolean doMove)
+qboolean PM_AdjustAngleForWallRunUp(playerState_t * ent, usercmd_t * ucmd, const qboolean doMove)
 {
 	if (ent->legsAnim == BOTH_FORCEWALLRUNFLIP_START)
 	{
@@ -1384,7 +1384,7 @@ float G_ForceWallJumpStrength()
 	return forceJumpStrength[FORCE_LEVEL_3] / 2.5f;
 }
 
-qboolean PM_AdjustAngleForWallJump(gentity_t* ent, usercmd_t* ucmd, const qboolean doMove)
+qboolean PM_AdjustAngleForWallJump(gentity_t * ent, usercmd_t * ucmd, const qboolean doMove)
 {
 	if (PM_InLedgeMove(ent->client->ps.legsAnim))
 	{
@@ -1414,8 +1414,8 @@ qboolean PM_AdjustAngleForWallJump(gentity_t* ent, usercmd_t* ucmd, const qboole
 				PM_AddEvent(EV_JUMP);
 				ucmd->upmove = 0;
 				return qfalse;
-			}
 		}
+	}
 
 		if ( //ucmd->upmove <= 0 &&
 			ent->legsTimer > 0 &&
@@ -1478,11 +1478,11 @@ qboolean PM_AdjustAngleForWallJump(gentity_t* ent, usercmd_t* ucmd, const qboole
 			PM_AddEvent(EV_JUMP);
 			ucmd->upmove = 0;
 		}
-	}
+}
 	return qfalse;
 }
 
-qboolean PM_AdjustAngleForWallJump(playerState_t* ent, usercmd_t* ucmd, const qboolean doMove)
+qboolean PM_AdjustAngleForWallJump(playerState_t * ent, usercmd_t * ucmd, const qboolean doMove)
 {
 	if (PM_InLedgeMove(ent->legsAnim))
 	{
@@ -1641,7 +1641,7 @@ qboolean PM_AdjustAngleForWallJump(playerState_t* ent, usercmd_t* ucmd, const qb
 	return qfalse;
 }
 
-qboolean PM_AdjustAnglesForBFKick(gentity_t* self, usercmd_t* ucmd, vec3_t fwd_angs, const qboolean aim_front)
+qboolean PM_AdjustAnglesForBFKick(gentity_t * self, usercmd_t * ucmd, vec3_t fwd_angs, const qboolean aim_front)
 {
 	// Large array moved to static to avoid stack overflow
 	static gentity_t* entity_list[MAX_GENTITIES];
@@ -1756,7 +1756,7 @@ qboolean PM_AdjustAnglesForBFKick(gentity_t* self, usercmd_t* ucmd, vec3_t fwd_a
 	return qtrue;
 }
 
-qboolean PM_AdjustAnglesForStabDown(gentity_t* ent, usercmd_t* ucmd)
+qboolean PM_AdjustAnglesForStabDown(gentity_t * ent, usercmd_t * ucmd)
 {
 	if (PM_StabDownAnim(ent->client->ps.torsoAnim)
 		&& ent->client->ps.torsoAnimTimer)
@@ -1854,7 +1854,7 @@ qboolean PM_AdjustAnglesForStabDown(gentity_t* ent, usercmd_t* ucmd)
 	return qfalse;
 }
 
-qboolean PM_AdjustAnglesForSpinProtect(gentity_t* ent, usercmd_t* ucmd)
+qboolean PM_AdjustAnglesForSpinProtect(gentity_t * ent, usercmd_t * ucmd)
 {
 	if (ent->client->ps.torsoAnim == BOTH_A6_SABERPROTECT)
 	{
@@ -1877,7 +1877,7 @@ qboolean PM_AdjustAnglesForSpinProtect(gentity_t* ent, usercmd_t* ucmd)
 	return qfalse;
 }
 
-qboolean PM_AdjustAnglesForWallRunUpFlipAlt(gentity_t* ent, usercmd_t* ucmd)
+qboolean PM_AdjustAnglesForWallRunUpFlipAlt(gentity_t * ent, usercmd_t * ucmd)
 {
 	if (ent->client->ps.viewEntity <= 0 || ent->client->ps.viewEntity >= ENTITYNUM_WORLD)
 	{
@@ -1889,7 +1889,7 @@ qboolean PM_AdjustAnglesForWallRunUpFlipAlt(gentity_t* ent, usercmd_t* ucmd)
 	return qtrue;
 }
 
-qboolean PM_AdjustAnglesForHeldByMonster(gentity_t* ent, const gentity_t* monster, usercmd_t* ucmd)
+qboolean PM_AdjustAnglesForHeldByMonster(gentity_t * ent, const gentity_t * monster, usercmd_t * ucmd)
 {
 	vec3_t new_view_angles = {};
 	if (!monster || !monster->client)
@@ -1907,7 +1907,7 @@ qboolean PM_AdjustAnglesForHeldByMonster(gentity_t* ent, const gentity_t* monste
 	return qtrue;
 }
 
-qboolean G_OkayToLean(const playerState_t* ps, const usercmd_t* cmd, const qboolean interruptOkay)
+qboolean G_OkayToLean(const playerState_t * ps, const usercmd_t * cmd, const qboolean interruptOkay)
 {
 	if ((ps->clientNum < MAX_CLIENTS || G_ControlledByPlayer(&g_entities[ps->clientNum])) //player
 		&& ps->groundEntityNum != ENTITYNUM_NONE //on ground
@@ -1932,7 +1932,7 @@ qboolean G_OkayToLean(const playerState_t* ps, const usercmd_t* cmd, const qbool
 #else
 			pm->ps->pm_flags &= ~PMF_STUCK_TO_WALL;
 			return qfalse;
-		}
+}
 		if (pm->ps->fd.forcePowerLevel[FP_LEVITATION] > FORCE_LEVEL_1) //must have force jump to hold walls
 		{
 			//uber-skillz
@@ -2020,12 +2020,12 @@ qboolean G_OkayToLean(const playerState_t* ps, const usercmd_t* cmd, const qbool
 					SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 			}
 		}
-	}
+}
 	ent->pm_flags &= ~PMF_STUCK_TO_WALL;
 	return qfalse;
-}
+			}
 
-static qboolean G_OkayToLean(const playerState_t* ps, const usercmd_t* cmd, const qboolean interruptOkay)
+static qboolean G_OkayToLean(const playerState_t * ps, const usercmd_t * cmd, const qboolean interruptOkay)
 {
 	if (ps->clientNum < MAX_CLIENTS //player
 		&& ps->groundEntityNum != ENTITYNUM_NONE //on ground
@@ -2048,7 +2048,7 @@ static qboolean G_OkayToLean(const playerState_t* ps, const usercmd_t* cmd, cons
 }
 #endif
 
-static qboolean G_OkayToDoStandingBlock(const playerState_t* ps, const usercmd_t* uscmd, const qboolean interruptOkay)
+static qboolean G_OkayToDoStandingBlock(const playerState_t * ps, const usercmd_t * uscmd, const qboolean interruptOkay)
 {
 #ifdef SP_GAME
 	if ((ps->clientNum < MAX_CLIENTS || G_ControlledByPlayer(&g_entities[ps->clientNum])) // player
@@ -2086,7 +2086,7 @@ are being updated isntead of a full move
 //FIXME: Now that they pmove twice per think, they snap-look really fast
 ================
 */
-void PM_UpdateViewAngles(int saberAnimLevel, playerState_t* ps, usercmd_t* cmd, gentity_t* gent)
+void PM_UpdateViewAngles(int saberAnimLevel, playerState_t * ps, usercmd_t * cmd, gentity_t * gent)
 {
 	short temp = 0;
 	float root_pitch = 0, pitch_min = -75, pitch_max = 75, yaw_min = 0, yaw_max = 0, locked_yaw_value = 0;
@@ -2113,7 +2113,7 @@ void PM_UpdateViewAngles(int saberAnimLevel, playerState_t* ps, usercmd_t* cmd, 
 	return qfalse;
 }
 
-void PM_UpdateViewAngles(int saberAnimLevel, playerState_t* ps, const usercmd_t* cmd)
+void PM_UpdateViewAngles(int saberAnimLevel, playerState_t * ps, const usercmd_t * cmd)
 {
 	short temp = 0;
 #endif
@@ -2382,24 +2382,24 @@ void PM_UpdateViewAngles(int saberAnimLevel, playerState_t* ps, const usercmd_t*
 				}
 			}
 #endif
-			}
-			ps->viewangles[i] = SHORT2ANGLE(temp);
 		}
+		ps->viewangles[i] = SHORT2ANGLE(temp);
+			}
 
 #ifdef SP_GAME
-		else
-		{
-			ps->viewangles[i] = SHORT2ANGLE(temp);
-		}
-	}
-
-	if (gent
-		&& gent->client && gent->client->NPC_class != CLASS_DROIDEKA
-		&& gent->client->ps.ManualBlockingFlags & 1 << MBF_MELEEDODGE)
+	else
 	{
-		//check leaning
-		if (G_OkayToLean(ps, cmd, qtrue) && (cmd->rightmove || cmd->forwardmove)) //pushing a direction
-		{
+		ps->viewangles[i] = SHORT2ANGLE(temp);
+	}
+		}
+
+if (gent
+	&& gent->client && gent->client->NPC_class != CLASS_DROIDEKA
+	&& gent->client->ps.ManualBlockingFlags & 1 << MBF_MELEEDODGE)
+{
+	//check leaning
+	if (G_OkayToLean(ps, cmd, qtrue) && (cmd->rightmove || cmd->forwardmove)) //pushing a direction
+	{
 #else
 	//manual dodge
 	if (ps->ManualBlockingFlags & 1 << MBF_MELEEDODGE)
@@ -2512,7 +2512,7 @@ void PM_UpdateViewAngles(int saberAnimLevel, playerState_t* ps, const usercmd_t*
 					{
 						anim = BOTH_DODGE_FR;
 					}
-				}
+					}
 				else if (cmd->forwardmove < 0)
 				{
 					//lean backward
@@ -2533,8 +2533,8 @@ void PM_UpdateViewAngles(int saberAnimLevel, playerState_t* ps, const usercmd_t*
 					{
 						anim = BOTH_DODGE_B;
 					}
+					}
 				}
-			}
 			if (anim != -1)
 			{
 				int extra_hold_time = 0;
@@ -2594,8 +2594,8 @@ void PM_UpdateViewAngles(int saberAnimLevel, playerState_t* ps, const usercmd_t*
 				}
 				ps->weaponTime = ps->SHR_torsoAnimTimer;
 				ps->leanStopDebounceTime = ceil((float)(ps->SHR_torsoAnimTimer) / 50.0f); //20;
-			}
-		}
+				}
+				}
 #ifdef SP_GAME
 		else if (!cg.zoomMode && cmd->rightmove != 0 && !cmd->forwardmove && cmd->upmove <= 0)
 		{
@@ -2647,7 +2647,7 @@ void PM_UpdateViewAngles(int saberAnimLevel, playerState_t* ps, const usercmd_t*
 			pm->trace(&trace, start, tmins, tmaxs, end, ps->clientNum, MASK_PLAYERSOLID);
 #endif
 
-			ps->leanofs = floor((float)(leanofs) * trace.fraction);
+			ps->leanofs = floor((float)(leanofs)*trace.fraction);
 
 			ps->leanStopDebounceTime = 20;
 		}
@@ -2684,9 +2684,9 @@ void PM_UpdateViewAngles(int saberAnimLevel, playerState_t* ps, const usercmd_t*
 						ps->leanofs = 0;
 					}
 				}
+				}
 			}
 		}
-	}
 	else //BUTTON_USE
 	{
 		if (ps->leanofs > 0)
@@ -2788,31 +2788,31 @@ void PM_UpdateViewAngles(int saberAnimLevel, playerState_t* ps, const usercmd_t*
 							else
 							{
 #endif
-							if (ps->torsoAnim == BOTH_BLOCK_HOLD_R_STAFF)
-							{
-								anim = ps->torsoAnim;
-#ifdef SP_GAME
-							}
-							else
-							{
-								if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+								if (ps->torsoAnim == BOTH_BLOCK_HOLD_R_STAFF)
 								{
-									if (PANG_Animationstyletable(pm).isGalenMarek == qtrue)
+									anim = ps->torsoAnim;
+#ifdef SP_GAME
+								}
+								else
+								{
+									if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
 									{
-										anim = BOTH_BLOCK_R_STAFF_GALEN;
+										if (PANG_Animationstyletable(pm).isGalenMarek == qtrue)
+										{
+											anim = BOTH_BLOCK_R_STAFF_GALEN;
+										}
+										else
+										{
+											anim = BOTH_BLOCK_R_STAFF;
+										}
+#endif
 									}
 									else
 									{
 										anim = BOTH_BLOCK_R_STAFF;
 									}
-#endif
-								}
-								else
-								{
-									anim = BOTH_BLOCK_R_STAFF;
 								}
 							}
-						}
 						else
 						{
 							if (ps->torsoAnim == BOTH_BLOCK_HOLD_R)
@@ -2824,273 +2824,294 @@ void PM_UpdateViewAngles(int saberAnimLevel, playerState_t* ps, const usercmd_t*
 								anim = BOTH_BLOCK_R;
 							}
 						}
-					}
-					else if (cmd->rightmove < 0)
-					{
-						//lean left
-						if (saberAnimLevel == SS_DUAL)
-						{
-							if (ps->torsoAnim == BOTH_BLOCK_HOLD_L_DUAL)
-							{
-								anim = ps->torsoAnim;
-							}
-							else
-							{
-								anim = BOTH_BLOCK_L_DUAL;
-							}
 						}
-						else if (saberAnimLevel == SS_STAFF)
+						else if (cmd->rightmove < 0)
 						{
-#ifndef SP_GAME
-							if (saber1 && (saber1->type == SABER_SINGLE_BACKHAND
-								|| saber1->type == SABER_SINGLE_ASBACKHAND)) //saber backhand
+							//lean left
+							if (saberAnimLevel == SS_DUAL)
 							{
-								if (ps->torsoAnim == BOTH_BLOCK_HOLD_R_STAFF)
+								if (ps->torsoAnim == BOTH_BLOCK_HOLD_L_DUAL)
 								{
 									anim = ps->torsoAnim;
 								}
 								else
 								{
-									anim = BOTH_BLOCK_R_STAFF;
+									anim = BOTH_BLOCK_L_DUAL;
 								}
 							}
-							else
+							else if (saberAnimLevel == SS_STAFF)
 							{
-#endif
-							if (ps->torsoAnim == BOTH_BLOCK_HOLD_L_STAFF)
-							{
-								anim = ps->torsoAnim;
-#ifdef SP_GAME
-							}
-							else
-							{
-								if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+#ifndef SP_GAME
+								if (saber1 && (saber1->type == SABER_SINGLE_BACKHAND
+									|| saber1->type == SABER_SINGLE_ASBACKHAND)) //saber backhand
 								{
-									if (PANG_Animationstyletable(pm).isGalenMarek == qtrue)
+									if (ps->torsoAnim == BOTH_BLOCK_HOLD_R_STAFF)
 									{
-										anim = BOTH_BLOCK_L_STAFF_GALEN;
+										anim = ps->torsoAnim;
 									}
 									else
 									{
-										anim = BOTH_BLOCK_L_STAFF;
+										anim = BOTH_BLOCK_R_STAFF;
 									}
-#endif
 								}
 								else
 								{
-									anim = BOTH_BLOCK_L_STAFF;
+#endif
+									if (ps->torsoAnim == BOTH_BLOCK_HOLD_L_STAFF)
+									{
+										anim = ps->torsoAnim;
+#ifdef SP_GAME
+									}
+									else
+									{
+										if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+										{
+											if (PANG_Animationstyletable(pm).isGalenMarek == qtrue)
+											{
+												anim = BOTH_BLOCK_L_STAFF_GALEN;
+											}
+											else
+											{
+												anim = BOTH_BLOCK_L_STAFF;
+											}
+#endif
+										}
+										else
+										{
+											anim = BOTH_BLOCK_L_STAFF;
+										}
+									}
 								}
+							else
+							{
+								if (ps->torsoAnim == BOTH_BLOCK_HOLD_L)
+								{
+#ifdef SP_GAME
+									anim = ps->torsoAnim;
+								}
+								else
+								{
+									anim = BOTH_BLOCK_L;
+								}
+							}
+							}
+#else
+									anim = pm->ps->torsoAnim;
+						}
+								else
+								{
+									anim = BOTH_BLOCK_L;
+								}
+					}
+				}
+			}
+						else if (!cmd->forwardmove && !cmd->rightmove && cmd->buttons & BUTTON_ATTACK && !PM_SPMoves()
+#ifdef _CGAME
+							// the server has taken attack out of the command while block is held (g_active.c), the client's has it still
+							&& !(ps->ManualBlockingFlags & 1 << MBF_HOLDINGBLOCK)
+#endif
+							)
+						{
+							ps->saberBlocked = BLOCKED_TOP;
+#endif
+						}
+						if (anim != -1)
+						{
+							int extra_hold_time = 0;
+
+							if (saberAnimLevel == SS_DUAL)
+							{
+								if (PM_BlockDualAnim(ps->torsoAnim) && !PM_BlockHoldDualAnim(ps->torsoAnim))
+								{
+									//already in a dodge
+									//use the hold pose, don't start it all over again
+									anim = BOTH_BLOCK_HOLD_L_DUAL + (anim - BOTH_BLOCK_L_DUAL);
+									extra_hold_time = 100;
+								}
+							}
+							else if (saberAnimLevel == SS_STAFF)
+							{
+								if (PM_BlockStaffAnim(ps->torsoAnim) && !PM_BlockHoldStaffAnim(ps->torsoAnim))
+								{
+									//already in a dodge
+									//use the hold pose, don't start it all over again
+#ifdef SP_GAME
+									if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+									{
+										if (PANG_Animationstyletable(pm).isGalenMarek == qtrue)
+										{
+											// Galen has no staff hold poses: the base hold pose of the same side (his anims are
+											// not next to the base ones in the enum, so no "hold = block + offset" arithmetic)
+											anim = (anim == BOTH_BLOCK_R_STAFF_GALEN || anim == BOTH_BLOCK_R_STAFF) ? BOTH_BLOCK_HOLD_R_STAFF : BOTH_BLOCK_HOLD_L_STAFF;
+										}
+										else
+										{
+											anim = BOTH_BLOCK_HOLD_L_STAFF + (anim - BOTH_BLOCK_L_STAFF);
+										}
+									}
+									else
+									{
+										anim = BOTH_BLOCK_HOLD_L_STAFF + (anim - BOTH_BLOCK_L_STAFF);
+									}
+#else
+									anim = BOTH_BLOCK_HOLD_L_STAFF + (anim - BOTH_BLOCK_L_STAFF);
+#endif
+									extra_hold_time = 100;
+								}
+							}
+							else
+							{
+								if (PM_BlockAnim(ps->torsoAnim) && !PM_BlockHoldAnim(ps->torsoAnim))
+								{
+									//already in a dodge
+									//use the hold pose, don't start it all over again
+									anim = BOTH_BLOCK_HOLD_L + (anim - BOTH_BLOCK_L);
+									extra_hold_time = 100;
+								}
+							}
+#ifdef SP_GAME
+							if (anim == pm->ps->torsoAnim)
+							{
+								if (pm->ps->torsoAnimTimer < 100)
+								{
+									pm->ps->torsoAnimTimer = 100;
+								}
+							}
+							else
+							{
+								NPC_SetAnim(gent, SETANIM_TORSO, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+#else
+							if (anim == ps->torsoAnim)
+							{
+								if (ps->torsoTimer < 100)
+								{
+									ps->torsoTimer = 100;
+								}
+							}
+							else
+							{
+								PM_SetAnim(SETANIM_TORSO, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+#endif
+							}
+							if (extra_hold_time && ps->SHR_torsoAnimTimer < extra_hold_time)
+							{
+								ps->SHR_torsoAnimTimer += extra_hold_time;
+							}
+#ifdef SP_GAME
+							if (ps->groundEntityNum != ENTITYNUM_NONE && !cmd->upmove)
+							{
+								NPC_SetAnim(gent, SETANIM_TORSO, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+#else
+							if (ps->groundEntityNum != ENTITYNUM_NONE && !pm->cmd.upmove)
+							{
+								PM_SetAnim(SETANIM_TORSO, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+#endif
+								ps->SHR_legsAnimTimer = ps->SHR_torsoAnimTimer;
+							}
+							else
+							{
+#ifdef SP_GAME
+								NPC_SetAnim(gent, SETANIM_TORSO, anim, SETANIM_FLAG_NORMAL);
+#else
+								PM_SetAnim(SETANIM_TORSO, anim, SETANIM_FLAG_NORMAL);
+#endif
+							}
+							ps->weaponTime = ps->SHR_torsoAnimTimer;
+							ps->leanStopDebounceTime = ceil((float)(ps->SHR_torsoAnimTimer) / 50.0f); //20;
+							}
+							}
+#ifdef SP_GAME
+					else if (!cg.zoomMode && cmd->rightmove != 0 && !cmd->forwardmove && cmd->upmove <= 0)
+					{
+#else
+					else if (!ps->zoomMode && cmd->rightmove != 0 && !cmd->forwardmove && cmd->upmove <= 0)
+					{
+#endif
+						//Only lean if holding use button, strafing and not moving forward or back and not jumping
+						int leanofs = 0;
+						vec3_t viewangles = { 0 };
+
+						if (cmd->rightmove > 0)
+						{
+							if (ps->leanofs <= 28)
+							{
+								leanofs = ps->leanofs + 4;
+							}
+							else
+							{
+								leanofs = 32;
 							}
 						}
 						else
 						{
-							if (ps->torsoAnim == BOTH_BLOCK_HOLD_L)
+							if (ps->leanofs >= -28)
 							{
-#ifdef SP_GAME
-								anim = ps->torsoAnim;
+								leanofs = ps->leanofs - 4;
 							}
 							else
 							{
-								anim = BOTH_BLOCK_L;
+								leanofs = -32;
 							}
 						}
-					}
-#else
-								anim = pm->ps->torsoAnim;
-							}
-							else
-							{
-								anim = BOTH_BLOCK_L;
-							}
-						}
-					}
-				}
-				else if (!cmd->forwardmove && !cmd->rightmove && cmd->buttons & BUTTON_ATTACK && !PM_SPMoves()
-#ifdef _CGAME
-					// the server has taken attack out of the command while block is held (g_active.c), the client's has it still
-					&& !(ps->ManualBlockingFlags & 1 << MBF_HOLDINGBLOCK)
-#endif
-					)
-				{
-					ps->saberBlocked = BLOCKED_TOP;
-#endif
-				}
-				if (anim != -1)
-				{
-					int extra_hold_time = 0;
 
-					if (saberAnimLevel == SS_DUAL)
-					{
-						if (PM_BlockDualAnim(ps->torsoAnim) && !PM_BlockHoldDualAnim(ps->torsoAnim))
-						{
-							//already in a dodge
-							//use the hold pose, don't start it all over again
-							anim = BOTH_BLOCK_HOLD_L_DUAL + (anim - BOTH_BLOCK_L_DUAL);
-							extra_hold_time = 100;
-						}
-					}
-					else if (saberAnimLevel == SS_STAFF)
-					{
-						if (PM_BlockStaffAnim(ps->torsoAnim) && !PM_BlockHoldStaffAnim(ps->torsoAnim))
-						{
-							//already in a dodge
-							//use the hold pose, don't start it all over again
+						VectorCopy(ps->origin, start);
+						start[2] += ps->viewheight;
+						VectorCopy(ps->viewangles, viewangles);
+						viewangles[ROLL] = 0;
+						AngleVectors(ps->viewangles, NULL, right, NULL);
+						VectorNormalize(right);
+						right[2] = leanofs < 0 ? 0.25 : -0.25;
+						VectorMA(start, leanofs, right, end);
+						VectorSet(tmins, -8, -8, -4);
+						VectorSet(tmaxs, 8, 8, 4);
 #ifdef SP_GAME
-							if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						gi.trace(&trace, start, tmins, tmaxs, end, gent->s.number, MASK_PLAYERSOLID,
+							static_cast<EG2_Collision>(0), 0);
+#else
+						pm->trace(&trace, start, tmins, tmaxs, end, ps->clientNum, MASK_PLAYERSOLID);
+#endif
+
+						ps->leanofs = floor((float)(leanofs)*trace.fraction);
+
+						ps->leanStopDebounceTime = 20;
+					}
+					else
+					{
+						if (cmd->forwardmove || cmd->upmove > 0)
+						{
+#ifdef SP_GAME
+							if (pm->ps->legsAnim == LEGS_LEAN_RIGHT1 || pm->ps->legsAnim == LEGS_LEAN_LEFT1)
 							{
-								if (PANG_Animationstyletable(pm).isGalenMarek == qtrue)
+								pm->ps->legsAnimTimer = 0; //Force it to stop the anim
+#else
+							if (ps->legsAnim == LEGS_LEAN_RIGHT1 ||
+								ps->legsAnim == LEGS_LEAN_LEFT1)
+							{
+								ps->legsTimer = 0; //Force it to stop the anim
+#endif
+							}
+
+							if (ps->leanofs > 0)
+							{
+								ps->leanofs -= 4;
+								if (ps->leanofs < 0)
 								{
-									// Galen has no staff hold poses: the base hold pose of the same side (his anims are
-									// not next to the base ones in the enum, so no "hold = block + offset" arithmetic)
-									anim = (anim == BOTH_BLOCK_R_STAFF_GALEN || anim == BOTH_BLOCK_R_STAFF) ? BOTH_BLOCK_HOLD_R_STAFF : BOTH_BLOCK_HOLD_L_STAFF;
-								}
-								else
-								{
-									anim = BOTH_BLOCK_HOLD_L_STAFF + (anim - BOTH_BLOCK_L_STAFF);
+									ps->leanofs = 0;
 								}
 							}
-							else
+							else if (ps->leanofs < 0)
 							{
-								anim = BOTH_BLOCK_HOLD_L_STAFF + (anim - BOTH_BLOCK_L_STAFF);
+								ps->leanofs += 4;
+								if (ps->leanofs > 0)
+								{
+									ps->leanofs = 0;
+								}
 							}
-#else
-							anim = BOTH_BLOCK_HOLD_L_STAFF + (anim - BOTH_BLOCK_L_STAFF);
-#endif
-							extra_hold_time = 100;
+							}
 						}
 					}
-					else
-					{
-						if (PM_BlockAnim(ps->torsoAnim) && !PM_BlockHoldAnim(ps->torsoAnim))
-						{
-							//already in a dodge
-							//use the hold pose, don't start it all over again
-							anim = BOTH_BLOCK_HOLD_L + (anim - BOTH_BLOCK_L);
-							extra_hold_time = 100;
-						}
-					}
-#ifdef SP_GAME
-					if (anim == pm->ps->torsoAnim)
-					{
-						if (pm->ps->torsoAnimTimer < 100)
-						{
-							pm->ps->torsoAnimTimer = 100;
-						}
-					}
-					else
-					{
-						NPC_SetAnim(gent, SETANIM_TORSO, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-#else
-					if (anim == ps->torsoAnim)
-					{
-						if (ps->torsoTimer < 100)
-						{
-							ps->torsoTimer = 100;
-						}
-					}
-					else
-					{
-						PM_SetAnim(SETANIM_TORSO, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-#endif
-					}
-					if (extra_hold_time && ps->SHR_torsoAnimTimer < extra_hold_time)
-					{
-						ps->SHR_torsoAnimTimer += extra_hold_time;
-					}
-#ifdef SP_GAME
-					if (ps->groundEntityNum != ENTITYNUM_NONE && !cmd->upmove)
-					{
-						NPC_SetAnim(gent, SETANIM_TORSO, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-#else
-					if (ps->groundEntityNum != ENTITYNUM_NONE && !pm->cmd.upmove)
-					{
-						PM_SetAnim(SETANIM_TORSO, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-#endif
-						ps->SHR_legsAnimTimer = ps->SHR_torsoAnimTimer;
-					}
-					else
-					{
-#ifdef SP_GAME
-						NPC_SetAnim(gent, SETANIM_TORSO, anim, SETANIM_FLAG_NORMAL);
-#else
-						PM_SetAnim(SETANIM_TORSO, anim, SETANIM_FLAG_NORMAL);
-#endif
-					}
-					ps->weaponTime = ps->SHR_torsoAnimTimer;
-					ps->leanStopDebounceTime = ceil((float)(ps->SHR_torsoAnimTimer) / 50.0f); //20;
-				}
-			}
-#ifdef SP_GAME
-			else if (!cg.zoomMode && cmd->rightmove != 0 && !cmd->forwardmove && cmd->upmove <= 0)
-			{
-#else
-			else if (!ps->zoomMode && cmd->rightmove != 0 && !cmd->forwardmove && cmd->upmove <= 0)
-			{
-#endif
-				//Only lean if holding use button, strafing and not moving forward or back and not jumping
-				int leanofs = 0;
-				vec3_t viewangles = { 0 };
-
-				if (cmd->rightmove > 0)
+				else //BUTTON_USE
 				{
-					if (ps->leanofs <= 28)
-					{
-						leanofs = ps->leanofs + 4;
-					}
-					else
-					{
-						leanofs = 32;
-					}
-				}
-				else
-				{
-					if (ps->leanofs >= -28)
-					{
-						leanofs = ps->leanofs - 4;
-					}
-					else
-					{
-						leanofs = -32;
-					}
-				}
-
-				VectorCopy(ps->origin, start);
-				start[2] += ps->viewheight;
-				VectorCopy(ps->viewangles, viewangles);
-				viewangles[ROLL] = 0;
-				AngleVectors(ps->viewangles, NULL, right, NULL);
-				VectorNormalize(right);
-				right[2] = leanofs < 0 ? 0.25 : -0.25;
-				VectorMA(start, leanofs, right, end);
-				VectorSet(tmins, -8, -8, -4);
-				VectorSet(tmaxs, 8, 8, 4);
-#ifdef SP_GAME
-				gi.trace(&trace, start, tmins, tmaxs, end, gent->s.number, MASK_PLAYERSOLID,
-					static_cast<EG2_Collision>(0), 0);
-#else
-				pm->trace(&trace, start, tmins, tmaxs, end, ps->clientNum, MASK_PLAYERSOLID);
-#endif
-
-				ps->leanofs = floor((float)(leanofs) * trace.fraction);
-
-				ps->leanStopDebounceTime = 20;
-			}
-			else
-			{
-				if (cmd->forwardmove || cmd->upmove > 0)
-				{
-#ifdef SP_GAME
-					if (pm->ps->legsAnim == LEGS_LEAN_RIGHT1 || pm->ps->legsAnim == LEGS_LEAN_LEFT1)
-					{
-						pm->ps->legsAnimTimer = 0; //Force it to stop the anim
-#else
-					if (ps->legsAnim == LEGS_LEAN_RIGHT1 ||
-						ps->legsAnim == LEGS_LEAN_LEFT1)
-					{
-						ps->legsTimer = 0; //Force it to stop the anim
-#endif
-					}
-
 					if (ps->leanofs > 0)
 					{
 						ps->leanofs -= 4;
@@ -3105,382 +3126,361 @@ void PM_UpdateViewAngles(int saberAnimLevel, playerState_t* ps, const usercmd_t*
 						if (ps->leanofs > 0)
 						{
 							ps->leanofs = 0;
+#ifdef SP_GAME
+						}
+					}
+				}
+					}
+
+			// as SJE: melee block stance (MBF_MELEEBLOCK) - lean into the direction pushed
+			if (gent
+				&& gent->client && gent->client->NPC_class != CLASS_DROIDEKA
+				&& gent->client->ps.ManualBlockingFlags & 1 << MBF_MELEEBLOCK)
+			{
+				//only in the real meleeblock pmove
+				if (cmd->rightmove || cmd->forwardmove) //pushing a direction
+				{
+					int anim = -1;
+
+					if (cmd->rightmove > 0)
+					{
+						//lean right
+						if (cmd->forwardmove > 0)
+						{
+							//lean forward right
+							if (ps->torsoAnim == MELEE_STANCE_HOLD_RT)
+							{
+								anim = ps->torsoAnim;
+							}
+							else
+							{
+								anim = MELEE_STANCE_RT;
+							}
+						}
+						else if (cmd->forwardmove < 0)
+						{
+							//lean backward right
+							if (ps->torsoAnim == MELEE_STANCE_HOLD_BR)
+							{
+								anim = ps->torsoAnim;
+							}
+							else
+							{
+								anim = MELEE_STANCE_BR;
+							}
+						}
+						else
+						{
+							//lean right
+							if (ps->torsoAnim == MELEE_STANCE_HOLD_RT)
+							{
+								anim = ps->torsoAnim;
+							}
+							else
+							{
+								anim = MELEE_STANCE_RT;
+							}
+						}
+					}
+					else if (cmd->rightmove < 0)
+					{
+						//lean left
+						if (cmd->forwardmove > 0)
+						{
+							//lean forward left
+							if (ps->torsoAnim == MELEE_STANCE_HOLD_LT)
+							{
+								anim = ps->torsoAnim;
+							}
+							else
+							{
+								anim = MELEE_STANCE_LT;
+							}
+						}
+						else if (cmd->forwardmove < 0)
+						{
+							//lean backward left
+							if (ps->torsoAnim == MELEE_STANCE_HOLD_BL)
+							{
+								anim = ps->torsoAnim;
+							}
+							else
+							{
+								anim = MELEE_STANCE_BL;
+							}
+						}
+						else
+						{
+							//lean left
+							if (ps->torsoAnim == MELEE_STANCE_HOLD_LT)
+							{
+								anim = ps->torsoAnim;
+							}
+							else
+							{
+								anim = MELEE_STANCE_LT;
+							}
+						}
+					}
+					else
+					{
+						//not pressing either side
+						if (cmd->forwardmove > 0)
+						{
+							//lean forward
+							if (PM_MeleeblockAnim(ps->torsoAnim))
+							{
+								anim = ps->torsoAnim;
+							}
+							else if (Q_irand(0, 1))
+							{
+								anim = MELEE_STANCE_T;
+							}
+							else
+							{
+								anim = MELEE_STANCE_T;
+							}
+						}
+						else if (cmd->forwardmove < 0)
+						{
+							//lean backward
+							if (PM_MeleeblockAnim(ps->torsoAnim))
+							{
+								anim = ps->torsoAnim;
+							}
+							else if (Q_irand(0, 1))
+							{
+								anim = MELEE_STANCE_B;
+							}
+							else
+							{
+								anim = MELEE_STANCE_B;
+							}
+						}
+					}
+					if (anim != -1)
+					{
+						int extra_hold_time = 0;
+						if (PM_MeleeblockAnim(ps->torsoAnim) && !PM_MeleeblockHoldAnim(ps->torsoAnim))
+						{
+							//already in a dodge
+							//use the hold pose, don't start it all over again
+							anim = MELEE_STANCE_HOLD_LT + (anim - MELEE_STANCE_LT);
+							extra_hold_time = 600;
+						}
+						if (anim == pm->ps->torsoAnim)
+						{
+							if (pm->ps->torsoAnimTimer < 600)
+							{
+								pm->ps->torsoAnimTimer = 600;
+							}
+						}
+						else
+						{
+							NPC_SetAnim(gent, SETANIM_TORSO, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+						}
+						if (extra_hold_time && ps->torsoAnimTimer < extra_hold_time)
+						{
+							ps->torsoAnimTimer += extra_hold_time;
+						}
+						if (ps->groundEntityNum != ENTITYNUM_NONE && !cmd->upmove)
+						{
+							NPC_SetAnim(gent, SETANIM_LEGS, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+							ps->legsAnimTimer = ps->torsoAnimTimer;
+						}
+						else
+						{
+							NPC_SetAnim(gent, SETANIM_LEGS, anim, SETANIM_FLAG_NORMAL);
+						}
+						ps->weaponTime = ps->torsoAnimTimer;
+						ps->leanStopDebounceTime = ceil(static_cast<float>(ps->torsoAnimTimer) / 50.0f); //20;
+					}
+				}
+				else if (!cg.zoomMode && cmd->rightmove != 0 && !cmd->forwardmove && cmd->upmove <= 0)
+				{
+					//Only lean if holding use button, strafing and not moving forward or back and not jumping
+					int leanofs = 0;
+					vec3_t viewangles = {};
+
+					if (cmd->rightmove > 0)
+					{
+						if (ps->leanofs <= 28)
+						{
+							leanofs = ps->leanofs + 4;
+						}
+						else
+						{
+							leanofs = 32;
+						}
+					}
+					else
+					{
+						if (ps->leanofs >= -28)
+						{
+							leanofs = ps->leanofs - 4;
+						}
+						else
+						{
+							leanofs = -32;
+						}
+					}
+
+					VectorCopy(ps->origin, start);
+					start[2] += ps->viewheight;
+					VectorCopy(ps->viewangles, viewangles);
+					viewangles[ROLL] = 0;
+					AngleVectors(ps->viewangles, nullptr, right, nullptr);
+					VectorNormalize(right);
+					right[2] = leanofs < 0 ? 0.25 : -0.25;
+					VectorMA(start, leanofs, right, end);
+					VectorSet(tmins, -8, -8, -4);
+					VectorSet(tmaxs, 8, 8, 4);
+					gi.trace(&trace, start, tmins, tmaxs, end, gent->s.number, MASK_PLAYERSOLID, static_cast<EG2_Collision>(0),
+						0);
+
+					ps->leanofs = floor(static_cast<float>(leanofs) * trace.fraction);
+
+					ps->leanStopDebounceTime = 20;
+				}
+				else
+				{
+					if (cmd->forwardmove || cmd->upmove > 0)
+					{
+						if (pm->ps->legsAnim == LEGS_LEAN_RIGHT1 ||
+							pm->ps->legsAnim == LEGS_LEAN_LEFT1)
+						{
+							pm->ps->legsAnimTimer = 0; //Force it to stop the anim
+						}
+
+						if (ps->leanofs > 0)
+						{
+							ps->leanofs -= 4;
+							if (ps->leanofs < 0)
+							{
+								ps->leanofs = 0;
+							}
+						}
+						else if (ps->leanofs < 0)
+						{
+							ps->leanofs += 4;
+							if (ps->leanofs > 0)
+							{
+								ps->leanofs = 0;
+							}
+						}
+					}
+					else //BUTTON_USE
+					{
+						if (ps->leanofs > 0)
+						{
+							ps->leanofs -= 4;
+							if (ps->leanofs < 0)
+							{
+								ps->leanofs = 0;
+							}
+						}
+						else if (ps->leanofs < 0)
+						{
+							ps->leanofs += 4;
+							if (ps->leanofs > 0)
+							{
+								ps->leanofs = 0;
+							}
 						}
 					}
 				}
 			}
-		}
-		else //BUTTON_USE
-		{
-			if (ps->leanofs > 0)
-			{
-				ps->leanofs -= 4;
-				if (ps->leanofs < 0)
-				{
-					ps->leanofs = 0;
-				}
-			}
-			else if (ps->leanofs < 0)
-			{
-				ps->leanofs += 4;
-				if (ps->leanofs > 0)
-				{
-					ps->leanofs = 0;
-#ifdef SP_GAME
-				}
-			}
-		}
-	}
 
-	// as SJE: melee block stance (MBF_MELEEBLOCK) - lean into the direction pushed
-	if (gent
-		&& gent->client && gent->client->NPC_class != CLASS_DROIDEKA
-		&& gent->client->ps.ManualBlockingFlags & 1 << MBF_MELEEBLOCK)
-	{
-		//only in the real meleeblock pmove
-		if (cmd->rightmove || cmd->forwardmove) //pushing a direction
-		{
-			int anim = -1;
-
-			if (cmd->rightmove > 0)
+			if (ps->leanStopDebounceTime)
 			{
-				//lean right
-				if (cmd->forwardmove > 0)
-				{
-					//lean forward right
-					if (ps->torsoAnim == MELEE_STANCE_HOLD_RT)
-					{
-						anim = ps->torsoAnim;
-					}
-					else
-					{
-						anim = MELEE_STANCE_RT;
-					}
-				}
-				else if (cmd->forwardmove < 0)
-				{
-					//lean backward right
-					if (ps->torsoAnim == MELEE_STANCE_HOLD_BR)
-					{
-						anim = ps->torsoAnim;
-					}
-					else
-					{
-						anim = MELEE_STANCE_BR;
-					}
-				}
-				else
-				{
-					//lean right
-					if (ps->torsoAnim == MELEE_STANCE_HOLD_RT)
-					{
-						anim = ps->torsoAnim;
-					}
-					else
-					{
-						anim = MELEE_STANCE_RT;
-					}
-				}
+				ps->leanStopDebounceTime -= 1;
+				cmd->rightmove = 0;
+				cmd->buttons &= ~BUTTON_USE;
 			}
-			else if (cmd->rightmove < 0)
-			{
-				//lean left
-				if (cmd->forwardmove > 0)
-				{
-					//lean forward left
-					if (ps->torsoAnim == MELEE_STANCE_HOLD_LT)
-					{
-						anim = ps->torsoAnim;
-					}
-					else
-					{
-						anim = MELEE_STANCE_LT;
-					}
-				}
-				else if (cmd->forwardmove < 0)
-				{
-					//lean backward left
-					if (ps->torsoAnim == MELEE_STANCE_HOLD_BL)
-					{
-						anim = ps->torsoAnim;
-					}
-					else
-					{
-						anim = MELEE_STANCE_BL;
-					}
-				}
-				else
-				{
-					//lean left
-					if (ps->torsoAnim == MELEE_STANCE_HOLD_LT)
-					{
-						anim = ps->torsoAnim;
-					}
-					else
-					{
-						anim = MELEE_STANCE_LT;
-					}
-				}
-			}
-			else
-			{
-				//not pressing either side
-				if (cmd->forwardmove > 0)
-				{
-					//lean forward
-					if (PM_MeleeblockAnim(ps->torsoAnim))
-					{
-						anim = ps->torsoAnim;
-					}
-					else if (Q_irand(0, 1))
-					{
-						anim = MELEE_STANCE_T;
-					}
-					else
-					{
-						anim = MELEE_STANCE_T;
-					}
-				}
-				else if (cmd->forwardmove < 0)
-				{
-					//lean backward
-					if (PM_MeleeblockAnim(ps->torsoAnim))
-					{
-						anim = ps->torsoAnim;
-					}
-					else if (Q_irand(0, 1))
-					{
-						anim = MELEE_STANCE_B;
-					}
-					else
-					{
-						anim = MELEE_STANCE_B;
-					}
-				}
-			}
-			if (anim != -1)
-			{
-				int extra_hold_time = 0;
-				if (PM_MeleeblockAnim(ps->torsoAnim) && !PM_MeleeblockHoldAnim(ps->torsoAnim))
-				{
-					//already in a dodge
-					//use the hold pose, don't start it all over again
-					anim = MELEE_STANCE_HOLD_LT + (anim - MELEE_STANCE_LT);
-					extra_hold_time = 600;
-				}
-				if (anim == pm->ps->torsoAnim)
-				{
-					if (pm->ps->torsoAnimTimer < 600)
-					{
-						pm->ps->torsoAnimTimer = 600;
-					}
-				}
-				else
-				{
-					NPC_SetAnim(gent, SETANIM_TORSO, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-				}
-				if (extra_hold_time && ps->torsoAnimTimer < extra_hold_time)
-				{
-					ps->torsoAnimTimer += extra_hold_time;
-				}
-				if (ps->groundEntityNum != ENTITYNUM_NONE && !cmd->upmove)
-				{
-					NPC_SetAnim(gent, SETANIM_LEGS, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-					ps->legsAnimTimer = ps->torsoAnimTimer;
-				}
-				else
-				{
-					NPC_SetAnim(gent, SETANIM_LEGS, anim, SETANIM_FLAG_NORMAL);
-				}
-				ps->weaponTime = ps->torsoAnimTimer;
-				ps->leanStopDebounceTime = ceil(static_cast<float>(ps->torsoAnimTimer) / 50.0f); //20;
-			}
-		}
-		else if (!cg.zoomMode && cmd->rightmove != 0 && !cmd->forwardmove && cmd->upmove <= 0)
-		{
-			//Only lean if holding use button, strafing and not moving forward or back and not jumping
-			int leanofs = 0;
-			vec3_t viewangles = {};
-
-			if (cmd->rightmove > 0)
-			{
-				if (ps->leanofs <= 28)
-				{
-					leanofs = ps->leanofs + 4;
-				}
-				else
-				{
-					leanofs = 32;
-				}
-			}
-			else
-			{
-				if (ps->leanofs >= -28)
-				{
-					leanofs = ps->leanofs - 4;
-				}
-				else
-				{
-					leanofs = -32;
-				}
-			}
-
-			VectorCopy(ps->origin, start);
-			start[2] += ps->viewheight;
-			VectorCopy(ps->viewangles, viewangles);
-			viewangles[ROLL] = 0;
-			AngleVectors(ps->viewangles, nullptr, right, nullptr);
-			VectorNormalize(right);
-			right[2] = leanofs < 0 ? 0.25 : -0.25;
-			VectorMA(start, leanofs, right, end);
-			VectorSet(tmins, -8, -8, -4);
-			VectorSet(tmaxs, 8, 8, 4);
-			gi.trace(&trace, start, tmins, tmaxs, end, gent->s.number, MASK_PLAYERSOLID, static_cast<EG2_Collision>(0),
-				0);
-
-			ps->leanofs = floor(static_cast<float>(leanofs) * trace.fraction);
-
-			ps->leanStopDebounceTime = 20;
-		}
-		else
-		{
-			if (cmd->forwardmove || cmd->upmove > 0)
-			{
-				if (pm->ps->legsAnim == LEGS_LEAN_RIGHT1 ||
-					pm->ps->legsAnim == LEGS_LEAN_LEFT1)
-				{
-					pm->ps->legsAnimTimer = 0; //Force it to stop the anim
-				}
-
-				if (ps->leanofs > 0)
-				{
-					ps->leanofs -= 4;
-					if (ps->leanofs < 0)
-					{
-						ps->leanofs = 0;
-					}
-				}
-				else if (ps->leanofs < 0)
-				{
-					ps->leanofs += 4;
-					if (ps->leanofs > 0)
-					{
-						ps->leanofs = 0;
-					}
-				}
-			}
-			else //BUTTON_USE
-			{
-				if (ps->leanofs > 0)
-				{
-					ps->leanofs -= 4;
-					if (ps->leanofs < 0)
-					{
-						ps->leanofs = 0;
-					}
-				}
-				else if (ps->leanofs < 0)
-				{
-					ps->leanofs += 4;
-					if (ps->leanofs > 0)
-					{
-						ps->leanofs = 0;
-					}
-				}
-			}
-		}
-	}
-
-	if (ps->leanStopDebounceTime)
-	{
-		ps->leanStopDebounceTime -= 1;
-		cmd->rightmove = 0;
-		cmd->buttons &= ~BUTTON_USE;
-	}
-}
+						}
 #else
-				}
 			}
 		}
 	}
-
-	if (ps->leanStopDebounceTime)
-	{
-		ps->leanStopDebounceTime -= 1;
-		pm->cmd.rightmove = 0;
-		pm->cmd.buttons &= PM_SPMoves() ? ~BUTTON_USE : ~(BUTTON_USE | BUTTON_BLOCK);
 	}
-}
+
+			if (ps->leanStopDebounceTime)
+			{
+				ps->leanStopDebounceTime -= 1;
+				pm->cmd.rightmove = 0;
+				pm->cmd.buttons &= PM_SPMoves() ? ~BUTTON_USE : ~(BUTTON_USE | BUTTON_BLOCK);
+			}
+		}
 
 #ifdef _CGAME
-qboolean PM_AdjustAnglesForDualJumpAttack(playerState_t* ent, usercmd_t* ucmd)
-{
+		qboolean PM_AdjustAnglesForDualJumpAttack(playerState_t * ent, usercmd_t * ucmd)
+		{
 #else
-qboolean PM_AdjustAnglesForDualJumpAttack(playerState_t* ps, usercmd_t* ucmd)
-{
+		qboolean PM_AdjustAnglesForDualJumpAttack(playerState_t * ps, usercmd_t * ucmd)
+		{
 #endif
-	return qtrue;
-}
+			return qtrue;
+		}
 
-// Which of the two dodge leans straight forward / back (PM_UpdateViewAngles): it was Q_irand, so the server and the
-// client's prediction each drew their own - the dodging player saw one lean and then the server's other one. Now from the
-// command's time and the client, the same on both sides (PM_UpdateViewAngles also runs outside a pmove: not pm).
-static qboolean PM_DodgeLeanFirst(const playerState_t* ps, const usercmd_t* cmd)
-{
-	int seed = cmd->serverTime * 31 + ps->clientNum * 1103;
-	Q_random(&seed); // mix the seed once
-	return Q_random(&seed) >= 0.5f ? qtrue : qfalse;
-}
+		// Which of the two dodge leans straight forward / back (PM_UpdateViewAngles): it was Q_irand, so the server and the
+		// client's prediction each drew their own - the dodging player saw one lean and then the server's other one. Now from the
+		// command's time and the client, the same on both sides (PM_UpdateViewAngles also runs outside a pmove: not pm).
+		static qboolean PM_DodgeLeanFirst(const playerState_t * ps, const usercmd_t * cmd)
+		{
+			int seed = cmd->serverTime * 31 + ps->clientNum * 1103;
+			Q_random(&seed); // mix the seed once
+			return Q_random(&seed) >= 0.5f ? qtrue : qfalse;
+		}
 
-// the same for a player state that need not be pm's (the cgame's view angle updates, cg_predict.c)
-static qboolean PM_StateInEmplacedChair(const playerState_t* ps)
-{
-	const bgEntity_t* gun = NULL;
+		// the same for a player state that need not be pm's (the cgame's view angle updates, cg_predict.c)
+		static qboolean PM_StateInEmplacedChair(const playerState_t * ps)
+		{
+			const bgEntity_t* gun = NULL;
 
-	if (!pm || !pm->baseEnt || !ps || ps->emplacedIndex <= 0 || ps->emplacedIndex >= ENTITYNUM_WORLD
-		|| ps->weapon != WP_EMPLACED_GUN)
-	{
-		return qfalse;
-	}
-	gun = PM_BGEntForNum(ps->emplacedIndex);
-	return gun && gun->s.origin2[1] > 0.5f ? qtrue : qfalse;
-}
+			if (!pm || !pm->baseEnt || !ps || ps->emplacedIndex <= 0 || ps->emplacedIndex >= ENTITYNUM_WORLD
+				|| ps->weapon != WP_EMPLACED_GUN)
+			{
+				return qfalse;
+			}
+			gun = PM_BGEntForNum(ps->emplacedIndex);
+			return gun && gun->s.origin2[1] > 0.5f ? qtrue : qfalse;
+		}
 
-// Can this player be moved by the wall run this frame? Bots/NPCs always, players unless frozen.
-// Runs in both game and cgame so client prediction matches the server.
-static qboolean PM_WallRunCanMove(const playerState_t* ps)
-{
+		// Can this player be moved by the wall run this frame? Bots/NPCs always, players unless frozen.
+		// Runs in both game and cgame so client prediction matches the server.
+		static qboolean PM_WallRunCanMove(const playerState_t * ps)
+		{
 #ifndef _CGAME
-	if (g_entities[ps->clientNum].r.svFlags & SVF_BOT || (pm_entSelf && pm_entSelf->s.eType == ET_NPC))
-	{
-		return qtrue;
-	}
+			if (g_entities[ps->clientNum].r.svFlags & SVF_BOT || (pm_entSelf && pm_entSelf->s.eType == ET_NPC))
+			{
+				return qtrue;
+			}
 #endif
-	return (ps->userInt3 & 1 << FLAG_FROZEN) ? qfalse : qtrue;
-}
+			return (ps->userInt3 & 1 << FLAG_FROZEN) ? qfalse : qtrue;
+		}
 #endif
 
 #ifndef _CGAME
-qboolean PM_AdjustAnglesToPuller(gentity_t* ent, const gentity_t* puller, usercmd_t* ucmd, const qboolean face_away)
-{
-	//FIXME: make this more generic and have it actually *tell* the client what cmd angles it should be locked at?
-	vec3_t dir = { 0 }, angles = { 0 };
+		qboolean PM_AdjustAnglesToPuller(gentity_t * ent, const gentity_t * puller, usercmd_t * ucmd, const qboolean face_away)
+		{
+			//FIXME: make this more generic and have it actually *tell* the client what cmd angles it should be locked at?
+			vec3_t dir = { 0 }, angles = { 0 };
 
-	VectorSubtract(puller->SHR_currentOrigin, ent->SHR_currentOrigin, dir);
-	vectoangles(dir, angles);
-	angles[PITCH] = AngleNormalize180(angles[PITCH]);
-	if (face_away)
-	{
-		angles[YAW] += 180;
-	}
-	angles[YAW] = AngleNormalize180(angles[YAW]);
-	if (ent->client->ps.viewEntity <= 0 || ent->client->ps.viewEntity >= ENTITYNUM_WORLD)
-	{
-		//don't clamp angles when looking through a viewEntity
-		SetClientViewAngle(ent, angles);
-	}
-	ucmd->angles[PITCH] = ANGLE2SHORT(angles[PITCH]) - ent->client->ps.delta_angles[PITCH];
-	ucmd->angles[YAW] = ANGLE2SHORT(angles[YAW]) - ent->client->ps.delta_angles[YAW];
-	return qtrue;
-}
+			VectorSubtract(puller->SHR_currentOrigin, ent->SHR_currentOrigin, dir);
+			vectoangles(dir, angles);
+			angles[PITCH] = AngleNormalize180(angles[PITCH]);
+			if (face_away)
+			{
+				angles[YAW] += 180;
+			}
+			angles[YAW] = AngleNormalize180(angles[YAW]);
+			if (ent->client->ps.viewEntity <= 0 || ent->client->ps.viewEntity >= ENTITYNUM_WORLD)
+			{
+				//don't clamp angles when looking through a viewEntity
+				SetClientViewAngle(ent, angles);
+			}
+			ucmd->angles[PITCH] = ANGLE2SHORT(angles[PITCH]) - ent->client->ps.delta_angles[PITCH];
+			ucmd->angles[YAW] = ANGLE2SHORT(angles[YAW]) - ent->client->ps.delta_angles[YAW];
+			return qtrue;
+		}
 #endif

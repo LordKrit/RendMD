@@ -182,7 +182,7 @@ void RE_AddPolyToScene(const qhandle_t hShader, const int numVerts, const polyVe
 	fog_t* fog = nullptr;
 	vec3_t		bounds[2]{};
 #else
-void RE_AddPolyToScene(const qhandle_t hShader, const int numVerts, const polyVert_t* verts, const int numPolys)
+void RE_AddPolyToScene(const qhandle_t hShader, const int numVerts, const polyVert_t * verts, const int numPolys)
 {
 	int			fogIndex = 0;
 #endif
@@ -204,7 +204,7 @@ void RE_AddPolyToScene(const qhandle_t hShader, const int numVerts, const polyVe
 #else
 		ri.Printf(PRINT_ALL, S_COLOR_YELLOW  "WARNING: RE_AddPolyToScene: NULL poly shader\n");
 		return;
-	}
+		}
 
 	for (int j = 0; j < numPolys; j++) {
 		if (r_numpolyverts + numVerts >= max_polyverts || r_numpolys >= max_polys) {
@@ -307,10 +307,10 @@ void RE_AddPolyToScene(const qhandle_t hShader, const int numVerts, const polyVe
 				fogIndex = 0;
 #endif
 			}
-		}
+			}
 		poly->fogIndex = fogIndex;
-	}
-}
+			}
+		}
 
 //=================================================================================
 
@@ -320,7 +320,7 @@ RE_AddRefEntityToScene
 
 =====================
 */
-void RE_AddRefEntityToScene(const refEntity_t* ent) {
+void RE_AddRefEntityToScene(const refEntity_t * ent) {
 	if (!tr.registered) {
 		return;
 	}
@@ -393,9 +393,8 @@ void RE_AddRefEntityToScene(const refEntity_t* ent) {
  *    none                                                                                      *
  *                                                                                              *
  ************************************************************************************************/
-void RE_AddMiniRefEntityToScene(const miniRefEntity_t* ent)
+void RE_AddMiniRefEntityToScene(const miniRefEntity_t * ent)
 {
-
 	if (!tr.registered)
 	{
 		return;
@@ -512,7 +511,7 @@ to handle mirrors,
 void RE_RenderWorldEffects();
 void RE_RenderAutoMap(void);
 #endif
-void RE_RenderScene(const refdef_t* fd) {
+void RE_RenderScene(const refdef_t * fd) {
 	PROFILE_ZONE("R front end: RenderScene");
 	viewParms_t		parms;
 #ifdef SP_GAME
@@ -732,4 +731,4 @@ void RE_RenderScene(const refdef_t* fd) {
 		RE_RenderAutoMap();
 	}
 #endif
-}
+	}

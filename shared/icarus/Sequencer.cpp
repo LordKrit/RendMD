@@ -141,7 +141,7 @@ Initializes the sequencer
 ========================
 */
 #ifdef SP_GAME
-int CSequencer::Init(const int owner_id, CTaskManager* task_manager)
+int CSequencer::Init(const int owner_id, CTaskManager * task_manager)
 {
 	m_ownerID = owner_id;
 	m_taskManager = task_manager;
@@ -149,7 +149,7 @@ int CSequencer::Init(const int owner_id, CTaskManager* task_manager)
 	return SEQ_OK;
 }
 #else
-int CSequencer::Init(const int ownerID, interface_export_t* ie, CTaskManager* task_manager, ICARUS_Instance* i_icarus)
+int CSequencer::Init(const int ownerID, interface_export_t * ie, CTaskManager * task_manager, ICARUS_Instance * i_icarus)
 {
 	m_ownerID = ownerID;
 	m_owner = i_icarus;
@@ -168,7 +168,7 @@ Releases all resources and re-inits the sequencer
 ========================
 */
 #ifdef SP_GAME
-void CSequencer::Free(CIcarus* icarus)
+void CSequencer::Free(CIcarus * icarus)
 {
 #else
 int CSequencer::Free(void)
@@ -211,10 +211,10 @@ Flush
 -------------------------
 */
 #ifdef SP_GAME
-int CSequencer::Flush(CSequence* owner, CIcarus* icarus)
+int CSequencer::Flush(CSequence * owner, CIcarus * icarus)
 {
 #else
-int CSequencer::Flush(CSequence* owner)
+int CSequencer::Flush(CSequence * owner)
 {
 #endif
 	if (owner == nullptr)
@@ -291,7 +291,7 @@ DeleteStream
 Deletes parsing stream
 ========================
 */
-void CSequencer::DeleteStream(const bstream_t* bstream)
+void CSequencer::DeleteStream(const bstream_t * bstream)
 {
 	const auto finder = std::find(m_streamsCreated.begin(), m_streamsCreated.end(), bstream);
 	if (finder != m_streamsCreated.end())
@@ -313,7 +313,7 @@ AddTaskSequence
 -------------------------
 */
 
-void CSequencer::AddTaskSequence(CSequence* sequence, CTaskGroup* group)
+void CSequencer::AddTaskSequence(CSequence * sequence, CTaskGroup * group)
 {
 	m_taskSequences[group] = sequence;
 }
@@ -324,7 +324,7 @@ GetTaskSequence
 -------------------------
 */
 
-CSequence* CSequencer::GetTaskSequence(CTaskGroup* group)
+CSequence* CSequencer::GetTaskSequence(CTaskGroup * group)
 {
 	const auto tsi = m_taskSequences.find(group);
 
@@ -342,7 +342,7 @@ Creates and adds a sequence to the sequencer
 ========================
 */
 #ifdef SP_GAME
-CSequence* CSequencer::AddSequence(CIcarus* icarus)
+CSequence* CSequencer::AddSequence(CIcarus * icarus)
 {
 	const auto sequence = icarus->GetSequence();
 #else
@@ -373,11 +373,11 @@ CSequence* CSequencer::AddSequence(void)
 }
 
 #ifdef SP_GAME
-CSequence* CSequencer::AddSequence(CSequence* parent, CSequence* return_seq, const int flags, CIcarus* icarus)
+CSequence* CSequencer::AddSequence(CSequence * parent, CSequence * return_seq, const int flags, CIcarus * icarus)
 {
 	const auto sequence = icarus->GetSequence();
 #else
-CSequence* CSequencer::AddSequence(CSequence* parent, CSequence* return_seq, const int flags)
+CSequence* CSequencer::AddSequence(CSequence * parent, CSequence * return_seq, const int flags)
 {
 	CSequence* sequence = m_owner->GetSequence();
 #endif
@@ -434,7 +434,7 @@ CSequence* CSequencer::GetSequence(const int id)
 	}
 
 	return nullptr;
-}
+	}
 
 /*
 -------------------------
@@ -464,7 +464,7 @@ Runs a script
 ========================
 */
 #ifdef SP_GAME
-int CSequencer::Run(char* buffer, const long size, CIcarus* icarus)
+int CSequencer::Run(char* buffer, const long size, CIcarus * icarus)
 {
 	IGameInterface* game = icarus->GetGame();
 
@@ -517,13 +517,13 @@ Parses a user triggered run command
 ========================
 */
 #ifdef SP_GAME
-int CSequencer::ParseRun(CBlock* block, CIcarus* icarus)
+int CSequencer::ParseRun(CBlock * block, CIcarus * icarus)
 {
 	IGameInterface* game = icarus->GetGame();
 	char* buffer = nullptr;
 	char newname[CIcarus::MAX_STRING_SIZE];
 #else
-int CSequencer::ParseRun(CBlock* block)
+int CSequencer::ParseRun(CBlock * block)
 {
 	char* buffer = nullptr;
 	char newname[MAX_STRING_SIZE];
@@ -609,7 +609,7 @@ int CSequencer::ParseRun(CBlock* block)
 #endif
 
 	return SEQ_OK;
-}
+	}
 
 /*
 ========================
@@ -619,14 +619,14 @@ Parses an if statement
 ========================
 */
 #ifdef SP_GAME
-int CSequencer::ParseIf(CBlock* block, bstream_t* bstream, CIcarus* icarus)
+int CSequencer::ParseIf(CBlock * block, bstream_t * bstream, CIcarus * icarus)
 {
 	IGameInterface* game = icarus->GetGame();
 
 	//Create the container sequence
 	CSequence* sequence = AddSequence(m_curSequence, m_curSequence, CSequence::SQ_CONDITIONAL, icarus);
 #else
-int CSequencer::ParseIf(CBlock* block, bstream_t* bstream)
+int CSequencer::ParseIf(CBlock * block, bstream_t * bstream)
 {
 	//Create the container sequence
 	CSequence* sequence = AddSequence(m_curSequence, m_curSequence, SQ_CONDITIONAL);
@@ -681,7 +681,7 @@ Parses an else statement
 ========================
 */
 #ifdef SP_GAME
-int CSequencer::ParseElse(CBlock* block, bstream_t* bstream, CIcarus* icarus)
+int CSequencer::ParseElse(CBlock * block, bstream_t * bstream, CIcarus * icarus)
 {
 	IGameInterface* game = icarus->GetGame();
 	//The else is not retained
@@ -697,7 +697,7 @@ int CSequencer::ParseElse(CBlock* block, bstream_t* bstream, CIcarus* icarus)
 	{
 		game->DebugPrint(IGameInterface::WL_ERROR, "ParseIf: failed to allocate container sequence");
 #else
-int CSequencer::ParseElse(const CBlock* block, bstream_t* bstream)
+int CSequencer::ParseElse(const CBlock * block, bstream_t * bstream)
 {
 	//The else is not retained
 	delete block;
@@ -763,7 +763,7 @@ Parses a loop command
 ========================
 */
 #ifdef SP_GAME
-int CSequencer::ParseLoop(CBlock* block, bstream_t* bstream, CIcarus* icarus)
+int CSequencer::ParseLoop(CBlock * block, bstream_t * bstream, CIcarus * icarus)
 {
 	IGameInterface* game = icarus->GetGame();
 	int member_num = 0;
@@ -772,7 +772,7 @@ int CSequencer::ParseLoop(CBlock* block, bstream_t* bstream, CIcarus* icarus)
 	CSequence* sequence = AddSequence(m_curSequence, m_curSequence, CSequence::SQ_LOOP | CSequence::SQ_RETAIN,
 		icarus);
 #else
-int CSequencer::ParseLoop(CBlock* block, bstream_t* bstream)
+int CSequencer::ParseLoop(CBlock * block, bstream_t * bstream)
 {
 	int member_num = 0;
 
@@ -843,7 +843,7 @@ int CSequencer::ParseLoop(CBlock* block, bstream_t* bstream)
 #endif
 
 	return SEQ_OK;
-}
+	}
 
 /*
 ========================
@@ -853,7 +853,7 @@ Adds a sequence that is saved until the affect is called by the parent
 ========================
 */
 #ifdef SP_GAME
-int CSequencer::AddAffect(const bstream_t* bstream, const int retain, int* id, CIcarus* icarus)
+int CSequencer::AddAffect(const bstream_t * bstream, const int retain, int* id, CIcarus * icarus)
 {
 	CSequence* sequence = AddSequence(icarus);
 	bstream_t new_stream{};
@@ -863,7 +863,7 @@ int CSequencer::AddAffect(const bstream_t* bstream, const int retain, int* id, C
 	if (retain)
 		sequence->SetFlag(CSequence::SQ_RETAIN);
 #else
-int CSequencer::AddAffect(const bstream_t* bstream, const int retain, int* id)
+int CSequencer::AddAffect(const bstream_t * bstream, const int retain, int* id)
 {
 	CSequence* sequence = AddSequence();
 	bstream_t new_stream{};
@@ -896,7 +896,7 @@ int CSequencer::AddAffect(const bstream_t* bstream, const int retain, int* id)
 	sequence->SetReturn(nullptr);
 
 	return SEQ_OK;
-}
+	}
 
 /*
 ========================
@@ -906,11 +906,11 @@ Parses an affect command
 ========================
 */
 #ifdef SP_GAME
-int CSequencer::ParseAffect(CBlock* block, bstream_t* bstream, CIcarus* icarus)
+int CSequencer::ParseAffect(CBlock * block, bstream_t * bstream, CIcarus * icarus)
 {
 	IGameInterface* game = icarus->GetGame();
 #else
-int CSequencer::ParseAffect(CBlock* block, bstream_t* bstream)
+int CSequencer::ParseAffect(CBlock * block, bstream_t * bstream)
 {
 #endif
 	CSequencer* stream_sequencer = nullptr;
@@ -992,10 +992,10 @@ int CSequencer::ParseAffect(CBlock* block, bstream_t* bstream)
 				delete block;
 				block = nullptr;
 				return false;
-			}
+				}
 
 			break;
-		}
+			}
 
 		default:
 			//FIXME: Make an enum id for the error...
@@ -1020,7 +1020,7 @@ int CSequencer::ParseAffect(CBlock* block, bstream_t* bstream)
 			// a valid entity name was not returned from the get command
 			game->DebugPrint(IGameInterface::WL_WARNING, "'%s' : invalid affect() target\n", p1 ? p1 : "(no name)"); // the name was missing: %s read garbage and crashed (2026-10-24)
 		}
-	} // end if(!ent)
+		} // end if(!ent)
 
 	if (ent >= 0)
 	{
@@ -1028,7 +1028,7 @@ int CSequencer::ParseAffect(CBlock* block, bstream_t* bstream)
 		stream_sequencer = icarus->FindSequencer(sequencerID);
 #else
 			ent = m_ie->I_GetEntityByName(p1);
-		}
+	}
 		if (!ent)
 		{
 			// a valid entity name was not returned from the get command
@@ -1105,7 +1105,7 @@ int CSequencer::ParseAffect(CBlock* block, bstream_t* bstream)
 	*/
 
 	return SEQ_OK;
-}
+	}
 
 /*
 -------------------------
@@ -1113,14 +1113,14 @@ ParseTask
 -------------------------
 */
 #ifdef SP_GAME
-int CSequencer::ParseTask(CBlock* block, bstream_t* bstream, CIcarus* icarus)
+int CSequencer::ParseTask(CBlock * block, bstream_t * bstream, CIcarus * icarus)
 {
 	IGameInterface* game = icarus->GetGame();
 
 	//Setup the container sequence
 	CSequence* sequence = AddSequence(m_curSequence, m_curSequence, CSequence::SQ_TASK | CSequence::SQ_RETAIN, icarus);
 #else
-int CSequencer::ParseTask(const CBlock* block, bstream_t* bstream)
+int CSequencer::ParseTask(const CBlock * block, bstream_t * bstream)
 {
 	//Setup the container sequence
 	CSequence* sequence = AddSequence(m_curSequence, m_curSequence, SQ_TASK | SQ_RETAIN);
@@ -1173,7 +1173,7 @@ int CSequencer::ParseTask(const CBlock* block, bstream_t* bstream)
 #endif
 
 	return SEQ_OK;
-}
+	}
 
 /*
 ========================
@@ -1187,11 +1187,11 @@ Properly handles and routes commands to the sequencer
 
 //FIXME: A sequencer cannot properly affect itself
 #ifdef SP_GAME
-int CSequencer::Route(CSequence* sequence, bstream_t* bstream, CIcarus* icarus)
+int CSequencer::Route(CSequence * sequence, bstream_t * bstream, CIcarus * icarus)
 {
 	IGameInterface* game = icarus->GetGame();
 #else
-int CSequencer::Route(CSequence* sequence, bstream_t* bstream)
+int CSequencer::Route(CSequence * sequence, bstream_t * bstream)
 {
 #endif
 	CBlock* block = nullptr;
@@ -1345,7 +1345,7 @@ int CSequencer::Route(CSequence* sequence, bstream_t* bstream)
 
 			return SEQ_FAILED;
 		}
-	}
+			}
 
 	//Check for a run sequence, it must be marked
 	if (m_curSequence->HasFlag(CSequence::SQ_RUN))
@@ -1376,7 +1376,7 @@ int CSequencer::Route(CSequence* sequence, bstream_t* bstream)
 	DeleteStream(bstream);
 
 	return SEQ_OK;
-}
+		}
 #else
 		case ID_AFFECT:
 
@@ -1459,8 +1459,8 @@ int CSequencer::Route(CSequence* sequence, bstream_t* bstream)
 			m_ie->I_DPrintf(WL_ERROR, "'%d' : invalid block ID", block->GetBlockID());
 
 			return SEQ_FAILED;
-		}
 	}
+}
 
 	//Check for a run sequence, it must be marked
 	if (m_curSequence->HasFlag(SQ_RUN))
@@ -1504,11 +1504,11 @@ Checks for run command pre-processing
 
 //Directly changes the parameter to avoid excess push/pop
 #ifdef SP_GAME
-void CSequencer::CheckRun(CBlock** command, CIcarus* icarus)
+void CSequencer::CheckRun(CBlock * *command, CIcarus * icarus)
 {
 	IGameInterface* game = icarus->GetGame();
 #else
-void CSequencer::CheckRun(CBlock** command)
+void CSequencer::CheckRun(CBlock * *command)
 {
 #endif
 	CBlock* block = *command;
@@ -1578,21 +1578,21 @@ void CSequencer::CheckRun(CBlock** command)
 #else
 			m_ie->I_DPrintf(WL_ERROR, "Unable to find 'run' sequence!\n");
 #endif
-			*command = nullptr;
+			* command = nullptr;
 			return;
 		}
 
 		if (m_curSequence->GetNumCommands() > 0)
 		{
 #ifdef SP_GAME
-			*command = PopCommand(CSequence::POP_BACK);
+			* command = PopCommand(CSequence::POP_BACK);
 
 			Prep(command, icarus); //Account for any other pre-processes
 			return;
 		}
 
 		return;
-	}
+		}
 
 	//Check for the end of a run
 	if (block->GetBlockID() == CIcarus::ID_BLOCK_END && m_curSequence->HasFlag(CSequence::SQ_RUN))
@@ -1605,7 +1605,7 @@ void CSequencer::CheckRun(CBlock** command)
 		{
 			block->Free(icarus);
 #else
-			*command = PopCommand(POP_BACK);
+			* command = PopCommand(POP_BACK);
 
 			Prep(command); //Account for any other pre-processes
 			return;
@@ -1634,11 +1634,11 @@ void CSequencer::CheckRun(CBlock** command)
 		if (m_curSequence && m_curSequence->GetNumCommands() > 0)
 		{
 #ifdef SP_GAME
-			*command = PopCommand(CSequence::POP_BACK);
+			* command = PopCommand(CSequence::POP_BACK);
 
 			Prep(command, icarus); //Account for any other pre-processes
 #else
-			*command = PopCommand(POP_BACK);
+			* command = PopCommand(POP_BACK);
 
 			Prep(command); //Account for any other pre-processes
 #endif
@@ -1646,7 +1646,7 @@ void CSequencer::CheckRun(CBlock** command)
 
 		//FIXME: Check this...
 	}
-}
+	}
 
 /*
 -------------------------
@@ -1656,14 +1656,14 @@ EvaluateConditional
 
 //FIXME: This function will be written better later once the functionality of the ideas here are tested
 #ifdef SP_GAME
-int CSequencer::EvaluateConditional(CBlock* block, CIcarus* icarus) const
+int CSequencer::EvaluateConditional(CBlock * block, CIcarus * icarus) const
 {
 	IGameInterface* game = icarus->GetGame();
 	CBlockMember* bm = nullptr;
 	char temp_string1[128]{}, temp_string2[128]{};
 	vec3_t vec{};
 #else
-int CSequencer::EvaluateConditional(CBlock* block) const
+int CSequencer::EvaluateConditional(CBlock * block) const
 {
 	CBlockMember* bm = nullptr;
 	char temp_string1[128], tempString2[128];
@@ -1836,7 +1836,7 @@ int CSequencer::EvaluateConditional(CBlock* block) const
 		}
 
 		break;
-	}
+		}
 
 #ifdef SP_GAME
 	case CIcarus::ID_RANDOM:
@@ -1912,7 +1912,7 @@ int CSequencer::EvaluateConditional(CBlock* block) const
 		m_ie->I_DPrintf(WL_ERROR, "Invalid parameter type on conditional");
 #endif
 		return false;
-	}
+		}
 
 	//
 	//	Get the comparison operator
@@ -2123,10 +2123,10 @@ int CSequencer::EvaluateConditional(CBlock* block) const
 
 		break;
 		default:;
-		}
+	}
 
 		break;
-	}
+		}
 
 	case ID_RANDOM:
 #endif
@@ -2204,17 +2204,17 @@ int CSequencer::EvaluateConditional(CBlock* block) const
 		p2 = static_cast<char*>(tempString2);
 
 		break;
-	}
+}
 
 	default:
 		//FIXME: Make an enum id for the error...
 		m_ie->I_DPrintf(WL_ERROR, "Invalid parameter type on conditional");
 		return false;
-	}
+}
 
 	return m_ie->I_Evaluate(t1, p1, t2, p2, oper);
 #endif
-}
+	}
 
 /*
 ========================
@@ -2224,11 +2224,11 @@ Checks for if statement pre-processing
 ========================
 */
 #ifdef SP_GAME
-void CSequencer::CheckIf(CBlock** command, CIcarus* icarus)
+void CSequencer::CheckIf(CBlock * *command, CIcarus * icarus)
 {
 	IGameInterface* game = icarus->GetGame();
 #else
-void CSequencer::CheckIf(CBlock** command)
+void CSequencer::CheckIf(CBlock * *command)
 {
 #endif
 	CBlock* block = *command;
@@ -2301,10 +2301,10 @@ void CSequencer::CheckIf(CBlock** command)
 
 			//Recursively work out any other pre-processors
 #ifdef SP_GAME
-			*command = PopCommand(CSequence::POP_BACK);
+			* command = PopCommand(CSequence::POP_BACK);
 			Prep(command, icarus);
 #else
-			*command = PopCommand(POP_BACK);
+			* command = PopCommand(POP_BACK);
 			Prep(command);
 #endif
 
@@ -2358,7 +2358,7 @@ void CSequencer::CheckIf(CBlock** command)
 
 			//Recursively work out any other pre-processors
 #ifdef SP_GAME
-			*command = PopCommand(CSequence::POP_BACK);
+			* command = PopCommand(CSequence::POP_BACK);
 			Prep(command, icarus);
 
 			return;
@@ -2373,7 +2373,7 @@ void CSequencer::CheckIf(CBlock** command)
 		{
 			block->Free(icarus);
 #else
-			*command = PopCommand(POP_BACK);
+			* command = PopCommand(POP_BACK);
 			Prep(command);
 
 			return;
@@ -2394,7 +2394,7 @@ void CSequencer::CheckIf(CBlock** command)
 
 		//Conditional failed, just move on to the next command
 #ifdef SP_GAME
-		*command = PopCommand(CSequence::POP_BACK);
+		* command = PopCommand(CSequence::POP_BACK);
 		Prep(command, icarus);
 
 		return;
@@ -2403,7 +2403,7 @@ void CSequencer::CheckIf(CBlock** command)
 	if (block->GetBlockID() == CIcarus::ID_BLOCK_END && m_curSequence->HasFlag(CSequence::SQ_CONDITIONAL))
 	{
 #else
-		*command = PopCommand(POP_BACK);
+		* command = PopCommand(POP_BACK);
 		Prep(command);
 
 		return;
@@ -2452,14 +2452,14 @@ void CSequencer::CheckIf(CBlock** command)
 		}
 
 #ifdef SP_GAME
-		*command = PopCommand(CSequence::POP_BACK);
+		* command = PopCommand(CSequence::POP_BACK);
 		Prep(command, icarus);
 #else
-		*command = PopCommand(POP_BACK);
+		* command = PopCommand(POP_BACK);
 		Prep(command);
 #endif
+		}
 	}
-}
 
 /*
 ========================
@@ -2469,11 +2469,11 @@ Checks for loop command pre-processing
 ========================
 */
 #ifdef SP_GAME
-void CSequencer::CheckLoop(CBlock** command, CIcarus* icarus)
+void CSequencer::CheckLoop(CBlock * *command, CIcarus * icarus)
 {
 	IGameInterface* game = icarus->GetGame();
 #else
-void CSequencer::CheckLoop(CBlock** command)
+void CSequencer::CheckLoop(CBlock * *command)
 {
 #endif
 	CBlock* block = *command;
@@ -2529,7 +2529,7 @@ void CSequencer::CheckLoop(CBlock** command)
 #else
 			m_ie->I_DPrintf(WL_ERROR, "Unable to find 'loop' sequence!\n");
 #endif
-			*command = nullptr;
+			* command = nullptr;
 			return;
 		}
 
@@ -2569,17 +2569,17 @@ void CSequencer::CheckLoop(CBlock** command)
 
 		//Recursively work out any other pre-processors
 #ifdef SP_GAME
-		*command = PopCommand(CSequence::POP_BACK);
+		* command = PopCommand(CSequence::POP_BACK);
 		Prep(command, icarus);
 
 		return;
-	}
+		}
 
 	//Check for the end of the loop
 	if (block->GetBlockID() == CIcarus::ID_BLOCK_END && m_curSequence->HasFlag(CSequence::SQ_LOOP))
 	{
 #else
-		*command = PopCommand(POP_BACK);
+		* command = PopCommand(POP_BACK);
 		Prep(command);
 
 		return;
@@ -2651,14 +2651,14 @@ void CSequencer::CheckLoop(CBlock** command)
 		}
 
 #ifdef SP_GAME
-		*command = PopCommand(CSequence::POP_BACK);
+		* command = PopCommand(CSequence::POP_BACK);
 		Prep(command, icarus);
 #else
-		*command = PopCommand(POP_BACK);
+		* command = PopCommand(POP_BACK);
 		Prep(command);
 #endif
+		}
 	}
-}
 
 /*
 ========================
@@ -2668,10 +2668,10 @@ Checks for flush command pre-processing
 ========================
 */
 #ifdef SP_GAME
-void CSequencer::CheckFlush(CBlock** command, CIcarus* icarus)
+void CSequencer::CheckFlush(CBlock * *command, CIcarus * icarus)
 {
 #else
-void CSequencer::CheckFlush(CBlock** command)
+void CSequencer::CheckFlush(CBlock * *command)
 {
 #endif
 	CBlock* block = *command;
@@ -2713,14 +2713,14 @@ void CSequencer::CheckFlush(CBlock** command)
 		}
 
 #ifdef SP_GAME
-		*command = PopCommand(CSequence::POP_BACK);
+		* command = PopCommand(CSequence::POP_BACK);
 		Prep(command, icarus);
 #else
-		*command = PopCommand(POP_BACK);
+		* command = PopCommand(POP_BACK);
 		Prep(command);
 #endif
 	}
-}
+		}
 
 /*
 ========================
@@ -2730,7 +2730,7 @@ Checks for affect command pre-processing
 ========================
 */
 #ifdef SP_GAME
-void CSequencer::CheckAffect(CBlock** command, CIcarus* icarus)
+void CSequencer::CheckAffect(CBlock * *command, CIcarus * icarus)
 {
 	IGameInterface* game = icarus->GetGame();
 	CBlock* block = *command;
@@ -2744,7 +2744,7 @@ void CSequencer::CheckAffect(CBlock** command, CIcarus* icarus)
 	if (block->GetBlockID() == CIcarus::ID_AFFECT)
 	{
 #else
-void CSequencer::CheckAffect(CBlock** command)
+void CSequencer::CheckAffect(CBlock * *command)
 {
 	CBlock* block = *command;
 	const sharedEntity_t* ent = nullptr;
@@ -2857,16 +2857,16 @@ void CSequencer::CheckAffect(CBlock** command)
 					//FIXME: Make an enum id for the error...
 					m_ie->I_DPrintf(WL_ERROR, "Invalid parameter type on affect _1");
 					return;
-				}
+		}
 
 				break;
-			}
+		}
 
 			default:
 				//FIXME: Make an enum id for the error...
 				m_ie->I_DPrintf(WL_ERROR, "Invalid parameter type on affect _2");
 				return;
-			} //end id switch
+	} //end id switch
 
 			if (p1)
 			{
@@ -2877,7 +2877,7 @@ void CSequencer::CheckAffect(CBlock** command)
 				// a valid entity name was not returned from the get command
 				m_ie->I_DPrintf(WL_WARNING, "'%s' : invalid affect() target\n", p1 ? p1 : "(no name)"); // the name was missing: %s read garbage and crashed (2026-10-24)
 			}
-		} // end if(!ent)
+} // end if(!ent)
 
 		if (ent)
 		{
@@ -2917,7 +2917,7 @@ void CSequencer::CheckAffect(CBlock** command)
 		if (sequencer == nullptr)
 		{
 #ifdef SP_GAME
-			*command = PopCommand(CSequence::POP_BACK);
+			* command = PopCommand(CSequence::POP_BACK);
 			Prep(command, icarus);
 			return;
 		}
@@ -2939,7 +2939,7 @@ void CSequencer::CheckAffect(CBlock** command)
 		}
 
 		return;
-	}
+		}
 
 	if (block->GetBlockID() == CIcarus::ID_BLOCK_END && m_curSequence->HasFlag(CSequence::SQ_AFFECT))
 	{
@@ -2951,7 +2951,7 @@ void CSequencer::CheckAffect(CBlock** command)
 		{
 			block->Free(icarus);
 #else
-			*command = PopCommand(POP_BACK);
+			* command = PopCommand(POP_BACK);
 			Prep(command);
 			return;
 		}
@@ -2993,7 +2993,7 @@ void CSequencer::CheckAffect(CBlock** command)
 		}
 
 #ifdef SP_GAME
-		*command = PopCommand(CSequence::POP_BACK);
+		* command = PopCommand(CSequence::POP_BACK);
 		Prep(command, icarus);
 		if (ent >= 0)
 		{
@@ -3006,7 +3006,7 @@ void CSequencer::CheckAffect(CBlock** command)
 				taskmanager->Update(icarus);
 			}
 #else
-		*command = PopCommand(POP_BACK);
+		* command = PopCommand(POP_BACK);
 		Prep(command);
 		if (ent)
 		{
@@ -3015,8 +3015,8 @@ void CSequencer::CheckAffect(CBlock** command)
 			gTaskManagers[ent->s.number]->Update();
 #endif
 		}
+		}
 	}
-}
 
 /*
 -------------------------
@@ -3024,11 +3024,11 @@ CheckDo
 -------------------------
 */
 #ifdef SP_GAME
-void CSequencer::CheckDo(CBlock** command, CIcarus* icarus)
+void CSequencer::CheckDo(CBlock * *command, CIcarus * icarus)
 {
 	IGameInterface* game = icarus->GetGame();
 #else
-void CSequencer::CheckDo(CBlock** command)
+void CSequencer::CheckDo(CBlock * *command)
 {
 #endif
 	CBlock* block = *command;
@@ -3062,7 +3062,7 @@ void CSequencer::CheckDo(CBlock** command)
 			//TODO: Give name/number of entity trying to execute, too
 			m_ie->I_DPrintf(WL_ERROR, "ICARUS Unable to find task group \"%s\"!\n", group_name);
 #endif
-			*command = nullptr;
+			* command = nullptr;
 			return;
 		}
 
@@ -3139,7 +3139,7 @@ void CSequencer::CheckDo(CBlock** command)
 		Prep(command);
 
 		return;
-	}
+		}
 
 	if (block->GetBlockID() == ID_BLOCK_END && m_curSequence->HasFlag(SQ_TASK))
 	{
@@ -3173,14 +3173,14 @@ void CSequencer::CheckDo(CBlock** command)
 		}
 
 #ifdef SP_GAME
-		*command = PopCommand(CSequence::POP_BACK);
+		* command = PopCommand(CSequence::POP_BACK);
 		Prep(command, icarus);
 #else
-		*command = PopCommand(POP_BACK);
+		* command = PopCommand(POP_BACK);
 		Prep(command);
 #endif
 	}
-}
+	}
 
 /*
 ========================
@@ -3190,7 +3190,7 @@ Handles internal sequencer maintenance
 ========================
 */
 #ifdef SP_GAME
-void CSequencer::Prep(CBlock** command, CIcarus* icarus)
+void CSequencer::Prep(CBlock * *command, CIcarus * icarus)
 {
 	//Check all pre-processes
 	CheckAffect(command, icarus);
@@ -3201,7 +3201,7 @@ void CSequencer::Prep(CBlock** command, CIcarus* icarus)
 	CheckDo(command, icarus);
 }
 #else
-void CSequencer::Prep(CBlock** command)
+void CSequencer::Prep(CBlock * *command)
 {
 	//Check all pre-processes
 	CheckAffect(command);
@@ -3221,7 +3221,7 @@ Starts communication between the task manager and this sequencer
 ========================
 */
 #ifdef SP_GAME
-int CSequencer::Prime(CTaskManager* task_manager, CBlock* command, CIcarus* icarus)
+int CSequencer::Prime(CTaskManager * task_manager, CBlock * command, CIcarus * icarus)
 {
 	Prep(&command, icarus);
 
@@ -3233,7 +3233,7 @@ int CSequencer::Prime(CTaskManager* task_manager, CBlock* command, CIcarus* icar
 	return SEQ_OK;
 }
 #else
-int CSequencer::Prime(CTaskManager* task_manager, CBlock* command)
+int CSequencer::Prime(CTaskManager * task_manager, CBlock * command)
 {
 	Prep(&command);
 
@@ -3254,11 +3254,11 @@ Handles a completed task and returns a new task to be completed
 ========================
 */
 #ifdef SP_GAME
-int CSequencer::Callback(CTaskManager* task_manager, CBlock* block, const int return_code, CIcarus* icarus)
+int CSequencer::Callback(CTaskManager * task_manager, CBlock * block, const int return_code, CIcarus * icarus)
 {
 	IGameInterface* game = icarus->GetGame();
 #else
-int CSequencer::Callback(CTaskManager* task_manager, CBlock* block, const int return_code)
+int CSequencer::Callback(CTaskManager * task_manager, CBlock * block, const int return_code)
 {
 #endif
 	CBlock* command = nullptr;
@@ -3314,7 +3314,7 @@ int CSequencer::Callback(CTaskManager* task_manager, CBlock* block, const int re
 			task_manager->SetCommand(command, CSequence::PUSH_FRONT, icarus);
 
 		return SEQ_OK;
-	}
+		}
 
 	//FIXME: This could be more descriptive
 	game->DebugPrint(IGameInterface::WL_ERROR, "command could not be called back\n");
@@ -3342,7 +3342,7 @@ Recall
 -------------------------
 */
 #ifdef SP_GAME
-int CSequencer::Recall(const CIcarus* icarus)
+int CSequencer::Recall(const CIcarus * icarus)
 {
 	CBlock* block = nullptr;
 #else
@@ -3388,7 +3388,7 @@ Affect
 -------------------------
 */
 #ifdef SP_GAME
-int CSequencer::Affect(const int id, const int type, CIcarus* icarus)
+int CSequencer::Affect(const int id, const int type, CIcarus * icarus)
 {
 	IGameInterface* game = icarus->GetGame();
 #else
@@ -3470,7 +3470,7 @@ int CSequencer::Affect(const int id, const int type)
 	default:
 		m_ie->I_DPrintf(WL_ERROR, "unknown affect type found");
 		break;
-	}
+}
 
 	return SEQ_OK;
 }
@@ -3484,7 +3484,7 @@ Pushes a commands onto the current sequence
 ========================
 */
 
-int CSequencer::PushCommand(CBlock* command, const int flag)
+int CSequencer::PushCommand(CBlock * command, const int flag)
 {
 	//Make sure everything is ok
 	assert(m_curSequence);
@@ -3528,11 +3528,11 @@ RemoveSequence
 
 //NOTENOTE: This only removes references to the sequence, IT DOES NOT FREE THE ALLOCATED MEMORY!  You've be warned! =)
 #ifdef SP_GAME
-int CSequencer::RemoveSequence(CSequence* sequence, const CIcarus* icarus)
+int CSequencer::RemoveSequence(CSequence * sequence, const CIcarus * icarus)
 {
 	IGameInterface* game = icarus->GetGame();
 #else
-int CSequencer::RemoveSequence(CSequence* sequence) const
+int CSequencer::RemoveSequence(CSequence * sequence) const
 {
 #endif
 
@@ -3564,12 +3564,12 @@ int CSequencer::RemoveSequence(CSequence* sequence) const
 }
 
 #ifdef SP_GAME
-int CSequencer::DestroySequence(CSequence* sequence, CIcarus* icarus)
+int CSequencer::DestroySequence(CSequence * sequence, CIcarus * icarus)
 {
 	if (!sequence || !icarus)
 		return SEQ_FAILED;
 #else
-int CSequencer::DestroySequence(CSequence* sequence)
+int CSequencer::DestroySequence(CSequence * sequence)
 {
 	if (!sequence)
 		return SEQ_FAILED;
@@ -3613,10 +3613,10 @@ int CSequencer::DestroySequence(CSequence* sequence)
 	icarus->DeleteSequence(sequence);
 #else
 			DestroySequence(sequence->GetChildByIndex(--cur_child));
-		}
+}
 		else
 			break;
-	}
+}
 
 	m_owner->DeleteSequence(sequence);
 #endif
@@ -3630,7 +3630,7 @@ ReturnSequence
 -------------------------
 */
 
-inline CSequence* CSequencer::ReturnSequence(CSequence* sequence)
+inline CSequence* CSequencer::ReturnSequence(CSequence * sequence)
 {
 	while (sequence->GetReturn())
 	{
@@ -3729,7 +3729,7 @@ int CSequencer::Save()
 Load
 -------------------------
 */
-int CSequencer::Load(CIcarus* icarus, IGameInterface* game)
+int CSequencer::Load(CIcarus * icarus, IGameInterface * game)
 {
 	// Data expected/loaded here.
 	//	Owner Sequence.

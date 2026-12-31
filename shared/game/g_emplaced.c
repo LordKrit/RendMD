@@ -715,18 +715,18 @@ void emplaced_gun_pain(SHR_PAIN_PARAMS)
 		// Don't do script if dead
 		G_ActivateBehavior(self, BSET_PAIN);
 	}
-}
+	}
 
 #ifdef SP_GAME
 //----------------------------------------------------------
-void emplaced_blow(gentity_t* ent)
+void emplaced_blow(gentity_t * ent)
 {
 	ent->e_DieFunc = dieF_NULL;
 	emplaced_gun_die(ent, ent->lastEnemy, ent->lastEnemy, 0, MOD_UNKNOWN);
 }
 
 //----------------------------------------------------------
-void emplaced_gun_die(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, int damage, int mod, int dflags,
+void emplaced_gun_die(gentity_t * self, gentity_t * inflictor, gentity_t * attacker, int damage, int mod, int dflags,
 	int hit_loc)
 {
 	vec3_t org = {};
@@ -822,7 +822,7 @@ void emplaced_gun_die(gentity_t* self, gentity_t* inflictor, gentity_t* attacker
 }
 
 //----------------------------------------------------------
-void SP_emplaced_gun(gentity_t* ent)
+void SP_emplaced_gun(gentity_t * ent)
 {
 	constexpr char name[] = "models/map_objects/imp_mine/turret_chair.glm";
 
@@ -900,7 +900,7 @@ void SP_emplaced_gun(gentity_t* ent)
 //General Emplaced Weapon Funcs called in g_active.cpp
 //====================================================
 
-void G_UpdateEmplacedWeaponData(gentity_t* ent)
+void G_UpdateEmplacedWeaponData(gentity_t * ent)
 {
 	if (ent && ent->owner && ent->health > 0)
 	{
@@ -931,7 +931,7 @@ void G_UpdateEmplacedWeaponData(gentity_t* ent)
 	}
 }
 
-void ExitEmplacedWeapon(gentity_t* ent)
+void ExitEmplacedWeapon(gentity_t * ent)
 {
 	// Must have a valid client and owner to safely exit
 	if (ent == NULL || ent->client == NULL || ent->owner == NULL)
@@ -1151,7 +1151,7 @@ void ExitEmplacedWeapon(gentity_t* ent)
 	}
 }
 
-void RunEmplacedWeapon(gentity_t* ent, usercmd_t** ucmd)
+void RunEmplacedWeapon(gentity_t * ent, usercmd_t * *ucmd)
 {
 	if (((*ucmd)->buttons & BUTTON_USE || (*ucmd)->forwardmove < 0 || (*ucmd)->upmove > 0) && ent->owner && ent->owner->
 		delay + 500 < level.time)

@@ -933,15 +933,15 @@ using srfFlare_t = struct srfFlare_s {
 	vec3_t			color;
 
 #ifndef DEDICATED
-	// asynchronous depth test (RB_TestZFlare, tr_surface.cpp)
-	int				pboQueued;		// frame + 1 of the last queued depth read, 0 = none
-	int				pboSlot;
-	int				pboVisible;
-	float			pboEyeZ;
-	float			pboProj[3];		// projectionMatrix[10], [11], [14] of that frame
+	// visibility asked from the GPU (RB_TestZFlare, tr_surface.cpp)
+	int				queryFrame;		// frame + 1 of the last test, 0 = none
+	int				querySlot;		// query + 1, 0 = none
+	int				queryVisible;	// the last answer
 };
 
-void R_ShutdownFlarePbos();
+void R_ShutdownFlareQueries();
+void RB_DrawFlareTests();
+extern int flare_testCount;	// flares waiting for RB_DrawFlareTests
 #else
 };
 #endif
@@ -1021,7 +1021,7 @@ using srfTriangles_t = struct srfTriangles_s {
 	// culling information (FIXME: use this!)
 	vec3_t			bounds[2];
 
-		// triangle definitions
+	// triangle definitions
 	int				numIndexes;
 	int* indexes;
 
@@ -1498,6 +1498,7 @@ using trGlobals_t = struct trGlobals_s {
 
 	// A rectangular texture representing the normally rendered scene.
 	GLuint					sceneImage;
+	qboolean				sceneImageGamma;	// it has the format of the gamma pass (RB_GammaCorrectRender)
 
 	// Image used to downsample and blur scene to.	- AReis
 	GLuint					blurImage;
@@ -2618,18 +2619,18 @@ public:
 		alternateTex = nullptr;
 		goreChain = nullptr;
 #else
-	void Init()
-	{
-		ident = SF_MDX;
-		boneCache = nullptr;
-		surfaceData = nullptr;
-		alternateTex = nullptr;
-		goreChain = nullptr;
+		void Init()
+		{
+			ident = SF_MDX;
+			boneCache = nullptr;
+			surfaceData = nullptr;
+			alternateTex = nullptr;
+			goreChain = nullptr;
 #ifndef DEDICATED
-		smpXyz = nullptr;
-		smpNormal = nullptr;
+			smpXyz = nullptr;
+			smpNormal = nullptr;
 #endif
-	}
+		}
 #endif
 #endif
 #ifdef SP_GAME

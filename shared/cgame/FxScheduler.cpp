@@ -247,7 +247,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 CFxScheduler theFxScheduler;
 
 //-----------------------------------------------------------
-CMediaHandles& CMediaHandles::operator=(const CMediaHandles& that)
+CMediaHandles& CMediaHandles::operator=(const CMediaHandles & that)
 {
 #endif
 	mMediaList.clear();
@@ -276,7 +276,7 @@ int CFxScheduler::ScheduleLoopedEffect(const int id, const int boltInfo, const b
 	const bool is_relative)
 {
 #else
-int CFxScheduler::ScheduleLoopedEffect(const int id, const int boltInfo, CGhoul2Info_v* ghoul2, const bool isPortal,
+int CFxScheduler::ScheduleLoopedEffect(const int id, const int boltInfo, CGhoul2Info_v * ghoul2, const bool isPortal,
 	const int i_loop_time, const bool is_relative)
 {
 #endif
@@ -409,35 +409,35 @@ void CFxScheduler::AddLoopedEffects()
 				mLoopedEffectArray[i].mGhoul2, -1, -1, -1, mLoopedEffectArray[i].mPortalEffect, false,
 				mLoopedEffectArray[i].mIsRelative); //very important to send FALSE to not recursively add me!
 #endif
-				//very important to send FALSE looptime to not recursively add me!
-				mLoopedEffectArray[i].mNextTime = theFxHelper.mTime + mEffectTemplates[mLoopedEffectArray[i].mId].
-					mRepeatDelay;
+			//very important to send FALSE looptime to not recursively add me!
+			mLoopedEffectArray[i].mNextTime = theFxHelper.mTime + mEffectTemplates[mLoopedEffectArray[i].mId].
+				mRepeatDelay;
 #ifdef SP_GAME
 			}
-			else
-			{
-				theFxHelper.Print(
-					"CFxScheduler::AddLoopedEffects- entity was removed without stopping any looping fx it owned.");
-				memset(&mLoopedEffectArray[i], 0, sizeof mLoopedEffectArray[i]);
-				continue;
-			}
+		else
+		{
+			theFxHelper.Print(
+				"CFxScheduler::AddLoopedEffects- entity was removed without stopping any looping fx it owned.");
+			memset(&mLoopedEffectArray[i], 0, sizeof mLoopedEffectArray[i]);
+			continue;
+		}
 #endif
-			if (mLoopedEffectArray[i].mLoopStopTime && mLoopedEffectArray[i].mLoopStopTime < theFxHelper.mTime)
-				//time's up
-			{
-				//kill this entry
-				memset(&mLoopedEffectArray[i], 0, sizeof mLoopedEffectArray[i]);
-			}
+		if (mLoopedEffectArray[i].mLoopStopTime && mLoopedEffectArray[i].mLoopStopTime < theFxHelper.mTime)
+			//time's up
+		{
+			//kill this entry
+			memset(&mLoopedEffectArray[i], 0, sizeof mLoopedEffectArray[i]);
+		}
 		}
 	}
 }
 
 //-----------------------------------------------------------
 #ifdef SP_GAME
-void SEffectTemplate::operator=(const SEffectTemplate& that)
+void SEffectTemplate::operator=(const SEffectTemplate & that)
 {
 #else
-SEffectTemplate& SEffectTemplate::operator=(const SEffectTemplate& that)
+SEffectTemplate& SEffectTemplate::operator=(const SEffectTemplate & that)
 {
 #endif
 	mCopy = true;
@@ -640,7 +640,7 @@ int CFxScheduler::RegisterEffect(const char* path, bool b_has_correct_path /*= f
 //	int handle of the effect
 //------------------------------------------------------
 
-int CFxScheduler::ParseEffect(const char* file, const CGPGroup& base)
+int CFxScheduler::ParseEffect(const char* file, const CGPGroup & base)
 {
 	int handle = 0;
 #else
@@ -742,7 +742,7 @@ struct primitiveType_s
 	{ "flash", ScreenFlash },
 };
 
-int CFxScheduler::ParseEffect(const char* file, const CGPGroup* base)
+int CFxScheduler::ParseEffect(const char* file, const CGPGroup * base)
 {
 	const char* grpName = nullptr;
 	int handle = 0;
@@ -856,7 +856,7 @@ int CFxScheduler::ParseEffect(const char* file, const CGPGroup* base)
 // Return:
 //	None
 //------------------------------------------------------
-void CFxScheduler::AddPrimitiveToEffect(SEffectTemplate* fx, CPrimitiveTemplate* prim)
+void CFxScheduler::AddPrimitiveToEffect(SEffectTemplate * fx, CPrimitiveTemplate * prim)
 {
 	const int ct = fx->mPrimitiveCount;
 
@@ -1019,7 +1019,7 @@ SEffectTemplate* CFxScheduler::GetEffectCopy(const int fx_handle, int* new_handl
 //	the pointer to the desired primitive
 //------------------------------------------------------
 #ifdef SP_GAME
-CPrimitiveTemplate* CFxScheduler::GetPrimitiveCopy(const SEffectTemplate* effect_copy, const char* component_name)
+CPrimitiveTemplate* CFxScheduler::GetPrimitiveCopy(const SEffectTemplate * effect_copy, const char* component_name)
 {
 	if (!effect_copy || !effect_copy->mInUse)
 	{
@@ -1039,7 +1039,7 @@ CPrimitiveTemplate* CFxScheduler::GetPrimitiveCopy(const SEffectTemplate* effect
 	return nullptr;
 }
 #else
-CPrimitiveTemplate* CFxScheduler::GetPrimitiveCopy(const SEffectTemplate* effectCopy, const char* component_name)
+CPrimitiveTemplate* CFxScheduler::GetPrimitiveCopy(const SEffectTemplate * effectCopy, const char* component_name)
 {
 	if (!effectCopy || !effectCopy->mInUse)
 	{
@@ -1059,7 +1059,7 @@ CPrimitiveTemplate* CFxScheduler::GetPrimitiveCopy(const SEffectTemplate* effect
 	return nullptr;
 }
 
-void CFxScheduler::MaterialImpact(trace_t* tr, CEffect* effect)
+void CFxScheduler::MaterialImpact(trace_t * tr, CEffect * effect)
 {
 	/*	EMatImpactEffect matImpactEffect = effect->GetMatImpactFX();
 		int impactParm = effect->GetMatImpactParm();
@@ -1312,7 +1312,7 @@ bool gEffectsInPortal = false;
 // Return:
 //	none
 //------------------------------------------------------
-void CFxScheduler::CreateEffect(CPrimitiveTemplate* fx, const int client_id) const
+void CFxScheduler::CreateEffect(CPrimitiveTemplate * fx, const int client_id) const
 {
 	vec3_t s_rgb = {}, e_rgb = {};
 	vec3_t vel = {}, accel = {};
@@ -1369,7 +1369,7 @@ void CFxScheduler::PlayEffect(const int id, vec3_t origin, vec3_t forward, const
 //	none
 //------------------------------------------------------
 void CFxScheduler::PlayEffect(const char* forward, vec3_t origin, matrix3_t axis, const int boltInfo,
-	CGhoul2Info_v* ghoul2,
+	CGhoul2Info_v * ghoul2,
 	const int fxParm /*-1*/, const int vol, const int rad, const int iLoopTime,
 	const bool isPortal)
 {
@@ -1392,7 +1392,7 @@ void CFxScheduler::PlayEffect(const char* forward, vec3_t origin, matrix3_t axis
 int totalPrimitives = 0;
 int totalEffects = 0;
 
-void GetRGB_Colors(const CPrimitiveTemplate* fx, vec3_t outStartRGB, vec3_t outEndRGB)
+void GetRGB_Colors(const CPrimitiveTemplate * fx, vec3_t outStartRGB, vec3_t outEndRGB)
 {
 	if (fx->mSpawnFlags & FX_RGB_COMPONENT_INTERP)
 	{
@@ -1422,7 +1422,7 @@ void GetRGB_Colors(const CPrimitiveTemplate* fx, vec3_t outStartRGB, vec3_t outE
 // Return:
 //	none
 //------------------------------------------------------
-void CFxScheduler::PlayEffect(const int id, vec3_t origin, matrix3_t axis, const int boltInfo, CGhoul2Info_v* ghoul2,
+void CFxScheduler::PlayEffect(const int id, vec3_t origin, matrix3_t axis, const int boltInfo, CGhoul2Info_v * ghoul2,
 	const int fxParm /*-1*/, const int vol, const int rad, const bool isPortal/*false*/,
 	const int i_loop_time/*0*/, const bool is_relative)
 {
@@ -1471,7 +1471,7 @@ void CFxScheduler::PlayEffect(const int id, vec3_t origin, matrix3_t axis, const
 		}
 	}
 
-	matrix3_t upAxis = { { 0, 0, 1 }, { 1, 0, 0 }, { 0, 1, 0 } };
+	matrix3_t upAxis = { { 0, 0, 1 },{ 1, 0, 0 },{ 0, 1, 0 } };
 	if (!axis)
 	{
 		axis = upAxis; // (never without one)
@@ -1755,8 +1755,8 @@ void CFxScheduler::Draw2DEffects(const float screenXScale, const float screenYSc
 // Return:
 //	none
 //------------------------------------------------------
-void CFxScheduler::CreateEffect(CPrimitiveTemplate* fx, const vec3_t origin, matrix3_t axis, const int client_id,
-	const int fxParm /*-1*/, CGhoul2Info_v* ghoul2, const int entNum, const int modelNum,
+void CFxScheduler::CreateEffect(CPrimitiveTemplate * fx, const vec3_t origin, matrix3_t axis, const int client_id,
+	const int fxParm /*-1*/, CGhoul2Info_v * ghoul2, const int entNum, const int modelNum,
 	const int boltNum)
 {
 	vec3_t org, org2, temp,
@@ -1810,9 +1810,9 @@ void CFxScheduler::CreateEffect(CPrimitiveTemplate* fx, const vec3_t origin, mat
 	{
 #endif
 
-	// Origin calculations -- completely ignores most things
-	//-------------------------------------
-	VectorSet(org, fx->mOrigin1X.GetVal(), fx->mOrigin1Y.GetVal(), fx->mOrigin1Z.GetVal());
+		// Origin calculations -- completely ignores most things
+		//-------------------------------------
+		VectorSet(org, fx->mOrigin1X.GetVal(), fx->mOrigin1Y.GetVal(), fx->mOrigin1Z.GetVal());
 #ifndef SP_GAME
 	}
 	else
@@ -1969,82 +1969,82 @@ void CFxScheduler::CreateEffect(CPrimitiveTemplate* fx, const vec3_t origin, mat
 				if (fx->mSpawnFlags & FX_CHEAP_ORG2_CALC || flags & FX_RELATIVE)
 				{
 #endif
-	VectorSet(org2, fx->mOrigin2X.GetVal(), fx->mOrigin2Y.GetVal(), fx->mOrigin2Z.GetVal());
+					VectorSet(org2, fx->mOrigin2X.GetVal(), fx->mOrigin2Y.GetVal(), fx->mOrigin2Z.GetVal());
 
 #ifdef SP_GAME
-	// handle RGB color
-	if (fx->mSpawnFlags & FX_RGB_COMPONENT_INTERP)
-	{
-		const float perc = Q_flrand(0.0f, 1.0f);
+					// handle RGB color
+					if (fx->mSpawnFlags & FX_RGB_COMPONENT_INTERP)
+					{
+						const float perc = Q_flrand(0.0f, 1.0f);
 
-		VectorSet(s_rgb, fx->mRedStart.GetVal(perc), fx->mGreenStart.GetVal(perc), fx->mBlueStart.GetVal(perc));
-		VectorSet(e_rgb, fx->mRedEnd.GetVal(perc), fx->mGreenEnd.GetVal(perc), fx->mBlueEnd.GetVal(perc));
-	}
-	else
-	{
-		VectorSet(s_rgb, fx->mRedStart.GetVal(), fx->mGreenStart.GetVal(), fx->mBlueStart.GetVal());
-		VectorSet(e_rgb, fx->mRedEnd.GetVal(), fx->mGreenEnd.GetVal(), fx->mBlueEnd.GetVal());
-	}
+						VectorSet(s_rgb, fx->mRedStart.GetVal(perc), fx->mGreenStart.GetVal(perc), fx->mBlueStart.GetVal(perc));
+						VectorSet(e_rgb, fx->mRedEnd.GetVal(perc), fx->mGreenEnd.GetVal(perc), fx->mBlueEnd.GetVal(perc));
+					}
+					else
+					{
+						VectorSet(s_rgb, fx->mRedStart.GetVal(), fx->mGreenStart.GetVal(), fx->mBlueStart.GetVal());
+						VectorSet(e_rgb, fx->mRedEnd.GetVal(), fx->mGreenEnd.GetVal(), fx->mBlueEnd.GetVal());
+					}
 
-	// NOTE: This completely disregards a few specialty flags.
-	VectorSet(vel, fx->mVelX.GetVal(), fx->mVelY.GetVal(), fx->mVelZ.GetVal());
-	VectorSet(accel, fx->mAccelX.GetVal(), fx->mAccelY.GetVal(), fx->mAccelZ.GetVal());
+					// NOTE: This completely disregards a few specialty flags.
+					VectorSet(vel, fx->mVelX.GetVal(), fx->mVelY.GetVal(), fx->mVelZ.GetVal());
+					VectorSet(accel, fx->mAccelX.GetVal(), fx->mAccelY.GetVal(), fx->mAccelZ.GetVal());
 
-	// If depth hack ISN'T already on, then turn it on.  Otherwise, we treat a pre-existing depth_hack flag as NOT being depth_hack.
-	//	This is done because muzzle flash fx files are shared amongst all shooters, but for the player we need to do depth hack in first person....
-	if (!(fx->mFlags & FX_DEPTH_HACK) && !cg.renderingThirdPerson) // hack!
-	{
-		flags = fx->mFlags | FX_RELATIVE | FX_DEPTH_HACK;
-	}
-	else
-	{
-		flags = (fx->mFlags | FX_RELATIVE) & ~FX_DEPTH_HACK;
-	}
+					// If depth hack ISN'T already on, then turn it on.  Otherwise, we treat a pre-existing depth_hack flag as NOT being depth_hack.
+					//	This is done because muzzle flash fx files are shared amongst all shooters, but for the player we need to do depth hack in first person....
+					if (!(fx->mFlags & FX_DEPTH_HACK) && !cg.renderingThirdPerson) // hack!
+					{
+						flags = fx->mFlags | FX_RELATIVE | FX_DEPTH_HACK;
+					}
+					else
+					{
+						flags = (fx->mFlags | FX_RELATIVE) & ~FX_DEPTH_HACK;
+					}
 
-	// We only support particles for now
-	//------------------------
-	switch (fx->mType)
-	{
-		//---------
-	case Particle:
-		//---------
+					// We only support particles for now
+					//------------------------
+					switch (fx->mType)
+					{
+						//---------
+					case Particle:
+						//---------
 
-		FX_AddParticle(client_id, org, vel, accel, fx->mGravity.GetVal(),
-			fx->mSizeStart.GetVal(), fx->mSizeEnd.GetVal(), fx->mSizeParm.GetVal(),
-			fx->mAlphaStart.GetVal(), fx->mAlphaEnd.GetVal(), fx->mAlphaParm.GetVal(),
-			s_rgb, e_rgb, fx->mRGBParm.GetVal(),
-			fx->mRotation.GetVal(), fx->mRotationDelta.GetVal(),
-			fx->mMin, fx->mMax, fx->mElasticity.GetVal(),
-			fx->mDeathFxHandles.GetHandle(), fx->mImpactFxHandles.GetHandle(),
-			fx->mLife.GetVal(), fx->mMediaHandles.GetHandle(), flags);
-		break;
+						FX_AddParticle(client_id, org, vel, accel, fx->mGravity.GetVal(),
+							fx->mSizeStart.GetVal(), fx->mSizeEnd.GetVal(), fx->mSizeParm.GetVal(),
+							fx->mAlphaStart.GetVal(), fx->mAlphaEnd.GetVal(), fx->mAlphaParm.GetVal(),
+							s_rgb, e_rgb, fx->mRGBParm.GetVal(),
+							fx->mRotation.GetVal(), fx->mRotationDelta.GetVal(),
+							fx->mMin, fx->mMax, fx->mElasticity.GetVal(),
+							fx->mDeathFxHandles.GetHandle(), fx->mImpactFxHandles.GetHandle(),
+							fx->mLife.GetVal(), fx->mMediaHandles.GetHandle(), flags);
+						break;
 
-		//---------
-	case Line:
-		//---------
+						//---------
+					case Line:
+						//---------
 
-		FX_AddLine(client_id, org, org2,
-			fx->mSizeStart.GetVal(), fx->mSizeEnd.GetVal(), fx->mSizeParm.GetVal(),
-			fx->mAlphaStart.GetVal(), fx->mAlphaEnd.GetVal(), fx->mAlphaParm.GetVal(),
-			s_rgb, e_rgb, fx->mRGBParm.GetVal(),
-			fx->mLife.GetVal(), fx->mMediaHandles.GetHandle(), fx->mImpactFxHandles.GetHandle(), flags);
-		break;
+						FX_AddLine(client_id, org, org2,
+							fx->mSizeStart.GetVal(), fx->mSizeEnd.GetVal(), fx->mSizeParm.GetVal(),
+							fx->mAlphaStart.GetVal(), fx->mAlphaEnd.GetVal(), fx->mAlphaParm.GetVal(),
+							s_rgb, e_rgb, fx->mRGBParm.GetVal(),
+							fx->mLife.GetVal(), fx->mMediaHandles.GetHandle(), fx->mImpactFxHandles.GetHandle(), flags);
+						break;
 
-		//---------
-	case Tail:
-		//---------
+						//---------
+					case Tail:
+						//---------
 
-		FX_AddTail(client_id, org, vel, accel,
-			fx->mSizeStart.GetVal(), fx->mSizeEnd.GetVal(), fx->mSizeParm.GetVal(),
-			fx->mLengthStart.GetVal(), fx->mLengthEnd.GetVal(), fx->mLengthParm.GetVal(),
-			fx->mAlphaStart.GetVal(), fx->mAlphaEnd.GetVal(), fx->mAlphaParm.GetVal(),
-			s_rgb, e_rgb, fx->mRGBParm.GetVal(),
-			fx->mMin, fx->mMax, fx->mElasticity.GetVal(),
-			fx->mDeathFxHandles.GetHandle(), fx->mImpactFxHandles.GetHandle(),
-			fx->mLife.GetVal(), fx->mMediaHandles.GetHandle(), flags);
+						FX_AddTail(client_id, org, vel, accel,
+							fx->mSizeStart.GetVal(), fx->mSizeEnd.GetVal(), fx->mSizeParm.GetVal(),
+							fx->mLengthStart.GetVal(), fx->mLengthEnd.GetVal(), fx->mLengthParm.GetVal(),
+							fx->mAlphaStart.GetVal(), fx->mAlphaEnd.GetVal(), fx->mAlphaParm.GetVal(),
+							s_rgb, e_rgb, fx->mRGBParm.GetVal(),
+							fx->mMin, fx->mMax, fx->mElasticity.GetVal(),
+							fx->mDeathFxHandles.GetHandle(), fx->mImpactFxHandles.GetHandle(),
+							fx->mLife.GetVal(), fx->mMediaHandles.GetHandle(), flags);
 #else
 					VectorAdd(org2, temp, temp);
-				}
+					}
 				else
 				{
 					// I can only imagine a few cases where you might want to do this...
@@ -2052,7 +2052,7 @@ void CFxScheduler::CreateEffect(CPrimitiveTemplate* fx, const vec3_t origin, mat
 					VectorMA(temp, fx->mOrigin2Y.GetVal(), ax[1], temp);
 					VectorMA(temp, fx->mOrigin2Z.GetVal(), ax[2], temp);
 				}
-			}
+				}
 
 			theFxHelper.Trace(tr, org, nullptr, nullptr, temp, -1, MASK_SOLID);
 
@@ -2062,7 +2062,7 @@ void CFxScheduler::CreateEffect(CPrimitiveTemplate* fx, const vec3_t origin, mat
 			{
 				PlayEffect(fx->mImpactFxHandles.GetHandle(), org2, tr.plane.normal);
 			}
-		}
+			}
 		else
 		{
 			if (fx->mSpawnFlags & FX_CHEAP_ORG2_CALC || flags & FX_RELATIVE)
@@ -2080,10 +2080,10 @@ void CFxScheduler::CreateEffect(CPrimitiveTemplate* fx, const vec3_t origin, mat
 				VectorAdd(org2, origin, org2);
 			}
 		}
-	} // end special org2 types
+		} // end special org2 types
 
-	// handle RGB color, but only for types that will use it
-	//---------------------------------------------------------------------------
+		// handle RGB color, but only for types that will use it
+		//---------------------------------------------------------------------------
 	if (fx->mType != Sound && fx->mType != FxRunner && fx->mType != CameraShake)
 	{
 		GetRGB_Colors(fx, s_rgb, eRGB);
@@ -2347,7 +2347,7 @@ void CFxScheduler::CreateEffect(CPrimitiveTemplate* fx, const vec3_t origin, mat
 #else
 			theFxHelper.PlaySound(org, ENTITYNUM_NONE, CHAN_AUTO, fx->mMediaHandles.GetHandle(), fx->mSoundVolume,
 				fx->mSoundRadius);
-		}
+	}
 		break;
 
 		//---------
@@ -2815,7 +2815,7 @@ void CFxScheduler::AddScheduledEffects(const bool portal)
 					does_bolt_exist = theFxHelper.GetOriginAxisFromBolt(effect->ghoul2, effect->mEntNum,
 						effect->mModelNum, effect->mBoltNum, origin,
 						axis);
-				}
+					}
 
 				// only do this if we found the bolt
 				if (does_bolt_exist)
@@ -2836,16 +2836,16 @@ void CFxScheduler::AddScheduledEffects(const bool portal)
 							theFxHelper.mTime - effect->mStartTime);
 					}
 				}
-			}
+				}
 
 			mScheduledEffectsPool.Free(effect);
 			itr = mFxSchedule.erase(itr);
-		}
+			}
 		else
 		{
 			++itr;
 		}
-	}
+				}
 
 	// Add all active effects into the scene
 #ifdef SP_GAME
@@ -2857,7 +2857,7 @@ void CFxScheduler::AddScheduledEffects(const bool portal)
 
 	gEffectsInPortal = false;
 #endif
-}
+			}
 
 #ifdef SP_GAME
 //------------------------------------------------------
@@ -2873,7 +2873,7 @@ void CFxScheduler::AddScheduledEffects(const bool portal)
 // Return:
 //	none
 //------------------------------------------------------
-void CFxScheduler::CreateEffect(CPrimitiveTemplate* fx, const vec3_t origin, vec3_t axis[3], const int late_time,
+void CFxScheduler::CreateEffect(CPrimitiveTemplate * fx, const vec3_t origin, vec3_t axis[3], const int late_time,
 	const int client_id,
 	const int model_num, const int bolt_num)
 {
@@ -3372,7 +3372,7 @@ void CFxScheduler::CreateEffect(CPrimitiveTemplate* fx, const vec3_t origin, vec
 // Return:
 //	none
 //------------------------------------------------------
-void CFxScheduler::CreateEffect(const CPrimitiveTemplate* fx, SScheduledEffect* scheduledFx)
+void CFxScheduler::CreateEffect(const CPrimitiveTemplate * fx, SScheduledEffect * scheduledFx)
 {
 	// annoying bit....we have to pack the values back into an int before calling playEffect since there isn't the ideal overload we can already use.
 	int i = (scheduledFx->mModelNum & MODEL_AND) << MODEL_SHIFT;

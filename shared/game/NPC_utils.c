@@ -245,8 +245,8 @@ void CalcEntitySpot(const gentity_t* ent, const spot_t spot, vec3_t point)
 	default:
 		VectorCopy(ent->SHR_currentOrigin, point);
 		break;
+		}
 	}
-}
 
 //===================================================================================
 
@@ -270,7 +270,6 @@ FIXME: stop compressing angles into shorts!!!!
 */
 qboolean NPC_UpdateAngles(qboolean doPitch, qboolean doYaw)
 {
-
 	float error = 0.0f;
 	float decay = 0.0f;
 	float targetPitch = 0;
@@ -495,7 +494,6 @@ qboolean NPC_UpdateAngles(qboolean doPitch, qboolean doYaw)
 		SHR_TaskIDComplete(SHR_NPC, TID_ANGLE_FACE);
 	}
 	return exact;
-
 }
 
 void NPC_AimWiggle(vec3_t enemy_org)
@@ -518,9 +516,9 @@ void NPC_AimWiggle(vec3_t enemy_org)
 			NPCS.NPCInfo->aimOfs[2] = NPCS.NPC->enemy->r.maxs[2] * flrand(0.0f, -1.0f);
 #endif
 		}
-	}
+		}
 	VectorAdd(enemy_org, SHR_NPCInfo->aimOfs, enemy_org);
-}
+	}
 
 /*
 qboolean NPC_UpdateFiringAngles ( qboolean doPitch, qboolean doYaw )
@@ -529,7 +527,6 @@ qboolean NPC_UpdateFiringAngles ( qboolean doPitch, qboolean doYaw )
   */
 qboolean NPC_UpdateFiringAngles(qboolean doPitch, qboolean doYaw)
 {
-
 	float error = 0.0f, diff = 0.0f;
 	float decay = 0.0f;
 	float targetPitch = 0;
@@ -649,7 +646,6 @@ qboolean NPC_UpdateFiringAngles(qboolean doPitch, qboolean doYaw)
 	SHR_ucmd.angles[ROLL] = ANGLE2SHORT(SHR_NPC->client->ps.viewangles[ROLL]) - SHR_client->ps.delta_angles[ROLL];
 
 	return exact;
-
 }
 
 //===================================================================================
@@ -737,7 +733,7 @@ int g_deathScriptEnt = -1;
 extern void G_MissionNoteScript(int entNum, const char* script);
 #endif
 
-qboolean G_ActivateBehavior(gentity_t* self, const int bset)
+qboolean G_ActivateBehavior(gentity_t * self, const int bset)
 {
 #ifdef SP_GAME
 	auto bSID = static_cast<bState_t>(-1);
@@ -811,7 +807,7 @@ qboolean G_ActivateBehavior(gentity_t* self, const int bset)
 #endif
 	}
 	return qtrue;
-}
+	}
 
 /*
 =============================================================================
@@ -825,7 +821,7 @@ qboolean G_ActivateBehavior(gentity_t* self, const int bset)
 NPC_ValidEnemy
 -------------------------
 */
-qboolean G_ValidEnemy(const gentity_t* self, const gentity_t* enemy)
+qboolean G_ValidEnemy(const gentity_t * self, const gentity_t * enemy)
 {
 	//Must be a valid pointer
 	if (enemy == NULL)
@@ -970,7 +966,7 @@ qboolean G_ValidEnemy(const gentity_t* self, const gentity_t* enemy)
 	}
 	//all other cases = false?
 	return qfalse;
-}
+	}
 
 /*
 -------------------------
@@ -978,7 +974,7 @@ ValidEnemy
 -------------------------
 */
 
-qboolean NPC_ValidEnemy(const gentity_t* ent)
+qboolean NPC_ValidEnemy(const gentity_t * ent)
 {
 	return G_ValidEnemy(SHR_NPC, ent);
 }
@@ -989,7 +985,7 @@ qboolean NPC_ValidEnemy(const gentity_t* ent)
 NPC_TargetVisible
 -------------------------
 */
-static qboolean NPC_TargetVisible(const gentity_t* ent)
+static qboolean NPC_TargetVisible(const gentity_t * ent)
 {
 #else
 /*
@@ -1001,7 +997,7 @@ static qboolean NPC_TargetVisible(const gentity_t* ent)
 */
 
 //rww - special system for sync'ing bone angles between client and server.
-void NPC_SetBoneAngles(gentity_t* ent, const char* bone, vec3_t angles)
+void NPC_SetBoneAngles(gentity_t * ent, const char* bone, vec3_t angles)
 {
 	int* thebone = &ent->s.boneIndex1;
 	int* first_free = NULL;
@@ -1094,7 +1090,7 @@ void NPC_SetBoneAngles(gentity_t* ent, const char* bone, vec3_t angles)
 #define TURN_ON				0x00000000
 
 //rww - cheap check to see if an armed client is looking in our general direction
-qboolean NPC_SomeoneLookingAtMe(const gentity_t* ent)
+qboolean NPC_SomeoneLookingAtMe(const gentity_t * ent)
 {
 	int i = 0;
 
@@ -1118,8 +1114,8 @@ qboolean NPC_SomeoneLookingAtMe(const gentity_t* ent)
 
 		i++;
 	}
-		return qfalse; // the team checks below need my client (C6011)
-	}
+	return qfalse; // the team checks below need my client (C6011)
+}
 
 qboolean NPC_ClearLOS(const vec3_t start, const vec3_t end)
 {
@@ -1131,17 +1127,17 @@ qboolean NPC_ClearLOS5(const vec3_t end)
 	return G_ClearLOS5(NPCS.NPC, end);
 }
 
-qboolean NPC_ClearLOS4(gentity_t* ent)
+qboolean NPC_ClearLOS4(gentity_t * ent)
 {
 	return G_ClearLOS4(NPCS.NPC, ent);
 }
 
-qboolean NPC_ClearLOS3(const vec3_t start, gentity_t* ent)
+qboolean NPC_ClearLOS3(const vec3_t start, gentity_t * ent)
 {
 	return G_ClearLOS3(NPCS.NPC, start, ent);
 }
 
-qboolean NPC_ClearLOS2(gentity_t* ent, const vec3_t end)
+qboolean NPC_ClearLOS2(gentity_t * ent, const vec3_t end)
 {
 	return G_ClearLOS2(NPCS.NPC, ent, end);
 }
@@ -1151,7 +1147,7 @@ qboolean NPC_ClearLOS2(gentity_t* ent, const vec3_t end)
 NPC_TargetVisible
 -------------------------
 */
-static qboolean NPC_TargetVisible(gentity_t* ent)
+static qboolean NPC_TargetVisible(gentity_t * ent)
 {
 #endif
 	//Make sure we're in a valid range
@@ -1188,7 +1184,7 @@ constexpr auto NEAR_DEFAULT_RADIUS = 256;
 #define NEAR_DEFAULT_RADIUS		256
 #endif
 
-static int NPC_FindNearestEnemy(const gentity_t* ent)
+static int NPC_FindNearestEnemy(const gentity_t * ent)
 {
 #ifdef SP_GAME
 	// JA:R fix: the old 256-entry list dropped entities in busy scenes; NPC think is
@@ -1263,7 +1259,7 @@ static int NPC_FindNearestEnemy(const gentity_t* ent)
 	}
 
 	return nearestEntID;
-}
+	}
 
 /*
 -------------------------
@@ -1329,11 +1325,11 @@ static gentity_t* NPC_PickEnemyExt(const qboolean checkAlerts)
 					return event->owner->enemy;
 #endif
 			}
+			}
 		}
-	}
 
 	return NULL;
-}
+	}
 
 /*
 -------------------------
@@ -1424,7 +1420,7 @@ static qboolean NPC_CheckPlayerDistance(void)
 	}
 
 	return qfalse;
-}
+	}
 
 #ifndef SP_GAME
 /*
@@ -1452,7 +1448,7 @@ they go by their own rules), vehicles and their riders, a saber lock or duel, a 
 #define MISSION_ENEMY_RATIO		0.75f	// the other one at most this far, of the distance to his enemy ...
 #define MISSION_ENEMY_MARGIN	64.0f	// ... and at least this much closer
 
-static qboolean NPC_MissionBoss(const gentity_t* ent)
+static qboolean NPC_MissionBoss(const gentity_t * ent)
 {
 	switch (ent->client->NPC_class)
 	{
@@ -1685,7 +1681,7 @@ static qboolean NPC_FindEnemy(const qboolean checkAlerts)
 	// 9. No valid enemy found
 	G_ClearEnemy(SHR_NPC);
 	return qfalse;
-}
+	}
 
 /*
 -------------------------
@@ -1831,7 +1827,7 @@ qboolean NPC_FacePosition(vec3_t position, const qboolean doPitch)
 	}
 
 	return facing;
-}
+	}
 
 /*
 -------------------------
@@ -1839,7 +1835,7 @@ NPC_FaceEntity
 -------------------------
 */
 
-qboolean NPC_FaceEntity(const gentity_t* ent, const qboolean doPitch)
+qboolean NPC_FaceEntity(const gentity_t * ent, const qboolean doPitch)
 {
 	vec3_t ent_pos = { 0 };
 
@@ -1871,7 +1867,7 @@ NPC_ClearLookTarget
 -------------------------
 */
 
-void NPC_ClearLookTarget(const gentity_t* self)
+void NPC_ClearLookTarget(const gentity_t * self)
 {
 	if (!self->client)
 	{
@@ -1895,7 +1891,7 @@ void NPC_ClearLookTarget(const gentity_t* self)
 NPC_SetLookTarget
 -------------------------
 */
-void NPC_SetLookTarget(const gentity_t* self, const int entNum, const int clearTime)
+void NPC_SetLookTarget(const gentity_t * self, const int entNum, const int clearTime)
 {
 	if (!self->client)
 	{
@@ -1920,7 +1916,7 @@ NPC_CheckLookTarget
 -------------------------
 */
 #ifdef SP_GAME
-qboolean NPC_CheckLookTarget(const gentity_t* self)
+qboolean NPC_CheckLookTarget(const gentity_t * self)
 {
 	if (!self || !self->client)
 		return qfalse;
@@ -1958,7 +1954,7 @@ qboolean NPC_CheckLookTarget(const gentity_t* self)
 	return qtrue;
 }
 #else
-qboolean NPC_CheckLookTarget(const gentity_t* self)
+qboolean NPC_CheckLookTarget(const gentity_t * self)
 {
 	if (self->client)
 	{
@@ -2001,7 +1997,7 @@ NPC_CheckCharmed
 -------------------------
 */
 
-void G_CheckCharmed(gentity_t* self)
+void G_CheckCharmed(gentity_t * self)
 {
 #ifdef SP_GAME
 	if (self
@@ -2049,7 +2045,7 @@ void G_CheckCharmed(gentity_t* self)
 			G_AddVoiceEvent(self, Q_irand(EV_CONFUSE1, EV_CONFUSE3), 2000);
 		}
 	}
-}
+	}
 
 #ifdef SP_GAME
 /*
@@ -2062,7 +2058,7 @@ stayed everybody's foe for good. The sides are kept now (in the saved game too) 
 over. Asked in NPC_Think for every NPC: the saber users and others with an AI of their own do not ask G_CheckCharmed.
 -------------------------
 */
-void G_FearSides(gentity_t* self)
+void G_FearSides(gentity_t * self)
 {
 	if (!self || !self->client || !self->NPC || self->NPC->fearedPlayerTeam)
 	{
@@ -2081,7 +2077,7 @@ void G_FearSides(gentity_t* self)
 	self->NPC->fearedEnemyTeam = enemyTeam + 1;
 }
 
-void G_CheckFeared(gentity_t* self)
+void G_CheckFeared(gentity_t * self)
 {
 	if (!self || !self->client || !self->NPC || !self->NPC->fearedPlayerTeam
 		|| self->NPC->charmedTime > level.time && self->health > 0)
@@ -2128,7 +2124,7 @@ void G_CheckFeared(gentity_t* self)
 	G_AddVoiceEvent(self, Q_irand(EV_CONFUSE1, EV_CONFUSE3), 2000);
 }
 
-void G_GetBoltPosition(gentity_t* self, const int bolt_index, vec3_t pos, const int modelIndex = 0)
+void G_GetBoltPosition(gentity_t * self, const int bolt_index, vec3_t pos, const int modelIndex = 0)
 {
 	if (!self || !self->ghoul2.size())
 	{
@@ -2149,7 +2145,7 @@ void G_GetBoltPosition(gentity_t* self, const int bolt_index, vec3_t pos, const 
 	}
 }
 #else
-void G_GetBoltPosition(gentity_t* self, const int bolt_index, vec3_t pos, const int modelIndex)
+void G_GetBoltPosition(gentity_t * self, const int bolt_index, vec3_t pos, const int modelIndex)
 {
 	mdxaBone_t boltMatrix = { 0 };
 	vec3_t angles = { 0 };
@@ -2187,7 +2183,7 @@ void G_GetBoltPosition(gentity_t* self, const int bolt_index, vec3_t pos, const 
 }
 #endif
 
-float NPC_EntRangeFromBolt(const gentity_t* targEnt, const int bolt_index)
+float NPC_EntRangeFromBolt(const gentity_t * targEnt, const int bolt_index)
 {
 	vec3_t org = { 0.0f };
 
@@ -2206,7 +2202,7 @@ float NPC_EnemyRangeFromBolt(const int bolt_index)
 	return NPC_EntRangeFromBolt(SHR_NPC->enemy, bolt_index);
 }
 
-int G_GetEntsNearBolt(gentity_t* self, gentity_t** radius_ents, const float radius, const int bolt_index, vec3_t bolt_org)
+int G_GetEntsNearBolt(gentity_t * self, gentity_t * *radius_ents, const float radius, const int bolt_index, vec3_t bolt_org)
 {
 	vec3_t mins = { 0 }, maxs = { 0 };
 
@@ -2238,13 +2234,13 @@ int G_GetEntsNearBolt(gentity_t* self, gentity_t** radius_ents, const float radi
 #endif
 }
 
-int NPC_GetEntsNearBolt(gentity_t** radius_ents, const float radius, const int bolt_index, vec3_t bolt_org)
+int NPC_GetEntsNearBolt(gentity_t * *radius_ents, const float radius, const int bolt_index, vec3_t bolt_org)
 {
 	return G_GetEntsNearBolt(SHR_NPC, radius_ents, radius, bolt_index, bolt_org);
 }
 #ifdef SP_GAME
 
-qboolean rocket_trooper_player(const gentity_t* self)
+qboolean rocket_trooper_player(const gentity_t * self)
 {
 	if (self->s.number < MAX_CLIENTS || G_ControlledByPlayer(self))
 	{
@@ -2257,7 +2253,7 @@ qboolean rocket_trooper_player(const gentity_t* self)
 }
 #endif
 
-qboolean JET_Flying(const gentity_t* self)
+qboolean JET_Flying(const gentity_t * self)
 {
 	if (!self || !self->client)
 	{
@@ -2278,7 +2274,7 @@ qboolean JET_Flying(const gentity_t* self)
 	return qfalse;
 }
 
-extern void PM_JetpackTakeOff(gentity_t* ent);
+extern void PM_JetpackTakeOff(gentity_t * ent);
 #else
 	if (self->client->NPC_class == CLASS_BOBAFETT)
 	{
@@ -2297,7 +2293,7 @@ extern void PM_JetpackTakeOff(gentity_t* ent);
 }
 #endif
 
-void JET_FlyStart(gentity_t* self)
+void JET_FlyStart(gentity_t * self)
 {
 	if (!self || !self->client)
 	{
@@ -2328,7 +2324,7 @@ void JET_FlyStart(gentity_t* self)
 	}
 }
 
-void jet_fly_stop(gentity_t* self)
+void jet_fly_stop(gentity_t * self)
 {
 	if (!self || !self->client)
 	{
@@ -2375,7 +2371,7 @@ void jet_fly_stop(gentity_t* self)
 	}
 }
 
-void jet_fly_stop(gentity_t* self)
+void jet_fly_stop(gentity_t * self)
 {
 	if (!self || !self->client)
 	{
@@ -2397,7 +2393,7 @@ void jet_fly_stop(gentity_t* self)
 }
 #endif
 
-void NPC_SetSurfaceOnOff(gentity_t* ent, const char* surfaceName, qboolean turnOn)
+void NPC_SetSurfaceOnOff(gentity_t * ent, const char* surfaceName, qboolean turnOn)
 {
 #ifdef SP_GAME
 	if (!ent || ent->ghoul2.size() == 0)

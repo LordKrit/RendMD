@@ -124,7 +124,7 @@ bool FX_Free(const bool templates)
 int FX_Init()
 {
 #else
-int FX_Init(refdef_t* refdef)
+int FX_Init(refdef_t * refdef)
 {
 #endif
 	if (fxInitialized == qfalse)
@@ -168,7 +168,7 @@ int FX_Init(refdef_t* refdef)
 }
 
 #ifndef SP_GAME
-void FX_SetRefDef(refdef_t* refdef)
+void FX_SetRefDef(refdef_t * refdef)
 {
 	theFxHelper.refdef = refdef;
 }
@@ -177,7 +177,7 @@ void FX_SetRefDef(refdef_t* refdef)
 //-------------------------
 // FX_FreeMember
 //-------------------------
-static void FX_FreeMember(SEffectList* obj)
+static void FX_FreeMember(SEffectList * obj)
 {
 #ifdef SP_GAME
 	if (obj == nullptr)
@@ -203,879 +203,879 @@ static void FX_FreeMember(SEffectList* obj)
 		activeFx--;
 	}
 #else
-	// May as well mark this to be used next
-	nextValidEffect = obj;
+		// May as well mark this to be used next
+		nextValidEffect = obj;
 
-	activeFx--;
+		activeFx--;
 #endif
 }
 
-//-------------------------
-// FX_GetValidEffect
-//
-// Finds an unused effect slot
-//
-// Note - in the editor, this function may return NULL, indicating that all
-// effects are being stopped.
-//-------------------------
-static SEffectList* FX_GetValidEffect()
-{
-#ifdef SP_GAME
-	if (nextValidEffect == nullptr)
+	//-------------------------
+	// FX_GetValidEffect
+	//
+	// Finds an unused effect slot
+	//
+	// Note - in the editor, this function may return NULL, indicating that all
+	// effects are being stopped.
+	//-------------------------
+	static SEffectList* FX_GetValidEffect()
 	{
-		nextValidEffect = &effectList[0];
-	}
+#ifdef SP_GAME
+		if (nextValidEffect == nullptr)
+		{
+			nextValidEffect = &effectList[0];
+		}
 #endif
 
-	if (nextValidEffect->mEffect == nullptr)
-	{
+		if (nextValidEffect->mEffect == nullptr)
+		{
+			return nextValidEffect;
+		}
+
+		int i = 0;
+		SEffectList* ef = nullptr;
+
+		// Blah..plow through the list till we find something that is currently untainted
+		for (i = 0, ef = effectList; i < MAX_EFFECTS; i++, ef++)
+		{
+			if (ef->mEffect == nullptr)
+			{
+				return ef;
+			}
+		}
+
+		// report the error.
+#ifndef FINAL_BUILD
+		theFxHelper.Print("FX system out of effects\n");
+#endif
+
+		// Hmmm.. just trashing the first effect in the list is a poor approach
+		FX_FreeMember(&effectList[0]);
+
+		// Recursive call
 		return nextValidEffect;
 	}
 
-	int i = 0;
-	SEffectList* ef = nullptr;
-
-	// Blah..plow through the list till we find something that is currently untainted
-	for (i = 0, ef = effectList; i < MAX_EFFECTS; i++, ef++)
+	//-------------------------
+	// FX_Add
+	//
+	// Adds all fx to the view
+	//-------------------------
+	void FX_Add(const bool portal)
 	{
-		if (ef->mEffect == nullptr)
-		{
-			return ef;
-		}
-	}
+		int i = 0;
+		SEffectList* ef = nullptr;
 
-	// report the error.
-#ifndef FINAL_BUILD
-	theFxHelper.Print("FX system out of effects\n");
-#endif
-
-	// Hmmm.. just trashing the first effect in the list is a poor approach
-	FX_FreeMember(&effectList[0]);
-
-	// Recursive call
-	return nextValidEffect;
-}
-
-//-------------------------
-// FX_Add
-//
-// Adds all fx to the view
-//-------------------------
-void FX_Add(const bool portal)
-{
-	int i = 0;
-	SEffectList* ef = nullptr;
-
-	drawnFx = 0;
+		drawnFx = 0;
 #ifdef SP_GAME
-	mParticles = 0;
-	mOParticles = 0;
-	mLines = 0;
-	mTails = 0;
+		mParticles = 0;
+		mOParticles = 0;
+		mLines = 0;
+		mTails = 0;
 #endif
 
-	int num_fx = activeFx; //but stop when there can't be any more left!
-	for (i = 0, ef = effectList; i < MAX_EFFECTS && num_fx; i++, ef++)
-	{
-		if (ef->mEffect != nullptr)
+		int num_fx = activeFx; //but stop when there can't be any more left!
+		for (i = 0, ef = effectList; i < MAX_EFFECTS && num_fx; i++, ef++)
 		{
-			--num_fx;
-			if (portal != ef->mPortal)
+			if (ef->mEffect != nullptr)
 			{
-				continue; //this one does not render in this scene
-			}
-			// Effect is active
-			if (theFxHelper.mTime > ef->mKillTime)
-			{
-				// Clean up old effects, calling any death effects as needed
-				// this flag just has to be cleared otherwise death effects might not happen correctly
-				ef->mEffect->ClearFlags(FX_KILL_ON_IMPACT);
-				FX_FreeMember(ef);
-			}
-			else
-			{
-				if (ef->mEffect->Update() == false)
+				--num_fx;
+				if (portal != ef->mPortal)
 				{
-					// We've been marked for death
+					continue; //this one does not render in this scene
+				}
+				// Effect is active
+				if (theFxHelper.mTime > ef->mKillTime)
+				{
+					// Clean up old effects, calling any death effects as needed
+					// this flag just has to be cleared otherwise death effects might not happen correctly
+					ef->mEffect->ClearFlags(FX_KILL_ON_IMPACT);
 					FX_FreeMember(ef);
+				}
+				else
+				{
+					if (ef->mEffect->Update() == false)
+					{
+						// We've been marked for death
+						FX_FreeMember(ef);
+					}
 				}
 			}
 		}
+
+#ifdef SP_GAME
+		if (fx_debug.integer == 2 && !portal)
+		{
+			if (theFxHelper.mFrameTime > 100 || theFxHelper.mFrameTime < 5)
+				theFxHelper.Print("theFxHelper.mFrameTime = %i\n", theFxHelper.mFrameTime);
+		}
+		if (fx_debug.integer == 1 && !portal)
+		{
+			if (theFxHelper.mTime > mMaxTime)
+			{
+				// decay pretty harshly when we do it
+				mMax *= 0.9f;
+				mMaxTime = theFxHelper.mTime + 200; // decay 5 times a second if we haven't set a new max
+			}
+			if (activeFx > mMax)
+			{
+				// but we can never be less that the current activeFx count
+				mMax = activeFx;
+				mMaxTime = theFxHelper.mTime + 4000; // since we just increased the max, hold it for at least 4 seconds
+			}
+
+			// Particles
+			if (mParticles > 500)
+			{
+				theFxHelper.Print(">Particles  ^1%4i  ", mParticles);
+			}
+			else if (mParticles > 250)
+			{
+				theFxHelper.Print(">Particles  ^3%4i  ", mParticles);
+			}
+			else
+			{
+				theFxHelper.Print(">Particles  %4i  ", mParticles);
+			}
+
+			// Lines
+			if (mLines > 500)
+			{
+				theFxHelper.Print(">Lines ^1%4i\n", mLines);
+			}
+			else if (mLines > 250)
+			{
+				theFxHelper.Print(">Lines ^3%4i\n", mLines);
+			}
+			else
+			{
+				theFxHelper.Print(">Lines %4i\n", mLines);
+			}
+
+			// OParticles
+			if (mOParticles > 500)
+			{
+				theFxHelper.Print(">OParticles ^1%4i  ", mOParticles);
+			}
+			else if (mOParticles > 250)
+			{
+				theFxHelper.Print(">OParticles ^3%4i  ", mOParticles);
+			}
+			else
+			{
+				theFxHelper.Print(">OParticles %4i  ", mOParticles);
+			}
+
+			// Tails
+			if (mTails > 400)
+			{
+				theFxHelper.Print(">Tails ^1%4i\n", mTails);
+			}
+			else if (mTails > 200)
+			{
+				theFxHelper.Print(">Tails ^3%4i\n", mTails);
+			}
+			else
+			{
+				theFxHelper.Print(">Tails %4i\n", mTails);
+			}
+
+			// Active
+			if (activeFx > 600)
+			{
+				theFxHelper.Print(">Active     ^1%4i  ", activeFx);
+			}
+			else if (activeFx > 400)
+			{
+				theFxHelper.Print(">Active     ^3%4i  ", activeFx);
+			}
+			else
+			{
+				theFxHelper.Print(">Active     %4i  ", activeFx);
+			}
+
+			// Drawn
+			if (drawnFx > 600)
+			{
+				theFxHelper.Print(">Drawn ^1%4i  ", drawnFx);
+			}
+			else if (drawnFx > 400)
+			{
+				theFxHelper.Print(">Drawn ^3%4i  ", drawnFx);
+			}
+			else
+			{
+				theFxHelper.Print(">Drawn %4i  ", drawnFx);
+			}
+
+			// Max
+			if (mMax > 600)
+			{
+				theFxHelper.Print(">Max ^1%4i  ", mMax);
+			}
+			else if (mMax > 400)
+			{
+				theFxHelper.Print(">Max ^3%4i  ", mMax);
+			}
+			else
+			{
+				theFxHelper.Print(">Max %4i  ", mMax);
+			}
+
+			// Scheduled
+			if (theFxScheduler.NumScheduledFx() > 100)
+			{
+				theFxHelper.Print(">Scheduled ^1%4i\n", theFxScheduler.NumScheduledFx());
+			}
+			else if (theFxScheduler.NumScheduledFx() > 50)
+			{
+				theFxHelper.Print(">Scheduled ^3%4i\n", theFxScheduler.NumScheduledFx());
+			}
+			else
+			{
+				theFxHelper.Print(">Scheduled %4i\n", theFxScheduler.NumScheduledFx());
+			}
+#else
+		if (fx_debug->integer && !portal)
+		{
+			theFxHelper.Print("Active    FX: %i\n", activeFx);
+			theFxHelper.Print("Drawn     FX: %i\n", drawnFx);
+			theFxHelper.Print("Scheduled FX: %i High: %i\n", theFxScheduler.NumScheduledFx(),
+				theFxScheduler.GetHighWatermark());
+#endif
+		}
+		}
+
+	//-------------------------
+	// FX_AddPrimitive
+	//
+	// Note - in the editor, this function may change *pEffect to NULL, indicating that
+	// all effects are being stopped.
+	//-------------------------
+	extern bool gEffectsInPortal; //from FXScheduler.cpp so i don't have to pass it in on EVERY FX_ADD*
+	void FX_AddPrimitive(CEffect * *p_effect, const int kill_time)
+	{
+#ifdef SP_GAME
+		if (p_effect == nullptr || *p_effect == nullptr)
+		{
+			return;
+		}
+#endif
+
+		SEffectList* item = FX_GetValidEffect();
+
+#ifdef SP_GAME
+		if (item == nullptr)
+		{
+			delete* p_effect;
+			*p_effect = nullptr;
+			return;
+		}
+#endif
+
+		item->mEffect = *p_effect;
+		item->mKillTime = theFxHelper.mTime + kill_time;
+		item->mPortal = gEffectsInPortal; //global set in AddScheduledEffects
+
+		activeFx++;
+
+		// Stash these in the primitive so it has easy access to the vals
+		(*p_effect)->SetTimeStart(theFxHelper.mTime);
+		(*p_effect)->SetTimeEnd(theFxHelper.mTime + kill_time);
 	}
 
+	//-------------------------
+	//  FX_AddParticle
+	//-------------------------
 #ifdef SP_GAME
-	if (fx_debug.integer == 2 && !portal)
+	CParticle* FX_AddParticle(const int client_id, const vec3_t org, const vec3_t vel, const vec3_t accel,
+		const float gravity,
+		const float size1, const float size2, const float size_parm,
+		const float alpha1, const float alpha2, const float alpha_parm,
+		const vec3_t s_rgb, const vec3_t e_rgb, const float rgb_parm,
+		const float rotation, const float rotation_delta,
+		const vec3_t min, const vec3_t max, const float elasticity,
+		const int death_id, const int impact_id,
+		const int kill_time, const qhandle_t shader, const int flags, const int model_num,
+		const int bolt_num)
 	{
-		if (theFxHelper.mFrameTime > 100 || theFxHelper.mFrameTime < 5)
-			theFxHelper.Print("theFxHelper.mFrameTime = %i\n", theFxHelper.mFrameTime);
-	}
-	if (fx_debug.integer == 1 && !portal)
+#else
+	CParticle* FX_AddParticle(vec3_t org, vec3_t vel, vec3_t accel, const float size1, const float size2,
+		const float size_parm,
+		const float alpha1, const float alpha2, const float alpha_parm,
+		vec3_t s_rgb, vec3_t e_rgb, const float rgb_parm,
+		const float rotation, const float rotation_delta,
+		vec3_t min, vec3_t max, const float elasticity,
+		const int death_id, const int impact_id,
+		const int kill_time, const qhandle_t shader, const int flags = 0,
+		const EMatImpactEffect mat_impact_fx, const int fx_parm,
+		CGhoul2Info_v * client_id, const int entNum, const int model_num,
+		const int bolt_num)
 	{
-		if (theFxHelper.mTime > mMaxTime)
-		{
-			// decay pretty harshly when we do it
-			mMax *= 0.9f;
-			mMaxTime = theFxHelper.mTime + 200; // decay 5 times a second if we haven't set a new max
-		}
-		if (activeFx > mMax)
-		{
-			// but we can never be less that the current activeFx count
-			mMax = activeFx;
-			mMaxTime = theFxHelper.mTime + 4000; // since we just increased the max, hold it for at least 4 seconds
-		}
-
-		// Particles
-		if (mParticles > 500)
-		{
-			theFxHelper.Print(">Particles  ^1%4i  ", mParticles);
-		}
-		else if (mParticles > 250)
-		{
-			theFxHelper.Print(">Particles  ^3%4i  ", mParticles);
-		}
-		else
-		{
-			theFxHelper.Print(">Particles  %4i  ", mParticles);
-		}
-
-		// Lines
-		if (mLines > 500)
-		{
-			theFxHelper.Print(">Lines ^1%4i\n", mLines);
-		}
-		else if (mLines > 250)
-		{
-			theFxHelper.Print(">Lines ^3%4i\n", mLines);
-		}
-		else
-		{
-			theFxHelper.Print(">Lines %4i\n", mLines);
-		}
-
-		// OParticles
-		if (mOParticles > 500)
-		{
-			theFxHelper.Print(">OParticles ^1%4i  ", mOParticles);
-		}
-		else if (mOParticles > 250)
-		{
-			theFxHelper.Print(">OParticles ^3%4i  ", mOParticles);
-		}
-		else
-		{
-			theFxHelper.Print(">OParticles %4i  ", mOParticles);
-		}
-
-		// Tails
-		if (mTails > 400)
-		{
-			theFxHelper.Print(">Tails ^1%4i\n", mTails);
-		}
-		else if (mTails > 200)
-		{
-			theFxHelper.Print(">Tails ^3%4i\n", mTails);
-		}
-		else
-		{
-			theFxHelper.Print(">Tails %4i\n", mTails);
-		}
-
-		// Active
-		if (activeFx > 600)
-		{
-			theFxHelper.Print(">Active     ^1%4i  ", activeFx);
-		}
-		else if (activeFx > 400)
-		{
-			theFxHelper.Print(">Active     ^3%4i  ", activeFx);
-		}
-		else
-		{
-			theFxHelper.Print(">Active     %4i  ", activeFx);
-		}
-
-		// Drawn
-		if (drawnFx > 600)
-		{
-			theFxHelper.Print(">Drawn ^1%4i  ", drawnFx);
-		}
-		else if (drawnFx > 400)
-		{
-			theFxHelper.Print(">Drawn ^3%4i  ", drawnFx);
-		}
-		else
-		{
-			theFxHelper.Print(">Drawn %4i  ", drawnFx);
-		}
-
-		// Max
-		if (mMax > 600)
-		{
-			theFxHelper.Print(">Max ^1%4i  ", mMax);
-		}
-		else if (mMax > 400)
-		{
-			theFxHelper.Print(">Max ^3%4i  ", mMax);
-		}
-		else
-		{
-			theFxHelper.Print(">Max %4i  ", mMax);
-		}
-
-		// Scheduled
-		if (theFxScheduler.NumScheduledFx() > 100)
-		{
-			theFxHelper.Print(">Scheduled ^1%4i\n", theFxScheduler.NumScheduledFx());
-		}
-		else if (theFxScheduler.NumScheduledFx() > 50)
-		{
-			theFxHelper.Print(">Scheduled ^3%4i\n", theFxScheduler.NumScheduledFx());
-		}
-		else
-		{
-			theFxHelper.Print(">Scheduled %4i\n", theFxScheduler.NumScheduledFx());
-		}
-#else
-	if (fx_debug->integer && !portal)
-	{
-		theFxHelper.Print("Active    FX: %i\n", activeFx);
-		theFxHelper.Print("Drawn     FX: %i\n", drawnFx);
-		theFxHelper.Print("Scheduled FX: %i High: %i\n", theFxScheduler.NumScheduledFx(),
-			theFxScheduler.GetHighWatermark());
 #endif
-	}
-}
-
-//-------------------------
-// FX_AddPrimitive
-//
-// Note - in the editor, this function may change *pEffect to NULL, indicating that
-// all effects are being stopped.
-//-------------------------
-extern bool gEffectsInPortal; //from FXScheduler.cpp so i don't have to pass it in on EVERY FX_ADD*
-void FX_AddPrimitive(CEffect** p_effect, const int kill_time)
-{
-#ifdef SP_GAME
-	if (p_effect == nullptr || *p_effect == nullptr)
-	{
-		return;
-	}
-#endif
-
-	SEffectList* item = FX_GetValidEffect();
-
-#ifdef SP_GAME
-	if (item == nullptr)
-	{
-		delete* p_effect;
-		*p_effect = nullptr;
-		return;
-	}
-#endif
-
-	item->mEffect = *p_effect;
-	item->mKillTime = theFxHelper.mTime + kill_time;
-	item->mPortal = gEffectsInPortal; //global set in AddScheduledEffects
-
-	activeFx++;
-
-	// Stash these in the primitive so it has easy access to the vals
-	(*p_effect)->SetTimeStart(theFxHelper.mTime);
-	(*p_effect)->SetTimeEnd(theFxHelper.mTime + kill_time);
-}
-
-//-------------------------
-//  FX_AddParticle
-//-------------------------
-#ifdef SP_GAME
-CParticle* FX_AddParticle(const int client_id, const vec3_t org, const vec3_t vel, const vec3_t accel,
-	const float gravity,
-	const float size1, const float size2, const float size_parm,
-	const float alpha1, const float alpha2, const float alpha_parm,
-	const vec3_t s_rgb, const vec3_t e_rgb, const float rgb_parm,
-	const float rotation, const float rotation_delta,
-	const vec3_t min, const vec3_t max, const float elasticity,
-	const int death_id, const int impact_id,
-	const int kill_time, const qhandle_t shader, const int flags, const int model_num,
-	const int bolt_num)
-{
-#else
-CParticle* FX_AddParticle(vec3_t org, vec3_t vel, vec3_t accel, const float size1, const float size2,
-	const float size_parm,
-	const float alpha1, const float alpha2, const float alpha_parm,
-	vec3_t s_rgb, vec3_t e_rgb, const float rgb_parm,
-	const float rotation, const float rotation_delta,
-	vec3_t min, vec3_t max, const float elasticity,
-	const int death_id, const int impact_id,
-	const int kill_time, const qhandle_t shader, const int flags = 0,
-	const EMatImpactEffect mat_impact_fx, const int fx_parm,
-	CGhoul2Info_v* client_id, const int entNum, const int model_num,
-	const int bolt_num)
-{
-#endif
-	if (theFxHelper.mFrameTime < 1)
-	{
-		// disallow adding effects when the system is paused
-		return nullptr;
-	}
-
-	auto fx = new CParticle;
-
-	if (fx)
-	{
-#ifdef SP_GAME
-		if (flags & FX_RELATIVE && client_id >= 0)
+		if (theFxHelper.mFrameTime < 1)
 		{
-#else
-		if (flags & FX_RELATIVE && client_id != nullptr)
-		{
-#endif
-			fx->SetOrigin1(nullptr);
-			fx->SetOrgOffset(org);
-#ifdef SP_GAME
-			fx->SetClient(client_id, model_num, bolt_num);
-		}
-		else
-		{
-			fx->SetOrigin1(org);
-		}
-#else
-			fx->SetBoltinfo(client_id, entNum, model_num, bolt_num);
-		}
-		else
-		{
-			fx->SetOrigin1(org);
-		}
-		fx->SetOrigin1(org);
-		fx->SetMatImpactFX(mat_impact_fx);
-		fx->SetMatImpactParm(fx_parm);
-#endif
-		fx->SetVel(vel);
-		fx->SetAccel(accel);
-#ifdef SP_GAME
-		fx->SetGravity(gravity);
-#endif
-
-		// RGB----------------
-		fx->SetRGBStart(s_rgb);
-		fx->SetRGBEnd(e_rgb);
-
-		if ((flags & FX_RGB_PARM_MASK) == FX_RGB_WAVE)
-		{
-			fx->SetRGBParm(rgb_parm * PI * 0.001f);
-		}
-		else if (flags & FX_RGB_PARM_MASK)
-		{
-			// rgbParm should be a value from 0-100..
-			fx->SetRGBParm(rgb_parm * 0.01f * kill_time + theFxHelper.mTime);
+			// disallow adding effects when the system is paused
+			return nullptr;
 		}
 
-		// Alpha----------------
-		fx->SetAlphaStart(alpha1);
-		fx->SetAlphaEnd(alpha2);
+		auto fx = new CParticle;
 
-		if ((flags & FX_ALPHA_PARM_MASK) == FX_ALPHA_WAVE)
-		{
-			fx->SetAlphaParm(alpha_parm * PI * 0.001f);
-		}
-		else if (flags & FX_ALPHA_PARM_MASK)
-		{
-			fx->SetAlphaParm(alpha_parm * 0.01f * kill_time + theFxHelper.mTime);
-		}
-
-		// Size----------------
-		fx->SetSizeStart(size1);
-		fx->SetSizeEnd(size2);
-
-		if ((flags & FX_SIZE_PARM_MASK) == FX_SIZE_WAVE)
-		{
-			fx->SetSizeParm(size_parm * PI * 0.001f);
-		}
-		else if (flags & FX_SIZE_PARM_MASK)
-		{
-			fx->SetSizeParm(size_parm * 0.01f * kill_time + theFxHelper.mTime);
-		}
-
-		fx->SetFlags(flags);
-		fx->SetShader(shader);
-		fx->SetRotation(rotation);
-		fx->SetRotationDelta(rotation_delta);
-		fx->SetElasticity(elasticity);
-		fx->SetMin(min);
-		fx->SetMax(max);
-		fx->SetDeathFxID(death_id);
-		fx->SetImpactFxID(impact_id);
-
-#ifdef SP_GAME
-		CEffect* base_fx = fx;
-		FX_AddPrimitive(&base_fx, kill_time);
-		if (base_fx == nullptr)
-		{
-			fx = nullptr;
-		}
-#else
-		fx->Init();
-
-		FX_AddPrimitive(reinterpret_cast<CEffect**>(&fx), kill_time);
-#endif
-		// in the editor, fx may now be NULL
-	}
-
-	return fx;
-}
-
-//-------------------------
-//  FX_AddLine
-//-------------------------
-#ifdef SP_GAME
-CLine* FX_AddLine(const int client_id, vec3_t start, vec3_t end, const float size1, const float size2,
-	const float size_parm,
-	const float alpha1, const float alpha2, const float alpha_parm,
-	vec3_t s_rgb, vec3_t e_rgb, const float rgb_parm,
-	const int kill_time, const qhandle_t shader, const int impact_fx_id, const int flags,
-	const int model_num, const int bolt_num)
-{
-#else
-CLine* FX_AddLine(vec3_t start, vec3_t end, const float size1, const float size2, const float size_parm,
-	const float alpha1, const float alpha2, const float alpha_parm,
-	vec3_t s_rgb, vec3_t e_rgb, const float rgb_parm,
-	const int kill_time, const qhandle_t shader, const int flags = 0,
-	const EMatImpactEffect mat_impact_fx, const int fx_parm,
-	CGhoul2Info_v* client_id, const int entNum, const int model_num, const int bolt_num)
-{
-#endif
-	if (theFxHelper.mFrameTime < 1)
-	{
-		// disallow adding new effects when the system is paused
-		return nullptr;
-	}
-
-	auto fx = new CLine;
-
-	if (fx)
-	{
-#ifdef SP_GAME
-		if (flags & FX_RELATIVE && client_id >= 0)
-		{
-#else
-		if (flags & FX_RELATIVE && client_id != nullptr)
-		{
-#endif
-			fx->SetOrigin1(nullptr);
-			fx->SetOrgOffset(start); //offset from bolt pos
-			fx->SetVel(end); //vel is the vector offset from bolt+orgOffset
-#ifdef SP_GAME
-			fx->SetClient(client_id, model_num, bolt_num);
-#else
-			fx->SetBoltinfo(client_id, entNum, model_num, bolt_num);
-#endif
-		}
-		else
-		{
-			fx->SetOrigin1(start);
-			fx->SetOrigin2(end);
-		}
-#ifndef SP_GAME
-		fx->SetMatImpactFX(mat_impact_fx);
-		fx->SetMatImpactParm(fx_parm);
-#endif
-		// RGB----------------
-		fx->SetRGBStart(s_rgb);
-		fx->SetRGBEnd(e_rgb);
-
-		if ((flags & FX_RGB_PARM_MASK) == FX_RGB_WAVE)
-		{
-			fx->SetRGBParm(rgb_parm * PI * 0.001f);
-		}
-		else if (flags & FX_RGB_PARM_MASK)
-		{
-			// rgbParm should be a value from 0-100..
-			fx->SetRGBParm(rgb_parm * 0.01f * kill_time + theFxHelper.mTime);
-		}
-
-		// Alpha----------------
-		fx->SetAlphaStart(alpha1);
-		fx->SetAlphaEnd(alpha2);
-
-		if ((flags & FX_ALPHA_PARM_MASK) == FX_ALPHA_WAVE)
-		{
-			fx->SetAlphaParm(alpha_parm * PI * 0.001f);
-		}
-		else if (flags & FX_ALPHA_PARM_MASK)
-		{
-			fx->SetAlphaParm(alpha_parm * 0.01f * kill_time + theFxHelper.mTime);
-		}
-
-		// Size----------------
-		fx->SetSizeStart(size1);
-		fx->SetSizeEnd(size2);
-
-		if ((flags & FX_SIZE_PARM_MASK) == FX_SIZE_WAVE)
-		{
-			fx->SetSizeParm(size_parm * PI * 0.001f);
-		}
-		else if (flags & FX_SIZE_PARM_MASK)
-		{
-			fx->SetSizeParm(size_parm * 0.01f * kill_time + theFxHelper.mTime);
-		}
-
-		fx->SetShader(shader);
-		fx->SetFlags(flags);
-
-		fx->SetSTScale(1.0f, 1.0f);
-
-#ifdef SP_GAME
-		fx->SetImpactFxID(impact_fx_id);
-
-		CEffect* base_fx = fx;
-		FX_AddPrimitive(&base_fx, kill_time);
-		if (base_fx == nullptr)
-		{
-			fx = nullptr;
-		}
-#else
-		FX_AddPrimitive(reinterpret_cast<CEffect**>(&fx), kill_time);
-#endif
-		// in the editor, fx may now be NULL
-	}
-
-	return fx;
-}
-
-//-------------------------
-//  FX_AddElectricity
-//-------------------------
-#ifdef SP_GAME
-CElectricity* FX_AddElectricity(const int client_id, vec3_t start, vec3_t end, const float size1, const float size2,
-	const float size_parm,
-	const float alpha1, const float alpha2, const float alpha_parm,
-	vec3_t s_rgb, vec3_t e_rgb, const float rgb_parm,
-	const float chaos, const int kill_time, const qhandle_t shader, const int flags,
-	const int model_num, const int bolt_num)
-{
-#else
-CElectricity* FX_AddElectricity(vec3_t start, vec3_t end, const float size1, const float size2, const float size_parm,
-	const float alpha1, const float alpha2, const float alpha_parm,
-	vec3_t s_rgb, vec3_t e_rgb, const float rgb_parm,
-	const float chaos, const int kill_time, const qhandle_t shader, const int flags = 0,
-	const EMatImpactEffect mat_impact_fx /*MATIMPACTFX_NONE*/, const int fx_parm /*-1*/,
-	CGhoul2Info_v* client_id/*0*/, const int entNum/*-1*/, const int model_num/*-1*/,
-	const int bolt_num/*-1*/)
-{
-#endif
-	if (theFxHelper.mFrameTime < 1)
-	{
-		// disallow adding new effects when the system is paused
-		return nullptr;
-	}
-
-	auto fx = new CElectricity;
-
-	if (fx)
-	{
-#ifdef SP_GAME
-		if (flags & FX_RELATIVE && client_id >= 0)
-		{
-#else
-		if (flags & FX_RELATIVE && client_id != nullptr)
-		{
-#endif
-			fx->SetOrigin1(nullptr);
-			fx->SetOrgOffset(start); //offset
-			fx->SetVel(end); //vel is the vector offset from bolt+orgOffset
-#ifdef SP_GAME
-			fx->SetClient(client_id, model_num, bolt_num);
-#else
-			fx->SetBoltinfo(client_id, entNum, model_num, bolt_num);
-#endif
-		}
-		else
-		{
-			fx->SetOrigin1(start);
-			fx->SetOrigin2(end);
-		}
-#ifndef SP_GAME
-		fx->SetMatImpactFX(mat_impact_fx);
-		fx->SetMatImpactParm(fx_parm);
-#endif
-
-		// RGB----------------
-		fx->SetRGBStart(s_rgb);
-		fx->SetRGBEnd(e_rgb);
-
-		if ((flags & FX_RGB_PARM_MASK) == FX_RGB_WAVE)
-		{
-			fx->SetRGBParm(rgb_parm * PI * 0.001f);
-		}
-		else if (flags & FX_RGB_PARM_MASK)
-		{
-			// rgbParm should be a value from 0-100..
-			fx->SetRGBParm(rgb_parm * 0.01f * kill_time + theFxHelper.mTime);
-		}
-
-		// Alpha----------------
-		fx->SetAlphaStart(alpha1);
-		fx->SetAlphaEnd(alpha2);
-
-		if ((flags & FX_ALPHA_PARM_MASK) == FX_ALPHA_WAVE)
-		{
-			fx->SetAlphaParm(alpha_parm * PI * 0.001f);
-		}
-		else if (flags & FX_ALPHA_PARM_MASK)
-		{
-			fx->SetAlphaParm(alpha_parm * 0.01f * kill_time + theFxHelper.mTime);
-		}
-
-		// Size----------------
-		fx->SetSizeStart(size1);
-		fx->SetSizeEnd(size2);
-
-		if ((flags & FX_SIZE_PARM_MASK) == FX_SIZE_WAVE)
-		{
-			fx->SetSizeParm(size_parm * PI * 0.001f);
-		}
-		else if (flags & FX_SIZE_PARM_MASK)
-		{
-			fx->SetSizeParm(size_parm * 0.01f * kill_time + theFxHelper.mTime);
-		}
-
-		fx->SetShader(shader);
-		fx->SetFlags(flags);
-		fx->SetChaos(chaos);
-
-		fx->SetSTScale(1.0f, 1.0f);
-
-#ifdef SP_GAME
-		CEffect* base_fx = fx;
-		FX_AddPrimitive(&base_fx, kill_time);
-		if (base_fx == nullptr)
-		{
-			fx = nullptr;
-		}
-#else
-		FX_AddPrimitive(reinterpret_cast<CEffect**>(&fx), kill_time);
-#endif
-		// in the editor, fx may now be NULL?
 		if (fx)
 		{
-			fx->Initialize();
-		}
-	}
-
-	return fx;
-}
-
-//-------------------------
-//  FX_AddTail
-//-------------------------
 #ifdef SP_GAME
-CTail* FX_AddTail(const int client_id, vec3_t org, vec3_t vel, vec3_t accel,
-	const float size1, const float size2, const float size_parm,
-	const float length1, const float length2, const float length_parm,
-	const float alpha1, const float alpha2, const float alpha_parm,
-	vec3_t s_rgb, vec3_t e_rgb, const float rgb_parm,
-	vec3_t min, vec3_t max, const float elasticity,
-	const int death_id, const int impact_id,
-	const int kill_time, const qhandle_t shader, const int flags, const int model_num, const int bolt_num)
-{
+			if (flags & FX_RELATIVE && client_id >= 0)
+			{
 #else
-CTail* FX_AddTail(vec3_t org, vec3_t vel, vec3_t accel,
-	const float size1, const float size2, const float size_parm,
-	const float length1, const float length2, const float length_parm,
-	const float alpha1, const float alpha2, const float alpha_parm,
-	vec3_t s_rgb, vec3_t e_rgb, const float rgb_parm,
-	vec3_t min, vec3_t max, const float elasticity,
-	const int death_id, const int impact_id,
-	const int kill_time, const qhandle_t shader, const int flags = 0,
-	const EMatImpactEffect mat_impact_fx /*MATIMPACTFX_NONE*/, const int fx_parm /*-1*/,
-	CGhoul2Info_v* client_id/*0*/, const int entNum/*-1*/, const int model_num/*-1*/, const int bolt_num/*-1*/)
-{
+			if (flags & FX_RELATIVE && client_id != nullptr)
+			{
 #endif
-	if (theFxHelper.mFrameTime < 1)
-	{
-		// disallow adding effects when the system is paused
-		return nullptr;
-	}
-
-	auto fx = new CTail;
-
-	if (fx)
-	{
+				fx->SetOrigin1(nullptr);
+				fx->SetOrgOffset(org);
 #ifdef SP_GAME
-		if (flags & FX_RELATIVE && client_id >= 0)
-		{
+				fx->SetClient(client_id, model_num, bolt_num);
+			}
+			else
+			{
+				fx->SetOrigin1(org);
+			}
 #else
-		if (flags & FX_RELATIVE && client_id != nullptr)
-		{
-#endif
-			fx->SetOrigin1(nullptr);
-			fx->SetOrgOffset(org);
-#ifdef SP_GAME
-			fx->SetClient(client_id, model_num, bolt_num);
-		}
-		else
-		{
+				fx->SetBoltinfo(client_id, entNum, model_num, bolt_num);
+			}
+			else
+			{
+				fx->SetOrigin1(org);
+			}
 			fx->SetOrigin1(org);
-		}
-#else
-			fx->SetBoltinfo(client_id, entNum, model_num, bolt_num);
-		}
-		else
-		{
-			fx->SetOrigin1(org);
-		}
-		fx->SetMatImpactFX(mat_impact_fx);
-		fx->SetMatImpactParm(fx_parm);
+			fx->SetMatImpactFX(mat_impact_fx);
+			fx->SetMatImpactParm(fx_parm);
 #endif
-		fx->SetVel(vel);
-		fx->SetAccel(accel);
-		// RGB----------------
-		fx->SetRGBStart(s_rgb);
-		fx->SetRGBEnd(e_rgb);
+			fx->SetVel(vel);
+			fx->SetAccel(accel);
+#ifdef SP_GAME
+			fx->SetGravity(gravity);
+#endif
 
-		if ((flags & FX_RGB_PARM_MASK) == FX_RGB_WAVE)
-		{
-			fx->SetRGBParm(rgb_parm * PI * 0.001f);
-		}
-		else if (flags & FX_RGB_PARM_MASK)
-		{
-			// rgbParm should be a value from 0-100..
-			fx->SetRGBParm(rgb_parm * 0.01f * kill_time + theFxHelper.mTime);
-		}
+			// RGB----------------
+			fx->SetRGBStart(s_rgb);
+			fx->SetRGBEnd(e_rgb);
 
-		// Alpha----------------
-		fx->SetAlphaStart(alpha1);
-		fx->SetAlphaEnd(alpha2);
+			if ((flags & FX_RGB_PARM_MASK) == FX_RGB_WAVE)
+			{
+				fx->SetRGBParm(rgb_parm * PI * 0.001f);
+			}
+			else if (flags & FX_RGB_PARM_MASK)
+			{
+				// rgbParm should be a value from 0-100..
+				fx->SetRGBParm(rgb_parm * 0.01f * kill_time + theFxHelper.mTime);
+			}
 
-		if ((flags & FX_ALPHA_PARM_MASK) == FX_ALPHA_WAVE)
-		{
-			fx->SetAlphaParm(alpha_parm * PI * 0.001f);
-		}
-		else if (flags & FX_ALPHA_PARM_MASK)
-		{
-			fx->SetAlphaParm(alpha_parm * 0.01f * kill_time + theFxHelper.mTime);
-		}
+			// Alpha----------------
+			fx->SetAlphaStart(alpha1);
+			fx->SetAlphaEnd(alpha2);
 
-		// Size----------------
-		fx->SetSizeStart(size1);
-		fx->SetSizeEnd(size2);
+			if ((flags & FX_ALPHA_PARM_MASK) == FX_ALPHA_WAVE)
+			{
+				fx->SetAlphaParm(alpha_parm * PI * 0.001f);
+			}
+			else if (flags & FX_ALPHA_PARM_MASK)
+			{
+				fx->SetAlphaParm(alpha_parm * 0.01f * kill_time + theFxHelper.mTime);
+			}
 
-		if ((flags & FX_SIZE_PARM_MASK) == FX_SIZE_WAVE)
-		{
-			fx->SetSizeParm(size_parm * PI * 0.001f);
-		}
-		else if (flags & FX_SIZE_PARM_MASK)
-		{
-			fx->SetSizeParm(size_parm * 0.01f * kill_time + theFxHelper.mTime);
-		}
+			// Size----------------
+			fx->SetSizeStart(size1);
+			fx->SetSizeEnd(size2);
 
-		// Length----------------
-		fx->SetLengthStart(length1);
-		fx->SetLengthEnd(length2);
+			if ((flags & FX_SIZE_PARM_MASK) == FX_SIZE_WAVE)
+			{
+				fx->SetSizeParm(size_parm * PI * 0.001f);
+			}
+			else if (flags & FX_SIZE_PARM_MASK)
+			{
+				fx->SetSizeParm(size_parm * 0.01f * kill_time + theFxHelper.mTime);
+			}
 
-		if ((flags & FX_LENGTH_PARM_MASK) == FX_LENGTH_WAVE)
-		{
-			fx->SetLengthParm(length_parm * PI * 0.001f);
-		}
-		else if (flags & FX_LENGTH_PARM_MASK)
-		{
-			fx->SetLengthParm(length_parm * 0.01f * kill_time + theFxHelper.mTime);
-		}
-
-		fx->SetFlags(flags);
-		fx->SetShader(shader);
-		fx->SetElasticity(elasticity);
-		fx->SetMin(min);
-		fx->SetMax(max);
-		fx->SetSTScale(1.0f, 1.0f);
-		fx->SetDeathFxID(death_id);
-		fx->SetImpactFxID(impact_id);
+			fx->SetFlags(flags);
+			fx->SetShader(shader);
+			fx->SetRotation(rotation);
+			fx->SetRotationDelta(rotation_delta);
+			fx->SetElasticity(elasticity);
+			fx->SetMin(min);
+			fx->SetMax(max);
+			fx->SetDeathFxID(death_id);
+			fx->SetImpactFxID(impact_id);
 
 #ifdef SP_GAME
-		CEffect* base_fx = fx;
-		FX_AddPrimitive(&base_fx, kill_time);
-		if (base_fx == nullptr)
-		{
-			fx = nullptr;
-		}
+			CEffect* base_fx = fx;
+			FX_AddPrimitive(&base_fx, kill_time);
+			if (base_fx == nullptr)
+			{
+				fx = nullptr;
+			}
 #else
-		FX_AddPrimitive(reinterpret_cast<CEffect**>(&fx), kill_time);
+			fx->Init();
+
+			FX_AddPrimitive(reinterpret_cast<CEffect**>(&fx), kill_time);
 #endif
-		// in the editor, fx may now be NULL
+			// in the editor, fx may now be NULL
+		}
+
+		return fx;
 	}
 
-	return fx;
-}
-
-//-------------------------
-//  FX_AddCylinder
-//-------------------------
+	//-------------------------
+	//  FX_AddLine
+	//-------------------------
 #ifdef SP_GAME
-CCylinder* FX_AddCylinder(const int client_id, vec3_t start, vec3_t normal,
-	const float size1_s, const float size1_e, const float size_parm,
-	const float size2_s, const float size2_e, const float size2_parm,
-	const float length1, const float length2, const float length_parm,
-	const float alpha1, const float alpha2, const float alpha_parm,
-	vec3_t rgb1, vec3_t rgb2, const float rgb_parm,
-	const int kill_time, const qhandle_t shader, const int flags, const int model_num,
-	const int bolt_num)
-{
-#else
-CCylinder* FX_AddCylinder(vec3_t start, vec3_t normal,
-	const float size1_s, const float size1_e, const float size_parm,
-	const float size2_s, const float size2_e, const float size2_parm,
-	const float length1, const float length2, const float length_parm,
-	const float alpha1, const float alpha2, const float alpha_parm,
-	vec3_t rgb1, vec3_t rgb2, const float rgb_parm,
-	const int kill_time, const qhandle_t shader, const int flags,
-	const EMatImpactEffect mat_impact_fx /*MATIMPACTFX_NONE*/, const int fx_parm /*-1*/,
-	CGhoul2Info_v* client_id/*0*/, const int entNum/*-1*/, const int model_num/*-1*/,
-	const int bolt_num/*-1*/,
-	const qboolean trace_end)
-{
-#endif
-	if (theFxHelper.mFrameTime < 1)
+	CLine* FX_AddLine(const int client_id, vec3_t start, vec3_t end, const float size1, const float size2,
+		const float size_parm,
+		const float alpha1, const float alpha2, const float alpha_parm,
+		vec3_t s_rgb, vec3_t e_rgb, const float rgb_parm,
+		const int kill_time, const qhandle_t shader, const int impact_fx_id, const int flags,
+		const int model_num, const int bolt_num)
 	{
-		// disallow adding new effects when the system is paused
-		return nullptr;
+#else
+	CLine* FX_AddLine(vec3_t start, vec3_t end, const float size1, const float size2, const float size_parm,
+		const float alpha1, const float alpha2, const float alpha_parm,
+		vec3_t s_rgb, vec3_t e_rgb, const float rgb_parm,
+		const int kill_time, const qhandle_t shader, const int flags = 0,
+		const EMatImpactEffect mat_impact_fx, const int fx_parm,
+		CGhoul2Info_v * client_id, const int entNum, const int model_num, const int bolt_num)
+	{
+#endif
+		if (theFxHelper.mFrameTime < 1)
+		{
+			// disallow adding new effects when the system is paused
+			return nullptr;
+		}
+
+		auto fx = new CLine;
+
+		if (fx)
+		{
+#ifdef SP_GAME
+			if (flags & FX_RELATIVE && client_id >= 0)
+			{
+#else
+			if (flags & FX_RELATIVE && client_id != nullptr)
+			{
+#endif
+				fx->SetOrigin1(nullptr);
+				fx->SetOrgOffset(start); //offset from bolt pos
+				fx->SetVel(end); //vel is the vector offset from bolt+orgOffset
+#ifdef SP_GAME
+				fx->SetClient(client_id, model_num, bolt_num);
+#else
+				fx->SetBoltinfo(client_id, entNum, model_num, bolt_num);
+#endif
+			}
+			else
+			{
+				fx->SetOrigin1(start);
+				fx->SetOrigin2(end);
+			}
+#ifndef SP_GAME
+			fx->SetMatImpactFX(mat_impact_fx);
+			fx->SetMatImpactParm(fx_parm);
+#endif
+			// RGB----------------
+			fx->SetRGBStart(s_rgb);
+			fx->SetRGBEnd(e_rgb);
+
+			if ((flags & FX_RGB_PARM_MASK) == FX_RGB_WAVE)
+			{
+				fx->SetRGBParm(rgb_parm * PI * 0.001f);
+			}
+			else if (flags & FX_RGB_PARM_MASK)
+			{
+				// rgbParm should be a value from 0-100..
+				fx->SetRGBParm(rgb_parm * 0.01f * kill_time + theFxHelper.mTime);
+			}
+
+			// Alpha----------------
+			fx->SetAlphaStart(alpha1);
+			fx->SetAlphaEnd(alpha2);
+
+			if ((flags & FX_ALPHA_PARM_MASK) == FX_ALPHA_WAVE)
+			{
+				fx->SetAlphaParm(alpha_parm * PI * 0.001f);
+			}
+			else if (flags & FX_ALPHA_PARM_MASK)
+			{
+				fx->SetAlphaParm(alpha_parm * 0.01f * kill_time + theFxHelper.mTime);
+			}
+
+			// Size----------------
+			fx->SetSizeStart(size1);
+			fx->SetSizeEnd(size2);
+
+			if ((flags & FX_SIZE_PARM_MASK) == FX_SIZE_WAVE)
+			{
+				fx->SetSizeParm(size_parm * PI * 0.001f);
+			}
+			else if (flags & FX_SIZE_PARM_MASK)
+			{
+				fx->SetSizeParm(size_parm * 0.01f * kill_time + theFxHelper.mTime);
+			}
+
+			fx->SetShader(shader);
+			fx->SetFlags(flags);
+
+			fx->SetSTScale(1.0f, 1.0f);
+
+#ifdef SP_GAME
+			fx->SetImpactFxID(impact_fx_id);
+
+			CEffect* base_fx = fx;
+			FX_AddPrimitive(&base_fx, kill_time);
+			if (base_fx == nullptr)
+			{
+				fx = nullptr;
+			}
+#else
+			FX_AddPrimitive(reinterpret_cast<CEffect**>(&fx), kill_time);
+#endif
+			// in the editor, fx may now be NULL
+			}
+
+		return fx;
+		}
+
+	//-------------------------
+	//  FX_AddElectricity
+	//-------------------------
+#ifdef SP_GAME
+	CElectricity* FX_AddElectricity(const int client_id, vec3_t start, vec3_t end, const float size1, const float size2,
+		const float size_parm,
+		const float alpha1, const float alpha2, const float alpha_parm,
+		vec3_t s_rgb, vec3_t e_rgb, const float rgb_parm,
+		const float chaos, const int kill_time, const qhandle_t shader, const int flags,
+		const int model_num, const int bolt_num)
+	{
+#else
+	CElectricity* FX_AddElectricity(vec3_t start, vec3_t end, const float size1, const float size2, const float size_parm,
+		const float alpha1, const float alpha2, const float alpha_parm,
+		vec3_t s_rgb, vec3_t e_rgb, const float rgb_parm,
+		const float chaos, const int kill_time, const qhandle_t shader, const int flags = 0,
+		const EMatImpactEffect mat_impact_fx /*MATIMPACTFX_NONE*/, const int fx_parm /*-1*/,
+		CGhoul2Info_v * client_id/*0*/, const int entNum/*-1*/, const int model_num/*-1*/,
+		const int bolt_num/*-1*/)
+	{
+#endif
+		if (theFxHelper.mFrameTime < 1)
+		{
+			// disallow adding new effects when the system is paused
+			return nullptr;
+		}
+
+		auto fx = new CElectricity;
+
+		if (fx)
+		{
+#ifdef SP_GAME
+			if (flags & FX_RELATIVE && client_id >= 0)
+			{
+#else
+			if (flags & FX_RELATIVE && client_id != nullptr)
+			{
+#endif
+				fx->SetOrigin1(nullptr);
+				fx->SetOrgOffset(start); //offset
+				fx->SetVel(end); //vel is the vector offset from bolt+orgOffset
+#ifdef SP_GAME
+				fx->SetClient(client_id, model_num, bolt_num);
+#else
+				fx->SetBoltinfo(client_id, entNum, model_num, bolt_num);
+#endif
+			}
+			else
+			{
+				fx->SetOrigin1(start);
+				fx->SetOrigin2(end);
+			}
+#ifndef SP_GAME
+			fx->SetMatImpactFX(mat_impact_fx);
+			fx->SetMatImpactParm(fx_parm);
+#endif
+
+			// RGB----------------
+			fx->SetRGBStart(s_rgb);
+			fx->SetRGBEnd(e_rgb);
+
+			if ((flags & FX_RGB_PARM_MASK) == FX_RGB_WAVE)
+			{
+				fx->SetRGBParm(rgb_parm * PI * 0.001f);
+			}
+			else if (flags & FX_RGB_PARM_MASK)
+			{
+				// rgbParm should be a value from 0-100..
+				fx->SetRGBParm(rgb_parm * 0.01f * kill_time + theFxHelper.mTime);
+			}
+
+			// Alpha----------------
+			fx->SetAlphaStart(alpha1);
+			fx->SetAlphaEnd(alpha2);
+
+			if ((flags & FX_ALPHA_PARM_MASK) == FX_ALPHA_WAVE)
+			{
+				fx->SetAlphaParm(alpha_parm * PI * 0.001f);
+			}
+			else if (flags & FX_ALPHA_PARM_MASK)
+			{
+				fx->SetAlphaParm(alpha_parm * 0.01f * kill_time + theFxHelper.mTime);
+			}
+
+			// Size----------------
+			fx->SetSizeStart(size1);
+			fx->SetSizeEnd(size2);
+
+			if ((flags & FX_SIZE_PARM_MASK) == FX_SIZE_WAVE)
+			{
+				fx->SetSizeParm(size_parm * PI * 0.001f);
+			}
+			else if (flags & FX_SIZE_PARM_MASK)
+			{
+				fx->SetSizeParm(size_parm * 0.01f * kill_time + theFxHelper.mTime);
+			}
+
+			fx->SetShader(shader);
+			fx->SetFlags(flags);
+			fx->SetChaos(chaos);
+
+			fx->SetSTScale(1.0f, 1.0f);
+
+#ifdef SP_GAME
+			CEffect* base_fx = fx;
+			FX_AddPrimitive(&base_fx, kill_time);
+			if (base_fx == nullptr)
+			{
+				fx = nullptr;
+			}
+#else
+			FX_AddPrimitive(reinterpret_cast<CEffect**>(&fx), kill_time);
+#endif
+			// in the editor, fx may now be NULL?
+			if (fx)
+			{
+				fx->Initialize();
+			}
+			}
+
+		return fx;
+		}
+
+	//-------------------------
+	//  FX_AddTail
+	//-------------------------
+#ifdef SP_GAME
+	CTail* FX_AddTail(const int client_id, vec3_t org, vec3_t vel, vec3_t accel,
+		const float size1, const float size2, const float size_parm,
+		const float length1, const float length2, const float length_parm,
+		const float alpha1, const float alpha2, const float alpha_parm,
+		vec3_t s_rgb, vec3_t e_rgb, const float rgb_parm,
+		vec3_t min, vec3_t max, const float elasticity,
+		const int death_id, const int impact_id,
+		const int kill_time, const qhandle_t shader, const int flags, const int model_num, const int bolt_num)
+	{
+#else
+	CTail* FX_AddTail(vec3_t org, vec3_t vel, vec3_t accel,
+		const float size1, const float size2, const float size_parm,
+		const float length1, const float length2, const float length_parm,
+		const float alpha1, const float alpha2, const float alpha_parm,
+		vec3_t s_rgb, vec3_t e_rgb, const float rgb_parm,
+		vec3_t min, vec3_t max, const float elasticity,
+		const int death_id, const int impact_id,
+		const int kill_time, const qhandle_t shader, const int flags = 0,
+		const EMatImpactEffect mat_impact_fx /*MATIMPACTFX_NONE*/, const int fx_parm /*-1*/,
+		CGhoul2Info_v * client_id/*0*/, const int entNum/*-1*/, const int model_num/*-1*/, const int bolt_num/*-1*/)
+	{
+#endif
+		if (theFxHelper.mFrameTime < 1)
+		{
+			// disallow adding effects when the system is paused
+			return nullptr;
+		}
+
+		auto fx = new CTail;
+
+		if (fx)
+		{
+#ifdef SP_GAME
+			if (flags & FX_RELATIVE && client_id >= 0)
+			{
+#else
+			if (flags & FX_RELATIVE && client_id != nullptr)
+			{
+#endif
+				fx->SetOrigin1(nullptr);
+				fx->SetOrgOffset(org);
+#ifdef SP_GAME
+				fx->SetClient(client_id, model_num, bolt_num);
+			}
+			else
+			{
+				fx->SetOrigin1(org);
+			}
+#else
+				fx->SetBoltinfo(client_id, entNum, model_num, bolt_num);
+			}
+			else
+			{
+				fx->SetOrigin1(org);
+			}
+			fx->SetMatImpactFX(mat_impact_fx);
+			fx->SetMatImpactParm(fx_parm);
+#endif
+			fx->SetVel(vel);
+			fx->SetAccel(accel);
+			// RGB----------------
+			fx->SetRGBStart(s_rgb);
+			fx->SetRGBEnd(e_rgb);
+
+			if ((flags & FX_RGB_PARM_MASK) == FX_RGB_WAVE)
+			{
+				fx->SetRGBParm(rgb_parm * PI * 0.001f);
+			}
+			else if (flags & FX_RGB_PARM_MASK)
+			{
+				// rgbParm should be a value from 0-100..
+				fx->SetRGBParm(rgb_parm * 0.01f * kill_time + theFxHelper.mTime);
+			}
+
+			// Alpha----------------
+			fx->SetAlphaStart(alpha1);
+			fx->SetAlphaEnd(alpha2);
+
+			if ((flags & FX_ALPHA_PARM_MASK) == FX_ALPHA_WAVE)
+			{
+				fx->SetAlphaParm(alpha_parm * PI * 0.001f);
+			}
+			else if (flags & FX_ALPHA_PARM_MASK)
+			{
+				fx->SetAlphaParm(alpha_parm * 0.01f * kill_time + theFxHelper.mTime);
+			}
+
+			// Size----------------
+			fx->SetSizeStart(size1);
+			fx->SetSizeEnd(size2);
+
+			if ((flags & FX_SIZE_PARM_MASK) == FX_SIZE_WAVE)
+			{
+				fx->SetSizeParm(size_parm * PI * 0.001f);
+			}
+			else if (flags & FX_SIZE_PARM_MASK)
+			{
+				fx->SetSizeParm(size_parm * 0.01f * kill_time + theFxHelper.mTime);
+			}
+
+			// Length----------------
+			fx->SetLengthStart(length1);
+			fx->SetLengthEnd(length2);
+
+			if ((flags & FX_LENGTH_PARM_MASK) == FX_LENGTH_WAVE)
+			{
+				fx->SetLengthParm(length_parm * PI * 0.001f);
+			}
+			else if (flags & FX_LENGTH_PARM_MASK)
+			{
+				fx->SetLengthParm(length_parm * 0.01f * kill_time + theFxHelper.mTime);
+			}
+
+			fx->SetFlags(flags);
+			fx->SetShader(shader);
+			fx->SetElasticity(elasticity);
+			fx->SetMin(min);
+			fx->SetMax(max);
+			fx->SetSTScale(1.0f, 1.0f);
+			fx->SetDeathFxID(death_id);
+			fx->SetImpactFxID(impact_id);
+
+#ifdef SP_GAME
+			CEffect* base_fx = fx;
+			FX_AddPrimitive(&base_fx, kill_time);
+			if (base_fx == nullptr)
+			{
+				fx = nullptr;
+			}
+#else
+			FX_AddPrimitive(reinterpret_cast<CEffect**>(&fx), kill_time);
+#endif
+			// in the editor, fx may now be NULL
+		}
+
+		return fx;
 	}
 
-	auto fx = new CCylinder;
-
-	if (fx)
+	//-------------------------
+	//  FX_AddCylinder
+	//-------------------------
+#ifdef SP_GAME
+	CCylinder* FX_AddCylinder(const int client_id, vec3_t start, vec3_t normal,
+		const float size1_s, const float size1_e, const float size_parm,
+		const float size2_s, const float size2_e, const float size2_parm,
+		const float length1, const float length2, const float length_parm,
+		const float alpha1, const float alpha2, const float alpha_parm,
+		vec3_t rgb1, vec3_t rgb2, const float rgb_parm,
+		const int kill_time, const qhandle_t shader, const int flags, const int model_num,
+		const int bolt_num)
 	{
-#ifdef SP_GAME
-		if (flags & FX_RELATIVE && client_id >= 0)
-		{
 #else
-		if (flags & FX_RELATIVE && client_id != nullptr)
-		{
+	CCylinder* FX_AddCylinder(vec3_t start, vec3_t normal,
+		const float size1_s, const float size1_e, const float size_parm,
+		const float size2_s, const float size2_e, const float size2_parm,
+		const float length1, const float length2, const float length_parm,
+		const float alpha1, const float alpha2, const float alpha_parm,
+		vec3_t rgb1, vec3_t rgb2, const float rgb_parm,
+		const int kill_time, const qhandle_t shader, const int flags,
+		const EMatImpactEffect mat_impact_fx /*MATIMPACTFX_NONE*/, const int fx_parm /*-1*/,
+		CGhoul2Info_v * client_id/*0*/, const int entNum/*-1*/, const int model_num/*-1*/,
+		const int bolt_num/*-1*/,
+		const qboolean trace_end)
+	{
 #endif
-			fx->SetOrigin1(nullptr);
-			fx->SetOrgOffset(start); //offset
-#ifdef SP_GAME
-			//NOTE: relative version doesn't ever use normal!
-			//fx->SetNormal( normal );
-			fx->SetClient(client_id, model_num, bolt_num);
-		}
-		else
+		if (theFxHelper.mFrameTime < 1)
 		{
-#else
-			fx->SetBoltinfo(client_id, entNum, model_num, bolt_num);
+			// disallow adding new effects when the system is paused
+			return nullptr;
 		}
-		else
-		{
-			fx->SetOrigin1(start);
-		}
-		fx->SetTraceEnd(trace_end);
 
-		fx->SetMatImpactFX(mat_impact_fx);
-		fx->SetMatImpactParm(fx_parm);
+		auto fx = new CCylinder;
+
+		if (fx)
+		{
+#ifdef SP_GAME
+			if (flags & FX_RELATIVE && client_id >= 0)
+			{
+#else
+			if (flags & FX_RELATIVE && client_id != nullptr)
+			{
+#endif
+				fx->SetOrigin1(nullptr);
+				fx->SetOrgOffset(start); //offset
+#ifdef SP_GAME
+				//NOTE: relative version doesn't ever use normal!
+				//fx->SetNormal( normal );
+				fx->SetClient(client_id, model_num, bolt_num);
+			}
+			else
+			{
+#else
+				fx->SetBoltinfo(client_id, entNum, model_num, bolt_num);
+			}
+			else
+			{
+				fx->SetOrigin1(start);
+			}
+			fx->SetTraceEnd(trace_end);
+
+			fx->SetMatImpactFX(mat_impact_fx);
+			fx->SetMatImpactParm(fx_parm);
 #endif
 			fx->SetOrigin1(start);
 			fx->SetNormal(normal);
 #ifdef SP_GAME
-		}
+			}
 #endif
 
 		// RGB----------------
@@ -1157,10 +1157,10 @@ CCylinder* FX_AddCylinder(vec3_t start, vec3_t normal,
 #else
 		FX_AddPrimitive(reinterpret_cast<CEffect**>(&fx), kill_time);
 #endif
-	}
+		}
 
 	return fx;
-}
+	}
 
 //-------------------------
 //  FX_AddEmitter
@@ -1187,7 +1187,7 @@ CEmitter* FX_AddEmitter(vec3_t org, vec3_t vel, vec3_t accel,
 	const float density, const float variance,
 	const int kill_time, const qhandle_t model, const int flags = 0,
 	const EMatImpactEffect mat_impact_fx, const int fx_parm,
-	const CGhoul2Info_v* ghoul2)
+	const CGhoul2Info_v * ghoul2)
 {
 #endif
 	if (theFxHelper.mFrameTime < 1)
@@ -1298,7 +1298,7 @@ CLight* FX_AddLight(vec3_t org, const float size1, const float size2, const floa
 	vec3_t rgb1, vec3_t rgb2, const float rgb_parm,
 	const int kill_time, const int flags = 0,
 	const EMatImpactEffect mat_impact_fx /*MATIMPACTFX_NONE*/, const int fx_parm /*-1*/,
-	CGhoul2Info_v* ghoul2/*0*/, const int entNum/*-1*/, const int model_num/*-1*/,
+	CGhoul2Info_v * ghoul2/*0*/, const int entNum/*-1*/, const int model_num/*-1*/,
 	const int bolt_num/*-1*/)
 {
 #endif
@@ -1399,7 +1399,7 @@ COrientedParticle* FX_AddOrientedParticle(vec3_t org, vec3_t norm, vec3_t vel, v
 	const int kill_time, const qhandle_t shader, const int flags = 0,
 	const EMatImpactEffect mat_impact_fx /*MATIMPACTFX_NONE*/,
 	const int fx_parm /*-1*/,
-	CGhoul2Info_v* client_id/*0*/, const int entNum/*-1*/, const int model_num/*-1*/,
+	CGhoul2Info_v * client_id/*0*/, const int entNum/*-1*/, const int model_num/*-1*/,
 	const int bolt_num/*-1*/)
 {
 #endif
@@ -1438,84 +1438,84 @@ COrientedParticle* FX_AddOrientedParticle(vec3_t org, vec3_t norm, vec3_t vel, v
 		fx->SetMatImpactFX(mat_impact_fx);
 		fx->SetMatImpactParm(fx_parm);
 #endif
-			fx->SetOrigin1(org);
-			fx->SetNormal(norm);
+		fx->SetOrigin1(org);
+		fx->SetNormal(norm);
 #ifdef SP_GAME
 		}
 #endif
-		fx->SetVel(vel);
-		fx->SetAccel(accel);
+	fx->SetVel(vel);
+	fx->SetAccel(accel);
 
-		// RGB----------------
-		fx->SetRGBStart(rgb1);
-		fx->SetRGBEnd(rgb2);
+	// RGB----------------
+	fx->SetRGBStart(rgb1);
+	fx->SetRGBEnd(rgb2);
 
-		if ((flags & FX_RGB_PARM_MASK) == FX_RGB_WAVE)
-		{
-			fx->SetRGBParm(rgb_parm * PI * 0.001f);
-		}
-		else if (flags & FX_RGB_PARM_MASK)
-		{
-			// rgbParm should be a value from 0-100..
-			fx->SetRGBParm(rgb_parm * 0.01f * kill_time + theFxHelper.mTime);
-		}
-
-		// Alpha----------------
-		fx->SetAlphaStart(alpha1);
-		fx->SetAlphaEnd(alpha2);
-
-		if ((flags & FX_ALPHA_PARM_MASK) == FX_ALPHA_WAVE)
-		{
-			fx->SetAlphaParm(alpha_parm * PI * 0.001f);
-		}
-		else if (flags & FX_ALPHA_PARM_MASK)
-		{
-			fx->SetAlphaParm(alpha_parm * 0.01f * kill_time + theFxHelper.mTime);
-		}
-
-		// Size----------------
-		fx->SetSizeStart(size1);
-		fx->SetSizeEnd(size2);
-
-		if ((flags & FX_SIZE_PARM_MASK) == FX_SIZE_WAVE)
-		{
-			fx->SetSizeParm(size_parm * PI * 0.001f);
-		}
-		else if (flags & FX_SIZE_PARM_MASK)
-		{
-			fx->SetSizeParm(size_parm * 0.01f * kill_time + theFxHelper.mTime);
-		}
-
-		fx->SetFlags(flags);
-		fx->SetShader(shader);
-		fx->SetRotation(rotation);
-		fx->SetRotationDelta(rotation_delta);
-		fx->SetElasticity(bounce);
-		fx->SetMin(min);
-		fx->SetMax(max);
-		fx->SetDeathFxID(death_id);
-		fx->SetImpactFxID(impact_id);
-
-#ifdef SP_GAME
-		CEffect* base_fx = fx;
-		FX_AddPrimitive(&base_fx, kill_time);
-		if (base_fx == nullptr)
-		{
-			fx = nullptr;
-		}
-#else
-		FX_AddPrimitive(reinterpret_cast<CEffect**>(&fx), kill_time);
-#endif
-		// in the editor, fx may now be NULL
+	if ((flags & FX_RGB_PARM_MASK) == FX_RGB_WAVE)
+	{
+		fx->SetRGBParm(rgb_parm * PI * 0.001f);
+	}
+	else if (flags & FX_RGB_PARM_MASK)
+	{
+		// rgbParm should be a value from 0-100..
+		fx->SetRGBParm(rgb_parm * 0.01f * kill_time + theFxHelper.mTime);
 	}
 
-	return fx;
+	// Alpha----------------
+	fx->SetAlphaStart(alpha1);
+	fx->SetAlphaEnd(alpha2);
+
+	if ((flags & FX_ALPHA_PARM_MASK) == FX_ALPHA_WAVE)
+	{
+		fx->SetAlphaParm(alpha_parm * PI * 0.001f);
+	}
+	else if (flags & FX_ALPHA_PARM_MASK)
+	{
+		fx->SetAlphaParm(alpha_parm * 0.01f * kill_time + theFxHelper.mTime);
+	}
+
+	// Size----------------
+	fx->SetSizeStart(size1);
+	fx->SetSizeEnd(size2);
+
+	if ((flags & FX_SIZE_PARM_MASK) == FX_SIZE_WAVE)
+	{
+		fx->SetSizeParm(size_parm * PI * 0.001f);
+	}
+	else if (flags & FX_SIZE_PARM_MASK)
+	{
+		fx->SetSizeParm(size_parm * 0.01f * kill_time + theFxHelper.mTime);
+	}
+
+	fx->SetFlags(flags);
+	fx->SetShader(shader);
+	fx->SetRotation(rotation);
+	fx->SetRotationDelta(rotation_delta);
+	fx->SetElasticity(bounce);
+	fx->SetMin(min);
+	fx->SetMax(max);
+	fx->SetDeathFxID(death_id);
+	fx->SetImpactFxID(impact_id);
+
+#ifdef SP_GAME
+	CEffect* base_fx = fx;
+	FX_AddPrimitive(&base_fx, kill_time);
+	if (base_fx == nullptr)
+	{
+		fx = nullptr;
+	}
+#else
+	FX_AddPrimitive(reinterpret_cast<CEffect**>(&fx), kill_time);
+#endif
+	// in the editor, fx may now be NULL
+	}
+
+return fx;
 }
 
 //-------------------------
 //  FX_AddPoly
 //-------------------------
-CPoly* FX_AddPoly(const vec3_t* verts, const vec2_t* st, const int numVerts,
+CPoly* FX_AddPoly(const vec3_t * verts, const vec2_t * st, const int numVerts,
 	vec3_t vel, vec3_t accel,
 	const float alpha1, const float alpha2, const float alpha_parm,
 	vec3_t rgb1, vec3_t rgb2, const float rgbParm,
@@ -1611,7 +1611,7 @@ CPoly* FX_AddPoly(const vec3_t* verts, const vec2_t* st, const int numVerts,
 	}
 
 	return fx;
-}
+		}
 
 //-------------------------
 //  FX_AddBezier
@@ -1841,7 +1841,7 @@ CFlash* FX_AddFlash(vec3_t origin,
 	}
 
 	return fx;
-}
+	}
 
 #ifdef SP_GAME
 //-------------------------------------------------------

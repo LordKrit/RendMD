@@ -189,17 +189,17 @@ static void turretG2_respawn(gentity_t* self)
 #define TURRET_DEATH_DELAY 2000
 #define SPF_TURRETG2_TURBO		8
 #include "ghoul2/G2.h"
-extern void G2Tur_SetBoneAngles(gentity_t* ent, const char* bone, vec3_t angles);
-extern void TurretG2Pain(gentity_t* self, gentity_t* attacker, int damage);
-static void pas_fire(gentity_t* ent);
-static void sentryExpire(gentity_t* self);
-static qboolean turretG2_NarShaddaa(const gentity_t* self);
-extern void turretG2_base_use(gentity_t* self, gentity_t* other, gentity_t* activator);
-extern void turret_die(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, int damage, int mod);
-qboolean turret_base_spawn_top(gentity_t* base);
+extern void G2Tur_SetBoneAngles(gentity_t * ent, const char* bone, vec3_t angles);
+extern void TurretG2Pain(gentity_t * self, gentity_t * attacker, int damage);
+static void pas_fire(gentity_t * ent);
+static void sentryExpire(gentity_t * self);
+static qboolean turretG2_NarShaddaa(const gentity_t * self);
+extern void turretG2_base_use(gentity_t * self, gentity_t * other, gentity_t * activator);
+extern void turret_die(gentity_t * self, gentity_t * inflictor, gentity_t * attacker, int damage, int mod);
+qboolean turret_base_spawn_top(gentity_t * base);
 
 //------------------------------------------------------------------------------------------------------------
-void TurretPain(gentity_t* self, gentity_t* attacker, int damage)
+void TurretPain(gentity_t * self, gentity_t * attacker, int damage)
 //------------------------------------------------------------------------------------------------------------
 {
 	if (self->targetEnt)
@@ -223,7 +223,7 @@ void TurretPain(gentity_t* self, gentity_t* attacker, int damage)
 	}
 }
 
-void turretG2_respawn(gentity_t* self)
+void turretG2_respawn(gentity_t * self)
 {
 	self->use = turretG2_base_use;
 	self->pain = TurretG2Pain;
@@ -243,7 +243,7 @@ void turretG2_respawn(gentity_t* self)
 }
 
 // The team a turret sees a target as: a ship counts as its pilot's.
-static team_t turret_target_team(const gentity_t* target)
+static team_t turret_target_team(const gentity_t * target)
 {
 	if (target->m_pVehicle && target->m_pVehicle->m_pPilot && target->m_pVehicle->m_pPilot->client)
 	{
@@ -253,7 +253,7 @@ static team_t turret_target_team(const gentity_t* target)
 }
 
 // Where a turret aims at / looks for a target: a ship has no eyes, use its middle.
-static void turret_target_point(const gentity_t* target, vec3_t point)
+static void turret_target_point(const gentity_t * target, vec3_t point)
 {
 	if (target->client && !target->m_pVehicle)
 	{
@@ -266,7 +266,7 @@ static void turret_target_point(const gentity_t* target, vec3_t point)
 }
 
 //start an animation on model_root both server side and client side
-static void TurboLaser_SetBoneAnim(gentity_t* eweb, const int startFrame, const int endFrame)
+static void TurboLaser_SetBoneAnim(gentity_t * eweb, const int startFrame, const int endFrame)
 {
 #else
 	turretG2_set_models(self, qfalse);
@@ -279,7 +279,7 @@ static void TurboLaser_SetBoneAnim(gentity_t* eweb, const int startFrame, const 
 }
 
 //start an animation on model_root both server side and client side
-void TurboLaser_SetBoneAnim(gentity_t* eweb, const int startFrame, const int endFrame)
+void TurboLaser_SetBoneAnim(gentity_t * eweb, const int startFrame, const int endFrame)
 {
 	//set info on the entity so it knows to start the anim on the client next snapshot.
 	eweb->s.eFlags |= EF_G2ANIMATING;
@@ -317,10 +317,10 @@ void TurboLaser_SetBoneAnim(gentity_t* eweb, const int startFrame, const int end
 #ifdef SP_GAME
 constexpr auto START_DIS = 15;
 
-extern void WP_FireTurboLaserMissile(gentity_t* ent, vec3_t start, vec3_t dir);
+extern void WP_FireTurboLaserMissile(gentity_t * ent, vec3_t start, vec3_t dir);
 #else
 //------------------------------------------------------------------------------------------------------------
-static void TurretBasePain(const gentity_t* self, gentity_t* attacker, const int damage)
+static void TurretBasePain(const gentity_t * self, gentity_t * attacker, const int damage)
 //------------------------------------------------------------------------------------------------------------
 {
 	if (self->targetEnt)
@@ -336,7 +336,7 @@ static void TurretBasePain(const gentity_t* self, gentity_t* attacker, const int
 }
 
 //------------------------------------------------------------------------------------------------------------
-static void auto_turret_die(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, int damage, int meansOfDeath)
+static void auto_turret_die(gentity_t * self, gentity_t * inflictor, gentity_t * attacker, int damage, int meansOfDeath)
 //------------------------------------------------------------------------------------------------------------
 {
 	vec3_t forward = { 0, 0, 1 }, pos = { 0 };
@@ -396,7 +396,7 @@ static void auto_turret_die(gentity_t* self, gentity_t* inflictor, gentity_t* at
 }
 
 //------------------------------------------------------------------------------------------------------------
-static void bottom_die(const gentity_t* self, gentity_t* inflictor, gentity_t* attacker, const int damage,
+static void bottom_die(const gentity_t * self, gentity_t * inflictor, gentity_t * attacker, const int damage,
 	const int meansOfDeath)
 	//------------------------------------------------------------------------------------------------------------
 {
@@ -415,7 +415,7 @@ static void bottom_die(const gentity_t* self, gentity_t* inflictor, gentity_t* a
 #endif
 
 //----------------------------------------------------------------
-static void turret_fire(gentity_t* ent, vec3_t start, vec3_t dir)
+static void turret_fire(gentity_t * ent, vec3_t start, vec3_t dir)
 //----------------------------------------------------------------
 {
 #ifdef SP_GAME
@@ -474,19 +474,19 @@ static void turret_fire(gentity_t* ent, vec3_t start, vec3_t dir)
 	bolt->s.emplacedOwner = ent->genericValue15;
 #endif
 
-		bolt->classname = "turret_proj";
-		bolt->nextthink = level.time + 10000;
-		SHR_SET_THINK(bolt, G_FreeEntity);
-		bolt->s.eType = ET_MISSILE;
+	bolt->classname = "turret_proj";
+	bolt->nextthink = level.time + 10000;
+	SHR_SET_THINK(bolt, G_FreeEntity);
+	bolt->s.eType = ET_MISSILE;
 #ifdef SP_GAME
-		bolt->s.weapon = WP_BLASTER;
-		bolt->owner = ent;
-		bolt->damage = ent->damage;
-		bolt->dflags = DAMAGE_NO_KNOCKBACK | DAMAGE_HEAVY_WEAP_CLASS;
-		// Don't push them around, or else we are constantly re-aiming
-		bolt->splashDamage = 0;
-		bolt->splashRadius = 0;
-		bolt->methodOfDeath = MOD_ENERGY;
+	bolt->s.weapon = WP_BLASTER;
+	bolt->owner = ent;
+	bolt->damage = ent->damage;
+	bolt->dflags = DAMAGE_NO_KNOCKBACK | DAMAGE_HEAVY_WEAP_CLASS;
+	// Don't push them around, or else we are constantly re-aiming
+	bolt->splashDamage = 0;
+	bolt->splashRadius = 0;
+	bolt->methodOfDeath = MOD_ENERGY;
 #else
 	bolt->s.weapon = WP_EMPLACED_GUN;
 	bolt->r.ownerNum = ent->s.number;
@@ -500,24 +500,24 @@ static void turret_fire(gentity_t* ent, vec3_t start, vec3_t dir)
 	bolt->methodOfDeath = MOD_TARGET_LASER;
 	bolt->splashMethodOfDeath = MOD_TARGET_LASER;
 #endif
-		bolt->clipmask = MASK_SHOT | CONTENTS_LIGHTSABER;
+	bolt->clipmask = MASK_SHOT | CONTENTS_LIGHTSABER;
 #ifdef SP_GAME
-		bolt->trigger_formation = qfalse; // don't draw tail on first frame
+	bolt->trigger_formation = qfalse; // don't draw tail on first frame
 #endif
 	//bolt->trigger_formation = qfalse;		// don't draw tail on first frame
 
-		VectorSet(bolt->SHR_maxs, 1.5, 1.5, 1.5);
-		VectorScale(bolt->SHR_maxs, -1, bolt->SHR_mins);
-		bolt->s.pos.trType = TR_LINEAR;
-		bolt->s.pos.trTime = level.time;
-		VectorCopy(start, bolt->s.pos.trBase);
+	VectorSet(bolt->SHR_maxs, 1.5, 1.5, 1.5);
+	VectorScale(bolt->SHR_maxs, -1, bolt->SHR_mins);
+	bolt->s.pos.trType = TR_LINEAR;
+	bolt->s.pos.trTime = level.time;
+	VectorCopy(start, bolt->s.pos.trBase);
 #ifdef SP_GAME
-		VectorScale(dir, 1100, bolt->s.pos.trDelta);
+	VectorScale(dir, 1100, bolt->s.pos.trDelta);
 #else
 	VectorScale(dir, ent->mass, bolt->s.pos.trDelta);
 #endif
-		SnapVector(bolt->s.pos.trDelta); // save net bandwidth
-		VectorCopy(start, bolt->SHR_currentOrigin);
+	SnapVector(bolt->s.pos.trDelta); // save net bandwidth
+	VectorCopy(start, bolt->SHR_currentOrigin);
 
 #ifdef SP_GAME
 	}
@@ -528,7 +528,7 @@ static void turret_fire(gentity_t* ent, vec3_t start, vec3_t dir)
 
 #ifdef SP_GAME
 //----------------------------------------------------------------
-static void turret_fire_JKO(gentity_t* ent, vec3_t start, vec3_t dir)
+static void turret_fire_JKO(gentity_t * ent, vec3_t start, vec3_t dir)
 //----------------------------------------------------------------
 {
 	vec3_t		org = {};
@@ -568,7 +568,7 @@ static void turret_fire_JKO(gentity_t* ent, vec3_t start, vec3_t dir)
 }
 
 //-----------------------------------------------------
-void turret_head_think(gentity_t* self)
+void turret_head_think(gentity_t * self)
 //-----------------------------------------------------
 {
 	// if it's time to fire and we have an enemy, then gun 'em down!  pushDebounce time controls next fire time
@@ -625,7 +625,7 @@ void turret_head_think(gentity_t* self)
 }
 #else
 //-----------------------------------------------------
-void turret_head_think(gentity_t* self)
+void turret_head_think(gentity_t * self)
 //-----------------------------------------------------
 {
 	gentity_t* boltMatrix = &g_entities[self->r.ownerNum];
@@ -677,7 +677,7 @@ void turret_head_think(gentity_t* self)
 
 //-----------------------------------------------------
 #ifdef SP_GAME
-static void turret_aim(gentity_t* self)
+static void turret_aim(gentity_t * self)
 //-----------------------------------------------------
 {
 	vec3_t desired_angles = {};
@@ -826,7 +826,7 @@ static void turret_aim(gentity_t* self)
 	}
 }
 #else
-static void turret_aim(gentity_t* self)
+static void turret_aim(gentity_t * self)
 //-----------------------------------------------------
 {
 	vec3_t desiredAngles = { 0 }, setAngle = { 0 };
@@ -958,7 +958,7 @@ static void turret_aim(gentity_t* self)
 #endif
 
 //-----------------------------------------------------
-static void turret_turnoff(gentity_t* self)
+static void turret_turnoff(gentity_t * self)
 //-----------------------------------------------------
 {
 #ifdef SP_GAME
@@ -1002,7 +1002,7 @@ static void turret_turnoff(gentity_t* self)
 
 #ifndef SP_GAME
 //-----------------------------------------------------
-static void turret_sleep(gentity_t* self)
+static void turret_sleep(gentity_t * self)
 //-----------------------------------------------------
 {
 	if (self->enemy == NULL)
@@ -1020,7 +1020,7 @@ static void turret_sleep(gentity_t* self)
 #endif
 
 //-----------------------------------------------------
-static qboolean turret_find_enemies(gentity_t* self)
+static qboolean turret_find_enemies(gentity_t * self)
 //-----------------------------------------------------
 {
 #ifdef SP_GAME
@@ -1102,7 +1102,7 @@ static qboolean turret_find_enemies(gentity_t* self)
 		{
 			self->timestamp = level.time + 1000;
 		}
-	}
+}
 
 	VectorCopy(top->r.currentOrigin, org2);
 #endif
@@ -1269,7 +1269,7 @@ static qboolean turret_find_enemies(gentity_t* self)
 				found = qtrue;
 			}
 		}
-	}
+			}
 
 #ifdef SP_GAME
 	// ---------------------------------------------------------------------
@@ -1303,10 +1303,10 @@ static qboolean turret_find_enemies(gentity_t* self)
 	}
 
 	return found;
-}
+	}
 
 //-----------------------------------------------------
-void turret_base_think(gentity_t* self)
+void turret_base_think(gentity_t * self)
 //-----------------------------------------------------
 {
 	qboolean turn_off = qtrue;
@@ -1440,12 +1440,12 @@ void turret_base_think(gentity_t* self)
 #endif
 						turn_off = qfalse; // Can see our enemy
 					}
+					}
 				}
-			}
-		}
+				}
 
 		turret_head_think(self);
-	}
+			}
 
 	if (turn_off)
 	{
@@ -1465,11 +1465,11 @@ void turret_base_think(gentity_t* self)
 	}
 
 	turret_aim(self);
-}
+		}
 
 //-----------------------------------------------------------------------------
 #ifdef SP_GAME
-void turret_base_use(const gentity_t* self, gentity_t* other, gentity_t* activator)
+void turret_base_use(const gentity_t * self, gentity_t * other, gentity_t * activator)
 //-----------------------------------------------------------------------------
 {
 	// Toggle on and off
@@ -1487,7 +1487,7 @@ void turret_base_use(const gentity_t* self, gentity_t* other, gentity_t* activat
 
 // Force Crush (2026-12-23, g_combat.cpp): the guns the force grip takes, a turret on its ceiling, wall or floor or a portable
 // sentry. Not a turbolaser, and not one of his own side. Players only.
-qboolean G_ForceCrushGun(const gentity_t* self, const gentity_t* gun)
+qboolean G_ForceCrushGun(const gentity_t * self, const gentity_t * gun)
 {
 	return gun->inuse && !gun->client && gun->health > 0 && gun->takedamage && gun->e_DieFunc == dieF_turret_die
 		&& gun->ghoul2.size() && !(gun->flags & FL_DMG_BY_HEAVY_WEAP_ONLY)
@@ -1497,7 +1497,7 @@ qboolean G_ForceCrushGun(const gentity_t* self, const gentity_t* gun)
 }
 
 // how it hangs or stands there once the grip wrenched it 'snaps' times (0: as it aims)
-void G_ForceCrushGunPose(gentity_t* gun, const int snaps)
+void G_ForceCrushGunPose(gentity_t * gun, const int snaps)
 {
 	const qboolean sentry = !Q_stricmp("PAS", gun->classname) ? qtrue : qfalse;
 	for (int i = 0; i < FORCECRUSH_GUN_BONES; i++)
@@ -1527,7 +1527,7 @@ void G_ForceCrushGunPose(gentity_t* gun, const int snaps)
 }
 
 //special routine for tracking angles between client and server -rww
-void turret_SetBoneAngles(gentity_t* ent, const char* bone, const vec3_t angles)
+void turret_SetBoneAngles(gentity_t * ent, const char* bone, const vec3_t angles)
 {
 	//Now set the angles on our server instance if we have one.
 
@@ -1545,7 +1545,7 @@ void turret_SetBoneAngles(gentity_t* ent, const char* bone, const vec3_t angles)
 		right, forward, nullptr, 100, level.time);
 }
 
-static void turret_set_models(gentity_t* self, const qboolean dying)
+static void turret_set_models(gentity_t * self, const qboolean dying)
 {
 	if (dying)
 	{
@@ -1603,12 +1603,11 @@ static void turret_set_models(gentity_t* self, const qboolean dying)
 	}
 }
 #else
-void turret_base_use(gentity_t* self, gentity_t* other, gentity_t* activator)
+void turret_base_use(gentity_t * self, gentity_t * other, gentity_t * activator)
 //-----------------------------------------------------------------------------
 {
 	// Toggle on and off
 	self->spawnflags = self->spawnflags ^ 1;
-
 }
 #endif
 
@@ -1677,7 +1676,7 @@ Turret that hangs from the ceiling, will aim and shoot at enemies
 	"neutral"
 */
 //-----------------------------------------------------
-void SP_misc_turret(gentity_t* base)
+void SP_misc_turret(gentity_t * base)
 //-----------------------------------------------------
 {
 	char* s = NULL;
@@ -1759,7 +1758,7 @@ void SP_misc_turret(gentity_t* base)
 }
 
 #ifdef SP_GAME
-static void turretG2_set_models(gentity_t* self, qboolean dying)
+static void turretG2_set_models(gentity_t * self, qboolean dying)
 {
 	if (dying)
 	{
@@ -1853,7 +1852,7 @@ destroyed, and it takes the MP keys.
 "icon" - icon that represents the objective on the radar
 */
 //-----------------------------------------------------
-void SP_misc_turretG2(gentity_t* base)
+void SP_misc_turretG2(gentity_t * base)
 //-----------------------------------------------------
 {
 	char* s = nullptr;
@@ -1987,7 +1986,7 @@ void SP_misc_turretG2(gentity_t* base)
 }
 
 //-----------------------------------------------------
-void finish_spawning_turret(gentity_t* base)
+void finish_spawning_turret(gentity_t * base)
 {
 	vec3_t fwd = {};
 
@@ -2214,7 +2213,7 @@ NS turret that only hangs from the ceiling, will aim and shoot at enemies
 	"neutral"
 */
 //-----------------------------------------------------
-void SP_misc_ns_turret(gentity_t* base)
+void SP_misc_ns_turret(gentity_t * base)
 //-----------------------------------------------------
 {
 	base->s.modelindex = G_ModelIndex("models/map_objects/nar_shaddar/turret/turret.glm");
@@ -2230,7 +2229,7 @@ void SP_misc_ns_turret(gentity_t* base)
 	finish_spawning_turret(base);
 }
 #else
-void turretG2_set_models(gentity_t* self, const qboolean dying)
+void turretG2_set_models(gentity_t * self, const qboolean dying)
 {
 	const qboolean nar_shaddaa = turretG2_NarShaddaa(self);
 	const char* const model = nar_shaddaa ? name4 : name;
@@ -2334,7 +2333,7 @@ read the one player's command every 50 ms).
 
 // The click for the one player who goes into or out of the gun's view (as g_misc.c camera_sound: SP plays it on the
 // player, whose ears are at the gun here meanwhile, so it is played to him alone and from nowhere)
-static void panel_turret_sound(const gentity_t* player, const int soundIndex)
+static void panel_turret_sound(const gentity_t * player, const int soundIndex)
 {
 	vec3_t org;
 	VectorCopy(player->r.currentOrigin, org);
@@ -2346,7 +2345,7 @@ static void panel_turret_sound(const gentity_t* player, const int soundIndex)
 }
 
 // he gets his own view back
-static void panel_turret_leave(gentity_t* self, gentity_t* player)
+static void panel_turret_leave(gentity_t * self, gentity_t * player)
 {
 	G_UseTargets2(self, player, self->target2);
 	G_ClearViewEntity(player);
@@ -2354,7 +2353,7 @@ static void panel_turret_leave(gentity_t* self, gentity_t* player)
 }
 
 //-----------------------------------------------------
-qboolean turret_base_spawn_top(gentity_t* base)
+qboolean turret_base_spawn_top(gentity_t * base)
 {
 	vec3_t org = { 0 };
 	int t = 0;
@@ -2511,7 +2510,7 @@ qboolean turret_base_spawn_top(gentity_t* base)
 
 //--------------------------------------
 
-void laser_arm_fire(gentity_t* ent)
+void laser_arm_fire(gentity_t * ent)
 {
 #ifdef SP_GAME
 	vec3_t start = {}, end = {}, fwd = {}, rt = {}, up = {};
@@ -2563,7 +2562,7 @@ void laser_arm_fire(gentity_t* ent)
 	}
 }
 
-void laser_arm_use(gentity_t* self, gentity_t* other, gentity_t* activator)
+void laser_arm_use(gentity_t * self, gentity_t * other, gentity_t * activator)
 {
 	vec3_t new_angles = { 0 };
 
@@ -2645,7 +2644,7 @@ What it does when used depends on it's "count" (can be set by a script)
 
   "startRGBA" - laser color, Red Green Blue Alpha, range 0 to 1 (default  1.0 0.85 0.15 0.75 = Yellow-Orange)
 */
-void laser_arm_start(gentity_t* base)
+void laser_arm_start(gentity_t * base)
 {
 	vec3_t arm_angles = { 0 };
 	vec3_t head_angles = { 0 };
@@ -2783,7 +2782,7 @@ void laser_arm_start(gentity_t* base)
 	head->alt_fire = qfalse; // Don't do damage until told to
 }
 
-void SP_laser_arm(gentity_t* base)
+void SP_laser_arm(gentity_t * base)
 {
 	SHR_SET_THINK(base, laser_arm_start);
 	base->nextthink = level.time + START_TIME_LINK_ENTS;
@@ -2797,7 +2796,7 @@ void SP_laser_arm(gentity_t* base)
 constexpr auto PAS_DAMAGE = 2;
 
 //-----------------------------------------------------------------------------
-void pas_use(gentity_t* self, gentity_t* other, gentity_t* activator)
+void pas_use(gentity_t * self, gentity_t * other, gentity_t * activator)
 //-----------------------------------------------------------------------------
 {
 	// Toggle on and off
@@ -2816,7 +2815,7 @@ void pas_use(gentity_t* self, gentity_t* other, gentity_t* activator)
 }
 
 //----------------------------------------------------------------
-static void pas_fire(gentity_t* ent)
+static void pas_fire(gentity_t * ent)
 //----------------------------------------------------------------
 {
 	vec3_t fwd = {}, org = {};
@@ -2868,7 +2867,7 @@ static void pas_fire(gentity_t* ent)
 #endif
 
 //-----------------------------------------------------
-static qboolean pas_find_enemies(gentity_t* self)
+static qboolean pas_find_enemies(gentity_t * self)
 //-----------------------------------------------------
 {
 #ifdef SP_GAME
@@ -3072,10 +3071,10 @@ static qboolean pas_find_enemies(gentity_t* self)
 				G_SetEnemy(self, target);
 				best_dist = enemy_dist;
 				found = qtrue;
+				}
 			}
-		}
 #ifdef SP_GAME
-	}
+		}
 
 	if (found && VALIDSTRING(self->target2))
 	{
@@ -3084,10 +3083,10 @@ static qboolean pas_find_enemies(gentity_t* self)
 	}
 
 	return found;
-}
+		}
 
 //---------------------------------
-static void pas_adjust_enemy(gentity_t* ent)
+static void pas_adjust_enemy(gentity_t * ent)
 //---------------------------------
 {
 #ifndef SP_GAME
@@ -3144,7 +3143,7 @@ static void pas_adjust_enemy(gentity_t* ent)
 			// trace failed
 			keep = qfalse;
 		}
-	}
+		}
 
 	if (keep)
 	{
@@ -3181,11 +3180,11 @@ static void pas_adjust_enemy(gentity_t* ent)
 		// make turret play ping sound for 5 seconds
 		ent->aimDebounceTime = level.time + 5000;
 	}
-}
+	}
 
 #ifdef SP_GAME
 //---------------------------------
-void sentry_explode(gentity_t* ent)
+void sentry_explode(gentity_t * ent)
 //---------------------------------
 {
 	ent->takedamage = qfalse;
@@ -3201,7 +3200,7 @@ void sentry_explode(gentity_t* ent)
 #endif
 
 //---------------------------------
-void pas_think(gentity_t* ent)
+void pas_think(gentity_t * ent)
 //---------------------------------
 {
 #ifndef SP_GAME
@@ -3537,7 +3536,7 @@ personal assault sentry, like the ones you can carry in your inventory
 */
 
 //---------------------------------
-void SP_PAS(gentity_t* base)
+void SP_PAS(gentity_t * base)
 //---------------------------------
 {
 	base->classname = "PAS";
@@ -3627,7 +3626,7 @@ void SP_PAS(gentity_t* base)
 }
 
 //------------------------------------------------------------------------
-qboolean place_portable_assault_sentry(gentity_t* self, vec3_t origin, vec3_t angs)
+qboolean place_portable_assault_sentry(gentity_t * self, vec3_t origin, vec3_t angs)
 //------------------------------------------------------------------------
 {
 	vec3_t fwd = {}, pos = {};
@@ -3732,7 +3731,7 @@ START_OFF, BURSTS, SHIELDED; wait (1500, min 500), random (400), delay (6000, mi
 splashDamage / splashRadius; targetname toggles it, target fires when destroyed, target2 with each shot.
 Only heavy weapons hurt it (and nothing when SHIELDED), as in SP. MP draws the model but not its firing animation.
 */
-void ion_cannon_think(gentity_t* self)
+void ion_cannon_think(gentity_t * self)
 //----------------------------------------
 {
 	if (self->spawnflags & 2)
@@ -3795,11 +3794,11 @@ void ion_cannon_think(gentity_t* self)
 		cg.time, -1, -1);
 #endif
 	self->nextthink = level.time + self->wait + Q_flrand(-1.0f, 1.0f) * self->random;
-}
+	}
 
 //----------------------------------------------------------------------------------------------
 void ion_cannon_die(SHR_DIE_PARAMS)
-	//----------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------
 {
 #ifdef SP_GAME
 	vec3_t org = {};
@@ -3871,7 +3870,7 @@ void ion_cannon_die(SHR_DIE_PARAMS)
 }
 
 //----------------------------------------------------------------------------
-void ion_cannon_use(gentity_t* self, gentity_t* other, gentity_t* activator)
+void ion_cannon_use(gentity_t * self, gentity_t * other, gentity_t * activator)
 //----------------------------------------------------------------------------
 {
 	// toggle
@@ -3890,7 +3889,7 @@ void ion_cannon_use(gentity_t* self, gentity_t* other, gentity_t* activator)
 	{
 		SHR_SET_THINK(self, NULL);
 	}
-}
+	}
 
 /*QUAKED misc_ion_cannon (1 0 0) (-280 -280 0) (280 280 640) START_OFF BURSTS SHIELDED
 Huge ion cannon, like the ones at the rebel base on Hoth.
@@ -3912,7 +3911,7 @@ Huge ion cannon, like the ones at the rebel base on Hoth.
   target2 - What to use when it fires a shot.
 */
 //-----------------------------------------------------
-void SP_misc_ion_cannon(gentity_t* base)
+void SP_misc_ion_cannon(gentity_t * base)
 //-----------------------------------------------------
 {
 	G_SetAngles(base, base->s.angles);
@@ -4019,11 +4018,11 @@ void SP_misc_ion_cannon(gentity_t* base)
 	SHR_LinkEntity(base);
 }
 #ifndef SP_GAME
-static void spotlight_think(gentity_t* ent);
+static void spotlight_think(gentity_t * ent);
 #endif
 
 //-----------------------------------------------------
-void spotlight_use(gentity_t* self, gentity_t* other, gentity_t* activator)
+void spotlight_use(gentity_t * self, gentity_t * other, gentity_t * activator)
 {
 #ifdef SP_GAME
 	if (self->e_ThinkFunc == thinkF_NULL)
@@ -4046,7 +4045,7 @@ void spotlight_use(gentity_t* self, gentity_t* other, gentity_t* activator)
 #endif
 		self->s.eFlags &= ~EF_ALT_FIRING;
 	}
-}
+	}
 
 //-----------------------------------------------------
 /*
@@ -4064,7 +4063,7 @@ that light (140 units) fires its target2. Using it turns it off or on.
   target2 - what to use when it finds a player
 -------------------------
 */
-void spotlight_think(gentity_t* ent)
+void spotlight_think(gentity_t * ent)
 {
 	vec3_t dir = { 0 }, end = { 0 };
 	trace_t tr;
@@ -4133,10 +4132,10 @@ void spotlight_think(gentity_t* ent)
 	}
 
 	ent->nextthink = level.time + 50;
-}
+		}
 
 //-----------------------------------------------------
-void spotlight_link(gentity_t* ent)
+void spotlight_link(gentity_t * ent)
 {
 #ifdef SP_GAME
 	gentity_t* target = nullptr;
@@ -4180,7 +4179,7 @@ void spotlight_link(gentity_t* ent)
 #endif
 		ent->nextthink = level.time + FRAMETIME;
 	}
-}
+	}
 
 #ifdef SP_GAME
 /*QUAKED misc_spotlight (1 0 0) (-10 -10 0) (10 10 10) START_OFF
@@ -4196,7 +4195,7 @@ Uses its target2 when it detects the player
 */
 
 //-----------------------------------------------------
-void SP_misc_spotlight(gentity_t* base)
+void SP_misc_spotlight(gentity_t * base)
 //-----------------------------------------------------
 {
 	if (!base->target)
@@ -4245,7 +4244,7 @@ Creates a turret that, when the player uses a panel, takes control of this turre
   heatlh - how much heatlh the thing has, (default 200) only works if HEALTH is checked, otherwise it can't be destroyed.
 */
 
-static void panel_turret_shoot(gentity_t* self, vec3_t org, vec3_t dir)
+static void panel_turret_shoot(gentity_t * self, vec3_t org, vec3_t dir)
 {
 #ifdef SP_GAME
 	gentity_t* missile = CreateMissile(org, dir, self->speed, 10000, self);
@@ -4255,10 +4254,10 @@ static void panel_turret_shoot(gentity_t* self, vec3_t org, vec3_t dir)
 #else
 	gentity_t* missile = CreateMissile(org, dir, self->speed, 10000, self, qfalse);
 #endif
-		missile->classname = "b_proj";
+	missile->classname = "b_proj";
 	missile->s.weapon = WP_EMPLACED_GUN; // (SP: WP_TIE_FIGHTER's bolt, which MP does not have; SP's Outcast one)
 #ifdef SP_GAME
-		VectorSet(missile->maxs, 7, 7, 7);
+	VectorSet(missile->maxs, 7, 7, 7);
 	}
 	else
 	{
@@ -4267,43 +4266,43 @@ static void panel_turret_shoot(gentity_t* self, vec3_t org, vec3_t dir)
 #endif
 		VectorSet(missile->SHR_maxs, 9, 9, 9);
 #ifdef SP_GAME
-	}
+		}
 #endif
 
-	VectorScale(missile->SHR_maxs, -1, missile->SHR_mins);
+		VectorScale(missile->SHR_maxs, -1, missile->SHR_mins);
 
-	missile->bounceCount = 0;
+		missile->bounceCount = 0;
 
-	missile->damage = self->damage;
-	missile->dflags = DAMAGE_DEATH_KNOCKBACK | DAMAGE_EXTRA_KNOCKBACK;
+		missile->damage = self->damage;
+		missile->dflags = DAMAGE_DEATH_KNOCKBACK | DAMAGE_EXTRA_KNOCKBACK;
 #ifdef SP_GAME
-	missile->methodOfDeath = MOD_ENERGY;
+		missile->methodOfDeath = MOD_ENERGY;
 #else
-	missile->methodOfDeath = MOD_TARGET_LASER; // (SP: MOD_ENERGY, as this file's turret)
+		missile->methodOfDeath = MOD_TARGET_LASER; // (SP: MOD_ENERGY, as this file's turret)
 #endif
-	missile->clipmask = MASK_SHOT | CONTENTS_LIGHTSABER;
+		missile->clipmask = MASK_SHOT | CONTENTS_LIGHTSABER;
 
 #ifdef SP_GAME
-	G_SoundOnEnt(self, CHAN_AUTO, "sound/movers/objects/ladygun_fire");
+		G_SoundOnEnt(self, CHAN_AUTO, "sound/movers/objects/ladygun_fire");
 
-	VectorMA(org, 32, dir, org);
+		VectorMA(org, 32, dir, org);
 
-	if (com_outcast && com_outcast->integer == 1) //playing outcast
-	{
-		org[2] -= 5;
-		G_PlayEffect("ships/imp_blastermuzzleflash", org, dir);
-	}
-	else
-	{
+		if (com_outcast && com_outcast->integer == 1) //playing outcast
+		{
+			org[2] -= 5;
+			G_PlayEffect("ships/imp_blastermuzzleflash", org, dir);
+		}
+		else
+		{
 #else
-	G_Sound(self, CHAN_AUTO, G_SoundIndex("sound/movers/objects/ladygun_fire"));
+		G_Sound(self, CHAN_AUTO, G_SoundIndex("sound/movers/objects/ladygun_fire"));
 
-	VectorMA(org, 32, dir, org);
+		VectorMA(org, 32, dir, org);
 #endif
 		org[2] -= 4;
 		SHR_PlayEffect("ships/imp_blastermuzzleflash", org, dir);
 #ifdef SP_GAME
-	}
+		}
 #endif
 }
 
@@ -4324,7 +4323,7 @@ void misc_panel_turret_die(SHR_DIE_PARAMS)
 }
 
 //-----------------------------------------
-void panel_turret_think(gentity_t* self)
+void panel_turret_think(gentity_t * self)
 {
 	// Ensure that I am the viewEntity
 	if (player && player->client && player->client->ps.viewEntity == self->s.number)
@@ -4354,82 +4353,82 @@ void misc_panel_turret_die(SHR_DIE_PARAMS)
 }
 
 // A player's command while he looks through this gun (g_active.c G_ViewEntityThink), as SP's panel_turret_think
-void panel_turret_think(gentity_t* self, gentity_t* player, const usercmd_t* ucmd)
+void panel_turret_think(gentity_t * self, gentity_t * player, const usercmd_t * ucmd)
 {
 	gclient_t* client = player->client;
 #endif
 
-		// We are the viewEnt so update our new viewangles based on the sum of our start angles and the ucmd angles
-		for (int i = 0; i < 3; i++)
+	// We are the viewEnt so update our new viewangles based on the sum of our start angles and the ucmd angles
+	for (int i = 0; i < 3; i++)
+	{
+		// convert our base angle to a short, add with the usercmd.angle ( a short ), then switch use back to a real angle
+		self->s.apos.trBase[i] = AngleNormalize180(
+			SHORT2ANGLE(ucmd->angles[i] + ANGLE2SHORT(self->s.angles[i]) + self->pos3[i]));
+	}
+
+	// Only clamp if we have a PITCH clamp
+	if (self->random != 0.0f)
+		// Angle clamping -- PITCH
+	{
+		if (self->s.apos.trBase[PITCH] > self->random) // random is PITCH
 		{
-			// convert our base angle to a short, add with the usercmd.angle ( a short ), then switch use back to a real angle
-			self->s.apos.trBase[i] = AngleNormalize180(
-				SHORT2ANGLE(ucmd->angles[i] + ANGLE2SHORT(self->s.angles[i]) + self->pos3[i]));
+			self->pos3[PITCH] += ANGLE2SHORT(AngleNormalize180(self->random - self->s.apos.trBase[PITCH]));
+			self->s.apos.trBase[PITCH] = self->random;
 		}
-
-		// Only clamp if we have a PITCH clamp
-		if (self->random != 0.0f)
-			// Angle clamping -- PITCH
+		else if (self->s.apos.trBase[PITCH] < -self->random)
 		{
-			if (self->s.apos.trBase[PITCH] > self->random) // random is PITCH
-			{
-				self->pos3[PITCH] += ANGLE2SHORT(AngleNormalize180(self->random - self->s.apos.trBase[PITCH]));
-				self->s.apos.trBase[PITCH] = self->random;
-			}
-			else if (self->s.apos.trBase[PITCH] < -self->random)
-			{
-				self->pos3[PITCH] -= ANGLE2SHORT(AngleNormalize180(self->random + self->s.apos.trBase[PITCH]));
-				self->s.apos.trBase[PITCH] = -self->random;
-			}
+			self->pos3[PITCH] -= ANGLE2SHORT(AngleNormalize180(self->random + self->s.apos.trBase[PITCH]));
+			self->s.apos.trBase[PITCH] = -self->random;
 		}
+	}
 
-		// Only clamp if we have a YAW clamp
-		if (self->radius != 0.0f)
+	// Only clamp if we have a YAW clamp
+	if (self->radius != 0.0f)
+	{
+		const float yaw_dif = AngleSubtract(self->s.apos.trBase[YAW], self->s.angles[YAW]);
+
+		// Angle clamping -- YAW
+		if (yaw_dif > self->radius) // radius is YAW
 		{
-			const float yaw_dif = AngleSubtract(self->s.apos.trBase[YAW], self->s.angles[YAW]);
-
-			// Angle clamping -- YAW
-			if (yaw_dif > self->radius) // radius is YAW
-			{
-				self->pos3[YAW] += ANGLE2SHORT(self->radius - yaw_dif);
-				self->s.apos.trBase[YAW] = AngleNormalize180(self->s.angles[YAW] + self->radius);
-			}
-			else if (yaw_dif < -self->radius) // radius is YAW
-			{
-				self->pos3[YAW] -= ANGLE2SHORT(self->radius + yaw_dif);
-				self->s.apos.trBase[YAW] = AngleNormalize180(self->s.angles[YAW] - self->radius);
-			}
+			self->pos3[YAW] += ANGLE2SHORT(self->radius - yaw_dif);
+			self->s.apos.trBase[YAW] = AngleNormalize180(self->s.angles[YAW] + self->radius);
 		}
+		else if (yaw_dif < -self->radius) // radius is YAW
+		{
+			self->pos3[YAW] -= ANGLE2SHORT(self->radius + yaw_dif);
+			self->s.apos.trBase[YAW] = AngleNormalize180(self->s.angles[YAW] - self->radius);
+		}
+	}
 
-		// Let cgame interpolation smooth out the angle changes
-		self->s.apos.trType = TR_INTERPOLATE;
-		self->s.pos.trType = TR_INTERPOLATE; // not really moving, but this fixes an interpolation error in cg_ents.
+	// Let cgame interpolation smooth out the angle changes
+	self->s.apos.trType = TR_INTERPOLATE;
+	self->s.pos.trType = TR_INTERPOLATE; // not really moving, but this fixes an interpolation error in cg_ents.
 
 #ifdef SP_GAME
-		// Check for backing out of turret
-		if (self->useDebounceTime < level.time && (ucmd->buttons & BUTTON_BLOCK || ucmd->buttons & BUTTON_USE || ucmd->forwardmove || ucmd->rightmove || ucmd->upmove))
+	// Check for backing out of turret
+	if (self->useDebounceTime < level.time && (ucmd->buttons & BUTTON_BLOCK || ucmd->buttons & BUTTON_USE || ucmd->forwardmove || ucmd->rightmove || ucmd->upmove))
+	{
+		self->useDebounceTime = level.time + 200;
+
+		G_UseTargets2(self, player, self->target2);
+		G_ClearViewEntity(player);
+		G_Sound(player, self->soundPos2);
+
+		cg.overrides.active &= ~CG_OVERRIDE_FOV;
+		cg.overrides.fov = 0;
+		if (ucmd->upmove > 0)
 		{
-			self->useDebounceTime = level.time + 200;
-
-			G_UseTargets2(self, player, self->target2);
-			G_ClearViewEntity(player);
-			G_Sound(player, self->soundPos2);
-
-			cg.overrides.active &= ~CG_OVERRIDE_FOV;
-			cg.overrides.fov = 0;
-			if (ucmd->upmove > 0)
-			{
-				//stop player from doing anything for a half second after
-				player->aimDebounceTime = level.time + 500;
-			}
+			//stop player from doing anything for a half second after
+			player->aimDebounceTime = level.time + 500;
 		}
-		else
-		{
-			// we only need to think when we are being used
-			self->nextthink = level.time + 50;
+	}
+	else
+	{
+		// we only need to think when we are being used
+		self->nextthink = level.time + 50;
 
-			cg.overrides.active |= CG_OVERRIDE_FOV;
-			cg.overrides.fov = 90;
+		cg.overrides.active |= CG_OVERRIDE_FOV;
+		cg.overrides.fov = 90;
 #else
 	VectorCopy(self->s.apos.trBase, self->r.currentAngles);
 
@@ -4446,30 +4445,30 @@ void panel_turret_think(gentity_t* self, gentity_t* player, const usercmd_t* ucm
 		panel_turret_leave(self, player);
 		return;
 #endif
-		}
+	}
 
-		if (ucmd->buttons & BUTTON_ATTACK || ucmd->buttons & BUTTON_ALT_ATTACK)
+	if (ucmd->buttons & BUTTON_ATTACK || ucmd->buttons & BUTTON_ALT_ATTACK)
+	{
+		if (self->attackDebounceTime < level.time)
 		{
-			if (self->attackDebounceTime < level.time)
-			{
-				vec3_t dir = { 0 }, pt = { 0 };
+			vec3_t dir = { 0 }, pt = { 0 };
 
-				AngleVectors(self->s.apos.trBase, dir, NULL, NULL);
+			AngleVectors(self->s.apos.trBase, dir, NULL, NULL);
 
-				VectorCopy(self->SHR_currentOrigin, pt);
-				pt[2] -= 4;
-				panel_turret_shoot(self, pt, dir);
+			VectorCopy(self->SHR_currentOrigin, pt);
+			pt[2] -= 4;
+			panel_turret_shoot(self, pt, dir);
 
-				self->attackDebounceTime = level.time + self->delay;
+			self->attackDebounceTime = level.time + self->delay;
 #ifdef SP_GAME
-			}
-#endif
 		}
+#endif
+	}
 	}
 }
 
 //-----------------------------------------
-void panel_turret_use(gentity_t* self, gentity_t* other, gentity_t* activator)
+void panel_turret_use(gentity_t * self, gentity_t * other, gentity_t * activator)
 {
 #ifdef SP_GAME
 	// really only usable by the player
@@ -4521,10 +4520,10 @@ void panel_turret_use(gentity_t* self, gentity_t* other, gentity_t* activator)
 
 	panel_turret_sound(activator, self->soundPos1);
 #endif
-}
+	}
 
 //-----------------------------------------
-void SP_misc_panel_turret(gentity_t* self)
+void SP_misc_panel_turret(gentity_t * self)
 {
 	G_SpawnFloat("radius", "90", &self->radius); // yaw
 	G_SpawnFloat("random", "60", &self->random); // pitch
@@ -4553,7 +4552,7 @@ void SP_misc_panel_turret(gentity_t* self)
 		self->maxHealth = self->health;
 		G_ScaleNetHealth(self);
 		G_SoundIndex("sound/movers/objects/ladygun_on");
-	}
+}
 
 	self->s.modelIndex = G_ModelIndex("models/map_objects/imp_mine/ladyluck_gun.md3");
 #endif
@@ -4609,7 +4608,7 @@ void SP_misc_panel_turret(gentity_t* self)
 #undef name3
 #else
 //----------------------------------------------------------------
-static void pas_fire(gentity_t* ent)
+static void pas_fire(gentity_t * ent)
 //----------------------------------------------------------------
 {
 	vec3_t fwd = { 0 }, myOrg = { 0 }, enOrg = { 0 };
@@ -4643,13 +4642,13 @@ static void pas_fire(gentity_t* ent)
 	G_RunObject(ent);
 }
 
-static void sentryExpire(gentity_t* self)
+static void sentryExpire(gentity_t * self)
 {
 	turret_die(self, self, self, 1000, MOD_UNKNOWN);
 }
 
 // SP's misc_ns_turret: misc_turret's gun in another body, hanging from the ceiling
-static qboolean turretG2_NarShaddaa(const gentity_t* self)
+static qboolean turretG2_NarShaddaa(const gentity_t * self)
 {
 	return self->classname && !Q_stricmp(self->classname, "misc_ns_turret") ? qtrue : qfalse;
 }

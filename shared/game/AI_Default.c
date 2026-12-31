@@ -772,14 +772,14 @@ void NPC_BSDefault(void)
 #endif
 					move = qfalse;
 				}
-			}
+				}
 
 			if (move)
 			{
 				NPC_MoveToGoal(qtrue);
 			}
+			}
 		}
-	}
 	else if (!NPCS.NPC->enemy && NPCS.NPC->client->leader
 		&& NPCS.NPCInfo->behaviorState != BS_STAND_GUARD && NPCS.NPCInfo->tempBehavior != BS_STAND_GUARD)
 	{
@@ -788,4 +788,4 @@ void NPC_BSDefault(void)
 	}
 
 	NPC_UpdateAngles(qtrue, qtrue);
-}
+	}

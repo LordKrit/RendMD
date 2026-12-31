@@ -24,6 +24,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "q_profile.h"
 #include "tr_allocator.h"
 #include "glsl_shaders.h"
+#include <array>
 #include <vector>
 
 void GLSL_BindNullProgram(void);
@@ -477,11 +478,59 @@ static size_t GLSL_GetShaderHeader(
 	return strlen(dest);
 }
 
+// (2026-12-28) The programs are loaded in two rounds. The first one hands every source to the driver and asks for nothing, so
+// that the driver can compile many at once on its own threads. The second one takes the finished programs in the same order.
+// Asking for the result right after each shader made them all wait for one another: 15 to 30 seconds at the first start
+// with a new renderer, while the driver's own shader cache does not know them yet
+enum glslRound_t
+{
+	GLSL_ROUND_NONE,
+	GLSL_ROUND_SUBMIT,	// compile and link, no questions to the driver, tr.*Shader stay empty
+	GLSL_ROUND_COLLECT	// the same calls again: errors, uniforms, samplers
+};
+
+struct submittedProgram_t
+{
+	GLuint program;
+	GLuint shaderNames[GPUSHADER_TYPE_COUNT];
+	size_t numShaderNames;
+};
+
+static glslRound_t s_glslRound = GLSL_ROUND_NONE;
+static std::vector<submittedProgram_t> s_submittedPrograms;
+static size_t s_numCollectedPrograms = 0;
+
+// between the two rounds: the driver compiles while the menu loads its images. GLSL_FinishLoading ends it, before the first draw
+static bool s_programsPending = false;
+static int s_submitTime = 0;
+static std::array<int, 12> s_submittedSettings;
+
+// the cvars that decide which programs there are, and how they are built
+static std::array<int, 12> GLSL_ProgramSettings()
+{
+	return { r_cubeMapping->integer, r_deluxeMapping->integer, r_dlightMode->integer, r_hdr->integer,
+		r_normalMapping->integer, r_shadowFilter->integer, r_shadowMapSize->integer, r_smaa->integer,
+		r_smaa_quality->integer, r_specularMapping->integer, r_sunlightMode->integer, r_volumetricFog->integer };
+}
+
 static bool GLSL_IsGPUShaderCompiled(GLuint shader)
 {
 	GLint compiled = 0;
 	qglGetShaderiv(shader, GL_COMPILE_STATUS, &compiled);
 	return (compiled == GL_TRUE);
+}
+
+static void GLSL_CheckGPUShader(GLuint shader)
+{
+	if (!GLSL_IsGPUShaderCompiled(shader))
+	{
+		GLSL_PrintShaderSource(shader);
+		GLSL_PrintShaderInfoLog(shader, qfalse);
+
+		qglDeleteShader(shader);
+
+		ri.Error(ERR_FATAL, "Couldn't compile shader");
+	}
 }
 
 static GLuint GLSL_CompileGPUShader(
@@ -499,15 +548,9 @@ static GLuint GLSL_CompileGPUShader(
 	qglShaderSource(shader, 1, &buffer, &size);
 	qglCompileShader(shader);
 
-	if (!GLSL_IsGPUShaderCompiled(shader))
+	if (s_glslRound != GLSL_ROUND_SUBMIT)
 	{
-		GLSL_PrintShaderSource(shader);
-		GLSL_PrintShaderInfoLog(shader, qfalse);
-
-		qglDeleteShader(shader);
-
-		ri.Error(ERR_FATAL, "Couldn't compile shader");
-		return 0;
+		GLSL_CheckGPUShader(shader);
 	}
 
 	return shader;
@@ -593,10 +636,8 @@ static size_t GLSL_LoadGPUShaderSource(
 	return result;
 }
 
-static void GLSL_LinkProgram(GLuint program)
+static void GLSL_CheckProgram(GLuint program)
 {
-	qglLinkProgram(program);
-
 	GLint linked = 0;
 	qglGetProgramiv(program, GL_LINK_STATUS, &linked);
 	if (linked != GL_TRUE)
@@ -604,6 +645,16 @@ static void GLSL_LinkProgram(GLuint program)
 		GLSL_PrintProgramInfoLog(program, qfalse);
 		ri.Printf(PRINT_ALL, "\n");
 		ri.Error(ERR_FATAL, "shaders failed to link");
+	}
+}
+
+static void GLSL_LinkProgram(GLuint program)
+{
+	qglLinkProgram(program);
+
+	if (s_glslRound != GLSL_ROUND_SUBMIT)
+	{
+		GLSL_CheckProgram(program);
 	}
 }
 
@@ -779,7 +830,7 @@ void ShaderProgramBuilder::Start(
 	const uint32_t attribs,
 	const uint32_t xfbVariables)
 {
-	this->program = qglCreateProgram();
+	this->program = s_glslRound == GLSL_ROUND_COLLECT ? 0 : qglCreateProgram();
 	this->name = name;
 	this->attribs = attribs;
 	this->xfbVariables = xfbVariables;
@@ -787,6 +838,11 @@ void ShaderProgramBuilder::Start(
 
 bool ShaderProgramBuilder::AddShader(const GPUShaderDesc& shaderDesc, const char* extra)
 {
+	if (s_glslRound == GLSL_ROUND_COLLECT)
+	{
+		return true;	// compiled in the first round
+	}
+
 	static const int MAX_ATTEMPTS = 3;
 	const GLenum apiShader = ToGLShaderType(shaderDesc.type);
 
@@ -850,6 +906,48 @@ bool ShaderProgramBuilder::AddShader(const GPUShaderDesc& shaderDesc, const char
 
 bool ShaderProgramBuilder::Build(shaderProgram_t* shaderProgram)
 {
+	if (s_glslRound == GLSL_ROUND_SUBMIT)
+	{
+		shaderProgram_t unfinished{};
+		unfinished.program = program;
+		unfinished.attribs = attribs;
+		unfinished.xfbVariables = xfbVariables;
+
+		GLSL_BindShaderInterface(&unfinished);	// linked when all are compiling (GLSL_LoadGPUShaders): linking waits for the shaders
+
+		submittedProgram_t submitted{};
+		submitted.program = program;
+		submitted.numShaderNames = numShaderNames;
+		for (size_t i = 0; i < numShaderNames; ++i)
+		{
+			submitted.shaderNames[i] = shaderNames[i];
+		}
+		s_submittedPrograms.push_back(submitted);
+
+		program = 0;
+		numShaderNames = 0;
+		return true;
+	}
+
+	const bool collect = s_glslRound == GLSL_ROUND_COLLECT;
+	if (collect)
+	{
+		if (s_numCollectedPrograms >= s_submittedPrograms.size())
+		{
+			ri.Error(ERR_FATAL, "GLSL: program \"%s\" was not submitted", name);
+			return false;
+		}
+
+		const submittedProgram_t& submitted = s_submittedPrograms[s_numCollectedPrograms++];
+		program = submitted.program;
+		numShaderNames = submitted.numShaderNames;
+		for (size_t i = 0; i < numShaderNames; ++i)
+		{
+			shaderNames[i] = submitted.shaderNames[i];
+			GLSL_CheckGPUShader(shaderNames[i]);
+		}
+	}
+
 	const size_t nameBufferSize = strlen(name) + 1;
 	shaderProgram->name = (char*)R_Malloc(nameBufferSize, TAG_GENERAL);
 	Q_strncpyz(shaderProgram->name, name, nameBufferSize);
@@ -858,8 +956,15 @@ bool ShaderProgramBuilder::Build(shaderProgram_t* shaderProgram)
 	shaderProgram->attribs = attribs;
 	shaderProgram->xfbVariables = xfbVariables;
 
-	GLSL_BindShaderInterface(shaderProgram);
-	GLSL_LinkProgram(shaderProgram->program);
+	if (collect)
+	{
+		GLSL_CheckProgram(shaderProgram->program);
+	}
+	else
+	{
+		GLSL_BindShaderInterface(shaderProgram);
+		GLSL_LinkProgram(shaderProgram->program);
+	}
 
 	ReleaseShaders();
 	program = 0;
@@ -901,6 +1006,11 @@ static bool GLSL_LoadGPUShader(
 
 static void GLSL_InitUniforms(shaderProgram_t* program)
 {
+	if (s_glslRound == GLSL_ROUND_SUBMIT)
+	{
+		return;	// would wait for the driver
+	}
+
 	program->uniforms = (GLint*)R_Malloc(
 		UNIFORM_COUNT * sizeof(*program->uniforms), TAG_GENERAL);
 	program->uniformBufferOffsets = (short*)R_Malloc(
@@ -1054,6 +1164,11 @@ static void GLSL_InitUniforms(shaderProgram_t* program)
 static void GLSL_FinishGPUShader(shaderProgram_t* program)
 {
 #if defined(_DEBUG)
+	if (s_glslRound == GLSL_ROUND_SUBMIT)
+	{
+		return;
+	}
+
 	GLSL_ShowProgramUniforms(program->program);
 	GL_CheckErrors();
 #endif
@@ -1144,6 +1259,11 @@ void GLSL_SetUniforms(shaderProgram_t* program, UniformData* uniformData)
 
 void GLSL_SetUniformInt(shaderProgram_t* program, int uniformNum, GLint value)
 {
+	if (s_glslRound == GLSL_ROUND_SUBMIT)
+	{
+		return;
+	}
+
 	GLint* uniforms = program->uniforms;
 	GLint* compare = (GLint*)(program->uniformBuffer + program->uniformBufferOffsets[uniformNum]);
 
@@ -1437,22 +1557,37 @@ static void GLSL_DeleteGPUShader(shaderProgram_t* program)
 	}
 }
 
+// (2026-12-28) GLOW_BUFFER, ALPHA_TEST (generic, fogpass, refraction, lightall) and the refraction's RGBAGEN are bits that nothing
+// ever sets (SelectShaderProgram, GLSL_GetGenericShaderProgram, RB_FogPass, CollapseStagesToLightall). The first two change no
+// line of the source either: every program was compiled two or four times. If a bit gets a use, take it out here
 static bool GLSL_IsValidPermutationForGeneric(int shaderCaps)
 {
+	if (shaderCaps & (GENERICDEF_USE_GLOW_BUFFER | GENERICDEF_USE_ALPHA_TEST))
+		return false;
 #ifdef REND2_SP_MD3
 	if ((shaderCaps & GENERICDEF_USE_VERTEX_ANIMATION) &&
 		(shaderCaps & GENERICDEF_USE_SKELETAL_ANIMATION))
 		return false;
 #endif // REND2_SP
-	// The flare test is for flare quads only (tr_flares.cpp): never a skinned model, and never with the two bits
-	// nothing sets (GLOW_BUFFER, ALPHA_TEST). Without those, 16 flare programs are built instead of 128.
-	if ((shaderCaps & GENERICDEF_USE_FLARE_TEST) &&
-		(shaderCaps & (GENERICDEF_USE_SKELETAL_ANIMATION | GENERICDEF_USE_GLOW_BUFFER | GENERICDEF_USE_ALPHA_TEST)))
+	// The flare test is for flare quads only (tr_flares.cpp): never a skinned model
+	if ((shaderCaps & GENERICDEF_USE_FLARE_TEST) && (shaderCaps & GENERICDEF_USE_SKELETAL_ANIMATION))
 		return false;
 	return true;
 }
 
 static bool GLSL_IsValidPermutationForFog(int shaderCaps)
+{
+	if (shaderCaps & FOGDEF_USE_ALPHA_TEST)
+		return false;
+#ifdef REND2_SP_MD3
+	if ((shaderCaps & FOGDEF_USE_VERTEX_ANIMATION) &&
+		(shaderCaps & FOGDEF_USE_SKELETAL_ANIMATION))
+		return false;
+#endif // REND2_SP
+	return true;
+}
+
+static bool GLSL_IsValidPermutationForVelocity(int shaderCaps)
 {
 #ifdef REND2_SP_MD3
 	if ((shaderCaps & FOGDEF_USE_VERTEX_ANIMATION) &&
@@ -1462,8 +1597,16 @@ static bool GLSL_IsValidPermutationForFog(int shaderCaps)
 	return true;
 }
 
+static bool GLSL_IsValidPermutationForRefraction(int shaderCaps)
+{
+	return !(shaderCaps & (REFRACTIONDEF_USE_ALPHA_TEST | REFRACTIONDEF_USE_RGBAGEN));
+}
+
 static bool GLSL_IsValidPermutationForLight(int lightType, int shaderCaps)
 {
+	if (shaderCaps & (LIGHTDEF_USE_GLOW_BUFFER | LIGHTDEF_USE_ALPHA_TEST))
+		return false;
+
 	if (!lightType && (shaderCaps & LIGHTDEF_USE_PARALLAXMAP))
 		return false;
 
@@ -1732,7 +1875,7 @@ static int GLSL_LoadGPUProgramVelocityPass(
 		LoadProgramSource("velocity", allocator, fallback_velocityProgram);
 	for (int i = 0; i < VELOCITYDEF_COUNT; i++)
 	{
-		if (!GLSL_IsValidPermutationForFog(i))
+		if (!GLSL_IsValidPermutationForVelocity(i))
 		{
 			continue;
 		}
@@ -1820,6 +1963,11 @@ static int GLSL_LoadGPUProgramRefraction(
 		LoadProgramSource("refraction", allocator, fallback_refractionProgram);
 	for (int i = 0; i < REFRACTIONDEF_COUNT; i++)
 	{
+		if (!GLSL_IsValidPermutationForRefraction(i))
+		{
+			continue;
+		}
+
 		uint32_t attribs = ATTR_POSITION | ATTR_TEXCOORD0 | ATTR_NORMAL | ATTR_COLOR;
 		Q_strncpyz(name, "refraction\0", nameLen + 1);
 		extradefines[0] = '\0';
@@ -2659,6 +2807,10 @@ static int GLSL_LoadGPUProgramSurfaceSprites(
 		if ((i & SSDEF_FACE_CAMERA) && (i & SSDEF_FACE_UP))
 			continue;
 
+		// (2026-12-28) nor what RB_SurfaceSpritesPass never asks for
+		if ((i & (SSDEF_ALPHA_TEST | SSDEF_FOG_MODULATE)) || (i & SSDEF_FACE_CAMERA) && (i & SSDEF_FLATTENED))
+			continue;
+
 		if (i & SSDEF_FACE_CAMERA)
 			Q_strcat(extradefines, sizeof(extradefines),
 				"#define FACE_CAMERA\n");
@@ -2882,22 +3034,11 @@ static int GLSL_LoadGPUProgramSMAA(
 	return 4;
 }
 
-void GLSL_LoadGPUShaders()
+// (one of the two rounds, see glslRound_t)
+static void GLSL_LoadPrograms(
+	ShaderProgramBuilder& builder, Allocator& allocator, int& numGenShaders, int& numLightShaders, int& numEtcShaders)
 {
-	PROFILE_ZONE("Load: GLSL shaders");
-
-	ri.Printf(PRINT_ALL, "------- GLSL_InitGPUShaders -------\n");
-
-	R_IssuePendingRenderCommands();
-
-	int startTime = ri.Milliseconds();
-
-	Allocator allocator(512 * 1024);
-	ShaderProgramBuilder builder;
-
-	int numGenShaders = 0;
-	int numLightShaders = 0;
-	int numEtcShaders = 0;
+	numGenShaders = numLightShaders = numEtcShaders = 0;
 	numGenShaders += GLSL_LoadGPUProgramGeneric(builder, allocator);
 	numLightShaders += GLSL_LoadGPUProgramLightAll(builder, allocator);
 	numEtcShaders += GLSL_LoadGPUProgramFogPass(builder, allocator);
@@ -2925,6 +3066,92 @@ void GLSL_LoadGPUShaders()
 	numEtcShaders += GLSL_LoadGPUProgramWeather(builder, allocator);
 	if (r_smaa->integer)
 		numEtcShaders += GLSL_LoadGPUProgramSMAA(builder, allocator);
+}
+
+// programs that were handed over but never collected: the renderer stops before the first frame
+static void GLSL_DropSubmittedPrograms()
+{
+	for (size_t i = s_numCollectedPrograms; i < s_submittedPrograms.size(); i++)
+	{
+		for (size_t j = 0; j < s_submittedPrograms[i].numShaderNames; j++)
+		{
+			qglDeleteShader(s_submittedPrograms[i].shaderNames[j]);
+		}
+		qglDeleteProgram(s_submittedPrograms[i].program);
+	}
+	s_submittedPrograms.clear();
+	s_numCollectedPrograms = 0;
+	s_programsPending = false;
+}
+
+static void GLSL_SubmitPrograms();
+
+void GLSL_LoadGPUShaders()
+{
+	PROFILE_ZONE("Load: GLSL shaders");
+
+	ri.Printf(PRINT_ALL, "------- GLSL_InitGPUShaders -------\n");
+
+	R_IssuePendingRenderCommands();
+
+	GLSL_SubmitPrograms();
+}
+
+static void GLSL_SubmitPrograms()
+{
+	const int startTime = ri.Milliseconds();
+
+	GLSL_DropSubmittedPrograms();
+
+	Allocator allocator(512 * 1024);
+	ShaderProgramBuilder builder;
+
+	int numGenShaders = 0;
+	int numLightShaders = 0;
+	int numEtcShaders = 0;
+
+	s_glslRound = GLSL_ROUND_SUBMIT;
+	GLSL_LoadPrograms(builder, allocator, numGenShaders, numLightShaders, numEtcShaders);
+	for (const submittedProgram_t& submitted : s_submittedPrograms)
+	{
+		GLSL_LinkProgram(submitted.program);
+	}
+	s_glslRound = GLSL_ROUND_NONE;
+	s_submittedSettings = GLSL_ProgramSettings();
+	s_programsPending = true;
+	s_submitTime = ri.Milliseconds() - startTime;
+}
+
+// Before anything is drawn: the second round
+void GLSL_FinishLoading()
+{
+	if (!s_programsPending)
+	{
+		return;
+	}
+	PROFILE_ZONE("Load: GLSL shaders, results");
+
+	if (s_submittedSettings != GLSL_ProgramSettings())
+	{
+		GLSL_SubmitPrograms();	// a cvar has changed since: the calls of the second round would not match the first
+	}
+	s_programsPending = false;
+
+	const int startTime = ri.Milliseconds();
+
+	Allocator allocator(512 * 1024);
+	ShaderProgramBuilder builder;
+
+	int numGenShaders = 0;
+	int numLightShaders = 0;
+	int numEtcShaders = 0;
+
+	s_glslRound = GLSL_ROUND_COLLECT;
+	GLSL_LoadPrograms(builder, allocator, numGenShaders, numLightShaders, numEtcShaders);
+	s_glslRound = GLSL_ROUND_NONE;
+	s_submittedPrograms.clear();
+	s_numCollectedPrograms = 0;
+	glState.currentProgram = nullptr;	// the samplers were set above
 
 	// saber slice: these skeletal programs write gl_ClipDistance (see RB_DrawItems)
 	for (int i = 0; i < GENERICDEF_COUNT; i++)
@@ -2936,9 +3163,10 @@ void GLSL_LoadGPUShaders()
 	for (int i = 0; i < VELOCITYDEF_COUNT; i++)
 		tr.velocityShader[i].sliceClip = (i & VELOCITYDEF_USE_SKELETAL_ANIMATION) != 0;
 
-	ri.Printf(PRINT_ALL, "loaded %i GLSL shaders (%i gen %i light %i etc) in %5.2f seconds\n",
+	const int waitTime = ri.Milliseconds() - startTime;
+	ri.Printf(PRINT_ALL, "loaded %i GLSL shaders (%i gen %i light %i etc) in %5.2f seconds (handed over in %5.2f, waited %5.2f)\n",
 		numGenShaders + numLightShaders + numEtcShaders, numGenShaders, numLightShaders,
-		numEtcShaders, (static_cast<double>(ri.Milliseconds()) - startTime) / 1000.0);
+		numEtcShaders, (s_submitTime + waitTime) / 1000.0, s_submitTime / 1000.0, waitTime / 1000.0);
 }
 
 void GLSL_ShutdownGPUShaders(void)
@@ -2946,6 +3174,8 @@ void GLSL_ShutdownGPUShaders(void)
 	int i = 0;
 
 	ri.Printf(PRINT_ALL, "------- GLSL_ShutdownGPUShaders -------\n");
+
+	GLSL_DropSubmittedPrograms();
 
 	for (int i = 0; i < ATTR_INDEX_MAX; i++)
 		qglDisableVertexAttribArray(i);
@@ -3031,6 +3261,8 @@ void GLSL_BindProgram(shaderProgram_t* program)
 		// don't just call LogComment, or we will get a call to va() every frame!
 		GLimp_LogComment(va("--- GL_BindProgram( %s ) ---\n", program->name));
 	}
+
+	GLSL_FinishLoading();
 
 	if (glState.currentProgram != program)
 	{

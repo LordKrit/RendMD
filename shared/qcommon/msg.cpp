@@ -542,13 +542,11 @@ int MSG_ReadBits(msg_t* msg, int bits)
 
 void MSG_WriteByte(msg_t* sb, int c)
 {
-
 	MSG_WriteBits(sb, c, 8);
 }
 
 void MSG_WriteShort(msg_t* sb, int c)
 {
-
 	MSG_WriteBits(sb, c, 16);
 }
 
@@ -688,7 +686,7 @@ char* MSG_ReadString(msg_t* msg)
 		//		}
 
 		MSG_WriteData(sb, string, l + 1);
-	}
+}
 }
 
 void MSG_WriteBigString(msg_t* sb, const char* s)
@@ -805,7 +803,7 @@ char* MSG_ReadStringLine(msg_t* msg)
 	MSG_ReadByteAlign(msg);
 	int l = 0;
 #else
-	} while (l <= sizeof string - 1);
+} while (l <= sizeof string - 1);
 
 	// some bonus protection, shouldn't occur cause server doesn't write such things
 	if (l <= sizeof string - 1)
@@ -870,7 +868,7 @@ char* MSG_ReadStringLine(msg_t* msg)
 #ifdef SP_GAME
 	} while (l < STRING_SIZE - 1);
 #else
-	} while (l < sizeof string - 1);
+} while (l < sizeof string - 1);
 #endif
 
 	string[l] = 0;
@@ -907,7 +905,7 @@ static void MSG_WriteDelta(msg_t* msg, const int old_v, const int new_v, const i
 #else
 #define	LOG(x) if( cl_shownet && cl_shownet->integer == 4 ) { Com_Printf("%s ", x ); };
 
-void MSG_WriteDelta(msg_t* msg, const int old_v, const int new_v, const int bits)
+void MSG_WriteDelta(msg_t * msg, const int old_v, const int new_v, const int bits)
 {
 #endif
 	if (old_v == new_v)
@@ -920,10 +918,10 @@ void MSG_WriteDelta(msg_t* msg, const int old_v, const int new_v, const int bits
 }
 
 #ifdef SP_GAME
-static int MSG_ReadDelta(msg_t* msg, const int old_v, const int bits)
+static int MSG_ReadDelta(msg_t * msg, const int old_v, const int bits)
 {
 #else
-int MSG_ReadDelta(msg_t* msg, const int old_v, const int bits)
+int MSG_ReadDelta(msg_t * msg, const int old_v, const int bits)
 {
 #endif
 	if (MSG_ReadBits(msg, 1))
@@ -949,7 +947,7 @@ usercmd_t communication
 MSG_WriteDeltaUsercmd
 =====================
 */
-void MSG_WriteDeltaUsercmd(msg_t* msg, const usercmd_t* from, const usercmd_t* to)
+void MSG_WriteDeltaUsercmd(msg_t * msg, const usercmd_t * from, const usercmd_t * to)
 {
 	MSG_WriteDelta(msg, from->serverTime, to->serverTime, 32);
 	MSG_WriteDelta(msg, from->angles[0], to->angles[0], 16);
@@ -969,7 +967,7 @@ void MSG_WriteDeltaUsercmd(msg_t* msg, const usercmd_t* from, const usercmd_t* t
 MSG_ReadDeltaUsercmd
 =====================
 */
-void MSG_ReadDeltaUsercmd(msg_t* msg, const usercmd_t* from, usercmd_t* to)
+void MSG_ReadDeltaUsercmd(msg_t * msg, const usercmd_t * from, usercmd_t * to)
 {
 	to->serverTime = MSG_ReadDelta(msg, from->serverTime, 32);
 	to->angles[0] = MSG_ReadDelta(msg, from->angles[0], 16);
@@ -1449,7 +1447,7 @@ constexpr auto FLOAT_INT_BITS = 13;
 #define	FLOAT_INT_BIAS	(1<<(FLOAT_INT_BITS-1))
 
 #ifdef SP_GAME
-static void MSG_WriteField(msg_t* msg, const int* to_f, const netField_t* field)
+static void MSG_WriteField(msg_t * msg, const int* to_f, const netField_t * field)
 {
 	if (field->bits == -1)
 	{
@@ -1477,7 +1475,7 @@ If force is not set, then nothing at all will be generated if the entity is
 identical, under the assumption that the in-order delta code will catch it.
 ==================
 */
-void MSG_WriteDeltaEntity(msg_t* msg, entityState_s* from, entityState_s* to, const qboolean force)
+void MSG_WriteDeltaEntity(msg_t * msg, entityState_s * from, entityState_s * to, const qboolean force)
 {
 	int i = 0;
 	netField_t* field = nullptr;
@@ -1533,7 +1531,7 @@ void MSG_WriteDeltaEntity(msg_t* msg, entityState_s* from, entityState_s* to, co
 		// write two bits for no change
 		MSG_WriteBits(msg, to->number, GENTITYNUM_BITS);
 #endif
-			MSG_WriteBits(msg, 0, 1); //it's a zero
+		MSG_WriteBits(msg, 0, 1); //it's a zero
 #ifndef SP_GAME
 		MSG_WriteBits(msg, 0, 1); // no delta
 		return;
@@ -1571,72 +1569,72 @@ void MSG_WriteDeltaEntity(msg_t* msg, entityState_s* from, entityState_s* to, co
 				MSG_WriteBits(msg, 0, 1);
 				oldsize += FLOAT_INT_BITS;
 #endif
-		}
-		else
-		{
-			MSG_WriteBits(msg, 1, 1); //not a zero
-#ifdef SP_GAME
-			if (trunc == full_float && trunc + FLOAT_INT_BIAS >= 0 &&
-				trunc + FLOAT_INT_BIAS < (1 << FLOAT_INT_BITS))
+			}
+			else
 			{
+				MSG_WriteBits(msg, 1, 1); //not a zero
+#ifdef SP_GAME
+				if (trunc == full_float && trunc + FLOAT_INT_BIAS >= 0 &&
+					trunc + FLOAT_INT_BIAS < (1 << FLOAT_INT_BITS))
+				{
 #else
 				if (trunc == fullFloat && trunc + FLOAT_INT_BIAS >= 0 &&
 					trunc + FLOAT_INT_BIAS < 1 << FLOAT_INT_BITS)
 				{
 #endif
-				// send as small integer
-				MSG_WriteBits(msg, 0, 1);
-				MSG_WriteBits(msg, trunc + FLOAT_INT_BIAS, FLOAT_INT_BITS);
-			}
-			else
-			{
-				// send as full floating point value
-				MSG_WriteBits(msg, 1, 1);
+					// send as small integer
+					MSG_WriteBits(msg, 0, 1);
+					MSG_WriteBits(msg, trunc + FLOAT_INT_BIAS, FLOAT_INT_BITS);
+				}
+				else
+				{
+					// send as full floating point value
+					MSG_WriteBits(msg, 1, 1);
 #ifdef SP_GAME
-				MSG_WriteBits(msg, *to_f, 32);
-			}
-		}
-	}
-	else
-	{
-		if (*to_f == 0)
-		{
-#else
-					MSG_WriteBits(msg, *toF, 32);
+					MSG_WriteBits(msg, *to_f, 32);
+				}
 				}
 			}
+		else
+		{
+			if (*to_f == 0)
+			{
+#else
+					MSG_WriteBits(msg, *toF, 32);
+			}
+		}
 		}
 		else
 		{
 			if (*toF == 0)
 			{
 #endif
-			MSG_WriteBits(msg, 0, 1); //it's a zero
-		}
-		else
-		{
-			MSG_WriteBits(msg, 1, 1); //not a zero
-			// integer
+				MSG_WriteBits(msg, 0, 1); //it's a zero
+			}
+			else
+			{
+				MSG_WriteBits(msg, 1, 1); //not a zero
+				// integer
 #ifdef SP_GAME
-			MSG_WriteBits(msg, *to_f, field->bits);
+				MSG_WriteBits(msg, *to_f, field->bits);
+			}
 		}
 	}
-}
 
-static void MSG_ReadField(msg_t* msg, int* to_f, const netField_t* field, const int print)
-{
-	if (field->bits == -1)
+	static void MSG_ReadField(msg_t * msg, int* to_f, const netField_t * field, const int print)
 	{
-		// a -1 in the bits field means it's a float that's always between -1 and 1
-		const int temp = MSG_ReadBits(msg, -16);
-		*reinterpret_cast<float*>(to_f) = static_cast<float>(temp) / 32767;
-	}
-	else if (field->bits == 0)
-	{
-		// float
-		if (MSG_ReadBits(msg, 1) == 0)
+		if (field->bits == -1)
 		{
-			*reinterpret_cast<float*>(to_f) = 0.0f;
+			// a -1 in the bits field means it's a float that's always between -1 and 1
+			const int temp = MSG_ReadBits(msg, -16);
+			*reinterpret_cast<float*>(to_f) = static_cast<float>(temp) / 32767;
+		}
+		else if (field->bits == 0)
+		{
+			// float
+			if (MSG_ReadBits(msg, 1) == 0)
+			{
+				*reinterpret_cast<float*>(to_f) = 0.0f;
 #else
 				MSG_WriteBits(msg, *toF, field->bits);
 			}
@@ -1657,7 +1655,7 @@ Can go from either a baseline or a previous packet_entity
 ==================
 */
 
-void MSG_ReadDeltaEntity(msg_t* msg, entityState_t* from, entityState_t* to,
+void MSG_ReadDeltaEntity(msg_t * msg, entityState_t * from, entityState_t * to,
 	const int number)
 {
 	int i = 0;
@@ -1746,124 +1744,124 @@ void MSG_ReadDeltaEntity(msg_t* msg, entityState_t* from, entityState_t* to,
 				{
 					*reinterpret_cast<float*>(toF) = 0.0f;
 #endif
-		}
-		else
-		{
-			if (MSG_ReadBits(msg, 1) == 0)
-			{
-				// integral float
-				int trunc = MSG_ReadBits(msg, FLOAT_INT_BITS);
-				// bias to allow equal parts positive and negative
-				trunc -= FLOAT_INT_BIAS;
-#ifdef SP_GAME
-				*reinterpret_cast<float*>(to_f) = trunc;
-#else
-						*reinterpret_cast<float*>(toF) = trunc;
-#endif
-				if (print)
-				{
-					Com_Printf("%s:%i ", field->name, trunc);
 				}
-			}
-			else
-			{
-				// full floating point value
-#ifdef SP_GAME
-				*to_f = MSG_ReadBits(msg, 32);
-				if (print)
+				else
 				{
-					Com_Printf("%s:%f ", field->name, *reinterpret_cast<float*>(to_f));
+					if (MSG_ReadBits(msg, 1) == 0)
+					{
+						// integral float
+						int trunc = MSG_ReadBits(msg, FLOAT_INT_BITS);
+						// bias to allow equal parts positive and negative
+						trunc -= FLOAT_INT_BIAS;
+#ifdef SP_GAME
+						* reinterpret_cast<float*>(to_f) = trunc;
 #else
-						*toF = MSG_ReadBits(msg, 32);
+						* reinterpret_cast<float*>(toF) = trunc;
+#endif
+						if (print)
+						{
+							Com_Printf("%s:%i ", field->name, trunc);
+						}
+					}
+					else
+					{
+						// full floating point value
+#ifdef SP_GAME
+						* to_f = MSG_ReadBits(msg, 32);
+						if (print)
+						{
+							Com_Printf("%s:%f ", field->name, *reinterpret_cast<float*>(to_f));
+#else
+						* toF = MSG_ReadBits(msg, 32);
 						if (print)
 						{
 							Com_Printf("%s:%f ", field->name, *reinterpret_cast<float*>(toF));
 #endif
+						}
+						}
+					}
 				}
-			}
-		}
-	}
-	else
-	{
-		if (MSG_ReadBits(msg, 1) == 0)
-		{
-#ifdef SP_GAME
-			*to_f = 0;
-		}
-		else
-		{
-			// integer
-			*to_f = MSG_ReadBits(msg, field->bits);
-			if (print)
+			else
 			{
-				Com_Printf("%s:%i ", field->name, *to_f);
-			}
-		}
-	}
-}
-
-/*
-==================
-MSG_WriteDeltaEntity
-
-GENTITYNUM_BITS 1 : remove this entity
-GENTITYNUM_BITS 0 1 SMALL_VECTOR_BITS <data>
-GENTITYNUM_BITS 0 0 LARGE_VECTOR_BITS >data>
-
-Writes part of a packetentities message, including the entity number.
-Can delta from either a baseline or a previous packet_entity
-If to is NULL, a remove entity update will be sent
-If force is not set, then nothing at all will be generated if the entity is
-identical, under the assumption that the in-order delta code will catch it.
-==================
-*/
-extern serverStatic_t svs;
-
-void MSG_WriteEntity(msg_t* msg, const entityState_s* to, const int remove_num)
-{
-	if (to == nullptr)
-	{
-		MSG_WriteBits(msg, remove_num, GENTITYNUM_BITS);
-		MSG_WriteBits(msg, 1, 1); //removed
-		return;
-	}
-	MSG_WriteBits(msg, to->number, GENTITYNUM_BITS);
-	MSG_WriteBits(msg, 0, 1); //not removed
-	assert((to - svs.snapshotEntities) >= 0 && (to - svs.snapshotEntities) < 512);
-	MSG_WriteLong(msg, to - svs.snapshotEntities);
-}
-
-void MSG_ReadEntity(msg_t* msg, entityState_t* to)
-{
-	// check for a remove
-	if (MSG_ReadBits(msg, 1) == 1)
-	{
-		memset(to, 0, sizeof(*to));
-		to->number = MAX_GENTITIES - 1;
-		return;
-	}
-
-	const int index = MSG_ReadLong(msg);
-	assert(index >= 0 && index < svs.numSnapshotEntities);
-	*to = svs.snapshotEntities[index];
-}
-
-/*
-==================
-MSG_ReadDeltaEntity
-
-The entity number has already been read from the message, which
-is how the from state is identified.
-
-If the delta removes the entity, entityState_t->number will be set to MAX_GENTITIES-1
-
-Can go from either a baseline or a previous packet_entity
-==================
-*/
-extern cvar_t* cl_shownet;
-#else
-					*toF = 0;
+				if (MSG_ReadBits(msg, 1) == 0)
+				{
+#ifdef SP_GAME
+					* to_f = 0;
 				}
+				else
+				{
+					// integer
+					*to_f = MSG_ReadBits(msg, field->bits);
+					if (print)
+					{
+						Com_Printf("%s:%i ", field->name, *to_f);
+					}
+				}
+			}
+			}
+
+		/*
+		==================
+		MSG_WriteDeltaEntity
+
+		GENTITYNUM_BITS 1 : remove this entity
+		GENTITYNUM_BITS 0 1 SMALL_VECTOR_BITS <data>
+		GENTITYNUM_BITS 0 0 LARGE_VECTOR_BITS >data>
+
+		Writes part of a packetentities message, including the entity number.
+		Can delta from either a baseline or a previous packet_entity
+		If to is NULL, a remove entity update will be sent
+		If force is not set, then nothing at all will be generated if the entity is
+		identical, under the assumption that the in-order delta code will catch it.
+		==================
+		*/
+		extern serverStatic_t svs;
+
+		void MSG_WriteEntity(msg_t * msg, const entityState_s * to, const int remove_num)
+		{
+			if (to == nullptr)
+			{
+				MSG_WriteBits(msg, remove_num, GENTITYNUM_BITS);
+				MSG_WriteBits(msg, 1, 1); //removed
+				return;
+			}
+			MSG_WriteBits(msg, to->number, GENTITYNUM_BITS);
+			MSG_WriteBits(msg, 0, 1); //not removed
+			assert((to - svs.snapshotEntities) >= 0 && (to - svs.snapshotEntities) < 512);
+			MSG_WriteLong(msg, to - svs.snapshotEntities);
+		}
+
+		void MSG_ReadEntity(msg_t * msg, entityState_t * to)
+		{
+			// check for a remove
+			if (MSG_ReadBits(msg, 1) == 1)
+			{
+				memset(to, 0, sizeof(*to));
+				to->number = MAX_GENTITIES - 1;
+				return;
+			}
+
+			const int index = MSG_ReadLong(msg);
+			assert(index >= 0 && index < svs.numSnapshotEntities);
+			*to = svs.snapshotEntities[index];
+		}
+
+		/*
+		==================
+		MSG_ReadDeltaEntity
+
+		The entity number has already been read from the message, which
+		is how the from state is identified.
+
+		If the delta removes the entity, entityState_t->number will be set to MAX_GENTITIES-1
+
+		Can go from either a baseline or a previous packet_entity
+		==================
+		*/
+		extern cvar_t* cl_shownet;
+#else
+					* toF = 0;
+		}
 				else
 				{
 					// integer
@@ -1873,9 +1871,9 @@ extern cvar_t* cl_shownet;
 						Com_Printf("%s:%i ", field->name, *toF);
 					}
 				}
-			}
-		}
 	}
+}
+		}
 	for (i = lc, field = &entityStateFields[lc]; i < numFields; i++, field++)
 	{
 		fromF = reinterpret_cast<int*>(reinterpret_cast<byte*>(from) + field->offset);
@@ -1897,7 +1895,7 @@ extern cvar_t* cl_shownet;
 		}
 		Com_Printf(" (%i bits)\n", endBit - startBit);
 	}
-}
+	}
 #endif
 
 /*
@@ -2086,7 +2084,6 @@ static const netField_t playerStateFields[] =
 	{ PSF(hyperSpaceAngles[2]), 0 },
 	// the vehicle this player rides (pilot) / the pilot number + 1 (vehicle), as in MP; cgame needs it
 	{ PSF(m_iVehicleNum), GENTITYNUM_BITS },
-
 };
 #else
 //rww - Remember to update ext_data/MP/psf_overrides.txt if you change any of this!
@@ -3178,7 +3175,7 @@ MSG_WriteDeltaPlayerstate
 =============
 */
 #ifdef SP_GAME
-void MSG_WriteDeltaPlayerstate(msg_t* msg, playerState_t* from, playerState_t* to)
+void MSG_WriteDeltaPlayerstate(msg_t * msg, playerState_t * from, playerState_t * to)
 {
 	int i = 0;
 	playerState_t dummy{};
@@ -3554,7 +3551,6 @@ void MSG_WriteDeltaPlayerstate(msg_t * msg, playerState_s * from, playerState_s 
 	{
 		MSG_WriteBits(msg, 0, 1); // no change
 	}
-
 }
 #endif
 
@@ -3564,7 +3560,7 @@ MSG_ReadDeltaPlayerstate
 ===================
 */
 #ifdef SP_GAME
-void MSG_ReadDeltaPlayerstate(msg_t* msg, playerState_t* from, playerState_t* to)
+void MSG_ReadDeltaPlayerstate(msg_t * msg, playerState_t * from, playerState_t * to)
 {
 	int i = 0;
 	int bits = 0;
@@ -3735,19 +3731,19 @@ void MSG_ReadDeltaPlayerstate(msg_t * msg, playerState_t * from, playerState_t *
 		int bits = 0;
 #endif
 
-	// read the arrays
+		// read the arrays
 
-	// parse stats
-	if (MSG_ReadBits(msg, 1))
-	{
-		LOG("PS_STATS");
-#ifdef SP_GAME
-		bits = MSG_ReadShort(msg);
-		for (i = 0; i < MAX_STATS; i++)
+		// parse stats
+		if (MSG_ReadBits(msg, 1))
 		{
-			if (bits & (1 << i))
+			LOG("PS_STATS");
+#ifdef SP_GAME
+			bits = MSG_ReadShort(msg);
+			for (i = 0; i < MAX_STATS; i++)
 			{
-				to->stats[i] = MSG_ReadBits(msg, 32);
+				if (bits & (1 << i))
+				{
+					to->stats[i] = MSG_ReadBits(msg, 32);
 #else
 			bits = MSG_ReadBits(msg, MAX_STATS);
 			for (i = 0; i < MAX_STATS; i++)
@@ -3764,21 +3760,21 @@ void MSG_ReadDeltaPlayerstate(msg_t * msg, playerState_t * from, playerState_t *
 						to->stats[i] = MSG_ReadShort(msg);
 					}
 #endif
+				}
 			}
-		}
-	}
+				}
 
-	// parse persistant stats
-	if (MSG_ReadBits(msg, 1))
-	{
-		LOG("PS_PERSISTANT");
-#ifdef SP_GAME
-		bits = MSG_ReadShort(msg);
-		for (i = 0; i < MAX_PERSISTANT; i++)
+		// parse persistant stats
+		if (MSG_ReadBits(msg, 1))
 		{
-			if (bits & (1 << i))
+			LOG("PS_PERSISTANT");
+#ifdef SP_GAME
+			bits = MSG_ReadShort(msg);
+			for (i = 0; i < MAX_PERSISTANT; i++)
 			{
-				to->persistant[i] = MSG_ReadSShort(msg);
+				if (bits & (1 << i))
+				{
+					to->persistant[i] = MSG_ReadSShort(msg);
 #else
 			bits = MSG_ReadBits(msg, MAX_PERSISTANT);
 			for (i = 0; i < MAX_PERSISTANT; i++)
@@ -3787,37 +3783,37 @@ void MSG_ReadDeltaPlayerstate(msg_t * msg, playerState_t * from, playerState_t *
 				{
 					to->persistant[i] = MSG_ReadShort(msg);
 #endif
+				}
 			}
-		}
-	}
+				}
 
-	// parse ammo
-	if (MSG_ReadBits(msg, 1))
-	{
-		LOG("PS_AMMO");
-#ifdef SP_GAME
-		bits = MSG_ReadShort(msg);
-		for (i = 0; i < MAX_AMMO; i++)
-		{
-			if (bits & (1 << i))
-			{
-				to->ammo[i] = MSG_ReadSShort(msg);
-			}
-		}
-	}
-
-	for (int j = 0; j < MAX_WEAPONBITS; j++)
-	{
+		// parse ammo
 		if (MSG_ReadBits(msg, 1))
 		{
-			LOG("PS_WEAPONS");
-			bits = MSG_ReadLong(msg);
-			for (i = j * 32; i < MAX_WEAPONS; i++)
+			LOG("PS_AMMO");
+#ifdef SP_GAME
+			bits = MSG_ReadShort(msg);
+			for (i = 0; i < MAX_AMMO; i++)
 			{
-				if (bits & (1 << (i - j * 32)))
+				if (bits & (1 << i))
 				{
-					to->weapons[i] = MSG_ReadSShort(msg);
+					to->ammo[i] = MSG_ReadSShort(msg);
 				}
+			}
+		}
+
+		for (int j = 0; j < MAX_WEAPONBITS; j++)
+		{
+			if (MSG_ReadBits(msg, 1))
+			{
+				LOG("PS_WEAPONS");
+				bits = MSG_ReadLong(msg);
+				for (i = j * 32; i < MAX_WEAPONS; i++)
+				{
+					if (bits & (1 << (i - j * 32)))
+					{
+						to->weapons[i] = MSG_ReadSShort(msg);
+					}
 #else
 			bits = MSG_ReadBits(msg, MAX_AMMO_TRANSMIT);
 			for (i = 0; i < MAX_AMMO_TRANSMIT; i++)
@@ -3826,20 +3822,20 @@ void MSG_ReadDeltaPlayerstate(msg_t * msg, playerState_t * from, playerState_t *
 				{
 					to->ammo[i] = MSG_ReadShort(msg);
 #endif
+				}
 			}
-		}
-	}
+				}
 
-	// parse powerups
-	if (MSG_ReadBits(msg, 1))
-	{
-		LOG("PS_POWERUPS");
-#ifdef SP_GAME
-		bits = MSG_ReadShort(msg);
-		for (i = 0; i < MAX_POWERUPS; i++)
+		// parse powerups
+		if (MSG_ReadBits(msg, 1))
 		{
-			if (bits & (1 << i))
+			LOG("PS_POWERUPS");
+#ifdef SP_GAME
+			bits = MSG_ReadShort(msg);
+			for (i = 0; i < MAX_POWERUPS; i++)
 			{
+				if (bits & (1 << i))
+				{
 #else
 			bits = MSG_ReadBits(msg, MAX_POWERUPS);
 			for (i = 0; i < MAX_POWERUPS; i++)
@@ -3847,654 +3843,651 @@ void MSG_ReadDeltaPlayerstate(msg_t * msg, playerState_t * from, playerState_t *
 				if (bits & 1 << i)
 				{
 #endif
-				to->powerups[i] = MSG_ReadLong(msg);
-			}
+					to->powerups[i] = MSG_ReadLong(msg);
+				}
 #ifdef SP_GAME
-		}
-	}
+			}
+				}
 
-	// parse inventory
-	if (MSG_ReadBits(msg, 1))
-	{
-		LOG("PS_INVENTORY");
-		bits = MSG_ReadShort(msg);
-		for (i = 0; i < MAX_INVENTORY; i++)
+		// parse inventory
+		if (MSG_ReadBits(msg, 1))
 		{
-			if (bits & (1 << i))
+			LOG("PS_INVENTORY");
+			bits = MSG_ReadShort(msg);
+			for (i = 0; i < MAX_INVENTORY; i++)
 			{
-				to->inventory[i] = MSG_ReadShort(msg);
+				if (bits & (1 << i))
+				{
+					to->inventory[i] = MSG_ReadShort(msg);
 #endif
+				}
 			}
 		}
-	}
 
-	if (print)
-	{
-		int endBit = 0;
-		if (msg->bit == 0)
+		if (print)
 		{
-			endBit = msg->readcount * 8 - GENTITYNUM_BITS;
+			int endBit = 0;
+			if (msg->bit == 0)
+			{
+				endBit = msg->readcount * 8 - GENTITYNUM_BITS;
+			}
+			else
+			{
+				endBit = (msg->readcount - 1) * 8 + msg->bit - GENTITYNUM_BITS;
+			}
+			Com_Printf(" (%i bits)\n", endBit - start_bit);
 		}
-		else
-		{
-			endBit = (msg->readcount - 1) * 8 + msg->bit - GENTITYNUM_BITS;
-		}
-		Com_Printf(" (%i bits)\n", endBit - start_bit);
-	}
 
 #ifndef SP_GAME
 #endif
-
-}
+			}
 
 #ifndef SP_GAME
-/*
-// New data gathered to tune Q3 to JK2MP. Takes longer to crunch and gain was minimal.
-int msg_hData[256] =
-{
-	3163878,		// 0
-	473992,			// 1
-	564019,			// 2
-	136497,			// 3
-	129559,			// 4
-	283019,			// 5
-	75812,			// 6
-	179836,			// 7
-	85958,			// 8
-	168542,			// 9
-	78898,			// 10
-	82007,			// 11
-	48613,			// 12
-	138741,			// 13
-	35482,			// 14
-	47433,			// 15
-	65214,			// 16
-	51636,			// 17
-	63741,			// 18
-	52823,			// 19
-	42464,			// 20
-	44495,			// 21
-	45347,			// 22
-	40260,			// 23
-	59168,			// 24
-	44990,			// 25
-	52957,			// 26
-	42700,			// 27
-	42414,			// 28
-	36451,			// 29
-	45653,			// 30
-	44667,			// 31
-	125336,			// 32
-	38435,			// 33
-	53658,			// 34
-	42621,			// 35
-	40932,			// 36
-	33409,			// 37
-	35470,			// 38
-	40769,			// 39
-	33813,			// 40
-	32480,			// 41
-	33664,			// 42
-	32303,			// 43
-	32394,			// 44
-	34822,			// 45
-	37724,			// 46
-	48016,			// 47
-	94212,			// 48
-	53774,			// 49
-	54522,			// 50
-	44044,			// 51
-	42800,			// 52
-	47597,			// 53
-	29742,			// 54
-	30237,			// 55
-	34291,			// 56
-	106496,			// 57
-	20963,			// 58
-	19342,			// 59
-	20603,			// 60
-	19568,			// 61
-	23013,			// 62
-	23939,			// 63
-	44995,			// 64
-	37128,			// 65
-	44264,			// 66
-	46636,			// 67
-	56400,			// 68
-	32746,			// 69
-	23458,			// 70
-	29702,			// 71
-	25305,			// 72
-	20159,			// 73
-	19645,			// 74
-	20593,			// 75
-	21729,			// 76
-	19362,			// 77
-	24760,			// 78
-	22788,			// 79
-	25085,			// 80
-	21074,			// 81
-	97271,			// 82
-	22048,			// 83
-	24131,			// 84
-	19287,			// 85
-	20296,			// 86
-	20131,			// 87
-	86477,			// 88
-	25352,			// 89
-	20872,			// 90
-	21382,			// 91
-	38744,			// 92
-	137256,			// 93
-	26025,			// 94
-	22243,			// 95
-	23974,			// 96
-	43305,			// 97
-	28191,			// 98
-	34638,			// 99
-	37613,			// 100
-	46003,			// 101
-	31415,			// 102
-	25746,			// 103
-	28338,			// 104
-	34689,			// 105
-	24948,			// 106
-	27110,			// 107
-	39950,			// 108
-	32793,			// 109
-	42639,			// 110
-	47883,			// 111
-	37439,			// 112
-	23875,			// 113
-	36092,			// 114
-	46471,			// 115
-	37392,			// 116
-	33063,			// 117
-	29604,			// 118
-	42140,			// 119
-	61745,			// 120
-	45618,			// 121
-	51779,			// 122
-	49684,			// 123
-	57644,			// 124
-	65021,			// 125
-	67318,			// 126
-	88197,			// 127
-	258378,			// 128
-	76806,			// 129
-	72430,			// 130
-	64936,			// 131
-	62196,			// 132
-	56461,			// 133
-	166474,			// 134
-	70036,			// 135
-	40735,			// 136
-	29598,			// 137
-	26966,			// 138
-	26093,			// 139
-	25853,			// 140
-	26065,			// 141
-	26176,			// 142
-	26777,			// 143
-	26684,			// 144
-	23880,			// 145
-	22932,			// 146
-	24566,			// 147
-	24305,			// 148
-	26399,			// 149
-	23487,			// 150
-	24485,			// 151
-	25956,			// 152
-	26065,			// 153
-	26151,			// 154
-	23111,			// 155
-	23900,			// 156
-	22128,			// 157
-	24096,			// 158
-	20863,			// 159
-	24298,			// 160
-	22572,			// 161
-	22364,			// 162
-	20813,			// 163
-	21414,			// 164
-	21570,			// 165
-	20799,			// 166
-	20971,			// 167
-	22485,			// 168
-	20397,			// 169
-	88096,			// 170
-	17802,			// 171
-	20091,			// 172
-	84250,			// 173
-	21953,			// 174
-	21406,			// 175
-	23401,			// 176
-	19546,			// 177
-	19180,			// 178
-	18843,			// 179
-	20673,			// 180
-	19918,			// 181
-	20640,			// 182
-	20326,			// 183
-	21174,			// 184
-	21736,			// 185
-	22511,			// 186
-	20290,			// 187
-	23303,			// 188
-	19800,			// 189
-	25465,			// 190
-	22801,			// 191
-	28831,			// 192
-	26663,			// 193
-	36485,			// 194
-	45768,			// 195
-	49795,			// 196
-	36026,			// 197
-	24119,			// 198
-	18543,			// 199
-	19261,			// 200
-	17137,			// 201
-	19435,			// 202
-	23672,			// 203
-	22988,			// 204
-	18107,			// 205
-	18734,			// 206
-	19847,			// 207
-	101897,			// 208
-	18405,			// 209
-	21260,			// 210
-	17818,			// 211
-	18971,			// 212
-	19317,			// 213
-	19112,			// 214
-	19395,			// 215
-	20688,			// 216
-	18438,			// 217
-	18945,			// 218
-	29309,			// 219
-	19666,			// 220
-	18735,			// 221
-	87691,			// 222
-	18478,			// 223
-	22634,			// 224
-	20984,			// 225
-	20079,			// 226
-	18624,			// 227
-	20045,			// 228
-	18369,			// 229
-	19014,			// 230
-	83179,			// 231
-	20899,			// 232
-	17854,			// 233
-	19332,			// 234
-	17875,			// 235
-	28647,			// 236
-	17465,			// 237
-	20277,			// 238
-	18994,			// 239
-	22192,			// 240
-	17443,			// 241
-	20243,			// 242
-	28174,			// 243
-	134871,			// 244
-	17753,			// 245
-	18924,			// 246
-	18281,			// 247
-	18937,			// 248
-	17419,			// 249
-	20679,			// 250
-	17865,			// 251
-	17984,			// 252
-	58615,			// 253
-	35506,			// 254
-	123499,			// 255
-};
-*/
+	/*
+	// New data gathered to tune Q3 to JK2MP. Takes longer to crunch and gain was minimal.
+	int msg_hData[256] =
+	{
+		3163878,		// 0
+		473992,			// 1
+		564019,			// 2
+		136497,			// 3
+		129559,			// 4
+		283019,			// 5
+		75812,			// 6
+		179836,			// 7
+		85958,			// 8
+		168542,			// 9
+		78898,			// 10
+		82007,			// 11
+		48613,			// 12
+		138741,			// 13
+		35482,			// 14
+		47433,			// 15
+		65214,			// 16
+		51636,			// 17
+		63741,			// 18
+		52823,			// 19
+		42464,			// 20
+		44495,			// 21
+		45347,			// 22
+		40260,			// 23
+		59168,			// 24
+		44990,			// 25
+		52957,			// 26
+		42700,			// 27
+		42414,			// 28
+		36451,			// 29
+		45653,			// 30
+		44667,			// 31
+		125336,			// 32
+		38435,			// 33
+		53658,			// 34
+		42621,			// 35
+		40932,			// 36
+		33409,			// 37
+		35470,			// 38
+		40769,			// 39
+		33813,			// 40
+		32480,			// 41
+		33664,			// 42
+		32303,			// 43
+		32394,			// 44
+		34822,			// 45
+		37724,			// 46
+		48016,			// 47
+		94212,			// 48
+		53774,			// 49
+		54522,			// 50
+		44044,			// 51
+		42800,			// 52
+		47597,			// 53
+		29742,			// 54
+		30237,			// 55
+		34291,			// 56
+		106496,			// 57
+		20963,			// 58
+		19342,			// 59
+		20603,			// 60
+		19568,			// 61
+		23013,			// 62
+		23939,			// 63
+		44995,			// 64
+		37128,			// 65
+		44264,			// 66
+		46636,			// 67
+		56400,			// 68
+		32746,			// 69
+		23458,			// 70
+		29702,			// 71
+		25305,			// 72
+		20159,			// 73
+		19645,			// 74
+		20593,			// 75
+		21729,			// 76
+		19362,			// 77
+		24760,			// 78
+		22788,			// 79
+		25085,			// 80
+		21074,			// 81
+		97271,			// 82
+		22048,			// 83
+		24131,			// 84
+		19287,			// 85
+		20296,			// 86
+		20131,			// 87
+		86477,			// 88
+		25352,			// 89
+		20872,			// 90
+		21382,			// 91
+		38744,			// 92
+		137256,			// 93
+		26025,			// 94
+		22243,			// 95
+		23974,			// 96
+		43305,			// 97
+		28191,			// 98
+		34638,			// 99
+		37613,			// 100
+		46003,			// 101
+		31415,			// 102
+		25746,			// 103
+		28338,			// 104
+		34689,			// 105
+		24948,			// 106
+		27110,			// 107
+		39950,			// 108
+		32793,			// 109
+		42639,			// 110
+		47883,			// 111
+		37439,			// 112
+		23875,			// 113
+		36092,			// 114
+		46471,			// 115
+		37392,			// 116
+		33063,			// 117
+		29604,			// 118
+		42140,			// 119
+		61745,			// 120
+		45618,			// 121
+		51779,			// 122
+		49684,			// 123
+		57644,			// 124
+		65021,			// 125
+		67318,			// 126
+		88197,			// 127
+		258378,			// 128
+		76806,			// 129
+		72430,			// 130
+		64936,			// 131
+		62196,			// 132
+		56461,			// 133
+		166474,			// 134
+		70036,			// 135
+		40735,			// 136
+		29598,			// 137
+		26966,			// 138
+		26093,			// 139
+		25853,			// 140
+		26065,			// 141
+		26176,			// 142
+		26777,			// 143
+		26684,			// 144
+		23880,			// 145
+		22932,			// 146
+		24566,			// 147
+		24305,			// 148
+		26399,			// 149
+		23487,			// 150
+		24485,			// 151
+		25956,			// 152
+		26065,			// 153
+		26151,			// 154
+		23111,			// 155
+		23900,			// 156
+		22128,			// 157
+		24096,			// 158
+		20863,			// 159
+		24298,			// 160
+		22572,			// 161
+		22364,			// 162
+		20813,			// 163
+		21414,			// 164
+		21570,			// 165
+		20799,			// 166
+		20971,			// 167
+		22485,			// 168
+		20397,			// 169
+		88096,			// 170
+		17802,			// 171
+		20091,			// 172
+		84250,			// 173
+		21953,			// 174
+		21406,			// 175
+		23401,			// 176
+		19546,			// 177
+		19180,			// 178
+		18843,			// 179
+		20673,			// 180
+		19918,			// 181
+		20640,			// 182
+		20326,			// 183
+		21174,			// 184
+		21736,			// 185
+		22511,			// 186
+		20290,			// 187
+		23303,			// 188
+		19800,			// 189
+		25465,			// 190
+		22801,			// 191
+		28831,			// 192
+		26663,			// 193
+		36485,			// 194
+		45768,			// 195
+		49795,			// 196
+		36026,			// 197
+		24119,			// 198
+		18543,			// 199
+		19261,			// 200
+		17137,			// 201
+		19435,			// 202
+		23672,			// 203
+		22988,			// 204
+		18107,			// 205
+		18734,			// 206
+		19847,			// 207
+		101897,			// 208
+		18405,			// 209
+		21260,			// 210
+		17818,			// 211
+		18971,			// 212
+		19317,			// 213
+		19112,			// 214
+		19395,			// 215
+		20688,			// 216
+		18438,			// 217
+		18945,			// 218
+		29309,			// 219
+		19666,			// 220
+		18735,			// 221
+		87691,			// 222
+		18478,			// 223
+		22634,			// 224
+		20984,			// 225
+		20079,			// 226
+		18624,			// 227
+		20045,			// 228
+		18369,			// 229
+		19014,			// 230
+		83179,			// 231
+		20899,			// 232
+		17854,			// 233
+		19332,			// 234
+		17875,			// 235
+		28647,			// 236
+		17465,			// 237
+		20277,			// 238
+		18994,			// 239
+		22192,			// 240
+		17443,			// 241
+		20243,			// 242
+		28174,			// 243
+		134871,			// 244
+		17753,			// 245
+		18924,			// 246
+		18281,			// 247
+		18937,			// 248
+		17419,			// 249
+		20679,			// 250
+		17865,			// 251
+		17984,			// 252
+		58615,			// 253
+		35506,			// 254
+		123499,			// 255
+	};
+	*/
 
-// Q3 TA freq. table.
-int msg_hData[256] = {
-	250315, // 0
-	41193, // 1
-	6292, // 2
-	7106, // 3
-	3730, // 4
-	3750, // 5
-	6110, // 6
-	23283, // 7
-	33317, // 8
-	6950, // 9
-	7838, // 10
-	9714, // 11
-	9257, // 12
-	17259, // 13
-	3949, // 14
-	1778, // 15
-	8288, // 16
-	1604, // 17
-	1590, // 18
-	1663, // 19
-	1100, // 20
-	1213, // 21
-	1238, // 22
-	1134, // 23
-	1749, // 24
-	1059, // 25
-	1246, // 26
-	1149, // 27
-	1273, // 28
-	4486, // 29
-	2805, // 30
-	3472, // 31
-	21819, // 32
-	1159, // 33
-	1670, // 34
-	1066, // 35
-	1043, // 36
-	1012, // 37
-	1053, // 38
-	1070, // 39
-	1726, // 40
-	888, // 41
-	1180, // 42
-	850, // 43
-	960, // 44
-	780, // 45
-	1752, // 46
-	3296, // 47
-	10630, // 48
-	4514, // 49
-	5881, // 50
-	2685, // 51
-	4650, // 52
-	3837, // 53
-	2093, // 54
-	1867, // 55
-	2584, // 56
-	1949, // 57
-	1972, // 58
-	940, // 59
-	1134, // 60
-	1788, // 61
-	1670, // 62
-	1206, // 63
-	5719, // 64
-	6128, // 65
-	7222, // 66
-	6654, // 67
-	3710, // 68
-	3795, // 69
-	1492, // 70
-	1524, // 71
-	2215, // 72
-	1140, // 73
-	1355, // 74
-	971, // 75
-	2180, // 76
-	1248, // 77
-	1328, // 78
-	1195, // 79
-	1770, // 80
-	1078, // 81
-	1264, // 82
-	1266, // 83
-	1168, // 84
-	965, // 85
-	1155, // 86
-	1186, // 87
-	1347, // 88
-	1228, // 89
-	1529, // 90
-	1600, // 91
-	2617, // 92
-	2048, // 93
-	2546, // 94
-	3275, // 95
-	2410, // 96
-	3585, // 97
-	2504, // 98
-	2800, // 99
-	2675, // 100
-	6146, // 101
-	3663, // 102
-	2840, // 103
-	14253, // 104
-	3164, // 105
-	2221, // 106
-	1687, // 107
-	3208, // 108
-	2739, // 109
-	3512, // 110
-	4796, // 111
-	4091, // 112
-	3515, // 113
-	5288, // 114
-	4016, // 115
-	7937, // 116
-	6031, // 117
-	5360, // 118
-	3924, // 119
-	4892, // 120
-	3743, // 121
-	4566, // 122
-	4807, // 123
-	5852, // 124
-	6400, // 125
-	6225, // 126
-	8291, // 127
-	23243, // 128
-	7838, // 129
-	7073, // 130
-	8935, // 131
-	5437, // 132
-	4483, // 133
-	3641, // 134
-	5256, // 135
-	5312, // 136
-	5328, // 137
-	5370, // 138
-	3492, // 139
-	2458, // 140
-	1694, // 141
-	1821, // 142
-	2121, // 143
-	1916, // 144
-	1149, // 145
-	1516, // 146
-	1367, // 147
-	1236, // 148
-	1029, // 149
-	1258, // 150
-	1104, // 151
-	1245, // 152
-	1006, // 153
-	1149, // 154
-	1025, // 155
-	1241, // 156
-	952, // 157
-	1287, // 158
-	997, // 159
-	1713, // 160
-	1009, // 161
-	1187, // 162
-	879, // 163
-	1099, // 164
-	929, // 165
-	1078, // 166
-	951, // 167
-	1656, // 168
-	930, // 169
-	1153, // 170
-	1030, // 171
-	1262, // 172
-	1062, // 173
-	1214, // 174
-	1060, // 175
-	1621, // 176
-	930, // 177
-	1106, // 178
-	912, // 179
-	1034, // 180
-	892, // 181
-	1158, // 182
-	990, // 183
-	1175, // 184
-	850, // 185
-	1121, // 186
-	903, // 187
-	1087, // 188
-	920, // 189
-	1144, // 190
-	1056, // 191
-	3462, // 192
-	2240, // 193
-	4397, // 194
-	12136, // 195
-	7758, // 196
-	1345, // 197
-	1307, // 198
-	3278, // 199
-	1950, // 200
-	886, // 201
-	1023, // 202
-	1112, // 203
-	1077, // 204
-	1042, // 205
-	1061, // 206
-	1071, // 207
-	1484, // 208
-	1001, // 209
-	1096, // 210
-	915, // 211
-	1052, // 212
-	995, // 213
-	1070, // 214
-	876, // 215
-	1111, // 216
-	851, // 217
-	1059, // 218
-	805, // 219
-	1112, // 220
-	923, // 221
-	1103, // 222
-	817, // 223
-	1899, // 224
-	1872, // 225
-	976, // 226
-	841, // 227
-	1127, // 228
-	956, // 229
-	1159, // 230
-	950, // 231
-	7791, // 232
-	954, // 233
-	1289, // 234
-	933, // 235
-	1127, // 236
-	3207, // 237
-	1020, // 238
-	927, // 239
-	1355, // 240
-	768, // 241
-	1040, // 242
-	745, // 243
-	952, // 244
-	805, // 245
-	1073, // 246
-	740, // 247
-	1013, // 248
-	805, // 249
-	1008, // 250
-	796, // 251
-	996, // 252
-	1057, // 253
-	11457, // 254
-	13504, // 255
-};
+	// Q3 TA freq. table.
+	int msg_hData[256] = {
+		250315, // 0
+		41193, // 1
+		6292, // 2
+		7106, // 3
+		3730, // 4
+		3750, // 5
+		6110, // 6
+		23283, // 7
+		33317, // 8
+		6950, // 9
+		7838, // 10
+		9714, // 11
+		9257, // 12
+		17259, // 13
+		3949, // 14
+		1778, // 15
+		8288, // 16
+		1604, // 17
+		1590, // 18
+		1663, // 19
+		1100, // 20
+		1213, // 21
+		1238, // 22
+		1134, // 23
+		1749, // 24
+		1059, // 25
+		1246, // 26
+		1149, // 27
+		1273, // 28
+		4486, // 29
+		2805, // 30
+		3472, // 31
+		21819, // 32
+		1159, // 33
+		1670, // 34
+		1066, // 35
+		1043, // 36
+		1012, // 37
+		1053, // 38
+		1070, // 39
+		1726, // 40
+		888, // 41
+		1180, // 42
+		850, // 43
+		960, // 44
+		780, // 45
+		1752, // 46
+		3296, // 47
+		10630, // 48
+		4514, // 49
+		5881, // 50
+		2685, // 51
+		4650, // 52
+		3837, // 53
+		2093, // 54
+		1867, // 55
+		2584, // 56
+		1949, // 57
+		1972, // 58
+		940, // 59
+		1134, // 60
+		1788, // 61
+		1670, // 62
+		1206, // 63
+		5719, // 64
+		6128, // 65
+		7222, // 66
+		6654, // 67
+		3710, // 68
+		3795, // 69
+		1492, // 70
+		1524, // 71
+		2215, // 72
+		1140, // 73
+		1355, // 74
+		971, // 75
+		2180, // 76
+		1248, // 77
+		1328, // 78
+		1195, // 79
+		1770, // 80
+		1078, // 81
+		1264, // 82
+		1266, // 83
+		1168, // 84
+		965, // 85
+		1155, // 86
+		1186, // 87
+		1347, // 88
+		1228, // 89
+		1529, // 90
+		1600, // 91
+		2617, // 92
+		2048, // 93
+		2546, // 94
+		3275, // 95
+		2410, // 96
+		3585, // 97
+		2504, // 98
+		2800, // 99
+		2675, // 100
+		6146, // 101
+		3663, // 102
+		2840, // 103
+		14253, // 104
+		3164, // 105
+		2221, // 106
+		1687, // 107
+		3208, // 108
+		2739, // 109
+		3512, // 110
+		4796, // 111
+		4091, // 112
+		3515, // 113
+		5288, // 114
+		4016, // 115
+		7937, // 116
+		6031, // 117
+		5360, // 118
+		3924, // 119
+		4892, // 120
+		3743, // 121
+		4566, // 122
+		4807, // 123
+		5852, // 124
+		6400, // 125
+		6225, // 126
+		8291, // 127
+		23243, // 128
+		7838, // 129
+		7073, // 130
+		8935, // 131
+		5437, // 132
+		4483, // 133
+		3641, // 134
+		5256, // 135
+		5312, // 136
+		5328, // 137
+		5370, // 138
+		3492, // 139
+		2458, // 140
+		1694, // 141
+		1821, // 142
+		2121, // 143
+		1916, // 144
+		1149, // 145
+		1516, // 146
+		1367, // 147
+		1236, // 148
+		1029, // 149
+		1258, // 150
+		1104, // 151
+		1245, // 152
+		1006, // 153
+		1149, // 154
+		1025, // 155
+		1241, // 156
+		952, // 157
+		1287, // 158
+		997, // 159
+		1713, // 160
+		1009, // 161
+		1187, // 162
+		879, // 163
+		1099, // 164
+		929, // 165
+		1078, // 166
+		951, // 167
+		1656, // 168
+		930, // 169
+		1153, // 170
+		1030, // 171
+		1262, // 172
+		1062, // 173
+		1214, // 174
+		1060, // 175
+		1621, // 176
+		930, // 177
+		1106, // 178
+		912, // 179
+		1034, // 180
+		892, // 181
+		1158, // 182
+		990, // 183
+		1175, // 184
+		850, // 185
+		1121, // 186
+		903, // 187
+		1087, // 188
+		920, // 189
+		1144, // 190
+		1056, // 191
+		3462, // 192
+		2240, // 193
+		4397, // 194
+		12136, // 195
+		7758, // 196
+		1345, // 197
+		1307, // 198
+		3278, // 199
+		1950, // 200
+		886, // 201
+		1023, // 202
+		1112, // 203
+		1077, // 204
+		1042, // 205
+		1061, // 206
+		1071, // 207
+		1484, // 208
+		1001, // 209
+		1096, // 210
+		915, // 211
+		1052, // 212
+		995, // 213
+		1070, // 214
+		876, // 215
+		1111, // 216
+		851, // 217
+		1059, // 218
+		805, // 219
+		1112, // 220
+		923, // 221
+		1103, // 222
+		817, // 223
+		1899, // 224
+		1872, // 225
+		976, // 226
+		841, // 227
+		1127, // 228
+		956, // 229
+		1159, // 230
+		950, // 231
+		7791, // 232
+		954, // 233
+		1289, // 234
+		933, // 235
+		1127, // 236
+		3207, // 237
+		1020, // 238
+		927, // 239
+		1355, // 240
+		768, // 241
+		1040, // 242
+		745, // 243
+		952, // 244
+		805, // 245
+		1073, // 246
+		740, // 247
+		1013, // 248
+		805, // 249
+		1008, // 250
+		796, // 251
+		996, // 252
+		1057, // 253
+		11457, // 254
+		13504, // 255
+	};
 
 #ifndef _USINGNEWHUFFTABLE_
-void MSG_initHuffman()
-{
-
-	msgInit = qtrue;
-	Huff_Init(&msgHuff);
-	for (int i = 0; i < 256; i++)
+	void MSG_initHuffman()
 	{
-		for (int j = 0; j < msg_hData[i]; j++)
+		msgInit = qtrue;
+		Huff_Init(&msgHuff);
+		for (int i = 0; i < 256; i++)
 		{
-			Huff_addRef(&msgHuff.compressor, static_cast<byte>(i)); // Do update
-			Huff_addRef(&msgHuff.decompressor, static_cast<byte>(i)); // Do update
+			for (int j = 0; j < msg_hData[i]; j++)
+			{
+				Huff_addRef(&msgHuff.compressor, static_cast<byte>(i)); // Do update
+				Huff_addRef(&msgHuff.decompressor, static_cast<byte>(i)); // Do update
+			}
 		}
 	}
-}
 #else
-void MSG_initHuffman() {
-	byte* data;
-	int		size, i, ch;
-	int		array[256];
+	void MSG_initHuffman() {
+		byte* data;
+		int		size, i, ch;
+		int		array[256];
 
-	msgInit = qtrue;
+		msgInit = qtrue;
 
-	Huff_Init(&msgHuff);
-	// load it in
-	size = FS_ReadFile("netchan\\netchan.bin", (void**)&data);
+		Huff_Init(&msgHuff);
+		// load it in
+		size = FS_ReadFile("netchan\\netchan.bin", (void**)&data);
 
-	for (i = 0; i < 256; i++) {
-		array[i] = 0;
-	}
-	for (i = 0; i < size; i++) {
-		ch = data[i];
-		Huff_addRef(&msgHuff.compressor, ch);			// Do update
-		Huff_addRef(&msgHuff.decompressor, ch);			// Do update
-		array[ch]++;
-	}
-	Com_Printf("msg_hData {\n");
-	for (i = 0; i < 256; i++) {
-		if (array[i] == 0) {
-			Huff_addRef(&msgHuff.compressor, i);			// Do update
-			Huff_addRef(&msgHuff.decompressor, i);			// Do update
+		for (i = 0; i < 256; i++) {
+			array[i] = 0;
 		}
-		Com_Printf("%d,			// %d\n", array[i], i);
+		for (i = 0; i < size; i++) {
+			ch = data[i];
+			Huff_addRef(&msgHuff.compressor, ch);			// Do update
+			Huff_addRef(&msgHuff.decompressor, ch);			// Do update
+			array[ch]++;
+		}
+		Com_Printf("msg_hData {\n");
+		for (i = 0; i < 256; i++) {
+			if (array[i] == 0) {
+				Huff_addRef(&msgHuff.compressor, i);			// Do update
+				Huff_addRef(&msgHuff.decompressor, i);			// Do update
+			}
+			Com_Printf("%d,			// %d\n", array[i], i);
+		}
+		Com_Printf("};\n");
+		FS_FreeFile(data);
+		Cbuf_AddText("condump dump.txt\n");
 	}
-	Com_Printf("};\n");
-	FS_FreeFile(data);
-	Cbuf_AddText("condump dump.txt\n");
-}
 #endif //._USINGNEWHUFFTABLE_
 
-void MSG_shutdownHuffman()
-{
-}
+	void MSG_shutdownHuffman()
+	{}
 
-/*
-=================
-MSG_ReportChangeVectors_f
+	/*
+	=================
+	MSG_ReportChangeVectors_f
 
-Prints out a table from the current statistics for copying to code
-=================
-*/
+	Prints out a table from the current statistics for copying to code
+	=================
+	*/
 #ifndef FINAL_BUILD
-void MSG_ReportChangeVectors_f(void) {
-	int			numFields, i;
-	netField_t* field;
+	void MSG_ReportChangeVectors_f(void) {
+		int			numFields, i;
+		netField_t* field;
 
-	numFields = (int)ARRAY_LEN(entityStateFields);
+		numFields = (int)ARRAY_LEN(entityStateFields);
 
-	Com_Printf("Entity State Fields:\n");
-	for (i = 0, field = entityStateFields; i < numFields; i++, field++)
-	{
-		Com_Printf("%s\t\t%d\n", field->name, field->mCount);
-		field->mCount = 0;
+		Com_Printf("Entity State Fields:\n");
+		for (i = 0, field = entityStateFields; i < numFields; i++, field++)
+		{
+			Com_Printf("%s\t\t%d\n", field->name, field->mCount);
+			field->mCount = 0;
+		}
+
+		Com_Printf("\nPlayer State Fields:\n");
+		numFields = (int)ARRAY_LEN(playerStateFields);
+		for (i = 0, field = playerStateFields; i < numFields; i++, field++)
+		{
+			Com_Printf("%s\t\t%d\n", field->name, field->mCount);
+			field->mCount = 0;
+		}
 	}
-
-	Com_Printf("\nPlayer State Fields:\n");
-	numFields = (int)ARRAY_LEN(playerStateFields);
-	for (i = 0, field = playerStateFields; i < numFields; i++, field++)
-	{
-		Com_Printf("%s\t\t%d\n", field->name, field->mCount);
-		field->mCount = 0;
-	}
-}
 #endif	// FINAL_BUILD
 #endif
 
-//===========================================================================
+	//===========================================================================

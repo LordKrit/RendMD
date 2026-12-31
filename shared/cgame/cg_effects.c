@@ -399,8 +399,8 @@ void CG_MiscModelExplosion(vec3_t mins, vec3_t maxs, const int size, const mater
 			trap->FX_PlayEffectID(e_id1, org, dir, -1, -1, qfalse);
 #endif
 		}
+		}
 	}
-}
 
 /*
 -------------------------
@@ -455,10 +455,10 @@ void CG_Chunks(const int owner, vec3_t origin, const vec3_t mins, const vec3_t m
 		break;
 	case MAT_GLASS:
 #endif
-			cgi_S_StartSound(NULL, owner, CHAN_BODY, cgs.media.glassChunkSound);
+		cgi_S_StartSound(NULL, owner, CHAN_BODY, cgs.media.glassChunkSound);
 #ifdef SP_GAME
-		}
-		return;
+	}
+	return;
 	case MAT_GRATE1:
 		if (!custom_sound)
 		{
@@ -466,11 +466,11 @@ void CG_Chunks(const int owner, vec3_t origin, const vec3_t mins, const vec3_t m
 		return;
 	case MAT_GRATE1:
 #endif
-			cgi_S_StartSound(NULL, owner, CHAN_BODY, cgs.media.grateSound);
+		cgi_S_StartSound(NULL, owner, CHAN_BODY, cgs.media.grateSound);
 #ifdef SP_GAME
 		}
 #endif
-		return;
+	return;
 	case MAT_ELECTRICAL: // (sparks)
 #ifdef SP_GAME
 		if (!custom_sound)
@@ -492,13 +492,13 @@ void CG_Chunks(const int owner, vec3_t origin, const vec3_t mins, const vec3_t m
 #else
 	case MAT_SNOWY_ROCK:
 #endif
-			cgi_S_StartSound(NULL, owner, CHAN_BODY, cgs.media.rockBreakSound);
-			bounce = LEBS_ROCK;
+		cgi_S_StartSound(NULL, owner, CHAN_BODY, cgs.media.rockBreakSound);
+		bounce = LEBS_ROCK;
 #ifdef SP_GAME
 		}
 #endif
-		speed_mod = 0.5f; // rock blows up less
-		break;
+speed_mod = 0.5f; // rock blows up less
+break;
 	case MAT_GLASS_METAL:
 #ifdef SP_GAME
 		if (!custom_sound)
@@ -549,287 +549,287 @@ void CG_Chunks(const int owner, vec3_t origin, const vec3_t mins, const vec3_t m
 	default:
 		break;
 #endif
-	}
-
-	if (base_scale <= 0.0f)
-	{
-		base_scale = 1.0f;
-	}
-
-	// Chunks
-	for (int i = 0; i < num_chunks; i++)
-	{
-		if (custom_chunk > 0)
-		{
-			// Try to use a custom chunk.
-#ifdef SP_GAME
-			if (cgs.model_draw[custom_chunk])
-			{
-				chunk = qtrue;
-				chunk_model = cgs.model_draw[custom_chunk];
-#else
-			if (cgs.game_models[custom_chunk])
-			{
-				chunk = qtrue;
-				chunk_model = cgs.game_models[custom_chunk];
-#endif
-			}
 		}
 
-		if (!chunk)
+		if (base_scale <= 0.0f)
 		{
-			// No custom chunk.  Pick a random chunk type at run-time so we don't get the same chunks
-			switch (chunk_type)
+			base_scale = 1.0f;
+		}
+
+		// Chunks
+		for (int i = 0; i < num_chunks; i++)
+		{
+			if (custom_chunk > 0)
 			{
-#ifndef SP_GAME
-			default:
-				break;
+				// Try to use a custom chunk.
+#ifdef SP_GAME
+				if (cgs.model_draw[custom_chunk])
+				{
+					chunk = qtrue;
+					chunk_model = cgs.model_draw[custom_chunk];
+#else
+				if (cgs.game_models[custom_chunk])
+				{
+					chunk = qtrue;
+					chunk_model = cgs.game_models[custom_chunk];
 #endif
-			case MAT_METAL2: //bluegrey
-				chunk_model = cgs.media.chunkModels[CHUNK_METAL2][Q_irand(0, 3)];
-				break;
-			case MAT_GREY_STONE: //gray
-				chunk_model = cgs.media.chunkModels[CHUNK_ROCK1][Q_irand(0, 3)];
-				break;
-			case MAT_LT_STONE: //tan
-				chunk_model = cgs.media.chunkModels[CHUNK_ROCK2][Q_irand(0, 3)];
-				break;
-			case MAT_DRK_STONE: //brown
-				chunk_model = cgs.media.chunkModels[CHUNK_ROCK3][Q_irand(0, 3)];
+				}
+				}
+
+			if (!chunk)
+			{
+				// No custom chunk.  Pick a random chunk type at run-time so we don't get the same chunks
+				switch (chunk_type)
+				{
 #ifndef SP_GAME
-				break;
-			case MAT_SNOWY_ROCK: //gray & brown
-				if (Q_irand(0, 1))
-				{
-					chunk_model = cgs.media.chunkModels[CHUNK_ROCK1][Q_irand(0, 3)];
-				}
-				else
-				{
-					chunk_model = cgs.media.chunkModels[CHUNK_ROCK3][Q_irand(0, 3)];
-				}
+				default:
+					break;
 #endif
-				break;
-			case MAT_WHITE_METAL:
-				chunk_model = cgs.media.chunkModels[CHUNK_WHITE_METAL][Q_irand(0, 3)];
-				break;
-			case MAT_CRATE1: //yellow multi-colored crate chunks
-				chunk_model = cgs.media.chunkModels[CHUNK_CRATE1][Q_irand(0, 3)];
-				break;
-			case MAT_CRATE2: //red multi-colored crate chunks
-				chunk_model = cgs.media.chunkModels[CHUNK_CRATE2][Q_irand(0, 3)];
-				break;
-			case MAT_ELEC_METAL:
-			case MAT_GLASS_METAL:
-			case MAT_METAL: //grey
-				chunk_model = cgs.media.chunkModels[CHUNK_METAL1][Q_irand(0, 3)];
-				break;
-			case MAT_METAL3:
-				if (rand() & 1)
-				{
-					chunk_model = cgs.media.chunkModels[CHUNK_METAL1][Q_irand(0, 3)];
-				}
-				else
-				{
+				case MAT_METAL2: //bluegrey
 					chunk_model = cgs.media.chunkModels[CHUNK_METAL2][Q_irand(0, 3)];
+					break;
+				case MAT_GREY_STONE: //gray
+					chunk_model = cgs.media.chunkModels[CHUNK_ROCK1][Q_irand(0, 3)];
+					break;
+				case MAT_LT_STONE: //tan
+					chunk_model = cgs.media.chunkModels[CHUNK_ROCK2][Q_irand(0, 3)];
+					break;
+				case MAT_DRK_STONE: //brown
+					chunk_model = cgs.media.chunkModels[CHUNK_ROCK3][Q_irand(0, 3)];
+#ifndef SP_GAME
+					break;
+				case MAT_SNOWY_ROCK: //gray & brown
+					if (Q_irand(0, 1))
+					{
+						chunk_model = cgs.media.chunkModels[CHUNK_ROCK1][Q_irand(0, 3)];
+					}
+					else
+					{
+						chunk_model = cgs.media.chunkModels[CHUNK_ROCK3][Q_irand(0, 3)];
+					}
+#endif
+					break;
+				case MAT_WHITE_METAL:
+					chunk_model = cgs.media.chunkModels[CHUNK_WHITE_METAL][Q_irand(0, 3)];
+					break;
+				case MAT_CRATE1: //yellow multi-colored crate chunks
+					chunk_model = cgs.media.chunkModels[CHUNK_CRATE1][Q_irand(0, 3)];
+					break;
+				case MAT_CRATE2: //red multi-colored crate chunks
+					chunk_model = cgs.media.chunkModels[CHUNK_CRATE2][Q_irand(0, 3)];
+					break;
+				case MAT_ELEC_METAL:
+				case MAT_GLASS_METAL:
+				case MAT_METAL: //grey
+					chunk_model = cgs.media.chunkModels[CHUNK_METAL1][Q_irand(0, 3)];
+					break;
+				case MAT_METAL3:
+					if (rand() & 1)
+					{
+						chunk_model = cgs.media.chunkModels[CHUNK_METAL1][Q_irand(0, 3)];
+					}
+					else
+					{
+						chunk_model = cgs.media.chunkModels[CHUNK_METAL2][Q_irand(0, 3)];
+					}
+#ifdef SP_GAME
+					break;
+				default:
+#endif
+					break;
 				}
+			}
+
+			// It wouldn't look good to throw a bunch of RGB axis models...so make sure we have something to work with.
+			if (chunk_model)
+			{
+				vec3_t dir = { 0 };
+				localEntity_t* le = CG_AllocLocalEntity();
+				refEntity_t* re = &le->refEntity;
+
+				re->hModel = chunk_model;
+				le->leType = LE_FRAGMENT;
+				le->endTime = cg.time + 1300 + Q_flrand(0.0f, 1.0f) * 900;
+
+				// spawn chunk roughly in the bbox of the thing...bias towards center in case thing blowing up doesn't complete fill its bbox.
+				for (int j = 0; j < 3; j++)
+				{
+					const float r = Q_flrand(0.0f, 1.0f) * 0.8f + 0.1f;
+					re->origin[j] = r * mins[j] + (1 - r) * maxs[j];
+				}
+				VectorCopy(re->origin, le->pos.trBase);
+
+				// Move out from center of thing, otherwise you can end up things moving across the brush in an undesirable direction.  Visually looks wrong
+				VectorSubtract(re->origin, origin, dir);
+				VectorNormalize(dir);
 #ifdef SP_GAME
-				break;
-			default:
+				VectorScale(dir, Q_flrand(speed * 0.5f, speed * 1.25f) * speed_mod, le->pos.trDelta);
+#else
+				VectorScale(dir, flrand(speed * 0.5f, speed * 1.25f) * speed_mod, le->pos.trDelta);
 #endif
-				break;
+
+				// Angular Velocity
+				VectorSet(le->angles.trBase, Q_flrand(0.0f, 1.0f) * 360, Q_flrand(0.0f, 1.0f) * 360,
+					Q_flrand(0.0f, 1.0f) * 360);
+
+				le->angles.trDelta[0] = Q_flrand(-1.0f, 1.0f);
+				le->angles.trDelta[1] = Q_flrand(-1.0f, 1.0f);
+				le->angles.trDelta[2] = 0; // don't do roll
+
+				VectorScale(le->angles.trDelta, Q_flrand(0.0f, 1.0f) * 600.0f + 200.0f, le->angles.trDelta);
+
+				le->pos.trType = TR_GRAVITY;
+				le->angles.trType = TR_LINEAR;
+				le->pos.trTime = le->angles.trTime = cg.time;
+				le->bounceFactor = 0.2f + Q_flrand(0.0f, 1.0f) * 0.2f;
+				le->leFlags |= LEF_TUMBLE;
+#ifdef SP_GAME
+				le->ownerGentNum = owner;
+				le->leBounceSoundType = bounce;
+
+				// Make sure that we have the desired start size set
+				le->radius = Q_flrand(base_scale * 0.75f, base_scale * 1.25f);
+#else
+				le->leBounceSoundType = bounce;
+
+				// Make sure that we have the desired start size set
+				le->radius = flrand(base_scale * 0.75f, base_scale * 1.25f);
+#endif
+				re->nonNormalizedAxes = qtrue;
+				AxisCopy(axisDefault, re->axis); // could do an angles to axis, but this is cheaper and works ok
+#ifdef SP_GAME
+				for (auto& axi : re->axis)
+				{
+					VectorScale(axi, le->radius, axi);
+				}
+#else
+				for (int k = 0; k < 3; k++)
+				{
+					re->modelScale[k] = le->radius;
+				}
+				ScaleModelAxis(re);
+#endif
+			}
 			}
 		}
 
-		// It wouldn't look good to throw a bunch of RGB axis models...so make sure we have something to work with.
-		if (chunk_model)
+		void CG_TestLine(vec3_t start, vec3_t end, const int time, unsigned int color, const int radius)
 		{
-			vec3_t dir = { 0 };
 			localEntity_t* le = CG_AllocLocalEntity();
+			le->leType = LE_LINE;
+			le->startTime = cg.time;
+			le->endTime = cg.time + time;
+			le->lifeRate = 1.0 / ((double)(le->endTime) - le->startTime);
+
 			refEntity_t* re = &le->refEntity;
+			VectorCopy(start, re->origin);
+			VectorCopy(end, re->oldorigin);
+			re->shaderTime = cg.time / 1000.0f;
 
-			re->hModel = chunk_model;
-			le->leType = LE_FRAGMENT;
-			le->endTime = cg.time + 1300 + Q_flrand(0.0f, 1.0f) * 900;
+			re->reType = RT_LINE;
+			re->radius = 0.5 * radius;
+			re->customShader = cgs.media.whiteShader;
 
-			// spawn chunk roughly in the bbox of the thing...bias towards center in case thing blowing up doesn't complete fill its bbox.
-			for (int j = 0; j < 3; j++)
+			re->shaderTexCoord[0] = re->shaderTexCoord[1] = 1.0f;
+
+			if (color == 0)
 			{
-				const float r = Q_flrand(0.0f, 1.0f) * 0.8f + 0.1f;
-				re->origin[j] = r * mins[j] + (1 - r) * maxs[j];
+				re->shaderRGBA[0] = re->shaderRGBA[1] = re->shaderRGBA[2] = re->shaderRGBA[3] = 0xff;
 			}
-			VectorCopy(re->origin, le->pos.trBase);
-
-			// Move out from center of thing, otherwise you can end up things moving across the brush in an undesirable direction.  Visually looks wrong
-			VectorSubtract(re->origin, origin, dir);
-			VectorNormalize(dir);
-#ifdef SP_GAME
-			VectorScale(dir, Q_flrand(speed * 0.5f, speed * 1.25f) * speed_mod, le->pos.trDelta);
-#else
-			VectorScale(dir, flrand(speed * 0.5f, speed * 1.25f) * speed_mod, le->pos.trDelta);
-#endif
-
-			// Angular Velocity
-			VectorSet(le->angles.trBase, Q_flrand(0.0f, 1.0f) * 360, Q_flrand(0.0f, 1.0f) * 360,
-				Q_flrand(0.0f, 1.0f) * 360);
-
-			le->angles.trDelta[0] = Q_flrand(-1.0f, 1.0f);
-			le->angles.trDelta[1] = Q_flrand(-1.0f, 1.0f);
-			le->angles.trDelta[2] = 0; // don't do roll
-
-			VectorScale(le->angles.trDelta, Q_flrand(0.0f, 1.0f) * 600.0f + 200.0f, le->angles.trDelta);
-
-			le->pos.trType = TR_GRAVITY;
-			le->angles.trType = TR_LINEAR;
-			le->pos.trTime = le->angles.trTime = cg.time;
-			le->bounceFactor = 0.2f + Q_flrand(0.0f, 1.0f) * 0.2f;
-			le->leFlags |= LEF_TUMBLE;
-#ifdef SP_GAME
-			le->ownerGentNum = owner;
-			le->leBounceSoundType = bounce;
-
-			// Make sure that we have the desired start size set
-			le->radius = Q_flrand(base_scale * 0.75f, base_scale * 1.25f);
-#else
-			le->leBounceSoundType = bounce;
-
-			// Make sure that we have the desired start size set
-			le->radius = flrand(base_scale * 0.75f, base_scale * 1.25f);
-#endif
-			re->nonNormalizedAxes = qtrue;
-			AxisCopy(axisDefault, re->axis); // could do an angles to axis, but this is cheaper and works ok
-#ifdef SP_GAME
-			for (auto& axi : re->axis)
+			else
 			{
-				VectorScale(axi, le->radius, axi);
-			}
-#else
-			for (int k = 0; k < 3; k++)
-			{
-				re->modelScale[k] = le->radius;
-			}
-			ScaleModelAxis(re);
+#ifndef SP_GAME
+				color = CGDEBUG_SaberColor(color);
 #endif
+				re->shaderRGBA[0] = color & 0xff;
+				color >>= 8;
+				re->shaderRGBA[1] = color & 0xff;
+				color >>= 8;
+				re->shaderRGBA[2] = color & 0xff;
+				re->shaderRGBA[3] = 0xff;
+			}
+
+			le->color[3] = 1.0;
 		}
-	}
-}
 
-void CG_TestLine(vec3_t start, vec3_t end, const int time, unsigned int color, const int radius)
-{
-	localEntity_t* le = CG_AllocLocalEntity();
-	le->leType = LE_LINE;
-	le->startTime = cg.time;
-	le->endTime = cg.time + time;
-	le->lifeRate = 1.0 / ((double)(le->endTime) - le->startTime);
+		void CG_BlockLine(vec3_t start, vec3_t end, const int time, unsigned int color, const int radius)
+		{
+			localEntity_t* le = CG_AllocLocalEntity();
+			le->leType = LE_LINE;
+			le->startTime = cg.time;
+			le->endTime = cg.time + time;
+			le->lifeRate = 1.0 / ((double)(le->endTime) - le->startTime);
 
-	refEntity_t* re = &le->refEntity;
-	VectorCopy(start, re->origin);
-	VectorCopy(end, re->oldorigin);
-	re->shaderTime = cg.time / 1000.0f;
+			refEntity_t* re = &le->refEntity;
+			VectorCopy(start, re->origin);
+			VectorCopy(end, re->oldorigin);
+			re->shaderTime = cg.time / 1000.0f;
 
-	re->reType = RT_LINE;
-	re->radius = 0.5 * radius;
-	re->customShader = cgs.media.whiteShader;
+			re->reType = RT_LINE;
+			re->radius = 0.1 * radius;
+			re->customShader = cgs.media.whiteShader;
 
-	re->shaderTexCoord[0] = re->shaderTexCoord[1] = 1.0f;
+			re->shaderTexCoord[0] = re->shaderTexCoord[1] = 1.0f;
 
-	if (color == 0)
-	{
-		re->shaderRGBA[0] = re->shaderRGBA[1] = re->shaderRGBA[2] = re->shaderRGBA[3] = 0xff;
-	}
-	else
-	{
+			if (color == 0)
+			{
+				re->shaderRGBA[0] = re->shaderRGBA[1] = re->shaderRGBA[2] = re->shaderRGBA[3] = 0xff;
+			}
+			else
+			{
 #ifndef SP_GAME
-		color = CGDEBUG_SaberColor(color);
+				color = CGDEBUG_SaberColor(color);
 #endif
-		re->shaderRGBA[0] = color & 0xff;
-		color >>= 8;
-		re->shaderRGBA[1] = color & 0xff;
-		color >>= 8;
-		re->shaderRGBA[2] = color & 0xff;
-		re->shaderRGBA[3] = 0xff;
-	}
+				re->shaderRGBA[0] = color & 0xff;
+				color >>= 8;
+				re->shaderRGBA[1] = color & 0xff;
+				color >>= 8;
+				re->shaderRGBA[2] = color & 0xff;
+				re->shaderRGBA[3] = 0xff;
+			}
 
-	le->color[3] = 1.0;
-}
+			le->color[3] = 1.0;
+		}
 
-void CG_BlockLine(vec3_t start, vec3_t end, const int time, unsigned int color, const int radius)
-{
-	localEntity_t* le = CG_AllocLocalEntity();
-	le->leType = LE_LINE;
-	le->startTime = cg.time;
-	le->endTime = cg.time + time;
-	le->lifeRate = 1.0 / ((double)(le->endTime) - le->startTime);
+		void CG_StunStartpoint(vec3_t start_pos)
+		{
+			refEntity_t model = SHR_ZERO;
 
-	refEntity_t* re = &le->refEntity;
-	VectorCopy(start, re->origin);
-	VectorCopy(end, re->oldorigin);
-	re->shaderTime = cg.time / 1000.0f;
+			model.reType = RT_SABER_GLOW;
+			VectorCopy(start_pos, model.lightingOrigin);
+			VectorCopy(start_pos, model.origin);
 
-	re->reType = RT_LINE;
-	re->radius = 0.1 * radius;
-	re->customShader = cgs.media.whiteShader;
+			model.customShader = cgs.media.blueSaberGlowShader;
+			model.shaderRGBA[0] = model.shaderRGBA[1] = model.shaderRGBA[2] = model.shaderRGBA[3] = 0xff;
 
-	re->shaderTexCoord[0] = re->shaderTexCoord[1] = 1.0f;
+			cgi_R_AddRefEntityToScene(&model);
+		}
 
-	if (color == 0)
-	{
-		re->shaderRGBA[0] = re->shaderRGBA[1] = re->shaderRGBA[2] = re->shaderRGBA[3] = 0xff;
-	}
-	else
-	{
-#ifndef SP_GAME
-		color = CGDEBUG_SaberColor(color);
-#endif
-		re->shaderRGBA[0] = color & 0xff;
-		color >>= 8;
-		re->shaderRGBA[1] = color & 0xff;
-		color >>= 8;
-		re->shaderRGBA[2] = color & 0xff;
-		re->shaderRGBA[3] = 0xff;
-	}
+		void CG_GrappleStartpoint(vec3_t start_pos)
+		{
+			refEntity_t model = SHR_ZERO;
 
-	le->color[3] = 1.0;
-}
+			model.reType = RT_SABER_GLOW;
+			VectorCopy(start_pos, model.lightingOrigin);
+			VectorCopy(start_pos, model.origin);
 
-void CG_StunStartpoint(vec3_t start_pos)
-{
-	refEntity_t model = SHR_ZERO;
+			model.customShader = cgs.media.rgbSaberGlowShader;
+			model.shaderRGBA[0] = model.shaderRGBA[1] = model.shaderRGBA[2] = model.shaderRGBA[3] = 0xff;
 
-	model.reType = RT_SABER_GLOW;
-	VectorCopy(start_pos, model.lightingOrigin);
-	VectorCopy(start_pos, model.origin);
+			cgi_R_AddRefEntityToScene(&model);
+		}
 
-	model.customShader = cgs.media.blueSaberGlowShader;
-	model.shaderRGBA[0] = model.shaderRGBA[1] = model.shaderRGBA[2] = model.shaderRGBA[3] = 0xff;
+		//----------------------------
+		//
+		// Breaking Glass Technology
+		//
+		//----------------------------
 
-	cgi_R_AddRefEntityToScene(&model);
-}
+		// Since we have shared verts when we tesselate the glass sheet, it helps to have a
+		//	random offset table set up up front...so that we can have more random looking breaks.
 
-void CG_GrappleStartpoint(vec3_t start_pos)
-{
-	refEntity_t model = SHR_ZERO;
-
-	model.reType = RT_SABER_GLOW;
-	VectorCopy(start_pos, model.lightingOrigin);
-	VectorCopy(start_pos, model.origin);
-
-	model.customShader = cgs.media.rgbSaberGlowShader;
-	model.shaderRGBA[0] = model.shaderRGBA[1] = model.shaderRGBA[2] = model.shaderRGBA[3] = 0xff;
-
-	cgi_R_AddRefEntityToScene(&model);
-}
-
-//----------------------------
-//
-// Breaking Glass Technology
-//
-//----------------------------
-
-// Since we have shared verts when we tesselate the glass sheet, it helps to have a
-//	random offset table set up up front...so that we can have more random looking breaks.
-
-static float offX[20][20],
-offZ[20][20];
+		static float offX[20][20],
+			offZ[20][20];
 
 #ifndef SP_GAME
 #define	FX_ALPHA_NONLINEAR	0x00000004
@@ -837,768 +837,811 @@ offZ[20][20];
 #define FX_USE_ALPHA		0x08000000
 #endif
 
-static void CG_DoGlassQuad(vec3_t p[4], vec2_t uv[4], const SHR_bool stick, const int time, vec3_t dmg_dir)
-{
-	vec3_t rot_delta = { 0 };
-	vec3_t vel = { 0 }, accel = { 0 };
-	vec3_t rgb1 = { 0 };
+		static void CG_DoGlassQuad(vec3_t p[4], vec2_t uv[4], const SHR_bool stick, const int time, vec3_t dmg_dir)
+		{
+			vec3_t rot_delta = { 0 };
+			vec3_t vel = { 0 }, accel = { 0 };
+			vec3_t rgb1 = { 0 };
 
 #ifdef SP_GAME
-	VectorSet(vel, Q_flrand(-1.0f, 1.0f) * 12, Q_flrand(-1.0f, 1.0f) * 12, -1);
+			VectorSet(vel, Q_flrand(-1.0f, 1.0f) * 12, Q_flrand(-1.0f, 1.0f) * 12, -1);
 #else
-	addpolyArgStruct_t ap_args = { 0 };
+			addpolyArgStruct_t ap_args = { 0 };
 
-	VectorSet(vel, Q_flrand(-12.0f, 12.0f), Q_flrand(-12.0f, 12.0f), -1);
+			VectorSet(vel, Q_flrand(-12.0f, 12.0f), Q_flrand(-12.0f, 12.0f), -1);
 #endif
 
-	if (!stick)
-	{
-		// We aren't a motion delayed chunk, so let us move quickly
-		VectorMA(vel, 0.3f, dmg_dir, vel);
-	}
+			if (!stick)
+			{
+				// We aren't a motion delayed chunk, so let us move quickly
+				VectorMA(vel, 0.3f, dmg_dir, vel);
+			}
 
-	// Set up acceleration due to gravity, 800 is standard QuakeIII gravity, so let's use something close
-	VectorSet(accel, 0.0f, 0.0f, -(600.0f + Q_flrand(0.0f, 1.0f) * 100.0f));
+			// Set up acceleration due to gravity, 800 is standard QuakeIII gravity, so let's use something close
+			VectorSet(accel, 0.0f, 0.0f, -(600.0f + Q_flrand(0.0f, 1.0f) * 100.0f));
 
-	// We are using an additive shader, so let's set the RGB low so we look more like transparent glass
-	//	VectorSet( rgb1, 0.1f, 0.1f, 0.1f );
-	VectorSet(rgb1, 1.0f, 1.0f, 1.0f);
+			// We are using an additive shader, so let's set the RGB low so we look more like transparent glass
+			//	VectorSet( rgb1, 0.1f, 0.1f, 0.1f );
+			VectorSet(rgb1, 1.0f, 1.0f, 1.0f);
 
-	// Being glass, we don't want to bounce much
-	const float bounce = Q_flrand(0.0f, 1.0f) * 0.2f + 0.15f;
+			// Being glass, we don't want to bounce much
+			const float bounce = Q_flrand(0.0f, 1.0f) * 0.2f + 0.15f;
 
-	// Set up our random rotate, we only do PITCH and YAW, not ROLL.  This is something like degrees per second
+			// Set up our random rotate, we only do PITCH and YAW, not ROLL.  This is something like degrees per second
 #ifdef SP_GAME
-	VectorSet(rot_delta, Q_flrand(-1.0f, 1.0f) * 40.0f, Q_flrand(-1.0f, 1.0f) * 40.0f, 0.0f);
+			VectorSet(rot_delta, Q_flrand(-1.0f, 1.0f) * 40.0f, Q_flrand(-1.0f, 1.0f) * 40.0f, 0.0f);
 
-	CPoly* pol = FX_AddPoly(p, uv, 4, // verts, ST, vertCount
-		vel, accel, // motion
-		0.15f, 0.0f, 85.0f,
-		// alpha start, alpha end, alpha parm ( begin alpha fade when 85% of life is complete )
-		rgb1, rgb1, 0.0f, // rgb start, rgb end, rgb parm ( not used )
-		rot_delta, bounce, time,
-		// rotation amount, bounce, and time to delay motion for ( zero if no delay );
-		3500 + Q_flrand(0.0f, 1.0f) * 1000, // life
-		cgi_R_RegisterShader("gfx/misc/test_crackle"),
-		FX_APPLY_PHYSICS | FX_ALPHA_NONLINEAR | FX_USE_ALPHA);
+			CPoly* pol = FX_AddPoly(p, uv, 4, // verts, ST, vertCount
+				vel, accel, // motion
+				0.15f, 0.0f, 85.0f,
+				// alpha start, alpha end, alpha parm ( begin alpha fade when 85% of life is complete )
+				rgb1, rgb1, 0.0f, // rgb start, rgb end, rgb parm ( not used )
+				rot_delta, bounce, time,
+				// rotation amount, bounce, and time to delay motion for ( zero if no delay );
+				3500 + Q_flrand(0.0f, 1.0f) * 1000, // life
+				cgi_R_RegisterShader("gfx/misc/test_crackle"),
+				FX_APPLY_PHYSICS | FX_ALPHA_NONLINEAR | FX_USE_ALPHA);
 
-	if (Q_flrand(0.0f, 1.0f) > 0.95f && pol)
-	{
-		pol->AddFlags(FX_IMPACT_RUNS_FX | FX_KILL_ON_IMPACT);
-		pol->SetImpactFxID(theFxScheduler.RegisterEffect("misc/glass_impact"));
-	}
+			if (Q_flrand(0.0f, 1.0f) > 0.95f && pol)
+			{
+				pol->AddFlags(FX_IMPACT_RUNS_FX | FX_KILL_ON_IMPACT);
+				pol->SetImpactFxID(theFxScheduler.RegisterEffect("misc/glass_impact"));
+			}
 #else
-	VectorSet(rot_delta, Q_flrand(-40.0f, 40.0f), Q_flrand(-40.0f, 40.0f), 0.0f);
+			VectorSet(rot_delta, Q_flrand(-40.0f, 40.0f), Q_flrand(-40.0f, 40.0f), 0.0f);
 
-	//rww - this is dirty.
+			//rww - this is dirty.
 
-	int i = 0;
-	int i_2 = 0;
+			int i = 0;
+			int i_2 = 0;
 
-	while (i < 4)
-	{
-		while (i_2 < 3)
-		{
-			ap_args.p[i][i_2] = p[i][i_2];
+			while (i < 4)
+			{
+				while (i_2 < 3)
+				{
+					ap_args.p[i][i_2] = p[i][i_2];
 
-			i_2++;
-		}
+					i_2++;
+				}
 
-		i_2 = 0;
-		i++;
-	}
+				i_2 = 0;
+				i++;
+			}
 
-	i = 0;
-	i_2 = 0;
+			i = 0;
+			i_2 = 0;
 
-	while (i < 4)
-	{
-		while (i_2 < 2)
-		{
-			ap_args.ev[i][i_2] = uv[i][i_2];
+			while (i < 4)
+			{
+				while (i_2 < 2)
+				{
+					ap_args.ev[i][i_2] = uv[i][i_2];
 
-			i_2++;
-		}
+					i_2++;
+				}
 
-		i_2 = 0;
-		i++;
-	}
+				i_2 = 0;
+				i++;
+			}
 
-	ap_args.numVerts = 4;
-	VectorCopy(vel, ap_args.vel);
-	VectorCopy(accel, ap_args.accel);
+			ap_args.numVerts = 4;
+			VectorCopy(vel, ap_args.vel);
+			VectorCopy(accel, ap_args.accel);
 
-	ap_args.alpha1 = 0.15f;
-	ap_args.alpha2 = 0.0f;
-	ap_args.alphaParm = 85.0f;
+			ap_args.alpha1 = 0.15f;
+			ap_args.alpha2 = 0.0f;
+			ap_args.alphaParm = 85.0f;
 
-	VectorCopy(rgb1, ap_args.rgb1);
-	VectorCopy(rgb1, ap_args.rgb2);
+			VectorCopy(rgb1, ap_args.rgb1);
+			VectorCopy(rgb1, ap_args.rgb2);
 
-	ap_args.rgbParm = 0.0f;
+			ap_args.rgbParm = 0.0f;
 
-	VectorCopy(rot_delta, ap_args.rotationDelta);
+			VectorCopy(rot_delta, ap_args.rotationDelta);
 
-	ap_args.bounce = bounce;
-	ap_args.motionDelay = time;
-	ap_args.killTime = 6000;
-	ap_args.shader = cgs.media.glassShardShader;
-	ap_args.flags = FX_APPLY_PHYSICS | FX_ALPHA_NONLINEAR | FX_USE_ALPHA;
+			ap_args.bounce = bounce;
+			ap_args.motionDelay = time;
+			ap_args.killTime = 6000;
+			ap_args.shader = cgs.media.glassShardShader;
+			ap_args.flags = FX_APPLY_PHYSICS | FX_ALPHA_NONLINEAR | FX_USE_ALPHA;
 
-	trap->FX_AddPoly(&ap_args);
+			trap->FX_AddPoly(&ap_args);
 #endif
-}
-
-static void CG_CalcBiLerp(vec3_t verts[4], vec3_t sub_verts[4], vec2_t uv[4])
-{
-	vec3_t temp = { 0 };
-
-	// Nasty crap
-	VectorScale(verts[0], 1.0f - uv[0][0], sub_verts[0]);
-	VectorMA(sub_verts[0], uv[0][0], verts[1], sub_verts[0]);
-	VectorScale(sub_verts[0], 1.0f - uv[0][1], temp);
-	VectorScale(verts[3], 1.0f - uv[0][0], sub_verts[0]);
-	VectorMA(sub_verts[0], uv[0][0], verts[2], sub_verts[0]);
-	VectorMA(temp, uv[0][1], sub_verts[0], sub_verts[0]);
-
-	VectorScale(verts[0], 1.0f - uv[1][0], sub_verts[1]);
-	VectorMA(sub_verts[1], uv[1][0], verts[1], sub_verts[1]);
-	VectorScale(sub_verts[1], 1.0f - uv[1][1], temp);
-	VectorScale(verts[3], 1.0f - uv[1][0], sub_verts[1]);
-	VectorMA(sub_verts[1], uv[1][0], verts[2], sub_verts[1]);
-	VectorMA(temp, uv[1][1], sub_verts[1], sub_verts[1]);
-
-	VectorScale(verts[0], 1.0f - uv[2][0], sub_verts[2]);
-	VectorMA(sub_verts[2], uv[2][0], verts[1], sub_verts[2]);
-	VectorScale(sub_verts[2], 1.0f - uv[2][1], temp);
-	VectorScale(verts[3], 1.0f - uv[2][0], sub_verts[2]);
-	VectorMA(sub_verts[2], uv[2][0], verts[2], sub_verts[2]);
-	VectorMA(temp, uv[2][1], sub_verts[2], sub_verts[2]);
-
-	VectorScale(verts[0], 1.0f - uv[3][0], sub_verts[3]);
-	VectorMA(sub_verts[3], uv[3][0], verts[1], sub_verts[3]);
-	VectorScale(sub_verts[3], 1.0f - uv[3][1], temp);
-	VectorScale(verts[3], 1.0f - uv[3][0], sub_verts[3]);
-	VectorMA(sub_verts[3], uv[3][0], verts[2], sub_verts[3]);
-	VectorMA(temp, uv[3][1], sub_verts[3], sub_verts[3]);
-}
-
-// bilinear
-//f(p',q') = (1 - y) × {[(1 - x) × f(p,q)] + [x × f(p,q+1)]} + y × {[(1 - x) × f(p+1,q)] + [x × f(p+1,q+1)]}.
-
-static void CG_CalcHeightWidth(vec3_t verts[4], float* height, float* width)
-{
-	vec3_t dir1 = { 0 }, dir2 = { 0 }, cross = { 0 };
-
-	VectorSubtract(verts[3], verts[0], dir1); // v
-	VectorSubtract(verts[1], verts[0], dir2); // p-a
-	CrossProduct(dir1, dir2, cross);
-	*width = VectorNormalize(cross) / VectorNormalize(dir1); // v
-	VectorSubtract(verts[2], verts[0], dir2); // p-a
-	CrossProduct(dir1, dir2, cross);
-	*width += VectorNormalize(cross) / VectorNormalize(dir1); // v
-	*width *= 0.5f;
-
-	VectorSubtract(verts[1], verts[0], dir1); // v
-	VectorSubtract(verts[2], verts[0], dir2); // p-a
-	CrossProduct(dir1, dir2, cross);
-	*height = VectorNormalize(cross) / VectorNormalize(dir1); // v
-	VectorSubtract(verts[3], verts[0], dir2); // p-a
-	CrossProduct(dir1, dir2, cross);
-	*height += VectorNormalize(cross) / VectorNormalize(dir1); // v
-	*height *= 0.5f;
-}
-
-//Consider a line in 3D with position vector "a" and direction vector "v" and
-// let "p" be the position vector of an arbitrary point in 3D
-//dist = len( crossprod(p-a,v) ) / len(v);
-void CG_InitGlass(void)
-{
-	// Build a table first, so that we can do a more unpredictable crack scheme
-	//	do it once, up front to save a bit of time.
-	for (int i = 0; i < 20; i++)
-	{
-		for (int t = 0; t < 20; t++)
-		{
-			offX[t][i] = Q_flrand(-1.0f, 1.0f) * 0.03f;
-			offZ[i][t] = Q_flrand(-1.0f, 1.0f) * 0.03f;
 		}
-	}
-}
+
+		static void CG_CalcBiLerp(vec3_t verts[4], vec3_t sub_verts[4], vec2_t uv[4])
+		{
+			vec3_t temp = { 0 };
+
+			// Nasty crap
+			VectorScale(verts[0], 1.0f - uv[0][0], sub_verts[0]);
+			VectorMA(sub_verts[0], uv[0][0], verts[1], sub_verts[0]);
+			VectorScale(sub_verts[0], 1.0f - uv[0][1], temp);
+			VectorScale(verts[3], 1.0f - uv[0][0], sub_verts[0]);
+			VectorMA(sub_verts[0], uv[0][0], verts[2], sub_verts[0]);
+			VectorMA(temp, uv[0][1], sub_verts[0], sub_verts[0]);
+
+			VectorScale(verts[0], 1.0f - uv[1][0], sub_verts[1]);
+			VectorMA(sub_verts[1], uv[1][0], verts[1], sub_verts[1]);
+			VectorScale(sub_verts[1], 1.0f - uv[1][1], temp);
+			VectorScale(verts[3], 1.0f - uv[1][0], sub_verts[1]);
+			VectorMA(sub_verts[1], uv[1][0], verts[2], sub_verts[1]);
+			VectorMA(temp, uv[1][1], sub_verts[1], sub_verts[1]);
+
+			VectorScale(verts[0], 1.0f - uv[2][0], sub_verts[2]);
+			VectorMA(sub_verts[2], uv[2][0], verts[1], sub_verts[2]);
+			VectorScale(sub_verts[2], 1.0f - uv[2][1], temp);
+			VectorScale(verts[3], 1.0f - uv[2][0], sub_verts[2]);
+			VectorMA(sub_verts[2], uv[2][0], verts[2], sub_verts[2]);
+			VectorMA(temp, uv[2][1], sub_verts[2], sub_verts[2]);
+
+			VectorScale(verts[0], 1.0f - uv[3][0], sub_verts[3]);
+			VectorMA(sub_verts[3], uv[3][0], verts[1], sub_verts[3]);
+			VectorScale(sub_verts[3], 1.0f - uv[3][1], temp);
+			VectorScale(verts[3], 1.0f - uv[3][0], sub_verts[3]);
+			VectorMA(sub_verts[3], uv[3][0], verts[2], sub_verts[3]);
+			VectorMA(temp, uv[3][1], sub_verts[3], sub_verts[3]);
+		}
+
+		// bilinear
+		//f(p',q') = (1 - y) × {[(1 - x) × f(p,q)] + [x × f(p,q+1)]} + y × {[(1 - x) × f(p+1,q)] + [x × f(p+1,q+1)]}.
+
+		static void CG_CalcHeightWidth(vec3_t verts[4], float* height, float* width)
+		{
+			vec3_t dir1 = { 0 }, dir2 = { 0 }, cross = { 0 };
+
+			VectorSubtract(verts[3], verts[0], dir1); // v
+			VectorSubtract(verts[1], verts[0], dir2); // p-a
+			CrossProduct(dir1, dir2, cross);
+			*width = VectorNormalize(cross) / VectorNormalize(dir1); // v
+			VectorSubtract(verts[2], verts[0], dir2); // p-a
+			CrossProduct(dir1, dir2, cross);
+			*width += VectorNormalize(cross) / VectorNormalize(dir1); // v
+			*width *= 0.5f;
+
+			VectorSubtract(verts[1], verts[0], dir1); // v
+			VectorSubtract(verts[2], verts[0], dir2); // p-a
+			CrossProduct(dir1, dir2, cross);
+			*height = VectorNormalize(cross) / VectorNormalize(dir1); // v
+			VectorSubtract(verts[3], verts[0], dir2); // p-a
+			CrossProduct(dir1, dir2, cross);
+			*height += VectorNormalize(cross) / VectorNormalize(dir1); // v
+			*height *= 0.5f;
+		}
+
+		//Consider a line in 3D with position vector "a" and direction vector "v" and
+		// let "p" be the position vector of an arbitrary point in 3D
+		//dist = len( crossprod(p-a,v) ) / len(v);
+		void CG_InitGlass(void)
+		{
+			// Build a table first, so that we can do a more unpredictable crack scheme
+			//	do it once, up front to save a bit of time.
+			for (int i = 0; i < 20; i++)
+			{
+				for (int t = 0; t < 20; t++)
+				{
+					offX[t][i] = Q_flrand(-1.0f, 1.0f) * 0.03f;
+					offZ[i][t] = Q_flrand(-1.0f, 1.0f) * 0.03f;
+				}
+			}
+		}
 
 #ifdef SP_GAME
-constexpr auto TIME_DECAY_SLOW = 0.1f;
-constexpr auto TIME_DECAY_MED = 0.04f;
-constexpr auto TIME_DECAY_FAST = 0.009f;
+		constexpr auto TIME_DECAY_SLOW = 0.1f;
+		constexpr auto TIME_DECAY_MED = 0.04f;
+		constexpr auto TIME_DECAY_FAST = 0.009f;
 
-void CG_DoGlass(vec3_t verts[], vec3_t dmg_pt, vec3_t dmg_dir, const float dmg_radius)
-{
-	int i = 0, t = 0;
-	int mx_height = 0, mx_width = 0;
-	float height = 0.0f, width = 0.0f;
-	float step_width = 0.0f, step_height = 0.0f;
+		void CG_DoGlass(vec3_t verts[], vec3_t dmg_pt, vec3_t dmg_dir, const float dmg_radius)
+		{
+			int i = 0, t = 0;
+			int mx_height = 0, mx_width = 0;
+			float height = 0.0f, width = 0.0f;
+			float step_width = 0.0f, step_height = 0.0f;
 #else
 #define TIME_DECAY_SLOW		0.1f
 #define TIME_DECAY_MED		0.04f
 #define TIME_DECAY_FAST		0.009f
 
-void CG_DoGlass(vec3_t verts[], vec3_t dmg_pt, vec3_t dmg_dir, const float dmg_radius, const int max_shards)
-{
-	int i = 0, t = 0;
-	int mx_height = 0;
-	float height = 0.0f, width = 0.0f;
-	float step_height = 0.0f;
-#endif
-	float time_decay = 0.0f;
-	float x = 0.0f, z = 0.0f;
-	float xx = 0.0f, zz = 0.0f;
-	int time = 0;
-#ifndef SP_GAME
-	int glass_shards = 0;
-#endif
-	SHR_bool stick = qfalse;
-
-	// To do a smarter tesselation, we should figure out the relative height and width of the brush face,
-	//	then use this to pick a lod value from 1-3 in each axis.  This will give us 1-9 lod levels, which will
-	//	hopefully be sufficient.
-	CG_CalcHeightWidth(verts, &height, &width);
-
-	cgi_S_StartSound(dmg_pt, -1, CHAN_AUTO, cgi_S_RegisterSound("sound/effects/glassbreak1.wav"));
-
-	// Pick "LOD" for height
-	if (height < 100)
-	{
-		step_height = 0.2f;
-		mx_height = 5;
-		time_decay = TIME_DECAY_SLOW;
-#ifndef SP_GAME
-	}
-	else if (height > 220)
-	{
-		step_height = 0.05f;
-		mx_height = 20;
-		time_decay = TIME_DECAY_FAST;
-#endif
-	}
-	else
-	{
-		step_height = 0.1f;
-		mx_height = 10;
-		time_decay = TIME_DECAY_MED;
-	}
-
-#ifdef SP_GAME
-	// Pick "LOD" for width
-	if (width < 100)
-	{
-		step_width = 0.2f;
-		mx_width = 5;
-		time_decay = (time_decay + TIME_DECAY_SLOW) * 0.5f;
-	}
-	else
-	{
-		step_width = 0.1f;
-		mx_width = 10;
-		time_decay = (time_decay + TIME_DECAY_MED) * 0.5f;
-#else
-	//Attempt to scale the glass directly to the size of the window
-
-	float step_width = 0.25f - width * 0.0002; //(width*0.0005));
-	int mx_width = width * 0.2;
-	time_decay = (time_decay + TIME_DECAY_FAST) * 0.5f;
-
-	if (step_width < 0.01f)
-	{
-		step_width = 0.01f;
-	}
-	if (mx_width < 5)
-	{
-		mx_width = 5;
-#endif
-	}
-
-	for (z = 0.0f, i = 0; z < 1.0f; z += step_height, i++)
-	{
-		for (x = 0.0f, t = 0; x < 1.0f; x += step_width, t++)
+		void CG_DoGlass(vec3_t verts[], vec3_t dmg_pt, vec3_t dmg_dir, const float dmg_radius, const int max_shards)
 		{
-#ifdef SP_GAME
-			vec2_t bi_points[4]{};
-#else
-			vec2_t bi_points[4] = { 0 };
+			int i = 0, t = 0;
+			int mx_height = 0;
+			float height = 0.0f, width = 0.0f;
+			float step_height = 0.0f;
 #endif
-			vec3_t sub_verts[4] = { 0 };
-			// This is nasty..we do this because we don't want to add a random offset on the edge of the glass brush
-			//	...but we do in the center, otherwise the breaking scheme looks way too orderly
-			if (t > 0 && t < mx_width)
-			{
-				xx = x - offX[i][t];
-			}
-			else
-			{
-				xx = x;
-			}
-
-			if (i > 0 && i < mx_height)
-			{
-				zz = z - offZ[t][i];
-			}
-			else
-			{
-				zz = z;
-			}
-
-			VectorSet2(bi_points[0], xx, zz);
-
-			if (t + 1 > 0 && t + 1 < mx_width)
-			{
-				xx = x - offX[i][t + 1];
-			}
-			else
-			{
-				xx = x;
-			}
-
-			if (i > 0 && i < mx_height)
-			{
-				zz = z - offZ[t + 1][i];
-			}
-			else
-			{
-				zz = z;
-			}
-
-			VectorSet2(bi_points[1], xx + step_width, zz);
-
-			if (t + 1 > 0 && t + 1 < mx_width)
-			{
-				xx = x - offX[i + 1][t + 1];
-			}
-			else
-			{
-				xx = x;
-			}
-
-			if (i + 1 > 0 && i + 1 < mx_height)
-			{
-				zz = z - offZ[t + 1][i + 1];
-			}
-			else
-			{
-				zz = z;
-			}
-
-			VectorSet2(bi_points[2], xx + step_width, zz + step_height);
-
-			if (t > 0 && t < mx_width)
-			{
-				xx = x - offX[i + 1][t];
-			}
-			else
-			{
-				xx = x;
-			}
-
-			if (i + 1 > 0 && i + 1 < mx_height)
-			{
-				zz = z - offZ[t][i + 1];
-			}
-			else
-			{
-				zz = z;
-			}
-
-			VectorSet2(bi_points[3], xx, zz + step_height);
-
-			CG_CalcBiLerp(verts, sub_verts, bi_points);
-
-			float dif = DistanceSquared(sub_verts[0], dmg_pt) * time_decay - Q_flrand(0.0f, 1.0f) * 32;
-
-			// If we decrease dif, we are increasing the impact area, making it more likely to blow out large holes
-			dif -= dmg_radius * dmg_radius;
-
-			if (dif > 1)
-			{
-#ifdef SP_GAME
-				stick = true;
-				time = dif + Q_flrand(0.0f, 1.0f) * 200;
-			}
-			else
-			{
-				stick = false;
-#else
-				stick = qtrue;
-				time = dif + Q_flrand(0.0f, 1.0f) * 200;
-			}
-			else
-			{
-				stick = qfalse;
+			float time_decay = 0.0f;
+			float x = 0.0f, z = 0.0f;
+			float xx = 0.0f, zz = 0.0f;
+			int time = 0;
+#ifndef SP_GAME
+			int glass_shards = 0;
 #endif
-				time = 0;
+			SHR_bool stick = qfalse;
+
+			// To do a smarter tesselation, we should figure out the relative height and width of the brush face,
+			//	then use this to pick a lod value from 1-3 in each axis.  This will give us 1-9 lod levels, which will
+			//	hopefully be sufficient.
+			CG_CalcHeightWidth(verts, &height, &width);
+
+			cgi_S_StartSound(dmg_pt, -1, CHAN_AUTO, cgi_S_RegisterSound("sound/effects/glassbreak1.wav"));
+
+			// Pick "LOD" for height
+			if (height < 100)
+			{
+				step_height = 0.2f;
+				mx_height = 5;
+				time_decay = TIME_DECAY_SLOW;
+#ifndef SP_GAME
+			}
+			else if (height > 220)
+			{
+				step_height = 0.05f;
+				mx_height = 20;
+				time_decay = TIME_DECAY_FAST;
+#endif
+			}
+			else
+			{
+				step_height = 0.1f;
+				mx_height = 10;
+				time_decay = TIME_DECAY_MED;
 			}
 
-			CG_DoGlassQuad(sub_verts, bi_points, stick, time, dmg_dir);
 #ifdef SP_GAME
-		}
-	}
-}
+			// Pick "LOD" for width
+			if (width < 100)
+			{
+				step_width = 0.2f;
+				mx_width = 5;
+				time_decay = (time_decay + TIME_DECAY_SLOW) * 0.5f;
+			}
+			else
+			{
+				step_width = 0.1f;
+				mx_width = 10;
+				time_decay = (time_decay + TIME_DECAY_MED) * 0.5f;
+#else
+			//Attempt to scale the glass directly to the size of the window
 
-//------------------------------------------------------------------------------------------
-void CG_DrawTargetBeam(vec3_t start, vec3_t end, vec3_t norm, const char* beam_fx, const char* impact_fx)
-{
-	int handle = 0;
-	vec3_t dir = {};
+			float step_width = 0.25f - width * 0.0002; //(width*0.0005));
+			int mx_width = width * 0.2;
+			time_decay = (time_decay + TIME_DECAY_FAST) * 0.5f;
 
-	// overriding the effect, so give us a copy first
-	const SEffectTemplate* temp = theFxScheduler.GetEffectCopy(beam_fx, &handle);
+			if (step_width < 0.01f)
+			{
+				step_width = 0.01f;
+			}
+			if (mx_width < 5)
+			{
+				mx_width = 5;
+#endif
+			}
 
-	VectorSubtract(start, end, dir);
-	VectorNormalize(dir);
+			for (z = 0.0f, i = 0; z < 1.0f; z += step_height, i++)
+			{
+				for (x = 0.0f, t = 0; x < 1.0f; x += step_width, t++)
+				{
+#ifdef SP_GAME
+					vec2_t bi_points[4]{};
+#else
+					vec2_t bi_points[4] = { 0 };
+#endif
+					vec3_t sub_verts[4] = { 0 };
+					// This is nasty..we do this because we don't want to add a random offset on the edge of the glass brush
+					//	...but we do in the center, otherwise the breaking scheme looks way too orderly
+					if (t > 0 && t < mx_width)
+					{
+						xx = x - offX[i][t];
+					}
+					else
+					{
+						xx = x;
+					}
 
-	if (temp)
-	{
-		// have a copy, so get the line element out of there
-		CPrimitiveTemplate* prim = theFxScheduler.GetPrimitiveCopy(temp, "beam");
+					if (i > 0 && i < mx_height)
+					{
+						zz = z - offZ[t][i];
+					}
+					else
+					{
+						zz = z;
+					}
 
-		if (prim)
+					VectorSet2(bi_points[0], xx, zz);
+
+					if (t + 1 > 0 && t + 1 < mx_width)
+					{
+						xx = x - offX[i][t + 1];
+					}
+					else
+					{
+						xx = x;
+					}
+
+					if (i > 0 && i < mx_height)
+					{
+						zz = z - offZ[t + 1][i];
+					}
+					else
+					{
+						zz = z;
+					}
+
+					VectorSet2(bi_points[1], xx + step_width, zz);
+
+					if (t + 1 > 0 && t + 1 < mx_width)
+					{
+						xx = x - offX[i + 1][t + 1];
+					}
+					else
+					{
+						xx = x;
+					}
+
+					if (i + 1 > 0 && i + 1 < mx_height)
+					{
+						zz = z - offZ[t + 1][i + 1];
+					}
+					else
+					{
+						zz = z;
+					}
+
+					VectorSet2(bi_points[2], xx + step_width, zz + step_height);
+
+					if (t > 0 && t < mx_width)
+					{
+						xx = x - offX[i + 1][t];
+					}
+					else
+					{
+						xx = x;
+					}
+
+					if (i + 1 > 0 && i + 1 < mx_height)
+					{
+						zz = z - offZ[t][i + 1];
+					}
+					else
+					{
+						zz = z;
+					}
+
+					VectorSet2(bi_points[3], xx, zz + step_height);
+
+					CG_CalcBiLerp(verts, sub_verts, bi_points);
+
+					float dif = DistanceSquared(sub_verts[0], dmg_pt) * time_decay - Q_flrand(0.0f, 1.0f) * 32;
+
+					// If we decrease dif, we are increasing the impact area, making it more likely to blow out large holes
+					dif -= dmg_radius * dmg_radius;
+
+					if (dif > 1)
+					{
+#ifdef SP_GAME
+						stick = true;
+						time = dif + Q_flrand(0.0f, 1.0f) * 200;
+					}
+					else
+					{
+						stick = false;
+#else
+						stick = qtrue;
+						time = dif + Q_flrand(0.0f, 1.0f) * 200;
+					}
+					else
+					{
+						stick = qfalse;
+#endif
+						time = 0;
+					}
+
+					CG_DoGlassQuad(sub_verts, bi_points, stick, time, dmg_dir);
+#ifdef SP_GAME
+				}
+			}
+			}
+
+		//------------------------------------------------------------------------------------------
+		void CG_DrawTargetBeam(vec3_t start, vec3_t end, vec3_t norm, const char* beam_fx, const char* impact_fx)
 		{
-			// we have the primitive, so modify the endpoint
-			prim->mOrigin2X.SetRange(end[0], end[0]);
-			prim->mOrigin2Y.SetRange(end[1], end[1]);
-			prim->mOrigin2Z.SetRange(end[2], end[2]);
+			int handle = 0;
+			vec3_t dir = {};
 
-			// have a copy, so get the line element out of there
-			CPrimitiveTemplate* primitive_template = theFxScheduler.GetPrimitiveCopy(temp, "glow");
+			// overriding the effect, so give us a copy first
+			const SEffectTemplate* temp = theFxScheduler.GetEffectCopy(beam_fx, &handle);
 
-			// glow is not required
-			if (primitive_template)
+			VectorSubtract(start, end, dir);
+			VectorNormalize(dir);
+
+			if (temp)
 			{
-				// we have the primitive, so modify the endpoint
-				primitive_template->mOrigin2X.SetRange(end[0], end[0]);
-				primitive_template->mOrigin2Y.SetRange(end[1], end[1]);
-				primitive_template->mOrigin2Z.SetRange(end[2], end[2]);
+				// have a copy, so get the line element out of there
+				CPrimitiveTemplate* prim = theFxScheduler.GetPrimitiveCopy(temp, "beam");
+
+				if (prim)
+				{
+					// we have the primitive, so modify the endpoint
+					prim->mOrigin2X.SetRange(end[0], end[0]);
+					prim->mOrigin2Y.SetRange(end[1], end[1]);
+					prim->mOrigin2Z.SetRange(end[2], end[2]);
+
+					// have a copy, so get the line element out of there
+					CPrimitiveTemplate* primitive_template = theFxScheduler.GetPrimitiveCopy(temp, "glow");
+
+					// glow is not required
+					if (primitive_template)
+					{
+						// we have the primitive, so modify the endpoint
+						primitive_template->mOrigin2X.SetRange(end[0], end[0]);
+						primitive_template->mOrigin2Y.SetRange(end[1], end[1]);
+						primitive_template->mOrigin2Z.SetRange(end[2], end[2]);
+					}
+
+					// play the modified effect
+					theFxScheduler.PlayEffect(handle, start, dir);
+				}
 			}
 
-			// play the modified effect
-			theFxScheduler.PlayEffect(handle, start, dir);
+			if (impact_fx)
+			{
+				theFxScheduler.PlayEffect(impact_fx, end, norm);
+			}
 		}
-	}
 
-	if (impact_fx)
-	{
-		theFxScheduler.PlayEffect(impact_fx, end, norm);
-	}
-}
-
-void CG_PlayEffectBolted(const char* fx_name, const int modelIndex, const int bolt_index, const int entNum,
-	vec3_t origin,
-	const int i_loop_time, const bool is_relative)
-{
-	vec3_t axis[3] = {};
-	//FIXME: shouldn't this be initialized to something?  It isn't in the EV_PLAY_EFFECT call... irrelevant?
-	int boltInfo = 0;
-
-	//pack the data into boltInfo as if we were going to send it over the network
-	gi.G2API_AttachEnt(&boltInfo,
-		&g_entities[entNum].ghoul2[modelIndex],
-		bolt_index,
-		entNum,
-		modelIndex);
-	//send direcly to FX scheduler
-	theFxScheduler.PlayEffect(fx_name,
-		origin,
-		axis,
-		boltInfo,
-		-1,
-		false,
-		i_loop_time,
-		is_relative); //i_loop_time 0 = not looping, 1 for infinite, else duration
-}
-
-void CG_PlayEffectIDBolted(const int fx_id, const int modelIndex, const int bolt_index, const int entNum,
-	vec3_t origin,
-	const int i_loop_time, const bool is_relative)
-{
-	const char* fx_name = CG_ConfigString(CS_EFFECTS + fx_id);
-	CG_PlayEffectBolted(fx_name, modelIndex, bolt_index, entNum, origin, i_loop_time, is_relative);
-}
-
-void CG_PlayEffect(const char* fx_name, vec3_t origin, const vec3_t fwd)
-{
-	vec3_t temp = {}, axis[3]{};
-
-	// Assume angles, we'll do a cross product to finish up
-	VectorCopy(fwd, axis[0]);
-	MakeNormalVectors(fwd, axis[1], temp);
-	CrossProduct(axis[0], axis[1], axis[2]);
-	//call FX scheduler directly
-	theFxScheduler.PlayEffect(fx_name, origin, axis, -1, -1, false);
-}
-
-void CG_PlayEffectID(const int fx_id, vec3_t origin, const vec3_t fwd)
-{
-	const char* fx_name = CG_ConfigString(CS_EFFECTS + fx_id);
-	CG_PlayEffect(fx_name, origin, fwd);
-}
-
-inline float Q_random()
-{
-	return rand() / static_cast<float>(0x7fff);
-}
-
-inline float Q_crandom()
-{
-	return 2.0F * (Q_random() - 0.5F);
-}
-
-/*
-===================
-CG_GibPlayer
-
-Generated a bunch of gibs launching out from the bodies location
-===================
-*/
-constexpr auto GIB_VELOCITY = 250;
-constexpr auto GIB_JUMP = 250;
-#else
-			glass_shards++;
-
-			if (max_shards && glass_shards >= max_shards)
+		void CG_PlayEffectBolted(const char* fx_name, const int modelIndex, const int bolt_index, const int entNum,
+			vec3_t origin,
+			const int i_loop_time, const bool is_relative)
+		{
+			if (CG_ForceFxHidden(fx_name))
 			{
 				return;
 			}
+			vec3_t axis[3] = {};
+			//FIXME: shouldn't this be initialized to something?  It isn't in the EV_PLAY_EFFECT call... irrelevant?
+			int boltInfo = 0;
+
+			//pack the data into boltInfo as if we were going to send it over the network
+			gi.G2API_AttachEnt(&boltInfo,
+				&g_entities[entNum].ghoul2[modelIndex],
+				bolt_index,
+				entNum,
+				modelIndex);
+			//send direcly to FX scheduler
+			theFxScheduler.PlayEffect(fx_name,
+				origin,
+				axis,
+				boltInfo,
+				-1,
+				false,
+				i_loop_time,
+				is_relative); //i_loop_time 0 = not looping, 1 for infinite, else duration
+		}
+
+		void CG_PlayEffectIDBolted(const int fx_id, const int modelIndex, const int bolt_index, const int entNum,
+			vec3_t origin,
+			const int i_loop_time, const bool is_relative)
+		{
+			const char* fx_name = CG_ConfigString(CS_EFFECTS + fx_id);
+			CG_PlayEffectBolted(fx_name, modelIndex, bolt_index, entNum, origin, i_loop_time, is_relative);
+		}
+
+		void CG_PlayEffect(const char* fx_name, vec3_t origin, const vec3_t fwd)
+		{
+			if (CG_ForceFxHidden(fx_name))
+			{
+				return;
+			}
+			vec3_t temp = {}, axis[3]{};
+
+			// Assume angles, we'll do a cross product to finish up
+			VectorCopy(fwd, axis[0]);
+			MakeNormalVectors(fwd, axis[1], temp);
+			CrossProduct(axis[0], axis[1], axis[2]);
+			//call FX scheduler directly
+			theFxScheduler.PlayEffect(fx_name, origin, axis, -1, -1, false);
+		}
+
+		void CG_PlayEffectID(const int fx_id, vec3_t origin, const vec3_t fwd)
+		{
+			const char* fx_name = CG_ConfigString(CS_EFFECTS + fx_id);
+			CG_PlayEffect(fx_name, origin, fwd);
+		}
+
+		inline float Q_random()
+		{
+			return rand() / static_cast<float>(0x7fff);
+		}
+
+		inline float Q_crandom()
+		{
+			return 2.0F * (Q_random() - 0.5F);
+		}
+
+		/*
+		===================
+		CG_GibPlayer
+
+		Generated a bunch of gibs launching out from the bodies location
+		===================
+		*/
+		constexpr auto GIB_VELOCITY = 250;
+		constexpr auto GIB_JUMP = 250;
+#else
+					glass_shards++;
+
+					if (max_shards && glass_shards >= max_shards)
+					{
+						return;
+					}
+		}
 		}
 	}
-}
 
-/*
-==================
-CG_GlassShatter
-Break glass with fancy method
-==================
-*/
-void CG_GlassShatter(const int entnum, vec3_t dmg_pt, vec3_t dmg_dir, const float dmg_radius, const int max_shards)
-{
-	if (cgs.inlineDrawModel[cg_entities[entnum].currentState.modelIndex])
-	{
-		vec3_t normal = { 0 };
-		vec3_t verts[4] = { 0 };
-		trap->R_GetBModelVerts(cgs.inlineDrawModel[cg_entities[entnum].currentState.modelIndex], verts, normal);
-		CG_DoGlass(verts, dmg_pt, dmg_dir, dmg_radius, max_shards);
-	}
-	//otherwise something awful has happened.
-}
+		/*
+		==================
+		CG_GlassShatter
+		Break glass with fancy method
+		==================
+		*/
+		void CG_GlassShatter(const int entnum, vec3_t dmg_pt, vec3_t dmg_dir, const float dmg_radius, const int max_shards)
+		{
+			if (cgs.inlineDrawModel[cg_entities[entnum].currentState.modelIndex])
+			{
+				vec3_t normal = { 0 };
+				vec3_t verts[4] = { 0 };
+				trap->R_GetBModelVerts(cgs.inlineDrawModel[cg_entities[entnum].currentState.modelIndex], verts, normal);
+				CG_DoGlass(verts, dmg_pt, dmg_dir, dmg_radius, max_shards);
+			}
+			//otherwise something awful has happened.
+		}
 
-/*
-==================
-CG_ScorePlum
-==================
-*/
-void CG_ScorePlum(const int client, vec3_t org, const int score)
-{
-	vec3_t angles = { 0 };
-	static vec3_t last_pos;
+		/*
+		==================
+		CG_ScorePlum
+		==================
+		*/
+		void CG_ScorePlum(const int client, vec3_t org, const int score)
+		{
+			vec3_t angles = { 0 };
+			static vec3_t last_pos;
 
-	// only visualize for the client that scored
-	if (client != cg.predictedPlayerState.clientNum || cg_scorePlums.integer == 0)
-	{
-		return;
-	}
+			// only visualize for the client that scored
+			if (client != cg.predictedPlayerState.clientNum || cg_scorePlums.integer == 0)
+			{
+				return;
+			}
 
-	localEntity_t* le = CG_AllocLocalEntity();
-	le->leFlags = 0;
-	le->leType = LE_SCOREPLUM;
-	le->startTime = cg.time;
-	le->endTime = cg.time + 4000;
-	le->lifeRate = 1.0 / ((double)le->endTime - le->startTime);
+			localEntity_t* le = CG_AllocLocalEntity();
+			le->leFlags = 0;
+			le->leType = LE_SCOREPLUM;
+			le->startTime = cg.time;
+			le->endTime = cg.time + 4000;
+			le->lifeRate = 1.0 / ((double)le->endTime - le->startTime);
 
-	le->color[0] = le->color[1] = le->color[2] = le->color[3] = 1.0;
-	le->radius = score;
+			le->color[0] = le->color[1] = le->color[2] = le->color[3] = 1.0;
+			le->radius = score;
 
-	VectorCopy(org, le->pos.trBase);
-	if (org[2] >= last_pos[2] - 20 && org[2] <= last_pos[2] + 20)
-	{
-		le->pos.trBase[2] -= 20;
-	}
+			VectorCopy(org, le->pos.trBase);
+			if (org[2] >= last_pos[2] - 20 && org[2] <= last_pos[2] + 20)
+			{
+				le->pos.trBase[2] -= 20;
+			}
 
-	VectorCopy(org, last_pos);
+			VectorCopy(org, last_pos);
 
-	refEntity_t* re = &le->refEntity;
+			refEntity_t* re = &le->refEntity;
 
-	re->reType = RT_SPRITE;
-	re->radius = 16;
+			re->reType = RT_SPRITE;
+			re->radius = 16;
 
-	VectorClear(angles);
-	AnglesToAxis(angles, re->axis);
-}
+			VectorClear(angles);
+			AnglesToAxis(angles, re->axis);
+		}
 
-/*
-===================
-CG_GibPlayer
+		/*
+		===================
+		CG_GibPlayer
 
-Generated a bunch of gibs launching out from the bodies location
-===================
-*/
+		Generated a bunch of gibs launching out from the bodies location
+		===================
+		*/
 #define	GIB_VELOCITY	250
 #define	GIB_JUMP		250
 #endif
 
-void CG_GibPlayer(vec3_t player_origin)
-{
-	vec3_t origin = { 0 }, velocity = { 0 };
+		void CG_GibPlayer(vec3_t player_origin)
+		{
+			vec3_t origin = { 0 }, velocity = { 0 };
 
-	VectorCopy(player_origin, origin);
+			VectorCopy(player_origin, origin);
 #ifdef SP_GAME
-	velocity[0] = Q_crandom() * GIB_VELOCITY;
-	velocity[1] = Q_crandom() * GIB_VELOCITY;
-	velocity[2] = GIB_JUMP + Q_crandom() * GIB_VELOCITY;
+			velocity[0] = Q_crandom() * GIB_VELOCITY;
+			velocity[1] = Q_crandom() * GIB_VELOCITY;
+			velocity[2] = GIB_JUMP + Q_crandom() * GIB_VELOCITY;
 
-	VectorCopy(player_origin, origin);
-	velocity[0] = Q_crandom() * GIB_VELOCITY;
-	velocity[1] = Q_crandom() * GIB_VELOCITY;
-	velocity[2] = GIB_JUMP + Q_crandom() * GIB_VELOCITY;
+			VectorCopy(player_origin, origin);
+			velocity[0] = Q_crandom() * GIB_VELOCITY;
+			velocity[1] = Q_crandom() * GIB_VELOCITY;
+			velocity[2] = GIB_JUMP + Q_crandom() * GIB_VELOCITY;
 
-	VectorCopy(player_origin, origin);
-	velocity[0] = Q_crandom() * GIB_VELOCITY;
-	velocity[1] = Q_crandom() * GIB_VELOCITY;
-	velocity[2] = GIB_JUMP + Q_crandom() * GIB_VELOCITY;
+			VectorCopy(player_origin, origin);
+			velocity[0] = Q_crandom() * GIB_VELOCITY;
+			velocity[1] = Q_crandom() * GIB_VELOCITY;
+			velocity[2] = GIB_JUMP + Q_crandom() * GIB_VELOCITY;
 
-	VectorCopy(player_origin, origin);
-	velocity[0] = Q_crandom() * GIB_VELOCITY;
-	velocity[1] = Q_crandom() * GIB_VELOCITY;
-	velocity[2] = GIB_JUMP + Q_crandom() * GIB_VELOCITY;
+			VectorCopy(player_origin, origin);
+			velocity[0] = Q_crandom() * GIB_VELOCITY;
+			velocity[1] = Q_crandom() * GIB_VELOCITY;
+			velocity[2] = GIB_JUMP + Q_crandom() * GIB_VELOCITY;
 
-	VectorCopy(player_origin, origin);
-	velocity[0] = Q_crandom() * GIB_VELOCITY;
-	velocity[1] = Q_crandom() * GIB_VELOCITY;
-	velocity[2] = GIB_JUMP + Q_crandom() * GIB_VELOCITY;
+			VectorCopy(player_origin, origin);
+			velocity[0] = Q_crandom() * GIB_VELOCITY;
+			velocity[1] = Q_crandom() * GIB_VELOCITY;
+			velocity[2] = GIB_JUMP + Q_crandom() * GIB_VELOCITY;
 
-	VectorCopy(player_origin, origin);
-	velocity[0] = Q_crandom() * GIB_VELOCITY;
-	velocity[1] = Q_crandom() * GIB_VELOCITY;
-	velocity[2] = GIB_JUMP + Q_crandom() * GIB_VELOCITY;
+			VectorCopy(player_origin, origin);
+			velocity[0] = Q_crandom() * GIB_VELOCITY;
+			velocity[1] = Q_crandom() * GIB_VELOCITY;
+			velocity[2] = GIB_JUMP + Q_crandom() * GIB_VELOCITY;
 
-	VectorCopy(player_origin, origin);
-	velocity[0] = Q_crandom() * GIB_VELOCITY;
-	velocity[1] = Q_crandom() * GIB_VELOCITY;
-	velocity[2] = GIB_JUMP + Q_crandom() * GIB_VELOCITY;
+			VectorCopy(player_origin, origin);
+			velocity[0] = Q_crandom() * GIB_VELOCITY;
+			velocity[1] = Q_crandom() * GIB_VELOCITY;
+			velocity[2] = GIB_JUMP + Q_crandom() * GIB_VELOCITY;
 
-	VectorCopy(player_origin, origin);
-	velocity[0] = Q_crandom() * GIB_VELOCITY;
-	velocity[1] = Q_crandom() * GIB_VELOCITY;
-	velocity[2] = GIB_JUMP + Q_crandom() * GIB_VELOCITY;
+			VectorCopy(player_origin, origin);
+			velocity[0] = Q_crandom() * GIB_VELOCITY;
+			velocity[1] = Q_crandom() * GIB_VELOCITY;
+			velocity[2] = GIB_JUMP + Q_crandom() * GIB_VELOCITY;
 
-	VectorCopy(player_origin, origin);
-	velocity[0] = Q_crandom() * GIB_VELOCITY;
-	velocity[1] = Q_crandom() * GIB_VELOCITY;
-	velocity[2] = GIB_JUMP + Q_crandom() * GIB_VELOCITY;
+			VectorCopy(player_origin, origin);
+			velocity[0] = Q_crandom() * GIB_VELOCITY;
+			velocity[1] = Q_crandom() * GIB_VELOCITY;
+			velocity[2] = GIB_JUMP + Q_crandom() * GIB_VELOCITY;
 
-	VectorCopy(player_origin, origin);
-	velocity[0] = Q_crandom() * GIB_VELOCITY;
-	velocity[1] = Q_crandom() * GIB_VELOCITY;
-	velocity[2] = GIB_JUMP + Q_crandom() * GIB_VELOCITY;
-}
+			VectorCopy(player_origin, origin);
+			velocity[0] = Q_crandom() * GIB_VELOCITY;
+			velocity[1] = Q_crandom() * GIB_VELOCITY;
+			velocity[2] = GIB_JUMP + Q_crandom() * GIB_VELOCITY;
+		}
 
-constexpr auto DECAPITATE_VELOCITY = 3000;
-constexpr auto HEAD_JUMP = 3000;
+		constexpr auto DECAPITATE_VELOCITY = 3000;
+		constexpr auto HEAD_JUMP = 3000;
 #else
-	velocity[0] = crandoms() * GIB_VELOCITY;
-	velocity[1] = crandoms() * GIB_VELOCITY;
-	velocity[2] = GIB_JUMP + crandoms() * GIB_VELOCITY;
+			velocity[0] = crandoms() * GIB_VELOCITY;
+			velocity[1] = crandoms() * GIB_VELOCITY;
+			velocity[2] = GIB_JUMP + crandoms() * GIB_VELOCITY;
 
-	VectorCopy(player_origin, origin);
-	velocity[0] = crandoms() * GIB_VELOCITY;
-	velocity[1] = crandoms() * GIB_VELOCITY;
-	velocity[2] = GIB_JUMP + crandoms() * GIB_VELOCITY;
+			VectorCopy(player_origin, origin);
+			velocity[0] = crandoms() * GIB_VELOCITY;
+			velocity[1] = crandoms() * GIB_VELOCITY;
+			velocity[2] = GIB_JUMP + crandoms() * GIB_VELOCITY;
 
-	VectorCopy(player_origin, origin);
-	velocity[0] = crandoms() * GIB_VELOCITY;
-	velocity[1] = crandoms() * GIB_VELOCITY;
-	velocity[2] = GIB_JUMP + crandoms() * GIB_VELOCITY;
+			VectorCopy(player_origin, origin);
+			velocity[0] = crandoms() * GIB_VELOCITY;
+			velocity[1] = crandoms() * GIB_VELOCITY;
+			velocity[2] = GIB_JUMP + crandoms() * GIB_VELOCITY;
 
-	VectorCopy(player_origin, origin);
-	velocity[0] = crandoms() * GIB_VELOCITY;
-	velocity[1] = crandoms() * GIB_VELOCITY;
-	velocity[2] = GIB_JUMP + crandoms() * GIB_VELOCITY;
+			VectorCopy(player_origin, origin);
+			velocity[0] = crandoms() * GIB_VELOCITY;
+			velocity[1] = crandoms() * GIB_VELOCITY;
+			velocity[2] = GIB_JUMP + crandoms() * GIB_VELOCITY;
 
-	VectorCopy(player_origin, origin);
-	velocity[0] = crandoms() * GIB_VELOCITY;
-	velocity[1] = crandoms() * GIB_VELOCITY;
-	velocity[2] = GIB_JUMP + crandoms() * GIB_VELOCITY;
+			VectorCopy(player_origin, origin);
+			velocity[0] = crandoms() * GIB_VELOCITY;
+			velocity[1] = crandoms() * GIB_VELOCITY;
+			velocity[2] = GIB_JUMP + crandoms() * GIB_VELOCITY;
 
-	VectorCopy(player_origin, origin);
-	velocity[0] = crandoms() * GIB_VELOCITY;
-	velocity[1] = crandoms() * GIB_VELOCITY;
-	velocity[2] = GIB_JUMP + crandoms() * GIB_VELOCITY;
+			VectorCopy(player_origin, origin);
+			velocity[0] = crandoms() * GIB_VELOCITY;
+			velocity[1] = crandoms() * GIB_VELOCITY;
+			velocity[2] = GIB_JUMP + crandoms() * GIB_VELOCITY;
 
-	VectorCopy(player_origin, origin);
-	velocity[0] = crandoms() * GIB_VELOCITY;
-	velocity[1] = crandoms() * GIB_VELOCITY;
-	velocity[2] = GIB_JUMP + crandoms() * GIB_VELOCITY;
+			VectorCopy(player_origin, origin);
+			velocity[0] = crandoms() * GIB_VELOCITY;
+			velocity[1] = crandoms() * GIB_VELOCITY;
+			velocity[2] = GIB_JUMP + crandoms() * GIB_VELOCITY;
 
-	VectorCopy(player_origin, origin);
-	velocity[0] = crandoms() * GIB_VELOCITY;
-	velocity[1] = crandoms() * GIB_VELOCITY;
-	velocity[2] = GIB_JUMP + crandoms() * GIB_VELOCITY;
+			VectorCopy(player_origin, origin);
+			velocity[0] = crandoms() * GIB_VELOCITY;
+			velocity[1] = crandoms() * GIB_VELOCITY;
+			velocity[2] = GIB_JUMP + crandoms() * GIB_VELOCITY;
 
-	VectorCopy(player_origin, origin);
-	velocity[0] = crandoms() * GIB_VELOCITY;
-	velocity[1] = crandoms() * GIB_VELOCITY;
-	velocity[2] = GIB_JUMP + crandoms() * GIB_VELOCITY;
+			VectorCopy(player_origin, origin);
+			velocity[0] = crandoms() * GIB_VELOCITY;
+			velocity[1] = crandoms() * GIB_VELOCITY;
+			velocity[2] = GIB_JUMP + crandoms() * GIB_VELOCITY;
 
-	VectorCopy(player_origin, origin);
-	velocity[0] = crandoms() * GIB_VELOCITY;
-	velocity[1] = crandoms() * GIB_VELOCITY;
-	velocity[2] = GIB_JUMP + crandoms() * GIB_VELOCITY;
+			VectorCopy(player_origin, origin);
+			velocity[0] = crandoms() * GIB_VELOCITY;
+			velocity[1] = crandoms() * GIB_VELOCITY;
+			velocity[2] = GIB_JUMP + crandoms() * GIB_VELOCITY;
 }
 
 #define DECAPITATE_VELOCITY	  3000
 #define HEAD_JUMP			  3000
 #endif
 
-void CG_GibPlayerHeadshot(vec3_t player_origin)
-{
-	vec3_t origin = { 0 }, velocity = { 0 };
+		void CG_GibPlayerHeadshot(vec3_t player_origin)
+		{
+			vec3_t origin = { 0 }, velocity = { 0 };
 
-	VectorCopy(player_origin, origin);
-	origin[2] += 25;
+			VectorCopy(player_origin, origin);
+			origin[2] += 25;
 #ifdef SP_GAME
-	velocity[0] = Q_crandom() * DECAPITATE_VELOCITY;
-	velocity[1] = Q_crandom() * DECAPITATE_VELOCITY;
-	velocity[2] = HEAD_JUMP + Q_crandom() * DECAPITATE_VELOCITY;
-	//delete from here
-	VectorCopy(player_origin, origin);
-	velocity[0] = Q_crandom() * DECAPITATE_VELOCITY;
-	velocity[1] = Q_crandom() * DECAPITATE_VELOCITY;
-	velocity[2] = HEAD_JUMP + Q_crandom() * DECAPITATE_VELOCITY;
+			velocity[0] = Q_crandom() * DECAPITATE_VELOCITY;
+			velocity[1] = Q_crandom() * DECAPITATE_VELOCITY;
+			velocity[2] = HEAD_JUMP + Q_crandom() * DECAPITATE_VELOCITY;
+			//delete from here
+			VectorCopy(player_origin, origin);
+			velocity[0] = Q_crandom() * DECAPITATE_VELOCITY;
+			velocity[1] = Q_crandom() * DECAPITATE_VELOCITY;
+			velocity[2] = HEAD_JUMP + Q_crandom() * DECAPITATE_VELOCITY;
 
-	VectorCopy(player_origin, origin);
-	velocity[0] = Q_crandom() * DECAPITATE_VELOCITY;
-	velocity[1] = Q_crandom() * DECAPITATE_VELOCITY;
-	velocity[2] = HEAD_JUMP + Q_crandom() * DECAPITATE_VELOCITY;
+			VectorCopy(player_origin, origin);
+			velocity[0] = Q_crandom() * DECAPITATE_VELOCITY;
+			velocity[1] = Q_crandom() * DECAPITATE_VELOCITY;
+			velocity[2] = HEAD_JUMP + Q_crandom() * DECAPITATE_VELOCITY;
 
-	VectorCopy(player_origin, origin);
-	velocity[0] = Q_crandom() * DECAPITATE_VELOCITY;
-	velocity[1] = Q_crandom() * DECAPITATE_VELOCITY;
-	velocity[2] = HEAD_JUMP + Q_crandom() * DECAPITATE_VELOCITY;
-}
+			VectorCopy(player_origin, origin);
+			velocity[0] = Q_crandom() * DECAPITATE_VELOCITY;
+			velocity[1] = Q_crandom() * DECAPITATE_VELOCITY;
+			velocity[2] = HEAD_JUMP + Q_crandom() * DECAPITATE_VELOCITY;
+		}
 #else
-	velocity[0] = crandoms() * DECAPITATE_VELOCITY;
-	velocity[1] = crandoms() * DECAPITATE_VELOCITY;
-	velocity[2] = HEAD_JUMP + crandoms() * DECAPITATE_VELOCITY;
-	//delete from here
-	VectorCopy(player_origin, origin);
-	velocity[0] = crandoms() * DECAPITATE_VELOCITY;
-	velocity[1] = crandoms() * DECAPITATE_VELOCITY;
-	velocity[2] = HEAD_JUMP + crandoms() * DECAPITATE_VELOCITY;
+			velocity[0] = crandoms() * DECAPITATE_VELOCITY;
+			velocity[1] = crandoms() * DECAPITATE_VELOCITY;
+			velocity[2] = HEAD_JUMP + crandoms() * DECAPITATE_VELOCITY;
+			//delete from here
+			VectorCopy(player_origin, origin);
+			velocity[0] = crandoms() * DECAPITATE_VELOCITY;
+			velocity[1] = crandoms() * DECAPITATE_VELOCITY;
+			velocity[2] = HEAD_JUMP + crandoms() * DECAPITATE_VELOCITY;
 
-	VectorCopy(player_origin, origin);
-	velocity[0] = crandoms() * DECAPITATE_VELOCITY;
-	velocity[1] = crandoms() * DECAPITATE_VELOCITY;
-	velocity[2] = HEAD_JUMP + crandoms() * DECAPITATE_VELOCITY;
+			VectorCopy(player_origin, origin);
+			velocity[0] = crandoms() * DECAPITATE_VELOCITY;
+			velocity[1] = crandoms() * DECAPITATE_VELOCITY;
+			velocity[2] = HEAD_JUMP + crandoms() * DECAPITATE_VELOCITY;
 
-	VectorCopy(player_origin, origin);
-	velocity[0] = crandoms() * DECAPITATE_VELOCITY;
-	velocity[1] = crandoms() * DECAPITATE_VELOCITY;
-	velocity[2] = HEAD_JUMP + crandoms() * DECAPITATE_VELOCITY;
+			VectorCopy(player_origin, origin);
+			velocity[0] = crandoms() * DECAPITATE_VELOCITY;
+			velocity[1] = crandoms() * DECAPITATE_VELOCITY;
+			velocity[2] = HEAD_JUMP + crandoms() * DECAPITATE_VELOCITY;
 }
 #endif
+
+/*
+=================
+CG_ForceFxHidden
+
+cg_immersiveForce 1 (2026-12-30): no Force power shows an effect on or around who uses it or whom it is used on, but the ones that
+are something in the world: lightning, drain, destruction, blast, projection and judgement. This is for the effects the game plays
+by name; what is drawn on the figures is asked in cg_players.c, the colour over the whole picture in cg_draw.c.
+=================
+*/
+qboolean CG_ForceFxHidden(const char* name)
+{
+	static const char* const hidden[] = { "confusion", "confusion_old", "crush_snap", "fear", "force_touch", "grip_neck", "heal",
+		"heal2", "invin", "pushblur", "rage2" };
+	char base[64] = { 0 };
+
+	if (!cg_immersiveForce.integer || !name || Q_stricmpn(name, "force/", 6))
+	{
+		return qfalse;
+	}
+	Q_strncpyz(base, name + 6, sizeof base);
+	char* const dot = strchr(base, '.');
+	if (dot)
+	{
+		*dot = 0;
+	}
+	for (int i = 0; i < (int)(sizeof hidden / sizeof hidden[0]); i++)
+	{
+		if (!Q_stricmp(base, hidden[i]))
+		{
+			return qtrue;
+		}
+	}
+	return qfalse;
+}

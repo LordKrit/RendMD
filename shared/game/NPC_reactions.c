@@ -173,9 +173,9 @@ static void NPC_CheckAttacker(gentity_t* other, const int mod)
 			other->enemy = NPCS.NPC;
 		}
 	}
-}
+	}
 
-void NPC_SetPainEvent(gentity_t* self)
+void NPC_SetPainEvent(gentity_t * self)
 {
 	if (!self->NPC || !(self->NPC->aiFlags & NPCAI_DIE_ON_IMPACT))
 	{
@@ -192,7 +192,7 @@ NPC_GetPainChance
 -------------------------
 */
 
-float NPC_GetPainChance(const gentity_t* self, const int damage)
+float NPC_GetPainChance(const gentity_t * self, const int damage)
 {
 	if (!self->enemy)
 	{
@@ -230,9 +230,9 @@ NPC_ChoosePainAnimation
 -------------------------
 */
 
-extern int G_PickPainAnim(const gentity_t* self, const vec3_t point, int hit_loc);
+extern int G_PickPainAnim(const gentity_t * self, const vec3_t point, int hit_loc);
 
-static void NPC_ChoosePainAnimation(gentity_t* self, const gentity_t* other, const vec3_t point, const int damage,
+static void NPC_ChoosePainAnimation(gentity_t * self, const gentity_t * other, const vec3_t point, const int damage,
 	const int mod, const int hit_loc,
 	const int voice_event)
 {
@@ -424,7 +424,7 @@ static void NPC_ChoosePainAnimation(gentity_t* self, const gentity_t* other, con
 #ifndef SP_GAME
 			if (pain_anim >= 0) // (-1: his model has none, e.g. the sentry; it dropped the clients out, 2026-12-22)
 #endif
-			NPC_SetAnim(self, parts, pain_anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+				NPC_SetAnim(self, parts, pain_anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 
 			if (voice_event != -1)
 			{
@@ -446,7 +446,7 @@ static void NPC_ChoosePainAnimation(gentity_t* self, const gentity_t* other, con
 	}
 }
 
-gentity_t* G_CheckControlledTurretEnemy(const gentity_t* self, gentity_t* enemy, const qboolean validate)
+gentity_t* G_CheckControlledTurretEnemy(const gentity_t * self, gentity_t * enemy, const qboolean validate)
 {
 #ifdef SP_GAME
 	if (enemy->e_UseFunc == useF_emplaced_gun_use
@@ -468,7 +468,7 @@ gentity_t* G_CheckControlledTurretEnemy(const gentity_t* self, gentity_t* enemy,
 }
 
 #ifdef SP_GAME
-extern void Boba_Pain(gentity_t* self, gentity_t* inflictor, int damage, int mod);
+extern void Boba_Pain(gentity_t * self, gentity_t * inflictor, int damage, int mod);
 #endif
 /*
 ===============
@@ -687,7 +687,7 @@ void NPC_Pain(SHR_PAIN_PARAMS)
 #ifndef SP_GAME
 // SP's GEntity_PainFunc for a hurt that doesn't come from G_Damage (a push, a fall, somebody who lands on him): the NPC's own
 // pain function with the kind of hurt. MP's pain functions read it from the globals that G_Damage sets
-void NPC_PainBy(gentity_t* self, gentity_t* attacker, const int damage, const int mod)
+void NPC_PainBy(gentity_t * self, gentity_t * attacker, const int damage, const int mod)
 {
 	if (!self->NPC || !self->pain)
 	{
@@ -707,10 +707,10 @@ NPC_Touch
 */
 
 #ifndef SP_GAME
-extern qboolean NPC_BreakerCanBreak(const gentity_t* self, int entNum); // NPC_move.c
+extern qboolean NPC_BreakerCanBreak(const gentity_t * self, int entNum); // NPC_move.c
 #endif
 
-void NPC_Touch(gentity_t* self, gentity_t* other, trace_t* trace)
+void NPC_Touch(gentity_t * self, gentity_t * other, trace_t * trace)
 {
 	if (!self->NPC)
 		return;
@@ -775,7 +775,7 @@ void NPC_Touch(gentity_t* self, gentity_t* other, trace_t* trace)
 			gi.SendServerCommand(0, text);
 #else
 					trap->SendServerCommand(-1, "cp @SP_INGAME_TOOK_IMPERIAL_GOODIE_KEY");
-				}
+		}
 				else
 				{
 					if (sayCant)
@@ -784,7 +784,7 @@ void NPC_Touch(gentity_t* self, gentity_t* other, trace_t* trace)
 						trap->SendServerCommand(other - g_entities, "cp @SP_INGAME_CANT_CARRY_GOODIE_KEY");
 					}
 				}
-			}
+		}
 			else
 			{
 				//a named security key
@@ -810,8 +810,8 @@ void NPC_Touch(gentity_t* self, gentity_t* other, trace_t* trace)
 				NPC_SetAnim(other, SETANIM_TORSO, BOTH_BUTTON2, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 			}
 #endif
-		}
 	}
+}
 
 	if (other && other->client) // SJE: other is NULL-checked above
 	{
@@ -855,7 +855,7 @@ void NPC_Touch(gentity_t* self, gentity_t* other, trace_t* trace)
 				}
 			}
 		}
-	}
+		}
 	else if (other) // SJE: other can be NULL here (tested above)
 	{
 		//FIXME: check for SVF_NONNPC_ENEMY flag here?
@@ -895,77 +895,118 @@ void NPC_Touch(gentity_t* self, gentity_t* other, trace_t* trace)
 		{//bumped into another breakable, so take that one instead?
 #endif
 				//bumped into another breakable, so take that one instead?
-				NPCS.NPCInfo->blockedEntity = other; //???
-			}
+			NPCS.NPCInfo->blockedEntity = other; //???
 		}
+			}
 
 #ifdef SP_GAME
-	}
+		}
 #endif
 
-	RestoreNPCGlobals();
-}
-
-/*
--------------------------
-NPC_TempLookTarget
--------------------------
-*/
-
-void NPC_TempLookTarget(const gentity_t* self, const int lookEntNum, int minLookTime, int maxLookTime)
-{
-	if (!self->client)
-	{
-		return;
+RestoreNPCGlobals();
 	}
 
-	if (!minLookTime)
-	{
-		minLookTime = 1000;
-	}
+	/*
+	-------------------------
+	NPC_TempLookTarget
+	-------------------------
+	*/
 
-	if (!maxLookTime)
+	void NPC_TempLookTarget(const gentity_t * self, const int lookEntNum, int minLookTime, int maxLookTime)
 	{
-		maxLookTime = 1000;
-	}
-
-	if (!NPC_CheckLookTarget(self))
-	{
-		//Not already looking at something else
-		//Look at him for 1 to 3 seconds
-		NPC_SetLookTarget(self, lookEntNum, level.time + Q_irand(minLookTime, maxLookTime));
-	}
-}
-
-static void NPC_Respond(gentity_t* self, int userNum)
-{
-	int event = -1;
-
-	if (!Q_irand(0, 1))
-	{
-		//set looktarget to them for a second or two
-		NPC_TempLookTarget(self, userNum, 1000, 3000);
-	}
-
-	//some last-minute hacked in responses
-	switch (self->client->NPC_class)
-	{
-	case CLASS_ALORA:
-	case CLASS_TAVION:
-	case CLASS_JAN:
-		if (self->enemy)
+		if (!self->client)
 		{
-			if (Q_irand(0, 9) > 6)
+			return;
+		}
+
+		if (!minLookTime)
+		{
+			minLookTime = 1000;
+		}
+
+		if (!maxLookTime)
+		{
+			maxLookTime = 1000;
+		}
+
+		if (!NPC_CheckLookTarget(self))
+		{
+			//Not already looking at something else
+			//Look at him for 1 to 3 seconds
+			NPC_SetLookTarget(self, lookEntNum, level.time + Q_irand(minLookTime, maxLookTime));
+		}
+	}
+
+	static void NPC_Respond(gentity_t * self, int userNum)
+	{
+		int event = -1;
+
+		if (!Q_irand(0, 1))
+		{
+			//set looktarget to them for a second or two
+			NPC_TempLookTarget(self, userNum, 1000, 3000);
+		}
+
+		//some last-minute hacked in responses
+		switch (self->client->NPC_class)
+		{
+		case CLASS_ALORA:
+		case CLASS_TAVION:
+		case CLASS_JAN:
+			if (self->enemy)
 			{
-				event = Q_irand(EV_CHASE1, EV_CHASE3);
+				if (Q_irand(0, 9) > 6)
+				{
+					event = Q_irand(EV_CHASE1, EV_CHASE3);
+				}
+				else if (Q_irand(0, 6) > 4)
+				{
+					event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
+				}
+				else if (Q_irand(0, 1))
+				{
+					event = Q_irand(EV_DETECTED1, EV_DETECTED5);
+				}
+				else if (!Q_irand(0, 1))
+				{
+					event = Q_irand(EV_ANGER1, EV_ANGER3);
+				}
+				else
+				{
+					event = Q_irand(EV_COVER1, EV_COVER5);
+				}
 			}
-			else if (Q_irand(0, 6) > 4)
+			else if (!Q_irand(0, 2))
 			{
-				event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
+				event = EV_SUSPICIOUS4;
+			}
+			else if (!Q_irand(0, 3))
+			{
+				event = Q_irand(EV_SIGHT1, EV_SIGHT2);
+			}
+			else if (!Q_irand(0, 1))
+			{
+				event = Q_irand(EV_SOUND1, EV_SOUND3);
+			}
+			else if (!Q_irand(0, 2))
+			{
+				event = EV_LOST1;
+			}
+			else if (!Q_irand(0, 1))
+			{
+				event = EV_GIVEUP3;
 			}
 			else if (Q_irand(0, 1))
 			{
-				event = Q_irand(EV_DETECTED1, EV_DETECTED5);
+				event = Q_irand(EV_JDETECTED1, EV_JDETECTED2);
+			}
+			else if (Q_irand(0, 1))
+			{
+				event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
+			}
+			else if (!Q_irand(0, 1))
+			{
+				event = EV_ESCAPING2;
 			}
 			else if (!Q_irand(0, 1))
 			{
@@ -973,69 +1014,69 @@ static void NPC_Respond(gentity_t* self, int userNum)
 			}
 			else
 			{
-				event = Q_irand(EV_COVER1, EV_COVER5);
+				event = EV_CONFUSE1;
 			}
-		}
-		else if (!Q_irand(0, 2))
-		{
-			event = EV_SUSPICIOUS4;
-		}
-		else if (!Q_irand(0, 3))
-		{
-			event = Q_irand(EV_SIGHT1, EV_SIGHT2);
-		}
-		else if (!Q_irand(0, 1))
-		{
-			event = Q_irand(EV_SOUND1, EV_SOUND3);
-		}
-		else if (!Q_irand(0, 2))
-		{
-			event = EV_LOST1;
-		}
-		else if (!Q_irand(0, 1))
-		{
-			event = EV_GIVEUP3;
-		}
-		else if (Q_irand(0, 1))
-		{
-			event = Q_irand(EV_JDETECTED1, EV_JDETECTED2);
-		}
-		else if (Q_irand(0, 1))
-		{
-			event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
-		}
-		else if (!Q_irand(0, 1))
-		{
-			event = EV_ESCAPING2;
-		}
-		else if (!Q_irand(0, 1))
-		{
-			event = Q_irand(EV_ANGER1, EV_ANGER3);
-		}
-		else
-		{
-			event = EV_CONFUSE1;
-		}
-		break;
-	case CLASS_REBORN:
-	case CLASS_CALONORD:
-	case CLASS_BOC:
-	case CLASS_GUARD:
-	case CLASS_GALEN:
-	case CLASS_LANDO:
-		if (self->enemy)
-		{
-			if (Q_irand(0, 9) > 6)
+			break;
+		case CLASS_REBORN:
+		case CLASS_CALONORD:
+		case CLASS_BOC:
+		case CLASS_GUARD:
+		case CLASS_GALEN:
+		case CLASS_LANDO:
+			if (self->enemy)
 			{
-				event = Q_irand(EV_CHASE1, EV_CHASE3);
+				if (Q_irand(0, 9) > 6)
+				{
+					event = Q_irand(EV_CHASE1, EV_CHASE3);
+				}
+				else if (Q_irand(0, 6) > 4)
+				{
+					event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
+				}
+				else if (Q_irand(0, 1))
+				{
+					event = Q_irand(EV_DETECTED1, EV_DETECTED5);
+				}
+				else if (!Q_irand(0, 1))
+				{
+					event = Q_irand(EV_ANGER1, EV_ANGER3);
+				}
+				else
+				{
+					event = Q_irand(EV_COVER1, EV_COVER5);
+				}
 			}
-			else if (Q_irand(0, 6) > 4)
+			else if (!Q_irand(0, 2))
 			{
-				event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
+				event = EV_SUSPICIOUS4;
+			}
+			else if (!Q_irand(0, 3))
+			{
+				event = Q_irand(EV_SIGHT1, EV_SIGHT2);
+			}
+			else if (!Q_irand(0, 1))
+			{
+				event = Q_irand(EV_SOUND1, EV_SOUND3);
+			}
+			else if (!Q_irand(0, 2))
+			{
+				event = EV_LOST1;
+			}
+			else if (!Q_irand(0, 1))
+			{
+				event = EV_GIVEUP3;
 			}
 			else if (Q_irand(0, 1))
 			{
-				event = Q_irand(EV_DETECTED1, EV_DETECTED5);
+				event = Q_irand(EV_JDETECTED1, EV_JDETECTED2);
+			}
+			else if (Q_irand(0, 1))
+			{
+				event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
+			}
+			else if (!Q_irand(0, 1))
+			{
+				event = EV_ESCAPING2;
 			}
 			else if (!Q_irand(0, 1))
 			{
@@ -1043,69 +1084,69 @@ static void NPC_Respond(gentity_t* self, int userNum)
 			}
 			else
 			{
-				event = Q_irand(EV_COVER1, EV_COVER5);
+				event = EV_CONFUSE1;
 			}
-		}
-		else if (!Q_irand(0, 2))
-		{
-			event = EV_SUSPICIOUS4;
-		}
-		else if (!Q_irand(0, 3))
-		{
-			event = Q_irand(EV_SIGHT1, EV_SIGHT2);
-		}
-		else if (!Q_irand(0, 1))
-		{
-			event = Q_irand(EV_SOUND1, EV_SOUND3);
-		}
-		else if (!Q_irand(0, 2))
-		{
-			event = EV_LOST1;
-		}
-		else if (!Q_irand(0, 1))
-		{
-			event = EV_GIVEUP3;
-		}
-		else if (Q_irand(0, 1))
-		{
-			event = Q_irand(EV_JDETECTED1, EV_JDETECTED2);
-		}
-		else if (Q_irand(0, 1))
-		{
-			event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
-		}
-		else if (!Q_irand(0, 1))
-		{
-			event = EV_ESCAPING2;
-		}
-		else if (!Q_irand(0, 1))
-		{
-			event = Q_irand(EV_ANGER1, EV_ANGER3);
-		}
-		else
-		{
-			event = EV_CONFUSE1;
-		}
-		break;
-	case CLASS_DESANN:
-	case CLASS_SITHLORD:
-	case CLASS_VADER:
-	case CLASS_LUKE:
-	case CLASS_GROGU:
-	case CLASS_YODA:
-		if (self->enemy)
-		{
-			if (Q_irand(0, 9) > 6)
+			break;
+		case CLASS_DESANN:
+		case CLASS_SITHLORD:
+		case CLASS_VADER:
+		case CLASS_LUKE:
+		case CLASS_GROGU:
+		case CLASS_YODA:
+			if (self->enemy)
 			{
-				event = Q_irand(EV_CHASE1, EV_CHASE3);
+				if (Q_irand(0, 9) > 6)
+				{
+					event = Q_irand(EV_CHASE1, EV_CHASE3);
+				}
+				else if (Q_irand(0, 6) > 4)
+				{
+					event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
+				}
+				else if (Q_irand(0, 1))
+				{
+					event = Q_irand(EV_DETECTED1, EV_DETECTED5);
+				}
+				else if (!Q_irand(0, 1))
+				{
+					event = Q_irand(EV_ANGER1, EV_ANGER3);
+				}
+				else
+				{
+					event = Q_irand(EV_COVER1, EV_COVER5);
+				}
 			}
-			else if (Q_irand(0, 6) > 4)
+			else if (!Q_irand(0, 2))
 			{
-				event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
+				event = EV_SUSPICIOUS4;
+			}
+			else if (!Q_irand(0, 3))
+			{
+				event = Q_irand(EV_SIGHT1, EV_SIGHT2);
+			}
+			else if (!Q_irand(0, 1))
+			{
+				event = Q_irand(EV_SOUND1, EV_SOUND3);
+			}
+			else if (!Q_irand(0, 2))
+			{
+				event = EV_LOST1;
+			}
+			else if (!Q_irand(0, 1))
+			{
+				event = EV_GIVEUP3;
 			}
 			else if (Q_irand(0, 1))
 			{
-				event = Q_irand(EV_DETECTED1, EV_DETECTED5);
+				event = Q_irand(EV_JDETECTED1, EV_JDETECTED2);
+			}
+			else if (Q_irand(0, 1))
+			{
+				event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
+			}
+			else if (!Q_irand(0, 1))
+			{
+				event = EV_ESCAPING2;
 			}
 			else if (!Q_irand(0, 1))
 			{
@@ -1113,72 +1154,231 @@ static void NPC_Respond(gentity_t* self, int userNum)
 			}
 			else
 			{
-				event = Q_irand(EV_COVER1, EV_COVER5);
+				event = EV_CONFUSE1;
 			}
-		}
-		else if (!Q_irand(0, 2))
-		{
-			event = EV_SUSPICIOUS4;
-		}
-		else if (!Q_irand(0, 3))
-		{
-			event = Q_irand(EV_SIGHT1, EV_SIGHT2);
-		}
-		else if (!Q_irand(0, 1))
-		{
-			event = Q_irand(EV_SOUND1, EV_SOUND3);
-		}
-		else if (!Q_irand(0, 2))
-		{
-			event = EV_LOST1;
-		}
-		else if (!Q_irand(0, 1))
-		{
-			event = EV_GIVEUP3;
-		}
-		else if (Q_irand(0, 1))
-		{
-			event = Q_irand(EV_JDETECTED1, EV_JDETECTED2);
-		}
-		else if (Q_irand(0, 1))
-		{
-			event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
-		}
-		else if (!Q_irand(0, 1))
-		{
-			event = EV_ESCAPING2;
-		}
-		else if (!Q_irand(0, 1))
-		{
-			event = Q_irand(EV_ANGER1, EV_ANGER3);
-		}
-		else
-		{
-			event = EV_CONFUSE1;
-		}
-		break;
-	case CLASS_JEDI:
-	case CLASS_PROJECTION:
-	case CLASS_KYLE:
-	case CLASS_AHSOKA:
-	case CLASS_JEDIMASTER:
-		if (!self->enemy)
-		{
+			break;
+		case CLASS_JEDI:
+		case CLASS_PROJECTION:
+		case CLASS_KYLE:
+		case CLASS_AHSOKA:
+		case CLASS_JEDIMASTER:
+			if (!self->enemy)
+			{
 #ifdef SP_GAME
-			if (!(self->SHR_svFlags & SVF_IGNORE_ENEMIES)
-				&& self->NPC->scriptFlags & SCF_LOOK_FOR_ENEMIES
-				&& self->client->enemyTeam == TEAM_ENEMY)
-			{
+				if (!(self->SHR_svFlags & SVF_IGNORE_ENEMIES)
+					&& self->NPC->scriptFlags & SCF_LOOK_FOR_ENEMIES
+					&& self->client->enemyTeam == TEAM_ENEMY)
+				{
 #else
-			if (!(self->NPC->scriptFlags & SCF_IGNORE_ENEMIES) // (MP keeps "ignore enemies" in scriptFlags)
-				&& self->NPC->scriptFlags & SCF_LOOK_FOR_ENEMIES
-				&& self->client->enemyTeam == NPCTEAM_ENEMY)
-			{
+				if (!(self->NPC->scriptFlags & SCF_IGNORE_ENEMIES) // (MP keeps "ignore enemies" in scriptFlags)
+					&& self->NPC->scriptFlags & SCF_LOOK_FOR_ENEMIES
+					&& self->client->enemyTeam == NPCTEAM_ENEMY)
+				{
 #endif
+					event = Q_irand(EV_ANGER1, EV_ANGER3);
+				}
+				else
+				{
+					if (self->enemy)
+					{
+						if (Q_irand(0, 9) > 6)
+						{
+							event = Q_irand(EV_CHASE1, EV_CHASE3);
+						}
+						else if (Q_irand(0, 6) > 4)
+						{
+							event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
+						}
+						else if (Q_irand(0, 1))
+						{
+							event = Q_irand(EV_DETECTED1, EV_DETECTED5);
+						}
+						else if (!Q_irand(0, 1))
+						{
+							event = Q_irand(EV_ANGER1, EV_ANGER3);
+						}
+						else
+						{
+							event = Q_irand(EV_COVER1, EV_COVER5);
+						}
+					}
+					else if (!Q_irand(0, 2))
+					{
+						event = EV_SUSPICIOUS4;
+					}
+					else if (!Q_irand(0, 3))
+					{
+						event = Q_irand(EV_SIGHT1, EV_SIGHT2);
+					}
+					else if (!Q_irand(0, 1))
+					{
+						event = Q_irand(EV_SOUND1, EV_SOUND3);
+					}
+					else if (!Q_irand(0, 2))
+					{
+						event = EV_LOST1;
+					}
+					else if (!Q_irand(0, 1))
+					{
+						event = EV_GIVEUP3;
+					}
+					else if (Q_irand(0, 1))
+					{
+						event = Q_irand(EV_JDETECTED1, EV_JDETECTED2);
+					}
+					else if (Q_irand(0, 1))
+					{
+						event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
+					}
+					else if (!Q_irand(0, 1))
+					{
+						event = EV_ESCAPING2;
+					}
+					else if (!Q_irand(0, 1))
+					{
+						event = Q_irand(EV_ANGER1, EV_ANGER3);
+					}
+					else
+					{
+#ifdef SP_GAME
+						event = Q_irand(EV_TAUNT1, EV_TAUNT5);
+#else
+						event = Q_irand(EV_TAUNT1, EV_TAUNT3);
+#endif
+					}
+				}
+				}
+			break;
+		case CLASS_PRISONER:
+			if (self->enemy)
+			{
+				if (Q_irand(0, 1))
+				{
+					event = Q_irand(EV_CHASE1, EV_CHASE3);
+				}
+				else
+				{
+					event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
+				}
+			}
+			else
+			{
+				event = Q_irand(EV_SOUND1, EV_SOUND3);
+			}
+			break;
+		case CLASS_BATTLEDROID:
+		case CLASS_STORMTROOPER:
+		case CLASS_CLONETROOPER:
+		case CLASS_IMPERIAL:
+		case CLASS_REBEL:
+		case CLASS_WOOKIE:
+			if (self->enemy)
+			{
+				if (Q_irand(0, 9) > 6)
+				{
+					event = Q_irand(EV_CHASE1, EV_CHASE3);
+				}
+				else if (Q_irand(0, 6) > 4)
+				{
+					event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
+				}
+				else if (Q_irand(0, 1))
+				{
+					event = Q_irand(EV_DETECTED1, EV_DETECTED5);
+				}
+				else if (!Q_irand(0, 1))
+				{
+					event = Q_irand(EV_ANGER1, EV_ANGER3);
+				}
+				else
+				{
+					event = Q_irand(EV_COVER1, EV_COVER5);
+				}
+			}
+			else if (!Q_irand(0, 2))
+			{
+				event = EV_SUSPICIOUS4;
+			}
+			else if (!Q_irand(0, 3))
+			{
+				event = Q_irand(EV_SIGHT1, EV_SIGHT2);
+			}
+			else if (!Q_irand(0, 1))
+			{
+				event = Q_irand(EV_SOUND1, EV_SOUND3);
+			}
+			else if (!Q_irand(0, 2))
+			{
+				event = EV_LOST1;
+			}
+			else if (!Q_irand(0, 1))
+			{
+				event = EV_GIVEUP3;
+			}
+			else if (Q_irand(0, 1))
+			{
+				event = Q_irand(EV_JDETECTED1, EV_JDETECTED2);
+			}
+			else if (Q_irand(0, 1))
+			{
+				event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
+			}
+			else if (!Q_irand(0, 1))
+			{
+				event = EV_ESCAPING2;
+			}
+			else if (!Q_irand(0, 1))
+			{
 				event = Q_irand(EV_ANGER1, EV_ANGER3);
 			}
 			else
 			{
+				event = EV_CONFUSE1;
+			}
+			break;
+		case CLASS_BESPIN_COP:
+			if (!Q_stricmp("bespincop", self->NPC_type))
+			{
+				//variant 1
+				if (self->enemy)
+				{
+					if (Q_irand(0, 9) > 6)
+					{
+						event = Q_irand(EV_CHASE1, EV_CHASE3);
+					}
+					else if (Q_irand(0, 6) > 4)
+					{
+						event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
+					}
+					else
+					{
+						event = Q_irand(EV_COVER1, EV_COVER5);
+					}
+				}
+				else if (!Q_irand(0, 3))
+				{
+					event = Q_irand(EV_SIGHT2, EV_SIGHT3);
+				}
+				else if (!Q_irand(0, 1))
+				{
+					event = Q_irand(EV_SOUND1, EV_SOUND3);
+				}
+				else if (!Q_irand(0, 2))
+				{
+					event = EV_LOST1;
+				}
+				else if (!Q_irand(0, 1))
+				{
+					event = EV_ESCAPING2;
+				}
+				else
+				{
+					event = EV_GIVEUP4;
+				}
+			}
+			else
+			{
+				//variant2
 				if (self->enemy)
 				{
 					if (Q_irand(0, 9) > 6)
@@ -1240,145 +1440,170 @@ static void NPC_Respond(gentity_t* self, int userNum)
 				}
 				else
 				{
-#ifdef SP_GAME
-					event = Q_irand(EV_TAUNT1, EV_TAUNT5);
-#else
-					event = Q_irand(EV_TAUNT1, EV_TAUNT3);
-#endif
+					event = EV_CONFUSE1;
 				}
 			}
-		}
-		break;
-	case CLASS_PRISONER:
-		if (self->enemy)
-		{
-			if (Q_irand(0, 1))
+			break;
+		case CLASS_SBD:
+			if (!Q_stricmp("SBD", self->NPC_type))
 			{
-				event = Q_irand(EV_CHASE1, EV_CHASE3);
-			}
-			else
-			{
-				event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
-			}
-		}
-		else
-		{
-			event = Q_irand(EV_SOUND1, EV_SOUND3);
-		}
-		break;
-	case CLASS_BATTLEDROID:
-	case CLASS_STORMTROOPER:
-	case CLASS_CLONETROOPER:
-	case CLASS_IMPERIAL:
-	case CLASS_REBEL:
-	case CLASS_WOOKIE:
-		if (self->enemy)
-		{
-			if (Q_irand(0, 9) > 6)
-			{
-				event = Q_irand(EV_CHASE1, EV_CHASE3);
-			}
-			else if (Q_irand(0, 6) > 4)
-			{
-				event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
-			}
-			else if (Q_irand(0, 1))
-			{
-				event = Q_irand(EV_DETECTED1, EV_DETECTED5);
-			}
-			else if (!Q_irand(0, 1))
-			{
-				event = Q_irand(EV_ANGER1, EV_ANGER3);
-			}
-			else
-			{
-				event = Q_irand(EV_COVER1, EV_COVER5);
-			}
-		}
-		else if (!Q_irand(0, 2))
-		{
-			event = EV_SUSPICIOUS4;
-		}
-		else if (!Q_irand(0, 3))
-		{
-			event = Q_irand(EV_SIGHT1, EV_SIGHT2);
-		}
-		else if (!Q_irand(0, 1))
-		{
-			event = Q_irand(EV_SOUND1, EV_SOUND3);
-		}
-		else if (!Q_irand(0, 2))
-		{
-			event = EV_LOST1;
-		}
-		else if (!Q_irand(0, 1))
-		{
-			event = EV_GIVEUP3;
-		}
-		else if (Q_irand(0, 1))
-		{
-			event = Q_irand(EV_JDETECTED1, EV_JDETECTED2);
-		}
-		else if (Q_irand(0, 1))
-		{
-			event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
-		}
-		else if (!Q_irand(0, 1))
-		{
-			event = EV_ESCAPING2;
-		}
-		else if (!Q_irand(0, 1))
-		{
-			event = Q_irand(EV_ANGER1, EV_ANGER3);
-		}
-		else
-		{
-			event = EV_CONFUSE1;
-		}
-		break;
-	case CLASS_BESPIN_COP:
-		if (!Q_stricmp("bespincop", self->NPC_type))
-		{
-			//variant 1
-			if (self->enemy)
-			{
-				if (Q_irand(0, 9) > 6)
+				//variant 1
+				if (self->enemy)
 				{
-					event = Q_irand(EV_CHASE1, EV_CHASE3);
+					if (Q_irand(0, 9) > 6)
+					{
+						event = Q_irand(EV_CHASE1, EV_CHASE3);
+					}
+					else if (Q_irand(0, 6) > 4)
+					{
+						event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
+					}
+					else if (Q_irand(0, 1))
+					{
+						event = Q_irand(EV_DETECTED1, EV_DETECTED5);
+					}
+					else if (!Q_irand(0, 1))
+					{
+						event = Q_irand(EV_ANGER1, EV_ANGER3);
+					}
+					else
+					{
+						event = Q_irand(EV_COVER1, EV_COVER5);
+					}
 				}
-				else if (Q_irand(0, 6) > 4)
+				else if (!Q_irand(0, 2))
+				{
+					event = EV_SUSPICIOUS4;
+				}
+				else if (!Q_irand(0, 3))
+				{
+					event = Q_irand(EV_SIGHT1, EV_SIGHT2);
+				}
+				else if (!Q_irand(0, 1))
+				{
+					event = Q_irand(EV_SOUND1, EV_SOUND3);
+				}
+				else if (!Q_irand(0, 2))
+				{
+					event = EV_LOST1;
+				}
+				else if (!Q_irand(0, 1))
+				{
+					event = EV_GIVEUP3;
+				}
+				else if (Q_irand(0, 1))
+				{
+					event = Q_irand(EV_JDETECTED1, EV_JDETECTED2);
+				}
+				else if (Q_irand(0, 1))
 				{
 					event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
 				}
+				else if (!Q_irand(0, 1))
+				{
+					event = EV_ESCAPING2;
+				}
+				else if (!Q_irand(0, 1))
+				{
+					event = Q_irand(EV_ANGER1, EV_ANGER3);
+				}
 				else
 				{
-					event = Q_irand(EV_COVER1, EV_COVER5);
+					event = EV_CONFUSE1;
 				}
-			}
-			else if (!Q_irand(0, 3))
-			{
-				event = Q_irand(EV_SIGHT2, EV_SIGHT3);
-			}
-			else if (!Q_irand(0, 1))
-			{
-				event = Q_irand(EV_SOUND1, EV_SOUND3);
-			}
-			else if (!Q_irand(0, 2))
-			{
-				event = EV_LOST1;
-			}
-			else if (!Q_irand(0, 1))
-			{
-				event = EV_ESCAPING2;
 			}
 			else
 			{
-				event = EV_GIVEUP4;
+				//variant2
+				if (self->enemy)
+				{
+					if (Q_irand(0, 9) > 6)
+					{
+						event = Q_irand(EV_CHASE1, EV_CHASE3);
+					}
+					else if (Q_irand(0, 6) > 4)
+					{
+						event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
+					}
+					else if (Q_irand(0, 1))
+					{
+						event = Q_irand(EV_DETECTED1, EV_DETECTED5);
+					}
+					else if (!Q_irand(0, 1))
+					{
+						event = Q_irand(EV_ANGER1, EV_ANGER3);
+					}
+					else
+					{
+						event = Q_irand(EV_COVER1, EV_COVER5);
+					}
+				}
+				else if (!Q_irand(0, 2))
+				{
+					event = EV_SUSPICIOUS4;
+				}
+				else if (!Q_irand(0, 3))
+				{
+					event = Q_irand(EV_SIGHT1, EV_SIGHT2);
+				}
+				else if (!Q_irand(0, 1))
+				{
+					event = Q_irand(EV_SOUND1, EV_SOUND3);
+				}
+				else if (!Q_irand(0, 2))
+				{
+					event = EV_LOST1;
+				}
+				else if (!Q_irand(0, 1))
+				{
+					event = EV_GIVEUP3;
+				}
+				else if (Q_irand(0, 1))
+				{
+					event = Q_irand(EV_JDETECTED1, EV_JDETECTED2);
+				}
+				else if (Q_irand(0, 1))
+				{
+					event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
+				}
+				else if (!Q_irand(0, 1))
+				{
+					event = EV_ESCAPING2;
+				}
+				else if (!Q_irand(0, 1))
+				{
+					event = Q_irand(EV_ANGER1, EV_ANGER3);
+				}
+				else
+				{
+					event = EV_CONFUSE1;
+				}
 			}
-		}
-		else
-		{
-			//variant2
+			break;
+		case CLASS_R2D2: // droid
+			SHR_Sound(self, G_SoundIndex(va("sound/chars/r2d2/misc/r2d2talk0%d.wav", Q_irand(1, 3))));
+			break;
+		case CLASS_R5D2: // droid
+			SHR_Sound(self, G_SoundIndex(va("sound/chars/r5d2/misc/r5talk%d.wav", Q_irand(1, 4))));
+			break;
+		case CLASS_MOUSE: // droid
+			SHR_Sound(self, G_SoundIndex(va("sound/chars/mouse/misc/mousego%d.wav", Q_irand(1, 3))));
+			break;
+		case CLASS_GONK: // droid
+			SHR_Sound(self, G_SoundIndex(va("sound/chars/gonk/misc/gonktalk%d.wav", Q_irand(1, 2))));
+			break;
+		case CLASS_JAWA:
+#ifdef SP_GAME
+			SHR_SoundOnEnt(self, CHAN_VOICE, va("sound/chars/jawa/misc/chatter%d.wav", Q_irand(1, 6)));
+#else
+			G_SoundOnEnt(self, CHAN_VOICE, va("sound/chars/jawa/misc/chatter%d.wav", Q_irand(1, 6)));
+#endif
+			if (self->NPC)
+			{
+				self->NPC->blockedSpeechDebounceTime = level.time + 2000;
+			}
+			break;
+		default:
 			if (self->enemy)
 			{
 				if (Q_irand(0, 9) > 6)
@@ -1442,518 +1667,292 @@ static void NPC_Respond(gentity_t* self, int userNum)
 			{
 				event = EV_CONFUSE1;
 			}
-		}
-		break;
-	case CLASS_SBD:
-		if (!Q_stricmp("SBD", self->NPC_type))
+			break;
+			}
+
+		if (event != -1)
 		{
-			//variant 1
-			if (self->enemy)
-			{
-				if (Q_irand(0, 9) > 6)
-				{
-					event = Q_irand(EV_CHASE1, EV_CHASE3);
-				}
-				else if (Q_irand(0, 6) > 4)
-				{
-					event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
-				}
-				else if (Q_irand(0, 1))
-				{
-					event = Q_irand(EV_DETECTED1, EV_DETECTED5);
-				}
-				else if (!Q_irand(0, 1))
-				{
-					event = Q_irand(EV_ANGER1, EV_ANGER3);
-				}
-				else
-				{
-					event = Q_irand(EV_COVER1, EV_COVER5);
-				}
-			}
-			else if (!Q_irand(0, 2))
-			{
-				event = EV_SUSPICIOUS4;
-			}
-			else if (!Q_irand(0, 3))
-			{
-				event = Q_irand(EV_SIGHT1, EV_SIGHT2);
-			}
-			else if (!Q_irand(0, 1))
-			{
-				event = Q_irand(EV_SOUND1, EV_SOUND3);
-			}
-			else if (!Q_irand(0, 2))
-			{
-				event = EV_LOST1;
-			}
-			else if (!Q_irand(0, 1))
-			{
-				event = EV_GIVEUP3;
-			}
-			else if (Q_irand(0, 1))
-			{
-				event = Q_irand(EV_JDETECTED1, EV_JDETECTED2);
-			}
-			else if (Q_irand(0, 1))
-			{
-				event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
-			}
-			else if (!Q_irand(0, 1))
-			{
-				event = EV_ESCAPING2;
-			}
-			else if (!Q_irand(0, 1))
-			{
-				event = Q_irand(EV_ANGER1, EV_ANGER3);
-			}
-			else
-			{
-				event = EV_CONFUSE1;
-			}
-		}
-		else
-		{
-			//variant2
-			if (self->enemy)
-			{
-				if (Q_irand(0, 9) > 6)
-				{
-					event = Q_irand(EV_CHASE1, EV_CHASE3);
-				}
-				else if (Q_irand(0, 6) > 4)
-				{
-					event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
-				}
-				else if (Q_irand(0, 1))
-				{
-					event = Q_irand(EV_DETECTED1, EV_DETECTED5);
-				}
-				else if (!Q_irand(0, 1))
-				{
-					event = Q_irand(EV_ANGER1, EV_ANGER3);
-				}
-				else
-				{
-					event = Q_irand(EV_COVER1, EV_COVER5);
-				}
-			}
-			else if (!Q_irand(0, 2))
-			{
-				event = EV_SUSPICIOUS4;
-			}
-			else if (!Q_irand(0, 3))
-			{
-				event = Q_irand(EV_SIGHT1, EV_SIGHT2);
-			}
-			else if (!Q_irand(0, 1))
-			{
-				event = Q_irand(EV_SOUND1, EV_SOUND3);
-			}
-			else if (!Q_irand(0, 2))
-			{
-				event = EV_LOST1;
-			}
-			else if (!Q_irand(0, 1))
-			{
-				event = EV_GIVEUP3;
-			}
-			else if (Q_irand(0, 1))
-			{
-				event = Q_irand(EV_JDETECTED1, EV_JDETECTED2);
-			}
-			else if (Q_irand(0, 1))
-			{
-				event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
-			}
-			else if (!Q_irand(0, 1))
-			{
-				event = EV_ESCAPING2;
-			}
-			else if (!Q_irand(0, 1))
-			{
-				event = Q_irand(EV_ANGER1, EV_ANGER3);
-			}
-			else
-			{
-				event = EV_CONFUSE1;
-			}
-		}
-		break;
-	case CLASS_R2D2: // droid
-		SHR_Sound(self, G_SoundIndex(va("sound/chars/r2d2/misc/r2d2talk0%d.wav", Q_irand(1, 3))));
-		break;
-	case CLASS_R5D2: // droid
-		SHR_Sound(self, G_SoundIndex(va("sound/chars/r5d2/misc/r5talk%d.wav", Q_irand(1, 4))));
-		break;
-	case CLASS_MOUSE: // droid
-		SHR_Sound(self, G_SoundIndex(va("sound/chars/mouse/misc/mousego%d.wav", Q_irand(1, 3))));
-		break;
-	case CLASS_GONK: // droid
-		SHR_Sound(self, G_SoundIndex(va("sound/chars/gonk/misc/gonktalk%d.wav", Q_irand(1, 2))));
-		break;
-	case CLASS_JAWA:
+			//hack here because we reuse some "combat" and "extra" sounds
 #ifdef SP_GAME
-		SHR_SoundOnEnt(self, CHAN_VOICE, va("sound/chars/jawa/misc/chatter%d.wav", Q_irand(1, 6)));
+			qboolean addFlag = (qboolean)((self->NPC->scriptFlags & SCF_NO_COMBAT_TALK) != 0);
 #else
-		G_SoundOnEnt(self, CHAN_VOICE, va("sound/chars/jawa/misc/chatter%d.wav", Q_irand(1, 6)));
+			const qboolean addFlag = (self->NPC->scriptFlags & SCF_NO_COMBAT_TALK) != 0 ? qtrue : qfalse;
 #endif
-		if (self->NPC)
-		{
-			self->NPC->blockedSpeechDebounceTime = level.time + 2000;
-		}
-		break;
-	default:
-		if (self->enemy)
-		{
-			if (Q_irand(0, 9) > 6)
+			self->NPC->scriptFlags &= ~SCF_NO_COMBAT_TALK;
+
+			G_AddVoiceEvent(self, event, Q_irand(10000, 13000));
+
+			if (addFlag)
 			{
-				event = Q_irand(EV_CHASE1, EV_CHASE3);
-			}
-			else if (Q_irand(0, 6) > 4)
-			{
-				event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
-			}
-			else if (Q_irand(0, 1))
-			{
-				event = Q_irand(EV_DETECTED1, EV_DETECTED5);
-			}
-			else if (!Q_irand(0, 1))
-			{
-				event = Q_irand(EV_ANGER1, EV_ANGER3);
-			}
-			else
-			{
-				event = Q_irand(EV_COVER1, EV_COVER5);
+				self->NPC->scriptFlags |= SCF_NO_COMBAT_TALK;
 			}
 		}
-		else if (!Q_irand(0, 2))
-		{
-			event = EV_SUSPICIOUS4;
 		}
-		else if (!Q_irand(0, 3))
-		{
-			event = Q_irand(EV_SIGHT1, EV_SIGHT2);
-		}
-		else if (!Q_irand(0, 1))
-		{
-			event = Q_irand(EV_SOUND1, EV_SOUND3);
-		}
-		else if (!Q_irand(0, 2))
-		{
-			event = EV_LOST1;
-		}
-		else if (!Q_irand(0, 1))
-		{
-			event = EV_GIVEUP3;
-		}
-		else if (Q_irand(0, 1))
-		{
-			event = Q_irand(EV_JDETECTED1, EV_JDETECTED2);
-		}
-		else if (Q_irand(0, 1))
-		{
-			event = Q_irand(EV_OUTFLANK1, EV_OUTFLANK2);
-		}
-		else if (!Q_irand(0, 1))
-		{
-			event = EV_ESCAPING2;
-		}
-		else if (!Q_irand(0, 1))
-		{
-			event = Q_irand(EV_ANGER1, EV_ANGER3);
-		}
-		else
-		{
-			event = EV_CONFUSE1;
-		}
-		break;
-	}
-
-	if (event != -1)
-	{
-		//hack here because we reuse some "combat" and "extra" sounds
-#ifdef SP_GAME
-		qboolean addFlag = (qboolean)((self->NPC->scriptFlags & SCF_NO_COMBAT_TALK) != 0);
-#else
-		const qboolean addFlag = (self->NPC->scriptFlags & SCF_NO_COMBAT_TALK) != 0 ? qtrue : qfalse;
-#endif
-		self->NPC->scriptFlags &= ~SCF_NO_COMBAT_TALK;
-
-		G_AddVoiceEvent(self, event, Q_irand(10000, 13000));
-
-		if (addFlag)
-		{
-			self->NPC->scriptFlags |= SCF_NO_COMBAT_TALK;
-		}
-	}
-}
-
-/*
--------------------------
-NPC_UseResponse
--------------------------
-*/
-void NPC_UseResponse(gentity_t* self, const gentity_t* user, const qboolean useWhenDone)
-{
-	if (!self->NPC || !self->client)
-	{
-		return;
-	}
-
-#ifdef SP_GAME
-	if (user->s.number != 0)
-	{
-#else
-	if (user->s.number >= MAX_CLIENTS)
-	{
-#endif
-		//not used by the player
-		if (useWhenDone)
-		{
-			G_ActivateBehavior(self, BSET_USE);
-		}
-		return;
-	}
-
-	if (user->client && self->client->playerTeam != user->client->playerTeam && self->client->playerTeam !=
-		SHR_TEAM_NEUTRAL)
-	{
-		//only those on the same team react
-		if (useWhenDone)
-		{
-			G_ActivateBehavior(self, BSET_USE);
-		}
-		return;
-	}
-
-	if (self->NPC->blockedSpeechDebounceTime > level.time)
-	{
-		//I'm not responding right now
-		return;
-#ifdef SP_GAME
-	}
-
-	if (gi.VoiceVolume[self->s.number])
-	{
-		//I'm talking already
-		if (!useWhenDone)
-		{
-			//you're not trying to use me
-			return;
-		}
-#endif
-	}
 
 	/*
-	if ( trap->VoiceVolume[self->s.number] )
-	{//I'm talking already
-		if ( !useWhenDone )
-		{//you're not trying to use me
+	-------------------------
+	NPC_UseResponse
+	-------------------------
+	*/
+	void NPC_UseResponse(gentity_t * self, const gentity_t * user, const qboolean useWhenDone)
+	{
+		if (!self->NPC || !self->client)
+		{
 			return;
 		}
-	}
+
+#ifdef SP_GAME
+		if (user->s.number != 0)
+		{
+#else
+		if (user->s.number >= MAX_CLIENTS)
+		{
+#endif
+			//not used by the player
+			if (useWhenDone)
+			{
+				G_ActivateBehavior(self, BSET_USE);
+			}
+			return;
+		}
+
+		if (user->client && self->client->playerTeam != user->client->playerTeam && self->client->playerTeam !=
+			SHR_TEAM_NEUTRAL)
+		{
+			//only those on the same team react
+			if (useWhenDone)
+			{
+				G_ActivateBehavior(self, BSET_USE);
+			}
+			return;
+		}
+
+		if (self->NPC->blockedSpeechDebounceTime > level.time)
+		{
+			//I'm not responding right now
+			return;
+#ifdef SP_GAME
+		}
+
+		if (gi.VoiceVolume[self->s.number])
+		{
+			//I'm talking already
+			if (!useWhenDone)
+			{
+				//you're not trying to use me
+				return;
+			}
+#endif
+		}
+
+		/*
+		if ( trap->VoiceVolume[self->s.number] )
+		{//I'm talking already
+			if ( !useWhenDone )
+			{//you're not trying to use me
+				return;
+			}
+		}
+		*/
+		//rwwFIXMEFIXME: Support for this?
+
+		if (useWhenDone)
+		{
+			G_ActivateBehavior(self, BSET_USE);
+		}
+		else
+		{
+			NPC_Respond(self, user->s.number);
+		}
+		}
+
+	/*
+	-------------------------
+	NPC_Use
+	-------------------------
 	*/
-	//rwwFIXMEFIXME: Support for this?
+	extern void Add_Batteries(gentity_t * ent, int* count);
 
-	if (useWhenDone)
+	void NPC_Use(gentity_t * self, gentity_t * other, gentity_t * activator)
 	{
-		G_ActivateBehavior(self, BSET_USE);
-	}
-	else
-	{
-		NPC_Respond(self, user->s.number);
-	}
-}
-
-/*
--------------------------
-NPC_Use
--------------------------
-*/
-extern void Add_Batteries(gentity_t* ent, int* count);
-
-void NPC_Use(gentity_t* self, gentity_t* other, gentity_t* activator)
-{
-	if (self->client->ps.pm_type == PM_DEAD)
-	{
-		//or just remove ->pain in player_die?
-		return;
-	}
+		if (self->client->ps.pm_type == PM_DEAD)
+		{
+			//or just remove ->pain in player_die?
+			return;
+		}
 
 #ifndef SP_GAME
-	if (level.gametype == GT_SINGLE_PLAYER && self->client->NPC_class == CLASS_JAN
-		&& !Q_stricmp(level.mapname, "kejim_post") && level.time - level.startTime < 30000
-		&& activator && activator->client && activator->s.number < MAX_CLIENTS)
-	{// we dont want to be able to touch jan here at the start if skipping the cut scene
-		// because jan needs to walk to her spot and not be interrupted by the player
-		return;
-	}
+		if (level.gametype == GT_SINGLE_PLAYER && self->client->NPC_class == CLASS_JAN
+			&& !Q_stricmp(level.mapname, "kejim_post") && level.time - level.startTime < 30000
+			&& activator && activator->client && activator->s.number < MAX_CLIENTS)
+		{// we dont want to be able to touch jan here at the start if skipping the cut scene
+			// because jan needs to walk to her spot and not be interrupted by the player
+			return;
+		}
 #endif
 
-	SaveNPCGlobals();
-	SetNPCGlobals(self);
+		SaveNPCGlobals();
+		SetNPCGlobals(self);
 
-	if (self->client && self->NPC)
-	{
-		// If this is a vehicle, let the other guy board it. Added 12/14/02 by AReis.
-		if (self->client->NPC_class == CLASS_VEHICLE)
+		if (self->client && self->NPC)
 		{
-			Vehicle_t* p_veh = self->m_pVehicle;
+			// If this is a vehicle, let the other guy board it. Added 12/14/02 by AReis.
+			if (self->client->NPC_class == CLASS_VEHICLE)
+			{
+				Vehicle_t* p_veh = self->m_pVehicle;
 
 #ifdef SP_GAME
-			if (p_veh && p_veh->m_pVehicleInfo && other && other->client)
-			{
-#else
-			if (p_veh && p_veh->m_pVehicleInfo)
-			{
-#endif
-				//safety
-				//if I used myself, eject everyone on me
-				if (other == self)
+				if (p_veh && p_veh->m_pVehicleInfo && other && other->client)
 				{
-					p_veh->m_pVehicleInfo->EjectAll(p_veh);
-				}
-				// If other is already riding this vehicle (self), eject him.
+#else
+				if (p_veh && p_veh->m_pVehicleInfo)
+				{
+#endif
+					//safety
+					//if I used myself, eject everyone on me
+					if (other == self)
+					{
+						p_veh->m_pVehicleInfo->EjectAll(p_veh);
+					}
+					// If other is already riding this vehicle (self), eject him.
 #ifdef SP_GAME
-				else if (other->owner == self)
-				{
-					p_veh->m_pVehicleInfo->Eject(p_veh, other, qfalse);
-				}
-				// Otherwise board this vehicle.
-				else
-				{
-					p_veh->m_pVehicleInfo->Board(p_veh, other);
+					else if (other->owner == self)
+					{
+						p_veh->m_pVehicleInfo->Eject(p_veh, other, qfalse);
+					}
+					// Otherwise board this vehicle.
+					else
+					{
+						p_veh->m_pVehicleInfo->Board(p_veh, other);
 #else
-				else if (other->s.owner == self->s.number)
-				{
-					p_veh->m_pVehicleInfo->Eject(p_veh, (bgEntity_t*)other, qfalse);
-				}
-				// Otherwise board this vehicle.
-				else
-				{
-					p_veh->m_pVehicleInfo->Board(p_veh, (bgEntity_t*)other);
+					else if (other->s.owner == self->s.number)
+					{
+						p_veh->m_pVehicleInfo->Eject(p_veh, (bgEntity_t*)other, qfalse);
+					}
+					// Otherwise board this vehicle.
+					else
+					{
+						p_veh->m_pVehicleInfo->Board(p_veh, (bgEntity_t*)other);
 #endif
+					}
+					}
 				}
+			else if (jedi_waiting_ambush(NPCS.NPC))
+			{
+				jedi_ambush(NPCS.NPC);
+			}
+#ifdef SP_GAME
+			//Run any use instructions
+			// a Gonk recharges the player's batteries when used - unless the map gave it a usescript:
+			// then it is a mission Gonk (e.g. a secret one) and only its script runs
+			if (activator && activator->s.number == 0 && self->client->NPC_class == CLASS_GONK
+				&& !(self->behaviorSet[BSET_USE] && self->behaviorSet[BSET_USE][0]))
+			{
+#else
+			//Run any use instructions
+			if (activator && activator->s.number >= 0 && activator->s.number < MAX_CLIENTS && self->client->NPC_class ==
+				CLASS_GONK)
+			{
+#endif
+				Add_Batteries(activator, &self->client->ps.batteryCharge);
+#ifdef SP_GAME
+			}
+
+			// If this NPC is a Pazaak vendor (targetname starts with "pazaak"), start a Pazaak game
+			if (activator && activator->s.number == 0 && self->targetname && Q_stricmpn(self->targetname, "pazaak", 6) == 0)
+			{
+				int bet = 0;
+				// allow optional bet encoded in name like "pazaak_100"
+				char buf[128] = { 0 };
+				Q_strncpyz(buf, self->targetname, sizeof(buf));
+				char* u = strchr(buf, '_');
+				if (u) bet = atoi(u + 1);
+
+				// play Pazaak against this NPC (the match runs in the UI, see g_pazaak.cpp)
+				G_Pazaak_StartVsNPC(activator, self, bet);
+
+				RestoreNPCGlobals();
+				return;
+#endif
+			}
+
+			if (self->behaviorSet[BSET_USE])
+			{
+				NPC_UseResponse(self, other, qtrue);
+			}
+#ifdef SP_GAME
+			else if (!self->enemy &&
+				!(self->NPC->scriptFlags & SCF_NO_RESPONSE) &&
+				activator && activator->s.number == 0 &&
+				!gi.VoiceVolume[self->s.number])
+			{
+#else
+			else if (activator && !self->enemy
+				&& activator->s.number >= 0 && activator->s.number < MAX_CLIENTS
+				&& !(self->NPC->scriptFlags & SCF_NO_RESPONSE))
+				//rwwFIXMEFIXME: voice volume support?
+			{
+#endif
+				// I don't have an enemy and I'm not talking and I was used by the player
+				NPC_UseResponse(self, other, qfalse);
+#ifdef SP_GAME
+			}
+
+			if (self->NPC->behaviorState == BS_FOLLOW_LEADER || self->NPC->behaviorState == BS_FOLLOW_OVERRIDE || self->client->NPC_class == CLASS_GROGU)
+			{
+				// Store the backup info we need.
+				self->NPC_backupinfo.behaviorState = self->NPC->behaviorState;
+				self->NPC_backupinfo.tempBehavior = self->NPC->tempBehavior;
+				self->NPC_backupinfo.enemy = self->enemy;
+				self->NPC_backupinfo.leader = self->client->leader;
+
+				// Set our override behavior.
+				self->NPC->tempBehavior = BS_HUNT_AND_KILL;
+				self->NPC->behaviorState = BS_HUNT_AND_KILL;
+				self->enemy = self->NPC_backupinfo.enemy;
+				self->client->leader = &SHR_PLAYER0;
+				NPC_UseResponse(self, other, qtrue);
+			}
+			else
+			{
+				// Restore normal npc behavior
+				self->NPC->behaviorState = BS_FOLLOW_LEADER;
+				self->NPC->tempBehavior = BS_FOLLOW_LEADER;
+				self->enemy = self->NPC_backupinfo.enemy;
+				self->client->leader = self->NPC_backupinfo.leader;
+				NPC_Respond(self, NPCS.NPC->s.number);
+				NPC_UseResponse(self, other, qtrue);
+#endif
+			}
+			}
+
+		RestoreNPCGlobals();
+			}
+
+	//extern bool	in_camera;
+	void NPC_CheckPlayerAim(void)
+	{
+		//if (!in_camera && player && player->client && player->client->ps.weapon != WP_NONE)
+		//{//player has a weapon ready
+		//	if ( g_crosshairEntNum == NPC->s.number && level.time - g_crosshairEntTime < 200
+		//		&& g_crosshairSameEntTime >= 3000 && g_crosshairEntDist < 512 )
+		//	{//if the player holds the crosshair on you for a few seconds
+		//		//ask them what the fuck they're doing
+		//		G_AddVoiceEvent( NPC, Q_irand(EV_TAUNT1, EV_TAUNT5), 0 );
+		//	}
+		//}
+	}
+
+	void NPC_CheckAllClear(void)
+	{
+		//FIXME: need to make this happen only once after losing enemies, not over and over again
+		/*
+		if ( NPC->client && !NPC->enemy && level.time - teamLastEnemyTime[NPC->client->playerTeam] > 10000 )
+		{//Team hasn't seen an enemy in 10 seconds
+			if ( !Q_irand( 0, 2 ) )
+			{
+				G_AddVoiceEvent( NPC, Q_irand(EV_SETTLE1, EV_SETTLE3), 3000 );
 			}
 		}
-		else if (jedi_waiting_ambush(NPCS.NPC))
-		{
-			jedi_ambush(NPCS.NPC);
-		}
-#ifdef SP_GAME
-		//Run any use instructions
-		// a Gonk recharges the player's batteries when used - unless the map gave it a usescript:
-		// then it is a mission Gonk (e.g. a secret one) and only its script runs
-		if (activator && activator->s.number == 0 && self->client->NPC_class == CLASS_GONK
-			&& !(self->behaviorSet[BSET_USE] && self->behaviorSet[BSET_USE][0]))
-		{
-#else
-		//Run any use instructions
-		if (activator && activator->s.number >= 0 && activator->s.number < MAX_CLIENTS && self->client->NPC_class ==
-			CLASS_GONK)
-		{
-#endif
-			Add_Batteries(activator, &self->client->ps.batteryCharge);
-#ifdef SP_GAME
-		}
-
-		// If this NPC is a Pazaak vendor (targetname starts with "pazaak"), start a Pazaak game
-		if (activator && activator->s.number == 0 && self->targetname && Q_stricmpn(self->targetname, "pazaak", 6) == 0)
-		{
-			int bet = 0;
-			// allow optional bet encoded in name like "pazaak_100"
-			char buf[128] = { 0 };
-			Q_strncpyz(buf, self->targetname, sizeof(buf));
-			char* u = strchr(buf, '_');
-			if (u) bet = atoi(u + 1);
-
-			// play Pazaak against this NPC (the match runs in the UI, see g_pazaak.cpp)
-			G_Pazaak_StartVsNPC(activator, self, bet);
-
-			RestoreNPCGlobals();
-			return;
-#endif
-		}
-
-		if (self->behaviorSet[BSET_USE])
-		{
-			NPC_UseResponse(self, other, qtrue);
-		}
-#ifdef SP_GAME
-		else if (!self->enemy &&
-			!(self->NPC->scriptFlags & SCF_NO_RESPONSE) &&
-			activator && activator->s.number == 0 &&
-			!gi.VoiceVolume[self->s.number])
-		{
-#else
-		else if (activator && !self->enemy
-			&& activator->s.number >= 0 && activator->s.number < MAX_CLIENTS
-			&& !(self->NPC->scriptFlags & SCF_NO_RESPONSE))
-			//rwwFIXMEFIXME: voice volume support?
-		{
-#endif
-			// I don't have an enemy and I'm not talking and I was used by the player
-			NPC_UseResponse(self, other, qfalse);
-#ifdef SP_GAME
-		}
-
-		if (self->NPC->behaviorState == BS_FOLLOW_LEADER || self->NPC->behaviorState == BS_FOLLOW_OVERRIDE || self->client->NPC_class == CLASS_GROGU)
-		{
-			// Store the backup info we need.
-			self->NPC_backupinfo.behaviorState = self->NPC->behaviorState;
-			self->NPC_backupinfo.tempBehavior = self->NPC->tempBehavior;
-			self->NPC_backupinfo.enemy = self->enemy;
-			self->NPC_backupinfo.leader = self->client->leader;
-
-			// Set our override behavior.
-			self->NPC->tempBehavior = BS_HUNT_AND_KILL;
-			self->NPC->behaviorState = BS_HUNT_AND_KILL;
-			self->enemy = self->NPC_backupinfo.enemy;
-			self->client->leader = &SHR_PLAYER0;
-			NPC_UseResponse(self, other, qtrue);
-		}
-		else
-		{
-			// Restore normal npc behavior
-			self->NPC->behaviorState = BS_FOLLOW_LEADER;
-			self->NPC->tempBehavior = BS_FOLLOW_LEADER;
-			self->enemy = self->NPC_backupinfo.enemy;
-			self->client->leader = self->NPC_backupinfo.leader;
-			NPC_Respond(self, NPCS.NPC->s.number);
-			NPC_UseResponse(self, other, qtrue);
-#endif
-		}
+		*/
 	}
-
-	RestoreNPCGlobals();
-}
-
-//extern bool	in_camera;
-void NPC_CheckPlayerAim(void)
-{
-
-	//if (!in_camera && player && player->client && player->client->ps.weapon != WP_NONE)
-	//{//player has a weapon ready
-	//	if ( g_crosshairEntNum == NPC->s.number && level.time - g_crosshairEntTime < 200
-	//		&& g_crosshairSameEntTime >= 3000 && g_crosshairEntDist < 512 )
-	//	{//if the player holds the crosshair on you for a few seconds
-	//		//ask them what the fuck they're doing
-	//		G_AddVoiceEvent( NPC, Q_irand(EV_TAUNT1, EV_TAUNT5), 0 );
-	//	}
-	//}
-}
-
-void NPC_CheckAllClear(void)
-{
-	//FIXME: need to make this happen only once after losing enemies, not over and over again
-	/*
-	if ( NPC->client && !NPC->enemy && level.time - teamLastEnemyTime[NPC->client->playerTeam] > 10000 )
-	{//Team hasn't seen an enemy in 10 seconds
-		if ( !Q_irand( 0, 2 ) )
-		{
-			G_AddVoiceEvent( NPC, Q_irand(EV_SETTLE1, EV_SETTLE3), 3000 );
-		}
-	}
-	*/
-}

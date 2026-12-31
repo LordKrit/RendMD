@@ -391,7 +391,7 @@ static void G_MissileBounceBeskarEffect(const gentity_t* ent, vec3_t dir)
 	default:
 		SHR_PlayEffect("blaster/deflect", ent->SHR_currentOrigin, dir);
 		break;
-	}
+}
 
 	// ent is the bolt: shake the view of the one it belongs to now (the blocker), if he is a player
 	{
@@ -974,34 +974,58 @@ void G_ReflectMissileAuto(gentity_t* ent, gentity_t* missile, vec3_t forward)
 		VectorCopy(missile->s.pos.trDelta, bounce_dir);
 		VectorScale(bounce_dir, DotProduct(forward, missile_dir), bounce_dir);
 #endif
-			VectorNormalize(bounce_dir);
+		VectorNormalize(bounce_dir);
+	}
+	else
+	{
+		// Fallback: reflect roughly along incoming direction projected on forward
+		vec3_t missile_dir = { 0 };
+
+		VectorSubtract(ent->SHR_currentOrigin, missile->SHR_currentOrigin, missile_dir);
+		VectorCopy(missile->s.pos.trDelta, bounce_dir);
+		VectorScale(bounce_dir, DotProduct(forward, missile_dir), bounce_dir);
+		VectorNormalize(bounce_dir);
+	}
+
+#ifdef SP_GAME
+	if (owner && owner->client && owner->s.weapon == WP_SABER)
+	{
+		// Saber-based reflection
+		if (owner->client->ps.saberInFlight)
+		{
+			// Reflecting off a thrown saber is totally wild
+			for (int i = 0; i < 3; i++)
+			{
+				bounce_dir[i] += Q_flrand(-0.8f, 0.8f);
+			}
+		}
+		else if (owner->client->ps.forcePowerLevel[FP_SABER_DEFENSE] <= FORCE_LEVEL_1)
+		{
+			// At level 1
+			for (int i = 0; i < 3; i++)
+			{
+				bounce_dir[i] += Q_flrand(-0.4f, 0.4f);
+			}
 		}
 		else
 		{
-			// Fallback: reflect roughly along incoming direction projected on forward
-			vec3_t missile_dir = { 0 };
-
-			VectorSubtract(ent->SHR_currentOrigin, missile->SHR_currentOrigin, missile_dir);
-			VectorCopy(missile->s.pos.trDelta, bounce_dir);
-			VectorScale(bounce_dir, DotProduct(forward, missile_dir), bounce_dir);
-			VectorNormalize(bounce_dir);
+			// At level 2+
+			for (int i = 0; i < 3; i++)
+			{
+				bounce_dir[i] += Q_flrand(-0.3f, 0.3f);
+			}
 		}
 
-#ifdef SP_GAME
-		if (owner && owner->client && owner->s.weapon == WP_SABER)
+		if (!PM_SaberInParry(owner->client->ps.saberMove)
+			&& !PM_SaberInReflect(owner->client->ps.saberMove)
+			&& !PM_SaberInIdle(owner->client->ps.saberMove))
 		{
-			// Saber-based reflection
-			if (owner->client->ps.saberInFlight)
+			// A bit more wild when not in parry/reflect/idle
+			if (PM_SaberInAttack(owner->client->ps.saberMove)
+				|| PM_SaberInTransitionAny(owner->client->ps.saberMove)
+				|| PM_SaberInSpecialAttack(owner->client->ps.torsoAnim))
 			{
-				// Reflecting off a thrown saber is totally wild
-				for (int i = 0; i < 3; i++)
-				{
-					bounce_dir[i] += Q_flrand(-0.8f, 0.8f);
-				}
-			}
-			else if (owner->client->ps.forcePowerLevel[FP_SABER_DEFENSE] <= FORCE_LEVEL_1)
-			{
-				// At level 1
+				// Really wild
 				for (int i = 0; i < 3; i++)
 				{
 					bounce_dir[i] += Q_flrand(-0.4f, 0.4f);
@@ -1009,46 +1033,22 @@ void G_ReflectMissileAuto(gentity_t* ent, gentity_t* missile, vec3_t forward)
 			}
 			else
 			{
-				// At level 2+
+				// Mildly more wild
 				for (int i = 0; i < 3; i++)
 				{
 					bounce_dir[i] += Q_flrand(-0.3f, 0.3f);
 				}
 			}
-
-			if (!PM_SaberInParry(owner->client->ps.saberMove)
-				&& !PM_SaberInReflect(owner->client->ps.saberMove)
-				&& !PM_SaberInIdle(owner->client->ps.saberMove))
-			{
-				// A bit more wild when not in parry/reflect/idle
-				if (PM_SaberInAttack(owner->client->ps.saberMove)
-					|| PM_SaberInTransitionAny(owner->client->ps.saberMove)
-					|| PM_SaberInSpecialAttack(owner->client->ps.torsoAnim))
-				{
-					// Really wild
-					for (int i = 0; i < 3; i++)
-					{
-						bounce_dir[i] += Q_flrand(-0.4f, 0.4f);
-					}
-				}
-				else
-				{
-					// Mildly more wild
-					for (int i = 0; i < 3; i++)
-					{
-						bounce_dir[i] += Q_flrand(-0.3f, 0.3f);
-					}
-				}
-			}
 		}
-		else
+	}
+	else
+	{
+		// Some other kind of reflection (non-saber)
+		for (int i = 0; i < 3; i++)
 		{
-			// Some other kind of reflection (non-saber)
-			for (int i = 0; i < 3; i++)
-			{
-				bounce_dir[i] += Q_flrand(-0.3f, 0.3f);
-			}
+			bounce_dir[i] += Q_flrand(-0.3f, 0.3f);
 		}
+	}
 #else
 	//
 	// Add small random slop (±0.2)
@@ -1106,7 +1106,7 @@ void G_ReflectMissileAuto(gentity_t* ent, gentity_t* missile, vec3_t forward)
 		missile->nextthink = 0;
 #endif
 	}
-}
+	}
 
 #ifdef SP_GAME
 /*
@@ -1127,7 +1127,7 @@ Behaviour:
 - Fixes crash-prone dereferences and adds safety guards.
 ================
 */
-void G_ReflectMissileNPC(gentity_t* ent, gentity_t* missile, vec3_t forward)
+void G_ReflectMissileNPC(gentity_t * ent, gentity_t * missile, vec3_t forward)
 {
 	// Safety: validate pointers (bug fix)
 	if (!ent || !missile)
@@ -1329,7 +1329,7 @@ void G_ReflectMissileNPC(gentity_t* ent, gentity_t* missile, vec3_t forward)
 	}
 }
 
-static int G_GetBlockerDefenseLevel(const gentity_t* blocker)
+static int G_GetBlockerDefenseLevel(const gentity_t * blocker)
 {
 	if (!blocker || !blocker->client)
 	{
@@ -1339,7 +1339,7 @@ static int G_GetBlockerDefenseLevel(const gentity_t* blocker)
 	return blocker->client->ps.forcePowerLevel[FP_SABER_DEFENSE];
 }
 
-static void G_BoltBlockMissile(gentity_t* ent, gentity_t* missile, vec3_t forward)
+static void G_BoltBlockMissile(gentity_t * ent, gentity_t * missile, vec3_t forward)
 {
 	vec3_t  bounce_dir = {};
 	int     i = 0;
@@ -1827,23 +1827,23 @@ static int stasis_missile_trtype[MAX_GENTITIES];
 #ifdef SP_GAME
 static int stasis_missile_think[MAX_GENTITIES]; // (thinkFunc_t)
 #else
-static void (*stasis_missile_think[MAX_GENTITIES])(gentity_t* self);
+static void (*stasis_missile_think[MAX_GENTITIES])(gentity_t * self);
 #endif
 static int stasis_missile_think_left[MAX_GENTITIES]; // ms its think had left (-1: none)
 static int stasis_missile_loopsound[MAX_GENTITIES];
 
 #ifdef SP_GAME
-static qboolean G_MissileInStasis(const gentity_t* missile)
+static qboolean G_MissileInStasis(const gentity_t * missile)
 {
 	return missile->e_ThinkFunc == thinkF_wp_stasis_missile_blow && stasis_missile_until[missile->s.number]
 		? qtrue
 		: qfalse;
 }
 
-void G_StasisMissile(gentity_t* ent, gentity_t* missile)
+void G_StasisMissile(gentity_t * ent, gentity_t * missile)
 {
 #else
-void G_StasisMissile(gentity_t* ent, gentity_t* missile, vec3_t forward)
+void G_StasisMissile(gentity_t * ent, gentity_t * missile, vec3_t forward)
 {
 #endif
 	static qboolean registered = qfalse;
@@ -1898,10 +1898,10 @@ void G_StasisMissile(gentity_t* ent, gentity_t* missile, vec3_t forward)
 	stasis_missile_until[n] = level.time + STASIS_MISSILE_TIME;
 	SHR_SET_THINK(missile, wp_stasis_missile_blow);
 	missile->nextthink = level.time + FRAMETIME;
-}
+	}
 
 // someone touched it while held: a small blast
-static void G_StasisMissileTouchBlow(gentity_t* missile)
+static void G_StasisMissileTouchBlow(gentity_t * missile)
 {
 #ifdef SP_GAME
 	stasis_missile_until[missile->s.number] = 0;
@@ -1923,7 +1923,7 @@ static void G_StasisMissileTouchBlow(gentity_t* missile)
 }
 
 // a held missile, every frame: touched (it goes off), or its time up (it flies on)
-void G_StasisMissileThink(gentity_t* missile)
+void G_StasisMissileThink(gentity_t * missile)
 {
 	const int n = missile->s.number;
 	if (!stasis_missile_until[n])
@@ -1983,10 +1983,10 @@ void G_StasisMissileThink(gentity_t* missile)
 	{
 		missile->nextthink = 0;
 	}
-}
+	}
 
 // Safe helper: returns FORCE_LEVEL_1 if owner or client is NULL
-static int G_GetReflectLevel(const gentity_t* owner)
+static int G_GetReflectLevel(const gentity_t * owner)
 {
 	if (!owner || !owner->client)
 	{
@@ -1995,7 +1995,7 @@ static int G_GetReflectLevel(const gentity_t* owner)
 	return owner->client->ps.forcePowerLevel[FP_SABER_DEFENSE];
 }
 
-void G_ReflectMissile_JKA(gentity_t* ent, gentity_t* missile, vec3_t forward)
+void G_ReflectMissile_JKA(gentity_t * ent, gentity_t * missile, vec3_t forward)
 {
 	// --- SAFETY GUARDS ---
 	if (!ent || !missile)
@@ -2079,9 +2079,9 @@ void G_ReflectMissile_JKA(gentity_t* ent, gentity_t* missile, vec3_t forward)
 	missile->nextthink = missile->think && stasis_missile_think_left[n] >= 0
 		? level.time + stasis_missile_think_left[n]
 		: 0;
-}
+		}
 
-void g_reflect_missile_bot(const gentity_t* ent, gentity_t* missile, vec3_t forward)
+void g_reflect_missile_bot(const gentity_t * ent, gentity_t * missile, vec3_t forward)
 {
 	vec3_t bounce_dir = { 0 };
 	int isowner = 0;
@@ -2114,119 +2114,119 @@ void g_reflect_missile_bot(const gentity_t* ent, gentity_t* missile, vec3_t forw
 		VectorCopy(missile->s.pos.trDelta, bounce_dir);
 		VectorScale(bounce_dir, DotProduct(forward, missile_dir), bounce_dir);
 #endif
-			VectorNormalize(bounce_dir);
+		VectorNormalize(bounce_dir);
+	}
+	else
+	{
+		// Reflect based on incoming direction
+		vec3_t missile_dir = { 0 };
+		VectorSubtract(ent->SHR_currentOrigin, missile->SHR_currentOrigin, missile_dir);
+
+		VectorCopy(missile->s.pos.trDelta, bounce_dir);
+		VectorScale(bounce_dir, DotProduct(forward, missile_dir), bounce_dir);
+		VectorNormalize(bounce_dir);
+	}
+
+#ifdef SP_GAME
+	// Saber wildness
+	if (hasClient && owner->s.weapon == WP_SABER)
+	{
+		if (owner->client->ps.saberInFlight)
+		{
+			for (int i = 0; i < 3; i++)
+			{
+				bounce_dir[i] += Q_flrand(-0.8f, 0.8f);
+			}
+		}
+		else if (G_GetReflectLevel(owner) <= FORCE_LEVEL_1)
+		{
+			for (int i = 0; i < 3; i++)
+			{
+				bounce_dir[i] += Q_flrand(-0.4f, 0.4f);
+			}
 		}
 		else
 		{
-			// Reflect based on incoming direction
-			vec3_t missile_dir = { 0 };
-			VectorSubtract(ent->SHR_currentOrigin, missile->SHR_currentOrigin, missile_dir);
-
-			VectorCopy(missile->s.pos.trDelta, bounce_dir);
-			VectorScale(bounce_dir, DotProduct(forward, missile_dir), bounce_dir);
-			VectorNormalize(bounce_dir);
-		}
-
-#ifdef SP_GAME
-		// Saber wildness
-		if (hasClient && owner->s.weapon == WP_SABER)
-		{
-			if (owner->client->ps.saberInFlight)
-			{
-				for (int i = 0; i < 3; i++)
-				{
-					bounce_dir[i] += Q_flrand(-0.8f, 0.8f);
-				}
-			}
-			else if (G_GetReflectLevel(owner) <= FORCE_LEVEL_1)
-			{
-				for (int i = 0; i < 3; i++)
-				{
-					bounce_dir[i] += Q_flrand(-0.4f, 0.4f);
-				}
-			}
-			else
-			{
 #endif
-				for (int i = 0; i < 3; i++)
-				{
-					bounce_dir[i] += Q_flrand(-0.2f, 0.2f);
-#ifdef SP_GAME
-				}
-			}
-
-			if (!PM_SaberInParry(owner->client->ps.saberMove) &&
-				!PM_SaberInReflect(owner->client->ps.saberMove) &&
-				!PM_SaberInIdle(owner->client->ps.saberMove))
-			{
-				const float amt = (PM_SaberInAttack(owner->client->ps.saberMove) ||
-					PM_SaberInTransitionAny(owner->client->ps.saberMove) ||
-					PM_SaberInSpecialAttack(owner->client->ps.torsoAnim))
-					? 0.3f
-					: 0.1f;
-
-				for (int i = 0; i < 3; i++)
-				{
-					bounce_dir[i] += Q_flrand(-amt, amt);
-				}
-			}
-		}
-		else
-		{
-			// Non-saber reflection
 			for (int i = 0; i < 3; i++)
 			{
 				bounce_dir[i] += Q_flrand(-0.2f, 0.2f);
+#ifdef SP_GAME
 			}
 		}
-#endif
-	}
 
-	// --- FINALIZE REFLECTION ---
-	VectorNormalize(bounce_dir);
-	VectorScale(bounce_dir, speed, missile->s.pos.trDelta);
+		if (!PM_SaberInParry(owner->client->ps.saberMove) &&
+			!PM_SaberInReflect(owner->client->ps.saberMove) &&
+			!PM_SaberInIdle(owner->client->ps.saberMove))
+		{
+			const float amt = (PM_SaberInAttack(owner->client->ps.saberMove) ||
+				PM_SaberInTransitionAny(owner->client->ps.saberMove) ||
+				PM_SaberInSpecialAttack(owner->client->ps.torsoAnim))
+				? 0.3f
+				: 0.1f;
+
+			for (int i = 0; i < 3; i++)
+			{
+				bounce_dir[i] += Q_flrand(-amt, amt);
+			}
+		}
+	}
+	else
+	{
+		// Non-saber reflection
+		for (int i = 0; i < 3; i++)
+		{
+			bounce_dir[i] += Q_flrand(-0.2f, 0.2f);
+		}
+	}
+#endif
+}
+
+// --- FINALIZE REFLECTION ---
+VectorNormalize(bounce_dir);
+VectorScale(bounce_dir, speed, missile->s.pos.trDelta);
 
 #ifdef SP_GAME
 #ifdef _DEBUG
-	assert(!Q_isnan(missile->s.pos.trDelta[0]) &&
-		!Q_isnan(missile->s.pos.trDelta[1]) &&
-		!Q_isnan(missile->s.pos.trDelta[2]));
+assert(!Q_isnan(missile->s.pos.trDelta[0]) &&
+	!Q_isnan(missile->s.pos.trDelta[1]) &&
+	!Q_isnan(missile->s.pos.trDelta[2]));
 #endif
 
-	missile->s.pos.trTime = level.time - 10;
+missile->s.pos.trTime = level.time - 10;
 #else
-	missile->s.pos.trTime = level.time; // move a bit on the very first frame
+missile->s.pos.trTime = level.time; // move a bit on the very first frame
 #endif
-	VectorCopy(missile->SHR_currentOrigin, missile->s.pos.trBase);
+VectorCopy(missile->SHR_currentOrigin, missile->s.pos.trBase);
 
 #ifdef SP_GAME
-	// Transfer ownership
-	if (missile->s.weapon != WP_SABER)
+// Transfer ownership
+if (missile->s.weapon != WP_SABER)
+{
+	if (!missile->lastEnemy)
 	{
-		if (!missile->lastEnemy)
-		{
-			missile->lastEnemy = missile->owner;
-		}
-		missile->owner = owner;
+		missile->lastEnemy = missile->owner;
+	}
+	missile->owner = owner;
 #else
-	if (missile->s.weapon != WP_SABER && missile->s.weapon != G2_MODEL_PART)
-	{
-		//you are mine, now!
-		missile->r.ownerNum = ent->s.number;
+if (missile->s.weapon != WP_SABER && missile->s.weapon != G2_MODEL_PART)
+{
+	//you are mine, now!
+	missile->r.ownerNum = ent->s.number;
 #endif
-	}
+}
 
-	// Stop homing
-	if (missile->s.weapon == WP_ROCKET_LAUNCHER)
-	{
+// Stop homing
+if (missile->s.weapon == WP_ROCKET_LAUNCHER)
+{
 #ifdef SP_GAME
-		missile->e_ThinkFunc = thinkF_NULL;
-	}
+	missile->e_ThinkFunc = thinkF_NULL;
+}
 }
 #else
-		//stop homing
-		missile->think = 0;
-		missile->nextthink = 0;
+	//stop homing
+	missile->think = 0;
+	missile->nextthink = 0;
 	}
 }
 #endif
@@ -2237,7 +2237,7 @@ G_BounceMissile
 
 ================
 */
-void G_BounceMissile(gentity_t* ent, trace_t* trace)
+void G_BounceMissile(gentity_t * ent, trace_t * trace)
 {
 	vec3_t velocity = { 0 };
 
@@ -2320,7 +2320,7 @@ void G_BounceMissile(gentity_t* ent, trace_t* trace)
 		//now you can damage the guy you came from
 		ent->owner = nullptr;
 	}
-}
+	}
 
 /*
 ================
@@ -2329,7 +2329,7 @@ G_MissileImpact
 ================
 */
 
-void NoghriGasCloudThink(gentity_t* self)
+void NoghriGasCloudThink(gentity_t * self)
 {
 	self->nextthink = level.time + FRAMETIME;
 
@@ -2357,7 +2357,7 @@ void NoghriGasCloudThink(gentity_t* self)
 	}
 }
 
-static void G_SpawnNoghriGasCloud(gentity_t* ent)
+static void G_SpawnNoghriGasCloud(gentity_t * ent)
 {
 	ent->freeAfterEvent = qfalse;
 	ent->e_TouchFunc = touchF_NULL;
@@ -2373,7 +2373,7 @@ static void G_SpawnNoghriGasCloud(gentity_t* ent)
 	ent->s.time = level.time;
 }
 
-static qboolean G_IsBeskarDeflect(const gentity_t* ent, const gentity_t* other)
+static qboolean G_IsBeskarDeflect(const gentity_t * ent, const gentity_t * other)
 {
 	if (ent == NULL || other == NULL)
 	{
@@ -2411,7 +2411,7 @@ static qboolean G_IsBeskarDeflect(const gentity_t* ent, const gentity_t* other)
 	return qtrue;
 }
 
-static qboolean G_IsBobaDeflect(const gentity_t* ent, const gentity_t* other)
+static qboolean G_IsBobaDeflect(const gentity_t * ent, const gentity_t * other)
 {
 	if (ent == NULL || other == NULL)
 	{
@@ -2452,7 +2452,7 @@ static qboolean G_IsBobaDeflect(const gentity_t* ent, const gentity_t* other)
 extern qboolean W_AccuracyLoggableWeapon(int weapon, qboolean alt_fire, int mod);
 
 extern void G_LimbBlast(const vec3_t origin, float radius, float strength); // g_combat.cpp (g_limbPhysics)
-void G_MissileImpacted(gentity_t* ent, gentity_t* other, vec3_t impact_pos, vec3_t normal, const int hit_loc)
+void G_MissileImpacted(gentity_t * ent, gentity_t * other, vec3_t impact_pos, vec3_t normal, const int hit_loc)
 {
 	// DH 2026-11-30: a shot that lands next to cut-off body parts makes them jump (an explosive one does it with its
 	// splash, G_RadiusDamage)
@@ -2723,9 +2723,9 @@ void G_MissileImpacted(gentity_t* ent, gentity_t* other, vec3_t impact_pos, vec3
 		ent->bounceCount--;
 	}
 }
-static void NoghriGasCloudThink(gentity_t* self);
+static void NoghriGasCloudThink(gentity_t * self);
 
-static void G_SpawnNoghriGasCloud(const gentity_t* missile, vec3_t origin)
+static void G_SpawnNoghriGasCloud(const gentity_t * missile, vec3_t origin)
 {
 	gentity_t* ent = G_Spawn();
 	vec3_t up = { 0, 0, 1 };
@@ -2754,7 +2754,7 @@ static void G_SpawnNoghriGasCloud(const gentity_t* missile, vec3_t origin)
 #define MISSILE_FUSE(ent)	(ent)->genericValue5
 #endif
 
-static void G_MissileAddAlerts(gentity_t* ent)
+static void G_MissileAddAlerts(gentity_t * ent)
 {
 	//Add the event
 	if (ent->s.weapon == WP_THERMAL && (MISSILE_FUSE(ent) - level.time < 2000 || ent->s.pos.trType == TR_INTERPOLATE))
@@ -2786,7 +2786,7 @@ static void G_MissileAddAlerts(gentity_t* ent)
 
 #ifdef SP_GAME
 //------------------------------------------------------
-static void G_MissileImpact_MD(gentity_t* ent, trace_t* trace, const int hit_loc = HL_NONE)
+static void G_MissileImpact_MD(gentity_t * ent, trace_t * trace, const int hit_loc = HL_NONE)
 {
 	vec3_t diff = {};
 
@@ -3316,7 +3316,7 @@ static void G_MissileImpact_MD(gentity_t* ent, trace_t* trace, const int hit_loc
 	G_MissileImpacted(ent, other, trace->endpos, trace->plane.normal, hit_loc);
 }
 
-static void G_MissileImpactJKA(gentity_t* ent, trace_t* trace, const int hit_loc = HL_NONE)
+static void G_MissileImpactJKA(gentity_t * ent, trace_t * trace, const int hit_loc = HL_NONE)
 {
 	vec3_t diff = {};
 
@@ -3678,7 +3678,7 @@ crates) is the map's again.
 */
 qboolean g_clothBlastByCgame = qfalse;
 
-qboolean G_ClothBlastByCgame(const gentity_t* ent)
+qboolean G_ClothBlastByCgame(const gentity_t * ent)
 {
 	float radius, strength;
 	return !ent->s.emplacedOwner
@@ -3703,7 +3703,7 @@ g_explode_missile
 Explode a missile without an impact
 ================
 */
-void g_explode_missile(gentity_t* ent)
+void g_explode_missile(gentity_t * ent)
 {
 	vec3_t dir = { 0 };
 	vec3_t origin = { 0 };
@@ -3753,7 +3753,7 @@ void g_explode_missile(gentity_t* ent)
 }
 #endif
 
-static void G_RunStuckMissile(gentity_t* ent)
+static void G_RunStuckMissile(gentity_t * ent)
 {
 	if (ent->takedamage)
 	{
@@ -3782,7 +3782,7 @@ G_GroundTrace
 
 ==================
 */
-static int G_GroundTrace(const gentity_t* ent, pml_t* pPml)
+static int G_GroundTrace(const gentity_t * ent, pml_t * pPml)
 {
 	vec3_t point{};
 	trace_t trace;
@@ -3871,7 +3871,7 @@ Also gets stuck inside thrower if looking down when thrown
 constexpr auto MAX_CLIP_PLANES = 5;
 constexpr auto BUMPCLIP = 1.5f;
 
-static void G_RollMissile(gentity_t* ent)
+static void G_RollMissile(gentity_t * ent)
 {
 	int numPlanes = 0;
 	vec3_t planes[MAX_CLIP_PLANES]{};
@@ -4104,7 +4104,7 @@ G_RunMissile
 ================
 */
 
-void G_RunMissile(gentity_t* ent)
+void G_RunMissile(gentity_t * ent)
 {
 	vec3_t old_org = {};
 	trace_t tr;
@@ -4324,7 +4324,7 @@ void G_RunMissile(gentity_t* ent)
 		return;
 #else
 // Where a bolt hit him, as SP's G_RunMissile finds it: the surface of his model. HL_NONE: G_PickPainAnim goes by his box
-static int G_BoltHitLocation(gentity_t* target, vec3_t impact_point)
+static int G_BoltHitLocation(gentity_t * target, vec3_t impact_point)
 {
 	int hit_loc = HL_NONE;
 
@@ -4360,7 +4360,7 @@ static qboolean NoghriGasBites(void)
 	return Q_irand(0, G_IsMission() ? 3 - skill : 1) ? qfalse : qtrue;
 }
 
-void NoghriGasCloudThink(gentity_t* self)
+void NoghriGasCloudThink(gentity_t * self)
 {
 	gentity_t* attacker = self->parent && self->parent->inuse ? self->parent : &g_entities[ENTITYNUM_WORLD];
 
@@ -4398,7 +4398,7 @@ extern void G_LimbBlast(const vec3_t origin, float radius, float strength); // g
 // It goes on from outside his box: in MP it hits him at his skin, inside the box (in SP it stops at the side of the box), and
 // from there it hit him again in the next frame, from inside.
 // Missions, as SP's G_BounceMissile ("now you can damage the guy you came from"): from now on it is nobody's shot.
-static void G_ShotThrownBack(gentity_t* ent, const gentity_t* other)
+static void G_ShotThrownBack(gentity_t * ent, const gentity_t * other)
 {
 	if (other->s.number < ENTITYNUM_WORLD && !other->r.bmodel)
 	{
@@ -4442,7 +4442,7 @@ static void G_ShotThrownBack(gentity_t* ent, const gentity_t* other)
 
 // Missions: a shot thrown back by a shield or a forcefield, as in SP's G_MissileImpact: off the place it hit, with the deflect
 // effect. (Nobody notices the shooter by the place where it hit: SP has let him go before it asks for him.)
-static void G_MissionBounce(gentity_t* ent, trace_t* trace)
+static void G_MissionBounce(gentity_t * ent, trace_t * trace)
 {
 	int bounces = ent->bounceCount;
 	if (bounces > 0 && !--bounces)
@@ -4456,7 +4456,7 @@ static void G_MissionBounce(gentity_t* ent, trace_t* trace)
 	G_ShotThrownBack(ent, &g_entities[trace->entityNum]);
 }
 
-qboolean G_MissileImpact(gentity_t* ent, trace_t* trace)
+qboolean G_MissileImpact(gentity_t * ent, trace_t * trace)
 {
 	vec3_t   fwd = { 0 };
 	qboolean hit_client = qfalse;
@@ -5471,8 +5471,8 @@ killProj:
 // What the others notice of a shot on its way, as SP's G_RunMissile (2026-12-24): it wakes those it passes in front of; they
 // run from a near miss and from a rocket or a grenade that comes near them. MP had none of it, a guard only heard the gun
 // itself. (A thrown saber: G_CheckSpecialPersistentEvents)
-extern void rocketThink(gentity_t* ent);
-static void G_MissileFlightAlerts(gentity_t* ent)
+extern void rocketThink(gentity_t * ent);
+static void G_MissileFlightAlerts(gentity_t * ent)
 {
 	gentity_t* shooter = G_BoltShooter(ent);
 
@@ -5510,8 +5510,8 @@ G_RunMissile
 ================
 */
 extern int g_real_trace(
-	gentity_t* attacker,
-	trace_t* tr,
+	gentity_t * attacker,
+	trace_t * tr,
 	vec3_t start,
 	vec3_t mins,
 	vec3_t maxs,
@@ -5522,7 +5522,7 @@ extern int g_real_trace(
 	const int rBladeNum
 );
 
-void G_RunMissile(gentity_t* ent)
+void G_RunMissile(gentity_t * ent)
 {
 	if (SHR_IS_THINK(ent, wp_stasis_missile_blow))
 	{
@@ -5669,7 +5669,7 @@ void G_RunMissile(gentity_t* ent)
 				G_FreeEntity(ent);
 				return;
 			}
-		}
+	}
 
 		if (ent->s.weapon > WP_NONE && ent->s.weapon < WP_NUM_WEAPONS &&
 			(tr.entityNum < MAX_CLIENTS || g_entities[tr.entityNum].s.eType == ET_NPC))
@@ -5703,7 +5703,7 @@ void G_RunMissile(gentity_t* ent)
 		{
 			return; // exploded
 		}
-	}
+}
 
 passthrough:
 	if (ent->s.pos.trType == TR_STATIONARY && ent->s.eFlags & EF_MISSILE_STICK)
@@ -5745,13 +5745,13 @@ passthrough:
 // ================================================================
 
 // Returns qtrue only if entity and its client are valid
-static qboolean G_HasClient(const gentity_t* ent)
+static qboolean G_HasClient(const gentity_t * ent)
 {
 	return (ent && ent->client) ? qtrue : qfalse;
 }
 
 // Safe access to defense level (fallback = FORCE_LEVEL_1)
-static int G_GetDefenseLevel(const gentity_t* ent)
+static int G_GetDefenseLevel(const gentity_t * ent)
 {
 	if (!G_HasClient(ent))
 	{
@@ -5761,7 +5761,7 @@ static int G_GetDefenseLevel(const gentity_t* ent)
 }
 
 // Safe access to blockPoints (fallback = 0)
-static int G_GetBlockPoints(const gentity_t* ent)
+static int G_GetBlockPoints(const gentity_t * ent)
 {
 	if (!G_HasClient(ent))
 	{
@@ -5783,7 +5783,7 @@ static void G_AddWildness(vec3_t dir, float amount)
 // ================================================================
 //  MAIN FUNCTION (CLEANED, MODERNIZED, NULL-SAFE)
 // ================================================================
-static void wp_handle_bolt_block_sje_blockpoints(gentity_t* ent, gentity_t* missile, vec3_t forward)
+static void wp_handle_bolt_block_sje_blockpoints(gentity_t * ent, gentity_t * missile, vec3_t forward)
 {
 	// ------------------------------------------------------------
 	//  SAFETY GUARDS
@@ -5937,45 +5937,45 @@ static void wp_handle_bolt_block_sje_blockpoints(gentity_t* ent, gentity_t* miss
 
 // The blocker's pose for a bolt block, as SP: under 15 block points the fatigued reaction, under 25 the bounce, else the
 // block pose (to the crosshair the saber block poses, to an enemy the bolt block poses). 2026-12-14
-static void WP_BoltBlockPose(gentity_t* blocker, gentity_t* bolt, const qboolean keep_swing,
+static void WP_BoltBlockPose(gentity_t * blocker, gentity_t * bolt, const qboolean keep_swing,
 	const qboolean to_crosshair)
 {
 #endif
 
-		// Block animation logic
-		if (G_GetBlockPoints(blocker) < BLOCKPOINTS_TWENTYFIVE)
+	// Block animation logic
+	if (G_GetBlockPoints(blocker) < BLOCKPOINTS_TWENTYFIVE)
+	{
+		if (G_GetBlockPoints(blocker) < BLOCKPOINTS_FIFTEEN)
 		{
-			if (G_GetBlockPoints(blocker) < BLOCKPOINTS_FIFTEEN)
-			{
-				WP_BoltBlockVictimFatigued(blocker);
-				blocker->client->ps.saberBlocked = BLOCKED_NONE;
+			WP_BoltBlockVictimFatigued(blocker);
+			blocker->client->ps.saberBlocked = BLOCKED_NONE;
 			blocker->client->ps.saberBounceMove = LS_NONE; // (SP; saberMove threw the move away mid anim)
-			}
-#ifdef SP_GAME
-			else
-			{
-				if (!keep_swing)
-				{
-					WP_SaberBounceDirection(blocker, missile->currentOrigin, qfalse);
-				}
-			}
 		}
+#ifdef SP_GAME
 		else
 		{
 			if (!keep_swing)
 			{
-				WP_SaberBlockBolt_AMD(blocker, missile->currentOrigin, qfalse);
+				WP_SaberBounceDirection(blocker, missile->currentOrigin, qfalse);
 			}
 		}
+	}
+	else
+	{
+		if (!keep_swing)
+		{
+			WP_SaberBlockBolt_AMD(blocker, missile->currentOrigin, qfalse);
+		}
+	}
 
-		// Block point cost
-		int cost = (in_joystick->integer && accurate_missile_blocking) ? 2 : WP_SaberBlockCost(blocker, missile, missile->currentOrigin);
+	// Block point cost
+	int cost = (in_joystick->integer && accurate_missile_blocking) ? 2 : WP_SaberBlockCost(blocker, missile, missile->currentOrigin);
 #else
 		else if (!keep_swing)
 		{
 			WP_SaberBounceDirection(blocker, bolt->r.currentOrigin, qfalse);
 		}
-	}
+}
 	else if (!keep_swing)
 	{
 		if (to_crosshair)
@@ -5987,31 +5987,31 @@ static void WP_BoltBlockPose(gentity_t* blocker, gentity_t* bolt, const qboolean
 			WP_SaberBlockBolt_MD(blocker, bolt->r.currentOrigin, qfalse); // bolt block / NPC poses
 		}
 	}
-}
+	}
 
 // What a bolt block costs, as SP: the check and the drain both use the class cost; not enough left: all gone
-static void WP_BoltBlockPay(gentity_t* blocker, int cost)
+static void WP_BoltBlockPay(gentity_t * blocker, int cost)
 {
 #endif
 
-		// the check and the drain both use the class cost (the check used the raw cost)
-		cost = WP_ClassBlockPointCost(blocker, cost, qtrue);
-		if (G_GetBlockPoints(blocker) < cost)
-		{
-			blocker->client->ps.SHR_blockPoints = 0;
-		}
-		else
-		{
-			WP_BlockPointsDrain(blocker, cost);
+	// the check and the drain both use the class cost (the check used the raw cost)
+	cost = WP_ClassBlockPointCost(blocker, cost, qtrue);
+	if (G_GetBlockPoints(blocker) < cost)
+	{
+		blocker->client->ps.SHR_blockPoints = 0;
+	}
+	else
+	{
+		WP_BlockPointsDrain(blocker, cost);
 #ifdef SP_GAME
-		}
-
-		reflected = qtrue;
 	}
 
-	// ============================================================
-	//  PROJECTILE BLOCK → AIM AT ENEMY
-	// ============================================================
+	reflected = qtrue;
+}
+
+// ============================================================
+//  PROJECTILE BLOCK → AIM AT ENEMY
+// ============================================================
 	else if (bolt_block_reflection && !npc_reflection)
 	{
 		gentity_t* attacker = G_BoltBlockTarget(blocker, missile);
@@ -6071,11 +6071,11 @@ static void WP_BoltBlockPay(gentity_t* blocker, int cost)
 
 			reflected = qtrue;
 		}
-	}
+		}
 
-	// ============================================================
-	//  NPC REFLECTION → AIM AT ENEMY
-	// ============================================================
+		// ============================================================
+		//  NPC REFLECTION → AIM AT ENEMY
+		// ============================================================
 	else if (npc_reflection && !saber_block_reflection && !bolt_block_reflection)
 	{
 		gentity_t* enemy = G_BoltBlockTarget(blocker, missile);
@@ -6142,122 +6142,122 @@ static void WP_BoltBlockPay(gentity_t* blocker, int cost)
 
 			reflected = qtrue;
 		}
-	}
+		}
 
-	// ============================================================
-	//  GENERIC REFLECTION (NO SPECIAL MODE)
-	// ============================================================
-	if (!reflected)
-	{
-		if (blocker->s.clientNum >= MAX_CLIENTS)
+		// ============================================================
+		//  GENERIC REFLECTION (NO SPECIAL MODE)
+		// ============================================================
+		if (!reflected)
 		{
-			if (missile->owner && missile->s.weapon != WP_SABER)
+			if (blocker->s.clientNum >= MAX_CLIENTS)
 			{
-				VectorSubtract(missile->owner->currentOrigin, missile->currentOrigin, bounce_dir);
-				VectorNormalize(bounce_dir);
+				if (missile->owner && missile->s.weapon != WP_SABER)
+				{
+					VectorSubtract(missile->owner->currentOrigin, missile->currentOrigin, bounce_dir);
+					VectorNormalize(bounce_dir);
+				}
+				else
+				{
+					vec3_t missile_dir = {};
+					VectorSubtract(ent->currentOrigin, missile->currentOrigin, missile_dir);
+
+					VectorCopy(missile->s.pos.trDelta, bounce_dir);
+					VectorScale(bounce_dir, DotProduct(forward, missile_dir), bounce_dir);
+					VectorNormalize(bounce_dir);
+				}
 			}
 			else
 			{
-				vec3_t missile_dir = {};
-				VectorSubtract(ent->currentOrigin, missile->currentOrigin, missile_dir);
+				vec3_t deflect_dir = {}, missile_dir = {};
+				G_BoltBlockUpdateCrosshair(blocker);
+				VectorSubtract(g_crosshairWorldCoord, missile->currentOrigin, deflect_dir);
 
-				VectorCopy(missile->s.pos.trDelta, bounce_dir);
-				VectorScale(bounce_dir, DotProduct(forward, missile_dir), bounce_dir);
+				VectorCopy(missile->s.pos.trDelta, missile_dir);
+				VectorNormalize(missile_dir);
+				VectorNormalize(deflect_dir);
+
+				float force_factor = 0.0f;
+				switch (G_GetDefenseLevel(blocker))
+				{
+				case FORCE_LEVEL_0: // (saber defense 0 fell to default: the best aim)
+				case FORCE_LEVEL_1: force_factor = 2.0f; break;
+				case FORCE_LEVEL_2: force_factor = 3.0f; break;
+				default:            force_factor = 10.0f; break;
+				}
+
+				VectorMA(missile_dir, force_factor, deflect_dir, bounce_dir);
 				VectorNormalize(bounce_dir);
 			}
-		}
-		else
-		{
-			vec3_t deflect_dir = {}, missile_dir = {};
-			G_BoltBlockUpdateCrosshair(blocker);
-			VectorSubtract(g_crosshairWorldCoord, missile->currentOrigin, deflect_dir);
 
-			VectorCopy(missile->s.pos.trDelta, missile_dir);
-			VectorNormalize(missile_dir);
-			VectorNormalize(deflect_dir);
-
-			float force_factor = 0.0f;
-			switch (G_GetDefenseLevel(blocker))
+			// Saber wildness
+			if (blocker->s.weapon == WP_SABER)
 			{
-			case FORCE_LEVEL_0: // (saber defense 0 fell to default: the best aim)
-			case FORCE_LEVEL_1: force_factor = 2.0f; break;
-			case FORCE_LEVEL_2: force_factor = 3.0f; break;
-			default:            force_factor = 10.0f; break;
-			}
+				if (blocker->client->ps.saberInFlight)
+				{
+					G_AddWildness(bounce_dir, 0.8f);
+				}
+				else
+				{
+					G_AddWildness(bounce_dir, 0.4f); // (the same at every saber defense level: two branches set 0.4)
+				}
 
-			VectorMA(missile_dir, force_factor, deflect_dir, bounce_dir);
-			VectorNormalize(bounce_dir);
-		}
+				if (!PM_SaberInParry(blocker->client->ps.saberMove) &&
+					!PM_SaberInReflect(blocker->client->ps.saberMove) &&
+					!PM_SaberInIdle(blocker->client->ps.saberMove))
+				{
+					float amt =
+						(PM_SaberInAttack(blocker->client->ps.saberMove) ||
+							PM_SaberInTransitionAny(blocker->client->ps.saberMove) ||
+							PM_SaberInSpecialAttack(blocker->client->ps.torsoAnim))
+						? 0.4f
+						: 0.3f; // wilder in an attack, as everywhere else (this was the other way round)
 
-		// Saber wildness
-		if (blocker->s.weapon == WP_SABER)
-		{
-			if (blocker->client->ps.saberInFlight)
-			{
-				G_AddWildness(bounce_dir, 0.8f);
+					G_AddWildness(bounce_dir, amt);
+				}
 			}
 			else
 			{
-				G_AddWildness(bounce_dir, 0.4f); // (the same at every saber defense level: two branches set 0.4)
+				G_AddWildness(bounce_dir, 0.4f);
 			}
 
-			if (!PM_SaberInParry(blocker->client->ps.saberMove) &&
-				!PM_SaberInReflect(blocker->client->ps.saberMove) &&
-				!PM_SaberInIdle(blocker->client->ps.saberMove))
-			{
-				float amt =
-					(PM_SaberInAttack(blocker->client->ps.saberMove) ||
-						PM_SaberInTransitionAny(blocker->client->ps.saberMove) ||
-						PM_SaberInSpecialAttack(blocker->client->ps.torsoAnim))
-					? 0.4f
-					: 0.3f; // wilder in an attack, as everywhere else (this was the other way round)
+			WP_BlockPointsDrain(blocker, WP_ClassBlockPointCost(blocker, punish, qtrue));
+			wp_bolt_block_victim_reflected(blocker);
 
-				G_AddWildness(bounce_dir, amt);
-			}
-		}
-		else
-		{
-			G_AddWildness(bounce_dir, 0.4f);
+			blocker->client->ps.saberBlocked = BLOCKED_NONE;
+			blocker->client->ps.saberBounceMove = LS_NONE;
 		}
 
-		WP_BlockPointsDrain(blocker, WP_ClassBlockPointCost(blocker, punish, qtrue));
-		wp_bolt_block_victim_reflected(blocker);
-
-		blocker->client->ps.saberBlocked = BLOCKED_NONE;
-		blocker->client->ps.saberBounceMove = LS_NONE;
-	}
-
-	// ============================================================
-	//  FINALIZE REFLECTION
-	// ============================================================
-	VectorNormalize(bounce_dir);
-	VectorScale(bounce_dir, speed, missile->s.pos.trDelta);
+		// ============================================================
+		//  FINALIZE REFLECTION
+		// ============================================================
+		VectorNormalize(bounce_dir);
+		VectorScale(bounce_dir, speed, missile->s.pos.trDelta);
 
 #ifdef _DEBUG
-	assert(!Q_isnan(missile->s.pos.trDelta[0]) &&
-		!Q_isnan(missile->s.pos.trDelta[1]) &&
-		!Q_isnan(missile->s.pos.trDelta[2]));
+		assert(!Q_isnan(missile->s.pos.trDelta[0]) &&
+			!Q_isnan(missile->s.pos.trDelta[1]) &&
+			!Q_isnan(missile->s.pos.trDelta[2]));
 #endif
 
-	missile->s.pos.trTime = level.time - 10;
-	VectorCopy(missile->currentOrigin, missile->s.pos.trBase);
+		missile->s.pos.trTime = level.time - 10;
+		VectorCopy(missile->currentOrigin, missile->s.pos.trBase);
 
-	if (missile->s.weapon != WP_SABER)
-	{
-		if (!missile->lastEnemy)
+		if (missile->s.weapon != WP_SABER)
 		{
-			missile->lastEnemy = missile->owner;
+			if (!missile->lastEnemy)
+			{
+				missile->lastEnemy = missile->owner;
+			}
+			missile->owner = blocker;
 		}
-		missile->owner = blocker;
-	}
 
-	if (missile->s.weapon == WP_ROCKET_LAUNCHER)
-	{
-		missile->e_ThinkFunc = thinkF_NULL;
-	}
+		if (missile->s.weapon == WP_ROCKET_LAUNCHER)
+		{
+			missile->e_ThinkFunc = thinkF_NULL;
+		}
 }
 // Handles missile reflection when using FORCE POINTS (MD mode logic)
-static void wp_handle_bolt_block_sje_forcepoints(gentity_t* ent, gentity_t* missile, vec3_t forward)
+static void wp_handle_bolt_block_sje_forcepoints(gentity_t * ent, gentity_t * missile, vec3_t forward)
 {
 	// -----------------------------------------------------------------
 	// SAFETY GUARDS
@@ -6778,7 +6778,7 @@ static void wp_handle_bolt_block_sje_forcepoints(gentity_t* ent, gentity_t* miss
 	}
 }
 
-void WP_HandleBoltBlock(gentity_t* player, gentity_t* bolt, vec3_t forward)
+void WP_HandleBoltBlock(gentity_t * player, gentity_t * bolt, vec3_t forward)
 {
 	//handles all the behavior needed to saber block a blaster bolt.
 	if (g_SerenityJediEngineMode->integer == 2)
@@ -6791,12 +6791,12 @@ void WP_HandleBoltBlock(gentity_t* player, gentity_t* bolt, vec3_t forward)
 	}
 }
 #else
-	}
+}
 }
 
 // The pose goes by where the bolt meets SP's box, 16 units to each side. A player's in MP has 8, there nearly every bolt came
 // "from the side". So it goes back along its flight (of length 1 here), and flies off from there too.
-static void WP_BoltBackToSPBox(const gentity_t* blocker, gentity_t* bolt)
+static void WP_BoltBackToSPBox(const gentity_t * blocker, gentity_t * bolt)
 {
 	float back = Distance(bolt->s.pos.trBase, bolt->r.currentOrigin); // (not behind the gun)
 
@@ -6826,7 +6826,7 @@ static void WP_BoltBackToSPBox(const gentity_t* blocker, gentity_t* bolt)
 // in front, else the shooter); anything else only glances off the blade - a player's toward his crosshair, an NPC's
 // back at the shooter. (MP went by a reflection level: an NPC's block and block + attack went at the shooter, a glance
 // went along the view and always staggered, and it set an activator and a blocking cooldown that SP does not have.)
-void WP_HandleBoltBlock(gentity_t* bolt, gentity_t* player, trace_t* trace, vec3_t forward)
+void WP_HandleBoltBlock(gentity_t * bolt, gentity_t * player, trace_t * trace, vec3_t forward)
 {
 	// Safety: validate pointers
 	if (!bolt || !player || !player->client || !trace)
@@ -7140,7 +7140,7 @@ void WP_HandleBoltBlock(gentity_t* bolt, gentity_t* player, trace_t* trace, vec3
 }
 #endif
 
-gentity_t* fire_stun(gentity_t* self, vec3_t start, vec3_t dir)
+gentity_t* fire_stun(gentity_t * self, vec3_t start, vec3_t dir)
 {
 	VectorNormalize(dir);
 
@@ -7184,7 +7184,7 @@ constexpr auto HOOK_PRESTEP_TIME = 50;
 fire_grapple
 =================
 */
-gentity_t* fire_grapple(gentity_t* self, vec3_t start, vec3_t dir)
+gentity_t* fire_grapple(gentity_t * self, vec3_t start, vec3_t dir)
 {
 	VectorNormalize(dir);
 

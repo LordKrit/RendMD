@@ -116,7 +116,6 @@ int NAVNEW_ClearPathBetweenPoints(vec3_t start, vec3_t end, vec3_t mins, vec3_t 
 	//FIXME: if startsolid or allsolid, then the path isn't clear... but returning ENTITYNUM_NONE indicates to CheckFailedEdge that is is clear...?
 	return trace.entityNum;
 	//}
-
 }
 
 /*
@@ -998,7 +997,7 @@ qboolean NAV_HitNavGoal(vec3_t point, vec3_t mins, vec3_t maxs, vec3_t dest, int
 
 	//See if they overlap
 	return G_BoundsOverlap(pmins, pmaxs, dmins, dmaxs);
-}
+	}
 
 /*
 -------------------------
@@ -1006,10 +1005,10 @@ nav_check_ahead
 -------------------------
 */
 #ifdef SP_GAME
-qboolean nav_check_ahead(const gentity_t* self, vec3_t end, trace_t& trace, int clipmask)
+qboolean nav_check_ahead(const gentity_t * self, vec3_t end, trace_t & trace, int clipmask)
 {
 #else
-qboolean nav_check_ahead(const gentity_t* self, vec3_t end, trace_t* trace, int clipmask)
+qboolean nav_check_ahead(const gentity_t * self, vec3_t end, trace_t * trace, int clipmask)
 {
 #endif
 	vec3_t mins = { 0 };
@@ -1094,7 +1093,7 @@ qboolean nav_check_ahead(const gentity_t* self, vec3_t end, trace_t* trace, int 
 	}
 
 	return qfalse;
-}
+		}
 
 /*
 -------------------------
@@ -1102,7 +1101,7 @@ NPC_ClearPathToGoal
 -------------------------
 */
 #ifdef SP_GAME
-qboolean NPC_ClearPathToGoal(vec3_t dir, gentity_t* goal)
+qboolean NPC_ClearPathToGoal(vec3_t dir, gentity_t * goal)
 {
 	trace_t trace;
 
@@ -1110,7 +1109,7 @@ qboolean NPC_ClearPathToGoal(vec3_t dir, gentity_t* goal)
 	if (nav_check_ahead(NPC, goal->currentOrigin, trace, NPC->clipmask & ~CONTENTS_BODY | CONTENTS_BOTCLIP))
 	{
 #else
-qboolean NPC_ClearPathToGoal(gentity_t* goal)
+qboolean NPC_ClearPathToGoal(gentity_t * goal)
 {
 	trace_t trace;
 
@@ -1153,9 +1152,9 @@ qboolean NPC_ClearPathToGoal(gentity_t* goal)
 	}
 
 	return qfalse;
-}
+	}
 
-qboolean NAV_DirSafe(const gentity_t* self, vec3_t dir, const float dist)
+qboolean NAV_DirSafe(const gentity_t * self, vec3_t dir, const float dist)
 {
 	//check to see if this NPC can move in the given direction and distance.
 	vec3_t mins = { 0 }, end = { 0 };
@@ -1178,11 +1177,11 @@ qboolean NAV_DirSafe(const gentity_t* self, vec3_t dir, const float dist)
 }
 
 #ifdef SP_GAME
-qboolean NAV_MoveDirSafe(const gentity_t* self, const usercmd_t* cmd, const float distScale = 1.0f)
+qboolean NAV_MoveDirSafe(const gentity_t * self, const usercmd_t * cmd, const float distScale = 1.0f)
 {
 #else
 //defualt for float distScale = 1.0f
-qboolean NAV_MoveDirSafe(const gentity_t* self, const usercmd_t* cmd, const float distScale)
+qboolean NAV_MoveDirSafe(const gentity_t * self, const usercmd_t * cmd, const float distScale)
 {
 #endif
 	//use your current ps's moveDir or construct one from your current ucmd and then

@@ -2,7 +2,7 @@
 
 RendMD is the film-look renderer of Movie Duels: traced light, natural materials, 3D sabers, air and dust, and open worlds with times of day. Since Update 9 of 25 December 2026 it is a normal part of the game: "RendMD" in the launcher and in Setup, `MovieDuels-rdsp-RendMD9` in single player and `MovieDuels-rdmp-RendMD9` in multiplayer.
 
-This repository is that build (`7555d32` of `MovieDuels-SJE-MP-Rend2-master`) plus what is newer here:
+This repository is Build 18 of 30 December 2026 (`39837b5` of `MovieDuels-SJE-MP-Rend2-master`). The renderer of that build has everything that was newer here: `shared/rd-rend2` is the same in both. What this repository has on top is what the renderer needs from exe, game and sound for large maps, and the tools. All in all RendMD brings:
 
 - lamps of a room that go out (`rmd_roomLights`, `light_off.rmd`)
 - several places with fine light in one map (`light_vol.rmd`), ships and figures on every map
@@ -14,7 +14,7 @@ This repository is that build (`7555d32` of `MovieDuels-SJE-MP-Rend2-master`) pl
 - beams of light through windows and openings (`shaft` in `scene.cfg`), and people who do not sink into the dark (`rmd_characterFill`); menu figures as bright as in rend2
 - 13 to 16 percent less time per frame on maps with baked light, measured with software OpenGL (`docs/HOW_IT_WORKS.md`, "What makes it fast")
 - a baker that traces twice and goes on where the two do not agree: no ragged patches or single bright pixels
-- a second settings page with what the game's own RendMD page leaves out
+- twenty more rows for the Graphics page of the settings (`menu.py`)
 - the tools that give a map its light
 
 ## Where things are
@@ -27,7 +27,7 @@ This repository is that build (`7555d32` of `MovieDuels-SJE-MP-Rend2-master`) pl
 | `shared/game` | inside `#ifdef SP_GAME`: `func_door` keys `radius` and `soundSet` as a path; `npc_post`: sentries that stay calm until hurt; `hoverCar` vehicles |
 | `rendmd/gamedata` | settings files, scene settings of the maps, lava picture, `RendMD.bat` |
 | `rendmd/gamedata/MD` | ready packs with the baked light and materials: `RendMD_duel_dotf.pk3` (Duel of the Fates) and `RendMD_mustafar.pk3` (seven Mustafar maps), `RendMD_md_jt.pk3`, `RendMD_md_jt2.pk3`, `RendMD_md_jt_prologue.pk3`, `RendMD_palpatine_office.pk3` (md_po_jedi, md_po_sith and their prologues), `RendMD_md_jt_intro.pk3` (Knightfall) and `RendMD_duel_jeditemple.pk3`, `RendMD_duel_jt_library.pk3`, `RendMD_duel_jt_training.pk3`, `RendMD_duel_jt_tfu.pk3`, `RendMD_duel_jt_outside.pk3`, `RendMD_md_ladder_jt.pk3` (temple duels). All ten temple maps need `RendMD_jedi_temple.pk3` with the surfaces. Copy them to `GameData/MD` |
-| `rendmd/tools` | `process_map.py` does a whole map; its steps `prep.py`, `bake`, `stats.py`, `scene.py`, `materials.py`; `bake_wide.cpp` (baker for maps with a landscape kilometres wide); `bake_city.cpp` (baker for a city with several places to visit; leaves can let a part of the light through); `lava.cpp`; `menu.py` (second settings page) |
+| `rendmd/tools` | `process_map.py` does a whole map; its steps `prep.py`, `bake`, `stats.py`, `scene.py`, `materials.py`; `bake_wide.cpp` (baker for maps with a landscape kilometres wide); `bake_city.cpp` (baker for a city with several places to visit; leaves can let a part of the light through); `lava.cpp`; `menu.py` (more RendMD rows in the settings) |
 
 Not in this repository: the Tatooine map (only its light, haze and wind settings are here as an example), and the blade pictures by Zinney. Without his pictures the Clone Wars and Shadow Lord saber styles are drawn by RendMD's own code.
 
@@ -54,8 +54,8 @@ Not in this repository: the Tatooine map (only its light, haze and wind settings
 ![Council chamber and entrance](docs/img/temple_dec29.jpg)
 
 ## Tested, and not tested
-Tested: `process_map.py` from a real game folder on a map nobody had touched (`duel_theed`). Rendered offline through software OpenGL (duel maps, Tatooine, sabers, faces, switching renderers). An earlier state runs in the real game with Visual Studio builds of the exe and game. This source: the renderers and changed game files compile with MinGW. After the move to the build of 25 December: Mustafar, a Coruscant map with ships and Cato Neimoidia with its room lights look the same offline as before, and plain rend2 still shows the large map.
-Not tested: this merged source inside a running game, a Visual Studio build of it, the multiplayer renderer built from it (our additions are single player), AMD and Intel cards, long sessions.
+Tested: `process_map.py` from a real game folder on a map nobody had touched (`duel_theed`). Rendered offline through software OpenGL (duel maps, Tatooine, sabers, faces, switching renderers). Builds up to 15 run in the real game with Visual Studio builds of the exe and game. This source (Build 18) with our single player additions was built with MinGW and ran as a whole game under Wine: start, the new settings page with our rows, a map in RendMD and in the classic renderer, characters, saving and loading. After the move to the build of 25 December: Mustafar, a Coruscant map with ships and Cato Neimoidia with its room lights look the same offline as before, and plain rend2 still shows the large map.
+Not tested: a Visual Studio build of the source as it is in this repository, the multiplayer renderer built from it (our additions are single player), AMD and Intel cards, long sessions.
 
 ## Credits
 - Based on OpenJK and Movie Duels SJE, licence as in `LICENSE.txt`.

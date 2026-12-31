@@ -3037,7 +3037,7 @@ static void RB_UpdateSceneConstants(gpuFrame_t* frame, const trRefdef_t* refdef)
 	// seemed to jump from one end of its sway to the other in every frame, which the motion blur drew
 	if (frame->currentScene == 0)
 #endif /* REND2_RENDMD */
-	frame->time = refdef->floatTime;
+		frame->time = refdef->floatTime;
 
 	tr.sceneUboOffset = RB_AppendConstantsData(
 		frame, &sceneBlock, sizeof(sceneBlock));
@@ -4158,7 +4158,7 @@ static const void* RB_PostProcess(const void* data)
 		VectorSet4(ssrProjection, proj[0], proj[5], proj[8], proj[9]);
 		VectorSet4(ssrParams, proj[10], proj[14],
 			Com_Clamp(0.0f, 1.0f, r_ssrStrength->value), Com_Clamp(64.0f, 8192.0f, r_ssrMaxDistance->value));
-		VectorSet4(ssrViewport, (float)dstBox[0], (float)dstBox[1], (float)dstBox[2], (float)dstBox[3]);
+			VectorSet4(ssrViewport, (float)dstBox[0], (float)dstBox[1], (float)dstBox[2], (float)dstBox[3]);
 		// world up (0 0 1) in view space: x = right (-left), y = up, z = forward
 		VectorSet4(ssrUp,
 			-backEnd.viewParms.ori.axis[1][2],
@@ -4195,8 +4195,8 @@ static const void* RB_PostProcess(const void* data)
 		const float* proj = backEnd.viewParms.projectionMatrix;
 		const vec3_t* axis = backEnd.viewParms.ori.axis;
 		// sun direction in view space: x = right (-left), y = up, z = forward
-		const float sx = -DotProduct(tr.sunDirection, axis[1]);
-		const float sy = DotProduct(tr.sunDirection, axis[2]);
+			const float sx = -DotProduct(tr.sunDirection, axis[1]);
+			const float sy = DotProduct(tr.sunDirection, axis[2]);
 		const float sz = DotProduct(tr.sunDirection, axis[0]);
 		// shafts fade out as the sun moves behind the camera
 		const float facing = Com_Clamp(0.0f, 1.0f, (sz - 0.05f) / 0.35f);
@@ -4359,6 +4359,12 @@ void RB_ExecuteRenderCommands(const void* data) {
 	int		t1 = 0, t2 = 0;
 
 	t1 = ri.Milliseconds();
+
+	data = PADP(data, sizeof(void*));
+	if (*(const int*)data != RC_END_OF_LIST)
+	{
+		GLSL_FinishLoading();	// (2026-12-28) at the first frame: the programs were only handed to the driver so far
+	}
 
 	while (1) {
 		data = PADP(data, sizeof(void*));

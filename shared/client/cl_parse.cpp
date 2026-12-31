@@ -174,7 +174,7 @@ CL_ParsePacketEntities
 static void CL_ParsePacketEntities(msg_t* msg, const clSnapshot_t* oldframe, clSnapshot_t* newframe)
 {
 #else
-void CL_ParsePacketEntities(msg_t* msg, const clSnapshot_t* oldframe, clSnapshot_t* newframe)
+void CL_ParsePacketEntities(msg_t * msg, const clSnapshot_t * oldframe, clSnapshot_t * newframe)
 {
 #endif
 	int oldnum = 0;
@@ -400,7 +400,7 @@ cl.frame and saved in cl.frames[].  If the snapshot is invalid
 for any reason, no changes to the state will be made at all.
 ================
 */
-static void CL_ParseSnapshot(msg_t* msg)
+static void CL_ParseSnapshot(msg_t * msg)
 {
 #else
 /*
@@ -412,7 +412,7 @@ cl.snap and saved in cl.snapshots[].  If the snapshot is invalid
 for any reason, no changes to the state will be made at all.
 ================
 */
-void CL_ParseSnapshot(msg_t* msg)
+void CL_ParseSnapshot(msg_t * msg)
 {
 #endif
 	clSnapshot_t* old = nullptr;
@@ -661,7 +661,7 @@ rww - Update fs_game, this message is so we can use the ext_data
 void MSG_CheckNETFPSFOverrides(qboolean psfOverrides);
 void FS_UpdateGamedir(void);
 
-static void CL_ParseSetGame(msg_t* msg)
+static void CL_ParseSetGame(msg_t * msg)
 {
 	char newGameDir[MAX_QPATH]{};
 	int i = 0;
@@ -846,7 +846,7 @@ void UI_UpdateConnectionString(const char* string);
 CL_ParseGamestate
 ==================
 */
-static void CL_ParseGamestate(msg_t* msg)
+static void CL_ParseGamestate(msg_t * msg)
 {
 	Con_Close();
 
@@ -857,7 +857,7 @@ static void CL_ParseGamestate(msg_t* msg)
 CL_ParseGamestate
 ==================
 */
-void CL_ParseGamestate(msg_t* msg)
+void CL_ParseGamestate(msg_t * msg)
 {
 	entityState_t nullstate;
 
@@ -1012,7 +1012,7 @@ CL_ParseDownload
 A download message has been received from the server
 =====================
 */
-void CL_ParseDownload(msg_t* msg)
+void CL_ParseDownload(msg_t * msg)
 {
 	// heap, not stack (C6262). Not zeroed, as on the stack.
 	const std::unique_ptr<unsigned char[]> dataBuf(new unsigned char[MAX_MSGLEN]);
@@ -1121,10 +1121,10 @@ when it transitions a snapshot
 =====================
 */
 #ifdef SP_GAME
-static void CL_ParseCommandString(msg_t* msg)
+static void CL_ParseCommandString(msg_t * msg)
 {
 #else
-void CL_ParseCommandString(msg_t* msg)
+void CL_ParseCommandString(msg_t * msg)
 {
 #endif
 	const int seq = MSG_ReadLong(msg);
@@ -1154,7 +1154,7 @@ void CL_ParseCommandString(msg_t* msg)
 CL_ParseServerMessage
 =====================
 */
-void CL_ParseServerMessage(msg_t* msg)
+void CL_ParseServerMessage(msg_t * msg)
 {
 	if (cl_shownet->integer == 1)
 	{

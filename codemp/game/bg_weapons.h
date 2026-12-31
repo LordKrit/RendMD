@@ -126,7 +126,6 @@ typedef enum //# ammo_e
 
 typedef struct weaponData_s
 {
-
 	int ammoIndex; // Index to proper ammo slot
 	int ammoLow; // Count when ammo is low
 

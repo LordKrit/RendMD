@@ -251,12 +251,12 @@ void SV_LoadGame_f()
 			}
 			else
 			{
-					if (!(psMapName && psMapNameOfAutoSave && !Q_stricmp(psMapName, psMapNameOfAutoSave)))
-					{
-						// either there's no auto file, or it's from a different map to the one we've just died on...
-						//
-						ps_filename = sLastSaveFileLoaded;
-					}
+				if (!(psMapName && psMapNameOfAutoSave && !Q_stricmp(psMapName, psMapNameOfAutoSave)))
+				{
+					// either there's no auto file, or it's from a different map to the one we've just died on...
+					//
+					ps_filename = sLastSaveFileLoaded;
+				}
 			}
 		}
 		//default will continue to load auto

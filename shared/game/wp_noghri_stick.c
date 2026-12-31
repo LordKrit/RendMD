@@ -71,78 +71,78 @@ void WP_FireNoghriStick(gentity_t* ent)
 	{
 #endif
 		// as SP: add some slop to the NPCs' aim (force sight 2+ gives perfect aim)
-			angs[PITCH] += Q_flrand(-1.0f, 1.0f) * (BLASTER_NPC_SPREAD + (6 - ent->NPC->currentAim) * 0.25f);
-			//was 0.5f
-			angs[YAW] += Q_flrand(-1.0f, 1.0f) * (BLASTER_NPC_SPREAD + (6 - ent->NPC->currentAim) * 0.25f); //was 0.5f
+		angs[PITCH] += Q_flrand(-1.0f, 1.0f) * (BLASTER_NPC_SPREAD + (6 - ent->NPC->currentAim) * 0.25f);
+		//was 0.5f
+		angs[YAW] += Q_flrand(-1.0f, 1.0f) * (BLASTER_NPC_SPREAD + (6 - ent->NPC->currentAim) * 0.25f); //was 0.5f
 #ifdef SP_GAME
-		}
-		else
-		{
-			// add some slop to the main-fire direction
-			angs[PITCH] += Q_flrand(-1.0f, 1.0f) * BLASTER_MAIN_SPREAD;
-			angs[YAW] += Q_flrand(-1.0f, 1.0f) * BLASTER_MAIN_SPREAD;
-		}
-#endif
 	}
+	else
+	{
+		// add some slop to the main-fire direction
+		angs[PITCH] += Q_flrand(-1.0f, 1.0f) * BLASTER_MAIN_SPREAD;
+		angs[YAW] += Q_flrand(-1.0f, 1.0f) * BLASTER_MAIN_SPREAD;
+	}
+#endif
+		}
 
-	AngleVectors(angs, dir, NULL, NULL);
+AngleVectors(angs, dir, NULL, NULL);
 
 #ifdef SP_GAME
-	// FIXME: if temp_org does not have clear trace to inside the bbox, don't shoot!
-	constexpr int velocity = 1200;
+// FIXME: if temp_org does not have clear trace to inside the bbox, don't shoot!
+constexpr int velocity = 1200;
 
-	WP_TraceSetStart(ent, muzzle);
-	//make sure our start point isn't on the other side of a wall
+WP_TraceSetStart(ent, muzzle);
+//make sure our start point isn't on the other side of a wall
 
-	WP_MissileTargetHint(ent, muzzle, dir);
+WP_MissileTargetHint(ent, muzzle, dir);
 
-	gentity_t* missile = CreateMissile(muzzle, dir, velocity, 10000, ent, qfalse);
+gentity_t* missile = CreateMissile(muzzle, dir, velocity, 10000, ent, qfalse);
 #else
-	gentity_t* missile = CreateMissile(muzzle, dir, NOGHRI_STICK_VELOCITY, 10000, ent, qfalse);
+gentity_t* missile = CreateMissile(muzzle, dir, NOGHRI_STICK_VELOCITY, 10000, ent, qfalse);
 #endif
 
-	missile->classname = "noghri_proj";
-	missile->s.weapon = WP_NOGHRI_STICK;
+missile->classname = "noghri_proj";
+missile->s.weapon = WP_NOGHRI_STICK;
 
 #ifdef SP_GAME
-	// Do the damages
-	if (ent->s.number != 0)
+// Do the damages
+if (ent->s.number != 0)
+{
+	if (g_spskill->integer == 0)
 	{
-		if (g_spskill->integer == 0)
-		{
-			missile->damage = 1;
-		}
-		else if (g_spskill->integer == 1)
-		{
-			missile->damage = 5;
-		}
-		else
-		{
-			missile->damage = 10;
-		}
+		missile->damage = 1;
+	}
+	else if (g_spskill->integer == 1)
+	{
+		missile->damage = 5;
 	}
 	else
 	{
 		missile->damage = 10;
 	}
-
-	missile->dflags = DAMAGE_NO_KNOCKBACK;
-#else
-	missile->damage = WP_MissionNPCShot(ent) ? WP_SPSkillDamage(1, 5, 10) // (Missions: SP's NPC damage, wp_noghri_stick.cpp)
-		: ent->s.eType == ET_NPC ? NOGHRI_STICK_NPC_DAMAGE : NOGHRI_STICK_DAMAGE;
-	missile->dflags = DAMAGE_DEATH_KNOCKBACK;
-#endif
-	missile->methodOfDeath = MOD_BLASTER;
-#ifdef SP_GAME
-	missile->clipmask = MASK_SHOT | CONTENTS_LIGHTSABER;
-	missile->splashDamage = 0;
-	missile->splashRadius = 100;
-#else
-	missile->clipmask = MASK_SHOT;
-	missile->splashDamage = 0;
-	missile->splashRadius = NOGHRI_GAS_RADIUS; // the gas cloud's radius
-#endif
-	missile->splashMethodOfDeath = MOD_GAS;
-
-	//Hmm: maybe spew gas on impact?
 }
+else
+{
+	missile->damage = 10;
+}
+
+missile->dflags = DAMAGE_NO_KNOCKBACK;
+#else
+missile->damage = WP_MissionNPCShot(ent) ? WP_SPSkillDamage(1, 5, 10) // (Missions: SP's NPC damage, wp_noghri_stick.cpp)
+	: ent->s.eType == ET_NPC ? NOGHRI_STICK_NPC_DAMAGE : NOGHRI_STICK_DAMAGE;
+missile->dflags = DAMAGE_DEATH_KNOCKBACK;
+#endif
+missile->methodOfDeath = MOD_BLASTER;
+#ifdef SP_GAME
+missile->clipmask = MASK_SHOT | CONTENTS_LIGHTSABER;
+missile->splashDamage = 0;
+missile->splashRadius = 100;
+#else
+missile->clipmask = MASK_SHOT;
+missile->splashDamage = 0;
+missile->splashRadius = NOGHRI_GAS_RADIUS; // the gas cloud's radius
+#endif
+missile->splashMethodOfDeath = MOD_GAS;
+
+//Hmm: maybe spew gas on impact?
+	}

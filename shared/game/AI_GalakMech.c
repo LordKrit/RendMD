@@ -286,7 +286,7 @@ void NPC_GM_Pain(SHR_PAIN_PARAMS)
 {
 	gentity_t* attacker = SHR_PAIN_ATTACKER;
 #else
-void NPC_GM_Pain(gentity_t* self, gentity_t* attacker, const int damage)
+void NPC_GM_Pain(gentity_t * self, gentity_t * attacker, const int damage)
 {
 	vec3_t point = { 0 };
 	const gentity_t* inflictor = attacker;
@@ -330,7 +330,7 @@ void NPC_GM_Pain(gentity_t* self, gentity_t* attacker, const int damage)
 			TIMER_Set(self, "attackDelay", self->client->ps.SHR_torsoAnimTimer);
 			G_AddEvent(self, Q_irand(EV_DEATH1, EV_DEATH3), self->health);
 		}
-	}
+		}
 	else
 	{
 		//store the point for shield impact
@@ -355,7 +355,7 @@ void NPC_GM_Pain(gentity_t* self, gentity_t* attacker, const int damage)
 			VectorCopy(point, self->pos4);
 			self->client->poisonTime = level.time;
 		}
-	}
+		}
 
 	if (!self->lockCount && self->client->ps.torsoTimer <= 0)
 	{
@@ -398,7 +398,7 @@ void NPC_GM_Pain(gentity_t* self, gentity_t* attacker, const int damage)
 	{
 #else
 			NPC_Pain(self, attacker, damage);
-		}
+	}
 	}
 	else if (hit_loc == HL_GENERIC1)
 	{
@@ -449,8 +449,8 @@ void NPC_GM_Pain(gentity_t* self, gentity_t* attacker, const int damage)
 				TIMER_Set(self, "noRapid", Q_irand(1000, 2000));
 			}
 		}
-	}
-}
+		}
+		}
 
 /*
 -------------------------
@@ -956,8 +956,8 @@ static void NPC_BSGM_Attack(void)
 					}
 				}
 			}
+			}
 		}
-	}
 	else
 	{
 		//Okay, we're not in a special attack, see if we should switch weapons or start a special attack
@@ -968,10 +968,10 @@ static void NPC_BSGM_Attack(void)
 		{
 #else
 						G_SoundAtLoc(trace.endpos, CHAN_AUTO, G_SoundIndex("sound/weapons/galak/laserdamage.wav"));
-					}
-				}
-			}
 		}
+	}
+	}
+}
 	}
 	else
 	{
@@ -1337,7 +1337,7 @@ static void NPC_BSGM_Attack(void)
 			//don't shoot at an enemy jedi who is fighting another jedi, for fear of injuring one or causing rogue blaster deflections (a la Obi Wan/Vader duel at end of ANH)
 			shoot = qfalse;
 		}
-	}
+		}
 	//FIXME: don't shoot right away!
 	if (shoot)
 	{
@@ -1415,8 +1415,8 @@ static void NPC_BSGM_Attack(void)
 			}
 			//stop any attacks
 			NPCS.ucmd.buttons = 0;
+			}
 		}
-	}
 
 	if (NPCS.NPCInfo->movementSpeech < 3 && NPCS.NPCInfo->blockedSpeechDebounceTime <= level.time)
 	{
@@ -1439,7 +1439,7 @@ static void NPC_BSGM_Attack(void)
 			}
 		}
 	}
-}
+	}
 
 void NPC_BSGM_Default(void)
 {

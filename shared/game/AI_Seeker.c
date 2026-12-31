@@ -131,8 +131,8 @@ static void Seeker_MaintainHeight(void)
 #endif
 				NPCS.NPC->client->ps.velocity[2] *= Q_flrand(0.85f, 3.0f);
 			}
-		}
-	}
+			}
+			}
 	else
 	{
 		const gentity_t* goal = NULL;
@@ -188,7 +188,7 @@ static void Seeker_MaintainHeight(void)
 			NPCS.NPC->client->ps.velocity[1] = 0;
 		}
 	}
-}
+		}
 
 //------------------------------------
 void Seeker_Strafe(void)
@@ -233,8 +233,8 @@ void Seeker_Strafe(void)
 			NPCS.NPC->client->ps.velocity[2] += upPush;
 
 			NPCS.NPCInfo->standTime = level.time + 1000 + Q_flrand(0.0f, 1.0f) * 500;
+			}
 		}
-	}
 	else
 	{
 		vec3_t dir = { 0 };
@@ -296,9 +296,9 @@ void Seeker_Strafe(void)
 			NPCS.NPC->client->ps.velocity[2] += upPush;
 
 			NPCS.NPCInfo->standTime = level.time + 2500 + Q_flrand(0.0f, 1.0f) * 500;
+			}
 		}
-	}
-}
+		}
 
 //------------------------------------
 static void Seeker_Hunt(const qboolean visible, const qboolean advance)
@@ -400,20 +400,20 @@ static void Seeker_Ranged(const qboolean visible, const qboolean advance)
 				Seeker_Fire();
 				if (NPCS.NPC->count != -1)
 					NPCS.NPC->count--;
-			}
 		}
+	}
 		else
 		{
 			G_Damage(NPCS.NPC, NPCS.NPC, NPCS.NPC, NULL, NULL, NPCS.NPC->health, 0, MOD_UNKNOWN);
 #endif
 		}
-	}
+		}
 
 	if (NPCS.NPCInfo->scriptFlags & SCF_CHASE_ENEMIES)
 	{
 		Seeker_Hunt(visible, advance);
 	}
-}
+	}
 
 //------------------------------------
 static void Seeker_Attack(void)
@@ -483,11 +483,11 @@ static void Seeker_Attack(void)
 			NPCS.NPCInfo->goalEntity = NPCS.NPC->client->leader;
 		return;
 #endif
-	}
+		}
 
 	// Otherwise perform ranged attack behaviour
 	Seeker_Ranged(visible, advance);
-}
+	}
 
 //------------------------------------
 static void seeker_find_enemy(void)
@@ -666,7 +666,7 @@ static void seeker_find_enemy(void)
 
 		NPCS.NPC->enemy = best;
 #else
-		}
+	}
 
 		// Must have LOS
 		if (!SHR_ClearLOSEnt(ent))
@@ -680,7 +680,7 @@ static void seeker_find_enemy(void)
 			bestDis = dis;
 			best = ent;
 		}
-	}
+		}
 
 	// ----------------------------------------------------------------------
 	// Assign enemy if found
@@ -726,7 +726,7 @@ static void seeker_find_enemy(void)
 		}
 #endif
 	}
-}
+	}
 
 //------------------------------------
 static void Seeker_FollowPlayer(void)
@@ -821,7 +821,7 @@ static void Seeker_FollowPlayer(void)
 			pt[2] = g_entities[0].SHR_currentOrigin[2] + 40;
 #else
 				pt[2] = target->r.currentOrigin[2] - 64;
-			}
+		}
 			else
 			{
 				pt[2] = target->r.currentOrigin[2] + 200;
@@ -875,7 +875,7 @@ static void Seeker_FollowPlayer(void)
 			NPCS.NPCInfo->scriptFlags &= ~SCF_CHASE_ENEMIES;
 		}
 #endif
-	}
+		}
 
 	//call this even if we do have an enemy, for enemy proximity detection
 	if (NPCS.NPCInfo->enemyCheckDebounceTime < level.time)
@@ -896,7 +896,7 @@ static void Seeker_FollowPlayer(void)
 	}
 
 	NPC_UpdateAngles(qtrue, qtrue);
-}
+	}
 
 //------------------------------------
 void NPC_BSSeeker_Default(void)
@@ -969,7 +969,7 @@ void NPC_BSSeeker_Default(void)
 			}
 			return;
 		}
-	}
+		}
 	else if (NPCS.NPC->client->NPC_class == CLASS_BOBAFETT
 		|| NPCS.NPC->client->NPC_class == CLASS_MANDALORIAN
 		|| NPCS.NPC->client->NPC_class == CLASS_JANGO
@@ -983,7 +983,7 @@ void NPC_BSSeeker_Default(void)
 			//still follow our target, be it a targeted enemy or our owner, but only if we aren't allowed to hunt down enemies.
 			if (NPCS.NPCInfo->scriptFlags & SCF_CHASE_ENEMIES)
 				return;
-		}
+	}
 	}
 	else if (Boba_Class(NPCS.NPC))
 	{

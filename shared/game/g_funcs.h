@@ -1084,6 +1084,7 @@ qboolean WP_TwoHandedLightning(const gentity_t* self);
 int WP_CommandsSP(const gentity_t* self);
 qboolean WP_GraspDroid(const gentity_t* self, const gentity_t* ent);
 qboolean WP_ForceArcHoldsSP(const gentity_t* self, const gentity_t* ent, const forcePowers_t power);
+float WP_ForceArcReach(void);
 qboolean WP_PushesFreeSP(gentity_t* self, gentity_t* victim, forcePowers_t power);
 void WP_DeactivateSaber(gentity_t* self);
 float Manual_Forceblocking(const gentity_t* defender);

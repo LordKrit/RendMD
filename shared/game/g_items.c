@@ -3254,7 +3254,7 @@ static int Pickup_Health(const gentity_t* ent, gentity_t* other)
 
 	const int max = other->client->ps.stats[STAT_MAX_HEALTH];
 #else
-static int Pickup_Weapon(gentity_t* ent, gentity_t* other)
+static int Pickup_Weapon(gentity_t * ent, gentity_t * other)
 {
 	int quantity = 0;
 	// the ammo slot of the weapon (the respawn rule below used the weapon number as the ammo slot)
@@ -3341,7 +3341,7 @@ static int Pickup_Weapon(gentity_t* ent, gentity_t* other)
 // at map start and sets it as server weather configstrings, so every client and the weather damage get it.
 
 //add amount number of health to given player
-int ITM_AddHealth(gentity_t* ent, const int count)
+int ITM_AddHealth(gentity_t * ent, const int count)
 {
 	if (ent->health == ent->client->ps.stats[STAT_MAX_HEALTH])
 	{
@@ -3359,7 +3359,7 @@ int ITM_AddHealth(gentity_t* ent, const int count)
 
 //======================================================================
 
-static int Pickup_Health(const gentity_t* ent, gentity_t* other)
+static int Pickup_Health(const gentity_t * ent, gentity_t * other)
 {
 	int max = 0;
 	int quantity = 0;
@@ -3414,7 +3414,7 @@ static int Pickup_Health(const gentity_t* ent, gentity_t* other)
 
 //======================================================================
 
-int ITM_AddArmor(const gentity_t* ent, const int count)
+int ITM_AddArmor(const gentity_t * ent, const int count)
 {
 #ifndef SP_GAME
 	if (ent->client->ps.stats[STAT_ARMOR] == ent->client->ps.stats[STAT_MAX_HEALTH])
@@ -3440,7 +3440,7 @@ int ITM_AddArmor(const gentity_t* ent, const int count)
 
 //======================================================================
 
-static int Pickup_Armor(const gentity_t* ent, const gentity_t* other)
+static int Pickup_Armor(const gentity_t * ent, const gentity_t * other)
 {
 	// make sure that the shield effect is on
 	other->client->ps.powerups[PW_BATTLESUIT] = Q3_INFINITE;
@@ -3466,7 +3466,7 @@ static int Pickup_Armor(const gentity_t* ent, const gentity_t* other)
 #ifdef SP_GAME
 //======================================================================
 
-static int Pickup_Holocron(const gentity_t* ent, const gentity_t* other)
+static int Pickup_Holocron(const gentity_t * ent, const gentity_t * other)
 {
 	const int forcePower = ent->item->giTag;
 	const int forceLevel = ent->count;
@@ -3508,7 +3508,7 @@ static int Pickup_Holocron(const gentity_t* ent, const gentity_t* other)
 RespawnItem
 ===============
 */
-void RespawnItem(gentity_t* ent)
+void RespawnItem(gentity_t * ent)
 {}
 #else
 //======================================================================
@@ -3518,7 +3518,7 @@ void RespawnItem(gentity_t* ent)
 RespawnItem
 ===============
 */
-void RespawnItem(gentity_t* ent)
+void RespawnItem(gentity_t * ent)
 {
 	// Safety: ent must never be NULL
 	if (!ent)
@@ -3630,7 +3630,7 @@ void RespawnItem(gentity_t* ent)
 }
 #endif
 
-qboolean CheckItemCanBePickedUpByNPC(const gentity_t* item, const gentity_t* pickerupper)
+qboolean CheckItemCanBePickedUpByNPC(const gentity_t * item, const gentity_t * pickerupper)
 {
 	if (!item->item)
 	{
@@ -3673,10 +3673,10 @@ qboolean CheckItemCanBePickedUpByNPC(const gentity_t* item, const gentity_t* pic
 		return qtrue;
 	}
 	return qfalse;
-}
+	}
 
 #ifndef SP_GAME
-void ResetItem(gentity_t* ent)
+void ResetItem(gentity_t * ent)
 {
 	VectorCopy(ent->origOrigin, ent->s.origin);
 	VectorCopy(ent->origOrigin, ent->s.pos.trBase);
@@ -3687,7 +3687,7 @@ void ResetItem(gentity_t* ent)
 }
 #endif
 
-qboolean G_CanPickUpWeapons(const gentity_t* other)
+qboolean G_CanPickUpWeapons(const gentity_t * other)
 {
 	if (!other || !other->client)
 	{
@@ -3727,10 +3727,10 @@ Touch_Item
 ===============
 */
 #ifdef SP_GAME
-extern qboolean IsWeponPickUpAllowed(const gentity_t* self);
+extern qboolean IsWeponPickUpAllowed(const gentity_t * self);
 extern cvar_t* g_AdvancedWeaponPickup;
 
-void Touch_Item(gentity_t* ent, gentity_t* other, trace_t* trace)
+void Touch_Item(gentity_t * ent, gentity_t * other, trace_t * trace)
 {
 	int respawn = 0;
 
@@ -3802,7 +3802,7 @@ void Touch_Item(gentity_t* ent, gentity_t* other, trace_t* trace)
 		if (other->NPC && other->NPC->goalEntity && other->NPC->goalEntity == ent)
 		{
 #else
-void Touch_Item(gentity_t* ent, gentity_t* other, trace_t* trace)
+void Touch_Item(gentity_t * ent, gentity_t * other, trace_t * trace)
 {
 	int respawn = 0;
 
@@ -3972,8 +3972,8 @@ void Touch_Item(gentity_t* ent, gentity_t* other, trace_t* trace)
 	if (other->s.number < MAX_CLIENTS && ent->spawnflags & ITMSF_USEPICKUP)
 	{
 #else
-		}
 	}
+}
 	else if (!(ent->spawnflags & ITMSF_ALLOWNPC))
 	{
 		// NPCs cannot pick it up
@@ -4170,11 +4170,11 @@ void Touch_Item(gentity_t* ent, gentity_t* other, trace_t* trace)
 	{
 		G_FreeEntity(ent);
 	}
-}
+	}
 #else
 	default:
 		return;
-	}
+		}
 
 	if (!respawn)
 	{
@@ -4296,7 +4296,7 @@ void Touch_Item(gentity_t* ent, gentity_t* other, trace_t* trace)
 		ent->think = RespawnItem;
 	}
 	trap->LinkEntity((sharedEntity_t*)ent);
-}
+	}
 #endif
 
 //======================================================================
@@ -4309,7 +4309,7 @@ Spawns an item and tosses it forward
 ================
 */
 #ifdef SP_GAME
-gentity_t* LaunchItem(gitem_t* item, const vec3_t origin, const vec3_t velocity, const char* target)
+gentity_t* LaunchItem(gitem_t * item, const vec3_t origin, const vec3_t velocity, const char* target)
 {
 	gentity_t* dropped = G_Spawn();
 
@@ -4370,7 +4370,7 @@ gentity_t* LaunchItem(gitem_t* item, const vec3_t origin, const vec3_t velocity,
 		}
 	}
 #else
-gentity_t* LaunchItem(gitem_t* item, vec3_t origin, vec3_t velocity)
+gentity_t* LaunchItem(gitem_t * item, vec3_t origin, vec3_t velocity)
 {
 	gentity_t* dropped = G_Spawn();
 
@@ -4471,11 +4471,11 @@ Spawns an item and tosses it forward
 ================
 */
 #ifdef SP_GAME
-gentity_t* Drop_Item(gentity_t* ent, gitem_t* item, const float angle, const qboolean copytarget)
+gentity_t* Drop_Item(gentity_t * ent, gitem_t * item, const float angle, const qboolean copytarget)
 {
 	gentity_t* dropped = nullptr;
 #else
-gentity_t* Drop_Item(gentity_t* ent, gitem_t* item, const float angle)
+gentity_t* Drop_Item(gentity_t * ent, gitem_t * item, const float angle)
 {
 #endif
 	vec3_t velocity = { 0 };
@@ -4515,7 +4515,7 @@ Respawn the item
 ================
 */
 #ifdef SP_GAME
-void Use_Item(gentity_t* ent, gentity_t* other, gentity_t* activator)
+void Use_Item(gentity_t * ent, gentity_t * other, gentity_t * activator)
 {
 	if (ent->svFlags & SVF_PLAYER_USABLE && other && !other->s.number)
 	{
@@ -4549,7 +4549,7 @@ void Use_Item(gentity_t* ent, gentity_t* other, gentity_t* activator)
 	}
 }
 #else
-static void Use_Item(gentity_t* ent, gentity_t* other, gentity_t* activator)
+static void Use_Item(gentity_t * ent, gentity_t * other, gentity_t * activator)
 {
 	RespawnItem(ent);
 }
@@ -4569,7 +4569,7 @@ free fall from their spawn points
 extern cvar_t* g_debugItems;
 extern cvar_t* g_fixJOItems;
 
-void FinishSpawningItem(gentity_t* ent)
+void FinishSpawningItem(gentity_t * ent)
 {
 	// ====================================================
 	// Jedi Outcast branch (com_outcast > 1)
@@ -4789,7 +4789,7 @@ void FinishSpawningItem(gentity_t* ent)
 			// ------------------------------------------------
 			VectorSet(dest, ent->s.origin[0], ent->s.origin[1], MIN_WORLD_COORD);
 #else
-void FinishSpawningItem(gentity_t* ent)
+void FinishSpawningItem(gentity_t * ent)
 {
 	trace_t tr;
 
@@ -4931,284 +4931,284 @@ void FinishSpawningItem(gentity_t* ent)
 
 		VectorSet(dest, ent->s.origin[0], ent->s.origin[1], ent->s.origin[2] - 4096);
 #endif
-			SHR_Trace(
-				&tr,
-				ent->s.origin,
-				ent->SHR_mins,
-				ent->SHR_maxs,
-				dest,
-				ent->s.number,
-				MASK_SOLID
-			);
+		SHR_Trace(
+			&tr,
+			ent->s.origin,
+			ent->SHR_mins,
+			ent->SHR_maxs,
+			dest,
+			ent->s.number,
+			MASK_SOLID
+		);
 
-			if (tr.startsolid)
-			{
+		if (tr.startsolid)
+		{
 #ifdef SP_GAME
-				if (g_developer && g_developer->integer && joItemWarnings < JO_MAX_WARNINGS)
-				{
-					gi.Printf(S_COLOR_YELLOW
-						"JO FinishSpawningItem: %s starts in solid at %s, left in place\n",
-						ent->classname, vtos(ent->s.origin));
-
-					joItemWarnings++;
-				}
-
-				G_SetOrigin(ent, ent->s.origin);
-			}
-			else
+			if (g_developer && g_developer->integer && joItemWarnings < JO_MAX_WARNINGS)
 			{
-				ent->s.groundEntityNum = tr.entityNum;
-				G_SetOrigin(ent, tr.endpos);
+				gi.Printf(S_COLOR_YELLOW
+					"JO FinishSpawningItem: %s starts in solid at %s, left in place\n",
+					ent->classname, vtos(ent->s.origin));
+
+				joItemWarnings++;
 			}
-		}
 
-		// ------------------------------------------------
-		// 8. Spawnflags
-		// ------------------------------------------------
-		if (ent->spawnflags & ITMSF_INVISIBLE)
-		{
-			ent->s.eFlags |= EF_NODRAW;
-			ent->contents = 0;
-		}
-
-		if (ent->spawnflags & ITMSF_NOTSOLID)
-			ent->contents = 0;
-
-		// ------------------------------------------------
-		// 9. Debug: draw bounding boxes
-		// ------------------------------------------------
-		if (debugBoxes)
-		{
-			G_DebugBBox(ent->s.origin, ent->mins, ent->maxs, 2000, 1); // 1 = red, or whatever your CG_TestLine color index is
-		}
-
-		// ------------------------------------------------
-		// 10. Link entity
-		// ------------------------------------------------
-		gi.linkentity(ent);
-		return;
-	}
-
-	// ====================================================
-	// Jedi Academy branch (original behavior)
-	// ====================================================
-	{
-		trace_t tr;
-
-		// 1. Resolve item definition
-		gitem_t* item = nullptr;
-		int itemNum = 1;
-
-		for (gitem_t* it = bg_itemlist + 1; it->classname; ++it, ++itemNum)
-		{
-			if (!strcmp(it->classname, ent->classname))
-			{
-				item = it;
-				break;
-			}
-		}
-
-		if (!item)
-		{
-			gi.Printf(S_COLOR_RED "FinishSpawningItem: Unknown item '%s'\n",
-				ent->classname);
-			G_FreeEntity(ent);
-			return;
-		}
-
-		ent->item = item;
-
-		// 2. Bounding box
-		VectorCopy(item->mins, ent->mins);
-		VectorCopy(item->maxs, ent->maxs);
-
-		const bool minsZero = VectorCompare(ent->mins, vec3_origin);
-		const bool maxsZero = VectorCompare(ent->maxs, vec3_origin);
-
-		if (minsZero && maxsZero)
-		{
-			VectorSet(ent->mins, -ITEM_RADIUS, -ITEM_RADIUS, -2);
-			VectorSet(ent->maxs, ITEM_RADIUS, ITEM_RADIUS, ITEM_RADIUS);
-		}
-
-		// 3. Quantity
-		if (item->quantity &&
-			(item->giType == IT_AMMO || item->giType == IT_BATTERY))
-		{
-			ent->count = item->quantity;
-		}
-
-		// 4. Model scale + radius
-		ent->s.radius = 20;
-		VectorSet(ent->s.modelScale, 1.0f, 1.0f, 1.0f);
-
-		// 5. Saber or generic model
-		if (item->giType == IT_WEAPON &&
-			item->giTag == WP_SABER &&
-			ent->NPC_type && ent->NPC_type[0])
-		{
-			saberInfo_t saberInfo = {};
-
-			const bool isPlayer = !Q_stricmp(ent->NPC_type, "player");
-			const bool validPlayerSaber =
-				g_saber->string && g_saber->string[0] &&
-				Q_stricmp(g_saber->string, "none") &&
-				Q_stricmp(g_saber->string, "NULL");
-
-			if (isPlayer && validPlayerSaber)
-				WP_SaberParseParms(g_saber->string, &saberInfo);
-			else
-				WP_SaberParseParms(ent->NPC_type, &saberInfo);
-
-			gi.G2API_InitGhoul2Model(
-				ent->ghoul2,
-				saberInfo.model,
-				G_ModelIndex(saberInfo.model),
-				NULL_HANDLE, NULL_HANDLE,
-				0, 0
-			);
-
-			WP_SaberFreeStrings(saberInfo);
-		}
-		else
-		{
-			gi.G2API_InitGhoul2Model(
-				ent->ghoul2,
-				item->world_model,
-				G_ModelIndex(item->world_model),
-				NULL_HANDLE, NULL_HANDLE,
-				0, 0
-			);
-		}
-
-		// 6. Basic entity setup
-		ent->s.eType = ET_ITEM;
-		ent->s.modelindex = item - bg_itemlist;
-		ent->s.modelindex2 = 0;
-
-		ent->contents = CONTENTS_TRIGGER | CONTENTS_ITEM;
-		SHR_SET_TOUCH(ent, Touch_Item);
-		SHR_SET_USE(ent, Use_Item);
-		ent->svFlags |= SVF_PLAYER_USABLE;
-
-		// 7. Drop or suspend
-		ent->s.origin[2] += 1;
-
-		if (ent->spawnflags & ITMSF_SUSPEND ||
-			ent->flags & FL_DROPPED_ITEM)
-		{
 			G_SetOrigin(ent, ent->s.origin);
 		}
 		else
 		{
-			vec3_t dest = {};
-			VectorSet(dest, ent->s.origin[0], ent->s.origin[1], MIN_WORLD_COORD);
-
-			gi.trace(
-				&tr,
-				ent->s.origin,
-				ent->mins,
-				ent->maxs,
-				dest,
-				ent->s.number,
-				MASK_SOLID | CONTENTS_PLAYERCLIP,
-				static_cast<EG2_Collision>(0),
-				0
-			);
-
-			if (tr.startsolid)
-			{
-				if (g_entities[tr.entityNum].inuse)
-				{
-					gi.Printf(S_COLOR_RED
-						"FinishSpawningItem WARNING: removing %s startsolid at %s (in a %s)\n",
-						ent->classname, vtos(ent->s.origin),
-						g_entities[tr.entityNum].classname);
-				}
-				else
-				{
-					gi.Printf(S_COLOR_RED
-						"FinishSpawningItem WARNING: removing %s startsolid at %s\n",
-						ent->classname, vtos(ent->s.origin));
-				}
-
-				// No assert — just warn and clean up
-				// assert(!"item starting in solid");
-
-				if (!g_entities[ENTITYNUM_WORLD].s.radius)
-					delayedShutDown = level.time + 100;
-
-				G_FreeEntity(ent);
-				return;
-			}
-
 			ent->s.groundEntityNum = tr.entityNum;
 			G_SetOrigin(ent, tr.endpos);
 		}
-
-		// 8. Spawnflags
-		if (ent->spawnflags & ITMSF_INVISIBLE)
-		{
-			ent->s.eFlags |= EF_NODRAW;
-			ent->SHR_contents = 0;
-		}
-
-		if (ent->spawnflags & ITMSF_NOTSOLID)
-			ent->contents = 0;
-
-		if (ent->spawnflags & ITMSF_STATIONARY)
-			ent->flags |= FL_NO_KNOCKBACK;
-
-		if (ent->flags & FL_DROPPED_ITEM)
-		{
-			ent->e_ThinkFunc = thinkF_G_FreeEntity;
-			ent->nextthink = level.time + 30000;
-		}
-
-		// 9. Link entity
-		SHR_LinkEntity(ent);
 	}
-}
 
-char itemRegistered[MAX_ITEMS + 1];
-
-/*
-==============
-ClearRegisteredItems
-==============
-*/
-
-extern void Player_CacheFromPrevLevel(); //g_client.cpp
-
-void ClearRegisteredItems(void)
-{
-	for (int i = 0; i < bg_numItems; i++)
+	// ------------------------------------------------
+	// 8. Spawnflags
+	// ------------------------------------------------
+	if (ent->spawnflags & ITMSF_INVISIBLE)
 	{
-		itemRegistered[i] = '0';
+		ent->s.eFlags |= EF_NODRAW;
+		ent->contents = 0;
 	}
-	itemRegistered[bg_numItems] = 0;
 
-	//these are given in g_client, ClientSpawn(), but MUST be registered HERE, BEFORE cgame starts.
-	RegisterItem(FindItemForWeapon(WP_MELEE)); //has no item
-	RegisterItem(FindItemForWeapon(WP_BRYAR_PISTOL));
-	//these are given in g_client, ClientSpawn(), but MUST be registered HERE, BEFORE cgame starts.
-	RegisterItem(FindItemForWeapon(WP_STUN_BATON));
+	if (ent->spawnflags & ITMSF_NOTSOLID)
+		ent->contents = 0;
 
-	RegisterItem(FindItemForInventory(INV_ELECTROBINOCULARS));
-	RegisterItem(FindItemForInventory(INV_BACTA_CANISTER));
-	RegisterItem(FindItemForInventory(INV_SEEKER));
-	RegisterItem(FindItemForInventory(INV_SENTRY));
-	RegisterItem(FindItemForInventory(INV_CLOAK));
-	RegisterItem(FindItemForInventory(INV_BARRIER));
-	RegisterItem(FindItemForInventory(INV_GRAPPLEHOOK));
-	// saber or baton is cached in SP_info_player_deathmatch now.
-	Player_CacheFromPrevLevel(); //reads from transition carry-over;
+	// ------------------------------------------------
+	// 9. Debug: draw bounding boxes
+	// ------------------------------------------------
+	if (debugBoxes)
+	{
+		G_DebugBBox(ent->s.origin, ent->mins, ent->maxs, 2000, 1); // 1 = red, or whatever your CG_TestLine color index is
+	}
+
+	// ------------------------------------------------
+	// 10. Link entity
+	// ------------------------------------------------
+	gi.linkentity(ent);
+	return;
 }
+
+// ====================================================
+// Jedi Academy branch (original behavior)
+// ====================================================
+{
+	trace_t tr;
+
+	// 1. Resolve item definition
+	gitem_t* item = nullptr;
+	int itemNum = 1;
+
+	for (gitem_t* it = bg_itemlist + 1; it->classname; ++it, ++itemNum)
+	{
+		if (!strcmp(it->classname, ent->classname))
+		{
+			item = it;
+			break;
+		}
+	}
+
+	if (!item)
+	{
+		gi.Printf(S_COLOR_RED "FinishSpawningItem: Unknown item '%s'\n",
+			ent->classname);
+		G_FreeEntity(ent);
+		return;
+	}
+
+	ent->item = item;
+
+	// 2. Bounding box
+	VectorCopy(item->mins, ent->mins);
+	VectorCopy(item->maxs, ent->maxs);
+
+	const bool minsZero = VectorCompare(ent->mins, vec3_origin);
+	const bool maxsZero = VectorCompare(ent->maxs, vec3_origin);
+
+	if (minsZero && maxsZero)
+	{
+		VectorSet(ent->mins, -ITEM_RADIUS, -ITEM_RADIUS, -2);
+		VectorSet(ent->maxs, ITEM_RADIUS, ITEM_RADIUS, ITEM_RADIUS);
+	}
+
+	// 3. Quantity
+	if (item->quantity &&
+		(item->giType == IT_AMMO || item->giType == IT_BATTERY))
+	{
+		ent->count = item->quantity;
+	}
+
+	// 4. Model scale + radius
+	ent->s.radius = 20;
+	VectorSet(ent->s.modelScale, 1.0f, 1.0f, 1.0f);
+
+	// 5. Saber or generic model
+	if (item->giType == IT_WEAPON &&
+		item->giTag == WP_SABER &&
+		ent->NPC_type && ent->NPC_type[0])
+	{
+		saberInfo_t saberInfo = {};
+
+		const bool isPlayer = !Q_stricmp(ent->NPC_type, "player");
+		const bool validPlayerSaber =
+			g_saber->string && g_saber->string[0] &&
+			Q_stricmp(g_saber->string, "none") &&
+			Q_stricmp(g_saber->string, "NULL");
+
+		if (isPlayer && validPlayerSaber)
+			WP_SaberParseParms(g_saber->string, &saberInfo);
+		else
+			WP_SaberParseParms(ent->NPC_type, &saberInfo);
+
+		gi.G2API_InitGhoul2Model(
+			ent->ghoul2,
+			saberInfo.model,
+			G_ModelIndex(saberInfo.model),
+			NULL_HANDLE, NULL_HANDLE,
+			0, 0
+		);
+
+		WP_SaberFreeStrings(saberInfo);
+	}
+	else
+	{
+		gi.G2API_InitGhoul2Model(
+			ent->ghoul2,
+			item->world_model,
+			G_ModelIndex(item->world_model),
+			NULL_HANDLE, NULL_HANDLE,
+			0, 0
+		);
+	}
+
+	// 6. Basic entity setup
+	ent->s.eType = ET_ITEM;
+	ent->s.modelindex = item - bg_itemlist;
+	ent->s.modelindex2 = 0;
+
+	ent->contents = CONTENTS_TRIGGER | CONTENTS_ITEM;
+	SHR_SET_TOUCH(ent, Touch_Item);
+	SHR_SET_USE(ent, Use_Item);
+	ent->svFlags |= SVF_PLAYER_USABLE;
+
+	// 7. Drop or suspend
+	ent->s.origin[2] += 1;
+
+	if (ent->spawnflags & ITMSF_SUSPEND ||
+		ent->flags & FL_DROPPED_ITEM)
+	{
+		G_SetOrigin(ent, ent->s.origin);
+	}
+	else
+	{
+		vec3_t dest = {};
+		VectorSet(dest, ent->s.origin[0], ent->s.origin[1], MIN_WORLD_COORD);
+
+		gi.trace(
+			&tr,
+			ent->s.origin,
+			ent->mins,
+			ent->maxs,
+			dest,
+			ent->s.number,
+			MASK_SOLID | CONTENTS_PLAYERCLIP,
+			static_cast<EG2_Collision>(0),
+			0
+		);
+
+		if (tr.startsolid)
+		{
+			if (g_entities[tr.entityNum].inuse)
+			{
+				gi.Printf(S_COLOR_RED
+					"FinishSpawningItem WARNING: removing %s startsolid at %s (in a %s)\n",
+					ent->classname, vtos(ent->s.origin),
+					g_entities[tr.entityNum].classname);
+			}
+			else
+			{
+				gi.Printf(S_COLOR_RED
+					"FinishSpawningItem WARNING: removing %s startsolid at %s\n",
+					ent->classname, vtos(ent->s.origin));
+			}
+
+			// No assert — just warn and clean up
+			// assert(!"item starting in solid");
+
+			if (!g_entities[ENTITYNUM_WORLD].s.radius)
+				delayedShutDown = level.time + 100;
+
+			G_FreeEntity(ent);
+			return;
+		}
+
+		ent->s.groundEntityNum = tr.entityNum;
+		G_SetOrigin(ent, tr.endpos);
+	}
+
+	// 8. Spawnflags
+	if (ent->spawnflags & ITMSF_INVISIBLE)
+	{
+		ent->s.eFlags |= EF_NODRAW;
+		ent->SHR_contents = 0;
+	}
+
+	if (ent->spawnflags & ITMSF_NOTSOLID)
+		ent->contents = 0;
+
+	if (ent->spawnflags & ITMSF_STATIONARY)
+		ent->flags |= FL_NO_KNOCKBACK;
+
+	if (ent->flags & FL_DROPPED_ITEM)
+	{
+		ent->e_ThinkFunc = thinkF_G_FreeEntity;
+		ent->nextthink = level.time + 30000;
+	}
+
+	// 9. Link entity
+	SHR_LinkEntity(ent);
+}
+		}
+
+		char itemRegistered[MAX_ITEMS + 1];
+
+		/*
+		==============
+		ClearRegisteredItems
+		==============
+		*/
+
+		extern void Player_CacheFromPrevLevel(); //g_client.cpp
+
+		void ClearRegisteredItems(void)
+		{
+			for (int i = 0; i < bg_numItems; i++)
+			{
+				itemRegistered[i] = '0';
+			}
+			itemRegistered[bg_numItems] = 0;
+
+			//these are given in g_client, ClientSpawn(), but MUST be registered HERE, BEFORE cgame starts.
+			RegisterItem(FindItemForWeapon(WP_MELEE)); //has no item
+			RegisterItem(FindItemForWeapon(WP_BRYAR_PISTOL));
+			//these are given in g_client, ClientSpawn(), but MUST be registered HERE, BEFORE cgame starts.
+			RegisterItem(FindItemForWeapon(WP_STUN_BATON));
+
+			RegisterItem(FindItemForInventory(INV_ELECTROBINOCULARS));
+			RegisterItem(FindItemForInventory(INV_BACTA_CANISTER));
+			RegisterItem(FindItemForInventory(INV_SEEKER));
+			RegisterItem(FindItemForInventory(INV_SENTRY));
+			RegisterItem(FindItemForInventory(INV_CLOAK));
+			RegisterItem(FindItemForInventory(INV_BARRIER));
+			RegisterItem(FindItemForInventory(INV_GRAPPLEHOOK));
+			// saber or baton is cached in SP_info_player_deathmatch now.
+			Player_CacheFromPrevLevel(); //reads from transition carry-over;
+		}
 #else
 			trap->Print("FinishSpawningItem: %s startsolid at %s\n", ent->classname, vtos(ent->s.origin));
 			G_FreeEntity(ent);
 			return;
-		}
+	}
 
 		//add the 0.1 back after the trace
 		ent->r.maxs[2] += 0.1f;
@@ -5217,7 +5217,7 @@ void ClearRegisteredItems(void)
 		ent->s.groundEntityNum = tr.entityNum;
 
 		G_SetOrigin(ent, tr.endpos);
-	}
+}
 
 	// remember where the item rests: RespawnItem and ResetItem (g_pushitems) put it back here
 	VectorCopy(ent->r.currentOrigin, ent->origOrigin);
@@ -5338,7 +5338,7 @@ RegisterItem
 The item will be added to the precache list
 ===============
 */
-void RegisterItem(const gitem_t* item)
+void RegisterItem(const gitem_t * item)
 {
 	if (!item)
 	{
@@ -5356,7 +5356,7 @@ item_spawn_use
  if an item is given a targetname, it will be spawned in when used
 ============
 */
-void item_spawn_use(gentity_t* self, gentity_t* other, gentity_t* activator)
+void item_spawn_use(gentity_t * self, gentity_t * other, gentity_t * activator)
 //-----------------------------------------------------------------------------
 {
 	self->nextthink = level.time + 50;
@@ -5402,7 +5402,7 @@ void SaveRegisteredItems(void)
 G_ItemDisabled
 ============
 */
-static int G_ItemDisabled(const gitem_t* item)
+static int G_ItemDisabled(const gitem_t * item)
 {
 	char name[128] = { 0 };
 
@@ -5411,7 +5411,7 @@ static int G_ItemDisabled(const gitem_t* item)
 }
 
 //This function checks an ammo type against the disabled weapons list.
-static qboolean G_AmmoDisabled(const int wDisable, const gitem_t* item)
+static qboolean G_AmmoDisabled(const int wDisable, const gitem_t * item)
 {
 	if (item->giType != IT_AMMO)
 	{
@@ -5505,10 +5505,10 @@ be on an entity that hasn't spawned yet.
 ============
 */
 #ifdef SP_GAME
-void G_SpawnItem(gentity_t* ent, gitem_t* item)
+void G_SpawnItem(gentity_t * ent, gitem_t * item)
 {
 #else
-void G_SpawnItem(gentity_t* ent, gitem_t* item)
+void G_SpawnItem(gentity_t * ent, gitem_t * item)
 {
 	int w_disable = 0;
 #endif
@@ -5613,7 +5613,7 @@ G_BounceItem
 
 ================
 */
-static void G_BounceItem(gentity_t* ent, trace_t* trace)
+static void G_BounceItem(gentity_t * ent, trace_t * trace)
 {
 	vec3_t velocity = { 0 };
 #ifdef SP_GAME
@@ -5723,8 +5723,7 @@ static void G_BounceItem(gentity_t* ent, trace_t* trace)
 		}
 	}
 #endif
-
-}
+	}
 
 /*
 ================
@@ -5739,7 +5738,7 @@ G_RunItem
 ================
 */
 
-static void G_RemoveWeaponEffect(gentity_t* ent)
+static void G_RemoveWeaponEffect(gentity_t * ent)
 {
 #ifndef SP_GAME
 	vec3_t effectPos = { 0 }, defaultDir = { 0 };
@@ -5763,7 +5762,7 @@ static void G_RemoveWeaponEffect(gentity_t* ent)
 	}
 }
 
-void G_RunItem(gentity_t* ent)
+void G_RunItem(gentity_t * ent)
 {
 	vec3_t origin = { 0 };
 	trace_t tr;
@@ -5841,7 +5840,7 @@ void G_RunItem(gentity_t* ent)
 #endif
 		}
 		return;
-	}
+		}
 
 	// get current position
 	EvaluateTrajectory(&ent->s.pos, level.time, origin);
@@ -5946,7 +5945,7 @@ void G_RunItem(gentity_t* ent)
 			G_FreeEntity(ent);
 		}
 		return;
-	}
+}
 
 	G_BounceItem(ent, &tr);
 #endif
@@ -5959,7 +5958,7 @@ ItemUse_Bacta
 
 ================
 */
-void ItemUse_Bacta(gentity_t* ent)
+void ItemUse_Bacta(gentity_t * ent)
 {
 	if (!ent || !ent->client)
 	{
@@ -6021,10 +6020,10 @@ void ItemUse_Bacta(gentity_t* ent)
 }
 
 constexpr auto CLOAK_TOGGLE_TIME = 1000;
-extern void self_check_cloak(gentity_t* self);
+extern void self_check_cloak(gentity_t * self);
 #endif
 
-void ItemUse_UseCloak(gentity_t* ent)
+void ItemUse_UseCloak(gentity_t * ent)
 {
 #ifndef SP_GAME
 	assert(ent && ent->client);
@@ -6108,14 +6107,14 @@ void ItemUse_UseCloak(gentity_t* ent)
 	}
 
 	ent->client->cloakToggleTime = level.time + CLOAK_TOGGLE_TIME;
-}
+	}
 
 #ifdef SP_GAME
 constexpr auto JETPACK_TOGGLE_TIME = 1000;
 
 constexpr float JETPACK_IGNITE_THRUST = 300.0f;
 
-void Jetpack_Off(const gentity_t* ent)
+void Jetpack_Off(const gentity_t * ent)
 {
 	//create effects?
 	assert(ent && ent->client);
@@ -6132,7 +6131,7 @@ void Jetpack_Off(const gentity_t* ent)
 	ent->client->jetPackOn = qfalse;
 }
 
-static void Jetpack_On(const gentity_t* ent)
+static void Jetpack_On(const gentity_t * ent)
 {
 	//create effects?
 	assert(ent && ent->client);
@@ -6152,10 +6151,10 @@ static void Jetpack_On(const gentity_t* ent)
 	}
 }
 
-void ItemUse_Jetpack(const gentity_t* ent)
+void ItemUse_Jetpack(const gentity_t * ent)
 {
 #else
-void ItemUse_Jetpack(gentity_t* ent)
+void ItemUse_Jetpack(gentity_t * ent)
 {
 #endif
 	assert(ent && ent->client);
@@ -6227,7 +6226,7 @@ void ItemUse_Jetpack(gentity_t* ent)
 	}
 
 	ent->client->jetPackToggleTime = level.time + JETPACK_TOGGLE_TIME;
-}
+	}
 
 #ifdef SP_GAME
 /////////////////////////////////////////////////////////////////////////////////////////
@@ -6243,7 +6242,7 @@ static qhandle_t shieldDeactivateSound = 0;
 static qhandle_t DekashieldActivateSound = 0;
 static qhandle_t DekashieldDeactivateSound = 0;
 
-static qboolean HeHasGun(const gentity_t* ent)
+static qboolean HeHasGun(const gentity_t * ent)
 {
 	switch (ent->s.weapon)
 	{
@@ -6285,7 +6284,7 @@ static qboolean HeHasGun(const gentity_t* ent)
 	return qfalse;
 }
 
-void RemoveBarrier(gentity_t* ent)
+void RemoveBarrier(gentity_t * ent)
 {
 	static qboolean registered = qfalse;
 
@@ -6324,7 +6323,7 @@ void RemoveBarrier(gentity_t* ent)
 	}
 }
 
-void TurnBarrierOff(gentity_t* ent)
+void TurnBarrierOff(gentity_t * ent)
 {
 	if (droideka_npc(ent))
 	{
@@ -6343,8 +6342,8 @@ void TurnBarrierOff(gentity_t* ent)
 	}
 }
 
-void barrier_update(gentity_t* ent);
-static void PlaceBarrier(gentity_t* ent)
+void barrier_update(gentity_t * ent);
+static void PlaceBarrier(gentity_t * ent)
 {
 	static qboolean registered = qfalse;
 
@@ -6386,7 +6385,7 @@ static void PlaceBarrier(gentity_t* ent)
 	}
 }
 
-void Ent_CheckBarrierIsAllowed(gentity_t* ent)
+void Ent_CheckBarrierIsAllowed(gentity_t * ent)
 {
 	if (ent && ent->client)
 	{
@@ -6411,7 +6410,7 @@ void Ent_CheckBarrierIsAllowed(gentity_t* ent)
 	}
 }
 
-void Ent_CheckBarrierIsAllowed_WithSaber(gentity_t* ent)
+void Ent_CheckBarrierIsAllowed_WithSaber(gentity_t * ent)
 {
 	if (ent && ent->client)
 	{
@@ -6438,7 +6437,7 @@ void Ent_CheckBarrierIsAllowed_WithSaber(gentity_t* ent)
 	}
 }
 
-void ItemUse_Barrier(gentity_t* ent)
+void ItemUse_Barrier(gentity_t * ent)
 {
 	if (!HeHasGun(ent))
 	{
@@ -6485,7 +6484,7 @@ void ItemUse_Barrier(gentity_t* ent)
 	ent->client->BarrierToggleTime = level.time + BARRIER_TOGGLE_TIME;
 }
 
-void ItemUse_Barrier_with_saber(gentity_t* ent)
+void ItemUse_Barrier_with_saber(gentity_t * ent)
 {
 	if (ent->client->BarrierToggleTime >= level.time)
 	{
@@ -6516,7 +6515,7 @@ void ItemUse_Barrier_with_saber(gentity_t* ent)
 
 	ent->client->BarrierToggleTime = level.time + BARRIER_TOGGLE_TIME;
 }
-static void barrier_push_ent(gentity_t* ent, gentity_t* pushed, vec3_t smack_dir)
+static void barrier_push_ent(gentity_t * ent, gentity_t * pushed, vec3_t smack_dir)
 {
 	G_Damage(pushed, ent, ent, smack_dir, ent->currentOrigin, (g_spskill->integer + 1) * Q_irand(5, 10), DAMAGE_EXTRA_KNOCKBACK, MOD_ELECTROCUTE);
 	G_KnockOver(pushed, ent, smack_dir, 25, qtrue);
@@ -6531,7 +6530,7 @@ static void barrier_push_ent(gentity_t* ent, gentity_t* pushed, vec3_t smack_dir
 }
 
 constexpr auto DROIDEKA_SHIELD_SIZE = 75;
-static void barrier_shield_push_radius_ents(gentity_t* ent)
+static void barrier_shield_push_radius_ents(gentity_t * ent)
 {
 	gentity_t* radius_ents[128] = {};
 	constexpr float radius = DROIDEKA_SHIELD_SIZE;
@@ -6579,7 +6578,7 @@ static void barrier_shield_push_radius_ents(gentity_t* ent)
 	}
 }
 
-void barrier_update(gentity_t* ent)
+void barrier_update(gentity_t * ent)
 {
 	// Shields Go When You Die
 	//-------------------------
@@ -6669,7 +6668,7 @@ static const int mpToSPForcePower[MP_NUM_HOLOCRONS] =
 
 extern int forcePowerDarkLight[NUM_FORCE_POWERS];
 
-void G_MPPowerupsClear(gclient_t* cl)
+void G_MPPowerupsClear(gclient_t * cl)
 {
 	if (!cl)
 	{
@@ -6687,18 +6686,18 @@ void G_MPPowerupsClear(gclient_t* cl)
 	memset(cl->mpAppliedLevel, 0, sizeof cl->mpAppliedLevel);
 }
 
-qboolean G_MPHasYsalamiri(const gentity_t* ent)
+qboolean G_MPHasYsalamiri(const gentity_t * ent)
 {
 	return ent && ent->client && ent->client->mpYsalTime > level.time ? qtrue : qfalse;
 }
 
-qboolean G_MPHasBoon(const gentity_t* ent)
+qboolean G_MPHasBoon(const gentity_t * ent)
 {
 	return ent && ent->client && ent->client->mpBoonTime > level.time ? qtrue : qfalse;
 }
 
 // a level the boost did not set is a real change (a level up, a script): keep it as the real level
-static void G_MPAdoptChanges(gclient_t* cl)
+static void G_MPAdoptChanges(gclient_t * cl)
 {
 	for (int i = 0; i < NUM_FORCE_POWERS; i++)
 	{
@@ -6712,7 +6711,7 @@ static void G_MPAdoptChanges(gclient_t* cl)
 	cl->mpBaseKnown = (cl->mpBaseKnown | added) & ~removed;
 }
 
-static void G_MPRestoreBase(gentity_t* ent)
+static void G_MPRestoreBase(gentity_t * ent)
 {
 	gclient_t* cl = ent->client;
 
@@ -6753,7 +6752,7 @@ void G_MPPowerupsRestoreAll()
 	}
 }
 
-static int G_MPForceSide(const gclient_t* cl)
+static int G_MPForceSide(const gclient_t * cl)
 {
 	int light = 0, dark = 0;
 
@@ -6785,7 +6784,7 @@ static int G_MPForceSide(const gclient_t* cl)
 }
 
 // called every client frame (WP_ForcePowersUpdate)
-void G_MPPowerupsUpdate(gentity_t* ent)
+void G_MPPowerupsUpdate(gentity_t * ent)
 {
 	if (!ent || !ent->client)
 	{
@@ -6897,7 +6896,7 @@ void G_MPPowerupsUpdate(gentity_t* ent)
 	cl->ps.forcePowersKnown = cl->mpAppliedKnown = known;
 }
 
-static void G_MPCenterPrint(const gentity_t* other, const char* msg)
+static void G_MPCenterPrint(const gentity_t * other, const char* msg)
 {
 	if (other && other->s.number == 0)
 	{
@@ -6906,7 +6905,7 @@ static void G_MPCenterPrint(const gentity_t* other, const char* msg)
 }
 
 // the player, or an NPC that can use the force (stormtroopers don't pick up holocrons)
-static qboolean G_MPForceUser(const gentity_t* other)
+static qboolean G_MPForceUser(const gentity_t * other)
 {
 	if (!other || !other->client || other->health <= 0)
 	{
@@ -6923,7 +6922,7 @@ static qboolean G_MPForceUser(const gentity_t* other)
 	return other->client->ps.forcePowersKnown ? qtrue : qfalse;
 }
 
-static void G_MPHide(gentity_t* ent)
+static void G_MPHide(gentity_t * ent)
 {
 	ent->svFlags |= SVF_NOCLIENT;
 	ent->s.eFlags |= EF_NODRAW;
@@ -6931,7 +6930,7 @@ static void G_MPHide(gentity_t* ent)
 	gi.linkentity(ent);
 }
 
-static void G_MPShow(gentity_t* ent)
+static void G_MPShow(gentity_t * ent)
 {
 	ent->svFlags &= ~SVF_NOCLIENT;
 	ent->s.eFlags &= ~EF_NODRAW;
@@ -6939,7 +6938,7 @@ static void G_MPShow(gentity_t* ent)
 	gi.linkentity(ent);
 }
 
-static void G_MPSpin(gentity_t* ent, const float yawSpeed)
+static void G_MPSpin(gentity_t * ent, const float yawSpeed)
 {
 	VectorCopy(ent->s.angles, ent->s.apos.trBase);
 	ent->s.apos.trType = TR_LINEAR;
@@ -6949,7 +6948,7 @@ static void G_MPSpin(gentity_t* ent, const float yawSpeed)
 }
 
 // put an entity on the floor below origin (MP items/holocrons drop to the floor); qfalse if there is none
-static qboolean G_MPDropToFloor(gentity_t* ent, const vec3_t origin, const float raise)
+static qboolean G_MPDropToFloor(gentity_t * ent, const vec3_t origin, const float raise)
 {
 	trace_t tr;
 	vec3_t start, dest;
@@ -6969,7 +6968,7 @@ static qboolean G_MPDropToFloor(gentity_t* ent, const vec3_t origin, const float
 }
 
 // MP HolocronPopOut: out of the dead carrier in a random direction, onto the floor
-static void G_MPPopOut(gentity_t* ent, const vec3_t from, const int returnTime)
+static void G_MPPopOut(gentity_t * ent, const vec3_t from, const int returnTime)
 {
 	trace_t tr;
 	vec3_t start, end;
@@ -7000,7 +6999,7 @@ static void G_MPPopOut(gentity_t* ent, const vec3_t from, const int returnTime)
 	gi.linkentity(ent);
 }
 
-static void G_MPReturnHome(gentity_t* ent)
+static void G_MPReturnHome(gentity_t * ent)
 {
 	ent->enemy = nullptr;
 	ent->painDebounceTime = 0;
@@ -7014,7 +7013,7 @@ static void G_MPReturnHome(gentity_t* ent)
 Enlightenment / boon / ysalamiri / shield pickups
 ------------------------------------------
 */
-void G_MPPickupThink(gentity_t* ent)
+void G_MPPickupThink(gentity_t * ent)
 {
 	// respawn
 	G_MPShow(ent);
@@ -7023,7 +7022,7 @@ void G_MPPickupThink(gentity_t* ent)
 	ent->nextthink = 0;
 }
 
-void G_MPPickupTouch(gentity_t* ent, gentity_t* other, trace_t* trace)
+void G_MPPickupTouch(gentity_t * ent, gentity_t * other, trace_t * trace)
 {
 	if (ent->svFlags & SVF_NOCLIENT || !other || !other->client || other->health <= 0)
 	{
@@ -7101,7 +7100,7 @@ void G_MPPickupTouch(gentity_t* ent, gentity_t* other, trace_t* trace)
 	ent->nextthink = level.time + respawn;
 }
 
-static void SP_MPPickup(gentity_t* ent, const int type, const char* model)
+static void SP_MPPickup(gentity_t * ent, const int type, const char* model)
 {
 	ent->count = type;
 	VectorSet(ent->mins, -16, -16, -16);
@@ -7127,31 +7126,31 @@ static void SP_MPPickup(gentity_t* ent, const int type, const char* model)
 	gi.linkentity(ent);
 }
 
-void SP_item_force_enlighten_light(gentity_t* ent)
+void SP_item_force_enlighten_light(gentity_t * ent)
 {
 	SP_MPPickup(ent, MPPU_ENLIGHTEN_LIGHT, "models/map_objects/mp/jedi_enlightenment.md3");
 	G_SoundIndex("sound/player/enlightenment.wav");
 }
 
-void SP_item_force_enlighten_dark(gentity_t* ent)
+void SP_item_force_enlighten_dark(gentity_t * ent)
 {
 	SP_MPPickup(ent, MPPU_ENLIGHTEN_DARK, "models/map_objects/mp/dk_enlightenment.md3");
 	G_SoundIndex("sound/player/enlightenment.wav");
 }
 
-void SP_item_force_boon(gentity_t* ent)
+void SP_item_force_boon(gentity_t * ent)
 {
 	SP_MPPickup(ent, MPPU_BOON, "models/map_objects/mp/force_boon.md3");
 	G_SoundIndex("sound/player/boon.wav");
 }
 
-void SP_item_ysalimari(gentity_t* ent)
+void SP_item_ysalimari(gentity_t * ent)
 {
 	SP_MPPickup(ent, MPPU_YSALAMIRI, "models/map_objects/mp/ysalimari.md3");
 	G_SoundIndex("sound/player/ysalimari.wav");
 }
 
-void SP_item_shield(gentity_t* ent)
+void SP_item_shield(gentity_t * ent)
 {
 	SP_MPPickup(ent, MPPU_SHIELD, "models/map_objects/mp/shield.md3");
 	G_SoundIndex("sound/movers/doors/forcefield_lp.wav");
@@ -7161,7 +7160,7 @@ void SP_item_shield(gentity_t* ent)
 	G_SoundIndex("sound/effects/bumpfield.wav");
 }
 
-void SP_item_medpac(gentity_t* ent)
+void SP_item_medpac(gentity_t * ent)
 {
 	// MP's medpac is the carried bacta: the SP bacta canister pickup
 	gitem_t* item = &bg_itemlist[ITM_BACTA_PICKUP];
@@ -7180,7 +7179,7 @@ void SP_item_medpac(gentity_t* ent)
 misc_holocron
 ------------------------------------------
 */
-static int G_MPHolocronsCarried(const gclient_t* cl, int* oldest)
+static int G_MPHolocronsCarried(const gclient_t * cl, int* oldest)
 {
 	int n = 0, oldestTime = 0;
 
@@ -7200,7 +7199,7 @@ static int G_MPHolocronsCarried(const gclient_t* cl, int* oldest)
 	return n;
 }
 
-void G_MPHolocronTouch(gentity_t* ent, gentity_t* other, trace_t* trace)
+void G_MPHolocronTouch(gentity_t * ent, gentity_t * other, trace_t * trace)
 {
 	if (ent->enemy || ent->svFlags & SVF_NOCLIENT || !G_MPForceUser(other))
 	{
@@ -7232,7 +7231,7 @@ void G_MPHolocronTouch(gentity_t* ent, gentity_t* other, trace_t* trace)
 	G_SoundOnEnt(other, CHAN_ITEM, "sound/player/holocron.wav");
 }
 
-void G_MPHolocronThink(gentity_t* ent)
+void G_MPHolocronThink(gentity_t * ent)
 {
 	ent->nextthink = level.time + 100;
 
@@ -7267,7 +7266,7 @@ void G_MPHolocronThink(gentity_t* ent)
 	}
 }
 
-void SP_misc_holocron(gentity_t* ent)
+void SP_misc_holocron(gentity_t * ent)
 {
 	if (ent->count < 0 || ent->count >= MP_NUM_HOLOCRONS)
 	{
@@ -7317,7 +7316,7 @@ enum
 	SHIELDST_TRYSOLID
 };
 
-static void G_MPShieldRemove(gentity_t* self)
+static void G_MPShieldRemove(gentity_t * self)
 {
 	G_AddEvent(self, EV_GENERAL_SOUND, G_SoundIndex("sound/movers/doors/forcefield_off.wav"));
 	self->s.loopSound = 0;
@@ -7329,11 +7328,11 @@ static void G_MPShieldRemove(gentity_t* self)
 	gi.linkentity(self);
 }
 #else
-void G_MPShieldThink(gentity_t* self);
+void G_MPShieldThink(gentity_t * self);
 #endif
 
 // Try to turn the shield back on after a delay.
-static void G_MPShieldGoSolid(gentity_t* self)
+static void G_MPShieldGoSolid(gentity_t * self)
 {
 	trace_t tr;
 
@@ -7364,23 +7363,23 @@ static void G_MPShieldGoSolid(gentity_t* self)
 #else
 		self->think = G_MPShieldGoSolid;
 		trap->LinkEntity((sharedEntity_t*)self);
-	}
+}
 	else
 	{
 #endif
 		// get hard... huh-huh...
-	self->s.eFlags &= ~EF_NODRAW;
-	self->SHR_contents = CONTENTS_SOLID;
+		self->s.eFlags &= ~EF_NODRAW;
+		self->SHR_contents = CONTENTS_SOLID;
 #ifdef SP_GAME
-	self->takedamage = qtrue;
-	self->count = SHIELDST_ON;
+		self->takedamage = qtrue;
+		self->count = SHIELDST_ON;
 #endif
-	self->nextthink = level.time + 1000;
+		self->nextthink = level.time + 1000;
 #ifdef SP_GAME
-	SHR_LinkEntity(self);
+		SHR_LinkEntity(self);
 
-	G_AddEvent(self, EV_GENERAL_SOUND, G_SoundIndex("sound/movers/doors/forcefield_on.wav"));
-	self->s.loopSound = G_SoundIndex("sound/movers/doors/forcefield_lp.wav");
+		G_AddEvent(self, EV_GENERAL_SOUND, G_SoundIndex("sound/movers/doors/forcefield_on.wav"));
+		self->s.loopSound = G_SoundIndex("sound/movers/doors/forcefield_lp.wav");
 #else
 		self->think = G_MPShieldThink;
 		self->takedamage = qtrue;
@@ -7395,7 +7394,7 @@ static void G_MPShieldGoSolid(gentity_t* self)
 }
 
 // Turn the shield off to allow a friend to pass through.
-static void G_MPShieldGoNotSolid(gentity_t* self)
+static void G_MPShieldGoNotSolid(gentity_t * self)
 {
 	// let a friend through
 	self->SHR_contents = 0;
@@ -7425,11 +7424,11 @@ static void G_MPShieldGoNotSolid(gentity_t* self)
 #ifndef SP_GAME
 void G_MPShieldPain(SHR_PAIN_PARAMS);
 void G_MPShieldDie(SHR_DIE_PARAMS);
-void G_MPShieldTouch(gentity_t* self, gentity_t* other, trace_t* trace);
+void G_MPShieldTouch(gentity_t * self, gentity_t * other, trace_t * trace);
 #endif
 
 // After a short delay, create the shield by expanding in all directions.
-static void G_MPShieldCreate(gentity_t* ent)
+static void G_MPShieldCreate(gentity_t * ent)
 {
 	trace_t tr;
 	vec3_t mins, maxs, end, posEnd, negEnd, start;
@@ -7525,7 +7524,7 @@ static void G_MPShieldCreate(gentity_t* ent)
 	G_MPShieldGoSolid(ent);
 }
 
-void G_MPShieldThink(gentity_t* self)
+void G_MPShieldThink(gentity_t * self)
 {
 	self->s.frame = 0; // the damage flicker is over
 
@@ -7646,7 +7645,7 @@ void G_MPShieldDie(SHR_DIE_PARAMS)
 }
 
 // Count down the health of the shield.
-void G_MPShieldThink(gentity_t* self)
+void G_MPShieldThink(gentity_t * self)
 {
 	self->s.trickedentindex = 0;
 
@@ -7689,7 +7688,7 @@ void G_MPShieldDie(SHR_DIE_PARAMS)
 #endif
 }
 // Somebody (a player) has touched the shield.  See if it is a "friend".
-void G_MPShieldTouch(gentity_t* self, gentity_t* other, trace_t* trace)
+void G_MPShieldTouch(gentity_t * self, gentity_t * other, trace_t * trace)
 {
 #ifdef SP_GAME
 	if (!other || self->count != SHIELDST_ON)
@@ -7778,11 +7777,11 @@ void G_MPShieldTouch(gentity_t* self, gentity_t* other, trace_t* trace)
 	stunDir[2] = 0.5f; //bump the kickback up into the air a bit.
 	G_Throw(other, stunDir, 75);
 	G_Knockdown(other, self, stunDir, 300, qtrue);
-}
+	}
 
 #ifdef SP_GAME
 // Cmd_UseInventory_f: put the shield down in front of him
-qboolean G_MPPlaceShieldWall(gentity_t* playerent)
+qboolean G_MPPlaceShieldWall(gentity_t * playerent)
 {
 	trace_t tr;
 	vec3_t fwd, dest;
@@ -7793,7 +7792,7 @@ qboolean G_MPPlaceShieldWall(gentity_t* playerent)
 // at map start and sets it as server weather configstrings, so every client and the weather damage get it.
 // The map's weather file (Weather/<mapname>.cfg) is no longer exec'd here: G_WeatherLoadMapDefault (g_weather.c) reads it
 // at map start and sets it as server weather configstrings, so every client and the weather damage get it.
-qboolean G_MPPlaceShieldWall(gentity_t* playerent)
+qboolean G_MPPlaceShieldWall(gentity_t * playerent)
 {
 	static const gitem_t* shieldItem = NULL;
 	trace_t tr;
@@ -7832,43 +7831,43 @@ qboolean G_MPPlaceShieldWall(gentity_t* playerent)
 	{
 #endif
 
-	vec3_t pos;
+		vec3_t pos;
 		//room in front
-	VectorCopy(tr.endpos, pos);
+		VectorCopy(tr.endpos, pos);
 		// drop to floor
-	VectorSet(dest, pos[0], pos[1], pos[2] - 4096);
-	SHR_Trace(&tr, pos, mins, maxs, dest, playerent->s.number, MASK_SOLID);
+		VectorSet(dest, pos[0], pos[1], pos[2] - 4096);
+		SHR_Trace(&tr, pos, mins, maxs, dest, playerent->s.number, MASK_SOLID);
 #ifdef SP_GAME
-	if (tr.startsolid || tr.allsolid)
-	{
-		return qfalse;
-	}
+		if (tr.startsolid || tr.allsolid)
+		{
+			return qfalse;
+		}
 
-	gentity_t* shield = G_Spawn();
-	if (!shield)
-	{
-		return qfalse;
-	}
-	shield->classname = "item_shield_wall";
-	shield->s.angles[YAW] = fabs(fwd[0]) > fabs(fwd[1]) ? 0 : 90;
-	shield->owner = playerent;
-	shield->s.otherentityNum2 = playerent->client->playerTeam == TEAM_ENEMY ? 1 : 0; // red / blue
-	shield->s.eType = ET_THINKER;
-	shield->e_clThinkFunc = clThinkF_CG_MPShieldWallThink;
-	shield->s.eFlags |= EF_NODRAW;
-	shield->contents = 0;
-	VectorClear(shield->mins);
-	VectorClear(shield->maxs);
-	shield->count = SHIELDST_CREATE;
-	shield->e_ThinkFunc = thinkF_G_MPShieldThink;
-	shield->nextthink = level.time + 500; // MP: powers up after half a second
-	G_SetOrigin(shield, tr.endpos);
-	gi.linkentity(shield);
+		gentity_t* shield = G_Spawn();
+		if (!shield)
+		{
+			return qfalse;
+		}
+		shield->classname = "item_shield_wall";
+		shield->s.angles[YAW] = fabs(fwd[0]) > fabs(fwd[1]) ? 0 : 90;
+		shield->owner = playerent;
+		shield->s.otherentityNum2 = playerent->client->playerTeam == TEAM_ENEMY ? 1 : 0; // red / blue
+		shield->s.eType = ET_THINKER;
+		shield->e_clThinkFunc = clThinkF_CG_MPShieldWallThink;
+		shield->s.eFlags |= EF_NODRAW;
+		shield->contents = 0;
+		VectorClear(shield->mins);
+		VectorClear(shield->maxs);
+		shield->count = SHIELDST_CREATE;
+		shield->e_ThinkFunc = thinkF_G_MPShieldThink;
+		shield->nextthink = level.time + 500; // MP: powers up after half a second
+		G_SetOrigin(shield, tr.endpos);
+		gi.linkentity(shield);
 
-	G_AddEvent(shield, EV_GENERAL_SOUND, G_SoundIndex("sound/weapons/detpack/stick.wav"));
-	NPC_SetAnim(playerent, SETANIM_TORSO, TORSO_HANDSIGNAL3, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-	return qtrue;
-}
+		G_AddEvent(shield, EV_GENERAL_SOUND, G_SoundIndex("sound/weapons/detpack/stick.wav"));
+		NPC_SetAnim(playerent, SETANIM_TORSO, TORSO_HANDSIGNAL3, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+		return qtrue;
+	}
 #else
 		if (!tr.startsolid && !tr.allsolid)
 		{
@@ -7931,7 +7930,7 @@ qboolean G_MPPlaceShieldWall(gentity_t* playerent)
 
 			return qtrue;
 		}
-	}
+}
 	// no room
 	return qfalse;
 }

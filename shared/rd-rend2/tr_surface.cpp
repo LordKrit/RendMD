@@ -1766,7 +1766,6 @@ static void RB_SurfaceBSPGrid(srfBspSurface_t * srf)
 				{
 					*lightdir++ = R_VboPackNormal(dv->lightdir);
 				}
-
 			}
 		}
 

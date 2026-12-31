@@ -95,12 +95,12 @@ output: origin, velocity, impacts, stairup boolean
 
 //do vehicle impact stuff
 // slight rearrangement by BTO (VV) so that we only have one namespace include
-extern void G_FlyVehicleSurfaceDestruction(gentity_t* veh, const trace_t* trace, int magnitude, qboolean force); //g_vehicle.c
+extern void G_FlyVehicleSurfaceDestruction(gentity_t * veh, const trace_t * trace, int magnitude, qboolean force); //g_vehicle.c
 #endif
 
 #define MAX_IMPACT_TURN_ANGLE 45.0f
 
-static void PM_VehicleImpact(bgEntity_t* pEnt, trace_t* trace)
+static void PM_VehicleImpact(bgEntity_t * pEnt, trace_t * trace)
 {
 	if (!pEnt || !pEnt->m_pVehicle)
 		return;
@@ -454,8 +454,8 @@ static void PM_VehicleImpact(bgEntity_t* pEnt, trace_t* trace)
 								m_fTimeModifier);
 						}
 					}
-				}
 			}
+		}
 
 			if (!hit_ent)
 			{
@@ -472,8 +472,8 @@ static void PM_VehicleImpact(bgEntity_t* pEnt, trace_t* trace)
 #endif
 			pEnt->m_pVehicle->m_iHitDebounce = pm->cmd.serverTime + 200;
 #ifdef _CGAME
-				trap->FX_PlayEffectID(p_self_veh->m_pVehicleInfo->iImpactFX,
-					pm->ps->origin, vehUp, -1, -1, qfalse);
+			trap->FX_PlayEffectID(p_self_veh->m_pVehicleInfo->iImpactFX,
+				pm->ps->origin, vehUp, -1, -1, qfalse);
 #else
 			magnitude /= p_self_veh->m_pVehicleInfo->toughness * 50.0f;
 
@@ -612,9 +612,9 @@ static void PM_VehicleImpact(bgEntity_t* pEnt, trace_t* trace)
 				}
 #endif
 			}
+	}
 		}
 	}
-}
 
 #ifndef _CGAME
 /*
@@ -623,9 +623,9 @@ qboolean PM_ClientImpact( trace_t *trace, qboolean damageSelf )
 
 ===============
 */
-extern void Client_CheckImpactBBrush(gentity_t* self, gentity_t* other);
+extern void Client_CheckImpactBBrush(gentity_t * self, gentity_t * other);
 
-static qboolean PM_ClientImpact(const trace_t* trace, qboolean damageSelf)
+static qboolean PM_ClientImpact(const trace_t * trace, qboolean damageSelf)
 {
 	const int otherEntityNum = trace->entityNum;
 
@@ -915,12 +915,12 @@ qboolean PM_SlideMove(const qboolean grav_mod)
 					VectorAdd(normal, pm->ps->velocity, pm->ps->velocity);
 					break;
 				}
-			}
+				}
 			if (i < numPlanes)
 			{
 				continue;
 			}
-		}
+			}
 		VectorCopy(normal, planes[numPlanes]);
 		numPlanes++;
 
@@ -1008,7 +1008,7 @@ qboolean PM_SlideMove(const qboolean grav_mod)
 			VectorCopy(end_clip_velocity, end_velocity);
 			break;
 		}
-	}
+		}
 
 	if (grav_mod)
 	{
@@ -1026,7 +1026,7 @@ qboolean PM_SlideMove(const qboolean grav_mod)
 #else
 	return bumpcount != 0;
 #endif
-}
+		}
 
 /*
 ==================
@@ -1286,8 +1286,8 @@ void PM_StepSlideMove(qboolean grav_mod)
 		if (g_stepSlideFix->integer)
 		{
 #else
-	if (pm->stepSlideFix)
-	{
+		if (pm->stepSlideFix)
+		{
 #endif
 			if (pm->ps->clientNum < MAX_CLIENTS
 				&& trace.plane.normal[2] < MIN_WALK_NORMAL)
@@ -1348,15 +1348,15 @@ void PM_StepSlideMove(qboolean grav_mod)
 				if (g_stepSlideFix->integer)
 				{
 #else
-		if (pm->ps->clientNum >= MAX_CLIENTS //NPC
-			&& is_giant
-			&& trace.entityNum < MAX_CLIENTS
-			&& pEnt
-			&& pEnt->s.NPC_class == CLASS_RANCOR)
-		{
-			//Rancor don't step on clients
-			if (pm->stepSlideFix)
+			if (pm->ps->clientNum >= MAX_CLIENTS //NPC
+				&& is_giant
+				&& trace.entityNum < MAX_CLIENTS
+				&& pEnt
+				&& pEnt->s.NPC_class == CLASS_RANCOR)
 			{
+				//Rancor don't step on clients
+				if (pm->stepSlideFix)
+				{
 #endif
 					VectorCopy(down_o, pm->ps->origin);
 					VectorCopy(down_v, pm->ps->velocity);
@@ -1374,35 +1374,35 @@ void PM_StepSlideMove(qboolean grav_mod)
 				if (g_stepSlideFix->integer)
 				{
 #else
-			if (pm->stepSlideFix)
-			{
+				if (pm->stepSlideFix)
+				{
 #endif
 					if (trace.fraction < 1.0)
 					{
 						PM_ClipVelocity(pm->ps->velocity, trace.plane.normal, pm->ps->velocity, OVERCLIP);
 					}
 				}
+				}
 			}
-		}
 		else
 		{
 #ifdef SP_GAME
 			if (g_stepSlideFix->integer)
 			{
 #else
-		if (pm->stepSlideFix)
-		{
+			if (pm->stepSlideFix)
+			{
 #endif
 				VectorCopy(down_o, pm->ps->origin);
 				VectorCopy(down_v, pm->ps->velocity);
 			}
-		}
+			}
 #ifdef SP_GAME
 		if (!g_stepSlideFix->integer)
 		{
 #else
-	if (!pm->stepSlideFix)
-	{
+		if (!pm->stepSlideFix)
+		{
 #endif
 			if (trace.fraction < 1.0)
 			{
@@ -1411,7 +1411,7 @@ void PM_StepSlideMove(qboolean grav_mod)
 			}
 #endif
 		}
-	}
+		}
 
 	/*
 	if(cantStepUpFwd && pm->ps->origin[2] < start_o[2] + stepSize && pm->ps->origin[2] >= start_o[2])
@@ -1448,4 +1448,4 @@ void PM_StepSlideMove(qboolean grav_mod)
 			Com_Printf("%i:stepped\n", c_pmove);
 		}
 	}
-}
+		}

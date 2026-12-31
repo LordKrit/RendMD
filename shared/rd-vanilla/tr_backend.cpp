@@ -446,12 +446,12 @@ void GL_State(const uint32_t stateBits)
 #else
 			qglBlendFunc(srcFactor, dstFactor);
 #endif
-		}
+			}
 		else
 		{
 			qglDisable(GL_BLEND);
 		}
-	}
+		}
 
 	//
 	// check depthmask
@@ -564,7 +564,7 @@ void GL_State(const uint32_t stateBits)
 	}
 
 	glState.glStateBits = stateBits;
-}
+	}
 
 /*
 ================
@@ -691,8 +691,8 @@ static void RB_BeginDrawingView(void)
 #else
 			qglClearColor(0.0f, 0.0f, 0.0f, 1.0f);	// FIXME: get color of sky
 #endif
-		}
 	}
+}
 
 	if (RB_SMP(refdef, tr.refdef).rdflags & RDF_AUTOMAP || !(backEnd.refdef.rdflags & RDF_NOWORLDMODEL) && RB_SMP(dynamicGlow, r_DynamicGlow->integer) && !g_bRenderGlowingObjects)
 	{
@@ -722,8 +722,8 @@ static void RB_BeginDrawingView(void)
 		&& (!RB_SMP(skyboxportal, skyboxportal) || backEnd.refdef.rdflags & RDF_SKYBOXPORTAL))
 	{
 #else
-		}
 	}
+}
 	// r_voidFog (as the SP renderer): where this view draws nothing - the view distance cut the world off and no sky lies
 	// behind - the picture showed the black every frame starts from. A map with a global fog clears to its fog colour
 	// above. Without one, clear to the colour of the fog the view point stands in: that is what the cut-off world would
@@ -792,7 +792,7 @@ static void RB_BeginDrawingView(void)
 	else {
 		qglDisable(GL_CLIP_PLANE0);
 	}
-}
+	}
 
 #ifndef SP_GAME
 #endif
@@ -949,7 +949,7 @@ static void RB_RenderDrawSurfList(drawSurf_t* drawSurfs, const int numDrawSurfs)
 				backEnd.refdef.entities[entityNum].e.renderfx & RF_FORCE_ENT_ALPHA)
 			{ //must render last
 #else
-				backEnd.refdef.entities[entityNum].e.renderfx & RF_FORCEPOST ||
+				backEnd.refdef.entities[entityNum].e.renderfx& RF_FORCEPOST ||
 				backEnd.refdef.entities[entityNum].e.renderfx & RF_FORCE_ENT_ALPHA)
 			{ //must render last
 #endif
@@ -1005,7 +1005,7 @@ static void RB_RenderDrawSurfList(drawSurf_t* drawSurfs, const int numDrawSurfs)
 				//continue without bothering to begin a draw surf
 				continue;
 			}
-		}
+			}
 
 		if (shader != old_shader || fogNum != old_fog_num || dlighted != old_dlighted
 			|| entityNum != old_entity_num && !shader->entityMergable)
@@ -1110,7 +1110,7 @@ static void RB_RenderDrawSurfList(drawSurf_t* drawSurfs, const int numDrawSurfs)
 
 		// add the triangles for this surface
 		rb_surfaceTable[*draw_surf->surface](draw_surf->surface);
-	}
+		}
 
 #ifndef SP_GAME
 	backEnd.refdef.floatTime = original_time;
@@ -1145,26 +1145,26 @@ static void RB_RenderDrawSurfList(drawSurf_t* drawSurfs, const int numDrawSurfs)
 			{ //ent
 #endif
 
-			backEnd.currentEntity = &backEnd.refdef.entities[p_render->entNum];
+				backEnd.currentEntity = &backEnd.refdef.entities[p_render->entNum];
 
-			backEnd.refdef.floatTime = original_time - backEnd.currentEntity->e.shaderTime;
+				backEnd.refdef.floatTime = original_time - backEnd.currentEntity->e.shaderTime;
 #ifndef SP_GAME
 				// we have to reset the shaderTime as well otherwise image animations start
 				// from the wrong frame
 				tess.shaderTime = backEnd.refdef.floatTime - tess.shader->timeOffset;
 #endif
 
-			// set up the transformation matrix
-			R_RotateForEntity(backEnd.currentEntity, &backEnd.viewParms, &backEnd.ori);
+				// set up the transformation matrix
+				R_RotateForEntity(backEnd.currentEntity, &backEnd.viewParms, &backEnd.ori);
 
-			// set up the dynamic lighting if needed
-			if (backEnd.currentEntity->needDlights)
-			{
-				R_TransformDlights(backEnd.refdef.num_dlights, backEnd.refdef.dlights, &backEnd.ori);
-			}
+				// set up the dynamic lighting if needed
+				if (backEnd.currentEntity->needDlights)
+				{
+					R_TransformDlights(backEnd.refdef.num_dlights, backEnd.refdef.dlights, &backEnd.ori);
+				}
 
 #ifdef SP_GAME
-			qglLoadMatrixf(backEnd.ori.model_matrix);
+				qglLoadMatrixf(backEnd.ori.model_matrix);
 #else
 			}
 
@@ -1251,8 +1251,8 @@ static void RB_RenderDrawSurfList(drawSurf_t* drawSurfs, const int numDrawSurfs)
 #ifdef SP_GAME
 			rb_surfaceTable[*p_render->draw_surf->surface](p_render->draw_surf->surface);
 			RB_EndSurface();
-		}
-	}
+				}
+			}
 
 	// go back to the world modelview matrix
 	qglLoadMatrixf(backEnd.viewParms.world.model_matrix);
@@ -1284,7 +1284,7 @@ static void RB_RenderDrawSurfList(drawSurf_t* drawSurfs, const int numDrawSurfs)
 
 	// add light flares on lights that aren't obscured
 	//	RB_RenderFlares();
-}
+	}
 
 /*
 ============================================================================
@@ -1338,7 +1338,7 @@ Stretches a raw 32 bit power of 2 bitmap image over the given screen rectangle.
 Used for cinematics.
 =============
 */
-void RE_StretchRaw(const int x, const int y, const int w, const int h, const int cols, const int rows, const byte* data, const int client, const qboolean dirty)
+void RE_StretchRaw(const int x, const int y, const int w, const int h, const int cols, const int rows, const byte * data, const int client, const qboolean dirty)
 {
 	int end = 0;
 
@@ -1406,7 +1406,7 @@ void RE_StretchRaw(const int x, const int y, const int w, const int h, const int
 	qglEnd();
 }
 
-void RE_UploadCinematic(const int cols, const int rows, const byte* data, const int client, const qboolean dirty)
+void RE_UploadCinematic(const int cols, const int rows, const byte * data, const int client, const qboolean dirty)
 {
 	R_SyncRenderThread();	// r_smp: GL here on the main thread
 
@@ -1546,80 +1546,80 @@ static const void* RB_RotatePic(const void* data)
 	if (image) {
 #endif
 
-	if (!backEnd.projection2D) {
-		RB_SetGL2D();
-	}
+		if (!backEnd.projection2D) {
+			RB_SetGL2D();
+		}
 
 #ifdef SP_GAME
-	shader_t* shader = cmd->shader;
+		shader_t* shader = cmd->shader;
 #else
 		shader = cmd->shader;
 #endif
-	if (shader != tess.shader) {
-		if (tess.numIndexes) {
-			RB_EndSurface();
+		if (shader != tess.shader) {
+			if (tess.numIndexes) {
+				RB_EndSurface();
+			}
+			backEnd.currentEntity = &backEnd.entity2D;
+			RB_BeginSurface(shader, 0);
 		}
-		backEnd.currentEntity = &backEnd.entity2D;
-		RB_BeginSurface(shader, 0);
-	}
 
-	RB_CHECKOVERFLOW(4, 6);
-	const int numVerts = tess.numVertexes;
-	const int numIndexes = tess.numIndexes;
+		RB_CHECKOVERFLOW(4, 6);
+		const int numVerts = tess.numVertexes;
+		const int numIndexes = tess.numIndexes;
 
-	const float angle = DEG2RAD(cmd->a);
-	const float s = sinf(angle);
-	const float c = cosf(angle);
+		const float angle = DEG2RAD(cmd->a);
+		const float s = sinf(angle);
+		const float c = cosf(angle);
 
-	const matrix3_t m = {
-		{ c, s, 0.0f },
-		{ -s, c, 0.0f },
-		{ cmd->x + cmd->w, cmd->y, 1.0f }
-	};
+		const matrix3_t m = {
+			{ c, s, 0.0f },
+			{ -s, c, 0.0f },
+			{ cmd->x + cmd->w, cmd->y, 1.0f }
+		};
 
-	tess.numVertexes += 4;
-	tess.numIndexes += 6;
+		tess.numVertexes += 4;
+		tess.numIndexes += 6;
 
-	tess.indexes[numIndexes] = numVerts + 3;
-	tess.indexes[numIndexes + 1] = numVerts + 0;
-	tess.indexes[numIndexes + 2] = numVerts + 2;
-	tess.indexes[numIndexes + 3] = numVerts + 2;
-	tess.indexes[numIndexes + 4] = numVerts + 0;
-	tess.indexes[numIndexes + 5] = numVerts + 1;
+		tess.indexes[numIndexes] = numVerts + 3;
+		tess.indexes[numIndexes + 1] = numVerts + 0;
+		tess.indexes[numIndexes + 2] = numVerts + 2;
+		tess.indexes[numIndexes + 3] = numVerts + 2;
+		tess.indexes[numIndexes + 4] = numVerts + 0;
+		tess.indexes[numIndexes + 5] = numVerts + 1;
 
-	const byteAlias_t* ba_source = reinterpret_cast<byteAlias_t*>(&backEnd.color2D);
-	auto ba_dest = reinterpret_cast<byteAlias_t*>(&tess.vertexColors[numVerts + 0]); ba_dest->ui = ba_source->ui;
-	ba_dest = reinterpret_cast<byteAlias_t*>(&tess.vertexColors[numVerts + 1]); ba_dest->ui = ba_source->ui;
-	ba_dest = reinterpret_cast<byteAlias_t*>(&tess.vertexColors[numVerts + 2]); ba_dest->ui = ba_source->ui;
-	ba_dest = reinterpret_cast<byteAlias_t*>(&tess.vertexColors[numVerts + 3]); ba_dest->ui = ba_source->ui;
+		const byteAlias_t* ba_source = reinterpret_cast<byteAlias_t*>(&backEnd.color2D);
+		auto ba_dest = reinterpret_cast<byteAlias_t*>(&tess.vertexColors[numVerts + 0]); ba_dest->ui = ba_source->ui;
+		ba_dest = reinterpret_cast<byteAlias_t*>(&tess.vertexColors[numVerts + 1]); ba_dest->ui = ba_source->ui;
+		ba_dest = reinterpret_cast<byteAlias_t*>(&tess.vertexColors[numVerts + 2]); ba_dest->ui = ba_source->ui;
+		ba_dest = reinterpret_cast<byteAlias_t*>(&tess.vertexColors[numVerts + 3]); ba_dest->ui = ba_source->ui;
 
-	tess.xyz[numVerts][0] = m[0][0] * -cmd->w + m[2][0];
-	tess.xyz[numVerts][1] = m[0][1] * -cmd->w + m[2][1];
-	tess.xyz[numVerts][2] = 0;
+		tess.xyz[numVerts][0] = m[0][0] * -cmd->w + m[2][0];
+		tess.xyz[numVerts][1] = m[0][1] * -cmd->w + m[2][1];
+		tess.xyz[numVerts][2] = 0;
 
-	tess.texCoords[numVerts][0][0] = cmd->s1;
-	tess.texCoords[numVerts][0][1] = cmd->t1;
+		tess.texCoords[numVerts][0][0] = cmd->s1;
+		tess.texCoords[numVerts][0][1] = cmd->t1;
 
-	tess.xyz[numVerts + 1][0] = m[2][0];
-	tess.xyz[numVerts + 1][1] = m[2][1];
-	tess.xyz[numVerts + 1][2] = 0;
+		tess.xyz[numVerts + 1][0] = m[2][0];
+		tess.xyz[numVerts + 1][1] = m[2][1];
+		tess.xyz[numVerts + 1][2] = 0;
 
-	tess.texCoords[numVerts + 1][0][0] = cmd->s2;
-	tess.texCoords[numVerts + 1][0][1] = cmd->t1;
+		tess.texCoords[numVerts + 1][0][0] = cmd->s2;
+		tess.texCoords[numVerts + 1][0][1] = cmd->t1;
 
-	tess.xyz[numVerts + 2][0] = m[1][0] * cmd->h + m[2][0];
-	tess.xyz[numVerts + 2][1] = m[1][1] * cmd->h + m[2][1];
-	tess.xyz[numVerts + 2][2] = 0;
+		tess.xyz[numVerts + 2][0] = m[1][0] * cmd->h + m[2][0];
+		tess.xyz[numVerts + 2][1] = m[1][1] * cmd->h + m[2][1];
+		tess.xyz[numVerts + 2][2] = 0;
 
-	tess.texCoords[numVerts + 2][0][0] = cmd->s2;
-	tess.texCoords[numVerts + 2][0][1] = cmd->t2;
+		tess.texCoords[numVerts + 2][0][0] = cmd->s2;
+		tess.texCoords[numVerts + 2][0][1] = cmd->t2;
 
-	tess.xyz[numVerts + 3][0] = m[0][0] * -cmd->w + m[1][0] * cmd->h + m[2][0];
-	tess.xyz[numVerts + 3][1] = m[0][1] * -cmd->w + m[1][1] * cmd->h + m[2][1];
-	tess.xyz[numVerts + 3][2] = 0;
+		tess.xyz[numVerts + 3][0] = m[0][0] * -cmd->w + m[1][0] * cmd->h + m[2][0];
+		tess.xyz[numVerts + 3][1] = m[0][1] * -cmd->w + m[1][1] * cmd->h + m[2][1];
+		tess.xyz[numVerts + 3][2] = 0;
 
-	tess.texCoords[numVerts + 3][0][0] = cmd->s1;
-	tess.texCoords[numVerts + 3][0][1] = cmd->t2;
+		tess.texCoords[numVerts + 3][0][0] = cmd->s1;
+		tess.texCoords[numVerts + 3][0][1] = cmd->t2;
 
 #ifndef SP_GAME
 		return cmd + 1;
@@ -1649,113 +1649,112 @@ static const void* RB_RotatePic2(const void* data)
 		if (image)
 		{
 #endif
-		if (!backEnd.projection2D) {
+			if (!backEnd.projection2D) {
+				RB_SetGL2D();
+			}
+
+			shader = cmd->shader;
+			if (shader != tess.shader) {
+				if (tess.numIndexes) {
+					RB_EndSurface();
+				}
+				backEnd.currentEntity = &backEnd.entity2D;
+				RB_BeginSurface(shader, 0);
+			}
+
+			RB_CHECKOVERFLOW(4, 6);
+			const int numVerts = tess.numVertexes;
+			const int numIndexes = tess.numIndexes;
+
+			const float angle = DEG2RAD(cmd->a);
+			const float s = sinf(angle);
+			const float c = cosf(angle);
+
+			const matrix3_t m = {
+				{ c, s, 0.0f },
+				{ -s, c, 0.0f },
+				{ cmd->x, cmd->y, 1.0f }
+			};
+
+			tess.numVertexes += 4;
+			tess.numIndexes += 6;
+
+			tess.indexes[numIndexes] = numVerts + 3;
+			tess.indexes[numIndexes + 1] = numVerts + 0;
+			tess.indexes[numIndexes + 2] = numVerts + 2;
+			tess.indexes[numIndexes + 3] = numVerts + 2;
+			tess.indexes[numIndexes + 4] = numVerts + 0;
+			tess.indexes[numIndexes + 5] = numVerts + 1;
+
+			const byteAlias_t* ba_source = reinterpret_cast<byteAlias_t*>(&backEnd.color2D);
+			auto ba_dest = reinterpret_cast<byteAlias_t*>(&tess.vertexColors[numVerts + 0]); ba_dest->ui = ba_source->ui;
+			ba_dest = reinterpret_cast<byteAlias_t*>(&tess.vertexColors[numVerts + 1]); ba_dest->ui = ba_source->ui;
+			ba_dest = reinterpret_cast<byteAlias_t*>(&tess.vertexColors[numVerts + 2]); ba_dest->ui = ba_source->ui;
+			ba_dest = reinterpret_cast<byteAlias_t*>(&tess.vertexColors[numVerts + 3]); ba_dest->ui = ba_source->ui;
+
+			tess.xyz[numVerts][0] = m[0][0] * (-cmd->w * 0.5f) + m[1][0] * (-cmd->h * 0.5f) + m[2][0];
+			tess.xyz[numVerts][1] = m[0][1] * (-cmd->w * 0.5f) + m[1][1] * (-cmd->h * 0.5f) + m[2][1];
+			tess.xyz[numVerts][2] = 0;
+
+			tess.texCoords[numVerts][0][0] = cmd->s1;
+			tess.texCoords[numVerts][0][1] = cmd->t1;
+
+			tess.xyz[numVerts + 1][0] = m[0][0] * (cmd->w * 0.5f) + m[1][0] * (-cmd->h * 0.5f) + m[2][0];
+			tess.xyz[numVerts + 1][1] = m[0][1] * (cmd->w * 0.5f) + m[1][1] * (-cmd->h * 0.5f) + m[2][1];
+			tess.xyz[numVerts + 1][2] = 0;
+
+			tess.texCoords[numVerts + 1][0][0] = cmd->s2;
+			tess.texCoords[numVerts + 1][0][1] = cmd->t1;
+
+			tess.xyz[numVerts + 2][0] = m[0][0] * (cmd->w * 0.5f) + m[1][0] * (cmd->h * 0.5f) + m[2][0];
+			tess.xyz[numVerts + 2][1] = m[0][1] * (cmd->w * 0.5f) + m[1][1] * (cmd->h * 0.5f) + m[2][1];
+			tess.xyz[numVerts + 2][2] = 0;
+
+			tess.texCoords[numVerts + 2][0][0] = cmd->s2;
+			tess.texCoords[numVerts + 2][0][1] = cmd->t2;
+
+			tess.xyz[numVerts + 3][0] = m[0][0] * (-cmd->w * 0.5f) + m[1][0] * (cmd->h * 0.5f) + m[2][0];
+			tess.xyz[numVerts + 3][1] = m[0][1] * (-cmd->w * 0.5f) + m[1][1] * (cmd->h * 0.5f) + m[2][1];
+			tess.xyz[numVerts + 3][2] = 0;
+
+			tess.texCoords[numVerts + 3][0][0] = cmd->s1;
+			tess.texCoords[numVerts + 3][0][1] = cmd->t2;
+
+#ifdef SP_GAME
+		}
+
+		return cmd + 1;
+	}
+
+	/*
+	=============
+	RB_ScissorPic
+	=============
+	*/
+	static const void* RB_Scissor(const void* data)
+	{
+		const auto cmd = static_cast<const scissorCommand_t*>(data);
+
+		if (!backEnd.projection2D)
+		{
 			RB_SetGL2D();
 		}
 
-		shader = cmd->shader;
-		if (shader != tess.shader) {
-			if (tess.numIndexes) {
-				RB_EndSurface();
-			}
-			backEnd.currentEntity = &backEnd.entity2D;
-			RB_BeginSurface(shader, 0);
+		if (cmd->x >= 0)
+		{
+			qglScissor(cmd->x, glConfig.vidHeight - cmd->y - cmd->h, cmd->w, cmd->h);
+		}
+		else
+		{
+			qglScissor(0, 0, glConfig.vidWidth, glConfig.vidHeight);
 		}
 
-		RB_CHECKOVERFLOW(4, 6);
-		const int numVerts = tess.numVertexes;
-		const int numIndexes = tess.numIndexes;
-
-		const float angle = DEG2RAD(cmd->a);
-		const float s = sinf(angle);
-		const float c = cosf(angle);
-
-		const matrix3_t m = {
-			{ c, s, 0.0f },
-			{ -s, c, 0.0f },
-			{ cmd->x, cmd->y, 1.0f }
-		};
-
-		tess.numVertexes += 4;
-		tess.numIndexes += 6;
-
-		tess.indexes[numIndexes] = numVerts + 3;
-		tess.indexes[numIndexes + 1] = numVerts + 0;
-		tess.indexes[numIndexes + 2] = numVerts + 2;
-		tess.indexes[numIndexes + 3] = numVerts + 2;
-		tess.indexes[numIndexes + 4] = numVerts + 0;
-		tess.indexes[numIndexes + 5] = numVerts + 1;
-
-		const byteAlias_t* ba_source = reinterpret_cast<byteAlias_t*>(&backEnd.color2D);
-		auto ba_dest = reinterpret_cast<byteAlias_t*>(&tess.vertexColors[numVerts + 0]); ba_dest->ui = ba_source->ui;
-		ba_dest = reinterpret_cast<byteAlias_t*>(&tess.vertexColors[numVerts + 1]); ba_dest->ui = ba_source->ui;
-		ba_dest = reinterpret_cast<byteAlias_t*>(&tess.vertexColors[numVerts + 2]); ba_dest->ui = ba_source->ui;
-		ba_dest = reinterpret_cast<byteAlias_t*>(&tess.vertexColors[numVerts + 3]); ba_dest->ui = ba_source->ui;
-
-		tess.xyz[numVerts][0] = m[0][0] * (-cmd->w * 0.5f) + m[1][0] * (-cmd->h * 0.5f) + m[2][0];
-		tess.xyz[numVerts][1] = m[0][1] * (-cmd->w * 0.5f) + m[1][1] * (-cmd->h * 0.5f) + m[2][1];
-		tess.xyz[numVerts][2] = 0;
-
-		tess.texCoords[numVerts][0][0] = cmd->s1;
-		tess.texCoords[numVerts][0][1] = cmd->t1;
-
-		tess.xyz[numVerts + 1][0] = m[0][0] * (cmd->w * 0.5f) + m[1][0] * (-cmd->h * 0.5f) + m[2][0];
-		tess.xyz[numVerts + 1][1] = m[0][1] * (cmd->w * 0.5f) + m[1][1] * (-cmd->h * 0.5f) + m[2][1];
-		tess.xyz[numVerts + 1][2] = 0;
-
-		tess.texCoords[numVerts + 1][0][0] = cmd->s2;
-		tess.texCoords[numVerts + 1][0][1] = cmd->t1;
-
-		tess.xyz[numVerts + 2][0] = m[0][0] * (cmd->w * 0.5f) + m[1][0] * (cmd->h * 0.5f) + m[2][0];
-		tess.xyz[numVerts + 2][1] = m[0][1] * (cmd->w * 0.5f) + m[1][1] * (cmd->h * 0.5f) + m[2][1];
-		tess.xyz[numVerts + 2][2] = 0;
-
-		tess.texCoords[numVerts + 2][0][0] = cmd->s2;
-		tess.texCoords[numVerts + 2][0][1] = cmd->t2;
-
-		tess.xyz[numVerts + 3][0] = m[0][0] * (-cmd->w * 0.5f) + m[1][0] * (cmd->h * 0.5f) + m[2][0];
-		tess.xyz[numVerts + 3][1] = m[0][1] * (-cmd->w * 0.5f) + m[1][1] * (cmd->h * 0.5f) + m[2][1];
-		tess.xyz[numVerts + 3][2] = 0;
-
-		tess.texCoords[numVerts + 3][0][0] = cmd->s1;
-		tess.texCoords[numVerts + 3][0][1] = cmd->t2;
-
-#ifdef SP_GAME
+		return cmd + 1;
 	}
-
-	return cmd + 1;
-}
-
-/*
-=============
-RB_ScissorPic
-=============
-*/
-static const void* RB_Scissor(const void* data)
-{
-	const auto cmd = static_cast<const scissorCommand_t*>(data);
-
-	if (!backEnd.projection2D)
-	{
-		RB_SetGL2D();
-	}
-
-	if (cmd->x >= 0)
-	{
-		qglScissor(cmd->x, glConfig.vidHeight - cmd->y - cmd->h, cmd->w, cmd->h);
-	}
-	else
-	{
-		qglScissor(0, 0, glConfig.vidWidth, glConfig.vidHeight);
-	}
-
-	return cmd + 1;
-}
 #else
 			return cmd + 1;
-
-		}
-	}
+}
+}
 
 	return cmd + 1;
 }
@@ -1959,12 +1958,12 @@ static const void* RB_DrawSurfs(const void* data)
 
 		// Draw the glow additively over the screen.
 		RB_DrawGlowOverlay();
-	}
+		}
 
 	RB_G2FinishDrawSurfs();
 
 	return cmd + 1;
-}
+	}
 
 /*
 =============
@@ -2059,7 +2058,7 @@ static const void* RB_DrawBuffer(const void* data)
 	}
 
 	return cmd + 1;
-}
+	}
 
 /*
 ===============
@@ -2116,7 +2115,6 @@ void RB_ShowImages(void)
 	}
 
 	qglFinish();
-
 }
 
 // SJE: gamma/overbright as a final full-screen pass (r_gammaShaders) - ported from MP
@@ -2145,7 +2143,16 @@ static void RB_GammaCorrectRender()
 	GL_SelectTexture(0);
 	qglEnable(GL_TEXTURE_RECTANGLE_ARB);
 	qglBindTexture(GL_TEXTURE_RECTANGLE_ARB, tr.sceneImage);
-	qglCopyTexImage2D(GL_TEXTURE_RECTANGLE_ARB, 0, GL_RGBA, 0, 0, glConfig.vidWidth, glConfig.vidHeight, 0);
+	if (tr.sceneImageGamma)
+	{
+		qglCopyTexSubImage2D(GL_TEXTURE_RECTANGLE_ARB, 0, 0, 0, 0, 0, glConfig.vidWidth, glConfig.vidHeight);
+	}
+	else
+	{
+		// the first time only: this makes a new texture, which every frame did
+		qglCopyTexImage2D(GL_TEXTURE_RECTANGLE_ARB, 0, GL_RGBA, 0, 0, glConfig.vidWidth, glConfig.vidHeight, 0);
+		tr.sceneImageGamma = qtrue;
+	}
 
 	GL_SelectTexture(1);
 	qglEnable(GL_TEXTURE_3D);
@@ -2252,15 +2259,15 @@ static const void* RB_SwapBuffers(const void* data)
 		const auto stencil_readback = static_cast<unsigned char*>(malloc(static_cast<size_t>(glConfig.vidWidth) * glConfig.vidHeight));	// not the hunk: may run on the render thread (r_smp)
 		if (stencil_readback) {
 #endif
-		qglReadPixels(0, 0, glConfig.vidWidth, glConfig.vidHeight, GL_STENCIL_INDEX, GL_UNSIGNED_BYTE, stencil_readback);
+			qglReadPixels(0, 0, glConfig.vidWidth, glConfig.vidHeight, GL_STENCIL_INDEX, GL_UNSIGNED_BYTE, stencil_readback);
 
-		for (int i = 0; i < glConfig.vidWidth * glConfig.vidHeight; i++) {
-			sum += stencil_readback[i];
-		}
+			for (int i = 0; i < glConfig.vidWidth * glConfig.vidHeight; i++) {
+				sum += stencil_readback[i];
+			}
 
-		backEnd.pc.c_overDraw += sum;
+			backEnd.pc.c_overDraw += sum;
 #ifdef SP_GAME
-		R_Free(stencil_readback);
+			R_Free(stencil_readback);
 #else
 			free(stencil_readback);
 		}

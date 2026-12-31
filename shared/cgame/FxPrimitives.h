@@ -272,7 +272,7 @@ public:
 	void SetMatImpactFX(const EMatImpactEffect matFX) { mMatImpactFX = matFX; }
 	void SetMatImpactParm(const int matParm) { mMatImpactParm = matParm; }
 #endif
-};
+	};
 
 //---------------------------------------------------
 // This class is kind of an exception to the "rule".
@@ -534,7 +534,7 @@ public:
 	void UpdateRotation();
 
 public:
-	void SetBoltinfo(CGhoul2Info_v* ghoul2, const int entNum, const int modelNum = -1, const int boltNum = -1)
+	void SetBoltinfo(CGhoul2Info_v * ghoul2, const int entNum, const int modelNum = -1, const int boltNum = -1)
 	{
 		mGhoul2 = ghoul2;
 		mEntNum = entNum;
@@ -653,7 +653,7 @@ public:
 		mBoltNum = boltNum;
 	}
 #endif
-};
+	};
 
 #ifndef SP_GAME
 class CFlash : public CParticle
@@ -784,7 +784,7 @@ public:
 		VectorCopy(ctrl1v, mControl1Vel);
 		VectorCopy(ctrl2v, mControl2Vel);
 	}
-};
+	};
 
 //------------------------------
 class CElectricity : public CLine
@@ -1042,7 +1042,7 @@ public:
 		if (vel) { VectorCopy(vel, mOldVelocity); }
 		else { VectorClear(mOldVelocity); }
 	}
-};
+	};
 
 #ifdef SP_GAME
 // We're getting pretty low level here, not the kind of thing to abuse considering how much overhead this

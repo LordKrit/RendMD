@@ -49,7 +49,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "be_ai_weight.h"		//fuzzy weights
 #include "be_ai_weap.h"
 
-//weapon configuration: set of weapons with projectiles
+ //weapon configuration: set of weapons with projectiles
 using weaponconfig_t = struct weaponconfig_s
 {
 	int numweapons;

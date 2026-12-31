@@ -124,7 +124,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include <qcommon/q_string.h>
 #include <string.h>
 
-void CG_StunTrail(centity_t* ent, const weaponInfo_t* wi)
+void CG_StunTrail(centity_t * ent, const weaponInfo_t * wi)
 {
 #endif
 	vec3_t origin = { 0 };
@@ -171,7 +171,7 @@ so the endpoint will reflect the simulated strike (lagging the predicted
 angle)
 ===============
 */
-static void CG_LightningBolt(const centity_t* cent)
+static void CG_LightningBolt(const centity_t * cent)
 {
 	refEntity_t beam = SHR_ZERO;
 
@@ -193,7 +193,7 @@ static void CG_LightningBolt(const centity_t* cent)
 CG_AddWeaponWithPowerups
 ========================
 */
-static void CG_AddWeaponWithPowerups(refEntity_t* gun)
+static void CG_AddWeaponWithPowerups(refEntity_t * gun)
 {
 	// add powerup effects
 	cgi_R_AddRefEntityToScene(gun);
@@ -1443,7 +1443,7 @@ the weapon hand animation has 3 anims,
 =================
 */
 
-static int CG_MapTorsoToWeaponFrame(const clientInfo_t* ci, const int frame, const int anim_num)
+static int CG_MapTorsoToWeaponFrame(const clientInfo_t * ci, const int frame, const int anim_num)
 {
 	// we should use the animNum to map a weapon frame instead of relying on the torso frame
 	if (!ValidAnimFileIndex(ci->animFileIndex))
@@ -1535,7 +1535,7 @@ static int CG_MapTorsoToWeaponFrame(const clientInfo_t* ci, const int frame, con
 			item_info->models[1] = trap->R_RegisterModel(item->world_model[1]);
 		}
 	}
-}
+	}
 
 /*
 ========================================================================================
@@ -1652,11 +1652,11 @@ static int CG_MapTorsoToWeaponFrame(const int frame, const int anim_num)
 	return ret;
 #else
 			return 1 + (frame - animations[anim_num].firstFrame);
-		}
+}
 
 		break;
 	default:;
-	}
+}
 	return -1;
 #endif
 }
@@ -1725,8 +1725,8 @@ static void CG_CalculateWeaponPosition(vec3_t origin, vec3_t angles)
 #else
 			origin[2] += cg.landChange * 0.25 *
 				(LAND_DEFLECT_TIME + LAND_RETURN_TIME - delta) / LAND_RETURN_TIME;
-		}
 	}
+}
 
 	if (cg_weaponBob.value)
 	{
@@ -1875,6 +1875,22 @@ float CG_MachinegunSpinAngle(centity_t* cent)
 }
 
 #ifdef SP_GAME
+// A pistol in each hand: they fire in turn (gent->count is the hand of the next shot; 2026-12-30)
+static qboolean CG_LeftPistolNext(const centity_t* cent)
+{
+	return cent->gent && cent->gent->weaponModel[1] > 0 && cent->gent->count ? qtrue : qfalse;
+}
+
+// ... in first person only the one that fired last recoils: this one keeps still
+static qboolean CG_PistolKeepsStill(const playerState_t* ps, const centity_t* cent, const qboolean left)
+{
+	if (!(ps->eFlags & EF2_TWO_PISTOLS) || ps->weaponstate == WEAPON_RAISING || ps->weaponstate == WEAPON_DROPPING)
+	{
+		return qfalse;
+	}
+	return CG_LeftPistolNext(cent) == left ? qtrue : qfalse;
+}
+
 //--------------------------------------------------------------------------
 static void CG_DoMuzzleFlash(centity_t* cent, vec3_t org, vec3_t dir, const weaponData_t* w_data)
 {
@@ -2285,6 +2301,11 @@ void CG_AddViewWeapon(playerState_t* ps)
 			hand.backlerp = 0.0f;
 		}
 	}
+	if (CG_PistolKeepsStill(ps, cent, qfalse))
+	{
+		hand.oldframe = hand.frame = 0;
+		hand.backlerp = 0.0f;
+	}
 
 	// add the weapon(s)
 	int num_sabers = 1;
@@ -2412,13 +2433,14 @@ void CG_AddViewWeapon(playerState_t* ps)
 
 	// Do special charge bits
 	//-----------------------
-	if (ps->weaponstate == WEAPON_CHARGING_ALT && ps->weapon == WP_BRYAR_PISTOL
+	if ((!(ps->eFlags & EF2_TWO_PISTOLS) || !CG_LeftPistolNext(cent)) && // (of two pistols the one that fires next)
+		(ps->weaponstate == WEAPON_CHARGING_ALT && ps->weapon == WP_BRYAR_PISTOL
 		|| ps->weaponstate == WEAPON_CHARGING_ALT && ps->weapon == WP_SBD_BLASTER
 		|| ps->weaponstate == WEAPON_CHARGING_ALT && ps->weapon == WP_BLASTER_PISTOL
 		|| ps->weaponstate == WEAPON_CHARGING_ALT && ps->weapon == WP_REY
 		|| ps->weaponstate == WEAPON_CHARGING_ALT && ps->weapon == WP_CLONEPISTOL
 		|| ps->weapon == WP_BOWCASTER && ps->weaponstate == WEAPON_CHARGING
-		|| ps->weapon == WP_DEMP2 && ps->weaponstate == WEAPON_CHARGING_ALT)
+		|| ps->weapon == WP_DEMP2 && ps->weaponstate == WEAPON_CHARGING_ALT))
 	{
 		int shader = 0;
 		float val = 0.0f, scale = 1.0f;
@@ -2794,6 +2816,11 @@ void CG_AddViewWeaponDuals(playerState_t* ps)
 			hand.backlerp = 0.0f;
 		}
 	}
+	if (CG_PistolKeepsStill(ps, cent, qtrue))
+	{
+		hand.oldframe = hand.frame = 0;
+		hand.backlerp = 0.0f;
+	}
 
 	// add the weapon(s)
 	int num_sabers = 1;
@@ -2920,7 +2947,11 @@ void CG_AddViewWeaponDuals(playerState_t* ps)
 		// Seems like we should always do this in case we have an animating muzzle flash....that way we can always store the correct muzzle dir, etc.
 		CG_PositionEntityOnTagDual(&flash, &gun, gun.hModel, "tag_flash");
 
-		if (ps->weapon == WP_BRYAR_PISTOL
+		if (ps->eFlags & EF2_TWO_PISTOLS)
+		{
+			cent->muzzleFlashTime = 0; // (each of the two has its own flash: muzzleFlashTimeR, muzzleFlashTimeL)
+		}
+		else if (ps->weapon == WP_BRYAR_PISTOL
 			|| ps->weapon == WP_SBD_BLASTER
 			|| ps->weapon == WP_BLASTER_PISTOL
 			|| ps->weapon == WP_REY
@@ -2944,13 +2975,14 @@ void CG_AddViewWeaponDuals(playerState_t* ps)
 
 	// Do special charge bits
 	//-----------------------
-	if (ps->weaponstate == WEAPON_CHARGING_ALT && ps->weapon == WP_BRYAR_PISTOL
+	if ((!(ps->eFlags & EF2_TWO_PISTOLS) || CG_LeftPistolNext(cent)) && // (of two pistols the one that fires next)
+		(ps->weaponstate == WEAPON_CHARGING_ALT && ps->weapon == WP_BRYAR_PISTOL
 		|| ps->weaponstate == WEAPON_CHARGING_ALT && ps->weapon == WP_SBD_BLASTER
 		|| ps->weaponstate == WEAPON_CHARGING_ALT && ps->weapon == WP_BLASTER_PISTOL
 		|| ps->weaponstate == WEAPON_CHARGING_ALT && ps->weapon == WP_REY
 		|| ps->weaponstate == WEAPON_CHARGING_ALT && ps->weapon == WP_CLONEPISTOL
 		|| ps->weapon == WP_BOWCASTER && ps->weaponstate == WEAPON_CHARGING
-		|| ps->weapon == WP_DEMP2 && ps->weaponstate == WEAPON_CHARGING_ALT)
+		|| ps->weapon == WP_DEMP2 && ps->weaponstate == WEAPON_CHARGING_ALT))
 	{
 		int shader = 0;
 		float val = 0.0f, scale = 1.0f;
@@ -3793,13 +3825,13 @@ sound should only be done on the world model case.
 =============
 */
 // (2026-12-27) Galak in his armour, as in SP: his guns are part of his arm, no gun model is put on him (CG_CopyG2WeaponInstance)
-static qboolean CG_IsGalakMech(const centity_t* cent)
+static qboolean CG_IsGalakMech(const centity_t * cent)
 {
 	return cent->currentState.eType == ET_NPC && cent->currentState.NPC_class == CLASS_GALAKMECH ? qtrue : qfalse;
 }
 
 // the ghoul2 model with the muzzle, and its bolt: the gun in the hand (gunModel), or Galak's arm (SP: handRBolt, genericBolt3)
-static int CG_GunFlashModel(const centity_t* cent, const int gunModel, int* bolt)
+static int CG_GunFlashModel(const centity_t * cent, const int gunModel, int* bolt)
 {
 	if (cent->ghoul2 && CG_IsGalakMech(cent))
 	{
@@ -3815,12 +3847,18 @@ static int CG_GunFlashModel(const centity_t* cent, const int gunModel, int* bolt
 	return gunModel;
 }
 
+// Two pistols fire in turn, the left one first: did it fire the last shot (PM_Weapon)?
+static qboolean CG_LeftGunFired(const centity_t * cent)
+{
+	return cent->currentState.communicatingflags & 1u << CF_LEFTGUN ? qtrue : qfalse;
+}
+
 // Draws a player's weapon (dual-capable version).
 // - Handles first-person and third-person
 // - Handles muzzle flashes, charge glows, and overload FX
 // - Uses leftweap to select the correct Ghoul2 weapon model (1 = right, 2 = left)
 
-void CG_AddViewWeaponDuals(refEntity_t* parent, playerState_t* ps, centity_t* cent, vec3_t new_angles, qboolean third_person, qboolean leftweap)
+void CG_AddViewWeaponDuals(refEntity_t * parent, playerState_t * ps, centity_t * cent, vec3_t new_angles, qboolean third_person, qboolean leftweap)
 {
 	refEntity_t   gun = { 0 };
 	refEntity_t   barrel = { 0 };
@@ -4011,7 +4049,8 @@ void CG_AddViewWeaponDuals(refEntity_t* parent, playerState_t* ps, centity_t* ce
 	//
 	// SPECIAL CHARGE GLOW (bryar, bowcaster, DEMP2)
 	//
-	if ((ps ||
+	if (CG_LeftGunFired(cent) != leftweap && // (the one that fires next)
+		(ps ||
 		cg.renderingThirdPerson ||
 		cg.predictedPlayerState.clientNum != cent->currentState.number ||
 		cg_trueguns.integer) &&
@@ -4174,6 +4213,10 @@ void CG_AddViewWeaponDuals(refEntity_t* parent, playerState_t* ps, centity_t* ce
 	//
 	// WORLD / THIRD-PERSON MUZZLE FLASH & OVERHEAT FX
 	//
+	if (CG_LeftGunFired(cent) != leftweap)
+	{
+		return; // the other one fired
+	}
 	if (ps ||
 		cg.renderingThirdPerson ||
 		cg_trueguns.integer ||
@@ -4368,7 +4411,7 @@ void CG_AddViewWeaponDuals(refEntity_t* parent, playerState_t* ps, centity_t* ce
 
 // The Z6 rotary cannon in the hand of a player (models/weapons2/z6_rotary/model.glm, CG_InitG2Weapons): its barrel bone
 // spins while he fires and coasts down after. With these orientations YAW turns it around the length of the barrels.
-static void CG_Z6SpinBarrel(centity_t* cent)
+static void CG_Z6SpinBarrel(centity_t * cent)
 {
 	vec3_t angles = { 0.0f, 0.0f, 0.0f };
 
@@ -4382,7 +4425,7 @@ static void CG_Z6SpinBarrel(centity_t* cent)
 		NEGATIVE_Z, cgs.game_models, 0, cg.time);
 }
 
-void CG_AddPlayerWeapon(refEntity_t* parent, playerState_t* ps, centity_t* cent, vec3_t new_angles, qboolean third_person)
+void CG_AddPlayerWeapon(refEntity_t * parent, playerState_t * ps, centity_t * cent, vec3_t new_angles, qboolean third_person)
 {
 	if (third_person)
 	{
@@ -4824,7 +4867,7 @@ CG_AddViewWeapon
 Add the weapon, and flash for the player's view
 ==============
 */
-void CG_AddViewWeapon(playerState_t* ps)
+void CG_AddViewWeapon(playerState_t * ps)
 {
 	refEntity_t hand = { 0 };
 	centity_t* cent = NULL;
@@ -4981,11 +5024,19 @@ void CG_AddViewWeapon(playerState_t* ps)
 	// DUAL WEAPON PATH
 	//
 
+	refEntity_t still = hand; // only the one that fired last recoils (in the draw and the drop both move)
+
+	if (ps->weaponstate != WEAPON_RAISING && ps->weaponstate != WEAPON_DROPPING)
+	{
+		still.frame = still.oldframe = 0;
+		still.backlerp = 0.0f;
+	}
+
 	//
 	// RIGHT-HAND WEAPON (Ghoul2 index 1)
 	//
 	CG_AddViewWeaponDuals(
-		&hand,
+		CG_LeftGunFired(cent) ? &still : &hand,
 		ps,
 		cent,
 		angles,
@@ -4997,7 +5048,7 @@ void CG_AddViewWeapon(playerState_t* ps)
 	// LEFT-HAND WEAPON (Ghoul2 index 2)
 	//
 	{
-		refEntity_t leftHand = hand;
+		refEntity_t leftHand = CG_LeftGunFired(cent) ? hand : still;
 		vec3_t leftAngles = { 0 };
 
 		// Offset the left-hand weapon slightly
@@ -5569,7 +5620,7 @@ void CG_DrawWeaponSelect(void)
 	}
 
 	cgi_R_SetColor(NULL);
-}
+	}
 
 void CG_DrawWeaponSelect_kotor()
 {
@@ -6437,6 +6488,11 @@ void CG_NextWeapon_f(void)
 		char upper_key[1024] = { 0 };
 
 		strcpy(upper_key, cg_weapons[cg.weaponSelect].item->classname);
+		const char* CG_BryarNameKey(int weapon_num);
+		if (CG_BryarNameKey(cg.weaponSelect))
+		{
+			strcpy(upper_key, CG_BryarNameKey(cg.weaponSelect)); // Kyle Katarn's bryar
+		}
 
 		if (trap->SE_GetStringTextString(
 			va("MD_MP_GAME_%s", Q_strupr(upper_key)),
@@ -6456,7 +6512,7 @@ void CG_NextWeapon_f(void)
 	}
 
 	cgi_R_SetColor(NULL);
-}
+	}
 
 static qboolean IsCyclingReloadableGun(const int weap)
 {
@@ -6880,7 +6936,7 @@ void CG_PrevWeapon_f(void)
 	{
 		trap->S_MuteSound(cg.snap->ps.clientNum, CHAN_WEAPON);
 	}
-}
+	}
 
 /*
 ===============
@@ -7305,7 +7361,7 @@ void CG_Weapon_f(void)
 	{
 		trap->S_MuteSound(cg.snap->ps.clientNum, CHAN_WEAPON);
 	}
-}
+	}
 
 /*
 ===============
@@ -7666,7 +7722,7 @@ void CG_Weapon_f(void)
 			g_entities[0].client->ps.BlasterAttackChainCount = BLASTERMISHAPLEVEL_NONE;
 		}
 	}
-}
+	}
 
 /*
 ===================
@@ -7747,7 +7803,7 @@ Caused by an EV_FIRE_WEAPON event
 ================
 */
 
-void CG_FireWeapon(centity_t* cent, const qboolean alt_fire)
+void CG_FireWeapon(centity_t * cent, const qboolean alt_fire)
 {
 #else
 			if (CG_WeaponSelectable(weap))
@@ -7758,8 +7814,8 @@ void CG_FireWeapon(centity_t* cent, const qboolean alt_fire)
 
 			weap++;
 			i++;
-		}
-	}
+}
+}
 
 	if (!CG_WeaponSelectable(num))
 	{
@@ -7798,7 +7854,6 @@ void CG_FireWeapon(centity_t* cent, const qboolean alt_fire)
 //triger WP_MELEE or WP_STUN_BATON.  Derogatory comments go here.
 void CG_WeaponClean_f(void)
 {
-
 	if (!cg.snap)
 	{
 		return;
@@ -8076,7 +8131,7 @@ Caused by an EV_FIRE_WEAPON event
 ================
 */
 
-void CG_FireWeapon(centity_t* cent, const qboolean alt_fire)
+void CG_FireWeapon(centity_t * cent, const qboolean alt_fire)
 {
 	int c = 0;
 #endif
@@ -8129,8 +8184,18 @@ void CG_FireWeapon(centity_t* cent, const qboolean alt_fire)
 		ent->weapon == WP_DUAL_PISTOL ||
 		ent->weapon == WP_DUAL_CLONEPISTOL)
 	{
-		cent->muzzleFlashTimeR = cg.time;
-		cent->muzzleFlashTimeL = cg.time;
+		if (!(cent->currentState.eFlags & EF2_TWO_PISTOLS))
+		{
+			cent->muzzleFlashTimeR = cent->muzzleFlashTimeL = cg.time; // the droideka: both arms
+		}
+		else if (cent->gent && cent->gent->weaponModel[1] > 0 && !CG_LeftPistolNext(cent))
+		{
+			cent->muzzleFlashTimeL = cg.time; // two pistols fire in turn: the right one is next, so this was the left one
+		}
+		else
+		{
+			cent->muzzleFlashTimeR = cg.time;
+		}
 	}
 
 	if (g_entities[0].client && g_entities[0].client->ps.BlasterAttackChainCount >= BLASTERMISHAPLEVEL_OVERLOAD)
@@ -8373,7 +8438,7 @@ void CG_BounceEffect(const int weapon, vec3_t origin, vec3_t normal)
 
 #ifdef SP_GAME
 //----------------------------------------------------------------------
-void CG_MissileStick(const centity_t* cent, const int weapon)
+void CG_MissileStick(const centity_t * cent, const int weapon)
 //----------------------------------------------------------------------
 {
 	sfxHandle_t snd = 0;
@@ -8400,7 +8465,7 @@ void CG_MissileStick(const centity_t* cent, const int weapon)
 	}
 }
 
-qboolean CG_VehicleWeaponImpact(centity_t* cent)
+qboolean CG_VehicleWeaponImpact(centity_t * cent)
 {
 	//see if this is a missile entity that's owned by a vehicle and should do a special, overridden impact effect
 	if (cent->currentState.otherentityNum2
@@ -8414,7 +8479,7 @@ qboolean CG_VehicleWeaponImpact(centity_t* cent)
 	return qfalse;
 }
 #else
-qboolean CG_VehicleWeaponImpact(centity_t* cent)
+qboolean CG_VehicleWeaponImpact(centity_t * cent)
 {
 	//see if this is a missile entity that's owned by a vehicle and should do a special, overridden impact effect
 	if (cent->currentState.eFlags & EF_JETPACK_ACTIVE //hack so we know we're a vehicle Weapon shot
@@ -8441,7 +8506,7 @@ Caused by an EV_MISSILE_MISS event, or directly by local bullet tracing
 =================
 */
 #ifdef SP_GAME
-void CG_MissileHitWall(const centity_t* cent, const int weapon, vec3_t origin, vec3_t dir, const qboolean alt_fire)
+void CG_MissileHitWall(const centity_t * cent, const int weapon, vec3_t origin, vec3_t dir, const qboolean alt_fire)
 {
 	int parm = 0;
 
@@ -8783,8 +8848,8 @@ void CG_MissileHitWall(const int weapon, vec3_t origin, vec3_t dir, const qboole
 #endif
 		break;
 	default:;
-	}
-}
+		}
+		}
 
 #ifdef SP_GAME
 /*
@@ -8793,7 +8858,7 @@ CG_MissileHitPlayer
 -------------------------
 */
 
-void CG_MissileHitPlayer(const centity_t* cent, const int weapon, vec3_t origin, vec3_t dir, const qboolean alt_fire)
+void CG_MissileHitPlayer(const centity_t * cent, const int weapon, vec3_t origin, vec3_t dir, const qboolean alt_fire)
 {
 	gentity_t* other = nullptr;
 	qboolean humanoid = qtrue;
@@ -9275,11 +9340,152 @@ static void* g2WeaponInstances[WP_NUM_WEAPONS]; // indexed by weapon number: WP_
 static void* g2WeaponInstances2[WP_NUM_WEAPONS];
 void* g2HolsterWeaponInstances[WP_NUM_WEAPONS];
 
+/*
+Kyle Katarn's gun is the bryar (2026-12-29). MP's WP_BRYAR_PISTOL has the blaster pistol's model, SP's has the bryar's
+(ext_data/weapons.dat). Who has the blaster saber style (SS_BLASTER: Kyle, Cal Kestis; game: G_SaberBlasterKyleModel) carries
+the bryar as in SP: in his left hand, on his hip and as his gun. Everybody else keeps the blaster pistol.
+*/
+#define BRYAR_WORLD_MODEL "models/weapons2/briar_pistol/briar_pistol_w.glm"
+
+typedef enum
+{
+	BRYAR_RIGHT_HAND,
+	BRYAR_LEFT_HAND,
+	BRYAR_HOLSTER,
+	NUM_BRYAR_INSTANCES
+} bryarInstance_t;
+
+static void* g2BryarInstances[NUM_BRYAR_INSTANCES];
+static qboolean bryarLooksReady = qfalse; // (CG_BryarFrame)
+static qboolean bryarLookOn = qfalse;
+
+static void CG_InitBryar(void)
+{
+	memset(g2BryarInstances, 0, sizeof g2BryarInstances);
+	bryarLooksReady = bryarLookOn = qfalse;
+	for (int i = 0; i < NUM_BRYAR_INSTANCES; i++)
+	{
+		trap->G2API_InitGhoul2Model(&g2BryarInstances[i], BRYAR_WORLD_MODEL, 0, 0, 0, 0, 0);
+		if (g2BryarInstances[i] && i != BRYAR_HOLSTER)
+		{
+			trap->G2API_SetBoltInfo(g2BryarInstances[i], 0, i == BRYAR_LEFT_HAND ? 1 : 0);
+			trap->G2API_AddBolt(g2BryarInstances[i], 0, "*flash");
+		}
+	}
+}
+
+static void CG_ShutDownBryar(void)
+{
+	for (int i = 0; i < NUM_BRYAR_INSTANCES; i++)
+	{
+		trap->G2API_CleanGhoul2Models(&g2BryarInstances[i]);
+	}
+}
+
+static qboolean CG_BryarModelName(const char* model)
+{
+	return model && model[0] && (Q_stristr(model, "kyle") || Q_stristr(model, "kestis") || Q_stristr(model, "jedi_cal")
+		|| !Q_stricmpn(model, "cal_", 4) || Q_stristr(model, "/cal_")) ? qtrue : qfalse;
+}
+
+// the bryar for him, NULL = the weapon's own model
+static void* CG_BryarInstance(const centity_t* cent, const int weapon, const bryarInstance_t which)
+{
+	const char* model = NULL;
+
+	if (weapon != WP_BRYAR_PISTOL || !g2BryarInstances[which])
+	{
+		return NULL;
+	}
+	if (cent->currentState.eType == ET_NPC)
+	{
+		model = CG_ConfigString(CS_MODELS + cent->currentState.modelIndex); // (an NPC's clientInfo has no model name)
+	}
+	else if (cent->currentState.eType == ET_PLAYER && cent->currentState.number >= 0 && cent->currentState.number < MAX_CLIENTS)
+	{
+		model = cgs.clientinfo[cent->currentState.number].modelName;
+	}
+	return CG_BryarModelName(model) ? g2BryarInstances[which] : NULL;
+}
+
+/*
+The same for what a player sees of his own gun (2026-12-29): the icons (weapon bar, wheel, datapad, HUD, the blaster style's clip
+meter), the first person model and the name. They belong to him who is looked at, so WP_BRYAR_PISTOL's are changed over as he
+is, or is not, Kyle.
+*/
+typedef struct bryarLook_s
+{
+	qhandle_t icon;
+	qhandle_t iconNoAmmo;
+	qhandle_t viewModel;
+	qhandle_t handsModel;
+} bryarLook_t;
+
+static bryarLook_t bryarLook, pistolLook;
+
+// every frame, once there is a snapshot (CG_DrawActiveFrame)
+void CG_BryarFrame(void)
+{
+	weaponInfo_t* weapon = &cg_weapons[WP_BRYAR_PISTOL];
+	const int viewed = cg.snap->ps.clientNum;
+
+	if (!bryarLooksReady)
+	{
+		CG_RegisterWeapon(WP_BRYAR_PISTOL);
+		pistolLook.icon = cgs.media.weaponIcons[WP_BRYAR_PISTOL];
+		pistolLook.iconNoAmmo = cgs.media.weaponIcons_NA[WP_BRYAR_PISTOL];
+		pistolLook.viewModel = weapon->viewModel;
+		pistolLook.handsModel = weapon->handsModel;
+
+		bryarLook.icon = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_briar");
+		bryarLook.iconNoAmmo = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_briar_na");
+		bryarLook.viewModel = trap->R_RegisterModel("models/weapons2/briar_pistol/briar_pistol.md3");
+		bryarLook.handsModel = trap->R_RegisterModel("models/weapons2/briar_pistol/briar_pistol_hand.md3");
+		if (!bryarLook.icon)
+		{
+			bryarLook.icon = pistolLook.icon;
+			bryarLook.iconNoAmmo = pistolLook.iconNoAmmo;
+		}
+		else if (!bryarLook.iconNoAmmo)
+		{
+			bryarLook.iconNoAmmo = bryarLook.icon;
+		}
+		if (!bryarLook.viewModel || !bryarLook.handsModel)
+		{
+			bryarLook.viewModel = pistolLook.viewModel;
+			bryarLook.handsModel = pistolLook.handsModel;
+		}
+		bryarLooksReady = qtrue;
+	}
+
+	bryarLookOn = viewed >= 0 && viewed < MAX_CLIENTS ? CG_BryarModelName(cgs.clientinfo[viewed].modelName) : qfalse;
+
+	const bryarLook_t* look = bryarLookOn ? &bryarLook : &pistolLook;
+
+	cgs.media.weaponIcons[WP_BRYAR_PISTOL] = look->icon;
+	cgs.media.weaponIcons_NA[WP_BRYAR_PISTOL] = look->iconNoAmmo;
+	weapon->viewModel = look->viewModel;
+	weapon->handsModel = look->handsModel;
+}
+
+// the bryar's icon if this weapon is the bryar for him who is looked at, else 0
+qhandle_t CG_BryarIcon(const int weapon)
+{
+	return bryarLookOn && weapon == WP_BRYAR_PISTOL ? bryarLook.icon : 0;
+}
+
+// the same for the string with its name, else NULL
+const char* CG_BryarNameKey(const int weapon)
+{
+	return bryarLookOn && weapon == WP_BRYAR_PISTOL ? "WEAPON_BRYAR_PISTOL" : NULL;
+}
+
 void CG_InitG2Weapons(void)
 {
 	int i = 0;
 	memset(g2WeaponInstances, 0, sizeof g2WeaponInstances);
 	memset(g2WeaponInstances2, 0, sizeof g2WeaponInstances2);
+	CG_InitBryar();
 
 	for (gitem_t* item = bg_itemlist + 1; item->classname; item++)
 	{
@@ -9338,16 +9544,18 @@ void CG_ShutDownG2Weapons(void)
 		trap->G2API_CleanGhoul2Models(&g2WeaponInstances2[i]);
 		trap->G2API_CleanGhoul2Models(&g2HolsterWeaponInstances[i]);
 	}
+	CG_ShutDownBryar();
 	CG_ScepterShutdown();
 }
 
-void* CG_G2WeaponInstance(const centity_t* cent, const int weapon)
+void* CG_G2WeaponInstance(const centity_t * cent, const int weapon)
 {
 	const clientInfo_t* ci = NULL;
 
 	if (weapon != WP_SABER)
 	{
-		return g2WeaponInstances[weapon];
+		void* bryar_g2 = CG_BryarInstance(cent, weapon, BRYAR_RIGHT_HAND); // Kyle Katarn
+		return bryar_g2 ? bryar_g2 : g2WeaponInstances[weapon];
 	}
 
 	if (cent->currentState.eType != ET_PLAYER &&
@@ -9381,13 +9589,14 @@ void* CG_G2WeaponInstance(const centity_t* cent, const int weapon)
 	return g2WeaponInstances[weapon];
 }
 
-void* CG_G2WeaponInstance2(const centity_t* cent, const int weapon)
+void* CG_G2WeaponInstance2(const centity_t * cent, const int weapon)
 {
 	const clientInfo_t* ci = NULL;
 
 	if (weapon != WP_SABER)
 	{
-		return g2WeaponInstances2[weapon];
+		void* bryar_g2 = CG_BryarInstance(cent, weapon, BRYAR_LEFT_HAND); // Kyle Katarn
+		return bryar_g2 ? bryar_g2 : g2WeaponInstances2[weapon];
 	}
 
 	if (cent->currentState.eType != ET_PLAYER &&
@@ -9421,13 +9630,14 @@ void* CG_G2WeaponInstance2(const centity_t* cent, const int weapon)
 	return g2WeaponInstances2[weapon];
 }
 
-void* CG_G2HolsterWeaponInstance(const centity_t* cent, const int weapon, const qboolean second_saber)
+void* CG_G2HolsterWeaponInstance(const centity_t * cent, const int weapon, const qboolean second_saber)
 {
 	const clientInfo_t* ci = NULL;
 
 	if (weapon != WP_SABER)
 	{
-		return g2HolsterWeaponInstances[weapon];
+		void* bryar_g2 = CG_BryarInstance(cent, weapon, BRYAR_HOLSTER); // Kyle Katarn
+		return bryar_g2 ? bryar_g2 : g2HolsterWeaponInstances[weapon];
 	}
 
 	if (cent->currentState.eType != ET_PLAYER &&
@@ -9476,7 +9686,7 @@ void* CG_G2HolsterWeaponInstance(const centity_t* cent, const int weapon, const 
 
 // what ghoul2 model do we want to copy ?
 // what ghoul2 model do we want to copy ?
-void CG_CopyG2WeaponInstance(const centity_t* cent, const int weapon_num, void* to_ghoul2)
+void CG_CopyG2WeaponInstance(const centity_t * cent, const int weapon_num, void* to_ghoul2)
 {
 	void* weapG2 = NULL;
 	qboolean hasWeaponInstance = qfalse;
@@ -9624,7 +9834,7 @@ void CG_CopyG2WeaponInstance(const centity_t* cent, const int weapon_num, void* 
 	}
 }
 
-void CG_CheckPlayerG2Weapons(const playerState_t* ps, centity_t* cent)
+void CG_CheckPlayerG2Weapons(const playerState_t * ps, centity_t * cent)
 {
 	qboolean isFollow = qfalse;
 	qboolean isNPC = qfalse;

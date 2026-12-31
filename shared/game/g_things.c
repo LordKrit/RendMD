@@ -454,9 +454,9 @@ static qboolean Thing_PropName(const char* model)
 		}
 	}
 	return qfalse;
-}
+		}
 
-thingKind_t G_ThingKind(const gentity_t* ent)
+thingKind_t G_ThingKind(const gentity_t * ent)
 {
 #ifdef SP_GAME
 	Thing_Cvars();
@@ -512,7 +512,7 @@ thingKind_t G_ThingKind(const gentity_t* ent)
 		return ent->item->giType == IT_AMMO || ent->item->giType == IT_HEALTH || ent->item->giType == IT_ARMOR
 			|| ent->item->giType == IT_HOLDABLE ? THING_ITEM : THING_NONE;
 #endif
-	}
+		}
 	if (ent->s.eType != ET_GENERAL || !ent->classname || ent->takedamage && ent->health <= 0)
 	{
 		return THING_NONE;
@@ -597,17 +597,17 @@ thingKind_t G_ThingKind(const gentity_t* ent)
 #endif
 			return THING_NONE;
 		}
-	}
+		}
 	if (!Thing_StandsOnSomething(ent))
 	{
 		return THING_NONE; // it hangs on a wall or from a ceiling: part of the room
 	}
 	return THING_PROP;
-}
+	}
 
 // Does the box of 'ent', going from 'from' to 'to', run into the box of 'other'? How far it gets, and the side it meets.
 // (What starts well inside it does not meet it: it is free to leave.)
-static qboolean Thing_BoxSweep(const gentity_t* ent, const vec3_t from, const vec3_t to, const gentity_t* other, float* fraction,
+static qboolean Thing_BoxSweep(const gentity_t * ent, const vec3_t from, const vec3_t to, const gentity_t * other, float* fraction,
 	vec3_t normal, float* dist)
 {
 	float enter = -1.0e9f, leave = 1.0f, enter_speed = 0.0f, side = 0.0f;
@@ -681,7 +681,7 @@ static qboolean Thing_BoxSweep(const gentity_t* ent, const vec3_t from, const ve
 }
 
 // the engine's trace, with the thing itself out of the way ...
-static void Thing_Trace(trace_t* tr, gentity_t* ent, const vec3_t from, const vec3_t to)
+static void Thing_Trace(trace_t * tr, gentity_t * ent, const vec3_t from, const vec3_t to)
 {
 #ifdef SP_GAME
 	const int own_contents = ent->contents;
@@ -822,14 +822,14 @@ static void Thing_Trace(trace_t* tr, gentity_t* ent, const vec3_t from, const ve
 		tr->surfaceFlags = 0;
 		tr->contents = other->SHR_contents;
 	}
-}
+		}
 
 #ifdef SP_GAME
-static void Thing_Show(gentity_t* ent, const thing_t* t)
+static void Thing_Show(gentity_t * ent, const thing_t * t)
 {
 #else
 // what the clients get: where it is now, from snapshot to snapshot (its speed is not sent: nothing is drawn from it)
-static void Thing_Show(gentity_t* ent)
+static void Thing_Show(gentity_t * ent)
 {
 #endif
 	VectorCopy(ent->SHR_currentOrigin, ent->s.pos.trBase);
@@ -840,16 +840,16 @@ static void Thing_Show(gentity_t* ent)
 	if (ent->s.pos.trType != TR_INTERPOLATE)
 	{
 #endif
-	ent->s.pos.trType = TR_INTERPOLATE;
-	ent->s.pos.trTime = level.time;
-	ent->s.pos.trDuration = 0;
+		ent->s.pos.trType = TR_INTERPOLATE;
+		ent->s.pos.trTime = level.time;
+		ent->s.pos.trDuration = 0;
 #ifndef SP_GAME
 	}
 #endif
 	SHR_LinkEntity(ent);
 }
 
-static void Thing_Wake(gentity_t* ent, thing_t* t)
+static void Thing_Wake(gentity_t * ent, thing_t * t)
 {
 	if (!t->awake)
 	{
@@ -868,7 +868,7 @@ static void Thing_Wake(gentity_t* ent, thing_t* t)
 }
 
 // make 'ent' one of ours (qfalse: it is no thing)
-qboolean G_ThingClaim(gentity_t* ent)
+qboolean G_ThingClaim(gentity_t * ent)
 {
 	const thingKind_t kind = G_ThingKind(ent);
 #ifdef SP_GAME
@@ -920,12 +920,12 @@ qboolean G_ThingClaim(gentity_t* ent)
 
 // 'ent' is taken away or goes: what rested on it falls. The things the map itself put on it too.
 #ifdef SP_GAME
-static void Thing_WakeAbove(const gentity_t* ent, const int depth = 0)
+static void Thing_WakeAbove(const gentity_t * ent, const int depth = 0)
 {
 	gentity_t* entity_list[64];
 	vec3_t box_min = {}, box_max = {};
 #else
-static void Thing_WakeAbove(const gentity_t* ent, const int depth)
+static void Thing_WakeAbove(const gentity_t * ent, const int depth)
 {
 	int entity_list[64] = { 0 };
 	vec3_t box_min = { 0 }, box_max = { 0 };
@@ -980,10 +980,10 @@ static void Thing_WakeAbove(const gentity_t* ent, const int depth)
 			}
 		}
 	}
-}
+	}
 
 // set going without losing its footing: what is carried, what rides
-static void Thing_Stir(thing_t* t)
+static void Thing_Stir(thing_t * t)
 {
 	if (!t->awake)
 	{
@@ -999,7 +999,7 @@ static void Thing_Stir(thing_t* t)
 // What it stands on, if that is a thing in motion (held, sliding, falling): how fast that went sideways, and how hard the
 // one on it presses on it - 1 = with its weight; more while the one under it is lifted faster and faster, nothing while it
 // falls freely. qfalse: it stands on the world, a lift, a thing at rest.
-static qboolean Thing_Under(const thing_t* t, vec3_t speed, float* press)
+static qboolean Thing_Under(const thing_t * t, vec3_t speed, float* press)
 {
 #ifndef SP_GAME
 	const thing_t* under = NULL;
@@ -1030,7 +1030,7 @@ static qboolean Thing_Under(const thing_t* t, vec3_t speed, float* press)
 }
 
 // How fast 'other' goes: a thing meets what it hits with the difference of their speeds
-static void Thing_OtherSpeed(const gentity_t* other, vec3_t speed)
+static void Thing_OtherSpeed(const gentity_t * other, vec3_t speed)
 {
 #ifndef SP_GAME
 	const thing_t* ot = NULL;
@@ -1066,7 +1066,7 @@ static void Thing_OtherSpeed(const gentity_t* other, vec3_t speed)
 
 // What stands on 'ent', and on that, and so on: their numbers go into 'list' after the 'count' it holds already. A
 // model carries what stands on it; a pick-up item carries nothing.
-static int Thing_Riders(const gentity_t* ent, int* list, int count, const int most, const int depth)
+static int Thing_Riders(const gentity_t * ent, int* list, int count, const int most, const int depth)
 {
 #ifdef SP_GAME
 	if (ent->s.eType == ET_ITEM || depth > 8)
@@ -1154,9 +1154,9 @@ static int Thing_Riders(const gentity_t* ent, int* list, int count, const int mo
 		}
 		list[count++] = other->s.number;
 		count = Thing_Riders(other, list, count, most, depth + 1);
-	}
+		}
 	return count;
-}
+	}
 
 // the things of 'list' out of the way of a trace, and back
 static void Thing_Aside(const int* list, const int count, int* contents, const qboolean aside)
@@ -1204,7 +1204,7 @@ static float Thing_StackRoom(const int* list, const int count, const vec3_t move
 		}
 	}
 	return room;
-}
+	}
 
 // the things of 'list' go by 'move', each as far as it can (set aside still; shown when they are back)
 static void Thing_StackGo(const int* list, const int count, const vec3_t move)
@@ -1244,11 +1244,11 @@ static void Thing_StackShow(const int* list, const int count)
 		Thing_Show(t);
 #endif
 	}
-}
+	}
 
 // Who stands on one of the things of 'list', or is right over one and in the way of its move up - coming down on it this
 // moment (the player, an NPC). Not who stands on the mover itself: him the mover takes along.
-static int Thing_Passengers(const int* list, const int count, const gentity_t* mover, const vec3_t move, gentity_t** passengers,
+static int Thing_Passengers(const int* list, const int count, const gentity_t * mover, const vec3_t move, gentity_t * *passengers,
 	const int most)
 {
 #ifdef SP_GAME
@@ -1320,13 +1320,13 @@ static int Thing_Passengers(const int* list, const int count, const gentity_t* m
 				passengers[found++] = other;
 			}
 		}
-	}
+			}
 	return found;
-}
+		}
 
 // A thing that stands on a lift, a platform, a door goes with it, and what stands on the thing too. (The game's movers
 // push the player and pick-up items only: the lift went through a crate and left it behind.) qtrue: it was moved.
-static qboolean Thing_Ride(gentity_t* ent, thing_t* t)
+static qboolean Thing_Ride(gentity_t * ent, thing_t * t)
 {
 #ifndef SP_GAME
 	int stack[THING_STACK_MAX] = { 0 }, contents[THING_STACK_MAX] = { 0 }, count = 0, mover_contents = 0;
@@ -1522,9 +1522,9 @@ static qboolean Thing_Ride(gentity_t* ent, thing_t* t)
 		}
 	}
 	return qtrue;
-}
+	}
 
-static void Thing_Sleep(gentity_t* ent, thing_t* t)
+static void Thing_Sleep(gentity_t * ent, thing_t * t)
 {
 	t->awake = qfalse;
 	t->quiet = 0;
@@ -1541,7 +1541,7 @@ static void Thing_Sleep(gentity_t* ent, thing_t* t)
 }
 
 // Is the middle of a thing on the ground held up? If not: which way is out (xy, unit length)
-static qboolean Thing_MiddleHeld(gentity_t* ent, vec3_t out)
+static qboolean Thing_MiddleHeld(gentity_t * ent, vec3_t out)
 {
 #ifdef SP_GAME
 	const vec3_t save_mins = { ent->mins[0], ent->mins[1], ent->mins[2] }, save_maxs = { ent->maxs[0], ent->maxs[1], ent->maxs[2] };
@@ -1603,10 +1603,10 @@ static qboolean Thing_MiddleHeld(gentity_t* ent, vec3_t out)
 }
 
 #ifdef SP_GAME
-static void Thing_HitSound(const gentity_t* ent, thing_t* t, const float speed)
+static void Thing_HitSound(const gentity_t * ent, thing_t * t, const float speed)
 {
 #else
-static void Thing_HitSound(gentity_t* ent, thing_t* t, const float speed)
+static void Thing_HitSound(gentity_t * ent, thing_t * t, const float speed)
 {
 #endif
 	if (ent->s.eType == ET_ITEM || speed < 120.0f || t->soundTime > level.time)
@@ -1623,7 +1623,7 @@ static void Thing_HitSound(gentity_t* ent, thing_t* t, const float speed)
 
 #ifndef SP_GAME
 // a map's item that was moved goes back to its place when it has lain a while (the rule Force Push has for them)
-static void Thing_ItemHomeTimer(gentity_t* ent)
+static void Thing_ItemHomeTimer(gentity_t * ent)
 {
 	if (ent->s.eType == ET_ITEM && !(ent->flags & FL_DROPPED_ITEM) && (ent->think == ResetItem || ent->nextthink <= 0))
 	{
@@ -1635,7 +1635,7 @@ static void Thing_ItemHomeTimer(gentity_t* ent)
 #endif
 
 // Does 'holder' stand on 'ent', or on what stands on it? Nobody lifts the crate under his own feet (he would ride it up).
-static qboolean Thing_UnderFeet(const gentity_t* ent, const gentity_t* holder)
+static qboolean Thing_UnderFeet(const gentity_t * ent, const gentity_t * holder)
 {
 #ifndef SP_GAME
 	int list[32] = { 0 };
@@ -1674,13 +1674,13 @@ static qboolean Thing_UnderFeet(const gentity_t* ent, const gentity_t* holder)
 		}
 	}
 	return qfalse;
-}
+	}
 #ifndef SP_GAME
-static qboolean Thing_MayHold(const gentity_t* holder);
+static qboolean Thing_MayHold(const gentity_t * holder);
 #endif
 
 // every frame a thing is held: 'to' is where the holder wants its middle. qfalse: he cannot have it.
-qboolean G_ThingHold(gentity_t* ent, const gentity_t* holder, const vec3_t to)
+qboolean G_ThingHold(gentity_t * ent, const gentity_t * holder, const vec3_t to)
 {
 #ifdef SP_GAME
 	if (!holder || !G_ThingClaim(ent))
@@ -1727,11 +1727,11 @@ qboolean G_ThingHold(gentity_t* ent, const gentity_t* holder, const vec3_t to)
 		t->holdDist = 0.0f;
 #else
 			Thing_WakeAbove(ent, 0); // what lay on an item stays behind (a model takes along what stands on it)
-		}
+	}
 		t->holdDist = 0.0f;
 		VectorCopy(ent->r.currentOrigin, t->holdFrom);
 #endif
-	}
+}
 	Thing_Wake(ent, t);
 	t->holder = holder->s.number;
 	t->holdTime = level.time;
@@ -1749,11 +1749,11 @@ qboolean G_ThingHold(gentity_t* ent, const gentity_t* holder, const vec3_t to)
 	Thing_ItemHomeTimer(ent);
 #endif
 	return qtrue;
-}
+	}
 
 // Things are for the player's hand (and for whom he leads): a Jedi the game plays grips his enemy, and when he cannot
 // reach him he does not pick up a crate instead.
-static qboolean Thing_MayHold(const gentity_t* holder)
+static qboolean Thing_MayHold(const gentity_t * holder)
 {
 #ifdef SP_GAME
 	return holder && holder->client && (holder->s.number < MAX_CLIENTS || G_ControlledByPlayer(holder)) ? qtrue : qfalse;
@@ -1764,7 +1764,7 @@ static qboolean Thing_MayHold(const gentity_t* holder)
 }
 
 // Force Grasp / Force Grip take it (qfalse: no thing, or somebody else has it)
-qboolean G_ThingTake(gentity_t* ent, const gentity_t* holder)
+qboolean G_ThingTake(gentity_t * ent, const gentity_t * holder)
 {
 	vec3_t middle = { 0 };
 	if (!Thing_MayHold(holder) || G_ThingKind(ent) == THING_NONE)
@@ -1778,7 +1778,7 @@ qboolean G_ThingTake(gentity_t* ent, const gentity_t* holder)
 #ifdef SP_GAME
 // ... and hold it, every frame, as they hold a cut-off body part: over where it lay ('lift_to'), or - 'carry' - with
 // the view, at the distance from the hand it had when it was taken; never under the hand.
-qboolean G_ThingHoldGrip(gentity_t* ent, const gentity_t* holder, const vec3_t hand, const vec3_t dir, const vec3_t lift_to,
+qboolean G_ThingHoldGrip(gentity_t * ent, const gentity_t * holder, const vec3_t hand, const vec3_t dir, const vec3_t lift_to,
 	const qboolean carry)
 {
 	vec3_t middle = { 0 }, to = { 0 };
@@ -1795,12 +1795,12 @@ qboolean G_ThingHoldGrip(gentity_t* ent, const gentity_t* holder, const vec3_t h
 	}
 	thing_t* t = &s_things[ent->s.number];
 #else
-static qboolean Thing_Seen(const gentity_t* self, const gentity_t* ent, const vec3_t eye);
+static qboolean Thing_Seen(const gentity_t * self, const gentity_t * ent, const vec3_t eye);
 
 // ... and hold it, every frame, as they hold a cut-off body part: over where it lay, or - 'carry' - with the view, at
 // the distance from the hand it had when it was taken; never under the hand. qfalse: the hold is over (it is gone,
 // out of reach, behind a wall, somebody else's).
-qboolean G_ThingHoldGrip(gentity_t* ent, const gentity_t* holder, const vec3_t eye, const vec3_t hand, const vec3_t dir,
+qboolean G_ThingHoldGrip(gentity_t * ent, const gentity_t * holder, const vec3_t eye, const vec3_t hand, const vec3_t dir,
 	const qboolean carry)
 {
 	vec3_t middle = { 0 }, to = { 0 };
@@ -1874,9 +1874,9 @@ qboolean G_ThingHoldGrip(gentity_t* ent, const gentity_t* holder, const vec3_t e
 		t->holdTo[i] = to[i] - 0.5f * (ent->SHR_mins[i] + ent->SHR_maxs[i]);
 	}
 	return qtrue;
-}
+	}
 
-qboolean G_ThingHeldBy(const gentity_t* ent, const gentity_t* holder)
+qboolean G_ThingHeldBy(const gentity_t * ent, const gentity_t * holder)
 {
 #ifdef SP_GAME
 	const thing_t* t = Thing_Get(ent);
@@ -1888,7 +1888,7 @@ qboolean G_ThingHeldBy(const gentity_t* ent, const gentity_t* holder)
 
 #ifndef SP_GAME
 // did 'holder' take 'ent' as a thing (it may be gone since: picked up, broken)?
-qboolean G_ThingInHand(const gentity_t* holder, const gentity_t* ent)
+qboolean G_ThingInHand(const gentity_t * holder, const gentity_t * ent)
 {
 	if (!holder || !ent || holder->s.number < 0 || holder->s.number >= MAX_GENTITIES)
 	{
@@ -1899,7 +1899,7 @@ qboolean G_ThingInHand(const gentity_t* holder, const gentity_t* ent)
 #endif
 
 // let go: it flies on as it went
-void G_ThingLetGo(gentity_t* ent)
+void G_ThingLetGo(gentity_t * ent)
 {
 	thing_t* t = Thing_Get(ent);
 #ifndef SP_GAME
@@ -1936,7 +1936,7 @@ void G_ThingLetGo(gentity_t* ent)
 
 // the grip on 'ent' ends. qtrue: it is, or was, a thing - nothing else is to be done with it (it flies on by itself,
 // or it is gone: picked up, broken)
-qboolean G_ThingGripEnd(gentity_t* ent, const gentity_t* holder)
+qboolean G_ThingGripEnd(gentity_t * ent, const gentity_t * holder)
 {
 	qboolean held = qfalse;
 #ifdef SP_GAME
@@ -1972,11 +1972,11 @@ qboolean G_ThingGripEnd(gentity_t* ent, const gentity_t* holder)
 #else
 	return held;
 #endif
-}
+	}
 
 #ifndef SP_GAME
 // an item's own think goes on while it is ours: a dropped weapon's time runs out, a moved item goes back to its place
-static void Thing_ItemThink(gentity_t* ent, thing_t* t)
+static void Thing_ItemThink(gentity_t * ent, thing_t * t)
 {
 	vec3_t was = { 0 };
 	VectorCopy(ent->r.currentOrigin, was);
@@ -2005,7 +2005,7 @@ static void Thing_ItemThink(gentity_t* ent, thing_t* t)
 // to 1500 units a second (pulled, it hit the one who pulled at that speed and blew up on him). Pulled, it is no faster than
 // lets it come down and slide to a stop a step in front of him (a pick-up item: at his feet). What stands on it stays on
 // it: lifted with it, taken along by the friction only - pushed out from under it, the upper one tips off behind it.
-static void Thing_Pushed(const gentity_t* ent, thing_t* t)
+static void Thing_Pushed(const gentity_t * ent, thing_t * t)
 {
 #ifndef SP_GAME
 	float most = THING_PUSH_SPEED, speed = 0.0f;
@@ -2060,7 +2060,7 @@ static void Thing_Pushed(const gentity_t* ent, thing_t* t)
 }
 
 // a model's script goes on while it is ours (its think - the fall the map gave it - does not: that is done here)
-static void Thing_ModelScript(gentity_t* ent)
+static void Thing_ModelScript(gentity_t * ent)
 {
 	const int next = ent->nextthink;
 	ent->nextthink = 0;
@@ -2241,7 +2241,7 @@ static void Jolt_Forget(const int n)
 
 #ifndef SP_GAME
 // a thing is set down somewhere else at once, as if somebody had carried it there (the console's "missionents put")
-void G_ThingPut(gentity_t* ent, const vec3_t org)
+void G_ThingPut(gentity_t * ent, const vec3_t org)
 {
 	Jolt_Forget(ent->s.number);
 	memset(&s_things[ent->s.number], 0, sizeof s_things[ent->s.number]);
@@ -2262,12 +2262,12 @@ void G_ThingPut(gentity_t* ent, const vec3_t org)
 static int s_knockOff[MAX_GENTITIES]; // until when he is no more knocked so
 
 // one knocked down who lies (as an animation: not as a ragdoll - Jolt_Obstacle) - not one who gets up again
-static qboolean Jolt_LiesKnocked(const gentity_t* e)
+static qboolean Jolt_LiesKnocked(const gentity_t * e)
 {
 	return PM_InKnockDown(&e->client->ps) && !PM_InGetUp(&e->client->ps) ? qtrue : qfalse;
 }
 
-static qboolean Jolt_KnockAsRag(const gentity_t* e)
+static qboolean Jolt_KnockAsRag(const gentity_t * e)
 {
 #ifdef SP_GAME
 	// (one who gets up is knocked as one who stands - DH 2026-12-12: "wenn ich den NPC umstosse und er sich in der
@@ -2294,7 +2294,7 @@ static qboolean Jolt_KnockAsRag(const gentity_t* e)
 }
 
 // he becomes a ragdoll of the physics now - before the next step, which the thing that knocks him then makes with his limbs
-static qboolean Jolt_RagNow(gentity_t* other)
+static qboolean Jolt_RagNow(gentity_t * other)
 {
 #ifdef SP_GAME
 	vec3_t angles = { 0.0f, other->currentAngles[YAW], 0.0f };
@@ -2305,8 +2305,164 @@ static qboolean Jolt_RagNow(gentity_t* other)
 #endif
 }
 
+// Who stands on a thing somebody holds up (2026-12-30: "team mates who stand on a box stay on it while it is carried"). He is
+// taken along by as much as it went and put back on his feet on its top, unless he jumps or a wall is in his way.
+#define THING_RIDERS_MOST 8
+#define THING_RIDE_KEEP 300 // ms: he stood on it that short a time ago - the box sank away under him, he did not step off
+static int s_rideThing[MAX_GENTITIES]; // by client: the held thing he stood on last + 1
+static int s_rideTime[MAX_GENTITIES]; // and when
+
+static qboolean Thing_RidesHeld(const gentity_t * who)
+{
+	const int ground = who->client ? who->client->ps.groundEntityNum : ENTITYNUM_NONE;
+
+	if (who->client && ground >= 0 && ground < ENTITYNUM_WORLD)
+	{
+		const thing_t* t = Thing_Get(&g_entities[ground]);
+
+		return t && t->holder != ENTITYNUM_NONE ? qtrue : qfalse;
+	}
+	return who->client && s_rideThing[who->s.number] && level.time >= s_rideTime[who->s.number]
+		&& level.time - s_rideTime[who->s.number] < THING_RIDE_KEEP && who->client->ps.velocity[2] < 40.0f ? qtrue : qfalse;
+}
+
+static void Thing_CarryRiders(gentity_t * ent, const vec3_t before)
+{
+	gentity_t* riders[THING_RIDERS_MOST] = { NULL };
+	int contents[THING_RIDERS_MOST] = { 0 };
+	const int number = ent->s.number, own = ent->SHR_contents;
+	int count = 0;
+	vec3_t move = { 0 };
+
+	VectorSubtract(ent->SHR_currentOrigin, before, move);
+	if (VectorLengthSquared(move) > 256.0f * 256.0f)
+	{
+		return; // (put somewhere else)
+	}
+#ifdef SP_GAME
+	for (int i = 0; i < globals.num_entities && i < ENTITYNUM_WORLD && count < THING_RIDERS_MOST; i++)
+#else
+	for (int i = 0; i < level.num_entities && i < ENTITYNUM_WORLD && count < THING_RIDERS_MOST; i++)
+#endif
+	{
+		gentity_t* who = &g_entities[i];
+
+		if (!who->inuse || !who->client || who->health <= 0 || !who->SHR_linked || number == i || i == s_things[number].holder
+			|| who->client->NPC_class == CLASS_VEHICLE)
+		{
+			continue;
+		}
+#ifndef SP_GAME
+		if (who->client->sess.sessionTeam == TEAM_SPECTATOR || who->client->ps.m_iVehicleNum && who->s.number < MAX_CLIENTS)
+		{
+			continue;
+		}
+#endif
+		if (who->client->ps.groundEntityNum != number)
+		{
+			if (s_rideThing[i] != number + 1 || !Thing_RidesHeld(who) || who->client->ps.groundEntityNum != ENTITYNUM_NONE)
+			{
+				continue; // (off it)
+			}
+		}
+		else
+		{
+			s_rideThing[i] = number + 1;
+			s_rideTime[i] = level.time;
+		}
+		riders[count] = who;
+		contents[count++] = who->SHR_contents;
+	}
+	if (!count)
+	{
+		return;
+	}
+
+	// they go together with it: neither it nor one of them is in another's way
+	ent->SHR_contents = 0;
+	for (int k = 0; k < count; k++)
+	{
+		riders[k]->SHR_contents = 0;
+	}
+
+	vec3_t went[THING_RIDERS_MOST] = { { 0 } };
+
+	for (int k = 0; k < count; k++)
+	{
+		gentity_t* who = riders[k];
+		const int mask = who->clipmask ? who->clipmask : MASK_PLAYERSOLID;
+		trace_t tr;
+		vec3_t to = { 0 };
+
+		VectorAdd(who->client->ps.origin, move, to);
+		SHR_Trace(&tr, who->client->ps.origin, who->SHR_mins, who->SHR_maxs, to, who->s.number, mask);
+		if (tr.startsolid || tr.allsolid)
+		{
+			VectorCopy(who->client->ps.origin, went[k]);
+			continue;
+		}
+		VectorCopy(tr.endpos, went[k]);
+		if (tr.fraction < 1.0f)
+		{
+			// along the wall
+			vec3_t left = { 0 };
+
+			VectorSubtract(to, tr.endpos, left);
+			VectorMA(left, -1.01f * DotProduct(left, tr.plane.normal), tr.plane.normal, left);
+			VectorAdd(tr.endpos, left, to);
+			SHR_Trace(&tr, went[k], who->SHR_mins, who->SHR_maxs, to, who->s.number, mask);
+			if (!tr.startsolid && !tr.allsolid)
+			{
+				VectorCopy(tr.endpos, went[k]);
+			}
+		}
+	}
+	ent->SHR_contents = own;
+
+	// and onto its top
+	for (int k = 0; k < count; k++)
+	{
+		gentity_t* who = riders[k];
+		const int mask = who->clipmask ? who->clipmask : MASK_PLAYERSOLID;
+		trace_t tr;
+		vec3_t up = { 0 }, down = { 0 };
+
+		VectorCopy(went[k], up);
+		VectorCopy(went[k], down);
+		up[2] += STEPSIZE;
+		down[2] -= STEPSIZE + 6.0f;
+		SHR_Trace(&tr, up, who->SHR_mins, who->SHR_maxs, down, who->s.number, mask);
+		if (tr.startsolid || tr.allsolid)
+		{
+			SHR_Trace(&tr, went[k], who->SHR_mins, who->SHR_maxs, down, who->s.number, mask); // (a low ceiling)
+		}
+		if (tr.startsolid || tr.allsolid)
+		{
+			continue; // (Jolt_LiftOut)
+		}
+		if (tr.fraction < 1.0f && tr.entityNum == number)
+		{
+			VectorCopy(tr.endpos, went[k]);
+			who->client->ps.groundEntityNum = number;
+			s_rideThing[who->s.number] = number + 1;
+			s_rideTime[who->s.number] = level.time;
+			if (who->client->ps.velocity[2] < 0.0f)
+			{
+				who->client->ps.velocity[2] = 0.0f;
+			}
+		}
+		VectorCopy(went[k], who->client->ps.origin);
+		VectorCopy(went[k], who->SHR_currentOrigin);
+	}
+	for (int k = 0; k < count; k++)
+	{
+		riders[k]->SHR_contents = contents[k];
+		SHR_LinkEntity(riders[k]);
+	}
+}
+
 // is 'e' something a crate meets (and that the physics does not move)?
-static qboolean Jolt_Obstacle(const gentity_t* e)
+static qboolean Jolt_Obstacle(const gentity_t * e)
 {
 	if (!e->inuse || !e->SHR_linked || e->s.number >= ENTITYNUM_WORLD || !(e->SHR_contents & (CONTENTS_SOLID | CONTENTS_BODY | CONTENTS_PLAYERCLIP)))
 	{
@@ -2326,11 +2482,15 @@ static qboolean Jolt_Obstacle(const gentity_t* e)
 		return qfalse; // (a body on the floor: no wall. Nor one knocked down who lies as a ragdoll - what fell on him falls on.)
 		// on him falls on.)
 	}
+	if (e->client && Thing_RidesHeld(e))
+	{
+		return qfalse; // (he goes with the box he stands on: nothing its way up has to push - Thing_CarryRiders)
+	}
 	return qtrue;
-}
+	}
 
 // has it its box as the physics had it turned (s.userVec1 / 2: a loaded game's crate, before it is a body again)?
-static qboolean Jolt_HasTurnedBox(const gentity_t* e)
+static qboolean Jolt_HasTurnedBox(const gentity_t * e)
 {
 #ifndef SP_GAME
 	int i = 0;
@@ -2472,10 +2632,10 @@ static void Jolt_Obstacles(const float frame)
 			MDP_MoveTo(n, e->SHR_currentOrigin, angles, frame); // (it stopped: so does its body)
 			m->moving = qfalse;
 		}
+		}
 	}
-}
 
-qboolean G_ThingVelocity(const gentity_t* ent, vec3_t vel)
+qboolean G_ThingVelocity(const gentity_t * ent, vec3_t vel)
 {
 	const thing_t* t = ent && ent->inuse ? Thing_Get(ent) : NULL;
 	if (!t || !t->awake && t->holder == ENTITYNUM_NONE)
@@ -2499,7 +2659,7 @@ qboolean G_ThingVelocity(const gentity_t* ent, vec3_t vel)
 // ich ein model mit der box anstosse das die ragdollt. Selbst wenn sie noch lebt").
 // who did it, when a thing knocks 'other' down: who holds it, or threw or pushed it just now; else nobody - he himself, whom
 // he does not blame (NPC_Pain). (A crate the map put down has the player, 0, as its puller from the start.)
-static gentity_t* Thing_Blamed(const gentity_t* ent, const thing_t* t, gentity_t* other)
+static gentity_t* Thing_Blamed(const gentity_t * ent, const thing_t * t, gentity_t * other)
 {
 	if (t->holder != ENTITYNUM_NONE && g_entities[t->holder].inuse && g_entities[t->holder].client)
 	{
@@ -2514,10 +2674,10 @@ static gentity_t* Thing_Blamed(const gentity_t* ent, const thing_t* t, gentity_t
 }
 
 #ifdef SP_GAME
-extern qboolean G_RagFallStart(gentity_t* ent);
-extern void G_JoltRagStruck(const gentity_t* ent);
+extern qboolean G_RagFallStart(gentity_t * ent);
+extern void G_JoltRagStruck(const gentity_t * ent);
 
-static qboolean Jolt_KnockDown(const gentity_t* ent, const thing_t* t, gentity_t* other, const float speed,
+static qboolean Jolt_KnockDown(const gentity_t * ent, const thing_t * t, gentity_t * other, const float speed,
 	const vec3_t normal_to_other, const qboolean resting = qfalse)
 {
 #else
@@ -2532,7 +2692,7 @@ static qboolean Jolt_KnockDown(const gentity_t* ent, const thing_t* t, gentity_t
 // (Jolt_Loads). An NPC knocked down so falls as a ragdoll and gets up again (G_RagFallStart, g_combat.c; DH 2026-12-11:
 // "ich dachte wenn ich ein model mit der box anstosse das die ragdollt. Selbst wenn sie noch lebt"). (As single player
 // g_things.cpp.)
-static qboolean Jolt_KnockDown(const gentity_t* ent, const thing_t* t, gentity_t* other, const float speed,
+static qboolean Jolt_KnockDown(const gentity_t * ent, const thing_t * t, gentity_t * other, const float speed,
 	const vec3_t normal_to_other, const qboolean resting)
 {
 	float mass = 0.0f, into = 0.0f, given = 0.0f, strength = 0.0f;
@@ -2672,7 +2832,7 @@ static qboolean Jolt_KnockDown(const gentity_t* ent, const thing_t* t, gentity_t
 	}
 	G_RagFallStart(other);
 	return qtrue;
-}
+	}
 
 // A heavy thing that lies on one's head knocks him down too (DH 2026-12-11: a crate put down on an NPC's head - "wenn ich
 // eine Kiste auf einen NPC lege sollte dieser geragdollt werden" - lay on it and he stood on: put down gently, it came down
@@ -2755,13 +2915,13 @@ static void Jolt_Loads(void)
 				break;
 			}
 		}
+		}
 	}
-}
 
 // One knocked down by a thing gets up (G_RagFallFrame, g_main.cpp): a thing that lies where he will stand - the crate that
 // fell on him, now on the floor by him - he shoves away as he rises (pmove does not get one up into something solid: he
 // would lie under it for good). 'at': where he will stand. qtrue: no thing is in his way. Not one a hand holds.
-qboolean G_ThingsShoveFrom(const gentity_t* who, const vec3_t at, const vec3_t mins, const vec3_t maxs)
+qboolean G_ThingsShoveFrom(const gentity_t * who, const vec3_t at, const vec3_t mins, const vec3_t maxs)
 {
 #ifndef SP_GAME
 	trace_t tr;
@@ -2829,19 +2989,19 @@ qboolean G_ThingsShoveFrom(const gentity_t* who, const vec3_t at, const vec3_t m
 }
 
 #ifdef SP_GAME
-extern qboolean G_JoltRagUnder(const gentity_t* ent, const vec3_t centre, const vec3_t half, const vec3_t angles);
+extern qboolean G_JoltRagUnder(const gentity_t * ent, const vec3_t centre, const vec3_t half, const vec3_t angles);
 
 // Does a heavy thing (THING_PIN_MASS) lie on one knocked down, on his ragdoll's trunk or legs (G_RagFallFrame, g_main.cpp)?
 // He stays down till it is gone (DH 2026-12-12: "Soll ein Gegner unter einer schweren Kiste liegen bleiben, bis sie weg
 // ist?" - yes). Not one a hand holds over him.
-qboolean G_ThingsPinning(const gentity_t* who)
+qboolean G_ThingsPinning(const gentity_t * who)
 {
 #else
 // Does a heavy thing (THING_PIN_MASS) lie where one knocked down lies - in his standing box where he is (G_RagFallFrame,
 // g_combat.c)? He stays down till it is gone (DH 2026-12-12: "Soll ein Gegner unter einer schweren Kiste liegen bleiben,
 // bis sie weg ist?" - yes). Single player looks whether it lies on his ragdoll's trunk or legs; here the ragdoll is the
 // clients', the server sees only where he lies. Not one a hand holds; a lighter one he shoves off (G_ThingsShoveFrom).
-qboolean G_ThingsPinning(const gentity_t* who, const vec3_t mins, const vec3_t maxs)
+qboolean G_ThingsPinning(const gentity_t * who, const vec3_t mins, const vec3_t maxs)
 {
 	trace_t tr;
 	const gentity_t* thing = NULL;
@@ -2858,35 +3018,35 @@ qboolean G_ThingsPinning(const gentity_t* who, const vec3_t mins, const vec3_t m
 #endif
 		// his ragdoll is the server's (g_ragphys.c): on its trunk or its legs, as single player - not only on an arm, his
 		// head, a foot
-	for (int n = 0; n < SHR_num_entities && n < ENTITYNUM_WORLD; n++)
-	{
+		for (int n = 0; n < SHR_num_entities && n < ENTITYNUM_WORLD; n++)
+		{
 #ifndef SP_GAME
 			vec3_t centre = { 0 }, half = { 0 }, angles = { 0 };
 #endif
-		if (s_jolt[n].kind != JOLT_THING || n == who->s.number)
-		{
-			continue;
-		}
-		gentity_t* thing = &g_entities[n];
-		const thing_t* t = thing->inuse ? Thing_Get(thing) : NULL;
-		if (!t || t->holder != ENTITYNUM_NONE || MDP_Mass(n) < THING_PIN_MASS)
-		{
-			continue;
-		}
+			if (s_jolt[n].kind != JOLT_THING || n == who->s.number)
+			{
+				continue;
+			}
+			gentity_t* thing = &g_entities[n];
+			const thing_t* t = thing->inuse ? Thing_Get(thing) : NULL;
+			if (!t || t->holder != ENTITYNUM_NONE || MDP_Mass(n) < THING_PIN_MASS)
+			{
+				continue;
+			}
 #ifdef SP_GAME
-		vec3_t centre = {}, half = {}, angles = {};
+			vec3_t centre = {}, half = {}, angles = {};
 #endif
-		MDP_GetCentre(n, centre);
-		if (DistanceSquared(centre, who->SHR_currentOrigin) > 128.0f * 128.0f || !MDP_GetBox(n, half, angles))
-		{
-			continue;
+			MDP_GetCentre(n, centre);
+			if (DistanceSquared(centre, who->SHR_currentOrigin) > 128.0f * 128.0f || !MDP_GetBox(n, half, angles))
+			{
+				continue;
+			}
+			if (G_JoltRagUnder(who, centre, half, angles))
+			{
+				return qtrue;
+			}
 		}
-		if (G_JoltRagUnder(who, centre, half, angles))
-		{
-			return qtrue;
-		}
-	}
-	return qfalse;
+		return qfalse;
 #ifndef SP_GAME
 	}
 	memset(&tr, 0, sizeof tr);
@@ -2958,7 +3118,7 @@ static void Jolt_Hit(const int me, const int other_number, const float speed, co
 	trace_t tr = {};
 #else
 		Jolt_KnockDown(ent, t, other, speed, normal_to_other, qfalse); // (held too: put down on his head, swung into him)
-	}
+}
 	if (t->holder != ENTITYNUM_NONE)
 	{
 		return;
@@ -2998,12 +3158,12 @@ static void Jolt_Hit(const int me, const int other_number, const float speed, co
 		ent->touch(ent, other, &tr);
 #endif
 	}
-}
+	}
 
 // One getting up whom a thing knocks (Jolt_KnockAsRag) goes down again as one who stands would: his getup gives way to a
 // knockdown - G_Knockdown gives none to one in a getup (he is down already to it) - backwards hit from the front, forwards
 // from behind, as G_Knockdown's; then he falls as a ragdoll (G_RagFallStart).
-static void Jolt_BreakGetUp(gentity_t* other, const vec3_t dir)
+static void Jolt_BreakGetUp(gentity_t * other, const vec3_t dir)
 {
 #ifdef SP_GAME
 	if (!other->client || !PM_InGetUp(&other->client->ps))
@@ -3029,7 +3189,7 @@ static void Jolt_BreakGetUp(gentity_t* other, const vec3_t dir)
 // A knock the physics told (MDP_Knocks, Jolt_KnockAsRag): the thing went on into him. He falls - a ragdoll now, whose limbs
 // it meets in the next step with all its speed - and the blow hurts him as a hit of it did (Jolt_Hit). Where he stands it
 // (a Jedi's flip), it meets him as an obstacle from the next step on - a step further in him, the physics pushes them apart.
-static void Jolt_Knocked(const mdPhysKnock_t& k)
+static void Jolt_Knocked(const mdPhysKnock_t & k)
 {
 	if (k.ent <= 0 || k.ent >= ENTITYNUM_WORLD || k.by <= 0 || k.by >= ENTITYNUM_WORLD)
 	{
@@ -3042,7 +3202,7 @@ static void Jolt_Knocked(const mdPhysKnock_t& k)
 // A knock the physics told (MDP_Knocks, Jolt_KnockAsRag): the thing went on into him. He falls - a ragdoll now, whose limbs
 // it meets in the next step with all its speed - and the blow hurts him as a hit of it did (Jolt_Hit). Where he stands it
 // (a Jedi's flip), it meets him as an obstacle from the next step on. (As single player g_things.cpp.)
-static void Jolt_Knocked(const mdPhysKnock_t* k)
+static void Jolt_Knocked(const mdPhysKnock_t * k)
 {
 	gentity_t* other = NULL;
 	gentity_t* ent = NULL;
@@ -3132,7 +3292,7 @@ static void Jolt_Knocked(const mdPhysKnock_t* k)
 #else
 		s_knockOff[k->ent] = level.time + THING_KNOCK_OFF_TIME; // (he stood it)
 		return;
-	}
+}
 	Thing_HitSound(ent, t, k->speed);
 #endif
 	// They go on together - a blow that does not bounce, as a body is no wall: he takes of it what a body of a person's weight
@@ -3198,7 +3358,7 @@ static void Jolt_Knocked(const mdPhysKnock_t* k)
 			VectorCopy(kept, ent->s.pos.trDelta);
 		}
 	}
-}
+	}
 
 // Who stands on a thing presses it down with his weight, where his feet are on it: a crate stood on at its overhang tips
 // over. (His body in the physics is moved by the game, it has no weight of its own there - DH 2026-12-10: "sollten die
@@ -3477,9 +3637,9 @@ static void Jolt_Pushes(const float frame)
 			point[2] = e->SHR_currentOrigin[2] < its_low[2] + 1.0f ? its_low[2] + 1.0f
 				: e->SHR_currentOrigin[2] > its_high[2] - 1.0f ? its_high[2] - 1.0f : e->SHR_currentOrigin[2];
 			MDP_Kick(thing->s.number, kick, point);
+			}
 		}
-	}
-}
+		}
 
 #ifdef SP_GAME
 // once a game frame, before the things are run: the world goes on by one frame
@@ -3622,7 +3782,7 @@ static qboolean Thing_StaticSmall(const vec3_t lo, const vec3_t hi)
 		}
 	}
 	return qtrue;
-}
+		}
 
 #ifdef SP_GAME
 static void Thing_StaticsReset(void)
@@ -3665,10 +3825,10 @@ static qboolean Thing_StaticName(const char* model)
 		}
 	}
 	return qtrue;
-}
+		}
 
 // SP_misc_model_static: one more the map put down
-void G_ThingStaticAdd(const gentity_t* ent, const vec3_t scale, const int misc)
+void G_ThingStaticAdd(const gentity_t * ent, const vec3_t scale, const int misc)
 {
 #ifdef SP_GAME
 	Thing_Cvars();
@@ -3781,7 +3941,7 @@ static void Thing_StaticsCrates(void)
 }
 
 // may it be a thing: no side longer than twice what a thing may be (t1_sour: 64 x 64 x 128 the most of them)
-static qboolean Thing_CrateSmall(const mdCrate_t* crate)
+static qboolean Thing_CrateSmall(const mdCrate_t * crate)
 {
 #ifdef SP_GAME
 	for (int k = 0; k < 3; k++)
@@ -3799,7 +3959,7 @@ static qboolean Thing_CrateSmall(const mdCrate_t* crate)
 		}
 	}
 	return qtrue;
-}
+		}
 
 // before the physics reads the map: a point in each one's clip brush (a big crate: its brush itself)
 static void Thing_StaticsPoints(void)
@@ -3831,7 +3991,7 @@ static void Thing_StaticsPoints(void)
 #endif
 }
 
-static qboolean Thing_StaticShares(const mapStatic_t* a, const mapStatic_t* b)
+static qboolean Thing_StaticShares(const mapStatic_t * a, const mapStatic_t * b)
 {
 #ifdef SP_GAME
 	for (int i = 0; i < a->numBrushes; i++)
@@ -3852,13 +4012,13 @@ static qboolean Thing_StaticShares(const mapStatic_t* a, const mapStatic_t* b)
 		}
 	}
 	return qfalse;
-}
+		}
 
 #ifdef SP_GAME
 // out of the world: its clip brushes (the engine's collision and the physics'), its drawing by the client - once the client
 // draws 'ent', the entity it is now (hidden at once, it blinked out till the next snapshot brought that); a loaded game's
 // entity is there: at once
-static void Thing_StaticGone(const int i, const gentity_t* ent, const qboolean at_once)
+static void Thing_StaticGone(const int i, const gentity_t * ent, const qboolean at_once)
 {
 	mapStatic_t* st = &s_statics[i];
 	st->woken = qtrue;
@@ -3915,7 +4075,7 @@ void G_ThingsAfterLoad()
 #else
 // out of the world: its clip brushes (the server's collision and the physics'), and the clients are told (their collision,
 // their drawing - once they draw 'ent', the entity it is now)
-static void Thing_StaticGone(const int i, const gentity_t* ent)
+static void Thing_StaticGone(const int i, const gentity_t * ent)
 {
 	mapStatic_t* st = &s_statics[i];
 	char entry[STATIC_ENTRY_MOST];
@@ -4002,7 +4162,7 @@ static void Thing_StaticsRead(void)
 		st->apart = qtrue;
 		st->numBrushes = n;
 		memcpy(st->brushes, brushes, n * sizeof brushes[0]);
-	}
+		}
 	for (int i = 0; i < s_numStatics; i++)
 	{
 		for (int j = i + 1; j < s_numStatics; j++)
@@ -4037,12 +4197,12 @@ static void Thing_StaticsRead(void)
 	}
 #ifdef SP_GAME
 	Thing_StaticsLoaded();
-}
+	}
 #else
 }
 
 // the box of its model in the world (the server has no renderer: frame 0 of the md3 file)
-static qboolean Thing_StaticModelBox(const mapStatic_t* st, vec3_t mins, vec3_t maxs)
+static qboolean Thing_StaticModelBox(const mapStatic_t * st, vec3_t mins, vec3_t maxs)
 {
 	md3Bounds_t* known = NULL;
 	vec3_t axis[3];
@@ -4158,7 +4318,7 @@ static qboolean Thing_StaticModelBox(const mapStatic_t* st, vec3_t mins, vec3_t 
 
 // the box it takes as a thing: its brushes'; sharing them (a stack in one brush), the part of it its model fills. qfalse: it
 // cannot be one (too big; its model not known yet - the client loads them after the map)
-static qboolean Thing_StaticBox(const mapStatic_t* st, vec3_t lo, vec3_t hi)
+static qboolean Thing_StaticBox(const mapStatic_t * st, vec3_t lo, vec3_t hi)
 {
 #ifndef SP_GAME
 	vec3_t model_lo = { 0 }, model_hi = { 0 };
@@ -4192,7 +4352,7 @@ static qboolean Thing_StaticBox(const mapStatic_t* st, vec3_t lo, vec3_t hi)
 		hi[k] = cut_hi;
 	}
 	return Thing_StaticSmall(lo, hi);
-}
+	}
 
 static gentity_t* Thing_StaticWake(int i);
 
@@ -4263,7 +4423,7 @@ static int Thing_ModelsLeft(const char* name)
 
 // can the crates of its brush become things - all of them: a block that shows several is one brush (md_brushcrates.cpp),
 // which goes with the first of them? (each the client can draw so; a model more for each not named yet)
-static qboolean Thing_CrateBrushReady(const mapStatic_t* st)
+static qboolean Thing_CrateBrushReady(const mapStatic_t * st)
 {
 #ifdef SP_GAME
 	int needed = 0;
@@ -4298,7 +4458,7 @@ static qboolean Thing_CrateBrushReady(const mapStatic_t* st)
 #else
 	return (int)strlen(s_cratesString) + 24 * crates <= STATICS_CS_MOST && needed <= Thing_ModelsLeft(NULL) ? qtrue : qfalse;
 #endif
-}
+	}
 
 // a big crate of the map's brushes becomes an entity - a thing - where it stands, with the model the client made of it;
 // nullptr: it cannot (the client cannot draw it so yet - its renderer cannot hide the world's surfaces, or the map is not
@@ -4485,7 +4645,7 @@ static gentity_t* Thing_StaticWake(const int i)
 #endif
 	Thing_StaticWakeOnIt(i);
 	return ent;
-}
+	}
 
 // where a line from 'eye' along 'forward' goes into the box (units along it; -1: it does not, within 'range')
 static float Thing_BoxLineEnters(const vec3_t lo, const vec3_t hi, const vec3_t eye, const vec3_t forward, const float range)
@@ -4528,11 +4688,11 @@ static float Thing_BoxLineEnters(const vec3_t lo, const vec3_t hi, const vec3_t 
 		}
 	}
 	return enter;
-}
+	}
 
 // can 'self' see it from 'eye'? (a trace to 'point' on it: it stops at its own brush, near the point. No 'self': an
 // explosion, 'eye' is where it went off)
-static qboolean Thing_StaticSeen(const gentity_t* self, const mapStatic_t* st, const vec3_t eye, const vec3_t point)
+static qboolean Thing_StaticSeen(const gentity_t * self, const mapStatic_t * st, const vec3_t eye, const vec3_t point)
 {
 	trace_t tr;
 #ifdef SP_GAME
@@ -4560,11 +4720,11 @@ static qboolean Thing_StaticSeen(const gentity_t* self, const mapStatic_t* st, c
 		}
 	}
 	return qtrue;
-}
+	}
 
 // a grip or grasp aimed (G_ThingFindAim): the one of them it would take - as of the entities: the one the line of sight goes
 // into, the nearest; else the one nearest to it - becomes a thing first
-static void Thing_StaticsAim(const gentity_t* self, const vec3_t eye, const vec3_t forward, const float range)
+static void Thing_StaticsAim(const gentity_t * self, const vec3_t eye, const vec3_t forward, const float range)
 {
 #ifdef SP_GAME
 	int looked_at = -1, best = -1;
@@ -4668,7 +4828,7 @@ static void Thing_StaticsAim(const gentity_t* self, const vec3_t eye, const vec3
 // a Force push or pull from 'center' along 'forward' (wp_saber.cpp, before it lists what it reaches): those of them it
 // reaches become things first - in its cone ('cone' a dot product; 1 or more: only the one the line of sight goes into),
 // within 'radius', seen from his eyes
-void G_ThingStaticsCone(const gentity_t* self, const vec3_t center, const vec3_t forward, const float radius, const float cone)
+void G_ThingStaticsCone(const gentity_t * self, const vec3_t center, const vec3_t forward, const float radius, const float cone)
 {
 	Thing_Cvars();
 	if (!s_numStatics || !self || !self->client || !forward || g_thingPhysics->integer != 2)
@@ -4680,7 +4840,7 @@ void G_ThingStaticsCone(const gentity_t* self, const vec3_t center, const vec3_t
 // a Force push or pull from 'center' along 'forward' (w_force.c, before it lists what it reaches): those of them it reaches
 // become things first - in its cone ('cone' a dot product; 1 or more: only the one the line of sight goes into), within
 // 'radius', seen from his eyes ('eye')
-void G_ThingStaticsCone(const gentity_t* self, const vec3_t eye, const vec3_t center, const vec3_t forward, const float radius,
+void G_ThingStaticsCone(const gentity_t * self, const vec3_t eye, const vec3_t center, const vec3_t forward, const float radius,
 	const float cone)
 {
 	int taken = 0, i = 0, k = 0;
@@ -4732,8 +4892,8 @@ void G_ThingStaticsCone(const gentity_t* self, const vec3_t eye, const vec3_t ce
 		{
 			taken++;
 		}
+		}
 	}
-}
 
 // an explosion at 'origin' (G_RadiusDamage, before it lists what it reaches): those of them within 'radius' that it
 // sees become things first, so it can throw them (G_ThingBlast). The team 2026-12-13: "explosive knockback" for the
@@ -4790,7 +4950,7 @@ void G_ThingStaticsBlast(const vec3_t origin, const float radius)
 }
 
 // would an explosion throw it (G_ThingBlast)? - for G_RadiusDamage: a thing that takes no damage is thrown all the same
-qboolean G_ThingBlastable(const gentity_t* ent)
+qboolean G_ThingBlastable(const gentity_t * ent)
 {
 #ifdef SP_GAME
 	Thing_Cvars();
@@ -4804,7 +4964,7 @@ static void Jolt_Frame(void)
 		s_joltMapTried = qtrue;
 #else
 	return ent && ent->s.eType != ET_ITEM && g_thingPhysics.integer == 2 && G_ThingKind(ent) != THING_NONE ? qtrue : qfalse;
-}
+	}
 
 // once a server frame, before the things are run: the world goes on by one frame
 static void Jolt_Frame(void)
@@ -4913,7 +5073,7 @@ void G_ThingsPhysicsFrame()
 // middle it tips away from him, under it towards him, at its side it turns round; looked at its middle, it does not turn.
 // qfalse: no such push, one whose sender did not look at it (one of the others in the push's cone, a script's throw) or one
 // that turned it already: its speed is to be set as it is.
-static qboolean Jolt_AimedPush(const gentity_t* ent, thing_t* t)
+static qboolean Jolt_AimedPush(const gentity_t * ent, thing_t * t)
 {
 	const int n = ent->s.number;
 #ifndef SP_GAME
@@ -5012,13 +5172,13 @@ static qboolean Jolt_AimedPush(const gentity_t* ent, thing_t* t)
 	}
 	MDP_Shove(n, dv, point, THING_PUSH_TURN);
 	return qtrue;
-}
+	}
 
 // Who a body moved into - its top rising under his feet as it tips, a low one sliding in under them (his body in the physics
 // starts THING_FEET_FREE over his feet) - is put up onto it, as a lift takes who stands on it: he stood in it, could not
 // move and did not fall (DH 2026-12-11: "wenn Kiste auf Kiste steht und ich drauf stehe dann stuck ich"). Not by more than
 // a step: one it went deeper into stays as he is.
-static void Jolt_LiftOut(const gentity_t* ent)
+static void Jolt_LiftOut(const gentity_t * ent)
 {
 #ifdef SP_GAME
 	gentity_t* entity_list[32];
@@ -5077,10 +5237,10 @@ static void Jolt_LiftOut(const gentity_t* ent)
 		VectorCopy(tr.endpos, who->SHR_currentOrigin);
 		SHR_LinkEntity(who);
 	}
-}
+	}
 
 // one game frame of a thing that is a body. qtrue: done here
-static qboolean Jolt_Run(gentity_t* ent, thing_t* t)
+static qboolean Jolt_Run(gentity_t * ent, thing_t * t)
 {
 	const int n = ent->s.number;
 	joltMirror_t* m = &s_jolt[n];
@@ -5139,7 +5299,7 @@ static qboolean Jolt_Run(gentity_t* ent, thing_t* t)
 		}
 		// (one thrown - by a push just now, or in the air after a loaded game - gets its speed below, as a push: from rest,
 		// so that where its sender looked turns it by all of the push)
-	}
+		}
 
 	// set going from outside (force push / pull, an explosion's toss): out of the hand, with the speed it was given
 	if (ent->s.pos.trType == TR_GRAVITY || !VectorCompare(ent->s.pos.trDelta, t->vel))
@@ -5182,7 +5342,7 @@ static qboolean Jolt_Run(gentity_t* ent, thing_t* t)
 #else
 		ent->s.pos.trType = TR_INTERPOLATE;
 		VectorClear(ent->s.pos.trDelta);
-	}
+		}
 #endif
 	if (t->holder != ENTITYNUM_NONE)
 	{
@@ -5197,7 +5357,7 @@ static qboolean Jolt_Run(gentity_t* ent, thing_t* t)
 			G_ThingLetGo(ent); // (the grip ended without a word: he died, he left)
 			holder = NULL;
 		}
-	}
+		}
 #ifdef SP_GAME
 	// the wind (outside) takes along what flies or is held, the lighter the more. The engine gives its direction and whether
 	// it gusts (over 1000), not its speed: a wind 400, a gust 1200.
@@ -5272,16 +5432,16 @@ static qboolean Jolt_Run(gentity_t* ent, thing_t* t)
 		{
 			vec3_t had = { 0 }, change = { 0 };
 #endif
-		const float most_change = THING_HOLD_ACCEL * (level.time - level.previousTime) * 0.001f;
+			const float most_change = THING_HOLD_ACCEL * (level.time - level.previousTime) * 0.001f;
 #ifdef SP_GAME
-		const float change_length = VectorLength(change);
-		if (change_length > most_change)
-		{
-			VectorScale(change, most_change / change_length, change);
-		}
-		VectorAdd(had, change, want);
-		MDP_SetGravityFactor(n, 0.0f);
-		MDP_SetVelocity(n, want);
+			const float change_length = VectorLength(change);
+			if (change_length > most_change)
+			{
+				VectorScale(change, most_change / change_length, change);
+			}
+			VectorAdd(had, change, want);
+			MDP_SetGravityFactor(n, 0.0f);
+			MDP_SetVelocity(n, want);
 #else
 			float change_length = 0.0f;
 			MDP_Get(n, origin, NULL, had);
@@ -5321,6 +5481,8 @@ static qboolean Jolt_Run(gentity_t* ent, thing_t* t)
 	{
 		MDP_MakeDynamic(n, 0); // (out of the world: it stays where it fell to)
 	}
+	vec3_t before = { 0 };
+	VectorCopy(ent->SHR_currentOrigin, before);
 	VectorCopy(origin, ent->SHR_currentOrigin);
 	VectorCopy(angles, ent->SHR_currentAngles);
 	VectorCopy(mins, ent->SHR_mins);
@@ -5354,9 +5516,9 @@ static qboolean Jolt_Run(gentity_t* ent, thing_t* t)
 		if (ent->s.pos.trType != TR_INTERPOLATE)
 		{
 #endif
-		ent->s.pos.trType = TR_INTERPOLATE;
-		ent->s.pos.trTime = level.time;
-		ent->s.pos.trDuration = 0;
+			ent->s.pos.trType = TR_INTERPOLATE;
+			ent->s.pos.trTime = level.time;
+			ent->s.pos.trDuration = 0;
 #ifndef SP_GAME
 		}
 #endif
@@ -5376,22 +5538,26 @@ static qboolean Jolt_Run(gentity_t* ent, thing_t* t)
 	if (ent->r.linked)
 	{
 #endif
-	SHR_LinkEntity(ent);
-	if (t->awake)
-	{
-		Jolt_LiftOut(ent);
+		SHR_LinkEntity(ent);
+		if (holder)
+		{
+			Thing_CarryRiders(ent, before);
+		}
+		if (t->awake)
+		{
+			Jolt_LiftOut(ent);
 #ifndef SP_GAME
 		}
 #endif
 	}
 	Thing_ModelScript(ent);
 	return qtrue;
-}
+	}
 
 // an explosion near a thing (G_RadiusDamage, after its damage): with g_thingPhysics 2 the thing is thrown - harder the
 // nearer and the lighter, as a player's knockback - and turned, as the blast takes it at the side that faces it. (The
 // engine's knockback does not move a thing at rest; the speed it gave one in motion is this one.)
-void G_ThingBlast(gentity_t* ent, const vec3_t origin, const float points)
+void G_ThingBlast(gentity_t * ent, const vec3_t origin, const float points)
 {
 #ifndef SP_GAME
 	thing_t* t = NULL;
@@ -5483,16 +5649,16 @@ static gentity_t* Thing_StaticWakeAt(const vec3_t at, const vec3_t normal)
 		{
 			return Thing_StaticWake(i);
 		}
-	}
+		}
 	return NULL;
-}
+	}
 
 // A hit lands on a thing (g_thingPhysics 2) - the team 2026-12-13: "physics objects also lack saber interaction"; DH: the
 // blasters too. It is knocked the way the hit goes, by the hit's damage and the thing's weight as a player's knockback
 // - a part of it: a bolt nudges a crate, throwing it is the explosion's (G_ThingBlast) -, and turned as the hit takes it
 // off its middle. 'other' is what the trace met; the world: the map's own crate there becomes a thing first. 'pause':
 // no second knock within so many ms (a blade is in it for several frames of one swing). Not one held in a hand or a grip.
-static qboolean Thing_Knock(gentity_t* other, const vec3_t at, const vec3_t normal, const vec3_t dir, const float points,
+static qboolean Thing_Knock(gentity_t * other, const vec3_t at, const vec3_t normal, const vec3_t dir, const float points,
 	const int pause)
 {
 #ifndef SP_GAME
@@ -5560,7 +5726,7 @@ static qboolean Thing_Knock(gentity_t* other, const vec3_t at, const vec3_t norm
 }
 
 // a shot landed on 'other' at 'at', going 'dir', with this much damage
-void G_ThingShot(gentity_t* other, const vec3_t at, const vec3_t normal, const vec3_t dir, const float points)
+void G_ThingShot(gentity_t * other, const vec3_t at, const vec3_t normal, const vec3_t dir, const float points)
 {
 	Thing_Knock(other, at, normal, dir, points, 0);
 }
@@ -5605,13 +5771,13 @@ static float Thing_LineIntoBox(const vec3_t from, const vec3_t to, const vec3_t 
 		leave = b < leave ? b : leave;
 	}
 	return enter <= leave ? enter : -1.0f;
-}
+	}
 
 // A blade that strikes - from 'base' to 'tip', going 'swing': of the things and of the map's own crates it reaches into,
 // the one nearest its hilt is knocked the way the blade goes (a crate of the map becomes a thing first). By the blade's
 // line, not by the traces the saber's damage makes: at a crate he stands at they start in solid and say nothing of it
 // (jp_th_sp5: two blows at a crate he stood at, none felt).
-void G_ThingSaberBlade(const gentity_t* self, const vec3_t base, const vec3_t tip, const vec3_t swing)
+void G_ThingSaberBlade(const gentity_t * self, const vec3_t base, const vec3_t tip, const vec3_t swing)
 {
 #ifdef SP_GAME
 	if (g_thingPhysics->integer != 2 || !Jolt_On())
@@ -5736,14 +5902,14 @@ void G_ThingSaberBlade(const gentity_t* self, const vec3_t base, const vec3_t ti
 		way[2] = -THING_SABER_DOWN;
 	}
 	Thing_Knock(hit, at, vec3_origin, way, THING_SABER_POINTS, THING_SABER_PAUSE);
-}
+	}
 
 #ifdef SP_GAME
 // A blade that strikes met a wall of the map at 'at' (the saber's own trace; it bounces off it): if that wall is one of
 // the map's own crates, the crate is knocked away from him. (The blade's line alone does not say it: the saber's trace
 // finds the crate's edge beside the hilt and turns the blade back before its line has reached into the crate -
 // jp_th_sp11: of two blows at a crate he stood at, one was not felt.)
-void G_ThingSaberWall(const gentity_t* self, const vec3_t at)
+void G_ThingSaberWall(const gentity_t * self, const vec3_t at)
 {
 	if (g_thingPhysics->integer != 2 || !Jolt_On())
 	{
@@ -5777,7 +5943,7 @@ void G_ThingSaberWall(const gentity_t* self, const vec3_t at)
 #endif
 
 // one server frame of a thing. qtrue: it was moved here, the frame's usual run of the entity is left out
-qboolean G_ThingRun(gentity_t* ent)
+qboolean G_ThingRun(gentity_t * ent)
 {
 #ifdef SP_GAME
 	Thing_Cvars();
@@ -6013,8 +6179,8 @@ qboolean G_ThingRun(gentity_t* ent)
 	gentity_t* holder = nullptr;
 #else
 			Thing_WakeAbove(ent, 0);
-		}
 	}
+		}
 #endif
 	if (t->holder != ENTITYNUM_NONE)
 	{
@@ -6029,7 +6195,7 @@ qboolean G_ThingRun(gentity_t* ent)
 			G_ThingLetGo(ent); // (the grip ended without a word)
 			holder = NULL;
 		}
-	}
+		}
 
 	// a model takes along what stands on it
 #ifdef SP_GAME
@@ -6188,7 +6354,7 @@ qboolean G_ThingRun(gentity_t* ent)
 				t->grounded = qtrue; // (nowhere to go: it rests)
 			}
 			break;
-		}
+			}
 		VectorCopy(tr.endpos, ent->SHR_currentOrigin);
 		if (tr.fraction >= 1.0f)
 		{
@@ -6299,7 +6465,7 @@ qboolean G_ThingRun(gentity_t* ent)
 		{
 			VectorMA(t->vel, 2.0f - away, tr.plane.normal, t->vel);
 		}
-	}
+		}
 
 	// What stands on it is lifted with it, and goes down with it as long as it does not sink faster than a fall. Sideways it
 	// is not moved with it: it has its own speed, and the friction between them takes it along (above, in its own frame).
@@ -6380,13 +6546,13 @@ qboolean G_ThingRun(gentity_t* ent)
 					{
 						Thing_StackGo(stack + 1, stack_count - 1, piece);
 					}
+					}
 				}
-			}
 			else
 			{
 				Thing_StackGo(stack + 1, stack_count - 1, up);
 			}
-		}
+			}
 		else if (move[2] < 0.0f && frame > 0.0f)
 		{
 			if (SHR_CVAR(g_gravity).value <= 0.0f || was_up - move[2] / frame > 1.25f * SHR_CVAR(g_gravity).value * frame + 1.0f)
@@ -6424,8 +6590,8 @@ qboolean G_ThingRun(gentity_t* ent)
 				rt->groundEnt = ENTITYNUM_NONE;
 				rt->vel[2] = was_up; // (they went down with it till now)
 			}
+			}
 		}
-	}
 	if (frame > 0.0f)
 	{
 		vec3_t went = { 0 };
@@ -6568,7 +6734,7 @@ qboolean G_ThingRun(gentity_t* ent)
 			t->grounded = qfalse;
 			t->quiet = 0;
 		}
-	}
+		}
 	if (is_item)
 	{
 #ifdef SP_GAME
@@ -6586,10 +6752,10 @@ qboolean G_ThingRun(gentity_t* ent)
 		Thing_ModelScript(ent);
 	}
 	return qtrue;
-}
+	}
 
 // Is 'ent' in the holder's sight, from 'eye'?
-static qboolean Thing_SeenAt(const gentity_t* self, const gentity_t* ent, const vec3_t eye, const vec3_t point)
+static qboolean Thing_SeenAt(const gentity_t * self, const gentity_t * ent, const vec3_t eye, const vec3_t point)
 {
 	trace_t tr;
 #ifdef SP_GAME
@@ -6600,7 +6766,7 @@ static qboolean Thing_SeenAt(const gentity_t* self, const gentity_t* ent, const 
 	return tr.fraction >= 1.0f || tr.entityNum == ent->s.number ? qtrue : qfalse;
 }
 
-static qboolean Thing_Seen(const gentity_t* self, const gentity_t* ent, const vec3_t eye)
+static qboolean Thing_Seen(const gentity_t * self, const gentity_t * ent, const vec3_t eye)
 {
 	vec3_t middle = { 0 };
 	G_ThingMiddle(ent, middle);
@@ -6609,7 +6775,7 @@ static qboolean Thing_Seen(const gentity_t* self, const gentity_t* ent, const ve
 
 // how far along his line of sight ('eye', 'forward' of length 1) it goes into the box of 'ent', within 'range' - or -1:
 // it does not
-static float Thing_LineEnters(const gentity_t* ent, const vec3_t eye, const vec3_t forward, const float range)
+static float Thing_LineEnters(const gentity_t * ent, const vec3_t eye, const vec3_t forward, const float range)
 {
 	float enter = 0.0f, leave = range;
 #ifndef SP_GAME
@@ -6660,19 +6826,19 @@ static float Thing_LineEnters(const gentity_t* ent, const vec3_t eye, const vec3
 // Force Push and Force Pull reach what Force Grasp lifts: also a model of the map that does not fall by itself (a crate
 // that only stands there). Pushable: the force code lets it through. Pushed: from here on it is a model that falls, and
 // the force code's toss takes it as one. (Who may lift may push: the others move only what moves already.)
-qboolean G_ThingPushable(const gentity_t* ent, const gentity_t* pusher)
+qboolean G_ThingPushable(const gentity_t * ent, const gentity_t * pusher)
 {
 	return G_ThingKind(ent) == THING_PROP && Thing_MayHold(pusher) ? qtrue : qfalse;
 }
 
-qboolean G_ThingPushed(gentity_t* ent, const gentity_t* pusher)
+qboolean G_ThingPushed(gentity_t * ent, const gentity_t * pusher)
 {
 	return G_ThingPushable(ent, pusher) && G_ThingClaim(ent) ? qtrue : qfalse;
 }
 
 // the thing where 'self' looks (within 'range' of his eyes, in his sight): the first his line of sight goes into, else the
 // one nearest to it within about 12 degrees
-gentity_t* G_ThingFindAim(const gentity_t* self, const vec3_t eye, const vec3_t forward, const float range)
+gentity_t* G_ThingFindAim(const gentity_t * self, const vec3_t eye, const vec3_t forward, const float range)
 {
 #ifdef SP_GAME
 	Thing_Cvars();
@@ -6804,7 +6970,7 @@ gentity_t* G_ThingFindAim(const gentity_t* self, const vec3_t eye, const vec3_t 
 			{
 				continue;
 			}
-		}
+			}
 		if (G_ThingKind(ent) == THING_NONE)
 		{
 			continue;
@@ -6840,6 +7006,6 @@ gentity_t* G_ThingFindAim(const gentity_t* self, const vec3_t eye, const vec3_t 
 			best = ent;
 			best_dot = dot;
 		}
-	}
+		}
 	return looked_at ? looked_at : best;
-}
+	}

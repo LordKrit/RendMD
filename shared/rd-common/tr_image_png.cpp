@@ -60,7 +60,7 @@ static void user_flush_data(png_structp png_ptr)
 	//TODO: ri.FS_Flush?
 }
 
-int RE_SavePNG(const char* filename, const byte* buf, const size_t width, const size_t height, const int byte_depth) {
+int RE_SavePNG(const char* filename, const byte* buf, const size_t width, const size_t height, const int byte_depth, const size_t stride) {
 	fileHandle_t fp = 0;
 	png_structp png_ptr = nullptr;
 	png_infop info_ptr = nullptr;
@@ -116,7 +116,7 @@ int RE_SavePNG(const char* filename, const byte* buf, const size_t width, const 
 		auto row = static_cast<png_byte*>(png_malloc(png_ptr, sizeof(uint8_t) * width * byte_depth));
 		row_pointers[height - y - 1] = row;
 		for (unsigned int x = 0; x < width; ++x) {
-			const byte* px = buf + (width * y + x) * 3;
+			const byte* px = buf + stride * y + x * 3;	// stride: rows can end with padding (odd widths)
 			*row++ = px[0];
 			*row++ = px[1];
 			*row++ = px[2];

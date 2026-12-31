@@ -83,6 +83,9 @@ XCVAR_DEF(cg_clothFans, "2", CG_ClothWindZones, CVAR_ARCHIVE)	// the map's pushe
 XCVAR_DEF(cg_traceCull, "1", NULL, CVAR_ARCHIVE)
 XCVAR_DEF(cg_weather, "1", CG_WeatherCvarChanged, CVAR_ARCHIVE) // 0: show no weather at all (r_weather picks which)
 XCVAR_DEF(r_weather, "0", CG_WeatherCvarChanged, CVAR_ARCHIVE) // menu weather selector: 0 the map's / server's, 1-9 own preset
+XCVAR_DEF(cg_weatherSounds, "1", NULL, CVAR_ARCHIVE) // the weather's sounds: volume, 0 = off (cg_weathersound.c)
+XCVAR_DEF(cg_saberContactSound, "1", NULL, CVAR_ARCHIVE) // the hiss of blades that touch: volume, 0 = off (cg_sabercontact.c)
+XCVAR_DEF(cg_immersiveForce, "0", NULL, CVAR_ARCHIVE) // 1: Force powers show no effects, but lightning, drain, destruction, blast, projection and judgement (cg_effects.c)
 XCVAR_DEF(cg_drawFriend, "1", NULL, CVAR_ARCHIVE)
 XCVAR_DEF(cg_drawGun, "1", NULL, CVAR_ARCHIVE)
 XCVAR_DEF(cg_drawIcons, "1", NULL, CVAR_ARCHIVE)

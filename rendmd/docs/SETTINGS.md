@@ -1,6 +1,6 @@
 # Settings
 
-In the game: Setup > RendMD Settings, and behind it the page "RendMD +" (made by `tools/menu.py`). Looks in the console: `exec rmd_fast` (default), `exec rmd_high`.
+In the game: Settings > Graphics, with RendMD as the renderer. The rows under "RendMD: more settings" at the end of the list come from `tools/menu.py`, the others are the game's own. Looks in the console: `exec rmd_fast` (default), `exec rmd_high`.
 
 Both looks leave solid 3D blades and saber shadows off, because those cost the most. The rest of the table shows what a new player starts with. When the looks get a new version (`rmd_looks` in their files), the next start sets the look's values over saved ones once.
 
@@ -36,11 +36,12 @@ Both looks leave solid 3D blades and saber shadows off, because those cost the m
 | `rmd_materials` | 1 | map. Material pictures |
 | `rmd_msaa` | 0 | map. MSAA as well as rmd_taa |
 | `rmd_allMaps` | 1 | map. Maps without own data too |
-| `rmd_3dSabers` | 1 | solid blades, 0 = the game's pictures. Was off in the first RendMD9; goes on once by itself with old settings |
+| `rmd_3dSabers` | 0 | solid blades, 0 = the game's pictures |
 | `rmd_saberStyle` | 0 | 0 follows the saber menu, 1-9 the films, 10 BetterSabers, 11 Clone Wars, 12 Shadow Lord, 13 Clone Wars rough, 14 Rebels |
 | `rmd_saberWidth` | 1 |  |
 | `rmd_saberGlow` | 1 |  |
-| `rmd_saberBlur` | 1 | blur along the swing, the length of the trail. Only solid blades have it |
+| `rmd_saberBlur` | 1 | blur along the swing. Only solid blades have it |
+| `rmd_saberTrail` | 1 | the streak of light a swing leaves behind a solid blade, 0-2 |
 | `rmd_saberStroke` | 0 | 0 the blade blurs like film (Clone Wars and Shadow Lord blades have Zinney's strokes), 1 Zinney's Clone Wars stroke behind every blade, 2 his Shadow Lord stroke |
 | `rmd_saberReach` | 260 | how far a blade lights the room |
 | `rmd_saberShadows` | 0 | blades with real shadows, 0-4 |

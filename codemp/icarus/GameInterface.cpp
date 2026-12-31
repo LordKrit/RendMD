@@ -253,7 +253,6 @@ bool ICARUS_ValidEnt(const sharedEntity_t* ent)
 	{
 		if VALIDSTRING(ent->behaviorSet[i])
 		{
-
 			//ent->script_targetname = ent->targetname;
 			//rww - You CANNOT do things like this now. We're switching memory around to be able to read this memory from vm land,
 			//and while this allows us to read it on our "fake" entity here, we can't modify pointers like this. We can however do

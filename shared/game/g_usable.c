@@ -32,10 +32,10 @@ void func_wait_return_solid(gentity_t* self)
 {
 #else
 #include "game/g_things.h"
-extern void func_usable_use(gentity_t* self, const gentity_t* other, gentity_t* activator);
-extern void InitMover(gentity_t* ent);
+extern void func_usable_use(gentity_t * self, const gentity_t * other, gentity_t * activator);
+extern void InitMover(gentity_t * ent);
 
-static void func_wait_return_solid(gentity_t* self)
+static void func_wait_return_solid(gentity_t * self)
 {
 #endif
 	//once a frame, see if it's clear.
@@ -86,7 +86,7 @@ static void func_wait_return_solid(gentity_t* self)
 	}
 }
 
-void func_usable_think(gentity_t* self)
+void func_usable_think(gentity_t * self)
 {
 	if (self->spawnflags & 8)
 	{
@@ -115,7 +115,7 @@ qboolean G_EntIsRemovableUsable(const int entNum)
 	return qfalse;
 }
 
-void func_usable_use(gentity_t* self, const gentity_t* other, gentity_t* activator)
+void func_usable_use(gentity_t * self, const gentity_t * other, gentity_t * activator)
 {
 #ifdef SP_GAME
 	//Toggle on and off
@@ -153,7 +153,7 @@ void func_usable_use(gentity_t* self, const gentity_t* other, gentity_t* activat
 		{
 			G_UseTargets(self, activator);
 		}
-	}
+		}
 	else if (self->spawnflags & 8)
 	{
 		//ALWAYS_ON
@@ -209,9 +209,9 @@ void func_usable_use(gentity_t* self, const gentity_t* other, gentity_t* activat
 		self->e_ThinkFunc = thinkF_NULL;
 		self->nextthink = -1;
 	}
-}
+	}
 
-void func_usable_pain(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, const vec3_t point, int damage,
+void func_usable_pain(gentity_t * self, gentity_t * inflictor, gentity_t * attacker, const vec3_t point, int damage,
 	int mod, int hit_loc)
 {
 	if (self->paintarget)
@@ -231,10 +231,10 @@ void func_usable_die(SHR_DIE_PARAMS)
 #else
 		self->think = 0;
 		self->nextthink = -1;
-	}
+}
 }
 
-void func_usable_pain(gentity_t* self, gentity_t* attacker, int damage)
+void func_usable_pain(gentity_t * self, gentity_t * attacker, int damage)
 {
 	if (self->paintarget && self->paintarget[0])
 	{
@@ -280,7 +280,7 @@ A bmodel that just sits there, doing nothing.  Can be used for conditional walls
 "forcevisible" - When you turn on force sight (any level), you can see these draw through the entire level...
 */
 
-void SP_func_usable(gentity_t* self)
+void SP_func_usable(gentity_t * self)
 {
 	SHR_SetBrushModel(self, self->model);
 	InitMover(self);

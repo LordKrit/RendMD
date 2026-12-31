@@ -101,7 +101,7 @@ static void CG_ResetEntity(centity_t* cent)
 #endif
 		CG_ResetPlayerEntity(cent);
 	}
-}
+	}
 
 /*
 ===============
@@ -110,7 +110,7 @@ CG_TransitionEntity
 cent->nextState is moved to cent->currentState and events are fired
 ===============
 */
-static void CG_TransitionEntity(centity_t* cent)
+static void CG_TransitionEntity(centity_t * cent)
 {
 #ifdef SP_GAME
 	if (cent->nextState)
@@ -155,7 +155,7 @@ CG_TransitionSnapshot instead.
 FIXME: Also called by map_restart?
 ==================
 */
-extern void CG_SetCEntityAnimSets(centity_t* cent); // cg_players.c
+extern void CG_SetCEntityAnimSets(centity_t * cent); // cg_players.c
 #endif
 
 /*
@@ -167,7 +167,7 @@ on tourney restarts.  All other times will use
 CG_TransitionSnapshot instead.
 ==================
 */
-static void CG_SetInitialSnapshot(snapshot_t* snap)
+static void CG_SetInitialSnapshot(snapshot_t * snap)
 {
 	cg.snap = snap;
 
@@ -327,13 +327,13 @@ static void CG_TransitionSnapshot(void)
 	{
 #endif
 		centity_t* cent = &cg_entities[cg.snap->entities[i].number];
-			CG_TransitionEntity(cent);
+		CG_TransitionEntity(cent);
 #ifdef SP_GAME
-		}
+	}
 #else
 		cent->snapShotTime = cg.snap->serverTime;
 #endif
-	}
+		}
 
 	// nextSnap is consumed
 	cg.nextSnap = NULL;
@@ -367,8 +367,8 @@ static void CG_TransitionSnapshot(void)
 			CG_TransitionPlayerState(ps, ops);
 #endif
 		}
+		}
 	}
-}
 
 #ifdef SP_GAME
 /*
@@ -379,7 +379,7 @@ Determine if the entity can be interpolated between the states
 present in cg.snap and cg,nextSnap
 ===============
 */
-static void CG_SetEntityNextState(centity_t* cent, const entityState_t* state)
+static void CG_SetEntityNextState(centity_t * cent, const entityState_t * state)
 {
 	cent->nextState = state;
 
@@ -417,7 +417,7 @@ CG_SetNextSnap
 A new snapshot has just been read in from the client system.
 ===================
 */
-static void CG_SetNextSnap(snapshot_t* snap)
+static void CG_SetNextSnap(snapshot_t * snap)
 {
 	cg.nextSnap = snap;
 
@@ -478,7 +478,6 @@ static void CG_SetNextSnap(snapshot_t* snap)
 	// sort out solid entities
 	CG_BuildSolidList();
 #endif
-
 }
 
 /*
@@ -573,7 +572,7 @@ static snapshot_t* CG_ReadNextSnapshot(void)
 
 	// nothing left to read
 	return NULL;
-}
+	}
 
 #ifdef SP_GAME
 /*
@@ -659,10 +658,10 @@ void CG_ProcessSnapshots(void)
 #else
 			Com_Printf(S_COLOR_RED "CG_ProcessSnapshots: n < cg.latestSnapshotNum — ignoring invalid snapshot.\n");
 			return;
-		}
+	}
 
 		cg.latestSnapshotNum = latestNum;
-	}
+}
 
 	/*
 	 * If we have yet to receive a snapshot, keep trying to read one.
@@ -798,7 +797,7 @@ void CG_ProcessSnapshots(void)
 			Com_Printf("CG_ProcessSnapshots ERROR: CG_TransitionSnapshot produced NULL cg.snap\n");
 			return;
 		}
-	}
+		}
 
 	// ------------------------------------------------------------------
 	// Time correction: ensure cg.time is within valid bounds
@@ -858,4 +857,4 @@ void CG_ProcessSnapshots(void)
 		cg.nextSnap = NULL;
 #endif
 	}
-}
+	}

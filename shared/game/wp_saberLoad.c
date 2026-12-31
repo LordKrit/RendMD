@@ -68,7 +68,7 @@ stringID_table_t SaberTable[] =
 #include "ui/ui_local.h"
 #endif
 #include <stdlib.h>
-qboolean BG_SaberIsCrossguard(const saberInfo_t* saber);
+qboolean BG_SaberIsCrossguard(const saberInfo_t * saber);
 
 extern stringID_table_t animTable[MAX_ANIMATIONS + 1];
 
@@ -512,7 +512,7 @@ stringID_table_t HolsterTable[] =
 	{ "", -1 }
 };
 #else
-	{ "", -1 }
+{ "", -1 }
 };
 #endif
 
@@ -776,7 +776,7 @@ saber_styles_t TranslateSaberStyle(const char* name)
 }
 
 #ifdef SP_GAME
-void WP_SaberFreeStrings(saberInfo_t& saber)
+void WP_SaberFreeStrings(saberInfo_t & saber)
 {
 	if (saber.name && gi.bIsFromZone(saber.name, TAG_G_ALLOC))
 	{
@@ -1541,7 +1541,7 @@ void WP_SaberSetDefaults(saberInfo_t* saber, const qboolean set_colors = qtrue)
 	saber->soundLoop = G_SoundIndex("sound/weapons/saber/saberhum3.wav");
 	saber->soundOff = G_SoundIndex("sound/weapons/saber/enemy_saber_off.wav");
 #else
-static void wp_saber_set_defaults(saberInfo_t* saber)
+static void wp_saber_set_defaults(saberInfo_t * saber)
 {
 	//Set defaults so that, if it fails, there's at least something there
 	for (int i = 0; i < MAX_BLADES; i++)
@@ -3880,11 +3880,11 @@ static void Saber_ParseHolsterPlace(saberInfo_t* saber, const char** p)
 		saber->holsterPlace = holsterType;
 #endif
 	}
-}
+	}
 
 #ifdef SP_GAME
 // Custom glow & blade
-static void Saber_ParseGlowShader(saberInfo_t* saber, const char** p)
+static void Saber_ParseGlowShader(saberInfo_t * saber, const char** p)
 {
 	const char* value = nullptr;
 	if (COM_ParseString(p, &value))
@@ -3893,7 +3893,7 @@ static void Saber_ParseGlowShader(saberInfo_t* saber, const char** p)
 	//NOTE: registers this on cgame side where it registers all client assets
 }
 
-static void Saber_ParseBladeShader(saberInfo_t* saber, const char** p)
+static void Saber_ParseBladeShader(saberInfo_t * saber, const char** p)
 {
 	const char* value = nullptr;
 	if (COM_ParseString(p, &value))
@@ -3902,7 +3902,7 @@ static void Saber_ParseBladeShader(saberInfo_t* saber, const char** p)
 	//NOTE: registers this on cgame side where it registers all client assets
 }
 
-static void Saber_ParseSaberDLightColor(saberInfo_t* saber, const char** p)
+static void Saber_ParseSaberDLightColor(saberInfo_t * saber, const char** p)
 {
 	vec3_t rgbValue{};
 	float f = 0.0f;
@@ -4012,7 +4012,7 @@ static int KeywordHash_Key(const char* keyword)
 	return hash;
 }
 
-static void KeywordHash_Add(keywordHash_t* table[], keywordHash_t* key)
+static void KeywordHash_Add(keywordHash_t * table[], keywordHash_t * key)
 {
 	const int hash = KeywordHash_Key(key->keyword);
 
@@ -4020,7 +4020,7 @@ static void KeywordHash_Add(keywordHash_t* table[], keywordHash_t* key)
 	table[hash] = key;
 }
 
-static keywordHash_t* KeywordHash_Find(keywordHash_t* table[], const char* keyword)
+static keywordHash_t* KeywordHash_Find(keywordHash_t * table[], const char* keyword)
 {
 	const int hash = KeywordHash_Key(keyword);
 
@@ -4236,7 +4236,7 @@ static void WP_SaberSetupKeywordHash(void)
 }
 
 #ifdef SP_GAME
-qboolean WP_SaberParseParms(const char* SaberName, saberInfo_t* saber, const qboolean setColors)
+qboolean WP_SaberParseParms(const char* SaberName, saberInfo_t * saber, const qboolean setColors)
 {
 	const char* token = nullptr;
 	const char* p = nullptr;
@@ -4246,7 +4246,7 @@ qboolean WP_SaberParseParms(const char* SaberName, saberInfo_t* saber, const qbo
 		forced_rgb_colour = qfalse;
 	}
 #else
-qboolean WP_SaberParseParms(const char* saber_name, saberInfo_t* saber)
+qboolean WP_SaberParseParms(const char* saber_name, saberInfo_t * saber)
 {
 	const char* token = NULL, * p = NULL;
 	char SaberName[SABER_NAME_LENGTH] = { 0 };
@@ -4328,7 +4328,7 @@ qboolean WP_SaberParseParms(const char* saber_name, saberInfo_t* saber)
 		return qfalse;
 #else
 		SkipBracedSection(&p, 0);
-	}
+}
 
 	// even the default saber isn't found?
 	if (!p)
@@ -4402,7 +4402,7 @@ qboolean WP_SaberParseParms(const char* saber_name, saberInfo_t* saber)
 // its Deactivate() and SetLength() only reached blade 0: the second blade of a staff stayed "on". A single saber
 // never shows that, but the on / off flags are kept per blade number while the saber is replaced, and the next
 // staff came up with its second blade lit and its first one dark, until the saber was put away and drawn again.
-static void WP_SaberAllBladesOff(saberInfo_t* saber)
+static void WP_SaberAllBladesOff(saberInfo_t * saber)
 {
 	for (auto& blade : saber->blade)
 	{
@@ -4411,7 +4411,7 @@ static void WP_SaberAllBladesOff(saberInfo_t* saber)
 	}
 }
 
-void WP_RemoveSaber(gentity_t* ent, const int saberNum)
+void WP_RemoveSaber(gentity_t * ent, const int saberNum)
 {
 	if (!ent || !ent->client)
 	{
@@ -4449,7 +4449,7 @@ void WP_RemoveSaber(gentity_t* ent, const int saberNum)
 	}
 }
 
-void WP_RemoveSecondSaber(gentity_t* ent, const int saberNum)
+void WP_RemoveSecondSaber(gentity_t * ent, const int saberNum)
 {
 	if (!ent || !ent->client)
 	{
@@ -4487,28 +4487,60 @@ void WP_RemoveSecondSaber(gentity_t* ent, const int saberNum)
 	}
 }
 
-void WP_SetSaber(gentity_t* ent, const int saberNum, const char* saber_name)
+void WP_SetSaber(gentity_t * ent, const int saberNum, const char* saber_name)
 {
 	if (!ent || !ent->client)
 	{
 #else
 #ifdef _CGAME
-		}
+	}
 #else
-		}
+}
 #endif
 
 		Com_Printf("WARNING: unknown keyword '%s' while parsing saber '%s'\n", token, SaberName);
 		SkipRestOfLine(&p);
-	}
+}
 
 	//FIXME: precache the saberModel(s)?
 
 	return qtrue;
 }
 
+// where a saber stands in the text of all .sab files. The menus ask for the same one many times in every frame
+static struct
+{
+	char		name[MAX_QPATH];
+	const char*	p;			// behind its name
+} saberPlaces[8];
+static int nextSaberPlace;
+
+static const char* SaberPlace(const char* saber_name)
+{
+	int i;
+	for (i = 0; i < 8; i++)
+	{
+		if (saberPlaces[i].p && !Q_stricmp(saberPlaces[i].name, saber_name))
+		{
+			return saberPlaces[i].p;
+		}
+	}
+	return NULL;
+}
+
+static void SetSaberPlace(const char* saber_name, const char* p)
+{
+	if (strlen(saber_name) < sizeof saberPlaces[0].name)
+	{
+		Q_strncpyz(saberPlaces[nextSaberPlace].name, saber_name, sizeof saberPlaces[0].name);
+		saberPlaces[nextSaberPlace].p = p;
+		nextSaberPlace = (nextSaberPlace + 1) & 7;
+	}
+}
+
 qboolean WP_SaberParseParm(const char* saber_name, const char* parmname, char* saberData)
 {
+	const char* known;
 	const char* token = NULL;
 	const char* value = NULL;
 	const char* p = NULL;
@@ -4519,11 +4551,12 @@ qboolean WP_SaberParseParm(const char* saber_name, const char* parmname, char* s
 	}
 
 	//try to parse it out
-	p = saberParms;
+	known = SaberPlace(saber_name);
+	p = known ? known : saberParms;
 	COM_BeginParseSession("saberinfo");
 
 	// look for the right saber
-	while (p)
+	while (p && !known)
 	{
 		token = COM_ParseExt(&p, qtrue);
 		if (token[0] == 0)
@@ -4533,6 +4566,7 @@ qboolean WP_SaberParseParm(const char* saber_name, const char* parmname, char* s
 
 		if (!Q_stricmp(token, saber_name))
 		{
+			SetSaberPlace(saber_name, p);
 			break;
 		}
 
@@ -4805,7 +4839,7 @@ void WP_SaberLoadParms(void)
 			WP_RemoveSaber(ent, saberNum);
 		}
 		return;
-	}
+}
 
 	if (entNum < MAX_CLIENTS &&
 		WP_SaberNotForPlayerInMP(saber_name))
@@ -4948,6 +4982,7 @@ void WP_SaberLoadParms(void)
 {
 #endif
 	int totallen = 0;
+	memset(saberPlaces, 0, sizeof saberPlaces);
 	saberParms[0] = 0;
 
 	//now load in the extra .sab extensions
@@ -5085,7 +5120,7 @@ easier on myself. SI indicates it was under saberinfo,
 and BLADE indicates it was under bladeinfo.
 */
 
-void BG_SI_Deactivate(saberInfo_t* saber)
+void BG_SI_Deactivate(saberInfo_t * saber)
 {
 	for (int i = 0; i < saber->numBlades; i++)
 	{
@@ -5093,7 +5128,7 @@ void BG_SI_Deactivate(saberInfo_t* saber)
 	}
 }
 
-void BG_SI_SetLength(saberInfo_t* saber, const float length)
+void BG_SI_SetLength(saberInfo_t * saber, const float length)
 {
 	for (int i = 0; i < saber->numBlades; i++)
 	{
@@ -5102,7 +5137,7 @@ void BG_SI_SetLength(saberInfo_t* saber, const float length)
 }
 
 //not in sp, added it for my own convenience
-void BG_SI_SetDesiredLength(saberInfo_t* saber, const float len, const int bladeNum)
+void BG_SI_SetDesiredLength(saberInfo_t * saber, const float len, const int bladeNum)
 {
 	int startBlade = 0, maxBlades = saber->numBlades;
 
@@ -5122,7 +5157,7 @@ void BG_SI_SetDesiredLength(saberInfo_t* saber, const float len, const int blade
 // General Grievous (2026-12-26, g_grievous.c), his two sabers: with four arms out each has a second blade, the one of the
 // hilt in the rear hand of its side - the same blade as its first one, off at first - and can't be thrown; with two it
 // has one, as soon as the second one is in (at once: now). Two arms and a hilt that has more blades itself: one of them.
-void BG_FourArmSabers(saberInfo_t* sabers, const qboolean four, const qboolean now)
+void BG_FourArmSabers(saberInfo_t * sabers, const qboolean four, const qboolean now)
 {
 	for (int s = 0; s < 2; s++)
 	{

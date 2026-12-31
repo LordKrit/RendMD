@@ -150,7 +150,7 @@ qboolean WP_LobFire(const gentity_t* self,
 	constexpr int   max_hits = 7;
 	constexpr int   time_step = 500; // ms per trajectory slice
 #else
-qboolean WP_LobFire(const gentity_t* self, vec3_t start, vec3_t target, vec3_t mins, vec3_t maxs, const int clipmask,
+qboolean WP_LobFire(const gentity_t * self, vec3_t start, vec3_t target, vec3_t mins, vec3_t maxs, const int clipmask,
 	vec3_t velocity, const qboolean trace_path, const int ignore_ent_num, const int enemy_num,
 	float min_speed, float max_speed, float ideal_speed, const qboolean must_hit)
 	//---------------------------------------------------------
@@ -264,24 +264,24 @@ qboolean WP_LobFire(const gentity_t* self, vec3_t start, vec3_t target, vec3_t m
 			qboolean blocked = qfalse;
 #endif
 
-		VectorCopy(start, tr.trBase);
-		VectorCopy(shot_vel, tr.trDelta);
-		tr.trType = TR_GRAVITY;
-		tr.trTime = level.time;
+			VectorCopy(start, tr.trBase);
+			VectorCopy(shot_vel, tr.trDelta);
+			tr.trType = TR_GRAVITY;
+			tr.trTime = level.time;
 
 #ifdef SP_GAME
-		VectorCopy(start, last_pos);
+			VectorCopy(start, last_pos);
 
-		// Convert travel time to milliseconds.
-		const float travel_ms = travel_time * 1000.0f;
+			// Convert travel time to milliseconds.
+			const float travel_ms = travel_time * 1000.0f;
 
-		for (int elapsed = time_step; elapsed < floor(travel_ms) + time_step; elapsed += time_step)
-		{
-			vec3_t test_pos = {};
-
-			if (static_cast<float>(elapsed) > travel_ms)
+			for (int elapsed = time_step; elapsed < floor(travel_ms) + time_step; elapsed += time_step)
 			{
-				elapsed = static_cast<int>(floor(travel_ms));
+				vec3_t test_pos = {};
+
+				if (static_cast<float>(elapsed) > travel_ms)
+				{
+					elapsed = static_cast<int>(floor(travel_ms));
 #else
 			travel_time *= 1000.0f;
 			VectorCopy(start, last_pos);
@@ -295,83 +295,83 @@ qboolean WP_LobFire(const gentity_t* self, vec3_t start, vec3_t target, vec3_t m
 					//cap it
 					elapsed = floor(travel_time);
 #endif
-			}
+				}
 
-			EvaluateTrajectory(&tr, level.time + elapsed, test_pos);
+				EvaluateTrajectory(&tr, level.time + elapsed, test_pos);
 
-			SHR_Trace(&trace,
-				last_pos,
-				mins,
-				maxs,
-				test_pos,
-				ignore_ent_num,
-				clipmask);
+				SHR_Trace(&trace,
+					last_pos,
+					mins,
+					maxs,
+					test_pos,
+					ignore_ent_num,
+					clipmask);
 
-			// Solid collision.
-			if (trace.allsolid || trace.startsolid)
-			{
-				blocked = qtrue;
-				break;
-			}
-
-			// Hit something.
-			if (trace.fraction < 1.0f)
-			{
-				// Perfect hit: enemy.
-				if (trace.entityNum == enemy_num)
+				// Solid collision.
+				if (trace.allsolid || trace.startsolid)
 				{
-						//hit the enemy, that's perfect!
+					blocked = qtrue;
 					break;
 				}
 
-#ifdef SP_GAME
-				// Close enough to target.
-				if (trace.plane.normal[2] > 0.7f &&
-					DistanceSquared(trace.endpos, target) < 4096.0f)
+				// Hit something.
+				if (trace.fraction < 1.0f)
 				{
+					// Perfect hit: enemy.
+					if (trace.entityNum == enemy_num)
+					{
+						//hit the enemy, that's perfect!
+						break;
+					}
+
+#ifdef SP_GAME
+					// Close enough to target.
+					if (trace.plane.normal[2] > 0.7f &&
+						DistanceSquared(trace.endpos, target) < 4096.0f)
+					{
 #else
 					if (trace.plane.normal[2] > 0.7 && DistanceSquared(trace.endpos, target) < 4096)
 						//hit within 64 of desired location, should be okay
 					{
 #endif
 						//close enough!
-					break;
-				}
+						break;
+					}
 
-				// Track best impact distance for fallback.
-				const float impact_dist = DistanceSquared(trace.endpos, target);
-				if (impact_dist < best_impact_dist)
-				{
-					best_impact_dist = impact_dist;
-					VectorCopy(shot_vel, fail_case);
-				}
+					// Track best impact distance for fallback.
+					const float impact_dist = DistanceSquared(trace.endpos, target);
+					if (impact_dist < best_impact_dist)
+					{
+						best_impact_dist = impact_dist;
+						VectorCopy(shot_vel, fail_case);
+					}
 #ifndef SP_GAME
 					blocked = qtrue;
 #endif
 
-				// If we hit a breakable enemy entity, store as fallback.
-				if (trace.entityNum < ENTITYNUM_WORLD)
-				{
-						//hit an ent
-					const gentity_t* traceEnt = &g_entities[trace.entityNum];
-					if (traceEnt != NULL &&
-						traceEnt->takedamage &&
-						!OnSameTeam(self, traceEnt))
+					// If we hit a breakable enemy entity, store as fallback.
+					if (trace.entityNum < ENTITYNUM_WORLD)
 					{
+						//hit an ent
+						const gentity_t* traceEnt = &g_entities[trace.entityNum];
+						if (traceEnt != NULL &&
+							traceEnt->takedamage &&
+							!OnSameTeam(self, traceEnt))
+						{
 							//hit something breakable, so that's okay
 							//we haven't found a clear shot yet so use this as the failcase
-						VectorCopy(shot_vel, fail_case);
+							VectorCopy(shot_vel, fail_case);
+						}
 					}
-				}
 
 #ifdef SP_GAME
-				blocked = qtrue;
-				break;
-			}
+					blocked = qtrue;
+					break;
+					}
 
-			// Reached end of arc.
-			if (elapsed == static_cast<int>(floor(travel_ms)))
-			{
+				// Reached end of arc.
+				if (elapsed == static_cast<int>(floor(travel_ms)))
+				{
 #else
 					break;
 				}
@@ -379,26 +379,26 @@ qboolean WP_LobFire(const gentity_t* self, vec3_t start, vec3_t target, vec3_t m
 				{
 #endif
 					//reached end, all clear
-				break;
-			}
+					break;
+				}
 
-			// Continue tracing.
-			VectorCopy(test_pos, last_pos);
-		}
+				// Continue tracing.
+				VectorCopy(test_pos, last_pos);
+				}
 
-		// -----------------------------------------------------------------
-		// ADJUST SPEED IF BLOCKED
-		// -----------------------------------------------------------------
-		if (blocked == qtrue)
-		{
+			// -----------------------------------------------------------------
+			// ADJUST SPEED IF BLOCKED
+			// -----------------------------------------------------------------
+			if (blocked == qtrue)
+			{
 				//hit something, adjust speed (which will change arc)
-			hit_count++;
+				hit_count++;
 				shot_speed = ideal_speed + (hit_count - skip_num) * speed_inc; //from min to max (skipping ideal)
 
-			if (hit_count >= skip_num)
-			{
+				if (hit_count >= skip_num)
+				{
 					//skip ideal since that was the first value we tested
-				shot_speed += speed_inc; // Skip ideal speed.
+					shot_speed += speed_inc; // Skip ideal speed.
 #ifndef SP_GAME
 				}
 			}
@@ -408,13 +408,13 @@ qboolean WP_LobFire(const gentity_t* self, vec3_t start, vec3_t target, vec3_t m
 				break;
 #endif
 			}
-		}
+			}
 		else
 		{
 			// Path is clear — accept this arc.
 			break;
 		}
-	}
+				}
 
 	// ---------------------------------------------------------------------
 	// FINAL RESULT
@@ -430,11 +430,11 @@ qboolean WP_LobFire(const gentity_t* self, vec3_t start, vec3_t target, vec3_t m
 	// Success: return computed velocity.
 	VectorCopy(shot_vel, velocity);
 	return qtrue;
-}
+			}
 
 #ifdef SP_GAME
 //---------------------------------------------------------
-void WP_ThermalThink(gentity_t* ent)
+void WP_ThermalThink(gentity_t * ent)
 //---------------------------------------------------------
 {
 	qboolean blow = qfalse;
@@ -508,7 +508,7 @@ void WP_ThermalThink(gentity_t* ent)
 }
 
 //---------------------------------------------------------
-gentity_t* WP_FireThermalDetonator(gentity_t* ent, const qboolean alt_fire)
+gentity_t* WP_FireThermalDetonator(gentity_t * ent, const qboolean alt_fire)
 //---------------------------------------------------------
 {
 	// Direction and starting point of the throw.
@@ -747,7 +747,7 @@ gentity_t* WP_FireThermalDetonator(gentity_t* ent, const qboolean alt_fire)
 #endif
 
 //---------------------------------------------------------
-gentity_t* WP_DropThermal(gentity_t* ent)
+gentity_t* WP_DropThermal(gentity_t * ent)
 //---------------------------------------------------------
 {
 #ifdef SP_GAME

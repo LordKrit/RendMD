@@ -36,7 +36,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 #pragma once
 
-//allocate a memory block of the given size
+ //allocate a memory block of the given size
 void* GetMemory(unsigned long size);
 //allocate a memory block of the given size and clear it
 void* GetClearedMemory(unsigned long size);

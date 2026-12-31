@@ -205,20 +205,20 @@ void Pilot_Update(void)
 		{
 #else
 // SpeederNPC.c: an AI pilot sets his bike's speed himself this frame (SP BUTTON_VEH_SPEED)
-qboolean Pilot_MatchSpeed(const gentity_t* pilot)
+qboolean Pilot_MatchSpeed(const gentity_t * pilot)
 {
 	return pilot && pilot->s.number >= MAX_CLIENTS && pilot->s.number < MAX_GENTITIES && pilot->NPC && pilot->inuse
 		&& pilotMatchSpeed[pilot->s.number] ? qtrue : qfalse;
 }
 
 // SpeederNPC.c: an AI pilot points his bike where he looks, moving or not, as in SP (MP turns a bike by its speed)
-qboolean Pilot_AISteers(const bgEntity_t* pilot)
+qboolean Pilot_AISteers(const bgEntity_t * pilot)
 {
 	const gentity_t* ent = (const gentity_t*)pilot;
 	return ent && ent->s.number >= MAX_CLIENTS && ent->inuse && ent->NPC && ent->NPC->scriptFlags & SCF_PILOT ? qtrue : qfalse;
 }
 
-static int Pilot_FlyBySound(const vehicleInfo_t* info)
+static int Pilot_FlyBySound(const vehicleInfo_t * info)
 {
 	int soundFlyBy = info->soundFlyBy;
 	if (info->soundFlyBy2 && (!soundFlyBy || !Q_irand(0, 1)))
@@ -457,14 +457,14 @@ static gentity_t* Vehicle_Find(gentity_t* ent)
 		}
 		const float curDist = Distance(veh->r.currentOrigin, ent->r.currentOrigin);
 #endif
-			if (curDist < 1000 && (!closest || curDist < closestDist))
-			{
+		if (curDist < 1000 && (!closest || curDist < closestDist))
+		{
 #ifdef SP_GAME
-				if (NAV::InSameRegion(ent, mRegistered[i]))
-				{
-					closest = mRegistered[i];
-					closestDist = curDist;
-				}
+			if (NAV::InSameRegion(ent, mRegistered[i]))
+			{
+				closest = mRegistered[i];
+				closestDist = curDist;
+			}
 #else
 			if (trap->InPVS(ent->r.currentOrigin, veh->r.currentOrigin)) // MP: SP NAV::InSameRegion
 			{
@@ -476,7 +476,7 @@ static gentity_t* Vehicle_Find(gentity_t* ent)
 	}
 
 	return closest;
-}
+		}
 
 #ifdef SP_GAME
 void Pilot_Update_Enemy();
@@ -616,7 +616,7 @@ SHR_bool Pilot_MasterUpdate(void)
 
 	Pilot_Update_Enemy();
 	return true;
-}
+			}
 
 ////////////////////////////////////////////////////////////////////////////////////////
 //
@@ -798,7 +798,7 @@ void Pilot_Goto_Vehicle(void)
 	NPC_UpdateAngles(qtrue, qtrue);
 }
 
-extern bool VEH_StartStrafeRam(Vehicle_t* p_veh, bool Right);
+extern bool VEH_StartStrafeRam(Vehicle_t * p_veh, bool Right);
 
 ////////////////////////////////////////////////////////////////////////////////////////
 //
@@ -839,8 +839,8 @@ void Pilot_Steer_Vehicle(void)
 #else
 		npc->think = G_FreeEntity;
 		npc->nextthink = level.time;
+		}
 	}
-}
 
 void Pilot_Goto_Vehicle(void)
 {
@@ -1308,14 +1308,54 @@ void Pilot_Steer_Vehicle(void)
 	}
 
 	NPC_UpdateAngles(qtrue, qtrue);
-}
+	}
 #else
 		vec3_t moveAngles = { 0 };
 		vectoangles(MoveDirection, moveAngles);
 		info->desiredPitch = AngleNormalize360(moveAngles[PITCH]);
 		info->desiredYaw = AngleNormalize360(moveAngles[YAW]);
-	}
+		}
 
 	NPC_UpdateAngles(qtrue, qtrue);
-}
+	}
 #endif
+
+// Who is needed for the story stays off the vehicles (2026-12-30): a companion who took a swoop, or stepped onto one, was gone
+// when the cutscene waited for him, and it never went on. That is: a friend of the players who has a name in the map or its
+// scripts, the people of the story, and whoever can't die. Those who ride by their trade (swoop troopers) do as before. A script
+// that puts one on a vehicle still can: it is asked where they get on by themselves.
+extern qboolean G_KeepsOffVehicles(const gentity_t* ent); // (also in NPC.c, g_active.c)
+qboolean G_KeepsOffVehicles(const gentity_t* ent)
+{
+	if (!ent || !ent->client || !ent->NPC || ent->s.number < MAX_CLIENTS)
+	{
+		return qfalse;
+	}
+#ifndef SP_GAME
+	if (level.gametype != GT_SINGLE_PLAYER)
+	{
+		return qfalse;
+	}
+#endif
+	switch (ent->client->NPC_class)
+	{
+	case CLASS_KYLE:
+	case CLASS_LUKE:
+	case CLASS_JAN:
+	case CLASS_LANDO:
+	case CLASS_MONMOTHA:
+	case CLASS_MORGANKATARN:
+	case CLASS_DESANN:
+	case CLASS_TAVION:
+	case CLASS_ALORA:
+		return qtrue;
+	default:
+		break;
+	}
+	if (ent->flags & FL_UNDYING)
+	{
+		return qtrue;
+	}
+	return ent->client->playerTeam == SHR_TEAM_PLAYER
+		&& (ent->targetname && ent->targetname[0] || ent->script_targetname && ent->script_targetname[0]) ? qtrue : qfalse;
+}

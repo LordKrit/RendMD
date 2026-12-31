@@ -172,7 +172,7 @@ Modifies the entities position and axis by the given
 tag location
 ======================
 */
-void CG_PositionRotatedEntityOnTag(refEntity_t* entity, const refEntity_t* parent,
+void CG_PositionRotatedEntityOnTag(refEntity_t * entity, const refEntity_t * parent,
 	const qhandle_t parent_model, const char* tag_name)
 {
 	orientation_t lerped = SHR_ZERO;
@@ -270,7 +270,7 @@ CG_SetEntitySoundPosition
 Also called by event processing code
 ======================
 */
-vec3_t* CG_SetEntitySoundPosition(const centity_t* cent)
+vec3_t* CG_SetEntitySoundPosition(const centity_t * cent)
 {
 	static vec3_t v3_return;
 	if (cent->currentState.solid == SOLID_BMODEL)
@@ -312,7 +312,7 @@ CG_EntityEffects
 Add continuous entity effects, like local entity emission and lighting
 ==================
 */
-static void CG_EntityEffects(const centity_t* cent)
+static void CG_EntityEffects(const centity_t * cent)
 {
 	// update sound origins
 	vec3_t v3_origin = {};
@@ -377,7 +377,7 @@ CG_SetEntitySoundPosition
 Also called by event processing code
 ======================
 */
-void CG_SetEntitySoundPosition(const centity_t* cent)
+void CG_SetEntitySoundPosition(const centity_t * cent)
 {
 	if (cent->currentState.solid == SOLID_BMODEL)
 	{
@@ -558,7 +558,7 @@ Add continuous entity effects, like local entity emission and lighting
 */
 extern qboolean InBriefing;
 
-static void CG_EntityEffects(const centity_t* cent)
+static void CG_EntityEffects(const centity_t * cent)
 {
 	if (!cent) return;
 
@@ -639,7 +639,7 @@ static void CG_EntityEffects(const centity_t* cent)
 }
 
 #ifdef SP_GAME
-static void CG_AddRefEntWithTransportEffect(const centity_t* cent, refEntity_t* ent)
+static void CG_AddRefEntWithTransportEffect(const centity_t * cent, refEntity_t * ent)
 {
 	// We are a normal thing....
 	cgi_R_AddRefEntityToScene(ent);
@@ -726,7 +726,7 @@ static localEntity_t* FX_AddOrientedLine(vec3_t start, vec3_t end, vec3_t normal
 	return le;
 }
 
-static void FX_DrawPortableShield(const centity_t* cent)
+static void FX_DrawPortableShield(const centity_t * cent)
 {
 	//rww - this code differs a bit from the draw code in EF, I don't know why I had to do
 	//it this way yet it worked in EF the other way.
@@ -806,7 +806,7 @@ static void FX_DrawPortableShield(const centity_t* cent)
 CG_Special
 ==================
 */
-static void CG_Special(const centity_t* cent)
+static void CG_Special(const centity_t * cent)
 {
 	const entityState_t* s1 = &cent->currentState;
 
@@ -839,7 +839,7 @@ Ghoul2 Insert Start
 */
 
 // Copy the ghoul2 data into the ref ent correctly
-void CG_SetGhoul2Info(refEntity_t* ent, const centity_t* cent)
+void CG_SetGhoul2Info(refEntity_t * ent, const centity_t * cent)
 {
 #ifdef SP_GAME
 	ent->ghoul2 = &cent->gent->ghoul2;
@@ -855,7 +855,7 @@ void CG_SetGhoul2Info(refEntity_t* ent, const centity_t* cent)
 
 #ifdef SP_GAME
 // write in the axis and stuff
-static void G2_BoltToGhoul2Model(const centity_t* cent, refEntity_t* ent)
+static void G2_BoltToGhoul2Model(const centity_t * cent, refEntity_t * ent)
 {
 	// extract the wraith ID from the bolt info
 	int model_num = cent->currentState.boltInfo >> MODEL_SHIFT;
@@ -892,7 +892,7 @@ static void G2_BoltToGhoul2Model(const centity_t* cent, refEntity_t* ent)
 }
 #endif
 
-void ScaleModelAxis(refEntity_t* ent)
+void ScaleModelAxis(refEntity_t * ent)
 
 {
 	// scale the model should we need to
@@ -939,9 +939,9 @@ char* forceHolocronModels[NUM_FORCE_POWERS] = { // the ported SP powers (FP_STAS
 	"models/map_objects/mp/saber_throw.md3" //FP_SABERTHROW
 };
 
-extern qboolean CG_IsDroidBody(const centity_t* cent);
+extern qboolean CG_IsDroidBody(const centity_t * cent);
 
-void CG_Disintegration(centity_t* cent, refEntity_t* ent)
+void CG_Disintegration(centity_t * cent, refEntity_t * ent)
 {
 	vec3_t temp_ang = { 0 }, hit_loc = { 0 };
 
@@ -991,7 +991,7 @@ void CG_Disintegration(centity_t* cent, refEntity_t* ent)
 
 extern int cgSiegeEntityRender;
 
-static qboolean CG_RenderTimeEntBolt(centity_t* cent)
+static qboolean CG_RenderTimeEntBolt(centity_t * cent)
 {
 	const int clientNum = cent->currentState.boltToPlayer - 1;
 	mdxaBone_t matrix = { 0 };
@@ -1088,7 +1088,7 @@ static void CG_SiegeEntRenderAboveHead(centity_t *cent)
 }
 */
 
-void CG_AddRadarEnt(const centity_t* cent)
+void CG_AddRadarEnt(const centity_t * cent)
 {
 #ifdef SP_GAME
 	static constexpr size_t num_radar_ents = std::size(cg.radarEntities);
@@ -1107,7 +1107,7 @@ void CG_AddRadarEnt(const centity_t* cent)
 	cg.radarEntities[cg.radarEntityCount++] = cent->currentState.number;
 }
 
-void CG_AddBracketedEnt(const centity_t* cent)
+void CG_AddBracketedEnt(const centity_t * cent)
 {
 #ifdef SP_GAME
 	static constexpr size_t num_bracket_ents = std::size(cg.bracketedEntities);
@@ -1132,14 +1132,14 @@ CG_General
 ==================
 */
 #ifdef SP_GAME
-extern qboolean WP_SaberBodyStuckDrawn(gentity_t* saber, vec3_t origin, vec3_t angles); // wp_saber.cpp
-extern qboolean WP_SaberIsStuckInBody(const gentity_t* saber);
-extern void G_LimbBodyDrawPose(gentity_t* ent, int draw_time); // g_combat.cpp (g_limbbody.h)
+extern qboolean WP_SaberBodyStuckDrawn(gentity_t * saber, vec3_t origin, vec3_t angles); // wp_saber.cpp
+extern qboolean WP_SaberIsStuckInBody(const gentity_t * saber);
+extern void G_LimbBodyDrawPose(gentity_t * ent, int draw_time); // g_combat.cpp (g_limbbody.h)
 #else
-void CG_G2ServerBoneAngles(const centity_t* cent);
+void CG_G2ServerBoneAngles(const centity_t * cent);
 
 // whoever sparks and burns at a cut instead of bleeding (the machines of SP's G_Dismember), droid players too
-static qboolean CG_LimbCutDroid(const centity_t* owner)
+static qboolean CG_LimbCutDroid(const centity_t * owner)
 {
 	return CG_IsDroidBody(owner)
 		|| (owner->currentState.eType == ET_NPC && owner->currentState.NPC_class == CLASS_ATST) ? qtrue : qfalse;
@@ -1148,7 +1148,7 @@ static qboolean CG_LimbCutDroid(const centity_t* owner)
 // The effect at a cut, on the limb and on the stump, as SP (g_combat.c G_Dismember, CG_Limb): a droid's gives off one
 // small puff of fire, sparks and smoke that is gone after about 2 s (dennis 2026-12-26); everyone else's the saber blood
 // mist (saber/limb_bolton) with g_Bloodmist 1 or else smoke
-static void CG_LimbCutFx(const centity_t* cut, const centity_t* owner, const int bolt, vec3_t org, vec3_t dir)
+static void CG_LimbCutFx(const centity_t * cut, const centity_t * owner, const int bolt, vec3_t org, vec3_t dir)
 {
 	if (CG_LimbCutDroid(owner))
 	{
@@ -1165,10 +1165,10 @@ static void CG_LimbCutFx(const centity_t* cut, const centity_t* owner, const int
 		-1, -1, qfalse);
 }
 
-qboolean CG_JoltRagDrawn(const centity_t* cent);
+qboolean CG_JoltRagDrawn(const centity_t * cent);
 #endif
 
-static void CG_General(centity_t* cent)
+static void CG_General(centity_t * cent)
 {
 	refEntity_t ent = SHR_ZERO;
 	entityState_t* s1 = NULL;
@@ -2727,7 +2727,7 @@ static void CG_General(centity_t* cent)
 			CG_AddForceSightShell(&ent, cent);
 		}
 	}
-}
+	}
 #else
 		ent.shaderRGBA[3] = 100;
 		trap->R_AddRefEntityToScene(&ent);
@@ -3348,7 +3348,7 @@ static void CG_General(centity_t* cent)
 
 		cgi_R_AddRefEntityToScene(&ent);
 	}
-}
+	}
 #endif
 
 /*
@@ -3358,7 +3358,7 @@ CG_Speaker
 Speaker entities can automatically play sounds
 ==================
 */
-static void CG_Speaker(centity_t* cent)
+static void CG_Speaker(centity_t * cent)
 {
 #ifndef SP_GAME
 	if (cent->currentState.trickedentindex)
@@ -3415,7 +3415,7 @@ static qboolean CG_GreyItem(const int type, const int tag, const int pl_side)
 
 // (2026-12-22) the first player's hilt for a saber the map laid down (CG_Item). An instance of its own: his ghoul2Weapons are
 // bolted to a hand and are not drawn on their own. It is freed with the item's other models (CG_DestroyAllGhoul2)
-static void* CG_LaidSaberHilt(itemInfo_t* info)
+static void* CG_LaidSaberHilt(itemInfo_t * info)
 {
 	static char model[MAX_QPATH];
 	const clientInfo_t* ci = &cgs.clientinfo[0];
@@ -3473,7 +3473,7 @@ CG_Item
 ==================
 */
 #ifdef SP_GAME
-static void CG_Item(centity_t* cent)
+static void CG_Item(centity_t * cent)
 {
 	refEntity_t ent = {};
 	const entityState_t* es = &cent->currentState;
@@ -3530,7 +3530,7 @@ static void CG_Item(centity_t* cent)
 	if (cg_simpleItems.integer)
 	{
 #else
-static void CG_Item(centity_t* cent)
+static void CG_Item(centity_t * cent)
 {
 	refEntity_t ent = { 0 };
 	entityState_t* es = NULL;
@@ -3737,7 +3737,7 @@ static void CG_Item(centity_t* cent)
 		}
 		cgi_R_AddRefEntityToScene(&ent);
 		return;
-	}
+}
 
 	if ((item->giType == IT_WEAPON || item->giType == IT_POWERUP) &&
 		!(cent->currentState.eFlags & EF_DROPPEDWEAPON))
@@ -4046,7 +4046,7 @@ static void CG_Item(centity_t* cent)
 			ent.modelScale[2] = 0.7f;
 			ScaleModelAxis(&ent);
 		}
-	cgi_R_AddRefEntityToScene(&ent);
+		cgi_R_AddRefEntityToScene(&ent);
 	}
 
 	if (item->giType == IT_AMMO && item->giTag == AMMO_FORCE && !(es->eFlags & EF_ITEMPLACEHOLDER))
@@ -4091,7 +4091,7 @@ static void CG_Item(centity_t* cent)
 
 		cgi_R_AddLightToScene(ent.origin, wv * 100, 1.0f, 1.0f, 0.0f);
 	}
-}
+	}
 
 //============================================================================
 
@@ -4100,7 +4100,7 @@ static void CG_Item(centity_t* cent)
 CG_Missile
 ===============
 */
-static void CG_Missile(centity_t* cent)
+static void CG_Missile(centity_t * cent)
 {
 	refEntity_t ent = {};
 
@@ -4234,10 +4234,10 @@ static void CG_Missile(centity_t* cent)
 CG_Missile
 ===============
 */
-extern void CG_AddSaberBlade(centity_t* cent, centity_t* scent, int renderfx,
+extern void CG_AddSaberBlade(centity_t * cent, centity_t * scent, int renderfx,
 	int saberNum, int bladeNum, vec3_t origin, vec3_t angles, qboolean from_saber,
 	qboolean dont_draw);
-extern void CG_DoSaberLight(const saberInfo_t* saber, int cnum, int bnum);
+extern void CG_DoSaberLight(const saberInfo_t * saber, int cnum, int bnum);
 
 //Client info of the owner of a thrown or dropped saber. The owner can be an NPC (entity number
 //>= MAX_CLIENTS, e.g. a saber knocked out of an NPC's hand): cgs.clientinfo only has MAX_CLIENTS
@@ -4257,7 +4257,7 @@ static clientInfo_t* CG_SaberOwnerClientInfo(const int owner)
 
 // is it a thrown saber that is stuck in a body? (2026-12-22) CG_AddPacketEntities draws it after all the others - after
 // its body, which it is placed by: with the lower number it was drawn first, one picture behind
-static qboolean CG_SaberIsStuckInBody(const centity_t* cent)
+static qboolean CG_SaberIsStuckInBody(const centity_t * cent)
 {
 	const entityState_t* s1 = &cent->currentState;
 	return s1->eType == ET_MISSILE && s1->weapon == WP_SABER && s1->eFlags & EF_MISSILE_STICK
@@ -4267,7 +4267,7 @@ static qboolean CG_SaberIsStuckInBody(const centity_t* cent)
 // a thrown saber stuck in the body of the enemy it killed (server: EF_MISSILE_STICK, otherentityNum2 = the body,
 // angles2 = the throw direction): put it on the body's chest bone every frame, so it follows the ragdoll - the hilt
 // at the entry wound, the blade the way it flew, out the back
-static void CG_SaberBodyStickPlace(centity_t* cent)
+static void CG_SaberBodyStickPlace(centity_t * cent)
 {
 	const entityState_t* s1 = &cent->currentState;
 	mdxaBone_t matrix = { 0 };
@@ -4378,7 +4378,7 @@ what it hits are the server's (Jace 2026-10-29).
 #define MUZZLE_MAX_OFS		64.0f	// the gun muzzle is this near the shot's start
 #define MUZZLE_NEW_SHOT_MSEC	400	// older than this when first seen: not a new shot (came into view)
 
-static qboolean CG_MissileGunFlash(centity_t* owner, const int model, vec3_t out)
+static qboolean CG_MissileGunFlash(centity_t * owner, const int model, vec3_t out)
 {
 	mdxaBone_t mat = { 0 };
 
@@ -4392,7 +4392,7 @@ static qboolean CG_MissileGunFlash(centity_t* owner, const int model, vec3_t out
 	return qtrue;
 }
 
-static void CG_MissileFromMuzzle(centity_t* cent)
+static void CG_MissileFromMuzzle(centity_t * cent)
 {
 	const entityState_t* s1 = &cent->currentState;
 	const int age = cg.time - s1->pos.trTime;
@@ -4482,7 +4482,7 @@ static void CG_MissileFromMuzzle(centity_t* cent)
 	}
 }
 
-static void CG_Missile(centity_t* cent)
+static void CG_Missile(centity_t * cent)
 {
 	refEntity_t ent = { 0 };
 	entityState_t* s1 = NULL;
@@ -4703,20 +4703,20 @@ static void CG_Missile(centity_t* cent)
 			trap->FX_PlayEffectID(g_vehWeaponInfo[s1->otherentityNum2].iShotFX, cent->lerpOrigin, forward, -1, -1,
 				qfalse);
 #endif
-		if (g_vehWeaponInfo[s1->otherentityNum2].iLoopSound)
-		{
-			vec3_t velocity = { 0 };
-			EvaluateTrajectoryDelta(&cent->currentState.pos, cg.time, velocity);
-#ifdef SP_GAME
-			if (cgs.sound_precache[g_vehWeaponInfo[s1->otherentityNum2].iLoopSound] != NULL_SFX)
+			if (g_vehWeaponInfo[s1->otherentityNum2].iLoopSound)
 			{
-				cgi_S_AddLoopingSound(cent->currentState.number, cent->lerpOrigin, velocity,
-					cgs.sound_precache[g_vehWeaponInfo[s1->otherentityNum2].iLoopSound]);
+				vec3_t velocity = { 0 };
+				EvaluateTrajectoryDelta(&cent->currentState.pos, cg.time, velocity);
+#ifdef SP_GAME
+				if (cgs.sound_precache[g_vehWeaponInfo[s1->otherentityNum2].iLoopSound] != NULL_SFX)
+				{
+					cgi_S_AddLoopingSound(cent->currentState.number, cent->lerpOrigin, velocity,
+						cgs.sound_precache[g_vehWeaponInfo[s1->otherentityNum2].iLoopSound]);
+				}
 			}
-		}
-		//add custom model
-		if (!g_vehWeaponInfo[s1->otherentityNum2].iModel)
-		{
+			//add custom model
+			if (!g_vehWeaponInfo[s1->otherentityNum2].iModel)
+			{
 #else
 				trap->S_AddLoopingSound(cent->currentState.number, cent->lerpOrigin, velocity,
 					g_vehWeaponInfo[s1->otherentityNum2].iLoopSound);
@@ -4838,8 +4838,8 @@ static void CG_Missile(centity_t* cent)
 #else
 			FX_DestructionProjectileThink(cent);
 			return;
-		}
 	}
+}
 	else
 	{
 		// add trails
@@ -5067,7 +5067,7 @@ static void CG_Missile(centity_t* cent)
 
 		CG_GrappleStartpoint(end);
 	}
-}
+	}
 
 /*
 ===============
@@ -5083,7 +5083,7 @@ CG_Mover
 			{
 				RotateAroundDirection(ent.axis, cg.time * 0.25f); //JFM:FLOAT FIX
 			}
-		}
+	}
 		else
 		{
 			if (s1->eFlags & EF_MISSILE_STICK)
@@ -5095,7 +5095,7 @@ CG_Mover
 				RotateAroundDirection(ent.axis, (float)s1->time);
 			}
 		}
-	}
+}
 	else
 	{
 		AnglesToAxis(cent->lerpAngles, ent.axis);
@@ -5226,7 +5226,7 @@ CG_PlayDoorLoopSound
 -------------------------
 */
 
-void CG_PlayDoorLoopSound(const centity_t* cent)
+void CG_PlayDoorLoopSound(const centity_t * cent)
 {
 	vec3_t origin = { 0 };
 
@@ -5268,7 +5268,7 @@ CG_PlayDoorSound
 -------------------------
 */
 
-void CG_PlayDoorSound(const centity_t* cent, const int type)
+void CG_PlayDoorSound(const centity_t * cent, const int type)
 {
 	if (!cent->currentState.soundSetIndex)
 	{
@@ -5298,7 +5298,7 @@ void CG_PlayDoorSound(const centity_t* cent, const int type)
 CG_Mover
 ===============
 */
-static void CG_Mover(centity_t* cent)
+static void CG_Mover(centity_t * cent)
 {
 	refEntity_t ent = SHR_ZERO;
 
@@ -5360,13 +5360,13 @@ static void CG_Mover(centity_t* cent)
 					ent.shaderRGBA[3] = alpha * 255;
 				}
 			}
-		}
+			}
 		if (!draw_me)
 		{
 			//else, never draw
 			return;
 		}
-	}
+		}
 
 #ifdef SP_GAME
 	if (cent->currentState.eFlags2 & EF2_RADAROBJECT)
@@ -5586,7 +5586,7 @@ static void CG_Mover(centity_t* cent)
 #else
 	trap->R_AddRefEntityToScene(&ent);
 #endif
-}
+		}
 
 /*
 ===============
@@ -5596,10 +5596,10 @@ Also called as an event
 ===============
 */
 #ifdef SP_GAME
-void CG_Beam(const centity_t* cent, const int color)
+void CG_Beam(const centity_t * cent, const int color)
 {
 #else
-void CG_Beam(const centity_t* cent)
+void CG_Beam(const centity_t * cent)
 {
 #endif
 	refEntity_t ent = SHR_ZERO;
@@ -5639,7 +5639,7 @@ fx_target_beam (g_misc.c, 2026-11-19: kejim_base's laser grid): drawn while it f
 recent) from it to s.origin2, with its impact effect (s.time2) at the end each time it fires again
 ===============
 */
-static void CG_TargetBeam(centity_t* cent)
+static void CG_TargetBeam(centity_t * cent)
 {
 	const entityState_t* s1 = &cent->currentState;
 	refEntity_t line = { 0 };
@@ -5689,7 +5689,7 @@ CG_Grapple
 This is called when the grapple is sitting up against the wall
 ===============
 */
-extern void CG_GrappleTrail(centity_t* ent, const weaponInfo_t* wi);
+extern void CG_GrappleTrail(centity_t * ent, const weaponInfo_t * wi);
 #endif
 
 /*
@@ -5699,7 +5699,7 @@ CG_Grapple
 This is called when the grapple is sitting up against the wall
 ===============
 */
-static void CG_Grapple(centity_t* cent)
+static void CG_Grapple(centity_t * cent)
 {
 	refEntity_t ent = SHR_ZERO;
 
@@ -5945,8 +5945,8 @@ void CG_CubeOutline(vec3_t mins, vec3_t maxs, const int time, const unsigned int
 		CG_TestLine(point2, point3, time, color, 1);
 		CG_TestLine(point1, point4, time, color, 1);
 		CG_TestLine(point4, point1, time, color, 1);
-	}
 }
+	}
 #endif
 
 /*
@@ -5954,7 +5954,7 @@ void CG_CubeOutline(vec3_t mins, vec3_t maxs, const int time, const unsigned int
 CG_Portal
 ===============
 */
-static void CG_Portal(const centity_t* cent)
+static void CG_Portal(const centity_t * cent)
 {
 	refEntity_t ent = SHR_ZERO;
 
@@ -6058,7 +6058,7 @@ void CG_AdjustPositionForMover(const vec3_t in, const int mover_num, const int f
 	VectorAdd(in, delta_origin, out);
 
 	// FIXME: origin change when on a rotating object
-}
+	}
 
 #ifdef SP_GAME
 /*
@@ -6067,7 +6067,7 @@ CG_CalcEntityLerpPositions
 
 ===============
 */
-void CG_CalcEntityLerpPositions(centity_t* cent)
+void CG_CalcEntityLerpPositions(centity_t * cent)
 {
 	if (cent->gent && cent->gent->client && cent->gent->client->NPC_class == CLASS_VEHICLE && cent->nextState)
 	{
@@ -6195,7 +6195,7 @@ CG_AddLocalSet
 ===============
 */
 
-static void CG_AddLocalSet(centity_t* cent)
+static void CG_AddLocalSet(centity_t * cent)
 {
 	cent->gent->setTime = cgi_S_AddLocalSet(cent->gent->soundSet, cg.refdef.vieworg, cent->lerpOrigin,
 		cent->gent->s.number, cent->gent->setTime);
@@ -6212,7 +6212,7 @@ sfxHandle_t CAS_GetBModelSound(const char* name, const int stage)
 	return cgi_AS_GetBModelSound(name, stage);
 }
 
-void CG_DLightThink(const centity_t* cent)
+void CG_DLightThink(const centity_t * cent)
 {
 	if (cent->gent)
 	{
@@ -6331,7 +6331,7 @@ void CG_DLightThink(const centity_t* cent)
 	}
 }
 
-void CG_Limb(const centity_t* cent)
+void CG_Limb(const centity_t * cent)
 {
 	//first time we're drawn, remove us from the owner ent
 	if (cent->gent && cent->gent->owner && cent->gent->owner->ghoul2.size())
@@ -6447,7 +6447,7 @@ void CG_Limb(const centity_t* cent)
 qboolean MatrixMode = qfalse;
 qboolean SaberlockCamMode = qfalse;
 
-void CG_MatrixEffect(const centity_t* cent)
+void CG_MatrixEffect(const centity_t * cent)
 {
 	float MATRIX_EFFECT_TIME = 1000.0f;
 	if (cent->currentState.boltInfo & MEF_MULTI_SPIN)
@@ -6634,7 +6634,7 @@ void CG_MatrixEffect(const centity_t* cent)
 	}
 }
 
-void CG_StasisEffect(const centity_t* cent)
+void CG_StasisEffect(const centity_t * cent)
 {
 	float stasis_effect_time = 25.0f;
 
@@ -6765,7 +6765,7 @@ void CG_StasisEffect(const centity_t* cent)
 	}
 }
 
-void CG_StasisEffectLong(const centity_t* cent)
+void CG_StasisEffectLong(const centity_t * cent)
 {
 	float stasis_effect_time = 100.0f;
 
@@ -6904,7 +6904,7 @@ The MP portable shield wall (g_items.cpp G_MPPlaceShieldWall, 2026-12-03), MP FX
 a quad of the shield's size, red for an enemy's, flickering when hit.
 ==================
 */
-void CG_MPShieldWallThink(const centity_t* cent)
+void CG_MPShieldWallThink(const centity_t * cent)
 {
 	if (cent->currentState.eFlags & EF_NODRAW || !cent->currentState.time2)
 	{
@@ -6945,7 +6945,7 @@ void CG_MPShieldWallThink(const centity_t* cent)
 	cgi_R_AddPolyToScene(shader, 4, back);
 }
 
-static void CG_Think(const centity_t* cent)
+static void CG_Think(const centity_t * cent)
 {
 	if (!cent->gent)
 	{
@@ -6955,7 +6955,7 @@ static void CG_Think(const centity_t* cent)
 	CEntity_ThinkFunc(cent); //	cent->gent->clThink(cent);
 }
 
-static void CG_Clouds(const centity_t* cent)
+static void CG_Clouds(const centity_t * cent)
 {
 	refEntity_t ent = {};
 #else
@@ -6964,7 +6964,7 @@ static void CG_Clouds(const centity_t* cent)
 CG_InterpolateEntityPosition
 =============================
 */
-static void CG_InterpolateEntityPosition(centity_t* cent)
+static void CG_InterpolateEntityPosition(centity_t * cent)
 {
 	vec3_t current = { 0 }, next = { 0 };
 
@@ -7001,7 +7001,7 @@ CG_CalcEntityLerpPositions
 
 ===============
 */
-void CG_CalcEntityLerpPositions(centity_t* cent)
+void CG_CalcEntityLerpPositions(centity_t * cent)
 {
 	qboolean pos_data = qfalse;
 
@@ -7082,7 +7082,7 @@ CG_Clouds
 fx_cloudlayer (g_misc.c, 2026-11-19: bespin_undercity), as SP's: the renderer's RT_CLOUDS
 ===============
 */
-static void CG_Clouds(const centity_t* cent)
+static void CG_Clouds(const centity_t * cent)
 {
 	static qhandle_t haze = 0, haze2 = 0;
 	const entityState_t* s1 = &cent->currentState;
@@ -7140,9 +7140,9 @@ static void CG_Clouds(const centity_t* cent)
 	cgi_R_AddRefEntityToScene(&ent);
 }
 
-void CG_G2Animated(centity_t* cent);
+void CG_G2Animated(centity_t * cent);
 
-static void CG_FX(centity_t* cent)
+static void CG_FX(centity_t * cent)
 {
 	vec3_t fx_dir = { 0 };
 	int efx_index = 0;
@@ -7225,7 +7225,7 @@ CG_AddCEntity
 
 ===============
 */
-static void CG_AddCEntity(centity_t* cent)
+static void CG_AddCEntity(centity_t * cent)
 {
 	// event-only entities will have been dealt with already
 	if (cent->currentState.eType >= ET_EVENTS)
@@ -7442,7 +7442,7 @@ static void CG_AddNewSlicePieces()
 	}
 }
 #else
-void CG_ManualEntityRender(centity_t* cent)
+void CG_ManualEntityRender(centity_t * cent)
 {
 	CG_AddCEntity(cent);
 }
@@ -7566,12 +7566,12 @@ void CG_AddPacketEntities(const qboolean isPortal)
 		if (cg.snap->entities[num].number != cg.snap->ps.clientNum)
 		{
 #endif
-		cent = &cg_entities[cg.snap->entities[num].number];
+			cent = &cg_entities[cg.snap->entities[num].number];
 
 #ifdef SP_GAME
-		if (!stuck_saber && cent->currentState.weapon == WP_SABER && WP_SaberIsStuckInBody(cent->gent))
-		{
-			stuck_saber = cent; // 2026-12-22: after its body, which it is drawn by (one at most: the player's thrown one)
+			if (!stuck_saber && cent->currentState.weapon == WP_SABER && WP_SaberIsStuckInBody(cent->gent))
+			{
+				stuck_saber = cent; // 2026-12-22: after its body, which it is drawn by (one at most: the player's thrown one)
 #else
 			if (CG_SaberIsStuckInBody(cent))
 			{
@@ -7605,18 +7605,18 @@ void CG_AddPacketEntities(const qboolean isPortal)
 #endif
 				//never add a vehicle with a pilot, his pilot entity will get him added first.
 				//if we were to add the vehicle after the pilot, the pilot's bolt would lag a frame behind.
-			continue;
-		}
-		CG_AddCEntity(cent);
-	}
+				continue;
+			}
+			CG_AddCEntity(cent);
+			}
 #ifdef SP_GAME
-	if (stuck_saber)
-	{
-		CG_AddCEntity(stuck_saber);
-	}
-	CG_AddNewSlicePieces(); // (DH 2026-12-02: the pieces of saber cuts no snapshot has yet)
+		if (stuck_saber)
+		{
+			CG_AddCEntity(stuck_saber);
+		}
+		CG_AddNewSlicePieces(); // (DH 2026-12-02: the pieces of saber cuts no snapshot has yet)
 #else
-	}
+		}
 	for (num = 0; stuck_sabers && num < cg.snap->numEntities; num++)
 	{
 		cent = &cg_entities[cg.snap->entities[num].number];
@@ -7636,12 +7636,12 @@ void CG_AddPacketEntities(const qboolean isPortal)
 			CG_AddCEntity(cent);
 		}
 	}
-}
+	}
 
 #ifdef SP_GAME
 //rww - This function is not currently called. Use it as the client-side ROFF
 //callback once that's implemented fully.
-static void CG_ROFF_NotetrackCallback(const centity_t* cent, const char* notetrack)
+static void CG_ROFF_NotetrackCallback(const centity_t * cent, const char* notetrack)
 {
 	int i = 0;
 	int r = 0;
@@ -7650,7 +7650,7 @@ static void CG_ROFF_NotetrackCallback(const centity_t* cent, const char* notetra
 	char argument[512]{};
 	char addl_arg[512]{};
 #else
-void CG_ROFF_NotetrackCallback(const centity_t* cent, const char* notetrack)
+void CG_ROFF_NotetrackCallback(const centity_t * cent, const char* notetrack)
 {
 	int i = 0, r = 0, object_id = 0;
 	char type[256] = { 0 };

@@ -551,6 +551,7 @@ if(BuildMPEngine)
 			"${MPDir}/win32/MovieDuels-MP.ico"
 			"${SharedDir}/win32/resource.h"
 			"${MPDir}/win32/MovieDuels-MP.rc"
+			"${SharedDir}/sys/win_manifest.manifest"
 			)
 
 		set(MPEngineFiles ${MPEngineFiles} ${MPEngineWin32Files})

@@ -425,7 +425,7 @@ Returns -1 if invalid
 ==================
 */
 #ifndef SP_GAME
-static int clientNumberFromString(const gentity_t* to, const char* s, const qboolean allowconnecting)
+static int clientNumberFromString(const gentity_t * to, const char* s, const qboolean allowconnecting)
 {
 	gclient_t* cl = NULL;
 	int idnum = 0;
@@ -573,8 +573,8 @@ Implements Wood's weapon rules:
  - WP_BRYAR_OLD only for SBD
  - Emplaced/turret never selectable
 ====================
-*/ extern qboolean Bot_Is_Saber_Class(gentity_t* ent);
-static void G_GiveWeaponsByClass(gentity_t* ent, qboolean give_all)
+*/ extern qboolean Bot_Is_Saber_Class(gentity_t * ent);
+static void G_GiveWeaponsByClass(gentity_t * ent, qboolean give_all)
 {
 	const int botClass = ent->client->pers.botclass;
 
@@ -686,7 +686,7 @@ This version is fully cleaned and modernized with:
  - no behaviour changes
 ==================
 */
-static void G_Give(gentity_t* ent, const char* name, const char* args, const int argc)
+static void G_Give(gentity_t * ent, const char* name, const char* args, const int argc)
 {
 	qboolean give_all = qfalse;
 
@@ -1062,7 +1062,7 @@ static void G_Give(gentity_t* ent, const char* name, const char* args, const int
 		{
 			return;
 		}
-	}
+		}
 
 	/*
 	====================
@@ -1200,9 +1200,9 @@ static void G_Give(gentity_t* ent, const char* name, const char* args, const int
 			G_FreeEntity(it_ent);
 		}
 	}
-}
+	}
 
-static void Cmd_Give_f(gentity_t* ent)
+static void Cmd_Give_f(gentity_t * ent)
 {
 	if (!CheatsOk(ent))
 	{
@@ -1219,7 +1219,7 @@ static void Cmd_Give_f(gentity_t* ent)
 }
 
 //------------------
-static void Cmd_Fx(const gentity_t* ent)
+static void Cmd_Fx(const gentity_t * ent)
 {
 	gentity_t* fx_ent = nullptr;
 
@@ -1348,7 +1348,7 @@ static void Cmd_Fx(const gentity_t* ent)
 	gi.Printf(S_COLOR_CYAN"fx dir <#><#><#>       fx dir 0 0 -1\n\n");
 }
 
-static void Cmd_Fx2(const gentity_t* ent)
+static void Cmd_Fx2(const gentity_t * ent)
 {
 	gentity_t* fx_ent = nullptr;
 
@@ -1477,7 +1477,7 @@ static void Cmd_Fx2(const gentity_t* ent)
 	gi.Printf(S_COLOR_CYAN"fx2 dir <#><#><#>       fx2 dir 0 0 -1\n\n");
 }
 
-static void Cmd_Fx3(const gentity_t* ent)
+static void Cmd_Fx3(const gentity_t * ent)
 {
 	gentity_t* fx_ent = nullptr;
 
@@ -1628,8 +1628,8 @@ static void Cmd_Fx3(const gentity_t* ent)
 		{
 			G_FreeEntity(it_ent);
 		}
+		}
 	}
-}
 
 /*
 =================
@@ -1639,7 +1639,7 @@ Handles: give <item>
 Delegates to G_Give() for actual logic.
 =================
 */
-static void Cmd_Give_f(gentity_t* ent)
+static void Cmd_Give_f(gentity_t * ent)
 {
 	char name[MAX_TOKEN_CHARS] = { 0 };
 
@@ -1658,7 +1658,7 @@ Usage: giveother <player id> <givestring>
 Allows an admin to give items to another player.
 =================
 */
-static void Cmd_GiveOther_f(const gentity_t* ent)
+static void Cmd_GiveOther_f(const gentity_t * ent)
 {
 	char name[MAX_TOKEN_CHARS] = { 0 };
 	char otherindex[MAX_TOKEN_CHARS] = { 0 };
@@ -1721,7 +1721,7 @@ argv(0) god
 ==================
 */
 #ifdef SP_GAME
-static void Cmd_God_f(gentity_t* ent)
+static void Cmd_God_f(gentity_t * ent)
 {
 	const char* msg = NULL;
 
@@ -1739,7 +1739,7 @@ static void Cmd_God_f(gentity_t* ent)
 	gi.SendServerCommand(ent - g_entities, "print \"%s\"", msg);
 }
 
-static void Cmd_Force_f(gentity_t* ent)
+static void Cmd_Force_f(gentity_t * ent)
 {
 	const char* msg = nullptr;
 
@@ -1758,7 +1758,7 @@ static void Cmd_Force_f(gentity_t* ent)
 	gi.SendServerCommand(ent - g_entities, "print \"%s\"", msg);
 }
 
-static void Cmd_Blockpoints_f(gentity_t* ent)
+static void Cmd_Blockpoints_f(gentity_t * ent)
 {
 	const char* msg = nullptr;
 
@@ -1777,7 +1777,7 @@ static void Cmd_Blockpoints_f(gentity_t* ent)
 	gi.SendServerCommand(ent - g_entities, "print \"%s\"", msg);
 }
 
-static void Cmd_Staminapoints_f(gentity_t* ent)
+static void Cmd_Staminapoints_f(gentity_t * ent)
 {
 	const char* msg = nullptr;
 
@@ -1805,7 +1805,7 @@ Sets client to undead mode
 argv(0) undying
 ==================
 */
-static void Cmd_Undying_f(gentity_t* ent)
+static void Cmd_Undying_f(gentity_t * ent)
 {
 	const char* msg = NULL;
 
@@ -1855,7 +1855,7 @@ Sets client to notarget
 argv(0) notarget
 ==================
 */
-static void Cmd_Notarget_f(gentity_t* ent)
+static void Cmd_Notarget_f(gentity_t * ent)
 {
 	const char* msg = NULL;
 
@@ -1880,7 +1880,7 @@ Cmd_Noclip_f
 argv(0) noclip
 ==================
 */
-static void Cmd_Noclip_f(const gentity_t* ent)
+static void Cmd_Noclip_f(const gentity_t * ent)
 {
 	const char* msg = NULL;
 
@@ -1902,7 +1902,7 @@ static void Cmd_Noclip_f(const gentity_t* ent)
 	gi.SendServerCommand(ent - g_entities, "print \"%s\"", msg);
 }
 #else
-static void Cmd_God_f(gentity_t* ent)
+static void Cmd_God_f(gentity_t * ent)
 {
 	const char* msg = NULL;
 
@@ -1934,7 +1934,7 @@ from what god mode lets through (a hurt trigger, a crushing door, a fall into th
 argv(0) undying
 ==================
 */
-static void Cmd_Undying_f(gentity_t* ent)
+static void Cmd_Undying_f(gentity_t * ent)
 {
 	const char* msg = NULL;
 
@@ -1973,7 +1973,7 @@ Sets client to notarget
 argv(0) notarget
 ==================
 */
-static void Cmd_Notarget_f(gentity_t* ent)
+static void Cmd_Notarget_f(gentity_t * ent)
 {
 	const char* msg = NULL;
 
@@ -1986,7 +1986,7 @@ static void Cmd_Notarget_f(gentity_t* ent)
 	trap->SendServerCommand(ent - g_entities, va("print \"%s\n\"", msg));
 }
 
-static void Cmd_Noforce_f(gentity_t* ent)
+static void Cmd_Noforce_f(gentity_t * ent)
 {
 	char* msg = NULL;
 
@@ -2006,7 +2006,7 @@ Cmd_Noclip_f
 argv(0) noclip
 ==================
 */
-static void Cmd_Noclip_f(gentity_t* ent)
+static void Cmd_Noclip_f(gentity_t * ent)
 {
 	const char* msg = NULL;
 
@@ -2040,7 +2040,7 @@ and sends over a command to the client to resize the view,
 hide the scoreboard, and take a special screenshot
 ==================
 */
-static void Cmd_LevelShot_f(const gentity_t* ent)
+static void Cmd_LevelShot_f(const gentity_t * ent)
 {
 #ifdef SP_GAME
 	if (!CheatsOk(ent))
@@ -2069,7 +2069,7 @@ static void Cmd_LevelShot_f(const gentity_t* ent)
 	trap->SendServerCommand(ent - g_entities, "clientLevelShot");
 }
 
-static void G_Kill(gentity_t* ent)
+static void G_Kill(gentity_t * ent)
 {
 	if (in_camera)
 		return;
@@ -2096,7 +2096,7 @@ static void G_Kill(gentity_t* ent)
 Cmd_Kill_f
 =================
 */
-static void Cmd_Kill_f(gentity_t* ent)
+static void Cmd_Kill_f(gentity_t * ent)
 {
 #ifdef SP_GAME
 	if (level.time - ent->client->respawnTime < 5000)
@@ -2114,7 +2114,7 @@ static void Cmd_Kill_f(gentity_t* ent)
 Cmd_Where_f
 ==================
 */
-static void Cmd_Where_f(const gentity_t* ent)
+static void Cmd_Where_f(const gentity_t * ent)
 {
 	const char* s = gi.argv(1);
 	const int len = strlen(s);
@@ -2143,9 +2143,9 @@ UserSpawn
 -------------------------
 */
 
-extern qboolean G_CallSpawn(gentity_t* ent);
+extern qboolean G_CallSpawn(gentity_t * ent);
 
-static void UserSpawn(const gentity_t* ent, const char* name)
+static void UserSpawn(const gentity_t * ent, const char* name)
 {
 	vec3_t origin = {};
 	vec3_t vf = {};
@@ -2183,14 +2183,13 @@ Cmd_Spawn
 -------------------------
 */
 
-static void Cmd_Spawn(const gentity_t* ent)
+static void Cmd_Spawn(const gentity_t * ent)
 {
 	char* name = ConcatArgs(1);
 
 	gi.SendServerCommand(ent - g_entities, "print \"Spawning '%s'\n\"", name);
 
 	UserSpawn(ent, name);
-
 }
 #else
 	G_Kill(ent);
@@ -8193,7 +8192,7 @@ void G_SetTauntAnim(gentity_t* ent, int taunt)
 					anim = BOTH_MEDITATE;
 #endif
 				}
-			}
+				}
 			else if (ent->client->SHR_saber[0].meditateAnim != -1)
 			{// Unless the .sab fle states a different anim.
 				anim = ent->client->SHR_saber[0].meditateAnim;
@@ -8251,17 +8250,17 @@ void G_SetTauntAnim(gentity_t* ent, int taunt)
 			{
 				G_TauntSaberOff(ent);
 #endif
-						anim = BOTH_MEDITATE_SABER;
+				anim = BOTH_MEDITATE_SABER;
 #ifdef SP_GAME
-					}
-					else
-					{
-						anim = BOTH_MEDITATE;
-					}
-				}
-#endif
 			}
-			break;
+		else
+		{
+			anim = BOTH_MEDITATE;
+		}
+					}
+#endif
+				}
+	break;
 		case TAUNT_FLOURISH:
 			G_TauntSound(ent, TAUNT_FLOURISH);
 
@@ -8417,38 +8416,38 @@ void G_SetTauntAnim(gentity_t* ent, int taunt)
 			{
 				const int parts = moving ? SETANIM_TORSO : SETANIM_BOTH; // walking / running: torso only
 #endif
-					//TORSO ONLY
-					switch (ent->client->ps.SHR_saberAnimLevel)
-					{
-					case SS_FAST:
-					case SS_TAVION:
+				//TORSO ONLY
+				switch (ent->client->ps.SHR_saberAnimLevel)
+				{
+				case SS_FAST:
+				case SS_TAVION:
 #ifdef SP_GAME
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+					if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+					{
+						if (flags.isBenKenobi == qtrue)
 						{
-							if (flags.isBenKenobi == qtrue)
-							{
-								NPC_SetAnim(ent, SETANIM_TORSO, BOTH_SHOWOFF_FAST_BEN, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-							}
-							else if (flags.isObiWanEP3 == qtrue)
-							{
-								NPC_SetAnim(ent, SETANIM_TORSO, BOTH_SHOWOFF_FAST_OBI3, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-							}
-							else if (flags.isKyloRen == qtrue)
-							{
-								NPC_SetAnim(ent, SETANIM_TORSO, BOTH_SHOWOFF_FAST_REN, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-							}
-							else
-							{
-								NPC_SetAnim(ent, SETANIM_TORSO, BOTH_SHOWOFF_FAST, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-							}
+							NPC_SetAnim(ent, SETANIM_TORSO, BOTH_SHOWOFF_FAST_BEN, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+						}
+						else if (flags.isObiWanEP3 == qtrue)
+						{
+							NPC_SetAnim(ent, SETANIM_TORSO, BOTH_SHOWOFF_FAST_OBI3, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+						}
+						else if (flags.isKyloRen == qtrue)
+						{
+							NPC_SetAnim(ent, SETANIM_TORSO, BOTH_SHOWOFF_FAST_REN, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 						}
 						else
 						{
 							NPC_SetAnim(ent, SETANIM_TORSO, BOTH_SHOWOFF_FAST, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 						}
-						break;
-					case SS_MEDIUM:
-						NPC_SetAnim(ent, SETANIM_TORSO, BOTH_SHOWOFF_MEDIUM, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+					}
+					else
+					{
+						NPC_SetAnim(ent, SETANIM_TORSO, BOTH_SHOWOFF_FAST, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+					}
+					break;
+				case SS_MEDIUM:
+					NPC_SetAnim(ent, SETANIM_TORSO, BOTH_SHOWOFF_MEDIUM, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 #else
 					if (flags.isBenKenobi)
 					{
@@ -8470,75 +8469,75 @@ void G_SetTauntAnim(gentity_t* ent, int taunt)
 				case SS_MEDIUM:
 					G_TauntAnim(ent, parts, BOTH_SHOWOFF_MEDIUM);
 #endif
-						break;
-					case SS_STRONG:
-					case SS_DESANN:
-					case SS_BLASTER: // SS_BLASTER
+					break;
+				case SS_STRONG:
+				case SS_DESANN:
+				case SS_BLASTER: // SS_BLASTER
 #ifdef SP_GAME
-						NPC_SetAnim(ent, SETANIM_TORSO, BOTH_SHOWOFF_STRONG, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						break;
-					case SS_DUAL:
-						NPC_SetAnim(ent, SETANIM_TORSO, BOTH_SHOWOFF_DUAL, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						break;
-					case SS_STAFF:
-						NPC_SetAnim(ent, SETANIM_TORSO, BOTH_SHOWOFF_STAFF, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						break;
-					default:;
-					}
+					NPC_SetAnim(ent, SETANIM_TORSO, BOTH_SHOWOFF_STRONG, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+					break;
+				case SS_DUAL:
+					NPC_SetAnim(ent, SETANIM_TORSO, BOTH_SHOWOFF_DUAL, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+					break;
+				case SS_STAFF:
+					NPC_SetAnim(ent, SETANIM_TORSO, BOTH_SHOWOFF_STAFF, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+					break;
+				default:;
+				}
+			}
+	else
+	{
+		switch (ent->client->ps.saberAnimLevel)
+		{
+		case SS_FAST:
+		case SS_TAVION:
+			if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+			{
+				if (flags.isBenKenobi == qtrue)
+				{
+					NPC_SetAnim(ent, SETANIM_BOTH, BOTH_SHOWOFF_FAST_BEN, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+				}
+				else if (flags.isObiWanEP3 == qtrue)
+				{
+					NPC_SetAnim(ent, SETANIM_BOTH, BOTH_SHOWOFF_FAST_OBI3, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+				}
+				else if (flags.isKyloRen == qtrue)
+				{
+					NPC_SetAnim(ent, SETANIM_BOTH, BOTH_SHOWOFF_FAST_REN, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 				}
 				else
 				{
-					switch (ent->client->ps.saberAnimLevel)
-					{
-					case SS_FAST:
-					case SS_TAVION:
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
-						{
-							if (flags.isBenKenobi == qtrue)
-							{
-								NPC_SetAnim(ent, SETANIM_BOTH, BOTH_SHOWOFF_FAST_BEN, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-							}
-							else if (flags.isObiWanEP3 == qtrue)
-							{
-								NPC_SetAnim(ent, SETANIM_BOTH, BOTH_SHOWOFF_FAST_OBI3, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-							}
-							else if (flags.isKyloRen == qtrue)
-							{
-								NPC_SetAnim(ent, SETANIM_BOTH, BOTH_SHOWOFF_FAST_REN, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-							}
-							else
-							{
-								NPC_SetAnim(ent, SETANIM_BOTH, BOTH_SHOWOFF_FAST, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-							}
-						}
-						else
-						{
-							NPC_SetAnim(ent, SETANIM_BOTH, BOTH_SHOWOFF_FAST, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						}
-						break;
-					case SS_MEDIUM:
-						NPC_SetAnim(ent, SETANIM_BOTH, BOTH_SHOWOFF_MEDIUM, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						break;
-					case SS_STRONG:
-					case SS_DESANN:
-					case SS_BLASTER: // SS_BLASTER
-						NPC_SetAnim(ent, SETANIM_BOTH, BOTH_SHOWOFF_STRONG, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						break;
-					case SS_DUAL:
-						NPC_SetAnim(ent, SETANIM_BOTH, BOTH_SHOWOFF_DUAL, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						break;
-					case SS_STAFF:
-						NPC_SetAnim(ent, SETANIM_BOTH, BOTH_SHOWOFF_STAFF, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						break;
-					default:;
-					}
+					NPC_SetAnim(ent, SETANIM_BOTH, BOTH_SHOWOFF_FAST, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 				}
-				ent->client->ps.SaberActivate();
-				if (ent->client->ps.dualSabers && ent->weaponModel[1] == -1)
-				{
-					G_RemoveHolsterModels(ent);
-					WP_SaberAddG2SaberModels(ent, qtrue);
-				}
+			}
+			else
+			{
+				NPC_SetAnim(ent, SETANIM_BOTH, BOTH_SHOWOFF_FAST, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+			}
+			break;
+		case SS_MEDIUM:
+			NPC_SetAnim(ent, SETANIM_BOTH, BOTH_SHOWOFF_MEDIUM, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+			break;
+		case SS_STRONG:
+		case SS_DESANN:
+		case SS_BLASTER: // SS_BLASTER
+			NPC_SetAnim(ent, SETANIM_BOTH, BOTH_SHOWOFF_STRONG, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+			break;
+		case SS_DUAL:
+			NPC_SetAnim(ent, SETANIM_BOTH, BOTH_SHOWOFF_DUAL, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+			break;
+		case SS_STAFF:
+			NPC_SetAnim(ent, SETANIM_BOTH, BOTH_SHOWOFF_STAFF, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+			break;
+		default:;
+		}
+	}
+	ent->client->ps.SaberActivate();
+	if (ent->client->ps.dualSabers && ent->weaponModel[1] == -1)
+	{
+		G_RemoveHolsterModels(ent);
+		WP_SaberAddG2SaberModels(ent, qtrue);
+	}
 #else
 					G_TauntAnim(ent, parts, BOTH_SHOWOFF_STRONG);
 					break;
@@ -8674,103 +8673,103 @@ void G_SetTauntAnim(gentity_t* ent, int taunt)
 #else
 				G_TauntSaberOn(ent);
 #endif
-					//TORSO ONLY
-					switch (ent->client->ps.SHR_saberAnimLevel)
-					{
-					case SS_FAST:
-					case SS_TAVION:
+				//TORSO ONLY
+				switch (ent->client->ps.SHR_saberAnimLevel)
+				{
+				case SS_FAST:
+				case SS_TAVION:
 #ifdef SP_GAME
-						if (!ent->client->ps.SaberActive())
-						{
-							//turn on the saber if it's not on
-							ent->client->ps.SaberActivate();
-						}
-						NPC_SetAnim(ent, SETANIM_TORSO, BOTH_VICTORY_FAST, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						break;
-					case SS_MEDIUM:
-						if (!ent->client->ps.SaberActive())
-						{
-							//turn on the saber if it's not on
-							ent->client->ps.SaberActivate();
-						}
-						NPC_SetAnim(ent, SETANIM_TORSO, BOTH_VICTORY_MEDIUM, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+					if (!ent->client->ps.SaberActive())
+					{
+						//turn on the saber if it's not on
+						ent->client->ps.SaberActivate();
+					}
+					NPC_SetAnim(ent, SETANIM_TORSO, BOTH_VICTORY_FAST, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+					break;
+				case SS_MEDIUM:
+					if (!ent->client->ps.SaberActive())
+					{
+						//turn on the saber if it's not on
+						ent->client->ps.SaberActivate();
+					}
+					NPC_SetAnim(ent, SETANIM_TORSO, BOTH_VICTORY_MEDIUM, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 #else
 					G_TauntAnim(ent, SETANIM_TORSO, BOTH_VICTORY_FAST);
 					break;
 				case SS_MEDIUM:
 					G_TauntAnim(ent, SETANIM_TORSO, BOTH_VICTORY_MEDIUM);
 #endif
-						break;
-					case SS_STRONG:
-					case SS_DESANN:
-					case SS_BLASTER: // SS_BLASTER
+					break;
+				case SS_STRONG:
+				case SS_DESANN:
+				case SS_BLASTER: // SS_BLASTER
 #ifdef SP_GAME
-						ent->client->ps.SaberActivate();
-						if (ent->client->ps.dualSabers && ent->weaponModel[1] == -1)
-						{
-							G_RemoveHolsterModels(ent);
-							WP_SaberAddG2SaberModels(ent, qtrue);
-						}
-						NPC_SetAnim(ent, SETANIM_TORSO, BOTH_VICTORY_STRONG, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						break;
-					case SS_DUAL:
-						ent->client->ps.SaberActivate();
-						if (ent->client->ps.dualSabers && ent->weaponModel[1] == -1)
-						{
-							G_RemoveHolsterModels(ent);
-							WP_SaberAddG2SaberModels(ent, qtrue);
-						}
-						NPC_SetAnim(ent, SETANIM_TORSO, BOTH_VICTORY_DUAL, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						break;
-					case SS_STAFF:
-						ent->client->ps.SaberActivate();
-						if (ent->client->ps.dualSabers && ent->weaponModel[1] == -1)
-						{
-							G_RemoveHolsterModels(ent);
-							WP_SaberAddG2SaberModels(ent, qtrue);
-						}
-						NPC_SetAnim(ent, SETANIM_TORSO, BOTH_SHOWOFF_STAFF, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						break;
-					default:;
-					}
-				}
-				else
-				{
-					switch (ent->client->ps.saberAnimLevel)
+					ent->client->ps.SaberActivate();
+					if (ent->client->ps.dualSabers && ent->weaponModel[1] == -1)
 					{
-					case SS_FAST:
-					case SS_TAVION:
-						if (!ent->client->ps.SaberActive())
-						{
-							//turn on the saber if it's not on
-							ent->client->ps.SaberActivate();
-						}
-						NPC_SetAnim(ent, SETANIM_TORSO, BOTH_VICTORY_FAST, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						break;
-					case SS_MEDIUM:
-						if (!ent->client->ps.SaberActive())
-						{
-							//turn on the saber if it's not on
-							ent->client->ps.SaberActivate();
-						}
-						NPC_SetAnim(ent, SETANIM_TORSO, BOTH_VICTORY_MEDIUM, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						break;
-					case SS_STRONG:
-					case SS_DESANN:
-					case SS_BLASTER: // SS_BLASTER
-						ent->client->ps.SaberActivate();
-						NPC_SetAnim(ent, SETANIM_TORSO, BOTH_VICTORY_STRONG, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						break;
-					case SS_DUAL:
-						ent->client->ps.SaberActivate();
-						NPC_SetAnim(ent, SETANIM_TORSO, BOTH_VICTORY_DUAL, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						break;
-					case SS_STAFF:
-						ent->client->ps.SaberActivate();
-						NPC_SetAnim(ent, SETANIM_TORSO, BOTH_SHOWOFF_STAFF, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						break;
-					default:;
+						G_RemoveHolsterModels(ent);
+						WP_SaberAddG2SaberModels(ent, qtrue);
 					}
+					NPC_SetAnim(ent, SETANIM_TORSO, BOTH_VICTORY_STRONG, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+					break;
+				case SS_DUAL:
+					ent->client->ps.SaberActivate();
+					if (ent->client->ps.dualSabers && ent->weaponModel[1] == -1)
+					{
+						G_RemoveHolsterModels(ent);
+						WP_SaberAddG2SaberModels(ent, qtrue);
+					}
+					NPC_SetAnim(ent, SETANIM_TORSO, BOTH_VICTORY_DUAL, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+					break;
+				case SS_STAFF:
+					ent->client->ps.SaberActivate();
+					if (ent->client->ps.dualSabers && ent->weaponModel[1] == -1)
+					{
+						G_RemoveHolsterModels(ent);
+						WP_SaberAddG2SaberModels(ent, qtrue);
+					}
+					NPC_SetAnim(ent, SETANIM_TORSO, BOTH_SHOWOFF_STAFF, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+					break;
+				default:;
+				}
+				}
+	else
+	{
+		switch (ent->client->ps.saberAnimLevel)
+		{
+		case SS_FAST:
+		case SS_TAVION:
+			if (!ent->client->ps.SaberActive())
+			{
+				//turn on the saber if it's not on
+				ent->client->ps.SaberActivate();
+			}
+			NPC_SetAnim(ent, SETANIM_TORSO, BOTH_VICTORY_FAST, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+			break;
+		case SS_MEDIUM:
+			if (!ent->client->ps.SaberActive())
+			{
+				//turn on the saber if it's not on
+				ent->client->ps.SaberActivate();
+			}
+			NPC_SetAnim(ent, SETANIM_TORSO, BOTH_VICTORY_MEDIUM, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+			break;
+		case SS_STRONG:
+		case SS_DESANN:
+		case SS_BLASTER: // SS_BLASTER
+			ent->client->ps.SaberActivate();
+			NPC_SetAnim(ent, SETANIM_TORSO, BOTH_VICTORY_STRONG, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+			break;
+		case SS_DUAL:
+			ent->client->ps.SaberActivate();
+			NPC_SetAnim(ent, SETANIM_TORSO, BOTH_VICTORY_DUAL, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+			break;
+		case SS_STAFF:
+			ent->client->ps.SaberActivate();
+			NPC_SetAnim(ent, SETANIM_TORSO, BOTH_SHOWOFF_STAFF, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+			break;
+		default:;
+		}
 #else
 					G_TauntAnim(ent, SETANIM_TORSO, BOTH_VICTORY_STRONG);
 					break;
@@ -8782,7 +8781,7 @@ void G_SetTauntAnim(gentity_t* ent, int taunt)
 					break;
 				default:;
 #endif
-				}
+	}
 			}
 			break;
 		case TAUNT_SURRENDER:
@@ -8822,33 +8821,28 @@ void G_SetTauntAnim(gentity_t* ent, int taunt)
 				else if (moving)
 				{//TORSO ONLY
 #endif
-						if (ent->client->ps.weapon == WP_DISRUPTOR)
-						{
+					if (ent->client->ps.weapon == WP_DISRUPTOR)
+					{
 #ifdef SP_GAME
-							NPC_SetAnim(ent, SETANIM_TORSO, BOTH_TUSKENTAUNT1,
-								SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						}
-						else
-						{
-							NPC_SetAnim(ent, SETANIM_TORSO, TORSO_HANDSIGNAL4,
-								SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-						}
+						NPC_SetAnim(ent, SETANIM_TORSO, BOTH_TUSKENTAUNT1,
+							SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+					}
+					else
+					{
+						NPC_SetAnim(ent, SETANIM_TORSO, TORSO_HANDSIGNAL4,
+							SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 					}
 				}
-				else
+					}
+			else
+			{
+				if (ent->client->NPC_class == CLASS_VADER || ent->client->NPC_class == CLASS_DESANN)
 				{
-					if (ent->client->NPC_class == CLASS_VADER || ent->client->NPC_class == CLASS_DESANN)
+					if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
 					{
-						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
+						if (flags.isCountDooku == qtrue)
 						{
-							if (flags.isCountDooku == qtrue)
-							{
-								NPC_SetAnim(ent, SETANIM_TORSO, BOTH_ENGAGETAUNT_DOOKU, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-							}
-							else
-							{
-								NPC_SetAnim(ent, SETANIM_TORSO, BOTH_ENGAGETAUNT, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-							}
+							NPC_SetAnim(ent, SETANIM_TORSO, BOTH_ENGAGETAUNT_DOOKU, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 						}
 						else
 						{
@@ -8857,8 +8851,13 @@ void G_SetTauntAnim(gentity_t* ent, int taunt)
 					}
 					else
 					{
-						if (ent->client->ps.torsoAnim != BOTH_COWER1 && ent->client->ps.torsoAnim != BOTH_COWER1_START)
-						{
+						NPC_SetAnim(ent, SETANIM_TORSO, BOTH_ENGAGETAUNT, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+					}
+				}
+				else
+				{
+					if (ent->client->ps.torsoAnim != BOTH_COWER1 && ent->client->ps.torsoAnim != BOTH_COWER1_START)
+					{
 #else
 						G_TauntAnim(ent, SETANIM_TORSO, BOTH_TUSKENTAUNT1);
 					}
@@ -8870,14 +8869,14 @@ void G_SetTauntAnim(gentity_t* ent, int taunt)
 				else if (ent->client->ps.torsoAnim != BOTH_COWER1 && ent->client->ps.torsoAnim != BOTH_COWER1_START)
 				{
 #endif
-							anim = BOTH_COWER1_START;
-						}
-						else if (ent->client->ps.torsoAnim == BOTH_COWER1_START)
-						{
-							anim = BOTH_COWER1;
+					anim = BOTH_COWER1_START;
+				}
+				else if (ent->client->ps.torsoAnim == BOTH_COWER1_START)
+				{
+					anim = BOTH_COWER1;
 #ifdef SP_GAME
-						}
-					}
+				}
+			}
 #endif
 				}
 			}
@@ -8888,7 +8887,7 @@ void G_SetTauntAnim(gentity_t* ent, int taunt)
 #ifdef SP_GAME
 			else if (ent->client->ps.dualSabers
 				&& ent->client->ps.saber[1].surrenderAnim != -1)
-			{
+				{
 #else
 			else if (G_TauntDualSabers(ent) && ent->client->saber[1].surrenderAnim != -1)
 			{
@@ -9206,1142 +9205,1142 @@ void G_SetTauntAnim(gentity_t* ent, int taunt)
 			}
 			break;
 		default:;
-		}
+			}
 
-		if (anim != -1)
-		{
+			if (anim != -1)
+			{
 #ifdef SP_GAME
-			if (ent->client->ps.groundEntityNum != ENTITYNUM_NONE || NPC_IsMando(ent))
-			{
-#else
-			if (ent->client->ps.groundEntityNum != ENTITYNUM_NONE || G_TauntIsMando(ent))
-			{
-#endif
-				int parts = SETANIM_TORSO;
-
-				if ((anim != BOTH_ENGAGETAUNT && anim != BOTH_ENGAGETAUNT_DOOKU))
+				if (ent->client->ps.groundEntityNum != ENTITYNUM_NONE || NPC_IsMando(ent))
 				{
-					parts = SETANIM_BOTH;
-					VectorClear(ent->client->ps.velocity);
+#else
+				if (ent->client->ps.groundEntityNum != ENTITYNUM_NONE || G_TauntIsMando(ent))
+				{
+#endif
+					int parts = SETANIM_TORSO;
+
+					if ((anim != BOTH_ENGAGETAUNT && anim != BOTH_ENGAGETAUNT_DOOKU))
+					{
+						parts = SETANIM_BOTH;
+						VectorClear(ent->client->ps.velocity);
+					}
+#ifdef SP_GAME
+					NPC_SetAnim(ent, parts, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+#else
+					G_TauntAnim(ent, parts, anim);
+#endif
+				}
+				}
+			}
+			}
+
+			static void G_SetsaberdownorAnim(gentity_t * ent)
+			{
+				if (ent->client->ps.saberLockTime >= level.time)
+				{
+					return;
+				}
+
+				if (PM_InKataAnim(ent->client->ps.legsAnim) ||
+#ifdef SP_GAME
+					PM_InKataAnim(ent->client->ps.torsoAnim))
+				{
+#else
+					PM_InKataAnim(ent->client->ps.torsoAnim) ||
+					PM_InLedgeMove(ent->client->ps.legsAnim) ||
+					PM_InLedgeMove(ent->client->ps.torsoAnim) ||
+					IsSurrendering(ent))
+				{
+#endif
+					return;
+				}
+				if (ent->client->ps.weapon == WP_SABER)
+				{
+#ifdef SP_GAME
+					// put away saber
+					if (ent->client->ps.SaberActive())
+					{
+						if (ent->client->ps.saber[1].Active())
+						{
+#else
+					if (ent->client->ps.saberHolstered == 2)
+					{
+						ent->client->ps.saberHolstered = 0;
+
+						if (ent->client->saber[0].soundOn)
+						{
+							G_Sound(ent, CHAN_AUTO, ent->client->saber[0].soundOn);
+						}
+						if (ent->client->saber[1].soundOn)
+						{
+							G_Sound(ent, CHAN_AUTO, ent->client->saber[1].soundOn);
+						}
+					}
+					else
+					{
+						ent->client->ps.saberHolstered = 2;
+						if (ent->client->saber[0].soundOff)
+						{
+							G_Sound(ent, CHAN_AUTO, ent->client->saber[0].soundOff);
+						}
+						if (ent->client->saber[1].soundOff &&
+							ent->client->saber[1].model[0])
+						{
+#endif
+							//turn off second saber
+							SHR_Sound(ent, ent->client->SHR_saber[1].soundOff);
+						}
+#ifdef SP_GAME
+						else if (ent->client->ps.saber[0].Active())
+						{
+							//turn off first
+							G_Sound(ent, ent->client->ps.saber[0].soundOff);
+						}
+						ent->client->ps.SaberDeactivate();
+					}
+				else
+				{
+					if (!ent->client->ps.SaberActive())
+					{
+						//turn on the saber if it's not on
+						ent->client->ps.SaberActivate();
+					}
+#else
+						if (!bg_spMoves)
+						{//prevent anything from being done for 400ms after holster (SP: he can strike again at once)
+							ent->client->ps.weaponTime = 400;
+						}
+#endif
+				}
+						}
+				else
+				{
+					if (IsHoldingReloadableGun(ent) && SHR_CVAR(g_AllowReload).integer == 1) //sp
+					{
+						if (ent->reloadTime > 0)
+						{
+							CancelReload(ent);
+						}
+						else
+						{
+							WP_ReloadGun(ent);
+						}
+					}
+					else
+					{
+						G_SetTauntAnim(ent, TAUNT_TAUNT);
+					}
+				}
+					}
+
+#ifdef SP_GAME
+			static void Cmd_SaberDrop_f(gentity_t * ent, const int saberNum)
+			{
+				if (saberNum < 0)
+				{
+					return;
+				}
+				if (saberNum > 1)
+				{
+					return;
+				}
+				if (!ent || !ent->client)
+				{
+					return;
+				}
+				if (ent->weaponModel[saberNum] <= 0)
+				{
+					return;
+				}
+
+				if (ent->client->ps.weapon != WP_SABER)
+				{
+					return;
+				}
+
+				if (ent->client->ps.weaponTime > 0)
+				{
+					return;
+				}
+
+				if (ent->client->ps.saberMove != LS_READY
+					&& ent->client->ps.saberMove != LS_PUTAWAY
+					&& ent->client->ps.saberMove != LS_PUTAWAY_YODA
+					&& ent->client->ps.saberMove != LS_PUTAWAY_VADER
+					&& ent->client->ps.saberMove != LS_PUTAWAY_GALEN
+					&& ent->client->ps.saberMove != LS_PUTAWAY_MAUL
+					&& ent->client->ps.saberMove != LS_PUTAWAY_DOOKU
+					&& ent->client->ps.saberMove != LS_PUTAWAY_PAL
+					&& ent->client->ps.saberMove != LS_PUTAWAY_GRIEV
+					&& ent->client->ps.saberMove != LS_PUTAWAY_CAL
+					&& ent->client->ps.saberMove != LS_PUTAWAY_REN
+					&& ent->client->ps.saberMove != LS_DRAW
+					&& ent->client->ps.saberMove != LS_DRAW_YODA
+					&& ent->client->ps.saberMove != LS_DRAW_VADER
+					&& ent->client->ps.saberMove != LS_DRAW_GALEN
+					&& ent->client->ps.saberMove != LS_DRAW_MAUL
+					&& ent->client->ps.saberMove != LS_DRAW_DOOKU
+					&& ent->client->ps.saberMove != LS_DRAW_PAL
+					&& ent->client->ps.saberMove != LS_DRAW_GRIEV
+					&& ent->client->ps.saberMove != LS_DRAW_CAL
+					&& ent->client->ps.saberMove != LS_DRAW_REN
+					&& ent->client->ps.saberMove != LS_NONE)
+				{
+					return;
+				}
+
+				if (!g_saberPickuppableDroppedSabers->integer)
+				{
+					return;
+				}
+
+				if (!ent->client->ps.saber[saberNum].name
+					|| !ent->client->ps.saber[saberNum].name[0])
+				{
+					return;
+				}
+
+				//have a valid string to use for saberType
+
+				//turn it into a pick-uppable item!
+				if (G_DropSaberItem(ent->client->ps.saber[saberNum].name,
+					ent->client->ps.saber[saberNum].blade[0].color,
+					saberNum == 0 ? ent->client->renderInfo.handRPoint : ent->client->renderInfo.handLPoint,
+					ent->client->ps.velocity,
+					ent->currentAngles)
+					!= nullptr)
+				{
+					//dropped it
+					WP_RemoveSaber(ent, saberNum);
+				}
+
+				if (ent->weaponModel[0] <= 0
+					&& ent->weaponModel[1] <= 0)
+				{
+					//no sabers left!
+					//remove saber from inventory
+					ent->client->ps.weapons[WP_SABER] = 0;
+					//change weapons
+					if (ent->s.number < MAX_CLIENTS)
+					{
+						//player
+						CG_ChangeWeapon(WP_NONE);
+					}
+					else
+					{
+						ChangeWeapon(ent, WP_NONE);
+					}
+					ent->client->ps.weapon = WP_NONE;
+				}
+			}
+
+			void G_RemoveWeather()
+			{
+				gi.SendConsoleCommand(va("execq Weather/clear.cfg"));
+			}
+
+			/*
+			=================
+			ClientCommand
+			=================
+			*/
+			// ---------------------------------------------------------------------------------------------
+			// Ally orders (2026-11-09): console commands ally_follow, ally_hold, ally_attack, bound on the controls page.
+			// The player gives the order to every ally NPC within ALLY_ORDER_RANGE that follows him or got one of these orders
+			// before (leader = player and BS_FOLLOW_LEADER / BS_STAND_GUARD / BS_STAND_AND_SHOOT / BS_HUNT_AND_KILL). Scripted or mission NPCs
+			// (other behaviour states, no leader, cinematic spawnflag) are left alone. The existing Use toggle on an ally
+			// (NPC_Use: follow <-> hunt) keeps working, because NPC_backupinfo is filled in the same way.
+			//   ally_follow: follow the player again
+			//   ally_hold:   stay here (stand guard; they still shoot at enemies they see)
+			//   ally_attack: hunt; the enemy under the crosshair becomes their target if there is one
+			// ---------------------------------------------------------------------------------------------
+			enum allyOrder_t
+			{
+				ALLY_ORDER_FOLLOW,
+				ALLY_ORDER_HOLD,
+				ALLY_ORDER_ATTACK
+			};
+
+			constexpr float ALLY_ORDER_RANGE = 1024.0f;
+#endif
+
+			static qboolean Ally_TakesOrders(const gentity_t * player, const gentity_t * ally)
+			{
+				if (!ally->inuse || ally == player || !ally->NPC || !ally->client || ally->health <= 0
+					|| ally->client->playerTeam != player->client->playerTeam
+					|| ally->client->NPC_class == CLASS_VEHICLE || ally->client->NPC_class == CLASS_PLAYER
+#ifdef SP_GAME
+					|| ally->spawnflags & SFB_CINEMATIC || ally->client->leader != player)
+				{
+#else
+					|| ally->spawnflags & ALLY_ORDER_CINEMATIC || ally->client->leader != player)
+				{
+#endif
+					return qfalse;
+				}
+				switch (ally->NPC->behaviorState)
+				{
+				case BS_FOLLOW_LEADER:
+				case BS_STAND_GUARD:
+				case BS_STAND_AND_SHOOT: // a holding ally that saw an enemy (NPC_BSStandGuard switches to it)
+				case BS_HUNT_AND_KILL:
+					break;
+				default:
+					return qfalse; // scripted / mission behaviour
+				}
+				return DistanceSquared(ally->SHR_currentOrigin, player->SHR_currentOrigin) <= ALLY_ORDER_RANGE * ALLY_ORDER_RANGE
+					? qtrue : qfalse;
+				}
+
+			// The living enemy NPC or player under the crosshair, or nullptr
+			static gentity_t* Ally_CrosshairEnemy(const gentity_t * player)
+			{
+				trace_t tr;
+				vec3_t eyes = { 0 }, forward = { 0 }, end = { 0 };
+
+#ifdef SP_GAME
+				VectorCopy(player->client->renderInfo.eyePoint, eyes);
+				if (VectorCompare(eyes, vec3_origin))
+				{
+					VectorCopy(player->currentOrigin, eyes);
+					eyes[2] += player->client->ps.viewheight;
+				}
+#else
+				VectorCopy(player->client->ps.origin, eyes);
+				eyes[2] += player->client->ps.viewheight;
+#endif
+				AngleVectors(player->client->ps.viewangles, forward, NULL, NULL);
+				VectorMA(eyes, 8192, forward, end);
+				SHR_Trace(&tr, eyes, vec3_origin, vec3_origin, end, player->s.number, MASK_SHOT);
+				if (tr.fraction >= 1.0f || tr.entityNum < 0 || tr.entityNum >= ENTITYNUM_WORLD)
+				{
+					return NULL;
+				}
+				gentity_t* hit = &g_entities[tr.entityNum];
+
+				if (!hit->client || hit->health <= 0 || hit->client->playerTeam == player->client->playerTeam
+					|| hit->client->playerTeam == SHR_TEAM_NEUTRAL)
+				{
+					return NULL;
+				}
+				return hit;
+			}
+
+			static void Ally_PlayTorsoAnim(gentity_t * ent, const int anim)
+			{
+				if (anim < 0 || !ent->client || ent->client->ps.groundEntityNum == ENTITYNUM_NONE
+					|| ent->client->ps.weaponTime > 0 || ent->client->ps.SHR_torsoAnimTimer > 0)
+				{
+					return;
 				}
 #ifdef SP_GAME
-				NPC_SetAnim(ent, parts, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+				NPC_SetAnim(ent, SETANIM_TORSO, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 #else
-				G_TauntAnim(ent, parts, anim);
+				G_SetAnim(ent, NULL, SETANIM_TORSO, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
 #endif
 			}
-		}
-	}
-}
 
-static void G_SetsaberdownorAnim(gentity_t* ent)
-{
-	if (ent->client->ps.saberLockTime >= level.time)
-	{
-		return;
-	}
+			// MD: the player's order gesture (attack: BOTH_ATTACK_COMMAND as in CommandNPCtoAttack) and the ally's answer
+			// (BOTH_ORDER_RECIVED); models without them use the SJE hand signals
+			static int Ally_OrderAnim(const gentity_t * player, const allyOrder_t order)
+			{
+				if (order == ALLY_ORDER_ATTACK && SHR_HasAnimation(player, BOTH_ATTACK_COMMAND))
+				{
+					return BOTH_ATTACK_COMMAND;
+				}
+				const int anim = order == ALLY_ORDER_ATTACK ? TORSO_HANDSIGNAL3 : order == ALLY_ORDER_HOLD ? TORSO_HANDSIGNAL2 : TORSO_HANDSIGNAL1;
 
-	if (PM_InKataAnim(ent->client->ps.legsAnim) ||
+				return SHR_HasAnimation(player, anim) ? anim : -1;
+			}
+
+			static int Ally_AckAnim(const gentity_t * ally)
+			{
+				if (SHR_HasAnimation(ally, BOTH_ORDER_RECIVED))
+				{
+					return BOTH_ORDER_RECIVED;
+				}
+				return SHR_HasAnimation(ally, TORSO_HANDSIGNAL1) ? TORSO_HANDSIGNAL1 : -1;
+			}
+
+			static void Cmd_AllyOrder_f(gentity_t * player, const allyOrder_t order)
+			{
 #ifdef SP_GAME
-		PM_InKataAnim(ent->client->ps.torsoAnim))
-	{
+				static int next_order_time = 0;
+				if (!player->client || player->health <= 0 || in_camera || player->s.number != 0)
+				{
+					return;
+				}
+				if (level.time < next_order_time && next_order_time - level.time < 1000)
+				{
 #else
-		PM_InKataAnim(ent->client->ps.torsoAnim) ||
-		PM_InLedgeMove(ent->client->ps.legsAnim) ||
-		PM_InLedgeMove(ent->client->ps.torsoAnim) ||
-		IsSurrendering(ent))
-	{
+				const int playerNum = player->s.number;
+
+				if (!player->client || player->health <= 0 || player->client->sess.sessionTeam == TEAM_SPECTATOR
+					|| playerNum < 0 || playerNum >= MAX_CLIENTS)
+				{
 #endif
-		return;
-	}
-	if (ent->client->ps.weapon == WP_SABER)
-	{
+					return; // one order every half second (the second test survives a level.time reset on a new map)
+				}
 #ifdef SP_GAME
-		// put away saber
-		if (ent->client->ps.SaberActive())
-		{
-			if (ent->client->ps.saber[1].Active())
-			{
+				next_order_time = level.time + 500;
 #else
-		if (ent->client->ps.saberHolstered == 2)
-		{
-			ent->client->ps.saberHolstered = 0;
-
-			if (ent->client->saber[0].soundOn)
-			{
-				G_Sound(ent, CHAN_AUTO, ent->client->saber[0].soundOn);
-			}
-			if (ent->client->saber[1].soundOn)
-			{
-				G_Sound(ent, CHAN_AUTO, ent->client->saber[1].soundOn);
-			}
-		}
-		else
-		{
-			ent->client->ps.saberHolstered = 2;
-			if (ent->client->saber[0].soundOff)
-			{
-				G_Sound(ent, CHAN_AUTO, ent->client->saber[0].soundOff);
-			}
-			if (ent->client->saber[1].soundOff &&
-				ent->client->saber[1].model[0])
-			{
+				if (level.time < allyOrderTime[playerNum] && allyOrderTime[playerNum] - level.time < 1000)
+				{
+					return; // one order every half second (the second test survives a level.time reset on a new map)
+				}
+				allyOrderTime[playerNum] = level.time + 500;
 #endif
-				//turn off second saber
-				SHR_Sound(ent, ent->client->SHR_saber[1].soundOff);
-			}
+
+				gentity_t* target = order == ALLY_ORDER_ATTACK ? Ally_CrosshairEnemy(player) : NULL;
+				int count = 0;
+
 #ifdef SP_GAME
-			else if (ent->client->ps.saber[0].Active())
-			{
-				//turn off first
-				G_Sound(ent, ent->client->ps.saber[0].soundOff);
-			}
-			ent->client->ps.SaberDeactivate();
-		}
-		else
-		{
-			if (!ent->client->ps.SaberActive())
-			{
-				//turn on the saber if it's not on
-				ent->client->ps.SaberActivate();
-			}
+				const int num = globals.num_entities < MAX_GENTITIES ? globals.num_entities : MAX_GENTITIES;
+				for (int i = 1; i < num; i++)
+				{
 #else
-			if (!bg_spMoves)
-			{//prevent anything from being done for 400ms after holster (SP: he can strike again at once)
-				ent->client->ps.weaponTime = 400;
-			}
+				for (int i = MAX_CLIENTS; i < level.num_entities; i++)
+				{
 #endif
-		}
-	}
-	else
-	{
-		if (IsHoldingReloadableGun(ent) && SHR_CVAR(g_AllowReload).integer == 1) //sp
-		{
-			if (ent->reloadTime > 0)
+					gentity_t* ally = &g_entities[i];
+					if (Ally_TakesOrders(player, ally) == qfalse)
+					{
+						continue;
+					}
+#ifdef SP_GAME
+					if (g_squadDebug && g_squadDebug->integer)
+					{
+						gi.Printf("ALLYORDER %d order=%d ent=%d dist=%d oldstate=%d player=%s ally=%s\n", level.time, static_cast<int>(order), i,
+							static_cast<int>(Distance(ally->currentOrigin, player->currentOrigin)), static_cast<int>(ally->NPC->behaviorState), vtos(player->currentOrigin), vtos(ally->currentOrigin));
+					}
+					bState_t new_state = BS_DEFAULT;
+					switch (order)
+					{
+					case ALLY_ORDER_HOLD:
+						new_state = BS_STAND_GUARD;
+						break;
+					case ALLY_ORDER_ATTACK:
+						new_state = BS_HUNT_AND_KILL;
+						break;
+					default:
+						new_state = BS_FOLLOW_LEADER;
+						break;
+					}
+					// what the Use toggle (NPC_Use) restores: following the player
+					ally->NPC_backupinfo.behaviorState = BS_FOLLOW_LEADER;
+					ally->NPC_backupinfo.tempBehavior = BS_FOLLOW_LEADER;
+					ally->NPC_backupinfo.leader = player;
+					ally->NPC_backupinfo.enemy = ally->enemy;
+#else
+					const bState_t new_state = order == ALLY_ORDER_HOLD ? BS_STAND_GUARD
+						: order == ALLY_ORDER_ATTACK ? BS_HUNT_AND_KILL : BS_FOLLOW_LEADER;
+#endif
+
+					ally->NPC->behaviorState = new_state;
+					ally->NPC->tempBehavior = new_state;
+					ally->client->leader = player;
+					if (order == ALLY_ORDER_HOLD)
+					{
+						ally->NPC->goalEntity = NULL; // stop where they are
+					}
+					else if (order == ALLY_ORDER_ATTACK && target)
+					{
+						G_SetEnemy(ally, target);
+					}
+					Ally_PlayTorsoAnim(ally, Ally_AckAnim(ally));
+					count++;
+				}
+
+				Ally_PlayTorsoAnim(player, Ally_OrderAnim(player, order));
+				if (order == ALLY_ORDER_ATTACK)
+				{
+					G_AddEvent(player, Q_irand(EV_CHASE1, EV_CHASE3), 0);
+				}
+				const char* what = order == ALLY_ORDER_HOLD ? "hold position" : order == ALLY_ORDER_ATTACK ? "attack" : "follow me";
+				if (count > 0)
+				{
+#ifdef SP_GAME
+					gi.SendServerCommand(0, va("cp \"Allies (%d): %s\"", count, what));
+				}
+				else
+				{
+					gi.SendServerCommand(0, "cp \"No allies nearby to command\"");
+				}
+				}
+
+			extern qboolean G_FighterRoute_ClientCommand(const gentity_t * ent, const char* cmd);
+
+			void ClientCommand(const int clientNum)
 			{
-				CancelReload(ent);
-			}
-			else
-			{
-				WP_ReloadGun(ent);
-			}
-		}
-		else
-		{
-			G_SetTauntAnim(ent, TAUNT_TAUNT);
-		}
-	}
-}
+				gentity_t* ent = g_entities + clientNum;
+				if (!ent->client)
+				{
+					return; // not fully in game yet
+				}
 
-#ifdef SP_GAME
-static void Cmd_SaberDrop_f(gentity_t* ent, const int saberNum)
-{
-	if (saberNum < 0)
-	{
-		return;
-	}
-	if (saberNum > 1)
-	{
-		return;
-	}
-	if (!ent || !ent->client)
-	{
-		return;
-	}
-	if (ent->weaponModel[saberNum] <= 0)
-	{
-		return;
-	}
+				const char* cmd = gi.argv(0);
 
-	if (ent->client->ps.weapon != WP_SABER)
-	{
-		return;
-	}
+				if (G_Pazaak_ClientCommand(ent, cmd))
+				{
+					return; // pazaak, pazaak_result
+				}
 
-	if (ent->client->ps.weaponTime > 0)
-	{
-		return;
-	}
+				if (G_FighterRoute_ClientCommand(ent, cmd))
+				{
+					return; // ship_wp_add, ship_wp_save... (AI_Fighter.cpp)
+				}
 
-	if (ent->client->ps.saberMove != LS_READY
-		&& ent->client->ps.saberMove != LS_PUTAWAY
-		&& ent->client->ps.saberMove != LS_PUTAWAY_YODA
-		&& ent->client->ps.saberMove != LS_PUTAWAY_VADER
-		&& ent->client->ps.saberMove != LS_PUTAWAY_GALEN
-		&& ent->client->ps.saberMove != LS_PUTAWAY_MAUL
-		&& ent->client->ps.saberMove != LS_PUTAWAY_DOOKU
-		&& ent->client->ps.saberMove != LS_PUTAWAY_PAL
-		&& ent->client->ps.saberMove != LS_PUTAWAY_GRIEV
-		&& ent->client->ps.saberMove != LS_PUTAWAY_CAL
-		&& ent->client->ps.saberMove != LS_PUTAWAY_REN
-		&& ent->client->ps.saberMove != LS_DRAW
-		&& ent->client->ps.saberMove != LS_DRAW_YODA
-		&& ent->client->ps.saberMove != LS_DRAW_VADER
-		&& ent->client->ps.saberMove != LS_DRAW_GALEN
-		&& ent->client->ps.saberMove != LS_DRAW_MAUL
-		&& ent->client->ps.saberMove != LS_DRAW_DOOKU
-		&& ent->client->ps.saberMove != LS_DRAW_PAL
-		&& ent->client->ps.saberMove != LS_DRAW_GRIEV
-		&& ent->client->ps.saberMove != LS_DRAW_CAL
-		&& ent->client->ps.saberMove != LS_DRAW_REN
-		&& ent->client->ps.saberMove != LS_NONE)
-	{
-		return;
-	}
+				if (Q_stricmp(cmd, "spawn") == 0)
+				{
+					Cmd_Spawn(ent);
+					return;
+				}
 
-	if (!g_saberPickuppableDroppedSabers->integer)
-	{
-		return;
-	}
+				if (Q_stricmp(cmd, "give") == 0)
+					Cmd_Give_f(ent);
+				else if (Q_stricmp(cmd, "god") == 0)
+					Cmd_God_f(ent);
 
-	if (!ent->client->ps.saber[saberNum].name
-		|| !ent->client->ps.saber[saberNum].name[0])
-	{
-		return;
-	}
+				else if (Q_stricmp(cmd, "unlimitedpower") == 0)
+					Cmd_Force_f(ent);
+				else if (Q_stricmp(cmd, "thisweaponisyourlife") == 0)
+					Cmd_Blockpoints_f(ent);
+				else if (Q_stricmp(cmd, "unlimitedstamina") == 0)
+					Cmd_Staminapoints_f(ent);
 
-	//have a valid string to use for saberType
+				else if (Q_stricmp(cmd, "undying") == 0)
+					Cmd_Undying_f(ent);
+				else if (Q_stricmp(cmd, "notarget") == 0)
+					Cmd_Notarget_f(ent);
+				else if (Q_stricmp(cmd, "noclip") == 0)
+				{
+					Cmd_Noclip_f(ent);
+				}
+				else if (Q_stricmp(cmd, "kill") == 0)
+				{
+					if (!CheatsOk(ent))
+					{
+						return;
+					}
+					Cmd_Kill_f(ent);
+				}
+				else if (Q_stricmp(cmd, "levelshot") == 0)
+					Cmd_LevelShot_f(ent);
+				else if (Q_stricmp(cmd, "where") == 0)
+					Cmd_Where_f(ent);
+				else if (Q_stricmp(cmd, "setviewpos") == 0)
+					Cmd_SetViewpos_f(ent);
+				else if (Q_stricmp(cmd, "setobjective") == 0)
+					Cmd_SetObjective_f(ent);
+				else if (Q_stricmp(cmd, "viewobjective") == 0)
+					Cmd_ViewObjective_f(ent);
+				else if (Q_stricmp(cmd, "force_throw") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					if (g_SerenityJediEngineMode->integer)
+					{
+						if (ent->client->NPC_class == CLASS_GALEN
+							&& (ent->s.weapon == WP_MELEE || ent->s.weapon == WP_NONE || ent->s.weapon == WP_SABER && !ent->
+								client->ps.SaberActive())
+							&& ent->client->ps.groundEntityNum == ENTITYNUM_NONE)
+						{
+							ForceRepulse(ent, qfalse);
+						}
+						else
+						{
+							ForceThrow_MD(ent, qfalse);
+						}
+					}
+					else
+					{
+						ForceThrow_JKA(ent, qfalse);
+					}
+				}
+				else if (Q_stricmp(cmd, "force_pull") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					if (g_SerenityJediEngineMode->integer)
+					{
+						if (ent->client->NPC_class == CLASS_GALEN
+							&& (ent->s.weapon == WP_MELEE || ent->s.weapon == WP_NONE || ent->s.weapon == WP_SABER && !ent->
+								client->ps.SaberActive())
+							&& ent->client->ps.groundEntityNum == ENTITYNUM_NONE)
+						{
+							ForceRepulse(ent, qtrue);
+						}
+						else
+						{
+							ForceThrow_MD(ent, qtrue);
+						}
+					}
+					else
+					{
+						ForceThrow_JKA(ent, qtrue);
+					}
+				}
+				else if (Q_stricmp(cmd, "force_speed") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					ForceSpeed(ent);
+				}
+				else if (Q_stricmp(cmd, "force_heal") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					ForceHeal(ent);
+				}
+				else if (Q_stricmp(cmd, "force_grip") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					ForceGrip(ent);
+				}
+				else if (Q_stricmp(cmd, "force_distract") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					ForceTelepathy(ent);
+				}
+				else if (Q_stricmp(cmd, "force_rage") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					ForceRage(ent);
+				}
+				else if (Q_stricmp(cmd, "force_protect") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					ForceProtect(ent);
+				}
+				else if (Q_stricmp(cmd, "force_absorb") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					ForceAbsorb(ent);
+				}
+				else if (Q_stricmp(cmd, "force_sight") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					ForceSeeing(ent);
+				}
+				else if (Q_stricmp(cmd, "force_destruction") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					ForceDestruction(ent);
+				}
+				else if (Q_stricmp(cmd, "force_stasis") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					ForceStasis(ent);
+				}
+				else if (Q_stricmp(cmd, "force_grasp") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					ForceGrasp(ent);
+				}
+				else if (Q_stricmp(cmd, "force_blast") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					ForceBlast(ent);
+				}
+				else if (Q_stricmp(cmd, "force_repulse") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					ForceJediRepulse(ent);
+					ent->client->ps.powerups[PW_INVINCIBLE] = level.time + ent->client->ps.torsoAnimTimer + 2000;
+				}
+				else if (Q_stricmp(cmd, "force_strike") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					ForceLightningStrike(ent);
+				}
+				else if (Q_stricmp(cmd, "force_fear") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					ForceFear(ent);
+				}
+				else if (Q_stricmp(cmd, "force_darkstasis") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					ForceDarkStasis(ent);
+				}
+				else if (Q_stricmp(cmd, "force_deadlysight") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					ForceDeadlySight(ent);
+				}
+				else if (Q_stricmp(cmd, "force_projection") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					ForceProjection(ent);
+				}
+				else if (Q_stricmp(cmd, "addsaberstyle") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					if (!ent || !ent->client)
+					{
+						//wtf?
+						return;
+					}
+					if (gi.argc() < 2)
+					{
+						gi.SendServerCommand(ent - g_entities, va("print \"usage: addsaberstyle <saber style>\n\""));
+						gi.SendServerCommand(ent - g_entities,
+							va(
+								"print \"Valid styles: SS_FAST, SS_MEDIUM, SS_STRONG, SS_DESANN, SS_TAVION, SS_BLASTER, SS_DUAL and SS_STAFF\n\""));
+						return;
+					}
 
-	//turn it into a pick-uppable item!
-	if (G_DropSaberItem(ent->client->ps.saber[saberNum].name,
-		ent->client->ps.saber[saberNum].blade[0].color,
-		saberNum == 0 ? ent->client->renderInfo.handRPoint : ent->client->renderInfo.handLPoint,
-		ent->client->ps.velocity,
-		ent->currentAngles)
-		!= nullptr)
-	{
-		//dropped it
-		WP_RemoveSaber(ent, saberNum);
-	}
+					const int addStyle = GetIDForString(SaberStyleTable, gi.argv(1));
+					if (addStyle > SS_NONE && (addStyle < SS_STAFF || addStyle == SS_BLASTER)) // SS_BLASTER
+					{
+						ent->client->ps.saberStylesKnown |= 1 << addStyle;
+					}
+				}
+				else if (Q_stricmp(cmd, "setsaberstyle") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					if (!ent || !ent->client)
+					{
+						//wtf?
+						return;
+					}
+					if (gi.argc() < 2)
+					{
+						gi.SendServerCommand(ent - g_entities, va("print \"usage: setsaberstyle <saber style>\n\""));
+						gi.SendServerCommand(ent - g_entities,
+							va(
+								"print \"Valid styles: SS_FAST, SS_MEDIUM, SS_STRONG, SS_DESANN, SS_TAVION, SS_BLASTER, SS_DUAL and SS_STAFF\n\""));
+						return;
+					}
 
-	if (ent->weaponModel[0] <= 0
-		&& ent->weaponModel[1] <= 0)
-	{
-		//no sabers left!
-		//remove saber from inventory
-		ent->client->ps.weapons[WP_SABER] = 0;
-		//change weapons
-		if (ent->s.number < MAX_CLIENTS)
-		{
-			//player
-			CG_ChangeWeapon(WP_NONE);
-		}
-		else
-		{
-			ChangeWeapon(ent, WP_NONE);
-		}
-		ent->client->ps.weapon = WP_NONE;
-	}
-}
-
-void G_RemoveWeather()
-{
-	gi.SendConsoleCommand(va("execq Weather/clear.cfg"));
-}
-
-/*
-=================
-ClientCommand
-=================
-*/
-// ---------------------------------------------------------------------------------------------
-// Ally orders (2026-11-09): console commands ally_follow, ally_hold, ally_attack, bound on the controls page.
-// The player gives the order to every ally NPC within ALLY_ORDER_RANGE that follows him or got one of these orders
-// before (leader = player and BS_FOLLOW_LEADER / BS_STAND_GUARD / BS_STAND_AND_SHOOT / BS_HUNT_AND_KILL). Scripted or mission NPCs
-// (other behaviour states, no leader, cinematic spawnflag) are left alone. The existing Use toggle on an ally
-// (NPC_Use: follow <-> hunt) keeps working, because NPC_backupinfo is filled in the same way.
-//   ally_follow: follow the player again
-//   ally_hold:   stay here (stand guard; they still shoot at enemies they see)
-//   ally_attack: hunt; the enemy under the crosshair becomes their target if there is one
-// ---------------------------------------------------------------------------------------------
-enum allyOrder_t
-{
-	ALLY_ORDER_FOLLOW,
-	ALLY_ORDER_HOLD,
-	ALLY_ORDER_ATTACK
-};
-
-constexpr float ALLY_ORDER_RANGE = 1024.0f;
-#endif
-
-static qboolean Ally_TakesOrders(const gentity_t* player, const gentity_t* ally)
-{
-	if (!ally->inuse || ally == player || !ally->NPC || !ally->client || ally->health <= 0
-		|| ally->client->playerTeam != player->client->playerTeam
-		|| ally->client->NPC_class == CLASS_VEHICLE || ally->client->NPC_class == CLASS_PLAYER
-#ifdef SP_GAME
-		|| ally->spawnflags & SFB_CINEMATIC || ally->client->leader != player)
-	{
-#else
-		|| ally->spawnflags & ALLY_ORDER_CINEMATIC || ally->client->leader != player)
-	{
-#endif
-		return qfalse;
-	}
-	switch (ally->NPC->behaviorState)
-	{
-	case BS_FOLLOW_LEADER:
-	case BS_STAND_GUARD:
-	case BS_STAND_AND_SHOOT: // a holding ally that saw an enemy (NPC_BSStandGuard switches to it)
-	case BS_HUNT_AND_KILL:
-		break;
-	default:
-		return qfalse; // scripted / mission behaviour
-	}
-	return DistanceSquared(ally->SHR_currentOrigin, player->SHR_currentOrigin) <= ALLY_ORDER_RANGE * ALLY_ORDER_RANGE
-		? qtrue : qfalse;
-}
-
-// The living enemy NPC or player under the crosshair, or nullptr
-static gentity_t* Ally_CrosshairEnemy(const gentity_t* player)
-{
-	trace_t tr;
-	vec3_t eyes = { 0 }, forward = { 0 }, end = { 0 };
-
-#ifdef SP_GAME
-	VectorCopy(player->client->renderInfo.eyePoint, eyes);
-	if (VectorCompare(eyes, vec3_origin))
-	{
-		VectorCopy(player->currentOrigin, eyes);
-		eyes[2] += player->client->ps.viewheight;
-	}
-#else
-	VectorCopy(player->client->ps.origin, eyes);
-	eyes[2] += player->client->ps.viewheight;
-#endif
-	AngleVectors(player->client->ps.viewangles, forward, NULL, NULL);
-	VectorMA(eyes, 8192, forward, end);
-	SHR_Trace(&tr, eyes, vec3_origin, vec3_origin, end, player->s.number, MASK_SHOT);
-	if (tr.fraction >= 1.0f || tr.entityNum < 0 || tr.entityNum >= ENTITYNUM_WORLD)
-	{
-		return NULL;
-	}
-	gentity_t* hit = &g_entities[tr.entityNum];
-
-	if (!hit->client || hit->health <= 0 || hit->client->playerTeam == player->client->playerTeam
-		|| hit->client->playerTeam == SHR_TEAM_NEUTRAL)
-	{
-		return NULL;
-	}
-	return hit;
-}
-
-static void Ally_PlayTorsoAnim(gentity_t* ent, const int anim)
-{
-	if (anim < 0 || !ent->client || ent->client->ps.groundEntityNum == ENTITYNUM_NONE
-		|| ent->client->ps.weaponTime > 0 || ent->client->ps.SHR_torsoAnimTimer > 0)
-	{
-		return;
-	}
-#ifdef SP_GAME
-	NPC_SetAnim(ent, SETANIM_TORSO, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-#else
-	G_SetAnim(ent, NULL, SETANIM_TORSO, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
-#endif
-}
-
-// MD: the player's order gesture (attack: BOTH_ATTACK_COMMAND as in CommandNPCtoAttack) and the ally's answer
-// (BOTH_ORDER_RECIVED); models without them use the SJE hand signals
-static int Ally_OrderAnim(const gentity_t* player, const allyOrder_t order)
-{
-	if (order == ALLY_ORDER_ATTACK && SHR_HasAnimation(player, BOTH_ATTACK_COMMAND))
-	{
-		return BOTH_ATTACK_COMMAND;
-	}
-	const int anim = order == ALLY_ORDER_ATTACK ? TORSO_HANDSIGNAL3 : order == ALLY_ORDER_HOLD ? TORSO_HANDSIGNAL2 : TORSO_HANDSIGNAL1;
-
-	return SHR_HasAnimation(player, anim) ? anim : -1;
-}
-
-static int Ally_AckAnim(const gentity_t* ally)
-{
-	if (SHR_HasAnimation(ally, BOTH_ORDER_RECIVED))
-	{
-		return BOTH_ORDER_RECIVED;
-	}
-	return SHR_HasAnimation(ally, TORSO_HANDSIGNAL1) ? TORSO_HANDSIGNAL1 : -1;
-}
-
-static void Cmd_AllyOrder_f(gentity_t* player, const allyOrder_t order)
-{
-#ifdef SP_GAME
-	static int next_order_time = 0;
-	if (!player->client || player->health <= 0 || in_camera || player->s.number != 0)
-	{
-		return;
-	}
-	if (level.time < next_order_time && next_order_time - level.time < 1000)
-	{
-#else
-	const int playerNum = player->s.number;
-
-	if (!player->client || player->health <= 0 || player->client->sess.sessionTeam == TEAM_SPECTATOR
-		|| playerNum < 0 || playerNum >= MAX_CLIENTS)
-	{
-#endif
-		return; // one order every half second (the second test survives a level.time reset on a new map)
-	}
-#ifdef SP_GAME
-	next_order_time = level.time + 500;
-#else
-	if (level.time < allyOrderTime[playerNum] && allyOrderTime[playerNum] - level.time < 1000)
-	{
-		return; // one order every half second (the second test survives a level.time reset on a new map)
-	}
-	allyOrderTime[playerNum] = level.time + 500;
-#endif
-
-	gentity_t* target = order == ALLY_ORDER_ATTACK ? Ally_CrosshairEnemy(player) : NULL;
-	int count = 0;
-
-#ifdef SP_GAME
-	const int num = globals.num_entities < MAX_GENTITIES ? globals.num_entities : MAX_GENTITIES;
-	for (int i = 1; i < num; i++)
-	{
-#else
-	for (int i = MAX_CLIENTS; i < level.num_entities; i++)
-	{
-#endif
-		gentity_t* ally = &g_entities[i];
-		if (Ally_TakesOrders(player, ally) == qfalse)
-		{
-			continue;
-		}
-#ifdef SP_GAME
-		if (g_squadDebug && g_squadDebug->integer)
-		{
-			gi.Printf("ALLYORDER %d order=%d ent=%d dist=%d oldstate=%d player=%s ally=%s\n", level.time, static_cast<int>(order), i,
-				static_cast<int>(Distance(ally->currentOrigin, player->currentOrigin)), static_cast<int>(ally->NPC->behaviorState), vtos(player->currentOrigin), vtos(ally->currentOrigin));
-		}
-		bState_t new_state = BS_DEFAULT;
-		switch (order)
-		{
-		case ALLY_ORDER_HOLD:
-			new_state = BS_STAND_GUARD;
-			break;
-		case ALLY_ORDER_ATTACK:
-			new_state = BS_HUNT_AND_KILL;
-			break;
-		default:
-			new_state = BS_FOLLOW_LEADER;
-			break;
-		}
-		// what the Use toggle (NPC_Use) restores: following the player
-		ally->NPC_backupinfo.behaviorState = BS_FOLLOW_LEADER;
-		ally->NPC_backupinfo.tempBehavior = BS_FOLLOW_LEADER;
-		ally->NPC_backupinfo.leader = player;
-		ally->NPC_backupinfo.enemy = ally->enemy;
-#else
-		const bState_t new_state = order == ALLY_ORDER_HOLD ? BS_STAND_GUARD
-			: order == ALLY_ORDER_ATTACK ? BS_HUNT_AND_KILL : BS_FOLLOW_LEADER;
-#endif
-
-		ally->NPC->behaviorState = new_state;
-		ally->NPC->tempBehavior = new_state;
-		ally->client->leader = player;
-		if (order == ALLY_ORDER_HOLD)
-		{
-			ally->NPC->goalEntity = NULL; // stop where they are
-		}
-		else if (order == ALLY_ORDER_ATTACK && target)
-		{
-			G_SetEnemy(ally, target);
-		}
-		Ally_PlayTorsoAnim(ally, Ally_AckAnim(ally));
-		count++;
-	}
-
-	Ally_PlayTorsoAnim(player, Ally_OrderAnim(player, order));
-	if (order == ALLY_ORDER_ATTACK)
-	{
-		G_AddEvent(player, Q_irand(EV_CHASE1, EV_CHASE3), 0);
-	}
-	const char* what = order == ALLY_ORDER_HOLD ? "hold position" : order == ALLY_ORDER_ATTACK ? "attack" : "follow me";
-	if (count > 0)
-	{
-#ifdef SP_GAME
-		gi.SendServerCommand(0, va("cp \"Allies (%d): %s\"", count, what));
-	}
-	else
-	{
-		gi.SendServerCommand(0, "cp \"No allies nearby to command\"");
-	}
-}
-
-extern qboolean G_FighterRoute_ClientCommand(const gentity_t* ent, const char* cmd);
-
-void ClientCommand(const int clientNum)
-{
-	gentity_t* ent = g_entities + clientNum;
-	if (!ent->client)
-	{
-		return; // not fully in game yet
-	}
-
-	const char* cmd = gi.argv(0);
-
-	if (G_Pazaak_ClientCommand(ent, cmd))
-	{
-		return; // pazaak, pazaak_result
-	}
-
-	if (G_FighterRoute_ClientCommand(ent, cmd))
-	{
-		return; // ship_wp_add, ship_wp_save... (AI_Fighter.cpp)
-	}
-
-	if (Q_stricmp(cmd, "spawn") == 0)
-	{
-		Cmd_Spawn(ent);
-		return;
-	}
-
-	if (Q_stricmp(cmd, "give") == 0)
-		Cmd_Give_f(ent);
-	else if (Q_stricmp(cmd, "god") == 0)
-		Cmd_God_f(ent);
-
-	else if (Q_stricmp(cmd, "unlimitedpower") == 0)
-		Cmd_Force_f(ent);
-	else if (Q_stricmp(cmd, "thisweaponisyourlife") == 0)
-		Cmd_Blockpoints_f(ent);
-	else if (Q_stricmp(cmd, "unlimitedstamina") == 0)
-		Cmd_Staminapoints_f(ent);
-
-	else if (Q_stricmp(cmd, "undying") == 0)
-		Cmd_Undying_f(ent);
-	else if (Q_stricmp(cmd, "notarget") == 0)
-		Cmd_Notarget_f(ent);
-	else if (Q_stricmp(cmd, "noclip") == 0)
-	{
-		Cmd_Noclip_f(ent);
-	}
-	else if (Q_stricmp(cmd, "kill") == 0)
-	{
-		if (!CheatsOk(ent))
-		{
-			return;
-		}
-		Cmd_Kill_f(ent);
-	}
-	else if (Q_stricmp(cmd, "levelshot") == 0)
-		Cmd_LevelShot_f(ent);
-	else if (Q_stricmp(cmd, "where") == 0)
-		Cmd_Where_f(ent);
-	else if (Q_stricmp(cmd, "setviewpos") == 0)
-		Cmd_SetViewpos_f(ent);
-	else if (Q_stricmp(cmd, "setobjective") == 0)
-		Cmd_SetObjective_f(ent);
-	else if (Q_stricmp(cmd, "viewobjective") == 0)
-		Cmd_ViewObjective_f(ent);
-	else if (Q_stricmp(cmd, "force_throw") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		if (g_SerenityJediEngineMode->integer)
-		{
-			if (ent->client->NPC_class == CLASS_GALEN
-				&& (ent->s.weapon == WP_MELEE || ent->s.weapon == WP_NONE || ent->s.weapon == WP_SABER && !ent->
-					client->ps.SaberActive())
-				&& ent->client->ps.groundEntityNum == ENTITYNUM_NONE)
-			{
-				ForceRepulse(ent, qfalse);
-			}
-			else
-			{
-				ForceThrow_MD(ent, qfalse);
-			}
-		}
-		else
-		{
-			ForceThrow_JKA(ent, qfalse);
-		}
-	}
-	else if (Q_stricmp(cmd, "force_pull") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		if (g_SerenityJediEngineMode->integer)
-		{
-			if (ent->client->NPC_class == CLASS_GALEN
-				&& (ent->s.weapon == WP_MELEE || ent->s.weapon == WP_NONE || ent->s.weapon == WP_SABER && !ent->
-					client->ps.SaberActive())
-				&& ent->client->ps.groundEntityNum == ENTITYNUM_NONE)
-			{
-				ForceRepulse(ent, qtrue);
-			}
-			else
-			{
-				ForceThrow_MD(ent, qtrue);
-			}
-		}
-		else
-		{
-			ForceThrow_JKA(ent, qtrue);
-		}
-	}
-	else if (Q_stricmp(cmd, "force_speed") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		ForceSpeed(ent);
-	}
-	else if (Q_stricmp(cmd, "force_heal") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		ForceHeal(ent);
-	}
-	else if (Q_stricmp(cmd, "force_grip") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		ForceGrip(ent);
-	}
-	else if (Q_stricmp(cmd, "force_distract") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		ForceTelepathy(ent);
-	}
-	else if (Q_stricmp(cmd, "force_rage") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		ForceRage(ent);
-	}
-	else if (Q_stricmp(cmd, "force_protect") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		ForceProtect(ent);
-	}
-	else if (Q_stricmp(cmd, "force_absorb") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		ForceAbsorb(ent);
-	}
-	else if (Q_stricmp(cmd, "force_sight") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		ForceSeeing(ent);
-	}
-	else if (Q_stricmp(cmd, "force_destruction") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		ForceDestruction(ent);
-	}
-	else if (Q_stricmp(cmd, "force_stasis") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		ForceStasis(ent);
-	}
-	else if (Q_stricmp(cmd, "force_grasp") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		ForceGrasp(ent);
-	}
-	else if (Q_stricmp(cmd, "force_blast") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		ForceBlast(ent);
-	}
-	else if (Q_stricmp(cmd, "force_repulse") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		ForceJediRepulse(ent);
-		ent->client->ps.powerups[PW_INVINCIBLE] = level.time + ent->client->ps.torsoAnimTimer + 2000;
-	}
-	else if (Q_stricmp(cmd, "force_strike") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		ForceLightningStrike(ent);
-	}
-	else if (Q_stricmp(cmd, "force_fear") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		ForceFear(ent);
-	}
-	else if (Q_stricmp(cmd, "force_darkstasis") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		ForceDarkStasis(ent);
-	}
-	else if (Q_stricmp(cmd, "force_deadlysight") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		ForceDeadlySight(ent);
-	}
-	else if (Q_stricmp(cmd, "force_projection") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		ForceProjection(ent);
-	}
-	else if (Q_stricmp(cmd, "addsaberstyle") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		if (!ent || !ent->client)
-		{
-			//wtf?
-			return;
-		}
-		if (gi.argc() < 2)
-		{
-			gi.SendServerCommand(ent - g_entities, va("print \"usage: addsaberstyle <saber style>\n\""));
-			gi.SendServerCommand(ent - g_entities,
-				va(
-					"print \"Valid styles: SS_FAST, SS_MEDIUM, SS_STRONG, SS_DESANN, SS_TAVION, SS_BLASTER, SS_DUAL and SS_STAFF\n\""));
-			return;
-		}
-
-		const int addStyle = GetIDForString(SaberStyleTable, gi.argv(1));
-		if (addStyle > SS_NONE && (addStyle < SS_STAFF || addStyle == SS_BLASTER)) // SS_BLASTER
-		{
-			ent->client->ps.saberStylesKnown |= 1 << addStyle;
-		}
-	}
-	else if (Q_stricmp(cmd, "setsaberstyle") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		if (!ent || !ent->client)
-		{
-			//wtf?
-			return;
-		}
-		if (gi.argc() < 2)
-		{
-			gi.SendServerCommand(ent - g_entities, va("print \"usage: setsaberstyle <saber style>\n\""));
-			gi.SendServerCommand(ent - g_entities,
-				va(
-					"print \"Valid styles: SS_FAST, SS_MEDIUM, SS_STRONG, SS_DESANN, SS_TAVION, SS_BLASTER, SS_DUAL and SS_STAFF\n\""));
-			return;
-		}
-
-		const int setStyle = GetIDForString(SaberStyleTable, gi.argv(1));
-		if (setStyle > SS_NONE && (setStyle < SS_STAFF || setStyle == SS_BLASTER)) // SS_BLASTER
-		{
-			ent->client->ps.saberStylesKnown = 1 << setStyle;
-			cg.saberAnimLevelPending = ent->client->ps.saberAnimLevel = setStyle;
-		}
-	}
+					const int setStyle = GetIDForString(SaberStyleTable, gi.argv(1));
+					if (setStyle > SS_NONE && (setStyle < SS_STAFF || setStyle == SS_BLASTER)) // SS_BLASTER
+					{
+						ent->client->ps.saberStylesKnown = 1 << setStyle;
+						cg.saberAnimLevelPending = ent->client->ps.saberAnimLevel = setStyle;
+					}
+				}
 #ifdef NEW_FEEDER
-	else if (Q_stricmp(cmd, "setsaberstances") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		if (!ent || !ent->client) {
-			return;
-		}
-		cg.saberAnimLevelPending = ent->client->ps.saberAnimLevel = atoi(gi.argv(1));
-		ent->client->ps.saberStylesKnown = atoi(gi.argv(2));
-	}
+				else if (Q_stricmp(cmd, "setsaberstances") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					if (!ent || !ent->client) {
+						return;
+					}
+					cg.saberAnimLevelPending = ent->client->ps.saberAnimLevel = atoi(gi.argv(1));
+					ent->client->ps.saberStylesKnown = atoi(gi.argv(2));
+				}
 #endif
-	else if (Q_stricmp(cmd, "saberdown") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		G_SetsaberdownorAnim(ent);
-	}
-	else if (Q_stricmp(cmd, "taunt") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		G_SetTauntAnim(ent, TAUNT_TAUNT);
-	}
-	else if (Q_stricmp(cmd, "bow") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		G_SetTauntAnim(ent, TAUNT_BOW);
-	}
-	else if (Q_stricmp(cmd, "meditate") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		G_SetTauntAnim(ent, TAUNT_MEDITATE);
-	}
-	else if (Q_stricmp(cmd, "flourish") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		G_SetTauntAnim(ent, TAUNT_FLOURISH);
-	}
-	else if (Q_stricmp(cmd, "gloat") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		G_SetTauntAnim(ent, TAUNT_GLOAT);
-	}
-	else if (Q_stricmp(cmd, "surrender") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		G_SetTauntAnim(ent, TAUNT_SURRENDER);
-	}
-	else if (Q_stricmp(cmd, "reload") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		G_SetTauntAnim(ent, TAUNT_RELOAD);
-	}
-	else if (Q_stricmp(cmd, "combatstance") == 0)
-	{
-		ent = G_GetSelfForPlayerCmd();
-		G_SetTauntAnim(ent, TAUNT_STANCE);
-	}
-	else if (Q_stricmp(cmd, "victory") == 0)
-	{
-		G_Victory(ent);
-	}
-	else if (Q_stricmp(cmd, "NPCdrive") == 0)
-	{
-		if (!CheatsOk(ent))
-		{
-			return;
-		}
-		if (gi.argc() < 3)
-		{
-			gi.SendServerCommand(ent - g_entities, va("print \"usage: drive <NPC_targetname> <vehicle name>\n\""));
-			gi.SendServerCommand(ent - g_entities,
-				va("print \"Vehicles will be in vehicles.cfg, try using 'speeder' for now\n\""));
-			return;
-		}
-		const gentity_t* found = G_Find(nullptr, FOFS(targetname), gi.argv(1));
-		if (found && found->health > 0 && found->client)
-		{
-			// TEMPORARY! BRING BACK LATER!!!
-			//G_DriveVehicle( found, NULL, gi.argv(2) );
-		}
-	}
-	else if (Q_stricmp(cmd, "fly_xwing") == 0)
-		G_PilotXWing(ent);
-	else if (Q_stricmp(cmd, "drive_atst") == 0)
-	{
-		G_DriveATST(ent, nullptr);
-	}
-	else if (Q_stricmp(cmd, "thereisnospoon") == 0)
-		G_StartMatrixEffect(ent);
-	else if (Q_stricmp(cmd, "use_electrobinoculars") == 0)
-		Cmd_UseElectrobinoculars_f(ent);
-	else if (Q_stricmp(cmd, "use_bacta") == 0)
-		Cmd_UseBacta_f(ent);
-	else if (Q_stricmp(cmd, "use_seeker") == 0)
-		Cmd_UseSeeker_f(ent);
-	else if (Q_stricmp(cmd, "use_lightamp_goggles") == 0)
-		Cmd_UseGoggles_f(ent);
-	else if (Q_stricmp(cmd, "use_sentry") == 0)
-		Cmd_UseSentry_f(ent);
-	else if (Q_stricmp(cmd, "fx") == 0)
-		Cmd_Fx(ent);
-	else if (Q_stricmp(cmd, "fx2") == 0)
-		Cmd_Fx2(ent);
-	else if (Q_stricmp(cmd, "fx3") == 0)
-		Cmd_Fx3(ent);
-	else if (Q_stricmp(cmd, "use_cloak") == 0)
-		Cmd_UseCloak_f(ent);
-	else if (Q_stricmp(cmd, "use_barrier") == 0)
-		Cmd_UseBarrier_f(ent);
-	else if (Q_stricmp(cmd, "stop_barrier") == 0)
-		Cmd_StopBarrier_f(ent);
-	else if (Q_stricmp(cmd, "invuse") == 0)
-	{
-		Cmd_UseInventory_f(ent);
-	}
-	else if (Q_stricmp(cmd, "playmusic") == 0)
-	{
-		const char* cmd2 = gi.argv(1);
-		if (cmd2)
-		{
-			gi.SetConfigstring(CS_MUSIC, cmd2);
-		}
-	}
-	else if (Q_stricmp(cmd, "flushcam") == 0)
-	{
-		Cmd_FlushCamFile_f();
-	}
-	else if (Q_stricmp(cmd, "dropsaber") == 0)
-	{
-		const char* cmd2 = gi.argv(1);
-		int saberNum = 2; //by default, drop both
-		if (cmd2 && cmd2[0])
-		{
-			saberNum = atoi(cmd2);
-		}
-		if (saberNum > 1)
-		{
-			//drop both
-			Cmd_SaberDrop_f(ent, 1);
-			Cmd_SaberDrop_f(ent, 0);
-		}
-		else
-		{
-			//drop either left or right
-			Cmd_SaberDrop_f(ent, saberNum);
-		}
-	}
-	else if ((Q_stricmp(cmd, "weather") == 0) || (Q_stricmp(cmd, "r_weather") == 0))
-	{
-		char arg1[MAX_STRING_CHARS]{};
-		int num = 0;
-		CG_Argv(1);
+				else if (Q_stricmp(cmd, "saberdown") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					G_SetsaberdownorAnim(ent);
+				}
+				else if (Q_stricmp(cmd, "taunt") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					G_SetTauntAnim(ent, TAUNT_TAUNT);
+				}
+				else if (Q_stricmp(cmd, "bow") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					G_SetTauntAnim(ent, TAUNT_BOW);
+				}
+				else if (Q_stricmp(cmd, "meditate") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					G_SetTauntAnim(ent, TAUNT_MEDITATE);
+				}
+				else if (Q_stricmp(cmd, "flourish") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					G_SetTauntAnim(ent, TAUNT_FLOURISH);
+				}
+				else if (Q_stricmp(cmd, "gloat") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					G_SetTauntAnim(ent, TAUNT_GLOAT);
+				}
+				else if (Q_stricmp(cmd, "surrender") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					G_SetTauntAnim(ent, TAUNT_SURRENDER);
+				}
+				else if (Q_stricmp(cmd, "reload") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					G_SetTauntAnim(ent, TAUNT_RELOAD);
+				}
+				else if (Q_stricmp(cmd, "combatstance") == 0)
+				{
+					ent = G_GetSelfForPlayerCmd();
+					G_SetTauntAnim(ent, TAUNT_STANCE);
+				}
+				else if (Q_stricmp(cmd, "victory") == 0)
+				{
+					G_Victory(ent);
+				}
+				else if (Q_stricmp(cmd, "NPCdrive") == 0)
+				{
+					if (!CheatsOk(ent))
+					{
+						return;
+					}
+					if (gi.argc() < 3)
+					{
+						gi.SendServerCommand(ent - g_entities, va("print \"usage: drive <NPC_targetname> <vehicle name>\n\""));
+						gi.SendServerCommand(ent - g_entities,
+							va("print \"Vehicles will be in vehicles.cfg, try using 'speeder' for now\n\""));
+						return;
+					}
+					const gentity_t* found = G_Find(nullptr, FOFS(targetname), gi.argv(1));
+					if (found && found->health > 0 && found->client)
+					{
+						// TEMPORARY! BRING BACK LATER!!!
+						//G_DriveVehicle( found, NULL, gi.argv(2) );
+					}
+				}
+				else if (Q_stricmp(cmd, "fly_xwing") == 0)
+					G_PilotXWing(ent);
+				else if (Q_stricmp(cmd, "drive_atst") == 0)
+				{
+					G_DriveATST(ent, nullptr);
+				}
+				else if (Q_stricmp(cmd, "thereisnospoon") == 0)
+					G_StartMatrixEffect(ent);
+				else if (Q_stricmp(cmd, "use_electrobinoculars") == 0)
+					Cmd_UseElectrobinoculars_f(ent);
+				else if (Q_stricmp(cmd, "use_bacta") == 0)
+					Cmd_UseBacta_f(ent);
+				else if (Q_stricmp(cmd, "use_seeker") == 0)
+					Cmd_UseSeeker_f(ent);
+				else if (Q_stricmp(cmd, "use_lightamp_goggles") == 0)
+					Cmd_UseGoggles_f(ent);
+				else if (Q_stricmp(cmd, "use_sentry") == 0)
+					Cmd_UseSentry_f(ent);
+				else if (Q_stricmp(cmd, "fx") == 0)
+					Cmd_Fx(ent);
+				else if (Q_stricmp(cmd, "fx2") == 0)
+					Cmd_Fx2(ent);
+				else if (Q_stricmp(cmd, "fx3") == 0)
+					Cmd_Fx3(ent);
+				else if (Q_stricmp(cmd, "use_cloak") == 0)
+					Cmd_UseCloak_f(ent);
+				else if (Q_stricmp(cmd, "use_barrier") == 0)
+					Cmd_UseBarrier_f(ent);
+				else if (Q_stricmp(cmd, "stop_barrier") == 0)
+					Cmd_StopBarrier_f(ent);
+				else if (Q_stricmp(cmd, "invuse") == 0)
+				{
+					Cmd_UseInventory_f(ent);
+				}
+				else if (Q_stricmp(cmd, "playmusic") == 0)
+				{
+					const char* cmd2 = gi.argv(1);
+					if (cmd2)
+					{
+						gi.SetConfigstring(CS_MUSIC, cmd2);
+					}
+				}
+				else if (Q_stricmp(cmd, "flushcam") == 0)
+				{
+					Cmd_FlushCamFile_f();
+				}
+				else if (Q_stricmp(cmd, "dropsaber") == 0)
+				{
+					const char* cmd2 = gi.argv(1);
+					int saberNum = 2; //by default, drop both
+					if (cmd2 && cmd2[0])
+					{
+						saberNum = atoi(cmd2);
+					}
+					if (saberNum > 1)
+					{
+						//drop both
+						Cmd_SaberDrop_f(ent, 1);
+						Cmd_SaberDrop_f(ent, 0);
+					}
+					else
+					{
+						//drop either left or right
+						Cmd_SaberDrop_f(ent, saberNum);
+					}
+				}
+				else if ((Q_stricmp(cmd, "weather") == 0) || (Q_stricmp(cmd, "r_weather") == 0))
+				{
+					char arg1[MAX_STRING_CHARS]{};
+					int num = 0;
+					CG_Argv(1);
 
-		if ((Q_stricmp(arg1, "snow") == 0) || (Q_stricmp(arg1, "1") == 0))
-		{
-			G_RemoveWeather();
-			num = G_EffectIndex("*clear");
-			gi.SetConfigstring(CS_EFFECTS + num, "");
-			G_EffectIndex("*snow");
-		}
-		else if ((Q_stricmp(arg1, "lava") == 0) || (Q_stricmp(arg1, "3") == 0))
-		{
-			G_RemoveWeather();
-			num = G_EffectIndex("*clear");
-			gi.SetConfigstring(CS_EFFECTS + num, "");
-			G_EffectIndex("*lava");
-		}
-		else if ((Q_stricmp(arg1, "rain") == 0) || (Q_stricmp(arg1, "2") == 0))
-		{
-			G_RemoveWeather();
-			num = G_EffectIndex("*clear");
-			gi.SetConfigstring(CS_EFFECTS + num, "");
-			G_EffectIndex("*rain 800");
-		}
-		else if ((Q_stricmp(arg1, "sandstorm") == 0) || (Q_stricmp(arg1, "sand") == 0) || (Q_stricmp(arg1, "4") == 0))
-		{
-			G_RemoveWeather();
-			num = G_EffectIndex("*clear");
-			gi.SetConfigstring(CS_EFFECTS + num, "");
-			G_EffectIndex("*wind");
-			G_EffectIndex("*sand");
-		}
-		else if ((Q_stricmp(arg1, "fog") == 0) || (Q_stricmp(arg1, "6") == 0))
-		{
-			G_RemoveWeather();
-			num = G_EffectIndex("*clear");
-			gi.SetConfigstring(CS_EFFECTS + num, "");
-			G_EffectIndex("*heavyrainfog");
-		}
-		else if ((Q_stricmp(arg1, "spacedust") == 0) || (Q_stricmp(arg1, "9") == 0))
-		{
-			G_RemoveWeather();
-			num = G_EffectIndex("*clear");
-			gi.SetConfigstring(CS_EFFECTS + num, "");
-			G_EffectIndex("*spacedust 9000");
-		}
-		else if ((Q_stricmp(arg1, "acidrain") == 0) || (Q_stricmp(arg1, "7") == 0))
-		{
-			G_RemoveWeather();
-			num = G_EffectIndex("*clear");
-			gi.SetConfigstring(CS_EFFECTS + num, "");
-			G_EffectIndex("*acidrain 500");
-		}
-		if ((Q_stricmp(arg1, "clear") == 0) || (Q_stricmp(arg1, "0") == 0))
-		{
-			G_RemoveWeather();
-			num = G_EffectIndex("*clear");
-			gi.SetConfigstring(CS_EFFECTS + num, "");
-		}
-	}
-	else if (Q_stricmp(cmd, "fightertest") == 0)
-	{
-		//(2026-10-13) developer test of the fighter controls (g_vehicles.cpp), cheats only
-		if (g_cheats->integer)
-		{
-			Svcmd_FighterTest_f();
-		}
-	}
-	else if (Q_stricmp(cmd, "ally_follow") == 0)
-	{
-		Cmd_AllyOrder_f(ent, ALLY_ORDER_FOLLOW);
-	}
-	else if (Q_stricmp(cmd, "ally_hold") == 0)
-	{
-		Cmd_AllyOrder_f(ent, ALLY_ORDER_HOLD);
-	}
-	else if (Q_stricmp(cmd, "ally_attack") == 0)
-	{
-		Cmd_AllyOrder_f(ent, ALLY_ORDER_ATTACK);
-	}
-	else if (TryWorkshopCommand(ent))
-	{
-		//
-	}
-	else
-	{
-		gi.SendServerCommand(clientNum, va("print \"Unknown command %s\n\"", cmd));
-	}
-}
-#else
-		trap->SendServerCommand(playerNum, va("cp \"Allies (%d): %s\"", count, what));
-	}
-	else
-	{
-		trap->SendServerCommand(playerNum, "cp \"No allies nearby to command\"");
-	}
-}
-
-// SP NPC_SetAnim(ent, parts, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD): SP's anim as it is (no style remap)
-static void G_TauntAnim(gentity_t* ent, const int parts, const int anim)
-{
-	BG_KeepStyleAnim(anim);
-	NPC_SetAnim(ent, parts, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-}
-
-static int G_TauntEngageAnim(const animFlags_t* flags)
-{
-	return flags->isCountDooku ? BOTH_ENGAGETAUNT_DOOKU : BOTH_ENGAGETAUNT;
-}
-
-// SP NPC_IsMando: may taunt in the air
-static qboolean G_TauntIsMando(const gentity_t* ent)
-{
-	switch (ent->client->pers.botclass)
-	{
-	case BCLASS_ROCKETTROOPER:
-	case BCLASS_BOBAFETT:
-	case BCLASS_MANDOLORIAN:
-	case BCLASS_MANDOLORIAN1:
-	case BCLASS_MANDOLORIAN2:
-		return qtrue;
-	default:
-		return qfalse;
-	}
-}
-
-// SP: the character's NPC file says "friendlyfaction FACTION_NEUTRAL" - a fighter without force powers (Grievous, the
-// Praetorian Guards, the Purge Troopers ...), who taunts, flourishes and gloats the basic way whatever his saber style.
-// The SP player gets the faction with the character (playermodel); here the model stands for the character: the exact
-// model string, else its folder.
-static qboolean G_TauntIsNeutral(const gentity_t* ent)
-{
-	char userinfo[MAX_INFO_STRING] = { 0 }, model[MAX_QPATH] = { 0 }, folder[MAX_QPATH] = { 0 };
-	int n = 0;
-
-	if (ent->s.number < 0 || ent->s.number >= MAX_CLIENTS)
-	{
-		return qfalse;
-	}
-	trap->GetUserinfo(ent->s.number, userinfo, sizeof userinfo);
-	for (const char* s = G_PlayerModelString(ent->s.number, userinfo); s && *s && n < (int)sizeof model - 1; s++)
-	{
-		if (Q_IsColorString(s))
-		{
-			s++;
-			continue;
-		}
-		model[n++] = *s;
-	}
-	model[n] = 0;
-	Q_strncpyz(folder, model, sizeof folder);
-	{
-		char* slash = strchr(folder, '/');
-		if (slash)
-		{
-			*slash = 0;
-		}
-	}
-	for (int pass = 0; pass < 2; pass++)
-	{
-		const char* wanted = pass == 0 ? model : folder;
-
-		for (int i = 0; i < (int)ARRAY_LEN(neutralModels); i++)
-		{
-			if (!Q_stricmp(neutralModels[i].model, wanted))
-			{
-				return neutralModels[i].neutral;
+					if ((Q_stricmp(arg1, "snow") == 0) || (Q_stricmp(arg1, "1") == 0))
+					{
+						G_RemoveWeather();
+						num = G_EffectIndex("*clear");
+						gi.SetConfigstring(CS_EFFECTS + num, "");
+						G_EffectIndex("*snow");
+					}
+					else if ((Q_stricmp(arg1, "lava") == 0) || (Q_stricmp(arg1, "3") == 0))
+					{
+						G_RemoveWeather();
+						num = G_EffectIndex("*clear");
+						gi.SetConfigstring(CS_EFFECTS + num, "");
+						G_EffectIndex("*lava");
+					}
+					else if ((Q_stricmp(arg1, "rain") == 0) || (Q_stricmp(arg1, "2") == 0))
+					{
+						G_RemoveWeather();
+						num = G_EffectIndex("*clear");
+						gi.SetConfigstring(CS_EFFECTS + num, "");
+						G_EffectIndex("*rain 800");
+					}
+					else if ((Q_stricmp(arg1, "sandstorm") == 0) || (Q_stricmp(arg1, "sand") == 0) || (Q_stricmp(arg1, "4") == 0))
+					{
+						G_RemoveWeather();
+						num = G_EffectIndex("*clear");
+						gi.SetConfigstring(CS_EFFECTS + num, "");
+						G_EffectIndex("*wind");
+						G_EffectIndex("*sand");
+					}
+					else if ((Q_stricmp(arg1, "fog") == 0) || (Q_stricmp(arg1, "6") == 0))
+					{
+						G_RemoveWeather();
+						num = G_EffectIndex("*clear");
+						gi.SetConfigstring(CS_EFFECTS + num, "");
+						G_EffectIndex("*heavyrainfog");
+					}
+					else if ((Q_stricmp(arg1, "spacedust") == 0) || (Q_stricmp(arg1, "9") == 0))
+					{
+						G_RemoveWeather();
+						num = G_EffectIndex("*clear");
+						gi.SetConfigstring(CS_EFFECTS + num, "");
+						G_EffectIndex("*spacedust 9000");
+					}
+					else if ((Q_stricmp(arg1, "acidrain") == 0) || (Q_stricmp(arg1, "7") == 0))
+					{
+						G_RemoveWeather();
+						num = G_EffectIndex("*clear");
+						gi.SetConfigstring(CS_EFFECTS + num, "");
+						G_EffectIndex("*acidrain 500");
+					}
+					if ((Q_stricmp(arg1, "clear") == 0) || (Q_stricmp(arg1, "0") == 0))
+					{
+						G_RemoveWeather();
+						num = G_EffectIndex("*clear");
+						gi.SetConfigstring(CS_EFFECTS + num, "");
+					}
+				}
+				else if (Q_stricmp(cmd, "fightertest") == 0)
+				{
+					//(2026-10-13) developer test of the fighter controls (g_vehicles.cpp), cheats only
+					if (g_cheats->integer)
+					{
+						Svcmd_FighterTest_f();
+					}
+				}
+				else if (Q_stricmp(cmd, "ally_follow") == 0)
+				{
+					Cmd_AllyOrder_f(ent, ALLY_ORDER_FOLLOW);
+				}
+				else if (Q_stricmp(cmd, "ally_hold") == 0)
+				{
+					Cmd_AllyOrder_f(ent, ALLY_ORDER_HOLD);
+				}
+				else if (Q_stricmp(cmd, "ally_attack") == 0)
+				{
+					Cmd_AllyOrder_f(ent, ALLY_ORDER_ATTACK);
+				}
+				else if (TryWorkshopCommand(ent))
+				{
+					//
+				}
+				else
+				{
+					gi.SendServerCommand(clientNum, va("print \"Unknown command %s\n\"", cmd));
+				}
 			}
-		}
-	}
-	return qfalse;
-}
+#else
+					trap->SendServerCommand(playerNum, va("cp \"Allies (%d): %s\"", count, what));
+				}
+				else
+				{
+					trap->SendServerCommand(playerNum, "cp \"No allies nearby to command\"");
+				}
+			}
 
-static qboolean G_TauntIsTusken(const gentity_t* ent)
-{
-	return ent->client->pers.botclass == BCLASS_TUSKEN_RAIDER || ent->client->pers.botclass == BCLASS_TUSKEN_SNIPER
-		? qtrue : qfalse;
-}
+			// SP NPC_SetAnim(ent, parts, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD): SP's anim as it is (no style remap)
+			static void G_TauntAnim(gentity_t * ent, const int parts, const int anim)
+			{
+				BG_KeepStyleAnim(anim);
+				NPC_SetAnim(ent, parts, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+			}
 
-// ======================================================================
-// SP g_cmds.cpp G_SetTauntAnim, ported (taunt / bow / meditate / flourish / gloat / surrender / reload / combatstance).
-// MP mapping: saber on/off = ps.saberHolstered (with the saber's on/off sounds), taunt voice = EV_TAUNT (the cgame
-// picks the sound as SP's G_TauntSound does), NPC_class Vader/Desann/Tusken/Mando = the bot class, SP's
-// friendlyfaction FACTION_NEUTRAL (the player has it from his character's NPC file) = G_TauntIsNeutral, SP's holster
-// models are drawn by the MP cgame from saberHolstered.
-// ======================================================================
-static qboolean G_TauntIsVaderOrDesann(const gentity_t* ent)
-{
-	return ent->client->pers.botclass == BCLASS_VADER || ent->client->pers.botclass == BCLASS_DESANN ? qtrue : qfalse;
-}
+			static int G_TauntEngageAnim(const animFlags_t * flags)
+			{
+				return flags->isCountDooku ? BOTH_ENGAGETAUNT_DOOKU : BOTH_ENGAGETAUNT;
+			}
 
-// SP ps.SaberDeactivate() with the off sound of the saber that was on (second saber first)
-static void G_TauntSaberOff(gentity_t* ent)
-{
-	if (ent->client->ps.saberHolstered >= 2)
-	{
-		return;
-	}
-	if (ent->client->ps.weapon == WP_SABER)
-	{
-		if (G_TauntDualSabers(ent) && ent->client->ps.saberHolstered == 0)
-		{
-			G_Sound(ent, CHAN_WEAPON, ent->client->saber[1].soundOff);
-		}
-		else
-		{
-			G_Sound(ent, CHAN_WEAPON, ent->client->saber[0].soundOff);
-		}
-	}
-	ent->client->ps.saberHolstered = 2;
-}
+			// SP NPC_IsMando: may taunt in the air
+			static qboolean G_TauntIsMando(const gentity_t * ent)
+			{
+				switch (ent->client->pers.botclass)
+				{
+				case BCLASS_ROCKETTROOPER:
+				case BCLASS_BOBAFETT:
+				case BCLASS_MANDOLORIAN:
+				case BCLASS_MANDOLORIAN1:
+				case BCLASS_MANDOLORIAN2:
+					return qtrue;
+				default:
+					return qfalse;
+				}
+			}
 
-// SP ps.SaberActivate(): all blades on
-static void G_TauntSaberOn(gentity_t* ent)
-{
-	if (ent->client->ps.saberHolstered == 0)
-	{
-		return;
-	}
-	if (ent->client->ps.weapon == WP_SABER)
-	{
-		if (ent->client->ps.saberHolstered == 1 && G_TauntDualSabers(ent))
-		{
-			G_Sound(ent, CHAN_WEAPON, ent->client->saber[1].soundOn);
-		}
-		else
-		{
-			G_Sound(ent, CHAN_WEAPON, ent->client->saber[0].soundOn);
-		}
-	}
-	ent->client->ps.saberHolstered = 0;
-}
+			// SP: the character's NPC file says "friendlyfaction FACTION_NEUTRAL" - a fighter without force powers (Grievous, the
+			// Praetorian Guards, the Purge Troopers ...), who taunts, flourishes and gloats the basic way whatever his saber style.
+			// The SP player gets the faction with the character (playermodel); here the model stands for the character: the exact
+			// model string, else its folder.
+			static qboolean G_TauntIsNeutral(const gentity_t * ent)
+			{
+				char userinfo[MAX_INFO_STRING] = { 0 }, model[MAX_QPATH] = { 0 }, folder[MAX_QPATH] = { 0 };
+				int n = 0;
 
-// SP G_TauntSound
-static void G_TauntSound(gentity_t* ent, const int taunt)
-{
-	if (BG_IsAlreadyinTauntAnim(ent->client->ps.legsAnim))
-	{
-		return;
-	}
-	G_TauntEvent(ent, taunt, qfalse);
-}
+				if (ent->s.number < 0 || ent->s.number >= MAX_CLIENTS)
+				{
+					return qfalse;
+				}
+				trap->GetUserinfo(ent->s.number, userinfo, sizeof userinfo);
+				for (const char* s = G_PlayerModelString(ent->s.number, userinfo); s && *s && n < (int)sizeof model - 1; s++)
+				{
+					if (Q_IsColorString(s))
+					{
+						s++;
+						continue;
+					}
+					model[n++] = *s;
+				}
+				model[n] = 0;
+				Q_strncpyz(folder, model, sizeof folder);
+				{
+					char* slash = strchr(folder, '/');
+					if (slash)
+					{
+						*slash = 0;
+					}
+				}
+				for (int pass = 0; pass < 2; pass++)
+				{
+					const char* wanted = pass == 0 ? model : folder;
 
-static void G_VehicleReload(const gentity_t* rider)
-{
-	const int vehNum = rider->client->ps.m_iVehicleNum;
-	gentity_t* veh = vehNum > 0 && vehNum < MAX_GENTITIES ? &g_entities[vehNum] : NULL;
-	qboolean filled = qfalse;
+					for (int i = 0; i < (int)ARRAY_LEN(neutralModels); i++)
+					{
+						if (!Q_stricmp(neutralModels[i].model, wanted))
+						{
+							return neutralModels[i].neutral;
+						}
+					}
+				}
+				return qfalse;
+			}
 
-	if (!veh || !veh->inuse || !veh->client || veh->health <= 0 || !veh->m_pVehicle || !veh->m_pVehicle->m_pVehicleInfo
-		|| veh->m_pVehicle->m_pPilot != (bgEntity_t*)rider)
-	{
-		return; // (its pilot only)
-	}
-	Vehicle_t* p_veh = veh->m_pVehicle;
+			static qboolean G_TauntIsTusken(const gentity_t * ent)
+			{
+				return ent->client->pers.botclass == BCLASS_TUSKEN_RAIDER || ent->client->pers.botclass == BCLASS_TUSKEN_SNIPER
+					? qtrue : qfalse;
+			}
 
-	for (int i = 0; i < MAX_VEHICLE_WEAPONS; i++)
-	{
-		if (p_veh->m_pVehicleInfo->weapon[i].ID > VEH_WEAPON_BASE
-			&& p_veh->weaponStatus[i].ammo < p_veh->m_pVehicleInfo->weapon[i].ammoMax)
-		{
-			p_veh->weaponStatus[i].ammo = p_veh->m_pVehicleInfo->weapon[i].ammoMax;
-			veh->client->ps.ammo[i] = p_veh->weaponStatus[i].ammo; // (how the clients learn it, g_vehicles.c)
-			filled = qtrue;
-		}
-	}
-	if (!filled)
-	{
-		return; // (all full: nothing to reload, no pause)
-	}
-	for (int i = 0; i < MAX_VEHICLE_MUZZLES; i++)
-	{
-		if (p_veh->m_iMuzzleWait[i] < level.time + VEH_RELOAD_TIME)
-		{
-			p_veh->m_iMuzzleWait[i] = level.time + VEH_RELOAD_TIME;
-		}
-	}
-	G_SoundOnEnt(veh, CHAN_WEAPON, "sound/weapons/reload.mp3");
-}
+			// ======================================================================
+			// SP g_cmds.cpp G_SetTauntAnim, ported (taunt / bow / meditate / flourish / gloat / surrender / reload / combatstance).
+			// MP mapping: saber on/off = ps.saberHolstered (with the saber's on/off sounds), taunt voice = EV_TAUNT (the cgame
+			// picks the sound as SP's G_TauntSound does), NPC_class Vader/Desann/Tusken/Mando = the bot class, SP's
+			// friendlyfaction FACTION_NEUTRAL (the player has it from his character's NPC file) = G_TauntIsNeutral, SP's holster
+			// models are drawn by the MP cgame from saberHolstered.
+			// ======================================================================
+			static qboolean G_TauntIsVaderOrDesann(const gentity_t * ent)
+			{
+				return ent->client->pers.botclass == BCLASS_VADER || ent->client->pers.botclass == BCLASS_DESANN ? qtrue : qfalse;
+			}
+
+			// SP ps.SaberDeactivate() with the off sound of the saber that was on (second saber first)
+			static void G_TauntSaberOff(gentity_t * ent)
+			{
+				if (ent->client->ps.saberHolstered >= 2)
+				{
+					return;
+				}
+				if (ent->client->ps.weapon == WP_SABER)
+				{
+					if (G_TauntDualSabers(ent) && ent->client->ps.saberHolstered == 0)
+					{
+						G_Sound(ent, CHAN_WEAPON, ent->client->saber[1].soundOff);
+					}
+					else
+					{
+						G_Sound(ent, CHAN_WEAPON, ent->client->saber[0].soundOff);
+					}
+				}
+				ent->client->ps.saberHolstered = 2;
+			}
+
+			// SP ps.SaberActivate(): all blades on
+			static void G_TauntSaberOn(gentity_t * ent)
+			{
+				if (ent->client->ps.saberHolstered == 0)
+				{
+					return;
+				}
+				if (ent->client->ps.weapon == WP_SABER)
+				{
+					if (ent->client->ps.saberHolstered == 1 && G_TauntDualSabers(ent))
+					{
+						G_Sound(ent, CHAN_WEAPON, ent->client->saber[1].soundOn);
+					}
+					else
+					{
+						G_Sound(ent, CHAN_WEAPON, ent->client->saber[0].soundOn);
+					}
+				}
+				ent->client->ps.saberHolstered = 0;
+			}
+
+			// SP G_TauntSound
+			static void G_TauntSound(gentity_t * ent, const int taunt)
+			{
+				if (BG_IsAlreadyinTauntAnim(ent->client->ps.legsAnim))
+				{
+					return;
+				}
+				G_TauntEvent(ent, taunt, qfalse);
+			}
+
+			static void G_VehicleReload(const gentity_t * rider)
+			{
+				const int vehNum = rider->client->ps.m_iVehicleNum;
+				gentity_t* veh = vehNum > 0 && vehNum < MAX_GENTITIES ? &g_entities[vehNum] : NULL;
+				qboolean filled = qfalse;
+
+				if (!veh || !veh->inuse || !veh->client || veh->health <= 0 || !veh->m_pVehicle || !veh->m_pVehicle->m_pVehicleInfo
+					|| veh->m_pVehicle->m_pPilot != (bgEntity_t*)rider)
+				{
+					return; // (its pilot only)
+				}
+				Vehicle_t* p_veh = veh->m_pVehicle;
+
+				for (int i = 0; i < MAX_VEHICLE_WEAPONS; i++)
+				{
+					if (p_veh->m_pVehicleInfo->weapon[i].ID > VEH_WEAPON_BASE
+						&& p_veh->weaponStatus[i].ammo < p_veh->m_pVehicleInfo->weapon[i].ammoMax)
+					{
+						p_veh->weaponStatus[i].ammo = p_veh->m_pVehicleInfo->weapon[i].ammoMax;
+						veh->client->ps.ammo[i] = p_veh->weaponStatus[i].ammo; // (how the clients learn it, g_vehicles.c)
+						filled = qtrue;
+					}
+				}
+				if (!filled)
+				{
+					return; // (all full: nothing to reload, no pause)
+				}
+				for (int i = 0; i < MAX_VEHICLE_MUZZLES; i++)
+				{
+					if (p_veh->m_iMuzzleWait[i] < level.time + VEH_RELOAD_TIME)
+					{
+						p_veh->m_iMuzzleWait[i] = level.time + VEH_RELOAD_TIME;
+					}
+				}
+				G_SoundOnEnt(veh, CHAN_WEAPON, "sound/weapons/reload.mp3");
+			}
 #endif

@@ -330,6 +330,8 @@ static void G_DebugBlockBoxLines(vec3_t mins, vec3_t maxs, const int duration)
 }
 
 //general check for performing certain attacks against others
+extern qboolean WP_SaberBlockMelee(gentity_t* blocker, gentity_t* attacker, vec3_t point); // wp_saberblocking.c (2026-12-29)
+
 qboolean G_CanBeEnemy(const gentity_t* self, const gentity_t* enemy)
 {
 	//ptrs!
@@ -2401,7 +2403,7 @@ static float WP_SaberHalfThick(const gentity_t* atk, const int rSaberNum, const 
 
 static void WP_SaberLookStart(saberLook_t* look, gentity_t* atk, const int rSaberNum, const int rBladeNum, const qboolean bodies)
 {
-	memset(look, 0, sizeof *look);
+	memset(look, 0, sizeof * look);
 	look->atk = atk;
 	look->saber_num = rSaberNum;
 	look->blade_num = rBladeNum;
@@ -5349,8 +5351,8 @@ static qboolean WP_ThrownSaberModelPoint(const gentity_t* saberent, const gentit
 	return qfalse;
 }
 
-// SP's damage range (realistic 0 / 1 / 2: min, max) for the special attack self is doing, on MP's scale (sp: on SP's own)
-static int G_SPSpecialAttackDamage(const gentity_t* self, const qboolean sp)
+// SP's damage range (realistic 0 / 1 / 2: min, max) for the special attack self is doing, on MP's scale
+static int G_SPSpecialAttackDamage(const gentity_t* self)
 {
 	static const float toMP[3] = { 35.0f / 10.0f, 50.0f / 25.0f, 70.0f / 30.0f };
 	static const int leap[3][2] = { { 23, 45 },{ 30, 60 },{ 60, 100 } };
@@ -5404,7 +5406,7 @@ static int G_SPSpecialAttackDamage(const gentity_t* self, const qboolean sp)
 		mult = 0.65f;
 	}
 
-	const float scale = sp ? 1.0f : toMP[level];
+	const float scale = toMP[level];
 	const int dmg = G_GetAttackDamageMD(self, (int)(range[level][0] * scale), (int)(range[level][1] * scale), mult);
 	return dmg > SABER_MAXHITDAMAGE ? SABER_MAXHITDAMAGE : dmg;
 }
@@ -5438,53 +5440,6 @@ static qboolean WP_SaberBlowOver(const gentity_t* self)
 	return last < level.time && level.time < last + SABER_SP_FRAME_MS * 3 / 2 && self->client->ps.saberBlocked == BLOCKED_ATK_BOUNCE
 		&& !self->client->ps.saberInFlight
 		&& !(WP_SaberAsSP(self) && PM_SaberInSpecialAttack(self->client->ps.torsoAnim)) ? qtrue : qfalse; // (it goes on after a block)
-}
-
-// SP's harm of a blow (WP_SaberApplyDamage) instead of MP's own 35, 50 or 70 for a swing and 200 for a special move: players where
-// SP's saber rules count and the NPCs they fight there. A swing never kills an NPC who has 30 health or more
-static int WP_SaberSPHarm(gentity_t* self, const gentity_t* victim, const int dmg, int* dflags)
-{
-	static const int npc[3] = { 10, 25, 30 }, others[3] = { 5, 15, 35 };
-	const int real = Q_max(g_saberRealisticCombat.integer, 0), anim = self->client->ps.torsoAnim;
-
-	if (!PM_SaberInSpecialAttack(anim))
-	{
-		if (real > 2)
-		{
-			return Com_Clampi(50, 100, dmg);
-		}
-		if (victim->NPC && victim->health >= 30)
-		{
-			*dflags |= DAMAGE_NO_KILL;
-			return npc[real];
-		}
-		return others[real];
-	}
-	if (victim->s.weapon != WP_SABER || !victim->client)
-	{
-		return Com_Clampi(25, real ? 100 : 75, dmg);
-	}
-	if (G_SPStabDownAnim(anim))
-	{
-		const int kill = victim->health + victim->client->ps.stats[STAT_ARMOR]; // (it kills)
-
-		return Q_max(kill, real ? 80 : 60);
-	}
-	return G_SPSpecialAttackDamage(self, qtrue);
-}
-
-// ... times what the blade's file says (damageScale). dmg: MP's own harm, which has that already, plain: without it
-static int WP_SaberHarm(gentity_t* self, const int saber_num, const int blade_num, const gentity_t* victim, const int plain, const int dmg, int* dflags)
-{
-	const saberInfo_t* saber = &self->client->saber[saber_num];
-
-	if (!bg_spSaber || self->r.svFlags & SVF_BOT || dmg <= SABER_NONATTACK_DAMAGE
-		|| g_saberdebug.integer || PM_SuperBreakWinAnim(self->client->ps.torsoAnim))
-	{
-		return dmg;
-	}
-	return (int)ceilf((float)WP_SaberSPHarm(self, victim, plain, dflags) * g_saberDamageScale.value
-		* (WP_SaberBladeUseSecondBladeStyle(saber, blade_num) ? saber->damageScale2 : saber->damageScale));
 }
 
 // SP's blade is stopped where it meets the one of somebody who blocks, be his body in its way or not. MP asked only the one
@@ -5851,7 +5806,7 @@ static qboolean WP_SaberMeets(gentity_t* self, const int rSaberNum, const int rB
 	// ------------------------------------------------------------
 
 	// Case 1: Saber is thrown and has hit something.
-	if (self->client->ps.saberInFlight &&
+	if (self->client->ps.saberInFlight&&
 		rSaberNum == 0 &&
 		self->client->ps.saberAttackWound < level.time)
 	{
@@ -5955,7 +5910,7 @@ static qboolean WP_SaberMeets(gentity_t* self, const int rSaberNum, const int rB
 		}
 		else if (!saber_in_kill_move && PM_SaberInSpecialAttack(self->client->ps.torsoAnim))
 		{
-			dmg = G_SPSpecialAttackDamage(self, qfalse);
+			dmg = G_SPSpecialAttackDamage(self);
 		}
 	}
 
@@ -5963,8 +5918,6 @@ static qboolean WP_SaberMeets(gentity_t* self, const int rSaberNum, const int rB
 	// SECTION 4 — Damage scaling, limb penalties, class bonuses,
 	//              direction vector, and wall-hit detection
 	// ------------------------------------------------------------
-
-	const int plain = dmg;
 
 	// If this is a real damaging hit (not idle damage), apply global and saber-specific scaling.
 	if (dmg > SABER_NONATTACK_DAMAGE)
@@ -6360,8 +6313,6 @@ static qboolean WP_SaberMeets(gentity_t* self, const int rSaberNum, const int rB
 		// Random index for beskar impact sound
 		const int index = Q_irand(1, 3);
 
-		dmg = WP_SaberHarm(self, rSaberNum, rBladeNum, victim, plain, dmg, &dflags);
-
 		// --------------------------------------------------------
 		// SABER DODGE CHECK
 		// --------------------------------------------------------
@@ -6453,7 +6404,7 @@ static qboolean WP_SaberMeets(gentity_t* self, const int rSaberNum, const int rB
 		// --------------------------------------------------------
 		// WALL DAMAGE SCALING (unchanged)
 		// --------------------------------------------------------
-		if (!victim->client && !bg_spSaber) // (SP has no scale for them)
+		if (!victim->client)
 		{
 			float damage = dmg * g_saberWallDamageScale.value;
 			dmg = (int)damage;
@@ -8039,7 +7990,7 @@ static QINLINE qboolean WP_CheckThrownSaberDamaged(gentity_t* saberent,
 					const int dmg = cuts ? SABER_THROWN_CUT_DAMAGE(saber_owner)
 						: (saber_owner->client->ps.isJediMaster)
 						? saberent->damage * 2
-						: returning ? saberent->damage : WP_SaberHarm(saber_owner, 0, 0, ent, saberent->damage, saberent->damage, &dflags);
+						: saberent->damage;
 
 					const qboolean vic_was_alive = ent->health > 0 ? qtrue : qfalse;
 					const int vic_health_before = ent->health;
@@ -10074,6 +10025,11 @@ static void G_PunchSomeMofos(gentity_t* ent)
 			}
 			ent->client->jediKickIndex = tr.entityNum;
 			ent->client->jediKickTime = level.time + ent->client->ps.torsoTimer;
+
+			if (tr_ent->takedamage && WP_SaberBlockMelee(tr_ent, ent, tr.endpos))
+			{
+				return; // his saber met the fist
+			}
 
 			G_Sound(ent, CHAN_AUTO, G_SoundIndex(va("sound/weapons/melee/punch%d", Q_irand(1, 4))));
 

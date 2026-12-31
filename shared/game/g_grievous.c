@@ -551,7 +551,7 @@ void G_FourArmsThink(gentity_t* ent)
 			client->ps.animStyle = ANIMSTYLE_GRIEVOUS;
 #endif
 		}
-		memset(state, 0, sizeof *state);
+		memset(state, 0, sizeof * state);
 		return;
 	}
 

@@ -104,7 +104,7 @@ void FX_BryarProjectileThink(centity_t* cent, const struct weaponInfo_s* weapon)
 	else
 	{
 #else
-	FX_ShotTailScale(cent, forward);
+		FX_ShotTailScale(cent, forward);
 #endif
 		SHR_FX_Play(cgs.effects.bryarShotEffect, cent->lerpOrigin, forward);
 #ifdef SP_GAME
@@ -155,7 +155,7 @@ void FX_BryarHitPlayer(vec3_t origin, vec3_t normal, qboolean humanoid)
 	if (humanoid)
 	{
 #endif
-	SHR_FX_Play(cgs.effects.bryarFleshImpactEffect, origin, normal);
+		SHR_FX_Play(cgs.effects.bryarFleshImpactEffect, origin, normal);
 #ifndef SP_GAME
 	}
 	else
@@ -208,167 +208,167 @@ void FX_BryarAltProjectileThink(centity_t* cent, const struct weaponInfo_s* weap
 	for (int t = 1; t < cent->gent->count; t++)
 	{
 #else
-	FX_ShotTailScale(cent, forward);
+		FX_ShotTailScale(cent, forward);
 
-	// see if we have some sort of extra charge going on
-	for (int t = 1; t < cent->currentState.generic1; t++)
-	{
+		// see if we have some sort of extra charge going on
+		for (int t = 1; t < cent->currentState.generic1; t++)
+		{
 #endif
-		// just add ourselves over, and over, and over when we are charged
-		SHR_FX_Play(cgs.effects.bryarPowerupShotEffect, cent->lerpOrigin, forward);
+			// just add ourselves over, and over, and over when we are charged
+			SHR_FX_Play(cgs.effects.bryarPowerupShotEffect, cent->lerpOrigin, forward);
+		}
+
+		//	for ( int t = 1; t < cent->gent->count; t++ )	// The single player stores the charge in count, which isn't accessible on the client
+
+		SHR_FX_Play(cgs.effects.bryarShotEffect, cent->lerpOrigin, forward);
 	}
 
-	//	for ( int t = 1; t < cent->gent->count; t++ )	// The single player stores the charge in count, which isn't accessible on the client
-
-	SHR_FX_Play(cgs.effects.bryarShotEffect, cent->lerpOrigin, forward);
-}
-
-/*
--------------------------
-FX_BryarAltHitWall
--------------------------
-*/
-void FX_BryarAltHitWall(vec3_t origin, vec3_t normal, const int power)
-{
-	switch (power)
+	/*
+	-------------------------
+	FX_BryarAltHitWall
+	-------------------------
+	*/
+	void FX_BryarAltHitWall(vec3_t origin, vec3_t normal, const int power)
 	{
-	case 4:
-	case 5:
-		SHR_FX_Play(cgs.effects.bryarWallImpactEffect3, origin, normal);
-		break;
+		switch (power)
+		{
+		case 4:
+		case 5:
+			SHR_FX_Play(cgs.effects.bryarWallImpactEffect3, origin, normal);
+			break;
 
-	case 2:
-	case 3:
-		SHR_FX_Play(cgs.effects.bryarWallImpactEffect2, origin, normal);
-		break;
+		case 2:
+		case 3:
+			SHR_FX_Play(cgs.effects.bryarWallImpactEffect2, origin, normal);
+			break;
 
-	default:
-		SHR_FX_Play(cgs.effects.bryarWallImpactEffect, origin, normal);
-		break;
+		default:
+			SHR_FX_Play(cgs.effects.bryarWallImpactEffect, origin, normal);
+			break;
+		}
 	}
-}
 
 #ifndef SP_GAME
-void FX_BryarsbdAltHitWall(vec3_t origin, vec3_t normal, const int power)
-{
-	switch (power)
+	void FX_BryarsbdAltHitWall(vec3_t origin, vec3_t normal, const int power)
 	{
-	case 4:
-	case 5:
-		trap->FX_PlayEffectID(cgs.effects.sbdWallImpactEffect3, origin, normal, -1, -1, qfalse);
-		break;
+		switch (power)
+		{
+		case 4:
+		case 5:
+			trap->FX_PlayEffectID(cgs.effects.sbdWallImpactEffect3, origin, normal, -1, -1, qfalse);
+			break;
 
-	case 2:
-	case 3:
-		trap->FX_PlayEffectID(cgs.effects.sbdWallImpactEffect2, origin, normal, -1, -1, qfalse);
-		break;
+		case 2:
+		case 3:
+			trap->FX_PlayEffectID(cgs.effects.sbdWallImpactEffect2, origin, normal, -1, -1, qfalse);
+			break;
 
-	default:
-		trap->FX_PlayEffectID(cgs.effects.sbdWallImpactEffect, origin, normal, -1, -1, qfalse);
-		break;
-	}
-}
-#endif
-
-/*
--------------------------
-FX_BryarAltHitPlayer
--------------------------
-*/
-void FX_BryarAltHitPlayer(vec3_t origin, vec3_t normal, qboolean humanoid)
-{
-#ifndef SP_GAME
-	if (humanoid)
-	{
-#endif
-	SHR_FX_Play(cgs.effects.bryarFleshImpactEffect, origin, normal);
-#ifndef SP_GAME
-	}
-	else
-	{
-		trap->FX_PlayEffectID(cgs.effects.bryarDroidImpactEffect, origin, normal, -1, -1, qfalse);
+		default:
+			trap->FX_PlayEffectID(cgs.effects.sbdWallImpactEffect, origin, normal, -1, -1, qfalse);
+			break;
+		}
 	}
 #endif
-}
+
+	/*
+	-------------------------
+	FX_BryarAltHitPlayer
+	-------------------------
+	*/
+	void FX_BryarAltHitPlayer(vec3_t origin, vec3_t normal, qboolean humanoid)
+	{
+#ifndef SP_GAME
+		if (humanoid)
+		{
+#endif
+			SHR_FX_Play(cgs.effects.bryarFleshImpactEffect, origin, normal);
+#ifndef SP_GAME
+		}
+		else
+		{
+			trap->FX_PlayEffectID(cgs.effects.bryarDroidImpactEffect, origin, normal, -1, -1, qfalse);
+		}
+#endif
+	}
 
 #ifndef SP_GAME
-/*
--------------------------
-FX_TurretHitWall
--------------------------
-*/
-void FX_TurretHitWall(vec3_t origin, vec3_t normal)
-{
-	trap->FX_PlayEffectID(cgs.effects.bryarWallImpactEffect, origin, normal, -1, -1, qfalse);
-}
-
-/*
--------------------------
-FX_TurretHitPlayer
--------------------------
-*/
-void FX_TurretHitPlayer(vec3_t origin, vec3_t normal, const qboolean humanoid)
-{
-	if (humanoid)
+	/*
+	-------------------------
+	FX_TurretHitWall
+	-------------------------
+	*/
+	void FX_TurretHitWall(vec3_t origin, vec3_t normal)
 	{
-		trap->FX_PlayEffectID(cgs.effects.bryarFleshImpactEffect, origin, normal, -1, -1, qfalse);
+		trap->FX_PlayEffectID(cgs.effects.bryarWallImpactEffect, origin, normal, -1, -1, qfalse);
 	}
-	else
+
+	/*
+	-------------------------
+	FX_TurretHitPlayer
+	-------------------------
+	*/
+	void FX_TurretHitPlayer(vec3_t origin, vec3_t normal, const qboolean humanoid)
 	{
-		trap->FX_PlayEffectID(cgs.effects.bryarDroidImpactEffect, origin, normal, -1, -1, qfalse);
+		if (humanoid)
+		{
+			trap->FX_PlayEffectID(cgs.effects.bryarFleshImpactEffect, origin, normal, -1, -1, qfalse);
+		}
+		else
+		{
+			trap->FX_PlayEffectID(cgs.effects.bryarDroidImpactEffect, origin, normal, -1, -1, qfalse);
+		}
 	}
-}
 
-//CONCUSSION (yeah, should probably make a new file for this.. or maybe just move all these stupid semi-redundant fx_ functions into one file)
-/*
--------------------------
-FX_ConcussionHitWall
--------------------------
-*/
-void FX_ConcussionHitWall(vec3_t origin, vec3_t normal)
-{
-	trap->FX_PlayEffectID(cgs.effects.concussionImpactEffect, origin, normal, -1, -1, qfalse);
-}
-
-/*
--------------------------
-FX_ConcussionHitPlayer
--------------------------
-*/
-void FX_ConcussionHitPlayer(vec3_t origin, vec3_t normal, const qboolean humanoid)
-{
-	if (humanoid)
+	//CONCUSSION (yeah, should probably make a new file for this.. or maybe just move all these stupid semi-redundant fx_ functions into one file)
+	/*
+	-------------------------
+	FX_ConcussionHitWall
+	-------------------------
+	*/
+	void FX_ConcussionHitWall(vec3_t origin, vec3_t normal)
 	{
 		trap->FX_PlayEffectID(cgs.effects.concussionImpactEffect, origin, normal, -1, -1, qfalse);
 	}
-	else
+
+	/*
+	-------------------------
+	FX_ConcussionHitPlayer
+	-------------------------
+	*/
+	void FX_ConcussionHitPlayer(vec3_t origin, vec3_t normal, const qboolean humanoid)
 	{
-		trap->FX_PlayEffectID(cgs.effects.blasterDroidImpactEffect, origin, normal, -1, -1, qfalse);
+		if (humanoid)
+		{
+			trap->FX_PlayEffectID(cgs.effects.concussionImpactEffect, origin, normal, -1, -1, qfalse);
+		}
+		else
+		{
+			trap->FX_PlayEffectID(cgs.effects.blasterDroidImpactEffect, origin, normal, -1, -1, qfalse);
+		}
 	}
-}
 
-/*
--------------------------
-FX_ConcussionProjectileThink
--------------------------
-*/
-void FX_ConcussionProjectileThink(centity_t* cent, const struct weaponInfo_s* weapon)
-{
-	vec3_t forward = { 0 };
-
-	if (VectorNormalize2(cent->currentState.pos.trDelta, forward) == 0.0f)
+	/*
+	-------------------------
+	FX_ConcussionProjectileThink
+	-------------------------
+	*/
+	void FX_ConcussionProjectileThink(centity_t * cent, const struct weaponInfo_s* weapon)
 	{
-		forward[2] = 1.0f;
+		vec3_t forward = { 0 };
+
+		if (VectorNormalize2(cent->currentState.pos.trDelta, forward) == 0.0f)
+		{
+			forward[2] = 1.0f;
+		}
+		FX_ShotTailScale(cent, forward);
+
+		trap->FX_PlayEffectID(cgs.effects.concussionShotEffect, cent->lerpOrigin, forward, -1, -1, qfalse);
 	}
-	FX_ShotTailScale(cent, forward);
 
-	trap->FX_PlayEffectID(cgs.effects.concussionShotEffect, cent->lerpOrigin, forward, -1, -1, qfalse);
-}
-
-/*
----------------------------
-FX_ConcAltShot
----------------------------
-*/
-vec3_t BRIGHT = { 0.75f, 0.5f, 1.0f };
+	/*
+	---------------------------
+	FX_ConcAltShot
+	---------------------------
+	*/
+	vec3_t BRIGHT = { 0.75f, 0.5f, 1.0f };
 #endif

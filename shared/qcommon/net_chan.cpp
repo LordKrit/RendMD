@@ -635,7 +635,7 @@ qboolean Netchan_Process(netchan_t* chan, msg_t* msg)
 		// but I am a wuss -mw
 		// chan->incomingSequence = sequence;   // lets not accept any more with this sequence number -gil
 		return qtrue;
-	}
+		}
 
 	//
 	// the message can now be read from the current message pointer
@@ -646,7 +646,7 @@ qboolean Netchan_Process(netchan_t* chan, msg_t* msg)
 #endif
 
 	return qtrue;
-}
+	}
 
 #ifndef SP_GAME
 //==============================================================================
@@ -817,7 +817,7 @@ LOOPBACK BUFFERS FOR LOCAL PLAYER
 =============================================================================
 */
 
-qboolean NET_GetLoopPacket(const netsrc_t sock, netadr_t* net_from, msg_t* net_message)
+qboolean NET_GetLoopPacket(const netsrc_t sock, netadr_t * net_from, msg_t * net_message)
 {
 #ifdef SP_GAME
 	// Plain checks instead of a catch-all (item 355; loopbacks is a pointer to two Z_Malloc'd slots, so no ARRAY_LEN): a memcpy past a buffer is not a C++ exception, so the
@@ -914,7 +914,7 @@ void NET_SendPacket(const netsrc_t sock, const int length, const void* data, con
 	}
 #else
 		return;
-	}
+}
 	if (to.type == NA_BOT)
 	{
 		return;
@@ -990,7 +990,7 @@ NET_OutOfBandPrint
 Sends a data message in an out-of-band datagram (only used for "connect")
 ================
 */
-void QDECL NET_OutOfBandData(const netsrc_t sock, const netadr_t adr, byte* format, const int len)
+void QDECL NET_OutOfBandData(const netsrc_t sock, const netadr_t adr, byte * format, const int len)
 {
 	std::vector<byte> stringBuf(MAX_MSGLEN * 2); // heap, not stack (C6262); zeroed as the {} was
 	byte* string = stringBuf.data();
@@ -1022,7 +1022,7 @@ NET_StringToAdr
 Traps "localhost" for loopback, passes everything else to system
 =============
 */
-qboolean NET_StringToAdr(const char* s, netadr_t* a)
+qboolean NET_StringToAdr(const char* s, netadr_t * a)
 {
 #ifdef SP_GAME
 	if (strcmp(s, "localhost") == 0)
@@ -1076,4 +1076,4 @@ qboolean NET_StringToAdr(const char* s, netadr_t* a)
 
 	return qtrue;
 #endif
-}
+	}

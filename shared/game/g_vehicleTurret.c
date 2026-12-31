@@ -159,35 +159,35 @@ static void VEH_TurretCheckFire(Vehicle_t* p_veh,
 		G_VehMuzzleFireFX(parent, missile, muzzlesFired);
 #endif
 
-	//take the ammo away
-	p_veh->turretStatus[turret_num].ammo -= veh_weapon->iAmmoPerShot;
+		//take the ammo away
+		p_veh->turretStatus[turret_num].ammo -= veh_weapon->iAmmoPerShot;
 #ifdef SP_GAME
-	if (parent->client)
-	{
-		parent->client->ps.ammo[MAX_VEHICLE_WEAPONS + turret_num] = p_veh->turretStatus[turret_num].ammo;
-	}
+		if (parent->client)
+		{
+			parent->client->ps.ammo[MAX_VEHICLE_WEAPONS + turret_num] = p_veh->turretStatus[turret_num].ammo;
+		}
 #endif
-	//toggle to the next muzzle on this turret, if there is one
-	const int next_muzzle = cur_muzzle + 1 == p_veh->m_pVehicleInfo->turret[turret_num].iMuzzle[0]
-		? p_veh->m_pVehicleInfo->turret[turret_num].iMuzzle[1]
-		: p_veh->m_pVehicleInfo->turret[turret_num].iMuzzle[0];
-	if (next_muzzle > 0 && next_muzzle <= MAX_VEHICLE_MUZZLES)
-	{
-		//a valid muzzle to toggle to
-		p_veh->turretStatus[turret_num].nextMuzzle = next_muzzle - 1; //-1 because you type muzzles 1-10 in the .veh file
+		//toggle to the next muzzle on this turret, if there is one
+		const int next_muzzle = cur_muzzle + 1 == p_veh->m_pVehicleInfo->turret[turret_num].iMuzzle[0]
+			? p_veh->m_pVehicleInfo->turret[turret_num].iMuzzle[1]
+			: p_veh->m_pVehicleInfo->turret[turret_num].iMuzzle[0];
+		if (next_muzzle > 0 && next_muzzle <= MAX_VEHICLE_MUZZLES)
+		{
+			//a valid muzzle to toggle to
+			p_veh->turretStatus[turret_num].nextMuzzle = next_muzzle - 1; //-1 because you type muzzles 1-10 in the .veh file
 			//-1 because you type muzzles 1-10 in the .veh file
-	}
-	//add delay to the next muzzle so it doesn't fire right away on the next frame
+		}
+		//add delay to the next muzzle so it doesn't fire right away on the next frame
 #ifdef SP_GAME
-	p_veh->m_Muzzles[p_veh->turretStatus[turret_num].nextMuzzle].m_iMuzzleWait = level.time + turret_stats->iDelay;
+		p_veh->m_Muzzles[p_veh->turretStatus[turret_num].nextMuzzle].m_iMuzzleWait = level.time + turret_stats->iDelay;
 #else
 		p_veh->m_iMuzzleWait[p_veh->turretStatus[turret_num].nextMuzzle] = level.time + turret_stats->iDelay;
 	}
 #endif
-}
+	}
 
-static void VEH_TurretAnglesToEnemy(const Vehicle_t* p_veh, const int cur_muzzle, const float f_speed,
-	const gentity_t* turret_enemy, const qboolean b_ai_lead, vec3_t desired_angles)
+static void VEH_TurretAnglesToEnemy(const Vehicle_t * p_veh, const int cur_muzzle, const float f_speed,
+	const gentity_t * turret_enemy, const qboolean b_ai_lead, vec3_t desired_angles)
 {
 	vec3_t enemy_dir = { 0 }, org = { 0 };
 	VectorCopy(turret_enemy->SHR_currentOrigin, org);
@@ -225,24 +225,24 @@ static void VEH_TurretAnglesToEnemy(const Vehicle_t* p_veh, const int cur_muzzle
 #endif
 	//Get the desired absolute, world angles to our target
 	vectoangles(enemy_dir, desired_angles);
-}
+	}
 
 //-----------------------------------------------------
 #ifdef SP_GAME
-static qboolean VEH_TurretAim(Vehicle_t* p_veh,
-	gentity_t* parent,
-	const gentity_t* turret_enemy,
-	const turretStats_t* turret_stats,
-	const vehWeaponInfo_t* veh_weapon,
+static qboolean VEH_TurretAim(Vehicle_t * p_veh,
+	gentity_t * parent,
+	const gentity_t * turret_enemy,
+	const turretStats_t * turret_stats,
+	const vehWeaponInfo_t * veh_weapon,
 	const int turret_num, const int cur_muzzle, vec3_t desired_angles)
 	//-----------------------------------------------------
 {
 #else
-qboolean VEH_TurretAim(Vehicle_t* p_veh,
-	gentity_t* parent,
-	const  gentity_t* turret_enemy,
-	const turretStats_t* turret_stats,
-	const vehWeaponInfo_t* veh_weapon,
+qboolean VEH_TurretAim(Vehicle_t * p_veh,
+	gentity_t * parent,
+	const  gentity_t * turret_enemy,
+	const turretStats_t * turret_stats,
+	const vehWeaponInfo_t * veh_weapon,
 	const int turret_num, const int cur_muzzle, vec3_t desired_angles)
 	//-----------------------------------------------------
 {
@@ -379,7 +379,7 @@ qboolean VEH_TurretAim(Vehicle_t* p_veh,
 
 #ifdef SP_GAME
 // Whose side a target is on, as the turret sees it: a ship counts as its pilot's.
-static team_t VEH_TurretTargetTeam(const gentity_t* target)
+static team_t VEH_TurretTargetTeam(const gentity_t * target)
 {
 	if (target->m_pVehicle && target->m_pVehicle->m_pPilot && target->m_pVehicle->m_pPilot->client)
 	{
@@ -389,7 +389,7 @@ static team_t VEH_TurretTargetTeam(const gentity_t* target)
 }
 
 // Something this ship's turrets may shoot at (or go on shooting at).
-static qboolean VEH_TurretValidEnemy(const Vehicle_t* p_veh, const gentity_t* parent, const gentity_t* target)
+static qboolean VEH_TurretValidEnemy(const Vehicle_t * p_veh, const gentity_t * parent, const gentity_t * target)
 {
 	const gentity_t* pilot = p_veh->m_pPilot;
 
@@ -461,9 +461,9 @@ static qboolean VEH_TurretValidEnemy(const Vehicle_t* p_veh, const gentity_t* pa
 #endif
 
 //-----------------------------------------------------
-static qboolean VEH_TurretFindEnemies(Vehicle_t* p_veh,
-	gentity_t* parent,
-	const turretStats_t* turret_stats,
+static qboolean VEH_TurretFindEnemies(Vehicle_t * p_veh,
+	gentity_t * parent,
+	const turretStats_t * turret_stats,
 	const int turret_num, const int cur_muzzle)
 {
 	qboolean found = qfalse;
@@ -611,7 +611,7 @@ static qboolean VEH_TurretFindEnemies(Vehicle_t* p_veh,
 				}
 			}
 		}
-	}
+		}
 
 	if (found)
 	{
@@ -619,10 +619,10 @@ static qboolean VEH_TurretFindEnemies(Vehicle_t* p_veh,
 	}
 
 	return found;
-}
+		}
 
 #ifndef SP_GAME
-void VEH_TurretObeyPassengerControl(Vehicle_t* p_veh, gentity_t* parent, const int turretNum)
+void VEH_TurretObeyPassengerControl(Vehicle_t * p_veh, gentity_t * parent, const int turretNum)
 {
 	const turretStats_t* turretStats = &p_veh->m_pVehicleInfo->turret[turretNum];
 	const gentity_t* passenger = (gentity_t*)p_veh->m_ppPassengers[turretStats->passengerNum - 1];
@@ -645,7 +645,7 @@ void VEH_TurretObeyPassengerControl(Vehicle_t* p_veh, gentity_t* parent, const i
 }
 #endif
 
-void VEH_TurretThink(Vehicle_t* p_veh, gentity_t* parent, const int turret_num)
+void VEH_TurretThink(Vehicle_t * p_veh, gentity_t * parent, const int turret_num)
 //-----------------------------------------------------
 {
 	qboolean do_aim = qfalse;
@@ -734,7 +734,7 @@ void VEH_TurretThink(Vehicle_t* p_veh, gentity_t* parent, const int turret_num)
 			turret_enemy = NULL;
 			p_veh->turretStatus[turret_num].enemyEntNum = ENTITYNUM_NONE;
 		}
-	}
+		}
 
 	if (p_veh->turretStatus[turret_num].enemyHoldTime < level.time)
 	{
@@ -753,8 +753,8 @@ void VEH_TurretThink(Vehicle_t* p_veh, gentity_t* parent, const int turret_num)
 			{
 #endif
 				//either not in a team game or the enemy isn't on the same team
-			turret_enemy = parent->enemy;
-			do_aim = qtrue;
+				turret_enemy = parent->enemy;
+				do_aim = qtrue;
 #ifndef SP_GAME
 			}
 #endif
@@ -773,7 +773,7 @@ void VEH_TurretThink(Vehicle_t* p_veh, gentity_t* parent, const int turret_num)
 				p_veh->turretStatus[turret_num].enemyHoldTime = level.time + 500;
 			}
 		}
-	}
+		}
 	if (turret_enemy != NULL)
 	{
 		if (turret_enemy->health > 0)
@@ -816,9 +816,9 @@ void VEH_TurretThink(Vehicle_t* p_veh, gentity_t* parent, const int turret_num)
 						do_aim = qtrue; // Can see our enemy
 					}
 				}
+				}
 			}
 		}
-	}
 
 	if (do_aim)
 	{
@@ -828,4 +828,4 @@ void VEH_TurretThink(Vehicle_t* p_veh, gentity_t* parent, const int turret_num)
 			VEH_TurretCheckFire(p_veh, parent, /*turretEnemy,*/ turret_stats, veh_weapon, turret_num, cur_muzzle);
 		}
 	}
-}
+	}

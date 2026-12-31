@@ -1038,10 +1038,10 @@ static qboolean Squad_Wounded(const gentity_t* self)
 #else
 	return self->health * 100 <= self->client->ps.stats[STAT_MAX_HEALTH] * pct ? qtrue : qfalse;
 #endif
-}
+	}
 
 // How far self backs off from its target right now (0 = it doesn't): squad fallback or badly hurt
-static float Squad_FallBackDist(const gentity_t* self)
+static float Squad_FallBackDist(const gentity_t * self)
 {
 	if (Squad_Wounded(self) == qtrue)
 	{
@@ -1307,10 +1307,10 @@ static void Squad_Update(void)
 			SHR_Printf("%s\n", line);
 		}
 	}
-}
+	}
 
 // qtrue = fight as before (push in when the AI wants to); qfalse = hold position
-static qboolean Squad_MayAdvance(const gentity_t* self)
+static qboolean Squad_MayAdvance(const gentity_t * self)
 {
 	if (!SHR_CVAR_SET(g_squadTactics) || !SHR_CVAR(g_squadTactics).integer || !self || !self->NPC || !self->client || !self->enemy)
 	{
@@ -1396,7 +1396,7 @@ static void Squad_KeepApart(void)
 			closest_dist = d;
 			closest = other;
 		}
-	}
+		}
 	if (!closest)
 	{
 		return;
@@ -1418,7 +1418,7 @@ static void Squad_KeepApart(void)
 	}
 	VectorCopy(away, squad_spreadDir[n]);
 	squad_spreadUntil[n] = level.time + Q_irand(400, 800);
-}
+	}
 
 // Falling back (normal AI, uses the NPC/ucmd globals): walk straight away from the target, or sideways if blocked
 static void Squad_FallBackMove(void)
@@ -1452,7 +1452,7 @@ static void Squad_FallBackMove(void)
 // Suppressing fire: qtrue when self (a holder) should fire a burst at aim_at although it has no clear shot.
 // Only while a squadmate is advancing on the same target, only at the spot where self last saw the target and
 // only while the target is still near that spot (so nobody tracks him through walls), never with explosives.
-static qboolean Squad_ShouldSuppress(const gentity_t* self, vec3_t aim_at)
+static qboolean Squad_ShouldSuppress(const gentity_t * self, vec3_t aim_at)
 {
 	if (!SHR_CVAR_SET(g_squadTactics) || !SHR_CVAR(g_squadTactics).integer || !self || !self->NPC || !self->client || !self->enemy
 		|| self->enemy->health <= 0)
@@ -1527,7 +1527,7 @@ static qboolean Squad_ShouldSuppress(const gentity_t* self, vec3_t aim_at)
 	return qtrue;
 }
 
-void ST_MarkToCover(const gentity_t* self)
+void ST_MarkToCover(const gentity_t * self)
 {
 	if (!self || !self->NPC)
 	{
@@ -1542,7 +1542,7 @@ void ST_MarkToCover(const gentity_t* self)
 	}
 }
 
-void ST_StartFlee(gentity_t* self, gentity_t* enemy, vec3_t danger_point, const int danger_level, const int min_time,
+void ST_StartFlee(gentity_t * self, gentity_t * enemy, vec3_t danger_point, const int danger_level, const int min_time,
 	const int max_time)
 {
 	if (!self || !self->NPC)
@@ -1566,7 +1566,7 @@ void NPC_ST_Pain(SHR_PAIN_PARAMS)
 {
 	gentity_t* attacker = SHR_PAIN_ATTACKER;
 #else
-void NPC_ST_Pain(gentity_t* self, gentity_t* attacker, const int damage)
+void NPC_ST_Pain(gentity_t * self, gentity_t * attacker, const int damage)
 {
 #endif
 	self->NPC->localState = LSTATE_UNDERFIRE;
@@ -1648,7 +1648,7 @@ static void NPC_ST_StoreMovementSpeech(const int speech, const float chance)
 ST_Move
 -------------------------
 */
-void ST_TransferMoveGoal(const gentity_t* self, const gentity_t* other);
+void ST_TransferMoveGoal(const gentity_t * self, const gentity_t * other);
 
 static qboolean ST_Move(void)
 {
@@ -1765,12 +1765,12 @@ void NPC_BSST_Sleep(void)
 #endif
 				return;
 			}
-		}
+			}
 
 		//Otherwise just stir a bit
 		NPC_ST_SleepShuffle();
+		}
 	}
-}
 
 // -----------------------------------------------------------------------------
 // NPC_CheckEnemyStealth_Smart
@@ -1780,7 +1780,7 @@ void NPC_BSST_Sleep(void)
 //  - Reduced detection if target is crouching *behind* the NPC,
 //    but only when farther than a minimum distance.
 // -----------------------------------------------------------------------------
-static qboolean NPC_CheckEnemyStealth_Smart(gentity_t* target)
+static qboolean NPC_CheckEnemyStealth_Smart(gentity_t * target)
 {
 	// Any closer than this and we definitely notice (base distance).
 	float min_dist = 80.0f;
@@ -2130,7 +2130,7 @@ static qboolean NPC_CheckEnemyStealth_Smart(gentity_t* target)
 	}
 
 	return qfalse;
-}
+	}
 
 // -----------------------------------------------------------------------------
 // NPC_CheckEnemyStealth
@@ -2138,7 +2138,7 @@ static qboolean NPC_CheckEnemyStealth_Smart(gentity_t* target)
 // based on distance, FOV, LOS, light level, movement, and environment.
 // NOTE: This version is a cleaned, modernized rewrite with identical behaviour.
 // -----------------------------------------------------------------------------
-static qboolean NPC_CheckEnemyStealth(gentity_t* target)
+static qboolean NPC_CheckEnemyStealth(gentity_t * target)
 {
 	// Any closer than 40 and we definitely notice.
 	float min_dist = 40.0f;
@@ -2425,7 +2425,7 @@ static qboolean NPC_CheckEnemyStealth(gentity_t* target)
 	}
 
 	return qfalse;
-}
+	}
 
 // (2026-12-27) a map's name as level.mapname has it: SP keeps "yavin1b", MP "maps/yavin1b.bsp" (G_CacheMapname), so in MP
 // the exceptions for these two maps never held
@@ -2533,10 +2533,10 @@ qboolean NPC_CheckPlayerTeamStealth(void)
 					return qtrue;
 				}
 			}
+			}
 		}
-	}
 	return qfalse;
-}
+	}
 
 static qboolean NPC_CheckEnemiesInSpotlight(void)
 {
@@ -2807,11 +2807,11 @@ static qboolean NPC_CheckEnemiesInSpotlight(void)
 					}
 				}
 			}
+			}
 		}
-	}
 
 	return qfalse;
-}
+	}
 
 /*
 -------------------------
@@ -3151,11 +3151,11 @@ void NPC_BSST_Investigate(void)
 		//Say something
 		//ST_Speech( NPC, SPEECH_LOOK, 0.33f );
 		NPCS.NPCInfo->localState = LSTATE_NONE;
-	}
+		}
 
 	//Look around
 	ST_LookAround();
-}
+	}
 
 /*
 -------------------------
@@ -3669,7 +3669,7 @@ static void ST_CheckFireState(void)
 	}
 }
 
-static void ST_TrackEnemy(const gentity_t* self, vec3_t enemy_pos)
+static void ST_TrackEnemy(const gentity_t * self, vec3_t enemy_pos)
 {
 	//clear timers
 	TIMER_Set(self, "attackDelay", Q_irand(1000, 2000));
@@ -3686,7 +3686,7 @@ static void ST_TrackEnemy(const gentity_t* self, vec3_t enemy_pos)
 	}
 }
 
-static int ST_ApproachEnemy_Base(const gentity_t* self)
+static int ST_ApproachEnemy_Base(const gentity_t * self)
 {
 	TIMER_Set(self, "attackDelay", Q_irand(250, 500));
 	TIMER_Set(self, "stick", Q_irand(1000, 2000));
@@ -3699,7 +3699,7 @@ static int ST_ApproachEnemy_Base(const gentity_t* self)
 }
 
 // Squad tactics: holders look for cover with a clear shot instead of the point closest to the enemy
-static int ST_ApproachEnemy(const gentity_t* self)
+static int ST_ApproachEnemy(const gentity_t * self)
 {
 	const int cp_flags = ST_ApproachEnemy_Base(self);
 	if (Squad_MayAdvance(self) == qfalse)
@@ -3709,7 +3709,7 @@ static int ST_ApproachEnemy(const gentity_t* self)
 	return cp_flags;
 }
 
-static void ST_HuntEnemy(const gentity_t* self)
+static void ST_HuntEnemy(const gentity_t * self)
 {
 	//TIMER_Set( NPC, "attackDelay", Q_irand( 250, 500 ) );//Disabled this for now, guys who couldn't hunt would never attack
 	//TIMER_Set( NPC, "duck", -1 );
@@ -3725,7 +3725,7 @@ static void ST_HuntEnemy(const gentity_t* self)
 	}
 }
 
-static void ST_TransferTimers(const gentity_t* self, const gentity_t* other)
+static void ST_TransferTimers(const gentity_t * self, const gentity_t * other)
 {
 	TIMER_Set(other, "attackDelay", TIMER_Get(self, "attackDelay") - level.time);
 	TIMER_Set(other, "duck", TIMER_Get(self, "duck") - level.time);
@@ -3741,7 +3741,7 @@ static void ST_TransferTimers(const gentity_t* self, const gentity_t* other)
 	TIMER_Set(self, "stand", -1);
 }
 
-void ST_TransferMoveGoal(const gentity_t* self, const gentity_t* other)
+void ST_TransferMoveGoal(const gentity_t * self, const gentity_t * other)
 {
 	if (SHR_TaskIDPending(self, TID_MOVE_NAV))
 	{
@@ -3939,7 +3939,7 @@ FIXME: work in pairs?
 */
 // (2026-12-23) Does this enemy hold a lit saber? MP's server never sets blade[].length, only the client does, for the
 // drawing: a trooper never kept away from a lit saber, as SP's do.
-static qboolean ST_SaberLit(const gentity_t* enemy)
+static qboolean ST_SaberLit(const gentity_t * enemy)
 {
 	const playerState_t* ps = &enemy->client->ps;
 
@@ -4055,12 +4055,12 @@ static void ST_Commander(void)
 			{
 				NPC_BSSearchStart(group->enemy->waypoint, BS_SEARCH);
 			}
-		}
+			}
 
 		group->enemy = NULL;
 		RestoreNPCGlobals();
 		return;
-	}
+		}
 
 	// Someone in the group is in a "running" state?
 	if (group->numState[SQUAD_SCOUT] > 0 ||
@@ -4299,11 +4299,11 @@ static void ST_Commander(void)
 
 						default:
 							break;
+							}
 						}
 					}
 				}
 			}
-		}
 
 		// If no enemy‑driven CP flags yet, run tactical / morale logic
 		if (cp_flags == 0)
@@ -4586,14 +4586,14 @@ static void ST_Commander(void)
 						TIMER_Set(NPCS.NPC, "checkGrenadeTooCloseDebouncer", Q_irand(2000, 4000));
 						break;
 					}
+					}
 				}
-			}
 
 			if (fled == qtrue)
 			{
 				continue;
 			}
-		}
+				}
 
 		// Enemy visibility check: if we lose LOS, try to move to a clearer / covered point
 		if (TIMER_Done(NPCS.NPC, "checkEnemyVisDebouncer") == qtrue)
@@ -4865,13 +4865,13 @@ static void ST_Commander(void)
 				ST_HuntEnemy(NPCS.NPC);
 				AI_GroupUpdateSquadstates(group, NPCS.NPC, SQUAD_SCOUT);
 			}
+			}
 		}
-	}
 
 	RestoreNPCGlobals();
-}
+			}
 
-void Noghri_StickTracenew(gentity_t* self)
+void Noghri_StickTracenew(gentity_t * self)
 {
 #ifdef SP_GAME
 	if (!self->ghoul2.size()
@@ -4954,7 +4954,7 @@ void Noghri_StickTracenew(gentity_t* self)
 			}
 		}
 	}
-}
+	}
 
 /*
 -------------------------
@@ -5137,18 +5137,18 @@ static void ST_SelectGunForRange(void)
 				best = w;
 				break;
 			}
-		}
+			}
 		if (band == current && !ST_GunExplodes(NPCS.NPC->client->ps.weapon))
 		{
 			break; // the gun in hand is as good as the rest
 		}
-	}
+		}
 	if (best != WP_NONE)
 	{
 		NPC_ChangeWeapon(best);
 		TIMER_Set(NPCS.NPC, "gunSwitch", Q_irand(2500, 4000));
 	}
-}
+	}
 
 void NPC_BSST_Attack(void)
 {
@@ -5486,23 +5486,23 @@ void NPC_BSST_Attack(void)
 	{
 #endif
 
-	// Squad tactics: a holder that can see the enemy doesn't walk at him; it holds (and ducks) where it is
-	// (Moving to a combat point that isn't close to the enemy, e.g. cover the commander gave it, is still allowed.)
-	// After the squad commander was killed everyone backs off for a moment instead; a badly hurt NPC keeps its distance.
-	const float fall_back_dist = Squad_FallBackDist(NPCS.NPC); // squad fallback after the commander died, or badly hurt
-	if (fall_back_dist > 0.0f && enemyDist < fall_back_dist * fall_back_dist)
-	{
-		doMove = qfalse;
-		Squad_FallBackMove();
-	}
-	else if (doMove && enemyLOS && NPCS.NPCInfo->goalEntity
-		&& enemyDist > SQUAD_HOLD_MIN_DIST * SQUAD_HOLD_MIN_DIST && Squad_MayAdvance(NPCS.NPC) == qfalse
-		&& !(NPCS.NPCInfo->goalEntity == NPCS.NPCInfo->tempGoal && NPCS.NPCInfo->combatPoint >= 0 && NPCS.NPCInfo->combatPoint < MAX_COMBAT_POINTS
-			&& DistanceSquared(level.combatPoints[NPCS.NPCInfo->combatPoint].origin, NPCS.NPC->enemy->SHR_currentOrigin)
-			>= SQUAD_HOLD_MIN_DIST * SQUAD_HOLD_MIN_DIST))
-	{
-		doMove = qfalse;
-		Squad_KeepApart();
+		// Squad tactics: a holder that can see the enemy doesn't walk at him; it holds (and ducks) where it is
+		// (Moving to a combat point that isn't close to the enemy, e.g. cover the commander gave it, is still allowed.)
+		// After the squad commander was killed everyone backs off for a moment instead; a badly hurt NPC keeps its distance.
+		const float fall_back_dist = Squad_FallBackDist(NPCS.NPC); // squad fallback after the commander died, or badly hurt
+		if (fall_back_dist > 0.0f && enemyDist < fall_back_dist * fall_back_dist)
+		{
+			doMove = qfalse;
+			Squad_FallBackMove();
+		}
+		else if (doMove && enemyLOS && NPCS.NPCInfo->goalEntity
+			&& enemyDist > SQUAD_HOLD_MIN_DIST * SQUAD_HOLD_MIN_DIST && Squad_MayAdvance(NPCS.NPC) == qfalse
+			&& !(NPCS.NPCInfo->goalEntity == NPCS.NPCInfo->tempGoal && NPCS.NPCInfo->combatPoint >= 0 && NPCS.NPCInfo->combatPoint < MAX_COMBAT_POINTS
+				&& DistanceSquared(level.combatPoints[NPCS.NPCInfo->combatPoint].origin, NPCS.NPC->enemy->SHR_currentOrigin)
+				>= SQUAD_HOLD_MIN_DIST * SQUAD_HOLD_MIN_DIST))
+		{
+			doMove = qfalse;
+			Squad_KeepApart();
 #ifndef SP_GAME
 		}
 #endif
@@ -5591,7 +5591,7 @@ void NPC_BSST_Attack(void)
 #endif
 			doMove = qfalse;
 		}
-	}
+		}
 
 	if (!doMove)
 	{
@@ -6644,8 +6644,8 @@ void NPC_BSST_Attack(void)
 				TIMER_Set(NPCS.NPC, "attackDelay", Q_irand(1500, 2000));
 #endif
 			}
+			}
 		}
-	}
 	else
 	{
 		if (NPCS.NPC->attackDebounceTime < level.time)
@@ -6656,7 +6656,7 @@ void NPC_BSST_Attack(void)
 			}
 		}
 	}
-}
+	}
 
 extern void Jedi_TimersApply(void);
 
@@ -6675,7 +6675,7 @@ static void Gunner_HoldPosition(void)
 	NPCS.NPCInfo->combatMove = qfalse;
 }
 
-static qboolean Gunner_Move(gentity_t* goal, const qboolean retreat)
+static qboolean Gunner_Move(gentity_t * goal, const qboolean retreat)
 {
 	// Safety: ensure NPC, NPCInfo, and client exist
 	if (NPCS.NPC == NULL || NPCS.NPCInfo == NULL || NPCS.NPC->client == NULL)
@@ -6802,7 +6802,7 @@ static void Gunner_FaceEnemy(const qboolean do_pitch)
 	}
 }
 
-static float GunnerDistanceToEnemy(gentity_t* self)
+static float GunnerDistanceToEnemy(gentity_t * self)
 {
 	if (self == NULL || self->enemy == NULL)
 	{
@@ -6870,14 +6870,14 @@ static void Gunner_FireIfClearShot(const float enemy_dist)
 		// Squad tactics: suppressing fire at the target's cover while a squadmate moves in (SP port)
 		{
 #endif
-		// Squad tactics: suppressing fire at the target's cover while a squadmate moves in
-		vec3_t suppress_at = { 0 };
-		if (Squad_ShouldSuppress(NPCS.NPC, suppress_at) == qtrue)
-		{
-			WeaponThink();
-			if (SHR_CVAR(d_combatinfo).integer)
+			// Squad tactics: suppressing fire at the target's cover while a squadmate moves in
+			vec3_t suppress_at = { 0 };
+			if (Squad_ShouldSuppress(NPCS.NPC, suppress_at) == qtrue)
 			{
-				SHR_Printf("Gunner suppresses\n");
+				WeaponThink();
+				if (SHR_CVAR(d_combatinfo).integer)
+				{
+					SHR_Printf("Gunner suppresses\n");
 #ifndef SP_GAME
 				}
 #endif
@@ -7705,6 +7705,6 @@ void NPC_BSST_Default(void)
 			}
 
 			npc_check_speak(NPCS.NPC);
+			}
 		}
 	}
-}

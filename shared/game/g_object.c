@@ -72,7 +72,7 @@ static void G_BounceObject(gentity_t* ent, const trace_t* trace)
 
 		// check for stop
 		if ((trace->plane.normal[2] > 0.7 && SHR_CVAR(g_gravity).value > 0 || trace->plane.normal[2] < -0.7 && SHR_CVAR(g_gravity).value < 0) && (ent->s.pos.trDelta[2] < 40 && SHR_CVAR(g_gravity).value > 0 || ent->s.pos.trDelta[2] > -40 &&
-				SHR_CVAR(g_gravity).value < 0))
+			SHR_CVAR(g_gravity).value < 0))
 			//this can happen even on very slightly sloped walls, so changed it from > 0 to > 0.7
 		{
 			ent->s.apos.trType = TR_STATIONARY;
@@ -92,7 +92,7 @@ static void G_BounceObject(gentity_t* ent, const trace_t* trace)
 
 	VectorCopy(ent->SHR_currentOrigin, ent->s.pos.trBase);
 	VectorCopy(trace->plane.normal, ent->pos1); //???
-}
+	}
 
 #ifndef SP_GAME
 /*
@@ -108,10 +108,10 @@ G_RunObject
   TODO:  When free-floating in air, apply some friction to your trDelta (based on mass?)
 ================
 */
-extern void pitch_roll_for_slope(gentity_t* forwhom, vec3_t pass_slope);
+extern void pitch_roll_for_slope(gentity_t * forwhom, vec3_t pass_slope);
 #endif
 
-void G_RunObject(gentity_t* ent)
+void G_RunObject(gentity_t * ent)
 {
 	vec3_t origin = { 0 }, old_org = { 0 };
 	trace_t tr;
@@ -234,13 +234,13 @@ void G_RunObject(gentity_t* ent)
 		DoImpact(ent, traceEnt, static_cast<qboolean>(!(tr.surfaceFlags & SURF_NODAMAGE)), &tr);
 #else
 				G_Sound(ent, CHAN_ITEM, G_SoundIndex("sound/movers/objects/objectHurt.wav"));
-			}
+	}
 			G_Sound(ent, CHAN_ITEM, G_SoundIndex("sound/movers/objects/objectHit.wav"));
-		}
+}
 
 		DoImpact(ent, traceEnt, !(tr.surfaceFlags & SURF_NODAMAGE));
 #endif
-	}
+}
 
 	if (!ent || ent->takedamage && ent->health <= 0)
 	{
@@ -285,7 +285,7 @@ void G_RunObject(gentity_t* ent)
 				//slide down?
 				//FIXME: slide off the slope
 			}
-		}
+			}
 		else
 		{
 			ent->s.apos.trType = TR_STATIONARY;
@@ -298,7 +298,7 @@ void G_RunObject(gentity_t* ent)
 			//FIXME: this means we can't fall if something is pulled out from under us...
 			G_StopObjectMoving(ent);
 		}
-	}
+		}
 #ifdef SP_GAME
 	else
 	{
@@ -323,9 +323,9 @@ void G_RunObject(gentity_t* ent)
 		ent->touch(ent, &g_entities[tr.entityNum], &tr);
 	}
 #endif
-}
+	}
 
-void G_StopObjectMoving(gentity_t* object)
+void G_StopObjectMoving(gentity_t * object)
 {
 	object->s.pos.trType = TR_STATIONARY;
 	VectorCopy(object->SHR_currentOrigin, object->s.origin);
@@ -334,7 +334,7 @@ void G_StopObjectMoving(gentity_t* object)
 }
 
 #ifdef SP_GAME
-gentity_t* G_CreateObject(gentity_t* owner, vec3_t origin, vec3_t angles, const int modelIndex, const int frame,
+gentity_t* G_CreateObject(gentity_t * owner, vec3_t origin, vec3_t angles, const int modelIndex, const int frame,
 	const trType_t tr_type,
 	const int effect_id = 0)
 {

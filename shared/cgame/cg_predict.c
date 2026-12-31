@@ -164,10 +164,10 @@ void CG_BuildSolidList(void)
 		if (cent->nextState.solid)
 		{
 #endif
-				cg_solidEntities[cg_numSolidEntities] = cent;
-				cg_numSolidEntities++;
-			}
+			cg_solidEntities[cg_numSolidEntities] = cent;
+			cg_numSolidEntities++;
 		}
+	}
 
 #ifndef SP_GAME
 	//rww - Horrible, terrible, awful hack.
@@ -207,7 +207,6 @@ void CG_BuildSolidList(void)
 
 		cg_numSolidEntities++;
 #endif
-
 	}
 
 	float dsquared = /*RMG_distancecull.value*/5000 + 500;
@@ -237,13 +236,13 @@ void CG_BuildSolidList(void)
 				cg_solidEntities[cg_numSolidEntities] = cent;
 				cg_numSolidEntities++;
 			}
-		}
+			}
 		else
 		{
 			cent->currentValid = qfalse;
 		}
+		}
 	}
-}
 
 #ifdef SP_GAME
 /*
@@ -253,11 +252,11 @@ CG_ClipMoveToEntities
 ====================
 */
 void CG_ClipMoveToEntities(const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end,
-	const int skip_number, const int mask, trace_t* tr)
+	const int skip_number, const int mask, trace_t * tr)
 {
 	trace_t trace;
 #else
-static QINLINE qboolean CG_VehicleClipCheck(const centity_t* ignored, const trace_t* trace)
+static QINLINE qboolean CG_VehicleClipCheck(const centity_t * ignored, const trace_t * trace)
 {
 	if (!trace || trace->entityNum < 0 || trace->entityNum >= ENTITYNUM_WORLD)
 	{
@@ -330,9 +329,9 @@ CG_ClipMoveToEntities
 
 ====================
 */
-extern void bg_vehicle_adjust_b_box_for_orientation(const Vehicle_t* veh, vec3_t origin, vec3_t mins, vec3_t maxs,
+extern void bg_vehicle_adjust_b_box_for_orientation(const Vehicle_t * veh, vec3_t origin, vec3_t mins, vec3_t maxs,
 	int clientNum, int tracemask,
-	void (*local_trace)(trace_t* results, const vec3_t start,
+	void (*local_trace)(trace_t * results, const vec3_t start,
 		const vec3_t minimum_mins,
 		const vec3_t maximum_maxs, const vec3_t end,
 		int pass_entity_num,
@@ -341,7 +340,7 @@ extern void bg_vehicle_adjust_b_box_for_orientation(const Vehicle_t* veh, vec3_t
 // a crate the physics turned (game g_things.c, g_thingPhysics 2): its box as it lies goes in s.origin2 (mins) and
 // s.angles2 (maxs) - the one packed in s.solid is as wide as long round the origin. Taken only if it packs to that same
 // s.solid (as the server packs it, sv_world.cpp SV_LinkEntity): what else these fields hold never does.
-static qboolean CG_ThingBox(const entityState_t* s, vec3_t bmins, vec3_t bmaxs)
+static qboolean CG_ThingBox(const entityState_t * s, vec3_t bmins, vec3_t bmaxs)
 {
 	int x = 0, zd = 0, zu = 0;
 	if (s->eType != ET_GENERAL || s->origin2[0] >= s->angles2[0] || s->origin2[1] >= s->angles2[1]
@@ -365,7 +364,7 @@ static qboolean CG_ThingBox(const entityState_t* s, vec3_t bmins, vec3_t bmaxs)
 }
 
 static void CG_ClipMoveToEntities(const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end,
-	int skip_number, int mask, trace_t* tr, qboolean g2_check)
+	int skip_number, int mask, trace_t * tr, qboolean g2_check)
 {
 	int i = 0, x = 0, zd = 0, zu = 0;
 	trace_t trace = { 0 }, old_trace = { 0 };
@@ -616,15 +615,15 @@ static void CG_ClipMoveToEntities(const vec3_t start, const vec3_t mins, const v
 			}
 #endif
 		}
+		}
 	}
-}
 
 /*
 ================
 CG_Trace
 ================
 */
-void CG_Trace(trace_t* result, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end,
+void CG_Trace(trace_t * result, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end,
 	const int skip_number, const int mask)
 {
 	trace_t t;
@@ -642,7 +641,7 @@ void CG_Trace(trace_t* result, const vec3_t start, const vec3_t mins, const vec3
 	CG_ClipMoveToEntities(start, mins, maxs, end, skip_number, mask, &t, qfalse);
 #endif
 
-	*result = t;
+	* result = t;
 }
 
 #ifdef SP_GAME
@@ -710,7 +709,7 @@ void CG_SetClientViewAngles(vec3_t angles, const qboolean override_view_ent)
 		cgi_SetUserCmdAngles(angles[PITCH], angles[YAW], angles[ROLL]);
 	}
 }
-extern qboolean G_CheckClampUcmd(gentity_t* ent, usercmd_t* ucmd);
+extern qboolean G_CheckClampUcmd(gentity_t * ent, usercmd_t * ucmd);
 
 // Meditating (the meditate anims, not their ends - as CG_MeditateCameraOrbit): the game holds the view (PM_LockAngles),
 // but the mouse input must not be reset to the held angles, or CG_MeditateCameraOrbit (cg_view.cpp) never sees the
@@ -730,7 +729,7 @@ qboolean CG_PlayerMeditating()
 
 extern qboolean G_PlayerReviving(); // g_combat.c: the same while he revives someone (cg_view.c CG_DownedLook)
 
-qboolean CG_CheckModifyUCmd(usercmd_t* cmd, vec3_t viewangles)
+qboolean CG_CheckModifyUCmd(usercmd_t * cmd, vec3_t viewangles)
 {
 	qboolean overridAngles = qfalse;
 	if (cg.snap->ps.viewEntity > 0 && cg.snap->ps.viewEntity < ENTITYNUM_WORLD)
@@ -785,7 +784,7 @@ qboolean CG_CheckModifyUCmd(usercmd_t* cmd, vec3_t viewangles)
 	return overridAngles;
 }
 
-qboolean CG_OnMovingPlat(const playerState_t* ps)
+qboolean CG_OnMovingPlat(const playerState_t * ps)
 {
 	if (ps->groundEntityNum != ENTITYNUM_NONE)
 	{
@@ -824,7 +823,7 @@ qboolean CG_OnMovingPlat(const playerState_t* ps)
 CG_G2Trace
 ================
 */
-void CG_G2Trace(trace_t* result, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end,
+void CG_G2Trace(trace_t * result, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end,
 	const int skip_number, const int mask)
 {
 	trace_t t = { 0 };
@@ -900,7 +899,7 @@ void CG_InterpolatePlayerState(const qboolean grab_angles)
 	*out = cg.snap->ps;
 	bool lerp_view = !grab_angles;
 #else
-	*out = cg.snap->ps;
+	* out = cg.snap->ps;
 #endif
 
 	// if we are still allowing local input, short circuit the view angles
@@ -945,1173 +944,1173 @@ void CG_InterpolatePlayerState(const qboolean grab_angles)
 		return;
 	}
 #endif
-		const float f = (float)(cg.time - prev->serverTime) / (next->serverTime - prev->serverTime);
+	const float f = (float)(cg.time - prev->serverTime) / (next->serverTime - prev->serverTime);
 
 	int i = next->ps.bobCycle;
-		if (i < prev->ps.bobCycle)
-		{
-			i += 256; // handle wraparound
-		}
-		out->bobCycle = prev->ps.bobCycle + f * (i - prev->ps.bobCycle);
+	if (i < prev->ps.bobCycle)
+	{
+		i += 256; // handle wraparound
+	}
+	out->bobCycle = prev->ps.bobCycle + f * (i - prev->ps.bobCycle);
 
-		for (i = 0; i < 3; i++)
-		{
-			out->origin[i] = prev->ps.origin[i] + f * (next->ps.origin[i] - prev->ps.origin[i]);
+	for (i = 0; i < 3; i++)
+	{
+		out->origin[i] = prev->ps.origin[i] + f * (next->ps.origin[i] - prev->ps.origin[i]);
 #ifdef SP_GAME
-			if (lerp_view)
-			{
+		if (lerp_view)
+		{
 #else
 		if (!grab_angles)
 		{
 #endif
-				out->viewangles[i] = LerpAngle(
-					prev->ps.viewangles[i], next->ps.viewangles[i], f);
-			}
-			out->velocity[i] = prev->ps.velocity[i] +
-				f * (next->ps.velocity[i] - prev->ps.velocity[i]);
+			out->viewangles[i] = LerpAngle(
+				prev->ps.viewangles[i], next->ps.viewangles[i], f);
+		}
+		out->velocity[i] = prev->ps.velocity[i] +
+			f * (next->ps.velocity[i] - prev->ps.velocity[i]);
 #ifdef SP_GAME
 		}
 	}
 
-	bool on_plat = false;
-	const centity_t* pent = nullptr;
-	if (out->groundEntityNum > 0)
-	{
-		pent = &cg_entities[out->groundEntityNum];
-		if (pent->currentState.eType == ET_MOVER)
+bool on_plat = false;
+const centity_t* pent = nullptr;
+if (out->groundEntityNum > 0)
+{
+	pent = &cg_entities[out->groundEntityNum];
+	if (pent->currentState.eType == ET_MOVER)
 
-		{
-			on_plat = true;
-		}
+	{
+		on_plat = true;
+	}
+}
+
+if (
+	cg.validPPS &&
+	cg_smoothPlayerPos.value > 0.0f &&
+	cg_smoothPlayerPos.value < 1.0f &&
+	!on_plat
+	// (2026-12-14) not in a vehicle: the camera follows this origin, the ship is drawn at its own interpolated one -
+	// smoothed, the pilot fell behind his ship by a frame-time dependent amount and the ship shook in the picture
+	&& !out->m_iVehicleNum
+	// (2026-12-22) nor from the place a teleport left: he slid over the map to the new one for some frames (of 200 units
+	// the first 100 in one frame, then 50, ..), and his cape was torn after him
+	&& !cg.thisFrameTeleport
+	)
+{
+	// 0 = no smoothing, 1 = no movement
+	for (i = 0; i < 3; i++)
+	{
+		out->origin[i] = cg_smoothPlayerPos.value * (old_org[i] - out->origin[i]) + out->origin[i];
+	}
+}
+else if (on_plat && cg_smoothPlayerPlat.value > 0.0f && cg_smoothPlayerPlat.value < 1.0f)
+{
+	assert(pent);
+	vec3_t p1 = {}, p2 = {}, vel{};
+	float lerp_time = 0.0f;
+
+	EvaluateTrajectory(&pent->currentState.pos, cg.snap->serverTime, p1);
+	if (cg.nextSnap && cg.nextSnap->serverTime > cg.snap->serverTime && pent->nextState)
+	{
+		EvaluateTrajectory(&pent->nextState->pos, cg.nextSnap->serverTime, p2);
+		lerp_time = static_cast<float>(cg.nextSnap->serverTime - cg.snap->serverTime);
+	}
+	else
+	{
+		EvaluateTrajectory(&pent->currentState.pos, cg.snap->serverTime + 50, p2);
+		lerp_time = 50.0f;
 	}
 
-	if (
-		cg.validPPS &&
-		cg_smoothPlayerPos.value > 0.0f &&
-		cg_smoothPlayerPos.value < 1.0f &&
-		!on_plat
-		// (2026-12-14) not in a vehicle: the camera follows this origin, the ship is drawn at its own interpolated one -
-		// smoothed, the pilot fell behind his ship by a frame-time dependent amount and the ship shook in the picture
-		&& !out->m_iVehicleNum
-		// (2026-12-22) nor from the place a teleport left: he slid over the map to the new one for some frames (of 200 units
-		// the first 100 in one frame, then 50, ..), and his cape was torn after him
+	float accel = cg_smoothPlayerPlatAccel.value * cg.frametime / lerp_time;
+
+	if (accel > 20.0f)
+	{
+		accel = 20.0f;
+	}
+
+	for (i = 0; i < 3; i++)
+	{
+		vel[i] = accel * (p2[i] - p1[i]);
+	}
+
+	VectorAdd(out->origin, vel, out->origin);
+
+	if (cg.validPPS &&
+		cg_smoothPlayerPlat.value > 0.0f &&
+		cg_smoothPlayerPlat.value < 1.0f
 		&& !cg.thisFrameTeleport
 		)
 	{
 		// 0 = no smoothing, 1 = no movement
 		for (i = 0; i < 3; i++)
 		{
-			out->origin[i] = cg_smoothPlayerPos.value * (old_org[i] - out->origin[i]) + out->origin[i];
+			out->origin[i] = cg_smoothPlayerPlat.value * (old_org[i] - out->origin[i]) + out->origin[i];
 		}
 	}
-	else if (on_plat && cg_smoothPlayerPlat.value > 0.0f && cg_smoothPlayerPlat.value < 1.0f)
+#endif
+	//		}
+}
+	}
+
+#ifdef SP_GAME
+	/*
+	===================
+	CG_TouchItem
+	===================
+	*/
+	void CG_TouchItem(centity_t * cent)
 	{
-		assert(pent);
-		vec3_t p1 = {}, p2 = {}, vel{};
-		float lerp_time = 0.0f;
-
-		EvaluateTrajectory(&pent->currentState.pos, cg.snap->serverTime, p1);
-		if (cg.nextSnap && cg.nextSnap->serverTime > cg.snap->serverTime && pent->nextState)
+		// never pick an item up twice in a prediction
+		if (cent->miscTime == cg.time)
 		{
-			EvaluateTrajectory(&pent->nextState->pos, cg.nextSnap->serverTime, p2);
-			lerp_time = static_cast<float>(cg.nextSnap->serverTime - cg.snap->serverTime);
-		}
-		else
+#else
+	static void CG_InterpolateVehiclePlayerState(const qboolean grab_angles)
+	{
+		playerState_t* out = &cg.predictedVehicleState;
+		const snapshot_t* prev = cg.snap;
+		const snapshot_t* next = cg.nextSnap;
+
+		*out = cg.snap->vps;
+
+		// if we are still allowing local input, short circuit the view angles
+		if (grab_angles)
 		{
-			EvaluateTrajectory(&pent->currentState.pos, cg.snap->serverTime + 50, p2);
-			lerp_time = 50.0f;
+			usercmd_t cmd = { 0 };
+
+			const int cmd_num = trap->GetCurrentCmdNumber();
+			trap->GetUserCmd(cmd_num, &cmd);
+
+			PM_UpdateViewAngles(out->fd.saberAnimLevel, out, &cmd);
 		}
 
-		float accel = cg_smoothPlayerPlatAccel.value * cg.frametime / lerp_time;
-
-		if (accel > 20.0f)
+		// if the next frame is a teleport, we can't lerp to it
+		if (cg.nextFrameTeleport)
 		{
-			accel = 20.0f;
+			return;
 		}
+
+		if (!next || next->serverTime <= prev->serverTime)
+		{
+			return;
+		}
+
+		const float f = (float)(cg.time - prev->serverTime) / (next->serverTime - prev->serverTime);
+
+		int i = next->vps.bobCycle;
+		if (i < prev->vps.bobCycle)
+		{
+			i += 256; // handle wraparound
+		}
+		out->bobCycle = prev->vps.bobCycle + f * (i - prev->vps.bobCycle);
 
 		for (i = 0; i < 3; i++)
 		{
-			vel[i] = accel * (p2[i] - p1[i]);
-		}
-
-		VectorAdd(out->origin, vel, out->origin);
-
-		if (cg.validPPS &&
-			cg_smoothPlayerPlat.value > 0.0f &&
-			cg_smoothPlayerPlat.value < 1.0f
-			&& !cg.thisFrameTeleport
-			)
-		{
-			// 0 = no smoothing, 1 = no movement
-			for (i = 0; i < 3; i++)
+			out->origin[i] = prev->vps.origin[i] + f * (next->vps.origin[i] - prev->vps.origin[i]);
+			if (!grab_angles)
 			{
-				out->origin[i] = cg_smoothPlayerPlat.value * (old_org[i] - out->origin[i]) + out->origin[i];
+				out->viewangles[i] = LerpAngle(
+					prev->vps.viewangles[i], next->vps.viewangles[i], f);
 			}
+			out->velocity[i] = prev->vps.velocity[i] +
+				f * (next->vps.velocity[i] - prev->vps.velocity[i]);
 		}
-#endif
-		//		}
-	}
-}
-
-#ifdef SP_GAME
-/*
-===================
-CG_TouchItem
-===================
-*/
-void CG_TouchItem(centity_t* cent)
-{
-	// never pick an item up twice in a prediction
-	if (cent->miscTime == cg.time)
-	{
-#else
-static void CG_InterpolateVehiclePlayerState(const qboolean grab_angles)
-{
-	playerState_t* out = &cg.predictedVehicleState;
-	const snapshot_t* prev = cg.snap;
-	const snapshot_t* next = cg.nextSnap;
-
-	*out = cg.snap->vps;
-
-	// if we are still allowing local input, short circuit the view angles
-	if (grab_angles)
-	{
-		usercmd_t cmd = { 0 };
-
-		const int cmd_num = trap->GetCurrentCmdNumber();
-		trap->GetUserCmd(cmd_num, &cmd);
-
-		PM_UpdateViewAngles(out->fd.saberAnimLevel, out, &cmd);
 	}
 
-	// if the next frame is a teleport, we can't lerp to it
-	if (cg.nextFrameTeleport)
-	{
-		return;
-	}
-
-	if (!next || next->serverTime <= prev->serverTime)
-	{
-		return;
-	}
-
-	const float f = (float)(cg.time - prev->serverTime) / (next->serverTime - prev->serverTime);
-
-	int i = next->vps.bobCycle;
-	if (i < prev->vps.bobCycle)
-	{
-		i += 256; // handle wraparound
-	}
-	out->bobCycle = prev->vps.bobCycle + f * (i - prev->vps.bobCycle);
-
-	for (i = 0; i < 3; i++)
-	{
-		out->origin[i] = prev->vps.origin[i] + f * (next->vps.origin[i] - prev->vps.origin[i]);
-		if (!grab_angles)
-		{
-			out->viewangles[i] = LerpAngle(
-				prev->vps.viewangles[i], next->vps.viewangles[i], f);
-		}
-		out->velocity[i] = prev->vps.velocity[i] +
-			f * (next->vps.velocity[i] - prev->vps.velocity[i]);
-	}
-}
-
-/*
-===================
-CG_TouchItem
-===================
-*/
-static void CG_TouchItem(centity_t* cent)
-{
-	if (!cg_predictItems.integer)
-	{
-#endif
-		return;
-	}
-
-	if (!BG_PlayerTouchesItem(&cg.predictedPlayerState, &cent->currentState, cg.time))
-	{
-		return;
-	}
-
-#ifdef SP_GAME
-	if (!BG_CanItemBeGrabbed(&cent->currentState, &cg.predictedPlayerState))
-	{
-		return; // can't hold it
-	}
-
-	const gitem_t* item = &bg_itemlist[cent->currentState.modelindex];
-
-	// grab it
-	AddEventToPlayerstate(EV_ITEM_PICKUP, cent->currentState.modelindex, &cg.predictedPlayerState);
-#else
-	if (cent->currentState.brokenLimbs)
-	{
-		//dropped item
-		return;
-	}
-
-	if (cent->currentState.eFlags & EF_ITEMPLACEHOLDER)
-	{
-		return;
-	}
-
-	if (cent->currentState.eFlags & EF_NODRAW)
-	{
-		return;
-	}
-
-	// never pick an item up twice in a prediction
-	if (cent->miscTime == cg.time)
-	{
-		return;
-	}
-
-	if (!BG_CanItemBeGrabbed(cgs.gametype, &cent->currentState, &cg.predictedPlayerState))
-	{
-		return; // can't hold it
-	}
-
-	if (BG_ItemNeedsUse(cgs.gametype, &cent->currentState))
-	{
-		return; // Missions: a gun taken with the use key, the server decides (Touch_Item)
-	}
-
-	const gitem_t* item = &bg_itemlist[cent->currentState.modelIndex];
-
-	if (g_AdvancedWeaponPickup.integer && item->giType == IT_WEAPON &&
-		item->giTag != WP_SABER && item->giTag != WP_BRYAR_PISTOL &&
-		!BG_HasWeapon(cg.predictedPlayerState.stats, WP_SABER))
-	{// SP g_AdvancedWeaponPickup (gunners pick weapons up with Use, g_items.c Touch_Item): leave it to the server
-		return;
-	}
-
-	//Currently there is no reliable way of knowing if the client has touched a certain item before another if they are next to each other, or rather
-	//if the server has touched them in the same order. This results often in grabbing an item in the prediction and the server giving you the other
-	//item. So for now prediction of armor, health, and ammo is disabled.
 	/*
-		if (item->giType == IT_ARMOR)
-		{ //rww - this will be stomped next update, but it's set so that we don't try to pick up two shields in one prediction and have the server cancel one
-		//	cg.predictedPlayerState.stats[STAT_ARMOR] += item->quantity;
-
-			//FIXME: This can't be predicted properly at the moment
-			return;
-		}
-
-		if (item->giType == IT_HEALTH)
-		{ //same as above, for health
-		//	cg.predictedPlayerState.stats[STAT_HEALTH] += item->quantity;
-
-			//FIXME: This can't be predicted properly at the moment
-			return;
-		}
-
-		if (item->giType == IT_AMMO)
-		{ //same as above, for ammo
-		//	cg.predictedPlayerState.ammo[item->giTag] += item->quantity;
-
-			//FIXME: This can't be predicted properly at the moment
-			return;
-		}
-
-		if (item->giType == IT_HOLDABLE)
-		{ //same as above, for holdables
-		//	cg.predictedPlayerState.stats[STAT_HOLDABLE_ITEMS] |= (1 << item->giTag);
-		}
+	===================
+	CG_TouchItem
+	===================
 	*/
-	// Special case for flags.
-	// We don't predict touching our own flag
-	// Make sure the item type is also a flag too
-	if (cgs.gametype == GT_CTF || cgs.gametype == GT_CTY)
+	static void CG_TouchItem(centity_t * cent)
 	{
-		if (cg.predictedPlayerState.persistant[PERS_TEAM] == TEAM_RED &&
-			item->giType == IT_TEAM && item->giTag == PW_REDFLAG)
-			return;
-		if (cg.predictedPlayerState.persistant[PERS_TEAM] == TEAM_BLUE &&
-			item->giType == IT_TEAM && item->giTag == PW_BLUEFLAG)
-			return;
-	}
-
-	if (item->giType == IT_POWERUP &&
-		(item->giTag == PW_FORCE_ENLIGHTENED_LIGHT || item->giTag == PW_FORCE_ENLIGHTENED_DARK))
-	{
-		if (item->giTag == PW_FORCE_ENLIGHTENED_LIGHT)
+		if (!cg_predictItems.integer)
 		{
-			if (cg.predictedPlayerState.fd.forceSide != FORCE_LIGHTSIDE)
-			{
+#endif
+			return;
+		}
+
+		if (!BG_PlayerTouchesItem(&cg.predictedPlayerState, &cent->currentState, cg.time))
+		{
+			return;
+		}
+
+#ifdef SP_GAME
+		if (!BG_CanItemBeGrabbed(&cent->currentState, &cg.predictedPlayerState))
+		{
+			return; // can't hold it
+		}
+
+		const gitem_t* item = &bg_itemlist[cent->currentState.modelindex];
+
+		// grab it
+		AddEventToPlayerstate(EV_ITEM_PICKUP, cent->currentState.modelindex, &cg.predictedPlayerState);
+#else
+		if (cent->currentState.brokenLimbs)
+		{
+			//dropped item
+			return;
+		}
+
+		if (cent->currentState.eFlags & EF_ITEMPLACEHOLDER)
+		{
+			return;
+		}
+
+		if (cent->currentState.eFlags & EF_NODRAW)
+		{
+			return;
+		}
+
+		// never pick an item up twice in a prediction
+		if (cent->miscTime == cg.time)
+		{
+			return;
+		}
+
+		if (!BG_CanItemBeGrabbed(cgs.gametype, &cent->currentState, &cg.predictedPlayerState))
+		{
+			return; // can't hold it
+		}
+
+		if (BG_ItemNeedsUse(cgs.gametype, &cent->currentState))
+		{
+			return; // Missions: a gun taken with the use key, the server decides (Touch_Item)
+		}
+
+		const gitem_t* item = &bg_itemlist[cent->currentState.modelIndex];
+
+		if (g_AdvancedWeaponPickup.integer && item->giType == IT_WEAPON &&
+			item->giTag != WP_SABER && item->giTag != WP_BRYAR_PISTOL &&
+			!BG_HasWeapon(cg.predictedPlayerState.stats, WP_SABER))
+		{// SP g_AdvancedWeaponPickup (gunners pick weapons up with Use, g_items.c Touch_Item): leave it to the server
+			return;
+		}
+
+		//Currently there is no reliable way of knowing if the client has touched a certain item before another if they are next to each other, or rather
+		//if the server has touched them in the same order. This results often in grabbing an item in the prediction and the server giving you the other
+		//item. So for now prediction of armor, health, and ammo is disabled.
+		/*
+			if (item->giType == IT_ARMOR)
+			{ //rww - this will be stomped next update, but it's set so that we don't try to pick up two shields in one prediction and have the server cancel one
+			//	cg.predictedPlayerState.stats[STAT_ARMOR] += item->quantity;
+
+				//FIXME: This can't be predicted properly at the moment
 				return;
 			}
-		}
-		else
-		{
-			if (cg.predictedPlayerState.fd.forceSide != FORCE_DARKSIDE)
-			{
+
+			if (item->giType == IT_HEALTH)
+			{ //same as above, for health
+			//	cg.predictedPlayerState.stats[STAT_HEALTH] += item->quantity;
+
+				//FIXME: This can't be predicted properly at the moment
 				return;
 			}
-		}
-	}
 
-	// grab it
-	BG_AddPredictableEventToPlayerstate(EV_ITEM_PICKUP, cent->currentState.number, &cg.predictedPlayerState);
+			if (item->giType == IT_AMMO)
+			{ //same as above, for ammo
+			//	cg.predictedPlayerState.ammo[item->giTag] += item->quantity;
+
+				//FIXME: This can't be predicted properly at the moment
+				return;
+			}
+
+			if (item->giType == IT_HOLDABLE)
+			{ //same as above, for holdables
+			//	cg.predictedPlayerState.stats[STAT_HOLDABLE_ITEMS] |= (1 << item->giTag);
+			}
+		*/
+		// Special case for flags.
+		// We don't predict touching our own flag
+		// Make sure the item type is also a flag too
+		if (cgs.gametype == GT_CTF || cgs.gametype == GT_CTY)
+		{
+			if (cg.predictedPlayerState.persistant[PERS_TEAM] == TEAM_RED &&
+				item->giType == IT_TEAM && item->giTag == PW_REDFLAG)
+				return;
+			if (cg.predictedPlayerState.persistant[PERS_TEAM] == TEAM_BLUE &&
+				item->giType == IT_TEAM && item->giTag == PW_BLUEFLAG)
+				return;
+		}
+
+		if (item->giType == IT_POWERUP &&
+			(item->giTag == PW_FORCE_ENLIGHTENED_LIGHT || item->giTag == PW_FORCE_ENLIGHTENED_DARK))
+		{
+			if (item->giTag == PW_FORCE_ENLIGHTENED_LIGHT)
+			{
+				if (cg.predictedPlayerState.fd.forceSide != FORCE_LIGHTSIDE)
+				{
+					return;
+				}
+			}
+			else
+			{
+				if (cg.predictedPlayerState.fd.forceSide != FORCE_DARKSIDE)
+				{
+					return;
+				}
+			}
+		}
+
+		// grab it
+		BG_AddPredictableEventToPlayerstate(EV_ITEM_PICKUP, cent->currentState.number, &cg.predictedPlayerState);
 #endif
 
-	// remove it from the frame so it won't be drawn
-	cent->currentState.eFlags |= EF_NODRAW;
+		// remove it from the frame so it won't be drawn
+		cent->currentState.eFlags |= EF_NODRAW;
 
-	// don't touch it again this prediction
-	cent->miscTime = cg.time;
+		// don't touch it again this prediction
+		cent->miscTime = cg.time;
 
-	// if its a weapon, give them some predicted ammo so the autoswitch will work
-	if (item->giType == IT_WEAPON)
-	{
-#ifdef SP_GAME
-		const int ammotype = weaponData[item->giTag].ammoIndex;
-		cg.predictedPlayerState.weapons[item->giTag] = 1;
-		if (!cg.predictedPlayerState.ammo[ammotype])
+		// if its a weapon, give them some predicted ammo so the autoswitch will work
+		if (item->giType == IT_WEAPON)
 		{
+#ifdef SP_GAME
+			const int ammotype = weaponData[item->giTag].ammoIndex;
+			cg.predictedPlayerState.weapons[item->giTag] = 1;
+			if (!cg.predictedPlayerState.ammo[ammotype])
+			{
 #else
-		BG_GiveWeapon(cg.predictedPlayerState.stats, item->giTag);
-		// the ammo slot of the weapon (this used the weapon number as the ammo slot)
-		const int ammotype = (unsigned)item->giTag < WP_NUM_WEAPONS ? weaponData[item->giTag].ammoIndex : AMMO_NONE;
-		if (ammotype > AMMO_NONE && ammotype < AMMO_MAX && !cg.predictedPlayerState.ammo[ammotype])
-		{
+			BG_GiveWeapon(cg.predictedPlayerState.stats, item->giTag);
+			// the ammo slot of the weapon (this used the weapon number as the ammo slot)
+			const int ammotype = (unsigned)item->giTag < WP_NUM_WEAPONS ? weaponData[item->giTag].ammoIndex : AMMO_NONE;
+			if (ammotype > AMMO_NONE && ammotype < AMMO_MAX && !cg.predictedPlayerState.ammo[ammotype])
+			{
 #endif
-			cg.predictedPlayerState.ammo[ammotype] = 1;
+				cg.predictedPlayerState.ammo[ammotype] = 1;
+			}
+			}
 		}
-	}
-}
 
-/*
-=========================
-CG_TouchTriggerPrediction
+	/*
+	=========================
+	CG_TouchTriggerPrediction
 
-Predict push triggers and items
-Only called for the last command
-=========================
-*/
-void CG_TouchTriggerPrediction(void)
-{
-	trace_t trace;
-
-	// dead clients don't activate triggers
-	if (cg.predictedPlayerState.stats[STAT_HEALTH] <= 0)
+	Predict push triggers and items
+	Only called for the last command
+	=========================
+	*/
+	void CG_TouchTriggerPrediction(void)
 	{
-		return;
-	}
+		trace_t trace;
+
+		// dead clients don't activate triggers
+		if (cg.predictedPlayerState.stats[STAT_HEALTH] <= 0)
+		{
+			return;
+		}
 
 #ifdef SP_GAME
-	const auto spectator = static_cast<qboolean>(cg.predictedPlayerState.pm_type == PM_SPECTATOR);
+		const auto spectator = static_cast<qboolean>(cg.predictedPlayerState.pm_type == PM_SPECTATOR);
 
-	if (cg.predictedPlayerState.pm_type != PM_NORMAL && !spectator)
-	{
-		return;
-	}
+		if (cg.predictedPlayerState.pm_type != PM_NORMAL && !spectator)
+		{
+			return;
+		}
 
-	for (int i = 0; i < cg.snap->numEntities; i++)
-	{
-		centity_t* cent = &cg_entities[cg.snap->entities[i].number];
+		for (int i = 0; i < cg.snap->numEntities; i++)
+		{
+			centity_t* cent = &cg_entities[cg.snap->entities[i].number];
 #else
-	const qboolean spectator = cg.predictedPlayerState.pm_type == PM_SPECTATOR;
+		const qboolean spectator = cg.predictedPlayerState.pm_type == PM_SPECTATOR;
 
-	if (cg.predictedPlayerState.pm_type != PM_NORMAL && cg.predictedPlayerState.pm_type != PM_JETPACK && cg.
-		predictedPlayerState.pm_type != PM_FLOAT && !spectator)
-	{
-		return;
-	}
+		if (cg.predictedPlayerState.pm_type != PM_NORMAL && cg.predictedPlayerState.pm_type != PM_JETPACK && cg.
+			predictedPlayerState.pm_type != PM_FLOAT && !spectator)
+		{
+			return;
+		}
 
-	for (int i = 0; i < cg_numTriggerEntities; i++)
-	{
-		centity_t* cent = cg_triggerEntities[i];
+		for (int i = 0; i < cg_numTriggerEntities; i++)
+		{
+			centity_t* cent = cg_triggerEntities[i];
 #endif
-		const entityState_t* ent = &cent->currentState;
+			const entityState_t* ent = &cent->currentState;
 
-		if (ent->eType == ET_ITEM && !spectator)
-		{
-			CG_TouchItem(cent);
+			if (ent->eType == ET_ITEM && !spectator)
+			{
+				CG_TouchItem(cent);
 #ifdef SP_GAME
-			continue;
-		}
+				continue;
+			}
 
-		if (ent->eType != ET_PUSH_TRIGGER && ent->eType != ET_TELEPORT_TRIGGER)
-		{
+			if (ent->eType != ET_PUSH_TRIGGER && ent->eType != ET_TELEPORT_TRIGGER)
+			{
 #endif
-			continue;
-		}
+				continue;
+			}
 
-		if (ent->solid != SOLID_BMODEL)
-		{
-			continue;
-		}
-
-#ifdef SP_GAME
-		const clipHandle_t cmodel = cgi_CM_InlineModel(ent->modelindex);
-		if (!cmodel)
-		{
-			continue;
-		}
-
-		cgi_CM_BoxTrace(&trace, cg.predictedPlayerState.origin, cg.predictedPlayerState.origin,
-			cg_pmove.mins, cg_pmove.maxs, cmodel, -1);
-#else
-		const clipHandle_t cmodel = trap->CM_InlineModel(ent->modelIndex);
-		if (!cmodel)
-		{
-			continue;
-		}
-
-		trap->CM_Trace(&trace, cg.predictedPlayerState.origin, cg.predictedPlayerState.origin, cg_pmove.mins,
-			cg_pmove.maxs, cmodel, -1, 0);
-#endif
-
-		if (!trace.startsolid)
-		{
-			continue;
-		}
-
-		if (ent->eType == ET_TELEPORT_TRIGGER)
-		{
-			cg.hyperspace = qtrue;
-		}
-#ifdef SP_GAME
-		else
-		{
-			// we hit this push trigger
-			if (spectator)
+			if (ent->solid != SOLID_BMODEL)
 			{
 				continue;
 			}
 
-			VectorCopy(ent->origin2, cg.predictedPlayerState.velocity);
-		}
-#else
-		else if (ent->eType == ET_PUSH_TRIGGER)
-		{
-			BG_TouchJumpPad(&cg.predictedPlayerState, ent);
-		}
-	}
-
-	// if we didn't touch a jump pad this pmove frame
-	if (cg.predictedPlayerState.jumppad_frame != cg.predictedPlayerState.pmove_framecount)
-	{
-		cg.predictedPlayerState.jumppad_frame = 0;
-		cg.predictedPlayerState.jumppad_ent = 0;
-#endif
-	}
-}
-
-#ifndef SP_GAME
-playerState_t cgSendPSPool[MAX_GENTITIES];
-playerState_t* cgSendPS[MAX_GENTITIES];
-
-//Assign all the entity playerstate pointers to the corresponding one
-//so that we can access playerstate stuff in bg code (and then translate
-//it back to entitystate data)
-void CG_PmoveClientPointerUpdate(void)
-{
-	memset(&cgSendPSPool[0], 0, sizeof cgSendPSPool);
-
-	for (int i = 0; i < MAX_GENTITIES; i++)
-	{
-		cgSendPS[i] = &cgSendPSPool[i];
-
-		// These will be invalid at this point on Xbox
-		cg_entities[i].playerState = cgSendPS[i];
-	}
-
-	//Set up bg entity data
-	cg_pmove.baseEnt = (bgEntity_t*)cg_entities;
-	cg_pmove.entSize = sizeof(centity_t);
-
-	cg_pmove.ghoul2 = NULL;
-}
-
-//check if local client is on an eweb
-qboolean CG_UsingEWeb(void)
-{
-	if (cg.predictedPlayerState.weapon == WP_EMPLACED_GUN && cg.predictedPlayerState.emplacedIndex &&
-		cg_entities[cg.predictedPlayerState.emplacedIndex].currentState.weapon == WP_NONE)
-	{
-		return qtrue;
-	}
-
-	return qfalse;
-}
-
-/*
-=================
-CG_PredictPlayerState
-
-Generates cg.predictedPlayerState for the current cg.time
-cg.predictedPlayerState is guaranteed to be valid after exiting.
-
-For demo playback, this will be an interpolation between two valid
-playerState_t.
-
-For normal gameplay, it will be the result of predicted usercmd_t on
-top of the most recent playerState_t received from the server.
-
-Each new snapshot will usually have one or more new usercmd over the last,
-but we simulate all unacknowledged commands each time, not just the new ones.
-This means that on an internet connection, quite a few pmoves may be issued
-each frame.
-
-OPTIMIZE: don't re-simulate unless the newly arrived snapshot playerState_t
-differs from the predicted one.  Would require saving all intermediate
-playerState_t during prediction.
-
-We detect prediction errors and allow them to be decayed off over several frames
-to ease the jerk.
-=================
-*/
-pmove_t cg_vehPmove;
-qboolean cg_vehPmoveSet = qfalse;
-#endif
-
-/*
-=================
-CG_PredictPlayerState
-
-Generates cg.predictedPlayerState for the current cg.time
-cg.predictedPlayerState is guaranteed to be valid after exiting.
-
-For normal gameplay, it will be the result of predicted usercmd_t on
-top of the most recent playerState_t received from the server.
-
-Each new refdef will usually have exactly one new usercmd over the last,
-but we have to simulate all unacknowledged commands since the last snapshot
-received.  This means that on an internet connection, quite a few
-pmoves may be issued each frame.
-
-OPTIMIZE: don't re-simulate unless the newly arrived snapshot playerState_t
-differs from the predicted one.
-
-We detect prediction errors and allow them to be decayed off over several frames
-to ease the jerk.
-=================
-*/
-
-void CG_PredictPlayerState(void)
-{
-#ifndef SP_GAME
-	int i = 0;
-	playerState_t old_player_state = { 0 };
-	playerState_t old_vehicle_state = { 0 };
-	usercmd_t oldest_cmd = { 0 };
-	usercmd_t latest_cmd = { 0 };
-#endif
-	cg.hyperspace = qfalse; // will be set if touching a trigger_teleport
-
-	// if this is the first frame we must guarantee
-	// predictedPlayerState is valid even if there is some
-	// other error condition
-	if (!cg.validPPS)
-	{
-		cg.validPPS = qtrue;
-		cg.predictedPlayerState = cg.snap->ps;
 #ifdef SP_GAME
-	}
+			const clipHandle_t cmodel = cgi_CM_InlineModel(ent->modelindex);
+			if (!cmodel)
+			{
+				continue;
+			}
 
-	if (true) //cg_timescale.value >= 1.0f )
-	{
+			cgi_CM_BoxTrace(&trace, cg.predictedPlayerState.origin, cg.predictedPlayerState.origin,
+				cg_pmove.mins, cg_pmove.maxs, cmodel, -1);
 #else
-		if (CG_Piloting(cg.snap->ps.m_iVehicleNum))
-		{
-			cg.predictedVehicleState = cg.snap->vps;
-		}
-	}
+			const clipHandle_t cmodel = trap->CM_InlineModel(ent->modelIndex);
+			if (!cmodel)
+			{
+				continue;
+			}
 
-	// demo playback just copies the moves
-	// (also in a cutscene: the server holds the players on its camera, 2026-11-16)
-	// (and while he looks through another entity and steers it, ps.viewEntity: the server holds him still, g_active.c)
-	if (cg.demoPlayback || cg.snap->ps.pm_flags & PMF_FOLLOW || CG_InServerCamera()
-		|| cg.snap->ps.viewEntity > 0 && cg.snap->ps.viewEntity < ENTITYNUM_WORLD)
-	{
-		CG_InterpolatePlayerState(qfalse);
-		if (CG_Piloting(cg.predictedPlayerState.m_iVehicleNum))
-		{
-			CG_InterpolateVehiclePlayerState(qfalse);
-		}
-		return;
-	}
-
-	// dead, his body moved by the server's physics (g_ragphys.c, DH 2026-12-12): where it lies is the server's, not predicted
-	{
-		if (cg.snap->ps.stats[STAT_HEALTH] <= 0 && cg.snap->ps.clientNum >= 0 && cg.snap->ps.clientNum < MAX_CLIENTS
-			&& CG_JoltRagState(&cg_entities[cg.snap->ps.clientNum]) == 1)
-		{
+			trap->CM_Trace(&trace, cg.predictedPlayerState.origin, cg.predictedPlayerState.origin, cg_pmove.mins,
+				cg_pmove.maxs, cmodel, -1, 0);
 #endif
-		// non-predicting local movement will grab the latest angles
-		CG_InterpolatePlayerState(qtrue);
+
+			if (!trace.startsolid)
+			{
+				continue;
+			}
+
+			if (ent->eType == ET_TELEPORT_TRIGGER)
+			{
+				cg.hyperspace = qtrue;
+			}
+#ifdef SP_GAME
+			else
+			{
+				// we hit this push trigger
+				if (spectator)
+				{
+					continue;
+				}
+
+				VectorCopy(ent->origin2, cg.predictedPlayerState.velocity);
+			}
+#else
+			else if (ent->eType == ET_PUSH_TRIGGER)
+			{
+				BG_TouchJumpPad(&cg.predictedPlayerState, ent);
+			}
+		}
+
+		// if we didn't touch a jump pad this pmove frame
+		if (cg.predictedPlayerState.jumppad_frame != cg.predictedPlayerState.pmove_framecount)
+		{
+			cg.predictedPlayerState.jumppad_frame = 0;
+			cg.predictedPlayerState.jumppad_ent = 0;
+#endif
+		}
+		}
+
 #ifndef SP_GAME
+	playerState_t cgSendPSPool[MAX_GENTITIES];
+	playerState_t* cgSendPS[MAX_GENTITIES];
+
+	//Assign all the entity playerstate pointers to the corresponding one
+	//so that we can access playerstate stuff in bg code (and then translate
+	//it back to entitystate data)
+	void CG_PmoveClientPointerUpdate(void)
+	{
+		memset(&cgSendPSPool[0], 0, sizeof cgSendPSPool);
+
+		for (int i = 0; i < MAX_GENTITIES; i++)
+		{
+			cgSendPS[i] = &cgSendPSPool[i];
+
+			// These will be invalid at this point on Xbox
+			cg_entities[i].playerState = cgSendPS[i];
+		}
+
+		//Set up bg entity data
+		cg_pmove.baseEnt = (bgEntity_t*)cg_entities;
+		cg_pmove.entSize = sizeof(centity_t);
+
+		cg_pmove.ghoul2 = NULL;
+	}
+
+	//check if local client is on an eweb
+	qboolean CG_UsingEWeb(void)
+	{
+		if (cg.predictedPlayerState.weapon == WP_EMPLACED_GUN && cg.predictedPlayerState.emplacedIndex &&
+			cg_entities[cg.predictedPlayerState.emplacedIndex].currentState.weapon == WP_NONE)
+		{
+			return qtrue;
+		}
+
+		return qfalse;
+	}
+
+	/*
+	=================
+	CG_PredictPlayerState
+
+	Generates cg.predictedPlayerState for the current cg.time
+	cg.predictedPlayerState is guaranteed to be valid after exiting.
+
+	For demo playback, this will be an interpolation between two valid
+	playerState_t.
+
+	For normal gameplay, it will be the result of predicted usercmd_t on
+	top of the most recent playerState_t received from the server.
+
+	Each new snapshot will usually have one or more new usercmd over the last,
+	but we simulate all unacknowledged commands each time, not just the new ones.
+	This means that on an internet connection, quite a few pmoves may be issued
+	each frame.
+
+	OPTIMIZE: don't re-simulate unless the newly arrived snapshot playerState_t
+	differs from the predicted one.  Would require saving all intermediate
+	playerState_t during prediction.
+
+	We detect prediction errors and allow them to be decayed off over several frames
+	to ease the jerk.
+	=================
+	*/
+	pmove_t cg_vehPmove;
+	qboolean cg_vehPmoveSet = qfalse;
+#endif
+
+	/*
+	=================
+	CG_PredictPlayerState
+
+	Generates cg.predictedPlayerState for the current cg.time
+	cg.predictedPlayerState is guaranteed to be valid after exiting.
+
+	For normal gameplay, it will be the result of predicted usercmd_t on
+	top of the most recent playerState_t received from the server.
+
+	Each new refdef will usually have exactly one new usercmd over the last,
+	but we have to simulate all unacknowledged commands since the last snapshot
+	received.  This means that on an internet connection, quite a few
+	pmoves may be issued each frame.
+
+	OPTIMIZE: don't re-simulate unless the newly arrived snapshot playerState_t
+	differs from the predicted one.
+
+	We detect prediction errors and allow them to be decayed off over several frames
+	to ease the jerk.
+	=================
+	*/
+
+	void CG_PredictPlayerState(void)
+	{
+#ifndef SP_GAME
+		int i = 0;
+		playerState_t old_player_state = { 0 };
+		playerState_t old_vehicle_state = { 0 };
+		usercmd_t oldest_cmd = { 0 };
+		usercmd_t latest_cmd = { 0 };
+#endif
+		cg.hyperspace = qfalse; // will be set if touching a trigger_teleport
+
+		// if this is the first frame we must guarantee
+		// predictedPlayerState is valid even if there is some
+		// other error condition
+		if (!cg.validPPS)
+		{
+			cg.validPPS = qtrue;
+			cg.predictedPlayerState = cg.snap->ps;
+#ifdef SP_GAME
+		}
+
+		if (true) //cg_timescale.value >= 1.0f )
+		{
+#else
+			if (CG_Piloting(cg.snap->ps.m_iVehicleNum))
+			{
+				cg.predictedVehicleState = cg.snap->vps;
+			}
+		}
+
+		// demo playback just copies the moves
+		// (also in a cutscene: the server holds the players on its camera, 2026-11-16)
+		// (and while he looks through another entity and steers it, ps.viewEntity: the server holds him still, g_active.c)
+		if (cg.demoPlayback || cg.snap->ps.pm_flags & PMF_FOLLOW || CG_InServerCamera()
+			|| cg.snap->ps.viewEntity > 0 && cg.snap->ps.viewEntity < ENTITYNUM_WORLD)
+		{
+			CG_InterpolatePlayerState(qfalse);
+			if (CG_Piloting(cg.predictedPlayerState.m_iVehicleNum))
+			{
+				CG_InterpolateVehiclePlayerState(qfalse);
+			}
 			return;
 		}
-	}
 
-	// non-predicting local movement will grab the latest angles
-	if (cg_noPredict.integer || g_synchronousClients.integer || CG_UsingEWeb())
-	{
-		CG_InterpolatePlayerState(qtrue);
-		if (CG_Piloting(cg.predictedPlayerState.m_iVehicleNum))
+		// dead, his body moved by the server's physics (g_ragphys.c, DH 2026-12-12): where it lies is the server's, not predicted
 		{
-			CG_InterpolateVehiclePlayerState(qtrue);
+			if (cg.snap->ps.stats[STAT_HEALTH] <= 0 && cg.snap->ps.clientNum >= 0 && cg.snap->ps.clientNum < MAX_CLIENTS
+				&& CG_JoltRagState(&cg_entities[cg.snap->ps.clientNum]) == 1)
+			{
+#endif
+				// non-predicting local movement will grab the latest angles
+				CG_InterpolatePlayerState(qtrue);
+#ifndef SP_GAME
+				return;
+			}
 		}
-		return;
-	}
 
-	// prepare for pmove
-	cg_pmove.ps = &cg.predictedPlayerState;
-	cg_pmove.trace = CG_Trace;
-	cg_pmove.pointcontents = CG_PointContents;
-
-	const centity_t* pEnt = &cg_entities[cg.predictedPlayerState.clientNum];
-	//rww - bgghoul2
-	if (cg_pmove.ghoul2 != pEnt->ghoul2) //only update it if the g2 instance has changed
-	{
-		if (cg.snap &&
-			pEnt->ghoul2 &&
-			!(cg.snap->ps.pm_flags & PMF_FOLLOW) &&
-			cg.snap->ps.persistant[PERS_TEAM] != TEAM_SPECTATOR)
+		// non-predicting local movement will grab the latest angles
+		if (cg_noPredict.integer || g_synchronousClients.integer || CG_UsingEWeb())
 		{
-			cg_pmove.ghoul2 = pEnt->ghoul2;
-			cg_pmove.g2Bolts_LFoot = trap->G2API_AddBolt(pEnt->ghoul2, 0, "*l_leg_foot");
-			cg_pmove.g2Bolts_RFoot = trap->G2API_AddBolt(pEnt->ghoul2, 0, "*r_leg_foot");
+			CG_InterpolatePlayerState(qtrue);
+			if (CG_Piloting(cg.predictedPlayerState.m_iVehicleNum))
+			{
+				CG_InterpolateVehiclePlayerState(qtrue);
+			}
+			return;
+		}
+
+		// prepare for pmove
+		cg_pmove.ps = &cg.predictedPlayerState;
+		cg_pmove.trace = CG_Trace;
+		cg_pmove.pointcontents = CG_PointContents;
+
+		const centity_t* pEnt = &cg_entities[cg.predictedPlayerState.clientNum];
+		//rww - bgghoul2
+		if (cg_pmove.ghoul2 != pEnt->ghoul2) //only update it if the g2 instance has changed
+		{
+			if (cg.snap &&
+				pEnt->ghoul2 &&
+				!(cg.snap->ps.pm_flags & PMF_FOLLOW) &&
+				cg.snap->ps.persistant[PERS_TEAM] != TEAM_SPECTATOR)
+			{
+				cg_pmove.ghoul2 = pEnt->ghoul2;
+				cg_pmove.g2Bolts_LFoot = trap->G2API_AddBolt(pEnt->ghoul2, 0, "*l_leg_foot");
+				cg_pmove.g2Bolts_RFoot = trap->G2API_AddBolt(pEnt->ghoul2, 0, "*r_leg_foot");
+			}
+			else
+			{
+				cg_pmove.ghoul2 = NULL;
+			}
+		}
+
+		const clientInfo_t* ci = &cgs.clientinfo[cg.predictedPlayerState.clientNum];
+
+		//I'll just do this every frame in case the scale changes in realtime (don't need to update the g2 inst for that)
+		VectorCopy(pEnt->modelScale, cg_pmove.modelScale);
+		//rww end bgghoul2
+
+		if (cg_pmove.ps->pm_type == PM_DEAD)
+		{
+			cg_pmove.tracemask = MASK_PLAYERSOLID & ~CONTENTS_BODY;
 		}
 		else
 		{
-			cg_pmove.ghoul2 = NULL;
+			cg_pmove.tracemask = MASK_PLAYERSOLID | CONTENTS_FIGUREMOVE; // (he walks through the dead, as the server has it)
 		}
-	}
-
-	const clientInfo_t* ci = &cgs.clientinfo[cg.predictedPlayerState.clientNum];
-
-	//I'll just do this every frame in case the scale changes in realtime (don't need to update the g2 inst for that)
-	VectorCopy(pEnt->modelScale, cg_pmove.modelScale);
-	//rww end bgghoul2
-
-	if (cg_pmove.ps->pm_type == PM_DEAD)
-	{
-		cg_pmove.tracemask = MASK_PLAYERSOLID & ~CONTENTS_BODY;
-	}
-	else
-	{
-		cg_pmove.tracemask = MASK_PLAYERSOLID | CONTENTS_FIGUREMOVE; // (he walks through the dead, as the server has it)
-	}
-	if (cg.snap->ps.persistant[PERS_TEAM] == TEAM_SPECTATOR || cg.snap->ps.pm_type == PM_SPECTATOR)
-	{
-		cg_pmove.tracemask &= ~CONTENTS_BODY; // spectators can fly through bodies
-	}
-	cg_pmove.noFootsteps = (cgs.dmflags & DF_NO_FOOTSTEPS) > 0;
-
-	// save the state before the pmove so we can detect transitions
-	old_player_state = cg.predictedPlayerState;
-	if (CG_Piloting(cg.predictedPlayerState.m_iVehicleNum))
-	{
-		old_vehicle_state = cg.predictedVehicleState;
-	}
-
-	const int current = trap->GetCurrentCmdNumber();
-
-	// if we don't have the commands right after the snapshot, we
-	// can't accurately predict a current position, so just freeze at
-	// the last good position we had
-	int cmd_num = current - CMD_BACKUP + 1;
-	trap->GetUserCmd(cmd_num, &oldest_cmd);
-	if (oldest_cmd.serverTime > cg.snap->ps.commandTime
-		&& oldest_cmd.serverTime < cg.time)
-	{
-		// special check for map_restart
-		if (cg_showMiss.integer)
+		if (cg.snap->ps.persistant[PERS_TEAM] == TEAM_SPECTATOR || cg.snap->ps.pm_type == PM_SPECTATOR)
 		{
-			trap->Print("exceeded PACKET_BACKUP on commands\n");
+			cg_pmove.tracemask &= ~CONTENTS_BODY; // spectators can fly through bodies
 		}
-		return;
-	}
+		cg_pmove.noFootsteps = (cgs.dmflags & DF_NO_FOOTSTEPS) > 0;
 
-	// get the latest command so we can know which commands are from previous map_restarts
-	trap->GetUserCmd(current, &latest_cmd);
-
-	// get the most recent information we have, even if
-	// the server time is beyond our current cg.time,
-	// because predicted player positions are going to
-	// be ahead of everything else anyway
-	if (cg.nextSnap && !cg.nextFrameTeleport && !cg.thisFrameTeleport)
-	{
-		cg.nextSnap->ps.slopeRecalcTime = cg.predictedPlayerState.slopeRecalcTime;
-		cg.nextSnap->ps.lastOnGround = cg.predictedPlayerState.lastOnGround;
-		//this is the only value we want to maintain seperately on server/client
-		cg.predictedPlayerState = cg.nextSnap->ps;
-		if (CG_Piloting(cg.nextSnap->ps.m_iVehicleNum))
+		// save the state before the pmove so we can detect transitions
+		old_player_state = cg.predictedPlayerState;
+		if (CG_Piloting(cg.predictedPlayerState.m_iVehicleNum))
 		{
-			cg.predictedVehicleState = cg.nextSnap->vps;
-		}
-		cg.physicsTime = cg.nextSnap->serverTime;
-	}
-	else
-	{
-		cg.snap->ps.slopeRecalcTime = cg.predictedPlayerState.slopeRecalcTime;
-		cg.snap->ps.lastOnGround = cg.predictedPlayerState.lastOnGround;
-		//this is the only value we want to maintain seperately on server/client
-		cg.predictedPlayerState = cg.snap->ps;
-		if (CG_Piloting(cg.snap->ps.m_iVehicleNum))
-		{
-			cg.predictedVehicleState = cg.snap->vps;
-		}
-		cg.physicsTime = cg.snap->serverTime;
-	}
-
-	if (pmove_msec.integer < 8)
-	{
-		trap->Cvar_Set("pmove_msec", "8");
-	}
-	else if (pmove_msec.integer > 33)
-	{
-		trap->Cvar_Set("pmove_msec", "33");
-	}
-
-	cg_pmove.pmove_fixed = pmove_fixed.integer; // | cg_pmove_fixed.integer;
-	cg_pmove.pmove_float = pmove_float.integer;
-	cg_pmove.pmove_msec = pmove_msec.integer;
-
-	for (i = 0; i < MAX_GENTITIES; i++)
-	{
-		//Written this way for optimal speed, even though it doesn't look pretty.
-		//(we don't want to spend the time assigning pointers as it does take
-		//a small precious fraction of time and adds up in the loop.. so says
-		//the precision timer!)
-
-		if (cg_entities[i].currentState.eType == ET_PLAYER ||
-			cg_entities[i].currentState.eType == ET_NPC)
-		{
-			// Need a new playerState_t on Xbox
-			VectorCopy(cg_entities[i].currentState.pos.trBase, cgSendPS[i]->origin);
-			VectorCopy(cg_entities[i].currentState.pos.trDelta, cgSendPS[i]->velocity);
-			cgSendPS[i]->saberLockFrame = cg_entities[i].currentState.forceFrame;
-			cgSendPS[i]->legsAnim = cg_entities[i].currentState.legsAnim;
-			cgSendPS[i]->torsoAnim = cg_entities[i].currentState.torsoAnim;
-			cgSendPS[i]->legsFlip = cg_entities[i].currentState.legsFlip;
-			cgSendPS[i]->torsoFlip = cg_entities[i].currentState.torsoFlip;
-			cgSendPS[i]->clientNum = cg_entities[i].currentState.clientNum;
-			cgSendPS[i]->saberMove = cg_entities[i].currentState.saberMove;
-		}
-	}
-
-	if (CG_Piloting(cg.predictedPlayerState.m_iVehicleNum))
-	{
-		cg_entities[cg.predictedPlayerState.clientNum].playerState = &cg.predictedPlayerState;
-		cg_entities[cg.predictedPlayerState.m_iVehicleNum].playerState = &cg.predictedVehicleState;
-
-		//use the player command time, because we are running with the player cmds (this is even the case
-		//on the server)
-		cg.predictedVehicleState.commandTime = cg.predictedPlayerState.commandTime;
-	}
-
-	// run cmds
-	qboolean moved = qfalse;
-	for (cmd_num = current - CMD_BACKUP + 1; cmd_num <= current; cmd_num++)
-	{
-		// get the command (the MD wheel's state out of it, as the server: bg_misc.c)
-		trap->GetUserCmd(cmd_num, &cg_pmove.cmd);
-		BG_MDWheel_UserCmd(&cg_pmove.cmd);
-
-		if (cg_pmove.pmove_fixed)
-		{
-			PM_UpdateViewAngles(ci->fd.saberAnimLevel, cg_pmove.ps, &cg_pmove.cmd);
+			old_vehicle_state = cg.predictedVehicleState;
 		}
 
-		// don't do anything if the time is before the snapshot player time
-		if (cg_pmove.cmd.serverTime <= cg.predictedPlayerState.commandTime)
-		{
-			continue;
-		}
+		const int current = trap->GetCurrentCmdNumber();
 
-		// don't do anything if the command was from a previous map_restart
-		if (cg_pmove.cmd.serverTime > latest_cmd.serverTime)
+		// if we don't have the commands right after the snapshot, we
+		// can't accurately predict a current position, so just freeze at
+		// the last good position we had
+		int cmd_num = current - CMD_BACKUP + 1;
+		trap->GetUserCmd(cmd_num, &oldest_cmd);
+		if (oldest_cmd.serverTime > cg.snap->ps.commandTime
+			&& oldest_cmd.serverTime < cg.time)
 		{
-			continue;
-		}
-
-		// check for a prediction error from last frame
-		// on a lan, this will often be the exact value
-		// from the snapshot, but on a wan we will have
-		// to predict several commands to get to the point
-		// we want to compare
-		if (CG_Piloting(old_player_state.m_iVehicleNum) &&
-			cg.predictedVehicleState.commandTime == old_vehicle_state.commandTime)
-		{
-			if (cg.thisFrameTeleport)
+			// special check for map_restart
+			if (cg_showMiss.integer)
 			{
-				// a teleport will not cause an error decay
-				VectorClear(cg.predictedError);
-				if (cg_showVehMiss.integer)
-				{
-					trap->Print("VEH PredictionTeleport\n");
-				}
-				cg.thisFrameTeleport = qfalse;
+				trap->Print("exceeded PACKET_BACKUP on commands\n");
 			}
-			else
-			{
-				vec3_t delta = { 0 };
-				vec3_t adjusted = { 0 };
-				CG_AdjustPositionForMover(cg.predictedVehicleState.origin,
-					cg.predictedVehicleState.groundEntityNum, cg.physicsTime, cg.oldTime,
-					adjusted);
+			return;
+		}
 
-				if (cg_showVehMiss.integer)
+		// get the latest command so we can know which commands are from previous map_restarts
+		trap->GetUserCmd(current, &latest_cmd);
+
+		// get the most recent information we have, even if
+		// the server time is beyond our current cg.time,
+		// because predicted player positions are going to
+		// be ahead of everything else anyway
+		if (cg.nextSnap && !cg.nextFrameTeleport && !cg.thisFrameTeleport)
+		{
+			cg.nextSnap->ps.slopeRecalcTime = cg.predictedPlayerState.slopeRecalcTime;
+			cg.nextSnap->ps.lastOnGround = cg.predictedPlayerState.lastOnGround;
+			//this is the only value we want to maintain seperately on server/client
+			cg.predictedPlayerState = cg.nextSnap->ps;
+			if (CG_Piloting(cg.nextSnap->ps.m_iVehicleNum))
+			{
+				cg.predictedVehicleState = cg.nextSnap->vps;
+			}
+			cg.physicsTime = cg.nextSnap->serverTime;
+		}
+		else
+		{
+			cg.snap->ps.slopeRecalcTime = cg.predictedPlayerState.slopeRecalcTime;
+			cg.snap->ps.lastOnGround = cg.predictedPlayerState.lastOnGround;
+			//this is the only value we want to maintain seperately on server/client
+			cg.predictedPlayerState = cg.snap->ps;
+			if (CG_Piloting(cg.snap->ps.m_iVehicleNum))
+			{
+				cg.predictedVehicleState = cg.snap->vps;
+			}
+			cg.physicsTime = cg.snap->serverTime;
+		}
+
+		if (pmove_msec.integer < 8)
+		{
+			trap->Cvar_Set("pmove_msec", "8");
+		}
+		else if (pmove_msec.integer > 33)
+		{
+			trap->Cvar_Set("pmove_msec", "33");
+		}
+
+		cg_pmove.pmove_fixed = pmove_fixed.integer; // | cg_pmove_fixed.integer;
+		cg_pmove.pmove_float = pmove_float.integer;
+		cg_pmove.pmove_msec = pmove_msec.integer;
+
+		for (i = 0; i < MAX_GENTITIES; i++)
+		{
+			//Written this way for optimal speed, even though it doesn't look pretty.
+			//(we don't want to spend the time assigning pointers as it does take
+			//a small precious fraction of time and adds up in the loop.. so says
+			//the precision timer!)
+
+			if (cg_entities[i].currentState.eType == ET_PLAYER ||
+				cg_entities[i].currentState.eType == ET_NPC)
+			{
+				// Need a new playerState_t on Xbox
+				VectorCopy(cg_entities[i].currentState.pos.trBase, cgSendPS[i]->origin);
+				VectorCopy(cg_entities[i].currentState.pos.trDelta, cgSendPS[i]->velocity);
+				cgSendPS[i]->saberLockFrame = cg_entities[i].currentState.forceFrame;
+				cgSendPS[i]->legsAnim = cg_entities[i].currentState.legsAnim;
+				cgSendPS[i]->torsoAnim = cg_entities[i].currentState.torsoAnim;
+				cgSendPS[i]->legsFlip = cg_entities[i].currentState.legsFlip;
+				cgSendPS[i]->torsoFlip = cg_entities[i].currentState.torsoFlip;
+				cgSendPS[i]->clientNum = cg_entities[i].currentState.clientNum;
+				cgSendPS[i]->saberMove = cg_entities[i].currentState.saberMove;
+			}
+		}
+
+		if (CG_Piloting(cg.predictedPlayerState.m_iVehicleNum))
+		{
+			cg_entities[cg.predictedPlayerState.clientNum].playerState = &cg.predictedPlayerState;
+			cg_entities[cg.predictedPlayerState.m_iVehicleNum].playerState = &cg.predictedVehicleState;
+
+			//use the player command time, because we are running with the player cmds (this is even the case
+			//on the server)
+			cg.predictedVehicleState.commandTime = cg.predictedPlayerState.commandTime;
+		}
+
+		// run cmds
+		qboolean moved = qfalse;
+		for (cmd_num = current - CMD_BACKUP + 1; cmd_num <= current; cmd_num++)
+		{
+			// get the command (the MD wheel's state out of it, as the server: bg_misc.c)
+			trap->GetUserCmd(cmd_num, &cg_pmove.cmd);
+			BG_MDWheel_UserCmd(&cg_pmove.cmd);
+
+			if (cg_pmove.pmove_fixed)
+			{
+				PM_UpdateViewAngles(ci->fd.saberAnimLevel, cg_pmove.ps, &cg_pmove.cmd);
+			}
+
+			// don't do anything if the time is before the snapshot player time
+			if (cg_pmove.cmd.serverTime <= cg.predictedPlayerState.commandTime)
+			{
+				continue;
+			}
+
+			// don't do anything if the command was from a previous map_restart
+			if (cg_pmove.cmd.serverTime > latest_cmd.serverTime)
+			{
+				continue;
+			}
+
+			// check for a prediction error from last frame
+			// on a lan, this will often be the exact value
+			// from the snapshot, but on a wan we will have
+			// to predict several commands to get to the point
+			// we want to compare
+			if (CG_Piloting(old_player_state.m_iVehicleNum) &&
+				cg.predictedVehicleState.commandTime == old_vehicle_state.commandTime)
+			{
+				if (cg.thisFrameTeleport)
 				{
-					if (!VectorCompare(old_vehicle_state.origin, adjusted))
-					{
-						trap->Print("VEH prediction error\n");
-					}
-				}
-				VectorSubtract(old_vehicle_state.origin, adjusted, delta);
-				const float len = VectorLength(delta);
-				if (len > 0.1)
-				{
+					// a teleport will not cause an error decay
+					VectorClear(cg.predictedError);
 					if (cg_showVehMiss.integer)
 					{
-						trap->Print("VEH Prediction miss: %f\n", len);
+						trap->Print("VEH PredictionTeleport\n");
 					}
-					if (cg_errorDecay.integer)
-					{
-						const int t = cg.time - cg.predictedErrorTime;
-						float f = (cg_errorDecay.value - t) / cg_errorDecay.value;
-						if (f < 0)
-						{
-							f = 0;
-						}
-						if (f > 0 && cg_showVehMiss.integer)
-						{
-							trap->Print("VEH Double prediction decay: %f\n", f);
-						}
-						VectorScale(cg.predictedError, f, cg.predictedError);
-					}
-					else
-					{
-						VectorClear(cg.predictedError);
-					}
-					VectorAdd(delta, cg.predictedError, cg.predictedError);
-					cg.predictedErrorTime = cg.oldTime;
+					cg.thisFrameTeleport = qfalse;
 				}
-				//
-				if (cg_showVehMiss.integer)
+				else
 				{
-					if (!VectorCompare(old_vehicle_state.vehOrientation, cg.predictedVehicleState.vehOrientation))
-					{
-						trap->Print("VEH orient prediction error\n");
-						trap->Print("VEH pitch prediction miss: %f\n",
-							AngleSubtract(old_vehicle_state.vehOrientation[0],
-								cg.predictedVehicleState.vehOrientation[0]));
-						trap->Print("VEH yaw prediction miss: %f\n",
-							AngleSubtract(old_vehicle_state.vehOrientation[1],
-								cg.predictedVehicleState.vehOrientation[1]));
-						trap->Print("VEH roll prediction miss: %f\n",
-							AngleSubtract(old_vehicle_state.vehOrientation[2],
-								cg.predictedVehicleState.vehOrientation[2]));
-					}
-				}
-			}
-		}
-		else if (!old_player_state.m_iVehicleNum && //don't do pred err on ps while riding veh
-			cg.predictedPlayerState.commandTime == old_player_state.commandTime)
-		{
-			if (cg.thisFrameTeleport)
-			{
-				// a teleport will not cause an error decay
-				VectorClear(cg.predictedError);
-				if (cg_showMiss.integer)
-				{
-					trap->Print("PredictionTeleport\n");
-				}
-				cg.thisFrameTeleport = qfalse;
-			}
-			else
-			{
-				vec3_t delta = { 0 };
-				vec3_t adjusted = { 0 };
-				CG_AdjustPositionForMover(cg.predictedPlayerState.origin,
-					cg.predictedPlayerState.groundEntityNum, cg.physicsTime, cg.oldTime,
-					adjusted);
+					vec3_t delta = { 0 };
+					vec3_t adjusted = { 0 };
+					CG_AdjustPositionForMover(cg.predictedVehicleState.origin,
+						cg.predictedVehicleState.groundEntityNum, cg.physicsTime, cg.oldTime,
+						adjusted);
 
-				if (cg_showMiss.integer)
-				{
-					if (!VectorCompare(old_player_state.origin, adjusted))
+					if (cg_showVehMiss.integer)
 					{
-						trap->Print("prediction error\n");
+						if (!VectorCompare(old_vehicle_state.origin, adjusted))
+						{
+							trap->Print("VEH prediction error\n");
+						}
+					}
+					VectorSubtract(old_vehicle_state.origin, adjusted, delta);
+					const float len = VectorLength(delta);
+					if (len > 0.1)
+					{
+						if (cg_showVehMiss.integer)
+						{
+							trap->Print("VEH Prediction miss: %f\n", len);
+						}
+						if (cg_errorDecay.integer)
+						{
+							const int t = cg.time - cg.predictedErrorTime;
+							float f = (cg_errorDecay.value - t) / cg_errorDecay.value;
+							if (f < 0)
+							{
+								f = 0;
+							}
+							if (f > 0 && cg_showVehMiss.integer)
+							{
+								trap->Print("VEH Double prediction decay: %f\n", f);
+							}
+							VectorScale(cg.predictedError, f, cg.predictedError);
+						}
+						else
+						{
+							VectorClear(cg.predictedError);
+						}
+						VectorAdd(delta, cg.predictedError, cg.predictedError);
+						cg.predictedErrorTime = cg.oldTime;
+					}
+					//
+					if (cg_showVehMiss.integer)
+					{
+						if (!VectorCompare(old_vehicle_state.vehOrientation, cg.predictedVehicleState.vehOrientation))
+						{
+							trap->Print("VEH orient prediction error\n");
+							trap->Print("VEH pitch prediction miss: %f\n",
+								AngleSubtract(old_vehicle_state.vehOrientation[0],
+									cg.predictedVehicleState.vehOrientation[0]));
+							trap->Print("VEH yaw prediction miss: %f\n",
+								AngleSubtract(old_vehicle_state.vehOrientation[1],
+									cg.predictedVehicleState.vehOrientation[1]));
+							trap->Print("VEH roll prediction miss: %f\n",
+								AngleSubtract(old_vehicle_state.vehOrientation[2],
+									cg.predictedVehicleState.vehOrientation[2]));
+						}
 					}
 				}
-				VectorSubtract(old_player_state.origin, adjusted, delta);
-				const float len = VectorLength(delta);
-				if (len > 0.1)
+			}
+			else if (!old_player_state.m_iVehicleNum && //don't do pred err on ps while riding veh
+				cg.predictedPlayerState.commandTime == old_player_state.commandTime)
+			{
+				if (cg.thisFrameTeleport)
 				{
+					// a teleport will not cause an error decay
+					VectorClear(cg.predictedError);
 					if (cg_showMiss.integer)
 					{
-						trap->Print("Prediction miss: %f\n", len);
+						trap->Print("PredictionTeleport\n");
 					}
-					if (cg_errorDecay.integer)
+					cg.thisFrameTeleport = qfalse;
+				}
+				else
+				{
+					vec3_t delta = { 0 };
+					vec3_t adjusted = { 0 };
+					CG_AdjustPositionForMover(cg.predictedPlayerState.origin,
+						cg.predictedPlayerState.groundEntityNum, cg.physicsTime, cg.oldTime,
+						adjusted);
+
+					if (cg_showMiss.integer)
 					{
-						const int t = cg.time - cg.predictedErrorTime;
-						float f = (cg_errorDecay.value - t) / cg_errorDecay.value;
-						if (f < 0)
+						if (!VectorCompare(old_player_state.origin, adjusted))
 						{
-							f = 0;
+							trap->Print("prediction error\n");
 						}
-						if (f > 0 && cg_showMiss.integer)
-						{
-							trap->Print("Double prediction decay: %f\n", f);
-						}
-						VectorScale(cg.predictedError, f, cg.predictedError);
 					}
-					else
+					VectorSubtract(old_player_state.origin, adjusted, delta);
+					const float len = VectorLength(delta);
+					if (len > 0.1)
 					{
-						VectorClear(cg.predictedError);
+						if (cg_showMiss.integer)
+						{
+							trap->Print("Prediction miss: %f\n", len);
+						}
+						if (cg_errorDecay.integer)
+						{
+							const int t = cg.time - cg.predictedErrorTime;
+							float f = (cg_errorDecay.value - t) / cg_errorDecay.value;
+							if (f < 0)
+							{
+								f = 0;
+							}
+							if (f > 0 && cg_showMiss.integer)
+							{
+								trap->Print("Double prediction decay: %f\n", f);
+							}
+							VectorScale(cg.predictedError, f, cg.predictedError);
+						}
+						else
+						{
+							VectorClear(cg.predictedError);
+						}
+						VectorAdd(delta, cg.predictedError, cg.predictedError);
+						cg.predictedErrorTime = cg.oldTime;
 					}
-					VectorAdd(delta, cg.predictedError, cg.predictedError);
-					cg.predictedErrorTime = cg.oldTime;
 				}
 			}
-		}
 
-		if (cg_pmove.pmove_fixed)
-		{
-			cg_pmove.cmd.serverTime = (cg_pmove.cmd.serverTime + pmove_msec.integer - 1) / pmove_msec.integer *
-				pmove_msec.integer;
-		}
-
-		cg_pmove.animations = BG_StyledAnims(bgAllAnims[pEnt->localAnimIndex].anims, cg_pmove.ps ? cg_pmove.ps->animStyle : ANIMSTYLE_DEFAULT); // its style's copy of the Master set (2026-11-22)
-		cg_pmove.gametype = cgs.gametype;
-
-		cg_pmove.stepSlideFix = cgs.stepSlideFix;
-		cg_pmove.thermalCookTime = BG_ThermalCookTime(g_thermalCook.integer); // as the game (g_weapon.c WP_ThermalCookTime)
-		cg_pmove.noSpecMove = cgs.noSpecMove;
-
-		cg_pmove.nonHumanoid = !BG_AnimSetIsHumanoid(pEnt->localAnimIndex);
-
-		if (cg.snap && cg.snap->ps.saberLockTime > cg.time)
-		{
-			const centity_t* block_opp = &cg_entities[cg.snap->ps.saberLockEnemy];
-
-			if (block_opp)
+			if (cg_pmove.pmove_fixed)
 			{
-				vec3_t lock_dir = { 0 }, lock_ang = { 0 };
+				cg_pmove.cmd.serverTime = (cg_pmove.cmd.serverTime + pmove_msec.integer - 1) / pmove_msec.integer *
+					pmove_msec.integer;
+			}
 
-				VectorSubtract(block_opp->lerpOrigin, cg.snap->ps.origin, lock_dir);
-				vectoangles(lock_dir, lock_ang);
+			cg_pmove.animations = BG_StyledAnims(bgAllAnims[pEnt->localAnimIndex].anims, cg_pmove.ps ? cg_pmove.ps->animStyle : ANIMSTYLE_DEFAULT); // its style's copy of the Master set (2026-11-22)
+			cg_pmove.gametype = cgs.gametype;
 
-				VectorCopy(lock_ang, cg_pmove.ps->viewangles);
+			cg_pmove.stepSlideFix = cgs.stepSlideFix;
+			cg_pmove.thermalCookTime = BG_ThermalCookTime(g_thermalCook.integer); // as the game (g_weapon.c WP_ThermalCookTime)
+			cg_pmove.noSpecMove = cgs.noSpecMove;
+
+			cg_pmove.nonHumanoid = !BG_AnimSetIsHumanoid(pEnt->localAnimIndex);
+
+			if (cg.snap && cg.snap->ps.saberLockTime > cg.time)
+			{
+				const centity_t* block_opp = &cg_entities[cg.snap->ps.saberLockEnemy];
+
+				if (block_opp)
+				{
+					vec3_t lock_dir = { 0 }, lock_ang = { 0 };
+
+					VectorSubtract(block_opp->lerpOrigin, cg.snap->ps.origin, lock_dir);
+					vectoangles(lock_dir, lock_ang);
+
+					VectorCopy(lock_ang, cg_pmove.ps->viewangles);
+				}
+			}
+
+			//THIS is pretty much bad, but...
+			cg_pmove.ps->fd.saber_anim_levelBase = cg_pmove.ps->fd.saberAnimLevel;
+			if (cg_pmove.ps->saberHolstered == 1)
+			{
+				if (ci->saber[0].numBlades > 0)
+				{
+					cg_pmove.ps->fd.saber_anim_levelBase = SS_STAFF;
+				}
+				else if (ci->saber[1].model[0])
+				{
+					cg_pmove.ps->fd.saber_anim_levelBase = SS_DUAL;
+				}
+			}
+
+			// fd.forcePowerMax is not networked either: a player's is always FORCE_POWER_MAX (100, w_force.c
+			// WP_SpawnInitForcePowers). The prediction's fatigue flag and saber smash read it; with 0 the client
+			// predicted a smash the server refused and the fatigue flag late
+			if (cg_pmove.ps->fd.forcePowerMax <= 0)
+			{
+				cg_pmove.ps->fd.forcePowerMax = 100;
+			}
+
+			Pmove(&cg_pmove);
+
+			if (CG_Piloting(cg.predictedPlayerState.m_iVehicleNum) &&
+				cg.predictedPlayerState.pm_type != PM_INTERMISSION)
+			{
+				//we're riding a vehicle, let's predict it
+				centity_t* veh = &cg_entities[cg.predictedPlayerState.m_iVehicleNum];
+
+				if (veh->m_pVehicle)
+				{
+					//make sure pointer is set up to go to our predicted state
+					veh->m_pVehicle->m_vOrientation = &cg.predictedVehicleState.vehOrientation[0];
+
+					//keep this updated based on what the playerstate says
+					veh->m_pVehicle->m_iRemovedSurfaces = cg.predictedVehicleState.vehSurfaces;
+
+					trap->GetUserCmd(cmd_num, &veh->m_pVehicle->m_ucmd);
+					BG_MDWheel_UserCmd(&veh->m_pVehicle->m_ucmd);
+
+					if (veh->m_pVehicle->m_ucmd.buttons & BUTTON_TALK)
+					{
+						//forced input if "chat bubble" is up
+						veh->m_pVehicle->m_ucmd.buttons = BUTTON_TALK;
+						veh->m_pVehicle->m_ucmd.forwardmove = 0;
+						veh->m_pVehicle->m_ucmd.rightmove = 0;
+						veh->m_pVehicle->m_ucmd.upmove = 0;
+					}
+					cg_vehPmove.ps = &cg.predictedVehicleState;
+					// MovieDuels: never index with a bad anim slot (a failed anim set load left -1)
+					cg_vehPmove.animations = bgAllAnims[veh->localAnimIndex >= 0 && veh->localAnimIndex < MAX_ANIM_FILES &&
+						bgAllAnims[veh->localAnimIndex].anims ? veh->localAnimIndex : 0].anims;
+
+					memcpy(&cg_vehPmove.cmd, &veh->m_pVehicle->m_ucmd, sizeof(usercmd_t));
+					/*
+					cg_vehPmove.cmd.rightmove = 0; //no vehicle can move right/left
+					cg_vehPmove.cmd.upmove = 0; //no vehicle can move up/down
+					*/
+
+					cg_vehPmove.gametype = cgs.gametype;
+					cg_vehPmove.ghoul2 = veh->ghoul2;
+
+					cg_vehPmove.nonHumanoid = !BG_AnimSetIsHumanoid(veh->localAnimIndex);
+
+					//I think this was actually wrong.. just copy-pasted from id code. Oh well.
+					const int x = veh->currentState.solid & 255;
+					int zd = veh->currentState.solid >> 8 & 255;
+					int zu = veh->currentState.solid >> 15 & 255;
+
+					zu -= 32; //I don't quite get the reason for this.
+					zd = -zd;
+
+					//z/y must be symmetrical (blah)
+					cg_vehPmove.mins[0] = cg_vehPmove.mins[1] = -x;
+					cg_vehPmove.maxs[0] = cg_vehPmove.maxs[1] = x;
+					cg_vehPmove.mins[2] = zd;
+					cg_vehPmove.maxs[2] = zu;
+
+					VectorCopy(veh->modelScale, cg_vehPmove.modelScale);
+
+					if (!cg_vehPmoveSet)
+					{
+						//do all the one-time things
+						cg_vehPmove.trace = CG_Trace;
+						cg_vehPmove.pointcontents = CG_PointContents;
+						cg_vehPmove.tracemask = MASK_PLAYERSOLID | CONTENTS_FIGUREMOVE;
+						cg_vehPmove.debugLevel = 0;
+						cg_vehPmove.g2Bolts_LFoot = -1;
+						cg_vehPmove.g2Bolts_RFoot = -1;
+
+						cg_vehPmove.baseEnt = (bgEntity_t*)cg_entities;
+						cg_vehPmove.entSize = sizeof(centity_t);
+
+						cg_vehPmoveSet = qtrue;
+					}
+
+					cg_vehPmove.noFootsteps = (cgs.dmflags & DF_NO_FOOTSTEPS) > 0;
+					cg_vehPmove.pmove_fixed = pmove_fixed.integer;
+					cg_vehPmove.pmove_msec = pmove_msec.integer;
+
+					cg_entities[cg.predictedPlayerState.clientNum].playerState = &cg.predictedPlayerState;
+					veh->playerState = &cg.predictedVehicleState;
+
+					//update boarding value sent from server. boarding is not predicted, but no big deal
+					veh->m_pVehicle->m_iBoarding = cg.predictedVehicleState.vehBoarding;
+
+					Pmove(&cg_vehPmove);
+					if (cg_showVehBounds.integer)
+					{
+						vec3_t NPCDEBUG_RED = { 1.0, 0.0, 0.0 };
+						vec3_t absmin = { 0 }, absmax = { 0 };
+						VectorAdd(cg_vehPmove.ps->origin, cg_vehPmove.mins, absmin);
+						VectorAdd(cg_vehPmove.ps->origin, cg_vehPmove.maxs, absmax);
+						CG_Cube(absmin, absmax, NPCDEBUG_RED, 0.25);
+					}
+				}
+			}
+
+			moved = qtrue;
+
+			// add push trigger movement effects
+			CG_TouchTriggerPrediction();
+
+			// check for predictable events that changed from previous predictions
+			//CG_CheckChangedPredictableEvents(&cg.predictedPlayerState);
+		}
+
+		if (cg_showMiss.integer > 1)
+		{
+			trap->Print("[%i : %i] ", cg_pmove.cmd.serverTime, cg.time);
+		}
+
+		if (!moved)
+		{
+			if (cg_showMiss.integer)
+			{
+				trap->Print("not moved\n");
+			}
+			goto revertES;
+		}
+
+		if (CG_Piloting(cg.predictedPlayerState.m_iVehicleNum))
+		{
+			CG_AdjustPositionForMover(cg.predictedVehicleState.origin,
+				cg.predictedVehicleState.groundEntityNum,
+				cg.physicsTime, cg.time, cg.predictedVehicleState.origin);
+		}
+		else
+		{
+			// adjust for the movement of the groundentity
+			CG_AdjustPositionForMover(cg.predictedPlayerState.origin,
+				cg.predictedPlayerState.groundEntityNum,
+				cg.physicsTime, cg.time, cg.predictedPlayerState.origin);
+		}
+
+		if (cg_showMiss.integer)
+		{
+			if (cg.predictedPlayerState.eventSequence > old_player_state.eventSequence + MAX_PS_EVENTS)
+			{
+				trap->Print("WARNING: dropped event\n");
 			}
 		}
 
-		//THIS is pretty much bad, but...
-		cg_pmove.ps->fd.saber_anim_levelBase = cg_pmove.ps->fd.saberAnimLevel;
-		if (cg_pmove.ps->saberHolstered == 1)
+		// fire events and other transition triggered things
+		CG_TransitionPlayerState(&cg.predictedPlayerState, &old_player_state);
+
+		if (cg_showMiss.integer)
 		{
-			if (ci->saber[0].numBlades > 0)
+			if (cg.eventSequence > cg.predictedPlayerState.eventSequence)
 			{
-				cg_pmove.ps->fd.saber_anim_levelBase = SS_STAFF;
-			}
-			else if (ci->saber[1].model[0])
-			{
-				cg_pmove.ps->fd.saber_anim_levelBase = SS_DUAL;
+				trap->Print("WARNING: double event\n");
+				cg.eventSequence = cg.predictedPlayerState.eventSequence;
 			}
 		}
 
-		// fd.forcePowerMax is not networked either: a player's is always FORCE_POWER_MAX (100, w_force.c
-		// WP_SpawnInitForcePowers). The prediction's fatigue flag and saber smash read it; with 0 the client
-		// predicted a smash the server refused and the fatigue flag late
-		if (cg_pmove.ps->fd.forcePowerMax <= 0)
+		if (cg.predictedPlayerState.m_iVehicleNum &&
+			!CG_Piloting(cg.predictedPlayerState.m_iVehicleNum))
 		{
-			cg_pmove.ps->fd.forcePowerMax = 100;
+			//a passenger on this vehicle, bolt them in
+			const centity_t* veh = &cg_entities[cg.predictedPlayerState.m_iVehicleNum];
+			VectorCopy(veh->lerpOrigin, cg.predictedPlayerState.origin);
 		}
 
-		Pmove(&cg_pmove);
-
-		if (CG_Piloting(cg.predictedPlayerState.m_iVehicleNum) &&
-			cg.predictedPlayerState.pm_type != PM_INTERMISSION)
+	revertES:
+		if (CG_Piloting(cg.predictedPlayerState.m_iVehicleNum))
 		{
-			//we're riding a vehicle, let's predict it
 			centity_t* veh = &cg_entities[cg.predictedPlayerState.m_iVehicleNum];
 
 			if (veh->m_pVehicle)
 			{
-				//make sure pointer is set up to go to our predicted state
-				veh->m_pVehicle->m_vOrientation = &cg.predictedVehicleState.vehOrientation[0];
-
-				//keep this updated based on what the playerstate says
-				veh->m_pVehicle->m_iRemovedSurfaces = cg.predictedVehicleState.vehSurfaces;
-
-				trap->GetUserCmd(cmd_num, &veh->m_pVehicle->m_ucmd);
-				BG_MDWheel_UserCmd(&veh->m_pVehicle->m_ucmd);
-
-				if (veh->m_pVehicle->m_ucmd.buttons & BUTTON_TALK)
-				{
-					//forced input if "chat bubble" is up
-					veh->m_pVehicle->m_ucmd.buttons = BUTTON_TALK;
-					veh->m_pVehicle->m_ucmd.forwardmove = 0;
-					veh->m_pVehicle->m_ucmd.rightmove = 0;
-					veh->m_pVehicle->m_ucmd.upmove = 0;
-				}
-				cg_vehPmove.ps = &cg.predictedVehicleState;
-				// MovieDuels: never index with a bad anim slot (a failed anim set load left -1)
-				cg_vehPmove.animations = bgAllAnims[veh->localAnimIndex >= 0 && veh->localAnimIndex < MAX_ANIM_FILES &&
-					bgAllAnims[veh->localAnimIndex].anims ? veh->localAnimIndex : 0].anims;
-
-				memcpy(&cg_vehPmove.cmd, &veh->m_pVehicle->m_ucmd, sizeof(usercmd_t));
-				/*
-				cg_vehPmove.cmd.rightmove = 0; //no vehicle can move right/left
-				cg_vehPmove.cmd.upmove = 0; //no vehicle can move up/down
-				*/
-
-				cg_vehPmove.gametype = cgs.gametype;
-				cg_vehPmove.ghoul2 = veh->ghoul2;
-
-				cg_vehPmove.nonHumanoid = !BG_AnimSetIsHumanoid(veh->localAnimIndex);
-
-				//I think this was actually wrong.. just copy-pasted from id code. Oh well.
-				const int x = veh->currentState.solid & 255;
-				int zd = veh->currentState.solid >> 8 & 255;
-				int zu = veh->currentState.solid >> 15 & 255;
-
-				zu -= 32; //I don't quite get the reason for this.
-				zd = -zd;
-
-				//z/y must be symmetrical (blah)
-				cg_vehPmove.mins[0] = cg_vehPmove.mins[1] = -x;
-				cg_vehPmove.maxs[0] = cg_vehPmove.maxs[1] = x;
-				cg_vehPmove.mins[2] = zd;
-				cg_vehPmove.maxs[2] = zu;
-
-				VectorCopy(veh->modelScale, cg_vehPmove.modelScale);
-
-				if (!cg_vehPmoveSet)
-				{
-					//do all the one-time things
-					cg_vehPmove.trace = CG_Trace;
-					cg_vehPmove.pointcontents = CG_PointContents;
-					cg_vehPmove.tracemask = MASK_PLAYERSOLID | CONTENTS_FIGUREMOVE;
-					cg_vehPmove.debugLevel = 0;
-					cg_vehPmove.g2Bolts_LFoot = -1;
-					cg_vehPmove.g2Bolts_RFoot = -1;
-
-					cg_vehPmove.baseEnt = (bgEntity_t*)cg_entities;
-					cg_vehPmove.entSize = sizeof(centity_t);
-
-					cg_vehPmoveSet = qtrue;
-				}
-
-				cg_vehPmove.noFootsteps = (cgs.dmflags & DF_NO_FOOTSTEPS) > 0;
-				cg_vehPmove.pmove_fixed = pmove_fixed.integer;
-				cg_vehPmove.pmove_msec = pmove_msec.integer;
-
-				cg_entities[cg.predictedPlayerState.clientNum].playerState = &cg.predictedPlayerState;
-				veh->playerState = &cg.predictedVehicleState;
-
-				//update boarding value sent from server. boarding is not predicted, but no big deal
-				veh->m_pVehicle->m_iBoarding = cg.predictedVehicleState.vehBoarding;
-
-				Pmove(&cg_vehPmove);
-				if (cg_showVehBounds.integer)
-				{
-					vec3_t NPCDEBUG_RED = { 1.0, 0.0, 0.0 };
-					vec3_t absmin = { 0 }, absmax = { 0 };
-					VectorAdd(cg_vehPmove.ps->origin, cg_vehPmove.mins, absmin);
-					VectorAdd(cg_vehPmove.ps->origin, cg_vehPmove.maxs, absmax);
-					CG_Cube(absmin, absmax, NPCDEBUG_RED, 0.25);
-				}
+				//switch ptr back for this ent in case we stop riding it
+				veh->m_pVehicle->m_vOrientation = &cgSendPS[veh->currentState.number]->vehOrientation[0];
 			}
+
+			cg_entities[cg.predictedPlayerState.clientNum].playerState = cgSendPS[cg.predictedPlayerState.clientNum];
+			veh->playerState = cgSendPS[veh->currentState.number];
 		}
 
-		moved = qtrue;
-
-		// add push trigger movement effects
-		CG_TouchTriggerPrediction();
-
-		// check for predictable events that changed from previous predictions
-		//CG_CheckChangedPredictableEvents(&cg.predictedPlayerState);
-	}
-
-	if (cg_showMiss.integer > 1)
-	{
-		trap->Print("[%i : %i] ", cg_pmove.cmd.serverTime, cg.time);
-	}
-
-	if (!moved)
-	{
-		if (cg_showMiss.integer)
+		//copy some stuff back into the entstates to help actually "predict" them if applicable
+		for (i = 0; i < MAX_GENTITIES; i++)
 		{
-			trap->Print("not moved\n");
-		}
-		goto revertES;
-	}
-
-	if (CG_Piloting(cg.predictedPlayerState.m_iVehicleNum))
-	{
-		CG_AdjustPositionForMover(cg.predictedVehicleState.origin,
-			cg.predictedVehicleState.groundEntityNum,
-			cg.physicsTime, cg.time, cg.predictedVehicleState.origin);
-	}
-	else
-	{
-		// adjust for the movement of the groundentity
-		CG_AdjustPositionForMover(cg.predictedPlayerState.origin,
-			cg.predictedPlayerState.groundEntityNum,
-			cg.physicsTime, cg.time, cg.predictedPlayerState.origin);
-	}
-
-	if (cg_showMiss.integer)
-	{
-		if (cg.predictedPlayerState.eventSequence > old_player_state.eventSequence + MAX_PS_EVENTS)
-		{
-			trap->Print("WARNING: dropped event\n");
-		}
-	}
-
-	// fire events and other transition triggered things
-	CG_TransitionPlayerState(&cg.predictedPlayerState, &old_player_state);
-
-	if (cg_showMiss.integer)
-	{
-		if (cg.eventSequence > cg.predictedPlayerState.eventSequence)
-		{
-			trap->Print("WARNING: double event\n");
-			cg.eventSequence = cg.predictedPlayerState.eventSequence;
-		}
-	}
-
-	if (cg.predictedPlayerState.m_iVehicleNum &&
-		!CG_Piloting(cg.predictedPlayerState.m_iVehicleNum))
-	{
-		//a passenger on this vehicle, bolt them in
-		const centity_t* veh = &cg_entities[cg.predictedPlayerState.m_iVehicleNum];
-		VectorCopy(veh->lerpOrigin, cg.predictedPlayerState.origin);
-	}
-
-revertES:
-	if (CG_Piloting(cg.predictedPlayerState.m_iVehicleNum))
-	{
-		centity_t* veh = &cg_entities[cg.predictedPlayerState.m_iVehicleNum];
-
-		if (veh->m_pVehicle)
-		{
-			//switch ptr back for this ent in case we stop riding it
-			veh->m_pVehicle->m_vOrientation = &cgSendPS[veh->currentState.number]->vehOrientation[0];
-		}
-
-		cg_entities[cg.predictedPlayerState.clientNum].playerState = cgSendPS[cg.predictedPlayerState.clientNum];
-		veh->playerState = cgSendPS[veh->currentState.number];
-	}
-
-	//copy some stuff back into the entstates to help actually "predict" them if applicable
-	for (i = 0; i < MAX_GENTITIES; i++)
-	{
-		if (cg_entities[i].currentState.eType == ET_PLAYER ||
-			cg_entities[i].currentState.eType == ET_NPC)
-		{
-			cg_entities[i].currentState.torsoAnim = cgSendPS[i]->torsoAnim;
-			cg_entities[i].currentState.legsAnim = cgSendPS[i]->legsAnim;
-			cg_entities[i].currentState.forceFrame = cgSendPS[i]->saberLockFrame;
-			cg_entities[i].currentState.saberMove = cgSendPS[i]->saberMove;
-		}
+			if (cg_entities[i].currentState.eType == ET_PLAYER ||
+				cg_entities[i].currentState.eType == ET_NPC)
+			{
+				cg_entities[i].currentState.torsoAnim = cgSendPS[i]->torsoAnim;
+				cg_entities[i].currentState.legsAnim = cgSendPS[i]->legsAnim;
+				cg_entities[i].currentState.forceFrame = cgSendPS[i]->saberLockFrame;
+				cg_entities[i].currentState.saberMove = cgSendPS[i]->saberMove;
+			}
 #endif
+		}
 	}
-}

@@ -323,19 +323,19 @@ static void Wampa_Move(const qboolean visible)
 			NPCS.NPC->client->ps.eFlags2 |= EF2_USE_ALT_ANIM;
 		}
 #endif
+		}
 	}
-}
 
-extern qboolean G_DoDismemberment(gentity_t* self, vec3_t point, int mod, int hit_loc, qboolean force);
+extern qboolean G_DoDismemberment(gentity_t * self, vec3_t point, int mod, int hit_loc, qboolean force);
 
 // blood marks on the body where a wampa claw hit, dark blood smoke, blood drops and an impact sound
 // (effects/md/wampa_claw_hit.efx; DH 2026-11-11). Played from 16 units outside the victim's chest on the wampa's
 // side, pointing in, so the effect's ghoul2 decals trace onto the body.
-extern void G_GetBoltPosition(gentity_t* self, int bolt_index, vec3_t pos, int modelIndex);
+extern void G_GetBoltPosition(gentity_t * self, int bolt_index, vec3_t pos, int modelIndex);
 
 // (2026-12-16) SP's Wampa_ClawHitEffect: effects/md/wampa_claw_hit 16 units outside the victim's chest on the wampa's
 // side, pointing in (its ghoul2 decals trace onto the body), with g_Bloodmist 1 as SP
-static void Wampa_ClawHitEffect(gentity_t* victim)
+static void Wampa_ClawHitEffect(gentity_t * victim)
 {
 #ifdef SP_GAME
 	if (!victim || !victim->client || !NPCS.NPC || !g_Bloodmist || SHR_CVAR(g_Bloodmist).integer != 1)
@@ -372,7 +372,7 @@ static void Wampa_ClawHitEffect(gentity_t* victim)
 	}
 	VectorMA(center, -16.0f, dir, org); // just outside the chest: the smoke and drops start on the body
 	SHR_PlayEffect("md/wampa_claw_hit", org, dir);
-}
+	}
 
 static void Wampa_Slash(const int bolt_index, const qboolean backhand)
 {
@@ -571,7 +571,7 @@ static void Wampa_Attack(const float distance, const qboolean do_charge)
 		TIMER_Set(NPCS.NPC, "runfar", -1);
 		TIMER_Set(NPCS.NPC, "runclose", -1);
 		TIMER_Set(NPCS.NPC, "walk", -1);
-	}
+		}
 
 	// Need to do delayed damage since the attack animations encapsulate multiple mini-attacks
 
@@ -617,7 +617,7 @@ static void Wampa_Attack(const float distance, const qboolean do_charge)
 		NPCS.ucmd.buttons |= BUTTON_WALKING;
 		Wampa_Move(qtrue);
 	}
-}
+		}
 
 //----------------------------------
 static void Wampa_Combat(void)
@@ -794,9 +794,9 @@ void NPC_Wampa_Pain(SHR_PAIN_PARAMS)
 			}
 		}
 	}
-}
+	}
 
-void Wampa_DropVictim(gentity_t* self)
+void Wampa_DropVictim(gentity_t * self)
 {
 #ifdef SP_GAME
 	if (!self)
@@ -870,64 +870,64 @@ void Wampa_DropVictim(gentity_t* self)
 	if (vic && vic->health <= 0)
 	{
 #endif
-			// Victim died while being held
-			if (self->enemy == vic)
-			{
-				self->enemy = NULL;
-			}
-
-			// Allow corpse to be walked through
-		vic->clipmask &= ~CONTENTS_BODY; // (the corpse can be walked through)
+		// Victim died while being held
+		if (self->enemy == vic)
+		{
+			self->enemy = NULL;
 		}
+
+		// Allow corpse to be walked through
+		vic->clipmask &= ~CONTENTS_BODY; // (the corpse can be walked through)
+	}
 #ifdef SP_GAME
+		}
+
+// Clear activator reference
+self->activator = NULL;
+
+// Reset grab count
+self->count = 0;
 	}
 
-	// Clear activator reference
-	self->activator = NULL;
-
-	// Reset grab count
-	self->count = 0;
-}
-
-qboolean Wampa_CheckDropVictim(gentity_t* self, const qboolean exclude_me)
-{
-	if (!self
-		|| !self->activator)
+	qboolean Wampa_CheckDropVictim(gentity_t * self, const qboolean exclude_me)
 	{
-		return qtrue;
-	}
-	const vec3_t mins = { self->activator->SHR_mins[0] - 1, self->activator->SHR_mins[1] - 1, 0 };
-	const vec3_t maxs = { self->activator->SHR_maxs[0] + 1, self->activator->SHR_maxs[1] + 1, 1 };
-	const vec3_t start = {
-		self->activator->SHR_currentOrigin[0], self->activator->SHR_currentOrigin[1], self->activator->SHR_absmin[2]
-	};
-	const vec3_t end = {
-		self->activator->SHR_currentOrigin[0], self->activator->SHR_currentOrigin[1], self->activator->SHR_absmax[2] - 1
-	};
-	trace_t trace = { qfalse };
-	if (exclude_me)
-	{
-		SHR_UnlinkEntity(self);
-	}
-	SHR_Trace(&trace, start, mins, maxs, end, self->activator->s.number, self->activator->clipmask);
-	if (exclude_me)
-	{
-		gi.linkentity(self);
-	}
-	if (!trace.allsolid && !trace.startsolid && trace.fraction >= 1.0f)
-	{
-		Wampa_DropVictim(self);
-		return qtrue;
-	}
-	if (exclude_me)
-	{
+		if (!self
+			|| !self->activator)
+		{
+			return qtrue;
+		}
+		const vec3_t mins = { self->activator->SHR_mins[0] - 1, self->activator->SHR_mins[1] - 1, 0 };
+		const vec3_t maxs = { self->activator->SHR_maxs[0] + 1, self->activator->SHR_maxs[1] + 1, 1 };
+		const vec3_t start = {
+			self->activator->SHR_currentOrigin[0], self->activator->SHR_currentOrigin[1], self->activator->SHR_absmin[2]
+		};
+		const vec3_t end = {
+			self->activator->SHR_currentOrigin[0], self->activator->SHR_currentOrigin[1], self->activator->SHR_absmax[2] - 1
+		};
+		trace_t trace = { qfalse };
+		if (exclude_me)
+		{
+			SHR_UnlinkEntity(self);
+		}
+		SHR_Trace(&trace, start, mins, maxs, end, self->activator->s.number, self->activator->clipmask);
+		if (exclude_me)
+		{
+			gi.linkentity(self);
+		}
+		if (!trace.allsolid && !trace.startsolid && trace.fraction >= 1.0f)
+		{
+			Wampa_DropVictim(self);
+			return qtrue;
+		}
+		if (exclude_me)
+		{
 #else
 	self->client->monsterDropTime = 0;
-}
+		}
 
 // 2026-12-28: exclude_me as SP. The wampa itself was always left out of the test here: it let go of its victim inside its
 // own box, and he hung in the air above its head until it moved on or died, instead of falling to the ground.
-static qboolean Wampa_CheckDropVictim(gentity_t* self, const qboolean exclude_me)
+static qboolean Wampa_CheckDropVictim(gentity_t * self, const qboolean exclude_me)
 {
 	gentity_t* vic = G_MonsterVictim(self);
 	trace_t trace = { 0 };
@@ -963,69 +963,69 @@ static qboolean Wampa_CheckDropVictim(gentity_t* self, const qboolean exclude_me
 		return qtrue;
 	}
 #endif
-		//victim stuck in wall
-		if (self->NPC)
-		{
-			//turn
-			self->NPC->desiredYaw += Q_irand(-30, 30);
-			self->NPC->lockedDesiredYaw = self->NPC->desiredYaw;
+	//victim stuck in wall
+	if (self->NPC)
+	{
+		//turn
+		self->NPC->desiredYaw += Q_irand(-30, 30);
+		self->NPC->lockedDesiredYaw = self->NPC->desiredYaw;
 #ifdef SP_GAME
+	}
+}
+return qfalse;
+	}
+
+	static qboolean Wampa_TryGrab(void)
+	{
+		const float radius = 64.0f;
+
+		if (!NPCS.NPC->enemy
+			|| !NPCS.NPC->enemy->client
+			|| NPCS.NPC->enemy->health <= 0)
+		{
+			return qfalse;
 		}
-	}
-	return qfalse;
-}
+		// Not a victim another wampa, the rancor or the sand creature already holds. Two wampas swiping at the player at
+		// the same moment both grabbed him: he belonged to the second (his activator), the first went on holding him -
+		// it mauled him wherever he was, put him into the hanging pain anim, and could not die (it "could not release"
+		// him), even after the second one was killed and had let him go. The MP wampa has this test (G_MonsterCanGrab).
+		if (NPCS.NPC->enemy->client->ps.eFlags & (EF_HELD_BY_WAMPA | EF_HELD_BY_RANCOR | EF_HELD_BY_SAND_CREATURE)
+			|| NPCS.NPC->enemy->client->noclip) // (2026-12-21) a player in noclip goes through everything: not held
+		{
+			return qfalse;
+		}
 
-static qboolean Wampa_TryGrab(void)
-{
-	const float radius = 64.0f;
+		const float enemy_dist = NPC_EnemyRangeFromBolt(NPCS.NPC->handRBolt);
 
-	if (!NPCS.NPC->enemy
-		|| !NPCS.NPC->enemy->client
-		|| NPCS.NPC->enemy->health <= 0)
-	{
-		return qfalse;
-	}
-	// Not a victim another wampa, the rancor or the sand creature already holds. Two wampas swiping at the player at
-	// the same moment both grabbed him: he belonged to the second (his activator), the first went on holding him -
-	// it mauled him wherever he was, put him into the hanging pain anim, and could not die (it "could not release"
-	// him), even after the second one was killed and had let him go. The MP wampa has this test (G_MonsterCanGrab).
-	if (NPCS.NPC->enemy->client->ps.eFlags & (EF_HELD_BY_WAMPA | EF_HELD_BY_RANCOR | EF_HELD_BY_SAND_CREATURE)
-		|| NPCS.NPC->enemy->client->noclip) // (2026-12-21) a player in noclip goes through everything: not held
-	{
-		return qfalse;
-	}
-
-	const float enemy_dist = NPC_EnemyRangeFromBolt(NPCS.NPC->handRBolt);
-
-	if (enemy_dist <= radius
-		&& !NPCS.NPC->count //don't have one in hand already
-		&& NPCS.NPC->enemy->client->NPC_class != CLASS_RANCOR
-		&& NPCS.NPC->enemy->client->NPC_class != CLASS_GALAKMECH
-		&& NPCS.NPC->enemy->client->NPC_class != CLASS_ATST
-		&& NPCS.NPC->enemy->client->NPC_class != CLASS_GONK
-		&& NPCS.NPC->enemy->client->NPC_class != CLASS_R2D2
-		&& NPCS.NPC->enemy->client->NPC_class != CLASS_R5D2
-		&& NPCS.NPC->enemy->client->NPC_class != CLASS_MARK1
-		&& NPCS.NPC->enemy->client->NPC_class != CLASS_MARK2
-		&& NPCS.NPC->enemy->client->NPC_class != CLASS_MOUSE
-		&& NPCS.NPC->enemy->client->NPC_class != CLASS_PROBE
-		&& NPCS.NPC->enemy->client->NPC_class != CLASS_SEEKER
-		&& NPCS.NPC->enemy->client->NPC_class != CLASS_REMOTE
-		&& NPCS.NPC->enemy->client->NPC_class != CLASS_SENTRY
-		&& NPCS.NPC->enemy->client->NPC_class != CLASS_INTERROGATOR
-		&& NPCS.NPC->enemy->client->NPC_class != CLASS_VEHICLE)
-	{
-		//grab
-		NPCS.NPC->enemy = NPCS.NPC->enemy; //make him my new best friend
-		NPCS.NPC->enemy->client->ps.eFlags |= EF_HELD_BY_WAMPA;
-		//FIXME: this makes it so that the victim can't hit us with shots!  Just use activator or something
-		NPCS.NPC->enemy->activator = NPCS.NPC; // kind of dumb, but when we are locked to the Rancor, we are owned by it.
-		NPCS.NPC->activator = NPCS.NPC->enemy; //remember him
-		NPCS.NPC->count = 1; //in my hand
+		if (enemy_dist <= radius
+			&& !NPCS.NPC->count //don't have one in hand already
+			&& NPCS.NPC->enemy->client->NPC_class != CLASS_RANCOR
+			&& NPCS.NPC->enemy->client->NPC_class != CLASS_GALAKMECH
+			&& NPCS.NPC->enemy->client->NPC_class != CLASS_ATST
+			&& NPCS.NPC->enemy->client->NPC_class != CLASS_GONK
+			&& NPCS.NPC->enemy->client->NPC_class != CLASS_R2D2
+			&& NPCS.NPC->enemy->client->NPC_class != CLASS_R5D2
+			&& NPCS.NPC->enemy->client->NPC_class != CLASS_MARK1
+			&& NPCS.NPC->enemy->client->NPC_class != CLASS_MARK2
+			&& NPCS.NPC->enemy->client->NPC_class != CLASS_MOUSE
+			&& NPCS.NPC->enemy->client->NPC_class != CLASS_PROBE
+			&& NPCS.NPC->enemy->client->NPC_class != CLASS_SEEKER
+			&& NPCS.NPC->enemy->client->NPC_class != CLASS_REMOTE
+			&& NPCS.NPC->enemy->client->NPC_class != CLASS_SENTRY
+			&& NPCS.NPC->enemy->client->NPC_class != CLASS_INTERROGATOR
+			&& NPCS.NPC->enemy->client->NPC_class != CLASS_VEHICLE)
+		{
+			//grab
+			NPCS.NPC->enemy = NPCS.NPC->enemy; //make him my new best friend
+			NPCS.NPC->enemy->client->ps.eFlags |= EF_HELD_BY_WAMPA;
+			//FIXME: this makes it so that the victim can't hit us with shots!  Just use activator or something
+			NPCS.NPC->enemy->activator = NPCS.NPC; // kind of dumb, but when we are locked to the Rancor, we are owned by it.
+			NPCS.NPC->activator = NPCS.NPC->enemy; //remember him
+			NPCS.NPC->count = 1; //in my hand
 #else
-	}
+		}
 	return qfalse;
-}
+	}
 
 static qboolean Wampa_TryGrab(void)
 {
@@ -1104,9 +1104,9 @@ static qboolean Wampa_TryGrab(void)
 #endif
 			}
 		}
-	}
+			}
 	return qfalse;
-}
+		}
 
 /*
 -------------------------
@@ -1416,10 +1416,10 @@ void NPC_BSWampa_Default(void)
 					TIMER_Set(NPCS.NPC, "lookForNewEnemy", Q_irand(2000, 5000));
 				}
 			}
-		}
+			}
 		Wampa_Combat();
 		return;
-	}
+		}
 	if (TIMER_Done(NPCS.NPC, "idlenoise"))
 	{
 		SHR_SoundOnEnt(NPCS.NPC, CHAN_AUTO, "sound/chars/wampa/misc/anger3.wav");
@@ -1466,20 +1466,20 @@ void NPC_BSWampa_Default(void)
 	else
 	{
 #endif
-	if (NPCS.NPCInfo->scriptFlags & SCF_LOOK_FOR_ENEMIES)
-	{
-		Wampa_Patrol();
-	}
-	else
-	{
-		Wampa_Idle();
+		if (NPCS.NPCInfo->scriptFlags & SCF_LOOK_FOR_ENEMIES)
+		{
+			Wampa_Patrol();
+		}
+		else
+		{
+			Wampa_Idle();
 #ifndef SP_GAME
 		}
 #endif
 	}
 
 	NPC_UpdateAngles(qtrue, qtrue);
-}
+	}
 
 #ifndef SP_GAME
 // MP only: players playing as a wampa or rancor (no SP counterpart), kept from codemp/game/NPC_AI_Wampa.c
@@ -1496,7 +1496,7 @@ void NPC_BSWampa_Default(void)
 #define MONSTER_HOLD_HAND	1
 #define MONSTER_HOLD_MOUTH	2
 
-int G_MonsterPlayerClass(const gentity_t* ent)
+int G_MonsterPlayerClass(const gentity_t * ent)
 {
 	if (!ent || !ent->inuse || !ent->client || ent->s.number >= MAX_CLIENTS || level.gametype == GT_SIEGE
 		|| ent->client->sess.sessionTeam == TEAM_SPECTATOR || ent->client->tempSpectate >= level.time)
@@ -1515,7 +1515,7 @@ int G_MonsterPlayerClass(const gentity_t* ent)
 }
 
 // a wampa / rancor player or bot, or the wampa NPC (which grabs the same way, NPC_BSWampa_Default; DH 2026-11-03)
-static int G_MonsterClassOf(const gentity_t* ent)
+static int G_MonsterClassOf(const gentity_t * ent)
 {
 	if (ent && ent->inuse && ent->s.number >= MAX_CLIENTS && ent->NPC && ent->client
 		&& ent->client->NPC_class == CLASS_WAMPA)
@@ -1526,7 +1526,7 @@ static int G_MonsterClassOf(const gentity_t* ent)
 }
 
 // the SP rule (Wampa_TryGrab / Rancor_Swing): no droids, machines, vehicles or other rancors
-static qboolean G_MonsterCanGrab(const gentity_t* self, const gentity_t* targ)
+static qboolean G_MonsterCanGrab(const gentity_t * self, const gentity_t * targ)
 {
 	if (!targ || !targ->inuse || !targ->client || targ == self || targ->health <= 0 || !targ->takedamage)
 	{
@@ -1608,7 +1608,7 @@ static qboolean G_MonsterCanGrab(const gentity_t* self, const gentity_t* targ)
 	return qtrue;
 }
 
-static void G_MonsterBoltOrg(gentity_t* self, const char* boltName, vec3_t out)
+static void G_MonsterBoltOrg(gentity_t * self, const char* boltName, vec3_t out)
 {
 	VectorCopy(self->r.currentOrigin, out);
 	if (self->ghoul2)
@@ -1622,7 +1622,7 @@ static void G_MonsterBoltOrg(gentity_t* self, const char* boltName, vec3_t out)
 }
 
 // the nearest one we may grab within radius of org (in front of us when frontOnly)
-static gentity_t* G_MonsterFindVictim(gentity_t* self, const vec3_t org, const float radius, const qboolean frontOnly)
+static gentity_t* G_MonsterFindVictim(gentity_t * self, const vec3_t org, const float radius, const qboolean frontOnly)
 {
 	int touch[128] = { 0 };
 	vec3_t mins = { 0 }, maxs = { 0 }, fwd = { 0 }, yaw = { 0 };
@@ -1667,7 +1667,7 @@ static gentity_t* G_MonsterFindVictim(gentity_t* self, const vec3_t org, const f
 	return best;
 }
 
-static gentity_t* G_MonsterVictim(const gentity_t* self)
+static gentity_t* G_MonsterVictim(const gentity_t * self)
 {
 	if (!self->client->monsterHold)
 	{
@@ -1683,7 +1683,7 @@ static gentity_t* G_MonsterVictim(const gentity_t* self)
 }
 
 // is targ in front of it, within reach (flat distance) and not far above / below it
-static qboolean G_MonsterInReach(const gentity_t* self, const gentity_t* targ, const float reach)
+static qboolean G_MonsterInReach(const gentity_t * self, const gentity_t * targ, const float reach)
 {
 	vec3_t dir = { 0 }, fwd = { 0 }, yaw = { 0 };
 
@@ -1702,7 +1702,7 @@ static qboolean G_MonsterInReach(const gentity_t* self, const gentity_t* targ, c
 	return DotProduct(dir, fwd) >= 0.3f ? qtrue : qfalse;
 }
 
-static void G_MonsterTakeVictim(gentity_t* self, gentity_t* victim)
+static void G_MonsterTakeVictim(gentity_t * self, gentity_t * victim)
 {
 	victim->client->ps.eFlags2 |= EF2_HELD_BY_MONSTER;
 	victim->client->ps.hasLookTarget = qtrue;
@@ -1720,7 +1720,7 @@ static void G_MonsterTakeVictim(gentity_t* self, gentity_t* victim)
 	self->client->monsterBites = 0;
 }
 
-void G_MonsterReleaseVictim(gentity_t* self, const qboolean dropAnim)
+void G_MonsterReleaseVictim(gentity_t * self, const qboolean dropAnim)
 {
 	gclient_t* cl = self->client;
 
@@ -1792,7 +1792,7 @@ void G_MonsterReleaseVictim(gentity_t* self, const qboolean dropAnim)
 	cl->ps.eFlags2 &= ~(EF2_USE_ALT_ANIM | EF2_GENERIC_NPC_FLAG);
 }
 
-static void G_MonsterStartAnim(gentity_t* self, const int anim, const int dmgDelay)
+static void G_MonsterStartAnim(gentity_t * self, const int anim, const int dmgDelay)
 {
 	NPC_SetAnim(self, SETANIM_BOTH, anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD | SETANIM_FLAG_RESTART);
 	self->client->ps.weaponTime = self->client->ps.legsTimer;
@@ -1800,14 +1800,14 @@ static void G_MonsterStartAnim(gentity_t* self, const int anim, const int dmgDel
 	self->client->monsterDmg2Time = 0;
 }
 
-static qboolean G_MonsterAnimDone(const gentity_t* self)
+static qboolean G_MonsterAnimDone(const gentity_t * self)
 {
 	return (self->client->ps.legsTimer <= 0 || self->client->ps.legsAnim == BOTH_HOLD_IDLE)
 		&& self->client->ps.weaponTime <= 0 ? qtrue : qfalse;
 }
 
 // the wampa's grab / hold anims and the rancor's grab / eat anims: it stands still while they play (the SP AI does)
-static qboolean G_MonsterStandStillAnim(const gentity_t* self, const int monster)
+static qboolean G_MonsterStandStillAnim(const gentity_t * self, const int monster)
 {
 	const int anim = self->client->ps.legsAnim;
 
@@ -1839,7 +1839,7 @@ static qboolean G_MonsterStandStillAnim(const gentity_t* self, const int monster
 // ------------------------------------ wampa ------------------------------------
 
 // SP Wampa_TryGrab, at the end of BOTH_HOLD_START
-static void G_WampaTryGrab(gentity_t* self)
+static void G_WampaTryGrab(gentity_t * self)
 {
 	vec3_t hand = { 0 };
 	gentity_t* target = self->client->monsterTarget >= 0 && self->client->monsterTarget < ENTITYNUM_WORLD
@@ -1874,7 +1874,7 @@ static void G_WampaTryGrab(gentity_t* self)
 	}
 }
 
-static void G_WampaThink(gentity_t* self, usercmd_t* ucmd, const qboolean isBot)
+static void G_WampaThink(gentity_t * self, usercmd_t * ucmd, const qboolean isBot)
 {
 	gclient_t* cl = self->client;
 	gentity_t* victim = G_MonsterVictim(self);
@@ -2032,7 +2032,7 @@ static void G_WampaThink(gentity_t* self, usercmd_t* ucmd, const qboolean isBot)
 // ------------------------------------ rancor ------------------------------------
 
 // SP Rancor_Swing with try_grab: grab one, smack the rest
-static void G_RancorSwing(gentity_t* self)
+static void G_RancorSwing(gentity_t * self)
 {
 	int touch[128] = { 0 };
 	vec3_t hand = { 0 }, mins = { 0 }, maxs = { 0 };
@@ -2090,7 +2090,7 @@ static void G_RancorSwing(gentity_t* self)
 	}
 }
 
-static void G_RancorKillVictim(gentity_t* self, gentity_t* victim)
+static void G_RancorKillVictim(gentity_t * self, gentity_t * victim)
 {
 	if (victim->health > 0)
 	{
@@ -2104,7 +2104,7 @@ static void G_RancorKillVictim(gentity_t* self, gentity_t* victim)
 	NPC_SetAnim(victim, SETANIM_BOTH, BOTH_SWIM_IDLE1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 }
 
-static void G_RancorThink(gentity_t* self, usercmd_t* ucmd, const qboolean isBot)
+static void G_RancorThink(gentity_t * self, usercmd_t * ucmd, const qboolean isBot)
 {
 	gclient_t* cl = self->client;
 	gentity_t* victim = G_MonsterVictim(self);
@@ -2291,7 +2291,7 @@ static void G_RancorThink(gentity_t* self, usercmd_t* ucmd, const qboolean isBot
 }
 
 // ClientThink, before the move: the wampa / rancor player's grab, hold and eat
-void G_MonsterPlayerThink(gentity_t* ent, usercmd_t* ucmd)
+void G_MonsterPlayerThink(gentity_t * ent, usercmd_t * ucmd)
 {
 	const int monster = G_MonsterPlayerClass(ent);
 
@@ -2343,7 +2343,7 @@ void G_MonsterPlayerThink(gentity_t* ent, usercmd_t* ucmd)
 // G_HeldByMonster (g_active.c): someone held by a wampa / rancor player or bot (holders below MAX_CLIENTS; the rancor
 // NPC is handled there). qtrue = handled here: he hangs in its hand (or is in its mouth), or he was let go because that
 // monster no longer holds him (EF2_HELD_BY_MONSTER cleared). Held by a wampa he may slash at it with his saber (SP).
-qboolean G_HeldByMonsterPlayer(gentity_t* ent, gentity_t* monster, usercmd_t* ucmd)
+qboolean G_HeldByMonsterPlayer(gentity_t * ent, gentity_t * monster, usercmd_t * ucmd)
 {
 	// (also held by the wampa NPC, which grabs the same way; DH 2026-11-03)
 	const qboolean npcWampa = monster && monster->s.number >= MAX_CLIENTS && G_MonsterClassOf(monster) == BCLASS_WAMPA
@@ -2454,7 +2454,7 @@ qboolean G_HeldByMonsterPlayer(gentity_t* ent, gentity_t* monster, usercmd_t* uc
 // one it holds, its right arm comes off with him - the classic limb cut. dying: it dies anyway (player_die), let go.
 // qfalse = it can't let go of him here: it lives on this hit (SP targ_undying). Not a wampa holding someone: qtrue.
 // MP had none of this until 2026-12-16 (Jace: "the saber attack should cut the wampa's arm off").
-qboolean G_WampaHeldDeath(gentity_t* self, const gentity_t* attacker, const int mod, const qboolean dying)
+qboolean G_WampaHeldDeath(gentity_t * self, const gentity_t * attacker, const int mod, const qboolean dying)
 {
 	if (!self->client || !self->client->monsterHold || G_MonsterClassOf(self) != BCLASS_WAMPA)
 	{

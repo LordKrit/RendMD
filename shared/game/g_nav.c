@@ -223,7 +223,7 @@ NAV_ClearPathToPoint
 -------------------------
 */
 
-qboolean NAV_ClearPathToPoint(gentity_t* self, vec3_t pmins, vec3_t pmaxs,
+qboolean NAV_ClearPathToPoint(gentity_t * self, vec3_t pmins, vec3_t pmaxs,
 	vec3_t point, int clipmask, const int ok_to_hit_ent_num)
 {
 	//===========================
@@ -408,7 +408,7 @@ NAV_FindClosestWaypointForEnt
 -------------------------
 */
 
-int NAV_FindClosestWaypointForEnt(gentity_t* ent, const int targWp)
+int NAV_FindClosestWaypointForEnt(gentity_t * ent, const int targWp)
 {
 	//FIXME: Take the target into account
 	return trap->Nav_GetNearestNode((sharedEntity_t*)ent, ent->waypoint, NF_CLEAR_PATH, targWp);
@@ -446,7 +446,7 @@ NAV_TestForBlocked
 -------------------------
 */
 
-qboolean NAV_TestForBlocked(gentity_t* self, gentity_t* goal, gentity_t* blocker, const float distance, int* flags)
+qboolean NAV_TestForBlocked(gentity_t * self, gentity_t * goal, gentity_t * blocker, const float distance, int* flags)
 {
 	if (goal == NULL)
 		return qfalse;
@@ -480,7 +480,7 @@ NAV_AvoidCollsion
 // the doorway is open: that must not mark the edge failed. ns_starpad (DH 2026-12-10): the cockpit doors start open
 // and are used only by the end cinematic; Lando inside_ship3 -> t164 grazed one panel, the edge through the doorway
 // was failed for good and he never found his way back in to the console (inside_ship4), so the fuel panels stayed off.
-static qboolean NAV_DoorStandsOpen(const gentity_t* door)
+static qboolean NAV_DoorStandsOpen(const gentity_t * door)
 {
 	if (door->spawnflags & 1)
 	{
@@ -495,7 +495,7 @@ NAV_TestBestNode
 -------------------------
 */
 
-int NAV_TestBestNode(const gentity_t* self, const int startID, const int endID, const qboolean failEdge)
+int NAV_TestBestNode(const gentity_t * self, const int startID, const int endID, const qboolean failEdge)
 {
 	//check only against architectrure
 	vec3_t end = { 0 };
@@ -619,7 +619,7 @@ NAV_GetNearestNode
 -------------------------
 */
 
-int NAV_GetNearestNode(gentity_t* self, const int lastNode)
+int NAV_GetNearestNode(gentity_t * self, const int lastNode)
 {
 	return trap->Nav_GetNearestNode((sharedEntity_t*)self, lastNode, NF_CLEAR_PATH, WAYPOINT_NONE);
 }
@@ -676,7 +676,7 @@ waypoint_getRadius
 -------------------------
 */
 #ifdef SP_GAME
-static float waypoint_getRadius(gentity_t* ent)
+static float waypoint_getRadius(gentity_t * ent)
 {
 	float minDist = MAX_RADIUS_CHECK + 1; // (unsigned int) -1;
 
@@ -691,7 +691,7 @@ static float waypoint_getRadius(gentity_t* ent)
 	return minDist + DEFAULT_MAXS_0;
 }
 #else
-static unsigned int waypoint_getRadius(gentity_t* ent)
+static unsigned int waypoint_getRadius(gentity_t * ent)
 {
 	unsigned int minDist = MAX_RADIUS_CHECK + 1; // (unsigned int) -1;
 
@@ -717,7 +717,7 @@ radius is automatically calculated in-world.
 "targetJump" is a special edge that only guys who can jump will cross (so basically Jedi)
 */
 
-void SP_waypoint(gentity_t* ent)
+void SP_waypoint(gentity_t * ent)
 {
 #ifdef SP_GAME
 	VectorSet(ent->mins, DEFAULT_MINS_0, DEFAULT_MINS_1, DEFAULT_MINS_2);
@@ -730,36 +730,36 @@ void SP_waypoint(gentity_t* ent)
 		VectorSet(ent->r.maxs, 15, 15, DEFAULT_MAXS_2);
 #endif
 
-	ent->SHR_contents = CONTENTS_TRIGGER;
-	ent->clipmask = MASK_DEADSOLID;
+		ent->SHR_contents = CONTENTS_TRIGGER;
+		ent->clipmask = MASK_DEADSOLID;
 
-	SHR_LinkEntity(ent);
+		SHR_LinkEntity(ent);
 
-	ent->count = -1;
-	ent->classname = "waypoint";
+		ent->count = -1;
+		ent->classname = "waypoint";
 
 #ifdef SP_GAME
-	if (ent->spawnflags & 2)
-	{
-		ent->currentOrigin[2] += 128.0f;
-	}
+		if (ent->spawnflags & 2)
+		{
+			ent->currentOrigin[2] += 128.0f;
+		}
 #endif
 
-	if (!(ent->spawnflags & 1) && G_CheckInSolid(ent, qtrue))
-	{
-		//if not SOLID_OK, and in solid
-		ent->SHR_maxs[2] = CROUCH_MAXS_2;
-		if (G_CheckInSolid(ent, qtrue))
+		if (!(ent->spawnflags & 1) && G_CheckInSolid(ent, qtrue))
 		{
-			SHR_Printf(S_COLOR_RED"ERROR: Waypoint %s at %s in solid!\n", ent->targetname, vtos(ent->SHR_currentOrigin));
-			G_FreeEntity(ent);
-			return;
+			//if not SOLID_OK, and in solid
+			ent->SHR_maxs[2] = CROUCH_MAXS_2;
+			if (G_CheckInSolid(ent, qtrue))
+			{
+				SHR_Printf(S_COLOR_RED"ERROR: Waypoint %s at %s in solid!\n", ent->targetname, vtos(ent->SHR_currentOrigin));
+				G_FreeEntity(ent);
+				return;
+			}
 		}
-	}
 
 #ifdef SP_GAME
-	ent->radius = waypoint_getRadius(ent);
-	NAV::SpawnedPoint(ent);
+		ent->radius = waypoint_getRadius(ent);
+		NAV::SpawnedPoint(ent);
 #else
 		const unsigned int radius = waypoint_getRadius(ent);
 
@@ -777,82 +777,82 @@ void SP_waypoint(gentity_t* ent)
 SOLID_OK - only use if placing inside solid is unavoidable in map, but may be clear in-game (ie: at the bottom of a tall, solid lift that starts at the top position)
 DROP_TO_FLOOR - will cause the point to auto drop to the floor
 */
-void SP_waypoint_small(gentity_t* ent)
+void SP_waypoint_small(gentity_t * ent)
 {
 #ifndef SP_GAME
 	NAV_NetWaypoint(ent, qtrue);
 	if (navCalculatePaths)
 	{
 #endif
-	VectorSet(ent->SHR_mins, -2, -2, DEFAULT_MINS_2);
-	VectorSet(ent->SHR_maxs, 2, 2, DEFAULT_MAXS_2);
+		VectorSet(ent->SHR_mins, -2, -2, DEFAULT_MINS_2);
+		VectorSet(ent->SHR_maxs, 2, 2, DEFAULT_MAXS_2);
 
-	ent->SHR_contents = CONTENTS_TRIGGER;
-	ent->clipmask = MASK_DEADSOLID;
+		ent->SHR_contents = CONTENTS_TRIGGER;
+		ent->clipmask = MASK_DEADSOLID;
 
-	SHR_LinkEntity(ent);
+		SHR_LinkEntity(ent);
 
-	ent->count = -1;
-	ent->classname = "waypoint";
+		ent->count = -1;
+		ent->classname = "waypoint";
 
-	if (!(ent->spawnflags & 1) && G_CheckInSolid(ent, qtrue))
-	{
-		ent->SHR_maxs[2] = CROUCH_MAXS_2;
-		if (G_CheckInSolid(ent, qtrue))
+		if (!(ent->spawnflags & 1) && G_CheckInSolid(ent, qtrue))
 		{
-			SHR_Printf(S_COLOR_RED"ERROR: Waypoint_small %s at %s in solid!\n", ent->targetname,
-				vtos(ent->SHR_currentOrigin));
-			assert(0);
+			ent->SHR_maxs[2] = CROUCH_MAXS_2;
+			if (G_CheckInSolid(ent, qtrue))
+			{
+				SHR_Printf(S_COLOR_RED"ERROR: Waypoint_small %s at %s in solid!\n", ent->targetname,
+					vtos(ent->SHR_currentOrigin));
+				assert(0);
 #ifdef SP_GAME
 #ifndef FINAL_BUILD
-			if (!g_entities[ENTITYNUM_WORLD].s.radius) {	//not a region
-				G_Error("Waypoint_small %s at %s in solid!\n", ent->targetname, vtos(ent->currentOrigin));
-			}
+				if (!g_entities[ENTITYNUM_WORLD].s.radius) {	//not a region
+					G_Error("Waypoint_small %s at %s in solid!\n", ent->targetname, vtos(ent->currentOrigin));
+				}
 #endif
-			G_FreeEntity(ent);
-			return;
-		}
-	}
-
-	ent->radius = 2; // radius
-	NAV::SpawnedPoint(ent);
-
-	G_FreeEntity(ent);
-}
-
-/*QUAKED waypoint_navgoal (0.3 1 0.3) (-20 -20 -24) (20 20 40) SOLID_OK DROP_TO_FLOOR NO_AUTO_CONNECT
-A waypoint for script navgoals
-Not included in navigation data
-
-DROP_TO_FLOOR - will cause the point to auto drop to the floor
-NO_AUTO_CONNECT - will not automatically connect to any other points, you must then connect it by hand
-
-SOLID_OK - only use if placing inside solid is unavoidable in map, but may be clear in-game (ie: at the bottom of a tall, solid lift that starts at the top position)
-
-targetname - name you would use in script when setting a navgoal (like so:)
-
-  For example: if you give this waypoint a targetname of "console", make an NPC go to it in a script like so:
-
-  set ("navgoal", "console");
-
-radius - how far from the navgoal an ent can be before it thinks it reached it - default is "0" which means no radius check, just have to touch it
-
-*/
-
-void SP_waypoint_navgoal(gentity_t* ent)
-{
-	int radius = ent->radius ? ent->radius : 12;
-#else
 				G_FreeEntity(ent);
 				return;
 			}
 		}
 
+		ent->radius = 2; // radius
+		NAV::SpawnedPoint(ent);
+
+		G_FreeEntity(ent);
+	}
+
+	/*QUAKED waypoint_navgoal (0.3 1 0.3) (-20 -20 -24) (20 20 40) SOLID_OK DROP_TO_FLOOR NO_AUTO_CONNECT
+	A waypoint for script navgoals
+	Not included in navigation data
+
+	DROP_TO_FLOOR - will cause the point to auto drop to the floor
+	NO_AUTO_CONNECT - will not automatically connect to any other points, you must then connect it by hand
+
+	SOLID_OK - only use if placing inside solid is unavoidable in map, but may be clear in-game (ie: at the bottom of a tall, solid lift that starts at the top position)
+
+	targetname - name you would use in script when setting a navgoal (like so:)
+
+	  For example: if you give this waypoint a targetname of "console", make an NPC go to it in a script like so:
+
+	  set ("navgoal", "console");
+
+	radius - how far from the navgoal an ent can be before it thinks it reached it - default is "0" which means no radius check, just have to touch it
+
+	*/
+
+	void SP_waypoint_navgoal(gentity_t * ent)
+	{
+		int radius = ent->radius ? ent->radius : 12;
+#else
+				G_FreeEntity(ent);
+				return;
+	}
+}
+
 		ent->health = trap->Nav_AddRawPoint(ent->r.currentOrigin, ent->spawnflags, 2);
 		NAV_StoreWaypoint(ent);
 		G_FreeEntity(ent);
 		return;
-	}
+}
 
 	G_FreeEntity(ent);
 }
@@ -1296,7 +1296,6 @@ void NAV_ClearStoredWaypoints(void)
 
 void NAV_StoreWaypoint(const gentity_t* ent)
 {
-
 	if (numStoredWaypoints >= MAX_STORED_WAYPOINTS)
 	{
 		//trap->Error( ERR_DROP, "Too many waypoints!  (%d > %d)\n", numStoredWaypoints, MAX_STORED_WAYPOINTS );
@@ -1513,7 +1512,6 @@ static void NAV_StoreJumpLinks(void)
 
 void NAV_CalculatePaths(const char* filename, int checksum)
 {
-
 #ifndef FINAL_BUILD
 	fatalErrors = 0;
 	memset(fatalErrorString, 0, sizeof(fatalErrorString));

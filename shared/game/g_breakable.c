@@ -221,13 +221,13 @@ void funcBBrushDieGo(gentity_t* self)
 			vec3_t to_it = { 0 }, spot = { 0 };
 			VectorSubtract(org, pl->client->ps.origin, to_it);
 #endif
-		const float dist = VectorNormalize(to_it);
-		if (dist < 25000.0f)
-		{
+			const float dist = VectorNormalize(to_it);
+			if (dist < 25000.0f)
+			{
 #ifdef SP_GAME
-			VectorMA(player->currentOrigin, Q_min(dist, 200.0f + dist * 0.04f), to_it, spot);
-			G_SoundAtSpot(spot, G_SoundIndex(va("sound/weapons/explosions/explosion_huge%d.mp3", Q_irand(1, 4))),
-				qfalse);
+				VectorMA(player->currentOrigin, Q_min(dist, 200.0f + dist * 0.04f), to_it, spot);
+				G_SoundAtSpot(spot, G_SoundIndex(va("sound/weapons/explosions/explosion_huge%d.mp3", Q_irand(1, 4))),
+					qfalse);
 #else
 				VectorMA(pl->client->ps.origin, Q_min(dist, 200.0f + dist * 0.04f), to_it, spot);
 				gentity_t* te = G_TempEntity(spot, EV_GENERAL_SOUND);
@@ -338,7 +338,7 @@ void funcBBrushPain(gentity_t* self, gentity_t* inflictor, const gentity_t* atta
 		|| self->material == MAT_GREY_STONE)
 	{
 #else
-void funcBBrushPain(gentity_t* self, gentity_t* attacker, int damage)
+void funcBBrushPain(gentity_t * self, gentity_t * attacker, int damage)
 {
 	if (self->painDebounceTime > level.time)
 	{
@@ -356,7 +356,7 @@ void funcBBrushPain(gentity_t* self, gentity_t* attacker, int damage)
 		}
 		else
 		{
-		G_UseTargets2(self, self->activator, self->paintarget);
+			G_UseTargets2(self, self->activator, self->paintarget);
 		}
 	}
 
@@ -414,7 +414,7 @@ void funcBBrushPain(gentity_t* self, gentity_t* attacker, int damage)
 	self->painDebounceTime = level.time + self->wait;
 }
 
-static void InitBBrush(gentity_t* ent)
+static void InitBBrush(gentity_t * ent)
 {
 	float light = 0.0f;
 	vec3_t color = { 0 };
@@ -489,9 +489,9 @@ static void InitBBrush(gentity_t* ent)
 
 	ent->s.pos.trType = TR_STATIONARY;
 	VectorCopy(ent->pos1, ent->s.pos.trBase);
-}
+	}
 
-void funcBBrushTouch(gentity_t* ent, gentity_t* other, trace_t* trace)
+void funcBBrushTouch(gentity_t * ent, gentity_t * other, trace_t * trace)
 {}
 
 /*QUAKED func_breakable (0 .8 .5) ? INVINCIBLE IMPACT CRUSHER THIN SABERONLY HEAVY_WEAP USE_NOT_BREAK PLAYER_USE NO_EXPLOSION
@@ -552,7 +552,7 @@ Don't know if these work:
 15 = MAT_WHITE_METAL (white angular chunks for Stu, NS_hideout )
 
 */
-void SP_func_breakable(gentity_t* self)
+void SP_func_breakable(gentity_t * self)
 {
 #ifndef SP_GAME
 	int t = 0;
@@ -578,6 +578,12 @@ void SP_func_breakable(gentity_t* self)
 			self->health = 10;
 		}
 #ifndef SP_GAME
+	}
+
+	// Missions (2026-12-30): a wall only one NPC can break (t3_stamp's rancor: 1100 to 1400 health) goes down in a few blows
+	if (level.gametype == GT_SINGLE_PLAYER && self->NPC_targetname && self->NPC_targetname[0] && self->health > 400)
+	{
+		self->health = 400;
 	}
 
 	G_SpawnInt("showhealth", "0", &t);
@@ -703,8 +709,7 @@ void SP_func_breakable(gentity_t* self)
 	}
 	self->genericValue4 = 1; //so damage sys knows it's a bbrush
 #endif
-
-}
+	}
 
 //pain function for model_breakables
 void misc_model_breakable_pain(SHR_PAIN_PARAMS)
@@ -723,7 +728,7 @@ void misc_model_breakable_pain(SHR_PAIN_PARAMS)
 }
 
 #ifdef SP_GAME
-void misc_model_breakable_die(gentity_t* self, const gentity_t* inflictor, gentity_t* attacker, int damage,
+void misc_model_breakable_die(gentity_t * self, const gentity_t * inflictor, gentity_t * attacker, int damage,
 	int means_of_death,
 	int dflags, int hit_loc)
 {
@@ -739,7 +744,7 @@ void misc_model_breakable_die(gentity_t* self, const gentity_t* inflictor, genti
 	if (self->e_DieFunc == dieF_NULL) // i was probably already killed since my die func was removed
 	{
 #else
-void misc_model_breakable_die(gentity_t* self, const gentity_t* inflictor, gentity_t* attacker, int damage,
+void misc_model_breakable_die(gentity_t * self, const gentity_t * inflictor, gentity_t * attacker, int damage,
 	int mod)
 {
 	float size = 0;
@@ -933,7 +938,7 @@ void misc_model_breakable_die(gentity_t* self, const gentity_t* inflictor, genti
 			// This is the default explosion
 			G_MiscModelExplosion(self->r.absmin, self->r.absmax, size, self->material);
 			G_Sound(self, CHAN_AUTO, G_SoundIndex("sound/weapons/explosions/cargoexplode.wav"));
-		}
+	}
 	}
 
 	self->think = NULL;
@@ -958,13 +963,13 @@ void misc_model_breakable_die(gentity_t* self, const gentity_t* inflictor, genti
 }
 
 #ifndef SP_GAME
-static void misc_model_breakable_touch(gentity_t* self, gentity_t* other, trace_t* trace)
+static void misc_model_breakable_touch(gentity_t * self, gentity_t * other, trace_t * trace)
 {
 	//touch function for model breakable.  doesn't actually do anything, but we need one to prevent crashs like the one on taspir2
 }
 #endif
 
-static void misc_model_throw_at_target4(gentity_t* self, const gentity_t* activator)
+static void misc_model_throw_at_target4(gentity_t * self, const gentity_t * activator)
 {
 	vec3_t push_dir = { 0 }, kvel = { 0 };
 	float knockback = 200;
@@ -1041,9 +1046,9 @@ static void misc_model_throw_at_target4(gentity_t* self, const gentity_t* activa
 		self->forcePuller = 0;
 #endif
 	}
-}
+	}
 
-void misc_model_use(gentity_t* self, const gentity_t* other, gentity_t* activator)
+void misc_model_use(gentity_t * self, const gentity_t * other, gentity_t * activator)
 {
 	if (self->target4)
 	{
@@ -1104,10 +1109,10 @@ void misc_model_use(gentity_t* self, const gentity_t* other, gentity_t* activato
 			{
 				self->s.modelIndex = self->sound1to2;
 			}
-		}
+	}
 
 		return;
-	}
+}
 
 	self->die = misc_model_breakable_die;
 #endif
@@ -1119,7 +1124,7 @@ constexpr auto MDL_OTHER = 0;
 constexpr auto MDL_ARMOR_HEALTH = 1;
 constexpr auto MDL_AMMO = 2;
 #else
-qboolean Add_Ammo2(const gentity_t* ent, const int ammotype, const int amount)
+qboolean Add_Ammo2(const gentity_t * ent, const int ammotype, const int amount)
 {
 	if (ent->client->ps.ammo[ammotype] == ammoData[ammotype].max)
 	{
@@ -1137,7 +1142,7 @@ qboolean Add_Ammo2(const gentity_t* ent, const int ammotype, const int amount)
 #endif
 
 //initization for misc_model_breakable
-static void misc_model_breakable_init(gentity_t* ent)
+static void misc_model_breakable_init(gentity_t * ent)
 {
 #ifdef SP_GAME
 	constexpr int type = MDL_OTHER;
@@ -1198,17 +1203,17 @@ static void misc_model_breakable_init(gentity_t* ent)
 		ent->takedamage = qtrue;
 		ent->pain = misc_model_breakable_pain;
 		ent->die = misc_model_breakable_die;
-	}
+}
 
 	ent->touch = misc_model_breakable_touch;
 #endif
-}
+	}
 
 #ifndef SP_GAME
-static gentity_t* TieBomber_NearestPlayer(const gentity_t* self, float* dist);
+static gentity_t* TieBomber_NearestPlayer(const gentity_t * self, float* dist);
 #endif
 
-void TieFighterThink(gentity_t* self)
+void TieFighterThink(gentity_t * self)
 {
 #ifdef SP_GAME
 	const gentity_t* player = &g_entities[0];
@@ -1329,7 +1334,7 @@ void TieFighterThink(gentity_t* self)
 }
 
 #ifdef SP_GAME
-void TieFighterUse(gentity_t* self, const gentity_t* other, const gentity_t* activator)
+void TieFighterUse(gentity_t * self, const gentity_t * other, const gentity_t * activator)
 {
 	if (!self || !other || !activator)
 		return;
@@ -1386,7 +1391,7 @@ void TieFighterUse(gentity_t* self, const gentity_t* other, const gentity_t* act
 	VectorCopy(self->currentOrigin, bolt->currentOrigin);
 }
 
-void TouchTieBomb(gentity_t* self, gentity_t* other, trace_t* trace)
+void TouchTieBomb(gentity_t * self, gentity_t * other, trace_t * trace)
 {
 	// Stop the effect.
 	G_StopEffect(G_EffectIndex("ships/tiebomber_bomb_falling"), self->playerModel,
@@ -1400,7 +1405,7 @@ void TouchTieBomb(gentity_t* self, gentity_t* other, trace_t* trace)
 
 constexpr auto MIN_PLAYER_DIST = 1600;
 
-void TieBomberThink(gentity_t* self)
+void TieBomberThink(gentity_t * self)
 {
 #else
 // TIE bomber bombs, as SP's TieBomberThink / TouchTieBomb (vjun1). SP drops them on the one player; here on the
@@ -1409,7 +1414,7 @@ void TieBomberThink(gentity_t* self)
 #define TIE_BOMB_PLAYER_DIST	1600
 #define TIE_BOMB_LIFE			10000
 
-void TouchTieBomb(gentity_t* self, gentity_t* other, trace_t* trace)
+void TouchTieBomb(gentity_t * self, gentity_t * other, trace_t * trace)
 {
 	vec3_t up = { 0, 0, 1 };
 
@@ -1422,7 +1427,7 @@ void TouchTieBomb(gentity_t* self, gentity_t* other, trace_t* trace)
 	G_RadiusDamage(self->r.currentOrigin, self, 900, 500, self, NULL, MOD_UNKNOWN);
 }
 
-static void TieBomb_Think(gentity_t* self)
+static void TieBomb_Think(gentity_t * self)
 {
 	vec3_t up = { 0, 0, 1 };
 
@@ -1436,7 +1441,7 @@ static void TieBomb_Think(gentity_t* self)
 	G_RunObject(self); //sets nextthink; TouchTieBomb on impact
 }
 
-static gentity_t* TieBomber_NearestPlayer(const gentity_t* self, float* dist)
+static gentity_t* TieBomber_NearestPlayer(const gentity_t * self, float* dist)
 {
 	gentity_t* best = NULL;
 	float bestDist = 0;
@@ -1463,7 +1468,7 @@ static gentity_t* TieBomber_NearestPlayer(const gentity_t* self, float* dist)
 	return best;
 }
 
-void TieBomberThink(gentity_t* self)
+void TieBomberThink(gentity_t * self)
 {
 	float player_dist = 0;
 #endif
@@ -1552,9 +1557,9 @@ void TieBomberThink(gentity_t* self)
 
 		self->attackDebounceTime = level.time + 1000;
 	}
-}
+	}
 
-void misc_model_breakable_gravity_init(gentity_t* ent, const qboolean drop_to_floor)
+void misc_model_breakable_gravity_init(gentity_t * ent, const qboolean drop_to_floor)
 {
 #ifndef SP_GAME
 	trace_t tr = { 0 };
@@ -1689,7 +1694,7 @@ Damage: default is none
 14 = MAT_CRATE2		(red multi-colored crate chunks)
 15 = MAT_WHITE_METAL (white angular chunks for Stu, NS_hideout )
 */
-void SP_misc_model_breakable(gentity_t* ent)
+void SP_misc_model_breakable(gentity_t * ent)
 {
 	char damage_model[MAX_QPATH] = { 0 };
 	char chunk_model[MAX_QPATH] = { 0 };
@@ -1798,7 +1803,6 @@ void SP_misc_model_breakable(gentity_t* ent)
 	{
 		VectorSet(ent->SHR_mins, -80, -80, -80);
 		VectorSet(ent->SHR_maxs, 80, 80, 80);
-
 	}
 
 	if (b_has_scale)
@@ -1846,7 +1850,7 @@ void SP_misc_model_breakable(gentity_t* ent)
 #endif
 			SHR_Error("team name %s not recognized\n", ent->team);
 		}
-	}
+		}
 
 	ent->team = NULL;
 
@@ -2007,11 +2011,11 @@ void SP_misc_model_breakable(gentity_t* ent)
 //----------------------------------
 
 // Really naughty cheating.  Put in an EVENT at some point...
-extern void cgi_R_GetBModelVerts(int bmodelIndex, vec3_t* verts, vec3_t normal);
+extern void cgi_R_GetBModelVerts(int bmodelIndex, vec3_t * verts, vec3_t normal);
 extern void CG_DoGlass(vec3_t verts[], vec3_t dmg_pt, vec3_t dmg_dir, float dmg_radius);
 
 //-----------------------------------------------------
-void funcGlassDie(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, int damage, int mod, int dflags,
+void funcGlassDie(gentity_t * self, gentity_t * inflictor, gentity_t * attacker, int damage, int mod, int dflags,
 	int hit_loc)
 {
 	vec3_t verts[4] = {}, normal = {};
@@ -2051,7 +2055,7 @@ void funcGlassDie(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, in
 }
 
 //-----------------------------------------------------
-void funcGlassUse(gentity_t* self, gentity_t* other, gentity_t* activator)
+void funcGlassUse(gentity_t * self, gentity_t * other, gentity_t * activator)
 {
 	vec3_t temp1 = {}, temp2 = {};
 
@@ -2087,7 +2091,7 @@ INVINCIBLE - can only be broken by being used
 "health"	default is 1
 */
 //-----------------------------------------------------
-void SP_func_glass(gentity_t* self)
+void SP_func_glass(gentity_t * self)
 {
 	if (!(self->spawnflags & 1))
 	{
@@ -2122,7 +2126,7 @@ void SP_func_glass(gentity_t* self)
 	gi.linkentity(self);
 }
 
-qboolean G_EntIsBreakable(const int entityNum, const gentity_t* breaker)
+qboolean G_EntIsBreakable(const int entityNum, const gentity_t * breaker)
 {
 #else
 qboolean G_EntIsBreakable(const int entityNum)

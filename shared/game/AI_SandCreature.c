@@ -86,9 +86,9 @@ void NPC_SandCreature_Pain(SHR_PAIN_PARAMS)
 			}
 #endif
 		}
-	}
+		}
 	self->enemy = self->NPC->goalEntity = NULL;
-}
+	}
 
 static void SandCreature_MoveEffect(void)
 {
@@ -167,7 +167,7 @@ static void SandCreature_MoveEffect(void)
 		SHR_PlayEffect("env/sand_move", org, up);
 	}
 	NPCS.NPC->s.loopSound = G_SoundIndex("sound/chars/sand_creature/slither.wav");
-}
+	}
 
 static qboolean SandCreature_CheckAhead(vec3_t end)
 {
@@ -221,7 +221,7 @@ static qboolean SandCreature_CheckAhead(vec3_t end)
 		return qtrue;
 
 	return qfalse;
-}
+	}
 
 static qboolean SandCreature_Move(void)
 {
@@ -416,9 +416,9 @@ static void SandCreature_Attack(const qboolean miss)
 #endif
 		}
 	}
-}
+	}
 
-static float SandCreature_EntScore(const gentity_t* ent)
+static float SandCreature_EntScore(const gentity_t * ent)
 {
 	float move_speed = 0.0f;
 
@@ -434,7 +434,7 @@ static float SandCreature_EntScore(const gentity_t* ent)
 	return move_speed - dist;
 }
 
-static void SandCreature_SeekEnt(gentity_t* best_ent, const float score)
+static void SandCreature_SeekEnt(gentity_t * best_ent, const float score)
 {
 	NPCS.NPCInfo->enemyLastSeenTime = level.time;
 	VectorCopy(best_ent->SHR_currentOrigin, NPCS.NPCInfo->enemyLastSeenLocation);
@@ -541,7 +541,7 @@ static void SandCreature_CheckMovingEnts(void)
 			{
 				continue;
 			}
-		}
+			}
 
 		if (radius_ents[i]->flags & FL_NOTARGET)
 		{
@@ -554,12 +554,12 @@ static void SandCreature_CheckMovingEnts(void)
 			best_score = check_score;
 			best_ent = i;
 		}
-	}
+		}
 	if (best_ent != -1)
 	{
 		SandCreature_SeekEnt(radius_ents[best_ent], best_score);
 	}
-}
+	}
 
 static void SandCreature_SeekAlert(const int alert_event)
 {
@@ -593,8 +593,8 @@ static void SandCreature_CheckAlerts(void)
 			SandCreature_SeekAlert(alert_event);
 #endif
 		}
+		}
 	}
-}
 
 static float SandCreature_DistSqToGoal(const qboolean goal_is_enemy)
 {
@@ -666,7 +666,7 @@ static void SandCreature_Chase(void)
 			SHR_ClearLockedEnemy(NPCS.NPC);
 			return;
 		}
-	}
+		}
 	//chase the enemy
 	if (NPCS.NPC->enemy->client
 		&& NPCS.NPC->enemy->client->ps.groundEntityNum != ENTITYNUM_WORLD
@@ -742,7 +742,7 @@ static void SandCreature_Chase(void)
 			//just stir
 			SandCreature_MoveEffect();
 		}
-	}
+		}
 
 	if (enemy_dist_sq < MIN_ATTACK_DIST_SQ)
 	{
@@ -772,7 +772,7 @@ static void SandCreature_Chase(void)
 			TIMER_Set(NPCS.NPC, "missDebounce", Q_irand(3000, 10000));
 		}
 	}
-}
+	}
 
 static void SandCreature_Hunt(void)
 {
@@ -944,43 +944,43 @@ void NPC_BSSandCreature_Default(void)
 				//can't remove the player, just make him invisible
 				NPCS.NPC->client->ps.eFlags |= EF_NODRAW;
 #else
-			{
-				// MP: every number below MAX_CLIENTS is a player. "Not entity 0" freed the entity of players 1 and up, and
-				// player 0 kept the held flag for good: no respawn while being eaten - he never came back (the team,
-				// 2026-12-08). Now: the victim is let go as a rancor's (Rancor_DropVictim), an NPC is removed as in SP, a
-				// player is gone from sight until he respawns.
-				gentity_t* eaten = NPCS.NPC->activator;
-				eaten->activator = NULL;
-				if (eaten->client)
 				{
-					eaten->client->ps.eFlags2 &= ~EF2_HELD_BY_MONSTER;
-					eaten->client->ps.hasLookTarget = qfalse;
-					eaten->client->ps.lookTarget = ENTITYNUM_NONE;
-					// his view had turned with the mouth: upright again (it stayed tilted in the wait for the respawn)
-					eaten->client->ps.viewangles[PITCH] = eaten->client->ps.viewangles[ROLL] = 0;
-					SetClientViewAngle(eaten, eaten->client->ps.viewangles);
-					eaten->r.currentAngles[PITCH] = eaten->r.currentAngles[ROLL] = 0;
-					G_SetAngles(eaten, eaten->r.currentAngles);
-				}
-				if (!eaten->client || eaten->s.eType == ET_NPC)
-				{
-					G_FreeEntity(eaten); // an NPC, a thermal detonator
-				}
-				else
-				{
-					eaten->client->ps.eFlags |= EF_NODRAW;
-					// The mouth had pulled him under the ground: from there his body fell out of the world, and the view
-					// of the dead player went with it into the black. Back onto the sand, where the creature is.
-					VectorCopy(NPCS.NPC->r.currentOrigin, eaten->client->ps.origin);
-					VectorClear(eaten->client->ps.velocity);
-					G_SetOrigin(eaten, eaten->client->ps.origin);
-					trap->LinkEntity((sharedEntity_t*)eaten);
-				}
-				NPCS.NPC->client->ps.eFlags2 &= ~EF2_GENERIC_NPC_FLAG;
+					// MP: every number below MAX_CLIENTS is a player. "Not entity 0" freed the entity of players 1 and up, and
+					// player 0 kept the held flag for good: no respawn while being eaten - he never came back (the team,
+					// 2026-12-08). Now: the victim is let go as a rancor's (Rancor_DropVictim), an NPC is removed as in SP, a
+					// player is gone from sight until he respawns.
+					gentity_t* eaten = NPCS.NPC->activator;
+					eaten->activator = NULL;
+					if (eaten->client)
+					{
+						eaten->client->ps.eFlags2 &= ~EF2_HELD_BY_MONSTER;
+						eaten->client->ps.hasLookTarget = qfalse;
+						eaten->client->ps.lookTarget = ENTITYNUM_NONE;
+						// his view had turned with the mouth: upright again (it stayed tilted in the wait for the respawn)
+						eaten->client->ps.viewangles[PITCH] = eaten->client->ps.viewangles[ROLL] = 0;
+						SetClientViewAngle(eaten, eaten->client->ps.viewangles);
+						eaten->r.currentAngles[PITCH] = eaten->r.currentAngles[ROLL] = 0;
+						G_SetAngles(eaten, eaten->r.currentAngles);
+					}
+					if (!eaten->client || eaten->s.eType == ET_NPC)
+					{
+						G_FreeEntity(eaten); // an NPC, a thermal detonator
+					}
+					else
+					{
+						eaten->client->ps.eFlags |= EF_NODRAW;
+						// The mouth had pulled him under the ground: from there his body fell out of the world, and the view
+						// of the dead player went with it into the black. Back onto the sand, where the creature is.
+						VectorCopy(NPCS.NPC->r.currentOrigin, eaten->client->ps.origin);
+						VectorClear(eaten->client->ps.velocity);
+						G_SetOrigin(eaten, eaten->client->ps.origin);
+						trap->LinkEntity((sharedEntity_t*)eaten);
+					}
+					NPCS.NPC->client->ps.eFlags2 &= ~EF2_GENERIC_NPC_FLAG;
 #endif
+				}
+				NPCS.NPC->activator = NPCS.NPC->enemy = NPCS.NPCInfo->goalEntity = NULL;
 			}
-			NPCS.NPC->activator = NPCS.NPC->enemy = NPCS.NPCInfo->goalEntity = NULL;
-		}
 
 		if (NPCS.NPC->enemy)
 		{
@@ -997,7 +997,7 @@ void NPC_BSSandCreature_Default(void)
 			//FIXME: keeps chasing goalEntity even when it's already reached it!
 			SandCreature_Sleep();
 		}
-	}
+		}
 	NPC_UpdateAngles(qtrue, qtrue);
 	if (!visible)
 	{
@@ -1011,7 +1011,7 @@ void NPC_BSSandCreature_Default(void)
 
 		SandCreature_PushEnts();
 	}
-}
+	}
 
 //FIXME: need pain behavior of sticking up through ground, writhing and screaming
 //FIXME: need death anim like pain, but flopping aside and staying above ground...

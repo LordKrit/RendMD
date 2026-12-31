@@ -206,13 +206,13 @@ static const byte FakeGLAFile[] =
 };
 
 #ifndef SP_GAME
-void RE_LoadWorldMap_Actual(const char* name, world_t& worldData, const int index);
+void RE_LoadWorldMap_Actual(const char* name, world_t & worldData, const int index);
 #endif
 
 // returns qtrue if loaded, and sets the supplied qbool to true if it was from cache (instead of disk)
 //   (which we need to know to avoid LittleLong()ing everything again (well, the Mac needs to know anyway)...
 //
-static qboolean RE_RegisterModels_GetDiskFile(const char* psModelFileName, void** ppv_buffer, qboolean* pqb_already_cached)
+static qboolean RE_RegisterModels_GetDiskFile(const char* psModelFileName, void** ppv_buffer, qboolean * pqb_already_cached)
 {
 	char s_model_name[MAX_QPATH];
 
@@ -270,7 +270,7 @@ static qboolean RE_RegisterModels_GetDiskFile(const char* psModelFileName, void*
 
 // if return == true, no further action needed by the caller...
 //
-void* RE_RegisterModels_Malloc(const int iSize, void* pvDiskBufferIfJustLoaded, const char* psModelFileName, qboolean* pqbAlreadyFound, const memtag_t eTag)
+void* RE_RegisterModels_Malloc(const int iSize, void* pvDiskBufferIfJustLoaded, const char* psModelFileName, qboolean * pqbAlreadyFound, const memtag_t eTag)
 {
 	char s_model_name[MAX_QPATH];
 
@@ -319,7 +319,7 @@ void* RE_RegisterModels_Malloc(const int iSize, void* pvDiskBufferIfJustLoaded, 
 			model_bin.iPAKFileCheckSum = iCheckSum;	// else ModelBin's constructor will leave it as -1
 		}
 #endif
-		*pqbAlreadyFound = qfalse;
+		* pqbAlreadyFound = qfalse;
 	}
 	else
 	{
@@ -353,7 +353,7 @@ void* RE_RegisterModels_Malloc(const int iSize, void* pvDiskBufferIfJustLoaded, 
 			}
 		}
 #endif
-		*pqbAlreadyFound = qtrue;	// tell caller not to re-Endian or re-Shader this binary
+		* pqbAlreadyFound = qtrue;	// tell caller not to re-Endian or re-Shader this binary
 	}
 
 	model_bin.iLastLevelUsedOn = RE_RegisterMedia_GetLevel();
@@ -373,7 +373,7 @@ static int GetModelDataAllocSize()
 #else
 // Unfortunately the dedicated server also hates shader loading. So we need an alternate of this func.
 //
-static void* RE_RegisterServerModels_Malloc(const int iSize, void* pvDiskBufferIfJustLoaded, const char* psModelFileName, qboolean* pqbAlreadyFound, const memtag_t eTag)
+static void* RE_RegisterServerModels_Malloc(const int iSize, void* pvDiskBufferIfJustLoaded, const char* psModelFileName, qboolean * pqbAlreadyFound, const memtag_t eTag)
 {
 	char sModelName[MAX_QPATH];
 
@@ -502,12 +502,11 @@ qboolean RE_RegisterModels_LevelLoadEnd(const qboolean b_delete_everything_not_u
 			//
 			if (b_delete_this)
 			{
-
 				if (cached_model.pModelDiskImage) {
 					R_Free(cached_model.pModelDiskImage);
 #else
 				b_delete_this = cached_model.iLastLevelUsedOn != RE_RegisterMedia_GetLevel() ? qtrue : qfalse;
-			}
+				}
 			else
 			{
 				b_delete_this = cached_model.iLastLevelUsedOn < RE_RegisterMedia_GetLevel() ? qtrue : qfalse;
@@ -538,12 +537,12 @@ qboolean RE_RegisterModels_LevelLoadEnd(const qboolean b_delete_everything_not_u
 			{
 				++it_model;
 			}
+			}
 		}
-	}
 
 #ifdef SP_GAME
 	return bAtLeastoneModelFreed;
-}
+	}
 
 void RE_RegisterModels_Info_f()
 {
@@ -641,10 +640,10 @@ void RE_RegisterModels_Info_f(void)
 #endif
 
 		i_total_bytes += CachedModel.iAllocSize;
-	}
+}
 	ri.Printf(PRINT_ALL, "%d bytes total (%.2fMB)\n", i_total_bytes, static_cast<float>(i_total_bytes) / 1024.0f / 1024.0f);
 #endif
-}
+	}
 
 static void RE_RegisterModels_DeleteAll()
 {
@@ -838,7 +837,7 @@ model_t* R_GetModelByHandle(const qhandle_t index) {
 /*
 ** R_GetAnimModelByHandle
 */
-model_t* R_GetAnimModelByHandle(const CGhoul2Info* ghlInfo, qhandle_t index)
+model_t* R_GetAnimModelByHandle(const CGhoul2Info * ghlInfo, qhandle_t index)
 {
 	// out of range gets the defualt model
 	if (index < 1 || index > tr.numModels)
@@ -940,7 +939,7 @@ static long generateHashValue(const char* fname, const int size) {
 	return hash;
 }
 
-void RE_InsertModelIntoHash(const char* name, const model_t* mod)
+void RE_InsertModelIntoHash(const char* name, const model_t * mod)
 {
 	const int hash = generateHashValue(name, FILE_HASH_SIZE);
 
@@ -975,7 +974,7 @@ Ghoul2 Insert End
 ServerLoadMDXA - load a Ghoul 2 animation file
 =================
 */
-static qboolean ServerLoadMDXA(model_t* mod, void* buffer, const char* mod_name, qboolean& bAlreadyCached)
+static qboolean ServerLoadMDXA(model_t * mod, void* buffer, const char* mod_name, qboolean & bAlreadyCached)
 {
 	mdxaHeader_t* pinmodel = nullptr, * mdxa = nullptr;
 	int					version = 0;
@@ -1240,7 +1239,7 @@ static qboolean R_MD_GLAFolderHasAnimCfg(const char* gla)
 	return ri.FS_ReadFile(path, NULL) > 0 ? qtrue : qfalse;
 }
 
-qhandle_t R_MD_ChooseAnimGLA(const char* meshName, const mdxmHeader_t* mdxm, const qboolean fresh, char* usedName, const int usedNameSize)
+qhandle_t R_MD_ChooseAnimGLA(const char* meshName, const mdxmHeader_t * mdxm, const qboolean fresh, char* usedName, const int usedNameSize)
 {
 	const char* ownName = R_MD_MeshOwnAnimName(meshName, mdxm->animName, fresh);
 	qhandle_t animIndex = 0;
@@ -1292,7 +1291,7 @@ ServerLoadMDXM - load a Ghoul 2 Mesh file
 */
 extern int OldToNewRemapTable[72];
 
-static qboolean ServerLoadMDXM(model_t* mod, void* buffer, const char* mod_name, qboolean& bAlreadyCached)
+static qboolean ServerLoadMDXM(model_t * mod, void* buffer, const char* mod_name, qboolean & bAlreadyCached)
 {
 	int					i = 0, j = 0;
 	mdxmHeader_t* pinmodel = nullptr, * mdxm = nullptr;
@@ -1674,7 +1673,7 @@ qhandle_t RE_RegisterServerModel(const char* name) {
 		}
 		mod->numLods++;
 		numLoaded++;
-	}
+		}
 
 	if (numLoaded) {
 		// duplicate into higher lod spots that weren't
@@ -1701,7 +1700,7 @@ fail:
 	mod->type = MOD_BAD;
 	RE_InsertModelIntoHash(name, mod);
 	return 0;
-}
+	}
 #endif
 /*
 Ghoul2 Insert End
@@ -1877,773 +1876,773 @@ static qhandle_t RE_RegisterModel_Actual(const char* name)
 				Com_Error(ERR_DROP, "R_LoadMD3: %s has LOD %d but is missing LOD %d ('%s')!", mod->name, lod + 1, lod, filename);
 			}
 #elif !defined(DEDICATED)
-		if (!RE_RegisterModels_GetDiskFile(filename, (void**)&buf, &b_already_cached))
-		{
+			if (!RE_RegisterModels_GetDiskFile(filename, (void**)&buf, &b_already_cached))
+			{
 #endif
-			continue;
-		}
+				continue;
+			}
 
-		//loadmodel = mod;	// this seems to be fairly pointless
+			//loadmodel = mod;	// this seems to be fairly pointless
 
-		// important that from now on we pass 'filename' instead of 'name' to all model load functions,
-		//	because 'filename' accounts for any LOD mangling etc so guarantees unique lookups for yet more
-		//	internal caching...
-		//
-		int ident = *buf;
-		if (!b_already_cached)
-		{
-#ifdef SP_GAME
-			ident = LittleLong ident;
-#else
-			LL(ident);
-#endif
-		}
-
-		switch (ident)
-		{
-			// if you add any new types of model load in this switch-case, tell me,
-			//	or copy what I've done with the cache scheme (-ste).
+			// important that from now on we pass 'filename' instead of 'name' to all model load functions,
+			//	because 'filename' accounts for any LOD mangling etc so guarantees unique lookups for yet more
+			//	internal caching...
 			//
-		case MDXA_IDENT:
-
-			loaded = R_LoadMDXA(mod, buf, filename, b_already_cached);
-			break;
-
-		case MDXM_IDENT:
-
-			loaded = R_LoadMDXM(mod, buf, filename, b_already_cached);
-			break;
-
-		case MD3_IDENT:
-
-			loaded = R_LoadMD3(mod, lod, buf, filename, b_already_cached);
-			break;
-
-		default:
-
+			int ident = *buf;
+			if (!b_already_cached)
+			{
 #ifdef SP_GAME
-			ri.Printf(PRINT_WARNING, "RE_RegisterModel: unknown fileid for %s\n", filename);
-#elif !defined(DEDICATED)
-			ri.Printf(PRINT_ALL, S_COLOR_YELLOW"RE_RegisterModel: unknown fileid for %s\n", filename);
+				ident = LittleLong ident;
 #else
-			Com_Printf(S_COLOR_YELLOW"RE_RegisterModel: unknown fileid for %s\n", filename);
+				LL(ident);
 #endif
-			goto fail;
-		}
+			}
 
-		if (!b_already_cached) {	// important to check!!
-			// important to check!!
-			ri.FS_FreeFile(buf);
-		}
+			switch (ident)
+			{
+				// if you add any new types of model load in this switch-case, tell me,
+				//	or copy what I've done with the cache scheme (-ste).
+				//
+			case MDXA_IDENT:
 
-		if (!loaded) {
-			if (lod == 0) {
+				loaded = R_LoadMDXA(mod, buf, filename, b_already_cached);
+				break;
+
+			case MDXM_IDENT:
+
+				loaded = R_LoadMDXM(mod, buf, filename, b_already_cached);
+				break;
+
+			case MD3_IDENT:
+
+				loaded = R_LoadMD3(mod, lod, buf, filename, b_already_cached);
+				break;
+
+			default:
+
 #ifdef SP_GAME
-				ri.Printf(PRINT_WARNING, "RE_RegisterModel: cannot load %s\n", filename);
+				ri.Printf(PRINT_WARNING, "RE_RegisterModel: unknown fileid for %s\n", filename);
+#elif !defined(DEDICATED)
+				ri.Printf(PRINT_ALL, S_COLOR_YELLOW"RE_RegisterModel: unknown fileid for %s\n", filename);
+#else
+				Com_Printf(S_COLOR_YELLOW"RE_RegisterModel: unknown fileid for %s\n", filename);
 #endif
 				goto fail;
 			}
-			break;
-		}
-		mod->numLods++;
-		num_loaded++;
-		// if we have a valid model and are biased
-		// so that we won't see any higher detail ones,
-		// stop loading them
+
+			if (!b_already_cached) {	// important to check!!
+				// important to check!!
+				ri.FS_FreeFile(buf);
+			}
+
+			if (!loaded) {
+				if (lod == 0) {
 #ifdef SP_GAME
-		if (lod <= r_lodbias->integer) {
-#else
-		int lodbias = r_lodbias ? r_lodbias->integer : 0;
-		if (lod <= lodbias)
-		{
+					ri.Printf(PRINT_WARNING, "RE_RegisterModel: cannot load %s\n", filename);
 #endif
-			break;
-		}
-	}
-
-	if (num_loaded) {
-		// duplicate into higher lod spots that weren't
-		// loaded, in case the user changes r_lodbias on the fly
-		for (lod--; lod >= 0; lod--) {
+					goto fail;
+				}
+				break;
+			}
 			mod->numLods++;
-			mod->md3[lod] = mod->md3[lod + 1];
-		}
-		/*
-		Ghoul2 Insert Start
-		*/
+			num_loaded++;
+			// if we have a valid model and are biased
+			// so that we won't see any higher detail ones,
+			// stop loading them
+#ifdef SP_GAME
+			if (lod <= r_lodbias->integer) {
+#else
+			int lodbias = r_lodbias ? r_lodbias->integer : 0;
+			if (lod <= lodbias)
+			{
+#endif
+				break;
+			}
+			}
 
-		RE_InsertModelIntoHash(name, mod);
-		return mod->index;
-		/*
-		Ghoul2 Insert End
-		*/
-	}
+		if (num_loaded) {
+			// duplicate into higher lod spots that weren't
+			// loaded, in case the user changes r_lodbias on the fly
+			for (lod--; lod >= 0; lod--) {
+				mod->numLods++;
+				mod->md3[lod] = mod->md3[lod + 1];
+			}
+			/*
+			Ghoul2 Insert Start
+			*/
+
+			RE_InsertModelIntoHash(name, mod);
+			return mod->index;
+			/*
+			Ghoul2 Insert End
+			*/
+		}
 #ifndef SP_GAME
 #ifdef _DEBUG
 #ifdef DEDICATED
-	Com_Printf(S_COLOR_YELLOW"RE_RegisterModel: couldn't load %s\n", name);
+		Com_Printf(S_COLOR_YELLOW"RE_RegisterModel: couldn't load %s\n", name);
 #else
-	ri.Printf(PRINT_ALL, S_COLOR_YELLOW"RE_RegisterModel: couldn't load %s\n", name);
+		ri.Printf(PRINT_ALL, S_COLOR_YELLOW"RE_RegisterModel: couldn't load %s\n", name);
 #endif
 #endif
 #endif
 
-fail:
-	// we still keep the model_t around, so if the model name is asked for
-	// again, we won't bother scanning the filesystem
-	mod->type = MOD_BAD;
-	RE_InsertModelIntoHash(name, mod);
-	return 0;
-}
+	fail:
+		// we still keep the model_t around, so if the model name is asked for
+		// again, we won't bother scanning the filesystem
+		mod->type = MOD_BAD;
+		RE_InsertModelIntoHash(name, mod);
+		return 0;
+		}
 
-// wrapper function needed to avoid problems with mid-function returns so I can safely use this bool to tell the
-//	z_malloc-fail recovery code whether it's safe to ditch any model caches...
-//
-qboolean gbInsideRegisterModel = qfalse;
-qhandle_t RE_RegisterModel(const char* name)
-{
-#ifndef DEDICATED
-	PROFILE_ZONE("Load: model register");
-#endif
-#ifndef SP_GAME
-	const qboolean bWhatitwas = gbInsideRegisterModel;
-#endif
-	gbInsideRegisterModel = qtrue;	// !!!!!!!!!!!!!!
-
-	const qhandle_t q = RE_RegisterModel_Actual(name);
-
-#ifdef SP_GAME
-	// Names shorter than ".gla" (e.g. inline models "*1") are never GLAs; don't index before the string.
-	if (strlen(name) < 4 || Q_stricmp(&name[strlen(name) - 4], ".gla")) {
-		gbInsideRegisterModel = qfalse;		// GLA files recursively call this, so don't turn off half way. A reference count would be nice, but if any ERR_DROP ever occurs within the load then the refcount will be knackered from then on
-	}
-#else
-	gbInsideRegisterModel = bWhatitwas;
-#endif
-
-	return q;
-}
-
-/*
-=================
-R_LoadMD3
-=================
-*/
-static qboolean R_LoadMD3(model_t* mod, int lod, void* buffer, const char* name, qboolean& bAlreadyCached)
-{
-#ifndef DEDICATED
-	PROFILE_ZONE("Load: model .md3");
-#endif
-	int j = 0;
-	md3Header_t* pinmodel = nullptr;
-	md3Surface_t* surf = nullptr;
-#ifdef SP_GAME
-	md3Shader_t* shader = nullptr;
-#endif
-#ifndef DEDICATED
-	int					version = 0;
-	int					size = 0;
-
-#ifdef Q3_BIG_ENDIAN
-	md3Frame_t* frame;
-	md3Triangle_t* tri;
-	md3St_t* st;
-	md3XyzNormal_t* xyz;
-	md3Tag_t* tag;
-#endif
-#else
-	int version = 0;
-	int size = 0;
-#endif
-
-	pinmodel = static_cast<md3Header_t*>(buffer);
+	// wrapper function needed to avoid problems with mid-function returns so I can safely use this bool to tell the
+	//	z_malloc-fail recovery code whether it's safe to ditch any model caches...
 	//
-	// read some fields from the binary, but only LittleLong() them when we know this wasn't an already-cached model...
-	//
+	qboolean gbInsideRegisterModel = qfalse;
+	qhandle_t RE_RegisterModel(const char* name)
+	{
+#ifndef DEDICATED
+		PROFILE_ZONE("Load: model register");
+#endif
+#ifndef SP_GAME
+		const qboolean bWhatitwas = gbInsideRegisterModel;
+#endif
+		gbInsideRegisterModel = qtrue;	// !!!!!!!!!!!!!!
+
+		const qhandle_t q = RE_RegisterModel_Actual(name);
+
 #ifdef SP_GAME
-	version = (pinmodel->version);
-	size = (pinmodel->ofsEnd);
-
-	if (!bAlreadyCached)
-	{
-		version = LittleLong version;
-		size = LittleLong size;
-	}
-
-	if (version != MD3_VERSION)
-	{
-		ri.Printf(PRINT_WARNING, "R_LoadMD3: %s has wrong version (%i should be %i)\n", name, version, MD3_VERSION);
+		// Names shorter than ".gla" (e.g. inline models "*1") are never GLAs; don't index before the string.
+		if (strlen(name) < 4 || Q_stricmp(&name[strlen(name) - 4], ".gla")) {
+			gbInsideRegisterModel = qfalse;		// GLA files recursively call this, so don't turn off half way. A reference count would be nice, but if any ERR_DROP ever occurs within the load then the refcount will be knackered from then on
+		}
 #else
-	version = pinmodel->version;
-	size = pinmodel->ofsEnd;
+		gbInsideRegisterModel = bWhatitwas;
+#endif
 
-	if (!bAlreadyCached)
-	{
-		LL(version);
-		LL(size);
+		return q;
 	}
 
-	if (version != MD3_VERSION) {
+	/*
+	=================
+	R_LoadMD3
+	=================
+	*/
+	static qboolean R_LoadMD3(model_t * mod, int lod, void* buffer, const char* name, qboolean & bAlreadyCached)
+	{
+#ifndef DEDICATED
+		PROFILE_ZONE("Load: model .md3");
+#endif
+		int j = 0;
+		md3Header_t* pinmodel = nullptr;
+		md3Surface_t* surf = nullptr;
+#ifdef SP_GAME
+		md3Shader_t* shader = nullptr;
+#endif
+#ifndef DEDICATED
+		int					version = 0;
+		int					size = 0;
+
+#ifdef Q3_BIG_ENDIAN
+		md3Frame_t* frame;
+		md3Triangle_t* tri;
+		md3St_t* st;
+		md3XyzNormal_t* xyz;
+		md3Tag_t* tag;
+#endif
+#else
+		int version = 0;
+		int size = 0;
+#endif
+
+		pinmodel = static_cast<md3Header_t*>(buffer);
+		//
+		// read some fields from the binary, but only LittleLong() them when we know this wasn't an already-cached model...
+		//
+#ifdef SP_GAME
+		version = (pinmodel->version);
+		size = (pinmodel->ofsEnd);
+
+		if (!bAlreadyCached)
+		{
+			version = LittleLong version;
+			size = LittleLong size;
+		}
+
+		if (version != MD3_VERSION)
+		{
+			ri.Printf(PRINT_WARNING, "R_LoadMD3: %s has wrong version (%i should be %i)\n", name, version, MD3_VERSION);
+#else
+		version = pinmodel->version;
+		size = pinmodel->ofsEnd;
+
+		if (!bAlreadyCached)
+		{
+			LL(version);
+			LL(size);
+		}
+
+		if (version != MD3_VERSION) {
 #ifdef DEDICATED
-		Com_Printf(S_COLOR_YELLOW "R_LoadMD3: %s has wrong version (%i should be %i)\n",
-			name, version, MD3_VERSION);
+			Com_Printf(S_COLOR_YELLOW "R_LoadMD3: %s has wrong version (%i should be %i)\n",
+				name, version, MD3_VERSION);
 #else
-		ri.Printf(PRINT_ALL, S_COLOR_YELLOW  "R_LoadMD3: %s has wrong version (%i should be %i)\n",
-			name, version, MD3_VERSION);
+			ri.Printf(PRINT_ALL, S_COLOR_YELLOW  "R_LoadMD3: %s has wrong version (%i should be %i)\n",
+				name, version, MD3_VERSION);
 #endif
 #endif
-		return qfalse;
-	}
+			return qfalse;
+		}
 
-	mod->type = MOD_MESH;
-	mod->dataSize += size;
+		mod->type = MOD_MESH;
+		mod->dataSize += size;
 
-	qboolean bAlreadyFound = qfalse;
-	mod->md3[lod] = static_cast<md3Header_t*>(RE_RegisterModels_Malloc(size, buffer, name, &bAlreadyFound, TAG_MODEL_MD3));
+		qboolean bAlreadyFound = qfalse;
+		mod->md3[lod] = static_cast<md3Header_t*>(RE_RegisterModels_Malloc(size, buffer, name, &bAlreadyFound, TAG_MODEL_MD3));
 
-	if (bAlreadyCached != bAlreadyFound)
-	{
-		Com_Printf(S_COLOR_YELLOW "R_LoadMD3: cache flag mismatch for %s (caller:%d cache:%d)\n", name, bAlreadyCached, bAlreadyFound);
-	}
+		if (bAlreadyCached != bAlreadyFound)
+		{
+			Com_Printf(S_COLOR_YELLOW "R_LoadMD3: cache flag mismatch for %s (caller:%d cache:%d)\n", name, bAlreadyCached, bAlreadyFound);
+		}
 
-	if (!bAlreadyFound)
-	{
-		// horrible new hackery, if !bAlreadyFound then we've just done a tag-morph, so we need to set the
-		//	bool reference passed into this function to true, to tell the caller NOT to do an ri.FS_Freefile since
-		//	we've hijacked that memory block...
-		//
-		// Aaaargh. Kill me now...
-		//
-		bAlreadyCached = qtrue;
-		assert(mod->md3[lod] == buffer);
-		//		memcpy( mod->md3[lod], buffer, size );	// and don't do this now, since it's the same thing
+		if (!bAlreadyFound)
+		{
+			// horrible new hackery, if !bAlreadyFound then we've just done a tag-morph, so we need to set the
+			//	bool reference passed into this function to true, to tell the caller NOT to do an ri.FS_Freefile since
+			//	we've hijacked that memory block...
+			//
+			// Aaaargh. Kill me now...
+			//
+			bAlreadyCached = qtrue;
+			assert(mod->md3[lod] == buffer);
+			//		memcpy( mod->md3[lod], buffer, size );	// and don't do this now, since it's the same thing
 
-		LL(mod->md3[lod]->ident);
-		LL(mod->md3[lod]->version);
-		LL(mod->md3[lod]->numFrames);
-		LL(mod->md3[lod]->numTags);
-		LL(mod->md3[lod]->numSurfaces);
-		LL(mod->md3[lod]->ofsFrames);
-		LL(mod->md3[lod]->ofsTags);
-		LL(mod->md3[lod]->ofsSurfaces);
-		LL(mod->md3[lod]->ofsEnd);
-	}
+			LL(mod->md3[lod]->ident);
+			LL(mod->md3[lod]->version);
+			LL(mod->md3[lod]->numFrames);
+			LL(mod->md3[lod]->numTags);
+			LL(mod->md3[lod]->numSurfaces);
+			LL(mod->md3[lod]->ofsFrames);
+			LL(mod->md3[lod]->ofsTags);
+			LL(mod->md3[lod]->ofsSurfaces);
+			LL(mod->md3[lod]->ofsEnd);
+		}
 
-	if (mod->md3[lod]->numFrames < 1)
-	{
+		if (mod->md3[lod]->numFrames < 1)
+		{
 #ifdef SP_GAME
-		ri.Printf(PRINT_WARNING, "R_LoadMD3: %s has no frames\n", name);
+			ri.Printf(PRINT_WARNING, "R_LoadMD3: %s has no frames\n", name);
 #elif !defined(DEDICATED)
-		ri.Printf(PRINT_ALL, S_COLOR_YELLOW  "R_LoadMD3: %s has no frames\n", name);
+			ri.Printf(PRINT_ALL, S_COLOR_YELLOW  "R_LoadMD3: %s has no frames\n", name);
 #else
-		Com_Printf(S_COLOR_YELLOW "R_LoadMD3: %s has no frames\n", name);
+			Com_Printf(S_COLOR_YELLOW "R_LoadMD3: %s has no frames\n", name);
 #endif
-		return qfalse;
-	}
+			return qfalse;
+		}
 
-	if (bAlreadyFound)
-	{
-		return qtrue;	// All done. Stop, go no further, do not pass Go...
-	}
+		if (bAlreadyFound)
+		{
+			return qtrue;	// All done. Stop, go no further, do not pass Go...
+		}
 
 #ifndef DEDICATED
 #ifdef Q3_BIG_ENDIAN
-	// swap all the frames
-	frame = (md3Frame_t*)((byte*)mod->md3[lod] + mod->md3[lod]->ofsFrames);
-	for (i = 0; i < mod->md3[lod]->numFrames; i++, frame++) {
-		LF(frame->radius);
-		for (j = 0; j < 3; j++) {
-			LF(frame->bounds[0][j]);
-			LF(frame->bounds[1][j]);
-			LF(frame->localOrigin[j]);
+		// swap all the frames
+		frame = (md3Frame_t*)((byte*)mod->md3[lod] + mod->md3[lod]->ofsFrames);
+		for (i = 0; i < mod->md3[lod]->numFrames; i++, frame++) {
+			LF(frame->radius);
+			for (j = 0; j < 3; j++) {
+				LF(frame->bounds[0][j]);
+				LF(frame->bounds[1][j]);
+				LF(frame->localOrigin[j]);
+			}
 		}
-	}
 
-	// swap all the tags
-	tag = (md3Tag_t*)((byte*)mod->md3[lod] + mod->md3[lod]->ofsTags);
-	for (i = 0; i < mod->md3[lod]->numTags * mod->md3[lod]->numFrames; i++, tag++) {
-		for (j = 0; j < 3; j++) {
-			LF(tag->origin[j]);
-			LF(tag->axis[0][j]);
-			LF(tag->axis[1][j]);
-			LF(tag->axis[2][j]);
+		// swap all the tags
+		tag = (md3Tag_t*)((byte*)mod->md3[lod] + mod->md3[lod]->ofsTags);
+		for (i = 0; i < mod->md3[lod]->numTags * mod->md3[lod]->numFrames; i++, tag++) {
+			for (j = 0; j < 3; j++) {
+				LF(tag->origin[j]);
+				LF(tag->axis[0][j]);
+				LF(tag->axis[1][j]);
+				LF(tag->axis[2][j]);
+			}
 		}
-	}
 #endif
 #endif
 
-	// swap all the surfaces
+		// swap all the surfaces
 #if defined(SP_GAME) || defined(DEDICATED)
-	surf = reinterpret_cast<md3Surface_t*>(reinterpret_cast<byte*>(mod->md3[lod]) + mod->md3[lod]->ofsSurfaces);
+		surf = reinterpret_cast<md3Surface_t*>(reinterpret_cast<byte*>(mod->md3[lod]) + mod->md3[lod]->ofsSurfaces);
 #else
-	surf = (md3Surface_t*)((byte*)mod->md3[lod] + mod->md3[lod]->ofsSurfaces);
+		surf = (md3Surface_t*)((byte*)mod->md3[lod] + mod->md3[lod]->ofsSurfaces);
 #endif
-	for (int i = 0; i < mod->md3[lod]->numSurfaces; i++) {
-		LL(surf->flags);
-		LL(surf->numFrames);
-		LL(surf->numShaders);
-		LL(surf->numTriangles);
-		LL(surf->ofsTriangles);
-		LL(surf->numVerts);
-		LL(surf->ofsShaders);
-		LL(surf->ofsSt);
-		LL(surf->ofsXyzNormals);
-		LL(surf->ofsEnd);
+		for (int i = 0; i < mod->md3[lod]->numSurfaces; i++) {
+			LL(surf->flags);
+			LL(surf->numFrames);
+			LL(surf->numShaders);
+			LL(surf->numTriangles);
+			LL(surf->ofsTriangles);
+			LL(surf->numVerts);
+			LL(surf->ofsShaders);
+			LL(surf->ofsSt);
+			LL(surf->ofsXyzNormals);
+			LL(surf->ofsEnd);
 
 #if defined(SP_GAME) || defined(DEDICATED)
-		if (surf->numVerts > SHADER_MAX_VERTEXES) {
-			Com_Error(ERR_DROP, "R_LoadMD3: %s has more than %i verts on a surface (%i)",
-				name, SHADER_MAX_VERTEXES, surf->numVerts);
-		}
-		if (surf->numTriangles * 3 > SHADER_MAX_INDEXES) {
-			Com_Error(ERR_DROP, "R_LoadMD3: %s has more than %i triangles on a surface (%i)",
-				name, SHADER_MAX_INDEXES / 3, surf->numTriangles);
+			if (surf->numVerts > SHADER_MAX_VERTEXES) {
+				Com_Error(ERR_DROP, "R_LoadMD3: %s has more than %i verts on a surface (%i)",
+					name, SHADER_MAX_VERTEXES, surf->numVerts);
+			}
+			if (surf->numTriangles * 3 > SHADER_MAX_INDEXES) {
+				Com_Error(ERR_DROP, "R_LoadMD3: %s has more than %i triangles on a surface (%i)",
+					name, SHADER_MAX_INDEXES / 3, surf->numTriangles);
 #else
-		if (surf->numVerts >= SHADER_MAX_VERTEXES) {
-			Com_Error(ERR_DROP, "R_LoadMD3: %s has more than %i verts on %s (%i)",
-				name, SHADER_MAX_VERTEXES - 1, surf->name[0] ? surf->name : "a surface", surf->numVerts);
-		}
-		if (surf->numTriangles * 3 >= SHADER_MAX_INDEXES) {
-			Com_Error(ERR_DROP, "R_LoadMD3: %s has more than %i triangles on %s (%i)",
-				name, SHADER_MAX_INDEXES / 3 - 1, surf->name[0] ? surf->name : "a surface", surf->numTriangles);
+			if (surf->numVerts >= SHADER_MAX_VERTEXES) {
+				Com_Error(ERR_DROP, "R_LoadMD3: %s has more than %i verts on %s (%i)",
+					name, SHADER_MAX_VERTEXES - 1, surf->name[0] ? surf->name : "a surface", surf->numVerts);
+			}
+			if (surf->numTriangles * 3 >= SHADER_MAX_INDEXES) {
+				Com_Error(ERR_DROP, "R_LoadMD3: %s has more than %i triangles on %s (%i)",
+					name, SHADER_MAX_INDEXES / 3 - 1, surf->name[0] ? surf->name : "a surface", surf->numTriangles);
 #endif
-		}
+			}
 
-		// change to surface identifier
-		surf->ident = SF_MD3;
+			// change to surface identifier
+			surf->ident = SF_MD3;
 
-		// lowercase the surface name so skin compares are faster
-		Q_strlwr(surf->name);
+			// lowercase the surface name so skin compares are faster
+			Q_strlwr(surf->name);
 
-		// strip off a trailing _1 or _2
-		// this is a crutch for q3data being a mess
-		j = strlen(surf->name);
-		if (j > 2 && surf->name[j - 2] == '_') {
-			surf->name[j - 2] = 0;
-		}
+			// strip off a trailing _1 or _2
+			// this is a crutch for q3data being a mess
+			j = strlen(surf->name);
+			if (j > 2 && surf->name[j - 2] == '_') {
+				surf->name[j - 2] = 0;
+			}
 
 #ifdef SP_GAME
-		// register the shaders
-		shader = reinterpret_cast<md3Shader_t*>(reinterpret_cast<byte*>(surf) + surf->ofsShaders);
+			// register the shaders
+			shader = reinterpret_cast<md3Shader_t*>(reinterpret_cast<byte*>(surf) + surf->ofsShaders);
 #elif !defined(DEDICATED)
-		auto shader = (md3Shader_t*)((byte*)surf + surf->ofsShaders);
+			auto shader = (md3Shader_t*)((byte*)surf + surf->ofsShaders);
 #endif
 #ifndef DEDICATED
-		for (j = 0; j < surf->numShaders; j++, shader++) {
-			const shader_t* sh = R_FindShader(shader->name, R_ModelLightmaps(name), stylesDefault, qtrue);
-			if (sh->defaultShader) {
-				shader->shaderIndex = 0;
-			}
-			else {
-				shader->shaderIndex = sh->index;
-			}
-			RE_RegisterModels_StoreShaderRequest(name, &shader->name[0], &shader->shaderIndex);
-		}
-
-#ifdef Q3_BIG_ENDIAN
-		// swap all the triangles
-		tri = (md3Triangle_t*)((byte*)surf + surf->ofsTriangles);
-		for (j = 0; j < surf->numTriangles; j++, tri++) {
-			LL(tri->indexes[0]);
-			LL(tri->indexes[1]);
-			LL(tri->indexes[2]);
-		}
-
-		// swap all the ST
-		st = (md3St_t*)((byte*)surf + surf->ofsSt);
-		for (j = 0; j < surf->numVerts; j++, st++) {
-			LF(st->st[0]);
-			LF(st->st[1]);
-		}
-
-		// swap all the XyzNormals
-		xyz = (md3XyzNormal_t*)((byte*)surf + surf->ofsXyzNormals);
-		for (j = 0; j < surf->numVerts * surf->numFrames; j++, xyz++)
-		{
-			LS(xyz->xyz[0]);
-			LS(xyz->xyz[1]);
-			LS(xyz->xyz[2]);
-
-			LS(xyz->normal);
-		}
-#endif
-#endif
-
-		// find the next surface
-#if defined(SP_GAME) || defined(DEDICATED)
-		surf = reinterpret_cast<md3Surface_t*>(reinterpret_cast<byte*>(surf) + surf->ofsEnd);
-#else
-		surf = (md3Surface_t*)((byte*)surf + surf->ofsEnd);
-#endif
-	}
-
-	return qtrue;
-}
-
-#ifndef DEDICATED
-//=============================================================================
-
-/*
-** RE_BeginRegistration
-*/
-void RE_BeginRegistration(glconfig_t* glconfig_out) {
-	PROFILE_ZONE("Load: renderer begin registration");
-	RB_SliceMemoClear(); // SJE r_saberSliceFast 16: a new level may load other models where the old ones were
-#endif
-#ifdef SP_GAME
-	ri.Hunk_ClearToMark();
-#endif
-
-#ifndef DEDICATED
-	R_Init();
-
-	*glconfig_out = glConfig;
-
-	R_IssuePendingRenderCommands();
-
-	tr.viewCluster = -1;		// force markleafs to regenerate
-
-	// rww - 9-13-01 [1-26-01-sof2]
-	//R_ClearFlares();
-
-	RE_ClearScene();
-
-	tr.registered = qtrue;
-
-	// NOTE: this sucks, for some reason the first stretch pic is never drawn
-	// without this we'd see a white flash on a level load because the very
-	// first time the level shot would not be drawn
-//	RE_StretchPic(0, 0, 0, 0, 0, 0, 1, 1, 0);
-}
-#endif
-
-#ifndef SP_GAME
-//=============================================================================
-
-void R_SVModelInit()
-{
-	R_ModelInit();
-}
-#else
-//=============================================================================
-
-/*
-===============
-R_ModelInit
-===============
-*/
-void R_ModelInit()
-{
-	static CachedModels_t singleton;	// sorry vv, your dynamic allocation was a (false) memory leak
-	CachedModels = &singleton;
-#endif
-
-#ifndef SP_GAME
-/*
-===============
-R_ModelInit
-===============
-*/
-void R_ModelInit(void)
-{
-	if (!CachedModels)
-	{
-		CachedModels = new CachedModels_t;
-	}
-#endif
-
-	// leave a space for NULL model
-	tr.numModels = 0;
-	/*
-	Ghoul2 Insert Start
-	*/
-
-	memset(mhHashTable, 0, sizeof mhHashTable);
-#ifndef SP_GAME
-	tr_modelHashGeneration++;
-#endif
-	/*
-	Ghoul2 Insert End
-	*/
-
-	model_t* mod = R_AllocModel();
-	mod->type = MOD_BAD;
-}
-
-#ifdef SP_GAME
-/*
-================
-R_Modellist_f
-================
-*/
-void R_Modellist_f() {
-	int j = 0;
-	int		lods = 0;
-#else
-extern void KillTheShaderHashTable();
-void RE_HunkClearCrap(void)
-{ //get your dirty sticky assets off me, you damn dirty hunk!
-	//get your dirty sticky assets off me, you damn dirty hunk!
-	KillTheShaderHashTable();
-	tr.numModels = 0;
-	memset(mhHashTable, 0, sizeof mhHashTable);
-	tr_modelHashGeneration++;
-	tr.numShaders = 0;
-	tr.numSkins = 0;
-}
-
-#ifdef DEDICATED
-static void R_ModelFree(void)
-{
-#else
-void R_ModelFree(void)
-{
-#endif
-	if (CachedModels) {
-		RE_RegisterModels_DeleteAll();
-		delete CachedModels;
-		CachedModels = nullptr;
-	}
-}
-
-/*
-================
-R_model_list_f
-================
-*/
-void R_model_list_f(void) {
-#endif
-
-	int total = 0;
-	for (int i = 1; i < tr.numModels; i++) {
-		model_t* mod = tr.models[i];
-#ifdef SP_GAME
-		switch (mod->type)
-		{
-		default:
-			assert(0);
-			ri.Printf(PRINT_ALL, "UNKNOWN  :      %s\n", mod->name);
-			break;
-
-		case MOD_BAD:
-			ri.Printf(PRINT_ALL, "MOD_BAD  :      %s\n", mod->name);
-			break;
-
-		case MOD_BRUSH:
-			ri.Printf(PRINT_ALL, "%8i : (%i) %s\n", mod->dataSize, mod->numLods, mod->name);
-			break;
-
-		case MOD_MDXA:
-
-			ri.Printf(PRINT_ALL, "%8i : (%i) %s\n", mod->dataSize, mod->numLods, mod->name);
-			break;
-
-		case MOD_MDXM:
-
-			ri.Printf(PRINT_ALL, "%8i : (%i) %s\n", mod->dataSize, mod->numLods, mod->name);
-			break;
-
-		case MOD_MESH:
-
-			lods = 1;
-			for (j = 1; j < MD3_MAX_LODS; j++) {
-#else
-		int lods = 1;
-		for (int j = 1; j < MD3_MAX_LODS; j++) {
-#endif
-				if (mod->md3[j] && mod->md3[j] != mod->md3[j - 1]) {
-					lods++;
+			for (j = 0; j < surf->numShaders; j++, shader++) {
+				const shader_t* sh = R_FindShader(shader->name, R_ModelLightmaps(name), stylesDefault, qtrue);
+				if (sh->defaultShader) {
+					shader->shaderIndex = 0;
 				}
+				else {
+					shader->shaderIndex = sh->index;
+				}
+				RE_RegisterModels_StoreShaderRequest(name, &shader->name[0], &shader->shaderIndex);
 			}
-#ifdef DEDICATED
-		Com_Printf("%8i : (%i) %s\n", mod->dataSize, lods, mod->name);
-		total += mod->dataSize;
-	}
-	Com_Printf("%8i : Total models\n", total);
+
+#ifdef Q3_BIG_ENDIAN
+			// swap all the triangles
+			tri = (md3Triangle_t*)((byte*)surf + surf->ofsTriangles);
+			for (j = 0; j < surf->numTriangles; j++, tri++) {
+				LL(tri->indexes[0]);
+				LL(tri->indexes[1]);
+				LL(tri->indexes[2]);
+			}
+
+			// swap all the ST
+			st = (md3St_t*)((byte*)surf + surf->ofsSt);
+			for (j = 0; j < surf->numVerts; j++, st++) {
+				LF(st->st[0]);
+				LF(st->st[1]);
+			}
+
+			// swap all the XyzNormals
+			xyz = (md3XyzNormal_t*)((byte*)surf + surf->ofsXyzNormals);
+			for (j = 0; j < surf->numVerts * surf->numFrames; j++, xyz++)
+			{
+				LS(xyz->xyz[0]);
+				LS(xyz->xyz[1]);
+				LS(xyz->xyz[2]);
+
+				LS(xyz->normal);
+			}
+#endif
+#endif
+
+			// find the next surface
+#if defined(SP_GAME) || defined(DEDICATED)
+			surf = reinterpret_cast<md3Surface_t*>(reinterpret_cast<byte*>(surf) + surf->ofsEnd);
 #else
-			ri.Printf(PRINT_ALL, "%8i : (%i) %s\n", mod->dataSize, lods, mod->name);
-#ifdef SP_GAME
-			break;
+			surf = (md3Surface_t*)((byte*)surf + surf->ofsEnd);
+#endif
+			}
+
+		return qtrue;
 		}
+
+#ifndef DEDICATED
+	//=============================================================================
+
+	/*
+	** RE_BeginRegistration
+	*/
+	void RE_BeginRegistration(glconfig_t * glconfig_out) {
+		PROFILE_ZONE("Load: renderer begin registration");
+		RB_SliceMemoClear(); // SJE r_saberSliceFast 16: a new level may load other models where the old ones were
 #endif
-		total += mod->dataSize;
+#ifdef SP_GAME
+		ri.Hunk_ClearToMark();
+#endif
+
+#ifndef DEDICATED
+		R_Init();
+
+		*glconfig_out = glConfig;
+
+		R_IssuePendingRenderCommands();
+
+		tr.viewCluster = -1;		// force markleafs to regenerate
+
+		// rww - 9-13-01 [1-26-01-sof2]
+		//R_ClearFlares();
+
+		RE_ClearScene();
+
+		tr.registered = qtrue;
+
+		// NOTE: this sucks, for some reason the first stretch pic is never drawn
+		// without this we'd see a white flash on a level load because the very
+		// first time the level shot would not be drawn
+	//	RE_StretchPic(0, 0, 0, 0, 0, 0, 1, 1, 0);
 	}
-	ri.Printf(PRINT_ALL, "%8i : Total models\n", total);
 #endif
 
-	/*	this doesn't work with the new hunks
-		if ( tr.world ) {
-			ri.Printf( PRINT_ALL, "%8i : %s\n", tr.world->dataSize, tr.world->name );
-		} */
-}
-
-//=============================================================================
-
-/*
-================
-R_GetTag for MD3s
-================
-*/
-static md3Tag_t* R_GetTag(md3Header_t* mod, int frame, const char* tag_name) {
 #ifndef SP_GAME
-	// Basic safety
-	if (!mod || !tag_name)
+	//=============================================================================
+
+	void R_SVModelInit()
 	{
-		return NULL;
+		R_ModelInit();
 	}
-
-	// No frames or no tags = nothing to return
-	if (mod->numFrames <= 0 || mod->numTags <= 0)
-	{
-		return NULL;
-	}
-
-	// Validate ofsTags
-	if (mod->ofsTags <= 0)
-	{
-		return NULL;
-	}
-
-	// Compute base pointer
-	md3Tag_t* base = (md3Tag_t*)((byte*)mod + mod->ofsTags);
-
-	// Guard against sentinel pointer (-1) or NULL
-	if (base == NULL || (intptr_t)base == -1)
-	{
-		return NULL;
-	}
-#endif
-
-	// Clamp frame index
-	if (frame >= mod->numFrames) {
-		// it is possible to have a bad frame while changing models, so don't error
-		frame = mod->numFrames - 1;
-	}
-
-#ifdef SP_GAME
-	md3Tag_t* tag = reinterpret_cast<md3Tag_t*>(reinterpret_cast<byte*>(mod) + mod->ofsTags) + frame * mod->numTags;
 #else
-	// Compute tag pointer for this frame
-	md3Tag_t* tag = base + frame * mod->numTags;
+	//=============================================================================
+
+	/*
+	===============
+	R_ModelInit
+	===============
+	*/
+	void R_ModelInit()
+	{
+		static CachedModels_t singleton;	// sorry vv, your dynamic allocation was a (false) memory leak
+		CachedModels = &singleton;
 #endif
 
-	// Iterate tags
-	for (int i = 0; i < mod->numTags; i++, tag++) {
-		if (strcmp(tag->name, tag_name) == 0) {
-			return tag;	// found it
+#ifndef SP_GAME
+		/*
+		===============
+		R_ModelInit
+		===============
+		*/
+		void R_ModelInit(void)
+		{
+			if (!CachedModels)
+			{
+				CachedModels = new CachedModels_t;
+			}
+#endif
+
+			// leave a space for NULL model
+			tr.numModels = 0;
+			/*
+			Ghoul2 Insert Start
+			*/
+
+			memset(mhHashTable, 0, sizeof mhHashTable);
+#ifndef SP_GAME
+			tr_modelHashGeneration++;
+#endif
+			/*
+			Ghoul2 Insert End
+			*/
+
+			model_t* mod = R_AllocModel();
+			mod->type = MOD_BAD;
 		}
+
+#ifdef SP_GAME
+		/*
+		================
+		R_Modellist_f
+		================
+		*/
+		void R_Modellist_f() {
+			int j = 0;
+			int		lods = 0;
+#else
+		extern void KillTheShaderHashTable();
+		void RE_HunkClearCrap(void)
+		{ //get your dirty sticky assets off me, you damn dirty hunk!
+			//get your dirty sticky assets off me, you damn dirty hunk!
+			KillTheShaderHashTable();
+			tr.numModels = 0;
+			memset(mhHashTable, 0, sizeof mhHashTable);
+			tr_modelHashGeneration++;
+			tr.numShaders = 0;
+			tr.numSkins = 0;
+		}
+
+#ifdef DEDICATED
+		static void R_ModelFree(void)
+		{
+#else
+		void R_ModelFree(void)
+		{
+#endif
+			if (CachedModels) {
+				RE_RegisterModels_DeleteAll();
+				delete CachedModels;
+				CachedModels = nullptr;
+			}
+		}
+
+		/*
+		================
+		R_model_list_f
+		================
+		*/
+		void R_model_list_f(void) {
+#endif
+
+			int total = 0;
+			for (int i = 1; i < tr.numModels; i++) {
+				model_t* mod = tr.models[i];
+#ifdef SP_GAME
+				switch (mod->type)
+				{
+				default:
+					assert(0);
+					ri.Printf(PRINT_ALL, "UNKNOWN  :      %s\n", mod->name);
+					break;
+
+				case MOD_BAD:
+					ri.Printf(PRINT_ALL, "MOD_BAD  :      %s\n", mod->name);
+					break;
+
+				case MOD_BRUSH:
+					ri.Printf(PRINT_ALL, "%8i : (%i) %s\n", mod->dataSize, mod->numLods, mod->name);
+					break;
+
+				case MOD_MDXA:
+
+					ri.Printf(PRINT_ALL, "%8i : (%i) %s\n", mod->dataSize, mod->numLods, mod->name);
+					break;
+
+				case MOD_MDXM:
+
+					ri.Printf(PRINT_ALL, "%8i : (%i) %s\n", mod->dataSize, mod->numLods, mod->name);
+					break;
+
+				case MOD_MESH:
+
+					lods = 1;
+					for (j = 1; j < MD3_MAX_LODS; j++) {
+#else
+				int lods = 1;
+				for (int j = 1; j < MD3_MAX_LODS; j++) {
+#endif
+					if (mod->md3[j] && mod->md3[j] != mod->md3[j - 1]) {
+						lods++;
+					}
+				}
+#ifdef DEDICATED
+				Com_Printf("%8i : (%i) %s\n", mod->dataSize, lods, mod->name);
+				total += mod->dataSize;
+					}
+			Com_Printf("%8i : Total models\n", total);
+#else
+				ri.Printf(PRINT_ALL, "%8i : (%i) %s\n", mod->dataSize, lods, mod->name);
+#ifdef SP_GAME
+				break;
+				}
+#endif
+			total += mod->dataSize;
+			}
+		ri.Printf(PRINT_ALL, "%8i : Total models\n", total);
+#endif
+
+		/*	this doesn't work with the new hunks
+			if ( tr.world ) {
+				ri.Printf( PRINT_ALL, "%8i : %s\n", tr.world->dataSize, tr.world->name );
+			} */
+		}
+
+	//=============================================================================
+
+	/*
+	================
+	R_GetTag for MD3s
+	================
+	*/
+	static md3Tag_t* R_GetTag(md3Header_t * mod, int frame, const char* tag_name) {
+#ifndef SP_GAME
+		// Basic safety
+		if (!mod || !tag_name)
+		{
+			return NULL;
+		}
+
+		// No frames or no tags = nothing to return
+		if (mod->numFrames <= 0 || mod->numTags <= 0)
+		{
+			return NULL;
+		}
+
+		// Validate ofsTags
+		if (mod->ofsTags <= 0)
+		{
+			return NULL;
+		}
+
+		// Compute base pointer
+		md3Tag_t* base = (md3Tag_t*)((byte*)mod + mod->ofsTags);
+
+		// Guard against sentinel pointer (-1) or NULL
+		if (base == NULL || (intptr_t)base == -1)
+		{
+			return NULL;
+		}
+#endif
+
+		// Clamp frame index
+		if (frame >= mod->numFrames) {
+			// it is possible to have a bad frame while changing models, so don't error
+			frame = mod->numFrames - 1;
+		}
+
+#ifdef SP_GAME
+		md3Tag_t* tag = reinterpret_cast<md3Tag_t*>(reinterpret_cast<byte*>(mod) + mod->ofsTags) + frame * mod->numTags;
+#else
+		// Compute tag pointer for this frame
+		md3Tag_t* tag = base + frame * mod->numTags;
+#endif
+
+		// Iterate tags
+		for (int i = 0; i < mod->numTags; i++, tag++) {
+			if (strcmp(tag->name, tag_name) == 0) {
+				return tag;	// found it
+			}
+		}
+
+		return nullptr;
 	}
 
-	return nullptr;
-}
-
-/*
-================
-R_LerpTag
-================
-*/
-int	R_LerpTag(orientation_t* tag, const qhandle_t handle, const int startFrame, const int endFrame, const float frac, const char* tagName)
-{
-#ifdef SP_GAME
-	md3Tag_t* start = nullptr, * finish = nullptr;
-	int		i = 0;
-	float		frontLerp = 0.0f, backLerp = 0.0f;
-	model_t* model = nullptr;
-
-	model = R_GetModelByHandle(handle);
-	if (model->md3[0])
+	/*
+	================
+	R_LerpTag
+	================
+	*/
+	int	R_LerpTag(orientation_t * tag, const qhandle_t handle, const int startFrame, const int endFrame, const float frac, const char* tagName)
 	{
-		start = R_GetTag(model->md3[0], startFrame, tagName);
-		finish = R_GetTag(model->md3[0], endFrame, tagName);
-	}
-	else
-	{
+#ifdef SP_GAME
+		md3Tag_t* start = nullptr, * finish = nullptr;
+		int		i = 0;
+		float		frontLerp = 0.0f, backLerp = 0.0f;
+		model_t* model = nullptr;
+
+		model = R_GetModelByHandle(handle);
+		if (model->md3[0])
+		{
+			start = R_GetTag(model->md3[0], startFrame, tagName);
+			finish = R_GetTag(model->md3[0], endFrame, tagName);
+		}
+		else
+		{
 #else
-	const model_t* model = R_GetModelByHandle(handle);
-	if (!model->md3[0]) {
+		const model_t* model = R_GetModelByHandle(handle);
+		if (!model->md3[0]) {
 #endif
-		AxisClear(tag->axis);
-		VectorClear(tag->origin);
-		return qfalse;
-	}
+			AxisClear(tag->axis);
+			VectorClear(tag->origin);
+			return qfalse;
+		}
 
 #ifdef SP_GAME
-	if (!start || !finish) {
+		if (!start || !finish) {
 #else
-	const md3Tag_t* start = R_GetTag(model->md3[0], startFrame, tagName);
-	const md3Tag_t* end = R_GetTag(model->md3[0], endFrame, tagName);
-	if (!start || !end) {
+		const md3Tag_t* start = R_GetTag(model->md3[0], startFrame, tagName);
+		const md3Tag_t* end = R_GetTag(model->md3[0], endFrame, tagName);
+		if (!start || !end) {
 #endif
-		AxisClear(tag->axis);
-		VectorClear(tag->origin);
-		return qfalse;
-	}
+			AxisClear(tag->axis);
+			VectorClear(tag->origin);
+			return qfalse;
+		}
 
 #ifdef SP_GAME
-	frontLerp = frac;
-	backLerp = 1.0 - frac;
+		frontLerp = frac;
+		backLerp = 1.0 - frac;
 
-	for (i = 0; i < 3; i++) {
-		tag->origin[i] = start->origin[i] * backLerp + finish->origin[i] * frontLerp;
-		tag->axis[0][i] = start->axis[0][i] * backLerp + finish->axis[0][i] * frontLerp;
-		tag->axis[1][i] = start->axis[1][i] * backLerp + finish->axis[1][i] * frontLerp;
-		tag->axis[2][i] = start->axis[2][i] * backLerp + finish->axis[2][i] * frontLerp;
+		for (i = 0; i < 3; i++) {
+			tag->origin[i] = start->origin[i] * backLerp + finish->origin[i] * frontLerp;
+			tag->axis[0][i] = start->axis[0][i] * backLerp + finish->axis[0][i] * frontLerp;
+			tag->axis[1][i] = start->axis[1][i] * backLerp + finish->axis[1][i] * frontLerp;
+			tag->axis[2][i] = start->axis[2][i] * backLerp + finish->axis[2][i] * frontLerp;
 #else
-	const float frontLerp = frac;
-	const float backLerp = 1.0f - frac;
+		const float frontLerp = frac;
+		const float backLerp = 1.0f - frac;
 
-	for (int i = 0; i < 3; i++) {
-		tag->origin[i] = start->origin[i] * backLerp + end->origin[i] * frontLerp;
-		tag->axis[0][i] = start->axis[0][i] * backLerp + end->axis[0][i] * frontLerp;
-		tag->axis[1][i] = start->axis[1][i] * backLerp + end->axis[1][i] * frontLerp;
-		tag->axis[2][i] = start->axis[2][i] * backLerp + end->axis[2][i] * frontLerp;
+		for (int i = 0; i < 3; i++) {
+			tag->origin[i] = start->origin[i] * backLerp + end->origin[i] * frontLerp;
+			tag->axis[0][i] = start->axis[0][i] * backLerp + end->axis[0][i] * frontLerp;
+			tag->axis[1][i] = start->axis[1][i] * backLerp + end->axis[1][i] * frontLerp;
+			tag->axis[2][i] = start->axis[2][i] * backLerp + end->axis[2][i] * frontLerp;
 #endif
-	}
-	VectorNormalize(tag->axis[0]);
-	VectorNormalize(tag->axis[1]);
-	VectorNormalize(tag->axis[2]);
-	return qtrue;
-}
+		}
+		VectorNormalize(tag->axis[0]);
+		VectorNormalize(tag->axis[1]);
+		VectorNormalize(tag->axis[2]);
+		return qtrue;
+		}
 
-/*
-====================
-R_ModelBounds
-====================
-*/
-void R_ModelBounds(const qhandle_t handle, vec3_t mins, vec3_t maxs) {
-	const model_t* model = R_GetModelByHandle(handle);
+	/*
+	====================
+	R_ModelBounds
+	====================
+	*/
+	void R_ModelBounds(const qhandle_t handle, vec3_t mins, vec3_t maxs) {
+		const model_t* model = R_GetModelByHandle(handle);
 
-	if (model->bmodel) {
-		VectorCopy(model->bmodel->bounds[0], mins);
-		VectorCopy(model->bmodel->bounds[1], maxs);
-		return;
-	}
+		if (model->bmodel) {
+			VectorCopy(model->bmodel->bounds[0], mins);
+			VectorCopy(model->bmodel->bounds[1], maxs);
+			return;
+		}
 
 #ifdef SP_GAME
-	if (model->md3[0]) {
+		if (model->md3[0]) {
 #else
-	if (!model->md3[0]) {
-		VectorClear(mins);
-		VectorClear(maxs);
-		return;
-	}
+		if (!model->md3[0]) {
+			VectorClear(mins);
+			VectorClear(maxs);
+			return;
+		}
 #endif
 		md3Header_t* header = model->md3[0];
 
 #if defined(SP_GAME) || defined(DEDICATED)
 		const md3Frame_t* frame = reinterpret_cast<md3Frame_t*>(reinterpret_cast<byte*>(header) + header->ofsFrames);
 #else
-	const md3Frame_t* frame = (md3Frame_t*)((byte*)header + header->ofsFrames);
+		const md3Frame_t* frame = (md3Frame_t*)((byte*)header + header->ofsFrames);
 #endif
 
 		VectorCopy(frame->bounds[0], mins);
 		VectorCopy(frame->bounds[1], maxs);
 #ifdef SP_GAME
-	}
+		}
 	else
 	{
 		VectorClear(mins);
 		VectorClear(maxs);
 	}
 #endif
-}
+	}

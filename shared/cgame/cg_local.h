@@ -2066,7 +2066,7 @@ typedef struct cgMedia_s {
 	qhandle_t	medalAssist;
 	qhandle_t	medalCapture;
 
-		// sounds
+	// sounds
 	sfxHandle_t	selectSound;
 	sfxHandle_t	footsteps[FOOTSTEP_TOTAL][4];
 
@@ -3999,3 +3999,16 @@ typedef struct cgCrate_s
 
 #include "game/g_funcs.h"
 #include "cgame/cg_funcs.h"
+
+// cg_weathersound.c, SP and MP
+void CG_WeatherSoundCommand(const char* command);
+void CG_WeatherSounds(void);
+// cg_sabercontact.c, SP and MP
+void CG_SaberContactBlade(int owner, const void* scent, int saber, int blade, const vec3_t base, const vec3_t dir, float len);
+void CG_SaberContactSounds(void);
+qboolean CG_ForceFxHidden(const char* name); // cg_effects.c
+#ifdef SP_GAME
+extern vmCvar_t cg_saberContactSound;
+extern vmCvar_t cg_immersiveForce;
+extern vmCvar_t cg_weatherSounds; // (MP: cg_xcvar.h)
+#endif

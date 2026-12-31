@@ -101,7 +101,7 @@ qboolean INV_GoodieKeyTake(void)
 }
 
 #ifdef SP_GAME
-int INV_GoodieKeyCheck(const gentity_t* target)
+int INV_GoodieKeyCheck(const gentity_t * target)
 {
 	if (!target || !target->client)
 	{
@@ -124,7 +124,7 @@ int INV_GoodieKeyCheck(const gentity_t* target)
 Security Keys
 ================
 */
-qboolean INV_SecurityKeyGive(const gentity_t* target, const char* keyname)
+qboolean INV_SecurityKeyGive(const gentity_t * target, const char* keyname)
 {
 #ifdef SP_GAME
 	if (target == nullptr || keyname == nullptr || target->client == nullptr)
@@ -156,10 +156,10 @@ qboolean INV_SecurityKeyGive(const gentity_t* target, const char* keyname)
 	}
 	//couldn't find an empty slot
 	return qfalse;
-}
+		}
 
 #ifdef SP_GAME
-void INV_SecurityKeyTake(const gentity_t* target, const char* keyname)
+void INV_SecurityKeyTake(const gentity_t * target, const char* keyname)
 {
 	if (!target || !keyname || !target->client)
 	{
@@ -180,7 +180,7 @@ void INV_SecurityKeyTake(const gentity_t* target, const char* keyname)
 	}
 }
 
-qboolean INV_SecurityKeyCheck(const gentity_t* target, const char* keyname)
+qboolean INV_SecurityKeyCheck(const gentity_t * target, const char* keyname)
 {
 	if (!target || !keyname || !target->client)
 	{

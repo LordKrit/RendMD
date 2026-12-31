@@ -49,10 +49,10 @@ int num_roffs = 0;
 
 qboolean g_bCollidableRoffs = qfalse;
 
-extern void TieBomberThink(gentity_t* self);
+extern void TieBomberThink(gentity_t * self);
 
 // a ROFF's note at its frame (as SP g_roff.cpp): effect, sound, USE (a script), loop rof / loop sfx
-static void G_RoffNotetrackCallback(gentity_t* cent, const char* notetrack)
+static void G_RoffNotetrackCallback(gentity_t * cent, const char* notetrack)
 {
 	int i = 0, r = 0;
 	char type[256] = { 0 };
@@ -382,7 +382,7 @@ functionend:
 	Com_Printf("Type-specific notetrack error: %s\n", errMsg);
 }
 
-static qboolean G_ValidRoff(roff_hdr2_t* header)
+static qboolean G_ValidRoff(roff_hdr2_t * header)
 {
 	if (!strncmp(header->mHeader, "ROFF", 4))
 	{
@@ -405,10 +405,10 @@ static qboolean G_ValidRoff(roff_hdr2_t* header)
 			// version 1 defines the count as a float, so we best do the count check as a float or we'll get bogus results
 			return qtrue;
 		}
-	}
+		}
 
 	return qfalse;
-}
+	}
 
 #ifdef SP_GAME
 static qboolean G_InitRoff(char* file, unsigned char* data)
@@ -518,7 +518,7 @@ static qboolean G_InitRoff(char* file, unsigned char* data)
 			}
 			return qtrue;
 		}
-	}
+		}
 	if (header->mVersion == ROFF_VERSIONNEW2)
 	{
 		// Version 2.0, heck yeah!
@@ -601,7 +601,7 @@ static qboolean G_InitRoff(char* file, unsigned char* data)
 	}
 
 	return qfalse;
-}
+	}
 #else
 			const move_rotate2_t* roff_data = (move_rotate2_t*)&hdr[1];
 
@@ -642,7 +642,7 @@ static qboolean G_InitRoff(char* file, unsigned char* data)
 				}
 			}
 			return qtrue;
-		}
+}
 	}
 
 	return qfalse;
@@ -776,7 +776,7 @@ int G_LoadRoff(const char* fileName)
 #endif
 
 	return roff_id;
-}
+	}
 
 //-------------------------------------------------------
 // G_Roff
@@ -784,7 +784,7 @@ int G_LoadRoff(const char* fileName)
 // Handles applying the roff data to the specified ent
 //-------------------------------------------------------
 
-void G_Roff(gentity_t* ent)
+void G_Roff(gentity_t * ent)
 {
 #ifndef SP_GAME
 	// updates roff scripting for this entity.
@@ -946,7 +946,7 @@ void G_Roff(gentity_t* ent)
 			EvaluateTrajectory(&ent->s.apos, level.time, ent->SHR_currentAngles);
 			EvaluateTrajectory(&ent->s.pos, level.time, ent->SHR_currentOrigin);
 		}
-	}
+		}
 
 	// Link just in case.
 	SHR_LinkEntity(ent);
@@ -968,4 +968,4 @@ void G_Roff(gentity_t* ent)
 	}
 
 	ent->next_roff_time = level.time + roff->mFrameTime;
-}
+	}

@@ -30,6 +30,8 @@ extern wristWeapon_t missileStates[4];
 constexpr auto MELEE_SWING_WOOKIE_DAMAGE = 50;
 constexpr auto MELEE_SWING_EXTRA_DAMAGE = 15;
 
+extern qboolean WP_SaberBlockMelee(gentity_t* blocker, gentity_t* attacker, vec3_t point); // wp_saberblocking.c (2026-12-29)
+
 void WP_Melee(gentity_t* ent)
 //---------------------------------------------------------
 {
@@ -85,6 +87,11 @@ void WP_Melee(gentity_t* ent)
 	else if (isMandoPlayer || isJangoPlayer || isJangoDualPlayer)
 	{
 		damage = 75;
+	}
+
+	if (WP_SaberBlockMelee(tr_ent, ent, tr.endpos))
+	{
+		return; // his saber met the fist
 	}
 
 	if (tr_ent && tr_ent->takedamage)

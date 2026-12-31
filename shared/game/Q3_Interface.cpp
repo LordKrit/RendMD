@@ -841,7 +841,7 @@ static void Q3_CenterPrint(const char* format, ...)
 
 	Q3_DebugPrint(WL_VERBOSE, "%s\n", text); // Just a developers note
 }
-void Q3_TaskIDComplete(sharedEntity_t* ent, const taskID_t taskType);
+void Q3_TaskIDComplete(sharedEntity_t * ent, const taskID_t taskType);
 
 /*
 -------------------------
@@ -849,7 +849,7 @@ void Q3_SetTaskID( sharedEntity_t *ent, taskID_t taskType, int taskID )
 -------------------------
 */
 
-void Q3_TaskIDSet(sharedEntity_t* ent, const taskID_t taskType, const int taskID)
+void Q3_TaskIDSet(sharedEntity_t * ent, const taskID_t taskType, const int taskID)
 {
 #endif
 	if (taskType < TID_CHAN_VOICE || taskType >= NUM_TIDS)
@@ -930,7 +930,7 @@ void Q3_TaskIDClear(int* taskID)
 qboolean Q3_TaskIDPending( gentity_t *ent, taskID_t taskType )
 -------------------------
 */
-qboolean Q3_TaskIDPending(const gentity_t* ent, const taskID_t taskType)
+qboolean Q3_TaskIDPending(const gentity_t * ent, const taskID_t taskType)
 {
 	if (ent->m_iIcarusID == IIcarusInterface::ICARUS_INVALID /*!ent->sequencer || !ent->taskManager*/)
 	{
@@ -940,7 +940,7 @@ qboolean Q3_TaskIDPending(const gentity_t* ent, const taskID_t taskType)
 qboolean Q3_TaskIDPending( sharedEntity_t *ent, taskID_t taskType )
 -------------------------
 */
-qboolean Q3_TaskIDPending(const sharedEntity_t* ent, const taskID_t taskType)
+qboolean Q3_TaskIDPending(const sharedEntity_t * ent, const taskID_t taskType)
 {
 	if (!gSequencers[ent->s.number] || !gTaskManagers[ent->s.number])
 	{
@@ -967,7 +967,7 @@ qboolean Q3_TaskIDPending(const sharedEntity_t* ent, const taskID_t taskType)
 void Q3_TaskIDComplete( gentity_t *ent, taskID_t taskType )
 -------------------------
 */
-void Q3_TaskIDComplete(gentity_t* ent, const taskID_t taskType)
+void Q3_TaskIDComplete(gentity_t * ent, const taskID_t taskType)
 {
 #else
 /*
@@ -975,7 +975,7 @@ void Q3_TaskIDComplete(gentity_t* ent, const taskID_t taskType)
 void Q3_TaskIDComplete( sharedEntity_t *ent, taskID_t taskType )
 -------------------------
 */
-void Q3_TaskIDComplete(sharedEntity_t* ent, const taskID_t taskType)
+void Q3_TaskIDComplete(sharedEntity_t * ent, const taskID_t taskType)
 {
 #endif
 	if (taskType < TID_CHAN_VOICE || taskType >= NUM_TIDS)
@@ -1009,7 +1009,7 @@ void Q3_TaskIDComplete(sharedEntity_t* ent, const taskID_t taskType)
 		//Q3_TaskIDClear( &ent->taskID[taskType] );
 	}
 	//otherwise, wasn't waiting for a task to complete anyway
-}
+	}
 
 /*
 ============
@@ -1052,7 +1052,7 @@ static float Q3_CheckStringCounterIncrement(const char* string)
 Q3_GetAnimLower
 -------------------------
 */
-static char* Q3_GetAnimLower(const gentity_t* ent)
+static char* Q3_GetAnimLower(const gentity_t * ent)
 {
 	if (ent->client == nullptr)
 	{
@@ -1071,7 +1071,7 @@ static char* Q3_GetAnimLower(const gentity_t* ent)
 Q3_GetAnimUpper
 -------------------------
 */
-static char* Q3_GetAnimUpper(const gentity_t* ent)
+static char* Q3_GetAnimUpper(const gentity_t * ent)
 {
 	if (ent->client == nullptr)
 	{
@@ -1090,7 +1090,7 @@ static char* Q3_GetAnimUpper(const gentity_t* ent)
 Q3_GetAnimBoth
 -------------------------
 */
-static char* Q3_GetAnimBoth(const gentity_t* ent)
+static char* Q3_GetAnimBoth(const gentity_t * ent)
 {
 	char* lowerName = Q3_GetAnimLower(ent);
 	const char* upperName = Q3_GetAnimUpper(ent);
@@ -1477,7 +1477,6 @@ static void Q3_SetOrigin(const int entID, vec3_t origin)
 		ent->client->ps.pm_flags |= PMF_TIME_KNOCKBACK;
 
 		ent->client->ps.eFlags ^= EF_TELEPORT_BIT;
-
 	}
 	else
 	{
@@ -1495,7 +1494,7 @@ MoveOwner
   Argument		: gentity_t *self
 ============
 */
-void MoveOwner(gentity_t* self)
+void MoveOwner(gentity_t * self)
 {
 	self->nextthink = level.time + FRAMETIME;
 	self->e_ThinkFunc = thinkF_G_FreeEntity;
@@ -1708,9 +1707,9 @@ moverCallback
 Utility function
 =============
 */
-extern void misc_model_breakable_gravity_init(gentity_t* ent, qboolean drop_to_floor);
+extern void misc_model_breakable_gravity_init(gentity_t * ent, qboolean drop_to_floor);
 
-void moverCallback(gentity_t* ent)
+void moverCallback(gentity_t * ent)
 {
 	//complete the task
 	Q3_TaskIDComplete(ent, TID_MOVE_NAV);
@@ -1756,7 +1755,7 @@ anglerCallback
 Utility function
 =============
 */
-void anglerCallback(gentity_t* ent)
+void anglerCallback(gentity_t * ent)
 {
 	//Complete the task
 	Q3_TaskIDComplete(ent, TID_ANGLE_FACE);
@@ -1791,7 +1790,7 @@ moveAndRotateCallback
 Utility function
 =============
 */
-void moveAndRotateCallback(gentity_t* ent)
+void moveAndRotateCallback(gentity_t * ent)
 {
 	//stop turning
 	anglerCallback(ent);
@@ -1799,7 +1798,7 @@ void moveAndRotateCallback(gentity_t* ent)
 	moverCallback(ent);
 }
 
-void Blocked_Mover(gentity_t* ent, gentity_t* other)
+void Blocked_Mover(gentity_t * ent, gentity_t * other)
 {
 	// remove anything other than a client -- no longer the case
 
@@ -2421,8 +2420,8 @@ Q3_SetAnimHoldTime
   Argument		: qboolean lower
 ============
 */
-extern void PM_SetTorsoAnimTimer(gentity_t* ent, int* torso_anim_timer, int time);
-extern void PM_SetLegsAnimTimer(gentity_t* ent, int* legs_anim_timer, int time);
+extern void PM_SetTorsoAnimTimer(gentity_t * ent, int* torso_anim_timer, int time);
+extern void PM_SetLegsAnimTimer(gentity_t * ent, int* legs_anim_timer, int time);
 
 void Q3_SetAnimHoldTime(const int entID, const int int_data, const qboolean lower)
 {
@@ -3473,8 +3472,8 @@ Q3_SetViewEntity
   Argument		: const char *name
 ============
 */
-extern qboolean G_ClearViewEntity(gentity_t* ent);
-extern void G_SetViewEntity(gentity_t* self, gentity_t* view_entity);
+extern qboolean G_ClearViewEntity(gentity_t * ent);
+extern void G_SetViewEntity(gentity_t * self, gentity_t * view_entity);
 
 void Q3_SetViewEntity(const int entID, const char* name)
 {
@@ -3525,9 +3524,9 @@ Q3_SetWeapon
   Argument		: const char *wp_name
 ============
 */
-extern gentity_t* TossClientItems(gentity_t* self);
+extern gentity_t* TossClientItems(gentity_t * self);
 
-void G_SetWeapon(gentity_t* self, int wp)
+void G_SetWeapon(gentity_t * self, int wp)
 {
 	qboolean hadWeapon = qfalse;
 
@@ -4354,7 +4353,7 @@ static void Q3_SetForcePowerLevel(const int entID, const int forcePower, const i
 	}
 }
 
-extern qboolean G_InventorySelectable(int index, const gentity_t* other);
+extern qboolean G_InventorySelectable(int index, const gentity_t * other);
 
 static void Q3_GiveSecurityKey(const int entID, const char* keyname)
 {
@@ -4651,7 +4650,6 @@ static qboolean Q3_SetBehaviorSet(const int entID, const int toSet, const char* 
 
 			ent->behaviorSet[bSet] = G_NewString(scriptname); //FIXME: This really isn't good...
 		}
-
 	}
 	return qtrue;
 }
@@ -6123,7 +6121,7 @@ SolidifyOwner
   Argument		: gentity_t *self
 ============
 */
-void SolidifyOwner(gentity_t* self)
+void SolidifyOwner(gentity_t * self)
 {
 	self->nextthink = level.time + FRAMETIME;
 	self->e_ThinkFunc = thinkF_G_FreeEntity;
@@ -6843,7 +6841,7 @@ static void Q3_SetAnimFrame(const int entID, const int animFrame)
 	}
 }
 
-void InflateOwner(gentity_t* self)
+void InflateOwner(gentity_t * self)
 {
 	self->nextthink = level.time + FRAMETIME;
 	self->e_ThinkFunc = thinkF_G_FreeEntity;
@@ -6946,7 +6944,7 @@ Q3_SetSaberActive
   Argument		: qboolean shields
 ============
 */
-extern void WP_GripBladeForget(const gentity_t* ent); // wp_saber.cpp
+extern void WP_GripBladeForget(const gentity_t * ent); // wp_saber.cpp
 static void Q3_SetSaberActive(const int entID, const qboolean active)
 {
 	gentity_t* ent = &g_entities[entID];
@@ -7277,7 +7275,7 @@ Q3_RemoveEnt
   Argument		: gentity_t *victim
 ============
 */
-static void Q3_RemoveEnt(gentity_t* victim)
+static void Q3_RemoveEnt(gentity_t * victim)
 {
 	if (!victim || !victim->inuse)
 	{
@@ -7332,7 +7330,7 @@ MakeOwnerInvis
   Argument		: gentity_t *self
 ============
 */
-void MakeOwnerInvis(gentity_t* self)
+void MakeOwnerInvis(gentity_t * self)
 {
 	if (self->owner && self->owner->client)
 	{
@@ -7352,7 +7350,7 @@ MakeOwnerEnergy
   Argument		: gentity_t *self
 ============
 */
-void MakeOwnerEnergy(gentity_t* self)
+void MakeOwnerEnergy(gentity_t * self)
 {
 	if (self->owner && self->owner->client)
 	{
@@ -7548,7 +7546,7 @@ RemoveOwner
   Argument		: gentity_t *self
 ============
 */
-void RemoveOwner(gentity_t* self)
+void RemoveOwner(gentity_t * self)
 {
 	if (self->owner && self->owner->inuse)
 	{
@@ -7876,7 +7874,7 @@ VariableSaveFloats
 -------------------------
 */
 
-void CQuake3GameInterface::VariableSaveFloats(varFloat_m& fmap)
+void CQuake3GameInterface::VariableSaveFloats(varFloat_m & fmap)
 {
 	const int numFloats = fmap.size();
 
@@ -7916,7 +7914,7 @@ VariableSaveStrings
 -------------------------
 */
 
-void CQuake3GameInterface::VariableSaveStrings(varString_m& smap)
+void CQuake3GameInterface::VariableSaveStrings(varString_m & smap)
 {
 	const int numStrings = smap.size();
 
@@ -7978,7 +7976,7 @@ VariableLoadFloats
 -------------------------
 */
 
-void CQuake3GameInterface::VariableLoadFloats(varFloat_m& fmap)
+void CQuake3GameInterface::VariableLoadFloats(varFloat_m & fmap)
 {
 	int numFloats = 0;
 	char tempBuffer[1024] = {};
@@ -8027,7 +8025,7 @@ VariableLoadStrings
 -------------------------
 */
 
-void CQuake3GameInterface::VariableLoadStrings(const int type, varString_m& fmap)
+void CQuake3GameInterface::VariableLoadStrings(const int type, varString_m & fmap)
 {
 	int numFloats = 0;
 	char tempBuffer[1024] = {};
@@ -8185,7 +8183,7 @@ CQuake3GameInterface::~CQuake3GameInterface()
 }
 
 // Initialize an Entity by ID.
-bool CQuake3GameInterface::InitEntity(gentity_t* pEntity)
+bool CQuake3GameInterface::InitEntity(gentity_t * pEntity)
 {
 	//Make sure this is a fresh entity.
 	assert(pEntity->m_iIcarusID == IIcarusInterface::ICARUS_INVALID);
@@ -8209,7 +8207,7 @@ bool CQuake3GameInterface::InitEntity(gentity_t* pEntity)
 }
 
 // Free an Entity by ID.
-void CQuake3GameInterface::FreeEntity(gentity_t* pEntity)
+void CQuake3GameInterface::FreeEntity(gentity_t * pEntity)
 {
 	//Make sure the entity is valid
 	if (pEntity->m_iIcarusID == IIcarusInterface::ICARUS_INVALID)
@@ -8240,7 +8238,7 @@ void CQuake3GameInterface::FreeEntity(gentity_t* pEntity)
 }
 
 // Determines whether or not a Game Element needs ICARUS information.
-bool CQuake3GameInterface::ValidEntity(gentity_t* pEntity)
+bool CQuake3GameInterface::ValidEntity(gentity_t * pEntity)
 {
 	// Targeted by a script.
 	if (pEntity->script_targetname && pEntity->script_targetname[0])
@@ -8260,7 +8258,7 @@ bool CQuake3GameInterface::ValidEntity(gentity_t* pEntity)
 }
 
 // Associate the entity's id and name so that it can be referenced later.
-void CQuake3GameInterface::AssociateEntity(const gentity_t* pEntity)
+void CQuake3GameInterface::AssociateEntity(const gentity_t * pEntity)
 {
 	char temp[1024] = {};
 
@@ -8367,7 +8365,7 @@ int CQuake3GameInterface::RegisterScript(const char* strFileName, void** ppBuf, 
 }
 
 // Precache all the resources needed by a Script and it's Entity (or vice-versa).
-int CQuake3GameInterface::PrecacheEntity(const gentity_t* pEntity)
+int CQuake3GameInterface::PrecacheEntity(const gentity_t * pEntity)
 {
 	for (const auto i : pEntity->behaviorSet)
 	{
@@ -8400,7 +8398,7 @@ int CQuake3GameInterface::PrecacheEntity(const gentity_t* pEntity)
 }
 
 // Run the script.
-void CQuake3GameInterface::RunScript(const gentity_t* pEntity, const char* strScriptName)
+void CQuake3GameInterface::RunScript(const gentity_t * pEntity, const char* strScriptName)
 {
 	char* pBuf = nullptr;
 	int iLength = 0;
@@ -8578,7 +8576,7 @@ unsigned int CQuake3GameInterface::GetTime()
 //	 DWORD	CQuake3GameInterface::GetTimeScale(void ) {}
 
 // NOTE: This extern does not really fit here, fix later please...
-extern void G_SoundBroadcast(const gentity_t* ent, int sound_index);
+extern void G_SoundBroadcast(const gentity_t * ent, int sound_index);
 // Plays a sound from an entity.
 int CQuake3GameInterface::PlayIcarusSound(const int taskID, const int entID, const char* name, const char* channel)
 {
@@ -8886,7 +8884,7 @@ int CQuake3GameInterface::GetTag(const int entID, const char* name, const int lo
 	return false;
 }
 
-extern void Saboteur_Cloak(gentity_t* self);
+extern void Saboteur_Cloak(gentity_t * self);
 
 void CQuake3GameInterface::Set(int taskID, int entID, const char* type_name, const char* data)
 {
@@ -10218,7 +10216,7 @@ void CQuake3GameInterface::Set(int taskID, int entID, const char* type_name, con
 
 	case SET_PLAYERMODEL:
 	{
-		extern qboolean G_KeepsOwnCharacter(const gentity_t* ent, const char* new_model);
+		extern qboolean G_KeepsOwnCharacter(const gentity_t * ent, const char* new_model);
 		if (G_KeepsOwnCharacter(&g_entities[entID], data))
 		{
 			break; // (Kyle's clothes for this level: not for a character picked in the game, 2026-12-23)
@@ -13040,7 +13038,7 @@ void CGCam_Roll(float dest, float duration)
 	CGCam_Anything();
 }
 
-int ICARUS_LinkEntity(int entID, CSequencer* sequencer, CTaskManager* task_manager);
+int ICARUS_LinkEntity(int entID, CSequencer * sequencer, CTaskManager * task_manager);
 
 static unsigned int Q3_GetTimeScale(void)
 {
@@ -13231,7 +13229,7 @@ Interface_Init
   Argument		: interface_export_t *pe
 ============
 */
-void Interface_Init(interface_export_t* pe)
+void Interface_Init(interface_export_t * pe)
 {
 	//TODO: This is where you link up all your functions to the engine
 

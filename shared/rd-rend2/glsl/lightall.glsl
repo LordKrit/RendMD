@@ -1568,9 +1568,10 @@ float FigureShadows(in vec3 position, in vec3 N, in float behind)
 		vec3 L = u_PShadows[i].origin.xyz - position;
 		vec3 st = (u_PShadows[i].viewProjectionMatrix * vec4(position, 1.0)).xyz;
 		float sqrDist = dot(L, L), radius = u_PShadows[i].radius;
-		float strength = clamp(2.0 - 2.0 * sqrDist / (radius * radius), 0.0, 1.0)	// fades out downwards
-			* clamp(8.0 - 8.0 * length(st.xy), 0.0, 1.0)							// and round the figure
-			* dot(N, L) * inversesqrt(sqrDist);
+		float strength = clamp(8.0 - 8.0 * length(st.xy), 0.0, 1.0);	// fades out round the figure
+		if (behind <= 0.0)	// (its own shadow lies on a figure as it is: SomaZ 2026-12-29)
+			strength *= clamp(2.0 - 2.0 * sqrDist / (radius * radius), 0.0, 1.0)	// and downwards
+				* dot(N, L) * inversesqrt(sqrDist);
 		if (strength <= 0.0)
 			continue;
 

@@ -42,6 +42,7 @@ USER INTERFACE MAIN
 #include "ui/menudef.h"
 
 #include "ui/ui_shared.h"
+#include "ui/ui_settings.h"
 #include "ui/ui_pazaak.h"
 
 #include "game/bg_public.h"
@@ -1671,6 +1672,7 @@ USER INTERFACE MAIN
 #include "cgame/animtable.h" //we want this to be compiled into the module because we access it in the shared module.
 #include "game/bg_saga.h"
 #include "ui/ui_shared.h"
+#include "ui/ui_settings.h"
 #include <string.h>
 #include <qcommon/q_shared.h>
 #include <game/bg_weapons.h>
@@ -3040,6 +3042,8 @@ static cvarTable_t cvarTable[] =
 	{ &ui_md_update, "md_update", "9", nullptr, CVAR_ROM }, // set by ui/main.menu: uiScript mdUpdate 9
 
 	{ &UI_AnimationStyle, "g_AnimationStyle", "0", nullptr, CVAR_ARCHIVE },// I may need this later.
+
+	{ nullptr, "ui_menuSlide", "0", nullptr, 0 }, // internal, in no menu: 1 = the text of a menu page moves into position (ui_shared.c)
 };
 
 constexpr auto FP_UPDATED_NONE = -1;
@@ -3425,7 +3429,7 @@ static qboolean UI_IsHumanoidPath(const char* path)
 }
 static char UIPAFtext[1048576]; // was 200000: the Master _humanoid animation.cfg is ~426 KB since the 2026-11-22 set variants (game side: BG_ANIM_TEXT_BUFFER_SIZE)
 
-int UI_ParseAnimationFile(const char* filename, animation_t* animations, qboolean is_humanoid)
+int UI_ParseAnimationFile(const char* filename, animation_t * animations, qboolean is_humanoid)
 {
 	char* text_p = NULL;
 	int i = 0;
@@ -3595,7 +3599,7 @@ int UI_ParseAnimationFile(const char* filename, animation_t* animations, qboolea
 	return used_index;
 }
 
-void Menu_ShowItemByName(menuDef_t* menu, const char* p, qboolean bShow);
+void Menu_ShowItemByName(menuDef_t * menu, const char* p, qboolean bShow);
 
 void UpdateForceUsed();
 
@@ -3818,25 +3822,25 @@ static void Text_PaintWithCursor(float x, float y, float scale, vec4_t color, co
 		int iCopyCount = iMaxPixelWidth > 0 ? Q_min((int)strlen(text), iMaxPixelWidth) : (int)strlen(text);
 #endif
 
-	iCopyCount = Q_min(iCopyCount, cursorPos);
-	iCopyCount = Q_min(iCopyCount, (int)sizeof(sTemp) - 1); // leave room for '\0'
+		iCopyCount = Q_min(iCopyCount, cursorPos);
+		iCopyCount = Q_min(iCopyCount, (int)sizeof(sTemp) - 1); // leave room for '\0'
 
 #ifdef SP_GAME
-	// Copy substring safely
-	Q_strncpyz(sTemp, text, iCopyCount + 1);
+		// Copy substring safely
+		Q_strncpyz(sTemp, text, iCopyCount + 1);
 
-	// Measure pixel width of substring
-	const int iNextXpos = ui.R_Font_StrLenPixels(sTemp, iFontIndex, scale);
+		// Measure pixel width of substring
+		const int iNextXpos = ui.R_Font_StrLenPixels(sTemp, iFontIndex, scale);
 
-	// Draw the blinking cursor at the computed position
-	Text_Paint(x + iNextXpos,
-		y,
-		scale,
-		color,
-		va("%c", cursor),
-		iMaxPixelWidth,
-		style | ITEM_TEXTSTYLE_BLINK,
-		iFontIndex);
+		// Draw the blinking cursor at the computed position
+		Text_Paint(x + iNextXpos,
+			y,
+			scale,
+			color,
+			va("%c", cursor),
+			iMaxPixelWidth,
+			style | ITEM_TEXTSTYLE_BLINK,
+			iFontIndex);
 }
 #else
 		// copy text into temp buffer for pixel measure...
@@ -3855,7 +3859,7 @@ static void Text_PaintWithCursor(float x, float y, float scale, vec4_t color, co
 			Text_Paint(x + iNextXpos, y, scale, color, va("%c", cursor), 0, iMaxPixelWidth, style | ITEM_TEXTSTYLE_BLINK,
 				i_menu_font);
 		}
-	}
+}
 }
 #endif
 
@@ -8314,7 +8318,6 @@ static qboolean UI_RunMenuScript(const char** args)
 			}
 			//			else	// Overwrite a current save game? Ask first.
 			{
-
 				//				strcpy(fileName,s_savedata[s_savegame.currentLine].currentSaveFileName);
 				//				s_savegame.awaitingSave = qtrue;
 				//				s_savegame.deletegame.generic.flags	= QMF_GRAYED;	// Turn off delete button
@@ -9646,9 +9649,9 @@ UI_FeederSelection
 =================
 */
 #ifdef NEW_FEEDER
-static void UI_FeederSelection(const float feederID, int index, itemDef_t* item)
+static void UI_FeederSelection(const float feederID, int index, itemDef_t * item)
 #else
-static void UI_FeederSelection(const float feederID, const int index, itemDef_t* item)
+static void UI_FeederSelection(const float feederID, const int index, itemDef_t * item)
 #endif
 {
 	if (feederID == FEEDER_SAVEGAMES)
@@ -10013,7 +10016,7 @@ static void UI_GetCharacterCvars(void)
 	}
 }
 
-static void UI_SetSiegeObjectiveGraphicPos(menuDef_t* menu, const char* itemName, const char* cvarName)
+static void UI_SetSiegeObjectiveGraphicPos(menuDef_t * menu, const char* itemName, const char* cvarName)
 {
 	const char* holdVal = NULL;
 	char* hold_buf = NULL;
@@ -10254,8 +10257,8 @@ static void UI_SetSaberBoxesandHilts(void)
 }
 
 extern qboolean UI_SaberSkinForSaber(const char* saber_name, char* saberSkin);
-extern qboolean ItemParse_asset_model_go(itemDef_t* item, const char* name, int* runTimeLength);
-extern qboolean ItemParse_model_g2skin_go(itemDef_t* item, const char* skinName);
+extern qboolean ItemParse_asset_model_go(itemDef_t * item, const char* name, int* runTimeLength);
+extern qboolean ItemParse_model_g2skin_go(itemDef_t * item, const char* skinName);
 
 static void UI_UpdateSaberColor(qboolean second_saber)
 {
@@ -10330,7 +10333,7 @@ static void UI_GetSaberCvars(void)
 	UI_ParseScriptedSaber(scr2, 1);
 }
 
-extern qboolean ItemParse_model_g2anim_go(itemDef_t* item, const char* animName);
+extern qboolean ItemParse_model_g2anim_go(itemDef_t * item, const char* animName);
 
 void UI_UpdateCharacterSkin(void)
 {
@@ -10707,7 +10710,7 @@ static qboolean MD_HiltLoaded(const char* hilt, const char** loaded)
 	return qfalse;
 }
 
-static void MD_BuildSaberHiltList(mdSaberHiltList_t* list, const mdSaberHilt_t* table, const int table_count,
+static void MD_BuildSaberHiltList(mdSaberHiltList_t * list, const mdSaberHilt_t * table, const int table_count,
 	const char** loaded)
 {
 	list->count = 0;
@@ -10752,7 +10755,7 @@ static void MD_BuildSaberHiltLists(void)
 	}
 }
 
-static qboolean MD_HiltInList(const mdSaberHiltList_t* list, const char* hilt)
+static qboolean MD_HiltInList(const mdSaberHiltList_t * list, const char* hilt)
 {
 	for (int i = 0; i < list->count; i++)
 	{
@@ -11014,7 +11017,7 @@ static void UI_JoinServer(void)
 	}
 }
 
-static int UI_SiegeClassNum(siegeClass_t* scl)
+static int UI_SiegeClassNum(siegeClass_t * scl)
 {
 	for (int i = 0; i < bgNumSiegeClasses; i++)
 	{
@@ -11026,7 +11029,7 @@ static int UI_SiegeClassNum(siegeClass_t* scl)
 }
 
 //called every time a class is selected from a feeder, sets info for shaders to be displayed in the menu about the class -rww
-static void UI_SiegeSetCvarsForClass(siegeClass_t* scl)
+static void UI_SiegeSetCvarsForClass(siegeClass_t * scl)
 {
 	int i = 0;
 	int count = 0;
@@ -11299,7 +11302,7 @@ static spawnList_t* UI_SpawnListFor(const int feeder)
 	return feeder == FEEDER_ADMIN_NPCS ? &spawnNPCs : feeder == FEEDER_ADMIN_VEHICLES ? &spawnVehicles : NULL;
 }
 
-static int UI_SpawnNameIndex(const spawnList_t* list, const char* name)
+static int UI_SpawnNameIndex(const spawnList_t * list, const char* name)
 {
 	for (int i = 0; i < list->count; i++)
 	{
@@ -11311,7 +11314,7 @@ static int UI_SpawnNameIndex(const spawnList_t* list, const char* name)
 	return -1;
 }
 
-static void UI_SpawnNameAdd(spawnList_t* list, const char* name)
+static void UI_SpawnNameAdd(spawnList_t * list, const char* name)
 {
 	if (list->count < MAX_SPAWN_NAMES && strlen(name) < MAX_QPATH && !strpbrk(name, ";\"%")
 		&& UI_SpawnNameIndex(list, name) < 0)
@@ -11444,7 +11447,7 @@ static void UI_LoadSpawnNames(void)
 }
 
 // how many names the list shows; after a change of "Find" the list starts at its top again
-static int UI_SpawnListCount(spawnList_t* list)
+static int UI_SpawnListCount(spawnList_t * list)
 {
 	char find[MAX_QPATH] = { 0 };
 
@@ -11467,7 +11470,7 @@ static int UI_SpawnListCount(spawnList_t* list)
 	return list->numShown;
 }
 
-static const char* UI_SpawnListName(const spawnList_t* list, const int index)
+static const char* UI_SpawnListName(const spawnList_t * list, const int index)
 {
 	return index >= 0 && index < list->numShown ? list->names[list->shown[index]] : "";
 }
@@ -13190,7 +13193,7 @@ static float UI_GetValue(int ownerDraw)
 	return 0;
 }
 
-static void UI_GetTeamColor(vec4_t* color)
+static void UI_GetTeamColor(vec4_t * color)
 {}
 static void UI_SetSiegeTeams(void)
 {
@@ -13679,7 +13682,7 @@ serverStatusCvar_t serverStatusCvars[] = {
 UI_SortServerStatusInfo
 ==================
 */
-static void UI_SortServerStatusInfo(serverStatusInfo_t* info)
+static void UI_SortServerStatusInfo(serverStatusInfo_t * info)
 {
 	// FIXME: if "gamename" == "base" or "missionpack" then
 	// replace the gametype number by FFA, CTF etc.
@@ -13719,7 +13722,7 @@ static void UI_SortServerStatusInfo(serverStatusInfo_t* info)
 UI_GetServerStatusInfo
 ==================
 */
-static int UI_GetServerStatusInfo(const char* serverAddress, serverStatusInfo_t* info)
+static int UI_GetServerStatusInfo(const char* serverAddress, serverStatusInfo_t * info)
 {
 	if (!info)
 	{
@@ -14431,7 +14434,7 @@ static qboolean UI_ParseAnimFileSet(const char* animCFG, int* animFileIndex)
 	return qtrue;
 }
 
-static int UI_G2SetAnim(CGhoul2Info* ghlInfo, const char* boneName, const int animNum, const qboolean freeze)
+static int UI_G2SetAnim(CGhoul2Info * ghlInfo, const char* boneName, const int animNum, const qboolean freeze)
 {
 	int animIndex = 0;
 
@@ -14484,7 +14487,7 @@ static int UI_G2SetAnim(CGhoul2Info* ghlInfo, const char* boneName, const int an
 	return 0;
 }
 
-static qboolean UI_ParseColorData(const char* buf, playerSpeciesInfo_t& species)
+static qboolean UI_ParseColorData(const char* buf, playerSpeciesInfo_t & species)
 {
 	const char* p = buf;
 
@@ -14608,7 +14611,7 @@ static qboolean IsImageFile(const char* dirptr, const char* skinname, const qboo
 #else
 		trap->Cvar_Set("cg_drawCrosshair", va("%d", uiInfo.currentCrosshair));
 		return qtrue;
-	}
+}
 	return qfalse;
 }
 
@@ -15689,7 +15692,6 @@ qboolean UI_FeederSelection(float feederFloat, int index, itemDef_t* item)
 	}
 	else if (feederID == FEEDER_SIEGE_CLASS_FORCE)
 	{
-
 		trap->Cvar_VariableStringBuffer(va("ui_class_power%i", index), info, sizeof info);
 
 		//count them up
@@ -16349,7 +16351,7 @@ static int ui_speciesCacheFsGeneration = -1;
 static std::string ui_speciesCacheDirs;
 
 template <typename T>
-static bool UI_CopySpeciesArray(T*& dst, const T* src, const int count, const int max)
+static bool UI_CopySpeciesArray(T * &dst, const T * src, const int count, const int max)
 {
 	dst = nullptr;
 	if (src == nullptr || max <= 0)
@@ -16368,7 +16370,7 @@ static bool UI_CopySpeciesArray(T*& dst, const T* src, const int count, const in
 	return true;
 }
 
-static bool UI_CopySpecies(playerSpeciesInfo_t* dst, const playerSpeciesInfo_t* src)
+static bool UI_CopySpecies(playerSpeciesInfo_t * dst, const playerSpeciesInfo_t * src)
 {
 	*dst = *src;
 	// All four copies must run, even after one fails: *dst = *src left dst holding src's pointers, and each copy
@@ -16407,7 +16409,7 @@ static void UI_FreeSpeciesCache()
 	ui_speciesCacheDirs.clear();
 }
 
-static void UI_StoreSpeciesCache(const std::string& dirs)
+static void UI_StoreSpeciesCache(const std::string & dirs)
 {
 	UI_FreeSpeciesCache();
 	if (uiInfo.playerSpeciesCount <= 0 || uiInfo.playerSpecies == nullptr)
@@ -16435,7 +16437,7 @@ static void UI_StoreSpeciesCache(const std::string& dirs)
 }
 
 // uiInfo.playerSpecies must be the freshly allocated, still empty list
-static bool UI_RestoreSpeciesCache(const std::string& dirs)
+static bool UI_RestoreSpeciesCache(const std::string & dirs)
 {
 	if (ui_speciesCache == nullptr || ui_speciesCacheFsGeneration != FS_Generation() || ui_speciesCacheDirs != dirs)
 	{
@@ -16680,23 +16682,23 @@ static void UI_BuildPlayerModel_List(const qboolean inGameLoad)
 			buffer[filelen] = '\0';
 #endif
 
-		// Expand species array if needed
-		if (uiInfo.playerSpeciesCount >= uiInfo.playerSpeciesMax)
-		{
-			uiInfo.playerSpeciesMax *= 2;
+			// Expand species array if needed
+			if (uiInfo.playerSpeciesCount >= uiInfo.playerSpeciesMax)
+			{
+				uiInfo.playerSpeciesMax *= 2;
 
 #ifdef SP_GAME
-			void* newPtr = realloc(uiInfo.playerSpecies,
-				uiInfo.playerSpeciesMax * sizeof(playerSpeciesInfo_t));
+				void* newPtr = realloc(uiInfo.playerSpecies,
+					uiInfo.playerSpeciesMax * sizeof(playerSpeciesInfo_t));
 
-			if (newPtr == nullptr)
-			{
-				free(dirlist);
-				Com_Printf(S_COLOR_RED "ERROR: UI_BuildPlayerModel_List: realloc failed for playerSpecies.\n");
-				return;
-			}
+				if (newPtr == nullptr)
+				{
+					free(dirlist);
+					Com_Printf(S_COLOR_RED "ERROR: UI_BuildPlayerModel_List: realloc failed for playerSpecies.\n");
+					return;
+				}
 
-			uiInfo.playerSpecies = static_cast<playerSpeciesInfo_t*>(newPtr);
+				uiInfo.playerSpecies = static_cast<playerSpeciesInfo_t*>(newPtr);
 #else
 				size_t newSize = uiInfo.playerSpeciesMax * sizeof(playerSpeciesInfo_t);
 				playerSpeciesInfo_t* newPtr = (playerSpeciesInfo_t*)realloc(uiInfo.playerSpecies, newSize);
@@ -16714,94 +16716,94 @@ static void UI_BuildPlayerModel_List(const qboolean inGameLoad)
 
 				uiInfo.playerSpecies = newPtr;
 #endif
-		}
+			}
 
-		// Initialize new species entry
-		playerSpeciesInfo_t* species = &uiInfo.playerSpecies[uiInfo.playerSpeciesCount];
-		memset(species, 0, sizeof(playerSpeciesInfo_t));
-		Q_strncpyz(species->Name, dirptr, MAX_QPATH);
+			// Initialize new species entry
+			playerSpeciesInfo_t* species = &uiInfo.playerSpecies[uiInfo.playerSpeciesCount];
+			memset(species, 0, sizeof(playerSpeciesInfo_t));
+			Q_strncpyz(species->Name, dirptr, MAX_QPATH);
 
 #ifdef SP_GAME
-		if (UI_ParseColorData(buffer.data(), *species) == qfalse)
-		{
-			ui.Printf("UI_BuildPlayerModel_List: Errors parsing '%s'\n", fpath);
+			if (UI_ParseColorData(buffer.data(), *species) == qfalse)
+			{
+				ui.Printf("UI_BuildPlayerModel_List: Errors parsing '%s'\n", fpath);
 #else
 			if (!UI_ParseColorData(buffer, species, fpath))
 			{
 				Com_Printf(S_COLOR_RED "UI_BuildPlayerModel_List: Errors parsing '%s'\n", fpath);
 #endif
-		}
+			}
 
-		// Initial skin array sizes
-		species->SkinHeadMax = 8;
-		species->SkinTorsoMax = 8;
-		species->SkinLegMax = 8;
+			// Initial skin array sizes
+			species->SkinHeadMax = 8;
+			species->SkinTorsoMax = 8;
+			species->SkinLegMax = 8;
 
-		species->SkinHead = (skinName_t*)(malloc(species->SkinHeadMax * sizeof(skinName_t)));
-		species->SkinTorso = (skinName_t*)(malloc(species->SkinTorsoMax * sizeof(skinName_t)));
-		species->SkinLeg = (skinName_t*)(malloc(species->SkinLegMax * sizeof(skinName_t)));
+			species->SkinHead = (skinName_t*)(malloc(species->SkinHeadMax * sizeof(skinName_t)));
+			species->SkinTorso = (skinName_t*)(malloc(species->SkinTorsoMax * sizeof(skinName_t)));
+			species->SkinLeg = (skinName_t*)(malloc(species->SkinLegMax * sizeof(skinName_t)));
 
 #ifdef SP_GAME
-		if (species->SkinHead == nullptr || species->SkinTorso == nullptr || species->SkinLeg == nullptr)
-		{
-			UI_FreeSpecies(species);
-			continue;
-		}
-
-		int iSkinParts = 0;
-
-		// Scan .skin files for this model
-		char filelist[2048];
-		const int numfiles = ui.FS_GetFileList(
-			va("models/players/%s", dirptr),
-			".skin",
-			filelist,
-			sizeof(filelist));
-
-		char* fileptr = filelist;
-
-		for (int j = 0; j < numfiles; j++)
-		{
-			// Always compute filelen BEFORE advancing fileptr
-			const int filelen = static_cast<int>(strlen(fileptr));
-			if (filelen <= 0)
+			if (species->SkinHead == nullptr || species->SkinTorso == nullptr || species->SkinLeg == nullptr)
 			{
-				fileptr++;
+				UI_FreeSpecies(species);
 				continue;
 			}
 
-			char skinname[64];
-			COM_StripExtension(fileptr, skinname, sizeof(skinname));
+			int iSkinParts = 0;
 
-			// Advance pointer safely to next entry
-			fileptr += filelen + 1;
+			// Scan .skin files for this model
+			char filelist[2048];
+			const int numfiles = ui.FS_GetFileList(
+				va("models/players/%s", dirptr),
+				".skin",
+				filelist,
+				sizeof(filelist));
 
-			if (building != 0)
+			char* fileptr = filelist;
+
+			for (int j = 0; j < numfiles; j++)
 			{
-				ui.FS_FOpenFile(va("models/players/%s/%s", dirptr, skinname), &f, FS_READ);
-				if (f != 0)
+				// Always compute filelen BEFORE advancing fileptr
+				const int filelen = static_cast<int>(strlen(fileptr));
+				if (filelen <= 0)
 				{
-					ui.FS_FCloseFile(f);
+					fileptr++;
+					continue;
 				}
 
-				ui.FS_FOpenFile(va("models/players/%s/sounds.cfg", dirptr), &f, FS_READ);
-				if (f != 0)
+				char skinname[64];
+				COM_StripExtension(fileptr, skinname, sizeof(skinname));
+
+				// Advance pointer safely to next entry
+				fileptr += filelen + 1;
+
+				if (building != 0)
 				{
-					ui.FS_FCloseFile(f);
+					ui.FS_FOpenFile(va("models/players/%s/%s", dirptr, skinname), &f, FS_READ);
+					if (f != 0)
+					{
+						ui.FS_FCloseFile(f);
+					}
+
+					ui.FS_FOpenFile(va("models/players/%s/sounds.cfg", dirptr), &f, FS_READ);
+					if (f != 0)
+					{
+						ui.FS_FCloseFile(f);
+					}
+
+					ui.FS_FOpenFile(va("models/players/%s/animevents.cfg", dirptr), &f, FS_READ);
+
+					if (f != 0)
+					{
+						ui.FS_FCloseFile(f);
+					}
 				}
 
-				ui.FS_FOpenFile(va("models/players/%s/animevents.cfg", dirptr), &f, FS_READ);
-
-				if (f != 0)
+				if (IsImageFile(dirptr, skinname, (building != 0) ? qtrue : qfalse) == qfalse)
 				{
-					ui.FS_FCloseFile(f);
+					continue;
 				}
-			}
-
-			if (IsImageFile(dirptr, skinname, (building != 0) ? qtrue : qfalse) == qfalse)
-			{
-				continue;
-			}
 #else
 			if (!species->SkinHead || !species->SkinTorso || !species->SkinLeg)
 			{
@@ -16843,33 +16845,33 @@ static void UI_BuildPlayerModel_List(const qboolean inGameLoad)
 				{
 #endif
 
-			// -----------------------------
-			// HEAD SKINS
-			// -----------------------------
-			if (Q_stricmpn(skinname, "head_", 5) == 0)
-			{
-				if (species->SkinHeadCount >= species->SkinHeadMax)
-				{
-					species->SkinHeadMax *= 2;
+					// -----------------------------
+					// HEAD SKINS
+					// -----------------------------
+					if (Q_stricmpn(skinname, "head_", 5) == 0)
+					{
+						if (species->SkinHeadCount >= species->SkinHeadMax)
+						{
+							species->SkinHeadMax *= 2;
 
 #ifdef SP_GAME
-					void* newPtr = realloc(species->SkinHead,
-						species->SkinHeadMax * sizeof(skinName_t));
+							void* newPtr = realloc(species->SkinHead,
+								species->SkinHeadMax * sizeof(skinName_t));
 
-					if (newPtr == nullptr)
-					{
-						UI_FreeSpecies(species);
-						species->SkinHead = nullptr;
-						species->SkinTorso = nullptr;
-						species->SkinLeg = nullptr;
-						break;
-					}
+							if (newPtr == nullptr)
+							{
+								UI_FreeSpecies(species);
+								species->SkinHead = nullptr;
+								species->SkinTorso = nullptr;
+								species->SkinLeg = nullptr;
+								break;
+							}
 
-					species->SkinHead = static_cast<skinName_t*>(newPtr);
-				}
+							species->SkinHead = static_cast<skinName_t*>(newPtr);
+						}
 
-				Q_strncpyz(species->SkinHead[species->SkinHeadCount].name, skinname, SKIN_LENGTH);
-				species->SkinHeadCount++;
+						Q_strncpyz(species->SkinHead[species->SkinHeadCount].name, skinname, SKIN_LENGTH);
+						species->SkinHeadCount++;
 #else
 							size_t newSize = species->SkinHeadMax * sizeof(skinName_t);
 							skinName_t* newPtr = (skinName_t*)realloc(species->SkinHead, newSize);
@@ -16886,40 +16888,40 @@ static void UI_BuildPlayerModel_List(const qboolean inGameLoad)
 							}
 
 							species->SkinHead = newPtr;
-						}
+					}
 
 						Q_strncpyz(species->SkinHead[species->SkinHeadCount++].name,
 							skinname, SKIN_LENGTH);
 #endif
-				iSkinParts |= (1 << 0);
-			}
-			// -----------------------------
-			// TORSO SKINS
-			// -----------------------------
-			else if (Q_stricmpn(skinname, "torso_", 6) == 0)
-			{
-				if (species->SkinTorsoCount >= species->SkinTorsoMax)
-				{
-					species->SkinTorsoMax *= 2;
+						iSkinParts |= (1 << 0);
+					}
+					// -----------------------------
+					// TORSO SKINS
+					// -----------------------------
+					else if (Q_stricmpn(skinname, "torso_", 6) == 0)
+					{
+						if (species->SkinTorsoCount >= species->SkinTorsoMax)
+						{
+							species->SkinTorsoMax *= 2;
 
 #ifdef SP_GAME
-					void* newPtr = realloc(species->SkinTorso,
-						species->SkinTorsoMax * sizeof(skinName_t));
+							void* newPtr = realloc(species->SkinTorso,
+								species->SkinTorsoMax * sizeof(skinName_t));
 
-					if (newPtr == nullptr)
-					{
-						UI_FreeSpecies(species);
-						species->SkinHead = nullptr;
-						species->SkinTorso = nullptr;
-						species->SkinLeg = nullptr;
-						break;
-					}
+							if (newPtr == nullptr)
+							{
+								UI_FreeSpecies(species);
+								species->SkinHead = nullptr;
+								species->SkinTorso = nullptr;
+								species->SkinLeg = nullptr;
+								break;
+							}
 
-					species->SkinTorso = static_cast<skinName_t*>(newPtr);
-				}
+							species->SkinTorso = static_cast<skinName_t*>(newPtr);
+						}
 
-				Q_strncpyz(species->SkinTorso[species->SkinTorsoCount].name, skinname, SKIN_LENGTH);
-				species->SkinTorsoCount++;
+						Q_strncpyz(species->SkinTorso[species->SkinTorsoCount].name, skinname, SKIN_LENGTH);
+						species->SkinTorsoCount++;
 #else
 							size_t newSize = species->SkinTorsoMax * sizeof(skinName_t);
 							skinName_t* newPtr = (skinName_t*)realloc(species->SkinTorso, newSize);
@@ -16936,108 +16938,108 @@ static void UI_BuildPlayerModel_List(const qboolean inGameLoad)
 							}
 
 							species->SkinTorso = newPtr;
-						}
+					}
 
 						Q_strncpyz(species->SkinTorso[species->SkinTorsoCount++].name,
 							skinname, SKIN_LENGTH);
 #endif
-				iSkinParts |= (1 << 1);
-			}
-			// -----------------------------
-			// LEG SKINS
-			// -----------------------------
-			else if (Q_stricmpn(skinname, "lower_", 6) == 0)
-			{
-				if (species->SkinLegCount >= species->SkinLegMax)
-				{
-					species->SkinLegMax *= 2;
+						iSkinParts |= (1 << 1);
+					}
+					// -----------------------------
+					// LEG SKINS
+					// -----------------------------
+					else if (Q_stricmpn(skinname, "lower_", 6) == 0)
+					{
+						if (species->SkinLegCount >= species->SkinLegMax)
+						{
+							species->SkinLegMax *= 2;
 
 #ifdef SP_GAME
-					void* newPtr = realloc(species->SkinLeg,
-						species->SkinLegMax * sizeof(skinName_t));
+							void* newPtr = realloc(species->SkinLeg,
+								species->SkinLegMax * sizeof(skinName_t));
 
-					if (newPtr == nullptr)
-					{
-						UI_FreeSpecies(species);
-						species->SkinHead = nullptr;
-						species->SkinTorso = nullptr;
-						species->SkinLeg = nullptr;
-						break;
+							if (newPtr == nullptr)
+							{
+								UI_FreeSpecies(species);
+								species->SkinHead = nullptr;
+								species->SkinTorso = nullptr;
+								species->SkinLeg = nullptr;
+								break;
+							}
+
+							species->SkinLeg = static_cast<skinName_t*>(newPtr);
+						}
+
+						Q_strncpyz(species->SkinLeg[species->SkinLegCount].name, skinname, SKIN_LENGTH);
+						species->SkinLegCount++;
+						iSkinParts |= (1 << 2);
 					}
-
-					species->SkinLeg = static_cast<skinName_t*>(newPtr);
-				}
-
-				Q_strncpyz(species->SkinLeg[species->SkinLegCount].name, skinname, SKIN_LENGTH);
-				species->SkinLegCount++;
-				iSkinParts |= (1 << 2);
 			}
-		}
 
-		// Must have head + torso + legs (bits 0,1,2 set → 7)
-		if (iSkinParts != 7)
-		{
-			UI_FreeSpecies(species);
-			continue;
-		}
-
-		uiInfo.playerSpeciesCount++;
-
-		// Optional precache (skip for rend2)
-		if (ui_com_rend2.integer == 0)
-		{
-			if (inGameLoad == qfalse && ui_PrecacheModels.integer != 0)
-			{
-				CGhoul2Info_v ghoul2;
-				Com_sprintf(fpath, sizeof(fpath), "models/players/%s/model.glm", dirptr);
-
-				const int g2Model = DC->g2_InitGhoul2Model(ghoul2, fpath, 0, 0, 0, 0, 0);
-				if (g2Model >= 0)
+				// Must have head + torso + legs (bits 0,1,2 set → 7)
+				if (iSkinParts != 7)
 				{
-					DC->g2_RemoveGhoul2Model(ghoul2, 0);
+					UI_FreeSpecies(species);
+					continue;
 				}
+
+				uiInfo.playerSpeciesCount++;
+
+				// Optional precache (skip for rend2)
+				if (ui_com_rend2.integer == 0)
+				{
+					if (inGameLoad == qfalse && ui_PrecacheModels.integer != 0)
+					{
+						CGhoul2Info_v ghoul2;
+						Com_sprintf(fpath, sizeof(fpath), "models/players/%s/model.glm", dirptr);
+
+						const int g2Model = DC->g2_InitGhoul2Model(ghoul2, fpath, 0, 0, 0, 0, 0);
+						if (g2Model >= 0)
+						{
+							DC->g2_RemoveGhoul2Model(ghoul2, 0);
+						}
+					}
+				}
+	}
+
+			if (building == 0)
+			{
+				UI_StoreSpeciesCache(dirSignature);
 			}
+			free(dirlist);
+}
+
+		/*
+		================
+		UI_Shutdown
+		=================
+		*/
+		void UI_Shutdown()
+		{
+			UI_FreeAllSpecies();
 		}
-	}
 
-	if (building == 0)
-	{
-		UI_StoreSpeciesCache(dirSignature);
-	}
-	free(dirlist);
-}
+		/*
+		=================
+		UI_Init
+		=================
+		*/
+		void _UI_Init(const qboolean inGameLoad)
+		{
+			PROFILE_ZONE("Load: UI init");
+			// Get the list of possible languages
+			uiInfo.languageCount = SE_GetNumLanguages(); // this does a dir scan, so use carefully
 
-/*
-================
-UI_Shutdown
-=================
-*/
-void UI_Shutdown()
-{
-	UI_FreeAllSpecies();
-}
+			uiInfo.inGameLoad = inGameLoad;
 
-/*
-=================
-UI_Init
-=================
-*/
-void _UI_Init(const qboolean inGameLoad)
-{
-	PROFILE_ZONE("Load: UI init");
-	// Get the list of possible languages
-	uiInfo.languageCount = SE_GetNumLanguages(); // this does a dir scan, so use carefully
+			UI_RegisterCvars();
+			// (no UI_EnforceUpdateSettings here: the main menu hasn't set md_update yet, so an Update 9 install
+			//  would still read the default 8. It starts in UI_MainMenu, after the menu's "uiScript mdUpdate".)
 
-	uiInfo.inGameLoad = inGameLoad;
+			UI_InitMemory();
 
-	UI_RegisterCvars();
-	// (no UI_EnforceUpdateSettings here: the main menu hasn't set md_update yet, so an Update 9 install
-	//  would still read the default 8. It starts in UI_MainMenu, after the menu's "uiScript mdUpdate".)
-
-	UI_InitMemory();
-
-	// cache redundant calulations
-	trap_GetGlconfig(&uiInfo.uiDC.glconfig);
+			// cache redundant calulations
+			trap_GetGlconfig(&uiInfo.uiDC.glconfig);
 #else
 							size_t newSize = species->SkinLegMax * sizeof(skinName_t);
 							skinName_t* newPtr = (skinName_t*)realloc(species->SkinLeg, newSize);
@@ -17054,14 +17056,14 @@ void _UI_Init(const qboolean inGameLoad)
 							}
 
 							species->SkinLeg = newPtr;
-						}
+		}
 
 						Q_strncpyz(species->SkinLeg[species->SkinLegCount++].name,
 							skinname, SKIN_LENGTH);
 						iSkinParts |= (1 << 2);
-					}
-				}
-			}
+	}
+	}
+}
 
 			/* Require head, torso, and leg skins (bits 0,1,2 set) */
 			if (iSkinParts < 7)
@@ -17086,8 +17088,8 @@ void _UI_Init(const qboolean inGameLoad)
 					}
 				}
 			}
-		}
-	}
+}
+}
 
 	/* Free heap directory list if used */
 	if (dirlist != stackDirList)
@@ -17289,6 +17291,8 @@ static void UI_Init(qboolean inGameLoad)
 	uiInfo.uiDC.ownerDrawHandleKey = &UI_OwnerDrawHandleKey;
 
 	uiInfo.uiDC.registerSkin = re.RegisterSkin;
+	uiInfo.uiDC.registerShaderNoMip = ui.R_RegisterShaderNoMip; // the keywords asset_shader and font called an empty pointer
+	uiInfo.uiDC.registerFont = ui.R_RegisterFont;
 
 	uiInfo.uiDC.g2_SetSkin = re.G2API_SetSkin;
 	uiInfo.uiDC.g2_SetBoneAnim = re.G2API_SetBoneAnim;
@@ -17368,7 +17372,7 @@ static void UI_Init(qboolean inGameLoad)
 	uiModelIndex = 0;
 	uiVariantIndex = 0;
 #endif
-}
+		}
 
 /*
 =================
@@ -17777,8 +17781,8 @@ void UI_LoadMenus(const char* menuFile, const qboolean reset)
 #endif
 	Com_Printf("-----------------------------------------------------------------\n");
 	Com_Printf("-------------------------- Update 9.0 ---------------------------\n");
-	Com_Printf("--------------------- Build Date 28/12/2026 ---------------------\n");// build date
-	Com_Printf("--------------------------- Build 15 ----------------------------\n");
+	Com_Printf("--------------------- Build Date 31/12/2026 ---------------------\n");// build date
+	Com_Printf("--------------------------- Build 18 ----------------------------\n");
 	Com_Printf("-----------------------------------------------------------------\n");
 	Com_Printf("-------------------------- Lightsaber ---------------------------\n");
 	Com_Printf("---------- An elegant weapon for a more civilized age -----------\n");
@@ -17839,7 +17843,7 @@ void UI_Load(void)
 	String_Init();
 #else
 		Q_strncpyz(lastName, menu->window.name, sizeof lastName);
-	}
+}
 	else
 	{
 		lastName[0] = 0;
@@ -19006,7 +19010,7 @@ void UI_UpdateCvars()
 UI_DrawEffects
 =================
 */
-static void UI_DrawEffects(const rectDef_t* rect, float scale, vec4_t color)
+static void UI_DrawEffects(const rectDef_t * rect, float scale, vec4_t color)
 {
 	UI_DrawHandlePic(rect->x, rect->y - 14, 128, 8, 0/*uiInfo.uiDC.Assets.fxBasePic*/);
 	UI_DrawHandlePic(rect->x + uiInfo.effectsColor * 16 + 8, rect->y - 16, 16, 12,
@@ -19018,7 +19022,7 @@ static void UI_DrawEffects(const rectDef_t* rect, float scale, vec4_t color)
 UI_Version
 =================
 */
-static void UI_Version(const rectDef_t* rect, const float scale, vec4_t color, const int iFontIndex)
+static void UI_Version(const rectDef_t * rect, const float scale, vec4_t color, const int iFontIndex)
 {
 	const int width = DC->textWidth(Q3_VERSION, scale, 0);
 
@@ -19279,7 +19283,7 @@ static void UI_DrawCrosshair(const rectDef_t* rect, float scale, vec4_t color)
 #else
 		Text_Paint(rect->x, rect->y, scale, color, UI_GetStringEdString("MD_MP_INGAME", "WAITING_FOR_NEW_KEY"), 0, 0,
 			textStyle, iFontIndex);
-	}
+}
 	else
 	{
 	}
@@ -19390,14 +19394,14 @@ static void UI_OwnerDraw(float x, float y, float w, float h, const float text_x,
 		int levelshot;
 		levelshot = ui.
 			R_RegisterShaderNoMip(va("levelshots/%s", s_savedata[s_savegame.currentLine].currentSaveFileMap));
-			if (levelshot)
-			{
-				ui.R_DrawStretchPic(x, y, w, h, 0, 0, 1, 1, levelshot);
-			}
-			else
-			{
-				UI_DrawHandlePic(x, y, w, h, uis.menuBackShader);
-			}
+		if (levelshot)
+		{
+			ui.R_DrawStretchPic(x, y, w, h, 0, 0, 1, 1, levelshot);
+		}
+		else
+		{
+			UI_DrawHandlePic(x, y, w, h, uis.menuBackShader);
+		}
 
 		ui.R_Font_DrawString(x, // int ox
 			y + h, // int oy
@@ -19792,6 +19796,12 @@ static int UI_GamepadMenuKey(const int key)
 	if (Display_KeyBindPending())
 	{
 		return key;
+	}
+
+	const int settings = Settings_GamepadKey(Menu_GetFocused(), key); // the settings pages: A on a row, the shoulder buttons
+	if (settings)
+	{
+		return settings;
 	}
 
 	switch (key)
@@ -20732,9 +20742,9 @@ static void UI_ViewForceWheel() {
 	}
 }
 
-void UI_SetItemColor(const itemDef_t* item, const char* itemname, const char* name, vec4_t color);
+void UI_SetItemColor(const itemDef_t * item, const char* itemname, const char* name, vec4_t color);
 
-static void UI_SetHexPicLevel(const menuDef_t* menu, const int forcePowerI, const int powerLevel,
+static void UI_SetHexPicLevel(const menuDef_t * menu, const int forcePowerI, const int powerLevel,
 	const qboolean goldFlag)
 {
 	char itemName[128];
@@ -20777,7 +20787,7 @@ static void UI_SetHexPicLevel(const menuDef_t* menu, const int forcePowerI, cons
 	}
 }
 
-void UI_SetItemVisible(const menuDef_t* menu, const char* itemname, qboolean visible);
+void UI_SetItemVisible(const menuDef_t * menu, const char* itemname, qboolean visible);
 
 // if this is the first time into the force power allocation screen, show the INSTRUCTION screen
 static void UI_ForceHelpActive()
@@ -21154,7 +21164,7 @@ static void UI_DecrementCurrentForcePower()
 	uiInfo.forcePowerUpdated = FP_UPDATED_NONE; // It's as if nothing happened.
 }
 
-void Item_MouseEnter(itemDef_t* item, float x, float y);
+void Item_MouseEnter(itemDef_t * item, float x, float y);
 
 // Try to increment force power level (Used by Force Power Allocation screen)
 static void UI_AffectForcePowerLevel(const char* forceName)
@@ -22735,8 +22745,8 @@ static void UI_ResetSaberCvars()
 	Cvar_Set("ui_saber2", "");
 }
 
-extern qboolean ItemParse_asset_model_go(itemDef_t* item, const char* name);
-extern qboolean ItemParse_model_g2skin_go(itemDef_t* item, const char* skinName);
+extern qboolean ItemParse_asset_model_go(itemDef_t * item, const char* name);
+extern qboolean ItemParse_model_g2skin_go(itemDef_t * item, const char* skinName);
 
 static void UI_UpdateCharacterSkin()
 {
@@ -22871,7 +22881,7 @@ static void UI_UpdateCharacterSkin()
 
 // The character menu's preview, just loaded with its select animation: the character's own version of it, if the
 // animation set the model is on has one (2026-12-23: Anakin, Dooku, Vader... all stood in the general stance)
-static void UI_PlayOwnPreviewAnim(itemDef_t* item, const char* model_path)
+static void UI_PlayOwnPreviewAnim(itemDef_t * item, const char* model_path)
 {
 	const auto model_ptr = static_cast<modelDef_t*>(item->typeData);
 	if (!model_ptr || !model_ptr->g2anim || !(item->flags & ITF_G2VALID) || !item->ghoul2.size())
@@ -23710,7 +23720,7 @@ GetModuleAPI
 
 uiImport_t* trap = NULL;
 
-Q_EXPORT uiExport_t* QDECL GetModuleAPI(int apiVersion, uiImport_t* import)
+Q_EXPORT uiExport_t* QDECL GetModuleAPI(int apiVersion, uiImport_t * import)
 {
 	static uiExport_t uie = { 0 };
 

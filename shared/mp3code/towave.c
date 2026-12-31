@@ -193,7 +193,6 @@ typedef struct
 }
 AUDIO;
 
-
 static const AUDIO audio = { audio_decode_init, audio_decode_info, audio_decode }; //audio_table[0][0];
 
 // Do NOT change these, ever!!!!!!!!!!!!!!!!!!

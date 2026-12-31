@@ -368,7 +368,7 @@ CM_RemoveDegenerateColumns
 If there are any identical columns, remove them
 =================
 */
-static void CM_RemoveDegenerateColumns(cGrid_t* grid) {
+static void CM_RemoveDegenerateColumns(cGrid_t * grid) {
 	int j = 0;
 
 	for (int i = 0; i < grid->width - 1; i++) {
@@ -415,12 +415,12 @@ static	facet_t* facets = nullptr;
 constexpr auto NORMAL_EPSILON = 0.00015;
 constexpr auto DIST_EPSILON = 0.0235;
 
-static int CM_PlaneEqual(const patchPlane_t* p, float plane[4], int* flipped) {
+static int CM_PlaneEqual(const patchPlane_t * p, float plane[4], int* flipped) {
 #else
 #define	NORMAL_EPSILON	0.00015
 #define	DIST_EPSILON	0.0235
 
-static int CM_PlaneEqual(patchPlane_t* p, float plane[4], int* flipped) {
+static int CM_PlaneEqual(patchPlane_t * p, float plane[4], int* flipped) {
 #endif
 	float invplane[4]{};
 
@@ -600,7 +600,7 @@ static int	CM_GridPlane(int gridPlanes[CM_MAX_GRID_SIZE][CM_MAX_GRID_SIZE][2], c
 CM_EdgePlaneNum
 ==================
 */
-static int CM_EdgePlaneNum(cGrid_t* grid, int gridPlanes[CM_MAX_GRID_SIZE][CM_MAX_GRID_SIZE][2], const int i, const int j, const int k) {
+static int CM_EdgePlaneNum(cGrid_t * grid, int gridPlanes[CM_MAX_GRID_SIZE][CM_MAX_GRID_SIZE][2], const int i, const int j, const int k) {
 	float* p1 = nullptr, * p2 = nullptr;
 	vec3_t		up;
 	int			p = 0;
@@ -676,7 +676,7 @@ static int CM_EdgePlaneNum(cGrid_t* grid, int gridPlanes[CM_MAX_GRID_SIZE][CM_MA
 CM_SetBorderInward
 ===================
 */
-static void CM_SetBorderInward(facet_t* facet, cGrid_t* grid, int gridPlanes[CM_MAX_GRID_SIZE][CM_MAX_GRID_SIZE][2], int i, int j, int which)
+static void CM_SetBorderInward(facet_t * facet, cGrid_t * grid, int gridPlanes[CM_MAX_GRID_SIZE][CM_MAX_GRID_SIZE][2], int i, int j, int which)
 {
 	float* points[4]{};
 	int		numPoints = 0;
@@ -750,7 +750,7 @@ CM_ValidateFacet
 If the facet isn't bounded by its borders, we screwed up.
 ==================
 */
-static qboolean CM_ValidateFacet(const facet_t* facet) {
+static qboolean CM_ValidateFacet(const facet_t * facet) {
 	float		plane[4];
 	int			j = 0;
 	winding_t* w = nullptr;
@@ -802,7 +802,7 @@ static qboolean CM_ValidateFacet(const facet_t* facet) {
 CM_AddFacetBevels
 ==================
 */
-static void CM_AddFacetBevels(facet_t* facet) {
+static void CM_AddFacetBevels(facet_t * facet) {
 #ifdef SP_GAME
 	int i = 0, j = 0, k = 0, l = 0;
 	int axis = 0, dir = 0, order = 0, flipped = 0;
@@ -1014,7 +1014,7 @@ using edgeName_t = enum {
 CM_PatchCollideFromGrid
 ==================
 */
-static void CM_PatchCollideFromGrid(cGrid_t* grid, patchCollide_t* pf)
+static void CM_PatchCollideFromGrid(cGrid_t * grid, patchCollide_t * pf)
 {
 #ifndef SP_GAME
 	int				i = 0, j = 0;
@@ -1366,7 +1366,7 @@ static void CM_PatchCollideFromGrid(cGrid_t* grid, patchCollide_t* pf)
 
 	Z_Free(facets);
 #endif
-}
+			}
 
 #ifdef SP_GAME
 cGrid_t* cm_grid = nullptr;
@@ -1381,7 +1381,7 @@ collision detection with a patch mesh.
 Points is packed as concatenated rows.
 ===================
 */
-patchCollide_s* CM_GeneratePatchCollide(int width, int height, vec3_t* points)
+patchCollide_s* CM_GeneratePatchCollide(int width, int height, vec3_t * points)
 {
 	cGrid_t* grid = NULL;
 	int i = 0, j = 0;
@@ -1399,7 +1399,7 @@ collision detection with a patch mesh.
 Points is packed as concatenated rows.
 ===================
 */
-patchCollide_s* CM_GeneratePatchCollide(int width, int height, vec3_t* points) {
+patchCollide_s* CM_GeneratePatchCollide(int width, int height, vec3_t * points) {
 	static cGrid_t	grid; // ~200 KB, off the stack (C6262)
 	memset(&grid, 0, sizeof(grid));
 	int				i = 0, j = 0;
@@ -1484,7 +1484,7 @@ patchCollide_s* CM_GeneratePatchCollide(int width, int height, vec3_t* points) {
 	Z_Free(grid);
 
 	return pf;
-}
+	}
 
 /*
 ================================================================================
@@ -1600,11 +1600,11 @@ CM_TracePointThroughPatchCollide
   special case for point traces because the patch collide "brushes" have no volume
 ====================
 */
-static void CM_TracePointThroughPatchCollide(traceWork_t* tw, const patchCollide_s* pc)
+static void CM_TracePointThroughPatchCollide(traceWork_t * tw, const patchCollide_s * pc)
 {
 #else
 		Com_Error(ERR_DROP, "CM_GeneratePatchFacets: source is > MAX_GRID_SIZE");
-	}
+}
 
 	// build a grid
 	grid.width = width;
@@ -1671,7 +1671,7 @@ CM_TracePointThroughPatchCollide
   special case for point traces because the patch collide "brushes" have no volume
 ====================
 */
-static void CM_TracePointThroughPatchCollide(traceWork_t* tw, trace_t& trace, const patchCollide_s* pc)
+static void CM_TracePointThroughPatchCollide(traceWork_t * tw, trace_t & trace, const patchCollide_s * pc)
 {
 #endif
 	// Move large arrays off stack → static scratch (CM is single-threaded)
@@ -1747,7 +1747,7 @@ static void CM_TracePointThroughPatchCollide(traceWork_t* tw, trace_t& trace, co
 			}
 #endif
 		}
-	}
+		}
 
 	// ------------------------------------------------------------
 	// Check facet intersections
@@ -1807,7 +1807,7 @@ static void CM_TracePointThroughPatchCollide(traceWork_t* tw, trace_t& trace, co
 					break;
 				}
 			}
-		}
+			}
 
 		if (j == facet->numBorders)
 		{
@@ -1864,9 +1864,9 @@ static void CM_TracePointThroughPatchCollide(traceWork_t* tw, trace_t& trace, co
 			VectorCopy(planes->plane, trace.plane.normal);
 			trace.plane.dist = planes->plane[3];
 #endif
+			}
 		}
-	}
-}
+		}
 
 /*
 ====================
@@ -1925,11 +1925,11 @@ CM_TraceThroughPatchCollide
 ====================
 */
 #ifdef SP_GAME
-void CM_TraceThroughPatchCollide(traceWork_t* tw, const patchCollide_s* pc)
+void CM_TraceThroughPatchCollide(traceWork_t * tw, const patchCollide_s * pc)
 {
 	int j = 0, hit = 0, hitnum = 0;
 #else
-void CM_TraceThroughPatchCollide(traceWork_t* tw, trace_t& trace, const patchCollide_s* pc)
+void CM_TraceThroughPatchCollide(traceWork_t * tw, trace_t & trace, const patchCollide_s * pc)
 {
 	int i = 0, j = 0, hit = 0, hitnum = 0;
 #endif
@@ -2106,9 +2106,9 @@ void CM_TraceThroughPatchCollide(traceWork_t* tw, trace_t& trace, const patchCol
 				trace.plane.dist = bestplane[3];
 #endif
 			}
+			}
 		}
 	}
-}
 
 #ifdef SP_GAME
 /*
@@ -2130,7 +2130,7 @@ CM_PositionTestInPatchCollide
 Modifies tr->tr if any of the facets effect the trace
 ====================
 */
-qboolean CM_PositionTestInPatchCollide(traceWork_t* tw, const struct patchCollide_s* pc)
+qboolean CM_PositionTestInPatchCollide(traceWork_t * tw, const struct patchCollide_s* pc)
 {
 	// FIX: move huge array off stack → static scratch buffer
 	static int cross[MAX_PATCH_PLANES];
@@ -2225,7 +2225,7 @@ CM_PositionTestInPatchCollide
 Modifies tr->tr if any of the facets effect the trace
 ====================
 */
-qboolean CM_PositionTestInPatchCollide(traceWork_t* tw, const patchCollide_s* pc) {
+qboolean CM_PositionTestInPatchCollide(traceWork_t * tw, const patchCollide_s * pc) {
 	int j = 0;
 	float offset = 0.0f, t = 0.0f;
 	float plane[4];
@@ -2455,6 +2455,5 @@ void CM_DrawDebugSurface(void (*drawPoly)(int color, int numPoints, const float*
 		VectorCopy(debugBlockPoints[0], v[2]);
 		drawPoly(2, 3, v[0]);
 	}
-
 }
 #endif

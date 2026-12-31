@@ -277,13 +277,13 @@ void CParticle::Draw(void)
 	{
 #endif
 
-	// Add our refEntity to the scene
-	VectorCopy(mOrigin1, mRefEnt.origin);
-	theFxHelper.AddFxToScene(&mRefEnt);
+		// Add our refEntity to the scene
+		VectorCopy(mOrigin1, mRefEnt.origin);
+		theFxHelper.AddFxToScene(&mRefEnt);
 
 #ifdef SP_GAME
-	drawnFx++;
-	mParticles++;
+		drawnFx++;
+		mParticles++;
 #else
 	}
 	drawnFx++;
@@ -598,21 +598,21 @@ bool CParticle::UpdateOrigin(void)
 #ifdef SP_GAME
 				VectorCopy(trace.endpos, mOrigin1);
 				return true;
+				}
 			}
 		}
-	}
 
 	// No physics were done to this object, move it
 	VectorCopy(new_origin, mOrigin1);
 
 	return true;
-}
+	}
 #else
 				VectorMA(trace.endpos, 1.0f, trace.plane.normal, mOrigin1);
 				return true;
+}
 			}
 		}
-	}
 
 	// No physics were done to this object, move it
 	VectorCopy(new_origin, mOrigin1);
@@ -626,7 +626,7 @@ bool CParticle::UpdateOrigin(void)
 	}
 
 	return true;
-}
+	}
 #endif
 
 //----------------------------
@@ -723,7 +723,7 @@ void CParticle::UpdateRGB()
 	float perc1 = 1.0f, perc2 = 1.0f;
 	vec3_t res = {};
 #else
-void ClampRGB(const vec3_t in, byte* out)
+void ClampRGB(const vec3_t in, byte * out)
 {
 	for (int i = 0; i < 3; i++)
 	{
@@ -1060,7 +1060,7 @@ void COrientedParticle::Draw(void)
 	if (!(mFlags & FX_RELATIVE))
 	{
 #endif
-	VectorCopy(mNormal, mRefEnt.axis[0]);
+		VectorCopy(mNormal, mRefEnt.axis[0]);
 #ifndef SP_GAME
 		MakeNormalVectors(mRefEnt.axis[0], mRefEnt.axis[1], mRefEnt.axis[2]);
 	}
@@ -1356,14 +1356,14 @@ bool CLine::Update()
 #endif
 				theFxScheduler.PlayEffect(mImpactFxID, trace.endpos, trace.plane.normal);
 			}
-		}
+			}
 		else
 		{
 			VectorMA(mOrigin1, mVel[0], ax[0], mOrigin2);
 			VectorMA(mOrigin2, mVel[1], ax[1], mOrigin2);
 			VectorMA(mOrigin2, mVel[2], ax[2], mOrigin2);
 		}
-	}
+		}
 
 #ifndef SP_GAME
 	if (!Cull())
@@ -1371,17 +1371,17 @@ bool CLine::Update()
 #endif
 
 		// Only update these if the thing is visible.
-	UpdateSize();
-	UpdateRGB();
-	UpdateAlpha();
+		UpdateSize();
+		UpdateRGB();
+		UpdateAlpha();
 
-	Draw();
+		Draw();
 #ifndef SP_GAME
 	}
 #endif
 
 	return true;
-}
+		}
 
 //----------------------------
 //
@@ -1523,25 +1523,25 @@ bool CElectricity::Update(void)
 		VectorMA(mOrigin1, mVel[0], ax[0], mOrigin2);
 		VectorMA(mOrigin2, mVel[1], ax[1], mOrigin2);
 		VectorMA(mOrigin2, mVel[2], ax[2], mOrigin2);
-	}
+		}
 
 #ifndef SP_GAME
 	if (!Cull())
 	{
 #endif
 
-	//else just uses the static origin1 & origin2 as start and end
-	UpdateSize();
-	UpdateRGB();
-	UpdateAlpha();
+		//else just uses the static origin1 & origin2 as start and end
+		UpdateSize();
+		UpdateRGB();
+		UpdateAlpha();
 
-	Draw();
+		Draw();
 #ifndef SP_GAME
 	}
 #endif
 
 	return true;
-}
+	}
 
 //----------------------------
 //
@@ -1660,7 +1660,7 @@ bool CTail::Update()
 				//could not get bolt
 				return false;
 			}
-		}
+	}
 
 		vec3_t realVel, realAccel;
 #endif
@@ -1724,7 +1724,7 @@ bool CTail::Update()
 	}
 
 	return true;
-}
+	}
 
 //----------------------------
 void CTail::UpdateLength()
@@ -1979,7 +1979,7 @@ bool CCylinder::Update()
 {
 #else
 		perc1 = flrand(0.0f, perc1);
-	}
+}
 
 	mRefEnt.rotation = mSize2Start * perc1 + mSize2End * (1.0f - perc1);
 }
@@ -2045,7 +2045,7 @@ bool CCylinder::Update(void)
 
 		VectorCopy(ax[0], mRefEnt.axis[0]);
 		//FIXME: should mNormal be a modifier on the forward axis?
-	}
+		}
 
 #ifndef SP_GAME
 	if (!Cull())
@@ -2053,19 +2053,19 @@ bool CCylinder::Update(void)
 #endif
 
 		// Only update these if the thing is visible.
-	UpdateSize();
-	UpdateSize2();
-	UpdateLength();
-	UpdateRGB();
-	UpdateAlpha();
+		UpdateSize();
+		UpdateSize2();
+		UpdateLength();
+		UpdateRGB();
+		UpdateAlpha();
 
-	Draw();
+		Draw();
 #ifndef SP_GAME
 	}
 #endif
 
 	return true;
-}
+	}
 
 #ifdef SP_GAME
 //----------------------------
@@ -2735,7 +2735,6 @@ bool CTrail::Update()
 
 	for (auto& mVert : mVerts)
 	{
-
 		mVert.curST[0] = mVert.ST[0] * perc + mVert.destST[0] * (1.0f - perc);
 		if (mVert.curST[0] > 1.0f)
 		{
@@ -2801,7 +2800,7 @@ bool CPoly::Cull(void)
 	}
 
 	return false;
-}
+	}
 
 //----------------------------
 #ifdef SP_GAME
@@ -2955,574 +2954,573 @@ bool CPoly::Update(void)
 		}
 
 #ifndef SP_GAME
-	if (!Cull())
-	{
-#endif
-
-		// Only update these if the thing is visible.
-		UpdateRGB();
-		UpdateAlpha();
-
-		Draw();
-	}
-
-	return true;
-}
-
-//----------------------------
-#ifdef SP_GAME
-void CPoly::PolyInit()
-{
-	if (mCount < 3)
-	{
-		return;
-	}
-
-	int i = 0;
-	vec3_t org = { 0, 0, 0 };
-#else
-void CPoly::PolyInit(void)
-{
-	if (mCount < 3)
-	{
-		return;
-	}
-
-	int i = 0;
-	vec3_t org = { 0.0f, 0.0f, 0.0f };
-#endif
-
-	// Find our midpoint
-	for (i = 0; i < mCount; i++)
-	{
-		VectorAdd(org, mOrg[i], org);
-	}
-
-	VectorScale(org, 1.0f / mCount, org);
-
-	// now store our midpoint for physics purposes
-	VectorCopy(org, mOrigin1);
-
-	// Now we process the passed in points and make it so that they aren't actually the point...
-	//	rather, they are the offset from mOrigin1.
-	for (i = 0; i < mCount; i++)
-	{
-		VectorSubtract(mOrg[i], mOrigin1, mOrg[i]);
-	}
-
-	CalcRotateMatrix();
-}
-
-#ifdef SP_GAME
-/*
--------------------------
-CBezier
-
-Bezier curve line
--------------------------
-*/
-//----------------------------
-bool CBezier::Update()
-{
-	//FIXME: Handle Relative and Bolted Effects
-	/*
-	if ( mFlags & FX_RELATIVE )
-	{
-		if ( mClientID < 0 || mClientID >= ENTITYNUM_WORLD )
-		{	// we are somehow not bolted even though the flag is on?
-			return false;
-		}
-
-		// Get our current position and direction
-		if (mModelNum>=0 && mBoltNum>=0)	//bolt style
+		if (!Cull())
 		{
+#endif
+
+			// Only update these if the thing is visible.
+			UpdateRGB();
+			UpdateAlpha();
+
+			Draw();
 		}
-	}
-	*/
-	const float ftime = cg.frametime * 0.001f;
-	const float time2 = ftime * ftime * 0.5f;
 
-	for (int i = 0; i < 3; i++)
+		return true;
+	}
+
+	//----------------------------
+#ifdef SP_GAME
+	void CPoly::PolyInit()
 	{
-		mControl1[i] = mControl1[i] + ftime * mControl1Vel[i] + time2 * mControl1Vel[i];
-		mControl2[i] = mControl2[i] + ftime * mControl2Vel[i] + time2 * mControl2Vel[i];
-	}
+		if (mCount < 3)
+		{
+			return;
+		}
 
-	UpdateSize();
-	UpdateRGB();
-	UpdateAlpha();
-
-	Draw();
-
-	return true;
-}
-
-//----------------------------
-void CBezier::DrawSegment(vec3_t start, vec3_t end, const float texcoord1, const float texcoord2)
-{
-	vec3_t lineDir = {}, cross = {}, viewDir = {};
+		int i = 0;
+		vec3_t org = { 0, 0, 0 };
 #else
-/*
--------------------------
-CBezier
-
-Bezier curve line
--------------------------
-*/
-bool CBezier::Cull(void)
-{
-	vec3_t dir;
-
-	VectorSubtract(mOrigin1, theFxHelper.refdef->vieworg, dir);
-
-	//Check if it's in front of the viewer
-	if (DotProduct(theFxHelper.refdef->viewaxis[0], dir) >= 0)
+	void CPoly::PolyInit(void)
 	{
-		return false; //don't cull
+		if (mCount < 3)
+		{
+			return;
+		}
+
+		int i = 0;
+		vec3_t org = { 0.0f, 0.0f, 0.0f };
+#endif
+
+		// Find our midpoint
+		for (i = 0; i < mCount; i++)
+		{
+			VectorAdd(org, mOrg[i], org);
+		}
+
+		VectorScale(org, 1.0f / mCount, org);
+
+		// now store our midpoint for physics purposes
+		VectorCopy(org, mOrigin1);
+
+		// Now we process the passed in points and make it so that they aren't actually the point...
+		//	rather, they are the offset from mOrigin1.
+		for (i = 0; i < mCount; i++)
+		{
+			VectorSubtract(mOrg[i], mOrigin1, mOrg[i]);
+		}
+
+		CalcRotateMatrix();
 	}
 
-	VectorSubtract(mOrigin2, theFxHelper.refdef->vieworg, dir);
+#ifdef SP_GAME
+	/*
+	-------------------------
+	CBezier
 
-	//Check if it's in front of the viewer
-	if (DotProduct(theFxHelper.refdef->viewaxis[0], dir) >= 0)
+	Bezier curve line
+	-------------------------
+	*/
+	//----------------------------
+	bool CBezier::Update()
 	{
-		return false;
-	}
+		//FIXME: Handle Relative and Bolted Effects
+		/*
+		if ( mFlags & FX_RELATIVE )
+		{
+			if ( mClientID < 0 || mClientID >= ENTITYNUM_WORLD )
+			{	// we are somehow not bolted even though the flag is on?
+				return false;
+			}
 
-	VectorSubtract(mControl1, theFxHelper.refdef->vieworg, dir);
+			// Get our current position and direction
+			if (mModelNum>=0 && mBoltNum>=0)	//bolt style
+			{
+			}
+		}
+		*/
+		const float ftime = cg.frametime * 0.001f;
+		const float time2 = ftime * ftime * 0.5f;
 
-	//Check if it's in front of the viewer
-	if (DotProduct(theFxHelper.refdef->viewaxis[0], dir) >= 0)
-	{
-		return false;
-	}
+		for (int i = 0; i < 3; i++)
+		{
+			mControl1[i] = mControl1[i] + ftime * mControl1Vel[i] + time2 * mControl1Vel[i];
+			mControl2[i] = mControl2[i] + ftime * mControl2Vel[i] + time2 * mControl2Vel[i];
+		}
 
-	return true; //all points behind viewer
-}
-
-//----------------------------
-bool CBezier::Update(void)
-{
-	const float ftime = theFxHelper.mFrameTime * 0.001f;
-	const float time2 = ftime * ftime * 0.5f;
-
-	mControl1[0] = mControl1[0] + ftime * mControl1Vel[0] + time2 * mControl1Vel[0];
-	mControl2[0] = mControl2[0] + ftime * mControl2Vel[0] + time2 * mControl2Vel[0];
-	mControl1[1] = mControl1[1] + ftime * mControl1Vel[1] + time2 * mControl1Vel[1];
-	mControl2[1] = mControl2[1] + ftime * mControl2Vel[1] + time2 * mControl2Vel[1];
-	mControl1[2] = mControl1[2] + ftime * mControl1Vel[2] + time2 * mControl1Vel[2];
-	mControl2[2] = mControl2[2] + ftime * mControl2Vel[2] + time2 * mControl2Vel[2];
-
-	if (Cull() == false)
-	{
-		// Only update these if the thing is visible.
 		UpdateSize();
 		UpdateRGB();
 		UpdateAlpha();
 
 		Draw();
+
+		return true;
 	}
-	return true;
-}
 
-//----------------------------
-inline void CBezier::DrawSegment(vec3_t start, vec3_t end, const float texcoord1, const float texcoord2,
-	const float segPercent, const float lastSegPercent)
-{
-	vec3_t lineDir, cross, viewDir;
-#endif
-	static vec3_t lastEnd[2];
-	polyVert_t verts[4]{};
-
-	VectorSubtract(end, start, lineDir);
-#ifdef SP_GAME
-	VectorSubtract(end, cg.refdef.vieworg, viewDir);
-#else
-	VectorSubtract(end, theFxHelper.refdef->vieworg, viewDir);
-#endif
-	CrossProduct(lineDir, viewDir, cross);
-	VectorNormalize(cross);
-
-#ifdef SP_GAME
-	const float scale = mRefEnt.radius * 0.5f;
-#else
-	// scaleBottom is the width of the bottom edge of the quad, scaleTop is the width of the top edge
-	const float scale = (mSizeStart + (mSizeEnd - mSizeStart) * lastSegPercent) * 0.5f;
-	const float scaleTop = (mSizeStart + (mSizeEnd - mSizeStart) * segPercent) * 0.5f;
-#endif
-
-	//Construct the oriented quad
-	if (mInit)
+	//----------------------------
+	void CBezier::DrawSegment(vec3_t start, vec3_t end, const float texcoord1, const float texcoord2)
 	{
-		VectorCopy(lastEnd[0], verts[0].xyz);
-		VectorCopy(lastEnd[1], verts[1].xyz);
-	}
-	else
-	{
-		VectorMA(start, -scale, cross, verts[0].xyz);
-		VectorMA(start, scale, cross, verts[1].xyz);
-	}
-
-	verts[0].st[0] = 0.0f;
-	verts[0].st[1] = texcoord1;
-
-	verts[0].modulate[0] = mRefEnt.shaderRGBA[0] * (1.0f - texcoord1);
-	verts[0].modulate[1] = mRefEnt.shaderRGBA[1] * (1.0f - texcoord1);
-	verts[0].modulate[2] = mRefEnt.shaderRGBA[2] * (1.0f - texcoord1);
-	verts[0].modulate[3] = mRefEnt.shaderRGBA[3];
-
-	verts[1].st[0] = 1.0f;
-	verts[1].st[1] = texcoord1;
-	verts[1].modulate[0] = mRefEnt.shaderRGBA[0] * (1.0f - texcoord1);
-	verts[1].modulate[1] = mRefEnt.shaderRGBA[1] * (1.0f - texcoord1);
-	verts[1].modulate[2] = mRefEnt.shaderRGBA[2] * (1.0f - texcoord1);
-	verts[1].modulate[3] = mRefEnt.shaderRGBA[3];
-
-	if (texcoord1 == 0.0f)
-	{
-#ifdef SP_GAME
-		verts[0].modulate[0] = 0;
-		verts[0].modulate[1] = 0;
-		verts[0].modulate[2] = 0;
-		verts[0].modulate[3] = 0;
-		verts[1].modulate[0] = 0;
-		verts[1].modulate[1] = 0;
-		verts[1].modulate[2] = 0;
-		verts[1].modulate[3] = 0;
-	}
-
-	VectorMA(end, scale, cross, verts[2].xyz);
+		vec3_t lineDir = {}, cross = {}, viewDir = {};
 #else
-		for (int k = 0; k < 4; k++)
+	/*
+	-------------------------
+	CBezier
+
+	Bezier curve line
+	-------------------------
+	*/
+	bool CBezier::Cull(void)
+	{
+		vec3_t dir;
+
+		VectorSubtract(mOrigin1, theFxHelper.refdef->vieworg, dir);
+
+		//Check if it's in front of the viewer
+		if (DotProduct(theFxHelper.refdef->viewaxis[0], dir) >= 0)
 		{
-			verts[0].modulate[k] = verts[1].modulate[k] = 0;
-		}
-	}
-
-	VectorMA(end, scaleTop, cross, verts[2].xyz);
-#endif
-	verts[2].st[0] = 1.0f;
-	verts[2].st[1] = texcoord2;
-	verts[2].modulate[0] = mRefEnt.shaderRGBA[0] * (1.0f - texcoord2);
-	verts[2].modulate[1] = mRefEnt.shaderRGBA[1] * (1.0f - texcoord2);
-	verts[2].modulate[2] = mRefEnt.shaderRGBA[2] * (1.0f - texcoord2);
-	verts[2].modulate[3] = mRefEnt.shaderRGBA[3];
-
-#ifdef SP_GAME
-	VectorMA(end, -scale, cross, verts[3].xyz);
-#else
-	VectorMA(end, -scaleTop, cross, verts[3].xyz);
-#endif
-	verts[3].st[0] = 0.0f;
-	verts[3].st[1] = texcoord2;
-	verts[3].modulate[0] = mRefEnt.shaderRGBA[0] * (1.0f - texcoord2);
-	verts[3].modulate[1] = mRefEnt.shaderRGBA[1] * (1.0f - texcoord2);
-	verts[3].modulate[2] = mRefEnt.shaderRGBA[2] * (1.0f - texcoord2);
-	verts[3].modulate[3] = mRefEnt.shaderRGBA[3];
-
-#ifdef SP_GAME
-	cgi_R_AddPolyToScene(mRefEnt.customShader, 4, verts);
-#else
-	theFxHelper.AddPolyToScene(mRefEnt.customShader, 4, verts);
-#endif
-
-	VectorCopy(verts[2].xyz, lastEnd[1]);
-	VectorCopy(verts[3].xyz, lastEnd[0]);
-
-	mInit = true;
-}
-
-constexpr float BEZIER_RESOLUTION = 16.0f;
-
-//----------------------------
-#ifdef SP_GAME
-void CBezier::Draw()
-{
-	vec3_t pos{}, old_pos = {};
-#else
-void CBezier::Draw(void)
-{
-	vec3_t pos{}, old_pos;
-#endif
-	constexpr float incr = 1.0f / BEZIER_RESOLUTION;
-
-	VectorCopy(mOrigin1, old_pos);
-
-	mInit = false; //Signify a new batch for vert gluing
-
-	float tc1 = 0.0f;
-
-	for (float mu = incr; mu <= 1.0f; mu += incr)
-	{
-		constexpr float tex = 1.0f;
-		//Four point curve
-		const float mum1 = 1 - mu;
-		const float mum13 = mum1 * mum1 * mum1;
-		const float mu3 = mu * mu * mu;
-		const float group1 = 3 * mu * mum1 * mum1;
-		const float group2 = 3 * mu * mu * mum1;
-
-		for (int i = 0; i < 3; i++)
-		{
-			pos[i] = mum13 * mOrigin1[i] + group1 * mControl1[i] + group2 * mControl2[i] + mu3 * mOrigin2[i];
+			return false; //don't cull
 		}
 
-		const float tc2 = mu * tex;
+		VectorSubtract(mOrigin2, theFxHelper.refdef->vieworg, dir);
 
+		//Check if it's in front of the viewer
+		if (DotProduct(theFxHelper.refdef->viewaxis[0], dir) >= 0)
+		{
+			return false;
+		}
+
+		VectorSubtract(mControl1, theFxHelper.refdef->vieworg, dir);
+
+		//Check if it's in front of the viewer
+		if (DotProduct(theFxHelper.refdef->viewaxis[0], dir) >= 0)
+		{
+			return false;
+		}
+
+		return true; //all points behind viewer
+	}
+
+	//----------------------------
+	bool CBezier::Update(void)
+	{
+		const float ftime = theFxHelper.mFrameTime * 0.001f;
+		const float time2 = ftime * ftime * 0.5f;
+
+		mControl1[0] = mControl1[0] + ftime * mControl1Vel[0] + time2 * mControl1Vel[0];
+		mControl2[0] = mControl2[0] + ftime * mControl2Vel[0] + time2 * mControl2Vel[0];
+		mControl1[1] = mControl1[1] + ftime * mControl1Vel[1] + time2 * mControl1Vel[1];
+		mControl2[1] = mControl2[1] + ftime * mControl2Vel[1] + time2 * mControl2Vel[1];
+		mControl1[2] = mControl1[2] + ftime * mControl1Vel[2] + time2 * mControl1Vel[2];
+		mControl2[2] = mControl2[2] + ftime * mControl2Vel[2] + time2 * mControl2Vel[2];
+
+		if (Cull() == false)
+		{
+			// Only update these if the thing is visible.
+			UpdateSize();
+			UpdateRGB();
+			UpdateAlpha();
+
+			Draw();
+		}
+		return true;
+	}
+
+	//----------------------------
+	inline void CBezier::DrawSegment(vec3_t start, vec3_t end, const float texcoord1, const float texcoord2,
+		const float segPercent, const float lastSegPercent)
+	{
+		vec3_t lineDir, cross, viewDir;
+#endif
+		static vec3_t lastEnd[2];
+		polyVert_t verts[4]{};
+
+		VectorSubtract(end, start, lineDir);
 #ifdef SP_GAME
-		//		}
-		//		else
-		//		{
-		//			// Texture will get mapped onto each segement
-		//			tc1 = 0.0f;
-		//			tc2 = 1.0f;
-		//		}
-
-		//Draw it
-		DrawSegment(old_pos, pos, tc1, tc2);
+		VectorSubtract(end, cg.refdef.vieworg, viewDir);
 #else
-		//Draw it
-		DrawSegment(old_pos, pos, tc1, tc2, mu, mu - incr);
+		VectorSubtract(end, theFxHelper.refdef->vieworg, viewDir);
 #endif
+		CrossProduct(lineDir, viewDir, cross);
+		VectorNormalize(cross);
 
-		VectorCopy(pos, old_pos);
-		tc1 = tc2;
-	}
-
-	drawnFx++;
 #ifdef SP_GAME
-	mLines++; // NOT REALLY A LINE
-#endif
-}
-
-/*
--------------------------
-CFlash
-
-Full screen flash
--------------------------
-*/
-
-//----------------------------
-#ifdef SP_GAME
-bool CFlash::Update()
-{
-	UpdateRGB();
+		const float scale = mRefEnt.radius * 0.5f;
 #else
-bool CFlash::Update(void)
-{
-	if (UpdateOrigin() == false)
-	{
-		// we are marked for death
-		return false;
+		// scaleBottom is the width of the bottom edge of the quad, scaleTop is the width of the top edge
+		const float scale = (mSizeStart + (mSizeEnd - mSizeStart) * lastSegPercent) * 0.5f;
+		const float scaleTop = (mSizeStart + (mSizeEnd - mSizeStart) * segPercent) * 0.5f;
+#endif
+
+		//Construct the oriented quad
+		if (mInit)
+		{
+			VectorCopy(lastEnd[0], verts[0].xyz);
+			VectorCopy(lastEnd[1], verts[1].xyz);
+		}
+		else
+		{
+			VectorMA(start, -scale, cross, verts[0].xyz);
+			VectorMA(start, scale, cross, verts[1].xyz);
+		}
+
+		verts[0].st[0] = 0.0f;
+		verts[0].st[1] = texcoord1;
+
+		verts[0].modulate[0] = mRefEnt.shaderRGBA[0] * (1.0f - texcoord1);
+		verts[0].modulate[1] = mRefEnt.shaderRGBA[1] * (1.0f - texcoord1);
+		verts[0].modulate[2] = mRefEnt.shaderRGBA[2] * (1.0f - texcoord1);
+		verts[0].modulate[3] = mRefEnt.shaderRGBA[3];
+
+		verts[1].st[0] = 1.0f;
+		verts[1].st[1] = texcoord1;
+		verts[1].modulate[0] = mRefEnt.shaderRGBA[0] * (1.0f - texcoord1);
+		verts[1].modulate[1] = mRefEnt.shaderRGBA[1] * (1.0f - texcoord1);
+		verts[1].modulate[2] = mRefEnt.shaderRGBA[2] * (1.0f - texcoord1);
+		verts[1].modulate[3] = mRefEnt.shaderRGBA[3];
+
+		if (texcoord1 == 0.0f)
+		{
+#ifdef SP_GAME
+			verts[0].modulate[0] = 0;
+			verts[0].modulate[1] = 0;
+			verts[0].modulate[2] = 0;
+			verts[0].modulate[3] = 0;
+			verts[1].modulate[0] = 0;
+			verts[1].modulate[1] = 0;
+			verts[1].modulate[2] = 0;
+			verts[1].modulate[3] = 0;
+		}
+
+		VectorMA(end, scale, cross, verts[2].xyz);
+#else
+			for (int k = 0; k < 4; k++)
+			{
+				verts[0].modulate[k] = verts[1].modulate[k] = 0;
+			}
 	}
 
-	UpdateSize();
-	mRefEnt.radius *= mRadiusModifier;
-	UpdateRGB();
-	UpdateAlpha();
+		VectorMA(end, scaleTop, cross, verts[2].xyz);
 #endif
-	Draw();
-
-	return true;
-}
+		verts[2].st[0] = 1.0f;
+		verts[2].st[1] = texcoord2;
+		verts[2].modulate[0] = mRefEnt.shaderRGBA[0] * (1.0f - texcoord2);
+		verts[2].modulate[1] = mRefEnt.shaderRGBA[1] * (1.0f - texcoord2);
+		verts[2].modulate[2] = mRefEnt.shaderRGBA[2] * (1.0f - texcoord2);
+		verts[2].modulate[3] = mRefEnt.shaderRGBA[3];
 
 #ifdef SP_GAME
-//----------------------------
-void CFlash::Init()
-{
-	vec3_t dif = {};
-
-	VectorSubtract(mOrigin1, cg.refdef.vieworg, dif);
-	const float dis = VectorNormalize(dif);
-
-	float mod = DotProduct(dif, cg.refdef.viewaxis[0]);
-
-	if (dis > 600 || mod < 0.5f && dis > 100)
-	{
+		VectorMA(end, -scale, cross, verts[3].xyz);
 #else
-bool FX_WorldToScreen(vec3_t worldCoord, float* x, float* y)
-{
-	vec3_t local, transformed{};
-	vec3_t vfwd, vright, vup;
-
-	//NOTE: did it this way because most draw functions expect virtual 640x480 coords
-	//	and adjust them for current resolution
-	constexpr int xcenter = 640 / 2; //gives screen coords in virtual 640x480, to be adjusted when drawn
-	constexpr int ycenter = 480 / 2; //gives screen coords in virtual 640x480, to be adjusted when drawn
-
-	VectorSubtract(worldCoord, theFxHelper.refdef->vieworg, local);
-
-	AngleVectors(theFxHelper.refdef->viewangles, vfwd, vright, vup);
-
-	transformed[0] = DotProduct(local, vright);
-	transformed[1] = DotProduct(local, vup);
-	transformed[2] = DotProduct(local, vfwd);
-
-	// Make sure Z is not negative.
-	if (transformed[2] < 0.01)
-	{
-		return false;
-	}
-	// Simple convert to screen coords.
-	const float xzi = xcenter / transformed[2] * (90.0 / theFxHelper.refdef->fov_x);
-	const float yzi = ycenter / transformed[2] * (90.0 / theFxHelper.refdef->fov_y);
-
-	*x = xcenter + xzi * transformed[0];
-	*y = ycenter - yzi * transformed[1];
-
-	return true;
-}
-
-//----------------------------
-void CFlash::Init(void)
-{
-	// 10/19/01 kef -- maybe we want to do something different here for localized flashes, but right
-	//now I want to be sure that whatever RGB changes occur to a non-localized flash will also occur
-	//to a localized flash (so I'll have the same initial RGBA values for both...I need them sync'd for an effect)
-
-	vec3_t dif;
-	constexpr float maxRange = 600; // as SP (2026-12-27: 900, so MP flashed from farther off and more strongly)
-
-	VectorSubtract(mOrigin1, theFxHelper.refdef->vieworg, dif);
-	const float dis = VectorNormalize(dif);
-
-	float mod = DotProduct(dif, theFxHelper.refdef->viewaxis[0]);
-
-	if (dis > maxRange || mod < 0.5f && dis > 100)
-	{
+		VectorMA(end, -scaleTop, cross, verts[3].xyz);
 #endif
-		mod = 0.0f;
+		verts[3].st[0] = 0.0f;
+		verts[3].st[1] = texcoord2;
+		verts[3].modulate[0] = mRefEnt.shaderRGBA[0] * (1.0f - texcoord2);
+		verts[3].modulate[1] = mRefEnt.shaderRGBA[1] * (1.0f - texcoord2);
+		verts[3].modulate[2] = mRefEnt.shaderRGBA[2] * (1.0f - texcoord2);
+		verts[3].modulate[3] = mRefEnt.shaderRGBA[3];
+
+#ifdef SP_GAME
+		cgi_R_AddPolyToScene(mRefEnt.customShader, 4, verts);
+#else
+		theFxHelper.AddPolyToScene(mRefEnt.customShader, 4, verts);
+#endif
+
+		VectorCopy(verts[2].xyz, lastEnd[1]);
+		VectorCopy(verts[3].xyz, lastEnd[0]);
+
+		mInit = true;
 	}
-	else if (mod < 0.5f && dis <= 100)
+
+	constexpr float BEZIER_RESOLUTION = 16.0f;
+
+	//----------------------------
+#ifdef SP_GAME
+	void CBezier::Draw()
 	{
-		mod += 1.1f;
+		vec3_t pos{}, old_pos = {};
+#else
+	void CBezier::Draw(void)
+	{
+		vec3_t pos{}, old_pos;
+#endif
+		constexpr float incr = 1.0f / BEZIER_RESOLUTION;
+
+		VectorCopy(mOrigin1, old_pos);
+
+		mInit = false; //Signify a new batch for vert gluing
+
+		float tc1 = 0.0f;
+
+		for (float mu = incr; mu <= 1.0f; mu += incr)
+		{
+			constexpr float tex = 1.0f;
+			//Four point curve
+			const float mum1 = 1 - mu;
+			const float mum13 = mum1 * mum1 * mum1;
+			const float mu3 = mu * mu * mu;
+			const float group1 = 3 * mu * mum1 * mum1;
+			const float group2 = 3 * mu * mu * mum1;
+
+			for (int i = 0; i < 3; i++)
+			{
+				pos[i] = mum13 * mOrigin1[i] + group1 * mControl1[i] + group2 * mControl2[i] + mu3 * mOrigin2[i];
+			}
+
+			const float tc2 = mu * tex;
+
+#ifdef SP_GAME
+			//		}
+			//		else
+			//		{
+			//			// Texture will get mapped onto each segement
+			//			tc1 = 0.0f;
+			//			tc2 = 1.0f;
+			//		}
+
+			//Draw it
+			DrawSegment(old_pos, pos, tc1, tc2);
+#else
+			//Draw it
+			DrawSegment(old_pos, pos, tc1, tc2, mu, mu - incr);
+#endif
+
+			VectorCopy(pos, old_pos);
+			tc1 = tc2;
+		}
+
+		drawnFx++;
+#ifdef SP_GAME
+		mLines++; // NOT REALLY A LINE
+#endif
+	}
+
+	/*
+	-------------------------
+	CFlash
+
+	Full screen flash
+	-------------------------
+	*/
+
+	//----------------------------
+#ifdef SP_GAME
+	bool CFlash::Update()
+	{
+		UpdateRGB();
+#else
+	bool CFlash::Update(void)
+	{
+		if (UpdateOrigin() == false)
+		{
+			// we are marked for death
+			return false;
+		}
+
+		UpdateSize();
+		mRefEnt.radius *= mRadiusModifier;
+		UpdateRGB();
+		UpdateAlpha();
+#endif
+		Draw();
+
+		return true;
 	}
 
 #ifdef SP_GAME
-	mod *= 1.0f - dis * dis / (600.0f * 600.0f);
+	//----------------------------
+	void CFlash::Init()
+	{
+		vec3_t dif = {};
+
+		VectorSubtract(mOrigin1, cg.refdef.vieworg, dif);
+		const float dis = VectorNormalize(dif);
+
+		float mod = DotProduct(dif, cg.refdef.viewaxis[0]);
+
+		if (dis > 600 || mod < 0.5f && dis > 100)
+		{
 #else
-	mod *= 1.0f - dis * dis / (maxRange * maxRange);
+	bool FX_WorldToScreen(vec3_t worldCoord, float* x, float* y)
+	{
+		vec3_t local, transformed{};
+		vec3_t vfwd, vright, vup;
+
+		//NOTE: did it this way because most draw functions expect virtual 640x480 coords
+		//	and adjust them for current resolution
+		constexpr int xcenter = 640 / 2; //gives screen coords in virtual 640x480, to be adjusted when drawn
+		constexpr int ycenter = 480 / 2; //gives screen coords in virtual 640x480, to be adjusted when drawn
+
+		VectorSubtract(worldCoord, theFxHelper.refdef->vieworg, local);
+
+		AngleVectors(theFxHelper.refdef->viewangles, vfwd, vright, vup);
+
+		transformed[0] = DotProduct(local, vright);
+		transformed[1] = DotProduct(local, vup);
+		transformed[2] = DotProduct(local, vfwd);
+
+		// Make sure Z is not negative.
+		if (transformed[2] < 0.01)
+		{
+			return false;
+		}
+		// Simple convert to screen coords.
+		const float xzi = xcenter / transformed[2] * (90.0 / theFxHelper.refdef->fov_x);
+		const float yzi = ycenter / transformed[2] * (90.0 / theFxHelper.refdef->fov_y);
+
+		*x = xcenter + xzi * transformed[0];
+		*y = ycenter - yzi * transformed[1];
+
+		return true;
+	}
+
+	//----------------------------
+	void CFlash::Init(void)
+	{
+		// 10/19/01 kef -- maybe we want to do something different here for localized flashes, but right
+		//now I want to be sure that whatever RGB changes occur to a non-localized flash will also occur
+		//to a localized flash (so I'll have the same initial RGBA values for both...I need them sync'd for an effect)
+
+		vec3_t dif;
+		constexpr float maxRange = 600; // as SP (2026-12-27: 900, so MP flashed from farther off and more strongly)
+
+		VectorSubtract(mOrigin1, theFxHelper.refdef->vieworg, dif);
+		const float dis = VectorNormalize(dif);
+
+		float mod = DotProduct(dif, theFxHelper.refdef->viewaxis[0]);
+
+		if (dis > maxRange || mod < 0.5f && dis > 100)
+		{
+#endif
+			mod = 0.0f;
+		}
+		else if (mod < 0.5f && dis <= 100)
+		{
+			mod += 1.1f;
+		}
+
+#ifdef SP_GAME
+		mod *= 1.0f - dis * dis / (600.0f * 600.0f);
+#else
+		mod *= 1.0f - dis * dis / (maxRange * maxRange);
 #endif
 
-	VectorScale(mRGBStart, mod, mRGBStart);
-	VectorScale(mRGBEnd, mod, mRGBEnd);
+		VectorScale(mRGBStart, mod, mRGBStart);
+		VectorScale(mRGBEnd, mod, mRGBEnd);
 
 #ifndef SP_GAME
-	if (mFlags & FX_LOCALIZED_FLASH)
-	{
-		FX_WorldToScreen(mOrigin1, &mScreenX, &mScreenY);
-
-		// modify size of localized flash based on distance to effect (but not orientation)
-		if (dis > 100 && dis < maxRange)
+		if (mFlags & FX_LOCALIZED_FLASH)
 		{
-			mRadiusModifier = 1.0f - dis * dis / (maxRange * maxRange);
+			FX_WorldToScreen(mOrigin1, &mScreenX, &mScreenY);
+
+			// modify size of localized flash based on distance to effect (but not orientation)
+			if (dis > 100 && dis < maxRange)
+			{
+				mRadiusModifier = 1.0f - dis * dis / (maxRange * maxRange);
+			}
 		}
-	}
 #endif
+	}
 
-}
-
-//----------------------------
+	//----------------------------
 #ifdef SP_GAME
-void CFlash::Draw()
-{
-	// Interestingly, if znear is set > than this, then the flash
-	// doesn't appear at all.
-	constexpr float FLASH_DISTANCE_FROM_VIEWER = 8.0f;
-
-	mRefEnt.reType = RT_SPRITE;
-
-	for (float& i : mRefEnt.lightingOrigin)
+	void CFlash::Draw()
 	{
-		if (i > 1.0f)
+		// Interestingly, if znear is set > than this, then the flash
+		// doesn't appear at all.
+		constexpr float FLASH_DISTANCE_FROM_VIEWER = 8.0f;
+
+		mRefEnt.reType = RT_SPRITE;
+
+		for (float& i : mRefEnt.lightingOrigin)
 		{
-			i = 1.0f;
+			if (i > 1.0f)
+			{
+				i = 1.0f;
+			}
+			else if (i < 0.0f)
+			{
+				i = 0.0f;
+			}
 		}
-		else if (i < 0.0f)
-		{
-			i = 0.0f;
-		}
-	}
-	mRefEnt.shaderRGBA[0] = mRefEnt.lightingOrigin[0] * 255;
-	mRefEnt.shaderRGBA[1] = mRefEnt.lightingOrigin[1] * 255;
-	mRefEnt.shaderRGBA[2] = mRefEnt.lightingOrigin[2] * 255;
-	mRefEnt.shaderRGBA[3] = 255;
+		mRefEnt.shaderRGBA[0] = mRefEnt.lightingOrigin[0] * 255;
+		mRefEnt.shaderRGBA[1] = mRefEnt.lightingOrigin[1] * 255;
+		mRefEnt.shaderRGBA[2] = mRefEnt.lightingOrigin[2] * 255;
+		mRefEnt.shaderRGBA[3] = 255;
 
-	VectorCopy(cg.refdef.vieworg, mRefEnt.origin);
-	VectorMA(mRefEnt.origin, FLASH_DISTANCE_FROM_VIEWER, cg.refdef.viewaxis[0], mRefEnt.origin);
-
-	// This is assuming that the screen is wider than it is tall.
-	mRefEnt.radius = FLASH_DISTANCE_FROM_VIEWER * tan(DEG2RAD(cg.refdef.fov_x * 0.5f));
-
-	theFxHelper.AddFxToScene(&mRefEnt);
-
-	drawnFx++;
-}
-#else
-void CFlash::Draw(void)
-{
-	// Interestingly, if znear is set > than this, then the flash
-	// doesn't appear at all.
-	mRefEnt.reType = RT_SPRITE;
-
-	if (mFlags & FX_LOCALIZED_FLASH)
-	{
-		vec4_t color{};
-
-		color[0] = mRefEnt.shaderRGBA[0] / 255.0;
-		color[1] = mRefEnt.shaderRGBA[1] / 255.0;
-		color[2] = mRefEnt.shaderRGBA[2] / 255.0;
-		color[3] = mRefEnt.shaderRGBA[3] / 255.0;
-
-		// add this 2D effect to the proper list. it will get drawn after the trap->RenderScene call
-		theFxScheduler.Add2DEffect(mScreenX, mScreenY, mRefEnt.radius, mRefEnt.radius, color, mRefEnt.customShader);
-	}
-	else
-	{
-		constexpr float FLASH_DISTANCE_FROM_VIEWER = 12.0f;
-		VectorCopy(theFxHelper.refdef->vieworg, mRefEnt.origin);
-		VectorMA(mRefEnt.origin, FLASH_DISTANCE_FROM_VIEWER, theFxHelper.refdef->viewaxis[0], mRefEnt.origin);
+		VectorCopy(cg.refdef.vieworg, mRefEnt.origin);
+		VectorMA(mRefEnt.origin, FLASH_DISTANCE_FROM_VIEWER, cg.refdef.viewaxis[0], mRefEnt.origin);
 
 		// This is assuming that the screen is wider than it is tall.
-		mRefEnt.radius = FLASH_DISTANCE_FROM_VIEWER * tan(DEG2RAD(theFxHelper.refdef->fov_x * 0.5f));
+		mRefEnt.radius = FLASH_DISTANCE_FROM_VIEWER * tan(DEG2RAD(cg.refdef.fov_x * 0.5f));
 
 		theFxHelper.AddFxToScene(&mRefEnt);
+
+		drawnFx++;
 	}
-	drawnFx++;
-}
-
-void FX_AddPrimitive(CEffect** p_effect, int kill_time);
-
-void FX_FeedTrail(const effectTrailArgStruct_t* a)
-{
-	auto fx = new CTrail;
-	int i = 0;
-
-	while (i < 4)
+#else
+	void CFlash::Draw(void)
 	{
-		VectorCopy(a->mVerts[i].origin, fx->mVerts[i].origin);
-		VectorCopy(a->mVerts[i].rgb, fx->mVerts[i].rgb);
-		VectorCopy(a->mVerts[i].destrgb, fx->mVerts[i].destrgb);
-		VectorCopy(a->mVerts[i].curRGB, fx->mVerts[i].curRGB);
-		fx->mVerts[i].alpha = a->mVerts[i].alpha;
-		fx->mVerts[i].destAlpha = a->mVerts[i].destAlpha;
-		fx->mVerts[i].curAlpha = a->mVerts[i].curAlpha;
-		fx->mVerts[i].ST[0] = a->mVerts[i].ST[0];
-		fx->mVerts[i].ST[1] = a->mVerts[i].ST[1];
-		fx->mVerts[i].destST[0] = a->mVerts[i].destST[0];
-		fx->mVerts[i].destST[1] = a->mVerts[i].destST[1];
-		fx->mVerts[i].curST[0] = a->mVerts[i].curST[0];
-		fx->mVerts[i].curST[1] = a->mVerts[i].curST[1];
-		i++;
+		// Interestingly, if znear is set > than this, then the flash
+		// doesn't appear at all.
+		mRefEnt.reType = RT_SPRITE;
+
+		if (mFlags & FX_LOCALIZED_FLASH)
+		{
+			vec4_t color{};
+
+			color[0] = mRefEnt.shaderRGBA[0] / 255.0;
+			color[1] = mRefEnt.shaderRGBA[1] / 255.0;
+			color[2] = mRefEnt.shaderRGBA[2] / 255.0;
+			color[3] = mRefEnt.shaderRGBA[3] / 255.0;
+
+			// add this 2D effect to the proper list. it will get drawn after the trap->RenderScene call
+			theFxScheduler.Add2DEffect(mScreenX, mScreenY, mRefEnt.radius, mRefEnt.radius, color, mRefEnt.customShader);
+		}
+		else
+		{
+			constexpr float FLASH_DISTANCE_FROM_VIEWER = 12.0f;
+			VectorCopy(theFxHelper.refdef->vieworg, mRefEnt.origin);
+			VectorMA(mRefEnt.origin, FLASH_DISTANCE_FROM_VIEWER, theFxHelper.refdef->viewaxis[0], mRefEnt.origin);
+
+			// This is assuming that the screen is wider than it is tall.
+			mRefEnt.radius = FLASH_DISTANCE_FROM_VIEWER * tan(DEG2RAD(theFxHelper.refdef->fov_x * 0.5f));
+
+			theFxHelper.AddFxToScene(&mRefEnt);
+		}
+		drawnFx++;
 	}
 
-	fx->SetFlags(a->mSetFlags);
+	void FX_AddPrimitive(CEffect * *p_effect, int kill_time);
 
-	fx->mShader = a->mShader;
+	void FX_FeedTrail(const effectTrailArgStruct_t * a)
+	{
+		auto fx = new CTrail;
+		int i = 0;
 
-	FX_AddPrimitive(reinterpret_cast<CEffect**>(&fx), a->mKillTime);
-}
+		while (i < 4)
+		{
+			VectorCopy(a->mVerts[i].origin, fx->mVerts[i].origin);
+			VectorCopy(a->mVerts[i].rgb, fx->mVerts[i].rgb);
+			VectorCopy(a->mVerts[i].destrgb, fx->mVerts[i].destrgb);
+			VectorCopy(a->mVerts[i].curRGB, fx->mVerts[i].curRGB);
+			fx->mVerts[i].alpha = a->mVerts[i].alpha;
+			fx->mVerts[i].destAlpha = a->mVerts[i].destAlpha;
+			fx->mVerts[i].curAlpha = a->mVerts[i].curAlpha;
+			fx->mVerts[i].ST[0] = a->mVerts[i].ST[0];
+			fx->mVerts[i].ST[1] = a->mVerts[i].ST[1];
+			fx->mVerts[i].destST[0] = a->mVerts[i].destST[0];
+			fx->mVerts[i].destST[1] = a->mVerts[i].destST[1];
+			fx->mVerts[i].curST[0] = a->mVerts[i].curST[0];
+			fx->mVerts[i].curST[1] = a->mVerts[i].curST[1];
+			i++;
+		}
+
+		fx->SetFlags(a->mSetFlags);
+
+		fx->mShader = a->mShader;
+
+		FX_AddPrimitive(reinterpret_cast<CEffect**>(&fx), a->mKillTime);
+	}
 #endif
 
-// end
+	// end

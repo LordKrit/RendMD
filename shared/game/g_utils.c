@@ -1,4 +1,3 @@
-
 #include "game/shr_names.h"
 
 #ifdef SP_GAME
@@ -250,12 +249,12 @@ int G_SkinIndex(const char* name)
 				continue;
 			}
 			break;
-		}
+	}
 		if (strcmp(s, name) == 0)
 		{
 			return i;
 		}
-	}
+}
 
 	if (!create)
 	{
@@ -780,7 +779,7 @@ gentity_t* G_Find(gentity_t* from, const int fieldofs, const char* match)
 			continue;
 
 		from = &g_entities[i];
-		const char* s = *(char**)((byte*)(from) + fieldofs);
+		const char* s = *(char**)((byte*)(from)+fieldofs);
 		if (!s)
 			continue;
 		if (!Q_stricmp(s, match))
@@ -810,7 +809,7 @@ gentity_t* G_Find(gentity_t* from, const int fieldofs, const char* match)
 		}
 
 		// Extract the string field at offset
-		const char* s = *(char**)((byte*)(from) + fieldofs);
+		const char* s = *(char**)((byte*)(from)+fieldofs);
 
 		if (!s)
 		{
@@ -825,14 +824,14 @@ gentity_t* G_Find(gentity_t* from, const int fieldofs, const char* match)
 	}
 
 	return NULL;
-}
+	}
 
 /*
 ============
 G_RadiusList - given an origin and a radius, return all entities that are in use that are within the list
 ============
 */
-int G_RadiusList(vec3_t origin, float radius, const gentity_t* ignore, const qboolean take_damage, gentity_t* ent_list[MAX_GENTITIES])
+int G_RadiusList(vec3_t origin, float radius, const gentity_t * ignore, const qboolean take_damage, gentity_t * ent_list[MAX_GENTITIES])
 {
 #ifdef SP_GAME
 	static gentity_t* entity_list[MAX_GENTITIES];
@@ -958,7 +957,7 @@ int G_RadiusList(vec3_t origin, float radius, const gentity_t* ignore, const qbo
 	}
 	// we are done, return how many we found
 	return ent_count;
-}
+		}
 
 /*
 =============
@@ -994,7 +993,7 @@ constexpr auto MAXCHOICES = 32;
 //You ABSOLUTELY MUST free this client after creating it before game shutdown. If
 //it is left around you will have a memory leak, because true dynamic memory is
 //allocated by the exe.
-void G_FreeFakeClient(gclient_t** cl)
+void G_FreeFakeClient(gclient_t * *cl)
 {
 	//or not, the dynamic stuff is busted somehow at the moment. Yet it still works in the test.
 	//I think something is messed up in being able to cast the memory to stuff to modify it,
@@ -1008,7 +1007,7 @@ static Vehicle_t g_vehiclePool[MAX_VEHICLES_AT_A_TIME];
 static qboolean g_vehiclePoolOccupied[MAX_VEHICLES_AT_A_TIME];
 static qboolean g_vehiclePoolInit = qfalse;
 
-void G_AllocateVehicleObject(Vehicle_t** p_veh)
+void G_AllocateVehicleObject(Vehicle_t * *p_veh)
 {
 	int i = 0;
 
@@ -1034,7 +1033,7 @@ void G_AllocateVehicleObject(Vehicle_t** p_veh)
 }
 
 //free the pointer, sort of a lame method
-static void G_FreeVehicleObject(const Vehicle_t* p_veh)
+static void G_FreeVehicleObject(const Vehicle_t * p_veh)
 {
 	int i = 0;
 	while (i < MAX_VEHICLES_AT_A_TIME)
@@ -1052,7 +1051,7 @@ static void G_FreeVehicleObject(const Vehicle_t* p_veh)
 
 gclient_t* gClPtrs[MAX_GENTITIES];
 
-void G_CreateFakeClient(const int entNum, gclient_t** cl)
+void G_CreateFakeClient(const int entNum, gclient_t * *cl)
 {
 	if (!gClPtrs[entNum])
 	{
@@ -1079,7 +1078,7 @@ void G_CleanAllFakeClients(void)
 }
 // The anim table an entity plays (2026-11-22): its animation style's copy of the Master set (BG_StyledAnims) when it is
 // on the Master set, else its own set's table. The callers check localAnimIndex as they did for bgAllAnims[].anims.
-animation_t* G_EntAnims(const gentity_t* ent)
+animation_t* G_EntAnims(const gentity_t * ent)
 {
 	animation_t* anims = bgAllAnims[ent->localAnimIndex].anims;
 	return BG_StyledAnims(anims, ent->client ? ent->client->ps.animStyle : ANIMSTYLE_DEFAULT);
@@ -1094,7 +1093,7 @@ local anim index into account and make the call -rww
 =============
 */
 
-void G_SetAnim(gentity_t* ent, usercmd_t* ucmd, int setAnimParts, int anim, int setAnimFlags, int blendTime)
+void G_SetAnim(gentity_t * ent, usercmd_t * ucmd, int setAnimParts, int anim, int setAnimFlags, int blendTime)
 {
 	assert(ent->client);
 	BG_SetAnim(&ent->client->ps, G_EntAnims(ent), setAnimParts, anim, setAnimFlags);
@@ -1142,7 +1141,7 @@ gentity_t* G_PickTarget(char* targetname)
 }
 
 #ifndef SP_GAME
-void GlobalUse(gentity_t* self, gentity_t* other, gentity_t* activator)
+void GlobalUse(gentity_t * self, gentity_t * other, gentity_t * activator)
 {
 	if (!self || self->flags & FL_INACTIVE)
 	{
@@ -1157,7 +1156,7 @@ void GlobalUse(gentity_t* self, gentity_t* other, gentity_t* activator)
 }
 #endif
 
-void G_UseTargets2(gentity_t* ent, gentity_t* activator, const char* string)
+void G_UseTargets2(gentity_t * ent, gentity_t * activator, const char* string)
 {
 #ifdef SP_GAME
 	//
@@ -1202,15 +1201,15 @@ void G_UseTargets2(gentity_t* ent, gentity_t* activator, const char* string)
 
 	gentity_t* t = NULL;
 #endif
-			while ((t = G_Find(t, FOFS(targetname), string)) != NULL)
-			{
-				if (t == ent)
-				{
+	while ((t = G_Find(t, FOFS(targetname), string)) != NULL)
+	{
+		if (t == ent)
+		{
 #ifdef SP_GAME
-				}
-				if (t->e_UseFunc != useF_NULL) // check can be omitted
-				{
-					GEntity_UseFunc(t, ent, activator);
+		}
+		if (t->e_UseFunc != useF_NULL) // check can be omitted
+		{
+			GEntity_UseFunc(t, ent, activator);
 #else
 			// SP uses an entity that targets itself too (2026-11-18: kejim_post's intro, a target_speaker whose script
 			// uses itself every few seconds, was never heard and printed "Entity used itself"); only a loop is stopped
@@ -1230,15 +1229,15 @@ void G_UseTargets2(gentity_t* ent, gentity_t* activator, const char* string)
 				GlobalUse(t, ent, activator);
 			}
 #endif
-				}
+		}
 
-				if (!ent->inuse)
-				{
-					SHR_Print("entity was removed while using targets\n");
-					return;
+		if (!ent->inuse)
+		{
+			SHR_Print("entity was removed while using targets\n");
+			return;
 #ifdef SP_GAME
-				}
-			}
+		}
+	}
 #endif
 		}
 	}
@@ -1255,7 +1254,7 @@ match (string)self.target and call their .use function
 
 ==============================
 */
-void G_UseTargets(gentity_t* ent, gentity_t* activator)
+void G_UseTargets(gentity_t * ent, gentity_t * activator)
 {
 #ifndef SP_GAME
 	if (!ent)
@@ -1386,10 +1385,10 @@ float vectoyaw(const vec3_t vec)
 	return yaw;
 }
 
-void G_InitGentity(gentity_t* e, const qboolean b_free_g2)
+void G_InitGentity(gentity_t * e, const qboolean b_free_g2)
 {
 #else
-void G_InitGentity(gentity_t* e)
+void G_InitGentity(gentity_t * e)
 {
 #endif
 	if (!e)
@@ -1847,7 +1846,7 @@ static void G_SpewEntList(void)
 #else
 		"  TempEnt ST:    %d\n",
 		numNPC, numProjectile, numTempEnt, numTempEntST
-	);
+		);
 #endif
 
 	Com_Printf("%s", totals);
@@ -1861,7 +1860,7 @@ static void G_SpewEntList(void)
 #endif
 
 	Com_Printf("^3=================================================\n\n");
-}
+	}
 
 gentity_t* G_Spawn(void)
 {
@@ -1918,7 +1917,7 @@ gentity_t* G_Spawn(void)
 			// Found a free slot
 			G_InitGentity(e);
 			return e;
-		}
+	}
 
 		// Only force the reuse of a slot freed less than a second ago when no new
 		// slot can be opened any more (the loop always ends with i == level.num_entities,
@@ -1926,7 +1925,7 @@ gentity_t* G_Spawn(void)
 		// rule above was always bypassed).
 		if (level.num_entities < ENTITYNUM_MAX_NORMAL)
 			break;
-	}
+}
 
 	// No free slot found — try to remove something safely
 	if (level.num_entities >= ENTITYNUM_MAX_NORMAL)
@@ -1954,12 +1953,12 @@ gentity_t* G_Spawn(void)
 #else
 			G_InitGentity(e);
 			return e;
-		}
+	}
 
 		// Never hand out ENTITYNUM_WORLD / ENTITYNUM_NONE
 		G_SpewEntList();
 		trap->Error(ERR_DROP, "G_Spawn: no free entities");
-	}
+}
 
 	// HARD LIMIT CHECK — this is the critical fix
 	if (level.num_entities >= MAX_GENTITIES)
@@ -2001,7 +2000,7 @@ gentity_t* G_Spawn(void)
 }
 
 #ifdef SP_GAME
-extern void Vehicle_Remove(gentity_t* ent);
+extern void Vehicle_Remove(gentity_t * ent);
 
 /*
 =================
@@ -2012,7 +2011,7 @@ Marks the entity as free
 */
 extern void G_NPCForgetDown(int entNum); // g_combat.cpp (2026-12-17)
 
-void G_FreeEntity(gentity_t* ent)
+void G_FreeEntity(gentity_t * ent)
 {
 	gi.unlinkentity(ent); // unlink from world
 
@@ -2245,7 +2244,7 @@ G_FreeEntity
 Marks the entity as free
 =================
 */
-extern qboolean EjectAll(Vehicle_t* p_veh);
+extern qboolean EjectAll(Vehicle_t * p_veh);
 
 /*
 =================
@@ -2254,9 +2253,9 @@ G_FreeEntity
 Marks the entity as free
 =================
 */
-extern void G_DropKey(gentity_t* self);
+extern void G_DropKey(gentity_t * self);
 
-void G_FreeEntity(gentity_t* ed)
+void G_FreeEntity(gentity_t * ed)
 {
 	if (ed->isSaberEntity)
 	{
@@ -2449,7 +2448,7 @@ Kills all entities that would touch the proposed new positioning
 of ent.  Ent should be unlinked before calling this!
 =================
 */
-void G_KillBox(gentity_t* ent)
+void G_KillBox(gentity_t * ent)
 {
 	// Validate caller
 	if (ent == nullptr || ent->client == nullptr)
@@ -2494,7 +2493,7 @@ static gentity_t* G_SoundTempEntity(vec3_t origin, const int event, int channel)
 }
 
 //scale health down below 1024 to fit in health bits
-void G_ScaleNetHealth(gentity_t* self)
+void G_ScaleNetHealth(gentity_t * self)
 {
 	const int maxHealth = self->maxHealth;
 
@@ -2546,7 +2545,7 @@ Kills all entities that would touch the proposed new positioning
 of ent.  Ent should be unlinked before calling this!
 =================
 */
-void G_KillBox(gentity_t* ent)
+void G_KillBox(gentity_t * ent)
 {
 	static int touch[MAX_GENTITIES];  // safe and recommended
 	vec3_t mins = { 0 }, maxs = { 0 };
@@ -2658,7 +2657,7 @@ client side: jumppads and item pickups
 Adds an event+parm and twiddles the event counter
 ===============
 */
-void G_AddPredictableEvent(const gentity_t* ent, const int event, const int eventParm)
+void G_AddPredictableEvent(const gentity_t * ent, const int event, const int eventParm)
 {
 	if (!ent->client)
 	{
@@ -2677,7 +2676,7 @@ G_AddEvent
 Adds an event+parm and twiddles the event counter
 ===============
 */
-void G_AddEvent(gentity_t* ent, int event, int event_parm)
+void G_AddEvent(gentity_t * ent, int event, int event_parm)
 {
 #ifndef SP_GAME
 	int bits = 0;
@@ -2722,7 +2721,7 @@ void G_AddEvent(gentity_t* ent, int event, int event_parm)
 		ent->s.eventParm = event_parm;
 	}
 	ent->eventTime = level.time;
-}
+	}
 
 #ifdef SP_GAME
 /*
@@ -2732,7 +2731,7 @@ G_Sound
 */
 // Sound index 0 is "no sound" (a sound field left empty): it reached the cgame as an empty sound name ("s_find_name:
 // empty name!"). It is not sent; with developer 1 it says who asked for it, so the empty field can be found.
-static qboolean G_NoSound(const gentity_t* ent, const int sound_index)
+static qboolean G_NoSound(const gentity_t * ent, const int sound_index)
 {
 	if (sound_index)
 	{
@@ -2776,7 +2775,9 @@ gentity_t* G_PlayEffectID(const int fxID, vec3_t org, vec3_t ang)
 G_PlayBoltedEffect
 =============
 */
-gentity_t* G_PlayBoltedEffect(const int fxID, gentity_t* owner, const char* bolt)
+#include "game/bg_effectbolts.h"
+
+gentity_t* G_PlayBoltedEffect(const int fxID, gentity_t * owner, const char* bolt)
 {
 	if (!owner || !owner->ghoul2)
 	{
@@ -2796,6 +2797,15 @@ gentity_t* G_PlayBoltedEffect(const int fxID, gentity_t* owner, const char* bolt
 	te->s.eventParm = fxID;
 	te->s.owner = owner->s.number;
 	te->s.generic1 = boltIndex;
+	// the client numbers its bolts itself: it goes by the name (bg_effectbolts.h)
+	for (int i = 0; i < NUM_EFFECT_BOLTS; i++)
+	{
+		if (!Q_stricmp(bolt, bg_effectBolts[i]))
+		{
+			te->s.weapon = i + 1;
+			break;
+		}
+	}
 
 	return te;
 }
@@ -2805,7 +2815,7 @@ gentity_t* G_PlayBoltedEffect(const int fxID, gentity_t* owner, const char* bolt
 G_ScreenShake
 =============
 */
-gentity_t* G_ScreenShake(vec3_t org, const gentity_t* target, const float intensity, const int duration,
+gentity_t* G_ScreenShake(vec3_t org, const gentity_t * target, const float intensity, const int duration,
 	const qboolean global)
 {
 	gentity_t* te = G_TempEntity(org, EV_SCREENSHAKE);
@@ -2830,7 +2840,7 @@ gentity_t* G_ScreenShake(vec3_t org, const gentity_t* target, const float intens
 	return te;
 }
 
-gentity_t* CGCam_BlockShakeMP(vec3_t org, const gentity_t* target, const float intensity, const int duration)
+gentity_t* CGCam_BlockShakeMP(vec3_t org, const gentity_t * target, const float intensity, const int duration)
 {
 	gentity_t* te = G_TempEntity(org, EV_BLOCKSHAKE);
 	VectorCopy(org, te->s.origin);
@@ -2874,7 +2884,7 @@ void G_MuteSound(const int entnum, const int channel)
 #endif
 
 #ifdef SP_GAME
-void G_Sound(const gentity_t* ent, const int sound_index)
+void G_Sound(const gentity_t * ent, const int sound_index)
 {
 	if (G_NoSound(ent, sound_index))
 	{
@@ -2910,7 +2920,7 @@ G_SoundBroadcast
   Plays sound that can permeate PVS blockage
 =============
 */
-void G_SoundBroadcast(const gentity_t* ent, const int sound_index)
+void G_SoundBroadcast(const gentity_t * ent, const int sound_index)
 {
 	if (G_NoSound(ent, sound_index))
 	{
@@ -2926,7 +2936,7 @@ void G_SoundBroadcast(const gentity_t* ent, const int sound_index)
 G_Sound
 =============
 */
-void G_Sound(gentity_t* ent, const int channel, const int sound_index)
+void G_Sound(gentity_t * ent, const int channel, const int sound_index)
 {
 	assert(sound_index);
 
@@ -2962,7 +2972,7 @@ G_SetOrigin
 Sets the pos trajectory for a fixed position
 ================
 */
-void G_SetOrigin(gentity_t* ent, const vec3_t origin)
+void G_SetOrigin(gentity_t * ent, const vec3_t origin)
 {
 	VectorCopy(origin, ent->s.pos.trBase);
 	if (ent->client)
@@ -2993,7 +3003,7 @@ void G_SetOrigin(gentity_t* ent, const vec3_t origin)
 	}
 }
 
-qboolean G_CheckInSolidTeleport(const vec3_t& teleport_pos, const gentity_t* self)
+qboolean G_CheckInSolidTeleport(const vec3_t & teleport_pos, const gentity_t * self)
 {
 	trace_t trace;
 	vec3_t end = {}, mins = {};
@@ -3013,7 +3023,7 @@ qboolean G_CheckInSolidTeleport(const vec3_t& teleport_pos, const gentity_t* sel
 }
 
 //===============================================================================
-qboolean G_CheckInSolid(gentity_t* self, const qboolean fix)
+qboolean G_CheckInSolid(gentity_t * self, const qboolean fix)
 {
 	trace_t trace;
 	vec3_t end = { 0 }, mins = { 0 };
@@ -3100,7 +3110,7 @@ void Svcmd_Use_f()
 		//racc - the SP code shows the waypoints as being this.  However the rest of the code uses WAYPOINT_NONE, so I'm trying that.
 		ent->waypoint = WAYPOINT_NONE;
 		ent->lastWaypoint = WAYPOINT_NONE;
-	}
+}
 }
 #endif
 
@@ -3123,14 +3133,14 @@ static void G_SetActiveState(const char* targetstring, const qboolean act_state)
 	}
 }
 
-void target_activate_use(gentity_t* self, gentity_t* other, gentity_t* activator)
+void target_activate_use(gentity_t * self, gentity_t * other, gentity_t * activator)
 {
 	G_ActivateBehavior(self, BSET_USE);
 
 	G_SetActiveState(self->target, ACT_ACTIVE);
 }
 
-void target_deactivate_use(gentity_t* self, gentity_t* other, gentity_t* activator)
+void target_deactivate_use(gentity_t * self, gentity_t * other, gentity_t * activator)
 {
 	G_ActivateBehavior(self, BSET_USE);
 
@@ -3141,7 +3151,7 @@ void target_deactivate_use(gentity_t* self, gentity_t* other, gentity_t* activat
 /*QUAKED target_activate (1 0 0) (-4 -4 -4) (4 4 4)
 Will set the target(s) to be usable/triggerable
 */
-void SP_target_activate(gentity_t* self)
+void SP_target_activate(gentity_t * self)
 {
 	G_SetOrigin(self, self->s.origin);
 	SHR_SET_USE(self, target_activate_use);
@@ -3150,7 +3160,7 @@ void SP_target_activate(gentity_t* self)
 /*QUAKED target_deactivate (1 0 0) (-4 -4 -4) (4 4 4)
 Will set the target(s) to be non-usable/triggerable
 */
-void SP_target_deactivate(gentity_t* self)
+void SP_target_deactivate(gentity_t * self)
 {
 	G_SetOrigin(self, self->s.origin);
 	SHR_SET_USE(self, target_deactivate_use);
@@ -3174,7 +3184,7 @@ void G_SoundAtLoc(vec3_t loc, const int channel, const int soundIndex)
 G_EntitySound
 =============
 */
-void G_EntitySound(gentity_t* ent, soundChannel_t channel, const int soundIndex)
+void G_EntitySound(gentity_t * ent, soundChannel_t channel, const int soundIndex)
 {
 	gentity_t* te = G_TempEntity(ent->r.currentOrigin, EV_ENTITY_SOUND);
 	te->s.eventParm = soundIndex;
@@ -3192,7 +3202,7 @@ ValidUseTarget
 Returns whether or not the targeted entity is useable
 ==============
 */
-static qboolean ValidUseTarget(const gentity_t* ent)
+static qboolean ValidUseTarget(const gentity_t * ent)
 {
 #ifdef SP_GAME
 	if (ent->e_UseFunc == useF_NULL)
@@ -3226,10 +3236,10 @@ static qboolean ValidUseTarget(const gentity_t* ent)
 	}
 
 	return qtrue;
-}
+	}
 
 #ifdef SP_GAME
-static void DebugTraceForNPC(const gentity_t* ent)
+static void DebugTraceForNPC(const gentity_t * ent)
 {
 	trace_t trace;
 	vec3_t src = {}, dest = {}, vf = {};
@@ -3268,7 +3278,7 @@ static void DebugTraceForNPC(const gentity_t* ent)
 	}
 }
 
-static qboolean G_ValidActivateBehavior(const gentity_t* self, const int bset)
+static qboolean G_ValidActivateBehavior(const gentity_t * self, const int bset)
 {
 	if (!self)
 	{
@@ -3290,7 +3300,7 @@ static qboolean G_ValidActivateBehavior(const gentity_t* self, const int bset)
 // shown while the use key would do something - a use trigger he stands in, or what TryUse reaches in front of him. MP
 // had no such hint, so in missions a panel's narrow use field could not be found (artus_detention, DH 2026-12-10).
 // SP's use trigger test, with MP Touch_Multi's own rules (team, NPC-only, the NPC it waits for):
-static qboolean G_IsTriggerUsable(const gentity_t* self, const gentity_t* other)
+static qboolean G_IsTriggerUsable(const gentity_t * self, const gentity_t * other)
 {
 	if (SHR_IsInactive(self))
 	{
@@ -3387,12 +3397,12 @@ static qboolean G_IsTriggerUsable(const gentity_t* self, const gentity_t* other)
 	*/
 
 	return qtrue;
-}
+	}
 #ifndef SP_GAME
-extern void Touch_Multi(gentity_t* self, gentity_t* other, trace_t* trace);
+extern void Touch_Multi(gentity_t * self, gentity_t * other, trace_t * trace);
 #endif
 
-static qboolean CanUseInfrontOfPartOfLevel(const gentity_t* ent) //originally from VV
+static qboolean CanUseInfrontOfPartOfLevel(const gentity_t * ent) //originally from VV
 //-----------------------------------------------------
 {
 #ifdef SP_GAME
@@ -3480,16 +3490,16 @@ static qboolean CanUseInfrontOfPartOfLevel(const gentity_t* ent) //originally fr
 			return qtrue;
 #endif
 		}
-	}
+		}
 
 	return qfalse;
-}
+	}
 
 #ifdef SP_GAME
 constexpr auto USE_DISTANCE = 64.0f;
-extern qboolean eweb_can_be_used(const gentity_t* self, const gentity_t* other, const gentity_t* activator);
+extern qboolean eweb_can_be_used(const gentity_t * self, const gentity_t * other, const gentity_t * activator);
 
-qboolean CanUseInfrontOf(const gentity_t* ent)
+qboolean CanUseInfrontOf(const gentity_t * ent)
 {
 	trace_t trace;
 	vec3_t src = {}, dest = {}, vf = {};
@@ -3628,7 +3638,7 @@ qboolean CanUseInfrontOf(const gentity_t* ent)
 }
 #else
 //use an ammo/health dispenser on another client
-static void G_UseDispenserOn(const gentity_t* ent, const int dispType, gentity_t* target)
+static void G_UseDispenserOn(const gentity_t * ent, const int dispType, gentity_t * target)
 {
 	if (dispType == HI_HEALTHDISP)
 	{
@@ -3667,7 +3677,7 @@ static void G_UseDispenserOn(const gentity_t* ent, const int dispType, gentity_t
 }
 
 //see if this guy needs servicing from a specific type of dispenser
-static int G_CanUseDispOn(const gentity_t* ent, const int dispType)
+static int G_CanUseDispOn(const gentity_t * ent, const int dispType)
 {
 	if (!ent->client || !ent->inuse || ent->health < 1 ||
 		ent->client->ps.stats[STAT_HEALTH] < 1)
@@ -3710,7 +3720,7 @@ static int G_CanUseDispOn(const gentity_t* ent, const int dispType)
 	return 0;
 }
 
-qboolean TryHeal(gentity_t* ent, gentity_t* target)
+qboolean TryHeal(gentity_t * ent, gentity_t * target)
 {
 	if (level.gametype == GT_SIEGE && ent->client->siegeClass != -1 &&
 		target && target->inuse && target->maxHealth && target->healingclass &&
@@ -3767,16 +3777,16 @@ qboolean TryHeal(gentity_t* ent, gentity_t* target)
 			{
 				G_SetAnim(ent, NULL, SETANIM_TORSO, BOTH_BUTTON_HOLD, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
 			}
-		return qtrue;
-	}
+			return qtrue;
+		}
 
-/*
-==============
-TryUse
+		/*
+		==============
+		TryUse
 
-Try and use an entity in the world, directly ahead of us
-==============
-*/
+		Try and use an entity in the world, directly ahead of us
+		==============
+		*/
 	}
 
 	return qfalse;
@@ -3801,7 +3811,7 @@ static vec3_t player_maxs = { 15, 15, DEFAULT_MAXS_2 };
 static int gonkBactaTime[MAX_GENTITIES];
 
 #ifdef SP_GAME
-qboolean G_GonkCanGiveBacta(const gentity_t* gonk)
+qboolean G_GonkCanGiveBacta(const gentity_t * gonk)
 {
 	if (!gonk || !gonk->inuse || !gonk->client || gonk->client->NPC_class != CLASS_GONK || gonk->health <= 0
 		|| gonk->client->ps.pm_type >= PM_DEAD)
@@ -3820,7 +3830,7 @@ qboolean G_GonkCanGiveBacta(const gentity_t* gonk)
 	return level.time >= gonkBactaTime[gonk->s.number] ? qtrue : qfalse;
 }
 #else
-static qboolean G_IsLivingGonk(const gentity_t* ent)
+static qboolean G_IsLivingGonk(const gentity_t * ent)
 {
 	if (!ent || !ent->inuse || !ent->client || ent->health <= 0 || ent->client->ps.pm_type == PM_DEAD
 		|| ent->s.eFlags & EF_DEAD)
@@ -3832,11 +3842,11 @@ static qboolean G_IsLivingGonk(const gentity_t* ent)
 #endif
 
 #ifdef SP_GAME
-static void G_GonkGiveBacta(gentity_t* gonk, const gentity_t* user)
+static void G_GonkGiveBacta(gentity_t * gonk, const gentity_t * user)
 {
 	gitem_t* item = FindItemForInventory(INV_BACTA_CANISTER);
 #else
-static void G_GonkGiveBacta(gentity_t* gonk, gentity_t* user)
+static void G_GonkGiveBacta(gentity_t * gonk, gentity_t * user)
 {
 	if (gonkBactaTime[gonk->s.number] > level.time + 3600000)
 	{
@@ -3884,7 +3894,7 @@ static void G_GonkGiveBacta(gentity_t* gonk, gentity_t* user)
 	gonkBactaTime[gonk->s.number] = level.time + (int)((g_gonkBactaCooldown.value > 0.0f ? g_gonkBactaCooldown.value : 0.0f) * 1000.0f);
 }
 
-extern qboolean G_Shop_TryTalk(gentity_t* player, const gentity_t* npc);
+extern qboolean G_Shop_TryTalk(gentity_t * player, const gentity_t * npc);
 
 // Missions (GT_SINGLE_PLAYER, 2026-11-30): as SP, use on a gun within use reach in front of the player takes it
 // (BG_ItemNeedsUse guns; SP's TryUse -> Use_Item -> Touch_Item). MP's items are triggers the use trace doesn't hit,
@@ -3929,7 +3939,7 @@ static qboolean G_RayHitsBox(const vec3_t start, const vec3_t dir, const float l
 	return qtrue;
 }
 
-static qboolean G_TryUseWeaponItem(gentity_t* ent, const vec3_t src, const vec3_t vf)
+static qboolean G_TryUseWeaponItem(gentity_t * ent, const vec3_t src, const vec3_t vf)
 {
 	static int touch[MAX_GENTITIES];
 	vec3_t dest = { 0 }, mins = { 0 }, maxs = { 0 };
@@ -3988,6 +3998,84 @@ static qboolean G_TryUseWeaponItem(gentity_t* ent, const vec3_t src, const vec3_
 	return qtrue;
 }
 
+// ... and when the use key hits nothing else: the gun he stands at and faces, also when his view does not go right through it
+// (2026-12-30, Jace: guns on racks could not be taken). A rack hangs higher than he looks, its guns are too high for the touch
+// too (BG_PlayerTouchesItem: 36 units), and in a rack that is flush with the wall the middle of a gun lies in the wall, so
+// "clear sight" ended just in front of it. The nearest to where he looks, at arm's length, up to a little above his head.
+#define USE_GUN_REACH		64.0f	// along the ground, from his middle
+#define USE_GUN_UP			40.0f	// above his eyes
+#define USE_GUN_DOWN		72.0f	// below his eyes (what lies at his feet)
+#define USE_GUN_FACING		0.7f	// along the ground: 45 degrees to either side
+#define USE_GUN_IN_WALL		20.0f	// so deep the middle of a gun can be in the wall behind its rack
+
+static qboolean G_TryTakeGunInReach(gentity_t * ent, const vec3_t src, const vec3_t vf)
+{
+	static int touch[MAX_GENTITIES];
+	vec3_t mins = { 0 }, maxs = { 0 }, flat = { 0 };
+	gentity_t* best = NULL;
+	float best_dot = -1.0f;
+
+	if (level.gametype != GT_SINGLE_PLAYER || ent->s.number >= MAX_CLIENTS || ent->r.svFlags & SVF_BOT)
+	{
+		return qfalse;
+	}
+	VectorSet(flat, vf[0], vf[1], 0.0f);
+	if (VectorNormalize(flat) < 0.1f)
+	{
+		return qfalse; // (straight up or down)
+	}
+	VectorSet(mins, src[0] - USE_GUN_REACH, src[1] - USE_GUN_REACH, src[2] - USE_GUN_DOWN);
+	VectorSet(maxs, src[0] + USE_GUN_REACH, src[1] + USE_GUN_REACH, src[2] + USE_GUN_UP);
+	const int num = trap->EntitiesInBox(mins, maxs, touch, MAX_GENTITIES);
+
+	for (int i = 0; i < num; i++)
+	{
+		gentity_t* item = &g_entities[touch[i]];
+		vec3_t center = { 0 }, way = { 0 }, ground = { 0 }, left = { 0 };
+		trace_t tr = { 0 };
+
+		if (!item->inuse || item->s.eType != ET_ITEM || !item->item || item->s.eFlags & (EF_NODRAW | EF_ITEMPLACEHOLDER)
+			|| !BG_ItemNeedsUse(level.gametype, &item->s)
+			|| !BG_CanItemBeGrabbed(level.gametype, &item->s, &ent->client->ps))
+		{
+			continue;
+		}
+		VectorAdd(item->r.absmin, item->r.absmax, center);
+		VectorScale(center, 0.5f, center);
+		VectorSubtract(center, src, way);
+		VectorSet(ground, way[0], way[1], 0.0f);
+		const float dist = VectorNormalize(ground);
+		if (dist > USE_GUN_REACH || dist > 16.0f && DotProduct(ground, flat) < USE_GUN_FACING)
+		{
+			continue; // too far, or beside or behind him (what lies at his feet has no side)
+		}
+		VectorNormalize(way);
+		const float dot = DotProduct(way, vf);
+		if (dot <= best_dot)
+		{
+			continue;
+		}
+		trap->Trace(&tr, src, NULL, NULL, center, ent->s.number, MASK_SOLID, qfalse, 0, 0);
+		if (tr.fraction < 1.0f && tr.entityNum != item->s.number)
+		{
+			VectorSubtract(center, tr.endpos, left);
+			if (VectorLength(left) > USE_GUN_IN_WALL)
+			{
+				continue; // behind a wall or a closed door
+			}
+		}
+		best = item;
+		best_dot = dot;
+	}
+
+	if (!best)
+	{
+		return qfalse;
+	}
+	Touch_Item(best, ent, NULL);
+	return qtrue;
+}
+
 /*
 -------------------------
 Missions: a usable NPC the use key cannot hit (2026-12-13, the team: ns_streets, "the bar keeper is not triggered")
@@ -4000,7 +4088,7 @@ hits goes first.
 */
 #define USE_NOTSOLID_NPC_DISTANCE	96.0f // (across a counter)
 
-static gentity_t* G_MissionNotSolidUsableNPC(const gentity_t* ent, const vec3_t src, const vec3_t vf)
+static gentity_t* G_MissionNotSolidUsableNPC(const gentity_t * ent, const vec3_t src, const vec3_t vf)
 {
 	static int touch[MAX_GENTITIES];
 	vec3_t dest = { 0 }, mins = { 0 }, maxs = { 0 };
@@ -4061,7 +4149,7 @@ static gentity_t* G_MissionNotSolidUsableNPC(const gentity_t* ent, const vec3_t 
 // eyes, as SP (renderInfo.eyePoint) and as the view he has through it (cg_view.c CG_ViewEntityView). The move gives an NPC
 // a standing man's view height, so a mouse droid's use key looked from 48 units above it, through the ceiling of its tunnel:
 // the small button of kejim_base's mouse door never got pressed (dennis 2026-12-25).
-static void G_UseViewPoint(const gentity_t* ent, vec3_t src)
+static void G_UseViewPoint(const gentity_t * ent, vec3_t src)
 {
 	VectorCopy(ent->client->ps.origin, src);
 	if (ent->s.number >= MAX_CLIENTS && G_ViewEntityController(ent))
@@ -4076,7 +4164,7 @@ static void G_UseViewPoint(const gentity_t* ent, vec3_t src)
 
 #endif
 
-void TryUse(gentity_t* ent)
+void TryUse(gentity_t * ent)
 {
 	trace_t trace;
 	vec3_t src = { 0 }, dest = SHR_ZERO, vf = SHR_ZERO;
@@ -4316,6 +4404,10 @@ void G_ChangeMap(const char* mapname, const char* spawntarget, const qboolean hu
 		|| !g_entities[trace.entityNum].client && !ValidUseTarget(&g_entities[trace.entityNum]))
 	{
 		notSolidNPC = G_MissionNotSolidUsableNPC(ent, src, vf);
+		if (!notSolidNPC && G_TryTakeGunInReach(ent, src, vf))
+		{
+			return; // Missions: took the gun he stands at (a rack)
+		}
 	}
 	if (!notSolidNPC && (trace.fraction == 1.0f || trace.entityNum == ENTITYNUM_NONE))
 	{
@@ -4465,9 +4557,9 @@ tryJetPack:
 	}
 }
 
-extern void Touch_Multi(gentity_t* self, gentity_t* other, trace_t* trace);
+extern void Touch_Multi(gentity_t * self, gentity_t * other, trace_t * trace);
 
-static qboolean G_CanUseInfrontOf(const gentity_t* ent)
+static qboolean G_CanUseInfrontOf(const gentity_t * ent)
 {
 	trace_t tr;
 	vec3_t src, dest, vf;
@@ -4506,7 +4598,7 @@ static qboolean G_CanUseInfrontOf(const gentity_t* ent)
 }
 
 // g_active.c ClientThink_real, every move of a human player in a mission: FLAG_USEHINT for the cgame (CG_DrawTalkHint)
-void G_UseHint(gentity_t* ent)
+void G_UseHint(gentity_t * ent)
 {
 	const gentity_t* user = ent;
 
@@ -4574,7 +4666,7 @@ qboolean G_BoxInBounds(const vec3_t point, const vec3_t mins, const vec3_t maxs,
 	return qtrue;
 }
 
-void G_SetAngles(gentity_t* ent, const vec3_t angles)
+void G_SetAngles(gentity_t * ent, const vec3_t angles)
 {
 	VectorCopy(angles, ent->SHR_currentAngles);
 	VectorCopy(angles, ent->s.angles);
@@ -4607,7 +4699,7 @@ void G_DebugLine(vec3_t a, vec3_t b, const int duration, const int color)
 	CG_TestLine(a, b, duration, color, 1);
 }
 #else
-qboolean G_CheckInSolid(gentity_t* self, const qboolean fix)
+qboolean G_CheckInSolid(gentity_t * self, const qboolean fix)
 {
 	if (!self)
 	{
@@ -4736,7 +4828,7 @@ qboolean G_CheckInSolid(gentity_t* self, const qboolean fix)
 	return qtrue;
 }
 
-void G_ROFF_NotetrackCallback(gentity_t* cent, const char* notetrack)
+void G_ROFF_NotetrackCallback(gentity_t * cent, const char* notetrack)
 {
 	char type[256] = { 0 };
 	int i = 0;
@@ -4779,7 +4871,7 @@ void G_ROFF_NotetrackCallback(gentity_t* cent, const char* notetrack)
 	}
 }
 
-void G_SpeechEvent(gentity_t* self, const int event)
+void G_SpeechEvent(gentity_t * self, const int event)
 {
 	G_AddEvent(self, event, 0);
 }
@@ -4832,7 +4924,7 @@ qboolean G_ExpandPointToBBox(vec3_t point, const vec3_t mins, const vec3_t maxs,
 Ghoul2 Insert Start
 */
 
-void removeBoltSurface(gentity_t* self)
+void removeBoltSurface(gentity_t * self)
 {
 	gentity_t* hitEnt = &g_entities[self->cantHitEnemyCounter];
 
@@ -4932,7 +5024,7 @@ void TextWrapCenterPrint(char orgtext[CENTERPRINT_MAXSTRING], char output[CENTER
 	}
 }
 
-gentity_t* ViewTarget(const gentity_t* ent, const int length, vec3_t* target, cplane_t* plane)
+gentity_t* ViewTarget(const gentity_t * ent, const int length, vec3_t * target, cplane_t * plane)
 {
 	trace_t tr = { 0 };
 	vec3_t traceVec = { 0 };

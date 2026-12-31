@@ -379,7 +379,6 @@ G_LoadArenas
 
 void g_load_arenas(void)
 {
-
 	// Large buffer moved to static storage to avoid stack overflow
 	static char s_filelist[MAPSBUFSIZE];
 
@@ -417,7 +416,6 @@ void g_load_arenas(void)
 
 void g_load_sp_arenas(void)
 {
-
 	// Large buffer moved to static storage to avoid stack overflow
 	static char s_filelist[MAPSBUFSIZE];
 

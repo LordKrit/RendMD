@@ -317,7 +317,7 @@ static void GunRackAddItem(gitem_t* gun, vec3_t org, vec3_t angs, const float ff
 #endif
 					it_ent->count += 10; // give more on higher difficulty because there will be more/harder enemies?
 				}
-			}
+				}
 			else
 			{
 				// scale ammo based on skill
@@ -337,9 +337,9 @@ static void GunRackAddItem(gitem_t* gun, vec3_t org, vec3_t angs, const float ff
 					it_ent->count *= 0.5f;
 					break;
 				}
-			}
+				}
 #ifndef SP_GAME
-		}
+			}
 		else if (gun->giType == IT_WEAPON)
 		{
 			//count as dropped weapon to prevent the magical respawn effects
@@ -419,11 +419,11 @@ static void GunRackAddItem(gitem_t* gun, vec3_t org, vec3_t angs, const float ff
 		G_SetAngles(it_ent, it_ent->s.angles);
 		G_SetOrigin(it_ent, it_ent->s.origin);
 		SHR_LinkEntity(it_ent);
-	}
-}
+			}
+		}
 
 //---------------------------------------------
-void SP_misc_model_gun_rack(gentity_t* ent)
+void SP_misc_model_gun_rack(gentity_t * ent)
 {
 	gitem_t* blaster = NULL, * repeater = NULL, * rocket = NULL;
 	int ct = 0;
@@ -504,7 +504,7 @@ void SP_misc_model_gun_rack(gentity_t* ent)
 #else
 			GunRackAddItem(itemList[i], ent->s.origin, ent->s.angles, randoms() * 2, (i - 1) * 9 + randoms() * 2,
 				ofz[i]);
-		}
+}
 	}
 
 	ent->s.modelIndex = G_ModelIndex("models/map_objects/kejim/weaponsrack.md3");
@@ -805,7 +805,7 @@ void spawn_rack_goods(gentity_t* ent)
 	ent->s.modelindex = G_ModelIndex("models/map_objects/kejim/weaponsrung.md3");
 #else
 			pos = randoms() > .5 ? -1 : 1;
-		}
+}
 		else
 		{
 			// switch to the opposite side
@@ -855,7 +855,7 @@ void misc_model_cargo_die(gentity_t* self, const gentity_t* inflictor, gentity_t
 {
 	vec3_t org = {}, temp{};
 #else
-static void misc_model_cargo_die(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, int damage, int mod)
+static void misc_model_cargo_die(gentity_t * self, gentity_t * inflictor, gentity_t * attacker, int damage, int mod)
 {
 	vec3_t org = { 0 }, temp = { 0 };
 #endif
@@ -896,8 +896,8 @@ static void misc_model_cargo_die(gentity_t* self, gentity_t* inflictor, gentity_
 		gitem_t* shields = FindItem("item_shield_sm_instant");
 #else
 			LaunchItem(health, temp, vec3_origin);
-		}
 	}
+}
 	if (flags & DROP_SHIELDS)
 	{
 		gitem_t* shields = BG_FindItem("item_shield_sm_instant");
@@ -918,8 +918,8 @@ static void misc_model_cargo_die(gentity_t* self, gentity_t* inflictor, gentity_
 		gitem_t* bacta = FindItem("item_bacta");
 #else
 			LaunchItem(shields, temp, vec3_origin);
-		}
 	}
+}
 
 	if (flags & DROP_BACTA)
 	{
@@ -941,7 +941,7 @@ static void misc_model_cargo_die(gentity_t* self, gentity_t* inflictor, gentity_
 		gitem_t* batteries = FindItem("item_battery");
 #else
 			LaunchItem(bacta, temp, vec3_origin);
-		}
+	}
 	}
 
 	if (flags & DROP_BATTERIES)
@@ -1099,7 +1099,6 @@ void SP_misc_model_cargo_small(gentity_t* ent)
 #ifndef SP_GAME
 	trap->LinkEntity((sharedEntity_t*)ent);
 #endif
-
 }
 
 #ifndef SP_GAME

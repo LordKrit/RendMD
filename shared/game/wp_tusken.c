@@ -73,7 +73,7 @@ void WP_FireTuskenRifle(gentity_t* ent)
 #define TUSKEN_SP_MAIN_SPREAD		1.0f
 extern vec3_t forward, vright, up;
 
-void WP_FireTuskenRifle(gentity_t* ent)
+void WP_FireTuskenRifle(gentity_t * ent)
 {
 	vec3_t start = { 0 }, dir = { 0 }, angs = { 0 };
 	trace_t tr;

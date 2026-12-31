@@ -314,7 +314,7 @@ AddTaskGroup
 -------------------------
 */
 #ifdef SP_GAME
-CTaskGroup* CTaskManager::AddTaskGroup(const char* name, const CIcarus* icarus)
+CTaskGroup* CTaskManager::AddTaskGroup(const char* name, const CIcarus * icarus)
 {
 #else
 CTaskGroup* CTaskManager::AddTaskGroup(const char* name)
@@ -366,7 +366,7 @@ GetTaskGroup
 -------------------------
 */
 #ifdef SP_GAME
-CTaskGroup* CTaskManager::GetTaskGroup(const char* name, const CIcarus* icarus)
+CTaskGroup* CTaskManager::GetTaskGroup(const char* name, const CIcarus * icarus)
 {
 #else
 CTaskGroup* CTaskManager::GetTaskGroup(const char* name)
@@ -388,7 +388,7 @@ CTaskGroup* CTaskManager::GetTaskGroup(const char* name)
 }
 
 #ifdef SP_GAME
-CTaskGroup* CTaskManager::GetTaskGroup(const int id, const CIcarus* icarus)
+CTaskGroup* CTaskManager::GetTaskGroup(const int id, const CIcarus * icarus)
 {
 #else
 CTaskGroup* CTaskManager::GetTaskGroup(const int id)
@@ -415,7 +415,7 @@ Update
 -------------------------
 */
 #ifdef SP_GAME
-int CTaskManager::Update(CIcarus* icarus)
+int CTaskManager::Update(CIcarus * icarus)
 {
 	if (icarus->GetGame()->IsFrozen(m_ownerID))
 	{
@@ -462,7 +462,7 @@ Check
 -------------------------
 */
 
-inline bool CTaskManager::Check(const int target_id, const CBlock* block, const int member_num)
+inline bool CTaskManager::Check(const int target_id, const CBlock * block, const int member_num)
 {
 	if (block->GetMember(member_num)->GetID() == target_id)
 		return true;
@@ -476,13 +476,13 @@ GetFloat
 -------------------------
 */
 #ifdef SP_GAME
-int CTaskManager::GetFloat(const int ent_id, const CBlock* block, int& member_num, float& value, const CIcarus* icarus)
+int CTaskManager::GetFloat(const int ent_id, const CBlock * block, int& member_num, float& value, const CIcarus * icarus)
 {
 	//See if this is a get() command replacement
 	if (Check(CIcarus::ID_GET, block, member_num))
 	{
 #else
-int CTaskManager::GetFloat(const int ent_id, const CBlock* block, int& member_num, float& value) const
+int CTaskManager::GetFloat(const int ent_id, const CBlock * block, int& member_num, float& value) const
 {
 	//See if this is a get() command replacement
 	if (Check(ID_GET, block, member_num))
@@ -587,7 +587,7 @@ int CTaskManager::GetFloat(const int ent_id, const CBlock* block, int& member_nu
 	}
 
 	return true;
-}
+	}
 
 /*
 -------------------------
@@ -595,7 +595,7 @@ GetVector
 -------------------------
 */
 #ifdef SP_GAME
-int CTaskManager::GetVector(const int ent_id, CBlock* block, int& member_num, vec3_t& value, CIcarus* icarus)
+int CTaskManager::GetVector(const int ent_id, CBlock * block, int& member_num, vec3_t & value, CIcarus * icarus)
 {
 	int type = 0, i = 0;
 
@@ -603,7 +603,7 @@ int CTaskManager::GetVector(const int ent_id, CBlock* block, int& member_num, ve
 	if (Check(CIcarus::ID_GET, block, member_num))
 	{
 #else
-int CTaskManager::GetVector(const int ent_id, CBlock* block, int& member_num, vector_t& value)
+int CTaskManager::GetVector(const int ent_id, CBlock * block, int& member_num, vector_t & value)
 {
 	int type = 0, i = 0;
 
@@ -665,10 +665,10 @@ int CTaskManager::GetVector(const int ent_id, CBlock* block, int& member_num, ve
 #else
 			value[i] = m_owner->GetInterface()->I_Random(min, max);
 			//FIXME: Just truncating it for now.. should be fine though
-		}
+	}
 
 		return true;
-	}
+}
 
 	//Look for a tag() inline call
 	if (Check(ID_TAG, block, member_num))
@@ -698,7 +698,7 @@ int CTaskManager::GetVector(const int ent_id, CBlock* block, int& member_num, ve
 		}
 
 		return true;
-	}
+		}
 
 	//Check for a real vector here
 	type = static_cast<int>(*static_cast<float*>(block->GetMemberData(member_num)));
@@ -727,7 +727,7 @@ int CTaskManager::GetVector(const int ent_id, CBlock* block, int& member_num, ve
 	}
 
 	return true;
-}
+	}
 
 /*
 -------------------------
@@ -740,7 +740,7 @@ int CTaskManager::GetID() const
 	return m_id;
 }
 
-int CTaskManager::Get(const int ent_id, CBlock* block, int& member_num, char** value, CIcarus* icarus)
+int CTaskManager::Get(const int ent_id, CBlock * block, int& member_num, char** value, CIcarus * icarus)
 {
 	static char temp_buffer[128]; //FIXME: EEEK!
 	char* tag_name = nullptr;
@@ -749,7 +749,7 @@ int CTaskManager::Get(const int ent_id, CBlock* block, int& member_num, char** v
 	if (Check(CIcarus::ID_GET, block, member_num))
 	{
 #else
-int CTaskManager::Get(const int ent_id, CBlock* block, int& member_num, char** value)
+int CTaskManager::Get(const int ent_id, CBlock * block, int& member_num, char** value)
 {
 	static char tempBuffer[128]; //FIXME: EEEK!
 	char* tag_name = nullptr;
@@ -869,8 +869,8 @@ int CTaskManager::Get(const int ent_id, CBlock* block, int& member_num, char** v
 		default:
 			m_owner->GetInterface()->I_DPrintf(WL_ERROR, "Get() call tried to return an unknown type!\n");
 			return false;
-		}
 	}
+}
 
 	//Look for a Q_flrand(0.0f, 1.0f) inline call
 	if (Check(ID_RANDOM, block, member_num))
@@ -1026,7 +1026,7 @@ int CTaskManager::Get(const int ent_id, CBlock* block, int& member_num, char** v
 	if (bm->GetID() == TK_STRING || bm->GetID() == TK_IDENTIFIER)
 	{
 #endif
-		*value = static_cast<char*>(block->GetMemberData(member_num++));
+		* value = static_cast<char*>(block->GetMemberData(member_num++));
 
 		return true;
 	}
@@ -1037,7 +1037,7 @@ int CTaskManager::Get(const int ent_id, CBlock* block, int& member_num, char** v
 	icarus->GetGame()->DebugPrint(IGameInterface::WL_WARNING, "Unexpected value; expected type STRING\n");
 
 	return false;
-}
+	}
 #else
 	m_owner->GetInterface()->I_DPrintf(WL_WARNING, "Unexpected value; expected type STRING\n");
 
@@ -1051,7 +1051,7 @@ Go
 -------------------------
 */
 #ifdef SP_GAME
-int CTaskManager::Go(CIcarus* icarus)
+int CTaskManager::Go(CIcarus * icarus)
 {
 	//Check for run away scripts
 	if (m_count++ > RUNAWAY_LIMIT)
@@ -1321,10 +1321,10 @@ SetCommand
 -------------------------
 */
 #ifdef SP_GAME
-int CTaskManager::SetCommand(CBlock* command, const int type, const CIcarus* icarus)
+int CTaskManager::SetCommand(CBlock * command, const int type, const CIcarus * icarus)
 {
 #else
-int CTaskManager::SetCommand(CBlock* command, const int type)
+int CTaskManager::SetCommand(CBlock * command, const int type)
 {
 #endif
 	CTask* task = CTask::Create(m_GUID++, command);
@@ -1358,7 +1358,7 @@ MarkTask
 -------------------------
 */
 #ifdef SP_GAME
-int CTaskManager::MarkTask(const int id, const int operation, const CIcarus* icarus)
+int CTaskManager::MarkTask(const int id, const int operation, const CIcarus * icarus)
 {
 	CTaskGroup* group = GetTaskGroup(id, icarus);
 #else
@@ -1424,7 +1424,7 @@ CallbackCommand
 -------------------------
 */
 #ifdef SP_GAME
-int CTaskManager::CallbackCommand(const CTask* task, const int return_code, CIcarus* icarus)
+int CTaskManager::CallbackCommand(const CTask * task, const int return_code, CIcarus * icarus)
 {
 	if (m_owner->Callback(this, task->GetBlock(), return_code, icarus) == CSequencer::SEQ_OK)
 		return Go(icarus);
@@ -1435,7 +1435,7 @@ int CTaskManager::CallbackCommand(const CTask* task, const int return_code, CIca
 	return TASK_FAILED;
 }
 #else
-int CTaskManager::CallbackCommand(CTask* task, const int returnCode)
+int CTaskManager::CallbackCommand(CTask * task, const int returnCode)
 {
 	if (m_owner->Callback(this, task->GetBlock(), returnCode) == SEQ_OK)
 		return Go();
@@ -1480,7 +1480,7 @@ PushTask
 -------------------------
 */
 
-int CTaskManager::PushTask(CTask* task, const int flag)
+int CTaskManager::PushTask(CTask * task, const int flag)
 {
 #ifdef SP_GAME
 	assert(flag == CSequence::PUSH_FRONT || flag == CSequence::PUSH_BACK);
@@ -1516,7 +1516,7 @@ int CTaskManager::PushTask(CTask* task, const int flag)
 #else
 	return SEQ_FAILED;
 #endif
-}
+	}
 
 /*
 -------------------------
@@ -1597,10 +1597,10 @@ CBlock* CTaskManager::GetCurrentTask(void)
 =================================================
 */
 #ifdef SP_GAME
-int CTaskManager::Wait(const CTask* task, bool& completed, CIcarus* icarus)
+int CTaskManager::Wait(const CTask * task, bool& completed, CIcarus * icarus)
 {
 #else
-int CTaskManager::Wait(CTask* task, bool& completed)
+int CTaskManager::Wait(CTask * task, bool& completed)
 {
 #endif
 	CBlock* block = task->GetBlock();
@@ -1679,7 +1679,7 @@ int CTaskManager::Wait(CTask* task, bool& completed)
 				//store the result in the first member
 				bm->SetData(&dwtime, sizeof dwtime, icarus);
 			}
-		}
+			}
 		else
 		{
 			ICARUS_VALIDATE(GetFloat(m_ownerID, block, member_num, dwtime, icarus));
@@ -1732,10 +1732,10 @@ int CTaskManager::Wait(CTask* task, bool& completed)
 #endif
 			}
 		}
-	}
+		}
 
 	return TASK_OK;
-}
+		}
 
 /*
 -------------------------
@@ -1743,10 +1743,10 @@ WaitSignal
 -------------------------
 */
 #ifdef SP_GAME
-int CTaskManager::WaitSignal(const CTask* task, bool& completed, CIcarus* icarus) const
+int CTaskManager::WaitSignal(const CTask * task, bool& completed, CIcarus * icarus) const
 {
 #else
-int CTaskManager::WaitSignal(CTask* task, bool& completed)
+int CTaskManager::WaitSignal(CTask * task, bool& completed)
 {
 #endif
 	CBlock* block = task->GetBlock();
@@ -1799,10 +1799,10 @@ Print
 -------------------------
 */
 #ifdef SP_GAME
-int CTaskManager::Print(const CTask* task, CIcarus* icarus)
+int CTaskManager::Print(const CTask * task, CIcarus * icarus)
 {
 #else
-int CTaskManager::Print(CTask* task)
+int CTaskManager::Print(CTask * task)
 {
 #endif
 	CBlock* block = task->GetBlock();
@@ -1835,7 +1835,7 @@ Sound
 -------------------------
 */
 #ifdef SP_GAME
-int CTaskManager::Sound(const CTask* task, CIcarus* icarus)
+int CTaskManager::Sound(const CTask * task, CIcarus * icarus)
 {
 	CBlock* block = task->GetBlock();
 	char* s_val = nullptr, * s_val2 = nullptr;
@@ -1854,7 +1854,7 @@ int CTaskManager::Sound(const CTask* task, CIcarus* icarus)
 	return TASK_OK;
 }
 #else
-int CTaskManager::Sound(CTask* task)
+int CTaskManager::Sound(CTask * task)
 {
 	CBlock* block = task->GetBlock();
 	char* s_val = nullptr, * sVal2 = nullptr;
@@ -1880,11 +1880,11 @@ Rotate
 -------------------------
 */
 #ifdef SP_GAME
-int CTaskManager::Rotate(const CTask* task, CIcarus* icarus) const
+int CTaskManager::Rotate(const CTask * task, CIcarus * icarus) const
 {
 	vec3_t vector;
 #else
-int CTaskManager::Rotate(CTask* task)
+int CTaskManager::Rotate(CTask * task)
 {
 	vector_t vector;
 #endif
@@ -1965,7 +1965,7 @@ Remove
 -------------------------
 */
 #ifdef SP_GAME
-int CTaskManager::Remove(const CTask* task, CIcarus* icarus)
+int CTaskManager::Remove(const CTask * task, CIcarus * icarus)
 {
 	CBlock* block = task->GetBlock();
 	char* s_val = nullptr;
@@ -1982,7 +1982,7 @@ int CTaskManager::Remove(const CTask* task, CIcarus* icarus)
 	return TASK_OK;
 }
 #else
-int CTaskManager::Remove(CTask* task)
+int CTaskManager::Remove(CTask * task)
 {
 	CBlock* block = task->GetBlock();
 	char* s_val = nullptr;
@@ -2005,7 +2005,7 @@ Camera
 -------------------------
 */
 #ifdef SP_GAME
-int CTaskManager::Camera(const CTask* task, CIcarus* icarus)
+int CTaskManager::Camera(const CTask * task, CIcarus * icarus)
 {
 	CBlock* block = task->GetBlock();
 	vec3_t vector, vector2;
@@ -2149,7 +2149,7 @@ int CTaskManager::Camera(const CTask* task, CIcarus* icarus)
 	return TASK_OK;
 }
 #else
-int CTaskManager::Camera(CTask* task)
+int CTaskManager::Camera(CTask * task)
 {
 	const interface_export_t* ie = m_owner->GetInterface();
 	CBlock* block = task->GetBlock();
@@ -2398,7 +2398,7 @@ Move
 -------------------------
 */
 #ifdef SP_GAME
-int CTaskManager::Move(const CTask* task, CIcarus* icarus) const
+int CTaskManager::Move(const CTask * task, CIcarus * icarus) const
 {
 	vec3_t vector, vector2;
 	CBlock* block = task->GetBlock();
@@ -2431,7 +2431,7 @@ int CTaskManager::Move(const CTask* task, CIcarus* icarus) const
 	return TASK_OK;
 }
 #else
-int CTaskManager::Move(CTask* task)
+int CTaskManager::Move(CTask * task)
 {
 	vector_t vector, vector2;
 	CBlock* block = task->GetBlock();
@@ -2471,10 +2471,10 @@ Kill
 -------------------------
 */
 #ifdef SP_GAME
-int CTaskManager::Kill(const CTask* task, CIcarus* icarus)
+int CTaskManager::Kill(const CTask * task, CIcarus * icarus)
 {
 #else
-int CTaskManager::Kill(CTask* task)
+int CTaskManager::Kill(CTask * task)
 {
 #endif
 	CBlock* block = task->GetBlock();
@@ -2505,7 +2505,7 @@ Set
 -------------------------
 */
 #ifdef SP_GAME
-int CTaskManager::Set(const CTask* task, CIcarus* icarus) const
+int CTaskManager::Set(const CTask * task, CIcarus * icarus) const
 {
 	CBlock* block = task->GetBlock();
 	char* s_val = nullptr, * s_val2 = nullptr;
@@ -2521,7 +2521,7 @@ int CTaskManager::Set(const CTask* task, CIcarus* icarus) const
 	return TASK_OK;
 }
 #else
-int CTaskManager::Set(CTask* task)
+int CTaskManager::Set(CTask * task)
 {
 	CBlock* block = task->GetBlock();
 	char* s_val = nullptr, * sVal2 = nullptr;
@@ -2544,10 +2544,10 @@ Use
 -------------------------
 */
 #ifdef SP_GAME
-int CTaskManager::Use(const CTask* task, CIcarus* icarus)
+int CTaskManager::Use(const CTask * task, CIcarus * icarus)
 {
 #else
-int CTaskManager::Use(CTask* task)
+int CTaskManager::Use(CTask * task)
 {
 #endif
 	CBlock* block = task->GetBlock();
@@ -2578,10 +2578,10 @@ DeclareVariable
 -------------------------
 */
 #ifdef SP_GAME
-int CTaskManager::DeclareVariable(const CTask* task, CIcarus* icarus)
+int CTaskManager::DeclareVariable(const CTask * task, CIcarus * icarus)
 {
 #else
-int CTaskManager::DeclareVariable(CTask* task)
+int CTaskManager::DeclareVariable(CTask * task)
 {
 #endif
 	CBlock* block = task->GetBlock();
@@ -2621,7 +2621,7 @@ FreeVariable
 -------------------------
 */
 #ifdef SP_GAME
-int CTaskManager::FreeVariable(const CTask* task, CIcarus* icarus)
+int CTaskManager::FreeVariable(const CTask * task, CIcarus * icarus)
 {
 	CBlock* block = task->GetBlock();
 	char* s_val = nullptr;
@@ -2638,7 +2638,7 @@ int CTaskManager::FreeVariable(const CTask* task, CIcarus* icarus)
 	return TASK_OK;
 }
 #else
-int CTaskManager::FreeVariable(CTask* task)
+int CTaskManager::FreeVariable(CTask * task)
 {
 	CBlock* block = task->GetBlock();
 	char* s_val = nullptr;
@@ -2661,10 +2661,10 @@ Signal
 -------------------------
 */
 #ifdef SP_GAME
-int CTaskManager::Signal(const CTask* task, CIcarus* icarus)
+int CTaskManager::Signal(const CTask * task, CIcarus * icarus)
 {
 #else
-int CTaskManager::Signal(CTask* task)
+int CTaskManager::Signal(CTask * task)
 {
 #endif
 	CBlock* block = task->GetBlock();
@@ -2695,7 +2695,7 @@ Play
 -------------------------
 */
 #ifdef SP_GAME
-int CTaskManager::Play(const CTask* task, CIcarus* icarus) const
+int CTaskManager::Play(const CTask * task, CIcarus * icarus) const
 {
 	CBlock* block = task->GetBlock();
 	char* s_val = nullptr, * s_val2 = nullptr;
@@ -2711,7 +2711,7 @@ int CTaskManager::Play(const CTask* task, CIcarus* icarus) const
 	return TASK_OK;
 }
 #else
-int CTaskManager::Play(CTask* task)
+int CTaskManager::Play(CTask * task)
 {
 	CBlock* block = task->GetBlock();
 	char* s_val = nullptr, * sVal2 = nullptr;
@@ -2737,11 +2737,11 @@ SaveCommand
 
 //FIXME: ARGH!  This is duplicated from CSequence because I can't directly link it any other way...
 #ifdef SP_GAME
-int CTaskManager::SaveCommand(const CBlock* block)
+int CTaskManager::SaveCommand(const CBlock * block)
 {
 	const auto p_icarus = static_cast<CIcarus*>(IIcarusInterface::GetIcarus());
 #else
-int CTaskManager::SaveCommand(CBlock* block) const
+int CTaskManager::SaveCommand(CBlock * block) const
 {
 #endif
 
@@ -2950,8 +2950,7 @@ void CTaskManager::Save()
 }
 #else
 void CTaskManager::Save(void)
-{
-}
+{}
 #endif
 
 /*
@@ -2960,7 +2959,7 @@ Load
 -------------------------
 */
 #ifdef SP_GAME
-void CTaskManager::Load(CIcarus* icarus)
+void CTaskManager::Load(CIcarus * icarus)
 {
 	unsigned char flags = 0;
 	CTaskGroup* task_group = nullptr;
@@ -3179,6 +3178,5 @@ void CTaskManager::Load(CIcarus* icarus)
 }
 #else
 void CTaskManager::Load(void)
-{
-}
+{}
 #endif

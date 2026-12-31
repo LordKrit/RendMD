@@ -86,6 +86,8 @@ set(MPUIUIFiles
 	"${MPDir}/ui/ui_gameinfo.c"
 	"${SharedDir}/ui/ui_main.c"
 	"${SharedDir}/ui/ui_saber.c"
+	"${SharedDir}/ui/ui_settings.c"
+	"${SharedDir}/ui/ui_settings.h"
 	"${SharedDir}/ui/ui_shared.c"
 	"${SharedDir}/ui/ui_syscalls.c"
 	"${SharedDir}/client/keycodes.h"

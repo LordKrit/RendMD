@@ -288,7 +288,7 @@ static void IN_MLookUp()
 	default:
 		assert(0);
 		break;
-	}
+}
 
 	if (genCmdNum != 0)
 	{
@@ -1295,7 +1295,7 @@ static void CL_AdjustAngles(void)
 			cl.viewangles[YAW] -= speed * cl_yawspeed->value * CL_KeyState(&in_right);
 			cl.viewangles[YAW] += speed * cl_yawspeed->value * CL_KeyState(&in_left);
 		}
-	}
+		}
 
 #ifdef SP_GAME
 	if (cl_keyPitchScale > 0.0f)
@@ -1336,7 +1336,7 @@ static void CL_AdjustAngles(void)
 		cl.viewangles[PITCH] -= speed * cl_pitchspeed->value * CL_KeyState(&in_lookup);
 		cl.viewangles[PITCH] += speed * cl_pitchspeed->value * CL_KeyState(&in_lookdown);
 	}
-}
+	}
 
 /*
 ================
@@ -1345,7 +1345,7 @@ CL_KeyMove
 Sets the usercmd_t based on key states
 ================
 */
-static void CL_KeyMove(usercmd_t* cmd)
+static void CL_KeyMove(usercmd_t * cmd)
 {
 	int movespeed = 0;
 
@@ -1431,7 +1431,7 @@ void CL_MouseEvent(const int dx, const int dy, int time)
 		cl.mouseDx[cl.mouseIndex] += dx;
 		cl.mouseDy[cl.mouseIndex] += dy;
 	}
-}
+	}
 
 /*
 =================
@@ -1480,7 +1480,7 @@ extern cvar_t* j_sensitivity;
 CL_JoystickMove
 =================
 */
-static void CL_JoystickMove(usercmd_t* cmd)
+static void CL_JoystickMove(usercmd_t * cmd)
 {
 	float	anglespeed = 0.0f;
 
@@ -1576,7 +1576,6 @@ static void CL_JoystickMove(usercmd_t* cmd)
 	}
 
 	cmd->upmove = ClampCharMove(cmd->upmove + (int)up);
-
 }
 
 /*
@@ -1655,7 +1654,7 @@ static void CL_FighterPadStick(const float x, const float y, float* outX, float*
 	*outY = y / mag * m;
 }
 
-static void CL_FighterPadMove(usercmd_t* cmd)
+static void CL_FighterPadMove(usercmd_t * cmd)
 {
 	float stick[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 	float sx = 0.0f, sy = 0.0f;
@@ -1772,7 +1771,7 @@ static float CL_VehicleModernRate(int* flags)
 		*flags = f;
 	}
 	return rate;
-}
+	}
 
 // the turn keys in a modern vehicle: qtrue when they turned the view here (CL_AdjustAngles skips its own yaw then)
 static qboolean CL_VehicleKeyYaw()
@@ -1801,7 +1800,7 @@ static qboolean CL_VehicleKeyYaw()
 			turnStart = cls.realtime;
 		}
 		turnTime = cls.realtime;
-	}
+		}
 	float frac = 1.0f;
 	if (cl_vehicleKeyEaseIn->value > 0.0f)
 	{
@@ -1820,7 +1819,7 @@ static qboolean CL_VehicleKeyYaw()
 	cl.viewangles[YAW] -= step * CL_KeyState(&in_right);
 	cl.viewangles[YAW] += step * CL_KeyState(&in_left);
 	return qtrue;
-}
+	}
 
 static qboolean CL_VehiclePadActive()
 {
@@ -1867,7 +1866,7 @@ static void CL_VehiclePadStickCurve(const float x, const float y, float* outX, f
 	*outY = y / mag * m;
 }
 
-static void CL_VehicleModernMove(usercmd_t* cmd)
+static void CL_VehicleModernMove(usercmd_t * cmd)
 {
 	int flags = 0;
 	const float rate = CL_VehicleModernRate(&flags);
@@ -1937,7 +1936,7 @@ static void CL_VehicleModernMove(usercmd_t* cmd)
 CL_MouseMove
 =================
 */
-static void CL_MouseMove(usercmd_t* cmd)
+static void CL_MouseMove(usercmd_t * cmd)
 {
 	float mx = 0.0f, my = 0.0f;
 	const float speed = static_cast<float>(frame_msec);
@@ -1972,17 +1971,17 @@ static void CL_MouseMove(usercmd_t* cmd)
 			float accelSensitivity = 0.0f;
 #endif
 
-	const float rate = SQRTFAST(mx * mx + my * my) / speed;
+			const float rate = SQRTFAST(mx * mx + my * my) / speed;
 
 #ifdef SP_GAME
-	float accelSensitivity = cl_sensitivity->value + rate * cl_mouseAccel->value;
+			float accelSensitivity = cl_sensitivity->value + rate * cl_mouseAccel->value;
 
-	// scale by FOV
-	accelSensitivity *= cl.cgameSensitivity;
+			// scale by FOV
+			accelSensitivity *= cl.cgameSensitivity;
 
-	if (rate && cl_showMouseRate->integer)
-	{
-		Com_Printf("%f : %f\n", rate, accelSensitivity);
+			if (rate && cl_showMouseRate->integer)
+			{
+				Com_Printf("%f : %f\n", rate, accelSensitivity);
 #else
 			if (cl_mYawOverride || cl_mPitchOverride)
 			{
@@ -2002,36 +2001,36 @@ static void CL_MouseMove(usercmd_t* cmd)
 			{
 				accelSensitivity = cl_sensitivity->value + rate * cl_mouseAccel->value;
 #endif
-	}
+			}
 
-	mx *= accelSensitivity;
-	my *= accelSensitivity;
+			mx *= accelSensitivity;
+			my *= accelSensitivity;
 
 #ifdef SP_GAME
-	if (!mx && !my)
-	{
-		return;
-	}
+			if (!mx && !my)
+			{
+				return;
+			}
 
-	// add mouse X/Y movement to cmd
-	if (in_strafe.active)
-	{
-		cmd->rightmove = ClampChar(cmd->rightmove + m_side->value * mx);
-	}
-	else
-	{
-		if (cl_mYawOverride)
-		{
-			cl.viewangles[YAW] -= cl_mYawOverride * mx;
-		}
-		else
-		{
-			cl.viewangles[YAW] -= m_yaw->value * mx;
-		}
+			// add mouse X/Y movement to cmd
+			if (in_strafe.active)
+			{
+				cmd->rightmove = ClampChar(cmd->rightmove + m_side->value * mx);
+			}
+			else
+			{
+				if (cl_mYawOverride)
+				{
+					cl.viewangles[YAW] -= cl_mYawOverride * mx;
+				}
+				else
+				{
+					cl.viewangles[YAW] -= m_yaw->value * mx;
+				}
 #else
 			if (cl_showMouseRate->integer)
 				Com_Printf("rate: %f, accelSensitivity: %f\n", rate, accelSensitivity);
-		}
+			}
 		else
 		{
 			float rate[2]{};
@@ -2074,7 +2073,7 @@ static void CL_MouseMove(usercmd_t* cmd)
 			if (cl_showMouseRate->integer)
 				Com_Printf("ratex: %f, ratey: %f, powx: %f, powy: %f\n", rate[0], rate[1], power[0], power[1]);
 		}
-	}
+			}
 	else
 	{
 		if (cl_mYawOverride || cl_mPitchOverride)
@@ -2152,11 +2151,11 @@ static void CL_MouseMove(usercmd_t* cmd)
 		}
 		else
 			cl.viewangles[PITCH] += pitch * my * cl_pitchSensitivity;
-	}
+		}
 	else
 		cmd->forwardmove = ClampChar(cmd->forwardmove - m_forward->value * my);
 #endif
-}
+	}
 
 #ifndef SP_GAME
 static qboolean CL_NoUseableForce(void)
@@ -2176,7 +2175,7 @@ static qboolean CL_NoUseableForce(void)
 CL_CmdButtons
 ==============
 */
-static void CL_CmdButtons(usercmd_t* cmd)
+static void CL_CmdButtons(usercmd_t * cmd)
 {
 	//
 	// figure button bits
@@ -2227,7 +2226,7 @@ static void CL_CmdButtons(usercmd_t* cmd)
 
 	// allow the game to know if any key at all is
 	// currently pressed, even if it isn't bound to anything
-}
+	}
 
 #ifndef SP_GAME
 /*
@@ -2244,7 +2243,7 @@ vec3_t cl_lastViewAngles = { 0 };
 CL_FinishMove
 ==============
 */
-static void CL_FinishMove(usercmd_t* cmd)
+static void CL_FinishMove(usercmd_t * cmd)
 {
 #ifndef SP_GAME
 	int i = 0;
@@ -2334,8 +2333,8 @@ static void CL_FinishMove(usercmd_t* cmd)
 		for (i = 0; i < 3; i++)
 		{
 #endif
-		cmd->angles[i] = ANGLE2SHORT(cl.viewangles[i]);
-	}
+			cmd->angles[i] = ANGLE2SHORT(cl.viewangles[i]);
+		}
 #ifndef SP_GAME
 		//in case we switch to the cl_crazyShipControls
 		VectorCopy(cl.viewangles, cl_sendAngles);
@@ -2343,7 +2342,7 @@ static void CL_FinishMove(usercmd_t* cmd)
 	//always needed in for the cl_crazyShipControls
 	VectorCopy(cl.viewangles, cl_lastViewAngles);
 #endif
-}
+	}
 
 /*
 =================

@@ -173,7 +173,6 @@ void Z_Validate(void)
 	zoneHeader_t* pMemory = TheZone.Header.pNext;
 	while (pMemory)
 	{
-
 		if (pMemory->iMagic != ZONE_MAGIC)
 		{
 			Com_Error(ERR_FATAL, "Z_Validate(): Corrupt zone header!");
@@ -549,11 +548,11 @@ void Z_MorphMallocTag(void* pvAddress, const memtag_t eDesiredTag)
 }
 
 #ifdef SP_GAME
-static int Zone_FreeBlock(zoneHeader_t* pMemory)
+static int Zone_FreeBlock(zoneHeader_t * pMemory)
 {
 	const int iSize = pMemory->iSize;
 #else
-static void Zone_FreeBlock(zoneHeader_t* pMemory)
+static void Zone_FreeBlock(zoneHeader_t * pMemory)
 {
 #endif
 	if (pMemory->eTag != TAG_STATIC) // belt and braces, should never hit this though
@@ -583,7 +582,6 @@ static void Zone_FreeBlock(zoneHeader_t* pMemory)
 		pMemory->iMagic = INT_ID('F', 'R', 'E', 'E');
 #endif
 		free(pMemory);
-
 	}
 #ifdef SP_GAME
 	return iSize;
@@ -723,7 +721,6 @@ int Z_MemSize(const memtag_t eTag)
 //
 void Z_TagFree(const memtag_t eTag)
 {
-
 	zoneHeader_t* pMemory = TheZone.Header.pNext;
 	while (pMemory)
 	{
@@ -1164,7 +1161,6 @@ void Com_TouchMemory(void)
 #endif
 		pMemory = pMemory->pNext;
 	}
-
 }
 
 #ifndef SP_GAME

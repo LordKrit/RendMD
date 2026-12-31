@@ -16,7 +16,7 @@ ECHO Starting Server...
 
 ECHO Now Start MovieDuels-MP.x86_64 and Join the Server.
 ECHO.
-call MovieDuels-DED.x86_64 +set fs_game MD +set dedicated %MD_SERVER_DED% +exec %MD_SERVER_CFG%
+call ".\MovieDuels-DED.x86_64.exe" +set fs_game MD +set dedicated %MD_SERVER_DED% +exec %MD_SERVER_CFG%
 
 ECHO.
 ECHO Restarting Server...
@@ -28,7 +28,7 @@ ECHO MovieDuels-Sabersystem-FFA-Server server auto-restarted: >> MD-MP.txt
 DATE /t >> MD.txt
 TIME /t >> MD.txt
 
-call MovieDuels-DED.x86_64 +set fs_game MD +set dedicated %MD_SERVER_DED% +exec %MD_SERVER_CFG%
+call ".\MovieDuels-DED.x86_64.exe" +set fs_game MD +set dedicated %MD_SERVER_DED% +exec %MD_SERVER_CFG%
 
 ECHO.
 ECHO Restarting Server...
@@ -40,7 +40,7 @@ ECHO MovieDuels-Sabersystem-FFA-Server server auto-restarted: >> MD-MP.txt
 DATE /t >> MD.txt
 TIME /t >> MD.txt
 
-call MovieDuels-DED.x86_64 +set fs_game MD +set dedicated %MD_SERVER_DED% +exec %MD_SERVER_CFG%
+call ".\MovieDuels-DED.x86_64.exe" +set fs_game MD +set dedicated %MD_SERVER_DED% +exec %MD_SERVER_CFG%
 
 ECHO.
 ECHO Restarting Server...
@@ -52,4 +52,4 @@ ECHO MovieDuels-Sabersystem-FFA-Server server auto-restarted: >> MD-MP.txt
 DATE /t >> MD.txt
 TIME /t >> MD.txt
 
-call MovieDuels-DED.x86_64 +set fs_game MD +set dedicated %MD_SERVER_DED% +exec %MD_SERVER_CFG%
+call ".\MovieDuels-DED.x86_64.exe" +set fs_game MD +set dedicated %MD_SERVER_DED% +exec %MD_SERVER_CFG%

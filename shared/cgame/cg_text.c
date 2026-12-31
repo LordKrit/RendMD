@@ -738,10 +738,10 @@ void CG_CenterPrint(const char* str, const int y, const int char_width)
 {
 	int i = 0;
 #endif
-			Q_strncpyz(cg.centerPrint, str, sizeof cg.centerPrint);
+	Q_strncpyz(cg.centerPrint, str, sizeof cg.centerPrint);
 #ifdef SP_GAME
+}
 		}
-	}
 	else
 	{
 		Q_strncpyz(cg.centerPrint, str, sizeof cg.centerPrint);
@@ -775,167 +775,167 @@ void CG_CenterPrint(const char* str, const int y, const int char_width)
 #endif
 		s++;
 	}
-}
+	}
 
-/*
-===================
-CG_DrawCenterString
-===================
-*/
+	/*
+	===================
+	CG_DrawCenterString
+	===================
+	*/
 #ifdef SP_GAME
-void CG_DrawCenterString()
-{
-	const float scale = cg_textprintscale.value;
-
-	if (!cg.centerPrintTime)
+	void CG_DrawCenterString()
 	{
-		return;
-	}
+		const float scale = cg_textprintscale.value;
 
-	const float* color = CG_FadeColor(cg.centerPrintTime, 1000 * 3);
-	if (!color)
-	{
-		return;
-	}
-
-	if (textcolor_center[0] == 0 && textcolor_center[1] == 0 &&
-		textcolor_center[2] == 0 && textcolor_center[3] == 0)
-	{
-		VectorCopy4(colorTable[CT_WHITE], textcolor_center);
-	}
-
-	char* start = cg.centerPrint;
-
-	const int fontHeight = cgi_R_Font_HeightPixels(cgs.media.qhFontMedium, scale);
-	int y = cg.centerPrintY - cg.centerPrintLines * fontHeight / 2;
-
-	while (true)
-	{
-		char linebuffer[1024]{};
-
-		// this is kind of unpleasant when dealing with MBCS, but...
-		//
-		const char* ps_string = start;
-		int i_out_index = 0;
-		for (unsigned int l = 0; l < sizeof linebuffer - 1; l++)
+		if (!cg.centerPrintTime)
 		{
-			int i_advance_count = 0;
-			const unsigned int ui_letter = cgi_AnyLanguage_ReadCharFromString(ps_string, &i_advance_count);
-			ps_string += i_advance_count;
-			if (!ui_letter || ui_letter == '\n')
+			return;
+		}
+
+		const float* color = CG_FadeColor(cg.centerPrintTime, 1000 * 3);
+		if (!color)
+		{
+			return;
+		}
+
+		if (textcolor_center[0] == 0 && textcolor_center[1] == 0 &&
+			textcolor_center[2] == 0 && textcolor_center[3] == 0)
+		{
+			VectorCopy4(colorTable[CT_WHITE], textcolor_center);
+		}
+
+		char* start = cg.centerPrint;
+
+		const int fontHeight = cgi_R_Font_HeightPixels(cgs.media.qhFontMedium, scale);
+		int y = cg.centerPrintY - cg.centerPrintLines * fontHeight / 2;
+
+		while (true)
+		{
+			char linebuffer[1024]{};
+
+			// this is kind of unpleasant when dealing with MBCS, but...
+			//
+			const char* ps_string = start;
+			int i_out_index = 0;
+			for (unsigned int l = 0; l < sizeof linebuffer - 1; l++)
+			{
+				int i_advance_count = 0;
+				const unsigned int ui_letter = cgi_AnyLanguage_ReadCharFromString(ps_string, &i_advance_count);
+				ps_string += i_advance_count;
+				if (!ui_letter || ui_letter == '\n')
+				{
+					break;
+				}
+				if (ui_letter > 255)
+				{
+					linebuffer[i_out_index++] = ui_letter >> 8;
+					linebuffer[i_out_index++] = ui_letter & 0xFF;
+				}
+				else
+				{
+					linebuffer[i_out_index++] = ui_letter & 0xFF;
+				}
+			}
+			linebuffer[i_out_index++] = '\0';
+
+			const int w = cgi_R_Font_StrLenPixels(linebuffer, cgs.media.qhFontMedium, scale);
+
+			const int x = (SCREEN_WIDTH - w) / 2;
+
+			cgi_R_Font_DrawString(x, y, linebuffer, textcolor_center, cgs.media.qhFontMedium, -1, scale);
+
+			y += fontHeight;
+
+			while (*start && *start != '\n')
+			{
+				start++;
+			}
+			if (!*start)
 			{
 				break;
 			}
-			if (ui_letter > 255)
-			{
-				linebuffer[i_out_index++] = ui_letter >> 8;
-				linebuffer[i_out_index++] = ui_letter & 0xFF;
-			}
-			else
-			{
-				linebuffer[i_out_index++] = ui_letter & 0xFF;
-			}
-		}
-		linebuffer[i_out_index++] = '\0';
-
-		const int w = cgi_R_Font_StrLenPixels(linebuffer, cgs.media.qhFontMedium, scale);
-
-		const int x = (SCREEN_WIDTH - w) / 2;
-
-		cgi_R_Font_DrawString(x, y, linebuffer, textcolor_center, cgs.media.qhFontMedium, -1, scale);
-
-		y += fontHeight;
-
-		while (*start && *start != '\n')
-		{
 			start++;
 		}
-		if (!*start)
-		{
-			break;
-		}
-		start++;
 	}
-}
 #else
-void CG_DrawCenterString(void)
-{
-	if (!cg.centerPrintTime)
+	void CG_DrawCenterString(void)
 	{
-		return;
-	}
-
-	float* color = CG_FadeColor(cg.centerPrintTime, 1000 * cg_centerTime.value);
-	if (!color)
-	{
-		return;
-	}
-
-	trap->R_SetColor(color);
-
-	char* start = cg.centerPrint;
-	int y = cg.centerPrintY - cg.centerPrintLines * BIGCHAR_HEIGHT / 2;
-
-	while (1)
-	{
-		const float scale = Q_max(cg_textprintscale.value, 0.0f);
-		char linebuffer[1024] = { 0 };
-
-		int l = 0;
-		for (; l < 50; l++)
+		if (!cg.centerPrintTime)
 		{
-			if (!start[l] || start[l] == '\n')
-			{
-				break;
-			}
-			linebuffer[l] = start[l];
+			return;
 		}
-		linebuffer[l] = 0;
 
-		// ---------------------------------------------------------------------
-		// FIX: Prevent out-of-bounds read when l == 0
-		// ---------------------------------------------------------------------
-		if (l > 0 && !BG_IsWhiteSpace(start[l]) && !BG_IsWhiteSpace(linebuffer[l - 1]))
+		float* color = CG_FadeColor(cg.centerPrintTime, 1000 * cg_centerTime.value);
+		if (!color)
 		{
-			const int saved_l = l;
-			int counter = l - 2;
+			return;
+		}
 
-			for (; counter >= 0; counter--)
+		trap->R_SetColor(color);
+
+		char* start = cg.centerPrint;
+		int y = cg.centerPrintY - cg.centerPrintLines * BIGCHAR_HEIGHT / 2;
+
+		while (1)
+		{
+			const float scale = Q_max(cg_textprintscale.value, 0.0f);
+			char linebuffer[1024] = { 0 };
+
+			int l = 0;
+			for (; l < 50; l++)
 			{
-				if (BG_IsWhiteSpace(start[counter]))
+				if (!start[l] || start[l] == '\n')
 				{
-					linebuffer[counter] = 0;
-					l = counter + 1;
 					break;
+				}
+				linebuffer[l] = start[l];
+			}
+			linebuffer[l] = 0;
+
+			// ---------------------------------------------------------------------
+			// FIX: Prevent out-of-bounds read when l == 0
+			// ---------------------------------------------------------------------
+			if (l > 0 && !BG_IsWhiteSpace(start[l]) && !BG_IsWhiteSpace(linebuffer[l - 1]))
+			{
+				const int saved_l = l;
+				int counter = l - 2;
+
+				for (; counter >= 0; counter--)
+				{
+					if (BG_IsWhiteSpace(start[counter]))
+					{
+						linebuffer[counter] = 0;
+						l = counter + 1;
+						break;
+					}
+				}
+
+				if (counter < 0)
+				{
+					l = saved_l;
 				}
 			}
 
-			if (counter < 0)
+			const int w = CG_Text_Width(linebuffer, scale, FONT_MEDIUM);
+			const int h = CG_Text_Height(linebuffer, scale, FONT_MEDIUM);
+			const int x = (SCREEN_WIDTH - w) / 2;
+
+			CG_Text_Paint(x, y + h, scale, color, linebuffer, 0, 0, ITEM_TEXTSTYLE_SHADOWEDMORE, FONT_MEDIUM);
+			y += h + 6;
+
+			if (start[l] && start[l] == '\n')
 			{
-				l = saved_l;
+				l++;
 			}
+
+			if (!start[l])
+			{
+				break;
+			}
+
+			start = &start[l];
 		}
 
-		const int w = CG_Text_Width(linebuffer, scale, FONT_MEDIUM);
-		const int h = CG_Text_Height(linebuffer, scale, FONT_MEDIUM);
-		const int x = (SCREEN_WIDTH - w) / 2;
-
-		CG_Text_Paint(x, y + h, scale, color, linebuffer, 0, 0, ITEM_TEXTSTYLE_SHADOWEDMORE, FONT_MEDIUM);
-		y += h + 6;
-
-		if (start[l] && start[l] == '\n')
-		{
-			l++;
-		}
-
-		if (!start[l])
-		{
-			break;
-		}
-
-		start = &start[l];
+		trap->R_SetColor(NULL);
 	}
-
-	trap->R_SetColor(NULL);
-}
 #endif

@@ -58,6 +58,10 @@ extern	cvar_t* g_Weather;
 // and cgame ask about it (wind, outside) and change it. With r_smp on, every use takes this lock.
 // Changes that load images (RE_WorldEffectCommand) wait for the render thread instead.
 static std::recursive_mutex s_weMutex;
+
+#ifdef SP_GAME
+#include "rd-common/tr_weathernote.h"	// the cgame's weather sounds
+#endif
 #define WE_LOCK() std::unique_lock<std::recursive_mutex> weLock(s_weMutex, std::defer_lock); if (R_SmpActive()) weLock.lock()
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -183,14 +187,14 @@ inline static void SnapFloatToGrid(float& f, const int GridSize)
 }
 
 #ifdef SP_GAME
-inline	void	SnapVectorToGrid(CVec3& Vec, const int GridSize)
+inline	void	SnapVectorToGrid(CVec3 & Vec, const int GridSize)
 {
 	SnapFloatToGrid(Vec[0], GridSize);
 	SnapFloatToGrid(Vec[1], GridSize);
 	SnapFloatToGrid(Vec[2], GridSize);
 }
 #else
-inline static void SnapVectorToGrid(CVec3& vec, const int GridSize)
+inline static void SnapVectorToGrid(CVec3 & vec, const int GridSize)
 {
 	SnapFloatToGrid(vec[0], GridSize);
 	SnapFloatToGrid(vec[1], GridSize);
@@ -286,9 +290,9 @@ struct	SVecRange
 		V[0] = WE_flrand(mMins[0], mMaxs[0]);
 		V[1] = WE_flrand(mMins[1], mMaxs[1]);
 		V[2] = WE_flrand(mMins[2], mMaxs[2]);
-	}
+		}
 
-	void Wrap(CVec3& V)
+	void Wrap(CVec3 & V)
 	{
 		if (V[0] < mMins[0])
 		{
@@ -325,11 +329,11 @@ struct	SVecRange
 		}
 	}
 
-	bool In(const CVec3& V) const
+	bool In(const CVec3 & V) const
 	{
 		return V > mMins && V < mMaxs;
 	}
-};
+	};
 
 struct	SFloatRange
 {
@@ -929,9 +933,9 @@ public:
 #else
 			const int arraySize = (Wz.mWidth * Wz.mHeight * Wz.mDepth);
 			Wz.mPointCache = static_cast<uint32_t*>(Z_Malloc(arraySize * sizeof(uint32_t), TAG_POINTCACHE, qtrue));
-		}
-#endif
 	}
+#endif
+}
 
 	////////////////////////////////////////////////////////////////////////////////////
 	// ScanBox - moves a box over some columns of cells straight up or down: how far until it meets an inside / outside
@@ -1958,7 +1962,7 @@ public:
 					part->mFlags.set_bit(CWeatherParticle::FLAG_RENDER);
 					part->mFlags.set_bit(CWeatherParticle::FLAG_FADEIN);
 					part->mFlags.clear_bit(CWeatherParticle::FLAG_FADEOUT);
-				}
+					}
 
 				// Update Fade
 				//-------------
@@ -1990,8 +1994,8 @@ public:
 							part->mFlags.clear_bit(CWeatherParticle::FLAG_FADEIN);
 							part->mFlags.clear_bit(CWeatherParticle::FLAG_RENDER);
 							partRendering = false;
-						}
 					}
+				}
 
 					// Update Fade In
 					//----------------
@@ -2016,10 +2020,10 @@ public:
 #else
 							part->mFlags.clear_bit(CWeatherParticle::FLAG_FADEIN);
 							part->mAlpha = mColor[3];
-						}
-					}
-				}
 			}
+		}
+	}
+	}
 
 			// Keep Track Of The Number Of Particles To Render
 			//-------------------------------------------------
@@ -2028,9 +2032,9 @@ public:
 #endif
 				mParticleCountRender++;
 			}
-		}
-		mPopulated = true;
 	}
+		mPopulated = true;
+}
 
 	////////////////////////////////////////////////////////////////////////////////////
 	// Render -
@@ -2196,6 +2200,7 @@ void R_InitWorldEffects()
 	mLocalWindZones.clear();
 	mOutside.Reset();
 #ifdef SP_GAME
+	WE_NoteClear();
 	mGlobalWindSpeed = 0.0f;
 	mGlobalWindDirection[0] = 1.0f;
 	mGlobalWindDirection[1] = 0.0f;
@@ -2385,7 +2390,7 @@ static qboolean WE_ParseVector(const char** text, const int count, float* v)
 		return qfalse;
 	}
 	return qtrue;
-}
+	}
 
 void RE_WorldEffectCommand(const char* command) // vanilla sp
 {
@@ -2395,6 +2400,10 @@ void RE_WorldEffectCommand(const char* command) // vanilla sp
 	{
 		return;
 	}
+
+#ifdef SP_GAME
+	WE_NoteCommand(command);
+#endif
 
 #ifndef SP_GAME
 	COM_BeginParseSession("RE_WorldEffectCommand");
@@ -2680,7 +2689,7 @@ void RE_WorldEffectCommand(const char* command) // vanilla sp
 		CParticleCloud& nCloud = mParticleClouds.push_back();
 #else
 			return;
-		}
+	}
 		CWeatherParticleCloud& nCloud = mParticleClouds.push_back();
 #endif
 		nCloud.Initialize(500, "gfx/world/rain.jpg", 3);
@@ -2693,7 +2702,7 @@ void RE_WorldEffectCommand(const char* command) // vanilla sp
 		nCloud.mColor = 0.5f;
 		nCloud.mOrientWithVelocity = true;
 		nCloud.mWaterParticles = true;
-	}
+		}
 
 	// Create A Rain Storm
 	//---------------------
@@ -2779,7 +2788,7 @@ void RE_WorldEffectCommand(const char* command) // vanilla sp
 		CParticleCloud& nCloud = mParticleClouds.push_back();
 #else
 			return;
-		}
+	}
 		CWeatherParticleCloud& nCloud = mParticleClouds.push_back();
 #endif
 		nCloud.Initialize(1000, "gfx/world/rain.jpg", 3);
@@ -3062,7 +3071,7 @@ void RE_WorldEffectCommand(const char* command) // vanilla sp
 		CParticleCloud& nCloud = mParticleClouds.push_back();
 #else
 			return;
-		}
+	}
 		CWeatherParticleCloud& nCloud = mParticleClouds.push_back();
 #endif
 		nCloud.Initialize(40, "gfx/effects/alpha_smoke2b.tga");
@@ -3361,7 +3370,7 @@ void RE_WorldEffectCommand(const char* command) // vanilla sp
 		ri.Printf(PRINT_ALL, "	lava\n");
 	}
 #endif
-}
+	}
 
 float R_GetChanceOfSaberFizz()
 {
@@ -3466,7 +3475,7 @@ void R_WorldEffectsWind()
 		else
 		{
 #endif
-		mWindZones[wz].Update();
+			mWindZones[wz].Update();
 #ifndef SP_GAME
 		}
 #endif

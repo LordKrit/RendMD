@@ -713,7 +713,7 @@ extern qboolean Language_IsThai();
 
 // returns a valid Thai code (or 0), based on taking 1,2 or 3 bytes from the supplied byte stream
 //	Fills in <iThaiBytes> with 1,2 or 3
-static int Thai_ValidTISCode(const byte* psString, int& iThaiBytes)
+static int Thai_ValidTISCode(const byte * psString, int& iThaiBytes)
 {
 	// try a 1-byte code first...
 	//
@@ -806,11 +806,11 @@ static int Thai_InitFields(int& iGlyphTPs, const char*& psLang)
 // Note that I have to have this 3-param form instead of advancing a passed-in "const char **psText" because of VM-crap where you can only change ptr-contents, not ptrs themselves. Bleurgh. Ditto the qtrue:qfalse crap instead of just returning stuff straight through.
 //
 #ifdef SP_GAME
-unsigned int AnyLanguage_ReadCharFromString(char* psText, int* piAdvanceCount, qboolean* pbIsTrailingPunctuation /* = NULL */)
+unsigned int AnyLanguage_ReadCharFromString(char* psText, int* piAdvanceCount, qboolean * pbIsTrailingPunctuation /* = NULL */)
 {
 	auto psString = reinterpret_cast<const byte*>(psText);	// avoid sign-promote bug
 #else
-unsigned int AnyLanguage_ReadCharFromString(const char* psText, int* piAdvanceCount, qboolean* pbIsTrailingPunctuation /* = NULL */)
+unsigned int AnyLanguage_ReadCharFromString(const char* psText, int* piAdvanceCount, qboolean * pbIsTrailingPunctuation /* = NULL */)
 {
 	const auto psString = (const byte*)psText;	// avoid sign-promote bug
 #endif
@@ -1140,7 +1140,7 @@ CFontInfo::CFontInfo(const char* _fontName)
 			}
 		}
 	}
-}
+	}
 
 void CFontInfo::UpdateAsianIfNeeded(bool bForceReEval /* = false */)
 {
@@ -1433,7 +1433,7 @@ int CFontInfo::GetLetterHorizAdvance(const unsigned int uiLetter)
 
 // ensure any GetFont calls that need SBCS overriding (such as when playing in Russian) have the appropriate stuff done...
 //
-static CFontInfo* GetFont_SBCSOverride(CFontInfo* pFont, const Language_e eLanguageSBCS, const char* psLanguageNameSBCS)
+static CFontInfo* GetFont_SBCSOverride(CFontInfo * pFont, const Language_e eLanguageSBCS, const char* psLanguageNameSBCS)
 {
 	if (!pFont->m_bIsFakeAlienLanguage)
 	{
@@ -2039,11 +2039,11 @@ void R_ReloadFonts_f()
 #endif
 		}
 		Com_Printf("Done.\n");
-	}
+		}
 	else
 	{
 		Com_Printf("Problem encountered finding current fonts, ignoring.\n");	// poo. Oh well, forget it.
 	}
-}
+	}
 
 // end

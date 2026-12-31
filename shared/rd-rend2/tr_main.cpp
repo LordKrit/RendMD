@@ -1268,7 +1268,7 @@ See if a sprite is inside a fog volume
 */
 static int R_SpriteFogNum(const trRefEntity_t* ent)
 {
-	int				i = 0, j = 0;
+	int				i = 0;
 	float			frameRadius = 0.0f;
 	fog_t* fog = nullptr;
 	vec3_t			localOrigin;
@@ -1279,23 +1279,8 @@ static int R_SpriteFogNum(const trRefEntity_t* ent)
 
 	VectorCopy(ent->e.origin, localOrigin);
 	frameRadius = ent->e.radius;
-#ifndef REND2_SP
-	for (i = 1; i < tr.world->numfogs; i++) {
-		fog = &tr.world->fogs[i];
-		for (j = 0; j < 3; j++) {
-			if (localOrigin[j] - frameRadius >= fog->bounds[1][j]) {
-				break;
-			}
-			if (localOrigin[j] + frameRadius <= fog->bounds[0][j]) {
-				break;
-			}
-		}
-		if (j == 3) {
-			return i;
-		}
-	}
-	return 0;
-#else
+	// (2026-12-29) MP as SP: the fog it is wholly inside, else the first one it touches. MP took the first one it touched: whoever
+	// stood in water was drawn in the dark fog of the water, black from afar
 	int partialFog = 0;
 	for (i = 1; i < tr.world->numfogs; i++) {
 		fog = &tr.world->fogs[i];
@@ -1321,7 +1306,6 @@ static int R_SpriteFogNum(const trRefEntity_t* ent)
 		}
 	}
 	return partialFog;
-#endif
 }
 
 /*
@@ -1951,8 +1935,26 @@ void R_SetupPshadowMaps(trRefdef_t* refdef)
 			if (!radius)
 				continue;
 
+			// Where the figure really is: in some cutscenes the animation carries it far off from its origin, out of its own
+			// shadow map (SomaZ 2026-12-30). The first 8 units don't count, or the shadow would tremble with every breath
+			vec3_t figureOrigin, rootOffset;
+			VectorCopy(ent->e.lightingOrigin, figureOrigin);
+			if (R_GhoulRootBoneOffset(ent, rootOffset))
+			{
+				const float moved[2] = {
+					rootOffset[0] * ent->e.axis[0][0] + rootOffset[1] * ent->e.axis[1][0] + rootOffset[2] * ent->e.axis[2][0],
+					rootOffset[0] * ent->e.axis[0][1] + rootOffset[1] * ent->e.axis[1][1] + rootOffset[2] * ent->e.axis[2][1] };
+				const float dist = sqrtf(moved[0] * moved[0] + moved[1] * moved[1]);
+
+				if (dist > 8.0f)
+				{
+					figureOrigin[0] += moved[0] * (dist - 8.0f) / dist;
+					figureOrigin[1] += moved[1] * (dist - 8.0f) / dist;
+				}
+			}
+
 			// Cull entities that are behind the viewer by more than lightRadius
-			VectorSubtract(ent->e.lightingOrigin, refdef->vieworg, diff);
+			VectorSubtract(figureOrigin, refdef->vieworg, diff);
 			if (DotProduct(diff, refdef->viewaxis[0]) < -r_pshadowDist->value)
 				continue;
 
@@ -1962,7 +1964,7 @@ void R_SetupPshadowMaps(trRefdef_t* refdef)
 			shadow.entityNums[0] = i;
 			shadow.viewRadius = radius;
 			shadow.lightRadius = r_pshadowDist->value;
-			VectorCopy(ent->e.lightingOrigin, shadow.viewOrigin);
+			VectorCopy(figureOrigin, shadow.viewOrigin);
 			shadow.sort = DotProduct(diff, diff) / (radius * radius);
 			VectorCopy(ent->e.origin, shadow.entityOrigins[0]);
 			shadow.entityRadiuses[0] = radius;
@@ -2410,10 +2412,10 @@ void R_GatherFrameViews(trRefdef_t* refdef)
 
 				// what the camera sees: a side of the light's cube that has no part in it is not needed
 #ifdef REND2_RENDMD
-				cplane_t see[4]; const bool cull = R_AAA() && !R_AAA_Mirrors(); vec3_t edge[4];
+				cplane_t see[4] = {}; const bool cull = R_AAA() && !R_AAA_Mirrors(); vec3_t edge[4] = {};
 				if (cull)
 				{
-					const float tx = tanf(refdef->fov_x * M_PI / 360.0f) * 1.02f, ty = tanf(refdef->fov_y * M_PI / 360.0f) * 1.02f;
+					const float tx = tanf(DEG2RAD(refdef->fov_x * 0.5f)) * 1.02f, ty = tanf(DEG2RAD(refdef->fov_y * 0.5f)) * 1.02f;
 					for (int k = 0; k < 4; k++)
 					{
 						VectorMA(refdef->viewaxis[0], k & 1 ? tx : -tx, refdef->viewaxis[1], edge[k]);
@@ -2470,7 +2472,7 @@ void R_GatherFrameViews(trRefdef_t* refdef)
 #ifdef REND2_RENDMD
 					if (cull)
 					{	// the side is a pyramid: the light and four corners, a little wider for the soft edge of the shadows
-						vec3_t p[5]; const float f = shadowParms.zFar * 1.05f; bool hidden = false;
+						vec3_t p[5] = {}; const float f = shadowParms.zFar * 1.05f; bool hidden = false;
 						VectorCopy(shadowParms.ori.origin, p[4]);
 						for (int k = 0; k < 4; k++)
 						{
@@ -2485,11 +2487,11 @@ void R_GatherFrameViews(trRefdef_t* refdef)
 						}
 						for (int k = 0; k < 5 && !hidden; k++)
 						{	// the other way round: all of the view behind one face of the pyramid (4 sides and the end)
-							vec3_t n;
+							vec3_t n = {};
 							if (k == 4) VectorCopy(shadowParms.ori.axis[0], n);
 							else { VectorScale(shadowParms.ori.axis[0], 1.15f, n); VectorMA(n, k & 1 ? 1.0f : -1.0f, shadowParms.ori.axis[1 + (k >> 1)], n); }
 							// inside: k < 4: n * (x - light) > 0   k == 4: n * (x - light) < f
-							vec3_t to; VectorSubtract(refdef->vieworg, p[4], to);
+							vec3_t to = {}; VectorSubtract(refdef->vieworg, p[4], to);
 							const float at = DotProduct(to, n);
 							hidden = k == 4 ? at > f : at < -8.0f;
 							for (int q = 0; q < 4 && hidden; q++) hidden = k == 4 ? DotProduct(edge[q], n) >= 0.0f : DotProduct(edge[q], n) <= 0.0f;

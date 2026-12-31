@@ -603,6 +603,9 @@ extern PFNGLTEXSTORAGE3DPROC qglTexStorage3D;
 // GL_ARB_buffer_storage
 extern PFNGLBUFFERSTORAGEPROC qglBufferStorage;
 
+// GL_KHR_parallel_shader_compile / GL_ARB_parallel_shader_compile
+extern PFNGLMAXSHADERCOMPILERTHREADSKHRPROC qglMaxShaderCompilerThreads;
+
 // GL_ARB_debug_output
 extern PFNGLDEBUGMESSAGECONTROLARBPROC qglDebugMessageControlARB;
 extern PFNGLDEBUGMESSAGEINSERTARBPROC qglDebugMessageInsertARB;

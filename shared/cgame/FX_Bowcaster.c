@@ -89,60 +89,60 @@ void FX_BowcasterProjectileThink(centity_t* cent, const struct weaponInfo_s* wea
 		VectorScale(forward, scale, forward);
 	}
 #else
-	FX_ShotTailScale(cent, forward);
+		FX_ShotTailScale(cent, forward);
 #endif
 
-	SHR_FX_Play(cgs.effects.bowcasterShotEffect, cent->lerpOrigin, forward);
+		SHR_FX_Play(cgs.effects.bowcasterShotEffect, cent->lerpOrigin, forward);
 }
 
-/*
----------------------------
-FX_BowcasterHitWall
----------------------------
-*/
+	/*
+	---------------------------
+	FX_BowcasterHitWall
+	---------------------------
+	*/
 
-void FX_BowcasterHitWall(vec3_t origin, vec3_t normal)
-{
-	SHR_FX_Play(cgs.effects.bowcasterImpactEffect, origin, normal);
-}
+	void FX_BowcasterHitWall(vec3_t origin, vec3_t normal)
+	{
+		SHR_FX_Play(cgs.effects.bowcasterImpactEffect, origin, normal);
+	}
 
-/*
----------------------------
-FX_BowcasterHitPlayer
----------------------------
-*/
-void FX_BowcasterHitPlayer(vec3_t origin, vec3_t normal, qboolean humanoid)
-{
+	/*
+	---------------------------
+	FX_BowcasterHitPlayer
+	---------------------------
+	*/
+	void FX_BowcasterHitPlayer(vec3_t origin, vec3_t normal, qboolean humanoid)
+	{
 #ifdef SP_GAME
-	theFxScheduler.PlayEffect(cgs.effects.bowcasterImpactEffect, origin, normal);
-}
+		theFxScheduler.PlayEffect(cgs.effects.bowcasterImpactEffect, origin, normal);
+	}
 #else
-	if (humanoid)
-	{
-		trap->FX_PlayEffectID(cgs.effects.blasterFleshImpactEffect, origin, normal, -1, -1, qfalse);
-	}
-	else
-	{
-		trap->FX_PlayEffectID(cgs.effects.blasterDroidImpactEffect, origin, normal, -1, -1, qfalse);
-	}
+		if (humanoid)
+		{
+			trap->FX_PlayEffectID(cgs.effects.blasterFleshImpactEffect, origin, normal, -1, -1, qfalse);
+		}
+		else
+		{
+			trap->FX_PlayEffectID(cgs.effects.blasterDroidImpactEffect, origin, normal, -1, -1, qfalse);
+		}
 }
 
-/*
-------------------------------
-FX_BowcasterAltProjectileThink
-------------------------------
-*/
+	/*
+	------------------------------
+	FX_BowcasterAltProjectileThink
+	------------------------------
+	*/
 
-void FX_BowcasterAltProjectileThink(centity_t* cent, const struct weaponInfo_s* weapon)
-{
-	vec3_t forward = { 0 };
-
-	if (VectorNormalize2(cent->currentState.pos.trDelta, forward) == 0.0f)
+	void FX_BowcasterAltProjectileThink(centity_t* cent, const struct weaponInfo_s* weapon)
 	{
-		forward[2] = 1.0f;
-	}
-	FX_ShotTailScale(cent, forward);
+		vec3_t forward = { 0 };
 
-	trap->FX_PlayEffectID(cgs.effects.bowcasterShotEffect, cent->lerpOrigin, forward, -1, -1, qfalse);
-}
+		if (VectorNormalize2(cent->currentState.pos.trDelta, forward) == 0.0f)
+		{
+			forward[2] = 1.0f;
+		}
+		FX_ShotTailScale(cent, forward);
+
+		trap->FX_PlayEffectID(cgs.effects.bowcasterShotEffect, cent->lerpOrigin, forward, -1, -1, qfalse);
+	}
 #endif

@@ -206,7 +206,7 @@ void CG_ToggleBinoculars()
 #else
 //==========================================================================
 
-void CG_ToggleBinoculars(const centity_t* cent, const int force_zoom)
+void CG_ToggleBinoculars(const centity_t * cent, const int force_zoom)
 {
 	if (cent->currentState.number != cg.snap->ps.clientNum
 		|| cgs.laGogglesMap) // (the light amp goggles: the server's "lagoggles" puts them on, with the sound)
@@ -301,7 +301,7 @@ void CG_ToggleLAGoggles()
 	{
 		cgi_S_StartSound(NULL, cg.snap->ps.clientNum, CHAN_AUTO, cgs.media.zoomEnd);
 	}
-}
+	}
 
 /*
 =================
@@ -534,7 +534,7 @@ extern void CG_VehicleCam_f(); // (2026-12-14) cg_view.cpp
 static consoleCommand_t commands[] = {
 #else
 		hud_set = "ui/MovieDuels-MP-Hud.txt";
-	}
+}
 
 	String_Init();
 	Menu_Reset();

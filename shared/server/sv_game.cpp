@@ -114,7 +114,7 @@ playerState_t* SV_GameclientNum(const int num)
 	return ps;
 }
 
-svEntity_t* SV_SvEntityForGentity(sharedEntity_t* g_ent)
+svEntity_t* SV_SvEntityForGentity(sharedEntity_t * g_ent)
 {
 #endif
 	if (!g_ent || g_ent->s.number < 0 || g_ent->s.number >= MAX_GENTITIES)
@@ -125,10 +125,10 @@ svEntity_t* SV_SvEntityForGentity(sharedEntity_t* g_ent)
 }
 
 #ifdef SP_GAME
-gentity_t* SV_GEntityForSvEntity(const svEntity_t* sv_ent)
+gentity_t* SV_GEntityForSvEntity(const svEntity_t * sv_ent)
 {
 #else
-sharedEntity_t* SV_GEntityForSvEntity(svEntity_t* sv_ent)
+sharedEntity_t* SV_GEntityForSvEntity(svEntity_t * sv_ent)
 {
 #endif
 	const int num = sv_ent - sv.svEntities;
@@ -189,7 +189,7 @@ SV_SetBrushModel
 sets mins and maxs for inline bmodels
 =================
 */
-void SV_SetBrushModel(gentity_t* ent, const char* name)
+void SV_SetBrushModel(gentity_t * ent, const char* name)
 {
 	clipHandle_t h = 0;
 	vec3_t mins, maxs;
@@ -353,7 +353,7 @@ qboolean SV_inPVSIgnorePortals(const vec3_t p1, const vec3_t p2)
 SV_AdjustAreaPortalState
 ========================
 */
-void SV_AdjustAreaPortalState(gentity_t* ent, const qboolean open)
+void SV_AdjustAreaPortalState(gentity_t * ent, const qboolean open)
 {
 	if (!(ent->contents & CONTENTS_OPAQUE))
 	{
@@ -375,7 +375,7 @@ void SV_AdjustAreaPortalState(gentity_t* ent, const qboolean open)
 SV_GameAreaEntities
 ==================
 */
-qboolean SV_EntityContact(const vec3_t mins, const vec3_t maxs, const gentity_t* g_ent)
+qboolean SV_EntityContact(const vec3_t mins, const vec3_t maxs, const gentity_t * g_ent)
 {
 	trace_t trace;
 
@@ -473,52 +473,52 @@ static void* G_ZMalloc_Helper(const int iSize, const memtag_t eTag, const qboole
 	return Z_Malloc(iSize, eTag, b_zeroit);
 }
 
-static int SV_G2API_AddBolt(CGhoul2Info* ghlInfo, const char* boneName)
+static int SV_G2API_AddBolt(CGhoul2Info * ghlInfo, const char* boneName)
 {
 	return re.G2API_AddBolt(ghlInfo, boneName);
 }
 
-static int SV_G2API_AddBoltSurfNum(CGhoul2Info* ghlInfo, const int surf_index)
+static int SV_G2API_AddBoltSurfNum(CGhoul2Info * ghlInfo, const int surf_index)
 {
 	return re.G2API_AddBoltSurfNum(ghlInfo, surf_index);
 }
 
-static int SV_G2API_AddSurface(CGhoul2Info* ghlInfo, const int surfaceNumber, const int poly_number, const float barycentric_i,
+static int SV_G2API_AddSurface(CGhoul2Info * ghlInfo, const int surfaceNumber, const int poly_number, const float barycentric_i,
 	const float barycentric_j, const int lod)
 {
 	return re.G2API_AddSurface(ghlInfo, surfaceNumber, poly_number, barycentric_i, barycentric_j, lod);
 }
 
-static void SV_G2API_AnimateG2Models(CGhoul2Info_v& ghoul2, const int acurrent_time, CRagDollUpdateParams* params)
+static void SV_G2API_AnimateG2Models(CGhoul2Info_v & ghoul2, const int acurrent_time, CRagDollUpdateParams * params)
 {
 	re.G2API_AnimateG2Models(ghoul2, acurrent_time, params);
 }
 
-static qboolean SV_G2API_AttachEnt(int* boltInfo, CGhoul2Info* ghlInfoTo, const int toBoltIndex, const int entNum, const int to_model_num)
+static qboolean SV_G2API_AttachEnt(int* boltInfo, CGhoul2Info * ghlInfoTo, const int toBoltIndex, const int entNum, const int to_model_num)
 {
 	return re.G2API_AttachEnt(boltInfo, ghlInfoTo, toBoltIndex, entNum, to_model_num);
 }
 
-static qboolean SV_G2API_AttachG2Model(CGhoul2Info* ghlInfo, CGhoul2Info* ghlInfoTo, const int toBoltIndex, const int to_model)
+static qboolean SV_G2API_AttachG2Model(CGhoul2Info * ghlInfo, CGhoul2Info * ghlInfoTo, const int toBoltIndex, const int to_model)
 {
 	return re.G2API_AttachG2Model(ghlInfo, ghlInfoTo, toBoltIndex, to_model);
 }
 
-static void SV_G2API_CleanGhoul2Models(CGhoul2Info_v& ghoul2)
+static void SV_G2API_CleanGhoul2Models(CGhoul2Info_v & ghoul2)
 {
 	return re.G2API_CleanGhoul2Models(ghoul2);
 }
 
 static void SV_G2API_CollisionDetect(
-	CCollisionRecord* coll_rec_map, CGhoul2Info_v& ghoul2, const vec3_t angles, const vec3_t position,
-	const int aframe_number, const int entNum, vec3_t ray_start, vec3_t ray_end, vec3_t scale, CMiniHeap* mini_heap,
+	CCollisionRecord * coll_rec_map, CGhoul2Info_v & ghoul2, const vec3_t angles, const vec3_t position,
+	const int aframe_number, const int entNum, vec3_t ray_start, vec3_t ray_end, vec3_t scale, CMiniHeap * mini_heap,
 	const EG2_Collision eG2TraceType, const int useLod, const float f_radius)
 {
 	re.G2API_CollisionDetect(coll_rec_map, ghoul2, angles, position, aframe_number,
 		entNum, ray_start, ray_end, scale, mini_heap, eG2TraceType, useLod, f_radius);
 }
 
-static void SV_G2API_CopyGhoul2Instance(const CGhoul2Info_v& ghoul2_from, CGhoul2Info_v& ghoul2_to, const int modelIndex)
+static void SV_G2API_CopyGhoul2Instance(const CGhoul2Info_v & ghoul2_from, CGhoul2Info_v & ghoul2_to, const int modelIndex)
 {
 	re.G2API_CopyGhoul2Instance(ghoul2_from, ghoul2_to, modelIndex);
 }
@@ -528,12 +528,12 @@ static void SV_G2API_DetachEnt(int* boltInfo)
 	re.G2API_DetachEnt(boltInfo);
 }
 
-static qboolean SV_G2API_DetachG2Model(CGhoul2Info* ghlInfo)
+static qboolean SV_G2API_DetachG2Model(CGhoul2Info * ghlInfo)
 {
 	return re.G2API_DetachG2Model(ghlInfo);
 }
 
-static qboolean SV_G2API_GetAnimFileName(CGhoul2Info* ghlInfo, char** filename)
+static qboolean SV_G2API_GetAnimFileName(CGhoul2Info * ghlInfo, char** filename)
 {
 	return re.G2API_GetAnimFileName(ghlInfo, filename);
 }
@@ -548,30 +548,30 @@ static char* SV_G2API_GetAnimFileInternalNameIndex(const qhandle_t modelIndex)
 	return re.G2API_GetAnimFileInternalNameIndex(modelIndex);
 }
 
-static int SV_G2API_GetAnimIndex(const CGhoul2Info* ghlInfo)
+static int SV_G2API_GetAnimIndex(const CGhoul2Info * ghlInfo)
 {
 	return re.G2API_GetAnimIndex(ghlInfo);
 }
 
-static qboolean SV_G2API_GetAnimRange(CGhoul2Info* ghlInfo, const char* boneName, int* startFrame, int* endFrame)
+static qboolean SV_G2API_GetAnimRange(CGhoul2Info * ghlInfo, const char* boneName, int* startFrame, int* endFrame)
 {
 	return re.G2API_GetAnimRange(ghlInfo, boneName, startFrame, endFrame);
 }
 
-static qboolean SV_G2API_GetAnimRangeIndex(CGhoul2Info* ghlInfo, const int boneIndex, int* startFrame, int* endFrame)
+static qboolean SV_G2API_GetAnimRangeIndex(CGhoul2Info * ghlInfo, const int boneIndex, int* startFrame, int* endFrame)
 {
 	return re.G2API_GetAnimRangeIndex(ghlInfo, boneIndex, startFrame, endFrame);
 }
 
 static qboolean SV_G2API_GetBoneAnim(
-	CGhoul2Info* ghlInfo, const char* boneName, const int acurrent_time,
+	CGhoul2Info * ghlInfo, const char* boneName, const int acurrent_time,
 	float* currentFrame, int* startFrame, int* endFrame, int* flags, float* animSpeed, int* model_list)
 {
 	return re.G2API_GetBoneAnim(ghlInfo, boneName, acurrent_time, currentFrame,
 		startFrame, endFrame, flags, animSpeed, model_list);
 }
 
-static qboolean SV_G2API_GetBoneAnimIndex(CGhoul2Info* ghlInfo, const int iBoneIndex, const int acurrent_time,
+static qboolean SV_G2API_GetBoneAnimIndex(CGhoul2Info * ghlInfo, const int iBoneIndex, const int acurrent_time,
 	float* currentFrame, int* startFrame, int* endFrame, int* flags,
 	float* animSpeed, int* model_list)
 {
@@ -579,107 +579,107 @@ static qboolean SV_G2API_GetBoneAnimIndex(CGhoul2Info* ghlInfo, const int iBoneI
 		startFrame, endFrame, flags, animSpeed, model_list);
 }
 
-static int SV_G2API_GetBoneIndex(CGhoul2Info* ghlInfo, const char* boneName, const qboolean bAddIfNotFound)
+static int SV_G2API_GetBoneIndex(CGhoul2Info * ghlInfo, const char* boneName, const qboolean bAddIfNotFound)
 {
 	return re.G2API_GetBoneIndex(ghlInfo, boneName, bAddIfNotFound);
 }
 
 static qboolean SV_G2API_GetBoltMatrix(
-	CGhoul2Info_v& ghoul2, const int modelIndex, const int bolt_index, mdxaBone_t* matrix, const vec3_t angles,
-	const vec3_t position, const int aframe_num, qhandle_t* model_list, const vec3_t scale)
+	CGhoul2Info_v & ghoul2, const int modelIndex, const int bolt_index, mdxaBone_t * matrix, const vec3_t angles,
+	const vec3_t position, const int aframe_num, qhandle_t * model_list, const vec3_t scale)
 {
 	return re.G2API_GetBoltMatrix(ghoul2, modelIndex, bolt_index, matrix, angles,
 		position, aframe_num, model_list, scale);
 }
 
-static int SV_G2API_GetGhoul2ModelFlags(CGhoul2Info* ghlInfo)
+static int SV_G2API_GetGhoul2ModelFlags(CGhoul2Info * ghlInfo)
 {
 	return re.G2API_GetGhoul2ModelFlags(ghlInfo);
 }
 
-static char* SV_G2API_GetGLAName(CGhoul2Info* ghlInfo)
+static char* SV_G2API_GetGLAName(CGhoul2Info * ghlInfo)
 {
 	return re.G2API_GetGLAName(ghlInfo);
 }
 
-static int SV_G2API_GetParentSurface(CGhoul2Info* ghlInfo, const int index)
+static int SV_G2API_GetParentSurface(CGhoul2Info * ghlInfo, const int index)
 {
 	return re.G2API_GetParentSurface(ghlInfo, index);
 }
 
 static qboolean SV_G2API_GetRagBonePos(
-	CGhoul2Info_v& ghoul2, const char* boneName, vec3_t pos, vec3_t entAngles, vec3_t ent_pos, vec3_t entScale)
+	CGhoul2Info_v & ghoul2, const char* boneName, vec3_t pos, vec3_t entAngles, vec3_t ent_pos, vec3_t entScale)
 {
 	return re.G2API_GetRagBonePos(ghoul2, boneName, pos, entAngles, ent_pos, entScale);
 }
 
-static int SV_G2API_GetSurfaceIndex(CGhoul2Info* ghlInfo, const char* surfaceName)
+static int SV_G2API_GetSurfaceIndex(CGhoul2Info * ghlInfo, const char* surfaceName)
 {
 	return re.G2API_GetSurfaceIndex(ghlInfo, surfaceName);
 }
 
-static char* SV_G2API_GetSurfaceName(CGhoul2Info* ghlInfo, const int surf_number)
+static char* SV_G2API_GetSurfaceName(CGhoul2Info * ghlInfo, const int surf_number)
 {
 	return re.G2API_GetSurfaceName(ghlInfo, surf_number);
 }
 
-static int SV_G2API_GetSurfaceRenderStatus(CGhoul2Info* ghlInfo, const char* surfaceName)
+static int SV_G2API_GetSurfaceRenderStatus(CGhoul2Info * ghlInfo, const char* surfaceName)
 {
 	return re.G2API_GetSurfaceRenderStatus(ghlInfo, surfaceName);
 }
 
-static void SV_G2API_GiveMeVectorFromMatrix(mdxaBone_t& boltMatrix, const Eorientations flags, vec3_t& vec)
+static void SV_G2API_GiveMeVectorFromMatrix(mdxaBone_t & boltMatrix, const Eorientations flags, vec3_t & vec)
 {
 	re.G2API_GiveMeVectorFromMatrix(boltMatrix, flags, vec);
 }
 
-static qboolean SV_G2API_HaveWeGhoul2Models(const CGhoul2Info_v& ghoul2)
+static qboolean SV_G2API_HaveWeGhoul2Models(const CGhoul2Info_v & ghoul2)
 {
 	return re.G2API_HaveWeGhoul2Models(ghoul2);
 }
 
-static qboolean SV_G2API_IKMove(CGhoul2Info_v& ghoul2, const int time, sharedIKMoveParams_t* params)
+static qboolean SV_G2API_IKMove(CGhoul2Info_v & ghoul2, const int time, sharedIKMoveParams_t * params)
 {
 	return re.G2API_IKMove(ghoul2, time, params);
 }
 
-static int SV_G2API_InitGhoul2Model(CGhoul2Info_v& ghoul2, const char* fileName, const int modelIndex,
+static int SV_G2API_InitGhoul2Model(CGhoul2Info_v & ghoul2, const char* fileName, const int modelIndex,
 	const qhandle_t customSkin, const qhandle_t customShader, const int model_flags, const int lod_bias)
 {
 	return re.G2API_InitGhoul2Model(ghoul2, fileName, modelIndex, customSkin, customShader, model_flags, lod_bias);
 }
 
-static qboolean SV_G2API_IsPaused(CGhoul2Info* ghlInfo, const char* boneName)
+static qboolean SV_G2API_IsPaused(CGhoul2Info * ghlInfo, const char* boneName)
 {
 	return re.G2API_IsPaused(ghlInfo, boneName);
 }
 
-static void SV_G2API_ListBones(CGhoul2Info* ghlInfo, const int frame)
+static void SV_G2API_ListBones(CGhoul2Info * ghlInfo, const int frame)
 {
 	return re.G2API_ListBones(ghlInfo, frame);
 }
 
-static void SV_G2API_ListSurfaces(CGhoul2Info* ghlInfo)
+static void SV_G2API_ListSurfaces(CGhoul2Info * ghlInfo)
 {
 	return re.G2API_ListSurfaces(ghlInfo);
 }
 
-static void SV_G2API_LoadGhoul2Models(CGhoul2Info_v& ghoul2, char* buffer)
+static void SV_G2API_LoadGhoul2Models(CGhoul2Info_v & ghoul2, char* buffer)
 {
 	return re.G2API_LoadGhoul2Models(ghoul2, buffer);
 }
 
-static void SV_G2API_LoadSaveCodeDestructGhoul2Info(CGhoul2Info_v& ghoul2)
+static void SV_G2API_LoadSaveCodeDestructGhoul2Info(CGhoul2Info_v & ghoul2)
 {
 	return re.G2API_LoadSaveCodeDestructGhoul2Info(ghoul2);
 }
 
-static qboolean SV_G2API_PauseBoneAnim(CGhoul2Info* ghlInfo, const char* boneName, const int acurrent_time)
+static qboolean SV_G2API_PauseBoneAnim(CGhoul2Info * ghlInfo, const char* boneName, const int acurrent_time)
 {
 	return re.G2API_PauseBoneAnim(ghlInfo, boneName, acurrent_time);
 }
 
-static qboolean SV_G2API_PauseBoneAnimIndex(CGhoul2Info* ghlInfo, const int boneIndex, const int acurrent_time)
+static qboolean SV_G2API_PauseBoneAnimIndex(CGhoul2Info * ghlInfo, const int boneIndex, const int acurrent_time)
 {
 	return re.G2API_PauseBoneAnimIndex(ghlInfo, boneIndex, acurrent_time);
 }
@@ -689,62 +689,62 @@ static qhandle_t SV_G2API_PrecacheGhoul2Model(const char* fileName)
 	return re.G2API_PrecacheGhoul2Model(fileName);
 }
 
-static qboolean SV_G2API_RagEffectorGoal(CGhoul2Info_v& ghoul2, const char* boneName, vec3_t pos)
+static qboolean SV_G2API_RagEffectorGoal(CGhoul2Info_v & ghoul2, const char* boneName, vec3_t pos)
 {
 	return re.G2API_RagEffectorGoal(ghoul2, boneName, pos);
 }
 
-static qboolean SV_G2API_RagEffectorKick(CGhoul2Info_v& ghoul2, const char* boneName, vec3_t velocity)
+static qboolean SV_G2API_RagEffectorKick(CGhoul2Info_v & ghoul2, const char* boneName, vec3_t velocity)
 {
 	return re.G2API_RagEffectorKick(ghoul2, boneName, velocity);
 }
 
-static qboolean SV_G2API_RagForceSolve(CGhoul2Info_v& ghoul2, const qboolean force)
+static qboolean SV_G2API_RagForceSolve(CGhoul2Info_v & ghoul2, const qboolean force)
 {
 	return re.G2API_RagForceSolve(ghoul2, force);
 }
 
-static qboolean SV_G2API_RagPCJConstraint(CGhoul2Info_v& ghoul2, const char* boneName, vec3_t min, vec3_t max)
+static qboolean SV_G2API_RagPCJConstraint(CGhoul2Info_v & ghoul2, const char* boneName, vec3_t min, vec3_t max)
 {
 	return re.G2API_RagPCJConstraint(ghoul2, boneName, min, max);
 }
 
-static qboolean SV_G2API_RagPCJGradientSpeed(CGhoul2Info_v& ghoul2, const char* boneName, const float speed)
+static qboolean SV_G2API_RagPCJGradientSpeed(CGhoul2Info_v & ghoul2, const char* boneName, const float speed)
 {
 	return re.G2API_RagPCJGradientSpeed(ghoul2, boneName, speed);
 }
 
-static qboolean SV_G2API_RemoveBolt(CGhoul2Info* ghlInfo, const int index)
+static qboolean SV_G2API_RemoveBolt(CGhoul2Info * ghlInfo, const int index)
 {
 	return re.G2API_RemoveBolt(ghlInfo, index);
 }
 
-static qboolean SV_G2API_RemoveBone(CGhoul2Info* ghlInfo, const char* boneName)
+static qboolean SV_G2API_RemoveBone(CGhoul2Info * ghlInfo, const char* boneName)
 {
 	return re.G2API_RemoveBone(ghlInfo, boneName);
 }
 
-static qboolean SV_G2API_RemoveGhoul2Model(CGhoul2Info_v& ghlInfo, const int modelIndex)
+static qboolean SV_G2API_RemoveGhoul2Model(CGhoul2Info_v & ghlInfo, const int modelIndex)
 {
 	return re.G2API_RemoveGhoul2Model(ghlInfo, modelIndex);
 }
 
-static qboolean SV_G2API_RemoveSurface(CGhoul2Info* ghlInfo, const int index)
+static qboolean SV_G2API_RemoveSurface(CGhoul2Info * ghlInfo, const int index)
 {
 	return re.G2API_RemoveSurface(ghlInfo, index);
 }
 
-static void SV_G2API_SaveGhoul2Models(CGhoul2Info_v& ghoul2)
+static void SV_G2API_SaveGhoul2Models(CGhoul2Info_v & ghoul2)
 {
 	return re.G2API_SaveGhoul2Models(ghoul2);
 }
 
-static qboolean SV_G2API_SetAnimIndex(CGhoul2Info* ghlInfo, const int index)
+static qboolean SV_G2API_SetAnimIndex(CGhoul2Info * ghlInfo, const int index)
 {
 	return re.G2API_SetAnimIndex(ghlInfo, index);
 }
 
-static qboolean SV_G2API_SetBoneAnim(CGhoul2Info* ghlInfo, const char* boneName, const int startFrame,
+static qboolean SV_G2API_SetBoneAnim(CGhoul2Info * ghlInfo, const char* boneName, const int startFrame,
 	const int endFrame,
 	const int flags, const float animSpeed, const int acurrent_time,
 	const float set_frame, const int blend_time)
@@ -753,7 +753,7 @@ static qboolean SV_G2API_SetBoneAnim(CGhoul2Info* ghlInfo, const char* boneName,
 		animSpeed, acurrent_time, set_frame, blend_time);
 }
 
-static qboolean SV_G2API_SetBoneAnimIndex(CGhoul2Info* ghlInfo, const int index, const int startFrame,
+static qboolean SV_G2API_SetBoneAnimIndex(CGhoul2Info * ghlInfo, const int index, const int startFrame,
 	const int endFrame,
 	const int flags, const float animSpeed, const int acurrent_time,
 	const float setFrame, const int blend_time)
@@ -762,19 +762,19 @@ static qboolean SV_G2API_SetBoneAnimIndex(CGhoul2Info* ghlInfo, const int index,
 		animSpeed, acurrent_time, setFrame, blend_time);
 }
 
-static qboolean SV_G2API_SetBoneAngles(CGhoul2Info* ghlInfo, const char* boneName, const vec3_t angles, const int flags,
+static qboolean SV_G2API_SetBoneAngles(CGhoul2Info * ghlInfo, const char* boneName, const vec3_t angles, const int flags,
 	const Eorientations up, const Eorientations left, const Eorientations forward,
-	qhandle_t* model_list,
+	qhandle_t * model_list,
 	const int blend_time, const int acurrent_time)
 {
 	return re.G2API_SetBoneAngles(ghlInfo, boneName, angles, flags, up, left, forward,
 		model_list, blend_time, acurrent_time);
 }
 
-static qboolean SV_G2API_SetBoneAnglesOffset(CGhoul2Info* ghlInfo, const char* boneName, const vec3_t angles,
+static qboolean SV_G2API_SetBoneAnglesOffset(CGhoul2Info * ghlInfo, const char* boneName, const vec3_t angles,
 	const int flags,
 	const Eorientations up, const Eorientations right,
-	const Eorientations forward, qhandle_t* model_list,
+	const Eorientations forward, qhandle_t * model_list,
 	const int blend_time, const int currentTime, const vec3_t offset)
 {
 	if (!re.G2API_SetBoneAnglesOffset) {
@@ -784,115 +784,115 @@ static qboolean SV_G2API_SetBoneAnglesOffset(CGhoul2Info* ghlInfo, const char* b
 		currentTime, offset);
 }
 
-static qboolean SV_G2API_SetBoneAnglesIndex(CGhoul2Info* ghlInfo, const int index, const vec3_t angles, const int flags,
+static qboolean SV_G2API_SetBoneAnglesIndex(CGhoul2Info * ghlInfo, const int index, const vec3_t angles, const int flags,
 	const Eorientations yaw, const Eorientations pitch,
-	const Eorientations roll, qhandle_t* model_list,
+	const Eorientations roll, qhandle_t * model_list,
 	const int blend_time, const int acurrent_time)
 {
 	return re.G2API_SetBoneAnglesIndex(ghlInfo, index, angles, flags, yaw, pitch, roll,
 		model_list, blend_time, acurrent_time);
 }
 
-static qboolean SV_G2API_SetBoneAnglesMatrix(CGhoul2Info* ghlInfo, const char* boneName, const mdxaBone_t& matrix,
-	const int flags, qhandle_t* model_list, const int blend_time, const int acurrent_time)
+static qboolean SV_G2API_SetBoneAnglesMatrix(CGhoul2Info * ghlInfo, const char* boneName, const mdxaBone_t & matrix,
+	const int flags, qhandle_t * model_list, const int blend_time, const int acurrent_time)
 {
 	return re.G2API_SetBoneAnglesMatrix(ghlInfo, boneName, matrix, flags, model_list, blend_time, acurrent_time);
 }
 
-static qboolean SV_G2API_SetBoneAnglesMatrixIndex(CGhoul2Info* ghlInfo, const int index, const mdxaBone_t& matrix,
-	const int flags, qhandle_t* model_list, const int blandeTime,
+static qboolean SV_G2API_SetBoneAnglesMatrixIndex(CGhoul2Info * ghlInfo, const int index, const mdxaBone_t & matrix,
+	const int flags, qhandle_t * model_list, const int blandeTime,
 	const int acurrent_time)
 {
 	return re.G2API_SetBoneAnglesMatrixIndex(ghlInfo, index, matrix, flags, model_list, blandeTime, acurrent_time);
 }
 
-static qboolean SV_G2API_SetBoneIKState(CGhoul2Info_v& ghoul2, const int time, const char* boneName, const int ikState,
-	sharedSetBoneIKStateParams_t* params)
+static qboolean SV_G2API_SetBoneIKState(CGhoul2Info_v & ghoul2, const int time, const char* boneName, const int ikState,
+	sharedSetBoneIKStateParams_t * params)
 {
 	return re.G2API_SetBoneIKState(ghoul2, time, boneName, ikState, params);
 }
 
-static qboolean SV_G2API_SetGhoul2ModelFlags(CGhoul2Info* ghlInfo, const int flags)
+static qboolean SV_G2API_SetGhoul2ModelFlags(CGhoul2Info * ghlInfo, const int flags)
 {
 	return re.G2API_SetGhoul2ModelFlags(ghlInfo, flags);
 }
 
-static qboolean SV_G2API_SetLodBias(CGhoul2Info* ghlInfo, const int lod_bias)
+static qboolean SV_G2API_SetLodBias(CGhoul2Info * ghlInfo, const int lod_bias)
 {
 	return re.G2API_SetLodBias(ghlInfo, lod_bias);
 }
 
-static qboolean SV_G2API_SetNewOrigin(CGhoul2Info* ghlInfo, const int bolt_index)
+static qboolean SV_G2API_SetNewOrigin(CGhoul2Info * ghlInfo, const int bolt_index)
 {
 	return re.G2API_SetNewOrigin(ghlInfo, bolt_index);
 }
 
-static void SV_G2API_SetRagDoll(CGhoul2Info_v& ghoul2, CRagDollParams* parms)
+static void SV_G2API_SetRagDoll(CGhoul2Info_v & ghoul2, CRagDollParams * parms)
 {
 	return re.G2API_SetRagDoll(ghoul2, parms);
 }
 
-static qboolean SV_G2API_SetRootSurface(CGhoul2Info_v& ghlInfo, const int modelIndex, const char* surfaceName)
+static qboolean SV_G2API_SetRootSurface(CGhoul2Info_v & ghlInfo, const int modelIndex, const char* surfaceName)
 {
 	return re.G2API_SetRootSurface(ghlInfo, modelIndex, surfaceName);
 }
 
-static qboolean SV_G2API_SetShader(CGhoul2Info* ghlInfo, const qhandle_t customShader)
+static qboolean SV_G2API_SetShader(CGhoul2Info * ghlInfo, const qhandle_t customShader)
 {
 	return re.G2API_SetShader(ghlInfo, customShader);
 }
 
-static qboolean SV_G2API_SetSkin(CGhoul2Info* ghlInfo, const qhandle_t customSkin, const qhandle_t render_skin)
+static qboolean SV_G2API_SetSkin(CGhoul2Info * ghlInfo, const qhandle_t customSkin, const qhandle_t render_skin)
 {
 	return re.G2API_SetSkin(ghlInfo, customSkin, render_skin);
 }
 
-static qboolean SV_G2API_SetSurfaceOnOff(CGhoul2Info* ghlInfo, const char* surfaceName, const int flags)
+static qboolean SV_G2API_SetSurfaceOnOff(CGhoul2Info * ghlInfo, const char* surfaceName, const int flags)
 {
 	return re.G2API_SetSurfaceOnOff(ghlInfo, surfaceName, flags);
 }
 
-static qboolean SV_G2API_StopBoneAnim(CGhoul2Info* ghlInfo, const char* boneName)
+static qboolean SV_G2API_StopBoneAnim(CGhoul2Info * ghlInfo, const char* boneName)
 {
 	return re.G2API_StopBoneAnim(ghlInfo, boneName);
 }
 
-static qboolean SV_G2API_StopBoneAnimIndex(CGhoul2Info* ghlInfo, const int index)
+static qboolean SV_G2API_StopBoneAnimIndex(CGhoul2Info * ghlInfo, const int index)
 {
 	return re.G2API_StopBoneAnimIndex(ghlInfo, index);
 }
 
-static qboolean SV_G2API_StopBoneAngles(CGhoul2Info* ghlInfo, const char* boneName)
+static qboolean SV_G2API_StopBoneAngles(CGhoul2Info * ghlInfo, const char* boneName)
 {
 	return re.G2API_StopBoneAngles(ghlInfo, boneName);
 }
 
-static qboolean SV_G2API_StopBoneAnglesIndex(CGhoul2Info* ghlInfo, const int index)
+static qboolean SV_G2API_StopBoneAnglesIndex(CGhoul2Info * ghlInfo, const int index)
 {
 	return re.G2API_StopBoneAnglesIndex(ghlInfo, index);
 }
 
 #ifdef _G2_GORE
-static void SV_G2API_AddSkinGore(CGhoul2Info_v& ghoul2, SSkinGoreData& gore)
+static void SV_G2API_AddSkinGore(CGhoul2Info_v & ghoul2, SSkinGoreData & gore)
 {
 	return re.G2API_AddSkinGore(ghoul2, gore);
 }
 
-static void SV_G2API_ClearSkinGore(CGhoul2Info_v& ghoul2)
+static void SV_G2API_ClearSkinGore(CGhoul2Info_v & ghoul2)
 {
 	return re.G2API_ClearSkinGore(ghoul2);
 }
 #else
 static void SV_G2API_AddSkinGore(
-	CGhoul2Info_v& ghoul2,
-	SSkinGoreData& gore)
+	CGhoul2Info_v & ghoul2,
+	SSkinGoreData & gore)
 {
 	static_cast<void>(ghoul2);
 	static_cast<void>(gore);
 }
 
 static void SV_G2API_ClearSkinGore(
-	CGhoul2Info_v& ghoul2)
+	CGhoul2Info_v & ghoul2)
 {
 	static_cast<void>(ghoul2);
 }

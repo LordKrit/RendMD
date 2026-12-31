@@ -406,20 +406,20 @@ static void R_SurfaceSpriteFrameUpdate(void)
 	AngleVectors(ang, target_wind_grass_dir, nullptr, nullptr);
 	target_wind_grass_dir[2] -= 1.0;
 
-		// Now get the general wind vector (no pitch)
-	ang[PITCH] = 0;
-	AngleVectors(ang, target_wind_blow_vect, nullptr, nullptr);
+	// Now get the general wind vector (no pitch)
+ang[PITCH] = 0;
+AngleVectors(ang, target_wind_blow_vect, nullptr, nullptr);
 #else
 	AngleVectors(ang, targetWindGrassDir, nullptr, nullptr);
 	targetWindGrassDir[2] -= 1.0;
 
-		// Now get the general wind vector (no pitch)
-	ang[PITCH] = 0;
-	AngleVectors(ang, targetWindBlowVect, nullptr, nullptr);
+	// Now get the general wind vector (no pitch)
+ang[PITCH] = 0;
+AngleVectors(ang, targetWindBlowVect, nullptr, nullptr);
 #endif
 
-	// Start calculating a smoothing factor so wind doesn't change abruptly between speeds.
-	const float dampfactor = 1.0 - r_windDampFactor->value;	// We must exponent the amount LEFT rather than the amount bled off
+// Start calculating a smoothing factor so wind doesn't change abruptly between speeds.
+const float dampfactor = 1.0 - r_windDampFactor->value;	// We must exponent the amount LEFT rather than the amount bled off
 #ifdef SP_GAME
 	const float dtime = static_cast<float>(backEnd.refdef.time - last_ss_update_time) * (1.0 / static_cast<float>(WIND_DAMP_INTERVAL));	// Our dampfactor is geared towards a time interval equal to "1".
 #else
@@ -552,7 +552,7 @@ extern cvar_t* r_grassForceWave;
 
 // Grass cutting, plant models: tr_bsp.cpp hands over the main world: its entity lump lists the plant models, and baked
 // plants whose entities were stripped come from its triangle surfaces with a plant shader (tr_grasscut.h)
-void R_GrassCutWorldPlants(const char* entities, const int length, const world_t* world)
+void R_GrassCutWorldPlants(const char* entities, const int length, const world_t * world)
 {
 	R_GrassCutLoadPlants(entities, length);
 	for (int i = 0; i < world->numsurfaces; i++)
@@ -958,7 +958,7 @@ static void RB_GrassGatherPushers()
 }
 
 // Picks the pushers that can reach this surface, so grass far from everyone costs nothing.
-static void RB_GrassLocalPushers(const shaderCommands_t* input)
+static void RB_GrassLocalPushers(const shaderCommands_t * input)
 {
 	grass_num_local = 0;
 	grass_num_local_waves = 0;
@@ -1392,7 +1392,7 @@ static void RB_VerticalSurfaceSpriteWindPoint(vec3_t loc, const float width, con
 	SQuickSprite.Add(points, color, fog);
 }
 
-static void RB_DrawVerticalSurfaceSprites(shaderStage_t* stage, shaderCommands_t* input)
+static void RB_DrawVerticalSurfaceSprites(shaderStage_t * stage, shaderCommands_t * input)
 {
 	int curindex = 0, curvert = 0;
 	vec3_t dist;
@@ -1808,7 +1808,7 @@ static void RB_OrientedSurfaceSprite(vec3_t loc, float width, const float height
 	SQuickSprite.Add(points, color, fog);
 }
 
-static void RB_DrawOrientedSurfaceSprites(const shaderStage_t* stage, const shaderCommands_t* input)
+static void RB_DrawOrientedSurfaceSprites(const shaderStage_t * stage, const shaderCommands_t * input)
 {
 	int curvert = 0;
 	float minnormal = 0.0f;
@@ -2083,7 +2083,7 @@ static void RB_EffectSurfaceSprite(vec3_t loc, float width, const float height, 
 	SQuickSprite.Add(points, color, nullptr);
 }
 
-static void RB_DrawEffectSurfaceSprites(shaderStage_t* stage, shaderCommands_t* input)
+static void RB_DrawEffectSurfaceSprites(shaderStage_t * stage, shaderCommands_t * input)
 {
 	int curindex = 0, curvert = 0;
 	float triarea = 0.0f, minnormal = 0.0f;
@@ -2334,7 +2334,7 @@ static void RB_DrawEffectSurfaceSprites(shaderStage_t* stage, shaderCommands_t* 
 	}
 }
 
-void RB_DrawSurfaceSprites(shaderStage_t* stage, shaderCommands_t* input)
+void RB_DrawSurfaceSprites(shaderStage_t * stage, shaderCommands_t * input)
 {
 	PROFILE_ZONE("Surface sprites (grass)");
 	const uint32_t	glbits = stage->stateBits;

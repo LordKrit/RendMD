@@ -305,53 +305,53 @@ typedef enum //# setType_e
 	//## %f="0.0" # Only to be used in a 'get'. (Distance to player)*(Distance to player)
 
 	//# #sep ints
-SET_ANIM_HOLDTIME_LOWER,//## %d="0" # Hold lower anim for number of milliseconds
+	SET_ANIM_HOLDTIME_LOWER,//## %d="0" # Hold lower anim for number of milliseconds
 	//## %d="0" # Hold lower anim for number of milliseconds
-SET_ANIM_HOLDTIME_UPPER,//## %d="0" # Hold upper anim for number of milliseconds
+	SET_ANIM_HOLDTIME_UPPER,//## %d="0" # Hold upper anim for number of milliseconds
 	//## %d="0" # Hold upper anim for number of milliseconds
-SET_ANIM_HOLDTIME_BOTH,//## %d="0" # Hold lower and upper anims for number of milliseconds
+	SET_ANIM_HOLDTIME_BOTH,//## %d="0" # Hold lower and upper anims for number of milliseconds
 	//## %d="0" # Hold lower and upper anims for number of milliseconds
-SET_HEALTH,//## %d="0" # Change health
+	SET_HEALTH,//## %d="0" # Change health
 	//## %d="0" # Change health
-SET_ARMOR,//## %d="0" # Change armor
+	SET_ARMOR,//## %d="0" # Change armor
 	//## %d="0" # Change armor
-SET_WALKSPEED,//## %d="0" # Change walkSpeed
+	SET_WALKSPEED,//## %d="0" # Change walkSpeed
 	//## %d="0" # Change walkSpeed
-SET_RUNSPEED,//## %d="0" # Change runSpeed
+	SET_RUNSPEED,//## %d="0" # Change runSpeed
 	//## %d="0" # Change runSpeed
-SET_YAWSPEED,//## %d="0" # Change yawSpeed
+	SET_YAWSPEED,//## %d="0" # Change yawSpeed
 	//## %d="0" # Change yawSpeed
-SET_AGGRESSION,//## %d="0" # Change aggression 1-5
+	SET_AGGRESSION,//## %d="0" # Change aggression 1-5
 	//## %d="0" # Change aggression 1-5
-SET_AIM,//## %d="0" # Change aim 1-5
+	SET_AIM,//## %d="0" # Change aim 1-5
 	//## %d="0" # Change aim 1-5
-SET_FRICTION,//## %d="0" # Change ent's friction - 6 default
+	SET_FRICTION,//## %d="0" # Change ent's friction - 6 default
 	//## %d="0" # Change ent's friction - 6 default
-SET_SHOOTDIST,//## %d="0" # How far the ent can shoot - 0 uses weapon
+	SET_SHOOTDIST,//## %d="0" # How far the ent can shoot - 0 uses weapon
 	//## %d="0" # How far the ent can shoot - 0 uses weapon
-SET_HFOV,//## %d="0" # Horizontal field of view
+	SET_HFOV,//## %d="0" # Horizontal field of view
 	//## %d="0" # Horizontal field of view
-SET_VFOV,//## %d="0" # Vertical field of view
+	SET_VFOV,//## %d="0" # Vertical field of view
 	//## %d="0" # Vertical field of view
-SET_DELAYSCRIPTTIME,//## %d="0" # How many milliseconds to wait before running delayscript
+	SET_DELAYSCRIPTTIME,//## %d="0" # How many milliseconds to wait before running delayscript
 	//## %d="0" # How many milliseconds to wait before running delayscript
-SET_FORWARDMOVE,//## %d="0" # NPC move forward -127(back) to 127
+	SET_FORWARDMOVE,//## %d="0" # NPC move forward -127(back) to 127
 	//## %d="0" # NPC move forward -127(back) to 127
-SET_RIGHTMOVE,//## %d="0" # NPC move right -127(left) to 127
+	SET_RIGHTMOVE,//## %d="0" # NPC move right -127(left) to 127
 	//## %d="0" # NPC move right -127(left) to 127
-SET_STARTFRAME,	//## %d="0" # frame to start animation sequence on
+	SET_STARTFRAME,	//## %d="0" # frame to start animation sequence on
 	//## %d="0" # frame to start animation sequence on
-SET_ENDFRAME,	//## %d="0" # frame to end animation sequence on
+	SET_ENDFRAME,	//## %d="0" # frame to end animation sequence on
 	//## %d="0" # frame to end animation sequence on
-SET_ANIMFRAME,	//## %d="0" # frame to set animation sequence to
+	SET_ANIMFRAME,	//## %d="0" # frame to set animation sequence to
 	//## %d="0" # frame to set animation sequence to
-SET_COUNT,	//## %d="0" # Change an entity's count field
+	SET_COUNT,	//## %d="0" # Change an entity's count field
 	//## %d="0" # Change an entity's count field
-SET_SHOT_SPACING,//## %d="1000" # Time between shots for an NPC - reset to defaults when changes weapon
+	SET_SHOT_SPACING,//## %d="1000" # Time between shots for an NPC - reset to defaults when changes weapon
 	//## %d="1000" # Time between shots for an NPC - reset to defaults when changes weapon
-SET_MISSIONSTATUSTIME,//## %d="0" # Amount of time until Mission Status should be shown after death
+	SET_MISSIONSTATUSTIME,//## %d="0" # Amount of time until Mission Status should be shown after death
 	//## %d="0" # Amount of time until Mission Status should be shown after death
-SET_WIDTH,//## %d="0.0" # Width of NPC bounding box.
+	SET_WIDTH,//## %d="0.0" # Width of NPC bounding box.
 #ifdef SP_GAME
 	//## %d="0.0" # Width of NPC bounding box.
 	SET_SABER1BLADEON,
@@ -367,103 +367,103 @@ SET_WIDTH,//## %d="0.0" # Width of NPC bounding box.
 	//## %d="5" # Damage this entity with set amount.
 
 	//# #sep booleans
-SET_IGNOREPAIN,//## %t="BOOL_TYPES" # Do not react to pain
+	SET_IGNOREPAIN,//## %t="BOOL_TYPES" # Do not react to pain
 	//## %t="BOOL_TYPES" # Do not react to pain
-SET_IGNOREENEMIES,//## %t="BOOL_TYPES" # Do not acquire enemies
+	SET_IGNOREENEMIES,//## %t="BOOL_TYPES" # Do not acquire enemies
 	//## %t="BOOL_TYPES" # Do not acquire enemies
-SET_IGNOREALERTS,//## %t="BOOL_TYPES" # Do not get enemy set by allies in area(ambush)
+	SET_IGNOREALERTS,//## %t="BOOL_TYPES" # Do not get enemy set by allies in area(ambush)
 	//## %t="BOOL_TYPES" # Do not get enemy set by allies in area(ambush)
-SET_DONTSHOOT,//## %t="BOOL_TYPES" # Others won't shoot you
+	SET_DONTSHOOT,//## %t="BOOL_TYPES" # Others won't shoot you
 	//## %t="BOOL_TYPES" # Others won't shoot you
-SET_NOTARGET,//## %t="BOOL_TYPES" # Others won't pick you as enemy
+	SET_NOTARGET,//## %t="BOOL_TYPES" # Others won't pick you as enemy
 	//## %t="BOOL_TYPES" # Others won't pick you as enemy
-SET_DONTFIRE,//## %t="BOOL_TYPES" # Don't fire your weapon
+	SET_DONTFIRE,//## %t="BOOL_TYPES" # Don't fire your weapon
 	//## %t="BOOL_TYPES" # Don't fire your weapon
-SET_LOCKED_ENEMY,//## %t="BOOL_TYPES" # Keep current enemy until dead
+	SET_LOCKED_ENEMY,//## %t="BOOL_TYPES" # Keep current enemy until dead
 	//## %t="BOOL_TYPES" # Keep current enemy until dead
-SET_CROUCHED,//## %t="BOOL_TYPES" # Force NPC to crouch
+	SET_CROUCHED,//## %t="BOOL_TYPES" # Force NPC to crouch
 	//## %t="BOOL_TYPES" # Force NPC to crouch
-SET_WALKING,//## %t="BOOL_TYPES" # Force NPC to move at walkSpeed
+	SET_WALKING,//## %t="BOOL_TYPES" # Force NPC to move at walkSpeed
 	//## %t="BOOL_TYPES" # Force NPC to move at walkSpeed
-SET_RUNNING,//## %t="BOOL_TYPES" # Force NPC to move at runSpeed
+	SET_RUNNING,//## %t="BOOL_TYPES" # Force NPC to move at runSpeed
 	//## %t="BOOL_TYPES" # Force NPC to move at runSpeed
-SET_CHASE_ENEMIES,//## %t="BOOL_TYPES" # NPC will chase after enemies
+	SET_CHASE_ENEMIES,//## %t="BOOL_TYPES" # NPC will chase after enemies
 	//## %t="BOOL_TYPES" # NPC will chase after enemies
-SET_LOOK_FOR_ENEMIES,//## %t="BOOL_TYPES" # NPC will be on the lookout for enemies
+	SET_LOOK_FOR_ENEMIES,//## %t="BOOL_TYPES" # NPC will be on the lookout for enemies
 	//## %t="BOOL_TYPES" # NPC will be on the lookout for enemies
-SET_FACE_MOVE_DIR,//## %t="BOOL_TYPES" # NPC will face in the direction it's moving
+	SET_FACE_MOVE_DIR,//## %t="BOOL_TYPES" # NPC will face in the direction it's moving
 	//## %t="BOOL_TYPES" # NPC will face in the direction it's moving
-SET_DONT_FLEE,//## %t="BOOL_TYPES" # NPC will not run from danger
+	SET_DONT_FLEE,//## %t="BOOL_TYPES" # NPC will not run from danger
 	//## %t="BOOL_TYPES" # NPC will not run from danger
-SET_FORCED_MARCH,//## %t="BOOL_TYPES" # NPC will not move unless you aim at him
+	SET_FORCED_MARCH,//## %t="BOOL_TYPES" # NPC will not move unless you aim at him
 	//## %t="BOOL_TYPES" # NPC will not move unless you aim at him
-SET_UNDYING,//## %t="BOOL_TYPES" # Can take damage down to 1 but not die
+	SET_UNDYING,//## %t="BOOL_TYPES" # Can take damage down to 1 but not die
 	//## %t="BOOL_TYPES" # Can take damage down to 1 but not die
-SET_NOAVOID,//## %t="BOOL_TYPES" # Will not avoid other NPCs or architecture
+	SET_NOAVOID,//## %t="BOOL_TYPES" # Will not avoid other NPCs or architecture
 	//## %t="BOOL_TYPES" # Will not avoid other NPCs or architecture
-SET_SOLID,//## %t="BOOL_TYPES" # Make yourself notsolid or solid
+	SET_SOLID,//## %t="BOOL_TYPES" # Make yourself notsolid or solid
 	//## %t="BOOL_TYPES" # Make yourself notsolid or solid
-SET_PLAYER_USABLE,//## %t="BOOL_TYPES" # Can be activateby the player's "use" button
+	SET_PLAYER_USABLE,//## %t="BOOL_TYPES" # Can be activateby the player's "use" button
 	//## %t="BOOL_TYPES" # Can be activateby the player's "use" button
-SET_LOOP_ANIM,//## %t="BOOL_TYPES" # For non-NPCs, loop your animation sequence
+	SET_LOOP_ANIM,//## %t="BOOL_TYPES" # For non-NPCs, loop your animation sequence
 	//## %t="BOOL_TYPES" # For non-NPCs, loop your animation sequence
-SET_INTERFACE,//## %t="BOOL_TYPES" # Player interface on/off
+	SET_INTERFACE,//## %t="BOOL_TYPES" # Player interface on/off
 	//## %t="BOOL_TYPES" # Player interface on/off
-SET_SHIELDS,//## %t="BOOL_TYPES" # NPC has no shields (Borg do not adapt)
+	SET_SHIELDS,//## %t="BOOL_TYPES" # NPC has no shields (Borg do not adapt)
 	//## %t="BOOL_TYPES" # NPC has no shields (Borg do not adapt)
-SET_INVISIBLE,//## %t="BOOL_TYPES" # Makes an NPC not solid and not visible
+	SET_INVISIBLE,//## %t="BOOL_TYPES" # Makes an NPC not solid and not visible
 	//## %t="BOOL_TYPES" # Makes an NPC not solid and not visible
-SET_VAMPIRE,//## %t="BOOL_TYPES" # Draws only in mirrors/portals
+	SET_VAMPIRE,//## %t="BOOL_TYPES" # Draws only in mirrors/portals
 	//## %t="BOOL_TYPES" # Draws only in mirrors/portals
-SET_FORCE_INVINCIBLE,//## %t="BOOL_TYPES" # Force Invincibility effect, also godmode
+	SET_FORCE_INVINCIBLE,//## %t="BOOL_TYPES" # Force Invincibility effect, also godmode
 	//## %t="BOOL_TYPES" # Force Invincibility effect, also godmode
-SET_GREET_ALLIES,//## %t="BOOL_TYPES" # Makes an NPC greet teammates
+	SET_GREET_ALLIES,//## %t="BOOL_TYPES" # Makes an NPC greet teammates
 	//## %t="BOOL_TYPES" # Makes an NPC greet teammates
-SET_VIDEO_FADE_IN,//## %t="BOOL_TYPES" # Makes video playback fade in
+	SET_VIDEO_FADE_IN,//## %t="BOOL_TYPES" # Makes video playback fade in
 	//## %t="BOOL_TYPES" # Makes video playback fade in
-SET_VIDEO_FADE_OUT,//## %t="BOOL_TYPES" # Makes video playback fade out
+	SET_VIDEO_FADE_OUT,//## %t="BOOL_TYPES" # Makes video playback fade out
 	//## %t="BOOL_TYPES" # Makes video playback fade out
-SET_PLAYER_LOCKED,//## %t="BOOL_TYPES" # Makes it so player cannot move
+	SET_PLAYER_LOCKED,//## %t="BOOL_TYPES" # Makes it so player cannot move
 	//## %t="BOOL_TYPES" # Makes it so player cannot move
-SET_LOCK_PLAYER_WEAPONS,//## %t="BOOL_TYPES" # Makes it so player cannot switch weapons
+	SET_LOCK_PLAYER_WEAPONS,//## %t="BOOL_TYPES" # Makes it so player cannot switch weapons
 	//## %t="BOOL_TYPES" # Makes it so player cannot switch weapons
-SET_NO_IMPACT_DAMAGE,//## %t="BOOL_TYPES" # Stops this ent from taking impact damage
+	SET_NO_IMPACT_DAMAGE,//## %t="BOOL_TYPES" # Stops this ent from taking impact damage
 	//## %t="BOOL_TYPES" # Stops this ent from taking impact damage
-SET_NO_KNOCKBACK,//## %t="BOOL_TYPES" # Stops this ent from taking knockback from weapons
+	SET_NO_KNOCKBACK,//## %t="BOOL_TYPES" # Stops this ent from taking knockback from weapons
 #ifdef SP_GAME
 	//## %t="BOOL_TYPES" # Stops this ent from taking knockback from weapons
 	SET_ALT_FIRE,
 #else
-SET_altFire,//## %t="BOOL_TYPES" # Force NPC to use altfire when shooting
+	SET_altFire,//## %t="BOOL_TYPES" # Force NPC to use altfire when shooting
 #endif
 	//## %t="BOOL_TYPES" # Force NPC to use altfire when shooting
-SET_NO_RESPONSE,//## %t="BOOL_TYPES" # NPCs will do generic responses when this is on (usescripts override generic responses as well)
+	SET_NO_RESPONSE,//## %t="BOOL_TYPES" # NPCs will do generic responses when this is on (usescripts override generic responses as well)
 	//## %t="BOOL_TYPES" # NPCs will do generic responses when this is on (usescripts override generic responses as well)
-SET_INVINCIBLE,//## %t="BOOL_TYPES" # Completely unkillable
+	SET_INVINCIBLE,//## %t="BOOL_TYPES" # Completely unkillable
 	//## %t="BOOL_TYPES" # Completely unkillable
-SET_MISSIONSTATUSACTIVE,	//# Turns on Mission Status Screen
+	SET_MISSIONSTATUSACTIVE,	//# Turns on Mission Status Screen
 	//# Turns on Mission Status Screen
-SET_NO_COMBAT_TALK,//## %t="BOOL_TYPES" # NPCs will not do their combat talking noises when this is on
+	SET_NO_COMBAT_TALK,//## %t="BOOL_TYPES" # NPCs will not do their combat talking noises when this is on
 	//## %t="BOOL_TYPES" # NPCs will not do their combat talking noises when this is on
-SET_NO_ALERT_TALK,//## %t="BOOL_TYPES" # NPCs will not do their combat talking noises when this is on
+	SET_NO_ALERT_TALK,//## %t="BOOL_TYPES" # NPCs will not do their combat talking noises when this is on
 	//## %t="BOOL_TYPES" # NPCs will not do their combat talking noises when this is on
-SET_TREASONED,//## %t="BOOL_TYPES" # Player has turned on his own- scripts will stop, NPCs will turn on him and level changes load the brig
+	SET_TREASONED,//## %t="BOOL_TYPES" # Player has turned on his own- scripts will stop, NPCs will turn on him and level changes load the brig
 	//## %t="BOOL_TYPES" # Player has turned on his own- scripts will stop, NPCs will turn on him and level changes load the brig
-SET_DISABLE_SHADER_ANIM,//## %t="BOOL_TYPES" # Allows turning off an animating shader in a script
+	SET_DISABLE_SHADER_ANIM,//## %t="BOOL_TYPES" # Allows turning off an animating shader in a script
 	//## %t="BOOL_TYPES" # Allows turning off an animating shader in a script
-SET_SHADER_ANIM,//## %t="BOOL_TYPES" # Sets a shader with an image map to be under frame control
+	SET_SHADER_ANIM,//## %t="BOOL_TYPES" # Sets a shader with an image map to be under frame control
 	//## %t="BOOL_TYPES" # Sets a shader with an image map to be under frame control
-SET_SABERACTIVE,//## %t="BOOL_TYPES" # Turns saber on/off
+	SET_SABERACTIVE,//## %t="BOOL_TYPES" # Turns saber on/off
 	//## %t="BOOL_TYPES" # Turns saber on/off
-SET_ADJUST_AREA_PORTALS,//## %t="BOOL_TYPES" # Only set this on things you move with script commands that you *want* to open/close area portals.  Default is off.
+	SET_ADJUST_AREA_PORTALS,//## %t="BOOL_TYPES" # Only set this on things you move with script commands that you *want* to open/close area portals.  Default is off.
 	//## %t="BOOL_TYPES" # Only set this on things you move with script commands that you *want* to open/close area portals.  Default is off.
-SET_DMG_BY_HEAVY_WEAP_ONLY,//## %t="BOOL_TYPES" # When true, only a heavy weapon class missile/laser can damage this ent.
+	SET_DMG_BY_HEAVY_WEAP_ONLY,//## %t="BOOL_TYPES" # When true, only a heavy weapon class missile/laser can damage this ent.
 	//## %t="BOOL_TYPES" # When true, only a heavy weapon class missile/laser can damage this ent.
-SET_SHIELDED,//## %t="BOOL_TYPES" # When true, ion_cannon is shielded from any kind of damage.
+	SET_SHIELDED,//## %t="BOOL_TYPES" # When true, ion_cannon is shielded from any kind of damage.
 	//## %t="BOOL_TYPES" # When true, ion_cannon is shielded from any kind of damage.
-SET_NO_GROUPS,//## %t="BOOL_TYPES" # This NPC cannot alert groups or be part of a group
+	SET_NO_GROUPS,//## %t="BOOL_TYPES" # This NPC cannot alert groups or be part of a group
 	//## %t="BOOL_TYPES" # This NPC cannot alert groups or be part of a group
-SET_FIRE_WEAPON,//## %t="BOOL_TYPES" # Makes NPC will hold down the fire button, until this is set to false
+	SET_FIRE_WEAPON,//## %t="BOOL_TYPES" # Makes NPC will hold down the fire button, until this is set to false
 #ifdef SP_GAME
 	//## %t="BOOL_TYPES" # Makes NPC will hold down the fire button, until this is set to false
 	SET_FIRE_WEAPON_NO_ANIM,
@@ -472,46 +472,46 @@ SET_FIRE_WEAPON,//## %t="BOOL_TYPES" # Makes NPC will hold down the fire button,
 	//## %t="BOOL_TYPES" # NPC will remove only when it's safe (Player is not in PVS)
 	SET_BOBA_JET_PACK,
 #else
-SET_SAFE_REMOVE,//## %t="BOOL_TYPES" # NPC will remove only when it's safe (Player is not in PVS)
+	SET_SAFE_REMOVE,//## %t="BOOL_TYPES" # NPC will remove only when it's safe (Player is not in PVS)
 #endif
 	//## %t="BOOL_TYPES" # Turn on/off Boba Fett's Jet Pack
-SET_NO_MINDTRICK,//## %t="BOOL_TYPES" # Makes NPC immune to jedi mind-trick
+	SET_NO_MINDTRICK,//## %t="BOOL_TYPES" # Makes NPC immune to jedi mind-trick
 	//## %t="BOOL_TYPES" # Makes NPC immune to jedi mind-trick
-SET_INACTIVE,//## %t="BOOL_TYPES" # in lieu of using a target_activate or target_deactivate
+	SET_INACTIVE,//## %t="BOOL_TYPES" # in lieu of using a target_activate or target_deactivate
 	//## %t="BOOL_TYPES" # in lieu of using a target_activate or target_deactivate
-SET_FUNC_USABLE_VISIBLE,//## %t="BOOL_TYPES" # provides an alternate way of changing func_usable to be visible or not, DOES NOT AFFECT SOLID
+	SET_FUNC_USABLE_VISIBLE,//## %t="BOOL_TYPES" # provides an alternate way of changing func_usable to be visible or not, DOES NOT AFFECT SOLID
 	//## %t="BOOL_TYPES" # provides an alternate way of changing func_usable to be visible or not, DOES NOT AFFECT SOLID
-SET_SECRET_AREA_FOUND,//## %t="BOOL_TYPES" # Increment secret areas found counter
+	SET_SECRET_AREA_FOUND,//## %t="BOOL_TYPES" # Increment secret areas found counter
 #ifndef SP_GAME
-SET_MISSION_STATUS_SCREEN,//## %t="BOOL_TYPES" # Display Mission Status screen before advancing to next level
+	SET_MISSION_STATUS_SCREEN,//## %t="BOOL_TYPES" # Display Mission Status screen before advancing to next level
 #endif
 	//## %t="BOOL_TYPES" # Increment secret areas found counter
-SET_END_SCREENDISSOLVE,//## %t="BOOL_TYPES" # End of game dissolve into star background and credits
+	SET_END_SCREENDISSOLVE,//## %t="BOOL_TYPES" # End of game dissolve into star background and credits
 	//## %t="BOOL_TYPES" # End of game dissolve into star background and credits
-SET_USE_CP_NEAREST,//## %t="BOOL_TYPES" # NPCs will use their closest combat points, not try and find ones next to the player, or flank player
+	SET_USE_CP_NEAREST,//## %t="BOOL_TYPES" # NPCs will use their closest combat points, not try and find ones next to the player, or flank player
 	//## %t="BOOL_TYPES" # NPCs will use their closest combat points, not try and find ones next to the player, or flank player
-SET_MORELIGHT,//## %t="BOOL_TYPES" # NPC will have a minlight of 96
+	SET_MORELIGHT,//## %t="BOOL_TYPES" # NPC will have a minlight of 96
 	//## %t="BOOL_TYPES" # NPC will have a minlight of 96
-SET_NO_FORCE,//## %t="BOOL_TYPES" # NPC will not be affected by force powers
+	SET_NO_FORCE,//## %t="BOOL_TYPES" # NPC will not be affected by force powers
 	//## %t="BOOL_TYPES" # NPC will not be affected by force powers
-SET_NO_FALLTODEATH,//## %t="BOOL_TYPES" # NPC will not scream and tumble and fall to hit death over large drops
+	SET_NO_FALLTODEATH,//## %t="BOOL_TYPES" # NPC will not scream and tumble and fall to hit death over large drops
 	//## %t="BOOL_TYPES" # NPC will not scream and tumble and fall to hit death over large drops
-SET_DISMEMBERABLE,//## %t="BOOL_TYPES" # NPC will not be dismemberable if you set this to false (default is true)
+	SET_DISMEMBERABLE,//## %t="BOOL_TYPES" # NPC will not be dismemberable if you set this to false (default is true)
 	//## %t="BOOL_TYPES" # NPC will not be dismemberable if you set this to false (default is true)
-SET_NO_ACROBATICS,//## %t="BOOL_TYPES" # Jedi won't jump, roll or cartwheel
+	SET_NO_ACROBATICS,//## %t="BOOL_TYPES" # Jedi won't jump, roll or cartwheel
 #ifdef SP_GAME
 	//## %t="BOOL_TYPES" # Jedi won't jump, roll or cartwheel
 	SET_AUTOBLOCKING_OFF,
 #endif
 	//## %t="BOOL_TYPES" # true: NPC doesn't autoblock, parry or dodge (for cinematics); false: normal blocking again
-SET_USE_SUBTITLES,//## %t="BOOL_TYPES" # When true NPC will always display subtitle regardless of subtitle setting
+	SET_USE_SUBTITLES,//## %t="BOOL_TYPES" # When true NPC will always display subtitle regardless of subtitle setting
 	//## %t="BOOL_TYPES" # When true NPC will always display subtitle regardless of subtitle setting
-SET_CLEAN_DAMAGING_ENTS,//## %t="BOOL_TYPES" # Removes entities that could muck up cinematics, explosives, turrets, seekers.
+	SET_CLEAN_DAMAGING_ENTS,//## %t="BOOL_TYPES" # Removes entities that could muck up cinematics, explosives, turrets, seekers.
 	//## %t="BOOL_TYPES" # Removes entities that could muck up cinematics, explosives, turrets, seekers.
-SET_HUD,//## %t="BOOL_TYPES" # Turns on/off HUD
+	SET_HUD,//## %t="BOOL_TYPES" # Turns on/off HUD
 	//## %t="BOOL_TYPES" # Turns on/off HUD
 	//JKA
-SET_NO_PVS_CULL,//## %t="BOOL_TYPES" # Turn on/off SVF_broadcast to make sure that the
+	SET_NO_PVS_CULL,//## %t="BOOL_TYPES" # Turn on/off SVF_broadcast to make sure that the
 #ifdef SP_GAME
 	//## %t="BOOL_TYPES" # This entity will *always* be drawn - use only for special case cinematic NPCs that have anims that cover multiple rooms!!!
 	SET_CLOAK,
@@ -556,59 +556,59 @@ SET_NO_PVS_CULL,//## %t="BOOL_TYPES" # Turn on/off SVF_broadcast to make sure th
 	//## %t="BOOL_TYPES" # Set the player to wear his/her winter gear (skins torso_g1 and lower_e1), or restore the default skins.
 	SET_NO_ANGLES,
 #else
-//affected entity will or will not always be seen by clients.
-SET_FORCE_PULL,//## %t="BOOL_TYPES" # Causes this ent to do a force push at whatever level of force push they have - will not fail
-SET_FORCE_PROTECT,//## %t="BOOL_TYPES" # Causes this ent to start a force protect at whatever level of force protect they have
+	//affected entity will or will not always be seen by clients.
+	SET_FORCE_PULL,//## %t="BOOL_TYPES" # Causes this ent to do a force push at whatever level of force push they have - will not fail
+	SET_FORCE_PROTECT,//## %t="BOOL_TYPES" # Causes this ent to start a force protect at whatever level of force protect they have
 
-SET_WINTER_GEAR, //## %t="BOOL_TYPES" # Set the player to wear his/her winter gear (skins torso_g1 and lower_e1), or restore the default skins.
+	SET_WINTER_GEAR, //## %t="BOOL_TYPES" # Set the player to wear his/her winter gear (skins torso_g1 and lower_e1), or restore the default skins.
 #endif
 	//## %t="BOOL_TYPES" # This NPC/player will not have any bone angle overrides or pitch or roll (should only be used in cinematics)
 
 	//# #sep calls
-SET_SKILL,//## %r%d="0" # Cannot set this, only get it - valid values are 0 through 3
+	SET_SKILL,//## %r%d="0" # Cannot set this, only get it - valid values are 0 through 3
 	//## %r%d="0" # Cannot set this, only get it - valid values are 0 through 3
 
 	//# #sep Special tables
-SET_ANIM_UPPER,//## %t="ANIM_NAMES" # Torso and head anim
+	SET_ANIM_UPPER,//## %t="ANIM_NAMES" # Torso and head anim
 	//## %t="ANIM_NAMES" # Torso and head anim
-SET_ANIM_LOWER,//## %t="ANIM_NAMES" # Legs anim
+	SET_ANIM_LOWER,//## %t="ANIM_NAMES" # Legs anim
 	//## %t="ANIM_NAMES" # Legs anim
-SET_ANIM_BOTH,//## %t="ANIM_NAMES" # Set same anim on torso and legs
+	SET_ANIM_BOTH,//## %t="ANIM_NAMES" # Set same anim on torso and legs
 	//## %t="ANIM_NAMES" # Set same anim on torso and legs
-SET_PLAYER_TEAM,//## %t="TEAM_NAMES" # Your team
+	SET_PLAYER_TEAM,//## %t="TEAM_NAMES" # Your team
 	//## %t="TEAM_NAMES" # Your team
-SET_ENEMY_TEAM,//## %t="TEAM_NAMES" # Team in which to look for enemies
+	SET_ENEMY_TEAM,//## %t="TEAM_NAMES" # Team in which to look for enemies
 	//## %t="TEAM_NAMES" # Team in which to look for enemies
-SET_BEHAVIOR_STATE,//## %t="BSTATE_STRINGS" # Change current b_state
+	SET_BEHAVIOR_STATE,//## %t="BSTATE_STRINGS" # Change current b_state
 	//## %t="BSTATE_STRINGS" # Change current b_state
-SET_DEFAULT_BSTATE,//## %t="BSTATE_STRINGS" # Change fallback b_state
+	SET_DEFAULT_BSTATE,//## %t="BSTATE_STRINGS" # Change fallback b_state
 	//## %t="BSTATE_STRINGS" # Change fallback b_state
-SET_TEMP_BSTATE,//## %t="BSTATE_STRINGS" # Set/Chang a temp b_state
+	SET_TEMP_BSTATE,//## %t="BSTATE_STRINGS" # Set/Chang a temp b_state
 	//## %t="BSTATE_STRINGS" # Set/Chang a temp b_state
-SET_EVENT,//## %t="EVENT_NAMES" # Events you can initiate
+	SET_EVENT,//## %t="EVENT_NAMES" # Events you can initiate
 	//## %t="EVENT_NAMES" # Events you can initiate
-SET_WEAPON,//## %t="WEAPON_NAMES" # Change/Stow/Drop weapon
+	SET_WEAPON,//## %t="WEAPON_NAMES" # Change/Stow/Drop weapon
 	//## %t="WEAPON_NAMES" # Change/Stow/Drop weapon
-SET_ITEM,//## %t="ITEM_NAMES" # Give items
+	SET_ITEM,//## %t="ITEM_NAMES" # Give items
 	//## %t="ITEM_NAMES" # Give items
-SET_MUSIC_STATE,//## %t="MUSIC_STATES" # Set the state of the dynamic music
+	SET_MUSIC_STATE,//## %t="MUSIC_STATES" # Set the state of the dynamic music
 	//## %t="MUSIC_STATES" # Set the state of the dynamic music
 
-SET_FORCE_HEAL_LEVEL,//## %t="FORCE_LEVELS" # Change force power level
+	SET_FORCE_HEAL_LEVEL,//## %t="FORCE_LEVELS" # Change force power level
 	//## %t="FORCE_LEVELS" # Change force power level
-SET_FORCE_JUMP_LEVEL,//## %t="FORCE_LEVELS" # Change force power level
+	SET_FORCE_JUMP_LEVEL,//## %t="FORCE_LEVELS" # Change force power level
 	//## %t="FORCE_LEVELS" # Change force power level
-SET_FORCE_SPEED_LEVEL,//## %t="FORCE_LEVELS" # Change force power level
+	SET_FORCE_SPEED_LEVEL,//## %t="FORCE_LEVELS" # Change force power level
 	//## %t="FORCE_LEVELS" # Change force power level
-SET_FORCE_PUSH_LEVEL,//## %t="FORCE_LEVELS" # Change force power level
+	SET_FORCE_PUSH_LEVEL,//## %t="FORCE_LEVELS" # Change force power level
 	//## %t="FORCE_LEVELS" # Change force power level
-SET_FORCE_PULL_LEVEL,//## %t="FORCE_LEVELS" # Change force power level
+	SET_FORCE_PULL_LEVEL,//## %t="FORCE_LEVELS" # Change force power level
 	//## %t="FORCE_LEVELS" # Change force power level
-SET_FORCE_MINDTRICK_LEVEL,//## %t="FORCE_LEVELS" # Change force power level
+	SET_FORCE_MINDTRICK_LEVEL,//## %t="FORCE_LEVELS" # Change force power level
 	//## %t="FORCE_LEVELS" # Change force power level
-SET_FORCE_GRIP_LEVEL,//## %t="FORCE_LEVELS" # Change force power level
+	SET_FORCE_GRIP_LEVEL,//## %t="FORCE_LEVELS" # Change force power level
 	//## %t="FORCE_LEVELS" # Change force power level
-SET_FORCE_LIGHTNING_LEVEL,//## %t="FORCE_LEVELS" # Change force power level
+	SET_FORCE_LIGHTNING_LEVEL,//## %t="FORCE_LEVELS" # Change force power level
 #ifdef SP_GAME
 	//## %t="FORCE_LEVELS" # Change force power level
 	SET_SABER_THROW,
@@ -618,19 +618,19 @@ SET_FORCE_LIGHTNING_LEVEL,//## %t="FORCE_LEVELS" # Change force power level
 	SET_SABER_OFFENSE,
 #endif
 	//## %t="SABER_STYLES" # Change force power level
-SET_FORCE_RAGE_LEVEL,//## %t="FORCE_LEVELS" # Change force power level
+	SET_FORCE_RAGE_LEVEL,//## %t="FORCE_LEVELS" # Change force power level
 	//## %t="FORCE_LEVELS" # Change force power level
-SET_FORCE_PROTECT_LEVEL,//## %t="FORCE_LEVELS" # Change force power level
+	SET_FORCE_PROTECT_LEVEL,//## %t="FORCE_LEVELS" # Change force power level
 	//## %t="FORCE_LEVELS" # Change force power level
-SET_FORCE_ABSORB_LEVEL,//## %t="FORCE_LEVELS" # Change force power level
+	SET_FORCE_ABSORB_LEVEL,//## %t="FORCE_LEVELS" # Change force power level
 #ifndef SP_GAME
-SET_FORCE_TEAM_HEAL,	//not in SP, but needed to get the set_force code to work
-SET_FORCE_TEAM_FORCE,	//not in SP, but needed to get the set_force code to work
+	SET_FORCE_TEAM_HEAL,	//not in SP, but needed to get the set_force code to work
+	SET_FORCE_TEAM_FORCE,	//not in SP, but needed to get the set_force code to work
 #endif
 	//## %t="FORCE_LEVELS" # Change force power level
-SET_FORCE_DRAIN_LEVEL,//## %t="FORCE_LEVELS" # Change force power level
+	SET_FORCE_DRAIN_LEVEL,//## %t="FORCE_LEVELS" # Change force power level
 	//## %t="FORCE_LEVELS" # Change force power level
-SET_FORCE_SIGHT_LEVEL,//## %t="FORCE_LEVELS" # Change force power level
+	SET_FORCE_SIGHT_LEVEL,//## %t="FORCE_LEVELS" # Change force power level
 #ifdef SP_GAME
 	//## %t="FORCE_LEVELS" # Change force power level
 	SET_FORCE_DESTRUCTION_LEVEL,
@@ -655,36 +655,36 @@ SET_FORCE_SIGHT_LEVEL,//## %t="FORCE_LEVELS" # Change force power level
 	//## %t="SABER_COLORS" # Set color of second blade of first saber
 	SET_DISMEMBER_LIMB,
 #else
-SET_SABER_THROW,//## %t="FORCE_LEVELS" # Change force power level
-SET_SABER_DEFENSE,//## %t="FORCE_LEVELS" # Change force power level
-SET_SABER_OFFENSE,//## %t="FORCE_LEVELS" # Change force power level
+	SET_SABER_THROW,//## %t="FORCE_LEVELS" # Change force power level
+	SET_SABER_DEFENSE,//## %t="FORCE_LEVELS" # Change force power level
+	SET_SABER_OFFENSE,//## %t="FORCE_LEVELS" # Change force power level
 #endif
 	//## %t="HIT_LOCATIONS" # Cut off a part of a body and send the limb flying
 
-SET_OBJECTIVE_SHOW,	//## %t="OBJECTIVES" # Show objective on mission screen
+	SET_OBJECTIVE_SHOW,	//## %t="OBJECTIVES" # Show objective on mission screen
 	//## %t="OBJECTIVES" # Show objective on mission screen
-SET_OBJECTIVE_HIDE,	//## %t="OBJECTIVES" # Hide objective from mission screen
+	SET_OBJECTIVE_HIDE,	//## %t="OBJECTIVES" # Hide objective from mission screen
 	//## %t="OBJECTIVES" # Hide objective from mission screen
-SET_OBJECTIVE_SUCCEEDED,//## %t="OBJECTIVES" # Mark objective as completed
+	SET_OBJECTIVE_SUCCEEDED,//## %t="OBJECTIVES" # Mark objective as completed
 #ifdef SP_GAME
 	//## %t="OBJECTIVES" # Mark objective as completed
 	SET_OBJECTIVE_SUCCEEDED_NO_UPDATE,
 	//## %t="OBJECTIVES" # Mark objective as completed, no update sent to screen
 	SET_OBJECTIVE_FAILED,
 #else
-SET_OBJECTIVE_FAILED,	//## %t="OBJECTIVES" # Mark objective as failed
-SET_OBJECTIVE_LIGHTSIDE,	//## # Used to get whether the player has chosen the light (succeeded) or dark (failed) side.
+	SET_OBJECTIVE_FAILED,	//## %t="OBJECTIVES" # Mark objective as failed
+	SET_OBJECTIVE_LIGHTSIDE,	//## # Used to get whether the player has chosen the light (succeeded) or dark (failed) side.
 #endif
 	//## %t="OBJECTIVES" # Mark objective as failed
 
-SET_MISSIONFAILED,		//## %t="MISSIONFAILED" # Mission failed screen activates
+	SET_MISSIONFAILED,		//## %t="MISSIONFAILED" # Mission failed screen activates
 	//## %t="MISSIONFAILED" # Mission failed screen activates
 
-SET_TACTICAL_SHOW,		//## %t="TACTICAL" # Show tactical info on mission objectives screen
+	SET_TACTICAL_SHOW,		//## %t="TACTICAL" # Show tactical info on mission objectives screen
 	//## %t="TACTICAL" # Show tactical info on mission objectives screen
-SET_TACTICAL_HIDE,		//## %t="TACTICAL" # Hide tactical info on mission objectives screen
+	SET_TACTICAL_HIDE,		//## %t="TACTICAL" # Hide tactical info on mission objectives screen
 	//## %t="TACTICAL" # Hide tactical info on mission objectives screen
-SET_OBJECTIVE_CLEARALL,	//## # Force all objectives to be hidde
+	SET_OBJECTIVE_CLEARALL,	//## # Force all objectives to be hidde
 #ifdef SP_GAME
 	//## # Force all objectives to be hidden
 	/*
@@ -694,16 +694,16 @@ SET_OBJECTIVE_CLEARALL,	//## # Force all objectives to be hidde
 #endif
 	//## # Used to get whether the player has chosen the light (succeeded) or dark (failed) side.
 
-SET_MISSIONSTATUSTEXT,	//## %t="STATUSTEXT" # Text to appear in mission status screen
+	SET_MISSIONSTATUSTEXT,	//## %t="STATUSTEXT" # Text to appear in mission status screen
 	//## %t="STATUSTEXT" # Text to appear in mission status screen
-SET_MENU_SCREEN,//## %t="MENUSCREENS" # Brings up specified menu screen
+	SET_MENU_SCREEN,//## %t="MENUSCREENS" # Brings up specified menu screen
 	//## %t="MENUSCREENS" # Brings up specified menu screen
 
-SET_CLOSINGCREDITS,		//## # Show closing credits
+	SET_CLOSINGCREDITS,		//## # Show closing credits
 	//## # Show closing credits
 
 	//in-bhc tables
-SET_LEAN,//## %t="LEAN_TYPES" # Lean left, right or stop leaning
+	SET_LEAN,//## %t="LEAN_TYPES" # Lean left, right or stop leaning
 #ifdef SP_GAME
 	//## %t="LEAN_TYPES" # Lean left, right or stop leaning
 
@@ -714,18 +714,18 @@ SET_LEAN,//## %t="LEAN_TYPES" # Lean left, right or stop leaning
 	SET_VADERDAMAGEDBREATH,
 	SET_SABERCOLLISIONS,
 #else
-ENABLE,		//camera enable
-MOVE,		//camera move
-PAN,		//camera pan
-FADE,		//camera fade
-ZOOM,		//camera zoom
-DISABLE,	//camera disable
-SHAKE,		//camera shake
-FOLLOW,		//camera follow
+	ENABLE,		//camera enable
+	MOVE,		//camera move
+	PAN,		//camera pan
+	FADE,		//camera fade
+	ZOOM,		//camera zoom
+	DISABLE,	//camera disable
+	SHAKE,		//camera shake
+	FOLLOW,		//camera follow
 #endif
 
-// SP set fields the SP missions' scripts use (MD's and JA's, in Missions, 2026-12-07). At the end, so the numbers above
-// stay as they were (the engine's ICARUS reads them through the game).
+	// SP set fields the SP missions' scripts use (MD's and JA's, in Missions, 2026-12-07). At the end, so the numbers above
+	// stay as they were (the engine's ICARUS reads them through the game).
 	SET_ANIM_LOWER_FORCED,
 	SET_ANIM_UPPER_FORCED,
 	SET_ANIM_BOTH_FORCED,
@@ -1178,64 +1178,64 @@ inline CQuake3GameInterface* Quake3Game() { return static_cast<CQuake3GameInterf
 /*					END Quake 3 Game Interface END						*/
 //////////////////////////////////////////////////////////////////////////
 #else
-SET_PLAYER_CLEAR_ALL,
-SET_SABER1,
-SET_SABER2,
-SET_SABER1_COLOR1,
-SET_SABER1_COLOR2,
-SET_SABER2_COLOR1,
-SET_SABER2_COLOR2,
-SET_FORCE_DESTRUCTION_LEVEL,
-SET_FORCE_STASIS_LEVEL,
-SET_FORCE_GRASP_LEVEL,
-SET_FORCE_REPULSE_LEVEL,
-SET_FORCE_LIGHTNING_STRIKE_LEVEL,
-SET_FORCE_FEAR_LEVEL,
-SET_FORCE_DEADLYSIGHT_LEVEL,
-SET_FORCE_PROJECTION_LEVEL,
-SET_FORCE_BLAST_LEVEL,
-SET_FORCE_DARK_STASIS_LEVEL,
-SET_FORCE_HEAL,
-SET_FORCE_PUSH,
-SET_FORCE_PUSH_FAKE,
-SET_FORCE_GRIP,
-SET_FORCE_LIGHTNING,
-SET_FORCE_SABERTHROW,
-SET_FORCE_RAGE,
-SET_FORCE_SPEED,
-SET_FORCE_MIND_TRICK,
-SET_FORCE_ABSORB,
-SET_FORCE_DRAIN,
-SET_FORCE_DESTRUCTION,
-SET_FORCE_STASIS,
-SET_FORCE_DEADLYSIGHT,
-SET_FORCE_PROJECTION,
-SET_FORCE_BLAST,
-SET_DAMAGEENTITY,
-SET_CLOAK,
-SET_FIRE_WEAPON_NO_ANIM,
-SET_DISMEMBER_LIMB,
-SET_NPC_SCALE,
-SET_SECURITY_KEY,
-SET_OBJECTIVE_SUCCEEDED_NO_UPDATE,
-SET_MORELIGHT_PLAYER,
-// (known, no MP counterpart yet: taken without doing anything, so they don't become script variables)
-SET_SKIN,
-SET_SABERCOLLISIONS,
-SET_NO_ANGLES,
-SET_ENDLESS_BP,
-SET_NO_SABER_RETURN,
-SET_AUTOBLOCKING_OFF,
-SET_VADERBREATH,
-SET_VADERDAMAGEDBREATH,
-SET_BOBA_JET_PACK,
-SET_CONSOLE_COMMAND,
-// t1_rail: stop / restart the centre track of a rail_track (g_rail.c)
-SET_RAILCENTERTRACKLOCKED,
-SET_RAILCENTERTRACKUNLOCKED,
+	SET_PLAYER_CLEAR_ALL,
+	SET_SABER1,
+	SET_SABER2,
+	SET_SABER1_COLOR1,
+	SET_SABER1_COLOR2,
+	SET_SABER2_COLOR1,
+	SET_SABER2_COLOR2,
+	SET_FORCE_DESTRUCTION_LEVEL,
+	SET_FORCE_STASIS_LEVEL,
+	SET_FORCE_GRASP_LEVEL,
+	SET_FORCE_REPULSE_LEVEL,
+	SET_FORCE_LIGHTNING_STRIKE_LEVEL,
+	SET_FORCE_FEAR_LEVEL,
+	SET_FORCE_DEADLYSIGHT_LEVEL,
+	SET_FORCE_PROJECTION_LEVEL,
+	SET_FORCE_BLAST_LEVEL,
+	SET_FORCE_DARK_STASIS_LEVEL,
+	SET_FORCE_HEAL,
+	SET_FORCE_PUSH,
+	SET_FORCE_PUSH_FAKE,
+	SET_FORCE_GRIP,
+	SET_FORCE_LIGHTNING,
+	SET_FORCE_SABERTHROW,
+	SET_FORCE_RAGE,
+	SET_FORCE_SPEED,
+	SET_FORCE_MIND_TRICK,
+	SET_FORCE_ABSORB,
+	SET_FORCE_DRAIN,
+	SET_FORCE_DESTRUCTION,
+	SET_FORCE_STASIS,
+	SET_FORCE_DEADLYSIGHT,
+	SET_FORCE_PROJECTION,
+	SET_FORCE_BLAST,
+	SET_DAMAGEENTITY,
+	SET_CLOAK,
+	SET_FIRE_WEAPON_NO_ANIM,
+	SET_DISMEMBER_LIMB,
+	SET_NPC_SCALE,
+	SET_SECURITY_KEY,
+	SET_OBJECTIVE_SUCCEEDED_NO_UPDATE,
+	SET_MORELIGHT_PLAYER,
+	// (known, no MP counterpart yet: taken without doing anything, so they don't become script variables)
+	SET_SKIN,
+	SET_SABERCOLLISIONS,
+	SET_NO_ANGLES,
+	SET_ENDLESS_BP,
+	SET_NO_SABER_RETURN,
+	SET_AUTOBLOCKING_OFF,
+	SET_VADERBREATH,
+	SET_VADERDAMAGEDBREATH,
+	SET_BOBA_JET_PACK,
+	SET_CONSOLE_COMMAND,
+	// t1_rail: stop / restart the centre track of a rail_track (g_rail.c)
+	SET_RAILCENTERTRACKLOCKED,
+	SET_RAILCENTERTRACKUNLOCKED,
 
-//# #eol
-SET_
+	//# #eol
+	SET_
 } setType_t;
 
 typedef enum //# eventType_e

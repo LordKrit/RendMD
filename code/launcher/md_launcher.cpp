@@ -49,7 +49,9 @@ DPI aware: everything is laid out in the WPF launcher's units (1/96 inch) and dr
 #include <shlwapi.h>
 #include <mmsystem.h>
 #include <winhttp.h>
+#include <emmintrin.h>
 
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <cstdio>
@@ -61,11 +63,14 @@ DPI aware: everything is laid out in the WPF launcher's units (1/96 inch) and dr
 #include <regex>
 #include <set>
 #include <string>
+#include <string_view>
 #include <thread>
+#include <tuple>
 #include <vector>
 
 #include <minizip/unzip.h>
 
+#include "md_text.h"
 #include "resource.h"
 #include "../../shared/rd-rend2/rend_name.h"
 #include "win32/AutoVersion.h"
@@ -107,7 +112,7 @@ namespace
 	const wchar_t* const kLauncherToken = L"md-launcher-7f3a9c21";
 
 	const wchar_t* const kIniName = L"MovieDuels-Launcher.ini";
-	const wchar_t* const kHomeFolder = L"MovieDuels-UD9"; // the game's folder in My Games (HOMEPATH_NAME_WIN)
+	const wchar_t* const kHomeFolder = L"MovieDuels-UD9"; // the game's folder in My Games (HOMEPATH_NAME_WIN); Update 8 uses kOldHomeFolder
 	const wchar_t* const kOldHomeFolder = L"MovieDuels";  // where the WPF launcher kept its ini
 	const wchar_t* const kSPConfig = L"MovieDuels-SP.cfg";
 	const wchar_t* const kMPConfig = L"MovieDuels-MP.cfg";
@@ -199,10 +204,7 @@ namespace
 	const Color kRed(255, 224, 38, 46);
 	const Color kVersionGrey(55, 200, 200, 200); // #B8C8C8C8 at 30%
 
-	// the gold glow under the mouse (WPF DropShadowEffect #FFAA28, blur radius 12)
-	constexpr BYTE kGlowR = 255, kGlowG = 170, kGlowB = 40;
-	constexpr float kGlowBlur = 12.0f;
-	constexpr float kGlowStrength = 1.5f;
+	const Color kGlow(255, 255, 170, 40); // the gold glow under the mouse
 
 	// everything that moves runs on one timer while something moves
 	constexpr UINT_PTR kAnimTimer = 1;
@@ -405,7 +407,7 @@ namespace
 	};
 
 	// a run of text for the text layout: one look
-	enum FontId { kFontLabel, kFontUI, kFontUISemi, kFontUIBold };
+	enum FontId { kFontLabel, kFontUI, kFontUISemi, kFontUIBold, kFontSymbols };
 	struct TextRun
 	{
 		std::wstring text;
@@ -429,6 +431,7 @@ namespace
 		std::vector<Placed> words;
 		float width = 0.0f;  // the widest line
 		float height = 0.0f;
+		float exact = 0.0f; // the height before it was put on whole pixels
 		float line_height = 0.0f;
 	};
 
@@ -445,6 +448,27 @@ namespace
 		float y = 0.0f, h = 0.0f;
 	};
 
+	// an icon of the top bar that pops up under the mouse
+	struct IconState
+	{
+		bool over = false;
+		ULONGLONG since = 0;
+		float from = 1.0f, scale = 1.0f, angle = 0.0f;
+		float drawn_scale = 0.0f, drawn_angle = 0.0f; // of its picture
+		bool drawn_glow = false;
+	};
+
+	// a picture drawn once (cut, faded), made again when the image behind it changes
+	struct KeptPicture
+	{
+		Glow look;
+		const void* picture = nullptr;
+	};
+	struct NewsCard : KeptPicture
+	{
+		bool fresh = false; // it says NEW
+	};
+
 	struct Launcher
 	{
 		HINSTANCE instance = nullptr;
@@ -452,7 +476,15 @@ namespace
 		std::wstring folder; // where the launcher (and the game exes) are
 		Settings settings;
 		ServerOptions server;  // SET UP A SERVER
-		int server_focus = -1; // the text field of SET UP A SERVER being typed in (ServerField), -1 none
+
+		// the text field being typed in (TextField), -1 none
+		int field = -1;
+		size_t field_caret = 0, field_anchor = 0; // the text between them is selected
+		float field_scroll = 0.0f;                // how far a long text is moved to the left
+		float field_left = 0.0f, field_lefts[8] = {}; // where the texts start (window units), set while drawing
+		std::vector<std::pair<std::wstring, size_t>> field_undo; // the text (and caret) before the last change
+		ULONGLONG field_blink = 0, field_clicked = 0;
+		bool field_drag = false, field_drawn = false;
 		UpdateNumber md_update = UpdateNumber::Of(kDefaultUpdate); // the MovieDuels update of the game's assets (9, 9.1, ...)
 		ULONGLONG start_tick = 0;
 
@@ -469,18 +501,16 @@ namespace
 		Glow art, glow_single, glow_multi, play_panel, logo, red_emblem, teal_emblem;
 		std::vector<BYTE> bar_mask; // the play panel's alpha over the bars (the fill is cut to it)
 		Gdiplus::Rect bar_rect;     // the bars' pixels
-		std::unique_ptr<Gdiplus::Bitmap> icon[5], icon_big[5]; // ModDB, Nexus, Discord, YouTube, JKHub
-		Glow icon_glow[5];
-		Glow icon_small[5];            // the icons as the top bar shows them
+		std::unique_ptr<Gdiplus::Bitmap> icon[5]; // ModDB, Nexus, Discord, YouTube, JKHub (64 units)
+		Glow icon_small[5], icon_big[5]; // as the top bar shows them: at rest, and popping up under the mouse
+		IconState icon_state[5];
+		Glow window_buttons[3][4]; // music, minimise, close: at rest, under the mouse; with the music off
 		std::vector<BYTE> backdrop;    // the art of the last frame, copied while nothing fades
 		float backdrop_key[4] = {};
-		std::map<std::wstring, Glow> card_backs;
-		std::map<std::wstring, std::unique_ptr<Gdiplus::Bitmap>> scaled; // pictures at the size they are drawn at
-		std::map<std::wstring, Glow> text_glows;
-		std::unique_ptr<Gdiplus::PrivateFontCollection> fonts; // Albertus, from the exe
-		std::unique_ptr<Gdiplus::FontFamily> label_family, ui_family, ui_semi_family;
-		std::map<std::wstring, std::unique_ptr<Gdiplus::Font>> font_cache;
-		std::map<std::wstring, float> width_cache;
+		Glow wide_card, small_card;    // the pages' cards
+		std::map<std::tuple<const void*, int, int>, std::unique_ptr<Gdiplus::Bitmap>> scaled; // pictures at the size they are drawn at
+		std::map<std::array<int, 4>, mdtext::Mask> soft_boxes; // the glows and shadows of boxes, by size, corner and blur
+		std::map<std::wstring, mdtext::Mask> soft_texts;       // and of texts
 
 		// the layered window's pixels (32 bpp premultiplied DIB)
 		HDC mem_dc = nullptr;
@@ -496,6 +526,9 @@ namespace
 		PointF mouse = PointF(-1.0f, -1.0f);
 		ULONGLONG hover_since = 0;       // for the tooltip
 		std::wstring tip;
+		bool tip_drawn = false;
+		bool draw_again = false;  // the last frame isn't the end of a movement
+		bool dot_drawn = false;   // the last frame showed NEWS flashing
 
 		// the pages
 		Page page = Page::Play;
@@ -514,7 +547,9 @@ namespace
 		ULONGLONG look_started = 0;
 		bool chip_dismissed = false;
 		bool sheet_open = false;
-		Fader sheet_fade;
+		ULONGLONG sheet_since = 0; // it grows as it opens
+		Glow sheet_look;           // drawn once
+		bool sheet_ready = false, sheet_buttons = false;
 		Fader red_fade, teal_fade;
 		ULONGLONG emblem_since = 0; // the pulses and ripples run from here
 		int ready_pulses = 0;
@@ -533,6 +568,8 @@ namespace
 		std::vector<std::wstring> missing_files; // game files not in MD: the emblem warns on PLAY
 		std::vector<std::wstring> old_game_files; // outdated pk3s that must not be in MD (texts/OldGameFiles.txt)
 		std::vector<std::wstring> old_files;     // outdated files still in MD: the emblem warns too
+		bool jedi_academy = false, any_pk3 = false; // what SETTINGS shows of the installation (LookAtInstallation)
+		std::vector<std::vector<std::wstring>> missing_addon_files; // of each of kAddons
 		Place place = Place::Ok;                 // installed in the wrong folder: the emblem warns too
 		bool bars_done = false;
 		Color blade = Color(255, 12, 145, 128);
@@ -553,6 +590,9 @@ namespace
 		bool news_loaded = false;
 		std::map<std::wstring, std::unique_ptr<Gdiplus::Bitmap>> pictures; // by path; null: could not be read
 		std::set<std::wstring> pictures_asked;
+		std::map<std::wstring, NewsCard> news_cards; // the cards in view, by article id
+		std::map<std::wstring, KeptPicture> article_pictures;
+		std::vector<BYTE> news_behind; // what is behind the gallery's two faded ends
 		Scroller news_scroll;
 		bool news_down = false, news_dragged = false;
 		float news_start_x = 0.0f, news_start_offset = 0.0f, news_last_x = 0.0f, news_speed = 0.0f;
@@ -582,7 +622,6 @@ namespace
 		std::vector<CreditSection> credits;
 		std::wstring credits_query, credits_shown_query;
 		ULONGLONG credits_typed = 0;
-		bool search_focus = false;
 		Scroller mod_scroll, faq_scroll, team_scroll, credits_scroll, credits_nav_scroll;
 		Scroller settings_scroll;            // the right column of SETTINGS, when the installation has a lot to report
 		Scroller server_map_scroll;          // SET UP A SERVER: the open First map list
@@ -692,17 +731,25 @@ namespace
 			}
 			const std::wstring file = std::wstring(temp) + L"MovieDuels-Launcher-music.mp3";
 			const HANDLE h = CreateFileW(file.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_TEMPORARY, nullptr);
-			if (h == INVALID_HANDLE_VALUE)
+			if (h != INVALID_HANDLE_VALUE)
 			{
-				return;
+				DWORD written = 0;
+				const bool ok = WriteFile(h, bytes, size, &written, nullptr) && written == size;
+				CloseHandle(h);
+				if (!ok)
+				{
+					DeleteFileW(file.c_str());
+					return;
+				}
 			}
-			DWORD written = 0;
-			const bool ok = WriteFile(h, bytes, size, &written, nullptr) && written == size;
-			CloseHandle(h);
-			if (!ok)
+			else
 			{
-				DeleteFileW(file.c_str());
-				return;
+				// another launcher is playing it: the same file will do
+				WIN32_FILE_ATTRIBUTE_DATA there = {};
+				if (!GetFileAttributesExW(file.c_str(), GetFileExInfoStandard, &there) || there.nFileSizeHigh || there.nFileSizeLow != size)
+				{
+					return;
+				}
 			}
 			g_launcher.music_file = file;
 		}
@@ -751,6 +798,12 @@ namespace
 		return docs;
 	}
 
+	// the game's folder in My Games: Update 9 keeps its configs and saves apart from Update 8's
+	const wchar_t* HomeFolderName()
+	{
+		return g_launcher.md_update.major < 9 ? kOldHomeFolder : kHomeFolder;
+	}
+
 	std::wstring IniPath()
 	{
 		static std::wstring path;
@@ -762,7 +815,7 @@ namespace
 				std::wstring dir = docs + L"\\My Games";
 				CreateDirectoryW(dir.c_str(), nullptr);
 				const std::wstring old_ini = dir + L"\\" + kOldHomeFolder + L"\\" + kIniName;
-				dir += L"\\" + std::wstring(kHomeFolder);
+				dir += L"\\" + std::wstring(HomeFolderName());
 				CreateDirectoryW(dir.c_str(), nullptr);
 				path = dir + L"\\" + kIniName;
 
@@ -775,7 +828,7 @@ namespace
 					{
 						CopyFileW(launcher_ini.c_str(), path.c_str(), TRUE);
 					}
-					else if (PathFileExistsW(old_ini.c_str()))
+					else if (PathFileExistsW(old_ini.c_str()) && old_ini != path)
 					{
 						CopyFileW(old_ini.c_str(), path.c_str(), TRUE);
 					}
@@ -796,7 +849,7 @@ namespace
 	void LoadSettings()
 	{
 		const std::wstring ini = IniPath();
-		g_launcher.settings.renderer = (std::max)(0, (std::min)(2, static_cast<int>(GetPrivateProfileIntW(L"Options", L"Rend2", 1, ini.c_str())))); // 0 and 1 as in older versions
+		g_launcher.settings.renderer = (std::max)(0, (std::min)(2, static_cast<int>(GetPrivateProfileIntW(L"Options", L"Rend2", g_launcher.md_update.major < 9 ? 0 : 1, ini.c_str())))); // 0 and 1 as in older versions
 		g_launcher.settings.windowed = GetPrivateProfileIntW(L"Options", L"Windowed", 0, ini.c_str()) != 0;
 		g_launcher.settings.controller = GetPrivateProfileIntW(L"Options", L"Controller", 1, ini.c_str()) != 0;
 		g_launcher.settings.music = GetPrivateProfileIntW(L"Options", L"Music", 1, ini.c_str()) != 0;
@@ -844,7 +897,7 @@ namespace
 	std::wstring HomeModFolder()
 	{
 		const std::wstring docs = DocumentsFolder();
-		return docs.empty() ? L"" : docs + L"\\My Games\\" + kHomeFolder + L"\\" + kModFolder;
+		return docs.empty() ? L"" : docs + L"\\My Games\\" + HomeFolderName() + L"\\" + kModFolder;
 	}
 
 	// the config file of SP or MP: Documents first, then the install folder; when neither exists, the Documents one
@@ -1086,7 +1139,6 @@ namespace
 		return names[multiplayer ? 1 : 0][renderer];
 	}
 
-
 	// the cvars SETTINGS sets, for the SP or the MP config / command line
 	std::vector<std::pair<std::string, std::string>> GameConfigValues(const bool multiplayer)
 	{
@@ -1268,6 +1320,7 @@ namespace
 		return false;
 	}
 
+	// "uiScript mdUpdate N" of a main menu; 0.0: it has none (Update 8's)
 	UpdateNumber ParseUpdate(const std::string& menu)
 	{
 		static const std::regex md_update_line("uiScript\\s+\"?mdUpdate\"?\\s+\"?(\\d+)", std::regex::icase);
@@ -1296,7 +1349,7 @@ namespace
 			}
 			start = end + 1;
 		}
-		return UpdateNumber::Of(kDefaultUpdate);
+		return UpdateNumber();
 	}
 
 	UpdateNumber DetectUpdate()
@@ -1324,16 +1377,26 @@ namespace
 			{
 				return CompareStringOrdinal(a.c_str(), -1, b.c_str(), -1, TRUE) == CSTR_GREATER_THAN;
 			});
+		// an installation without the multiplayer game may be Update 8 (which has none); else it is Update 9 at least
+		const bool maybe_old = !PathFileExistsW((g_launcher.folder + L"\\" + kMPExe).c_str());
+		UpdateNumber old;
 		for (const std::wstring& name : pk3s)
 		{
 			std::string text;
 			UpdateNumber version;
-			// below 9 it is the MD 8 assets' file (MD 9 ships MD_Assets.pk3 with "8.1"): ignored, as the game ignores
-			// "uiScript mdUpdate 8"
-			if (ReadEntry(dir + L"\\" + name, "md_version.txt", text) && ParseVersionFile(text, version)
-				&& version.major >= kDefaultUpdate)
+			if (!ReadEntry(dir + L"\\" + name, "md_version.txt", text) || !ParseVersionFile(text, version))
+			{
+				continue;
+			}
+			if (version.major >= kDefaultUpdate)
 			{
 				return version;
+			}
+			// below 9 it is the MD 8 assets' file (MD 9 ships MD_Assets.pk3 with "8.1"): ignored beside Update 9, as the
+			// game ignores "uiScript mdUpdate 8"
+			if (old.major == 0)
+			{
+				old = version;
 			}
 		}
 		for (const std::wstring& name : pk3s)
@@ -1341,7 +1404,8 @@ namespace
 			std::string menu;
 			if (ReadEntry(dir + L"\\" + name, "ui/main.menu", menu))
 			{
-				return ParseUpdate(menu);
+				const UpdateNumber update = ParseUpdate(menu);
+				return update.major > 0 ? update : !maybe_old ? UpdateNumber::Of(kDefaultUpdate) : old.major > 0 ? old : UpdateNumber::Of(8);
 			}
 		}
 		return UpdateNumber::Of(kDefaultUpdate);
@@ -2438,6 +2502,7 @@ namespace
 		}
 	}
 
+	float ScrollBarWidth();
 	void OpenUrl(const std::wstring& url); // the links (below, with the actions)
 
 	// ------------------------------------------------------------------------------------------
@@ -2480,177 +2545,6 @@ namespace
 		attributes.SetWrapMode(Gdiplus::WrapModeTileFlipXY); // no dark seams at the edges when scaling
 		g.DrawImage(image, dest, 0.0f, 0.0f, static_cast<Gdiplus::REAL>(image->GetWidth()),
 			static_cast<Gdiplus::REAL>(image->GetHeight()), Gdiplus::UnitPixel, &attributes);
-	}
-
-	// Draws a pixel-size bitmap 1:1 at a pixel position, at an opacity (the units' transform is set aside).
-	void DrawPixels(Gdiplus::Graphics& g, Gdiplus::Bitmap* image, const int x, const int y, const float opacity = 1.0f)
-	{
-		if (!image || opacity <= 0.0f)
-		{
-			return;
-		}
-		Gdiplus::Matrix units;
-		g.GetTransform(&units);
-		g.ResetTransform();
-		const INT w = static_cast<INT>(image->GetWidth());
-		const INT h = static_cast<INT>(image->GetHeight());
-		const Gdiplus::InterpolationMode mode = g.GetInterpolationMode();
-		g.SetInterpolationMode(Gdiplus::InterpolationModeNearestNeighbor);
-		if (opacity >= 1.0f)
-		{
-			g.DrawImage(image, Gdiplus::Rect(x, y, w, h), 0, 0, w, h, Gdiplus::UnitPixel);
-		}
-		else
-		{
-			Gdiplus::ColorMatrix cm = {
-				1, 0, 0, 0, 0,
-				0, 1, 0, 0, 0,
-				0, 0, 1, 0, 0,
-				0, 0, 0, opacity, 0,
-				0, 0, 0, 0, 1 };
-			Gdiplus::ImageAttributes attributes;
-			attributes.SetColorMatrix(&cm);
-			g.DrawImage(image, Gdiplus::Rect(x, y, w, h), 0, 0, w, h, Gdiplus::UnitPixel, &attributes);
-		}
-		g.SetInterpolationMode(mode);
-		g.SetTransform(&units);
-	}
-
-	void DrawLayer(Gdiplus::Graphics& g, const Glow& layer, const float opacity = 1.0f)
-	{
-		DrawPixels(g, layer.bitmap.get(), layer.x, layer.y, opacity);
-	}
-
-	// Draws a part of a picture over dest (units): scaled once, then copied.
-	void DrawScaled(Gdiplus::Graphics& g, Gdiplus::Bitmap* image, const RectF& dest, const float sx, const float sy,
-		const float sw, const float sh, const float opacity, const bool still = false)
-	{
-		if (!image || opacity <= 0.0f)
-		{
-			return;
-		}
-		const float s = g_launcher.scale;
-		const int w = (std::max)(1, static_cast<int>(dest.Width * s + 0.5f)), h = (std::max)(1, static_cast<int>(dest.Height * s + 0.5f));
-		// still: a picture that does not scroll keeps its place between two pixels (in quarters, so few copies are kept)
-		const float left = still ? std::floor(dest.X * s * 4.0f + 0.5f) / 4.0f : std::floor(dest.X * s + 0.5f);
-		const float top = still ? std::floor(dest.Y * s * 4.0f + 0.5f) / 4.0f : std::floor(dest.Y * s + 0.5f);
-		const float fx = left - std::floor(left), fy = top - std::floor(top);
-		const int edge = still ? 2 : 0;
-		const std::wstring key = std::to_wstring(reinterpret_cast<uintptr_t>(image)) + L"|" + std::to_wstring(w) + L"x" + std::to_wstring(h)
-			+ L"|" + std::to_wstring(sx) + L"," + std::to_wstring(sy)
-			+ L"|" + std::to_wstring(fx) + L"," + std::to_wstring(fy);
-		std::unique_ptr<Gdiplus::Bitmap>& copy = g_launcher.scaled[key];
-		if (!copy)
-		{
-			copy = NewSurface(w + edge * 2, h + edge * 2);
-			Gdiplus::Graphics c(copy.get());
-			SetQuality(c);
-			c.Clear(Color(0, 0, 0, 0));
-			Gdiplus::ImageAttributes attributes;
-			attributes.SetWrapMode(Gdiplus::WrapModeTileFlipXY);
-			c.DrawImage(image, RectF(edge + fx, edge + fy, static_cast<float>(w), static_cast<float>(h)), sx, sy, sw, sh, Gdiplus::UnitPixel, &attributes);
-		}
-		DrawPixels(g, copy.get(), static_cast<int>(std::floor(left)) - edge, static_cast<int>(std::floor(top)) - edge, opacity);
-	}
-
-	// One pass of a box blur along rows (step 1) or columns (step = width); outside the image counts as 0.
-	void BoxBlur(const std::vector<float>& src, std::vector<float>& dst, const int width, const int height,
-		const int radius, const bool vertical)
-	{
-		const int lines = vertical ? width : height;
-		const int length = vertical ? height : width;
-		const size_t step = vertical ? static_cast<size_t>(width) : 1;
-		const float norm = 1.0f / static_cast<float>(radius * 2 + 1);
-		for (int line = 0; line < lines; line++)
-		{
-			const size_t first = vertical ? static_cast<size_t>(line) : static_cast<size_t>(line) * width;
-			float sum = 0.0f;
-			for (int i = 0; i <= radius && i < length; i++)
-			{
-				sum += src[first + i * step];
-			}
-			for (int i = 0; i < length; i++)
-			{
-				dst[first + i * step] = sum * norm;
-				const int add = i + radius + 1;
-				const int remove = i - radius;
-				if (add < length)
-				{
-					sum += src[first + add * step];
-				}
-				if (remove >= 0)
-				{
-					sum -= src[first + remove * step];
-				}
-			}
-		}
-	}
-
-	// The gold glow of a shape (its alpha blurred, like WPF's DropShadowEffect with no offset), same size as shape.
-	std::unique_ptr<Gdiplus::Bitmap> MakeGlow(Gdiplus::Bitmap& shape)
-	{
-		const int w = static_cast<int>(shape.GetWidth());
-		const int h = static_cast<int>(shape.GetHeight());
-		if (w <= 0 || h <= 0)
-		{
-			return nullptr;
-		}
-		const size_t count = static_cast<size_t>(w) * h;
-		std::vector<float> alpha(count), temp(count);
-
-		Gdiplus::Rect rect(0, 0, w, h);
-		Gdiplus::BitmapData data = {};
-		if (shape.LockBits(&rect, Gdiplus::ImageLockModeRead, PixelFormat32bppPARGB, &data) != Gdiplus::Ok)
-		{
-			return nullptr;
-		}
-		if (!data.Scan0)
-		{
-			shape.UnlockBits(&data);
-			return nullptr;
-		}
-		for (int y = 0; y < h; y++)
-		{
-			const BYTE* row = static_cast<const BYTE*>(data.Scan0) + static_cast<ptrdiff_t>(y) * data.Stride;
-			for (int x = 0; x < w; x++)
-			{
-				alpha[static_cast<size_t>(y) * w + x] = row[x * 4 + 3] / 255.0f;
-			}
-		}
-		shape.UnlockBits(&data);
-
-		// three box blurs make a gaussian; WPF's blur radius is about three standard deviations
-		const int radius = (std::max)(1, static_cast<int>(kGlowBlur * g_launcher.scale / 3.0f + 0.5f));
-		for (int pass = 0; pass < 3; pass++)
-		{
-			BoxBlur(alpha, temp, w, h, radius, false);
-			BoxBlur(temp, alpha, w, h, radius, true);
-		}
-
-		std::unique_ptr<Gdiplus::Bitmap> glow = NewSurface(w, h);
-		if (glow->LockBits(&rect, Gdiplus::ImageLockModeWrite, PixelFormat32bppPARGB, &data) != Gdiplus::Ok)
-		{
-			return nullptr;
-		}
-		if (!data.Scan0)
-		{
-			glow->UnlockBits(&data);
-			return nullptr;
-		}
-		for (int y = 0; y < h; y++)
-		{
-			BYTE* row = static_cast<BYTE*>(data.Scan0) + static_cast<ptrdiff_t>(y) * data.Stride;
-			for (int x = 0; x < w; x++)
-			{
-				const float a = (std::min)(1.0f, alpha[static_cast<size_t>(y) * w + x] * kGlowStrength);
-				row[x * 4 + 0] = static_cast<BYTE>(kGlowB * a + 0.5f); // premultiplied BGRA
-				row[x * 4 + 1] = static_cast<BYTE>(kGlowG * a + 0.5f);
-				row[x * 4 + 2] = static_cast<BYTE>(kGlowR * a + 0.5f);
-				row[x * 4 + 3] = static_cast<BYTE>(255.0f * a + 0.5f);
-			}
-		}
-		glow->UnlockBits(&data);
-		return glow;
 	}
 
 	// A 1920x1080 layer of the design at window size, cut to the part it covers (drawing it then costs less).
@@ -2703,6 +2597,30 @@ namespace
 		return layer;
 	}
 
+	// The icons at the sizes they are drawn at: 24 in the top bar (at the place in the pixel grid WPF puts them), and
+	// 64 for the pop under the mouse and the 32 of ABOUT. The pictures themselves (512 px) are not kept.
+	void BuildIcon(const int i, const int resource)
+	{
+		Launcher& l = g_launcher;
+		const std::unique_ptr<Gdiplus::Bitmap> image = LoadImageResource(resource);
+		const float s = l.scale;
+		const auto scaled = [&](const float left, const float top, const float size, const float opacity)
+			{
+				const int side = static_cast<int>(std::ceil(size));
+				std::unique_ptr<Gdiplus::Bitmap> copy = NewSurface(side, side);
+				Gdiplus::Graphics g(copy.get());
+				SetQuality(g);
+				g.Clear(Color(0, 0, 0, 0));
+				DrawStretched(g, image.get(), RectF(left, top, size, size), opacity);
+				return copy;
+			};
+		Glow& small_icon = l.icon_small[i];
+		small_icon.x = static_cast<int>(std::nearbyint((32.0f + 30.0f * i) * s) + std::nearbyint(3.0f * s));
+		small_icon.y = static_cast<int>(std::nearbyint(15.0f * s));
+		small_icon.bitmap = scaled(0.0f, 0.0f, std::nearbyint(24.0f * s), 0.85f);
+		l.icon[i] = scaled(0.0f, 0.0f, std::nearbyint(64.0f * s), 1.0f);
+	}
+
 	// Builds the art at the window's size, once (the window's scale does not change while it is open).
 	void BuildArt()
 	{
@@ -2716,7 +2634,12 @@ namespace
 		const struct { Glow* layer; int resource; } layers[] = { { &l.art, IDR_IMG_PLAY_BACKGROUND },
 			{ &l.glow_single, IDR_IMG_SINGLEPLAYER_GLOW },{ &l.glow_multi, IDR_IMG_MULTIPLAYER_GLOW },{ &l.play_panel, IDR_IMG_PLAY_PANEL },
 			{ &l.logo, IDR_IMG_LOGO_GLOW },{ &l.red_emblem, IDR_IMG_DOWNLOAD },{ &l.teal_emblem, IDR_IMG_DOWNLOAD_READY } };
+		const int icons[5] = { IDR_ICON_MODDB, IDR_ICON_NEXUS, IDR_ICON_DISCORD, IDR_ICON_YOUTUBE, IDR_ICON_JKHUB };
 		std::vector<std::thread> workers;
+		for (int i = 0; i < 5; i++)
+		{
+			workers.emplace_back([i, &icons]() { BuildIcon(i, icons[i]); });
+		}
 		for (const auto& job : layers)
 		{
 			workers.emplace_back([job]() { *job.layer = WindowLayer(job.resource); });
@@ -2776,223 +2699,86 @@ namespace
 				panel->UnlockBits(&data);
 			}
 		}
-
-		// the icons top left at their two sizes, and the glow of the big one
-		const int icons[5] = { IDR_ICON_MODDB, IDR_ICON_NEXUS, IDR_ICON_DISCORD, IDR_ICON_YOUTUBE, IDR_ICON_JKHUB };
-		for (int i = 0; i < 5; i++)
-		{
-			l.icon[i] = LoadImageResource(icons[i]);
-			const float cx = (32.0f + 30.0f * i + 15.0f) * s;
-			const float cy = 27.0f * s;
-			const int px = static_cast<int>(24.0f * 1.14f * s + 0.5f);
-			{
-				// scaled once (from 512 px), at the place in the pixel grid the top bar draws it at
-				const float left = (35.0f + 30.0f * i) * s, top = 15.0f * s, size = 24.0f * s;
-				Glow& small_icon = l.icon_small[i];
-				small_icon.x = static_cast<int>(std::floor(left)) - 1;
-				small_icon.y = static_cast<int>(std::floor(top)) - 1;
-				const int side = static_cast<int>(std::ceil(size)) + 3;
-				small_icon.bitmap = NewSurface(side, side);
-				Gdiplus::Graphics g(small_icon.bitmap.get());
-				SetQuality(g);
-				g.Clear(Color(0, 0, 0, 0));
-				DrawStretched(g, l.icon[i].get(), RectF(left - small_icon.x, top - small_icon.y, size, size), 0.85f);
-			}
-			l.icon_big[i] = NewSurface(px, px);
-			{
-				Gdiplus::Graphics g(l.icon_big[i].get());
-				SetQuality(g);
-				g.Clear(Color(0, 0, 0, 0));
-				DrawStretched(g, l.icon[i].get(), RectF(0.0f, 0.0f, static_cast<float>(px), static_cast<float>(px)));
-			}
-			const int margin = static_cast<int>(std::ceil(kGlowBlur * s));
-			Gdiplus::Bitmap shape(px + margin * 2, px + margin * 2, PixelFormat32bppPARGB);
-			{
-				Gdiplus::Graphics g(&shape);
-				g.Clear(Color(0, 0, 0, 0));
-				DrawPixels(g, l.icon_big[i].get(), margin, margin);
-			}
-			l.icon_glow[i].bitmap = MakeGlow(shape);
-			l.icon_glow[i].x = static_cast<int>(cx - px / 2.0f) - margin;
-			l.icon_glow[i].y = static_cast<int>(cy - px / 2.0f) - margin;
-		}
 	}
 
 	void FreeArt()
 	{
 		Launcher& l = g_launcher;
 		l.base.reset();
-		for (Glow* layer : { &l.art, &l.glow_single, &l.glow_multi, &l.play_panel, &l.logo, &l.red_emblem, &l.teal_emblem })
+		for (Glow* layer : { &l.art, &l.glow_single, &l.glow_multi, &l.play_panel, &l.logo, &l.red_emblem, &l.teal_emblem, &l.wide_card,
+			&l.small_card, &l.sheet_look })
 		{
 			layer->bitmap.reset();
 		}
 		for (int i = 0; i < 5; i++)
 		{
 			l.icon[i].reset();
-			l.icon_big[i].reset();
-			l.icon_glow[i].bitmap.reset();
+			l.icon_big[i].bitmap.reset();
 			l.icon_small[i].bitmap.reset();
 		}
-		l.card_backs.clear();
+		for (auto& button : l.window_buttons)
+		{
+			for (Glow& look : button)
+			{
+				look.bitmap.reset();
+			}
+		}
 		l.scaled.clear();
+		l.news_cards.clear();
+		l.article_pictures.clear();
 		l.pictures.clear();
-		l.text_glows.clear();
-		l.font_cache.clear();
-		l.label_family.reset();
-		l.ui_family.reset();
-		l.ui_semi_family.reset();
-		l.fonts.reset();
+		mdtext::Stop();
 	}
 
 	// ------------------------------------------------------------------------------------------
-	// Fonts and text: Albertus (the design's label font, in the exe) and Segoe UI
+	// Fonts and text: Albertus (the design's label font, in the exe) and Segoe UI, through DirectWrite (md_text.h)
 	// ------------------------------------------------------------------------------------------
 
 	void LoadFonts()
 	{
-		Launcher& l = g_launcher;
-		l.fonts = std::make_unique<Gdiplus::PrivateFontCollection>();
-		const void* bytes;
-		DWORD size;
-		if (GetResourceBytes(IDR_FONT_LABEL, &bytes, &size))
-		{
-			// the exe's resource stays while it runs; the collection's own family (looking it up by name doesn't
-			// always find a memory font)
-			if (l.fonts->AddMemoryFont(bytes, static_cast<INT>(size)) == Gdiplus::Ok && l.fonts->GetFamilyCount() > 0)
-			{
-				Gdiplus::FontFamily family;
-				INT found = 0;
-				if (l.fonts->GetFamilies(1, &family, &found) == Gdiplus::Ok && found == 1 && family.IsAvailable())
-				{
-					l.label_family.reset(family.Clone());
-				}
-			}
-		}
-		for (const wchar_t* name : { L"Palatino Linotype", L"Georgia", L"Times New Roman" })
-		{
-			if (l.label_family && l.label_family->IsAvailable())
-			{
-				break;
-			}
-			l.label_family = std::make_unique<Gdiplus::FontFamily>(name);
-		}
-		if (!l.label_family->IsAvailable())
-		{
-			l.label_family.reset(Gdiplus::FontFamily::GenericSerif()->Clone());
-		}
-		for (const wchar_t* name : { L"Segoe UI", L"Tahoma", L"Arial" })
-		{
-			l.ui_family = std::make_unique<Gdiplus::FontFamily>(name);
-			if (l.ui_family->IsAvailable())
-			{
-				break;
-			}
-		}
-		if (!l.ui_family->IsAvailable())
-		{
-			l.ui_family.reset(Gdiplus::FontFamily::GenericSansSerif()->Clone());
-		}
-		l.ui_semi_family = std::make_unique<Gdiplus::FontFamily>(L"Segoe UI Semibold");
-		if (!l.ui_semi_family->IsAvailable())
-		{
-			l.ui_semi_family.reset();
-		}
+		const void* bytes = nullptr;
+		DWORD size = 0;
+		GetResourceBytes(IDR_FONT_LABEL, &bytes, &size); // the exe's resource stays while it runs
+		mdtext::Start(bytes, size);
 	}
 
-	const Gdiplus::FontFamily* Family(const FontId font, int& style)
+	mdtext::Face FaceOf(const FontId font)
 	{
-		Launcher& l = g_launcher;
-		style = Gdiplus::FontStyleRegular;
-		switch (font)
-		{
-		case kFontLabel:
-			style = l.label_family->IsStyleAvailable(Gdiplus::FontStyleBold) ? Gdiplus::FontStyleBold : Gdiplus::FontStyleRegular;
-			return l.label_family.get();
-		case kFontUISemi:
-			if (l.ui_semi_family)
-			{
-				return l.ui_semi_family.get();
-			}
-			style = Gdiplus::FontStyleBold;
-			return l.ui_family.get();
-		case kFontUIBold:
-			style = Gdiplus::FontStyleBold;
-			return l.ui_family.get();
-		default:
-			return l.ui_family.get();
-		}
+		return static_cast<mdtext::Face>(font); // the same order
 	}
 
-	Gdiplus::Font* GetFont(const FontId font, const float size, const bool italic = false)
+	// v in pixels; without the last digits, so that half a pixel stays exactly half a pixel
+	float Whole(const float v)
 	{
-		const std::wstring key = std::to_wstring(font) + L"|" + std::to_wstring(static_cast<int>(size * 100)) + (italic ? L"i" : L"");
-		std::unique_ptr<Gdiplus::Font>& f = g_launcher.font_cache[key];
-		if (!f)
-		{
-			int style;
-			const Gdiplus::FontFamily* family = Family(font, style);
-			if (italic)
-			{
-				style |= Gdiplus::FontStyleItalic;
-			}
-			f = std::make_unique<Gdiplus::Font>(family, size, style, Gdiplus::UnitPixel);
-		}
-		return f.get();
+		return std::nearbyint(v * g_launcher.scale * 256.0f) / 256.0f;
+	}
+
+	// a length or place on whole pixels, in units, rounded as WPF's layout does it (halves to the even pixel)
+	float R(const float v)
+	{
+		return std::nearbyint(Whole(v)) / g_launcher.scale;
+	}
+
+	int Px(const float v)
+	{
+		return static_cast<int>(std::nearbyint(Whole(v)));
 	}
 
 	// the height of a line of a font, in units
 	float LineSpacing(const FontId font, const float size)
 	{
-		int style;
-		const Gdiplus::FontFamily* family = Family(font, style);
-		const float em = family->GetEmHeight(style);
-		return em > 0 ? size * family->GetLineSpacing(style) / em : size * 1.33f;
+		return size * mdtext::g_state.faces[font].line;
 	}
 
-	const Gdiplus::StringFormat* Typographic()
+	// the height of a text of one line (WPF's TextBlock)
+	float LineHeight(const FontId font, const float size)
 	{
-		static Gdiplus::StringFormat* format = nullptr;
-		if (!format)
-		{
-			format = Gdiplus::StringFormat::GenericTypographic()->Clone();
-			format->SetFormatFlags(format->GetFormatFlags() | Gdiplus::StringFormatFlagsMeasureTrailingSpaces | Gdiplus::StringFormatFlagsNoWrap);
-		}
-		return format;
+		return R(LineSpacing(font, size));
 	}
 
-	Gdiplus::Graphics* MeasureGraphics()
+	float TextWidth(const FontId font, const float size, const std::wstring_view text, const bool italic = false)
 	{
-		static Gdiplus::Bitmap* bitmap = nullptr;
-		static Gdiplus::Graphics* g = nullptr;
-		if (!g)
-		{
-			bitmap = new Gdiplus::Bitmap(1, 1, PixelFormat32bppPARGB);
-			g = new Gdiplus::Graphics(bitmap);
-			g->SetTextRenderingHint(Gdiplus::TextRenderingHintAntiAlias);
-		}
-		return g;
-	}
-
-	float TextWidth(const FontId font, const float size, const std::wstring& text, const bool italic = false)
-	{
-		if (text.empty())
-		{
-			return 0.0f;
-		}
-		const std::wstring key = std::to_wstring(font) + L"|" + std::to_wstring(static_cast<int>(size * 100)) + (italic ? L"i|" : L"|") + text;
-		const auto found = g_launcher.width_cache.find(key);
-		if (found != g_launcher.width_cache.end())
-		{
-			return found->second;
-		}
-		RectF box;
-		MeasureGraphics()->MeasureString(text.c_str(), static_cast<INT>(text.size()), GetFont(font, size, italic), PointF(0, 0), Typographic(), &box);
-		if (g_launcher.width_cache.size() > 20000)
-		{
-			g_launcher.width_cache.clear();
-		}
-		g_launcher.width_cache[key] = box.Width;
-		return box.Width;
+		return mdtext::Width(text, FaceOf(font), size * g_launcher.scale, italic) / g_launcher.scale;
 	}
 
 	TextRun Run(const std::wstring& text, const FontId font, const float size, const Color color)
@@ -3011,83 +2797,103 @@ namespace
 	{
 		box.words.clear();
 		box.width = 0.0f;
-		box.line_height = line_height > 0.0f ? line_height
-			: box.runs.empty() ? 16.0f : LineSpacing(box.runs[0].font, box.runs[0].size);
+		const float natural = box.runs.empty() ? 16.0f : LineSpacing(box.runs[0].font, box.runs[0].size);
+		box.line_height = (std::max)(line_height, natural);
 		float x = 0.0f, y = 0.0f;
 		size_t line_start = 0;
 		const auto end_line = [&]()
 			{
-				// trailing spaces don't count; centred lines move to the middle
-				float right = 0.0f;
-				for (size_t i = line_start; i < box.words.size(); i++)
+				// the spaces at the end of the line go
+				while (box.words.size() > line_start)
 				{
-					const Placed& p = box.words[i];
-					std::wstring t = p.text;
-					while (!t.empty() && t.back() == L' ')
+					Placed& last = box.words.back();
+					const size_t length = last.text.size();
+					while (!last.text.empty() && last.text.back() == L' ')
 					{
-						t.pop_back();
+						last.text.pop_back();
 					}
-					const TextRun& r = box.runs[p.run];
-					right = (std::max)(right, p.x + TextWidth(r.font, r.size, t, r.italic));
+					if (!last.text.empty())
+					{
+						if (last.text.size() != length)
+						{
+							const TextRun& r = box.runs[last.run];
+							last.w = TextWidth(r.font, r.size, last.text, r.italic);
+						}
+						break;
+					}
+					box.words.pop_back();
 				}
-				if (centre && right < width)
+				if (box.words.size() > line_start)
 				{
-					for (size_t i = line_start; i < box.words.size(); i++)
+					const float right = box.words.back().x + box.words.back().w;
+					if (centre)
 					{
-						box.words[i].x += (width - right) / 2.0f;
+						for (size_t i = line_start; i < box.words.size(); i++)
+						{
+							box.words[i].x += (width - right) / 2.0f;
+						}
 					}
+					box.width = (std::max)(box.width, right);
 				}
-				box.width = (std::max)(box.width, right);
 				line_start = box.words.size();
+				x = 0.0f;
+				y += box.line_height;
 			};
 		for (size_t r = 0; r < box.runs.size(); r++)
 		{
 			const TextRun& run = box.runs[r];
-			size_t i = 0;
-			while (i < run.text.size())
+			const std::wstring& text = run.text;
+			const std::vector<float> places = mdtext::Places(text, FaceOf(run.font), run.size * g_launcher.scale, run.italic);
+			const auto length = [&](const size_t from, const size_t to) { return (places[to] - places[from]) / g_launcher.scale; };
+			bool open = false; // the line has a piece of this run: it began at letter first
+			size_t first = 0, i = 0;
+			while (i < text.size())
 			{
-				if (run.text[i] == L'\n')
+				if (text[i] == L'\n')
 				{
 					end_line();
-					x = 0.0f;
-					y += box.line_height;
+					open = false;
 					i++;
 					continue;
 				}
 				// a word and the spaces after it
-				size_t j = i;
-				while (j < run.text.size() && run.text[j] != L' ' && run.text[j] != L'\n')
+				size_t bare = i;
+				while (bare < text.size() && text[bare] != L' ' && text[bare] != L'\n')
 				{
-					j++;
+					bare++;
 				}
-				while (j < run.text.size() && run.text[j] == L' ')
+				size_t next = bare;
+				while (next < text.size() && text[next] == L' ')
 				{
-					j++;
+					next++;
 				}
-				const std::wstring word = run.text.substr(i, j - i);
-				std::wstring bare = word;
-				while (!bare.empty() && bare.back() == L' ')
-				{
-					bare.pop_back();
-				}
-				const float w = TextWidth(run.font, run.size, word, run.italic);
-				const float bare_w = TextWidth(run.font, run.size, bare, run.italic);
-				if (x > 0.0f && x + bare_w > width)
+				if (bare > i && x > 0.0f && x + length(i, bare) > width + 0.01f)
 				{
 					end_line();
-					x = 0.0f;
-					y += box.line_height;
+					open = false;
 				}
-				if (!(x == 0.0f && bare.empty())) // no spaces at the start of a line
+				if (open)
 				{
-					box.words.push_back({ x, y, w, r, word });
+					box.words.back().text.append(text, i, next - i);
 				}
-				x += w;
-				i = j;
+				else if (x > 0.0f || bare > i) // no spaces at the start of a line
+				{
+					box.words.push_back({ x, y, 0.0f, r, text.substr(i, next - i) });
+					open = true;
+					first = i;
+				}
+				if (open)
+				{
+					Placed& piece = box.words.back();
+					piece.w = length(first, next);
+					x = piece.x + piece.w;
+				}
+				i = next;
 			}
 		}
 		end_line();
-		box.height = box.words.empty() && box.runs.empty() ? 0.0f : y + box.line_height;
+		box.exact = box.runs.empty() ? 0.0f : y;
+		box.height = R(box.exact);
 	}
 
 	TextBox MakeText(const std::wstring& text, const FontId font, const float size, const Color color, const float width,
@@ -3099,18 +2905,70 @@ namespace
 		return box;
 	}
 
+	// at most lines lines: the last one ends in "..."
+	void CutText(TextBox& box, const int lines, const float width)
+	{
+		const float bottom = lines * box.line_height;
+		if (box.height <= R(bottom) + 0.01f)
+		{
+			return;
+		}
+		box.words.erase(std::remove_if(box.words.begin(), box.words.end(), [&](const Placed& p) { return p.y >= bottom - 1.0f; }), box.words.end());
+		box.height = R(bottom);
+		if (!box.words.empty())
+		{
+			Placed& p = box.words.back();
+			const TextRun& r = box.runs[p.run];
+			while (!p.text.empty() && p.x + TextWidth(r.font, r.size, p.text + L'\x2026', r.italic) > width)
+			{
+				p.text.pop_back();
+			}
+			p.text += L'\x2026';
+		}
+	}
+
 	// ------------------------------------------------------------------------------------------
-	// Drawing (in units: the graphics carry the window's scale). The page being drawn can be moved (g_dy) and
-	// clipped (g_clip): the mouse regions follow.
+	// Drawing (in units: the window's scale is applied here). Boxes, glows, texts and pictures go straight into the
+	// window's pixels; GDI+ only draws the few lines and rings. The page being drawn can be moved (g_dy) and clipped
+	// (g_clip): the mouse regions follow.
 	// ------------------------------------------------------------------------------------------
 
-	float g_dx = 0.0f, g_dy = 0.0f;
+	float g_dy = 0.0f;
 	RectF g_clip(0.0f, 0.0f, kUnitW, kUnitH);
 	float g_alpha = 1.0f; // the page's opacity
 
+	// what is drawn into: the window, or a picture that is kept (premultiplied BGRA)
+	struct Canvas
+	{
+		BYTE* bits = nullptr;
+		int w = 0, h = 0;
+		int x = 0, y = 0; // its place in the window
+		Gdiplus::Graphics* g = nullptr;
+	};
+	Canvas g_canvas;
+
+	struct Pixels
+	{
+		int x0, y0, x1, y1;
+		bool Empty() const { return x1 <= x0 || y1 <= y0; }
+	};
+
+	// the pixels of an area that are drawn: inside the canvas and the page's clip
+	Pixels Visible(const int x, const int y, const int w, const int h)
+	{
+		return { (std::max)({ x, g_canvas.x, Px(g_clip.X) }), (std::max)({ y, g_canvas.y, Px(g_clip.Y) }),
+			(std::min)({ x + w, g_canvas.x + g_canvas.w, Px(g_clip.X + g_clip.Width) }),
+			(std::min)({ y + h, g_canvas.y + g_canvas.h, Px(g_clip.Y + g_clip.Height) }) };
+	}
+
+	BYTE* PixelAt(const int x, const int y)
+	{
+		return g_canvas.bits + (static_cast<ptrdiff_t>(y - g_canvas.y) * g_canvas.w + (x - g_canvas.x)) * 4;
+	}
+
 	Color Alpha(const Color& c, const float a)
 	{
-		return Color(static_cast<BYTE>((std::max)(0.0f, (std::min)(1.0f, a)) * c.GetA()), c.GetR(), c.GetG(), c.GetB());
+		return Color(static_cast<BYTE>((std::max)(0.0f, (std::min)(1.0f, a)) * c.GetA() + 0.5f), c.GetR(), c.GetG(), c.GetB());
 	}
 
 	Color Mix(const Color& a, const Color& b, const float k)
@@ -3119,14 +2977,147 @@ namespace
 			static_cast<BYTE>(a.GetG() + (b.GetG() - a.GetG()) * k), static_cast<BYTE>(a.GetB() + (b.GetB() - a.GetB()) * k));
 	}
 
+	int Div255(const int v)
+	{
+		return (v + 128 + ((v + 128) >> 8)) >> 8;
+	}
+
+	// one pixel of a colour at an opacity (0..255) over what is there
+	void Put(BYTE* d, const Color& c, const int a)
+	{
+		if (a <= 0)
+		{
+			return;
+		}
+		const int left = 255 - a;
+		d[0] = static_cast<BYTE>(Div255(c.GetB() * a + d[0] * left));
+		d[1] = static_cast<BYTE>(Div255(c.GetG() * a + d[1] * left));
+		d[2] = static_cast<BYTE>(Div255(c.GetR() * a + d[2] * left));
+		d[3] = static_cast<BYTE>(Div255(255 * a + d[3] * left));
+	}
+
+	// a row of one colour, four pixels at a time
+	void PutRow(BYTE* d, int n, const Color& c, const int a)
+	{
+		if (a <= 0)
+		{
+			return;
+		}
+		const __m128i zero = _mm_setzero_si128(), left = _mm_set1_epi16(static_cast<short>(255 - a));
+		const __m128i add = _mm_set_epi16(static_cast<short>(255 * a + 128), static_cast<short>(c.GetR() * a + 128), static_cast<short>(c.GetG() * a + 128),
+			static_cast<short>(c.GetB() * a + 128), static_cast<short>(255 * a + 128), static_cast<short>(c.GetR() * a + 128),
+			static_cast<short>(c.GetG() * a + 128), static_cast<short>(c.GetB() * a + 128));
+		const auto half = [&](const __m128i v)
+			{
+				const __m128i t = _mm_add_epi16(_mm_mullo_epi16(v, left), add);
+				return _mm_srli_epi16(_mm_add_epi16(t, _mm_srli_epi16(t, 8)), 8);
+			};
+		for (; n >= 4; n -= 4, d += 16)
+		{
+			const __m128i v = _mm_loadu_si128(reinterpret_cast<const __m128i*>(d));
+			_mm_storeu_si128(reinterpret_cast<__m128i*>(d), _mm_packus_epi16(half(_mm_unpacklo_epi8(v, zero)), half(_mm_unpackhi_epi8(v, zero))));
+		}
+		for (; n > 0; n--, d += 4)
+		{
+			Put(d, c, a);
+		}
+	}
+
+	// a row of a picture (premultiplied) at an opacity (0..256)
+	void PutPixels(BYTE* d, const BYTE* s, int n, const int opacity)
+	{
+		const __m128i zero = _mm_setzero_si128(), full = _mm_set1_epi16(255), half = _mm_set1_epi16(128);
+		const __m128i op = _mm_set1_epi16(static_cast<short>(opacity)), alphas = _mm_set1_epi32(static_cast<int>(0xFF000000));
+		const auto blend = [&](__m128i sv, const __m128i dv)
+			{
+				if (opacity < 256)
+				{
+					sv = _mm_srli_epi16(_mm_mullo_epi16(sv, op), 8);
+				}
+				const __m128i a = _mm_shufflehi_epi16(_mm_shufflelo_epi16(sv, 0xFF), 0xFF);
+				const __m128i t = _mm_add_epi16(_mm_mullo_epi16(dv, _mm_sub_epi16(full, a)), half);
+				return _mm_add_epi16(sv, _mm_srli_epi16(_mm_add_epi16(t, _mm_srli_epi16(t, 8)), 8));
+			};
+		for (; n >= 4; n -= 4, d += 16, s += 16)
+		{
+			const __m128i sv = _mm_loadu_si128(reinterpret_cast<const __m128i*>(s));
+			if (_mm_movemask_epi8(_mm_cmpeq_epi8(sv, zero)) == 0xFFFF)
+			{
+				continue; // nothing there
+			}
+			if (opacity >= 256 && _mm_movemask_epi8(_mm_cmpeq_epi8(_mm_and_si128(sv, alphas), alphas)) == 0xFFFF)
+			{
+				_mm_storeu_si128(reinterpret_cast<__m128i*>(d), sv); // solid
+				continue;
+			}
+			const __m128i dv = _mm_loadu_si128(reinterpret_cast<const __m128i*>(d));
+			_mm_storeu_si128(reinterpret_cast<__m128i*>(d), _mm_packus_epi16(blend(_mm_unpacklo_epi8(sv, zero), _mm_unpacklo_epi8(dv, zero)),
+				blend(_mm_unpackhi_epi8(sv, zero), _mm_unpackhi_epi8(dv, zero))));
+		}
+		for (; n > 0; n--, d += 4, s += 4)
+		{
+			const int a = s[3] * opacity >> 8;
+			for (int i = 0; i < 4; i++)
+			{
+				d[i] = static_cast<BYTE>((std::min)(255, (s[i] * opacity >> 8) + Div255(d[i] * (255 - a))));
+			}
+		}
+	}
+
+	// a picture 1:1 at a pixel position, at an opacity; round: cut to a rounded box of that corner radius (pixels)
+	void Blit(Gdiplus::Bitmap* image, const int x, const int y, const float opacity = 1.0f)
+	{
+		const int op = static_cast<int>(opacity * 256.0f + 0.5f);
+		if (!image || op <= 0)
+		{
+			return;
+		}
+		const int w = static_cast<int>(image->GetWidth()), h = static_cast<int>(image->GetHeight());
+		const Pixels p = Visible(x, y, w, h);
+		if (p.Empty())
+		{
+			return;
+		}
+		Gdiplus::Rect rect(0, 0, w, h);
+		Gdiplus::BitmapData data = {};
+		if (image->LockBits(&rect, Gdiplus::ImageLockModeRead, PixelFormat32bppPARGB, &data) != Gdiplus::Ok)
+		{
+			return;
+		}
+		for (int row = p.y0; data.Scan0 && row < p.y1; row++)
+		{
+			PutPixels(PixelAt(p.x0, row), static_cast<const BYTE*>(data.Scan0) + static_cast<ptrdiff_t>(row - y) * data.Stride + (p.x0 - x) * 4,
+				p.x1 - p.x0, (std::min)(256, op));
+		}
+		image->UnlockBits(&data);
+	}
+
+	void BlitLayer(const Glow& layer, const float opacity = 1.0f)
+	{
+		Blit(layer.bitmap.get(), layer.x, layer.y, opacity);
+	}
+
 	RectF Moved(const RectF& r)
 	{
-		return RectF(r.X + g_dx, r.Y + g_dy, r.Width, r.Height);
+		return RectF(r.X, r.Y + g_dy, r.Width, r.Height);
 	}
 
 	bool Contains(const RectF& r, const PointF& p)
 	{
 		return p.X >= r.X && p.Y >= r.Y && p.X < r.X + r.Width && p.Y < r.Y + r.Height;
+	}
+
+	// whether anything between two heights of the page shows
+	bool InView(const float y, const float h)
+	{
+		return y + g_dy < g_clip.Y + g_clip.Height && y + h + g_dy > g_clip.Y;
+	}
+
+	// GDI+ on the canvas, cut to the page's clip (for lines and rings); its scale is the units'
+	Gdiplus::Graphics& G()
+	{
+		g_canvas.g->SetClip(g_clip);
+		return *g_canvas.g;
 	}
 
 	// A region under the mouse (in the page's coordinates); returns whether the mouse is on it.
@@ -3143,278 +3134,536 @@ namespace
 		return g_launcher.hover == key;
 	}
 
-	bool IsHover(const std::wstring& key)
-	{
-		return g_launcher.hover == key;
-	}
-
 	bool IsDown(const std::wstring& key)
 	{
 		return g_launcher.pressed == key && g_launcher.hover == key;
 	}
 
-	void AddRoundRect(Gdiplus::GraphicsPath& path, const RectF& r, Gdiplus::REAL radius)
+	// ---- boxes ----
+
+	// how much of a pixel a rounded box covers (0..1): x, y the pixel's middle from the box's middle
+	float Covered(const float x, const float y, const float half_w, const float half_h, const float radius)
 	{
-		radius = (std::min)(radius, (std::min)(r.Width, r.Height) / 2.0f);
-		if (radius <= 0.1f)
-		{
-			path.AddRectangle(r);
-			return;
-		}
-		const Gdiplus::REAL d = radius * 2;
-		path.AddArc(r.X, r.Y, d, d, 180, 90);
-		path.AddArc(r.X + r.Width - d, r.Y, d, d, 270, 90);
-		path.AddArc(r.X + r.Width - d, r.Y + r.Height - d, d, d, 0, 90);
-		path.AddArc(r.X, r.Y + r.Height - d, d, d, 90, 90);
-		path.CloseFigure();
+		const float dx = std::fabs(x) - (half_w - radius), dy = std::fabs(y) - (half_h - radius);
+		const float out = dx > 0.0f && dy > 0.0f ? std::sqrt(dx * dx + dy * dy) : (std::max)(dx, dy);
+		return (std::max)(0.0f, (std::min)(1.0f, 0.5f - (out - radius)));
 	}
 
-	void FillRound(Gdiplus::Graphics& g, const RectF& r, const float radius, const Color& c)
+	// a rounded box in pixels, from the colour top to the colour bottom; edge > 0: only its edge, that wide, inside it
+	void RoundBox(const RectF& box, float radius, const Color& top, const Color& bottom, const float edge = 0.0f)
 	{
-		if (c.GetA() == 0)
+		if (box.Width <= 0.0f || box.Height <= 0.0f || (top.GetA() == 0 && bottom.GetA() == 0) || g_alpha <= 0.0f)
 		{
 			return;
 		}
-		Gdiplus::GraphicsPath path;
-		AddRoundRect(path, Moved(r), radius);
-		const Gdiplus::SolidBrush brush(Alpha(c, g_alpha));
-		g.FillPath(&brush, &path);
-	}
-
-	void FillRoundGradient(Gdiplus::Graphics& g, const RectF& r, const float radius, const Color& top, const Color& bottom)
-	{
-		Gdiplus::GraphicsPath path;
-		const RectF m = Moved(r);
-		AddRoundRect(path, m, radius);
-		const Gdiplus::LinearGradientBrush brush(RectF(m.X, m.Y - 0.5f, m.Width, m.Height + 1.0f), Alpha(top, g_alpha), Alpha(bottom, g_alpha),
-			Gdiplus::LinearGradientModeVertical);
-		g.FillPath(&brush, &path);
-	}
-
-	void StrokeRound(Gdiplus::Graphics& g, const RectF& r, const float radius, const Color& c, const float width = 1.0f)
-	{
-		if (c.GetA() == 0)
+		const float hw = box.Width / 2.0f, hh = box.Height / 2.0f, cx = box.X + hw, cy = box.Y + hh;
+		radius = (std::min)(radius, (std::min)(hw, hh));
+		const float inner = (std::max)(0.0f, radius - edge);
+		const int x0 = static_cast<int>(std::floor(box.X)), y0 = static_cast<int>(std::floor(box.Y));
+		const int x1 = static_cast<int>(std::ceil(box.X + box.Width)), y1 = static_cast<int>(std::ceil(box.Y + box.Height));
+		const Pixels p = Visible(x0, y0, x1 - x0, y1 - y0);
+		if (p.Empty())
 		{
 			return;
 		}
-		Gdiplus::GraphicsPath path;
-		const RectF m = Moved(r);
-		AddRoundRect(path, RectF(m.X + width / 2, m.Y + width / 2, m.Width - width, m.Height - width), radius - width / 2);
-		const Gdiplus::Pen pen(Alpha(c, g_alpha), width);
-		g.DrawPath(&pen, &path);
-	}
-
-	void FillRect(Gdiplus::Graphics& g, const RectF& r, const Color& c)
-	{
-		const Gdiplus::SolidBrush brush(Alpha(c, g_alpha));
-		g.FillRectangle(&brush, Moved(r));
-	}
-
-	// a soft glow or shadow around a rounded shape: rings of fading colour
-	void SoftRound(Gdiplus::Graphics& g, const RectF& r, const float radius, const Color& c, const float blur, const float dy = 0.0f)
-	{
-		const int rings = 6;
-		for (int i = rings; i >= 1; i--)
+		const int corner = static_cast<int>(std::ceil((std::max)(radius, edge))) + 1;
+		const int left = (std::min)(x0 + corner, x1), right = (std::max)(left, x1 - corner);
+		const bool gradient = top.GetValue() != bottom.GetValue();
+		for (int y = p.y0; y < p.y1; y++)
 		{
-			const float grow = blur * i / rings;
-			const float a = c.GetA() / 255.0f * (1.0f - static_cast<float>(i - 1) / rings) / rings * 1.6f;
-			FillRound(g, RectF(r.X - grow, r.Y - grow + dy, r.Width + grow * 2, r.Height + grow * 2), radius + grow,
-				Color(static_cast<BYTE>((std::min)(255.0f, a * 255.0f)), c.GetR(), c.GetG(), c.GetB()));
-		}
-	}
-
-	// a page's card: dark glass, a thin edge and a shadow
-	void DrawCardBack(Gdiplus::Graphics& g, const RectF& r, const float radius = 24.0f)
-	{
-		if (g_dx == 0.0f)
-		{
-			// drawn once, then copied (the shadow's six rings over the whole card are most of a page's frame)
-			const float s = g_launcher.scale;
-			std::wstring key;
-			for (const float v : { r.X, r.Y, r.Width, r.Height, radius })
+			const float fy = y + 0.5f - cy;
+			const Color c = gradient ? Mix(top, bottom, (std::max)(0.0f, (std::min)(1.0f, (y + 0.5f - box.Y) / box.Height))) : top;
+			const float a = c.GetA() * g_alpha;
+			const auto cover = [&](const float fx)
+				{
+					float v = Covered(fx, fy, hw, hh, radius);
+					if (edge > 0.0f && v > 0.0f)
+					{
+						v -= Covered(fx, fy, hw - edge, hh - edge, inner);
+					}
+					return static_cast<int>(v * a + 0.5f);
+				};
+			for (int x = p.x0; x < (std::min)(left, p.x1); x++)
 			{
-				key += std::to_wstring(v) + L"|";
+				Put(PixelAt(x, y), c, cover(x + 0.5f - cx));
 			}
-			Glow& card = g_launcher.card_backs[key];
-			if (!card.bitmap)
+			const int m0 = (std::max)(left, p.x0), m1 = (std::min)(right, p.x1);
+			if (m1 > m0)
 			{
-				const float blur = 30.0f, down = 10.0f;
-				card.x = (std::max)(0, static_cast<int>((r.X - blur) * s) - 1);
-				card.y = (std::max)(0, static_cast<int>((r.Y - blur) * s) - 1);
-				const int x1 = (std::min)(g_launcher.width, static_cast<int>((r.X + r.Width + blur) * s) + 2);
-				const int y1 = (std::min)(g_launcher.height, static_cast<int>((r.Y + r.Height + blur + down) * s) + 2);
-				card.bitmap = NewSurface(x1 - card.x, y1 - card.y);
-				Gdiplus::Graphics c(card.bitmap.get());
-				SetQuality(c);
-				c.Clear(Color(0, 0, 0, 0));
-				c.TranslateTransform(static_cast<Gdiplus::REAL>(-card.x), static_cast<Gdiplus::REAL>(-card.y));
-				c.ScaleTransform(s, s);
-				const float alpha = g_alpha, dy = g_dy;
-				g_alpha = 1.0f;
-				g_dy = 0.0f;
-				SoftRound(c, r, radius, Color(115, 0, 0, 0), blur, down);
-				FillRound(c, r, radius, kCardBrush);
-				StrokeRound(c, r, radius, kLine);
-				g_alpha = alpha;
-				g_dy = dy;
+				PutRow(PixelAt(m0, y), m1 - m0, c, cover(0.0f));
 			}
-			DrawPixels(g, card.bitmap.get(), card.x, card.y + static_cast<int>(std::floor(g_dy * s + 0.5f)), g_alpha);
+			for (int x = (std::max)(right, p.x0); x < p.x1; x++)
+			{
+				Put(PixelAt(x, y), c, cover(x + 0.5f - cx));
+			}
+		}
+	}
+
+	// a box's pixels: its edges on whole pixels, as WPF's layout rounds them
+	RectF BoxPixels(const RectF& r)
+	{
+		const int x0 = Px(r.X), y0 = Px(r.Y + g_dy);
+		return RectF(static_cast<float>(x0), static_cast<float>(y0), static_cast<float>((std::max)(1, Px(r.X + r.Width) - x0)),
+			static_cast<float>((std::max)(1, Px(r.Y + r.Height + g_dy) - y0)));
+	}
+
+	// the thickness of an edge line of one unit (whole pixels)
+	float Edge(const float width = 1.0f)
+	{
+		return (std::max)(1.0f, std::nearbyint(width * g_launcher.scale)) / g_launcher.scale;
+	}
+
+	void FillRoundGradient(const RectF& r, const float radius, const Color& top, const Color& bottom)
+	{
+		RoundBox(BoxPixels(r), radius * g_launcher.scale, top, bottom);
+	}
+
+	void FillRound(const RectF& r, const float radius, const Color& c)
+	{
+		RoundBox(BoxPixels(r), radius * g_launcher.scale, c, c);
+	}
+
+	void FillRect(const RectF& r, const Color& c)
+	{
+		RoundBox(BoxPixels(r), 0.0f, c, c);
+	}
+
+	// a WPF Border: the filling inside its edge, the edge's middle line on the corner radius
+	void DrawBox(const RectF& r, const float radius, const Color& top, const Color& bottom, const Color& edge_colour, const float width = 1.0f)
+	{
+		const RectF box = BoxPixels(r);
+		const float edge = Edge(width) * g_launcher.scale;
+		const float corner = (std::min)(radius * g_launcher.scale, (std::min)(box.Width, box.Height) / 2.0f - edge / 2.0f);
+		RoundBox(RectF(box.X + edge, box.Y + edge, box.Width - edge * 2.0f, box.Height - edge * 2.0f), (std::max)(0.0f, corner - edge / 2.0f), top, bottom);
+		RoundBox(box, corner + edge / 2.0f, edge_colour, edge_colour, edge);
+	}
+
+	void DrawBox(const RectF& r, const float radius, const Color& fill, const Color& edge_colour, const float width = 1.0f)
+	{
+		DrawBox(r, radius, fill, fill, edge_colour, width);
+	}
+
+	void HLine(const float x, const float y, const float w, const Color& c = kLine)
+	{
+		FillRect(RectF(x, y, w, Edge()), c);
+	}
+
+	// ---- glows and shadows (WPF's DropShadowEffect: a gaussian of about a third of its blur radius) ----
+
+	constexpr float kBlurSigma = 1.0f / 3.0f;
+
+	// the effect takes its colour as linear light: the gold #FFAA28 glows orange (#FF6705)
+	Color Linear(const Color& c)
+	{
+		const auto one = [](const BYTE v)
+		{
+			const float f = v / 255.0f;
+			return static_cast<BYTE>((f <= 0.04045f ? f / 12.92f : std::pow((f + 0.055f) / 1.055f, 2.4f)) * 255.0f + 0.5f);
+		};
+		return Color(c.GetA(), one(c.GetR()), one(c.GetG()), one(c.GetB()));
+	}
+
+	// blurs coverage along both ways; shift: how far it moves right and down (parts of a pixel too)
+	void Blur(std::vector<float>& a, const int w, const int h, const float sigma, const float shift)
+	{
+		const int reach = static_cast<int>(std::ceil(sigma * 3.0f + shift));
+		std::vector<float> kernel(static_cast<size_t>(reach) * 2 + 1), line(static_cast<size_t>((std::max)(w, h)) + reach * 2);
+		float sum = 0.0f;
+		for (int i = -reach; i <= reach; i++)
+		{
+			const float d = i + shift;
+			sum += kernel[static_cast<size_t>(i) + reach] = std::exp(-d * d / (2.0f * sigma * sigma));
+		}
+		for (float& k : kernel)
+		{
+			k /= sum;
+		}
+		const auto pass = [&](const int count, const int length, const size_t next, const size_t step)
+			{
+				for (int l = 0; l < count; l++)
+				{
+					float* row = a.data() + l * next;
+					std::fill(line.begin(), line.end(), 0.0f);
+					bool any = false;
+					for (int i = 0; i < length; i++)
+					{
+						line[static_cast<size_t>(i) + reach] = row[i * step];
+						any = any || row[i * step] > 0.0f;
+					}
+					if (!any)
+					{
+						continue;
+					}
+					for (int i = 0; i < length; i++)
+					{
+						float v = 0.0f;
+						for (int k = 0; k <= reach * 2; k++)
+						{
+							v += line[static_cast<size_t>(i) + k] * kernel[k];
+						}
+						row[i * step] = v;
+					}
+				}
+			};
+		pass(h, w, static_cast<size_t>(w), 1);
+		pass(w, h, 1, static_cast<size_t>(w));
+	}
+
+	// a mask in a colour, its start at a pixel position
+	void PutMask(const mdtext::Mask& m, const int x, const int y, const Color& c, const float opacity)
+	{
+		const Pixels p = Visible(x + m.x, y + m.y, m.w, m.h);
+		const int alpha = static_cast<int>(c.GetA() * opacity + 0.5f);
+		if (p.Empty() || alpha <= 0)
+		{
 			return;
 		}
-		SoftRound(g, r, radius, Color(115, 0, 0, 0), 30.0f, 10.0f);
-		FillRound(g, r, radius, kCardBrush);
-		StrokeRound(g, r, radius, kLine);
-	}
-
-	void HLine(Gdiplus::Graphics& g, const float x, const float y, const float w, const Color& c = kLine)
-	{
-		FillRect(g, RectF(x, y, w, 1.0f), c);
-	}
-
-	// one line of text, cut with "..." when it doesn't fit; align 0 left, 1 centre, 2 right
-	void DrawLine(Gdiplus::Graphics& g, const std::wstring& text, const FontId font, const float size, const Color& c,
-		const RectF& r, const int align = 0, const bool shadow = false)
-	{
-		Gdiplus::StringFormat fmt(Gdiplus::StringFormat::GenericTypographic());
-		fmt.SetFormatFlags(fmt.GetFormatFlags() | Gdiplus::StringFormatFlagsNoWrap);
-		fmt.SetTrimming(Gdiplus::StringTrimmingEllipsisCharacter);
-		fmt.SetAlignment(align == 1 ? Gdiplus::StringAlignmentCenter : align == 2 ? Gdiplus::StringAlignmentFar : Gdiplus::StringAlignmentNear);
-		fmt.SetLineAlignment(Gdiplus::StringAlignmentCenter);
-		RectF m = Moved(r);
-		if (shadow)
+		for (int row = p.y0; row < p.y1; row++)
 		{
-			const Gdiplus::SolidBrush dark(Color(static_cast<BYTE>(140 * g_alpha), 0, 0, 0));
-			g.DrawString(text.c_str(), -1, GetFont(font, size), RectF(m.X + 1.0f, m.Y + 1.0f, m.Width, m.Height), &fmt, &dark);
+			const BYTE* from = m.a.data() + static_cast<size_t>(row - y - m.y) * m.w + (p.x0 - x - m.x);
+			BYTE* to = PixelAt(p.x0, row);
+			for (int i = p.x0; i < p.x1; i++, from++, to += 4)
+			{
+				if (*from)
+				{
+					Put(to, c, Div255(*from * alpha));
+				}
+			}
 		}
-		const Gdiplus::SolidBrush brush(Alpha(c, g_alpha));
-		g.DrawString(text.c_str(), -1, GetFont(font, size), m, &fmt, &brush);
 	}
 
-	// A laid out text at x, y; its links are mouse regions (key: prefix + word).
-	void DrawText(Gdiplus::Graphics& g, const TextBox& box, const float x, const float y, const std::wstring& key = L"",
-		const float alpha = 1.0f)
+	// a blurred rounded box (kept: its corners; the middle repeats), dy units further down
+	void BlurredBox(const RectF& r, const float radius, const Color& c, const float blur, const float dy = 0.0f)
 	{
-		const float top_clip = g_clip.Y - g_dy, bottom_clip = g_clip.Y + g_clip.Height - g_dy;
+		const RectF box = BoxPixels(r);
+		const float s = g_launcher.scale, sigma = blur * s * kBlurSigma;
+		const int margin = static_cast<int>(std::ceil(sigma * 3.0f));
+		const float rad = (std::min)(radius * s, (std::min)(box.Width, box.Height) / 2.0f);
+		// a box at least this large has a middle that looks the same all along
+		const int least = 2 * (margin + static_cast<int>(std::ceil(rad))) + 2;
+		const int w = static_cast<int>(box.Width), h = static_cast<int>(box.Height);
+		const int tw = (std::min)(w, least), th = (std::min)(h, least);
+		mdtext::Mask& tile = g_launcher.soft_boxes[{ tw, th, static_cast<int>(rad * 8.0f), static_cast<int>(sigma * 8.0f) }];
+		if (tile.a.empty())
+		{
+			tile.w = tw + margin * 2;
+			tile.h = th + margin * 2;
+			std::vector<float> a(static_cast<size_t>(tile.w) * tile.h);
+			for (int y = 0; y < th; y++)
+			{
+				for (int x = 0; x < tw; x++)
+				{
+					a[static_cast<size_t>(y + margin) * tile.w + x + margin] = Covered(x + 0.5f - tw / 2.0f, y + 0.5f - th / 2.0f, tw / 2.0f, th / 2.0f, rad);
+				}
+			}
+			Blur(a, tile.w, tile.h, sigma, 0.0f);
+			tile.a.resize(a.size());
+			for (size_t i = 0; i < a.size(); i++)
+			{
+				tile.a[i] = static_cast<BYTE>(a[i] * 255.0f + 0.5f);
+			}
+		}
+		const int x0 = static_cast<int>(box.X) - margin, y0 = static_cast<int>(box.Y) - margin + Px(dy);
+		const int full_w = w + margin * 2, full_h = h + margin * 2;
+		const Pixels p = Visible(x0, y0, full_w, full_h);
+		const int alpha = static_cast<int>(c.GetA() * g_alpha + 0.5f);
+		if (p.Empty() || alpha <= 0)
+		{
+			return;
+		}
+		const int mid_x = tile.w / 2, mid_y = tile.h / 2;
+		for (int y = p.y0; y < p.y1; y++)
+		{
+			const int from_y = y - y0;
+			const int ty = from_y < mid_y ? from_y : (std::max)(mid_y, tile.h - (full_h - from_y));
+			const BYTE* from = tile.a.data() + static_cast<size_t>(ty) * tile.w;
+			const int m0 = (std::max)(p.x0, x0 + mid_x), m1 = (std::min)(p.x1, x0 + full_w - (tile.w - mid_x));
+			for (int x = p.x0; x < (std::min)(p.x1, x0 + mid_x); x++)
+			{
+				Put(PixelAt(x, y), c, Div255(from[x - x0] * alpha));
+			}
+			if (m1 > m0)
+			{
+				PutRow(PixelAt(m0, y), m1 - m0, c, Div255(from[mid_x] * alpha));
+			}
+			for (int x = (std::max)(p.x0, x0 + full_w - (tile.w - mid_x)); x < p.x1; x++)
+			{
+				Put(PixelAt(x, y), c, Div255(from[tile.w - (x0 + full_w - x)] * alpha));
+			}
+		}
+	}
+
+	// a soft glow or shadow behind a rounded box
+	void SoftBox(const RectF& r, const float radius, const Color& c, const float blur, const float dy = 0.0f)
+	{
+		BlurredBox(r, radius, Linear(c), blur, dy);
+	}
+
+	// draws into a picture of its own that is kept, covering an area of the window (in units)
+	void DrawKept(Glow& kept, const RectF& area, const std::function<void()>& draw)
+	{
+		const float s = g_launcher.scale;
+		kept.x = static_cast<int>(std::floor(area.X * s));
+		kept.y = static_cast<int>(std::floor(area.Y * s));
+		const int w = static_cast<int>(std::ceil((area.X + area.Width) * s)) - kept.x, h = static_cast<int>(std::ceil((area.Y + area.Height) * s)) - kept.y;
+		kept.bitmap = NewSurface(w, h);
+		std::vector<BYTE> bits(static_cast<size_t>(w) * h * 4);
+		{
+			const Canvas canvas = g_canvas;
+			const RectF clip = g_clip;
+			const float alpha = g_alpha, dy = g_dy;
+			Gdiplus::Bitmap over(w, h, w * 4, PixelFormat32bppPARGB, bits.data());
+			Gdiplus::Graphics g(&over);
+			SetQuality(g);
+			g.TranslateTransform(static_cast<Gdiplus::REAL>(-kept.x), static_cast<Gdiplus::REAL>(-kept.y));
+			g.ScaleTransform(s, s);
+			g_canvas = { bits.data(), w, h, kept.x, kept.y, &g };
+			g_clip = area;
+			g_clip.Inflate(1.0f, 1.0f);
+			g_alpha = 1.0f;
+			g_dy = 0.0f;
+			draw();
+			g.Flush(Gdiplus::FlushIntentionSync);
+			g_canvas = canvas;
+			g_clip = clip;
+			g_alpha = alpha;
+			g_dy = dy;
+		}
+		Gdiplus::Rect rect(0, 0, w, h);
+		Gdiplus::BitmapData data = {};
+		if (kept.bitmap->LockBits(&rect, Gdiplus::ImageLockModeWrite, PixelFormat32bppPARGB, &data) == Gdiplus::Ok)
+		{
+			for (int y = 0; data.Scan0 && y < h; y++)
+			{
+				memcpy(static_cast<BYTE*>(data.Scan0) + static_cast<ptrdiff_t>(y) * data.Stride, bits.data() + static_cast<size_t>(y) * w * 4, static_cast<size_t>(w) * 4);
+			}
+			kept.bitmap->UnlockBits(&data);
+		}
+	}
+
+	// a page's card: dark glass, a thin edge and a shadow (drawn once, then copied)
+	void DrawCardBack(const RectF& r)
+	{
+		Glow& card = r.Width > 800.0f ? g_launcher.wide_card : g_launcher.small_card;
+		if (!card.bitmap)
+		{
+			RectF area(r.X - 30.0f, r.Y - 20.0f, r.Width + 60.0f, r.Height + 60.0f);
+			RectF::Intersect(area, area, RectF(0.0f, 0.0f, kUnitW, kUnitH));
+			DrawKept(card, area, [&]()
+				{
+					SoftBox(r, 24.0f, Color(115, 0, 0, 0), 30.0f, 10.0f);
+					DrawBox(r, 24.0f, kCardBrush, kLine);
+				});
+		}
+		Blit(card.bitmap.get(), card.x, card.y + Px(g_dy), g_alpha);
+	}
+
+	// ---- text ----
+
+	// a text whose baseline starts at a pixel position (x may lie between two pixels)
+	void PutText(const std::wstring_view text, const FontId font, const float size, const bool italic, const Color& c, const float x,
+		const int baseline, const float opacity)
+	{
+		if (text.empty())
+		{
+			return;
+		}
+		const float left = std::floor(x + 0.0625f);
+		mdtext::Line& line = mdtext::GetLine(text, FaceOf(font), size * g_launcher.scale, italic);
+		PutMask(mdtext::GetMask(line, (std::max)(0.0f, x - left)), static_cast<int>(left), baseline, c, opacity);
+	}
+
+	// the pixel row of the baseline of a text whose top is at y (units)
+	int BaselineOf(const float y, const FontId font, const float size, const float line = 0.0f)
+	{
+		return static_cast<int>(std::floor((y + g_dy + line + size * mdtext::g_state.faces[font].baseline) * g_launcher.scale + 0.502f));
+	}
+
+	// the text, cut with "..." when it is wider than width
+	std::wstring Fitting(const std::wstring& text, const FontId font, const float size, const float width)
+	{
+		if (TextWidth(font, size, text) <= width + 0.5f)
+		{
+			return text;
+		}
+		size_t lo = 0, hi = text.size();
+		while (lo < hi)
+		{
+			const size_t mid = (lo + hi + 1) / 2;
+			if (TextWidth(font, size, text.substr(0, mid) + L'\x2026') <= width)
+			{
+				lo = mid;
+			}
+			else
+			{
+				hi = mid - 1;
+			}
+		}
+		return text.substr(0, lo) + L'\x2026';
+	}
+
+	// one line of text with its top left at x, y
+	void DrawAt(const std::wstring& text, const FontId font, const float size, const Color& c, const float x, const float y,
+		const float width = 10000.0f)
+	{
+		if (!InView(y, LineSpacing(font, size) + 2.0f))
+		{
+			return;
+		}
+		PutText(Fitting(text, font, size, width), font, size, false, c, static_cast<float>(Px(x)), BaselineOf(y, font, size), g_alpha);
+	}
+
+	// one line of text in the middle of r's height, cut with "..." when it doesn't fit; align 0 left, 1 centre, 2 right
+	void DrawLine(const std::wstring& text, const FontId font, const float size, const Color& c, const RectF& r, const int align = 0)
+	{
+		const float y = r.Y + R((r.Height - LineHeight(font, size)) / 2.0f);
+		if (!InView(y, r.Height))
+		{
+			return;
+		}
+		const std::wstring shown = Fitting(text, font, size, r.Width);
+		const float left = align == 0 ? 0.0f : R((r.Width - R(TextWidth(font, size, shown))) / (align == 1 ? 2.0f : 1.0f));
+		PutText(shown, font, size, false, c, static_cast<float>(Px(r.X + left)), BaselineOf(y, font, size), g_alpha);
+	}
+
+	// A laid out text at x, y; its links are mouse regions (key: prefix + number).
+	void DrawText(const TextBox& box, const float x, const float y, const std::wstring& key = L"")
+	{
 		for (size_t i = 0; i < box.words.size(); i++)
 		{
 			const Placed& p = box.words[i];
-			if (y + p.y + box.line_height < top_clip || y + p.y > bottom_clip)
+			if (!InView(y + p.y, box.line_height + 2.0f))
 			{
 				continue;
 			}
 			const TextRun& r = box.runs[p.run];
-			const float lh = LineSpacing(r.font, r.size);
-			const float ty = y + p.y + (box.line_height - lh) / 2.0f;
+			// every run of a line stands on the first run's baseline
+			const int baseline = BaselineOf(y, box.runs[0].font, box.runs[0].size, p.y);
+			const RectF area(x + p.x, y + p.y, p.w, LineSpacing(r.font, r.size));
 			if (r.back.GetA())
 			{
-				std::wstring bare = p.text;
-				while (!bare.empty() && bare.back() == L' ')
-				{
-					bare.pop_back();
-				}
-				FillRect(g, RectF(x + p.x, ty, TextWidth(r.font, r.size, bare, r.italic), lh), r.back);
+				FillRect(area, r.back);
 			}
 			Color c = r.color;
 			if (!r.link.empty())
 			{
 				const std::wstring url = r.link;
-				const bool hover = Hot(RectF(x + p.x, ty, p.w, lh), key + L"link" + std::to_wstring(i), [url]()
-					{
-						OpenUrl(url);
-					}, url, false);
-				if (hover)
+				if (Hot(area, key + L"link" + std::to_wstring(i), [url]() { OpenUrl(url); }, url, false))
 				{
 					c = kWhiteText;
 				}
+				// WPF underlines a link
+				FillRect(RectF(x + p.x, (baseline + g_launcher.scale) / g_launcher.scale - g_dy, p.w, Edge()), c);
 			}
-			const Gdiplus::SolidBrush brush(Alpha(c, g_alpha * alpha));
-			g.DrawString(p.text.c_str(), static_cast<INT>(p.text.size()), GetFont(r.font, r.size, r.italic),
-				PointF(x + p.x + g_dx, ty + g_dy), Typographic(), &brush);
+			PutText(p.text, r.font, r.size, r.italic, c, Px(x) + p.x * g_launcher.scale, baseline, g_alpha);
 		}
 	}
 
-	// The glow of a lit label (made once per text and place, then kept).
-	Glow* TextGlow(const Gdiplus::GraphicsPath& path, const std::wstring& key, const RectF& box)
+	// a text's blurred shape (kept), shift pixels further right and down
+	const mdtext::Mask& SoftText(const std::wstring& text, const FontId font, const float size, const float sigma, const float shift)
 	{
-		const auto found = g_launcher.text_glows.find(key);
-		if (found != g_launcher.text_glows.end())
+		const std::wstring key = std::to_wstring(font) + L"|" + std::to_wstring(size) + L"|" + std::to_wstring(sigma) + L"|" + text;
+		mdtext::Mask& soft = g_launcher.soft_texts[key];
+		if (soft.a.empty())
 		{
-			return &found->second;
-		}
-		const float s = g_launcher.scale;
-		const float margin = kGlowBlur;
-		const int x = static_cast<int>(std::floor((box.X - margin) * s));
-		const int y = static_cast<int>(std::floor((box.Y - margin) * s));
-		const int w = static_cast<int>(std::ceil((box.Width + margin * 2) * s)) + 1;
-		const int h = static_cast<int>(std::ceil((box.Height + margin * 2) * s)) + 1;
-		Gdiplus::Bitmap shape(w, h, PixelFormat32bppPARGB);
-		{
-			Gdiplus::Graphics g(&shape);
-			SetQuality(g);
-			g.Clear(Color(0, 0, 0, 0));
-			g.TranslateTransform(static_cast<Gdiplus::REAL>(-x), static_cast<Gdiplus::REAL>(-y));
-			g.ScaleTransform(s, s);
-			const Gdiplus::SolidBrush white(Color(255, 255, 255, 255));
-			g.FillPath(&white, &path);
-		}
-		Glow& glow = g_launcher.text_glows[key];
-		glow.bitmap = MakeGlow(shape);
-		glow.x = x;
-		glow.y = y;
-		return &glow;
-	}
-
-	// A label in the design's font centred in box (WPF ContentPresenter): white with a soft shadow, or gold with a
-	// gold glow when lit; pressed moves it down a unit. colour: the unlit colour.
-	void DrawLabel(Gdiplus::Graphics& g, const std::wstring& text, const RectF& box_in, const float size, const bool lit,
-		const bool down, const Color& colour = kWhiteText, const bool glow_when_lit = true)
-	{
-		const RectF box = Moved(box_in);
-		Gdiplus::StringFormat fmt;
-		fmt.SetAlignment(Gdiplus::StringAlignmentCenter);
-		fmt.SetLineAlignment(Gdiplus::StringAlignmentCenter);
-		Gdiplus::GraphicsPath path;
-		int style;
-		const Gdiplus::FontFamily* family = Family(kFontLabel, style);
-		path.AddString(text.c_str(), -1, family, style, size, box, &fmt);
-		if (down)
-		{
-			Gdiplus::Matrix offset;
-			offset.Translate(0.0f, 1.0f);
-			path.Transform(&offset);
-		}
-		if (lit && glow_when_lit)
-		{
-			const std::wstring key = text + L"|" + std::to_wstring(static_cast<int>(box.X)) + L"," + std::to_wstring(static_cast<int>(box.Y))
-				+ L"," + std::to_wstring(static_cast<int>(size)) + (down ? L"d" : L"");
-			const Glow* glow = TextGlow(path, key, box);
-			if (glow && glow->bitmap)
+			const mdtext::Mask& m = mdtext::GetMask(mdtext::GetLine(text, FaceOf(font), size * g_launcher.scale, false), 0.0f);
+			const int margin = static_cast<int>(std::ceil(sigma * 3.0f + shift));
+			soft.x = m.x - margin;
+			soft.y = m.y - margin;
+			soft.w = m.w + margin * 2;
+			soft.h = m.h + margin * 2;
+			std::vector<float> a(static_cast<size_t>(soft.w) * soft.h);
+			for (int y = 0; y < m.h; y++)
 			{
-				DrawPixels(g, glow->bitmap.get(), glow->x, glow->y, g_alpha);
+				for (int x = 0; x < m.w; x++)
+				{
+					a[static_cast<size_t>(y + margin) * soft.w + x + margin] = m.a[static_cast<size_t>(y) * m.w + x] / 255.0f;
+				}
+			}
+			Blur(a, soft.w, soft.h, sigma, shift);
+			soft.a.resize(a.size());
+			for (size_t i = 0; i < a.size(); i++)
+			{
+				soft.a[i] = static_cast<BYTE>((std::min)(1.0f, a[i]) * 255.0f + 0.5f);
 			}
 		}
-		else if (!lit)
+		return soft;
+	}
+
+	enum class Lit { No, Yes, Soft }; // with a shadow; gold glow; the softer glow of the cards' titles
+
+	// A label with its top left at x, y: with a soft shadow, or with a gold glow when lit.
+	void DrawLabelAt(const std::wstring& text, const FontId font, const float size, const float x, const float y, const Lit lit, const Color& colour)
+	{
+		const float s = g_launcher.scale;
+		const int left = Px(x), baseline = BaselineOf(y, font, size);
+		if (lit == Lit::No)
 		{
 			// WPF DropShadowEffect: black, 1.5 units down-right, blur 2, 70%
-			Gdiplus::Matrix shadow_offset;
-			shadow_offset.Translate(1.06f, 1.06f);
-			std::unique_ptr<Gdiplus::GraphicsPath> shadow(path.Clone());
-			shadow->Transform(&shadow_offset);
-			const Gdiplus::SolidBrush shadow_brush(Color(static_cast<BYTE>(140 * g_alpha), 0, 0, 0));
-			g.FillPath(&shadow_brush, shadow.get());
+			PutMask(SoftText(text, font, size, (std::max)(0.5f, 2.0f * s * kBlurSigma), 1.06f * s), left, baseline, Color(255, 0, 0, 0), 0.7f * g_alpha);
 		}
-		const Gdiplus::SolidBrush fill(Alpha(lit ? kGoldText : colour, g_alpha));
-		g.FillPath(&fill, &path);
+		else
+		{
+			const bool soft = lit == Lit::Soft;
+			PutMask(SoftText(text, font, size, (soft ? 10.0f : 12.0f) * s * kBlurSigma, 0.0f), left, baseline, Linear(kGlow), (soft ? 0.55f : 1.0f) * g_alpha);
+		}
+		PutText(text, font, size, false, colour, static_cast<float>(left), baseline, g_alpha);
+	}
+
+	// A label of the design's font in the middle of box (WPF's ContentPresenter): colour, or gold with a glow when lit;
+	// pressed moves it down a unit.
+	void DrawLabel(const std::wstring& text, const RectF& box, const float size, const bool lit, const bool down, const Color& colour = kWhiteText)
+	{
+		const float x = R(box.X) + R((box.Width - R(TextWidth(kFontLabel, size, text))) / 2.0f);
+		const float y = R(box.Y) + R((box.Height - LineHeight(kFontLabel, size)) / 2.0f) + (down ? 1.0f : 0.0f);
+		DrawLabelAt(text, kFontLabel, size, x, y, lit ? Lit::Yes : Lit::No, lit ? kGoldText : colour);
+	}
+
+	// ---- lines (GDI+) ----
+
+	void Strokes(const std::initializer_list<std::initializer_list<PointF>>& lines, const float x, const float y, const Color& c, const float width,
+		const bool round_ends = true, const bool closed = false)
+	{
+		Gdiplus::Pen pen(Alpha(c, g_alpha), width);
+		if (round_ends)
+		{
+			pen.SetStartCap(Gdiplus::LineCapRound);
+			pen.SetEndCap(Gdiplus::LineCapRound);
+		}
+		pen.SetLineJoin(Gdiplus::LineJoinRound);
+		Gdiplus::Graphics& g = G();
+		for (const auto& line : lines)
+		{
+			std::vector<PointF> points(line);
+			for (PointF& p : points)
+			{
+				p.X += x;
+				p.Y += y + g_dy;
+			}
+			if (closed)
+			{
+				g.DrawPolygon(&pen, points.data(), static_cast<INT>(points.size()));
+			}
+			else
+			{
+				g.DrawLines(&pen, points.data(), static_cast<INT>(points.size()));
+			}
+		}
+		g.Flush(Gdiplus::FlushIntentionSync);
 	}
 
 	// ------------------------------------------------------------------------------------------
 	// Buttons of the cards
 	// ------------------------------------------------------------------------------------------
 
-	// (the gold PrimaryButton went with the update window's ModDB / Nexus buttons, team commit eb86c26)
+	// the width of an outlined pill: its text, the padding on both sides and the edge
+	float PillWidth(const std::wstring& text, const float padding, const float size = 13.0f)
+	{
+		return R(R(TextWidth(kFontUISemi, size, text)) + padding * 2.0f + Edge() * 2.0f);
+	}
 
 	// outlined pill
-	bool GhostButton(Gdiplus::Graphics& g, const RectF& r, const std::wstring& text, const std::wstring& key, std::function<void()> click,
+	bool GhostButton(const RectF& r, const std::wstring& text, const std::wstring& key, std::function<void()> click,
 		const std::wstring& tip = L"", const bool enabled = true, const float size = 13.0f)
 	{
 		const bool hover = Hot(r, key, enabled ? std::move(click) : nullptr, tip) && enabled;
@@ -3423,99 +3672,160 @@ namespace
 		{
 			g_alpha *= 0.45f;
 		}
-		FillRound(g, r, r.Height / 2, Color(89, 0, 0, 0));
-		StrokeRound(g, r, r.Height / 2, hover ? kGoldText : kLine2);
+		DrawBox(r, 17.0f, Color(89, 0, 0, 0), hover ? kGoldText : kLine2);
 		if (!text.empty())
 		{
-			DrawLine(g, text, kFontUISemi, size, hover ? kGoldText : kWhiteText, r, 1);
+			DrawLine(text, kFontUISemi, size, hover ? kGoldText : kWhiteText, r, 1);
 		}
 		g_alpha = a;
 		return hover;
 	}
 
-	// a small arrow up and to the right (an outside link), drawn: not every font has the character
-	void DrawOutArrow(Gdiplus::Graphics& g, const float x, const float y, const Color& c)
-	{
-		Gdiplus::Pen pen(Alpha(c, g_alpha), 1.2f);
-		pen.SetStartCap(Gdiplus::LineCapRound);
-		pen.SetEndCap(Gdiplus::LineCapRound);
-		pen.SetLineJoin(Gdiplus::LineJoinRound);
-		const float ox = x + g_dx, oy = y + g_dy;
-		g.DrawLine(&pen, ox, oy + 6.0f, ox + 6.0f, oy);
-		const PointF head[] = { { ox + 2.0f, oy },{ ox + 6.0f, oy },{ ox + 6.0f, oy + 4.0f } };
-		g.DrawLines(&pen, head, 3);
-	}
-
 	// a small framed link button ("Get it", a credit's site) with the outside-link arrow; with click it does that
 	// instead of opening url (the tooltip), and has no arrow
-	bool LinkChip(Gdiplus::Graphics& g, const RectF& r, const std::wstring& text, const std::wstring& key, const std::wstring& url,
-		std::function<void()> click = nullptr)
+	std::wstring LinkChipText(const std::wstring& text, const bool arrow)
 	{
-		const bool arrow = !click;
+		return arrow ? text + L" \x2197" : text;
+	}
+
+	bool LinkChip(const RectF& r, const std::wstring& text, const std::wstring& key, const std::wstring& url, std::function<void()> click = nullptr)
+	{
+		const std::wstring shown = LinkChipText(text, !click);
 		const bool hover = Hot(r, key, click ? std::move(click) : std::function<void()>([url]() { OpenUrl(url); }), url);
-		FillRound(g, r, 5.0f, hover ? Color(31, 255, 204, 102) : Color(89, 0, 0, 0));
-		StrokeRound(g, r, 5.0f, hover ? kGoldText : kLine2);
-		DrawLine(g, text, kFontUISemi, 11.0f, kGoldBright, RectF(r.X + 8.0f, r.Y, r.Width - 16.0f - (arrow ? 10.0f : 0.0f), r.Height));
-		if (arrow)
-		{
-			DrawOutArrow(g, r.X + r.Width - 8.0f - 7.0f, r.Y + r.Height / 2.0f - 3.5f, kGoldBright);
-		}
+		DrawBox(r, 5.0f, hover ? Color(31, 255, 204, 102) : Color(89, 0, 0, 0), hover ? kGoldText : kLine2);
+		DrawLine(shown, kFontUISemi, 11.0f, kGoldBright, r, 1);
 		return hover;
 	}
 
 	float LinkChipWidth(const std::wstring& text, const bool arrow = true)
 	{
-		return TextWidth(kFontUISemi, 11.0f, text) + 16.0f + 2.0f + (arrow ? 10.0f : 0.0f);
+		return PillWidth(LinkChipText(text, arrow), 8.0f, 11.0f);
 	}
 
-	// a two-way switch of SETTINGS: the chosen half is gold
-	void Switch(Gdiplus::Graphics& g, const float right, const float cy, const wchar_t* a, const wchar_t* b, const bool second,
-		const std::wstring& key, std::function<void(bool)> choose)
+	float LinkChipHeight()
 	{
-		const float wa = (std::max)(78.0f, TextWidth(kFontUISemi, 12.5f, a) + 20.0f);
-		const float wb = (std::max)(78.0f, TextWidth(kFontUISemi, 12.5f, b) + 20.0f);
-		const RectF box(right - wa - wb - 8.0f, cy - 17.0f, wa + wb + 8.0f, 34.0f);
-		FillRound(g, box, 17.0f, Color(115, 0, 0, 0));
-		StrokeRound(g, box, 17.0f, kLine2);
-		for (int i = 0; i < 2; i++)
+		return R(21.0f);
+	}
+
+	// ---- the switches of SETTINGS and SET UP A SERVER: a dark box with pills in it ----
+
+	const Color kPillTop(255, 255, 220, 138), kPillBottom(255, 242, 173, 54), kPillText(255, 28, 18, 4), kPillIdle(255, 200, 200, 204);
+
+	// the box's room around its pills: the edge and 3 units
+	float SegInset()
+	{
+		return Edge() + R(3.0f);
+	}
+
+	float SegHeight()
+	{
+		return R(26.0f + Edge() * 2.0f + 6.0f);
+	}
+
+	// one pill of a box: gold when it is chosen
+	bool SegPill(const RectF& r, const std::wstring& text, const std::wstring& key, const bool on, std::function<void()> click)
+	{
+		const bool hover = Hot(r, key, std::move(click), L"", false);
+		if (on)
 		{
-			const RectF r(box.X + 4.0f + (i ? wa : 0.0f), box.Y + 4.0f, i ? wb : wa, 26.0f);
-			const bool on = (i == 1) == second;
-			const bool hover = Hot(r, key + (i ? L"b" : L"a"), [choose, i]() { choose(i == 1); });
-			if (on)
-			{
-				FillRoundGradient(g, r, 13.0f, Color(255, 255, 220, 138), Color(255, 242, 173, 54));
-			}
-			DrawLine(g, i ? b : a, kFontUISemi, 12.5f, on ? Color(255, 28, 18, 4) : hover ? kGoldText : Color(255, 200, 200, 204), r, 1);
+			FillRoundGradient(r, 13.0f, kPillTop, kPillBottom);
+		}
+		DrawLine(text, kFontUISemi, 12.5f, on ? kPillText : hover ? kGoldText : kPillIdle, r, 1);
+		return hover;
+	}
+
+	// a switch with two or three choices, right-aligned at right and in the middle of a row's height
+	void Switch(const float right, const float y, const float row_h, const std::initializer_list<const wchar_t*>& names, const int chosen,
+		const std::wstring& key, const std::function<void(int)>& choose)
+	{
+		const float least = names.size() > 2 ? 66.0f : 78.0f;
+		float pills = 0.0f;
+		std::vector<float> widths;
+		for (const wchar_t* name : names)
+		{
+			widths.push_back(R((std::max)(least, R(TextWidth(kFontUISemi, 12.5f, name)) + 20.0f)));
+			pills += widths.back();
+		}
+		const float w = R(pills + Edge() * 2.0f + 6.0f), h = SegHeight();
+		const RectF box(right - w, y + R((row_h - h) / 2.0f + 0.01f), w, h);
+		DrawBox(box, 17.0f, Color(115, 0, 0, 0), kLine2);
+		float x = box.X + SegInset();
+		int i = 0;
+		for (const wchar_t* name : names)
+		{
+			const int value = i;
+			SegPill(RectF(x, box.Y + SegInset(), widths[i], 26.0f), name, key + std::to_wstring(i), i == chosen, [choose, value]() { choose(value); });
+			x += widths[i];
+			i++;
 		}
 	}
 
-	// the same with three choices (the renderer)
-	void Switch3(Gdiplus::Graphics& g, const float right, const float cy, const wchar_t* const (&names)[3], const int chosen,
-		const std::wstring& key, std::function<void(int)> choose)
+	// a value between < and >, right-aligned at right; tip and click: of the value itself. Returns the value's area.
+	RectF Stepper(const float right, const float y, const float row_h, const float w, const std::wstring& text, const std::wstring& key,
+		std::function<void()> prev, std::function<void()> next, const std::wstring& tip = L"", const std::wstring& prev_tip = L"",
+		const std::wstring& next_tip = L"")
 	{
-		float w[3], width = 8.0f;
-		for (int i = 0; i < 3; i++)
+		const float h = SegHeight();
+		const RectF box(right - w, y + R((row_h - h) / 2.0f + 0.01f), w, h);
+		DrawBox(box, 17.0f, Color(115, 0, 0, 0), kLine2);
+		const float inset = SegInset(), top = box.Y + inset;
+		const RectF p(box.X + inset, top, 26.0f, 26.0f), n(box.X + inset + (w - Edge() * 2.0f - 6.0f) - 26.0f, top, 26.0f, 26.0f);
+		const RectF value(p.X + p.Width, top, n.X - p.X - p.Width, 26.0f);
+		Hot(value, key + L"value", nullptr, tip, false);
+		const bool hp = Hot(p, key + L"prev", std::move(prev), prev_tip, false);
+		const bool hn = Hot(n, key + L"next", std::move(next), next_tip, false);
+		DrawLine(L"\x2039", kFontUISemi, 15.0f, hp ? kGoldText : kPillIdle, p, 1);
+		DrawLine(L"\x203A", kFontUISemi, 15.0f, hn ? kGoldText : kPillIdle, n, 1);
+		DrawLine(text, kFontUISemi, 12.5f, kWhiteText, value, 1);
+		return value;
+	}
+
+	// the gold button (Start server)
+	bool GoldButton(const RectF& r, const std::wstring& text, const std::wstring& key, std::function<void()> click)
+	{
+		const bool hover = Hot(r, key, std::move(click));
+		const float a = g_alpha;
+		if (IsDown(key))
 		{
-			w[i] = (std::max)(66.0f, TextWidth(kFontUISemi, 12.5f, names[i]) + 20.0f);
-			width += w[i];
+			g_alpha *= 0.85f;
 		}
-		const RectF box(right - width, cy - 17.0f, width, 34.0f);
-		FillRound(g, box, 17.0f, Color(115, 0, 0, 0));
-		StrokeRound(g, box, 17.0f, kLine2);
-		float x = box.X + 4.0f;
-		for (int i = 0; i < 3; i++)
+		if (hover)
 		{
-			const RectF r(x, box.Y + 4.0f, w[i], 26.0f);
-			x += w[i];
-			const bool on = i == chosen;
-			const bool hover = Hot(r, key + std::to_wstring(i), [choose, i]() { choose(i); });
-			if (on)
-			{
-				FillRoundGradient(g, r, 13.0f, Color(255, 255, 220, 138), Color(255, 242, 173, 54));
-			}
-			DrawLine(g, names[i], kFontUISemi, 12.5f, on ? Color(255, 28, 18, 4) : hover ? kGoldText : Color(255, 200, 200, 204), r, 1);
+			SoftBox(r, 18.0f, Alpha(kGlow, 0.55f), 10.0f);
 		}
+		FillRoundGradient(r, 18.0f, kPillTop, kPillBottom);
+		DrawLine(text, kFontUISemi, 13.5f, kPillText, r, 1);
+		g_alpha = a;
+		return hover;
+	}
+
+
+	// ------------------------------------------------------------------------------------------
+	// Pictures
+	// ------------------------------------------------------------------------------------------
+
+	// Draws a part of a picture over dest (units): scaled once, then copied. Into a kept picture: not kept a second time.
+	void DrawScaled(Gdiplus::Bitmap* image, const RectF& dest, const float sx, const float sy, const float sw, const float sh, const float opacity)
+	{
+		if (!image || opacity <= 0.0f)
+		{
+			return;
+		}
+		const int x = Px(dest.X), y = Px(dest.Y);
+		const int w = (std::max)(1, Px(dest.X + dest.Width) - x), h = (std::max)(1, Px(dest.Y + dest.Height) - y);
+		const bool window = g_canvas.bits == g_launcher.bits;
+		std::unique_ptr<Gdiplus::Bitmap> once;
+		std::unique_ptr<Gdiplus::Bitmap>& copy = window ? g_launcher.scaled[{ image, w, h }] : once;
+		if (!copy)
+		{
+			copy = NewSurface(w, h);
+			Gdiplus::Graphics c(copy.get());
+			SetQuality(c);
+			Gdiplus::ImageAttributes attributes;
+			attributes.SetWrapMode(Gdiplus::WrapModeTileFlipXY);
+			c.DrawImage(image, RectF(0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h)), sx, sy, sw, sh, Gdiplus::UnitPixel, &attributes);
+		}
+		Blit(copy.get(), x, y, opacity);
 	}
 
 	// ------------------------------------------------------------------------------------------
@@ -3524,35 +3834,41 @@ namespace
 
 	std::vector<Scroller*> g_scrollers; // collected by the frame, for the wheel
 
-	// starts drawing a scrolled part: clip to view; returns the content's top (view top - offset)
-	float BeginScroll(Gdiplus::Graphics& g, Scroller& s, const RectF& view, const float content, RectF& saved_clip)
+	// the room the thumb takes at the right of a scrolled part
+	float ScrollBarWidth()
+	{
+		return R(7.0f);
+	}
+
+	// starts drawing a scrolled part: clip to view; returns the content's top (view top - offset, on a whole pixel)
+	float BeginScroll(Scroller& s, const RectF& view, const float content, RectF& saved_clip)
 	{
 		s.view = Moved(view);
 		s.max = (std::max)(0.0f, content - view.Height);
+		s.max = s.max < 0.05f ? 0.0f : s.max;
 		s.target = (std::max)(0.0f, (std::min)(s.target, s.max));
 		s.offset = (std::max)(0.0f, (std::min)(s.offset, s.max));
 		g_scrollers.push_back(&s);
 		saved_clip = g_clip;
 		RectF::Intersect(g_clip, g_clip, s.view);
-		g.SetClip(g_clip);
-		return view.Y - s.offset;
+		return view.Y - R(s.offset);
 	}
 
-	void EndScroll(Gdiplus::Graphics& g, Scroller& s, const RectF& saved_clip, const std::wstring& key)
+	void EndScroll(Scroller& s, const RectF& saved_clip, const std::wstring& key)
 	{
 		g_clip = saved_clip;
-		g.SetClip(g_clip);
 		if (s.max <= 0.0f)
 		{
 			return;
 		}
 		// the slim thumb on the right
-		const RectF view(s.view.X - g_dx, s.view.Y - g_dy, s.view.Width, s.view.Height);
+		const RectF view(s.view.X, s.view.Y - g_dy, s.view.Width, s.view.Height);
 		const float h = (std::max)(24.0f, view.Height * view.Height / (view.Height + s.max));
 		const float y = view.Y + (view.Height - h) * (s.offset / s.max);
-		const RectF thumb(view.X + view.Width - 7.0f, y, 7.0f, h);
-		const bool hover = Hot(RectF(thumb.X - 3.0f, thumb.Y, 10.0f, thumb.Height), key + L"thumb", nullptr, L"", false);
-		FillRound(g, thumb, 3.5f, hover || g_launcher.thumb_drag == &s ? Color(85, 255, 255, 255) : Color(51, 255, 255, 255));
+		const float w = ScrollBarWidth();
+		const RectF thumb(view.X + view.Width - w, y, w, h);
+		const bool hover = Hot(RectF(thumb.X - 3.0f, thumb.Y, w + 3.0f, thumb.Height), key + L"thumb", nullptr, L"", false);
+		FillRound(thumb, 3.5f, hover || g_launcher.thumb_drag == &s ? Color(85, 255, 255, 255) : Color(51, 255, 255, 255));
 	}
 
 	// moves the scrollers towards their targets; true while one moves
@@ -3635,20 +3951,28 @@ namespace
 
 	void MarkNewsRead();
 	void ShowUpdate();
+	void FocusField(int field);
+	void SaveServerOptions();
 	void FindMissingFiles();
+	void LookAtInstallation();
 
 	void SetPage(const Page next, const bool quiet = false)
 	{
 		Launcher& l = g_launcher;
 		if (!quiet)
 		{
-			PlaySfx(next == Page::Play || (next == Page::News && l.page == Page::Article) ? IDR_SND_BACK : IDR_SND_CLICK);
+			PlaySfx(next == Page::Play || (next == Page::News && l.page == Page::Article)
+				|| (next == Page::Multiplayer && l.page == Page::ServerSetup) ? IDR_SND_BACK : IDR_SND_CLICK);
+		}
+		if (l.page == Page::ServerSetup && next != Page::ServerSetup)
+		{
+			SaveServerOptions();
 		}
 		const bool changed = next != l.page;
 		l.page = next;
 		l.sheet_open = false;
-		l.search_focus = false;
-		l.server_focus = -1;
+		FocusField(-1);
+		l.server_map_open = false;
 		if (changed && next != Page::Play)
 		{
 			l.page_fade.Snap(0.0f);
@@ -3662,9 +3986,13 @@ namespace
 		{
 			MarkNewsRead();
 		}
-		if (next == Page::Settings || next == Page::Play)
+		if (next == Page::Settings)
 		{
-			FindMissingFiles(); // SETTINGS lists them; back on PLAY the warning goes once they are there
+			LookAtInstallation();
+		}
+		else if (next == Page::Play)
+		{
+			FindMissingFiles(); // the warning goes once they are there
 		}
 		ShowUpdate();
 		StartTimer();
@@ -3739,6 +4067,20 @@ namespace
 		l.place = CheckPlace(l.folder);
 		l.old_files = FoundOldGameFiles(l.folder, l.old_game_files);
 		l.missing_files = MissingGameFiles(l.folder, l.game_files);
+	}
+
+	// what SETTINGS lists: looked at when the page opens, after a check and when the window is used again
+	void LookAtInstallation()
+	{
+		Launcher& l = g_launcher;
+		FindMissingFiles();
+		l.jedi_academy = HasJediAcademy();
+		l.any_pk3 = !Pk3Files().empty();
+		l.missing_addon_files.clear();
+		for (const Addon& addon : kAddons)
+		{
+			l.missing_addon_files.push_back(MissingAddonFiles(addon));
+		}
 	}
 
 	std::wstring EmblemTip()
@@ -3874,8 +4216,9 @@ namespace
 			else
 			{
 				l.sheet_open = true;
-				l.sheet_fade.Snap(0.0f);
-				l.sheet_fade.Set(1.0f, 220.0f);
+				l.sheet_since = Now();
+				l.sheet_ready = false;
+				l.sheet_look.bitmap.reset();
 				l.chip_dismissed = true;
 				StartTimer();
 			}
@@ -4030,6 +4373,7 @@ namespace
 			{
 				Launcher& m = g_launcher;
 				m.settings_check_bar = 1.0f;
+				LookAtInstallation(); // also what the list above shows
 				const size_t broken = m.last_check.broken.size();
 				const size_t missing = m.last_check.missing.size();
 				std::wstring list;
@@ -4597,12 +4941,16 @@ namespace
 		return blocks;
 	}
 
-	constexpr float kArticleWidth = 1014.0f - 96.0f; // the card less its padding (48 each side)
+	float ArticleWidth() // the card less its edge, the text's margins (48 each side) and the scroll bar
+	{
+		return 1014.0f - 96.0f - Edge() * 2.0f - ScrollBarWidth();
+	}
 
 	// lays the blocks out one under the other (pictures: their size, at most 320 high)
 	void LayoutArticle()
 	{
 		Launcher& l = g_launcher;
+		const float width = ArticleWidth();
 		float y = 0.0f;
 		for (ArticleBlock& b : l.article_blocks)
 		{
@@ -4613,16 +4961,16 @@ namespace
 			case ArticleBlock::kHeading3:
 				top = 6.0f;
 				bottom = 6.0f;
-				LayoutText(b.text, kArticleWidth, b.kind == ArticleBlock::kHeading2 ? 32.0f : 26.0f);
+				LayoutText(b.text, width, b.kind == ArticleBlock::kHeading2 ? 32.0f : 26.0f);
 				break;
 			case ArticleBlock::kNote:
-				LayoutText(b.text, kArticleWidth - 24.0f, 19.5f);
-				b.text.height += 16.0f; // its padding
+				LayoutText(b.text, width - 24.0f - Edge() * 2.0f, 19.5f);
+				b.text.height += 16.0f + Edge() * 2.0f; // its padding and edge
 				break;
 			case ArticleBlock::kItem:
 				indent = 22.0f * (std::max)(1, b.list_depth);
 				bottom = 4.0f;
-				LayoutText(b.text, kArticleWidth - indent, 22.5f);
+				LayoutText(b.text, width - indent, 22.5f);
 				break;
 			case ArticleBlock::kImage:
 			{
@@ -4633,7 +4981,7 @@ namespace
 				if (found != l.pictures.end() && found->second)
 				{
 					const float iw = static_cast<float>(found->second->GetWidth()), ih = static_cast<float>(found->second->GetHeight());
-					const float k = (std::min)({ 1.0f, kArticleWidth / iw, 320.0f / ih });
+					const float k = (std::min)({ 1.0f, width / iw, 320.0f / ih });
 					h = ih * k;
 				}
 				b.text.height = h;
@@ -4649,11 +4997,11 @@ namespace
 				b.text.height = std::round(b.video_width * 9.0f / 16.0f); // 16:9, shown also before (or without) its picture
 				break;
 			default:
-				LayoutText(b.text, kArticleWidth, 22.5f);
+				LayoutText(b.text, width, 22.5f);
 				break;
 			}
-			b.y = y + top;
-			b.h = b.text.height;
+			b.y = y + top; // not on whole pixels: only a line's baseline is
+			b.h = b.kind == ArticleBlock::kNote || b.kind == ArticleBlock::kImage || b.kind == ArticleBlock::kVideo ? b.text.height : b.text.exact;
 			y = b.y + b.h + bottom;
 		}
 		l.article_height = y;
@@ -4668,6 +5016,7 @@ namespace
 		}
 		l.article_index = index;
 		l.article_blocks.clear();
+		l.article_pictures.clear();
 		l.article_height = 0.0f;
 		l.article_loading = true;
 		l.article_failed = false;
@@ -4727,6 +5076,14 @@ namespace
 		Launcher& l = g_launcher;
 		l.pictures[result->path] = DecodePicture(result->bytes);
 		l.scaled.clear(); // its keys are the pictures' addresses
+		for (const Article& a : l.articles)
+		{
+			if (a.image == result->path)
+			{
+				l.news_cards.erase(a.id); // drawn again, with it
+			}
+		}
+		l.article_pictures.clear();
 		delete result;
 		if (!l.article_blocks.empty())
 		{
@@ -4787,8 +5144,17 @@ namespace
 		{
 			return {};
 		}
+		// cmd wants CR LF
+		std::string text;
+		for (const char* c = static_cast<const char*>(bytes); c < static_cast<const char*>(bytes) + size; c++)
+		{
+			if (*c != '\r')
+			{
+				text += *c == '\n' ? "\r\n" : std::string(1, *c);
+			}
+		}
 		DWORD written = 0;
-		const bool ok = WriteFile(h, bytes, size, &written, nullptr) && written == size;
+		const bool ok = WriteFile(h, text.data(), static_cast<DWORD>(text.size()), &written, nullptr) && written == text.size();
 		CloseHandle(h);
 		if (!ok)
 		{
@@ -4913,8 +5279,9 @@ namespace
 		return q * q * (3.0f - 2.0f * q);
 	}
 
-	// draws an image over r, filling it and cut to it (WPF Stretch UniformToFill), at an opacity
-	void DrawCover(Gdiplus::Graphics& g, Gdiplus::Bitmap* image, const RectF& r_in, const float opacity, const bool top = false)
+	// draws an image over r, filling it and cut to it (WPF Stretch UniformToFill), at an opacity; corner: from its top
+	// left (a WPF image wider than its place), else its middle
+	void DrawCover(Gdiplus::Bitmap* image, const RectF& r_in, const float opacity, const bool corner = false)
 	{
 		if (!image)
 		{
@@ -4924,13 +5291,12 @@ namespace
 		const float iw = static_cast<float>(image->GetWidth()), ih = static_cast<float>(image->GetHeight());
 		const float k = (std::max)(r.Width / iw, r.Height / ih);
 		const float sw = r.Width / k, sh = r.Height / k;
-		const float sx = (iw - sw) / 2.0f, sy = top ? 0.0f : (ih - sh) / 2.0f;
-		DrawScaled(g, image, r, sx, sy, sw, sh, opacity * g_alpha);
+		DrawScaled(image, r, corner ? 0.0f : (iw - sw) / 2.0f, corner ? 0.0f : (ih - sh) / 2.0f, sw, sh, opacity * g_alpha);
 	}
 
 	// the fill of the bars while the new files are checked: a lightsaber blade from the emblem outwards, cut to the
 	// bars' shape
-	void DrawFill(Gdiplus::Graphics& g, const float opacity)
+	void DrawFill(const float opacity)
 	{
 		Launcher& l = g_launcher;
 		if (opacity <= 0.0f || l.bar_mask.empty())
@@ -4939,75 +5305,67 @@ namespace
 		}
 		const float p = (std::max)(0.0f, (std::min)(1.0f, l.fill_shown));
 		const float left_w = (kBarLeftEnd - kBarLeft) * p, right_w = (kBarRightEnd - kBarRight) * p;
-		// the glow under the blades
-		if (l.blade_glow.GetA())
+		// the glow under the blades (WPF BlurEffect 22)
+		if (l.blade_glow.GetA() && p > 0.0f)
 		{
 			g_alpha = opacity;
-			SoftRound(g, RectF(kBarLeftEnd - left_w, 547.0f, left_w, 22.0f), 11.0f, Alpha(l.blade_glow, 0.6f), 22.0f);
-			SoftRound(g, RectF(kBarRight, 547.0f, right_w, 22.0f), 11.0f, Alpha(l.blade_glow, 0.6f), 22.0f);
+			BlurredBox(RectF(kBarLeftEnd - left_w, 547.0f, left_w, 22.0f), 0.0f, l.blade_glow, 22.0f);
+			BlurredBox(RectF(kBarRight, 547.0f, right_w, 22.0f), 0.0f, l.blade_glow, 22.0f);
 			g_alpha = 1.0f;
 		}
 		const Gdiplus::Rect& br = l.bar_rect;
-		Gdiplus::Bitmap blades(br.Width, br.Height, PixelFormat32bppPARGB);
-		Gdiplus::Rect rect(0, 0, br.Width, br.Height);
-		Gdiplus::BitmapData data = {};
-		if (blades.LockBits(&rect, Gdiplus::ImageLockModeWrite, PixelFormat32bppPARGB, &data) != Gdiplus::Ok)
-		{
-			return;
-		}
-		if (!data.Scan0)
-		{
-			blades.UnlockBits(&data);
-			return;
-		}
 		const float s = l.scale;
 		const int lx0 = static_cast<int>((kBarLeftEnd - left_w - kBarLeft) * s), lx1 = static_cast<int>((kBarLeftEnd - kBarLeft) * s);
 		const int rx0 = static_cast<int>((kBarRight - kBarLeft) * s), rx1 = static_cast<int>((kBarRight + right_w - kBarLeft) * s);
-		const Color c = l.blade;
-		const Color white(255, 255, 255, 255);
-		for (int y = 0; y < br.Height; y++)
+		const Color c = l.blade, white(255, 255, 255, 255);
+		const Color dark(255, static_cast<BYTE>(c.GetR() * 0.62f), static_cast<BYTE>(c.GetG() * 0.62f), static_cast<BYTE>(c.GetB() * 0.62f));
+		const Color bright = Mix(c, white, 0.3f);
+		const Pixels area = Visible(br.X, br.Y, br.Width, br.Height);
+		for (int y = area.y0; y < area.y1; y++)
 		{
 			// the blade's colour with a dark edge and a bright middle line
-			const float v = static_cast<float>(y) / (std::max)(1, br.Height - 1);
-			Color col;
-			if (v < 0.32f)
+			const float v = static_cast<float>(y - br.Y) / (std::max)(1, br.Height - 1);
+			const Color col = v < 0.32f ? Mix(dark, c, v / 0.32f) : v < 0.5f ? Mix(c, bright, (v - 0.32f) / 0.18f)
+				: v < 0.68f ? Mix(bright, c, (v - 0.5f) / 0.18f) : Mix(c, dark, (v - 0.68f) / 0.32f);
+			const BYTE* mask = l.bar_mask.data() + static_cast<size_t>(y - br.Y) * br.Width;
+			for (const auto& part : { std::pair<int, int>(lx0, lx1), std::pair<int, int>(rx0, rx1) })
 			{
-				col = Mix(Color(255, static_cast<BYTE>(c.GetR() * 0.62f), static_cast<BYTE>(c.GetG() * 0.62f), static_cast<BYTE>(c.GetB() * 0.62f)), c, v / 0.32f);
-			}
-			else if (v < 0.5f)
-			{
-				col = Mix(c, Mix(c, white, 0.3f), (v - 0.32f) / 0.18f);
-			}
-			else if (v < 0.68f)
-			{
-				col = Mix(Mix(c, white, 0.3f), c, (v - 0.5f) / 0.18f);
-			}
-			else
-			{
-				col = Mix(c, Color(255, static_cast<BYTE>(c.GetR() * 0.62f), static_cast<BYTE>(c.GetG() * 0.62f), static_cast<BYTE>(c.GetB() * 0.62f)), (v - 0.68f) / 0.32f);
-			}
-			BYTE* row = static_cast<BYTE*>(data.Scan0) + static_cast<ptrdiff_t>(y) * data.Stride;
-			for (int x = 0; x < br.Width; x++)
-			{
-				const bool in = (x >= lx0 && x < lx1) || (x >= rx0 && x < rx1);
-				const float a = in ? l.bar_mask[static_cast<size_t>(y) * br.Width + x] / 255.0f * opacity : 0.0f;
-				row[x * 4 + 0] = static_cast<BYTE>(col.GetB() * a);
-				row[x * 4 + 1] = static_cast<BYTE>(col.GetG() * a);
-				row[x * 4 + 2] = static_cast<BYTE>(col.GetR() * a);
-				row[x * 4 + 3] = static_cast<BYTE>(255 * a);
+				for (int x = (std::max)(part.first, area.x0 - br.X); x < (std::min)(part.second, area.x1 - br.X); x++)
+				{
+					Put(PixelAt(br.X + x, y), col, static_cast<int>(mask[x] * opacity));
+				}
 			}
 		}
-		blades.UnlockBits(&data);
-		DrawPixels(g, &blades, br.X, br.Y);
 	}
 
-	void DrawRing(Gdiplus::Graphics& g, const float cx, const float cy, const float radius, const Color& c, const float width)
+	void DrawRing(const float cx, const float cy, const float radius, const Color& c, const float width)
 	{
 		const Gdiplus::Pen pen(Alpha(c, g_alpha), width);
-		g.DrawEllipse(&pen, cx - radius + g_dx, cy - radius + g_dy, radius * 2, radius * 2);
+		Gdiplus::Graphics& g = G();
+		g.DrawEllipse(&pen, cx - radius, cy - radius + g_dy, radius * 2, radius * 2);
+		g.Flush(Gdiplus::FlushIntentionSync);
 	}
 
-	void DrawEmblem(Gdiplus::Graphics& g)
+	// the emblem's pulse: a soft ring, strongest at 78% of its radius
+	void DrawPulse(const float cx, const float cy, const float radius, const Color& c, const float opacity)
+	{
+		const float s = g_launcher.scale, x = cx * s, y = cy * s, r = radius * s;
+		const Pixels p = Visible(static_cast<int>(x - r), static_cast<int>(y - r), static_cast<int>(r * 2.0f) + 2, static_cast<int>(r * 2.0f) + 2);
+		for (int py = p.y0; py < p.y1; py++)
+		{
+			for (int px = p.x0; px < p.x1; px++)
+			{
+				const float dx = px + 0.5f - x, dy = py + 0.5f - y, q = std::sqrt(dx * dx + dy * dy) / r;
+				if (q > 0.62f && q < 1.0f)
+				{
+					const float k = q < 0.78f ? (q - 0.62f) / 0.16f : (1.0f - q) / 0.22f;
+					Put(PixelAt(px, py), c, static_cast<int>(k * opacity * c.GetA() + 0.5f));
+				}
+			}
+		}
+	}
+
+	void DrawEmblem()
 	{
 		Launcher& l = g_launcher;
 		const float cx = 544.0f, cy = 558.0f;
@@ -5015,17 +5373,13 @@ namespace
 		const bool slow = l.emblem == Emblem::Available || l.emblem == Emblem::Warning;
 		if (slow || (l.emblem == Emblem::Ready && t < 3.6f))
 		{
-			// the pulse (a soft ring), red: slow and forever; missing files: the same in amber, without ripples; ready:
-			// three quick teal ones
-			const float period = slow ? 1.8f : 1.2f;
-			const float phase = std::fmod(t, period) / period;
-			const float pulse = 0.2f + 0.8f * (0.5f - 0.5f * std::cos(phase * 6.2831853f));
-			const Color pc = l.emblem == Emblem::Warning ? Color(230, 255, 170, 40)
-				: l.emblem == Emblem::Available ? Color(217, 255, 40, 50) : Color(217, 50, 240, 210);
-			for (int i = 0; i < 4; i++)
-			{
-				DrawRing(g, cx, cy, 34.5f + i * 1.6f, Alpha(pc, pulse * (0.55f - i * 0.12f)), 2.5f);
-			}
+			// the pulse, red: slow and forever; missing files: the same in amber, without ripples; ready: three quick teal
+			// ones
+			const float half = slow ? 0.9f : 0.6f;
+			const float way = std::fmod(t, half * 2.0f) / half;
+			const float pulse = 0.2f + 0.8f * std::sin((way <= 1.0f ? way : 2.0f - way) * 1.5707963f);
+			DrawPulse(cx, cy, 44.0f, l.emblem == Emblem::Warning ? Color(230, 255, 170, 40)
+				: l.emblem == Emblem::Available ? Color(217, 255, 40, 50) : Color(217, 50, 240, 210), pulse * g_alpha);
 			if (l.emblem == Emblem::Available)
 			{
 				// two ripples
@@ -5037,52 +5391,55 @@ namespace
 						continue;
 					}
 					const float q = std::fmod(rt, 1.8f) / 1.8f;
-					DrawRing(g, cx, cy, 39.0f * (1.0f + 0.55f * q), Alpha(Color(204, 255, 70, 80), 0.75f * (1.0f - q)), 2.0f);
+					DrawRing(cx, cy, 39.0f * (1.0f + 0.55f * q), Alpha(Color(204, 255, 70, 80), 0.75f * (1.0f - q)), 2.0f * (1.0f + 0.55f * q));
 				}
 			}
 		}
 		if (l.emblem == Emblem::Checking)
 		{
 			// a gold arc turns while the launcher looks for an update
-			const Gdiplus::Pen pen(Alpha(kGoldText, g_alpha), 2.5f);
 			Gdiplus::Pen round(Alpha(kGoldText, g_alpha), 2.5f);
 			round.SetStartCap(Gdiplus::LineCapRound);
 			round.SetEndCap(Gdiplus::LineCapRound);
-			const float angle = std::fmod(t * 360.0f, 360.0f);
-			g.DrawArc(&round, cx - 42.0f + g_dx, cy - 42.0f + g_dy, 84.0f, 84.0f, angle - 90.0f, 70.0f);
+			Gdiplus::Graphics& g = G();
+			g.DrawArc(&round, cx - 42.0f, cy - 42.0f + g_dy, 84.0f, 84.0f, std::fmod(t * 360.0f, 360.0f) - 90.0f, 80.0f);
+			g.Flush(Gdiplus::FlushIntentionSync);
 		}
 		if (l.shock_start)
 		{
 			const float q = static_cast<float>(Now() - l.shock_start) / 950.0f;
 			if (q < 1.0f)
 			{
-				DrawRing(g, cx, cy, 40.0f * (0.9f + 4.6f * q), Alpha(Color(255, 47, 214, 191), 1.0f - q), 3.0f);
+				DrawRing(cx, cy, 40.0f * (0.9f + 4.6f * q), Alpha(Color(255, 47, 214, 191), 1.0f - q), 3.0f);
 			}
 		}
 		Hot(RectF(504.0f, 518.0f, 80.0f, 80.0f), L"emblem", EmblemClick, EmblemTip());
 	}
 
-	void DrawPlayControls(Gdiplus::Graphics& g)
+	void DrawPlayControls()
 	{
 		Launcher& l = g_launcher;
 		const bool play = l.page == Page::Play;
 		if (l.checking_files)
 		{
 			// what the bars show while the new files are checked
-			if (l.checking_files)
-			{
-				DrawLine(g, l.status_left, kFontUISemi, 14.0f, kWhiteText, RectF(140.0f, 549.0f, 360.0f, 20.0f), 1, true);
-				DrawLine(g, l.status_right, kFontUI, 13.0f, Color(235, 249, 249, 249), RectF(588.0f, 550.0f, 360.0f, 20.0f), 1, true);
-			}
+			const auto status = [](const std::wstring& text, const FontId font, const float size, const Color& c, const float x, const float y)
+				{
+					const std::wstring shown = Fitting(text, font, size, 360.0f);
+					DrawLabelAt(shown, font, size, x + (360.0f - TextWidth(font, size, shown)) / 2.0f, y, Lit::No, c);
+				};
+			status(l.status_left, kFontUISemi, 14.0f, kWhiteText, 140.0f, 549.0f);
+			status(l.status_right, kFontUI, 13.0f, Color(235, 249, 249, 249), 588.0f, 550.0f);
 		}
-		if (!l.checking_files)
+		else
 		{
 			const float a = g_alpha;
 			g_alpha *= l.modes_fade.value;
 			if (play)
 			{
-				const bool sp = Hot(RectF(140.0f, 544.0f, 360.0f, 28.0f), L"single", []() { Play(false); });
-				const bool mp = Hot(RectF(588.0f, 544.0f, 360.0f, 28.0f), L"multi", []()
+				const RectF single(140.0f, 544.0f, 360.0f, 28.0f), multi(588.0f, 544.0f, 360.0f, 28.0f);
+				const bool sp = Hot(single, L"single", []() { Play(false); });
+				const bool mp = Hot(multi, L"multi", []()
 					{
 						PlaySfx(IDR_SND_CLICK);
 						if (!HasMultiplayer())
@@ -5092,58 +5449,45 @@ namespace
 						}
 						SetPage(Page::Multiplayer, true);
 					}, HasMultiplayer() ? L"" : L"Multiplayer is unavailable.");
-				if (sp)
-				{
-					l.multiplayer_side = false;
-				}
-				else if (mp)
-				{
-					l.multiplayer_side = true;
-				}
-				DrawLabel(g, L"SINGLEPLAYER", RectF(140.0f, 544.0f, 360.0f, 28.0f), 20.0f, sp, IsDown(L"single"));
+				DrawLabel(L"SINGLEPLAYER", single, 20.0f, sp, IsDown(L"single"));
 				if (HasMultiplayer())
 				{
-					DrawLabel(g, L"MULTIPLAYER", RectF(588.0f, 544.0f, 360.0f, 28.0f), 20.0f, mp, IsDown(L"multi"));
+					DrawLabel(L"MULTIPLAYER", multi, 20.0f, mp, IsDown(L"multi"));
 				}
 				else
 				{
 					// a lock before the word
-					const float w = TextWidth(kFontLabel, 20.0f, L"MULTIPLAYER");
-					const float x0 = 588.0f + (360.0f - w - 18.0f) / 2.0f;
-					DrawLabel(g, L"MULTIPLAYER", RectF(x0 + 18.0f, 544.0f, w, 28.0f), 20.0f, mp, IsDown(L"multi"));
-					const Color lc = Alpha(mp ? kGoldText : kWhiteText, g_alpha);
-					const Gdiplus::Pen pen(lc, 1.6f);
-					const float lx = x0 + g_dx, ly = 552.0f + g_dy;
-					g.DrawArc(&pen, lx + 2.0f, ly, 7.0f, 7.0f, 180.0f, 180.0f);
-					const Gdiplus::SolidBrush brush(lc);
-					g.FillRectangle(&brush, lx + 0.5f, ly + 4.5f, 10.0f, 7.5f);
+					const float w = R(TextWidth(kFontLabel, 20.0f, L"MULTIPLAYER")), x = multi.X + R((multi.Width - w - 18.0f) / 2.0f);
+					DrawLabel(L"MULTIPLAYER", RectF(x + 18.0f, multi.Y, w, multi.Height), 20.0f, mp, IsDown(L"multi"));
+					const Color c = mp ? kGoldText : kWhiteText;
+					const float y = multi.Y + 7.5f;
+					Gdiplus::GraphicsPath bow;
+					bow.AddLine(x + 3.0f, y + 6.0f + g_dy, x + 3.0f, y + 4.0f + g_dy);
+					bow.AddArc(x + 3.0f, y + 0.5f + g_dy, 7.0f, 7.0f, 180.0f, 180.0f);
+					bow.AddLine(x + 10.0f, y + 4.0f + g_dy, x + 10.0f, y + 6.0f + g_dy);
+					const Gdiplus::Pen pen(Alpha(c, g_alpha), 1.6f);
+					G().DrawPath(&pen, &bow);
+					G().Flush(Gdiplus::FlushIntentionSync);
+					FillRound(RectF(x + 1.0f, y + 6.0f, 11.0f, 8.0f), 1.6f, c);
 				}
 			}
 			g_alpha = a;
 		}
 		if (play)
 		{
-			DrawEmblem(g);
+			DrawEmblem();
 			// the reminder above the emblem: missing files (amber, always) or a new update (red, until its window was opened)
 			const bool missing = FilesMissing();
 			if ((missing || (UpdateAvailable() && !l.chip_dismissed)) && !l.sheet_open)
 			{
 				const std::wstring text = missing ? ProblemText() + ProblemClick() : l.latest.title + L" is out! Click to see what's new.";
-				const float w = TextWidth(kFontUISemi, 13.0f, text) + 28.0f;
-				const RectF r(544.0f - w / 2.0f, 484.0f, w, 28.0f);
+				const float w = PillWidth(text, 14.0f);
+				const RectF r(R((kUnitW - w) / 2.0f), 484.0f, w, 28.0f);
 				Hot(r, L"chip", EmblemClick);
-				if (missing)
-				{
-					SoftRound(g, r, 14.0f, Color(153, 224, 138, 26), 14.0f);
-					FillRoundGradient(g, r, 14.0f, Color(255, 224, 138, 26), Color(255, 156, 85, 8));
-				}
-				else
-				{
-					SoftRound(g, r, 14.0f, Color(153, 224, 38, 46), 14.0f);
-					FillRoundGradient(g, r, 14.0f, Color(255, 214, 34, 43), Color(255, 150, 17, 26));
-				}
-				StrokeRound(g, r, 14.0f, Color(77, 255, 255, 255));
-				DrawLine(g, text, kFontUISemi, 13.0f, Color(255, 255, 255, 255), r, 1);
+				SoftBox(r, 14.0f, missing ? Color(153, 224, 138, 26) : Color(153, 224, 38, 46), 14.0f);
+				DrawBox(r, 14.0f, missing ? Color(255, 224, 138, 26) : Color(255, 214, 34, 43), missing ? Color(255, 156, 85, 8) : Color(255, 150, 17, 26),
+					Color(77, 255, 255, 255));
+				DrawLine(text, kFontUISemi, 13.0f, Color(255, 255, 255, 255), r, 1);
 			}
 		}
 	}
@@ -5152,7 +5496,112 @@ namespace
 	// The top: the pages, the social icons, the window buttons
 	// ------------------------------------------------------------------------------------------
 
-	void DrawNav(Gdiplus::Graphics& g)
+	// The icon's size and turn at a time after the mouse came (over) or left: it pops to 1.28 and settles at 1.14 with a
+	// small swing; going back takes 150 ms. True while it still moves.
+	bool IconPop(IconState& i, const ULONGLONG now)
+	{
+		const float t = static_cast<float>(now - i.since) / 1000.0f;
+		if (!i.over)
+		{
+			const float q = (std::min)(1.0f, t / 0.15f);
+			i.scale = i.from + (1.0f - i.from) * q;
+			i.angle = 0.0f;
+			return q < 1.0f;
+		}
+		if (t < 0.18f)
+		{
+			const float q = t / 0.18f;
+			i.scale = i.from + (1.28f - i.from) * q;
+			i.angle = -6.0f * q;
+			return true;
+		}
+		const float q = (std::min)(1.0f, (t - 0.18f) / 0.24f), left = 1.0f - q;
+		const float back = 1.0f - (left * left * left - left * 0.6f * std::sin(left * 3.14159265f)); // BackEase, amplitude 0.6
+		i.scale = 1.28f + (1.14f - 1.28f) * back;
+		i.angle = -6.0f * left;
+		return q < 1.0f;
+	}
+
+	bool IconsMoving()
+	{
+		const ULONGLONG now = Now();
+		for (const IconState& i : g_launcher.icon_state)
+		{
+			if (now - i.since < (i.over ? 420u : 150u) + 40u)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	void DrawIcon(const int index, const bool hover)
+	{
+		Launcher& l = g_launcher;
+		IconState& state = l.icon_state[index];
+		const ULONGLONG now = Now();
+		if (state.over != hover)
+		{
+			state.from = state.scale;
+			state.over = hover;
+			state.since = now;
+			StartTimer();
+		}
+		const bool moving = IconPop(state, now);
+		if (!hover && !moving)
+		{
+			BlitLayer(l.icon_small[index]);
+			return;
+		}
+		Glow& big = l.icon_big[index];
+		if (!big.bitmap || state.drawn_scale != state.scale || state.drawn_angle != state.angle || state.drawn_glow != hover)
+		{
+			state.drawn_scale = state.scale;
+			state.drawn_angle = state.angle;
+			state.drawn_glow = hover;
+			const float cx = R(32.0f + 30.0f * index) + R(3.0f) + 12.0f, cy = R(15.0f) + 12.0f;
+			DrawKept(big, RectF(cx - 32.0f, cy - 32.0f, 64.0f, 64.0f), [&]()
+				{
+					const auto draw = [&]()
+						{
+							Gdiplus::Graphics& g = *g_canvas.g;
+							const Gdiplus::GraphicsState saved = g.Save();
+							g.TranslateTransform(cx, cy);
+							g.RotateTransform(state.angle);
+							g.ScaleTransform(state.scale, state.scale);
+							DrawStretched(g, l.icon[index].get(), RectF(-12.0f, -12.0f, 24.0f, 24.0f), hover ? 1.0f : 0.85f);
+							g.Restore(saved);
+							g.Flush(Gdiplus::FlushIntentionSync);
+						};
+					draw();
+					if (hover)
+					{
+						// its own shape, blurred, behind it
+						mdtext::Mask soft;
+						soft.w = g_canvas.w;
+						soft.h = g_canvas.h;
+						const size_t count = static_cast<size_t>(soft.w) * soft.h;
+						std::vector<float> a(count);
+						for (size_t p = 0; p < count; p++)
+						{
+							a[p] = g_canvas.bits[p * 4 + 3] / 255.0f;
+						}
+						Blur(a, soft.w, soft.h, 12.0f * l.scale * kBlurSigma, 0.0f);
+						soft.a.resize(count);
+						for (size_t p = 0; p < count; p++)
+						{
+							soft.a[p] = static_cast<BYTE>(a[p] * 255.0f + 0.5f);
+						}
+						memset(g_canvas.bits, 0, count * 4);
+						PutMask(soft, g_canvas.x, g_canvas.y, Linear(kGlow), 1.0f);
+						draw();
+					}
+				});
+		}
+		BlitLayer(big);
+	}
+
+	void DrawNav()
 	{
 		Launcher& l = g_launcher;
 		struct Nav
@@ -5166,7 +5615,7 @@ namespace
 		const int unread = UnreadNews();
 		for (const Nav& n : navs)
 		{
-			const RectF r(n.x, 59.0f, n.w, 28.0f);
+			const RectF r(R(n.x), R(59.0f), n.w, 28.0f);
 			const bool on = n.page == Page::Play ? l.page == Page::Play || l.page == Page::Multiplayer || l.page == Page::ServerSetup
 				: n.page == Page::News ? l.page == Page::News || l.page == Page::Article : l.page == n.page;
 			bool dot = false;
@@ -5196,42 +5645,32 @@ namespace
 				const float q = std::fmod(static_cast<float>(Now() - l.start_tick) / 1100.0f, 1.0f);
 				colour = Mix(kWhiteText, kGoldText, 0.5f - 0.5f * std::cos(q * 6.2831853f));
 			}
-			DrawLabel(g, n.text, r, 19.0f, hover || on, IsDown(std::wstring(L"nav") + n.text), colour);
+			DrawLabel(n.text, r, 19.0f, hover || on, IsDown(std::wstring(L"nav") + n.text), colour);
 			if (on)
 			{
-				FillRound(g, RectF(r.X + 12.0f, r.Y + r.Height - 2.0f, r.Width - 24.0f, 2.0f), 1.0f, kGoldText);
+				const RectF line(r.X + 12.0f, r.Y + r.Height - 2.0f, r.Width - 24.0f, 2.0f);
+				SoftBox(line, 1.0f, kGlow, 12.0f);
+				FillRound(line, 1.0f, kGoldText);
 			}
 			if (dot)
 			{
 				const RectF d(r.X + r.Width - 20.0f, r.Y + 2.0f, 10.0f, 10.0f);
-				SoftRound(g, d, 5.0f, Color(200, 224, 38, 46), 8.0f);
-				FillRound(g, d, 5.0f, kRed);
+				SoftBox(d, 5.0f, kRed, 10.0f);
+				FillRound(d, 5.0f, kRed);
 			}
 		}
 
-		// the social icons top left: under the mouse bigger, with the gold glow
+		// the social icons top left: under the mouse they pop up, with the gold glow
 		const wchar_t* tips[5] = { L"ModDB", L"Nexus Mods", L"Discord", L"YouTube", L"JKHub" };
 		const wchar_t* urls[5] = { kUrlModDB, kUrlNexus, kUrlDiscord, kUrlYouTube, kUrlJKHub };
 		for (int i = 0; i < 5; i++)
 		{
-			const RectF r(32.0f + 30.0f * i, 12.0f, 30.0f, 30.0f);
 			const std::wstring url = urls[i];
-			const bool hover = Hot(r, std::wstring(L"icon") + tips[i], [url]() { OpenUrl(url); }, tips[i]);
-			if (hover)
-			{
-				DrawLayer(g, l.icon_glow[i]);
-				const float px = static_cast<float>(l.icon_big[i]->GetWidth());
-				DrawPixels(g, l.icon_big[i].get(), static_cast<int>((r.X + 15.0f) * l.scale - px / 2.0f),
-					static_cast<int>((r.Y + 15.0f) * l.scale - px / 2.0f));
-			}
-			else
-			{
-				DrawLayer(g, l.icon_small[i]);
-			}
+			DrawIcon(i, Hot(RectF(32.0f + 30.0f * i, 12.0f, 30.0f, 30.0f), std::wstring(L"icon") + tips[i], [url]() { OpenUrl(url); }, tips[i]));
 		}
 	}
 
-	void DrawWindowButtons(Gdiplus::Graphics& g)
+	void DrawWindowButtons()
 	{
 		Launcher& l = g_launcher;
 		const float xs[3] = { 978.0f, 1006.0f, 1034.0f };
@@ -5239,7 +5678,7 @@ namespace
 		const wchar_t* tips[3] = { L"Music", L"Minimise", L"Close" };
 		for (int i = 0; i < 3; i++)
 		{
-			const RectF r(xs[i], 16.0f, 22.0f, 22.0f);
+			const float x = xs[i], y = 16.0f;
 			std::function<void()> click;
 			if (i == 0)
 			{
@@ -5247,46 +5686,52 @@ namespace
 			}
 			else if (i == 1)
 			{
-				click = []() { ShowWindow(g_launcher.hwnd, SW_MINIMIZE); };
+				click = []() { PlaySfx(IDR_SND_CLICK); ShowWindow(g_launcher.hwnd, SW_MINIMIZE); };
 			}
 			else
 			{
 				click = []() { PlaySfx(IDR_SND_BACK, true); DestroyWindow(g_launcher.hwnd); };
 			}
-			const bool hover = Hot(r, keys[i], click, tips[i], false);
-			const Color c = hover ? kGoldBright : kGold;
-			const Gdiplus::SolidBrush fill(Color(150, 0, 0, 0));
-			g.FillEllipse(&fill, r.X + 1.0f, r.Y + 1.0f, 20.0f, 20.0f);
-			const Gdiplus::Pen ring(c, 2.0f);
-			g.DrawEllipse(&ring, r.X + 1.0f, r.Y + 1.0f, 20.0f, 20.0f);
-			Gdiplus::Pen mark(c, i == 0 ? 1.5f : 2.0f);
-			mark.SetLineJoin(Gdiplus::LineJoinRound);
-			if (i == 0)
+			const bool hover = Hot(RectF(x, y, 22.0f, 22.0f), keys[i], click, tips[i], false);
+			// drawn once for each look
+			Glow& kept = l.window_buttons[i][(hover ? 1 : 0) + (i == 0 && !l.settings.music ? 2 : 0)];
+			if (!kept.bitmap)
 			{
-				// a speaker: waves when the music is on, a cross when it is off
-				const PointF speaker[] = { { r.X + 5.5f, r.Y + 9.0f },{ r.X + 8.5f, r.Y + 9.0f },{ r.X + 12.0f, r.Y + 6.0f },
-					{ r.X + 12.0f, r.Y + 16.0f },{ r.X + 8.5f, r.Y + 13.0f },{ r.X + 5.5f, r.Y + 13.0f } };
-				g.DrawPolygon(&mark, speaker, 6);
-				if (l.settings.music)
-				{
-					g.DrawArc(&mark, r.X + 10.5f, r.Y + 8.5f, 7.0f, 5.0f, -70.0f, 140.0f);
-					g.DrawArc(&mark, r.X + 9.0f, r.Y + 6.0f, 13.0f, 10.0f, -70.0f, 140.0f);
-				}
-				else
-				{
-					g.DrawLine(&mark, r.X + 14.0f, r.Y + 9.0f, r.X + 18.0f, r.Y + 13.0f);
-					g.DrawLine(&mark, r.X + 18.0f, r.Y + 9.0f, r.X + 14.0f, r.Y + 13.0f);
-				}
+				const Color c = hover ? kGoldBright : kGold;
+				const bool music = l.settings.music;
+				DrawKept(kept, RectF(x - 1.0f, y - 1.0f, 24.0f, 24.0f), [&]()
+					{
+						Gdiplus::Graphics& g = G();
+						const Gdiplus::SolidBrush fill(Color(150, 0, 0, 0));
+						g.FillEllipse(&fill, x + 1.0f, y + 1.0f, 20.0f, 20.0f);
+						const Gdiplus::Pen ring(c, 2.0f);
+						g.DrawEllipse(&ring, x + 1.0f, y + 1.0f, 20.0f, 20.0f);
+						if (i == 0)
+						{
+							// a speaker: waves when the music is on, a cross when it is off
+							Strokes({ { { 5.5f, 9.0f }, { 8.5f, 9.0f }, { 12.0f, 6.0f }, { 12.0f, 16.0f }, { 8.5f, 13.0f }, { 5.5f, 13.0f } } }, x, y, c, 1.5f, false, true);
+							if (music)
+							{
+								const Gdiplus::Pen wave(c, 1.5f);
+								g.DrawArc(&wave, x + 14.0f - 2.4495f - 3.5f, y + 7.5f, 7.0f, 7.0f, -45.58f, 91.17f);
+								g.DrawArc(&wave, x + 15.5f - 4.1533f - 6.5f, y + 4.5f, 13.0f, 13.0f, -50.28f, 100.57f);
+							}
+							else
+							{
+								Strokes({ { { 14.0f, 9.0f }, { 18.0f, 13.0f } }, { { 18.0f, 9.0f }, { 14.0f, 13.0f } } }, x, y, c, 1.5f, false);
+							}
+						}
+						else if (i == 1)
+						{
+							Strokes({ { { 6.0f, 11.0f }, { 16.0f, 11.0f } } }, x, y, c, 2.0f, false);
+						}
+						else
+						{
+							Strokes({ { { 6.5f, 6.5f }, { 15.5f, 15.5f } }, { { 15.5f, 6.5f }, { 6.5f, 15.5f } } }, x, y, c, 2.0f, false);
+						}
+					});
 			}
-			else if (i == 1)
-			{
-				g.DrawLine(&mark, r.X + 6.0f, r.Y + 11.0f, r.X + 16.0f, r.Y + 11.0f);
-			}
-			else
-			{
-				g.DrawLine(&mark, r.X + 6.5f, r.Y + 6.5f, r.X + 15.5f, r.Y + 15.5f);
-				g.DrawLine(&mark, r.X + 15.5f, r.Y + 6.5f, r.X + 6.5f, r.Y + 15.5f);
-			}
+			BlitLayer(kept);
 		}
 	}
 
@@ -5300,19 +5745,89 @@ namespace
 		return found != g_launcher.pictures.end() ? found->second.get() : nullptr;
 	}
 
-	void DrawNewsPage(Gdiplus::Graphics& g)
+	// changes every pixel of the canvas by a factor of its place (0..1)
+	template <class F> void Fade(const F& factor)
+	{
+		for (int y = 0; y < g_canvas.h; y++)
+		{
+			BYTE* p = g_canvas.bits + static_cast<size_t>(y) * g_canvas.w * 4;
+			for (int x = 0; x < g_canvas.w; x++, p += 4)
+			{
+				const int k = static_cast<int>(factor(x + g_canvas.x, y + g_canvas.y) * 256.0f + 0.5f);
+				if (k < 256)
+				{
+					for (int i = 0; i < 4; i++)
+					{
+						p[i] = static_cast<BYTE>(p[i] * k >> 8);
+					}
+				}
+			}
+		}
+	}
+
+	// cuts the canvas to a rounded box (units)
+	void CutRound(const RectF& r, const float radius)
+	{
+		const RectF box = BoxPixels(r);
+		const float hw = box.Width / 2.0f, hh = box.Height / 2.0f;
+		Fade([&](const int x, const int y) { return Covered(x + 0.5f - box.X - hw, y + 0.5f - box.Y - hh, hw, hh, radius * g_launcher.scale); });
+	}
+
+	constexpr float kNewsTop = 116.0f, kNewsHeight = 450.0f, kCardWidth = 548.0f;
+
+	// a card of the gallery: the picture fading into it, TAG  DATE, the title and the summary
+	void DrawNewsCard(const Article& a, const bool fresh)
+	{
+		const RectF card(0.0f, kNewsTop, kCardWidth, kNewsHeight);
+		const float edge = Edge(2.0f), inner = card.Width - edge * 2.0f, top = R(card.Y) + edge, bottom = R(card.Y + card.Height) - edge;
+		const Color back(255, 11, 11, 13);
+		FillRect(card, back);
+		DrawCover(Picture(a.image), RectF(edge, top, inner, 318.0f), 1.0f, true);
+		// the picture fades into the card
+		const float fade = top + 168.0f, fade_h = 160.0f * 0.88f;
+		RoundBox(BoxPixels(RectF(edge, fade, inner, fade_h)), 0.0f, Color(0, 11, 11, 13), back);
+		FillRect(RectF(edge, fade + fade_h, inner, bottom - fade - fade_h), back);
+		CutRound(RectF(edge / 2.0f, top - edge / 2.0f, card.Width - edge, card.Height - edge), 12.0f);
+		if (fresh)
+		{
+			const float w = R(TextWidth(kFontUIBold, 11.0f, L"NEW"));
+			const RectF pill(edge + 14.0f, top + 14.0f, w + 20.0f, R(LineHeight(kFontUIBold, 11.0f) + 6.0f));
+			FillRound(pill, 12.0f, kRed);
+			DrawAt(L"NEW", kFontUIBold, 11.0f, Color(255, 255, 255, 255), pill.X + 10.0f, pill.Y + R(3.0f - 0.01f));
+		}
+		// the words stand at the bottom
+		const float x = edge + 20.0f, w = inner - 40.0f;
+		const TextBox title = MakeText(a.title, kFontLabel, 22.0f, kWhiteText, w);
+		TextBox summary = MakeText(a.summary, kFontUI, 14.0f, Color(255, 207, 207, 210), w, 19.5f);
+		CutText(summary, 6, w);
+		TextBox meta;
+		meta.runs.push_back(Run(Upper(a.tag), kFontUISemi, 11.0f, kGoldText));
+		meta.runs.push_back(Run(L"   " + Upper(a.date), kFontUI, 11.0f, kDimText));
+		LayoutText(meta, w);
+		float y = bottom - R(15.0f) - (R(6.0f + summary.exact) - R(6.0f));
+		DrawText(summary, x, y);
+		y -= 6.0f + title.height;
+		DrawText(title, x, y);
+		y -= R(5.0f) + meta.height;
+		DrawText(meta, x, y);
+	}
+
+	void DrawNewsPage()
 	{
 		Launcher& l = g_launcher;
-		const RectF page(4.0f, 116.0f, 1080.0f, 450.0f);
+		const RectF page(4.0f, kNewsTop, 1080.0f, kNewsHeight);
 		if (l.articles.empty())
 		{
 			const std::wstring text = l.news_loading || !l.news_loaded ? L"Looking for news..."
 				: l.news_failed ? L"Could not load the news. Is the PC online?" : L"No news yet.";
-			DrawLine(g, text, kFontUI, 14.5f, kDimText, RectF(page.X, 300.0f, page.Width, 22.0f), 1);
-			if (l.news_loaded && !l.news_loading)
+			const bool retry = l.news_loaded && !l.news_loading;
+			const float y = page.Y + (page.Height - 21.5f - (retry ? 48.0f : 0.0f)) / 2.0f;
+			const float tw = TextWidth(kFontUI, 14.5f, text);
+			DrawAt(text, kFontUI, 14.5f, kDimText, page.X + (page.Width - tw) / 2.0f, y);
+			if (retry)
 			{
-				const float w = TextWidth(kFontUISemi, 13.0f, L"Try again") + 32.0f;
-				GhostButton(g, RectF(544.0f - w / 2.0f, 336.0f, w, 34.0f), L"Try again", L"newsretry", []()
+				const float w = PillWidth(L"Try again", 16.0f);
+				GhostButton(RectF(R(kUnitW / 2.0f - w / 2.0f), R(y + 21.5f + 14.0f), w, 34.0f), L"Try again", L"newsretry", []()
 					{
 						PlaySfx(IDR_SND_CLICK);
 						LoadNews();
@@ -5324,21 +5839,34 @@ namespace
 		l.news_scroll.view = Moved(page);
 		const RectF saved = g_clip;
 		RectF::Intersect(g_clip, g_clip, Moved(page));
-		g.SetClip(g_clip);
 		Hot(page, L"newsarea", nullptr, L"", false);
+
+		// the gallery fades out at both ends: what is behind them comes back over the cards
+		// (from the first card's edge, or from the page's when the gallery is moved)
+		const float first = page.X + 28.0f - l.news_scroll.offset, last = first + (l.articles.size() - 1) * kCardStep + kCardWidth;
+		const int left = Px((std::max)(page.X, first)), right = Px((std::min)(page.X + page.Width, last));
+		const float fade_width = (std::max)(1.0f, (right - left) * 0.0185f);
+		const int fade = static_cast<int>(std::ceil(fade_width));
+		const Pixels area = Visible(left, Px(page.Y + g_dy) - Px(20.0f), right - left, Px(page.Height) + Px(40.0f));
+		const int rows = area.Empty() ? 0 : area.y1 - area.y0;
+		std::vector<BYTE>& behind = l.news_behind;
+		behind.resize(static_cast<size_t>(fade) * rows * 8);
+		for (int y = 0; y < rows; y++)
+		{
+			memcpy(behind.data() + static_cast<size_t>(y) * fade * 8, PixelAt(area.x0, area.y0 + y), static_cast<size_t>(fade) * 4);
+			memcpy(behind.data() + static_cast<size_t>(y) * fade * 8 + static_cast<size_t>(fade) * 4, PixelAt(area.x1 - fade, area.y0 + y), static_cast<size_t>(fade) * 4);
+		}
+
 		for (size_t i = 0; i < l.articles.size(); i++)
 		{
 			const Article& a = l.articles[i];
 			const float x = page.X + 28.0f + i * kCardStep - l.news_scroll.offset;
-			if (x > page.X + page.Width || x + 548.0f < page.X)
+			if (x > page.X + page.Width || x + kCardWidth < page.X)
 			{
+				l.news_cards.erase(a.id); // out of view: its pictures are drawn again when it comes back
 				continue;
 			}
-			const RectF card(x, page.Y, 548.0f, page.Height);
-			// the edges of the gallery fade (the first and last 20 units)
-			const float fade = (std::min)(1.0f, (std::min)((x + 548.0f - page.X) / 20.0f, (page.X + page.Width - x) / 20.0f));
-			const float a0 = g_alpha;
-			g_alpha *= (std::max)(0.0f, fade);
+			const RectF card(x, page.Y, kCardWidth, page.Height);
 			const int index = static_cast<int>(i);
 			const bool hover = Hot(card, L"news" + a.id, [index]()
 				{
@@ -5348,173 +5876,152 @@ namespace
 						OpenArticle(index);
 					}
 				});
+			// drawn once, then copied with its edge: moving the gallery costs little
+			const bool fresh = l.fresh_news.count(a.id) > 0;
+			NewsCard& kept = l.news_cards[a.id];
+			const void* picture = Picture(a.image);
+			if (kept.picture != picture || kept.fresh != fresh)
+			{
+				kept = NewsCard();
+				kept.picture = picture;
+				kept.fresh = fresh;
+			}
+			Glow& look = kept.look;
+			if (!look.bitmap)
+			{
+				DrawKept(look, RectF(0.0f, kNewsTop, kCardWidth, kNewsHeight), [&]() { DrawNewsCard(a, fresh); });
+			}
 			if (hover)
 			{
-				SoftRound(g, card, 12.0f, Color(140, 255, 170, 40), 10.0f);
+				SoftBox(card, 12.0f, Alpha(kGlow, 0.55f), 10.0f);
 			}
-			FillRound(g, card, 12.0f, Color(255, 11, 11, 13));
-			// the picture, its lower part fading into the card
-			Gdiplus::Bitmap* picture = Picture(a.image);
-			if (picture)
+			Blit(look.bitmap.get(), Px(x) + look.x, look.y + Px(g_dy), g_alpha);
+			const float edge = Edge(2.0f);
+			const Color line = hover ? kGoldText : Color(224, 255, 255, 255);
+			RoundBox(BoxPixels(card), (12.0f + edge / 2.0f) * l.scale, line, line, edge * l.scale);
+		}
+
+		for (int y = 0; y < rows; y++)
+		{
+			for (int side = 0; side < 2; side++)
 			{
-				const RectF saved2 = g_clip;
-				RectF::Intersect(g_clip, g_clip, Moved(RectF(card.X + 2.0f, card.Y + 2.0f, card.Width - 4.0f, 316.0f)));
-				g.SetClip(g_clip);
-				// inside the card's rounded edge (corner 12 minus the 2 unit edge), so the picture's top corners are round too
-				Gdiplus::GraphicsPath edge;
-				AddRoundRect(edge, Moved(RectF(card.X + 2.0f, card.Y + 2.0f, card.Width - 4.0f, card.Height - 4.0f)), 10.0f);
-				g.SetClip(&edge, Gdiplus::CombineModeIntersect);
-				DrawCover(g, picture, RectF(card.X, card.Y, card.Width, 318.0f), 1.0f, true);
-				g_clip = saved2;
-				g.SetClip(g_clip);
+				BYTE* p = PixelAt(side ? area.x1 - fade : area.x0, area.y0 + y);
+				const BYTE* b = behind.data() + static_cast<size_t>(y) * fade * 8 + static_cast<size_t>(side) * fade * 4;
+				for (int x = 0; x < fade; x++, p += 4, b += 4)
+				{
+					const int k = (std::min)(256, static_cast<int>((side ? fade - x - 0.5f : x + 0.5f) * 256.0f / fade_width));
+					for (int c = 0; c < 4; c++)
+					{
+						p[c] = static_cast<BYTE>((p[c] * k + b[c] * (256 - k)) >> 8);
+					}
+				}
 			}
-			{
-				// the picture fades into the card from 168 to 309 (and the card's colour below)
-				const RectF fr = Moved(RectF(card.X + 2.0f, card.Y + 168.0f, card.Width - 4.0f, 141.0f));
-				Gdiplus::LinearGradientBrush brush(RectF(fr.X, fr.Y - 1.0f, fr.Width, fr.Height + 2.0f), Color(0, 11, 11, 13),
-					Alpha(Color(255, 11, 11, 13), g_alpha), Gdiplus::LinearGradientModeVertical);
-				brush.SetWrapMode(Gdiplus::WrapModeTileFlipXY);
-				g.FillRectangle(&brush, fr.X, fr.Y, fr.Width, fr.Height);
-				FillRect(g, RectF(card.X + 2.0f, card.Y + 168.0f + 141.0f, card.Width - 4.0f, 12.0f), Color(255, 11, 11, 13));
-			}
-			StrokeRound(g, card, 12.0f, hover ? kGoldText : Color(224, 255, 255, 255), 2.0f);
-			if (l.fresh_news.count(a.id))
-			{
-				const float w = TextWidth(kFontUIBold, 11.0f, L"NEW") + 20.0f;
-				const RectF pill(card.X + 14.0f, card.Y + 14.0f, w, 22.0f);
-				FillRound(g, pill, 11.0f, kRed);
-				DrawLine(g, L"NEW", kFontUIBold, 11.0f, Color(255, 255, 255, 255), pill, 1);
-			}
-			// the words at the bottom: TAG  DATE, the title, the summary
-			const float tw = card.Width - 40.0f;
-			TextBox title = MakeText(a.title, kFontLabel, 22.0f, kWhiteText, tw);
-			TextBox summary = MakeText(a.summary, kFontUI, 14.0f, Color(255, 207, 207, 210), tw, 19.5f);
-			if (summary.height > 19.5f * 3)
-			{
-				summary.height = 19.5f * 3; // at most three lines
-				summary.words.erase(std::remove_if(summary.words.begin(), summary.words.end(), [](const Placed& p) { return p.y >= 19.5f * 3 - 1.0f; }),
-					summary.words.end());
-			}
-			TextBox meta;
-			meta.runs.push_back(Run(Upper(a.tag), kFontUISemi, 11.0f, kGoldText));
-			meta.runs.push_back(Run(L"   " + Upper(a.date), kFontUI, 11.0f, kDimText));
-			LayoutText(meta, tw);
-			float y = card.Y + card.Height - 15.0f - summary.height - 6.0f - title.height - 5.0f - meta.height;
-			DrawText(g, meta, card.X + 20.0f, y);
-			y += meta.height + 5.0f;
-			DrawText(g, title, card.X + 20.0f, y);
-			y += title.height + 6.0f;
-			DrawText(g, summary, card.X + 20.0f, y);
-			g_alpha = a0;
 		}
 		g_clip = saved;
-		g.SetClip(g_clip);
+
 		// the arrows
-		if (l.news_scroll.offset > 8.0f)
+		for (int side = 0; side < 2; side++)
 		{
-			const RectF r(page.X + 8.0f, page.Y + 204.0f, 42.0f, 42.0f);
-			const bool hover = GhostButton(g, r, L"", L"newsleft", []() { StepNews(-1); }, L"Previous articles");
-			Gdiplus::Pen pen(Alpha(hover ? kGoldText : kWhiteText, g_alpha), 2.4f);
-			pen.SetStartCap(Gdiplus::LineCapRound);
-			pen.SetEndCap(Gdiplus::LineCapRound);
-			pen.SetLineJoin(Gdiplus::LineJoinRound);
-			const RectF m = Moved(r);
-			const PointF arrow[] = { { m.X + 24.0f, m.Y + 13.5f },{ m.X + 18.0f, m.Y + 20.0f },{ m.X + 24.0f, m.Y + 26.5f } };
-			g.DrawLines(&pen, arrow, 3);
-		}
-		if (l.news_scroll.offset < l.news_scroll.max - 8.0f)
-		{
-			const RectF r(page.X + page.Width - 50.0f, page.Y + 204.0f, 42.0f, 42.0f);
-			const bool hover = GhostButton(g, r, L"", L"newsright", []() { StepNews(1); }, L"More articles");
-			Gdiplus::Pen pen(Alpha(hover ? kGoldText : kWhiteText, g_alpha), 2.4f);
-			pen.SetStartCap(Gdiplus::LineCapRound);
-			pen.SetEndCap(Gdiplus::LineCapRound);
-			pen.SetLineJoin(Gdiplus::LineJoinRound);
-			const RectF m = Moved(r);
-			const PointF arrow[] = { { m.X + 18.0f, m.Y + 13.5f },{ m.X + 24.0f, m.Y + 20.0f },{ m.X + 18.0f, m.Y + 26.5f } };
-			g.DrawLines(&pen, arrow, 3);
+			if (side ? l.news_scroll.offset < l.news_scroll.max - 8.0f : l.news_scroll.offset > 8.0f)
+			{
+				const RectF r(side ? page.X + page.Width - 50.0f : page.X + 8.0f, page.Y + 204.0f, 42.0f, 42.0f);
+				const bool hover = GhostButton(r, L"", side ? L"newsright" : L"newsleft", [side]() { StepNews(side ? 1 : -1); },
+					side ? L"More articles" : L"Previous articles");
+				const float a = side ? 2.0f : 8.0f, b = side ? 8.0f : 2.0f;
+				Strokes({ { { a, 1.0f }, { b, 7.5f }, { a, 14.0f } } }, r.X + 16.0f, r.Y + R(13.33f), hover ? kGoldText : kWhiteText, 2.4f);
+			}
 		}
 	}
 
 	// a YouTube video of an article: its picture (16:9, rounded), a play button (red under the mouse), "Watch on
 	// YouTube"; a click opens the video in the browser
-	void DrawVideo(Gdiplus::Graphics& g, const ArticleBlock& b, const RectF& r, const std::wstring& key)
+	void DrawVideo(const ArticleBlock& b, const RectF& r, const std::wstring& key)
 	{
 		const std::wstring url = YouTubeWatch(b.video);
 		const bool hover = Hot(r, key + L"video", [url]() { OpenUrl(url); }, url, false);
-		Gdiplus::GraphicsPath frame;
-		AddRoundRect(frame, Moved(r), 10.0f);
-		g.SetClip(&frame, Gdiplus::CombineModeIntersect);
-		FillRect(g, r, Color(255, 16, 16, 18));
-		DrawCover(g, Picture(b.image), r, 1.0f);
+		KeptPicture& kept = g_launcher.article_pictures[key];
+		Gdiplus::Bitmap* picture = Picture(b.image);
+		if (!kept.look.bitmap || kept.picture != picture)
 		{
-			// darker towards the bottom (from 55 %), under the words
-			const RectF sr = Moved(RectF(r.X, r.Y + r.Height * 0.55f, r.Width, r.Height * 0.45f));
-			Gdiplus::LinearGradientBrush shade(RectF(sr.X, sr.Y - 1.0f, sr.Width, sr.Height + 2.0f), Color(0, 0, 0, 0),
-				Alpha(Color(176, 0, 0, 0), g_alpha), Gdiplus::LinearGradientModeVertical);
-			shade.SetWrapMode(Gdiplus::WrapModeTileFlipXY);
-			g.FillRectangle(&shade, sr);
+			kept.picture = picture;
+			const RectF own(0.0f, 0.0f, r.Width, r.Height);
+			DrawKept(kept.look, own, [&]()
+				{
+					FillRect(own, Color(255, 16, 16, 18));
+					DrawCover(picture, own, 1.0f);
+					// darker towards the bottom (from 55 %), under the words
+					RoundBox(BoxPixels(RectF(0.0f, own.Height * 0.55f, own.Width, own.Height * 0.45f)), 0.0f, Color(0, 0, 0, 0), Color(176, 0, 0, 0));
+					CutRound(own, 10.0f);
+				});
 		}
-		g.SetClip(g_clip);
+		Blit(kept.look.bitmap.get(), Px(r.X), Px(r.Y + g_dy), g_alpha);
 		const RectF play(r.X + (r.Width - 68.0f) / 2.0f, r.Y + (r.Height - 48.0f) / 2.0f, 68.0f, 48.0f);
-		FillRound(g, play, 12.0f, hover ? Color(255, 255, 0, 0) : Color(230, 33, 33, 33));
-		{
-			const Gdiplus::SolidBrush white(Alpha(Color(255, 255, 255, 255), g_alpha));
-			const float px = play.X + g_dx + (68.0f - 18.0f) / 2.0f + 2.0f, py = play.Y + g_dy + (48.0f - 22.0f) / 2.0f;
-			const PointF triangle[] = { { px, py },{ px + 18.0f, py + 11.0f },{ px, py + 22.0f } };
-			g.FillPolygon(&white, triangle, 3);
-		}
-		DrawLine(g, L"Watch on YouTube \x2197", kFontUISemi, 13.0f, Color(255, 255, 255, 255),
-			RectF(r.X + 14.0f, r.Y + r.Height - 11.0f - 18.0f, r.Width - 28.0f, 18.0f));
+		FillRound(play, 12.0f, hover ? Color(255, 255, 0, 0) : Color(230, 33, 33, 33));
+		const Gdiplus::SolidBrush white(Alpha(Color(255, 255, 255, 255), g_alpha));
+		const float px = play.X + (68.0f - 18.0f) / 2.0f + 2.0f, py = play.Y + g_dy + (48.0f - 22.0f) / 2.0f;
+		const PointF triangle[] = { { px, py },{ px + 18.0f, py + 11.0f },{ px, py + 22.0f } };
+		G().FillPolygon(&white, triangle, 3);
+		G().Flush(Gdiplus::FlushIntentionSync);
+		DrawAt(L"Watch on YouTube \x2197", kFontUISemi, 13.0f, Color(255, 255, 255, 255), r.X + 14.0f,
+			r.Y + r.Height - 11.0f - LineHeight(kFontUISemi, 13.0f));
 	}
 
-	void DrawArticlePage(Gdiplus::Graphics& g)
+	void DrawArticlePage()
 	{
 		Launcher& l = g_launcher;
-		const RectF card(37.0f, 118.0f, 1014.0f, 448.0f);
-		DrawCardBack(g, card);
+		const RectF card(R(37.0f), 118.0f, 1014.0f, 448.0f);
+		DrawCardBack(card);
 		if (l.article_index < 0 || l.article_index >= static_cast<int>(l.articles.size()))
 		{
 			return;
 		}
 		const Article& a = l.articles[l.article_index];
-		const RectF saved = g_clip;
-		Gdiplus::GraphicsPath shape;
-		AddRoundRect(shape, Moved(RectF(card.X + 1.0f, card.Y + 1.0f, card.Width - 2.0f, card.Height - 2.0f)), 23.0f);
-		g.SetClip(&shape);
+		const float edge = Edge();
+		const RectF inner(card.X + edge, card.Y + edge, card.Width - edge * 2.0f, card.Height - edge * 2.0f);
 		// the picture across the top, fading out
 		Gdiplus::Bitmap* picture = Picture(a.image);
 		if (picture)
 		{
-			DrawCover(g, picture, RectF(card.X, card.Y, card.Width, 150.0f), 0.75f);
-			const RectF fr = Moved(RectF(card.X, card.Y + 45.0f, card.Width, 106.0f));
-			Gdiplus::LinearGradientBrush brush(RectF(fr.X, fr.Y - 1.0f, fr.Width, fr.Height + 2.0f), Color(0, 22, 22, 25),
-				Alpha(Color(255, 22, 22, 25), g_alpha), Gdiplus::LinearGradientModeVertical);
-			brush.SetWrapMode(Gdiplus::WrapModeTileFlipXY);
-			g.FillRectangle(&brush, fr);
+			KeptPicture& kept = l.article_pictures[L"top"];
+			if (!kept.look.bitmap || kept.picture != picture)
+			{
+				kept.picture = picture;
+				const RectF strip(inner.X, inner.Y, inner.Width, 150.0f);
+				DrawKept(kept.look, strip, [&]()
+					{
+						DrawCover(picture, strip, 1.0f);
+						const float y0 = strip.Y * l.scale, h = strip.Height * l.scale;
+						Fade([&](int, const int y)
+							{
+								return 0.7529f * (std::max)(0.0f, (std::min)(1.0f, (1.0f - (y + 0.5f - y0) / h) / 0.7f));
+							});
+						CutRound(inner, 23.0f);
+					});
+			}
+			Blit(kept.look.bitmap.get(), kept.look.x, kept.look.y + Px(g_dy), g_alpha);
 		}
-		g.SetClip(g_clip);
 
 		// the text: meta, title and the article's blocks, scrolled
-		const float x = card.X + 48.0f;
-		TextBox meta = MakeText(Upper(a.tag + L"  \x00B7  " + a.date), kFontUISemi, 12.0f, kGoldText, kArticleWidth);
-		TextBox title = MakeText(a.title, kFontLabel, 30.0f, kWhiteText, kArticleWidth);
-		const float head = 44.0f + meta.height + 3.0f + title.height + 12.0f;
-		const RectF view(card.X, card.Y + 64.0f, card.Width - 6.0f, card.Height - 64.0f - 4.0f);
+		const float x = inner.X + 48.0f;
+		const TextBox meta = MakeText(Upper(a.tag + L"  \x00B7  " + a.date), kFontUISemi, 12.0f, kGoldText, ArticleWidth(), 22.5f);
+		const TextBox title = MakeText(a.title, kFontLabel, 30.0f, kWhiteText, ArticleWidth());
+		const float title_y = 22.5f + 22.5f + 3.0f;
+		const float head = title_y + (title.words.empty() ? 0.0f : title.words.back().y) + title.line_height + 12.0f;
+		const RectF view(inner.X, inner.Y + 64.0f, inner.Width, inner.Height - 64.0f);
 		RectF clip_saved;
-		const float top = BeginScroll(g, l.article_scroll, view, head + l.article_height + 24.0f, clip_saved);
-		DrawText(g, meta, x, top + 44.0f);
-		DrawText(g, title, x, top + 44.0f + meta.height + 3.0f);
+		const float top = BeginScroll(l.article_scroll, view, head + l.article_height + 24.0f, clip_saved);
+		DrawText(meta, x, top + 22.5f);
+		DrawText(title, x, top + title_y);
 		const float body = top + head;
 		if (l.article_loading)
 		{
-			DrawLine(g, L"Loading...", kFontUI, 14.5f, kDimText, RectF(x, body, 300.0f, 22.0f));
+			DrawAt(L"Loading...", kFontUI, 14.5f, kDimText, x, body);
 		}
 		for (size_t i = 0; i < l.article_blocks.size(); i++)
 		{
 			const ArticleBlock& b = l.article_blocks[i];
 			const float by = body + b.y;
-			if (by > g_clip.Y + g_clip.Height - g_dy || by + b.h < g_clip.Y - g_dy)
+			if (!InView(by, b.h + 4.0f))
 			{
 				continue;
 			}
@@ -5522,16 +6029,17 @@ namespace
 			switch (b.kind)
 			{
 			case ArticleBlock::kNote:
-				FillRound(g, RectF(x, by, kArticleWidth, b.h), 6.0f, Color(20, 255, 204, 102));
-				StrokeRound(g, RectF(x, by, kArticleWidth, b.h), 6.0f, Color(64, 255, 204, 102));
-				DrawText(g, b.text, x + 12.0f, by + 8.0f, key);
+				DrawBox(RectF(x, by, ArticleWidth(), b.h), 0.0f, Color(20, 255, 204, 102), Color(64, 255, 204, 102));
+				DrawText(b.text, x + Edge() + 12.0f, by + Edge() + 8.0f, key);
 				break;
 			case ArticleBlock::kItem:
 			{
 				const float indent = 22.0f * (std::max)(1, b.list_depth);
-				const std::wstring marker = b.number > 0 ? std::to_wstring(b.number) + L"." : L"\x2022";
-				DrawLine(g, marker, kFontUI, 15.0f, kArticleText, RectF(x + indent - 24.0f, by, 16.0f, 22.5f), 2);
-				DrawText(g, b.text, x + indent, by, key);
+				const std::wstring marker = b.number > 0 ? std::to_wstring(b.number) + L"." : mdtext::g_state.dot;
+				const FontId font = b.number > 0 ? kFontUI : kFontSymbols;
+				PutText(marker, font, 15.0f, false, kArticleText, (x + indent - 11.25f - TextWidth(font, 15.0f, marker)) * l.scale,
+					BaselineOf(by, kFontUI, 15.0f), g_alpha);
+				DrawText(b.text, x + indent, by, key);
 				break;
 			}
 			case ArticleBlock::kImage:
@@ -5539,47 +6047,468 @@ namespace
 				Gdiplus::Bitmap* image = Picture(b.image);
 				if (image && b.h > 0.0f)
 				{
-					const float w = b.h * image->GetWidth() / image->GetHeight();
-					DrawStretched(g, image, Moved(RectF(x, by, w, b.h)), g_alpha);
+					const float iw = static_cast<float>(image->GetWidth()), ih = static_cast<float>(image->GetHeight());
+					DrawScaled(image, Moved(RectF(x, by, b.h * iw / ih, b.h)), 0.0f, 0.0f, iw, ih, g_alpha);
 				}
 				break;
 			}
 			case ArticleBlock::kVideo:
-				DrawVideo(g, b, RectF(x, by, b.video_width, b.h), key);
+				DrawVideo(b, RectF(x, by, b.video_width, b.h), key);
 				break;
 			default:
-				DrawText(g, b.text, x, by, key);
+				DrawText(b.text, x, by, key);
 				break;
 			}
 		}
-		EndScroll(g, l.article_scroll, clip_saved, L"article");
+		EndScroll(l.article_scroll, clip_saved, L"article");
+		const std::wstring back = L"\x2039  All news";
+		const float w = R(R(TextWidth(kFontUISemi, 13.0f, back)) + 25.0f + edge * 2.0f);
+		const RectF button(inner.X + 16.0f, inner.Y + 14.0f, w, 30.0f);
+		const bool hover = GhostButton(button, L"", L"allnews", []() { SetPage(Page::News); });
+		DrawAt(back, kFontUISemi, 13.0f, hover ? kGoldText : kWhiteText, button.X + edge + R(11.0f), button.Y + R((30.0f - LineHeight(kFontUISemi, 13.0f)) / 2.0f));
+	}
+
+	// ------------------------------------------------------------------------------------------
+	// Text fields: the credits search and the fields of SET UP A SERVER. One is typed in at a time (Launcher::field).
+	// ------------------------------------------------------------------------------------------
+
+	enum TextField { kFieldName, kFieldMotd, kFieldPassword, kFieldAdmin, kServerFieldCount, kFieldSearch = kServerFieldCount };
+	const wchar_t* const kFieldKey = L"field"; // + the field: its region under the mouse
+
+	std::wstring& FieldText(const int field)
+	{
+		ServerOptions& o = g_launcher.server;
+		switch (field)
+		{
+		case kFieldName: return o.hostname;
+		case kFieldMotd: return o.motd;
+		case kFieldPassword: return o.password;
+		case kFieldAdmin: return o.admin_password;
+		default: return g_launcher.credits_query;
+		}
+	}
+
+	size_t FieldMax(const int field)
+	{
+		return field == kFieldMotd ? 100 : field == kFieldSearch ? 60 : 48;
+	}
+
+	bool FieldSecret(const int field)
+	{
+		return field == kFieldPassword || field == kFieldAdmin;
+	}
+
+	// what may go into a server field: the config writes it between quotes, so no quotes or ; (a new command), no
+	// control characters
+	bool ServerTextChar(const wchar_t c)
+	{
+		return c >= 32 && c != L'"' && c != L';' && c != 127;
+	}
+
+	bool FieldChar(const int field, const wchar_t c)
+	{
+		return field == kFieldSearch ? c >= 32 && c != 127 : ServerTextChar(c);
+	}
+
+	// what the field shows: a password as dots
+	std::wstring FieldShown(const int field)
+	{
+		const std::wstring& text = FieldText(field);
+		return FieldSecret(field) ? std::wstring(text.size(), L'\x25CF') : text;
+	}
+
+	constexpr float kFieldFont = 13.0f;
+
+	float FieldX(const int field, const size_t at)
+	{
+		return TextWidth(kFontUI, kFieldFont, std::wstring_view(FieldShown(field)).substr(0, at));
+	}
+
+	// the place between two letters nearest to a mouse position (units)
+	size_t FieldAt(const int field, const float x)
+	{
+		const float at = x - g_launcher.field_left;
+		const size_t length = FieldText(field).size();
+		size_t best = 0;
+		float before = 0.0f;
+		for (size_t i = 1; i <= length; i++)
+		{
+			const float right = FieldX(field, i);
+			if (at < (before + right) / 2.0f)
+			{
+				break;
+			}
+			best = i;
+			before = right;
+		}
+		return best;
+	}
+
+	// starts typing in a field (its caret at the end); -1: ends it
+	void FocusField(const int field)
+	{
+		Launcher& l = g_launcher;
+		if (l.field == field)
+		{
+			return;
+		}
+		l.field = field;
+		l.field_caret = l.field_anchor = field < 0 ? 0 : FieldText(field).size();
+		l.field_scroll = 0.0f;
+		l.field_undo.clear();
+		l.field_blink = Now();
+		StartTimer();
+	}
+
+	// the caret shows for half of the blink time Windows is set to
+	bool CaretShown()
+	{
+		const UINT blink = GetCaretBlinkTime();
+		return blink == 0 || blink == INFINITE || (Now() - g_launcher.field_blink) / blink % 2 == 0;
+	}
+
+	void MoveCaret(const size_t to, const bool select)
+	{
+		Launcher& l = g_launcher;
+		l.field_caret = to;
+		if (!select)
+		{
+			l.field_anchor = to;
+		}
+		l.field_blink = Now();
+	}
+
+	void FieldChanged()
+	{
+		Launcher& l = g_launcher;
+		l.field_blink = Now();
+		if (l.field == kFieldSearch)
+		{
+			l.credits_typed = Now(); // it searches a moment after the last key
+		}
+		StartTimer();
+	}
+
+	// puts a text in place of the selection (or at the caret), without what the field doesn't take
+	void FieldInsert(const std::wstring_view text)
+	{
+		Launcher& l = g_launcher;
+		std::wstring& all = FieldText(l.field);
+		const size_t from = (std::min)(l.field_caret, l.field_anchor), to = (std::max)(l.field_caret, l.field_anchor);
+		l.field_undo = { { all, l.field_caret } };
+		all.erase(from, to - from);
+		size_t at = from;
+		for (const wchar_t c : text)
+		{
+			if (all.size() >= FieldMax(l.field))
+			{
+				break;
+			}
+			if (FieldChar(l.field, c))
+			{
+				all.insert(all.begin() + static_cast<ptrdiff_t>(at++), c);
+			}
+		}
+		l.field_caret = l.field_anchor = at;
+		FieldChanged();
+	}
+
+	// the start of the word before a place, or the start of the next one
+	size_t WordFrom(const std::wstring& text, size_t at, const bool back)
+	{
+		if (back)
+		{
+			while (at > 0 && text[at - 1] == L' ')
+			{
+				at--;
+			}
+			while (at > 0 && text[at - 1] != L' ')
+			{
+				at--;
+			}
+			return at;
+		}
+		while (at < text.size() && text[at] != L' ')
+		{
+			at++;
+		}
+		while (at < text.size() && text[at] == L' ')
+		{
+			at++;
+		}
+		return at;
+	}
+
+	void CopyText(const std::wstring& text)
+	{
+		if (text.empty() || !OpenClipboard(g_launcher.hwnd))
+		{
+			return;
+		}
+		EmptyClipboard();
+		if (const HGLOBAL memory = GlobalAlloc(GMEM_MOVEABLE, (text.size() + 1) * sizeof(wchar_t)))
+		{
+			if (void* p = GlobalLock(memory))
+			{
+				memcpy(p, text.c_str(), (text.size() + 1) * sizeof(wchar_t));
+				GlobalUnlock(memory);
+			}
+			if (!SetClipboardData(CF_UNICODETEXT, memory))
+			{
+				GlobalFree(memory);
+			}
+		}
+		CloseClipboard();
+	}
+
+	std::wstring PastedText()
+	{
+		std::wstring text;
+		if (OpenClipboard(g_launcher.hwnd))
+		{
+			const HANDLE data = GetClipboardData(CF_UNICODETEXT);
+			if (const wchar_t* p = data ? static_cast<const wchar_t*>(GlobalLock(data)) : nullptr)
+			{
+				text.assign(p, wcsnlen(p, GlobalSize(data) / sizeof(wchar_t)));
+				GlobalUnlock(data);
+			}
+			CloseClipboard();
+		}
+		return text;
+	}
+
+	// a key pressed while a field is typed in; true: it was for the field
+	bool FieldKey(const WPARAM key)
+	{
+		Launcher& l = g_launcher;
+		if (l.field < 0)
+		{
+			return false;
+		}
+		const std::wstring text = FieldText(l.field);
+		const bool shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0, alt = (GetKeyState(VK_MENU) & 0x8000) != 0;
+		const bool ctrl = (GetKeyState(VK_CONTROL) & 0x8000) != 0 && !alt; // AltGr is Ctrl + Alt
+		const bool secret = FieldSecret(l.field), selected = l.field_caret != l.field_anchor;
+		const size_t from = (std::min)(l.field_caret, l.field_anchor), to = (std::max)(l.field_caret, l.field_anchor);
+		switch (key)
+		{
+		case VK_LEFT:
+			MoveCaret(selected && !shift && !ctrl ? from : ctrl ? (secret ? 0 : WordFrom(text, l.field_caret, true))
+				: l.field_caret - (l.field_caret > 0 ? 1 : 0), shift);
+			break;
+		case VK_RIGHT:
+			MoveCaret(selected && !shift && !ctrl ? to : ctrl ? (secret ? text.size() : WordFrom(text, l.field_caret, false))
+				: (std::min)(text.size(), l.field_caret + 1), shift);
+			break;
+		case VK_HOME:
+		case VK_UP:
+			MoveCaret(0, shift);
+			break;
+		case VK_END:
+		case VK_DOWN:
+			MoveCaret(text.size(), shift);
+			break;
+		case VK_BACK:
+		case VK_DELETE:
+			if (!selected)
+			{
+				const bool back = key == VK_BACK;
+				l.field_anchor = ctrl ? (secret ? (back ? 0 : text.size()) : WordFrom(text, l.field_caret, back))
+					: back ? l.field_caret - (l.field_caret > 0 ? 1 : 0) : (std::min)(text.size(), l.field_caret + 1);
+			}
+			if (l.field_caret != l.field_anchor)
+			{
+				FieldInsert(L"");
+			}
+			break;
+		case VK_TAB: // Tab, Shift+Tab: the next / previous field
+			if (l.field < kServerFieldCount)
+			{
+				FocusField((l.field + (shift ? kServerFieldCount - 1 : 1)) % kServerFieldCount);
+			}
+			break;
+		case VK_RETURN:
+			if (l.field < kServerFieldCount)
+			{
+				FocusField(-1);
+			}
+			break;
+		case L'A':
+			if (ctrl)
+			{
+				l.field_anchor = 0;
+				MoveCaret(text.size(), true);
+			}
+			break;
+		case L'C':
+		case L'X':
+			if (ctrl && selected && !secret) // a password isn't copied
+			{
+				CopyText(text.substr(from, to - from));
+				if (key == L'X')
+				{
+					FieldInsert(L"");
+				}
+			}
+			break;
+		case L'V':
+			if (ctrl)
+			{
+				FieldInsert(PastedText());
+			}
+			break;
+		case L'Z': // takes back the last change; again: does it again
+			if (ctrl && !l.field_undo.empty())
+			{
+				const auto before = l.field_undo.front();
+				l.field_undo = { { text, l.field_caret } };
+				FieldText(l.field) = before.first;
+				MoveCaret((std::min)(before.second, before.first.size()), false);
+				FieldChanged();
+			}
+			break;
+		default:
+			return false;
+		}
+		return true;
+	}
+
+	// the mouse button on a field: the caret goes there; a second click takes the word
+	void FieldMouseDown(const int field)
+	{
+		Launcher& l = g_launcher;
+		const bool second = l.field == field && Now() - l.field_clicked < GetDoubleClickTime();
+		FocusField(field);
+		l.field_left = l.field_lefts[field];
+		const size_t at = FieldAt(field, l.mouse.X);
+		if (second)
+		{
+			const std::wstring& text = FieldText(field);
+			size_t a = at, b = at;
+			while (!FieldSecret(field) && a > 0 && text[a - 1] != L' ')
+			{
+				a--;
+			}
+			while (b < text.size() && (FieldSecret(field) || text[b] != L' '))
+			{
+				b++;
+			}
+			l.field_anchor = FieldSecret(field) ? 0 : a;
+			MoveCaret(b, true);
+		}
+		else
+		{
+			MoveCaret(at, (GetKeyState(VK_SHIFT) & 0x8000) != 0);
+			l.field_drag = true;
+		}
+		l.field_clicked = second ? 0 : Now();
+	}
+
+	void DrawField(const RectF& box, const int field, const wchar_t* hint, const Color& hint_colour)
+	{
+		Launcher& l = g_launcher;
+		const bool search = field == kFieldSearch, focus = l.field == field;
+		Hot(box, kFieldKey + std::to_wstring(field), nullptr, L"", false);
+		DrawBox(box, search ? 16.0f : 17.0f, Color(115, 0, 0, 0), focus && !search ? kGoldText : kLine2);
+		const RectF inside(box.X + 14.0f, box.Y, box.Width - 28.0f, box.Height);
+		const float line = LineHeight(kFontUI, kFieldFont), y = box.Y + R((box.Height - line) / 2.0f);
+		const std::wstring shown = FieldShown(field);
+		if (shown.empty() && (search || !focus))
+		{
+			DrawAt(hint, kFontUI, kFieldFont, hint_colour, box.X + 16.0f, y);
+		}
+		// the caret stays in view
+		float scroll = 0.0f;
+		const float caret = focus ? FieldX(field, l.field_caret) : 0.0f, thin = 1.0f / l.scale;
+		if (focus)
+		{
+			const float full = TextWidth(kFontUI, kFieldFont, shown) + thin;
+			scroll = l.field_scroll;
+			scroll = (std::min)(scroll, caret);
+			scroll = (std::max)(scroll, caret + thin - inside.Width);
+			scroll = (std::max)(0.0f, (std::min)(scroll, full - inside.Width));
+			l.field_scroll = scroll;
+		}
+		const float left = inside.X - scroll;
+		l.field_lefts[field] = left;
+		const RectF saved = g_clip;
+		RectF::Intersect(g_clip, g_clip, Moved(inside));
+		if (!shown.empty())
+		{
+			PutText(shown, kFontUI, kFieldFont, false, kWhiteText, std::nearbyint(left * l.scale), BaselineOf(y, kFontUI, kFieldFont), g_alpha);
+		}
+		if (focus)
+		{
+			if (l.field_caret != l.field_anchor)
+			{
+				const float a = FieldX(field, (std::min)(l.field_caret, l.field_anchor)), b = FieldX(field, (std::max)(l.field_caret, l.field_anchor));
+				const DWORD c = GetSysColor(COLOR_HIGHLIGHT);
+				FillRect(RectF(left + a, y, b - a, line), Color(102, GetRValue(c), GetGValue(c), GetBValue(c)));
+			}
+			l.field_drawn = CaretShown();
+			if (l.field_drawn)
+			{
+				FillRect(RectF(left + caret, y, thin, line), kGoldText);
+			}
+		}
 		g_clip = saved;
-		g.SetClip(g_clip);
-		const float w = TextWidth(kFontUISemi, 13.0f, L"\x2039  All news") + 25.0f;
-		GhostButton(g, RectF(card.X + 16.0f, card.Y + 14.0f, w, 30.0f), L"\x2039  All news", L"allnews", []() { SetPage(Page::News); });
 	}
 
 	// ------------------------------------------------------------------------------------------
 	// ABOUT
 	// ------------------------------------------------------------------------------------------
 
-	const float kAboutTop = 132.0f, kAboutBottom = 552.0f;
+	const Color kBodyText(255, 217, 217, 220);
 
-	float AboutMainX()
+	// the wide card of ABOUT, SETTINGS and SET UP A SERVER, and what is inside its edge
+	RectF WideCard()
 	{
-		return g_launcher.tab == Tab::Credits ? 37.0f + 18.0f : 37.0f + 294.0f;
+		return RectF(R(37.0f), 118.0f, 1014.0f, 448.0f);
 	}
 
-	void DrawHeading(Gdiplus::Graphics& g, const std::wstring& text, const float x, const float y, const float size = 12.0f)
+	// the area of ABOUT's own page: right of the links (the credits take the whole card)
+	RectF AboutMain()
 	{
-		DrawLine(g, text, kFontUISemi, size, kDimText, RectF(x, y, 600.0f, size * 1.4f));
+		const RectF card = WideCard();
+		const float left = card.X + Edge() + (g_launcher.tab == Tab::Credits ? 18.0f : 294.0f);
+		const float right = card.X + card.Width - Edge() - 16.0f, top = card.Y + Edge() + 14.0f;
+		return RectF(left, top, right - left, card.Y + card.Height - Edge() - 14.0f - top);
 	}
 
-	void DrawAboutLinks(Gdiplus::Graphics& g)
+	constexpr float kTabHeight = 37.0f;
+
+	// the part under the tabs
+	RectF AboutView()
+	{
+		RectF view = AboutMain();
+		const float head = R(kTabHeight) + Edge() + 12.0f;
+		view.Y += head;
+		view.Height -= head;
+		return view;
+	}
+
+	float DrawHeading(const std::wstring& text, const float x, const float y, const float size = 12.0f)
+	{
+		DrawAt(text, kFontUISemi, size, kDimText, x, y);
+		return LineHeight(kFontUISemi, size);
+	}
+
+	// a row that is a button: a gold tint under the mouse or while it is the chosen one
+	void RowBack(const RectF& r, const bool hover, const bool on = false)
+	{
+		if (hover || on)
+		{
+			DrawBox(r, 10.0f, on ? Color(33, 255, 204, 102) : Color(20, 255, 204, 102), hover ? Color(82, 255, 204, 102) : Color(0, 0, 0, 0));
+		}
+	}
+
+	void DrawAboutLinks()
 	{
 		Launcher& l = g_launcher;
-		const float x = 37.0f + 18.0f, w = 238.0f;
-		DrawHeading(g, L"FIND US", x, 136.0f);
+		const RectF card = WideCard();
+		const float x = card.X + Edge() + 18.0f, w = 238.0f, h = R(53.0f);
+		float y = card.Y + Edge() + 18.0f;
+		y += DrawHeading(L"FIND US", x, y) + R(9.0f);
 		struct Link
 		{
 			const wchar_t* name;
@@ -5590,33 +6519,32 @@ namespace
 		const Link links[] = { { L"ModDB", L"Download", kUrlModDB, 0 },{ L"Nexus Mods", L"Download", kUrlNexus, 1 },
 			{ L"Discord", L"Community and help", kUrlDiscord, 2 },{ L"YouTube", L"Trailers and guides", kUrlYouTube, 3 },
 			{ L"JKHub", L"Files and forum", kUrlJKHub, 4 } };
-		float y = 161.0f;
 		for (const Link& link : links)
 		{
-			const RectF r(x, y, w, 53.0f);
+			const RectF r(x, y, w, h);
 			const std::wstring url = link.url;
-			const bool hover = Hot(r, std::wstring(L"link") + link.name, [url]() { OpenUrl(url); }, url);
-			if (hover)
-			{
-				FillRound(g, r, 10.0f, Color(20, 255, 204, 102));
-				StrokeRound(g, r, 10.0f, Color(82, 255, 204, 102));
-			}
+			RowBack(r, Hot(r, std::wstring(L"link") + link.name, [url]() { OpenUrl(url); }, url));
 			Gdiplus::Bitmap* icon = l.icon[link.icon].get();
-			DrawScaled(g, icon, Moved(RectF(r.X + 10.0f, r.Y + 10.5f, 32.0f, 32.0f)), 0.0f, 0.0f, static_cast<float>(icon->GetWidth()),
-				static_cast<float>(icon->GetHeight()), g_alpha, true);
-			DrawLine(g, link.name, kFontUISemi, 14.0f, kWhiteText, RectF(r.X + 53.0f, r.Y + 7.0f, w - 63.0f, 20.0f));
-			DrawLine(g, link.sub, kFontUI, 12.0f, kDimText, RectF(r.X + 53.0f, r.Y + 27.0f, w - 63.0f, 18.0f));
-			y += 56.0f;
+			const float ix = x + Edge() + 10.0f;
+			DrawScaled(icon, Moved(RectF(ix, y + R((h - 32.0f) / 2.0f), 32.0f, 32.0f)), 0.0f, 0.0f, static_cast<float>(icon->GetWidth()),
+				static_cast<float>(icon->GetHeight()), g_alpha);
+			const float tx = ix + 32.0f + R(11.0f), name_h = LineHeight(kFontUISemi, 14.0f);
+			const float ty = y + R((h - name_h - LineHeight(kFontUI, 12.0f)) / 2.0f);
+			DrawAt(link.name, kFontUISemi, 14.0f, kWhiteText, tx, ty);
+			DrawAt(link.sub, kFontUI, 12.0f, kDimText, tx, ty + name_h);
+			y += h + R(3.0f);
 		}
-		FillRect(g, RectF(37.0f + 272.0f, 132.0f, 1.0f, 420.0f), kLine);
+		const RectF main = AboutMain();
+		FillRect(RectF(card.X + Edge() + 272.0f, main.Y, Edge(), main.Height), kLine);
 	}
 
-	void DrawTabs(Gdiplus::Graphics& g)
+	void DrawTabs()
 	{
 		Launcher& l = g_launcher;
-		const float x0 = AboutMainX();
-		const float right = 1051.0f - 16.0f;
-		float x = x0;
+		const RectF main = AboutMain();
+		const float h = R(kTabHeight), text_y = main.Y + R((h - LineHeight(kFontLabel, 18.0f)) / 2.0f);
+		HLine(main.X, main.Y + h, main.Width);
+		float x = main.X;
 		const struct
 		{
 			const wchar_t* text;
@@ -5624,15 +6552,14 @@ namespace
 		} tabs[] = { { L"ABOUT", Tab::Mod },{ L"FAQ", Tab::Faq },{ L"TEAM", Tab::Team },{ L"CREDITS", Tab::Credits } };
 		for (const auto& t : tabs)
 		{
-			const float w = TextWidth(kFontLabel, 18.0f, t.text) + 2.0f;
-			const RectF r(x, kAboutTop, w, 37.0f);
+			const float w = R(TextWidth(kFontLabel, 18.0f, t.text));
 			const Tab tab = t.tab;
-			const bool hover = Hot(r, std::wstring(L"tab") + t.text, [tab]()
+			const bool hover = Hot(RectF(x, main.Y, w, h), std::wstring(L"tab") + t.text, [tab]()
 				{
 					PlaySfx(IDR_SND_CLICK);
 					Launcher& m = g_launcher;
 					m.tab = tab;
-					m.search_focus = tab == Tab::Credits;
+					FocusField(-1);
 					if (tab == Tab::Credits && !m.credits_loaded)
 					{
 						m.credits_loaded = true;
@@ -5644,215 +6571,237 @@ namespace
 					}
 				});
 			const bool on = l.tab == t.tab;
-			DrawLine(g, t.text, kFontLabel, 18.0f, on || hover ? kGoldText : Color(255, 189, 189, 193), RectF(x, kAboutTop, w + 4.0f, 37.0f));
+			DrawAt(t.text, kFontLabel, 18.0f, on || hover ? kGoldText : Color(255, 189, 189, 193), x, text_y);
 			if (on)
 			{
-				FillRect(g, RectF(x, kAboutTop + 36.0f, w, 2.0f), kGoldText);
+				const RectF line(x, main.Y + h + R(1.0f) - 2.0f, w, 2.0f);
+				SoftBox(line, 0.0f, kGlow, 12.0f);
+				FillRect(line, kGoldText);
 			}
 			x += w + 20.0f;
 		}
-		HLine(g, x0, kAboutTop + 37.0f, right - x0);
 	}
 
 	// About: the mod; the small print sits at the bottom
-	void DrawModTab(Gdiplus::Graphics& g)
+	void DrawModTab()
 	{
 		Launcher& l = g_launcher;
-		const float x = AboutMainX(), w = 1035.0f - x - 12.0f - 8.0f;
-		std::vector<std::pair<TextBox, float>> parts; // text, its left
-		std::vector<float> tops;
-		float y = 0.0f;
-		for (const std::wstring& p : l.about_paragraphs)
+		const RectF view = AboutView();
+		// laid out once: the texts don't change
+		struct Part
 		{
-			parts.emplace_back(MakeText(p, kFontUI, 14.5f, Color(255, 217, 217, 220), w, 21.5f), 0.0f);
-			tops.push_back(y);
-			y += parts.back().first.height + 12.0f;
-		}
-		for (const std::wstring& b : l.about_bullets)
-		{
-			parts.emplace_back(MakeText(b, kFontUI, 14.5f, Color(255, 217, 217, 220), w - 19.0f, 21.5f), 19.0f);
-			tops.push_back(y);
-			y += parts.back().first.height + 3.0f;
-		}
-		const TextBox small_print = MakeText(l.about_small, kFontUI, 11.5f, Color(255, 136, 136, 141), w, 15.5f);
-		const RectF view(x, 182.0f, 1035.0f - x, kAboutBottom - 182.0f);
-		const float content = (std::max)(view.Height, y + 12.0f + small_print.height);
-		RectF saved;
-		const float top = BeginScroll(g, l.mod_scroll, view, content, saved);
-		for (size_t i = 0; i < parts.size(); i++)
-		{
-			if (parts[i].second > 0.0f)
+			TextBox text;
+			bool bullet;
+			float y;
+		};
+		static std::vector<Part> parts;
+		static TextBox small_print;
+		static float height = 0.0f;
+		const auto lay_out = [&](const float w)
 			{
-				DrawLine(g, L"\x2022", kFontUI, 14.5f, Color(255, 217, 217, 220), RectF(x, top + tops[i], 19.0f, 21.5f));
+				parts.clear();
+				float y = 0.0f;
+				for (const std::wstring& p : l.about_paragraphs)
+				{
+					parts.push_back({ MakeText(p, kFontUI, 14.5f, kBodyText, w, 21.5f), false, y });
+					y += parts.back().text.height + 12.0f;
+				}
+				for (const std::wstring& b : l.about_bullets)
+				{
+					parts.push_back({ MakeText(b, kFontUI, 14.5f, kBodyText, w - R(19.0f), 21.5f), true, y });
+					y += parts.back().text.height + R(3.0f);
+				}
+				small_print = MakeText(l.about_small, kFontUI, 11.5f, Color(255, 136, 136, 141), w, 15.5f);
+				height = y + 12.0f + small_print.height;
+			};
+		if (parts.empty())
+		{
+			lay_out(view.Width - 12.0f);
+			if (height > view.Height)
+			{
+				lay_out(view.Width - 12.0f - ScrollBarWidth());
 			}
-			DrawText(g, parts[i].first, x + parts[i].second, top + tops[i]);
 		}
-		DrawText(g, small_print, x, top + content - small_print.height);
-		EndScroll(g, l.mod_scroll, saved, L"mod");
+		const float content = (std::max)(view.Height, height);
+		RectF saved;
+		const float top = BeginScroll(l.mod_scroll, view, content, saved);
+		for (const Part& p : parts)
+		{
+			if (p.bullet)
+			{
+				DrawAt(L"\x2022", kFontUI, 14.5f, kBodyText, view.X, top + p.y);
+			}
+			DrawText(p.text, view.X + (p.bullet ? R(19.0f) : 0.0f), top + p.y);
+		}
+		DrawText(small_print, view.X, top + content - small_print.height);
+		EndScroll(l.mod_scroll, saved, L"mod");
 	}
 
-	void DrawFaqTab(Gdiplus::Graphics& g)
+	void DrawFaqTab()
 	{
 		Launcher& l = g_launcher;
-		const float x = AboutMainX(), w = 1035.0f - x - 12.0f - 8.0f;
-		const Color soft = kSoftText;
-		// lay out: heights first (the open answers take their room)
+		const RectF view = AboutView();
+		const float x = view.X, w = view.Width - 12.0f - ScrollBarWidth(), qw = w - 8.0f;
+		const float line = Edge(), mark = R(TextWidth(kFontUISemi, 18.0f, L"+"));
+		// laid out once; an open answer adds its height
+		struct Answer
+		{
+			TextBox text;
+			bool bullet;
+			float y;
+		};
 		struct Row
 		{
-			int group, item;
-			float y, h;
+			FaqItem* item; // null: a group's name
+			std::wstring name;
+			TextBox question;
+			std::vector<Answer> answers;
+			float head, body, before, after;
 		};
-		std::vector<Row> rows;
-		float y = 0.0f;
-		for (size_t gi = 0; gi < l.faq.size(); gi++)
+		static std::vector<Row> rows;
+		if (rows.empty())
 		{
-			const FaqGroup& group = l.faq[gi];
-			if (!group.name.empty())
+			for (FaqGroup& group : l.faq)
 			{
-				if (gi > 0)
+				if (!group.name.empty())
 				{
-					y += 18.0f;
+					Row row = {};
+					row.name = Upper(group.name);
+					row.before = rows.empty() ? 0.0f : 18.0f;
+					row.head = LineHeight(kFontUISemi, 12.0f);
+					row.after = R(2.0f);
+					rows.push_back(std::move(row));
 				}
-				rows.push_back({ static_cast<int>(gi), -1, y, 18.0f });
-				y += 18.0f;
-			}
-			for (size_t ii = 0; ii < group.items.size(); ii++)
-			{
-				const FaqItem& item = group.items[ii];
-				const TextBox q = MakeText(item.question, kFontUISemi, 14.0f, kWhiteText, w - 30.0f);
-				float h = (std::max)(39.0f, q.height + 12.0f);
-				if (item.open)
+				for (FaqItem& item : group.items)
 				{
-					for (const std::wstring& line : item.answer)
+					Row row = {};
+					row.item = &item;
+					row.question = MakeText(item.question, kFontUISemi, 14.0f, kWhiteText, qw - mark - 12.0f);
+					row.head = (std::max)(R(39.0f), row.question.height + 12.0f);
+					row.after = line;
+					float y = 0.0f;
+					for (const std::wstring& text : item.answer)
 					{
-						const bool bullet = StartsWith(line, L"- ");
-						h += MakeText(bullet ? line.substr(2) : line, kFontUI, 13.5f, soft, w - (bullet ? 18.0f : 0.0f), 19.5f).height + (bullet ? 3.0f : 6.0f);
+						const bool bullet = StartsWith(text, L"- ");
+						Answer a = { MakeText(bullet ? text.substr(2) : text, kFontUI, 13.5f, kSoftText, w - (bullet ? 18.0f : 0.0f), 19.5f), bullet, y };
+						y += (std::max)(a.text.height, bullet ? R(21.5f) : 0.0f) + R(bullet ? 3.0f : 6.0f);
+						row.answers.push_back(std::move(a));
 					}
-					h += 8.0f;
+					row.body = y + 8.0f;
+					rows.push_back(std::move(row));
 				}
-				rows.push_back({ static_cast<int>(gi), static_cast<int>(ii), y, h + 1.0f });
-				y += h + 1.0f;
 			}
 		}
-		const RectF view(x, 182.0f, 1035.0f - x, kAboutBottom - 182.0f);
-		RectF saved;
-		const float top = BeginScroll(g, l.faq_scroll, view, y, saved);
+		float height = 0.0f;
 		for (const Row& row : rows)
 		{
-			const float ry = top + row.y;
-			if (ry > g_clip.Y + g_clip.Height - g_dy || ry + row.h < g_clip.Y - g_dy)
-			{
-				continue;
-			}
-			if (row.item < 0)
-			{
-				DrawHeading(g, Upper(l.faq[row.group].name), x, ry);
-				continue;
-			}
-			FaqItem& item = l.faq[row.group].items[row.item];
-			const TextBox q = MakeText(item.question, kFontUISemi, 14.0f, kWhiteText, w - 30.0f);
-			const float qh = (std::max)(39.0f, q.height + 12.0f);
-			const std::wstring key = L"faq" + std::to_wstring(row.group) + L"." + std::to_wstring(row.item);
-			FaqItem* target = &item;
-			const bool hover = Hot(RectF(x, ry, w, qh), key, [target]()
-				{
-					PlaySfx(IDR_SND_CLICK);
-					target->open = !target->open;
-				});
-			TextBox qc = q;
-			for (TextRun& r : qc.runs)
-			{
-				r.color = item.open || hover ? kGoldText : kWhiteText;
-			}
-			DrawText(g, qc, x, ry + (qh - q.height) / 2.0f);
-			DrawLine(g, item.open ? L"\x00D7" : L"+", kFontUI, 18.0f, kGoldText, RectF(x + w - 22.0f, ry, 20.0f, qh), 1);
-			if (item.open)
-			{
-				float ay = ry + qh;
-				for (const std::wstring& line : item.answer)
-				{
-					const bool bullet = StartsWith(line, L"- ");
-					const TextBox a = MakeText(bullet ? line.substr(2) : line, kFontUI, 13.5f, soft, w - (bullet ? 18.0f : 0.0f), 19.5f);
-					if (bullet)
-					{
-						DrawLine(g, L"\x2022", kFontUI, 13.5f, Color(255, 217, 217, 220), RectF(x, ay, 18.0f, 19.5f));
-					}
-					DrawText(g, a, x + (bullet ? 18.0f : 0.0f), ay);
-					ay += a.height + (bullet ? 3.0f : 6.0f);
-				}
-			}
-			HLine(g, x, ry + row.h - 1.0f, w);
-		}
-		EndScroll(g, l.faq_scroll, saved, L"faq");
-	}
-
-	void DrawTeamTab(Gdiplus::Graphics& g)
-	{
-		Launcher& l = g_launcher;
-		const float x = AboutMainX(), w = 1035.0f - x - 12.0f - 8.0f;
-		const RectF view(x, 182.0f, 1035.0f - x, kAboutBottom - 182.0f);
-		// first the height
-		float y = 0.0f;
-		const float col = w / 3.0f;
-		std::vector<float> group_tops;
-		for (size_t gi = 0; gi < l.team.size(); gi++)
-		{
-			const TeamGroup& group = l.team[gi];
-			y += gi == 0 ? 0.0f : 6.0f;
-			group_tops.push_back(y);
-			y += 16.0f + 9.0f;
-			bool roles = false;
-			for (const auto& p : group.people)
-			{
-				roles = roles || !p.second.empty();
-			}
-			if (roles)
-			{
-				y += ((group.people.size() + static_cast<float>(2)) / 3) * (18.0f + 16.0f + 9.0f) + 12.0f;
-			}
-			else
-			{
-				std::wstring names;
-				for (const auto& p : group.people)
-				{
-					names += (names.empty() ? L"" : L", ") + p.first;
-				}
-				y += MakeText(names, kFontUI, 13.5f, Color(255, 188, 188, 193), w, 20.0f).height + 14.0f;
-			}
+			height += row.before + row.head + (row.item && row.item->open ? row.body : 0.0f) + row.after;
 		}
 		RectF saved;
-		const float top = BeginScroll(g, l.team_scroll, view, y, saved);
-		for (size_t gi = 0; gi < l.team.size(); gi++)
+		float y = BeginScroll(l.faq_scroll, view, height, saved);
+		int number = 0;
+		for (Row& row : rows)
 		{
-			const TeamGroup& group = l.team[gi];
-			float gy = top + group_tops[gi];
-			DrawHeading(g, Upper(group.name), x, gy);
-			gy += 25.0f;
-			bool roles = false;
-			for (const auto& p : group.people)
+			y += row.before;
+			const float all = row.head + (row.item && row.item->open ? row.body : 0.0f) + row.after;
+			number++;
+			if (!InView(y, all))
 			{
-				roles = roles || !p.second.empty();
+				y += all;
+				continue;
 			}
-			if (roles)
+			if (!row.item)
 			{
-				for (size_t i = 0; i < group.people.size(); i++)
+				DrawHeading(row.name, x, y);
+				y += all;
+				continue;
+			}
+			FaqItem* item = row.item;
+			const bool hover = Hot(RectF(x, y, qw, row.head), L"faq" + std::to_wstring(number), [item]()
 				{
-					const float cx = x + (i % 3) * col, cy = gy + (i / static_cast<float>(3)) * (18.0f + 16.0f + 9.0f);
-					DrawLine(g, group.people[i].first, kFontUISemi, 13.5f, kWhiteText, RectF(cx, cy, col - 12.0f, 19.0f));
-					DrawLine(g, group.people[i].second, kFontUI, 11.5f, kDimText, RectF(cx, cy + 18.0f, col - 12.0f, 16.0f));
+					PlaySfx(IDR_SND_CLICK);
+					item->open = !item->open;
+				});
+			const float room = row.head - 12.0f;
+			row.question.runs[0].color = item->open || hover ? kGoldText : kWhiteText;
+			DrawText(row.question, x, y + 6.0f + R((room - row.question.height) / 2.0f));
+			DrawAt(item->open ? L"\x00D7" : L"+", kFontUISemi, 18.0f, kGoldText, x + qw - 2.0f - mark, y + 6.0f + R((room - LineHeight(kFontUISemi, 18.0f)) / 2.0f));
+			if (item->open)
+			{
+				for (const Answer& a : row.answers)
+				{
+					const float ay = y + row.head + a.y;
+					if (a.bullet)
+					{
+						DrawAt(L"\x2022", kFontUI, 13.5f, kBodyText, x, ay);
+					}
+					DrawText(a.text, x + (a.bullet ? 18.0f : 0.0f), ay);
 				}
 			}
-			else
-			{
-				std::wstring names;
-				for (const auto& p : group.people)
-				{
-					names += (names.empty() ? L"" : L", ") + p.first;
-				}
-				DrawText(g, MakeText(names, kFontUI, 13.5f, Color(255, 188, 188, 193), w, 20.0f), x, gy);
-			}
+			y += all;
+			HLine(x, y - line, w);
 		}
-		EndScroll(g, l.team_scroll, saved, L"team");
+		EndScroll(l.faq_scroll, saved, L"faq");
+	}
+
+	void DrawTeamTab()
+	{
+		Launcher& l = g_launcher;
+		const RectF view = AboutView();
+		const float x = view.X, w = view.Width - 12.0f - ScrollBarWidth(), column = w / 3.0f;
+		const float name_h = LineHeight(kFontUISemi, 13.5f), role_h = LineHeight(kFontUI, 11.5f);
+		// laid out once
+		struct Part
+		{
+			TextBox text;
+			float x, y;
+		};
+		static std::vector<Part> parts;
+		static float height = 0.0f;
+		if (parts.empty())
+		{
+			float y = 0.0f;
+			for (const TeamGroup& group : l.team)
+			{
+				const float above = parts.empty() ? 0.0f : 6.0f;
+				y += above;
+				parts.push_back({ MakeText(Upper(group.name), kFontUISemi, 12.0f, kDimText, w), 0.0f, y });
+				y += parts.back().text.height + R(above + 9.0f) - R(above);
+				const bool roles = std::any_of(group.people.begin(), group.people.end(), [](const auto& p) { return !p.second.empty(); });
+				if (roles)
+				{
+					const float cell = name_h + role_h + R(9.0f);
+					for (size_t i = 0; i < group.people.size(); i++)
+					{
+						const float cx = R(x + static_cast<float>(i % 3) * column) - x, cy = y + static_cast<float>(i / 3) * cell;
+						parts.push_back({ MakeText(Fitting(group.people[i].first, kFontUISemi, 13.5f, column - 12.0f), kFontUISemi, 13.5f, kWhiteText, w), cx, cy });
+						if (!group.people[i].second.empty())
+						{
+							parts.push_back({ MakeText(Fitting(group.people[i].second, kFontUI, 11.5f, column - 12.0f), kFontUI, 11.5f, kDimText, w), cx, cy + name_h });
+						}
+					}
+					y += static_cast<float>((group.people.size() + 2) / 3) * cell + 12.0f;
+				}
+				else
+				{
+					std::wstring names;
+					for (const auto& p : group.people)
+					{
+						names += (names.empty() ? L"" : L", ") + p.first;
+					}
+					parts.push_back({ MakeText(names, kFontUI, 13.5f, Color(255, 188, 188, 193), w, 20.0f), 0.0f, y });
+					y += parts.back().text.height + 14.0f;
+				}
+			}
+			height = y;
+		}
+		RectF saved;
+		const float top = BeginScroll(l.team_scroll, view, height, saved);
+		for (const Part& p : parts)
+		{
+			DrawText(p.text, x + p.x, top + p.y);
+		}
+		EndScroll(l.team_scroll, saved, L"team");
 	}
 
 	// ---- Credits: built once per search ----
@@ -5862,6 +6811,12 @@ namespace
 		const CreditEntry* entry = nullptr;
 		TextBox name;
 		std::vector<TextBox> fields;
+		struct Link
+		{
+			std::wstring url, text;
+			float x, y, w; // in the card
+		};
+		std::vector<Link> links;
 		float h = 0.0f;
 	};
 	struct CreditItem
@@ -5870,7 +6825,6 @@ namespace
 		std::wstring text;
 		TextBox note;
 		std::vector<CreditCardView> cards;
-		int section = 0;
 		float y = 0.0f, h = 0.0f;
 	};
 	struct CreditNav
@@ -5883,7 +6837,7 @@ namespace
 	struct CreditTitle
 	{
 		std::wstring title;
-		float y = 0.0f, end = 0.0f;
+		float y = 0.0f;
 		std::vector<std::pair<float, std::wstring>> groups;
 	};
 	std::vector<CreditItem> g_credit_items;
@@ -5892,8 +6846,28 @@ namespace
 	float g_credits_height = 0.0f;
 	int g_credits_total = 0;
 
-	constexpr float kCreditsListX = 37.0f + 18.0f + 196.0f + 16.0f;
-	constexpr float kCreditsListW = 1035.0f - kCreditsListX - 10.0f - 8.0f;
+	constexpr float kCreditNavWidth = 196.0f;
+	const Color kFieldKeyText(255, 142, 142, 148);
+
+	// the list of the cards: its left and width (without the thumb and the gap before it)
+	RectF CreditsList()
+	{
+		RectF view = AboutView();
+		view.X += kCreditNavWidth + 16.0f;
+		view.Width -= kCreditNavWidth + 16.0f;
+		return view;
+	}
+
+	float CreditsListWidth()
+	{
+		return CreditsList().Width - 10.0f - ScrollBarWidth();
+	}
+
+	// a card: its width, and the edge and padding before its text
+	float CreditCardWidth()
+	{
+		return R(CreditsListWidth() / 3.0f - 8.0f);
+	}
 
 	// the text with the search match marked
 	TextBox Marked(const std::wstring& key, const std::wstring& text, const std::wstring& query, const FontId font, const float size,
@@ -5902,7 +6876,7 @@ namespace
 		TextBox box;
 		if (!key.empty())
 		{
-			box.runs.push_back(Run(key + L": ", kFontUI, size, Color(255, 142, 142, 148)));
+			box.runs.push_back(Run(key + L": ", kFontUI, size, kFieldKeyText));
 		}
 		const int at = FindNoCase(text, query);
 		if (at < 0)
@@ -5921,6 +6895,46 @@ namespace
 		return box;
 	}
 
+	// the space above a card's links (WPF's wrap panel lands on the pixel above)
+	float LinksGap()
+	{
+		return std::floor(5.0f * g_launcher.scale) / g_launcher.scale;
+	}
+
+	CreditCardView MakeCreditCard(const CreditEntry& e, const std::wstring& query)
+	{
+		const float left = Edge() + R(11.0f), inner = CreditCardWidth() - Edge() * 2.0f - R(11.0f) * 2.0f;
+		CreditCardView card;
+		card.entry = &e;
+		card.name = Marked(L"", e.name, query, kFontUISemi, 13.5f, kWhiteText, inner);
+		float y = Edge() + R(9.0f) + card.name.height + R(3.0f);
+		for (const auto& f : e.fields)
+		{
+			card.fields.push_back(Marked(f.first, f.second, query, kFontUI, 12.0f, Color(255, 208, 208, 212), inner));
+			y += card.fields.back().height;
+		}
+		float x = 0.0f, row = y + LinksGap();
+		for (const std::wstring& url : e.links)
+		{
+			if (!StartsWith(url, L"https://", true))
+			{
+				continue;
+			}
+			const std::wstring text = LinkName(url);
+			const float w = LinkChipWidth(text);
+			if (x > 0.0f && x + w > inner)
+			{
+				x = 0.0f;
+				row += LinkChipHeight();
+			}
+			card.links.push_back({ url, text, left + x, row, w });
+			x += w + R(5.0f);
+			y = row + LinkChipHeight();
+		}
+		card.h = y + R(9.0f) + Edge();
+		return card;
+	}
+
 	void BuildCredits()
 	{
 		Launcher& l = g_launcher;
@@ -5930,8 +6944,7 @@ namespace
 		g_credit_nav.clear();
 		g_credit_titles.clear();
 		g_credits_total = 0;
-		const float card_w = (kCreditsListW) / 3.0f - 8.0f;
-		const float inner = card_w - 22.0f;
+		const float list_w = CreditsListWidth(), title_h = 6.0f + LineHeight(kFontLabel, 19.0f) + R(7.0f) + Edge();
 		float y = 0.0f;
 		std::wstring last_group = L"\x0001";
 		int heading_index = -1;
@@ -5973,60 +6986,46 @@ namespace
 					head.kind = CreditItem::kGroup;
 					head.text = Upper(group.name);
 					head.y = by;
-					head.h = 15.0f;
+					head.h = LineHeight(kFontUISemi, 11.0f);
 					group_heads.emplace_back(by, group.name);
-					body.push_back(head);
-					by += 15.0f + 7.0f;
+					by += head.h + R(12.0f + 7.0f) - 12.0f;
+					body.push_back(std::move(head));
 				}
-				CreditItem row;
-				row.kind = CreditItem::kRow;
+				std::vector<CreditCardView> cards;
 				for (const CreditEntry* e : entries)
 				{
 					if (!e->note.empty())
 					{
 						CreditItem note;
 						note.kind = CreditItem::kNote;
-						note.note = MakeText(e->note, kFontUI, 12.5f, Color(255, 232, 216, 181), kCreditsListW - 22.0f);
+						note.note = MakeText(e->note, kFontUI, 12.5f, Color(255, 232, 216, 181), list_w - Edge() * 2.0f - R(11.0f) * 2.0f);
 						note.y = by;
-						note.h = note.note.height + 14.0f;
-						body.push_back(note);
+						note.h = note.note.height + (Edge() + R(7.0f)) * 2.0f;
 						by += note.h + 8.0f;
+						body.push_back(std::move(note));
 						continue;
 					}
 					count++;
-					CreditCardView card;
-					card.entry = e;
-					card.name = Marked(L"", e->name, query, kFontUISemi, 13.5f, kWhiteText, inner);
-					card.h = 18.0f + card.name.height + 3.0f;
-					for (const auto& f : e->fields)
-					{
-						card.fields.push_back(Marked(f.first, f.second, query, kFontUI, 12.0f, Color(255, 208, 208, 212), inner));
-						card.h += card.fields.back().height;
-					}
-					bool links = false;
-					for (const std::wstring& u : e->links)
-					{
-						links = links || StartsWith(u, L"https://", true);
-					}
-					if (links)
-					{
-						card.h += 5.0f + 21.0f;
-					}
-					row.cards.push_back(card);
+					cards.push_back(MakeCreditCard(*e, query));
 				}
-				// three cards a row, as high as the highest
-				for (size_t i = 0; i < row.cards.size(); i += 3)
+				// three cards a row; all of a group are as tall as its tallest
+				float tallest = 0.0f;
+				for (const CreditCardView& card : cards)
+				{
+					tallest = (std::max)(tallest, card.h);
+				}
+				for (size_t i = 0; i < cards.size(); i += 3)
 				{
 					CreditItem part;
 					part.kind = CreditItem::kRow;
 					part.y = by;
-					for (size_t j = i; j < row.cards.size() && j < i + 3; j++)
+					part.h = tallest;
+					for (size_t j = i; j < cards.size() && j < i + 3; j++)
 					{
-						part.h = (std::max)(part.h, row.cards[j].h);
-						part.cards.push_back(row.cards[j]);
+						part.cards.push_back(std::move(cards[j]));
 					}
-					body.push_back(part);
-					by += part.h + 8.0f;
+					body.push_back(std::move(part));
+					by += tallest + 8.0f;
 				}
 			}
 			if (group_name != last_group)
@@ -6034,7 +7033,6 @@ namespace
 				CreditNav head;
 				head.heading = true;
 				head.label = Upper(group_name);
-				head.count = 0;
 				g_credit_nav.push_back(head);
 				heading_index = static_cast<int>(g_credit_nav.size()) - 1;
 				last_group = group_name;
@@ -6058,23 +7056,20 @@ namespace
 			heading.kind = CreditItem::kTitle;
 			heading.text = title;
 			heading.y = y;
-			heading.h = 6.0f + 26.0f + 7.0f;
-			heading.section = nav.section;
-			g_credit_items.push_back(heading);
-			const float body_top = y + heading.h + 8.0f;
+			heading.h = title_h;
+			g_credit_items.push_back(std::move(heading));
+			const float body_top = y + title_h + 8.0f;
 			for (CreditItem& item : body)
 			{
 				item.y += body_top;
-				item.section = nav.section;
-				g_credit_items.push_back(item);
+				g_credit_items.push_back(std::move(item));
 			}
 			for (auto& gh : group_heads)
 			{
 				t.groups.emplace_back(gh.first + body_top, gh.second);
 			}
 			y = body_top + by + 16.0f;
-			t.end = y;
-			g_credit_titles.push_back(t);
+			g_credit_titles.push_back(std::move(t));
 		}
 		if (g_credits_total == 0 && !l.credits.empty())
 		{
@@ -6082,237 +7077,214 @@ namespace
 			empty.kind = CreditItem::kEmpty;
 			empty.text = L"Nothing found for \x201C" + query + L"\x201D.";
 			empty.y = 40.0f;
-			empty.h = 22.0f;
-			g_credit_items.push_back(empty);
+			empty.h = R(21.5f);
+			g_credit_items.push_back(std::move(empty));
 			y = 62.0f;
 		}
 		g_credits_height = y + 300.0f; // the last section can scroll to the top
 		l.credits_scroll.offset = l.credits_scroll.target = 0.0f;
 	}
 
-	void DrawCreditsTab(Gdiplus::Graphics& g)
+	void DrawCreditsNav(const int current)
 	{
 		Launcher& l = g_launcher;
-		const float x0 = 37.0f + 18.0f;
-		const float search_x = 1035.0f - 270.0f;
+		const RectF all = AboutView();
+		const RectF view(all.X, all.Y, kCreditNavWidth - Edge(), all.Height);
+		FillRect(RectF(all.X + view.Width, all.Y, Edge(), all.Height), kLine);
+		const float head_h = LineHeight(kFontUISemi, 10.5f);
+		// a heading's own height with the space around it
+		const auto heading = [&](const bool first) { return R((first ? 2.0f : 10.0f) + 3.0f) + head_h; };
+		float h = 0.0f;
+		bool first = true;
+		for (const CreditNav& n : g_credit_nav)
+		{
+			if (n.count > 0)
+			{
+				h += n.heading ? heading(first) : 30.0f;
+				first = false;
+			}
+		}
+		const float row_w = view.Width - 6.0f - (h > view.Height ? ScrollBarWidth() : 0.0f), text_h = LineHeight(kFontUI, 13.0f);
+		RectF saved;
+		float y = BeginScroll(l.credits_nav_scroll, view, h, saved);
+		first = true;
+		for (const CreditNav& n : g_credit_nav)
+		{
+			if (n.count == 0)
+			{
+				continue;
+			}
+			if (n.heading)
+			{
+				DrawHeading(n.label, view.X + R(9.0f), y + R(first ? 2.0f : 10.0f), 10.5f);
+				y += heading(first);
+				first = false;
+				continue;
+			}
+			const RectF r(view.X, y, row_w, 30.0f);
+			y += 30.0f;
+			if (!InView(r.Y, r.Height))
+			{
+				continue;
+			}
+			const int section = n.section;
+			const bool hover = Hot(r, L"cnav" + std::to_wstring(section), [section]()
+				{
+					PlaySfx(IDR_SND_CLICK);
+					Scroller& s = g_launcher.credits_scroll;
+					s.target = (std::min)(s.max, g_credit_titles[section].y);
+					StartTimer();
+				}, L"", false);
+			RowBack(r, hover, section == current);
+			const std::wstring number = std::to_wstring(n.count);
+			const float ty = r.Y + R((r.Height - text_h) / 2.0f), left = r.X + Edge() + R(9.0f);
+			const float right = r.X + r.Width - Edge() - (R(18.0f) - R(9.0f)) - R(TextWidth(kFontUI, 11.5f, number));
+			DrawAt(n.label, kFontUI, 13.0f, kPillIdle, left, ty, right - left);
+			DrawAt(number, kFontUI, 11.5f, Color(255, 119, 119, 124), right, ty);
+		}
+		EndScroll(l.credits_nav_scroll, saved, L"cnav");
+	}
+
+	void DrawCreditCard(const CreditCardView& card, const RectF& r, const std::wstring& key)
+	{
+		const bool hover = Hot(r, key, nullptr, L"", false);
+		if (hover)
+		{
+			SoftBox(r, 10.0f, Alpha(kGlow, 0.55f), 10.0f);
+		}
+		DrawBox(r, 10.0f, hover ? Color(15, 255, 204, 102) : Color(9, 255, 255, 255), hover ? Color(179, 255, 204, 102) : kLine);
+		const float x = r.X + Edge() + R(11.0f);
+		float y = r.Y + Edge() + R(9.0f);
+		DrawText(card.name, x, y);
+		y += card.name.height + R(3.0f);
+		for (const TextBox& f : card.fields)
+		{
+			DrawText(f, x, y);
+			y += f.height;
+		}
+		int n = 0;
+		for (const CreditCardView::Link& link : card.links)
+		{
+			LinkChip(RectF(r.X + link.x, r.Y + link.y, link.w, LinkChipHeight()), link.text, key + L"l" + std::to_wstring(n++), link.url);
+		}
+	}
+
+	void DrawCreditsTab()
+	{
+		Launcher& l = g_launcher;
+		const RectF main = AboutMain();
 		if (l.credits.empty())
 		{
-			DrawText(g, MakeText(L"The credits are in MD\\ReadMe\\ReadMe_Credits.txt of the game folder, which wasn't found.", kFontUI, 14.5f,
-				kDimText, 900.0f, 21.5f), x0, 182.0f);
+			const RectF view = AboutView();
+			DrawText(MakeText(L"The credits are in MD\\ReadMe\\ReadMe_Credits.txt of the game folder, which wasn't found.", kFontUI, 14.5f,
+				kDimText, view.Width - 30.0f, 21.5f), view.X, view.Y);
 			return;
 		}
-		if (l.credits_shown_query != l.credits_query && Now() - l.credits_typed >= 150)
-		{
-			BuildCredits();
-		}
-		else if (g_credit_titles.empty() && g_credit_items.empty())
+		if ((l.credits_shown_query != l.credits_query && Now() - l.credits_typed >= 150) || g_credit_items.empty())
 		{
 			BuildCredits();
 		}
 		// the search, on the tab row
-		const RectF box(search_x, kAboutTop + 2.5f, 270.0f, 32.0f);
-		Hot(box, L"search", []() { g_launcher.search_focus = true; }, L"", false);
-		FillRound(g, box, 16.0f, Color(115, 0, 0, 0));
-		StrokeRound(g, box, 16.0f, l.search_focus ? kGoldText : kLine2);
-		const RectF text_box(box.X + 14.0f, box.Y, box.Width - 28.0f, box.Height);
-		if (l.credits_query.empty())
-		{
-			DrawLine(g, L"Search a name or an author", kFontUI, 13.0f, Color(255, 142, 142, 148), RectF(text_box.X + 2.0f, box.Y, text_box.Width, box.Height));
-		}
-		else
-		{
-			DrawLine(g, l.credits_query, kFontUI, 13.0f, kWhiteText, text_box);
-		}
-		if (l.search_focus && (Now() / 530) % 2 == 0)
-		{
-			const float cx = text_box.X + (std::min)(text_box.Width, TextWidth(kFontUI, 13.0f, l.credits_query)) + 1.0f;
-			FillRect(g, RectF(cx, box.Y + 8.0f, 1.2f, 16.0f), kGoldText);
-		}
-		const std::wstring count = Trim(l.credits_query).empty() ? std::to_wstring(g_credits_total) + L" entries"
-			: std::to_wstring(g_credits_total) + L" found";
-		DrawLine(g, count, kFontUI, 12.0f, kDimText, RectF(search_x - 214.0f, box.Y, 200.0f, box.Height), 2);
+		const float tab_h = R(kTabHeight), right = main.X + main.Width;
+		DrawField(RectF(right - 270.0f, main.Y + R((tab_h - 32.0f) / 2.0f), 270.0f, 32.0f), kFieldSearch, L"Search a name or an author", kFieldKeyText);
+		const std::wstring count = std::to_wstring(g_credits_total) + (Trim(l.credits_shown_query).empty() ? L" entries" : L" found");
+		DrawAt(count, kFontUI, 12.0f, kDimText, right - 270.0f - 14.0f - R(TextWidth(kFontUI, 12.0f, count)),
+			main.Y + R((tab_h - LineHeight(kFontUI, 12.0f)) / 2.0f));
 
 		// the section in view (for the list on the left and the pinned heading)
 		int current = 0;
 		const float offset = l.credits_scroll.offset;
-		for (size_t i = 0; i < g_credit_titles.size(); i++)
+		for (size_t i = 0; i < g_credit_titles.size() && g_credit_titles[i].y <= offset + 6.0f; i++)
 		{
-			if (g_credit_titles[i].y <= offset + 6.0f)
-			{
-				current = static_cast<int>(i);
-			}
+			current = static_cast<int>(i);
 		}
-
-		// the list of sections on the left
-		{
-			const RectF view(x0, 182.0f, 196.0f, kAboutBottom - 182.0f);
-			float h = 0.0f;
-			for (const CreditNav& n : g_credit_nav)
-			{
-				if (n.count > 0)
-				{
-					h += n.heading ? (h == 0.0f ? 2.0f : 10.0f) + 14.0f + 3.0f : 30.0f;
-				}
-			}
-			RectF saved;
-			const float top = BeginScroll(g, l.credits_nav_scroll, view, h, saved);
-			float y = top;
-			for (const CreditNav& n : g_credit_nav)
-			{
-				if (n.count == 0)
-				{
-					continue;
-				}
-				if (n.heading)
-				{
-					y += y == top ? 2.0f : 10.0f;
-					DrawLine(g, n.label, kFontUISemi, 10.5f, kDimText, RectF(x0 + 9.0f, y, 180.0f, 14.0f));
-					y += 17.0f;
-					continue;
-				}
-				const RectF r(x0, y, 190.0f, 30.0f);
-				const int section = n.section;
-				const bool hover = Hot(r, L"cnav" + std::to_wstring(section), [section]()
-					{
-						PlaySfx(IDR_SND_CLICK);
-						Scroller& s = g_launcher.credits_scroll;
-						s.target = (std::min)(s.max, g_credit_titles[section].y);
-					}, L"", false);
-				const bool on = section == current;
-				if (hover || on)
-				{
-					FillRound(g, r, 10.0f, on ? Color(33, 255, 204, 102) : Color(20, 255, 204, 102));
-					if (hover)
-					{
-						StrokeRound(g, r, 10.0f, Color(82, 255, 204, 102));
-					}
-				}
-				DrawLine(g, n.label, kFontUI, 13.0f, on ? kGoldText : Color(255, 200, 200, 204), RectF(r.X + 9.0f, r.Y, 150.0f, 30.0f));
-				DrawLine(g, std::to_wstring(n.count), kFontUI, 11.5f, Color(255, 119, 119, 124), RectF(r.X + 140.0f, r.Y, 41.0f, 30.0f), 2);
-				y += 30.0f;
-			}
-			EndScroll(g, l.credits_nav_scroll, saved, L"cnav");
-			FillRect(g, RectF(x0 + 196.0f, 182.0f, 1.0f, kAboutBottom - 182.0f), kLine);
-		}
+		DrawCreditsNav(current);
 
 		// the cards
-		const RectF view(kCreditsListX, 182.0f, 1035.0f - kCreditsListX, kAboutBottom - 182.0f);
+		const RectF view = CreditsList();
+		const float list_w = CreditsListWidth(), card_w = CreditCardWidth();
 		RectF saved;
-		const float top = BeginScroll(g, l.credits_scroll, view, g_credits_height, saved);
-		const float card_w = kCreditsListW / 3.0f - 8.0f;
-		const float vis_top = g_clip.Y - g_dy, vis_bottom = g_clip.Y + g_clip.Height - g_dy;
+		const float top = BeginScroll(l.credits_scroll, view, g_credits_height, saved);
 		for (size_t i = 0; i < g_credit_items.size(); i++)
 		{
 			const CreditItem& item = g_credit_items[i];
-			const float iy = top + item.y;
-			if (iy > vis_bottom || iy + item.h < vis_top)
+			const float y = top + item.y;
+			if (y + g_dy >= g_clip.Y + g_clip.Height)
+			{
+				break; // the rest is further down
+			}
+			if (!InView(y, item.h + 6.0f))
 			{
 				continue;
 			}
 			switch (item.kind)
 			{
 			case CreditItem::kTitle:
-				DrawLine(g, item.text, kFontLabel, 19.0f, kGoldText, RectF(kCreditsListX, iy + 6.0f, kCreditsListW, 26.0f));
-				HLine(g, kCreditsListX, iy + item.h - 1.0f, kCreditsListW);
+				DrawAt(item.text, kFontLabel, 19.0f, kGoldText, view.X, y + 6.0f, list_w);
+				HLine(view.X, y + item.h - Edge(), list_w);
 				break;
 			case CreditItem::kGroup:
-				DrawLine(g, item.text, kFontUISemi, 11.0f, kDimText, RectF(kCreditsListX, iy, kCreditsListW, 15.0f));
+				DrawHeading(item.text, view.X, y, 11.0f);
 				break;
 			case CreditItem::kNote:
-				FillRound(g, RectF(kCreditsListX, iy, kCreditsListW, item.h), 8.0f, Color(18, 255, 204, 102));
-				StrokeRound(g, RectF(kCreditsListX, iy, kCreditsListW, item.h), 8.0f, Color(51, 255, 204, 102));
-				DrawText(g, item.note, kCreditsListX + 11.0f, iy + 7.0f);
+				DrawBox(RectF(view.X, y, list_w, item.h), 8.0f, Color(18, 255, 204, 102), Color(51, 255, 204, 102));
+				DrawText(item.note, view.X + Edge() + R(11.0f), y + Edge() + R(7.0f));
 				break;
 			case CreditItem::kEmpty:
-				DrawLine(g, item.text, kFontUI, 14.5f, kDimText, RectF(kCreditsListX, iy, kCreditsListW, 22.0f), 1);
+				DrawAt(item.text, kFontUI, 14.5f, kDimText, view.X + R((list_w - TextWidth(kFontUI, 14.5f, item.text)) / 2.0f), y);
 				break;
 			default:
 				for (size_t c = 0; c < item.cards.size(); c++)
 				{
-					const CreditCardView& card = item.cards[c];
-					const RectF r(kCreditsListX + c * (card_w + 8.0f), iy, card_w, item.h);
-					const std::wstring key = L"ccard" + std::to_wstring(i) + L"." + std::to_wstring(c);
-					const bool hover = Hot(r, key, nullptr, L"", false);
-					if (hover)
-					{
-						SoftRound(g, r, 10.0f, Color(100, 255, 170, 40), 8.0f);
-					}
-					FillRound(g, r, 10.0f, hover ? Color(15, 255, 204, 102) : Color(9, 255, 255, 255));
-					StrokeRound(g, r, 10.0f, hover ? Color(179, 255, 204, 102) : kLine);
-					float cy = iy + 9.0f;
-					DrawText(g, card.name, r.X + 11.0f, cy);
-					cy += card.name.height + 3.0f;
-					for (const TextBox& f : card.fields)
-					{
-						DrawText(g, f, r.X + 11.0f, cy);
-						cy += f.height;
-					}
-					float lx = r.X + 11.0f;
-					cy += 5.0f;
-					int n = 0;
-					for (const std::wstring& url : card.entry->links)
-					{
-						if (!StartsWith(url, L"https://", true))
-						{
-							continue;
-						}
-						const std::wstring text = LinkName(url);
-						const float w = LinkChipWidth(text);
-						if (lx + w > r.X + r.Width - 8.0f && n > 0)
-						{
-							break;
-						}
-						LinkChip(g, RectF(lx, cy, w, 21.0f), text, key + L"l" + std::to_wstring(n++), url);
-						lx += w + 5.0f;
-					}
+					DrawCreditCard(item.cards[c], RectF(R(view.X + static_cast<float>(c) * list_w / 3.0f), y, card_w, item.h),
+						L"ccard" + std::to_wstring(i) + L"." + std::to_wstring(c));
 				}
 				break;
 			}
 		}
-		EndScroll(g, l.credits_scroll, saved, L"credits");
+		EndScroll(l.credits_scroll, saved, L"credits");
 
 		// the heading of the section in view stays at the top (with the group in view)
-		if (!g_credit_titles.empty())
+		if (g_credit_titles.empty() || offset <= g_credit_titles[current].y + 2.0f)
 		{
-			const CreditTitle& t = g_credit_titles[current];
-			if (offset > t.y + 2.0f)
+			return;
+		}
+		const CreditTitle& t = g_credit_titles[current];
+		std::wstring group;
+		for (const auto& gh : t.groups)
+		{
+			if (gh.first <= offset + 40.0f)
 			{
-				std::wstring group;
-				for (const auto& gh : t.groups)
-				{
-					if (gh.first <= offset + 40.0f)
-					{
-						group = gh.second;
-					}
-				}
-				const RectF bar(kCreditsListX, 182.0f, kCreditsListW, 6.0f + 26.0f + 7.0f);
-				FillRect(g, bar, Color(255, 21, 21, 24));
-				HLine(g, bar.X, bar.Y + bar.Height - 1.0f, bar.Width);
-				const float tw = (std::min)(kCreditsListW - 10.0f, TextWidth(kFontLabel, 19.0f, t.title));
-				DrawLine(g, t.title, kFontLabel, 19.0f, kGoldText, RectF(bar.X, bar.Y + 6.0f, tw + 4.0f, 26.0f));
-				if (!group.empty())
-				{
-					DrawLine(g, L"   \x00B7   " + Upper(group), kFontUISemi, 11.0f, kDimText, RectF(bar.X + tw + 4.0f, bar.Y + 6.0f, bar.Width - tw - 4.0f, 26.0f));
-				}
+				group = gh.second;
 			}
+		}
+		const float line_h = LineHeight(kFontLabel, 19.0f);
+		const RectF bar(view.X, view.Y, view.Width - 20.0f, 6.0f + line_h + R(7.0f) + Edge());
+		FillRect(bar, Color(255, 21, 21, 24));
+		HLine(bar.X, bar.Y + bar.Height - Edge(), bar.Width);
+		DrawAt(t.title, kFontLabel, 19.0f, kGoldText, bar.X, bar.Y + 6.0f, bar.Width);
+		if (!group.empty())
+		{
+			const float w = R(TextWidth(kFontLabel, 19.0f, t.title));
+			DrawAt(L"   \x00B7   " + Upper(group), kFontUISemi, 11.0f, kDimText, bar.X + w, bar.Y + 6.0f + R((line_h - LineHeight(kFontUISemi, 11.0f)) / 2.0f),
+				bar.Width - w);
 		}
 	}
 
-	void DrawAboutPage(Gdiplus::Graphics& g)
+	void DrawAboutPage()
 	{
-		Launcher& l = g_launcher;
-		DrawCardBack(g, RectF(37.0f, 118.0f, 1014.0f, 448.0f));
-		if (l.tab != Tab::Credits)
+		DrawCardBack(WideCard());
+		if (g_launcher.tab != Tab::Credits)
 		{
-			DrawAboutLinks(g);
+			DrawAboutLinks();
 		}
-		DrawTabs(g);
-		switch (l.tab)
+		DrawTabs();
+		switch (g_launcher.tab)
 		{
-		case Tab::Mod: DrawModTab(g); break;
-		case Tab::Faq: DrawFaqTab(g); break;
-		case Tab::Team: DrawTeamTab(g); break;
-		case Tab::Credits: DrawCreditsTab(g); break;
+		case Tab::Mod: DrawModTab(); break;
+		case Tab::Faq: DrawFaqTab(); break;
+		case Tab::Team: DrawTeamTab(); break;
+		case Tab::Credits: DrawCreditsTab(); break;
 		}
 	}
 
@@ -6320,63 +7292,61 @@ namespace
 	// SETTINGS
 	// ------------------------------------------------------------------------------------------
 
-	void SettingRow(Gdiplus::Graphics& g, const float x, const float y, const float w, const float h, const wchar_t* title,
-		const wchar_t* sub, const bool line)
+	// the two columns of SETTINGS and SET UP A SERVER
+	struct Columns
 	{
-		DrawLine(g, title, kFontUISemi, 14.5f, kWhiteText, RectF(x, y + h / 2.0f - 19.0f, w - 200.0f, 21.0f));
-		DrawLine(g, sub, kFontUI, 12.0f, kDimText, RectF(x, y + h / 2.0f + 1.0f, w - 200.0f, 18.0f));
+		float left, right, width;
+	};
+
+	Columns CardColumns()
+	{
+		const RectF card = WideCard();
+		const float left = card.X + Edge() + 28.0f, width = R((card.Width - Edge() * 2.0f - 56.0f - 30.0f) / 2.0f);
+		return { left, left + width + 30.0f, width };
+	}
+
+	// a row's name and what it does, a line under it; returns the height its controls are centred in
+	float SettingRow(const float x, const float y, const float w, const float h, const wchar_t* title, const wchar_t* sub, const bool line)
+	{
+		const float room = h - (line ? Edge() : 0.0f), title_h = LineHeight(kFontUISemi, 14.5f);
+		const float top = y + R((room - title_h - LineHeight(kFontUI, 12.0f)) / 2.0f);
+		DrawAt(title, kFontUISemi, 14.5f, kWhiteText, x, top);
+		DrawAt(sub, kFontUI, 12.0f, kDimText, x, top + title_h);
 		if (line)
 		{
-			HLine(g, x, y + h - 1.0f, w);
+			HLine(x, y + room, w);
 		}
+		return room;
 	}
+
+	constexpr float kInstallRow = 30.0f;
 
 	// a row with a mark, a name and what was found; link: a "Get it" button that opens the page, or with
 	// "folder:MD" a button (link_text) that opens that folder of the game
-	void InstallRow(Gdiplus::Graphics& g, const float x, const float y, const float w, const wchar_t* state, const std::wstring& name,
-		const std::wstring& text, const float name_w, const std::wstring& link = L"", const std::wstring& link_text = L"Get it")
+	void InstallRow(const float x, const float y, const float w, const wchar_t* state, const std::wstring& name, const std::wstring& text,
+		const float name_w, const std::wstring& link = L"", const std::wstring& link_text = L"Get it")
 	{
+		if (!InView(y, kInstallRow))
+		{
+			return;
+		}
 		const std::wstring s = state;
 		const Color c = s == L"ok" ? Color(255, 47, 214, 191) : s == L"warn" ? kGoldText : s == L"skip" ? kDimText : Color(255, 255, 143, 122);
 		const RectF mark(x, y + 6.0f, 18.0f, 18.0f);
-		FillRound(g, mark, 9.0f, Color(48, c.GetR(), c.GetG(), c.GetB()));
-		{
-			// the mark, drawn (not every font has the characters)
-			Gdiplus::Pen pen(Alpha(c, g_alpha), 1.8f);
-			pen.SetStartCap(Gdiplus::LineCapRound);
-			pen.SetEndCap(Gdiplus::LineCapRound);
-			pen.SetLineJoin(Gdiplus::LineJoinRound);
-			const float mx = mark.X + 9.0f + g_dx, my = mark.Y + 9.0f + g_dy;
-			if (s == L"ok")
-			{
-				const PointF tick[] = { { mx - 3.5f, my + 0.2f },{ mx - 1.0f, my + 2.8f },{ mx + 3.8f, my - 2.6f } };
-				g.DrawLines(&pen, tick, 3);
-			}
-			else if (s == L"warn")
-			{
-				g.DrawLine(&pen, mx, my - 3.8f, mx, my + 0.8f);
-				g.DrawLine(&pen, mx, my + 3.6f, mx, my + 3.7f);
-			}
-			else if (s == L"skip")
-			{
-				g.DrawLine(&pen, mx - 3.0f, my, mx + 3.0f, my);
-			}
-			else
-			{
-				g.DrawLine(&pen, mx - 3.0f, my - 3.0f, mx + 3.0f, my + 3.0f);
-				g.DrawLine(&pen, mx + 3.0f, my - 3.0f, mx - 3.0f, my + 3.0f);
-			}
-		}
-		DrawLine(g, name, kFontUISemi, 12.5f, kWhiteText, RectF(x + 27.0f, y, name_w, 30.0f));
+		FillRound(mark, 9.0f, Alpha(c, 48.0f / 255.0f));
+		DrawLine(s == L"ok" ? L"\x2713" : s == L"warn" ? L"!" : s == L"skip" ? L"\x2013" : L"\x2715", kFontUIBold, 11.0f, c, mark, 1);
+		const float nx = x + 18.0f + R(9.0f), text_y = y + R((kInstallRow - LineHeight(kFontUISemi, 12.5f)) / 2.0f);
+		DrawAt(name, kFontUISemi, 12.5f, kWhiteText, nx, text_y, name_w);
 		float right = x + w;
 		if (!link.empty())
 		{
 			const bool folder = link.compare(0, 7, L"folder:") == 0;
 			const float cw = LinkChipWidth(link_text, !folder);
+			const RectF chip(right - cw, y + R((kInstallRow - LinkChipHeight()) / 2.0f), cw, LinkChipHeight());
 			if (folder)
 			{
 				const std::wstring target = g_launcher.folder + L"\\" + link.substr(7);
-				LinkChip(g, RectF(right - cw, y + 4.5f, cw, 21.0f), link_text, L"get" + name, target, [target]()
+				LinkChip(chip, link_text, L"get" + name, target, [target]()
 					{
 						PlaySfx(IDR_SND_CLICK);
 						OpenFolder(target);
@@ -6384,27 +7354,40 @@ namespace
 			}
 			else
 			{
-				LinkChip(g, RectF(right - cw, y + 4.5f, cw, 21.0f), link_text, L"get" + name, link);
+				LinkChip(chip, link_text, L"get" + name, link);
 			}
 			right -= cw + 8.0f;
 		}
-		const RectF detail(x + 27.0f + name_w, y, right - x - 27.0f - name_w, 30.0f);
-		Hot(detail, L"detail" + name, nullptr, text, false);
-		DrawLine(g, text, kFontUI, 12.0f, Color(255, 185, 185, 190), detail);
+		const float dx = nx + name_w;
+		Hot(RectF(dx, y, right - dx, kInstallRow), L"detail" + name, nullptr, text, false);
+		DrawAt(text, kFontUI, 12.0f, Color(255, 185, 185, 190), dx, text_y, right - dx);
 	}
 
-	void DrawSettingsPage(Gdiplus::Graphics& g)
+	std::wstring Joined(const std::vector<std::wstring>& names, const size_t most = 1000)
+	{
+		std::wstring list;
+		for (size_t i = 0; i < names.size() && i < most; i++)
+		{
+			list += (i ? L", " : L"") + names[i];
+		}
+		return list;
+	}
+
+	void DrawSettingsPage()
 	{
 		Launcher& l = g_launcher;
 		Settings& s = l.settings;
-		DrawCardBack(g, RectF(37.0f, 118.0f, 1014.0f, 448.0f));
-		const float lx = 65.0f, cw = (958.0f - 30.0f) / 2.0f, rx = lx + cw + 30.0f;
+		const RectF card = WideCard();
+		DrawCardBack(card);
+		const Columns col = CardColumns();
+		const float lx = col.left, rx = col.right, cw = col.width, top = card.Y + Edge() + 24.0f;
+		const float row = 66.0f, small_row = R(53.0f);
 
 		// GAME: read from and written to the game's configs
-		DrawHeading(g, L"GAME", lx, 142.0f);
-		float y = 167.0f;
-		SettingRow(g, lx, y, cw, 66.0f, L"Renderer", L"RendMD adds film-like light to Rend2", true);
-		Switch3(g, lx + cw, y + 33.0f, { L"Vanilla", L"Rend2", L"RendMD" }, s.renderer, L"rend", [](const int renderer)
+		float y = top;
+		y += DrawHeading(L"GAME", lx, y) + R(9.0f);
+		float room = SettingRow(lx, y, cw, row, L"Renderer", L"RendMD adds film-like light to Rend2", true);
+		Switch(lx + cw, y, room, { L"Vanilla", L"Rend2", L"RendMD" }, s.renderer, L"rend", [](const int renderer)
 			{
 				if (g_launcher.settings.renderer != renderer)
 				{
@@ -6412,237 +7395,194 @@ namespace
 					OptionChanged(true);
 				}
 			});
-		y += 66.0f;
-		SettingRow(g, lx, y, cw, 66.0f, L"Display", L"How the game window opens", true);
-		Switch(g, lx + cw, y + 33.0f, L"Fullscreen", L"Windowed", s.windowed, L"disp", [](const bool b)
+		y += row;
+		room = SettingRow(lx, y, cw, row, L"Display", L"How the game window opens", true);
+		Switch(lx + cw, y, room, { L"Fullscreen", L"Windowed" }, s.windowed ? 1 : 0, L"disp", [](const int i)
 			{
-				if (g_launcher.settings.windowed != b)
+				if (g_launcher.settings.windowed != (i == 1))
 				{
-					g_launcher.settings.windowed = b;
+					g_launcher.settings.windowed = i == 1;
 					OptionChanged(true);
 				}
 			});
-		y += 66.0f;
-		SettingRow(g, lx, y, cw, 66.0f, L"Resolution", L"Desktop uses your screen's resolution", true);
-		{
-			const RectF box(lx + cw - 158.0f, y + 16.0f, 158.0f, 34.0f);
-			FillRound(g, box, 17.0f, Color(115, 0, 0, 0));
-			StrokeRound(g, box, 17.0f, kLine2);
-			const RectF prev(box.X + 4.0f, box.Y + 4.0f, 26.0f, 26.0f), next(box.X + box.Width - 30.0f, box.Y + 4.0f, 26.0f, 26.0f);
-			const bool hp = Hot(prev, L"resprev", []() { PreviousResolution(); OptionChanged(true); }, L"Previous resolution");
-			const bool hn = Hot(next, L"resnext", []() { NextResolution(); OptionChanged(true); }, L"Next resolution");
-			DrawLine(g, L"\x2039", kFontUISemi, 15.0f, hp ? kGoldText : Color(255, 200, 200, 204), prev, 1);
-			DrawLine(g, L"\x203A", kFontUISemi, 15.0f, hn ? kGoldText : Color(255, 200, 200, 204), next, 1);
-			const std::wstring res = s.resolution.width > 0 ? std::to_wstring(s.resolution.width) + L" x " + std::to_wstring(s.resolution.height) : L"Desktop";
-			DrawLine(g, res, kFontUISemi, 12.5f, kWhiteText, RectF(prev.X + prev.Width, box.Y, 92.0f, box.Height), 1);
-		}
-		y += 66.0f;
-		SettingRow(g, lx, y, cw, 66.0f, L"Controller", L"Play with a gamepad or joystick", false);
-		Switch(g, lx + cw, y + 33.0f, L"Off", L"On", s.controller, L"pad", [](const bool b)
+		y += row;
+		room = SettingRow(lx, y, cw, row, L"Resolution", L"Desktop uses your screen's resolution", true);
+		Stepper(lx + cw, y, room, 26.0f * 2.0f + 92.0f + 6.0f + Edge() * 2.0f,
+			s.resolution.width > 0 ? std::to_wstring(s.resolution.width) + L" x " + std::to_wstring(s.resolution.height) : L"Desktop", L"res",
+			[]() { PreviousResolution(); OptionChanged(true); }, []() { NextResolution(); OptionChanged(true); }, L"", L"Previous resolution",
+			L"Next resolution");
+		y += row;
+		room = SettingRow(lx, y, cw, row, L"Controller", L"Play with a gamepad or joystick", false);
+		Switch(lx + cw, y, room, { L"Off", L"On" }, s.controller ? 1 : 0, L"pad", [](const int i)
 			{
-				if (g_launcher.settings.controller != b)
+				if (g_launcher.settings.controller != (i == 1))
 				{
-					g_launcher.settings.controller = b;
+					g_launcher.settings.controller = i == 1;
 					OptionChanged(true);
 				}
 			});
 
 		// LAUNCHER, INSTALLATION and ADDONS: the right column scrolls when the installation has a lot to report
-		const RectF right_view(rx, 134.0f, cw + 14.0f, 422.0f);
+		const RectF view(rx, top, cw + 12.0f, card.Y + card.Height - Edge() - 24.0f - top);
+		const float rw = l.settings_right_height > view.Height + 0.05f ? cw - ScrollBarWidth() : cw;
 		RectF saved_clip;
-		const float right_top = BeginScroll(g, l.settings_scroll, right_view, l.settings_right_height, saved_clip);
-		const float right_dy = right_top - right_view.Y;
-		DrawHeading(g, L"LAUNCHER", rx, 142.0f + right_dy);
-		y = 167.0f + right_dy;
-		SettingRow(g, rx, y, cw, 53.0f, L"Music", L"Play background music", true);
-		Switch(g, rx + cw, y + 26.5f, L"Off", L"On", s.music, L"music", [](const bool b)
+		const float right_top = BeginScroll(l.settings_scroll, view, l.settings_right_height, saved_clip);
+		y = right_top;
+		y += DrawHeading(L"LAUNCHER", rx, y) + R(9.0f);
+		room = SettingRow(rx, y, rw, small_row, L"Music", L"Play background music", true);
+		Switch(rx + rw, y, room, { L"Off", L"On" }, s.music ? 1 : 0, L"music", [](const int i)
 			{
-				if (g_launcher.settings.music != b)
+				if (g_launcher.settings.music != (i == 1))
 				{
 					MusicToggle();
 				}
 			});
-		y += 53.0f;
-		SettingRow(g, rx, y, cw, 53.0f, L"Check for updates", L"Every time the launcher opens", true);
-		Switch(g, rx + cw, y + 26.5f, L"Off", L"On", s.check_updates, L"upd", [](const bool b)
+		y += small_row;
+		room = SettingRow(rx, y, rw, small_row, L"Check for updates", L"Every time the launcher opens", true);
+		Switch(rx + rw, y, room, { L"Off", L"On" }, s.check_updates ? 1 : 0, L"upd", [](const int i)
 			{
 				Launcher& m = g_launcher;
-				if (m.settings.check_updates != b)
+				const bool on = i == 1;
+				if (m.settings.check_updates != on)
 				{
-					m.settings.check_updates = b;
+					m.settings.check_updates = on;
 					OptionChanged(false);
-					if (b && !m.have_latest)
+					if (on && !m.have_latest)
 					{
 						LookForUpdate(false);
 					}
 					ShowUpdate();
 				}
 			});
-		y += 53.0f;
+		y += small_row + R(13.0f);
 
 		// INSTALLATION: what was found, and what the last check said
-		y += 13.0f;
-		DrawHeading(g, L"INSTALLATION", rx, y);
-		y += 19.0f;
-		const bool ja = HasJediAcademy();
-		switch (l.place)
+		constexpr float kNames = 94.0f;
+		y += DrawHeading(L"INSTALLATION", rx, y) + R(13.0f + 3.0f) - R(13.0f);
+		if (l.place == Place::InsideBase)
 		{
-		case Place::InsideBase:
-			InstallRow(g, rx, y, cw, L"bad", L"Jedi Academy", L"Movie Duels is inside base. Move the launcher, the game exes and the MD folder into GameData.", 94.0f);
-			break;
-		case Place::JediOutcast:
-			InstallRow(g, rx, y, cw, L"bad", L"Jedi Academy", L"This is Jedi Outcast's folder. Install Movie Duels into Jedi Academy's GameData folder.", 94.0f);
-			break;
-		default:
-			InstallRow(g, rx, y, cw, ja ? L"ok" : L"bad", L"Jedi Academy", ja ? L"Found: base\\assets0-3.pk3"
-				: L"Not found. Install Movie Duels into Jedi Academy's GameData folder.", 94.0f);
-			break;
+			InstallRow(rx, y, rw, L"bad", L"Jedi Academy", L"Movie Duels is inside base. Move the launcher, the game exes and the MD folder into GameData.", kNames);
 		}
-		y += 30.0f;
-		const size_t pk3 = Pk3Files().size();
-		const std::wstring update = L"Update " + l.md_update.Shown();
-		if (pk3 == 0)
+		else if (l.place == Place::JediOutcast)
 		{
-			InstallRow(g, rx, y, cw, L"bad", L"Movie Duels", L"No pk3 files in the MD folder", 94.0f);
-		}
-		else if (!l.missing_files.empty())
-		{
-			std::wstring list;
-			for (const std::wstring& file : l.missing_files)
-			{
-				list += (list.empty() ? L"" : L", ") + file;
-			}
-			InstallRow(g, rx, y, cw, L"bad", L"Movie Duels", MissingText() + L": " + list, 94.0f);
-		}
-		else if (l.have_check && !l.last_check.broken.empty())
-		{
-			std::wstring list;
-			for (size_t i = 0; i < l.last_check.broken.size() && i < 3; i++)
-			{
-				list += (i ? L", " : L"") + l.last_check.broken[i];
-			}
-			InstallRow(g, rx, y, cw, L"warn", L"Movie Duels", update + L" \x00B7 can't read " + list + (l.last_check.broken.size() > 3 ? L" ..." : L""), 94.0f);
+			InstallRow(rx, y, rw, L"bad", L"Jedi Academy", L"This is Jedi Outcast's folder. Install Movie Duels into Jedi Academy's GameData folder.", kNames);
 		}
 		else
 		{
-			InstallRow(g, rx, y, cw, L"ok", L"Movie Duels", update + L" \x00B7 all " + std::to_wstring(l.game_files.size()) + L" game files found"
-				+ (l.have_check ? L" and readable" : L""), 94.0f);
+			const bool ja = l.jedi_academy;
+			InstallRow(rx, y, rw, ja ? L"ok" : L"bad", L"Jedi Academy", ja ? L"Found: base\\assets0-3.pk3"
+				: L"Not found. Install Movie Duels into Jedi Academy's GameData folder.", kNames);
 		}
-		y += 30.0f;
+		y += kInstallRow;
+		const std::wstring update = L"Update " + l.md_update.Shown();
+		if (!l.any_pk3)
+		{
+			InstallRow(rx, y, rw, L"bad", L"Movie Duels", L"No pk3 files in the MD folder", kNames);
+		}
+		else if (!l.missing_files.empty())
+		{
+			InstallRow(rx, y, rw, L"bad", L"Movie Duels", MissingText() + L": " + Joined(l.missing_files), kNames);
+		}
+		else if (l.have_check && !l.last_check.broken.empty())
+		{
+			InstallRow(rx, y, rw, L"warn", L"Movie Duels", update + L" \x00B7 can't read " + Joined(l.last_check.broken, 3)
+				+ (l.last_check.broken.size() > 3 ? L" ..." : L""), kNames);
+		}
+		else
+		{
+			InstallRow(rx, y, rw, L"ok", L"Movie Duels", update + L" \x00B7 all " + std::to_wstring(l.game_files.size()) + L" game files found"
+				+ (l.have_check ? L" and readable" : L""), kNames);
+		}
+		y += kInstallRow;
 		if (!l.old_files.empty())
 		{
-			std::wstring list;
-			for (const std::wstring& file : l.old_files)
-			{
-				list += (list.empty() ? L"" : L", ") + file;
-			}
-			InstallRow(g, rx, y, cw, L"bad", L"Old files", L"Remove from MD: " + list, 94.0f, std::wstring(L"folder:") + kModFolder, L"Open MD folder");
-			y += 30.0f;
+			InstallRow(rx, y, rw, L"bad", L"Old files", L"Remove from MD: " + Joined(l.old_files), kNames, std::wstring(L"folder:") + kModFolder, L"Open MD folder");
+			y += kInstallRow;
 		}
 		if (l.settings_check_shown)
 		{
 			y += 8.0f;
-			FillRound(g, RectF(rx, y, cw, 6.0f), 3.0f, Color(26, 255, 255, 255));
+			const RectF bar(rx, y, rw, 6.0f);
+			FillRound(bar, 3.0f, Color(26, 255, 255, 255));
 			if (l.settings_check_bar > 0.0f)
 			{
-				const RectF bar = Moved(RectF(rx, y, (std::max)(6.0f, cw * l.settings_check_bar), 6.0f));
-				Gdiplus::GraphicsPath path;
-				AddRoundRect(path, bar, 3.0f);
-				const Gdiplus::LinearGradientBrush brush(RectF(bar.X - 1.0f, bar.Y, bar.Width + 2.0f, bar.Height),
-					Alpha(Color(255, 12, 145, 128), g_alpha), Alpha(Color(255, 111, 245, 226), g_alpha), Gdiplus::LinearGradientModeHorizontal);
-				g.FillPath(&brush, &path);
-			}
-			y += 6.0f + 5.0f;
-			// up to two lines (a list of missing files can be long: all of it in the tooltip)
-			TextBox text = MakeText(l.settings_check_text, kFontUI, 12.0f, Color(255, 196, 196, 200), cw, 16.0f);
-			if (text.height > 32.0f)
-			{
-				text.height = 32.0f;
-				text.words.erase(std::remove_if(text.words.begin(), text.words.end(), [](const Placed& p) { return p.y >= 31.0f; }),
-					text.words.end());
-				if (!text.words.empty())
+				// from dark to bright teal along its length
+				const RectF saved = g_clip;
+				const float w = (std::max)(6.0f, rw * l.settings_check_bar);
+				for (int x = Px(rx); x < Px(rx + w); x++)
 				{
-					text.words.back().text = L"...";
+					RectF::Intersect(g_clip, saved, RectF(static_cast<float>(x) / l.scale, 0.0f, 1.0f / l.scale, kUnitH));
+					FillRound(RectF(rx, y, w, 6.0f), 3.0f, Mix(Color(255, 12, 145, 128), Color(255, 111, 245, 226), (x / l.scale - rx) / w));
 				}
+				g_clip = saved;
 			}
-			Hot(RectF(rx, y, cw, (std::max)(16.0f, text.height)), L"checktext", nullptr, text.height > 16.0f ? l.settings_check_text : L"", false);
-			DrawText(g, text, rx, y);
-			y += (std::max)(16.0f, text.height);
+			y += 6.0f + R(5.0f);
+			// up to two lines (a list of missing files can be long: all of it in the tooltip)
+			TextBox text = MakeText(l.settings_check_text, kFontUI, 12.0f, Color(255, 196, 196, 200), rw);
+			const bool cut = text.height > LineHeight(kFontUI, 12.0f) + 0.05f;
+			CutText(text, 2, rw);
+			Hot(RectF(rx, y, rw, text.height), L"checktext", nullptr, cut ? l.settings_check_text : L"", false);
+			DrawText(text, rx, y);
+			y += (std::max)(LineHeight(kFontUI, 12.0f), text.height);
 		}
 		y += 8.0f;
+		const struct
 		{
-			float bx = rx;
-			const struct
-			{
-				const wchar_t* text;
-				const wchar_t* key;
-				const wchar_t* tip;
-			} buttons[] = { { L"Check installation", L"checkinst", L"" },{ L"Open folder", L"openfolder", L"The game folder" },
-				{ L"Open config folder", L"openconfig", L"Documents\\My Games\\MovieDuels-UD9\\MD: the game's configs and saves" } };
-			for (int i = 0; i < 3; i++)
-			{
-				const float w = TextWidth(kFontUISemi, 13.0f, buttons[i].text) + 26.0f + 2.0f;
-				std::function<void()> click;
-				if (i == 0)
+			const wchar_t* text;
+			const wchar_t* key;
+			std::wstring tip;
+			std::function<void()> click;
+		} buttons[] = { { L"Check installation", L"checkinst", L"", CheckInstallation },
+			{ L"Open folder", L"openfolder", L"The game folder", []() { PlaySfx(IDR_SND_CLICK); OpenFolder(g_launcher.folder); } },
+			{ L"Open config folder", L"openconfig", L"Documents\\My Games\\" + std::wstring(HomeFolderName()) + L"\\MD: the game's configs and saves", []()
 				{
-					click = CheckInstallation;
-				}
-				else if (i == 1)
-				{
-					click = []() { PlaySfx(IDR_SND_CLICK); OpenFolder(g_launcher.folder); };
-				}
-				else
-				{
-					// Documents\My Games\MovieDuels-UD9\MD: the game writes it the first time it runs
-					click = []()
-						{
-							PlaySfx(IDR_SND_CLICK);
-							const std::wstring config = HomeModFolder();
-							if (config.empty() || !PathIsDirectoryW(config.c_str()))
-							{
-								ShowToast(L"The config folder is made when the game runs for the first time.");
-								return;
-							}
-							OpenFolder(config);
-						};
-				}
-				GhostButton(g, RectF(bx, y, w, 30.0f), buttons[i].text, buttons[i].key, click, buttons[i].tip, i != 0 || !l.check_running);
-				bx += w + 8.0f;
-			}
-			y += 30.0f;
+					// the game writes it the first time it runs
+					PlaySfx(IDR_SND_CLICK);
+					const std::wstring config = HomeModFolder();
+					if (config.empty() || !PathIsDirectoryW(config.c_str()))
+					{
+						ShowToast(L"The config folder is made when the game runs for the first time.");
+						return;
+					}
+					OpenFolder(config);
+				} } };
+		float bx = rx;
+		for (const auto& b : buttons)
+		{
+			const float w = PillWidth(b.text, 13.0f);
+			GhostButton(RectF(bx, y, w, 30.0f), b.text, b.key, b.click, b.tip, b.click && (b.key[0] != L'c' || !l.check_running));
+			bx += w + 8.0f;
 		}
+		y += 30.0f;
 
 		// ADDONS: installed, partly there, or where to get them
+		constexpr float kAddonNames = 150.0f;
 		y += 16.0f;
-		DrawHeading(g, L"ADDONS", rx, y);
-		y += 19.0f;
-		for (const Addon& addon : kAddons)
+		y += DrawHeading(L"ADDONS", rx, y) + R(3.0f);
+		for (size_t i = 0; i < l.missing_addon_files.size(); i++)
 		{
-			const std::vector<std::wstring> missing = MissingAddonFiles(addon);
+			const Addon& addon = kAddons[i];
+			const std::vector<std::wstring>& missing = l.missing_addon_files[i];
 			if (missing.empty())
 			{
-				InstallRow(g, rx, y, cw, L"ok", addon.name, L"Installed", 150.0f);
+				InstallRow(rx, y, rw, L"ok", addon.name, L"Installed", kAddonNames);
 			}
 			else if (missing.size() == addon.files.size())
 			{
-				InstallRow(g, rx, y, cw, L"skip", addon.name, L"Not installed", 150.0f, addon.page);
+				InstallRow(rx, y, rw, L"skip", addon.name, L"Not installed", kAddonNames, addon.page);
 			}
 			else
 			{
-				std::wstring list;
-				for (const std::wstring& m : missing)
-				{
-					list += (list.empty() ? L"" : L", ") + m;
-				}
-				InstallRow(g, rx, y, cw, L"warn", addon.name, L"Missing " + list, 150.0f, addon.page);
+				InstallRow(rx, y, rw, L"warn", addon.name, L"Missing " + Joined(missing), kAddonNames, addon.page);
 			}
-			y += 30.0f;
+			y += kInstallRow;
 		}
-		const float right_height = y - right_top + 8.0f;
-		EndScroll(g, l.settings_scroll, saved_clip, L"settings");
-		if (std::fabs(right_height - l.settings_right_height) > 0.5f)
+		const float height = y - right_top;
+		EndScroll(l.settings_scroll, saved_clip, L"settings");
+		if (std::fabs(height - l.settings_right_height) > 0.5f)
 		{
-			l.settings_right_height = right_height; // the next frame scrolls with it
+			l.settings_right_height = height; // the next frame scrolls with it
+			l.draw_again = true;
 			StartTimer();
 		}
 	}
@@ -6997,7 +7937,6 @@ namespace
 		{
 			o.map.clear();
 		}
-		g_launcher.server_map_open = false;
 	}
 
 	// the most players the chosen game type allows: Missions (GT_SINGLE_PLAYER) is for up to 4 players together
@@ -7021,32 +7960,6 @@ namespace
 	const int kServerBots[] = { -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15 };
 	const int kServerTimes[] = { -1, 0, 5, 10, 15, 20, 25, 30, 40, 45, 60, 90, 120 };
 	const int kServerScores[] = { -1, 0, 1, 2, 3, 5, 8, 10, 15, 20, 25, 30, 40, 50, 75, 100 };
-
-	enum ServerField { kFieldName, kFieldMotd, kFieldPassword, kFieldAdmin, kFieldCount };
-
-	std::wstring& ServerText(const int field)
-	{
-		ServerOptions& o = g_launcher.server;
-		switch (field)
-		{
-		case kFieldName: return o.hostname;
-		case kFieldMotd: return o.motd;
-		case kFieldPassword: return o.password;
-		default: return o.admin_password;
-		}
-	}
-
-	size_t ServerTextMax(const int field)
-	{
-		return field == kFieldMotd ? 100 : 48;
-	}
-
-	// what may go into a field: the config writes it between quotes, so no quotes or ; (a new command), no control
-	// characters
-	bool ServerTextChar(const wchar_t c)
-	{
-		return c >= 32 && c != L'"' && c != L';' && c != 127;
-	}
 
 	void LoadServerOptions()
 	{
@@ -7076,13 +7989,13 @@ namespace
 		o.friendly_fire = (std::max)(-1, (std::min)(1, static_cast<int>(GetPrivateProfileIntW(L"Server", L"FriendlyFire", -1, ini.c_str()))));
 		o.allow_npc = GetPrivateProfileIntW(L"Server", L"AllowNPC", 1, ini.c_str()) != 0;
 		o.story_gear_auto = GetPrivateProfileIntW(L"Server", L"StoryGearAuto", 0, ini.c_str()) != 0;
-		for (int field = 0; field < kFieldCount; field++)
+		for (int field = 0; field < kServerFieldCount; field++)
 		{
-			std::wstring& s = ServerText(field);
+			std::wstring& s = FieldText(field);
 			s.erase(std::remove_if(s.begin(), s.end(), [](const wchar_t c) { return !ServerTextChar(c); }), s.end());
-			if (s.size() > ServerTextMax(field))
+			if (s.size() > FieldMax(field))
 			{
-				s.resize(ServerTextMax(field));
+				s.resize(FieldMax(field));
 			}
 		}
 	}
@@ -7153,7 +8066,7 @@ namespace
 		cfg += "// (Launcher-" "<type>-Server.cfg in the MD folder's pk3s).\n\n";
 		cfg += "exec " + NarrowAscii(type.config) + "\n\n";
 		cfg += "// the host's choices\n";
-		cfg += "seta sv_hostname " + CfgValue(o.hostname.empty() ? L"MovieDuels" : o.hostname) + "\n";
+		cfg += "seta sv_hostname " + CfgValue(Trim(o.hostname).empty() ? L"MovieDuels" : o.hostname) + "\n";
 		if (!o.motd.empty())
 		{
 			cfg += "seta g_motd " + CfgValue(o.motd) + "\n"; // empty: the preset's
@@ -7221,58 +8134,6 @@ namespace
 		return ok ? file : std::wstring();
 	}
 
-	// a text field of SET UP A SERVER: click to type; Tab goes to the next one, Enter or a click elsewhere ends
-	void ServerTextField(Gdiplus::Graphics& g, const RectF& box, const int field, const wchar_t* placeholder, const bool secret,
-		const std::wstring& tip = L"")
-	{
-		Launcher& l = g_launcher;
-		const std::wstring key = L"srvfield" + std::to_wstring(field);
-		const bool hover = Hot(box, key, [field]()
-			{
-				g_launcher.server_focus = field;
-				StartTimer();
-			}, tip, false);
-		const bool focus = l.server_focus == field;
-		FillRound(g, box, box.Height / 2.0f, Color(115, 0, 0, 0));
-		StrokeRound(g, box, box.Height / 2.0f, focus ? kGoldText : hover ? Color(140, 255, 204, 102) : kLine2);
-		const RectF text_box(box.X + 14.0f, box.Y, box.Width - 28.0f, box.Height);
-		const std::wstring& value = ServerText(field);
-		std::wstring shown = secret ? std::wstring(value.size(), L'\x2022') : value;
-		while (shown.size() > 1 && TextWidth(kFontUI, 13.0f, shown) > text_box.Width - 4.0f)
-		{
-			shown.erase(0, 1); // the end stays in view while typing
-		}
-		if (value.empty() && !focus)
-		{
-			DrawLine(g, placeholder, kFontUI, 13.0f, Color(255, 142, 142, 148), text_box);
-		}
-		else
-		{
-			DrawLine(g, shown, kFontUI, 13.0f, kWhiteText, text_box);
-		}
-		if (focus && (Now() / 530) % 2 == 0)
-		{
-			const float cx = text_box.X + (std::min)(text_box.Width, shown.empty() ? 0.0f : TextWidth(kFontUI, 13.0f, shown)) + 1.0f;
-			FillRect(g, RectF(cx, box.Y + (box.Height - 16.0f) / 2.0f, 1.2f, 16.0f), kGoldText);
-		}
-	}
-
-	// a value with < and > (as Resolution in SETTINGS), right-aligned at right
-	void ServerStepper(Gdiplus::Graphics& g, const float right, const float y, const float w, const std::wstring& text,
-		const std::wstring& key, std::function<void()> prev, std::function<void()> next, const std::wstring& tip = L"")
-	{
-		const RectF box(right - w, y, w, 34.0f);
-		FillRound(g, box, 17.0f, Color(115, 0, 0, 0));
-		StrokeRound(g, box, 17.0f, kLine2);
-		const RectF p(box.X + 4.0f, box.Y + 4.0f, 26.0f, 26.0f), n(box.X + box.Width - 30.0f, box.Y + 4.0f, 26.0f, 26.0f);
-		const bool hp = Hot(p, key + L"prev", [prev]() { PlaySfx(IDR_SND_CLICK); prev(); });
-		const bool hn = Hot(n, key + L"next", [next]() { PlaySfx(IDR_SND_CLICK); next(); });
-		Hot(RectF(p.X + p.Width, box.Y, box.Width - 60.0f, box.Height), key + L"value", nullptr, tip, false);
-		DrawLine(g, L"\x2039", kFontUISemi, 15.0f, hp ? kGoldText : Color(255, 200, 200, 204), p, 1);
-		DrawLine(g, L"\x203A", kFontUISemi, 15.0f, hn ? kGoldText : Color(255, 200, 200, 204), n, 1);
-		DrawLine(g, text, kFontUISemi, 12.5f, kWhiteText, RectF(p.X + p.Width, box.Y, box.Width - 60.0f, box.Height), 1);
-	}
-
 	// steps through a list of values (wraps around)
 	int StepIn(const int* list, const int count, const int value, const int dir)
 	{
@@ -7293,60 +8154,49 @@ namespace
 		return value < 0 ? L"Preset" : value == 0 ? std::wstring(none) : std::to_wstring(value) + unit;
 	}
 
-	// the gold button (Start server)
-	bool GoldButton(Gdiplus::Graphics& g, const RectF& r, const std::wstring& text, const std::wstring& key, std::function<void()> click)
-	{
-		const bool hover = Hot(r, key, std::move(click));
-		FillRoundGradient(g, r, r.Height / 2.0f, hover ? Color(255, 255, 232, 170) : Color(255, 255, 220, 138),
-			hover ? Color(255, 250, 188, 80) : Color(255, 242, 173, 54));
-		DrawLine(g, text, kFontUISemi, 13.5f, Color(255, 28, 18, 4), r, 1);
-		return hover;
-	}
-
 	void StartHostedServer()
 	{
 		Launcher& l = g_launcher;
-		l.server_focus = -1;
+		FocusField(-1);
 		SaveServerOptions();
 		const std::wstring file = WriteHostConfig();
 		if (file.empty())
 		{
 			PlaySfx(IDR_SND_BACK);
-			MessageBoxW(l.hwnd, L"Could not write the server's config (Launcher-Host.cfg) to Documents\\My Games\\MovieDuels-UD9\\MD.",
-				L"MovieDuels", MB_OK | MB_ICONERROR);
+			MessageBoxW(l.hwnd, (L"Could not write the server's config (Launcher-Host.cfg) to " + HomeModFolder()).c_str(), L"MovieDuels", MB_OK | MB_ICONERROR);
 			return;
 		}
 		PlaySfx(IDR_SND_CLICK);
 		if (StartServer(l.hwnd, kHostConfig, l.server.internet)) // the launcher stays open, to start the game and join
 		{
 			// back to the start game page, as Back does - to join the server from there (Jace 2026-12-17, as the SJE launcher)
-			l.server_map_open = false;
 			SetPage(Page::Multiplayer, true);
 			ShowToast(L"The server opens in its own window. You can join it now.");
 		}
 	}
 
+	constexpr float kMapRow = 30.0f;
+
 	// the open First map list, over the page: the preset's map cycle, then the maps of the game type (the wheel scrolls)
-	void DrawServerMapList(Gdiplus::Graphics& g, const RectF& at)
+	void DrawServerMapList()
 	{
 		Launcher& l = g_launcher;
 		const ServerMapList& list = kServerMapLists[l.server.gametype];
 		const int count = list.count + 1;
-		constexpr float row_h = 30.0f;
-		const float view_h = (std::min)(10, count) * row_h;
+		const float edge = Edge() + 6.0f, view_h = (std::min)(312.0f - edge * 2.0f, count * kMapRow);
 		Hot(RectF(-2000.0f, -2000.0f, 6000.0f, 6000.0f), L"srvmapclose", []() { g_launcher.server_map_open = false; }, L"", false);
-		const RectF box(at.X, at.Y, at.Width, view_h + 12.0f);
-		FillRound(g, box, 12.0f, Color(245, 14, 14, 18));
-		StrokeRound(g, box, 12.0f, kLine2);
+		const RectF box(R(623.0f), 266.0f, 400.0f, view_h + edge * 2.0f);
+		DrawBox(box, 12.0f, Color(255, 14, 14, 18), kLine2);
 		Hot(box, L"srvmapbox", nullptr, L"", false); // the list's edge doesn't close it
 		const int chosen = l.server.map.empty() ? 0 : ServerMapIndex(l.server.gametype, l.server.map) + 1;
 		RectF saved_clip;
-		const RectF view(box.X + 6.0f, box.Y + 6.0f, box.Width - 12.0f, view_h);
-		const float top = BeginScroll(g, l.server_map_scroll, view, count * row_h, saved_clip);
+		const RectF view(box.X + edge, box.Y + edge, box.Width - edge * 2.0f, view_h);
+		const float top = BeginScroll(l.server_map_scroll, view, count * kMapRow, saved_clip);
+		const float row_w = view.Width - (l.server_map_scroll.max > 0.0f ? ScrollBarWidth() : 0.0f);
 		for (int i = 0; i < count; i++)
 		{
-			const RectF r(view.X, top + i * row_h, view.Width - 10.0f, row_h);
-			if (r.Y + r.Height < view.Y || r.Y > view.Y + view.Height)
+			const RectF r(view.X, top + i * kMapRow, row_w, kMapRow);
+			if (!InView(r.Y, r.Height))
 			{
 				continue;
 			}
@@ -7359,103 +8209,124 @@ namespace
 				}, L"", false);
 			if (i == chosen || hover)
 			{
-				FillRound(g, r, 8.0f, i == chosen ? Color(70, 255, 204, 102) : Color(28, 255, 255, 255));
+				FillRound(r, 8.0f, i == chosen ? Color(70, 255, 204, 102) : Color(28, 255, 255, 255));
 			}
-			const Color c = i == chosen ? kGoldText : hover ? kWhiteText : Color(255, 200, 200, 204);
-			if (i == 0)
-			{
-				DrawLine(g, L"Preset map cycle", kFontUISemi, 12.5f, c, RectF(r.X + 12.0f, r.Y, r.Width - 24.0f, r.Height));
-				continue;
-			}
-			const ServerMap& map = list.maps[i - 1];
-			const float name_w = (r.Width - 24.0f) * 0.6f;
-			DrawLine(g, map.name, kFontUISemi, 12.5f, c, RectF(r.X + 12.0f, r.Y, name_w, r.Height));
-			DrawLine(g, map.map, kFontUI, 11.0f, kDimText, RectF(r.X + 18.0f + name_w, r.Y, r.Width - 30.0f - name_w, r.Height), 2);
+			const std::wstring map = i == 0 ? L"" : list.maps[i - 1].map;
+			const float map_w = map.empty() ? 0.0f : R(TextWidth(kFontUI, 11.0f, map));
+			DrawAt(i == 0 ? L"Preset map cycle" : list.maps[i - 1].name, kFontUISemi, 12.5f, i == chosen ? kGoldText : hover ? kWhiteText : kPillIdle,
+				r.X + 12.0f, r.Y + R((kMapRow - LineHeight(kFontUISemi, 12.5f)) / 2.0f), r.Width - 36.0f - map_w);
+			DrawAt(map, kFontUI, 11.0f, kDimText, r.X + r.Width - 12.0f - map_w, r.Y + R((kMapRow - LineHeight(kFontUI, 11.0f)) / 2.0f));
 		}
-		EndScroll(g, l.server_map_scroll, saved_clip, L"srvmap");
+		EndScroll(l.server_map_scroll, saved_clip, L"srvmap");
 	}
 
-	void DrawServerPage(Gdiplus::Graphics& g)
+	void DrawServerPage()
 	{
 		Launcher& l = g_launcher;
 		ServerOptions& o = l.server;
 		const ServerGametype& type = kServerGametypes[o.gametype];
-		DrawCardBack(g, RectF(37.0f, 118.0f, 1014.0f, 448.0f));
-		const float lx = 65.0f, cw = (958.0f - 30.0f) / 2.0f, rx = lx + cw + 30.0f;
-		const float row = 54.0f, field_w = 232.0f;
+		const RectF card = WideCard();
+		DrawCardBack(card);
+		const Columns col = CardColumns();
+		const float lx = col.left, rx = col.right, cw = col.width, top = card.Y + Edge() + 16.0f;
+		const float row = 54.0f, field_w = 232.0f, value_w = 158.0f;
+		const std::wstring preset = L"Preset: what the game type's preset sets";
+		const auto step = [&](const float y, const float room, const float w, const std::wstring& text, const wchar_t* key, void (*by)(int), const std::wstring& tip)
+			{
+				return Stepper(rx + cw, y, room, w, text, key, [by]() { PlaySfx(IDR_SND_CLICK); by(-1); }, [by]() { PlaySfx(IDR_SND_CLICK); by(1); }, tip);
+			};
 
 		// SERVER
-		DrawHeading(g, L"SERVER", lx, 142.0f);
-		float y = 160.0f;
-		SettingRow(g, lx, y, cw, row, L"Server name", L"What players see in the server list", true);
-		ServerTextField(g, RectF(lx + cw - field_w, y + 10.0f, field_w, 34.0f), kFieldName, L"MovieDuels", false);
+		float y = top + DrawHeading(L"SERVER", lx, top) + R(9.0f);
+		const struct
+		{
+			const wchar_t* title;
+			const wchar_t* sub;
+			int field;
+			const wchar_t* hint;
+		} fields[] = { { L"Server name", L"What players see in the server list", kFieldName, L"MovieDuels" },
+			{ L"Message of the day", L"Shown to players when they join", kFieldMotd, L"Preset" },
+			{ L"Server password", L"Empty: anyone can join", kFieldPassword, L"None" },
+			{ L"Admin password", L"For the admin login. Empty: no admin", kFieldAdmin, L"None" } };
+		for (const auto& f : fields)
+		{
+			const float room = SettingRow(lx, y, cw, row, f.title, f.sub, true);
+			DrawField(RectF(lx + cw - field_w, y + R((room - 34.0f) / 2.0f), field_w, 34.0f), f.field, f.hint, kDimText);
+			y += row;
+		}
+		float room = SettingRow(lx, y, cw, row, L"Visibility", L"Internet: listed on the master server", true);
+		Switch(lx + cw, y, room, { L"LAN", L"Internet" }, o.internet ? 1 : 0, L"srvnet", [](const int i)
+			{
+				if (g_launcher.server.internet != (i == 1))
+				{
+					PlaySfx(IDR_SND_CLICK);
+					g_launcher.server.internet = i == 1;
+				}
+			});
 		y += row;
-		SettingRow(g, lx, y, cw, row, L"Message of the day", L"Shown to players when they join", true);
-		ServerTextField(g, RectF(lx + cw - field_w, y + 10.0f, field_w, 34.0f), kFieldMotd, L"Preset", false);
-		y += row;
-		SettingRow(g, lx, y, cw, row, L"Server password", L"Empty: anyone can join", true);
-		ServerTextField(g, RectF(lx + cw - field_w, y + 10.0f, field_w, 34.0f), kFieldPassword, L"None", true);
-		y += row;
-		SettingRow(g, lx, y, cw, row, L"Admin password", L"For the admin login. Empty: no admin", true);
-		ServerTextField(g, RectF(lx + cw - field_w, y + 10.0f, field_w, 34.0f), kFieldAdmin, L"None", true);
-		y += row;
-		SettingRow(g, lx, y, cw, row, L"Visibility", L"Internet: listed on the master server", true);
-		Switch(g, lx + cw, y + row / 2.0f, L"LAN", L"Internet", o.internet, L"srvnet", [](const bool b) { g_launcher.server.internet = b; });
-		y += row;
-		SettingRow(g, lx, y, cw, row, L"Max players", ServerIsMissions() ? L"Up to 4 players in Missions"
-			: L"Players and bots together", false);
-		ServerStepper(g, lx + cw, y + 10.0f, 158.0f, std::to_wstring(ServerMaxPlayers()), L"srvmax",
-			[]() { int& m = g_launcher.server.max_players; m = ServerMaxPlayers(); m = m <= 2 ? ServerMaxPlayersLimit() : m - 1; },
-			[]() { int& m = g_launcher.server.max_players; m = ServerMaxPlayers(); m = m >= ServerMaxPlayersLimit() ? 2 : m + 1; });
+		room = SettingRow(lx, y, cw, row, L"Max players", ServerIsMissions() ? L"Up to 4 players in Missions" : L"Players and bots together", false);
+		Stepper(lx + cw, y, room, value_w, std::to_wstring(ServerMaxPlayers()), L"srvmax",
+			[]() { PlaySfx(IDR_SND_CLICK); int& m = g_launcher.server.max_players; m = ServerMaxPlayers(); m = m <= 2 ? ServerMaxPlayersLimit() : m - 1; },
+			[]() { PlaySfx(IDR_SND_CLICK); int& m = g_launcher.server.max_players; m = ServerMaxPlayers(); m = m >= ServerMaxPlayersLimit() ? 2 : m + 1; });
 
 		// GAME
-		DrawHeading(g, L"GAME", rx, 142.0f);
-		y = 160.0f;
-		SettingRow(g, rx, y, cw, row, L"Game type", type.about, true);
-		ServerStepper(g, rx + cw, y + 10.0f, field_w, type.name, L"srvtype",
-			[]() { StepServerGametype(-1); },
-			[]() { StepServerGametype(1); },
-			std::wstring(L"Preset: ") + type.config);
+		y = top + DrawHeading(L"GAME", rx, top) + R(9.0f);
+		room = SettingRow(rx, y, cw, row, L"Game type", type.about, true);
+		step(y, room, field_w, type.name, L"srvtype", StepServerGametype, std::wstring(L"Preset: ") + type.config);
 		y += row;
-		SettingRow(g, rx, y, cw, row, L"First map", L"The maps of this game type", true);
-		ServerStepper(g, rx + cw, y + 10.0f, field_w, ServerMapName(o.gametype, o.map), L"srvmap",
-			[]() { StepServerMap(-1); }, []() { StepServerMap(1); });
-		Hot(RectF(rx + cw - field_w + 30.0f, y + 10.0f, field_w - 60.0f, 34.0f), L"srvmapopen", []()
+		room = SettingRow(rx, y, cw, row, L"First map", L"The maps of this game type", true);
+		const RectF map = step(y, room, field_w, ServerMapName(o.gametype, o.map), L"srvmap", StepServerMap, L"");
+		Hot(map, L"srvmapopen", []()
 			{
 				PlaySfx(IDR_SND_CLICK);
-				Launcher& l = g_launcher;
-				l.server_map_open = true;
-				const int at = l.server.map.empty() ? 0 : ServerMapIndex(l.server.gametype, l.server.map) + 1;
-				l.server_map_scroll.target = l.server_map_scroll.offset = (std::max)(0.0f, (at - 4) * 30.0f); // the chosen one in view
+				Launcher& m = g_launcher;
+				m.server_map_open = true;
+				const int at = m.server.map.empty() ? 0 : ServerMapIndex(m.server.gametype, m.server.map) + 1;
+				m.server_map_scroll.max = 1.0e6f; // set by the first frame
+				m.server_map_scroll.target = m.server_map_scroll.offset = (std::max)(0.0f, (at - 5) * kMapRow); // the chosen one in view
 			}, L"Click for the list. The preset's cycle carries on after the map only if it is in the cycle.", false);
-		const float map_y = y + 10.0f + 34.0f + 4.0f;
 		y += row;
 		if (ServerIsMissions())
 		{
 			// no bots on the missions: the level's own NPCs (g_allowNPC)
-			SettingRow(g, rx, y, cw, row, L"Allow NPCs", L"Off: only the NPCs the mission needs", true);
-			Switch(g, rx + cw, y + row / 2.0f, L"Off", L"On", o.allow_npc, L"srvnpc", [](const bool b) { g_launcher.server.allow_npc = b; });
+			room = SettingRow(rx, y, cw, row, L"Allow NPCs", L"Off: only the NPCs the mission needs", true);
+			Switch(rx + cw, y, room, { L"Off", L"On" }, o.allow_npc ? 1 : 0, L"srvnpc", [](const int i)
+				{
+					if (g_launcher.server.allow_npc != (i == 1))
+					{
+						PlaySfx(IDR_SND_CLICK);
+						g_launcher.server.allow_npc = i == 1;
+					}
+				});
 		}
 		else
 		{
-			SettingRow(g, rx, y, cw, row, L"Bots", L"Bots fill the server up to this many players", true);
-			ServerStepper(g, rx + cw, y + 10.0f, 158.0f, PresetOr(o.bots, L"None"), L"srvbots",
-				[]() { int& v = g_launcher.server.bots; v = StepIn(kServerBots, sizeof(kServerBots) / sizeof(int), v, -1); },
-				[]() { int& v = g_launcher.server.bots; v = StepIn(kServerBots, sizeof(kServerBots) / sizeof(int), v, 1); },
-				L"Preset: what the game type's preset sets");
+			room = SettingRow(rx, y, cw, row, L"Bots", L"Bots fill the server up to this many players", true);
+			step(y, room, value_w, PresetOr(o.bots, L"None"), L"srvbots", [](const int by)
+				{
+					int& v = g_launcher.server.bots;
+					v = StepIn(kServerBots, static_cast<int>(std::size(kServerBots)), v, by);
+				}, preset);
 		}
 		y += row;
-		SettingRow(g, rx, y, cw, row, L"Time limit", L"Minutes per map", true);
-		ServerStepper(g, rx + cw, y + 10.0f, 158.0f, PresetOr(o.time_limit, L"None", L" min"), L"srvtime",
-			[]() { int& v = g_launcher.server.time_limit; v = StepIn(kServerTimes, sizeof(kServerTimes) / sizeof(int), v, -1); },
-			[]() { int& v = g_launcher.server.time_limit; v = StepIn(kServerTimes, sizeof(kServerTimes) / sizeof(int), v, 1); },
-			L"Preset: what the game type's preset sets");
+		room = SettingRow(rx, y, cw, row, L"Time limit", L"Minutes per map", true);
+		step(y, room, value_w, PresetOr(o.time_limit, L"None", L" min"), L"srvtime", [](const int by)
+			{
+				int& v = g_launcher.server.time_limit;
+				v = StepIn(kServerTimes, static_cast<int>(std::size(kServerTimes)), v, by);
+			}, preset);
 		y += row;
 		if (ServerIsMissions())
 		{
-			SettingRow(g, rx, y, cw, row, L"Story gear", L"Automatically use story gear on Jedi Outcast missions", true);
-			Switch(g, rx + cw, y + row / 2.0f, L"Off", L"On", o.story_gear_auto, L"srvstorygear",
-				[](const bool b) { g_launcher.server.story_gear_auto = b; });
+			room = SettingRow(rx, y, cw, row, L"Story gear", L"Automatically use story gear on Jedi Outcast missions", true);
+			Switch(rx + cw, y, room, { L"Off", L"On" }, o.story_gear_auto ? 1 : 0, L"srvstorygear", [](const int i)
+				{
+					if (g_launcher.server.story_gear_auto != (i == 1))
+					{
+						PlaySfx(IDR_SND_CLICK);
+						g_launcher.server.story_gear_auto = i == 1;
+					}
+				});
 		}
 		else
 		{
@@ -7463,53 +8334,47 @@ namespace
 			const wchar_t* title = score == L"capturelimit" ? L"Capture limit" : score == L"duel_fraglimit" ? L"Duel rounds" : L"Score limit";
 			const wchar_t* sub = score.empty() ? L"This game type has no score limit" : score == L"capturelimit" ? L"Flags to win the map"
 				: score == L"duel_fraglimit" ? L"Wins to take the map" : L"Kills to win the map";
-			SettingRow(g, rx, y, cw, row, title, sub, true);
+			room = SettingRow(rx, y, cw, row, title, sub, true);
 			if (score.empty())
 			{
-				DrawLine(g, L"\x2014", kFontUISemi, 12.5f, kDimText, RectF(rx + cw - 158.0f, y + 10.0f, 158.0f, 34.0f), 1);
+				DrawLine(L"\x2014", kFontUISemi, 12.5f, kDimText, RectF(rx + cw - value_w, y, value_w, room), 1);
 			}
 			else
 			{
-				ServerStepper(g, rx + cw, y + 10.0f, 158.0f, PresetOr(o.score_limit, L"None"), L"srvscore",
-					[]() { int& v = g_launcher.server.score_limit; v = StepIn(kServerScores, sizeof(kServerScores) / sizeof(int), v, -1); },
-					[]() { int& v = g_launcher.server.score_limit; v = StepIn(kServerScores, sizeof(kServerScores) / sizeof(int), v, 1); },
-					L"Preset: what the game type's preset sets");
+				step(y, room, value_w, PresetOr(o.score_limit, L"None"), L"srvscore", [](const int by)
+					{
+						int& v = g_launcher.server.score_limit;
+						v = StepIn(kServerScores, static_cast<int>(std::size(kServerScores)), v, by);
+					}, preset);
 			}
 		}
 		y += row;
-		SettingRow(g, rx, y, cw, row, L"Friendly fire", L"Teammates can hurt each other", false);
-		ServerStepper(g, rx + cw, y + 10.0f, 158.0f, o.friendly_fire < 0 ? L"Preset" : o.friendly_fire ? L"On" : L"Off", L"srvff",
-			[]() { int& v = g_launcher.server.friendly_fire; v = v <= -1 ? 1 : v - 1; },
-			[]() { int& v = g_launcher.server.friendly_fire; v = v >= 1 ? -1 : v + 1; },
-			L"Preset: what the game type's preset sets (Co-op: off)");
+		room = SettingRow(rx, y, cw, row, L"Friendly fire", L"Teammates can hurt each other", false);
+		step(y, room, value_w, o.friendly_fire < 0 ? L"Preset" : o.friendly_fire ? L"On" : L"Off", L"srvff", [](const int by)
+			{
+				int& v = g_launcher.server.friendly_fire;
+				v = (v + 1 + by + 3) % 3 - 1;
+			}, preset);
 
 		// Back, Defaults and Start server
-		const float by = 520.0f;
-		const float back_w = TextWidth(kFontUISemi, 13.0f, L"Back") + 42.0f;
-		GhostButton(g, RectF(lx, by, back_w, 34.0f), L"Back", L"srvback", []()
-			{
-				g_launcher.server_focus = -1;
-				g_launcher.server_map_open = false;
-				SaveServerOptions();
-				SetPage(Page::Multiplayer);
-			});
-		const float reset_w = TextWidth(kFontUISemi, 13.0f, L"Defaults") + 42.0f;
-		GhostButton(g, RectF(lx + back_w + 10.0f, by, reset_w, 34.0f), L"Defaults", L"srvreset", []()
+		const float by = card.Y + card.Height - Edge() - 12.0f - 34.0f;
+		const float back_w = PillWidth(L"Back", 20.0f);
+		GhostButton(RectF(lx, by, back_w, 34.0f), L"Back", L"srvback", []() { SetPage(Page::Multiplayer); });
+		GhostButton(RectF(lx + back_w + 8.0f, by, PillWidth(L"Defaults", 20.0f), 34.0f), L"Defaults", L"srvreset", []()
 			{
 				PlaySfx(IDR_SND_CLICK);
+				FocusField(-1);
 				const int gametype = g_launcher.server.gametype;
 				g_launcher.server = ServerOptions();
 				g_launcher.server.gametype = gametype; // the game type stays
-				g_launcher.server_focus = -1;
 			}, L"Everything but the game type back to its default");
-		const float start_w = TextWidth(kFontUISemi, 13.5f, L"Start server") + 56.0f;
-		GoldButton(g, RectF(rx + cw - start_w, by, start_w, 34.0f), L"Start server", L"srvstart", StartHostedServer);
-		DrawLine(g, std::wstring(L"Preset: ") + type.config, kFontUI, 12.0f, kDimText,
-			RectF(rx, by, cw - start_w - 16.0f, 34.0f), 2);
+		const float start_w = R(TextWidth(kFontUISemi, 13.5f, L"Start server")) + 56.0f, start_x = rx + cw - start_w;
+		GoldButton(RectF(start_x, by, start_w, 34.0f), L"Start server", L"srvstart", StartHostedServer);
+		DrawLine(std::wstring(L"Preset: ") + type.config, kFontUI, 12.0f, kDimText, RectF(rx, by, start_x - 16.0f - rx, 34.0f), 2);
 
 		if (l.server_map_open)
 		{
-			DrawServerMapList(g, RectF(rx + cw - 400.0f, map_y, 400.0f, 0.0f));
+			DrawServerMapList();
 		}
 	}
 
@@ -7518,161 +8383,224 @@ namespace
 	// dedicated server in its own window; the launcher stays open to join it)
 	// ------------------------------------------------------------------------------------------
 
-	void DrawMultiplayerPage(Gdiplus::Graphics& g)
+	void DrawMultiplayerPage()
 	{
 		const RectF card(220.0f, 180.0f, 648.0f, 320.0f);
-		DrawCardBack(g, card);
-		DrawLabel(g, L"Multiplayer", RectF(card.X, card.Y + 20.0f, card.Width, 36.0f), 25.0f, true, false, kGoldText, true);
-		const float tw = (card.Width - 56.0f - 16.0f) / 2.0f;
+		DrawCardBack(card);
+		const float left = card.X + Edge() + 28.0f, width = card.Width - (Edge() + 28.0f) * 2.0f;
+		float y = card.Y + Edge() + 22.0f;
+		const std::wstring head = L"Multiplayer";
+		DrawLabelAt(head, kFontLabel, 25.0f, left + R((width - R(TextWidth(kFontLabel, 25.0f, head))) / 2.0f), y, Lit::Soft, kGoldText);
+		y += LineHeight(kFontLabel, 25.0f) + 18.0f;
+		const float cell = width / 2.0f, tw = R(cell - 8.0f), pad = Edge() + 16.0f, inner = tw - pad * 2.0f;
 		const struct
 		{
 			const wchar_t* title;
 			const wchar_t* text;
 			const wchar_t* key;
-		} tiles[] = { { L"Start multiplayer", L"Open the game and join a server or play with friends.", L"startmp" },
-			{ L"Set up a server", L"Choose the game type, the name, passwords and more, then host it in its own window.", L"startserver" } };
+			void (*click)();
+		} tiles[] = { { L"Start multiplayer", L"Open the game and join a server or play with friends.", L"startmp", []() { Play(true); } },
+			{ L"Set up a server", L"Choose the game type, the name, passwords and more, then host it in its own window.", L"startserver",
+				[]() { SetPage(Page::ServerSetup); } } };
+		static TextBox titles[2], texts[2]; // laid out once
 		for (int i = 0; i < 2; i++)
 		{
-			const RectF r(card.X + 28.0f + i * (tw + 16.0f), card.Y + 76.0f, tw, 150.0f);
-			std::function<void()> click = i == 0 ? std::function<void()>([]() { Play(true); })
-				: std::function<void()>([]() { SetPage(Page::ServerSetup); });
-			const bool hover = Hot(r, tiles[i].key, click);
-			FillRound(g, r, 14.0f, hover ? Color(20, 255, 204, 102) : Color(10, 255, 255, 255));
-			StrokeRound(g, r, 14.0f, hover ? kGoldText : kLine2);
-			const TextBox title = MakeText(tiles[i].title, kFontLabel, 20.0f, hover ? kGoldText : kWhiteText, tw - 32.0f, 0.0f, true);
-			const TextBox text = MakeText(tiles[i].text, kFontUI, 13.5f, Color(255, 196, 196, 200), tw - 32.0f, 21.5f, true);
-			const float th = title.height + 8.0f + text.height;
-			const float ty = r.Y + (r.Height - th) / 2.0f;
-			DrawText(g, title, r.X + 16.0f, ty);
-			DrawText(g, text, r.X + 16.0f, ty + title.height + 8.0f);
+			const RectF r(R(left + i * (cell + 8.0f)), y, tw, 150.0f);
+			const bool hover = Hot(r, tiles[i].key, tiles[i].click);
+			DrawBox(r, 14.0f, hover ? Color(20, 255, 204, 102) : Color(10, 255, 255, 255), hover ? kGoldText : kLine2);
+			if (titles[i].runs.empty())
+			{
+				titles[i] = MakeText(tiles[i].title, kFontLabel, 20.0f, kWhiteText, inner, 0.0f, true);
+				texts[i] = MakeText(tiles[i].text, kFontUI, 13.5f, Color(255, 196, 196, 200), inner, 21.5f, true);
+			}
+			titles[i].runs[0].color = hover ? kGoldText : kWhiteText;
+			const float ty = y + pad + R((r.Height - pad * 2.0f - titles[i].height - 8.0f - texts[i].height) / 2.0f);
+			DrawText(titles[i], r.X + pad, ty);
+			DrawText(texts[i], r.X + pad, ty + titles[i].height + 8.0f);
 		}
-		const float bw = TextWidth(kFontUISemi, 13.0f, L"Back") + 42.0f;
-		GhostButton(g, RectF(card.X + (card.Width - bw) / 2.0f, card.Y + 76.0f + 150.0f + 16.0f, bw, 34.0f), L"Back", L"mpback",
-			[]() { SetPage(Page::Play); });
+		y += 150.0f + 16.0f;
+		const float bw = PillWidth(L"Back", 20.0f);
+		GhostButton(RectF(left + R((width - bw - 8.0f) / 2.0f), y, bw, 34.0f), L"Back", L"mpback", []() { SetPage(Page::Play); });
 	}
 
 	// ------------------------------------------------------------------------------------------
 	// On top: the update window, the short messages, the corner texts, the tooltip
 	// ------------------------------------------------------------------------------------------
 
-	void DrawUpdateSheet(Gdiplus::Graphics& g)
+	// The update window: "<TITLE> IS OUT!", what's new and Close.
+	void DrawUpdateSheet()
 	{
 		Launcher& l = g_launcher;
 		if (!l.sheet_open || !l.have_latest)
 		{
+			l.sheet_look.bitmap.reset();
+			l.sheet_ready = false;
 			return;
 		}
-		// the team's 2026-11-07 window: wider, "<TITLE> IS OUT!", what's new and Close (the ModDB / Nexus buttons and
-		// the install note are gone)
-		const float x = 234.0f, w = 620.0f, inner = w - 44.0f;
-		const TextBox title = MakeText(Upper(l.latest.title) + L" IS OUT!", kFontLabel, 24.0f, kGoldText, inner);
-		std::vector<TextBox> lines;
-		float lines_h = 0.0f;
-		for (size_t i = 0; i < l.latest.whats_new.size() && i < 6; i++)
+		const float x = 234.0f, y = 186.0f, w = 620.0f, left = x + Edge() + 22.0f, inner = w - (Edge() + 22.0f) * 2.0f;
+		// laid out when it opens
+		static TextBox title;
+		static std::vector<TextBox> lines;
+		if (!l.sheet_ready)
 		{
-			lines.push_back(MakeText(l.latest.whats_new[i], kFontUI, 13.5f, Color(255, 221, 221, 221), inner - 18.0f, 19.0f));
-			lines_h += lines.back().height + 3.0f;
+			l.sheet_ready = true;
+			title = MakeText(Upper(l.latest.title) + L" IS OUT!", kFontLabel, 24.0f, kGoldText, 5000.0f);
+			lines.clear();
+			for (size_t i = 0; i < l.latest.whats_new.size() && i < 6; i++)
+			{
+				lines.push_back(MakeText(l.latest.whats_new[i], kFontUI, 13.5f, Color(255, 221, 221, 221), inner - 18.0f, 19.0f));
+			}
 		}
-		const float h = 18.0f + title.height + 3.0f + 18.0f + 9.0f + lines_h + 10.0f + 34.0f + 16.0f;
-		// it grows from its bottom as it opens
-		const float q = l.sheet_fade.value;
-		const float a0 = g_alpha;
-		g_alpha = (std::min)(1.0f, q * 1.22f);
-		const float scale = 0.94f + 0.06f * EaseInOut(q);
-		const float y = 186.0f + h * (1.0f - scale);
-		Hot(RectF(x, y, w, h), L"sheet", nullptr, L"", false);
-		SoftRound(g, RectF(x, y, w, h), 18.0f, Color(190, 0, 0, 0), 40.0f, 8.0f);
-		FillRound(g, RectF(x, y, w, h), 18.0f, Color(247, 18, 18, 21));
-		StrokeRound(g, RectF(x, y, w, h), 18.0f, Color(128, 255, 90, 90));
-		float cy = y + 18.0f;
-		DrawText(g, title, x + 22.0f, cy);
-		cy += title.height + 3.0f;
-		DrawLine(g, L"Get it from ModDB or Nexus Mods", kFontUI, 13.0f, Color(255, 185, 185, 190), RectF(x + 22.0f, cy, inner, 18.0f));
-		cy += 18.0f + 9.0f;
+		const float line_gap = R(3.0f), sub_h = LineHeight(kFontUI, 13.0f), sub_gap = R(3.0f), after_sub = R(12.0f) - R(3.0f), button_h = 36.0f;
+		float lines_h = 0.0f;
 		for (const TextBox& line : lines)
 		{
-			DrawLine(g, L"\x2022", kFontUI, 13.5f, kSoftText, RectF(x + 22.0f, cy, 18.0f, 19.0f));
-			DrawText(g, line, x + 40.0f, cy);
-			cy += line.height + 3.0f;
+			lines_h += line.height + line_gap;
 		}
-		cy += 10.0f;
-		const int article = ArticleById(l.latest.article);
-		if (article >= 0)
-		{
-			const float ww = TextWidth(kFontUISemi, 13.0f, L"What's new") + 42.0f;
-			GhostButton(g, RectF(x + 22.0f, cy, ww, 34.0f), L"What's new", L"sheetnews", [article]()
-				{
-					PlaySfx(IDR_SND_CLICK);
-					OpenArticle(article);
-				});
-		}
-		const float nw = TextWidth(kFontUISemi, 13.5f, L"Close") + 14.0f;
-		const RectF later(x + w - 22.0f - nw, cy, nw, 34.0f);
-		const bool hover = Hot(later, L"sheetlater", []()
+		const float h = Edge() * 2.0f + 18.0f + title.height + sub_gap + sub_h + after_sub + lines_h + 10.0f + button_h + 16.0f;
+		const RectF box(x, y, w, h);
+
+		// it opens: it grows a little past its size and settles (220 ms), and fades in (180 ms)
+		const float t = static_cast<float>(Now() - l.sheet_since), q = (std::min)(1.0f, t / 220.0f);
+		const auto draw = [&]()
 			{
-				PlaySfx(IDR_SND_BACK);
-				g_launcher.sheet_open = false; // the emblem stays red
-			});
-		DrawLine(g, L"Close", kFontUISemi, 13.5f, hover ? kWhiteText : kDimText, later, 1);
-		g_alpha = a0;
+				SoftBox(box, 18.0f, Color(191, 0, 0, 0), 40.0f, 8.0f);
+				DrawBox(box, 18.0f, Color(247, 18, 18, 21), Color(128, 255, 90, 90));
+				float cy = y + Edge() + 18.0f;
+				DrawLabelAt(title.words.empty() ? L"" : title.words[0].text, kFontLabel, 24.0f, left, cy, Lit::Soft, kGoldText);
+				cy += title.height + sub_gap;
+				DrawAt(L"Get it from ModDB or Nexus Mods", kFontUI, 13.0f, Color(255, 185, 185, 190), left, cy);
+				cy += sub_h + after_sub;
+				for (const TextBox& line : lines)
+				{
+					DrawAt(L"\x2022", kFontUI, 13.5f, kSoftText, left, cy);
+					DrawText(line, left + 18.0f, cy);
+					cy += line.height + line_gap;
+				}
+			};
+		const float by = y + h - Edge() - 16.0f - button_h;
+		const int article = ArticleById(l.latest.article);
+		const auto buttons = [&]()
+			{
+				if (article >= 0)
+				{
+					GhostButton(RectF(left, by + R((button_h - 34.0f) / 2.0f), PillWidth(L"What's new", 20.0f), 34.0f), L"What's new", L"sheetnews", [article]()
+						{
+							PlaySfx(IDR_SND_CLICK);
+							OpenArticle(article);
+						});
+				}
+				const float cw = R(TextWidth(kFontUISemi, 13.5f, L"Close")) + 12.0f;
+				const RectF close(left + inner - 8.0f - cw, by, cw, button_h);
+				const bool hover = Hot(close, L"sheetlater", []()
+					{
+						PlaySfx(IDR_SND_BACK);
+						g_launcher.sheet_open = false; // the emblem stays red
+					});
+				DrawAt(L"Close", kFontUISemi, 13.5f, hover ? kWhiteText : kDimText, close.X + 6.0f, by + R((button_h - LineHeight(kFontUISemi, 13.5f)) / 2.0f));
+			};
+		Hot(box, L"sheet", nullptr, L"", false);
+		if (!l.sheet_look.bitmap)
+		{
+			const RectF area(x - 44.0f, y - 36.0f, w + 88.0f, h + 92.0f);
+			DrawKept(l.sheet_look, area, [&]()
+				{
+					draw();
+					if (q < 1.0f)
+					{
+						buttons(); // they grow with it
+					}
+				});
+			l.sheet_buttons = q < 1.0f;
+		}
+		if (q < 1.0f)
+		{
+			const float left_over = 1.0f - q;
+			const float ease = 1.0f - (left_over * left_over * left_over - left_over * 0.3f * std::sin(left_over * 3.14159265f)); // BackEase
+			const float scale = 0.94f + 0.06f * ease, s = l.scale;
+			const float ox = (x + w / 2.0f) * s, oy = (y + h) * s; // from the middle of its bottom
+			Gdiplus::Graphics& g = G();
+			const Gdiplus::GraphicsState saved = g.Save();
+			g.ResetTransform();
+			g.SetInterpolationMode(Gdiplus::InterpolationModeBilinear);
+			const float iw = static_cast<float>(l.sheet_look.bitmap->GetWidth()), ih = static_cast<float>(l.sheet_look.bitmap->GetHeight());
+			DrawStretched(g, l.sheet_look.bitmap.get(), RectF(ox + (l.sheet_look.x - ox) * scale, oy + (l.sheet_look.y - oy) * scale, iw * scale, ih * scale),
+				(std::min)(1.0f, t / 180.0f));
+			g.Restore(saved);
+			g.Flush(Gdiplus::FlushIntentionSync);
+			l.draw_again = true;
+			return;
+		}
+		if (l.sheet_buttons)
+		{
+			l.sheet_look.bitmap.reset(); // it stands: once more without the buttons, which change under the mouse
+			l.sheet_buttons = false;
+			DrawKept(l.sheet_look, RectF(x - 44.0f, y - 36.0f, w + 88.0f, h + 92.0f), draw);
+		}
+		BlitLayer(l.sheet_look);
+		buttons();
 	}
 
-	void DrawToast(Gdiplus::Graphics& g)
+	void DrawToast()
 	{
 		const Launcher& l = g_launcher;
 		if (l.toast_fade.value <= 0.0f)
 		{
 			return;
 		}
-		const float a0 = g_alpha;
 		g_alpha = l.toast_fade.value;
-		const float w = TextWidth(kFontUI, 13.5f, l.toast) + 34.0f;
-		const RectF r(544.0f - w / 2.0f, 438.0f, w, 36.0f);
-		FillRound(g, r, 18.0f, Color(242, 10, 10, 12));
-		StrokeRound(g, r, 18.0f, kLine2);
-		DrawLine(g, l.toast, kFontUI, 13.5f, kWhiteText, r, 1);
-		g_alpha = a0;
+		const float w = PillWidth(L"", 16.0f) + R(TextWidth(kFontUI, 13.5f, l.toast));
+		const RectF r(R((kUnitW - w) / 2.0f), 438.0f, w, 36.0f);
+		DrawBox(r, 18.0f, Color(242, 10, 10, 12), kLine2);
+		DrawLine(l.toast, kFontUI, 13.5f, kWhiteText, r, 1);
+		g_alpha = 1.0f;
 	}
 
-	void DrawCorners(Gdiplus::Graphics& g)
+	void DrawCorners()
 	{
 		const Launcher& l = g_launcher;
-		TextBox version;
-		version.runs.push_back(Run(L"Update " + l.md_update.Shown(), kFontUI, 11.0f, kVersionGrey));
-		if (FilesMissing())
+		const float y = R(583.0f);
+		float x = 30.0f;
+		const auto put = [&](const std::wstring& text, const FontId font, const Color& c)
+			{
+				DrawAt(text, font, 11.0f, c, x, y);
+				x += TextWidth(font, 11.0f, text);
+			};
+		std::wstring version = L"Update " + l.md_update.Shown();
+		const bool missing = FilesMissing(), available = !missing && UpdateAvailable();
+		put(version + (missing || available ? L"  \x00B7  " : L""), kFontUI, kVersionGrey);
+		if (missing)
 		{
-			version.runs.push_back(Run(L"  \x00B7  ", kFontUI, 11.0f, kVersionGrey));
-			version.runs.push_back(Run(ProblemText(), kFontUISemi, 11.0f, Alpha(Color(255, 255, 170, 40), 0.3f)));
+			put(ProblemText(), kFontUISemi, Alpha(Color(255, 255, 170, 40), 0.3f));
 		}
-		else if (UpdateAvailable())
+		else if (available)
 		{
-			version.runs.push_back(Run(L"  \x00B7  ", kFontUI, 11.0f, kVersionGrey));
-			version.runs.push_back(Run(l.latest.title + L" available", kFontUISemi, 11.0f, Alpha(kGoldBright, 0.3f)));
+			put(l.latest.title + L" available", kFontUISemi, Alpha(kGoldBright, 0.3f));
 		}
-		LayoutText(version, 600.0f);
-		DrawText(g, version, 30.0f, 583.0f);
-		DrawLine(g, L"" VERSION_STRING, kFontUI, 11.0f, kVersionGrey, RectF(kUnitW - 30.0f - 400.0f, 583.0f, 400.0f, 15.0f), 2);
+		const std::wstring build = L"" VERSION_STRING;
+		DrawAt(build, kFontUI, 11.0f, kVersionGrey, kUnitW - 30.0f - R(TextWidth(kFontUI, 11.0f, build)), y);
 	}
 
-	void DrawTooltip(Gdiplus::Graphics& g)
+	constexpr ULONGLONG kTipDelay = 500;
+
+	void DrawTooltip()
 	{
 		Launcher& l = g_launcher;
-		if (l.tip.empty() || Now() - l.hover_since < 500 || l.news_down || l.thumb_drag)
+		if (l.tip.empty() || Now() - l.hover_since < kTipDelay || l.news_down || l.thumb_drag)
 		{
 			return;
 		}
-		const float w = (std::min)(420.0f, TextWidth(kFontUI, 12.0f, l.tip) + 20.0f);
-		float x = l.mouse.X + 2.0f, y = l.mouse.Y + 22.0f;
-		x = (std::min)(x, kUnitW - w - 10.0f);
-		if (y + 24.0f > kUnitH - 6.0f)
-		{
-			y = l.mouse.Y - 30.0f;
-		}
-		const RectF r(x, y, w, 24.0f);
-		FillRect(g, r, Color(255, 0, 0, 0));
-		const Gdiplus::Pen pen(kLine2, 1.0f);
-		g.DrawRectangle(&pen, r);
-		DrawLine(g, l.tip, kFontUI, 12.0f, kWhiteText, RectF(r.X + 9.0f, r.Y, r.Width - 18.0f, r.Height));
+		l.tip_drawn = true;
+		const float line = LineHeight(kFontUI, 12.0f), h = line + 8.0f + Edge() * 2.0f;
+		const std::wstring text = Fitting(l.tip, kFontUI, 12.0f, kUnitW - 60.0f);
+		const float w = R(TextWidth(kFontUI, 12.0f, text)) + 18.0f + Edge() * 2.0f;
+		float x = l.mouse.X, y = l.mouse.Y + 20.0f;
+		x = R((std::max)(6.0f, (std::min)(x, kUnitW - w - 10.0f)));
+		y = R(y + h > kUnitH - 6.0f ? l.mouse.Y - h - 6.0f : y);
+		const RectF r(x, y, w, h);
+		FillRect(r, Color(255, 0, 0, 0));
+		DrawBox(r, 0.0f, Color(255, 0, 0, 0), kLine2);
+		DrawAt(text, kFontUI, 12.0f, kWhiteText, r.X + Edge() + 9.0f, r.Y + Edge() + 4.0f);
 	}
 
 	// ------------------------------------------------------------------------------------------
@@ -7688,77 +8616,78 @@ namespace
 		}
 		l.hot.clear();
 		g_scrollers.clear();
-		g_dx = g_dy = 0.0f;
+		g_dy = 0.0f;
 		g_clip = RectF(0.0f, 0.0f, kUnitW, kUnitH);
 		g_alpha = 1.0f;
+		l.draw_again = false;
+		l.dot_drawn = UnreadNews() > 0;
 		{
+			Gdiplus::Bitmap canvas(l.width, l.height, l.width * 4, PixelFormat32bppPARGB, static_cast<BYTE*>(l.bits));
+			Gdiplus::Graphics g(&canvas);
+			SetQuality(g);
+			g.ScaleTransform(l.scale, l.scale);
+			g_canvas = { static_cast<BYTE*>(l.bits), l.width, l.height, 0, 0, &g };
+
 			// the art only changes while something fades: otherwise it is copied from the last frame
 			const float play = l.play_fade.value;
 			const float key[4] = { l.art_fade.value, l.glow_single_fade.value * play, l.glow_multi_fade.value * play, play };
 			const size_t bytes = static_cast<size_t>(l.width) * l.height * 4;
-			const bool same_art = l.backdrop.size() == bytes && std::equal(key, key + 4, l.backdrop_key);
-			if (same_art)
+			if (l.backdrop.size() == bytes && std::equal(key, key + 4, l.backdrop_key))
 			{
 				memcpy(l.bits, l.backdrop.data(), bytes);
 			}
-			Gdiplus::Bitmap canvas(l.width, l.height, l.width * 4, PixelFormat32bppPARGB, static_cast<BYTE*>(l.bits));
-			Gdiplus::Graphics g(&canvas);
-			SetQuality(g);
-			if (!same_art)
+			else
 			{
-				// the art, bottom layer first
-				g.Clear(Color(0, 0, 0, 0));
-				DrawPixels(g, l.base.get(), 0, 0);
-				DrawLayer(g, l.art, key[0]);
-				DrawLayer(g, l.glow_single, key[1]);
-				DrawLayer(g, l.glow_multi, key[2]);
-				DrawLayer(g, l.play_panel, key[3]);
-				g.Flush(Gdiplus::FlushIntentionSync);
+				// bottom layer first
+				memset(l.bits, 0, bytes);
+				Blit(l.base.get(), 0, 0);
+				BlitLayer(l.art, key[0]);
+				BlitLayer(l.glow_single, key[1]);
+				BlitLayer(l.glow_multi, key[2]);
+				BlitLayer(l.play_panel, key[3]);
 				l.backdrop.assign(static_cast<const BYTE*>(l.bits), static_cast<const BYTE*>(l.bits) + bytes);
 				std::copy(key, key + 4, l.backdrop_key);
 			}
-			g.ScaleTransform(l.scale, l.scale);
-			DrawFill(g, l.fill_fade.value * play);
-			DrawLayer(g, l.red_emblem, l.red_fade.value * play);
-			DrawLayer(g, l.teal_emblem, l.teal_fade.value * play);
-			DrawLayer(g, l.logo);
+			DrawFill(l.fill_fade.value * play);
+			BlitLayer(l.red_emblem, l.red_fade.value * play);
+			BlitLayer(l.teal_emblem, l.teal_fade.value * play);
+			BlitLayer(l.logo);
 
 			// the bottom bar (PLAY)
 			if (play > 0.0f)
 			{
 				g_alpha = play;
-				DrawPlayControls(g);
+				DrawPlayControls();
 				g_alpha = 1.0f;
 			}
 
 			// the page: it fades in and moves up a little
 			if (l.page != Page::Play)
 			{
-				const float q = EaseInOut(l.page_fade.value);
 				g_alpha = l.page_fade.value;
-				g_dy = 10.0f * (1.0f - q);
+				g_dy = R(10.0f * (1.0f - EaseInOut(l.page_fade.value)));
 				switch (l.page)
 				{
-				case Page::News: DrawNewsPage(g); break;
-				case Page::Article: DrawArticlePage(g); break;
-				case Page::About: DrawAboutPage(g); break;
-				case Page::Settings: DrawSettingsPage(g); break;
-				case Page::Multiplayer: DrawMultiplayerPage(g); break;
-				case Page::ServerSetup: DrawServerPage(g); break;
+				case Page::News: DrawNewsPage(); break;
+				case Page::Article: DrawArticlePage(); break;
+				case Page::About: DrawAboutPage(); break;
+				case Page::Settings: DrawSettingsPage(); break;
+				case Page::Multiplayer: DrawMultiplayerPage(); break;
+				case Page::ServerSetup: DrawServerPage(); break;
 				default: break;
 				}
 				g_alpha = 1.0f;
 				g_dy = 0.0f;
 				g_clip = RectF(0.0f, 0.0f, kUnitW, kUnitH);
-				g.ResetClip();
 			}
 
-			DrawNav(g);
-			DrawWindowButtons(g);
-			DrawCorners(g);
-			DrawUpdateSheet(g);
-			DrawToast(g);
-			DrawTooltip(g);
+			DrawNav();
+			DrawWindowButtons();
+			DrawCorners();
+			DrawUpdateSheet();
+			DrawToast();
+			DrawTooltip();
+			g_canvas = Canvas();
 		}
 
 		// the tooltip of what is under the mouse now (its text can change, e.g. "1 new article")
@@ -7882,7 +8811,7 @@ namespace
 	bool Fading()
 	{
 		Launcher& l = g_launcher;
-		for (const Fader* f : { &l.art_fade, &l.play_fade, &l.page_fade, &l.glow_single_fade, &l.glow_multi_fade, &l.sheet_fade,
+		for (const Fader* f : { &l.art_fade, &l.play_fade, &l.page_fade, &l.glow_single_fade, &l.glow_multi_fade,
 			&l.red_fade, &l.teal_fade, &l.fill_fade, &l.modes_fade, &l.toast_fade })
 		{
 			if (f->Moving())
@@ -7906,9 +8835,10 @@ namespace
 		return (play && (l.emblem == Emblem::Checking || l.emblem == Emblem::Available || l.emblem == Emblem::Warning
 			|| (l.emblem == Emblem::Ready && now - l.emblem_since < 3600)))
 			|| (l.shock_start && now - l.shock_start < 1000)
-			|| UnreadNews() > 0 || l.checking_files || l.news_animating || l.search_focus || l.server_focus >= 0
+			|| UnreadNews() > 0 || l.dot_drawn || l.checking_files || l.news_animating || l.draw_again || IconsMoving()
+			|| (l.field >= 0 && CaretShown() != l.field_drawn)
 			|| (l.page == Page::About && l.tab == Tab::Credits && l.credits_shown_query != l.credits_query)
-			|| (!l.tip.empty() && now - l.hover_since < 700);
+			|| (!l.tip.empty() && !l.tip_drawn && now - l.hover_since >= kTipDelay);
 	}
 
 	void Tick()
@@ -7923,7 +8853,7 @@ namespace
 		l.glow_single_fade.Set(play && !l.multiplayer_side ? 1.0f : 0.0f, 180.0f);
 		l.glow_multi_fade.Set(play && l.multiplayer_side ? 1.0f : 0.0f, 180.0f);
 
-		for (Fader* f : { &l.art_fade, &l.play_fade, &l.page_fade, &l.glow_single_fade, &l.glow_multi_fade, &l.sheet_fade,
+		for (Fader* f : { &l.art_fade, &l.play_fade, &l.page_fade, &l.glow_single_fade, &l.glow_multi_fade,
 			&l.red_fade, &l.teal_fade, &l.fill_fade, &l.modes_fade, &l.toast_fade })
 		{
 			f->Step(dt);
@@ -7952,7 +8882,7 @@ namespace
 		}
 
 		// quick frames only for movements: the endless pulses don't need them, and the launcher may stay open for long
-		const bool moving = scrolling || Fading() || l.news_animating || l.checking_files || l.emblem == Emblem::Checking
+		const bool moving = scrolling || Fading() || l.draw_again || IconsMoving() || l.news_animating || l.checking_files || l.emblem == Emblem::Checking
 			|| (l.shock_start && now - l.shock_start < 1000);
 		const UINT tick = moving ? kFastTick : kSlowTick;
 		if (l.tick != tick)
@@ -7966,7 +8896,8 @@ namespace
 		{
 			Render();
 		}
-		else if (l.later.empty() && !l.check_running && !l.looking_for_update)
+		else if (l.later.empty() && !l.check_running && !l.looking_for_update && l.field < 0 && (l.tip.empty() || l.tip_drawn)
+			&& (l.page != Page::About || l.tab != Tab::Credits || l.credits_shown_query == l.credits_query))
 		{
 			KillTimer(l.hwnd, kAnimTimer);
 			l.timer_on = false;
@@ -8008,6 +8939,12 @@ namespace
 		l.hover = key;
 		l.hover_since = Now();
 		l.tip = region ? region->tip : L"";
+		l.tip_drawn = false;
+		if (key == L"single" || key == L"multi")
+		{
+			l.multiplayer_side = key == L"multi"; // its side of the art lights up (Tick), and stays lit
+			StartTimer();
+		}
 		if (sound && region && region->click && region->hover_sound)
 		{
 			PlaySfx(IDR_SND_HOVER);
@@ -8046,8 +8983,9 @@ namespace
 	void GoBack(const HWND hwnd)
 	{
 		Launcher& l = g_launcher;
-		if (l.search_focus && !l.credits_query.empty())
+		if (l.field == kFieldSearch && !l.credits_query.empty())
 		{
+			l.field_caret = l.field_anchor = 0;
 			l.credits_query.clear();
 			l.credits_typed = 0;
 		}
@@ -8056,18 +8994,16 @@ namespace
 			PlaySfx(IDR_SND_BACK);
 			l.sheet_open = false;
 		}
-		else if (l.server_focus >= 0)
-		{
-			l.server_focus = -1; // Esc ends the typing first
-		}
 		else if (l.server_map_open)
 		{
 			l.server_map_open = false; // Esc closes the First map list first
 		}
+		else if (l.page == Page::ServerSetup && l.field >= 0)
+		{
+			FocusField(-1); // and ends the typing
+		}
 		else if (l.page == Page::ServerSetup)
 		{
-			l.server_map_open = false;
-			SaveServerOptions();
 			SetPage(Page::Multiplayer);
 		}
 		else if (l.page == Page::Article)
@@ -8102,9 +9038,9 @@ namespace
 		case WM_NCLBUTTONDBLCLK:
 			return 0; // no maximise by double-clicking the art
 		case WM_NCLBUTTONDOWN:
-			if (l.search_focus)
+			if (l.field >= 0)
 			{
-				l.search_focus = false;
+				FocusField(-1);
 				Render();
 			}
 			return DefWindowProcW(hwnd, msg, wparam, lparam);
@@ -8117,7 +9053,7 @@ namespace
 				{
 					cursor = IDC_SIZEWE;
 				}
-				else if (region && region->key == L"search")
+				else if (region && StartsWith(region->key, kFieldKey))
 				{
 					cursor = IDC_IBEAM;
 				}
@@ -8147,6 +9083,12 @@ namespace
 					const float q = (l.mouse.Y - l.thumb_grab - s.view.Y) / room;
 					s.offset = s.target = (std::max)(0.0f, (std::min)(1.0f, q)) * s.max;
 				}
+				Render();
+				return 0;
+			}
+			if (l.field_drag && l.field >= 0)
+			{
+				MoveCaret(FieldAt(l.field, l.mouse.X), true); // selects
 				Render();
 				return 0;
 			}
@@ -8187,13 +9129,13 @@ namespace
 			l.mouse = ToUnits(GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam));
 			const HotRegion* region = RegionAt(l.mouse);
 			l.pressed = region ? region->key : L"";
-			if (l.pressed != L"search")
+			if (StartsWith(l.pressed, kFieldKey))
 			{
-				l.search_focus = false;
+				FieldMouseDown(_wtoi(l.pressed.c_str() + wcslen(kFieldKey)));
 			}
-			if (l.pressed.compare(0, 8, L"srvfield") != 0)
+			else
 			{
-				l.server_focus = -1; // a click anywhere but a field of SET UP A SERVER ends the typing
+				FocusField(-1); // a click anywhere but a field ends the typing
 			}
 			SetCapture(hwnd);
 			if (Scroller* s = ScrollerOfThumb(l.pressed))
@@ -8219,6 +9161,7 @@ namespace
 		case WM_LBUTTONUP:
 		{
 			ReleaseCapture();
+			l.field_drag = false;
 			l.mouse = ToUnits(GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam));
 			const bool dragged = l.news_down && l.news_dragged;
 			EndNewsDrag();
@@ -8277,83 +9220,10 @@ namespace
 			return 0;
 		}
 		case WM_CHAR:
-			if (l.search_focus && l.page == Page::About && l.tab == Tab::Credits)
+			if (l.field >= 0 && FieldChar(l.field, static_cast<wchar_t>(wparam)))
 			{
 				const wchar_t c = static_cast<wchar_t>(wparam);
-				if (c == 8)
-				{
-					if (!l.credits_query.empty())
-					{
-						l.credits_query.pop_back();
-					}
-				}
-				else if (c == 22 && OpenClipboard(hwnd)) // Ctrl+V
-				{
-					const HANDLE data = GetClipboardData(CF_UNICODETEXT);
-					const wchar_t* text = data ? static_cast<const wchar_t*>(GlobalLock(data)) : nullptr;
-					if (text)
-					{
-						for (const wchar_t* t = text; *t && l.credits_query.size() < 60; t++)
-						{
-							if (*t >= 32)
-							{
-								l.credits_query += *t;
-							}
-						}
-						GlobalUnlock(data);
-					}
-					CloseClipboard();
-				}
-				else if (c >= 32 && l.credits_query.size() < 60)
-				{
-					l.credits_query += c;
-				}
-				l.credits_typed = Now();
-				StartTimer();
-				Render();
-			}
-			else if (l.server_focus >= 0 && l.page == Page::ServerSetup)
-			{
-				const wchar_t c = static_cast<wchar_t>(wparam);
-				std::wstring& text = ServerText(l.server_focus);
-				const size_t max = ServerTextMax(l.server_focus);
-				if (c == 8)
-				{
-					if (!text.empty())
-					{
-						text.pop_back();
-					}
-				}
-				else if (c == 9) // Tab, Shift+Tab: the next / previous field
-				{
-					l.server_focus = (l.server_focus + ((GetKeyState(VK_SHIFT) & 0x8000) ? kFieldCount - 1 : 1)) % kFieldCount;
-				}
-				else if (c == 13)
-				{
-					l.server_focus = -1;
-				}
-				else if (c == 22 && OpenClipboard(hwnd)) // Ctrl+V
-				{
-					const HANDLE data = GetClipboardData(CF_UNICODETEXT);
-					const wchar_t* pasted = data ? static_cast<const wchar_t*>(GlobalLock(data)) : nullptr;
-					if (pasted)
-					{
-						for (const wchar_t* t = pasted; *t && text.size() < max; t++)
-						{
-							if (ServerTextChar(*t))
-							{
-								text += *t;
-							}
-						}
-						GlobalUnlock(data);
-					}
-					CloseClipboard();
-				}
-				else if (ServerTextChar(c) && text.size() < max)
-				{
-					text += c;
-				}
-				StartTimer();
+				FieldInsert(std::wstring_view(&c, 1));
 				Render();
 			}
 			return 0;
@@ -8361,6 +9231,10 @@ namespace
 			if (wparam == VK_ESCAPE)
 			{
 				GoBack(hwnd);
+			}
+			else if (FieldKey(wparam))
+			{
+				Render();
 			}
 			else if (l.page == Page::News && (wparam == VK_LEFT || wparam == VK_RIGHT))
 			{
@@ -8406,6 +9280,14 @@ namespace
 				PlayMusicFromStart(hwnd);
 			}
 			return 0;
+		case WM_ACTIVATE:
+			if (LOWORD(wparam) != WA_INACTIVE && l.page == Page::Settings)
+			{
+				LookAtInstallation(); // files may have been added or removed meanwhile
+				ShowUpdate();
+				StartTimer();
+			}
+			return DefWindowProcW(hwnd, msg, wparam, lparam);
 		case WM_SIZE:
 			if (wparam == SIZE_RESTORED)
 			{
@@ -8436,20 +9318,28 @@ int WINAPI wWinMain(_In_ const HINSTANCE instance, _In_opt_ HINSTANCE, _In_ PWST
 	GetModuleFileNameW(nullptr, path, MAX_PATH);
 	PathRemoveFileSpecW(path);
 	l.folder = path;
-	LoadSettings();
-	l.md_update = DetectUpdate();
+
+	// which update is installed (it reads the pk3s), the texts and the fonts beside the art: the window opens sooner
+	std::thread detect([&l]() { l.md_update = DetectUpdate(); });
+	std::thread texts([&l]()
+		{
+			ParseAbout(ResourceText(IDR_TEXT_ABOUT));
+			ParseFaq(ResourceText(IDR_TEXT_FAQ));
+			ParseTeam(ResourceText(IDR_TEXT_TEAM));
+			l.game_files = ParseGameFiles(ResourceText(IDR_TEXT_GAMEFILES));
+			l.old_game_files = ParseGameFiles(ResourceText(IDR_TEXT_OLDGAMEFILES));
+		});
+	std::thread fonts(LoadFonts);
 
 	Gdiplus::GdiplusStartupInput gdiplus_input;
 	ULONG_PTR gdiplus_token = 0;
 	Gdiplus::GdiplusStartup(&gdiplus_token, &gdiplus_input, nullptr);
 	ChooseScale();
-	LoadFonts();
 	BuildArt();
-	ParseAbout(ResourceText(IDR_TEXT_ABOUT));
-	ParseFaq(ResourceText(IDR_TEXT_FAQ));
-	ParseTeam(ResourceText(IDR_TEXT_TEAM));
-	l.game_files = ParseGameFiles(ResourceText(IDR_TEXT_GAMEFILES));
-	l.old_game_files = ParseGameFiles(ResourceText(IDR_TEXT_OLDGAMEFILES));
+	detect.join();
+	texts.join();
+	fonts.join();
+	LoadSettings();
 	FindMissingFiles(); // each time the launcher opens: the warning on PLAY (amber emblem) when the installation is wrong
 
 	// the PLAY page at once

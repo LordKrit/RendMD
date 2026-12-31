@@ -515,82 +515,82 @@ void RE_BeginFrame(const stereoFrame_t stereoFrame)
 #ifndef SP_GAME
 		}
 #endif
-			r_measureOverdraw->modified = qfalse;
+		r_measureOverdraw->modified = qfalse;
 #ifdef SP_GAME
-		}
+	}
 #endif
-	}
+}
 
-	//
-	// texturemode stuff
-	//
-	if (r_textureMode->modified || r_ext_texture_filter_anisotropic->modified) {
-		R_IssuePendingRenderCommands();
-		GL_TextureMode(r_textureMode->string);
-		r_textureMode->modified = qfalse;
-		r_ext_texture_filter_anisotropic->modified = qfalse;
-	}
+//
+// texturemode stuff
+//
+if (r_textureMode->modified || r_ext_texture_filter_anisotropic->modified) {
+	R_IssuePendingRenderCommands();
+	GL_TextureMode(r_textureMode->string);
+	r_textureMode->modified = qfalse;
+	r_ext_texture_filter_anisotropic->modified = qfalse;
+}
 
-	//
-	// gamma stuff
-	//
-	if (r_gamma->modified) {
-		r_gamma->modified = qfalse;
+//
+// gamma stuff
+//
+if (r_gamma->modified) {
+	r_gamma->modified = qfalse;
 
-		R_IssuePendingRenderCommands();
-		R_SetColorMappings();
-		R_SetGammaCorrectionLUT(); // SJE
-	}
+	R_IssuePendingRenderCommands();
+	R_SetColorMappings();
+	R_SetGammaCorrectionLUT(); // SJE
+}
 
-	// check for errors (r_smp: the back end checks at the end of each frame, RB_SwapBuffers -
-	// a check here would make every frame wait for the render thread)
-	if (!r_ignoreGLErrors->integer && !R_SmpActive()) {
+// check for errors (r_smp: the back end checks at the end of each frame, RB_SwapBuffers -
+// a check here would make every frame wait for the render thread)
+if (!r_ignoreGLErrors->integer && !R_SmpActive()) {
 #ifdef SP_GAME
-		int	err = 0;
+	int	err = 0;
 
-		R_IssuePendingRenderCommands();
-		if ((err = qglGetError()) != GL_NO_ERROR) {
+	R_IssuePendingRenderCommands();
+	if ((err = qglGetError()) != GL_NO_ERROR) {
 #else
-		R_IssuePendingRenderCommands();
+	R_IssuePendingRenderCommands();
 
-		const GLenum err = qglGetError();
-		if (err != GL_NO_ERROR) {
+	const GLenum err = qglGetError();
+	if (err != GL_NO_ERROR) {
 #endif
-			Com_Error(ERR_FATAL, "RE_BeginFrame() - glGetError() failed (0x%x)!\n", err);
-		}
+		Com_Error(ERR_FATAL, "RE_BeginFrame() - glGetError() failed (0x%x)!\n", err);
+	}
 	}
 
-	//
-	// draw buffer stuff
-	//
-	drawBufferCommand_t* cmd = static_cast<drawBufferCommand_t*>(R_GetCommandBuffer(sizeof * cmd));
-	if (!cmd) {
-		return;
-	}
-	cmd->commandId = RC_DRAW_BUFFER;
+//
+// draw buffer stuff
+//
+drawBufferCommand_t* cmd = static_cast<drawBufferCommand_t*>(R_GetCommandBuffer(sizeof * cmd));
+if (!cmd) {
+	return;
+}
+cmd->commandId = RC_DRAW_BUFFER;
 
-	if (glConfig.stereoEnabled) {
-		if (stereoFrame == STEREO_LEFT) {
-			cmd->buffer = GL_BACK_LEFT;
-		}
-		else if (stereoFrame == STEREO_RIGHT) {
-			cmd->buffer = GL_BACK_RIGHT;
-		}
-		else {
-			Com_Error(ERR_FATAL, "RE_BeginFrame: Stereo is enabled, but stereoFrame was %i", stereoFrame);
-		}
+if (glConfig.stereoEnabled) {
+	if (stereoFrame == STEREO_LEFT) {
+		cmd->buffer = GL_BACK_LEFT;
+	}
+	else if (stereoFrame == STEREO_RIGHT) {
+		cmd->buffer = GL_BACK_RIGHT;
 	}
 	else {
-		if (stereoFrame != STEREO_CENTER) {
-			Com_Error(ERR_FATAL, "RE_BeginFrame: Stereo is disabled, but stereoFrame was %i", stereoFrame);
-		}
-		//		if ( !Q_stricmp( r_drawBuffer->string, "GL_FRONT" ) ) {
-		//			cmd->buffer = (int)GL_FRONT;
-		//		} else
-		{
-			cmd->buffer = GL_BACK;
-		}
+		Com_Error(ERR_FATAL, "RE_BeginFrame: Stereo is enabled, but stereoFrame was %i", stereoFrame);
 	}
+}
+else {
+	if (stereoFrame != STEREO_CENTER) {
+		Com_Error(ERR_FATAL, "RE_BeginFrame: Stereo is disabled, but stereoFrame was %i", stereoFrame);
+	}
+	//		if ( !Q_stricmp( r_drawBuffer->string, "GL_FRONT" ) ) {
+	//			cmd->buffer = (int)GL_FRONT;
+	//		} else
+	{
+		cmd->buffer = GL_BACK;
+	}
+}
 }
 
 /*
@@ -649,7 +649,7 @@ void RE_EndFrame(int* frontEndMsec, int* backEndMsec)
 RE_TakeVideoFrame (as MP)
 =============
 */
-void RE_TakeVideoFrame(const int width, const int height, byte* captureBuffer, byte* encodeBuffer, const qboolean motionJpeg)
+void RE_TakeVideoFrame(const int width, const int height, byte * captureBuffer, byte * encodeBuffer, const qboolean motionJpeg)
 {
 	if (!tr.registered)
 		return;

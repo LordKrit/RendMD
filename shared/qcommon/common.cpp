@@ -340,7 +340,7 @@ void QDECL Com_Printf(const char* fmt, ...)
 	}
 #endif
 #endif
-}
+		}
 
 /*
 ================
@@ -525,7 +525,7 @@ void NORETURN QDECL Com_Error(int level, const char* fmt, ...)
 	Com_Shutdown();
 
 	Sys_Error("%s", com_errorMessage);
-}
+	}
 
 #ifdef SP_GAME
 /*
@@ -766,7 +766,7 @@ void Info_Print(const char* s)
 #else
 			Com_Memset(o, ' ', static_cast<size_t>(20) - l);
 			key[20] = 0;
-		}
+	}
 		else
 			*o = 0;
 		Com_Printf("%s ", key);
@@ -991,7 +991,6 @@ Com_InitHunkMemory
 static void Com_InitHunkMemory()
 {
 	Hunk_Clear();
-
 }
 
 // I'm leaving this in just in case we ever need to remember where's a good place to hook something like this in.
@@ -1073,7 +1072,7 @@ static sysEvent_t Com_GetRealEvent()
 Com_PushEvent
 =================
 */
-static void Com_PushEvent(const sysEvent_t* event)
+static void Com_PushEvent(const sysEvent_t * event)
 {
 	static int printedWarning;
 
@@ -1100,7 +1099,7 @@ int Com_HashKey(char* string, const int maxlen)
 Com_RealTime
 ================
 */
-int Com_RealTime(qtime_t* qtime)
+int Com_RealTime(qtime_t * qtime)
 {
 	time_t t = 0;
 
@@ -1249,7 +1248,7 @@ static void Com_InitPushEvent(void)
 Com_PushEvent
 =================
 */
-static void Com_PushEvent(sysEvent_t* event)
+static void Com_PushEvent(sysEvent_t * event)
 {
 	static int printedWarning = 0;
 
@@ -1301,10 +1300,10 @@ Com_RunAndTimeServerPacket
 =================
 */
 #ifdef SP_GAME
-void Com_RunAndTimeServerPacket(const netadr_t* evFrom, msg_t* buf)
+void Com_RunAndTimeServerPacket(const netadr_t * evFrom, msg_t * buf)
 {
 #else
-void Com_RunAndTimeServerPacket(netadr_t* evFrom, msg_t* buf)
+void Com_RunAndTimeServerPacket(netadr_t * evFrom, msg_t * buf)
 {
 #endif
 	int t1 = 0;
@@ -1387,10 +1386,10 @@ int Com_EventLoop(void)
 #endif
 					Com_RunAndTimeServerPacket(&evFrom, &buf);
 				}
-			}
+				}
 
 			return ev.evTime;
-		}
+			}
 
 		switch (ev.evType)
 		{
@@ -1437,15 +1436,15 @@ int Com_EventLoop(void)
 			else
 			{
 #endif
-			Cbuf_AddText(static_cast<char*>(ev.evPtr));
+				Cbuf_AddText(static_cast<char*>(ev.evPtr));
 #ifdef SP_GAME
-			Cbuf_AddText("\n");
-			break;
-		}
+				Cbuf_AddText("\n");
+				break;
+			}
 
-		/* Free any block data */
-		if (ev.evPtr != nullptr)
-		{
+			/* Free any block data */
+			if (ev.evPtr != nullptr)
+			{
 #else
 			}
 			Cbuf_AddText("\n");
@@ -1458,8 +1457,8 @@ int Com_EventLoop(void)
 #endif
 			Z_Free(ev.evPtr);
 		}
+		}
 	}
-}
 
 /*
 ================
@@ -1716,7 +1715,7 @@ static void Com_CatchError(const int code)
 #endif
 		com_errorEntered = qfalse;
 	}
-}
+	}
 
 /*
 =================
@@ -1996,7 +1995,7 @@ void Com_Init(char* commandLine)
 					Cbuf_AddText("cinematic openinglogos.roq\n");
 				}
 			}
-		}
+	}
 
 		// start in full screen ui mode
 		Cvar_Set("r_uiFullScreen", "1");
@@ -2110,7 +2109,7 @@ void Com_WriteConfig_f()
 
 	Com_Printf("Writing %s.\n", filename);
 	Com_WriteConfigToFile(filename);
-}
+	}
 
 /*
 ================
@@ -2313,29 +2312,29 @@ void Com_Frame(void)
 				static int bias = 0;
 #endif
 
-		// Figure out how much time we have
-		if (com_minimized->integer && com_maxfpsMinimized->integer > 0)
-			min_msec = 1000 / com_maxfpsMinimized->integer;
-		else if (com_unfocused->integer && com_maxfpsUnfocused->integer > 0)
-			min_msec = 1000 / com_maxfpsUnfocused->integer;
-		else if (com_maxfps->integer > 0)
-			min_msec = 1000 / com_maxfps->integer;
-		else
-			min_msec = 1;
+				// Figure out how much time we have
+				if (com_minimized->integer && com_maxfpsMinimized->integer > 0)
+					min_msec = 1000 / com_maxfpsMinimized->integer;
+				else if (com_unfocused->integer && com_maxfpsUnfocused->integer > 0)
+					min_msec = 1000 / com_maxfpsUnfocused->integer;
+				else if (com_maxfps->integer > 0)
+					min_msec = 1000 / com_maxfps->integer;
+				else
+					min_msec = 1;
 
 #ifdef SP_GAME
-		int time_val = com_frameTime - last_time;
+				int time_val = com_frameTime - last_time;
 #else
 				time_val = com_frameTime - lastTime;
 #endif
-		bias += time_val - min_msec;
+				bias += time_val - min_msec;
 
-		if (bias > min_msec)
-			bias = min_msec;
+				if (bias > min_msec)
+					bias = min_msec;
 
-		// Adjust minMsec if previous frame took too long to render so
-		// that framerate is stable at the requested value.
-		min_msec -= bias;
+				// Adjust minMsec if previous frame took too long to render so
+				// that framerate is stable at the requested value.
+				min_msec -= bias;
 #ifndef SP_GAME
 			}
 		}
@@ -2553,7 +2552,7 @@ void Com_Frame(void)
 		}
 
 		com_frameNumber++;
-	}
+		}
 	catch (int code)
 	{
 		Com_CatchError(code);
@@ -2649,7 +2648,7 @@ void Com_Shutdown(void)
 Field_Clear
 ==================
 */
-void Field_Clear(field_t* edit)
+void Field_Clear(field_t * edit)
 {
 	memset(edit->buffer, 0, MAX_EDIT_LINE);
 	edit->cursor = 0;
@@ -2968,7 +2967,7 @@ Field_AutoComplete
 Perform Tab expansion
 ===============
 */
-void Field_AutoComplete(field_t* field)
+void Field_AutoComplete(field_t * field)
 {
 	if (!field || !field->buffer[0])
 		return;
@@ -2986,7 +2985,7 @@ Com_RandomBytes
 fills string array with len radom bytes, peferably from the OS randomizer
 ==================
 */
-void Com_RandomBytes(byte* string, const int len)
+void Com_RandomBytes(byte * string, const int len)
 {
 	if (Sys_RandomBytes(string, len))
 		return;

@@ -1,4 +1,3 @@
-
 #include "game/shr_names.h"
 
 #ifdef SP_GAME
@@ -539,7 +538,7 @@ gentity_t* TossClientItems(gentity_t* self)
 #else
 // (2026-12-22, as SP player_die) a shadowtrooper - an NPC, or a bot of that class - drops a force crystal: the one who
 // touches it has his Force full again (g_items.c Pickup_Ammo)
-static void G_DropForceCrystal(gentity_t* self)
+static void G_DropForceCrystal(gentity_t * self)
 {
 	qboolean shadow = qfalse;
 	if (self->s.eType == ET_NPC)
@@ -563,7 +562,7 @@ static void G_DropForceCrystal(gentity_t* self)
 	}
 }
 
-void TossClientItems(gentity_t* self)
+void TossClientItems(gentity_t * self)
 {
 	gitem_t* item = NULL;
 	gentity_t* dropped = NULL;
@@ -764,7 +763,7 @@ void TossClientItems(gentity_t* self)
 	{
 #else
 			item = NULL;
-		}
+	}
 		else
 		{
 			// find the item type for this weapon
@@ -786,7 +785,7 @@ void TossClientItems(gentity_t* self)
 			client->ps.ammo[weaponData[item->giTag].ammoIndex] = 0;
 			// tell all clients to remove the weapon model on this guy until he respawns
 		}
-	}
+}
 	else if (client->NPC_class == CLASS_MARK1)
 	{
 #endif
@@ -822,9 +821,9 @@ void TossClientItems(gentity_t* self)
 	}
 
 	return dropped; //NOTE: presumes only drop one thing
-}
+		}
 
-static void G_DropKey(gentity_t* self)
+static void G_DropKey(gentity_t * self)
 {
 	//drop whatever security key I was holding
 	gitem_t* item = nullptr;
@@ -843,13 +842,13 @@ static void G_DropKey(gentity_t* self)
 	self->message = nullptr;
 }
 
-void ObjectDie(gentity_t* self, gentity_t* attacker)
+void ObjectDie(gentity_t * self, gentity_t * attacker)
 {
 	if (self->target)
 		G_UseTargets(self, attacker);
 #else
 		Drop_Item(self, item, 0);
-	}
+}
 
 	// drop all the powerups if not in teamplay
 	if (level.gametype != GT_TEAM && level.gametype != GT_SIEGE)
@@ -875,9 +874,9 @@ void ObjectDie(gentity_t* self, gentity_t* attacker)
 			}
 		}
 	}
-}
+	}
 
-void ObjectDie(gentity_t* self, gentity_t* attacker)
+void ObjectDie(gentity_t * self, gentity_t * attacker)
 {
 	if (self->target)
 	{
@@ -897,7 +896,7 @@ ExplodeDeath
 
 //FIXME: all hacked up...
 
-void ExplodeDeath(gentity_t* self)
+void ExplodeDeath(gentity_t * self)
 {
 	vec3_t forward = { 0 };
 
@@ -953,7 +952,7 @@ void ExplodeDeath_Wait(SHR_DIE_PARAMS)
 }
 
 #ifdef SP_GAME
-void ExplodeDeath(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, int damage, int meansOfDeath, int dflags,
+void ExplodeDeath(gentity_t * self, gentity_t * inflictor, gentity_t * attacker, int damage, int meansOfDeath, int dflags,
 	int hit_loc)
 {
 	self->currentOrigin[2] += 16;
@@ -962,7 +961,7 @@ void ExplodeDeath(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, in
 }
 #endif
 
-void GoExplodeDeath(gentity_t* self, gentity_t* other, gentity_t* activator)
+void GoExplodeDeath(gentity_t * self, gentity_t * other, gentity_t * activator)
 {
 	G_ActivateBehavior(self, BSET_USE);
 
@@ -971,7 +970,7 @@ void GoExplodeDeath(gentity_t* self, gentity_t* other, gentity_t* activator)
 	ExplodeDeath(self);
 }
 
-static void G_CheckVictoryScript(gentity_t* self)
+static void G_CheckVictoryScript(gentity_t * self)
 {
 #ifndef SP_GAME
 	if (self == NULL)
@@ -1060,11 +1059,11 @@ static void G_CheckVictoryScript(gentity_t* self)
 			G_AddVoiceEvent(self, Q_irand(EV_VICTORY1, EV_VICTORY3), 2000);
 #endif
 		}
+		}
 	}
-}
 
 #ifdef SP_GAME
-static void G_CheckAlmostVictoryScript(gentity_t* self)
+static void G_CheckAlmostVictoryScript(gentity_t * self)
 {
 	if (!G_ActivateBehavior(self, UNDYINGPLAYERVICTORY))
 	{
@@ -1109,7 +1108,7 @@ static void G_CheckAlmostVictoryScript(gentity_t* self)
 }
 
 //ME             //ENEMY
-qboolean OnSameTeam(const gentity_t* ent1, const gentity_t* ent2)
+qboolean OnSameTeam(const gentity_t * ent1, const gentity_t * ent2)
 {
 	if (ent1->s.number < MAX_CLIENTS
 		&& ent1->client
@@ -1163,7 +1162,7 @@ static int s_die_gun_shot = GUN_SHOT_NONE;
 static qboolean s_gun_dismember = qfalse; // G_CheckForDismemberment is cutting for a gun
 static qboolean s_gun_arms_only = qfalse; // ... for a pistol: an arm or a hand, nothing else (DH 2026-10-31)
 
-static void BodyRid(gentity_t* ent)
+static void BodyRid(gentity_t * ent)
 {
 	trap->UnlinkEntity((sharedEntity_t*)ent);
 	ent->physicsObject = qfalse;
@@ -1174,7 +1173,7 @@ static void BodyRid(gentity_t* ent)
 body_die
 ==================
 */
-void body_die(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, int damage, const int means_of_death)
+void body_die(gentity_t * self, gentity_t * inflictor, gentity_t * attacker, int damage, const int means_of_death)
 {
 	// NOTENOTE No gibbing right now, this is star wars.
 	qboolean do_disint = qfalse;
@@ -1322,10 +1321,9 @@ CheckAlmostCapture
 ==================
 */
 static void CheckAlmostCapture(void)
-{
-}
+{}
 
-static qboolean G_InKnockDown(const playerState_t* ps)
+static qboolean G_InKnockDown(const playerState_t * ps)
 {
 	switch (ps->legsAnim)
 	{
@@ -1354,7 +1352,7 @@ static qboolean G_InKnockDown(const playerState_t* ps)
 	return qfalse;
 }
 
-static int G_CheckForLedge(const gentity_t* self, vec3_t fall_check_dir, float check_dist);
+static int G_CheckForLedge(const gentity_t * self, vec3_t fall_check_dir, float check_dist);
 
 static gentity_t* G_GetJediMaster(void)
 {
@@ -1381,7 +1379,7 @@ static gentity_t* G_GetJediMaster(void)
 G_AlertTeam
 -------------------------
 */
-void G_AlertTeam(const gentity_t* victim, gentity_t* attacker, const float radius, const float sound_dist)
+void G_AlertTeam(const gentity_t * victim, gentity_t * attacker, const float radius, const float sound_dist)
 {
 #ifdef SP_GAME
 	gentity_t* radius_ents[128] = {};
@@ -1565,14 +1563,14 @@ constexpr auto DEATH_ALERT_SOUND_RADIUS = 512;
 #define	DEATH_ALERT_SOUND_RADIUS	512
 #endif
 
-static void G_DeathAlert(const gentity_t* victim, gentity_t* attacker)
+static void G_DeathAlert(const gentity_t * victim, gentity_t * attacker)
 {
 	//FIXME: with all the other alert stuff, do we really need this?
 	G_AlertTeam(victim, attacker, DEATH_ALERT_RADIUS, DEATH_ALERT_SOUND_RADIUS);
 }
 
 #ifndef SP_GAME
-int G_GetHitLocation(const gentity_t* target, vec3_t ppoint);
+int G_GetHitLocation(const gentity_t * target, vec3_t ppoint);
 
 /*
 -------------------------
@@ -1583,7 +1581,7 @@ cut in the head, a hold to the end and the disruptor's second fire kill without 
 only friends who are very near or who see it notice.
 -------------------------
 */
-static void G_NPCDeathCry(gentity_t* self, gentity_t* attacker, const int means_of_death, const qboolean held, const int parm)
+static void G_NPCDeathCry(gentity_t * self, gentity_t * attacker, const int means_of_death, const qboolean held, const int parm)
 {
 	const qboolean drained = means_of_death == MOD_FORCE_DARK && attacker && attacker->client
 		&& attacker->client->ps.fd.forcePowersActive & 1 << FP_DRAIN ? qtrue : qfalse; // (SP: MOD_FORCE_DRAIN)
@@ -1600,7 +1598,7 @@ static void G_NPCDeathCry(gentity_t* self, gentity_t* attacker, const int means_
 		cry = EV_NONE;
 		heard = 88;
 		break;
-	// a blast hits all of him
+		// a blast hits all of him
 	case MOD_REPEATER_ALT:
 	case MOD_REPEATER_ALT_SPLASH:
 	case MOD_DEMP2_ALT:
@@ -1680,7 +1678,7 @@ Not to be confused with NPC_RemoveBodyEffects (NPC.cpp), which only applies effe
 // MovieDuels (port of SJE MP): the class whose death effects an entity gets: NPCs their NPC class; players and bots of a
 // droid / creature botclass the matching SP NPC class (R2-D2, R5, the gonk and the protocol droid explode as in SP), everyone
 // else as before
-static int G_DeathFXClass(const gentity_t* ent)
+static int G_DeathFXClass(const gentity_t * ent)
 {
 	if (ent->s.number < MAX_CLIENTS && level.gametype != GT_SIEGE)
 	{
@@ -1717,7 +1715,7 @@ static int G_DeathFXClass(const gentity_t* ent)
 // a moment later, behind the explosion, and leaves no corpse on respawn. Bigger droids keep their body, as in SP.
 #define DROID_VANISH_DELAY	300
 
-static qboolean G_DroidBodyVanishes(const gentity_t* ent)
+static qboolean G_DroidBodyVanishes(const gentity_t * ent)
 {
 	if (!g_droidBodyVanish.integer || !ent->client || ent->s.number >= MAX_CLIENTS)
 	{
@@ -1743,7 +1741,7 @@ static qboolean G_DroidBodyVanishes(const gentity_t* ent)
 }
 
 // called every frame for a dead client (g_active.c): hides the droid once its time has come
-void G_DroidVanishThink(gentity_t* ent)
+void G_DroidVanishThink(gentity_t * ent)
 {
 	gclient_t* client = ent->client;
 
@@ -1778,7 +1776,7 @@ void G_DroidVanishThink(gentity_t* ent)
 #define PROBE_WRECK_MODEL "models/players/probe/probe_wreck.md3"
 #endif
 
-static void G_SpawnProbeWreck(const gentity_t* ent)
+static void G_SpawnProbeWreck(const gentity_t * ent)
 {
 	trace_t tr;
 #ifdef SP_GAME
@@ -1838,14 +1836,14 @@ static void G_SpawnProbeWreck(const gentity_t* ent)
 }
 
 #ifdef SP_GAME
-void DeathFX(const gentity_t* ent)
+void DeathFX(const gentity_t * ent)
 {
 	if (!ent || !ent->client)
 	{
 		return;
 	}
 #else
-void DeathFX(gentity_t* ent)
+void DeathFX(gentity_t * ent)
 {
 #endif
 
@@ -2255,7 +2253,7 @@ void G_MakeTeamVulnerable()
 	}
 }
 #else
-static void death_fxextra(gentity_t* ent)
+static void death_fxextra(gentity_t * ent)
 {
 	vec3_t effect_pos = { 0 }, right = { 0 };
 	vec3_t default_dir = { 0 };
@@ -2506,7 +2504,7 @@ static void death_fxextra(gentity_t* ent)
 }
 
 // the death effect player_die starts (DeathFX, or death_fxextra with g_deathfx in multiplayer games)
-static void G_DeathFXForGametype(gentity_t* ent)
+static void G_DeathFXForGametype(gentity_t * ent)
 {
 	if (level.gametype == GT_SINGLE_PLAYER)
 	{
@@ -2532,7 +2530,7 @@ static void G_DeathFXForGametype(gentity_t* ent)
 // "mach das alles"): a protocol droid, an astromech, a gonk or a mouse droid that a saber has cut apart STAYS - no
 // death effect on top of the cut, its body is not gone. (Before: "cut, then explode", below.) g_droidCutStays 0 =
 // as before.
-static qboolean G_DroidCutStays(const gentity_t* ent)
+static qboolean G_DroidCutStays(const gentity_t * ent)
 {
 	if (G_ForceCrushed(ent))
 	{
@@ -2563,7 +2561,7 @@ static qboolean G_DroidCutStays(const gentity_t* ent)
 // then the droid and its pieces go (G_DroidVanishThink)
 #define SABERSLICE_DROID_EXPLODE_DELAY	500
 
-static void G_SaberSliceDroidExplodeThink(gentity_t* self)
+static void G_SaberSliceDroidExplodeThink(gentity_t * self)
 {
 	gentity_t* droid = &g_entities[self->s.otherEntityNum];
 	if (droid->inuse && droid->client && droid->health <= 0
@@ -2575,7 +2573,7 @@ static void G_SaberSliceDroidExplodeThink(gentity_t* self)
 	G_FreeEntity(self);
 }
 
-static void G_SaberSliceDroidExplodeLater(gentity_t* droid)
+static void G_SaberSliceDroidExplodeLater(gentity_t * droid)
 {
 	gentity_t* timer = G_Spawn();
 	if (!timer)
@@ -2642,23 +2640,23 @@ player_die
 ==================
 */
 
-extern void AI_DeleteSelfFromGroup(const gentity_t* self);
-extern void AI_GroupMemberKilled(const gentity_t* self);
-extern void Rancor_DropVictim(gentity_t* self);
-extern qboolean G_WampaHeldDeath(gentity_t* self, const gentity_t* attacker, int mod, qboolean dying);
+extern void AI_DeleteSelfFromGroup(const gentity_t * self);
+extern void AI_GroupMemberKilled(const gentity_t * self);
+extern void Rancor_DropVictim(gentity_t * self);
+extern qboolean G_WampaHeldDeath(gentity_t * self, const gentity_t * attacker, int mod, qboolean dying);
 
 extern qboolean g_dontFrickinCheck;
 extern qboolean g_endPDuel;
 extern qboolean g_noPDuelCheck;
-void AddFatigueKillBonus(const gentity_t* attacker, const gentity_t* victim, const int mod);
-extern void BubbleShield_TurnOff(gentity_t* self);
-void G_CheckForblowingup(gentity_t* ent, const gentity_t* enemy, int damage);
+void AddFatigueKillBonus(const gentity_t * attacker, const gentity_t * victim, const int mod);
+extern void BubbleShield_TurnOff(gentity_t * self);
+void G_CheckForblowingup(gentity_t * ent, const gentity_t * enemy, int damage);
 
 #define CORPSE_PUSH_TIME 5000 // ragdoll: set at the death; marks a body as pushable (no time limit since Jace 2026-11-04)
 
 // a body that can be pushed, gripped and walked into: a dead client (player, bot, NPC) or the body que copy of a
 // respawned player - for as long as it is there (Jace 2026-11-04: no more 5 s window, as SP)
-qboolean G_CorpsePushable(const gentity_t* ent)
+qboolean G_CorpsePushable(const gentity_t * ent)
 {
 	if (!ent || !ent->inuse || !ent->corpsePushUntil)
 	{
@@ -2672,7 +2670,7 @@ qboolean G_CorpsePushable(const gentity_t* ent)
 }
 
 // adds push to the body's velocity (the client ragdoll follows the body and takes its speed in the air)
-void G_PushCorpse(gentity_t* ent, const vec3_t push)
+void G_PushCorpse(gentity_t * ent, const vec3_t push)
 {
 	if (!G_CorpsePushable(ent))
 	{
@@ -2741,7 +2739,7 @@ static void G_RagFallRest(const int n, const qboolean face_up, const float yaw)
 	f->restYaw = AngleNormalize360(yaw);
 }
 
-void Cmd_RagRest_f(gentity_t* ent)
+void Cmd_RagRest_f(gentity_t * ent)
 {
 	char arg[MAX_TOKEN_CHARS] = { 0 };
 	int n = 0, face_up = 0;
@@ -2760,7 +2758,7 @@ void Cmd_RagRest_f(gentity_t* ent)
 }
 
 // every frame, before he thinks: hold him down while he is a ragdoll, and get him up when it has come to rest
-void G_RagFallFrame(gentity_t* ent)
+void G_RagFallFrame(gentity_t * ent)
 {
 	ragFall_t* f = NULL;
 	int down = 0, ready = 0;
@@ -2871,7 +2869,7 @@ void G_RagFallFrame(gentity_t* ent)
 
 // force push / pull on the bodies in their ragdoll window: in the push arc (narrow for the aimed level 1 push), in
 // reach and in sight - stronger with the force level, weaker with the distance
-void G_ForceThrowCorpses(gentity_t* self, const qboolean pull, const int radius, const float arc)
+void G_ForceThrowCorpses(gentity_t * self, const qboolean pull, const int radius, const float arc)
 {
 	// static: too big for the stack (C6262); filled by EntitiesInBox before it is read
 	static int list[MAX_GENTITIES];
@@ -2931,10 +2929,10 @@ static int s_awardKills[MAX_CLIENTS];
 static int s_awardSaberKills[MAX_CLIENTS];
 static int s_awardDeaths[MAX_CLIENTS];
 
-extern void G_Shop_Died(gentity_t* victim, gentity_t* attacker);
+extern void G_Shop_Died(gentity_t * victim, gentity_t * attacker);
 
-void G_JoltRagDied(gentity_t* ent); // g_ragphys.c
-extern void G_DynDiffDeath(const gentity_t* self, const gentity_t* attacker); // w_saberblocking.c
+void G_JoltRagDied(gentity_t * ent); // g_ragphys.c
+extern void G_DynDiffDeath(const gentity_t * self, const gentity_t * attacker); // w_saberblocking.c
 
 typedef struct
 {
@@ -2953,7 +2951,7 @@ typedef struct
 static gMatrixEffect_t g_matrixEffect;
 
 // the one human player (SP's "s.number == 0 || G_ControlledByPlayer")
-qboolean G_SlowMoPlayer(const gentity_t* ent)
+qboolean G_SlowMoPlayer(const gentity_t * ent)
 {
 	return ent && ent->client && ent->s.number >= 0 && ent->s.number < MAX_CLIENTS && !(ent->r.svFlags & SVF_BOT)
 		? qtrue : qfalse;
@@ -3151,7 +3149,7 @@ void G_RunMatrixEffect(void)
 	}
 }
 
-static void G_StartSlowMotion(const gentity_t* ent, const int kind, const int me_flags, const int length,
+static void G_StartSlowMotion(const gentity_t * ent, const int kind, const int me_flags, const int length,
 	const float time_scale, const int spin_time)
 {
 	if (!ent || !ent->inuse || !G_MatrixEffectAllowed())
@@ -3199,7 +3197,7 @@ static void G_StartSlowMotion(const gentity_t* ent, const int kind, const int me
 #endif
 
 #ifdef SP_GAME
-void G_StartMatrixEffect(const gentity_t* ent, const int me_flags = 0, const int length = 1000,
+void G_StartMatrixEffect(const gentity_t * ent, const int me_flags = 0, const int length = 1000,
 	const float time_scale = 0.0f, const int spin_time = 0)
 {
 	//FIXME: allow them to specify a different focal entity or point?
@@ -3226,7 +3224,7 @@ void G_StartMatrixEffect(const gentity_t* ent, const int me_flags = 0, const int
 	}
 }
 
-void G_StartStasisEffect_FORCE_LEVEL_1(const gentity_t* ent, const int me_flags = 0, const int length = 1000,
+void G_StartStasisEffect_FORCE_LEVEL_1(const gentity_t * ent, const int me_flags = 0, const int length = 1000,
 	const float time_scale = 0.0f,
 	const int spin_time = 0)
 {
@@ -3253,7 +3251,7 @@ void G_StartStasisEffect_FORCE_LEVEL_1(const gentity_t* ent, const int me_flags 
 	}
 }
 
-void G_StartStasisEffect_FORCE_LEVEL_2(const gentity_t* ent, const int me_flags = 0, const int length = 1000,
+void G_StartStasisEffect_FORCE_LEVEL_2(const gentity_t * ent, const int me_flags = 0, const int length = 1000,
 	const float time_scale = 0.0f,
 	const int spin_time = 0)
 {
@@ -3282,7 +3280,7 @@ void G_StartStasisEffect_FORCE_LEVEL_2(const gentity_t* ent, const int me_flags 
 
 static qhandle_t ItemActivateSound = 0;
 
-void G_StartNextItemEffect(gentity_t* ent, const int me_flags, const int length, const float time_scale, const int spin_time)
+void G_StartNextItemEffect(gentity_t * ent, const int me_flags, const int length, const float time_scale, const int spin_time)
 {
 	static qboolean registered = qfalse;
 
@@ -3346,19 +3344,19 @@ static qboolean G_JediInRoom(vec3_t from)
 		{
 #else
 // SP's defaults: me_flags 0, length 1000, time_scale 0, spin_time 0
-void G_StartMatrixEffect(const gentity_t* ent, const int me_flags, const int length, const float time_scale,
+void G_StartMatrixEffect(const gentity_t * ent, const int me_flags, const int length, const float time_scale,
 	const int spin_time)
 {
 	G_StartSlowMotion(ent, MATRIX_KIND_MATRIX, me_flags, length, time_scale, spin_time);
 }
 
-void G_StartStasisEffect_FORCE_LEVEL_1(const gentity_t* ent, const int me_flags, const int length,
+void G_StartStasisEffect_FORCE_LEVEL_1(const gentity_t * ent, const int me_flags, const int length,
 	const float time_scale, const int spin_time)
 {
 	G_StartSlowMotion(ent, MATRIX_KIND_STASIS, me_flags, length, time_scale, spin_time);
 }
 
-void G_StartStasisEffect_FORCE_LEVEL_2(const gentity_t* ent, const int me_flags, const int length,
+void G_StartStasisEffect_FORCE_LEVEL_2(const gentity_t * ent, const int me_flags, const int length,
 	const float time_scale, const int spin_time)
 {
 	G_StartSlowMotion(ent, MATRIX_KIND_STASIS_LONG, me_flags, length, time_scale, spin_time);
@@ -3387,17 +3385,17 @@ static qboolean G_JediInRoom(vec3_t from)
 }
 
 #ifdef SP_GAME
-extern qboolean WP_SaberWearHiltHit(gentity_t* ent, const char* surfName, saberType_t saberType);
+extern qboolean WP_SaberWearHiltHit(gentity_t * ent, const char* surfName, saberType_t saberType);
 
-qboolean G_GetHitLocFromSurfName(gentity_t* ent, const char* surf_name, int* hit_loc, vec3_t point, vec3_t dir,
+qboolean G_GetHitLocFromSurfName(gentity_t * ent, const char* surf_name, int* hit_loc, vec3_t point, vec3_t dir,
 	vec3_t blade_dir, const int mod, const saberType_t saber_type)
 {
 	qboolean dismember = qfalse;
 #else
-void UpdateClientRenderBolts(gentity_t* self, vec3_t render_origin, vec3_t render_angles);
-static void G_BodyModelPlace(const gentity_t* ent, vec3_t place);
+void UpdateClientRenderBolts(gentity_t * self, vec3_t render_origin, vec3_t render_angles);
+static void G_BodyModelPlace(const gentity_t * ent, vec3_t place);
 
-qboolean G_GetHitLocFromSurfName(gentity_t* ent, const char* surf_name, int* hit_loc, vec3_t point, vec3_t dir,
+qboolean G_GetHitLocFromSurfName(gentity_t * ent, const char* surf_name, int* hit_loc, vec3_t point, vec3_t dir,
 	vec3_t blade_dir, const int mod)
 {
 	qboolean dismember = qfalse;
@@ -3409,7 +3407,7 @@ qboolean G_GetHitLocFromSurfName(gentity_t* ent, const char* surf_name, int* hit
 	int foot_l_bolt = -1;
 #endif
 
-	*hit_loc = HL_NONE;
+	* hit_loc = HL_NONE;
 
 	if (!surf_name || !surf_name[0])
 	{
@@ -3627,7 +3625,7 @@ qboolean G_GetHitLocFromSurfName(gentity_t* ent, const char* surf_name, int* hit
 				{
 #endif
 					//actually hit the knee
-					*hit_loc = HL_LEG_LT;
+					* hit_loc = HL_LEG_LT;
 				}
 			}
 			if (*hit_loc == HL_WAIST)
@@ -3646,8 +3644,8 @@ qboolean G_GetHitLocFromSurfName(gentity_t* ent, const char* surf_name, int* hit
 					}
 				}
 			}
-		}
-	}
+				}
+			}
 	else if (!Q_stricmpn("torso", surf_name, 5))
 	{
 #else
@@ -3663,7 +3661,7 @@ qboolean G_GetHitLocFromSurfName(gentity_t* ent, const char* surf_name, int* hit
 						*hit_loc = HL_LEG_RT;
 					}
 				}
-			}
+	}
 		}
 	}
 	else if (!Q_strncmp("torso", surf_name, 5))
@@ -3796,8 +3794,8 @@ qboolean G_GetHitLocFromSurfName(gentity_t* ent, const char* surf_name, int* hit
 					*hit_loc = HL_HAND_RT;
 				}
 			}
+			}
 		}
-	}
 #ifdef SP_GAME
 	else if (!Q_stricmpn("l_arm", surf_name, 5))
 	{
@@ -3837,8 +3835,8 @@ qboolean G_GetHitLocFromSurfName(gentity_t* ent, const char* surf_name, int* hit
 					*hit_loc = HL_HAND_LT;
 				}
 			}
+			}
 		}
-	}
 #ifdef SP_GAME
 	else if (!Q_stricmpn("r_leg", surf_name, 5))
 	{
@@ -3878,8 +3876,8 @@ qboolean G_GetHitLocFromSurfName(gentity_t* ent, const char* surf_name, int* hit
 					*hit_loc = HL_FOOT_RT;
 				}
 			}
+			}
 		}
-	}
 #ifdef SP_GAME
 	else if (!Q_stricmpn("l_leg", surf_name, 5))
 	{
@@ -3919,8 +3917,8 @@ qboolean G_GetHitLocFromSurfName(gentity_t* ent, const char* surf_name, int* hit
 					*hit_loc = HL_FOOT_LT;
 				}
 			}
+			}
 		}
-	}
 #ifdef SP_GAME
 	else if (mod == MOD_SABER && WP_SaberWearHiltHit(ent, surf_name, saber_type))
 	{
@@ -4092,22 +4090,22 @@ qboolean G_GetHitLocFromSurfName(gentity_t* ent, const char* surf_name, int* hit
 		}
 	}
 	return dismember;
-}
+			}
 
-static int G_GetHitLocation(const gentity_t* target, const vec3_t ppoint)
+static int G_GetHitLocation(const gentity_t * target, const vec3_t ppoint)
 {
 #else
-		}
+}
 		else
 		{
 			//hmm, no direction supplied.
 			dismember = qtrue;
 		}
-	}
+		}
 	return dismember;
-}
+	}
 
-int G_GetHitLocation(const gentity_t* target, vec3_t ppoint)
+int G_GetHitLocation(const gentity_t * target, vec3_t ppoint)
 {
 #endif
 	vec3_t point = { 0 }, point_dir = { 0 };
@@ -4347,14 +4345,14 @@ int G_GetHitLocation(const gentity_t* target, vec3_t ppoint)
 	return HL_CHEST;
 }
 
-int G_PickPainAnim(const gentity_t* self, const vec3_t point, int hit_loc = HL_NONE)
+int G_PickPainAnim(const gentity_t * self, const vec3_t point, int hit_loc = HL_NONE)
 {
 #else
 		if (fdot < 0)
 		{
 			return HL_BACK;
 		}
-	}
+}
 	else
 	{
 		if (rdot > 0.3)
@@ -4371,9 +4369,9 @@ int G_PickPainAnim(const gentity_t* self, const vec3_t point, int hit_loc = HL_N
 		}
 	}
 	return HL_NONE;
-}
+	}
 
-int G_PickPainAnim(const gentity_t* self, vec3_t point, int hit_loc)
+int G_PickPainAnim(const gentity_t * self, vec3_t point, int hit_loc)
 {
 #endif
 	if (hit_loc == HL_NONE)
@@ -4461,13 +4459,13 @@ int G_PickPainAnim(const gentity_t* self, vec3_t point, int hit_loc)
 }
 
 #ifdef SP_GAME
-extern qboolean G_CorpseSeenByPlayer(const gentity_t* ent);
+extern qboolean G_CorpseSeenByPlayer(const gentity_t * ent);
 
 // (the parts as bodies: g_limbbody.h, included further down)
-static qboolean LimbBody_Think(gentity_t* ent);
-static int LimbBody_LookMs(const gentity_t* ent);
-static qboolean LimbBody_Kick(gentity_t* ent, const vec3_t add);
-static qboolean LimbBody_Has(const gentity_t* ent);
+static qboolean LimbBody_Think(gentity_t * ent);
+static int LimbBody_LookMs(const gentity_t * ent);
+static qboolean LimbBody_Kick(gentity_t * ent, const vec3_t add);
+static qboolean LimbBody_Has(const gentity_t * ent);
 
 // DH 2026-11-30: cut-off body parts move like things, not like shrapnel (g_limbPhysics 1; 0 = as before). With the
 // shrapnel bounce (G_BounceMissile) a part pushed away at 400 units/s lost three quarters of its speed at the first
@@ -4497,7 +4495,7 @@ static cvar_t* G_LimbPhysicsCvar()
 }
 #else
 // SP's player_die (d_slowmodeath): the player's death, or his saber kill of a saber holder (or a wampa)
-static void G_DeathSlowMotion(const gentity_t* self, gentity_t* attacker, const int means_of_death,
+static void G_DeathSlowMotion(const gentity_t * self, gentity_t * attacker, const int means_of_death,
 	const qboolean holding_saber)
 {
 	if (!d_slowmodeath.integer || !self->client)
@@ -4548,7 +4546,7 @@ static void G_DeathSlowMotion(const gentity_t* self, gentity_t* attacker, const 
 	}
 }
 
-extern void G_SpeechEvent(const gentity_t* self, int event);
+extern void G_SpeechEvent(const gentity_t * self, int event);
 
 // g_missionSPShield (DH 2026-12-10): in this game shields stop damage as in SP - at half shield or less 40 % of a hit
 // (SP's ARMOR_PROTECTION, code/game/bg_public.h) in place of MP's half. A mission (GT_SINGLE_PLAYER) with 1, any game
@@ -4592,7 +4590,7 @@ char* hitLocName[HL_MAX] =
 	"generic6" //HL_GENERIC6
 };
 
-static void G_GetDismemberLoc(const gentity_t* self, vec3_t bolt_point, const int limb_type)
+static void G_GetDismemberLoc(const gentity_t * self, vec3_t bolt_point, const int limb_type)
 {
 	//Just get the general area without using server-side ghoul2
 	vec3_t fwd = { 0 }, right = { 0 }, up = { 0 };
@@ -4664,7 +4662,7 @@ static void G_GetDismemberLoc(const gentity_t* self, vec3_t bolt_point, const in
 }
 
 // where the server's traces have the body (one that hangs in a grip: not at ps.origin, g_ragphys.c)
-static void G_BodyModelPlace(const gentity_t* ent, vec3_t place)
+static void G_BodyModelPlace(const gentity_t * ent, vec3_t place)
 {
 	if (!G_JoltRagLedPlace(ent, place))
 	{
@@ -4672,7 +4670,7 @@ static void G_BodyModelPlace(const gentity_t* ent, vec3_t place)
 	}
 }
 
-void G_GetDismemberBolt(gentity_t* self, vec3_t bolt_point, const int limbType) // (also g_ICARUScb.c)
+void G_GetDismemberBolt(gentity_t * self, vec3_t bolt_point, const int limbType) // (also g_ICARUScb.c)
 {
 	vec3_t properOrigin = { 0 }, properAngles = { 0 }, add_vel = { 0 };
 	mdxaBone_t boltMatrix = { 0 };
@@ -4800,7 +4798,7 @@ void G_GetDismemberBolt(gentity_t* self, vec3_t bolt_point, const int limbType) 
 	}
 }
 
-static void LimbTouch(gentity_t* self, gentity_t* other, trace_t* trace)
+static void LimbTouch(gentity_t * self, gentity_t * other, trace_t * trace)
 {}
 
 // DH 2026-11-30 (g_limbPhysics, as in single player): a cut-off part lands, slides and comes to lie like a thing.
@@ -4824,7 +4822,7 @@ static void LimbTouch(gentity_t* self, gentity_t* other, trace_t* trace)
 #define LIMB_MP_WATER_LIFT 0.8f
 
 // a trunk piece is heavy: a classic waist cut or a saber slice piece of the trunk (its box is 6)
-static qboolean G_LimbHeavyMP(const gentity_t* ent)
+static qboolean G_LimbHeavyMP(const gentity_t * ent)
 {
 	return ent->s.modelGhoul2 == G2_MODELPART_WAIST || (ent->s.modelGhoul2 == G2_MODELPART_SLICE && ent->r.maxs[0] >= 6.0f)
 		? qtrue : qfalse;
@@ -4832,7 +4830,7 @@ static qboolean G_LimbHeavyMP(const gentity_t* ent)
 #endif
 
 // the spin from here on: 'keep' of what it has, and a new part that goes with 'speed' (pitch most: end over end)
-static void LimbSpin(gentity_t* ent, const float keep, const float speed)
+static void LimbSpin(gentity_t * ent, const float keep, const float speed)
 {
 #ifndef SP_GAME
 	static const float part[3] = { 0.9f, 0.35f, 0.6f };
@@ -4864,11 +4862,11 @@ static void LimbSpin(gentity_t* ent, const float keep, const float speed)
 #endif
 		}
 		ent->s.apos.trDelta[i] = rate;
-	}
+		}
 	VectorCopy(ent->SHR_currentAngles, ent->s.apos.trBase);
 	ent->s.apos.trTime = level.time;
 	ent->s.apos.trType = TR_LINEAR;
-}
+	}
 
 #ifdef SP_GAME
 // A saber slice piece (count -1) is the body's own model with the other side cut away: pitch 0 and roll 0 is UPRIGHT,
@@ -4881,24 +4879,24 @@ static void LimbLieAngles(const vec3_t ang, vec3_t lie)
 // the pose a part comes to lie in. A saber slice piece is the body's own model, pitch 0 and roll 0 is UPRIGHT: it lies
 // when its pitch or its roll is 90 either way (the nearer of the two goes there). A head lies at any pitch and roll
 // (single player: limb_pitch_base / limb_roll_base -1); any other limb flat: pitch and roll 0 or 180.
-static void LimbLieAngles(const gentity_t* ent, const vec3_t ang, vec3_t lie)
+static void LimbLieAngles(const gentity_t * ent, const vec3_t ang, vec3_t lie)
 {
 	VectorCopy(ang, lie);
 	if (ent->s.modelGhoul2 == G2_MODELPART_SLICE)
 	{
 #endif
-	const float pitch = AngleNormalize180(ang[0]), roll = AngleNormalize180(ang[2]);
+		const float pitch = AngleNormalize180(ang[0]), roll = AngleNormalize180(ang[2]);
 #ifdef SP_GAME
-	VectorCopy(ang, lie);
+		VectorCopy(ang, lie);
 #endif
-	if (fabsf(90.0f - fabsf(pitch)) <= fabsf(90.0f - fabsf(roll)))
-	{
-		lie[0] = pitch < 0.0f ? -90.0f : 90.0f;
-	}
-	else
-	{
-		lie[2] = roll < 0.0f ? -90.0f : 90.0f;
-	}
+		if (fabsf(90.0f - fabsf(pitch)) <= fabsf(90.0f - fabsf(roll)))
+		{
+			lie[0] = pitch < 0.0f ? -90.0f : 90.0f;
+		}
+		else
+		{
+			lie[2] = roll < 0.0f ? -90.0f : 90.0f;
+		}
 #ifndef SP_GAME
 		return;
 	}
@@ -4915,12 +4913,12 @@ static void LimbLieAngles(const gentity_t* ent, const vec3_t ang, vec3_t lie)
 // on the floor it flops: its pitch and roll go to the pose it will lie in (quickly at first, then slower) - a slice
 // piece to lying, a limb to the flat pose LimbThink turns a stopped limb to; 'yaw_keep' of its turn about the upright
 // axis stays
-static void LimbFlop(gentity_t* ent, const float yaw_keep)
+static void LimbFlop(gentity_t * ent, const float yaw_keep)
 {
 	EvaluateTrajectory(&ent->s.apos, level.time, ent->currentAngles);
 #else
 // on the floor it flops: pitch and roll go to the pose it will lie in; 'yaw_keep' of its turn about the upright axis stays
-static void G_LimbFlopMP(gentity_t* ent, const float yaw_keep)
+static void G_LimbFlopMP(gentity_t * ent, const float yaw_keep)
 {
 #endif
 	const float yaw_rate = ent->s.apos.trType == TR_LINEAR ? ent->s.apos.trDelta[1] * yaw_keep : 0.0f;
@@ -4953,134 +4951,134 @@ static void G_LimbFlopMP(gentity_t* ent, const float yaw_keep)
 #else
 	ent->s.apos.trDelta[2] = AngleNormalize180(flat[2] - ent->r.currentAngles[2]) * LIMB_MP_FLOP_RATE;
 #endif
-		VectorCopy(ent->SHR_currentAngles, ent->s.apos.trBase);
-		ent->s.apos.trTime = level.time;
-		ent->s.apos.trType = TR_LINEAR;
-#ifdef SP_GAME
-		return;
-	}
-	if (ent->s.angles2[0] != -1
-		&& !(ent->owner && ent->owner->client && ent->owner->client->NPC_class == CLASS_PROTOCOL && ent->count == BOTH_DISMEMBER_TORSO1))
-	{
-		const float flat = ent->currentAngles[0] > 90.0f || ent->currentAngles[0] < -90.0f ? 180.0f : 0.0f;
-		ent->s.apos.trDelta[0] = AngleNormalize180(flat - ent->currentAngles[0]) * LIMB_FLOP_RATE;
-	}
-	if (ent->s.angles2[2] != -1)
-	{
-		const float flat = ent->currentAngles[2] > 90.0f || ent->currentAngles[2] < -90.0f ? 180.0f : 0.0f;
-		ent->s.apos.trDelta[2] = AngleNormalize180(flat - ent->currentAngles[2]) * LIMB_FLOP_RATE;
-	}
 	VectorCopy(ent->SHR_currentAngles, ent->s.apos.trBase);
 	ent->s.apos.trTime = level.time;
 	ent->s.apos.trType = TR_LINEAR;
-}
-
-// a part is about to be given a new spin: it starts from the pose it has NOW. (A push sets the start time and the rate
-// of its turn but not the base: a part that had turned flat where it lay jumped back to the pose it had landed in.)
-void G_LimbAngles(gentity_t* limb)
-{
-	if (!limb || !limb->classname || Q_stricmp("limb", limb->classname) != 0 || !G_LimbPhysicsCvar()->integer)
-	{
-		return;
+#ifdef SP_GAME
+	return;
 	}
-	EvaluateTrajectory(&limb->s.apos, level.time, limb->currentAngles);
-	VectorCopy(limb->currentAngles, limb->s.apos.trBase);
-}
-
-// a part has just been given its speed: its tumble, and for a Force push or pull (by 'by') its weight and its arc
-void G_LimbTumble(gentity_t* limb, const gentity_t* by)
+if (ent->s.angles2[0] != -1
+	&& !(ent->owner && ent->owner->client && ent->owner->client->NPC_class == CLASS_PROTOCOL && ent->count == BOTH_DISMEMBER_TORSO1))
 {
-	if (!limb || !G_LimbPhysicsCvar()->integer)
-	{
-		return;
+	const float flat = ent->currentAngles[0] > 90.0f || ent->currentAngles[0] < -90.0f ? 180.0f : 0.0f;
+	ent->s.apos.trDelta[0] = AngleNormalize180(flat - ent->currentAngles[0]) * LIMB_FLOP_RATE;
+}
+if (ent->s.angles2[2] != -1)
+{
+	const float flat = ent->currentAngles[2] > 90.0f || ent->currentAngles[2] < -90.0f ? 180.0f : 0.0f;
+	ent->s.apos.trDelta[2] = AngleNormalize180(flat - ent->currentAngles[2]) * LIMB_FLOP_RATE;
+}
+VectorCopy(ent->SHR_currentAngles, ent->s.apos.trBase);
+ent->s.apos.trTime = level.time;
+ent->s.apos.trType = TR_LINEAR;
 	}
-	float* v = limb->s.pos.trDelta;
-	if (by)
+
+	// a part is about to be given a new spin: it starts from the pose it has NOW. (A push sets the start time and the rate
+	// of its turn but not the base: a part that had turned flat where it lay jumped back to the pose it had landed in.)
+	void G_LimbAngles(gentity_t * limb)
 	{
-		// a trunk piece is heavy; no two parts fly alike
-		const qboolean heavy = limb->maxs[0] >= 6.0f ? qtrue : qfalse;
-		VectorScale(v, (heavy ? 0.65f : 1.0f) * Q_flrand(0.85f, 1.15f), v);
-		// thrown up and away (it only skimmed the floor: 100 units/s up at 400 along)
-		const float lift = heavy ? Q_flrand(0.2f, 0.35f) : Q_flrand(0.3f, 0.55f);
-		float along = sqrtf(v[0] * v[0] + v[1] * v[1]);
-		const float gravity = g_gravity->value;
-		if (gravity > 0 && along > 1.0f)
+		if (!limb || !limb->classname || Q_stricmp("limb", limb->classname) != 0 || !G_LimbPhysicsCvar()->integer)
 		{
-			const float to[2] = { by->currentOrigin[0] - limb->currentOrigin[0], by->currentOrigin[1] - limb->currentOrigin[1] };
-			const float dist = sqrtf(to[0] * to[0] + to[1] * to[1]);
-			if (dist > 1.0f && v[0] * to[0] + v[1] * to[1] > 0.7f * along * dist)
-			{
-				// a PULL: it comes down at his feet. (A pull is twice as fast as a push - 800 units/s: the part flew
-				// past him, as far again and more.) How far it goes at this lift, for 1 unit/s along under 1 unit/s^2
-				// of gravity: its arc, the hop of its bounce and its slide (LimbImpact, LimbSlideStep).
-				const float hit = LIMB_FRICTION * (1.0f + LIMB_RESTITUTION) * lift;
-				const float left1 = 1.0f - hit > 0.0f ? 1.0f - hit : 0.0f;
-				const float left2 = left1 - hit * LIMB_RESTITUTION > 0.0f ? left1 - hit * LIMB_RESTITUTION : 0.0f;
-				const float reach = 2.0f * lift + left1 * 2.0f * LIMB_RESTITUTION * lift + left2 * left2 / (2.0f * LIMB_FRICTION);
-				const float most = sqrtf((dist > 70.0f ? dist - 40.0f : 30.0f) * gravity / reach);
-				if (along > most)
-				{
-					v[0] *= most / along;
-					v[1] *= most / along;
-					along = most;
-				}
-				v[2] = along * lift;
-			}
-			else if (v[2] < along * lift)
-			{
-				v[2] = along * lift;
-			}
+			return;
 		}
+		EvaluateTrajectory(&limb->s.apos, level.time, limb->currentAngles);
+		VectorCopy(limb->currentAngles, limb->s.apos.trBase);
 	}
-	limb->bounceCount = 0;
-	limb->pushDebounceTime = 0; // (LimbStuck starts over)
-	if (LimbBody_Has(limb))
+
+	// a part has just been given its speed: its tumble, and for a Force push or pull (by 'by') its weight and its arc
+	void G_LimbTumble(gentity_t * limb, const gentity_t * by)
 	{
-		return; // a body makes its own tumble as it is set going (g_limbbody.h)
-	}
-	const float speed = VectorLength(v);
-	LimbSpin(limb, 0.0f, speed > 120.0f ? speed : 120.0f);
-	if (by && limb->count == -1)
-	{
-		// a slice piece goes over the way it is thrown, its top first (a piece that stands: pitch is its turn about
-		// its own left, roll about its own front) - on top of the chance spin
-		const float along = sqrtf(v[0] * v[0] + v[1] * v[1]);
-		if (along > 1.0f)
+		if (!limb || !G_LimbPhysicsCvar()->integer)
 		{
-			const float turn = DEG2RAD(vectoyaw(v) - limb->currentAngles[1]);
-			const float over = along * 0.6f;
-			limb->s.apos.trDelta[0] += over * cosf(turn);
-			limb->s.apos.trDelta[2] -= over * sinf(turn);
-			for (int i = 0; i < 3; i += 2)
+			return;
+		}
+		float* v = limb->s.pos.trDelta;
+		if (by)
+		{
+			// a trunk piece is heavy; no two parts fly alike
+			const qboolean heavy = limb->maxs[0] >= 6.0f ? qtrue : qfalse;
+			VectorScale(v, (heavy ? 0.65f : 1.0f) * Q_flrand(0.85f, 1.15f), v);
+			// thrown up and away (it only skimmed the floor: 100 units/s up at 400 along)
+			const float lift = heavy ? Q_flrand(0.2f, 0.35f) : Q_flrand(0.3f, 0.55f);
+			float along = sqrtf(v[0] * v[0] + v[1] * v[1]);
+			const float gravity = g_gravity->value;
+			if (gravity > 0 && along > 1.0f)
 			{
-				if (limb->s.apos.trDelta[i] > LIMB_SPIN_MAX)
+				const float to[2] = { by->currentOrigin[0] - limb->currentOrigin[0], by->currentOrigin[1] - limb->currentOrigin[1] };
+				const float dist = sqrtf(to[0] * to[0] + to[1] * to[1]);
+				if (dist > 1.0f && v[0] * to[0] + v[1] * to[1] > 0.7f * along * dist)
 				{
-					limb->s.apos.trDelta[i] = LIMB_SPIN_MAX;
+					// a PULL: it comes down at his feet. (A pull is twice as fast as a push - 800 units/s: the part flew
+					// past him, as far again and more.) How far it goes at this lift, for 1 unit/s along under 1 unit/s^2
+					// of gravity: its arc, the hop of its bounce and its slide (LimbImpact, LimbSlideStep).
+					const float hit = LIMB_FRICTION * (1.0f + LIMB_RESTITUTION) * lift;
+					const float left1 = 1.0f - hit > 0.0f ? 1.0f - hit : 0.0f;
+					const float left2 = left1 - hit * LIMB_RESTITUTION > 0.0f ? left1 - hit * LIMB_RESTITUTION : 0.0f;
+					const float reach = 2.0f * lift + left1 * 2.0f * LIMB_RESTITUTION * lift + left2 * left2 / (2.0f * LIMB_FRICTION);
+					const float most = sqrtf((dist > 70.0f ? dist - 40.0f : 30.0f) * gravity / reach);
+					if (along > most)
+					{
+						v[0] *= most / along;
+						v[1] *= most / along;
+						along = most;
+					}
+					v[2] = along * lift;
 				}
-				else if (limb->s.apos.trDelta[i] < -LIMB_SPIN_MAX)
+				else if (v[2] < along * lift)
 				{
-					limb->s.apos.trDelta[i] = -LIMB_SPIN_MAX;
+					v[2] = along * lift;
 				}
 			}
 		}
+		limb->bounceCount = 0;
+		limb->pushDebounceTime = 0; // (LimbStuck starts over)
+		if (LimbBody_Has(limb))
+		{
+			return; // a body makes its own tumble as it is set going (g_limbbody.h)
+		}
+		const float speed = VectorLength(v);
+		LimbSpin(limb, 0.0f, speed > 120.0f ? speed : 120.0f);
+		if (by && limb->count == -1)
+		{
+			// a slice piece goes over the way it is thrown, its top first (a piece that stands: pitch is its turn about
+			// its own left, roll about its own front) - on top of the chance spin
+			const float along = sqrtf(v[0] * v[0] + v[1] * v[1]);
+			if (along > 1.0f)
+			{
+				const float turn = DEG2RAD(vectoyaw(v) - limb->currentAngles[1]);
+				const float over = along * 0.6f;
+				limb->s.apos.trDelta[0] += over * cosf(turn);
+				limb->s.apos.trDelta[2] -= over * sinf(turn);
+				for (int i = 0; i < 3; i += 2)
+				{
+					if (limb->s.apos.trDelta[i] > LIMB_SPIN_MAX)
+					{
+						limb->s.apos.trDelta[i] = LIMB_SPIN_MAX;
+					}
+					else if (limb->s.apos.trDelta[i] < -LIMB_SPIN_MAX)
+					{
+						limb->s.apos.trDelta[i] = -LIMB_SPIN_MAX;
+					}
+				}
+			}
+		}
 	}
-}
 
-// --- DH 2026-11-30, stage A: what an impact sounds and looks like (g_limbEffects 1; 0 = silent, no marks) ---
-static cvar_t* G_LimbEffectsCvar()
-{
-	static cvar_t* cv = nullptr;
-	if (!cv)
+	// --- DH 2026-11-30, stage A: what an impact sounds and looks like (g_limbEffects 1; 0 = silent, no marks) ---
+	static cvar_t* G_LimbEffectsCvar()
 	{
-		cv = gi.cvar("g_limbEffects", "1", CVAR_ARCHIVE);
+		static cvar_t* cv = nullptr;
+		if (!cv)
+		{
+			cv = gi.cvar("g_limbEffects", "1", CVAR_ARCHIVE);
+		}
+		return cv;
 	}
-	return cv;
-}
 #else
 }
 
 // it has come to lie: it turns flat, as fast as far it has to turn (90 degrees in half a second, a second at most)
-static void G_LimbLayFlatMP(gentity_t* ent)
+static void G_LimbLayFlatMP(gentity_t * ent)
 {
 	vec3_t flat = { 0 };
 	float most = 0.0f;
@@ -5109,7 +5107,7 @@ static void G_LimbLayFlatMP(gentity_t* ent)
 	}
 }
 
-static void G_LimbRestMP(gentity_t* ent, const int ground)
+static void G_LimbRestMP(gentity_t * ent, const int ground)
 {
 	VectorClear(ent->epVelocity);
 	ent->epGravFactor = 0;
@@ -5121,13 +5119,13 @@ static void G_LimbRestMP(gentity_t* ent, const int ground)
 }
 
 // g_limbbody.c (g_limbBody): a part that moves as a body with its real shape
-extern void G_LimbBodyStart(gentity_t* part, gentity_t* body, const char* anchor_bone, int slot, const float* bone_plane);
-extern qboolean G_LimbBodyThink(gentity_t* ent, float* hardest_out, vec3_t hit_at, vec3_t hit_normal);
-extern qboolean G_LimbBodyGoing(gentity_t* ent);
-extern qboolean G_LimbBodyHas(const gentity_t* ent);
+extern void G_LimbBodyStart(gentity_t * part, gentity_t * body, const char* anchor_bone, int slot, const float* bone_plane);
+extern qboolean G_LimbBodyThink(gentity_t * ent, float* hardest_out, vec3_t hit_at, vec3_t hit_normal);
+extern qboolean G_LimbBodyGoing(gentity_t * ent);
+extern qboolean G_LimbBodyHas(const gentity_t * ent);
 
 // a part has been set going (pushed, pulled, kicked, let go): its tumble starts over, "gets nowhere" is looked at anew
-static void G_LimbSetGoingMP(gentity_t* ent)
+static void G_LimbSetGoingMP(gentity_t * ent)
 {
 	const float speed = VectorLength(ent->epVelocity);
 	ent->genericValue6 = 1; // its speed is in units/s
@@ -5144,14 +5142,14 @@ static void G_LimbSetGoingMP(gentity_t* ent)
 }
 
 // water (lava, slime): a splash where a fast part goes in; 'was' = where it was a step ago
-static void G_LimbWaterMP(gentity_t* ent, const vec3_t was)
+static void G_LimbWaterMP(gentity_t * ent, const vec3_t was)
 {
 	const qboolean in_water = SHR_PointContents(ent->SHR_currentOrigin, ent->s.number) & MASK_WATER ? qtrue : qfalse;
 	if (in_water && !ent->waterlevel && VectorLength(ent->epVelocity) > 100.0f)
 	{
 		trace_t surface = { 0 };
 		trap->Trace(&surface, was, NULL, NULL, ent->r.currentOrigin, ent->s.number, MASK_WATER, qfalse, 0, 0);
-			if (surface.fraction < 1.0f && !surface.startsolid)
+		if (surface.fraction < 1.0f && !surface.startsolid)
 		{
 			vec3_t up = { -90.0f, 0.0f, 0.0f };
 			G_PlayEffectID(G_EffectIndex(surface.contents & CONTENTS_LAVA ? "env/lava_splash"
@@ -5163,11 +5161,11 @@ static void G_LimbWaterMP(gentity_t* ent, const vec3_t was)
 
 // --- DH 2026-12-03, as single player stage A (g_combat.cpp LimbThud, G_LimbKick, G_LimbBlast, G_LimbSaberSweep,
 // G_LimbFeet): what an impact sounds and looks like (g_limbEffects), and what else moves the parts (g_limbPhysics) ---
-static void LimbThink(gentity_t* ent);
+static void LimbThink(gentity_t * ent);
 #endif
 
 // only the living bleed (the classes CG_Limb gives blood to)
-static qboolean LimbBleeds(const gentity_t* limb)
+static qboolean LimbBleeds(const gentity_t * limb)
 {
 #ifdef SP_GAME
 	if (!limb->owner || !limb->owner->inuse || !limb->owner->client)
@@ -5209,11 +5207,11 @@ static qboolean LimbBleeds(const gentity_t* limb)
 	default:
 		return qtrue;
 	}
-}
+	}
 
 // a part comes down hard ('into' = its speed into the surface): a thud, and a blood mark where it hit.
 // (useDebounceTime = when this part may thud again: unused for a "limb" entity)
-static void LimbThud(gentity_t* ent, const trace_t* trace, const float into)
+static void LimbThud(gentity_t * ent, const trace_t * trace, const float into)
 {
 #ifdef SP_GAME
 	if (into < 150.0f || level.time < ent->useDebounceTime || !G_LimbEffectsCvar()->integer)
@@ -5267,7 +5265,7 @@ static void LimbThud(gentity_t* ent, const trace_t* trace, const float into)
 }
 
 #ifdef SP_GAME
-static void LimbImpact(gentity_t* ent, const trace_t* trace)
+static void LimbImpact(gentity_t * ent, const trace_t * trace)
 {
 	if (trace->startsolid || trace->allsolid || DotProduct(trace->plane.normal, trace->plane.normal) < 0.5f)
 	{
@@ -5329,7 +5327,7 @@ static void LimbImpact(gentity_t* ent, const trace_t* trace)
 }
 
 // one think of a part that slides on the floor: friction; qtrue when the slide has just ended (it lies now)
-static qboolean LimbSlideStep(gentity_t* ent)
+static qboolean LimbSlideStep(gentity_t * ent)
 {
 	if (!ent->bounceCount)
 	{
@@ -5383,7 +5381,7 @@ static qboolean LimbSlideStep(gentity_t* ent)
 
 // water (lava, slime): it takes the part's speed and carries most of its weight - it sinks slowly; a splash where a
 // fast part goes in. 'was' = where the part was a think ago.
-static void LimbWater(gentity_t* ent, const vec3_t was)
+static void LimbWater(gentity_t * ent, const vec3_t was)
 {
 	const qboolean in_water = SHR_PointContents(ent->SHR_currentOrigin, ent->s.number) & MASK_WATER ? qtrue : qfalse;
 	if (in_water && !ent->waterlevel)
@@ -5427,7 +5425,7 @@ static void LimbWater(gentity_t* ent, const vec3_t was)
 // second (wedged between two steep faces, hopping on the spot: it would never lie). And a part that has fallen for
 // ten seconds without touching anything is out of the world: it goes.
 // (pushDebounceTime = when it is looked at next, pos3 = where it was then: unused for a "limb" entity, saved with it)
-static qboolean LimbStuck(gentity_t* ent)
+static qboolean LimbStuck(gentity_t * ent)
 {
 	if (ent->s.pos.trType == TR_GRAVITY && !ent->waterlevel && level.time - ent->s.pos.trTime > 10000)
 	{
@@ -5455,7 +5453,7 @@ static qboolean LimbStuck(gentity_t* ent)
 // a part that lies: is what it lies on still there? A lift that went down left it hanging in the air, one that came up
 // swallowed it, a floor that broke away likewise. qtrue when it has just begun to fall or rides something that moves -
 // this think is done then.
-static qboolean LimbGround(gentity_t* ent)
+static qboolean LimbGround(gentity_t * ent)
 {
 #ifdef SP_GAME
 	if (!G_LimbPhysicsCvar()->integer)
@@ -5491,11 +5489,11 @@ static qboolean LimbGround(gentity_t* ent)
 		if (!top.startsolid && !top.allsolid && top.fraction < 1.0f)
 		{
 #endif
-		top.endpos[2] += 1.0f;
-		G_SetOrigin(ent, top.endpos);
-		SHR_LinkEntity(ent);
+			top.endpos[2] += 1.0f;
+			G_SetOrigin(ent, top.endpos);
+			SHR_LinkEntity(ent);
 #ifdef SP_GAME
-		ent->nextthink = level.time + 50;
+			ent->nextthink = level.time + 50;
 #else
 		}
 #endif
@@ -5535,7 +5533,7 @@ static qboolean LimbGround(gentity_t* ent)
 	}
 	return qfalse;
 #else
-	}
+}
 	ent->s.groundEntityNum = down.entityNum;
 	return qtrue;
 #endif
@@ -5551,7 +5549,7 @@ qboolean G_LimbPhysicsOn()
 // --- DH 2026-11-30, stage A: what else moves the parts (g_limbPhysics) ---
 // a part gets a speed from outside (a blast, a blade, a foot): 'add' goes on top of the speed it has, it wakes if it
 // lay. From where it is at this moment - its last think is up to 50 ms old - but not past what is in its way.
-void G_LimbKick(gentity_t* limb, const vec3_t add)
+void G_LimbKick(gentity_t * limb, const vec3_t add)
 {
 	if (!limb || !limb->inuse || limb->client || limb->e_ThinkFunc != thinkF_LimbThink || !G_LimbPhysicsCvar()->integer)
 	{
@@ -5565,7 +5563,7 @@ void G_LimbKick(gentity_t* limb, const vec3_t add)
 	{
 #else
 // a part gets a speed from outside (a blast, a blade, a foot): 'add' goes on top of the speed it has, it wakes if it lay
-void G_LimbKickMP(gentity_t* limb, const vec3_t add)
+void G_LimbKickMP(gentity_t * limb, const vec3_t add)
 {
 	if (!limb || !limb->inuse || limb->client || limb->think != LimbThink || !g_limbPhysics.integer)
 	{
@@ -5704,13 +5702,13 @@ void G_LimbBlast(const vec3_t origin, const float radius, const float strength)
 		G_LimbKickMP(limb, add);
 #endif
 	}
-}
+	}
 
 #ifdef SP_GAME
 // a SWUNG blade throws the parts that lie or slide where it goes through, the way its tip moves. 'tip_old' = where the
 // tip was 50 ms ago. Not a piece in flight: the one just cut off has its own way.
 // (fly_sound_debounce_time = when a blade or a foot may move this part again: unused for a "limb" entity)
-void G_LimbSaberSweep(const gentity_t* owner, const vec3_t base, const vec3_t tip, const vec3_t tip_old)
+void G_LimbSaberSweep(const gentity_t * owner, const vec3_t base, const vec3_t tip, const vec3_t tip_old)
 {
 	if (!G_LimbPhysicsCvar()->integer)
 	{
@@ -5721,7 +5719,7 @@ void G_LimbSaberSweep(const gentity_t* owner, const vec3_t base, const vec3_t ti
 // a SWUNG blade throws the parts that lie or slide where it goes through, the way its tip moves ('tip_old' = where the
 // tip was 'dt' seconds ago). Not a part in flight: the one just cut off has its own way.
 // (fly_sound_debounce_time = when a blade or a foot may move this part again)
-void G_LimbSaberSweep(const gentity_t* owner, const vec3_t base, const vec3_t tip, const vec3_t tip_old, const float dt)
+void G_LimbSaberSweep(const gentity_t * owner, const vec3_t base, const vec3_t tip, const vec3_t tip_old, const float dt)
 {
 	static int sweep_list[MAX_GENTITIES];
 	vec3_t move = { 0 }, mins = { 0 }, maxs = { 0 }, blade = { 0 };
@@ -5819,10 +5817,10 @@ void G_LimbSaberSweep(const gentity_t* owner, const vec3_t base, const vec3_t ti
 		G_LimbKickMP(limb, add);
 #endif
 	}
-}
+	}
 
 // someone who runs kicks the parts that lie at his feet along a little (a trunk piece is only nudged)
-void G_LimbFeet(const gentity_t* ent)
+void G_LimbFeet(const gentity_t * ent)
 {
 #ifdef SP_GAME
 	if (!ent || !ent->client || ent->health <= 0 || ent->client->ps.groundEntityNum == ENTITYNUM_NONE || !G_LimbPhysicsCvar()->integer)
@@ -5896,10 +5894,10 @@ void G_LimbFeet(const gentity_t* ent)
 		G_LimbKickMP(limb, add);
 #endif
 	}
-}
+	}
 
 #ifdef SP_GAME
-void LimbThink(gentity_t* ent)
+void LimbThink(gentity_t * ent)
 {
 	//FIXME: just use object thinking?
 	vec3_t origin = {};
@@ -6164,7 +6162,7 @@ const char* hitLocName[HL_MAX] =
 	"generic6" //HL_GENERIC6
 };
 
-static qboolean G_LimbLost(const gentity_t* ent, const int hit_loc)
+static qboolean G_LimbLost(const gentity_t * ent, const int hit_loc)
 {
 	switch (hit_loc)
 	{
@@ -6257,7 +6255,7 @@ static qboolean G_LimbLost(const gentity_t* ent, const int hit_loc)
 	}
 }
 
-static void G_RemoveWeaponsWithLimbs(gentity_t* ent, gentity_t* limb, const int limb_anim)
+static void G_RemoveWeaponsWithLimbs(gentity_t * ent, gentity_t * limb, const int limb_anim)
 {
 	int check_anim = 0;
 
@@ -6349,7 +6347,7 @@ static void G_RemoveWeaponsWithLimbs(gentity_t* ent, gentity_t* limb, const int 
 // G_RagGripSwing) - in a swing up to a trunk's length or two from it -, and the game hits and cuts it where the entity
 // is. What is cut off it begins as far from there as the body is drawn from its entity (it was drawn beside the body
 // it came from).
-static void G_HeldBodyToDrawn(const gentity_t* ent, vec3_t point)
+static void G_HeldBodyToDrawn(const gentity_t * ent, vec3_t point)
 {
 	vec3_t place = {};
 	VectorCopy(ent->currentOrigin, place);
@@ -6368,7 +6366,7 @@ static void G_HeldBodyToDrawn(const gentity_t* ent, vec3_t point)
 // (The pelvis side of a cut is the body's entity and the grip holds the entity: it stayed with the legs.) The part is
 // held as any part in the grip is: at the point of its trunk nearest to his aim, the rest hangs on it and swings
 // (wp_saber.cpp WP_GripHoldLimb). g_gripKeepsTop 1 (0 = the legs stay).
-static void G_HeldBodyGripToPiece(gentity_t* ent, gentity_t* piece)
+static void G_HeldBodyGripToPiece(gentity_t * ent, gentity_t * piece)
 {
 	static cvar_t* cv = nullptr;
 	if (!cv)
@@ -6414,7 +6412,7 @@ static void G_HeldBodyGripToPiece(gentity_t* ent, gentity_t* piece)
 	}
 }
 
-static qboolean G_Dismember(gentity_t* ent, vec3_t point,
+static qboolean G_Dismember(gentity_t * ent, vec3_t point,
 	const char* limb_bone, const char* rotate_bone, const char* limb_name,
 	const char* limb_cap_name, const char* stub_cap_name, const char* limb_tag_name,
 	const char* stub_tag_name,
@@ -6691,20 +6689,20 @@ static struct
 } s_saberSliceHit;
 
 // wp_saber.cpp: remember the blade of a saber hit, just before G_Damage
-void G_SaberSliceSetHit(const gentity_t* victim, const vec3_t point, const vec3_t swing_dir, const vec3_t blade_dir)
+void G_SaberSliceSetHit(const gentity_t * victim, const vec3_t point, const vec3_t swing_dir, const vec3_t blade_dir)
 {
 #else
 // --- DH 2026-12-03, as single player (wp_saber.cpp WP_GripHoldLimb / WP_GripDropLimb): a part held by Force Grip or
 // Force Grasp (w_force.c DoGripLimbMP). It is moved HERE, every frame it is held, with its own trace, while its own
 // physics rests (genericValue2 = until when it counts as held, genericValue3 = the last frame it was moved). ---
-qboolean G_LimbIsPartMP(const gentity_t* ent)
+qboolean G_LimbIsPartMP(const gentity_t * ent)
 {
 	return ent && ent->inuse && !ent->client && ent->think == LimbThink && ent->classname && !Q_stricmp(ent->classname, "playerlimb")
 		? qtrue : qfalse;
 }
 
 // it comes to 'to' quickly (8 / s, at most 500 u/s); against a wall or the floor it is held there, not thrown on
-void G_LimbHoldMP(gentity_t* limb, const vec3_t to)
+void G_LimbHoldMP(gentity_t * limb, const vec3_t to)
 {
 	trace_t tr = { 0 };
 	vec3_t vel = { 0 }, next = { 0 };
@@ -6760,7 +6758,7 @@ void G_LimbHoldMP(gentity_t* limb, const vec3_t to)
 }
 
 // let go by either power: its own physics again, thrown where it was going, tumbling
-void G_LimbDropMP(gentity_t* limb)
+void G_LimbDropMP(gentity_t * limb)
 {
 	if (!G_LimbIsPartMP(limb) || limb->genericValue2 <= 0)
 	{
@@ -6771,7 +6769,7 @@ void G_LimbDropMP(gentity_t* limb)
 	G_LimbSetGoingMP(limb);
 }
 
-static void G_LimbPhysMP(gentity_t* ent)
+static void G_LimbPhysMP(gentity_t * ent)
 {
 	const float gravity = g_gravity.value > 0.0f ? g_gravity.value : 800.0f;
 	trace_t tr = { 0 };
@@ -6940,7 +6938,7 @@ static void G_LimbPhysMP(gentity_t* ent)
 // Force push / pull on a cut-off part (w_force.c ForceThrow): thrown up and away, each part its own speed and arc; a
 // pull so that its arc and its slide end 40 units before the puller. A trunk piece is heavy (single player G_LimbTumble:
 // 0.65 of the speed, thrown flatter); a slice piece goes over the way it is thrown, its top first.
-void G_LimbForceMP(const gentity_t* self, gentity_t* limb, const qboolean pull)
+void G_LimbForceMP(const gentity_t * self, gentity_t * limb, const qboolean pull)
 {
 	const float gravity = g_gravity.value > 0.0f ? g_gravity.value : 800.0f;
 	const qboolean heavy = G_LimbHeavyMP(limb);
@@ -7007,7 +7005,7 @@ void G_LimbForceMP(const gentity_t* self, gentity_t* limb, const qboolean pull)
 
 // a saber slice piece stays as long as its body lies there (single player: "goes with it", corpse removal) - the body
 // it was cut from (modelIndex), dead, with the cuts of that life (genericValue1 = its saberSliceSpawn at the cut)
-static qboolean G_LimbBodyStaysMP(const gentity_t* ent)
+static qboolean G_LimbBodyStaysMP(const gentity_t * ent)
 {
 	const gentity_t* body = NULL;
 	if (ent->s.modelGhoul2 != G2_MODELPART_SLICE || !g_limbPhysics.integer || ent->s.modelIndex < 0 || ent->s.modelIndex >= ENTITYNUM_WORLD)
@@ -7019,7 +7017,7 @@ static qboolean G_LimbBodyStaysMP(const gentity_t* ent)
 		? qtrue : qfalse;
 }
 
-static void LimbThink(gentity_t* ent)
+static void LimbThink(gentity_t * ent)
 {
 	float origin = 0.09f;
 	float bounce = 1.3f;
@@ -7122,7 +7120,7 @@ surfaces on the source ghoul2 model.
 // (2026-12-23) a cut has taken this limb, or the one it hangs on (SP G_Dismember: the surface's NODESCENDANTS flag, G_LimbLost).
 // Not asked for by "is the surface off": a skin has the surface itself off when the arm it shows is one of the parts under it
 // (anakin/ep2: r_arm off, r_arm_ep2 drawn), and such an arm could not be cut off at all
-static qboolean G_LimbGone(const gentity_t* ent, const int limb_type)
+static qboolean G_LimbGone(const gentity_t * ent, const int limb_type)
 {
 	static const char* const chain[][3] =
 	{
@@ -7155,7 +7153,7 @@ static qboolean G_LimbGone(const gentity_t* ent, const int limb_type)
 // Force Grasp) holds the cut-off upper half from then on, as a part in the grip (w_force.c DoGripLimbMP), and the body
 // - pelvis and legs - is let go and falls limp. (The pelvis side of a cut is the body's entity and the grip holds the
 // entity: it stayed in the air with the legs and the upper half fell.) g_gripKeepsTop 0 = the legs stay, as before.
-static void G_HeldBodyGripToPieceMP(const gentity_t* ent, const gentity_t* piece)
+static void G_HeldBodyGripToPieceMP(const gentity_t * ent, const gentity_t * piece)
 {
 	qboolean handed = qfalse;
 	float speed = 0.0f;
@@ -7201,7 +7199,7 @@ static void G_HeldBodyGripToPieceMP(const gentity_t* ent, const gentity_t* piece
 	}
 }
 
-void G_Dismember(const gentity_t* ent, const gentity_t* limb_bone, vec3_t point, const int hit_loc)
+void G_Dismember(const gentity_t * ent, const gentity_t * limb_bone, vec3_t point, const int hit_loc)
 {
 	vec3_t new_point = { 0 }, dir = { 0 }, vel = { 0 };
 	char limb_name[MAX_QPATH] = { 0 };
@@ -7505,7 +7503,7 @@ void G_Dismember(const gentity_t* ent, const gentity_t* limb_bone, vec3_t point,
 	}
 }
 
-static int G_GetHitQuad(const gentity_t* self, vec3_t hitloc)
+static int G_GetHitQuad(const gentity_t * self, vec3_t hitloc)
 {
 	vec3_t diff = { 0 }, fwdangles = { 0, 0, 0 }, right = { 0 };
 	vec3_t cl_eye = { 0 };
@@ -7587,7 +7585,7 @@ static int G_GetHitQuad(const gentity_t* self, vec3_t hitloc)
 
 int gGAvoidDismember = 0;
 
-void UpdateClientRenderBolts(gentity_t* self, vec3_t render_origin, vec3_t render_angles);
+void UpdateClientRenderBolts(gentity_t * self, vec3_t render_origin, vec3_t render_angles);
 
 /*
 ==============================================================================
@@ -7616,7 +7614,7 @@ static struct
 } s_saberSliceHit = { ENTITYNUM_NONE, 0,{ 0, 0, 0 },{ 0, 0, 0 },{ 0, 0, 0 }, 0 };
 
 // w_saber.c: remember the blade of a saber hit, just before G_Damage
-void G_SaberSliceSetHit(const gentity_t* victim, const vec3_t point, const vec3_t swing_dir, const vec3_t blade_dir, const float reach)
+void G_SaberSliceSetHit(const gentity_t * victim, const vec3_t point, const vec3_t swing_dir, const vec3_t blade_dir, const float reach)
 {
 #endif
 	if (!victim)
@@ -7653,7 +7651,7 @@ static cvar_t* G_SaberSliceGoneCvar()
 }
 
 // bone position and matrix the way the game sees the body
-static qboolean G_SaberSliceBoltMatrix(gentity_t* ent, const int bolt, mdxaBone_t* matrix)
+static qboolean G_SaberSliceBoltMatrix(gentity_t * ent, const int bolt, mdxaBone_t * matrix)
 {
 	if (bolt < 0)
 	{
@@ -7672,7 +7670,7 @@ static qboolean G_SaberSliceBoltMatrix(gentity_t* ent, const int bolt, mdxaBone_
 	return qtrue;
 }
 
-static qboolean G_SaberSliceBonePos(gentity_t* ent, const char* bone_name, vec3_t out)
+static qboolean G_SaberSliceBonePos(gentity_t * ent, const char* bone_name, vec3_t out)
 {
 	const int bolt = gi.G2API_AddBolt(&ent->ghoul2[ent->playerModel], bone_name);
 	mdxaBone_t matrix = {};
@@ -7694,14 +7692,14 @@ static float G_SaberSliceSegmentDist(const vec3_t p, const vec3_t a, const vec3_
 
 // player_die: this victim was just hit by a saber that will cut it (G_SaberSlice), so its skeleton is not moved into
 // the death animation before the cut is taken
-qboolean G_SaberSliceHitPending(const gentity_t* victim)
+qboolean G_SaberSliceHitPending(const gentity_t * victim)
 {
 	return g_saberSlice.integer && victim && s_saberSliceHit.victim == victim->s.number
 		&& level.time - s_saberSliceHit.time <= 150 ? qtrue : qfalse;
 }
 
 // bone matrix the way the server traces the body (G_GetDismemberBolt, saber collision)
-static qboolean G_SaberSliceBoltMatrix(const gentity_t* ent, const int bolt, mdxaBone_t* matrix)
+static qboolean G_SaberSliceBoltMatrix(const gentity_t * ent, const int bolt, mdxaBone_t * matrix)
 {
 	vec3_t angles = { 0 }, origin = { 0 };
 	if (bolt < 0 || !ent->client)
@@ -7714,7 +7712,7 @@ static qboolean G_SaberSliceBoltMatrix(const gentity_t* ent, const int bolt, mdx
 	return qtrue;
 }
 
-static qboolean G_SaberSliceBonePos(const gentity_t* ent, const char* bone_name, vec3_t out)
+static qboolean G_SaberSliceBonePos(const gentity_t * ent, const char* bone_name, vec3_t out)
 {
 	mdxaBone_t matrix = { 0 };
 	const int bolt = trap->G2API_AddBolt(ent->ghoul2, 0, bone_name);
@@ -7777,7 +7775,7 @@ struct NoSliceDyingGuard // restores s_noSliceDying when the function that set i
 
 // every skeleton is cut where the cut table (tr_types.h SaberSlice_Seg) knows its bones; not vehicles,
 // the AT-ST or objects (DH 2026-10-31: saber cuts for every model)
-static qboolean G_SaberSliceExcluded(const gentity_t* ent)
+static qboolean G_SaberSliceExcluded(const gentity_t * ent)
 {
 #ifdef SP_GAME
 	if (ent == s_noSliceDying)
@@ -7819,10 +7817,10 @@ static qboolean G_SaberSliceExcluded(const gentity_t* ent)
 		return ent->client->pers.botclass == BCLASS_OBJECT ? qtrue : qfalse;
 #endif
 	}
-}
+	}
 
 // a droid is cut metal: hot metal cut face, sparks (DH 2026-10-31)
-static qboolean G_SaberSliceIsMetal(const gentity_t* ent)
+static qboolean G_SaberSliceIsMetal(const gentity_t * ent)
 {
 	if (G_FourArmsModel(ent))
 	{
@@ -7913,7 +7911,7 @@ void G_ForceCrushForget(const int num)
 	}
 }
 
-qboolean G_ForceCrushing(const gentity_t* droid)
+qboolean G_ForceCrushing(const gentity_t * droid)
 {
 #ifdef SP_GAME
 	return droid && droid->client && s_forceCrush[droid->s.number].held ? qtrue : qfalse;
@@ -7923,14 +7921,14 @@ qboolean G_ForceCrushing(const gentity_t* droid)
 }
 
 // died of it: it stays lying as the wreck it is, no explosion on top
-qboolean G_ForceCrushed(const gentity_t* droid)
+qboolean G_ForceCrushed(const gentity_t * droid)
 {
 	return G_ForceCrushing(droid) && droid->health <= 0 ? qtrue : qfalse;
 }
 
 #ifdef SP_GAME
 // for the cgame: does its back give way with its limbs (md_forcecrush.h)?
-qboolean G_ForceCrushBack(const gentity_t* droid, vec3_t back, vec3_t head)
+qboolean G_ForceCrushBack(const gentity_t * droid, vec3_t back, vec3_t head)
 {
 	const forceCrush_t* c = &s_forceCrush[droid->s.number];
 	if (!c->held || !c->snaps || !c->last)
@@ -7942,7 +7940,7 @@ qboolean G_ForceCrushBack(const gentity_t* droid, vec3_t back, vec3_t head)
 }
 
 // for the cgame: how a droid without limbs is drawn, dented or as the wreck on its side (md_forcecrush.h)
-qboolean G_ForceCrushBox(const gentity_t* droid, vec3_t angles, vec3_t scale, float* up)
+qboolean G_ForceCrushBox(const gentity_t * droid, vec3_t angles, vec3_t scale, float* up)
 {
 	const forceCrush_t* c = &s_forceCrush[droid->s.number];
 	if (!c->last || !droid->client || !ForceCrush_BoxSide(droid->client->NPC_class)
@@ -7961,12 +7959,12 @@ qboolean G_ForceCrushBox(const gentity_t* droid, vec3_t angles, vec3_t scale, fl
 // or a Mark II that lies down only means that shots bounce off its armour: the grasp takes it as it is (2026-12-25), the grip
 // has to wait until it opens (G_ForceCrushable). A droid of his own side: by the grip's own rule, as people (ForceGrip: not
 // while he has an enemy).
-qboolean G_ForceGraspable(const gentity_t* self, const gentity_t* droid)
+qboolean G_ForceGraspable(const gentity_t * self, const gentity_t * droid)
 {
 #ifdef SP_GAME
 	if (!droid->client || !droid->NPC || !droid->s.number || droid->health <= 0 || G_ControlledByPlayer(droid)
 		|| droid->flags & FL_SHIELDED && droid->client->NPC_class != CLASS_MARK1
-			&& droid->client->NPC_class != CLASS_MARK2 && droid->client->NPC_class != CLASS_SENTRY
+		&& droid->client->NPC_class != CLASS_MARK2 && droid->client->NPC_class != CLASS_SENTRY
 		|| droid->client->ps.powerups[PW_GALAK_SHIELD]
 		|| droid->client->NPC_class == CLASS_PROBE && g_standard_humanoid(const_cast<gentity_t*>(droid))) // (VjunGuard: a man)
 	{
@@ -7978,7 +7976,7 @@ qboolean G_ForceGraspable(const gentity_t* self, const gentity_t* droid)
 #else
 	if (!droid->client || !droid->NPC || droid->s.number < MAX_CLIENTS || droid->health <= 0
 		|| droid->flags & FL_SHIELDED && droid->client->NPC_class != CLASS_MARK1
-			&& droid->client->NPC_class != CLASS_MARK2 && droid->client->NPC_class != CLASS_SENTRY
+		&& droid->client->NPC_class != CLASS_MARK2 && droid->client->NPC_class != CLASS_SENTRY
 		|| droid->client->ps.powerups[PW_GALAK_SHIELD]
 		|| droid->client->NPC_class == CLASS_PROBE && g_standard_humanoid((gentity_t*)droid)) // (VjunGuard: a man)
 	{
@@ -7994,6 +7992,7 @@ qboolean G_ForceGraspable(const gentity_t* self, const gentity_t* droid)
 	{
 	case CLASS_BATTLEDROID:
 	case CLASS_SBD:
+	case CLASS_ROCKETTROOPER: // (2026-12-30: a man in armour, but the armour gives way as a droid's does)
 		return qtrue;
 	case CLASS_GONK:
 	case CLASS_R2D2:
@@ -8022,18 +8021,18 @@ qboolean G_ForceGraspable(const gentity_t* self, const gentity_t* droid)
 		return self->client->ps.forcePowerLevel[FP_GRIP] < FORCE_LEVEL_2
 			&& (droid->client->NPC_class == CLASS_REBORN || droid->client->NPC_class == CLASS_SHADOWTROOPER) ? qfalse : qtrue;
 	}
-}
+	}
 #else
 		return self->s.number < MAX_CLIENTS ? qtrue : qfalse;
 	default:
 		return ForceCrush_DroidModel(droid->client->modelname);
-	}
 }
+	}
 #endif
 
 // may self crush this one? What the grasp may hold, but not while its armour is closed (the Mark I's flag only means that
 // blaster shots bounce off).
-qboolean G_ForceCrushable(const gentity_t* self, const gentity_t* droid)
+qboolean G_ForceCrushable(const gentity_t * self, const gentity_t * droid)
 {
 	return droid->client && droid->flags & FL_SHIELDED && droid->client->NPC_class != CLASS_MARK1 ? qfalse
 		: G_ForceGraspable(self, droid);
@@ -8041,7 +8040,7 @@ qboolean G_ForceCrushable(const gentity_t* self, const gentity_t* droid)
 
 #ifndef SP_GAME
 // tells the clients how many of its limbs gave way: the angles of the bone that no skeleton has
-static void G_ForceCrushSend(gentity_t* droid, const int snaps)
+static void G_ForceCrushSend(gentity_t * droid, const int snaps)
 {
 	int* const bones[4] = { &droid->s.boneIndex1, &droid->s.boneIndex2, &droid->s.boneIndex3, &droid->s.boneIndex4 };
 	vec3_t* const angles[4] = { &droid->s.boneAngles1, &droid->s.boneAngles2, &droid->s.boneAngles3, &droid->s.boneAngles4 };
@@ -8074,7 +8073,7 @@ static void G_ForceCrushSend(gentity_t* droid, const int snaps)
 #endif
 
 // bends the joints that give way with number 'snap' (all: every joint back to how it was)
-static void G_ForceCrushPose(gentity_t* droid, const int snap, const qboolean back)
+static void G_ForceCrushPose(gentity_t * droid, const int snap, const qboolean back)
 {
 #ifdef SP_GAME
 	if (droid->playerModel < 0 || droid->playerModel >= droid->ghoul2.size())
@@ -8121,7 +8120,7 @@ static void G_ForceCrushPose(gentity_t* droid, const int snap, const qboolean ba
 	}
 }
 
-void G_ForceCrushStart(gentity_t* droid)
+void G_ForceCrushStart(gentity_t * droid)
 {
 	forceCrush_t* c = &s_forceCrush[droid->s.number];
 	c->held = qtrue;
@@ -8133,6 +8132,11 @@ void G_ForceCrushStart(gentity_t* droid)
 #endif
 	c->next = level.time + FORCECRUSH_LIFT;
 	c->health = droid->health;
+	if (droid->client->NPC_class == CLASS_ROCKETTROOPER)
+	{
+		extern void jet_fly_stop(gentity_t* self); // NPC_utils.c
+		jet_fly_stop(droid); // (the grip holds him up now)
+	}
 #ifdef SP_GAME
 	G_SoundOnEnt(droid, CHAN_BODY, "sound/weapons/force/force_crush_start.mp3");
 #else
@@ -8141,7 +8145,7 @@ void G_ForceCrushStart(gentity_t* droid)
 }
 
 // let go: one that still lives gets its limbs straight again
-void G_ForceCrushEnd(gentity_t* droid)
+void G_ForceCrushEnd(gentity_t * droid)
 {
 	if (G_ForceCrushing(droid) && droid->health > 0)
 	{
@@ -8161,7 +8165,7 @@ void G_ForceCrushEnd(gentity_t* droid)
 }
 
 // every frame it is held. qfalse: it is a wreck now
-qboolean G_ForceCrushThink(gentity_t* self, gentity_t* droid, const int grip_level)
+qboolean G_ForceCrushThink(gentity_t * self, gentity_t * droid, const int grip_level)
 {
 	forceCrush_t* c = &s_forceCrush[droid->s.number];
 #ifndef SP_GAME
@@ -8178,7 +8182,7 @@ qboolean G_ForceCrushThink(gentity_t* self, gentity_t* droid, const int grip_lev
 #else
 	droid->pain_debounce_time = level.time + 2000;
 #endif
-	if (g_standard_humanoid(droid) && grip_level > FORCE_LEVEL_1)
+	if ((g_standard_humanoid(droid) || droid->client->NPC_class == CLASS_ROCKETTROOPER) && grip_level > FORCE_LEVEL_1)
 	{
 #ifdef SP_GAME
 		NPC_SetAnim(droid, SETANIM_BOTH, BOTH_SWIM_IDLE1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD); // limp
@@ -8271,23 +8275,23 @@ qboolean G_ForceCrushThink(gentity_t* self, gentity_t* droid, const int grip_lev
 
 #ifdef SP_GAME
 // --- The guns (g_turret.cpp G_ForceCrushGun): the grip wrenches one around where it hangs until it blows up. ---
-extern qboolean G_ForceCrushGun(const gentity_t* self, const gentity_t* gun);
-extern void G_ForceCrushGunPose(gentity_t* gun, int snaps);
+extern qboolean G_ForceCrushGun(const gentity_t * self, const gentity_t * gun);
+extern void G_ForceCrushGunPose(gentity_t * gun, int snaps);
 #else
 // --- The guns (as SP): the grip wrenches a turret or a portable sentry around where it is until it blows up. ---
-extern qboolean G_ForceCrushTurret(const gentity_t* self, const gentity_t* gun); // g_turret_G2.c
-extern void G_ForceCrushTurretPose(gentity_t* gun, int snaps);
-extern qboolean G_ForceCrushSentry(const gentity_t* self, const gentity_t* gun); // g_items.c
+extern qboolean G_ForceCrushTurret(const gentity_t * self, const gentity_t * gun); // g_turret_G2.c
+extern void G_ForceCrushTurretPose(gentity_t * gun, int snaps);
+extern qboolean G_ForceCrushSentry(const gentity_t * self, const gentity_t * gun); // g_items.c
 
 // players only
-static qboolean G_ForceCrushGun(const gentity_t* self, const gentity_t* gun)
+static qboolean G_ForceCrushGun(const gentity_t * self, const gentity_t * gun)
 {
 	return gun->inuse && !gun->client && gun->die && gun->health > 0 && gun->takedamage && self->s.number < MAX_CLIENTS
 		&& (G_ForceCrushTurret(self, gun) || G_ForceCrushSentry(self, gun)) ? qtrue : qfalse;
 }
 #endif
 
-static void ForceCrush_GunMiddle(const gentity_t* gun, vec3_t middle)
+static void ForceCrush_GunMiddle(const gentity_t * gun, vec3_t middle)
 {
 	for (int i = 0; i < 3; i++)
 	{
@@ -8296,7 +8300,7 @@ static void ForceCrush_GunMiddle(const gentity_t* gun, vec3_t middle)
 }
 
 #ifndef SP_GAME
-static void ForceCrush_Eye(const gentity_t* self, vec3_t eye)
+static void ForceCrush_Eye(const gentity_t * self, vec3_t eye)
 {
 	VectorCopy(self->client->ps.origin, eye);
 	eye[2] += self->client->ps.viewheight;
@@ -8304,7 +8308,7 @@ static void ForceCrush_Eye(const gentity_t* self, vec3_t eye)
 #endif
 
 // is it in his reach, with nothing in between?
-qboolean G_ForceCrushGunSeen(const gentity_t* self, const gentity_t* gun)
+qboolean G_ForceCrushGunSeen(const gentity_t * self, const gentity_t * gun)
 {
 #ifdef SP_GAME
 	vec3_t middle = {};
@@ -8333,7 +8337,7 @@ qboolean G_ForceCrushGunSeen(const gentity_t* self, const gentity_t* gun)
 }
 
 // the gun he looks at, or the one nearest to his aim as long as there is nobody straight ahead and no enemy nearer to it
-gentity_t* G_ForceCrushGunAim(const gentity_t* self)
+gentity_t* G_ForceCrushGunAim(const gentity_t * self)
 {
 #ifdef SP_GAME
 	const float* eye = self->client->renderInfo.eyePoint;
@@ -8406,10 +8410,10 @@ gentity_t* G_ForceCrushGunAim(const gentity_t* self)
 		}
 	}
 	return best;
-}
+		}
 
 #ifndef SP_GAME
-static void G_ForceCrushGunPose(gentity_t* gun, const int snaps)
+static void G_ForceCrushGunPose(gentity_t * gun, const int snaps)
 {
 	if (gun->s.bolt1)
 	{
@@ -8422,13 +8426,13 @@ static void G_ForceCrushGunPose(gentity_t* gun, const int snaps)
 }
 #endif
 
-void G_ForceCrushGunStart(gentity_t* gun)
+void G_ForceCrushGunStart(gentity_t * gun)
 {
 	forceCrush_t* c = &s_forceCrush[gun->s.number];
 #ifdef SP_GAME
-	*c = {};
+	* c = {};
 #else
-	memset(c, 0, sizeof *c);
+	memset(c, 0, sizeof * c);
 #endif
 	c->gun = qtrue;
 	c->next = level.time + FORCECRUSH_LIFT;
@@ -8437,12 +8441,12 @@ void G_ForceCrushGunStart(gentity_t* gun)
 	if (!gun->s.bolt1)
 	{
 #endif
-	// it stops turning
+		// it stops turning
 		EvaluateTrajectory(&gun->s.apos, level.time, gun->SHR_currentAngles);
-	G_SetAngles(gun, gun->SHR_currentAngles);
+		G_SetAngles(gun, gun->SHR_currentAngles);
 #ifdef SP_GAME
-	gun->s.loopSound = 0;
-	G_Sound(gun, G_SoundIndex("sound/movers/objects/walkway_creak.mp3"));
+		gun->s.loopSound = 0;
+		G_Sound(gun, G_SoundIndex("sound/movers/objects/walkway_creak.mp3"));
 #else
 	}
 	gun->s.loopSound = 0;
@@ -8450,14 +8454,14 @@ void G_ForceCrushGunStart(gentity_t* gun)
 #endif
 }
 
-qboolean G_ForceCrushingGun(const gentity_t* gun)
+qboolean G_ForceCrushingGun(const gentity_t * gun)
 {
 	return s_forceCrush[gun->s.number].gun;
 }
 
 #ifdef SP_GAME
 // let go: qfalse, it was no gun. One that is still whole aims again.
-qboolean G_ForceCrushGunEnd(gentity_t* gun)
+qboolean G_ForceCrushGunEnd(gentity_t * gun)
 {
 	if (!G_ForceCrushingGun(gun) && (gun->client || gun->s.weapon != WP_TURRET || !gun->ghoul2.size())) // (or: from a savegame)
 	{
@@ -8465,25 +8469,25 @@ qboolean G_ForceCrushGunEnd(gentity_t* gun)
 	}
 #else
 // let go: one that is still whole aims again
-void G_ForceCrushGunEnd(gentity_t* gun)
+void G_ForceCrushGunEnd(gentity_t * gun)
 {
 	if (G_ForceCrushingGun(gun))
 	{
 #endif
-	G_ForceCrushForget(gun->s.number);
-	if (gun->inuse && gun->health > 0)
-	{
-		G_ForceCrushGunPose(gun, 0);
-	}
+		G_ForceCrushForget(gun->s.number);
+		if (gun->inuse && gun->health > 0)
+		{
+			G_ForceCrushGunPose(gun, 0);
+		}
 #ifdef SP_GAME
-	return qtrue;
+		return qtrue;
 #else
 	}
 #endif
 }
 
 // every frame it is held. qfalse: it is gone
-qboolean G_ForceCrushGunThink(gentity_t* self, gentity_t* gun, const int grip_level)
+qboolean G_ForceCrushGunThink(gentity_t * self, gentity_t * gun, const int grip_level)
 {
 	forceCrush_t* c = &s_forceCrush[gun->s.number];
 	vec3_t spot = { 0 }, out = { 0 };
@@ -8551,7 +8555,7 @@ qboolean G_ForceCrushGunThink(gentity_t* self, gentity_t* gun, const int grip_le
 // g_main.cpp (the body's ragdoll): what cut 'cut' of 'ent' did to each of 'bones', by the cut's owners (g_limbbody.h "a
 // cut's owners"): 0 it stays whole, 1 the plane itself cuts it, 2 it went with the piece, -1 the skeleton has no such
 // bone. qfalse: that cut has no owners.
-qboolean G_SaberSliceBoneModes(gentity_t* ent, const int cut, const char* const* bones, const int count, signed char* modes)
+qboolean G_SaberSliceBoneModes(gentity_t * ent, const int cut, const char* const* bones, const int count, signed char* modes)
 {
 	unsigned long long bits = 0;
 	if (!ent || cut < 0 || cut >= ent->saberSliceCount || cut >= MAX_SABER_SLICES || !ent->ghoul2.size() || ent->playerModel < 0
@@ -8624,7 +8628,7 @@ qboolean G_SaberSliceGoneOn()
 }
 
 // is the flesh of skeleton bone 'bone' at 'p' (the part's own space) the part's - by every cut but 'skip_cut'?
-static qboolean G_SaberSliceHasAt(const limbOwned_t* o, const int bone, const vec3_t p, const int skip_cut, const float tolerance)
+static qboolean G_SaberSliceHasAt(const limbOwned_t * o, const int bone, const vec3_t p, const int skip_cut, const float tolerance)
 {
 	for (int k = 0; k < o->count; k++)
 	{
@@ -8732,7 +8736,7 @@ static int G_SaberSliceFirst(const saberSliceSeg_t* const* seg, int slot)
 }
 
 // what the cut at 'cut_slot' (its plane in world space) leaves of the segment 'slot' (SLICEHAS_*)
-static int G_SaberSliceRel(const gentity_t* ent, const saberSliceSeg_t* const* seg, const int cut_slot, const int slot, const float* plane)
+static int G_SaberSliceRel(const gentity_t * ent, const saberSliceSeg_t* const* seg, const int cut_slot, const int slot, const float* plane)
 {
 	if (slot == cut_slot)
 	{
@@ -8752,7 +8756,7 @@ static int G_SaberSliceRel(const gentity_t* ent, const saberSliceSeg_t* const* s
 	return G_SaberSliceLater(seg, cut_slot, slot) ? SLICEHAS_GONE : SLICEHAS_KEEP;
 }
 
-static qboolean G_SaberSliceOwnedModes(const gentity_t* ent, const char* const* bones, int count, signed char* modes);
+static qboolean G_SaberSliceOwnedModes(const gentity_t * ent, const char* const* bones, int count, signed char* modes);
 
 // the body's cuts and segments as they stand this server frame (the saber traces several times a frame)
 typedef struct
@@ -8775,7 +8779,7 @@ typedef struct
 } sliceHas_t;
 #endif
 
-static const sliceHas_t* G_SaberSliceHas(gentity_t* ent)
+static const sliceHas_t* G_SaberSliceHas(gentity_t * ent)
 {
 	static sliceHas_t s_has[4];
 	static int s_hasNext = 0;
@@ -8883,14 +8887,14 @@ static const sliceHas_t* G_SaberSliceHas(gentity_t* ent)
 		h->segs++;
 	}
 	return h;
-}
+	}
 #endif
 
 // wp_saber.cpp: is there flesh of 'ent' where the saber's trace hit its model 'model_index' (a world point)? The bone a
 // point's flesh follows is taken to be the cut table's segment nearest to it (its flesh radius off); the point is refused
 // only when it lies clearly nearer a segment the body (or piece) no longer has than any it has - a hit on drawn flesh is
 // not lost where the two are hard to tell apart.
-qboolean G_SaberSliceFleshAt(gentity_t* ent, const int model_index, const vec3_t point)
+qboolean G_SaberSliceFleshAt(gentity_t * ent, const int model_index, const vec3_t point)
 {
 #ifdef SP_GAME
 	if (!ent || ent->saberSliceCount <= 0 || !G_SaberSliceGoneCvar()->integer || ent->playerModel < 0
@@ -8978,7 +8982,7 @@ qboolean G_SaberSliceFleshAt(gentity_t* ent, const int model_index, const vec3_t
 #ifdef SP_GAME
 // cg_players.cpp: which of the entity's cuts have their face on it (bit s: cut s), asked where the bone line crosses
 // the cut - the middle of the face, where CG_SaberSliceDrawCap lays it. All bits when its cuts cannot be judged.
-int G_SaberSliceFaces(gentity_t* ent)
+int G_SaberSliceFaces(gentity_t * ent)
 {
 	const int count = ent && ent->saberSliceCount > 0 ? (ent->saberSliceCount < MAX_SABER_SLICES ? ent->saberSliceCount : MAX_SABER_SLICES) : 0;
 	const int all = (1 << count) - 1;
@@ -9039,7 +9043,7 @@ int G_SaberSliceFaces(gentity_t* ent)
 }
 
 // a weapon in a hand that goes with the piece is taken off the body
-static void G_SaberSliceDropHandWeapons(gentity_t* ent, const int bone, const vec3_t normal, const float dist)
+static void G_SaberSliceDropHandWeapons(gentity_t * ent, const int bone, const vec3_t normal, const float dist)
 {
 	for (int hand = 0; hand < 2; hand++)
 	{
@@ -9090,7 +9094,7 @@ static void G_SaberSliceDropHandWeapons(gentity_t* ent, const int bone, const ve
 // models whose saber hits never get humanoid hit surfaces (G_GetHitLocFromSurfName skips them), so no hit location
 // and no DAMAGE_DISMEMBER: the SBD and droideka use humanoid-named GLAs (g_standard_humanoid says yes) but must still
 // go to the saber cut on their own (DH 2026-10-31)
-static qboolean G_SaberSliceNoHitSurfaces(const gentity_t* ent)
+static qboolean G_SaberSliceNoHitSurfaces(const gentity_t * ent)
 {
 	if (!ent || !ent->client)
 	{
@@ -9139,7 +9143,7 @@ static qboolean G_SaberSliceJointPos(void* ctx, const char* bone, vec3_t out)
 	return G_SaberSliceBonePos((const gentity_t*)ctx, bone, out);
 }
 
-static void G_SaberSliceOwners(const gentity_t* ent, const int slot, const float* world_plane, float* two)
+static void G_SaberSliceOwners(const gentity_t * ent, const int slot, const float* world_plane, float* two)
 {
 	char gla[MAX_QPATH] = { 0 };
 	vec3_t place;
@@ -9157,7 +9161,7 @@ static void G_SaberSliceOwners(const gentity_t* ent, const int slot, const float
 // by the body's cuts' owners (as single player LimbBody_Owned + G_SaberSliceBoneModes): what each of its cuts does to
 // each of 'bones' (modes[cut * count + i], BG_SLICEOWNED_*, -1 no such bone). qfalse: a cut without owners (g_saberSliceOwned
 // 0 when it was made) - the body is judged by the cuts' slots, as before
-static qboolean G_SaberSliceOwnedModes(const gentity_t* ent, const char* const* bones, const int count, signed char* modes)
+static qboolean G_SaberSliceOwnedModes(const gentity_t * ent, const char* const* bones, const int count, signed char* modes)
 {
 	char gla[MAX_QPATH] = { 0 };
 	const int cuts = ent->saberSliceCount < 4 ? ent->saberSliceCount : 4;
@@ -9178,7 +9182,7 @@ static qboolean G_SaberSliceOwnedModes(const gentity_t* ent, const char* const* 
 
 // the jolt ragdoll (g_ragphys.c JoltRag_CutMarks): what the body's cut 'cut' does to each of 'bones' by its owners
 // (BG_SLICEOWNED_*, -1 no such bone), as the clients judge it (cgame CG_SaberSliceOwnedModes). qfalse: the cut has none
-qboolean G_SaberSliceCutModes(const gentity_t* ent, const int cut, const char* const* bones, const int count, signed char* modes)
+qboolean G_SaberSliceCutModes(const gentity_t * ent, const int cut, const char* const* bones, const int count, signed char* modes)
 {
 	char gla[MAX_QPATH] = { 0 };
 	if (!ent || !ent->ghoul2 || cut < 0 || cut >= ent->saberSliceCount || cut >= 4 || ent->saberSliceGoneOwned[cut][0] == 0.0f)
@@ -9215,12 +9219,12 @@ G_SaberSlice: cut ent at the last saber hit on it. Returns qfalse when it can't
 (then the caller may use the old limb dismemberment).
 */
 #ifdef SP_GAME
-static qboolean G_SaberSlice(gentity_t* ent, const int hit_loc)
+static qboolean G_SaberSlice(gentity_t * ent, const int hit_loc)
 {
 	if (!G_SaberSliceCvar()->integer || !ent || !ent->client || ent->playerModel < 0 || !ent->ghoul2.size())
 	{
 #else
-static qboolean G_SaberSlice(gentity_t* ent, const gentity_t* enemy)
+static qboolean G_SaberSlice(gentity_t * ent, const gentity_t * enemy)
 {
 	if (!g_saberSlice.integer || !ent || !ent->client || !ent->ghoul2 || !trap->G2API_HaveWeGhoul2Models(ent->ghoul2))
 	{
@@ -9413,40 +9417,40 @@ static qboolean G_SaberSlice(gentity_t* ent, const gentity_t* enemy)
 #ifndef SP_GAME
 	{
 #endif
-	const float min_cos = SaberSlice_IsTorso(best_bone) ? 0.5f : SaberSlice_IsNeck(best_bone) ? 0.6f : 0.7f;
-	const float cos_a = DotProduct(normal, axis);
-	if (cos_a < min_cos)
-	{
-		vec3_t perp = { 0 };
-		VectorMA(normal, -cos_a, axis, perp);
-		if (VectorNormalize(perp) < 0.001f)
+		const float min_cos = SaberSlice_IsTorso(best_bone) ? 0.5f : SaberSlice_IsNeck(best_bone) ? 0.6f : 0.7f;
+		const float cos_a = DotProduct(normal, axis);
+		if (cos_a < min_cos)
 		{
-			PerpendicularVector(perp, axis);
-		}
+			vec3_t perp = { 0 };
+			VectorMA(normal, -cos_a, axis, perp);
+			if (VectorNormalize(perp) < 0.001f)
+			{
+				PerpendicularVector(perp, axis);
+			}
 #ifdef SP_GAME
-		const float sin_max = sqrtf(1.0f - min_cos * min_cos);
-		VectorScale(axis, min_cos, normal);
-		VectorMA(normal, sin_max, perp, normal);
-		VectorNormalize(normal);
-	}
+			const float sin_max = sqrtf(1.0f - min_cos * min_cos);
+			VectorScale(axis, min_cos, normal);
+			VectorMA(normal, sin_max, perp, normal);
+			VectorNormalize(normal);
+		}
 
-	// DH 2026-12-02: a droid on legs or wheels keeps the side it STANDS on. The child bone of an astromech's body is its
-	// leg: the legs were cut away and its dome stood in the air where it had been (it has no death animation that
-	// lays it down - nobody saw that while a dead droid exploded and was gone). The upper side is the piece now.
-	if (normal[2] < -0.3f
-		&& (ent->client->NPC_class == CLASS_R2D2 || ent->client->NPC_class == CLASS_R5D2 || ent->client->NPC_class == CLASS_GONK
-			|| ent->client->NPC_class == CLASS_MOUSE))
-	{
-		VectorScale(normal, -1.0f, normal);
-	}
+		// DH 2026-12-02: a droid on legs or wheels keeps the side it STANDS on. The child bone of an astromech's body is its
+		// leg: the legs were cut away and its dome stood in the air where it had been (it has no death animation that
+		// lays it down - nobody saw that while a dead droid exploded and was gone). The upper side is the piece now.
+		if (normal[2] < -0.3f
+			&& (ent->client->NPC_class == CLASS_R2D2 || ent->client->NPC_class == CLASS_R5D2 || ent->client->NPC_class == CLASS_GONK
+				|| ent->client->NPC_class == CLASS_MOUSE))
+		{
+			VectorScale(normal, -1.0f, normal);
+		}
 
-	// through the contact point, but crossing the bone inside its segment
-	float dist = DotProduct(normal, s_saberSliceHit.point);
+		// through the contact point, but crossing the bone inside its segment
+		float dist = DotProduct(normal, s_saberSliceHit.point);
 #else
 			VectorScale(axis, min_cos, normal);
 			VectorMA(normal, sqrtf(1.0f - min_cos * min_cos), perp, normal);
 			VectorNormalize(normal);
-		}
+	}
 	}
 
 	// DH 2026-12-02, as SP: a droid on legs or wheels keeps the side it STANDS on. The child bone of an astromech's body
@@ -9494,7 +9498,7 @@ static qboolean G_SaberSlice(gentity_t* ent, const gentity_t* enemy)
 		}
 		dist = n_joint + t * n_len;
 		VectorMA(best_joint, t * seg_len, axis, cut_center);
-	}
+}
 
 	// store the cut in the anchor bone's space
 	const int bolt = SHR_AddBolt(ent, best_seg->bone);
@@ -9615,56 +9619,56 @@ static qboolean G_SaberSlice(gentity_t* ent, const gentity_t* enemy)
 	piece->physicsObject = qtrue;
 	{
 #endif
-	const float box = SaberSlice_IsTorso(best_bone) ? 6.0f : 3.0f;
-	VectorSet(piece->SHR_mins, -box, -box, -box);
-	VectorSet(piece->SHR_maxs, box, box, box);
+		const float box = SaberSlice_IsTorso(best_bone) ? 6.0f : 3.0f;
+		VectorSet(piece->SHR_mins, -box, -box, -box);
+		VectorSet(piece->SHR_maxs, box, box, box);
 #ifdef SP_GAME
-	VectorCopy(ent->s.modelScale, piece->s.modelScale);
-	piece->startRGBA[0] = ent->client->renderInfo.customRGBA[0];
-	piece->startRGBA[1] = ent->client->renderInfo.customRGBA[1];
-	piece->startRGBA[2] = ent->client->renderInfo.customRGBA[2];
+		VectorCopy(ent->s.modelScale, piece->s.modelScale);
+		piece->startRGBA[0] = ent->client->renderInfo.customRGBA[0];
+		piece->startRGBA[1] = ent->client->renderInfo.customRGBA[1];
+		piece->startRGBA[2] = ent->client->renderInfo.customRGBA[2];
 
-	trace_t trace;
-	gi.trace(&trace, piece->s.pos.trBase, piece->mins, piece->maxs, piece->s.pos.trBase, piece->s.number, piece->clipmask,
-		static_cast<EG2_Collision>(0), 0);
-	if (trace.startsolid)
-	{
-		// wedged in a wall: a small box always fits
-		VectorSet(piece->SHR_mins, -2, -2, -2);
-		VectorSet(piece->SHR_maxs, 2, 2, 2);
-	}
-	if (G_LimbPhysicsCvar()->integer)
-	{
-		// DH 2026-11-30: a piece starts on the body's side of a wall. The cut bone of someone who stands at a wall can
-		// lie in it or behind it: the piece hung in the wall or fell down behind it.
-		trace_t from_body;
-		gi.trace(&from_body, ent->currentOrigin, piece->mins, piece->maxs, piece->s.pos.trBase, ent->s.number, piece->clipmask,
+		trace_t trace;
+		gi.trace(&trace, piece->s.pos.trBase, piece->mins, piece->maxs, piece->s.pos.trBase, piece->s.number, piece->clipmask,
 			static_cast<EG2_Collision>(0), 0);
-		if ((from_body.startsolid || from_body.allsolid) && ent->enemy && ent->enemy->inuse)
+		if (trace.startsolid)
 		{
-			// the body itself stands in it (hidden run tp_w6: a rebel with his origin on the face of the arena's gate):
-			// from the one who cut him then
-			gi.trace(&from_body, ent->enemy->currentOrigin, piece->mins, piece->maxs, piece->s.pos.trBase, ent->enemy->s.number,
-				piece->clipmask, static_cast<EG2_Collision>(0), 0);
+			// wedged in a wall: a small box always fits
+			VectorSet(piece->SHR_mins, -2, -2, -2);
+			VectorSet(piece->SHR_maxs, 2, 2, 2);
 		}
-		if (!from_body.startsolid && !from_body.allsolid && from_body.fraction < 1.0f)
+		if (G_LimbPhysicsCvar()->integer)
 		{
-			VectorCopy(from_body.endpos, piece->s.pos.trBase);
+			// DH 2026-11-30: a piece starts on the body's side of a wall. The cut bone of someone who stands at a wall can
+			// lie in it or behind it: the piece hung in the wall or fell down behind it.
+			trace_t from_body;
+			gi.trace(&from_body, ent->currentOrigin, piece->mins, piece->maxs, piece->s.pos.trBase, ent->s.number, piece->clipmask,
+				static_cast<EG2_Collision>(0), 0);
+			if ((from_body.startsolid || from_body.allsolid) && ent->enemy && ent->enemy->inuse)
+			{
+				// the body itself stands in it (hidden run tp_w6: a rebel with his origin on the face of the arena's gate):
+				// from the one who cut him then
+				gi.trace(&from_body, ent->enemy->currentOrigin, piece->mins, piece->maxs, piece->s.pos.trBase, ent->enemy->s.number,
+					piece->clipmask, static_cast<EG2_Collision>(0), 0);
+			}
+			if (!from_body.startsolid && !from_body.allsolid && from_body.fraction < 1.0f)
+			{
+				VectorCopy(from_body.endpos, piece->s.pos.trBase);
+			}
 		}
-	}
-	VectorCopy(piece->s.pos.trBase, piece->currentOrigin);
+		VectorCopy(piece->s.pos.trBase, piece->currentOrigin);
 
-	piece->s.eType = ET_THINKER;
-	piece->physicsBounce = 0.2f;
-	piece->s.eFlags |= EF_BOUNCE_SHRAPNEL;
-	piece->s.pos.trType = TR_GRAVITY;
-	piece->s.pos.trTime = level.time;
-	VectorSet(piece->s.angles2, -1, 0, 0); // any pitch is fine when it comes to rest
-	const vec3_t piece_angles = { 0, ent->client->ps.legsYaw, 0 };
-	VectorCopy(piece_angles, piece->s.apos.trBase);
-	VectorCopy(piece_angles, piece->currentAngles);
-	piece->s.apos.trTime = level.time;
-	piece->s.apos.trType = TR_LINEAR;
+		piece->s.eType = ET_THINKER;
+		piece->physicsBounce = 0.2f;
+		piece->s.eFlags |= EF_BOUNCE_SHRAPNEL;
+		piece->s.pos.trType = TR_GRAVITY;
+		piece->s.pos.trTime = level.time;
+		VectorSet(piece->s.angles2, -1, 0, 0); // any pitch is fine when it comes to rest
+		const vec3_t piece_angles = { 0, ent->client->ps.legsYaw, 0 };
+		VectorCopy(piece_angles, piece->s.apos.trBase);
+		VectorCopy(piece_angles, piece->currentAngles);
+		piece->s.apos.trTime = level.time;
+		piece->s.apos.trType = TR_LINEAR;
 #else
 	}
 	piece->s.g2radius = 200;
@@ -9695,618 +9699,429 @@ static qboolean G_SaberSlice(gentity_t* ent, const gentity_t* enemy)
 	{
 #endif
 
-	// thrown along the swing, a little up; the head and small limbs fly further
-	vec3_t swing = { 0 };
-	VectorCopy(s_saberSliceHit.swing, swing);
-	VectorNormalize(swing);
+		// thrown along the swing, a little up; the head and small limbs fly further
+		vec3_t swing = { 0 };
+		VectorCopy(s_saberSliceHit.swing, swing);
+		VectorNormalize(swing);
 #ifdef SP_GAME
-	const float push = SaberSlice_IsTorso(best_bone) ? 70.0f : 140.0f;
-	VectorMA(ent->client->ps.velocity, push, swing, piece->s.pos.trDelta);
-	VectorMA(piece->s.pos.trDelta, push * 0.35f, normal, piece->s.pos.trDelta);
-	piece->s.pos.trDelta[2] += SaberSlice_IsTorso(best_bone) ? 30.0f : 60.0f;
-	VectorClear(piece->s.apos.trDelta);
-	const float spin = SaberSlice_IsTorso(best_bone) ? 60.0f : 300.0f;
-	piece->s.apos.trDelta[0] = Q_flrand(-spin, spin);
-	piece->s.apos.trDelta[1] = Q_flrand(-spin, spin);
-	piece->s.apos.trDelta[2] = Q_flrand(-spin, spin) * 0.5f;
-	gi.linkentity(piece);
-	g_saberSliceNewTime = level.time;
-	if (SaberSlice_IsTorso(best_bone))
-	{
-		G_HeldBodyGripToPiece(ent, piece); // (DH 2026-12-02: the upper half stays in the grip)
-	}
-
-	// the body: hide the cut away side
-	{
-		const int n = ent->saberSliceCount++;
-		ent->saberSliceBone[n] = best_bone;
-		ent->saberSliceBolt[n] = bolt;
-		memcpy(&ent->saberSliceLocal[n * 6], bone_plane, sizeof(float) * 4);
-		memcpy(&ent->saberSliceLocal[n * 6 + 4], cut_owners, sizeof(cut_owners));
-		ent->saberSliceTime[n] = level.time;
-	}
-	G_SaberSliceDropHandWeapons(ent, best_bone, normal, dist);
-	if (hit_loc >= 0 && hit_loc < HL_MAX)
-	{
-		ent->locationDamage[hit_loc] = Q3_INFINITE;
-	}
-	ent->client->dismembered = true;
-
-	// sparks at the contact point, smoke from both cut faces
-	G_PlayEffect(G_EffectIndex("saber/saber_cut"), cut_center, normal);
-	G_PlayEffect(G_EffectIndex("sparks/spark_nosnd"), s_saberSliceHit.point, swing);
-	{
-		// a droid's cut faces spark (hot metal), everyone else's smoke
-		const bool metal = G_SaberSliceIsMetal(ent) != qfalse;
-		const int cut_fx = G_EffectIndex(metal ? "sparks/spark_nosnd" : "saber/limb_bolton");
-		if (G_SaberSliceGoneCvar()->integer)
+		const float push = SaberSlice_IsTorso(best_bone) ? 70.0f : 140.0f;
+		VectorMA(ent->client->ps.velocity, push, swing, piece->s.pos.trDelta);
+		VectorMA(piece->s.pos.trDelta, push * 0.35f, normal, piece->s.pos.trDelta);
+		piece->s.pos.trDelta[2] += SaberSlice_IsTorso(best_bone) ? 30.0f : 60.0f;
+		VectorClear(piece->s.apos.trDelta);
+		const float spin = SaberSlice_IsTorso(best_bone) ? 60.0f : 300.0f;
+		piece->s.apos.trDelta[0] = Q_flrand(-spin, spin);
+		piece->s.apos.trDelta[1] = Q_flrand(-spin, spin);
+		piece->s.apos.trDelta[2] = Q_flrand(-spin, spin) * 0.5f;
+		gi.linkentity(piece);
+		g_saberSliceNewTime = level.time;
+		if (SaberSlice_IsTorso(best_bone))
 		{
-			// from the faces themselves (DH 2026-12-03): the bolt is the anchor joint, and on the piece that joint is in
-			// its unseen rest - the smoke hung beside the flying piece. Each face looks out of its own side.
-			vec3_t piece_face = {};
-			VectorScale(normal, -1.0f, piece_face);
-			G_PlayEffect(cut_fx, cut_center, normal);
-			G_PlayEffect(cut_fx, cut_center, piece_face);
+			G_HeldBodyGripToPiece(ent, piece); // (DH 2026-12-02: the upper half stays in the grip)
 		}
-		else
+
+		// the body: hide the cut away side
 		{
-			G_PlayEffect(cut_fx, ent->playerModel, bolt, ent->s.number, cut_center);
-			G_PlayEffect(cut_fx, piece->playerModel, bolt, piece->s.number, cut_center);
+			const int n = ent->saberSliceCount++;
+			ent->saberSliceBone[n] = best_bone;
+			ent->saberSliceBolt[n] = bolt;
+			memcpy(&ent->saberSliceLocal[n * 6], bone_plane, sizeof(float) * 4);
+			memcpy(&ent->saberSliceLocal[n * 6 + 4], cut_owners, sizeof(cut_owners));
+			ent->saberSliceTime[n] = level.time;
 		}
-	}
-
-	// only one cut per hit - but for the second arm that lies on this one
-	if (s_saberSliceOnly < 0 && G_FourArmsModel(ent) && !G_FourArmsOut(ent) && G_SaberSliceTwin(best_bone) >= 0)
-	{
-		s_saberSliceOnly = G_SaberSliceTwin(best_bone);
-		G_SaberSlice(ent, hit_loc);
-		s_saberSliceOnly = -1;
-	}
-	s_saberSliceHit.victim = ENTITYNUM_NONE;
-	return qtrue;
-}
-
-// the old limb cut, or the saber slice when it's on
-// set while a wampa that held its attacker loses its arm (G_Damage, player_die): that is always the classic arm cut,
-// never a saber slice at the last hit point (the slice cut the chest instead and the arm stayed on)
-static qboolean s_wampaArmCut = qfalse;
-
-static qboolean G_SaberSliceOrDismember(gentity_t* ent, vec3_t point,
-	const char* limb_bone, const char* rotate_bone, const char* limb_name,
-	const char* limb_cap_name, const char* stub_cap_name, const char* limb_tag_name,
-	const char* stub_tag_name,
-	const int limb_anim, const float limb_roll_base, const float limb_pitch_base,
-	const int hit_loc)
-{
-	if (!s_wampaArmCut && G_SaberSliceCvar()->integer && ent->client && !G_SaberSliceExcluded(ent))
-	{
-		if (G_SaberSlice(ent, hit_loc))
+		G_SaberSliceDropHandWeapons(ent, best_bone, normal, dist);
+		if (hit_loc >= 0 && hit_loc < HL_MAX)
 		{
-			return qtrue;
+			ent->locationDamage[hit_loc] = Q3_INFINITE;
 		}
-		if (ent->saberSliceCount > 0)
-		{
-			return qfalse; // already sliced: never mix in the old limb cuts
-		}
-	}
-	return G_Dismember(ent, point, limb_bone, rotate_bone, limb_name, limb_cap_name, stub_cap_name,
-		limb_tag_name, stub_tag_name, limb_anim, limb_roll_base, limb_pitch_base, hit_loc);
-}
+		ent->client->dismembered = true;
 
-static qboolean G_Dismemberable(const gentity_t* self, const int hit_loc)
-{
-	if (self->client->dismembered)
-	{
-		//cannot dismember me right now
-		return qfalse;
-	}
-	if (!debug_subdivision->integer && g_saberRealisticCombat->integer < 2)
-	{
-		if (g_dismemberProbabilities->value > 0.0f)
+		// sparks at the contact point, smoke from both cut faces
+		G_PlayEffect(G_EffectIndex("saber/saber_cut"), cut_center, normal);
+		G_PlayEffect(G_EffectIndex("sparks/spark_nosnd"), s_saberSliceHit.point, swing);
 		{
-			//use the ent-specific dismemberProbabilities
-			float dismember_prob = 0.0f;
-			// check which part of the body it is. Then check the npc's probability
-			// of that body part coming off, if it doesn't pass, return out.
-			switch (hit_loc)
+			// a droid's cut faces spark (hot metal), everyone else's smoke
+			const bool metal = G_SaberSliceIsMetal(ent) != qfalse;
+			const int cut_fx = G_EffectIndex(metal ? "sparks/spark_nosnd" : "saber/limb_bolton");
+			if (G_SaberSliceGoneCvar()->integer)
 			{
-			case HL_LEG_RT:
-			case HL_LEG_LT:
-				dismember_prob = self->client->dismemberProbLegs;
-				break;
-			case HL_WAIST:
-				dismember_prob = self->client->dismemberProbWaist;
-				break;
-			case HL_BACK_RT:
-			case HL_BACK_LT:
-			case HL_CHEST_RT:
-			case HL_CHEST_LT:
-			case HL_ARM_RT:
-			case HL_ARM_LT:
-				dismember_prob = self->client->dismemberProbArms;
-				break;
-			case HL_HAND_RT:
-			case HL_HAND_LT:
-				dismember_prob = self->client->dismemberProbHands;
-				break;
-			case HL_HEAD:
-				dismember_prob = self->client->dismemberProbHead;
-				break;
-			default:
-				return qfalse;
+				// from the faces themselves (DH 2026-12-03): the bolt is the anchor joint, and on the piece that joint is in
+				// its unseen rest - the smoke hung beside the flying piece. Each face looks out of its own side.
+				vec3_t piece_face = {};
+				VectorScale(normal, -1.0f, piece_face);
+				G_PlayEffect(cut_fx, cut_center, normal);
+				G_PlayEffect(cut_fx, cut_center, piece_face);
 			}
-
-			//check probability of this happening on this npc
-			if (floor(Q_flrand(1, 100) * g_dismemberProbabilities->value) > dismember_prob * 2.0f)
-				//probabilities seemed really really low, had to crank them up
+			else
 			{
-				return qfalse;
+				G_PlayEffect(cut_fx, ent->playerModel, bolt, ent->s.number, cut_center);
+				G_PlayEffect(cut_fx, piece->playerModel, bolt, piece->s.number, cut_center);
 			}
 		}
-	}
-	return qtrue;
-}
 
-static qboolean G_Dismemberable2(const gentity_t* self, const int hit_loc)
-{
-	if (self->client->dismembered)
-	{
-		//cannot dismember me right now
-		return qfalse;
-	}
-	if (!debug_subdivision->integer && g_saberRealisticCombat->integer < 2)
-	{
-		if (g_dismemberProbabilities->value <= 0.0f)
+		// only one cut per hit - but for the second arm that lies on this one
+		if (s_saberSliceOnly < 0 && G_FourArmsModel(ent) && !G_FourArmsOut(ent) && G_SaberSliceTwin(best_bone) >= 0)
 		{
-			//add the passed-in damage to the locationDamage array, check to see if it's taken enough damage to actually dismember
-			if (self->locationDamage[hit_loc] < self->client->ps.stats[STAT_MAX_HEALTH] * hitLocHealthPercentage[
-				hit_loc])
-			{
-				//this location has not taken enough damage to dismember
-				return qfalse;
-			}
+			s_saberSliceOnly = G_SaberSliceTwin(best_bone);
+			G_SaberSlice(ent, hit_loc);
+			s_saberSliceOnly = -1;
 		}
-	}
-	return qtrue;
-}
-
-constexpr auto MAX_VARIANTS = 8;
-
-qboolean G_GetRootSurfNameWithVariant(gentity_t* ent, const char* root_surf_name, char* return_surf_name,
-	const int return_size)
-{
-	if (!gi.G2API_GetSurfaceRenderStatus(&ent->ghoul2[ent->playerModel], root_surf_name))
-	{
-		//see if the basic name without variants is on
-		Q_strncpyz(return_surf_name, root_surf_name, return_size);
+		s_saberSliceHit.victim = ENTITYNUM_NONE;
 		return qtrue;
 	}
-	//check variants
-	for (int i = 0; i < MAX_VARIANTS; i++)
-	{
-		Com_sprintf(return_surf_name, return_size, "%s%c", root_surf_name, 'a' + i);
-		if (!gi.G2API_GetSurfaceRenderStatus(&ent->ghoul2[ent->playerModel], return_surf_name))
-		{
-			return qtrue;
-		}
-	}
-	Q_strncpyz(return_surf_name, root_surf_name, return_size);
-	return qfalse;
-}
 
-/// leaving this here for now just incase we want to use it later.JaseSolaris
+	// the old limb cut, or the saber slice when it's on
+	// set while a wampa that held its attacker loses its arm (G_Damage, player_die): that is always the classic arm cut,
+	// never a saber slice at the last hit point (the slice cut the chest instead and the arm stayed on)
+	static qboolean s_wampaArmCut = qfalse;
 
-qboolean G_DoDismemberment(gentity_t* self, vec3_t point, const int mod, const int hit_loc,
-	const qboolean force = qfalse)
-{
-	if (mod == MOD_SABER && WP_SaberBodyNoCut(self))
-	{// a thrown saber sticks (or is stuck) in this body: a normal death, no saber cut or dismemberment (DH 2026-11-01)
-		return qfalse;
-	}
-	if ((g_dismemberment->integer || g_saberRealisticCombat->integer > 1) && mod == MOD_SABER) //only lightsaber
+	static qboolean G_SaberSliceOrDismember(gentity_t * ent, vec3_t point,
+		const char* limb_bone, const char* rotate_bone, const char* limb_name,
+		const char* limb_cap_name, const char* stub_cap_name, const char* limb_tag_name,
+		const char* stub_tag_name,
+		const int limb_anim, const float limb_roll_base, const float limb_pitch_base,
+		const int hit_loc)
 	{
-		if (!g_standard_humanoid(self) || G_SaberSliceNoHitSurfaces(self))
+		if (!s_wampaArmCut && G_SaberSliceCvar()->integer && ent->client && !G_SaberSliceExcluded(ent))
 		{
-			// own skeleton (droids, creatures): the saber cuts it where the cut table knows its bones (DH 2026-10-31).
-			// qfalse: no "lost the right hand" anim for these
-			if (G_SaberSliceCvar()->integer && self->client)
+			if (G_SaberSlice(ent, hit_loc))
 			{
-				G_SaberSlice(self, hit_loc);
+				return qtrue;
 			}
+			if (ent->saberSliceCount > 0)
+			{
+				return qfalse; // already sliced: never mix in the old limb cuts
+			}
+		}
+		return G_Dismember(ent, point, limb_bone, rotate_bone, limb_name, limb_cap_name, stub_cap_name,
+			limb_tag_name, stub_tag_name, limb_anim, limb_roll_base, limb_pitch_base, hit_loc);
+	}
+
+	static qboolean G_Dismemberable(const gentity_t * self, const int hit_loc)
+	{
+		if (self->client->dismembered)
+		{
+			//cannot dismember me right now
 			return qfalse;
 		}
-		// (MD team, 23.11.) Saber Slice: the slice does not wait for a hit location. With saber damage Low / Medium the saber
-		// code only passes one on when the classic test lets the blow through (the NPC's dismember chances, the blade square
-		// to the limb's cap) - mostly it does not, the blow arrived here with HL_NONE and neither a slice nor a limb cut was
-		// made (ten stormtroopers at Medium: 7 saber deaths, 0 cuts; at Very High 10 and 9). The slice cuts where the blade
-		// touched (G_SaberSliceSetHit, set just before the damage), so such a blow goes straight to it.
-		if (hit_loc == HL_NONE && g_dismemberment->integer > 0 && G_SaberSliceCvar()->integer && self->client
-			&& !s_wampaArmCut && !G_SaberSliceExcluded(self))
+		if (!debug_subdivision->integer && g_saberRealisticCombat->integer < 2)
 		{
-			return G_SaberSlice(self, hit_loc);
-		}
-		if (g_standard_humanoid(self)
-			&& (force || g_dismemberProbabilities->value > 0.0f || G_Dismemberable2(self, hit_loc)))
-		{
-			const char* limb_bone = nullptr, * rotate_bone = nullptr, * limb_tag_name = nullptr, * stub_tag_name = nullptr;
-			int anim = -1;
-			float limb_roll_base = 0, limb_pitch_base = 0;
-			qboolean do_dismemberment = qfalse;
-			char limb_name[MAX_QPATH] = {};
-			char stub_name[MAX_QPATH] = {};
-			char limb_cap_name[MAX_QPATH] = {};
-			char stub_cap_name[MAX_QPATH] = {};
+			if (g_dismemberProbabilities->value > 0.0f)
+			{
+				//use the ent-specific dismemberProbabilities
+				float dismember_prob = 0.0f;
+				// check which part of the body it is. Then check the npc's probability
+				// of that body part coming off, if it doesn't pass, return out.
+				switch (hit_loc)
+				{
+				case HL_LEG_RT:
+				case HL_LEG_LT:
+					dismember_prob = self->client->dismemberProbLegs;
+					break;
+				case HL_WAIST:
+					dismember_prob = self->client->dismemberProbWaist;
+					break;
+				case HL_BACK_RT:
+				case HL_BACK_LT:
+				case HL_CHEST_RT:
+				case HL_CHEST_LT:
+				case HL_ARM_RT:
+				case HL_ARM_LT:
+					dismember_prob = self->client->dismemberProbArms;
+					break;
+				case HL_HAND_RT:
+				case HL_HAND_LT:
+					dismember_prob = self->client->dismemberProbHands;
+					break;
+				case HL_HEAD:
+					dismember_prob = self->client->dismemberProbHead;
+					break;
+				default:
+					return qfalse;
+				}
 
-			// Saber Slice (2026-11-17): the cut goes where the blade hit, so with Saber Slice every Model Dismemberment
-			// level above Off cuts the same body parts as High (Low / Medium only limit the Classic limb cuts)
-			int dismember_level = g_dismemberment->integer;
-			if (dismember_level > 0 && dismember_level < 3 && G_SaberSliceCvar()->integer && self->client
-				&& !G_SaberSliceExcluded(self))
-			{
-				dismember_level = 3;
-			}
-
-			switch (hit_loc)
-			{
-			case HL_LEG_RT:
-				if (dismember_level > 1)
+				//check probability of this happening on this npc
+				if (floor(Q_flrand(1, 100) * g_dismemberProbabilities->value) > dismember_prob * 2.0f)
+					//probabilities seemed really really low, had to crank them up
 				{
-					do_dismemberment = qtrue;
-					limb_bone = "rtibia";
-					rotate_bone = "rtalus";
-					G_GetRootSurfNameWithVariant(self, "r_leg", limb_name, sizeof limb_name);
-					G_GetRootSurfNameWithVariant(self, "hips", stub_name, sizeof stub_name);
-					Com_sprintf(limb_cap_name, sizeof limb_cap_name, "%s_cap_hips", limb_name);
-					Com_sprintf(stub_cap_name, sizeof stub_cap_name, "%s_cap_r_leg", stub_name);
-					limb_tag_name = "*r_leg_cap_hips";
-					stub_tag_name = "*hips_cap_r_leg";
-					anim = BOTH_DISMEMBER_RLEG;
-					limb_roll_base = 0;
-					limb_pitch_base = 0;
+					return qfalse;
 				}
-				break;
-			case HL_LEG_LT:
-				if (dismember_level > 1)
-				{
-					do_dismemberment = qtrue;
-					limb_bone = "ltibia";
-					rotate_bone = "ltalus";
-					G_GetRootSurfNameWithVariant(self, "l_leg", limb_name, sizeof limb_name);
-					G_GetRootSurfNameWithVariant(self, "hips", stub_name, sizeof stub_name);
-					Com_sprintf(limb_cap_name, sizeof limb_cap_name, "%s_cap_hips", limb_name);
-					Com_sprintf(stub_cap_name, sizeof stub_cap_name, "%s_cap_l_leg", stub_name);
-					limb_tag_name = "*l_leg_cap_hips";
-					stub_tag_name = "*hips_cap_l_leg";
-					anim = BOTH_DISMEMBER_LLEG;
-					limb_roll_base = 0;
-					limb_pitch_base = 0;
-				}
-				break;
-			case HL_WAIST:
-				if (dismember_level > 2 &&
-					(!self->s.number || !self->message))
-				{
-					do_dismemberment = qtrue;
-					limb_bone = "pelvis";
-					rotate_bone = "thoracic";
-					Q_strncpyz(limb_name, "torso", sizeof limb_name);
-					Q_strncpyz(limb_cap_name, "torso_cap_hips", sizeof limb_cap_name);
-					Q_strncpyz(stub_cap_name, "hips_cap_torso", sizeof stub_cap_name);
-					limb_tag_name = "*torso_cap_hips";
-					stub_tag_name = "*hips_cap_torso";
-					anim = BOTH_DISMEMBER_TORSO1;
-					limb_roll_base = 0;
-					limb_pitch_base = 0;
-				}
-				break;
-			case HL_CHEST_RT:
-			case HL_ARM_RT:
-			case HL_BACK_RT:
-				if (dismember_level)
-				{
-					do_dismemberment = qtrue;
-					limb_bone = "rhumerus";
-					rotate_bone = "rradius";
-					G_GetRootSurfNameWithVariant(self, "r_arm", limb_name, sizeof limb_name);
-					G_GetRootSurfNameWithVariant(self, "torso", stub_name, sizeof stub_name);
-					Com_sprintf(limb_cap_name, sizeof limb_cap_name, "%s_cap_torso", limb_name);
-					Com_sprintf(stub_cap_name, sizeof stub_cap_name, "%s_cap_r_arm", stub_name);
-					limb_tag_name = "*r_arm_cap_torso";
-					stub_tag_name = "*torso_cap_r_arm";
-					anim = BOTH_DISMEMBER_RARM;
-					limb_roll_base = 0;
-					limb_pitch_base = 0;
-				}
-				break;
-			case HL_CHEST_LT:
-			case HL_ARM_LT:
-			case HL_BACK_LT:
-				if (dismember_level &&
-					(!self->s.number || !self->message))
-				{
-					//either the player or not carrying a key on my arm
-					do_dismemberment = qtrue;
-					limb_bone = "lhumerus";
-					rotate_bone = "lradius";
-					G_GetRootSurfNameWithVariant(self, "l_arm", limb_name, sizeof limb_name);
-					G_GetRootSurfNameWithVariant(self, "torso", stub_name, sizeof stub_name);
-					Com_sprintf(limb_cap_name, sizeof limb_cap_name, "%s_cap_torso", limb_name);
-					Com_sprintf(stub_cap_name, sizeof stub_cap_name, "%s_cap_l_arm", stub_name);
-					limb_tag_name = "*l_arm_cap_torso";
-					stub_tag_name = "*torso_cap_l_arm";
-					anim = BOTH_DISMEMBER_LARM;
-					limb_roll_base = 0;
-					limb_pitch_base = 0;
-				}
-				break;
-			case HL_HAND_RT:
-				if (dismember_level)
-				{
-					do_dismemberment = qtrue;
-					limb_bone = "rradiusX";
-					rotate_bone = "rhand";
-					G_GetRootSurfNameWithVariant(self, "r_hand", limb_name, sizeof limb_name);
-					G_GetRootSurfNameWithVariant(self, "r_arm", stub_name, sizeof stub_name);
-					Com_sprintf(limb_cap_name, sizeof limb_cap_name, "%s_cap_r_arm", limb_name);
-					Com_sprintf(stub_cap_name, sizeof stub_cap_name, "%s_cap_r_hand", stub_name);
-					limb_tag_name = "*r_hand_cap_r_arm";
-					stub_tag_name = "*r_arm_cap_r_hand";
-					anim = BOTH_DISMEMBER_RARM;
-					limb_roll_base = 0;
-					limb_pitch_base = 0;
-				}
-				break;
-			case HL_HAND_LT:
-				if (dismember_level)
-				{
-					do_dismemberment = qtrue;
-					limb_bone = "lradiusX";
-					rotate_bone = "lhand";
-					G_GetRootSurfNameWithVariant(self, "l_hand", limb_name, sizeof limb_name);
-					G_GetRootSurfNameWithVariant(self, "l_arm", stub_name, sizeof stub_name);
-					Com_sprintf(limb_cap_name, sizeof limb_cap_name, "%s_cap_l_arm", limb_name);
-					Com_sprintf(stub_cap_name, sizeof stub_cap_name, "%s_cap_l_hand", stub_name);
-					limb_tag_name = "*l_hand_cap_l_arm";
-					stub_tag_name = "*l_arm_cap_l_hand";
-					anim = BOTH_DISMEMBER_LARM;
-					limb_roll_base = 0;
-					limb_pitch_base = 0;
-				}
-				break;
-			case HL_HEAD:
-				if (dismember_level > 1)
-				{
-					do_dismemberment = qtrue;
-					limb_bone = "cervical";
-					rotate_bone = "cranium";
-					Q_strncpyz(limb_name, "head", sizeof limb_name);
-					Q_strncpyz(limb_cap_name, "head_cap_torso", sizeof limb_cap_name);
-					Q_strncpyz(stub_cap_name, "torso_cap_head", sizeof stub_cap_name);
-					limb_tag_name = "*head_cap_torso";
-					stub_tag_name = "*torso_cap_head";
-					anim = BOTH_DISMEMBER_HEAD1;
-					limb_roll_base = -1;
-					limb_pitch_base = -1;
-				}
-				break;
-			case HL_FOOT_RT:
-			case HL_FOOT_LT:
-			case HL_CHEST:
-			case HL_BACK:
-			default:
-				break;
-			}
-			if (do_dismemberment)
-			{
-				return G_SaberSliceOrDismember(self, point, limb_bone, rotate_bone, limb_name, limb_cap_name, stub_cap_name,
-					limb_tag_name,
-					stub_tag_name, anim, limb_roll_base, limb_pitch_base, hit_loc);
 			}
 		}
-	}
-	return qfalse;
-}
-
-qboolean G_DoDismembermentcin(gentity_t* self, vec3_t point, const int mod, const int hit_loc,
-	const qboolean force = qfalse)
-{
-	if (mod == MOD_SABER) //only lightsaber
-	{
-		if (g_standard_humanoid(self)
-			&& force)
-		{
-			const char* limb_bone = nullptr, * rotate_bone = nullptr, * limb_tag_name = nullptr, * stub_tag_name = nullptr;
-			int anim = -1;
-			float limb_roll_base = 0, limbPitchBase = 0;
-			qboolean do_dismemberment = qfalse;
-			char limb_name[MAX_QPATH] = {};
-			char stub_name[MAX_QPATH] = {};
-			char limb_cap_name[MAX_QPATH] = {};
-			char stub_cap_name[MAX_QPATH] = {};
-
-			switch (hit_loc)
-			{
-			case HL_LEG_RT:
-				do_dismemberment = qtrue;
-				limb_bone = "rtibia";
-				rotate_bone = "rtalus";
-				G_GetRootSurfNameWithVariant(self, "r_leg", limb_name, sizeof limb_name);
-				G_GetRootSurfNameWithVariant(self, "hips", stub_name, sizeof stub_name);
-				Com_sprintf(limb_cap_name, sizeof limb_cap_name, "%s_cap_hips", limb_name);
-				Com_sprintf(stub_cap_name, sizeof stub_cap_name, "%s_cap_r_leg", stub_name);
-				limb_tag_name = "*r_leg_cap_hips";
-				stub_tag_name = "*hips_cap_r_leg";
-				anim = BOTH_DISMEMBER_RLEG;
-				limb_roll_base = 0;
-				limbPitchBase = 0;
-				break;
-			case HL_LEG_LT:
-				do_dismemberment = qtrue;
-				limb_bone = "ltibia";
-				rotate_bone = "ltalus";
-				G_GetRootSurfNameWithVariant(self, "l_leg", limb_name, sizeof limb_name);
-				G_GetRootSurfNameWithVariant(self, "hips", stub_name, sizeof stub_name);
-				Com_sprintf(limb_cap_name, sizeof limb_cap_name, "%s_cap_hips", limb_name);
-				Com_sprintf(stub_cap_name, sizeof stub_cap_name, "%s_cap_l_leg", stub_name);
-				limb_tag_name = "*l_leg_cap_hips";
-				stub_tag_name = "*hips_cap_l_leg";
-				anim = BOTH_DISMEMBER_LLEG;
-				limb_roll_base = 0;
-				limbPitchBase = 0;
-				break;
-			case HL_WAIST:
-				do_dismemberment = qtrue;
-				limb_bone = "pelvis";
-				rotate_bone = "thoracic";
-				Q_strncpyz(limb_name, "torso", sizeof limb_name);
-				Q_strncpyz(limb_cap_name, "torso_cap_hips", sizeof limb_cap_name);
-				Q_strncpyz(stub_cap_name, "hips_cap_torso", sizeof stub_cap_name);
-				limb_tag_name = "*torso_cap_hips";
-				stub_tag_name = "*hips_cap_torso";
-				anim = BOTH_DISMEMBER_TORSO1;
-				limb_roll_base = 0;
-				limbPitchBase = 0;
-				break;
-			case HL_CHEST_RT:
-			case HL_ARM_RT:
-			case HL_BACK_RT:
-				do_dismemberment = qtrue;
-				limb_bone = "rhumerus";
-				rotate_bone = "rradius";
-				G_GetRootSurfNameWithVariant(self, "r_arm", limb_name, sizeof limb_name);
-				G_GetRootSurfNameWithVariant(self, "torso", stub_name, sizeof stub_name);
-				Com_sprintf(limb_cap_name, sizeof limb_cap_name, "%s_cap_torso", limb_name);
-				Com_sprintf(stub_cap_name, sizeof stub_cap_name, "%s_cap_r_arm", stub_name);
-				limb_tag_name = "*r_arm_cap_torso";
-				stub_tag_name = "*torso_cap_r_arm";
-				anim = BOTH_DISMEMBER_RARM;
-				limb_roll_base = 0;
-				limbPitchBase = 0;
-				break;
-			case HL_CHEST_LT:
-			case HL_ARM_LT:
-			case HL_BACK_LT:
-				do_dismemberment = qtrue;
-				limb_bone = "lhumerus";
-				rotate_bone = "lradius";
-				G_GetRootSurfNameWithVariant(self, "l_arm", limb_name, sizeof limb_name);
-				G_GetRootSurfNameWithVariant(self, "torso", stub_name, sizeof stub_name);
-				Com_sprintf(limb_cap_name, sizeof limb_cap_name, "%s_cap_torso", limb_name);
-				Com_sprintf(stub_cap_name, sizeof stub_cap_name, "%s_cap_l_arm", stub_name);
-				limb_tag_name = "*l_arm_cap_torso";
-				stub_tag_name = "*torso_cap_l_arm";
-				anim = BOTH_DISMEMBER_LARM;
-				limb_roll_base = 0;
-				limbPitchBase = 0;
-				break;
-			case HL_HAND_RT:
-				do_dismemberment = qtrue;
-				limb_bone = "rradiusX";
-				rotate_bone = "rhand";
-				G_GetRootSurfNameWithVariant(self, "r_hand", limb_name, sizeof limb_name);
-				G_GetRootSurfNameWithVariant(self, "r_arm", stub_name, sizeof stub_name);
-				Com_sprintf(limb_cap_name, sizeof limb_cap_name, "%s_cap_r_arm", limb_name);
-				Com_sprintf(stub_cap_name, sizeof stub_cap_name, "%s_cap_r_hand", stub_name);
-				limb_tag_name = "*r_hand_cap_r_arm";
-				stub_tag_name = "*r_arm_cap_r_hand";
-				anim = BOTH_DISMEMBER_RARM;
-				limb_roll_base = 0;
-				limbPitchBase = 0;
-				break;
-			case HL_HAND_LT:
-				do_dismemberment = qtrue;
-				limb_bone = "lradiusX";
-				rotate_bone = "lhand";
-				G_GetRootSurfNameWithVariant(self, "l_hand", limb_name, sizeof limb_name);
-				G_GetRootSurfNameWithVariant(self, "l_arm", stub_name, sizeof stub_name);
-				Com_sprintf(limb_cap_name, sizeof limb_cap_name, "%s_cap_l_arm", limb_name);
-				Com_sprintf(stub_cap_name, sizeof stub_cap_name, "%s_cap_l_hand", stub_name);
-				limb_tag_name = "*l_hand_cap_l_arm";
-				stub_tag_name = "*l_arm_cap_l_hand";
-				anim = BOTH_DISMEMBER_LARM;
-				limb_roll_base = 0;
-				limbPitchBase = 0;
-				break;
-			case HL_HEAD:
-				do_dismemberment = qtrue;
-				limb_bone = "cervical";
-				rotate_bone = "cranium";
-				Q_strncpyz(limb_name, "head", sizeof limb_name);
-				Q_strncpyz(limb_cap_name, "head_cap_torso", sizeof limb_cap_name);
-				Q_strncpyz(stub_cap_name, "torso_cap_head", sizeof stub_cap_name);
-				limb_tag_name = "*head_cap_torso";
-				stub_tag_name = "*torso_cap_head";
-				anim = BOTH_DISMEMBER_HEAD1;
-				limb_roll_base = -1;
-				limbPitchBase = -1;
-				break;
-			case HL_FOOT_RT:
-			case HL_FOOT_LT:
-			case HL_CHEST:
-			case HL_BACK:
-			default:
-				break;
-			}
-			if (do_dismemberment)
-			{
-				return G_SaberSliceOrDismember(self, point, limb_bone, rotate_bone, limb_name, limb_cap_name, stub_cap_name,
-					limb_tag_name,
-					stub_tag_name, anim, limb_roll_base, limbPitchBase, hit_loc);
-			}
-		}
-	}
-	return qfalse;
-}
-
-// a pistol hit (G_IsPistolWeapon): G_DoGunDismemberment takes an arm or a hand, nothing else (DH 2026-10-31)
-static qboolean s_gun_arms_only = qfalse;
-
-// The gun MODs that also cut a body that is already dead (player_die). The clone rifle, repeater alt, disruptor (not
-// the charged sniper shot, that one disintegrates) and concussion were missing (2026-11-09).
-static qboolean G_IsCorpseGunMOD(const int mod)
-{
-	switch (mod)
-	{
-	case MOD_BLASTER:
-	case MOD_BLASTER_ALT:
-	case MOD_REBELBLASTER:
-	case MOD_REBELBLASTER_ALT:
-	case MOD_CLONERIFLE:
-	case MOD_CLONERIFLE_ALT:
-	case MOD_CLONECOMMANDO:
-	case MOD_CLONECOMMANDO_ALT:
-	case MOD_REBELRIFLE:
-	case MOD_REBELRIFLE_ALT:
-	case MOD_BOBA:
-	case MOD_BOBA_ALT:
-	case MOD_BOWCASTER:
-	case MOD_BOWCASTER_ALT:
-	case MOD_REPEATER:
-	case MOD_REPEATER_ALT:
-	case MOD_DISRUPTOR:
-	case MOD_CONC:
-	case MOD_CONC_ALT:
-	case MOD_FLECHETTE:
-	case MOD_EMPLACED:
 		return qtrue;
-	default:
+	}
+
+	static qboolean G_Dismemberable2(const gentity_t * self, const int hit_loc)
+	{
+		if (self->client->dismembered)
+		{
+			//cannot dismember me right now
+			return qfalse;
+		}
+		if (!debug_subdivision->integer && g_saberRealisticCombat->integer < 2)
+		{
+			if (g_dismemberProbabilities->value <= 0.0f)
+			{
+				//add the passed-in damage to the locationDamage array, check to see if it's taken enough damage to actually dismember
+				if (self->locationDamage[hit_loc] < self->client->ps.stats[STAT_MAX_HEALTH] * hitLocHealthPercentage[
+					hit_loc])
+				{
+					//this location has not taken enough damage to dismember
+					return qfalse;
+				}
+			}
+		}
+		return qtrue;
+	}
+
+	constexpr auto MAX_VARIANTS = 8;
+
+	qboolean G_GetRootSurfNameWithVariant(gentity_t * ent, const char* root_surf_name, char* return_surf_name,
+		const int return_size)
+	{
+		if (!gi.G2API_GetSurfaceRenderStatus(&ent->ghoul2[ent->playerModel], root_surf_name))
+		{
+			//see if the basic name without variants is on
+			Q_strncpyz(return_surf_name, root_surf_name, return_size);
+			return qtrue;
+		}
+		//check variants
+		for (int i = 0; i < MAX_VARIANTS; i++)
+		{
+			Com_sprintf(return_surf_name, return_size, "%s%c", root_surf_name, 'a' + i);
+			if (!gi.G2API_GetSurfaceRenderStatus(&ent->ghoul2[ent->playerModel], return_surf_name))
+			{
+				return qtrue;
+			}
+		}
+		Q_strncpyz(return_surf_name, root_surf_name, return_size);
 		return qfalse;
 	}
-}
 
-static qboolean G_DoGunDismemberment(gentity_t* self, vec3_t point, const int mod, const int hit_loc, const qboolean gun_shot)
-{
-	if (gun_shot || G_IsCorpseGunMOD(mod))
+	/// leaving this here for now just incase we want to use it later.JaseSolaris
+
+	qboolean G_DoDismemberment(gentity_t * self, vec3_t point, const int mod, const int hit_loc,
+		const qboolean force = qfalse)
 	{
-		if (g_gundismemberment->integer > 0)
+		if (mod == MOD_SABER && WP_SaberBodyNoCut(self))
+		{// a thrown saber sticks (or is stuck) in this body: a normal death, no saber cut or dismemberment (DH 2026-11-01)
+			return qfalse;
+		}
+		if ((g_dismemberment->integer || g_saberRealisticCombat->integer > 1) && mod == MOD_SABER) //only lightsaber
 		{
-			if (g_standard_humanoid(self) && !NPC_IsNotDismemberable(self)
-				&& g_dismemberProbabilities->value > 0.0f)
+			if (!g_standard_humanoid(self) || G_SaberSliceNoHitSurfaces(self))
 			{
-				const char* limb_bone = nullptr, * rotate_bone = nullptr, * limb_tag_name = nullptr, * stub_tag_name =
-					nullptr;
+				// own skeleton (droids, creatures): the saber cuts it where the cut table knows its bones (DH 2026-10-31).
+				// qfalse: no "lost the right hand" anim for these
+				if (G_SaberSliceCvar()->integer && self->client)
+				{
+					G_SaberSlice(self, hit_loc);
+				}
+				return qfalse;
+			}
+			// (MD team, 23.11.) Saber Slice: the slice does not wait for a hit location. With saber damage Low / Medium the saber
+			// code only passes one on when the classic test lets the blow through (the NPC's dismember chances, the blade square
+			// to the limb's cap) - mostly it does not, the blow arrived here with HL_NONE and neither a slice nor a limb cut was
+			// made (ten stormtroopers at Medium: 7 saber deaths, 0 cuts; at Very High 10 and 9). The slice cuts where the blade
+			// touched (G_SaberSliceSetHit, set just before the damage), so such a blow goes straight to it.
+			if (hit_loc == HL_NONE && g_dismemberment->integer > 0 && G_SaberSliceCvar()->integer && self->client
+				&& !s_wampaArmCut && !G_SaberSliceExcluded(self))
+			{
+				return G_SaberSlice(self, hit_loc);
+			}
+			if (g_standard_humanoid(self)
+				&& (force || g_dismemberProbabilities->value > 0.0f || G_Dismemberable2(self, hit_loc)))
+			{
+				const char* limb_bone = nullptr, * rotate_bone = nullptr, * limb_tag_name = nullptr, * stub_tag_name = nullptr;
 				int anim = -1;
 				float limb_roll_base = 0, limb_pitch_base = 0;
+				qboolean do_dismemberment = qfalse;
+				char limb_name[MAX_QPATH] = {};
+				char stub_name[MAX_QPATH] = {};
+				char limb_cap_name[MAX_QPATH] = {};
+				char stub_cap_name[MAX_QPATH] = {};
+
+				// Saber Slice (2026-11-17): the cut goes where the blade hit, so with Saber Slice every Model Dismemberment
+				// level above Off cuts the same body parts as High (Low / Medium only limit the Classic limb cuts)
+				int dismember_level = g_dismemberment->integer;
+				if (dismember_level > 0 && dismember_level < 3 && G_SaberSliceCvar()->integer && self->client
+					&& !G_SaberSliceExcluded(self))
+				{
+					dismember_level = 3;
+				}
+
+				switch (hit_loc)
+				{
+				case HL_LEG_RT:
+					if (dismember_level > 1)
+					{
+						do_dismemberment = qtrue;
+						limb_bone = "rtibia";
+						rotate_bone = "rtalus";
+						G_GetRootSurfNameWithVariant(self, "r_leg", limb_name, sizeof limb_name);
+						G_GetRootSurfNameWithVariant(self, "hips", stub_name, sizeof stub_name);
+						Com_sprintf(limb_cap_name, sizeof limb_cap_name, "%s_cap_hips", limb_name);
+						Com_sprintf(stub_cap_name, sizeof stub_cap_name, "%s_cap_r_leg", stub_name);
+						limb_tag_name = "*r_leg_cap_hips";
+						stub_tag_name = "*hips_cap_r_leg";
+						anim = BOTH_DISMEMBER_RLEG;
+						limb_roll_base = 0;
+						limb_pitch_base = 0;
+					}
+					break;
+				case HL_LEG_LT:
+					if (dismember_level > 1)
+					{
+						do_dismemberment = qtrue;
+						limb_bone = "ltibia";
+						rotate_bone = "ltalus";
+						G_GetRootSurfNameWithVariant(self, "l_leg", limb_name, sizeof limb_name);
+						G_GetRootSurfNameWithVariant(self, "hips", stub_name, sizeof stub_name);
+						Com_sprintf(limb_cap_name, sizeof limb_cap_name, "%s_cap_hips", limb_name);
+						Com_sprintf(stub_cap_name, sizeof stub_cap_name, "%s_cap_l_leg", stub_name);
+						limb_tag_name = "*l_leg_cap_hips";
+						stub_tag_name = "*hips_cap_l_leg";
+						anim = BOTH_DISMEMBER_LLEG;
+						limb_roll_base = 0;
+						limb_pitch_base = 0;
+					}
+					break;
+				case HL_WAIST:
+					if (dismember_level > 2 &&
+						(!self->s.number || !self->message))
+					{
+						do_dismemberment = qtrue;
+						limb_bone = "pelvis";
+						rotate_bone = "thoracic";
+						Q_strncpyz(limb_name, "torso", sizeof limb_name);
+						Q_strncpyz(limb_cap_name, "torso_cap_hips", sizeof limb_cap_name);
+						Q_strncpyz(stub_cap_name, "hips_cap_torso", sizeof stub_cap_name);
+						limb_tag_name = "*torso_cap_hips";
+						stub_tag_name = "*hips_cap_torso";
+						anim = BOTH_DISMEMBER_TORSO1;
+						limb_roll_base = 0;
+						limb_pitch_base = 0;
+					}
+					break;
+				case HL_CHEST_RT:
+				case HL_ARM_RT:
+				case HL_BACK_RT:
+					if (dismember_level)
+					{
+						do_dismemberment = qtrue;
+						limb_bone = "rhumerus";
+						rotate_bone = "rradius";
+						G_GetRootSurfNameWithVariant(self, "r_arm", limb_name, sizeof limb_name);
+						G_GetRootSurfNameWithVariant(self, "torso", stub_name, sizeof stub_name);
+						Com_sprintf(limb_cap_name, sizeof limb_cap_name, "%s_cap_torso", limb_name);
+						Com_sprintf(stub_cap_name, sizeof stub_cap_name, "%s_cap_r_arm", stub_name);
+						limb_tag_name = "*r_arm_cap_torso";
+						stub_tag_name = "*torso_cap_r_arm";
+						anim = BOTH_DISMEMBER_RARM;
+						limb_roll_base = 0;
+						limb_pitch_base = 0;
+					}
+					break;
+				case HL_CHEST_LT:
+				case HL_ARM_LT:
+				case HL_BACK_LT:
+					if (dismember_level &&
+						(!self->s.number || !self->message))
+					{
+						//either the player or not carrying a key on my arm
+						do_dismemberment = qtrue;
+						limb_bone = "lhumerus";
+						rotate_bone = "lradius";
+						G_GetRootSurfNameWithVariant(self, "l_arm", limb_name, sizeof limb_name);
+						G_GetRootSurfNameWithVariant(self, "torso", stub_name, sizeof stub_name);
+						Com_sprintf(limb_cap_name, sizeof limb_cap_name, "%s_cap_torso", limb_name);
+						Com_sprintf(stub_cap_name, sizeof stub_cap_name, "%s_cap_l_arm", stub_name);
+						limb_tag_name = "*l_arm_cap_torso";
+						stub_tag_name = "*torso_cap_l_arm";
+						anim = BOTH_DISMEMBER_LARM;
+						limb_roll_base = 0;
+						limb_pitch_base = 0;
+					}
+					break;
+				case HL_HAND_RT:
+					if (dismember_level)
+					{
+						do_dismemberment = qtrue;
+						limb_bone = "rradiusX";
+						rotate_bone = "rhand";
+						G_GetRootSurfNameWithVariant(self, "r_hand", limb_name, sizeof limb_name);
+						G_GetRootSurfNameWithVariant(self, "r_arm", stub_name, sizeof stub_name);
+						Com_sprintf(limb_cap_name, sizeof limb_cap_name, "%s_cap_r_arm", limb_name);
+						Com_sprintf(stub_cap_name, sizeof stub_cap_name, "%s_cap_r_hand", stub_name);
+						limb_tag_name = "*r_hand_cap_r_arm";
+						stub_tag_name = "*r_arm_cap_r_hand";
+						anim = BOTH_DISMEMBER_RARM;
+						limb_roll_base = 0;
+						limb_pitch_base = 0;
+					}
+					break;
+				case HL_HAND_LT:
+					if (dismember_level)
+					{
+						do_dismemberment = qtrue;
+						limb_bone = "lradiusX";
+						rotate_bone = "lhand";
+						G_GetRootSurfNameWithVariant(self, "l_hand", limb_name, sizeof limb_name);
+						G_GetRootSurfNameWithVariant(self, "l_arm", stub_name, sizeof stub_name);
+						Com_sprintf(limb_cap_name, sizeof limb_cap_name, "%s_cap_l_arm", limb_name);
+						Com_sprintf(stub_cap_name, sizeof stub_cap_name, "%s_cap_l_hand", stub_name);
+						limb_tag_name = "*l_hand_cap_l_arm";
+						stub_tag_name = "*l_arm_cap_l_hand";
+						anim = BOTH_DISMEMBER_LARM;
+						limb_roll_base = 0;
+						limb_pitch_base = 0;
+					}
+					break;
+				case HL_HEAD:
+					if (dismember_level > 1)
+					{
+						do_dismemberment = qtrue;
+						limb_bone = "cervical";
+						rotate_bone = "cranium";
+						Q_strncpyz(limb_name, "head", sizeof limb_name);
+						Q_strncpyz(limb_cap_name, "head_cap_torso", sizeof limb_cap_name);
+						Q_strncpyz(stub_cap_name, "torso_cap_head", sizeof stub_cap_name);
+						limb_tag_name = "*head_cap_torso";
+						stub_tag_name = "*torso_cap_head";
+						anim = BOTH_DISMEMBER_HEAD1;
+						limb_roll_base = -1;
+						limb_pitch_base = -1;
+					}
+					break;
+				case HL_FOOT_RT:
+				case HL_FOOT_LT:
+				case HL_CHEST:
+				case HL_BACK:
+				default:
+					break;
+				}
+				if (do_dismemberment)
+				{
+					return G_SaberSliceOrDismember(self, point, limb_bone, rotate_bone, limb_name, limb_cap_name, stub_cap_name,
+						limb_tag_name,
+						stub_tag_name, anim, limb_roll_base, limb_pitch_base, hit_loc);
+				}
+			}
+		}
+		return qfalse;
+	}
+
+	qboolean G_DoDismembermentcin(gentity_t * self, vec3_t point, const int mod, const int hit_loc,
+		const qboolean force = qfalse)
+	{
+		if (mod == MOD_SABER) //only lightsaber
+		{
+			if (g_standard_humanoid(self)
+				&& force)
+			{
+				const char* limb_bone = nullptr, * rotate_bone = nullptr, * limb_tag_name = nullptr, * stub_tag_name = nullptr;
+				int anim = -1;
+				float limb_roll_base = 0, limbPitchBase = 0;
 				qboolean do_dismemberment = qfalse;
 				char limb_name[MAX_QPATH] = {};
 				char stub_name[MAX_QPATH] = {};
@@ -10327,7 +10142,7 @@ static qboolean G_DoGunDismemberment(gentity_t* self, vec3_t point, const int mo
 					stub_tag_name = "*hips_cap_r_leg";
 					anim = BOTH_DISMEMBER_RLEG;
 					limb_roll_base = 0;
-					limb_pitch_base = 0;
+					limbPitchBase = 0;
 					break;
 				case HL_LEG_LT:
 					do_dismemberment = qtrue;
@@ -10341,7 +10156,7 @@ static qboolean G_DoGunDismemberment(gentity_t* self, vec3_t point, const int mo
 					stub_tag_name = "*hips_cap_l_leg";
 					anim = BOTH_DISMEMBER_LLEG;
 					limb_roll_base = 0;
-					limb_pitch_base = 0;
+					limbPitchBase = 0;
 					break;
 				case HL_WAIST:
 					do_dismemberment = qtrue;
@@ -10354,10 +10169,11 @@ static qboolean G_DoGunDismemberment(gentity_t* self, vec3_t point, const int mo
 					stub_tag_name = "*hips_cap_torso";
 					anim = BOTH_DISMEMBER_TORSO1;
 					limb_roll_base = 0;
-					limb_pitch_base = 0;
+					limbPitchBase = 0;
 					break;
-					// a gun hit on the chest or back takes nothing, only arm and hand hits take arms
+				case HL_CHEST_RT:
 				case HL_ARM_RT:
+				case HL_BACK_RT:
 					do_dismemberment = qtrue;
 					limb_bone = "rhumerus";
 					rotate_bone = "rradius";
@@ -10369,9 +10185,11 @@ static qboolean G_DoGunDismemberment(gentity_t* self, vec3_t point, const int mo
 					stub_tag_name = "*torso_cap_r_arm";
 					anim = BOTH_DISMEMBER_RARM;
 					limb_roll_base = 0;
-					limb_pitch_base = 0;
+					limbPitchBase = 0;
 					break;
+				case HL_CHEST_LT:
 				case HL_ARM_LT:
+				case HL_BACK_LT:
 					do_dismemberment = qtrue;
 					limb_bone = "lhumerus";
 					rotate_bone = "lradius";
@@ -10383,7 +10201,7 @@ static qboolean G_DoGunDismemberment(gentity_t* self, vec3_t point, const int mo
 					stub_tag_name = "*torso_cap_l_arm";
 					anim = BOTH_DISMEMBER_LARM;
 					limb_roll_base = 0;
-					limb_pitch_base = 0;
+					limbPitchBase = 0;
 					break;
 				case HL_HAND_RT:
 					do_dismemberment = qtrue;
@@ -10397,7 +10215,7 @@ static qboolean G_DoGunDismemberment(gentity_t* self, vec3_t point, const int mo
 					stub_tag_name = "*r_arm_cap_r_hand";
 					anim = BOTH_DISMEMBER_RARM;
 					limb_roll_base = 0;
-					limb_pitch_base = 0;
+					limbPitchBase = 0;
 					break;
 				case HL_HAND_LT:
 					do_dismemberment = qtrue;
@@ -10411,7 +10229,7 @@ static qboolean G_DoGunDismemberment(gentity_t* self, vec3_t point, const int mo
 					stub_tag_name = "*l_arm_cap_l_hand";
 					anim = BOTH_DISMEMBER_LARM;
 					limb_roll_base = 0;
-					limb_pitch_base = 0;
+					limbPitchBase = 0;
 					break;
 				case HL_HEAD:
 					do_dismemberment = qtrue;
@@ -10424,7 +10242,7 @@ static qboolean G_DoGunDismemberment(gentity_t* self, vec3_t point, const int mo
 					stub_tag_name = "*torso_cap_head";
 					anim = BOTH_DISMEMBER_HEAD1;
 					limb_roll_base = -1;
-					limb_pitch_base = -1;
+					limbPitchBase = -1;
 					break;
 				case HL_FOOT_RT:
 				case HL_FOOT_LT:
@@ -10433,21 +10251,207 @@ static qboolean G_DoGunDismemberment(gentity_t* self, vec3_t point, const int mo
 				default:
 					break;
 				}
-				if (s_gun_arms_only && hit_loc != HL_ARM_RT && hit_loc != HL_ARM_LT && hit_loc != HL_HAND_RT
-					&& hit_loc != HL_HAND_LT)
-				{
-					do_dismemberment = qfalse; // a pistol takes an arm or a hand at the most
-				}
 				if (do_dismemberment)
 				{
-					return G_Dismember(self, point, limb_bone, rotate_bone, limb_name, limb_cap_name, stub_cap_name,
-						limb_tag_name, stub_tag_name, anim, limb_roll_base, limb_pitch_base, hit_loc);
+					return G_SaberSliceOrDismember(self, point, limb_bone, rotate_bone, limb_name, limb_cap_name, stub_cap_name,
+						limb_tag_name,
+						stub_tag_name, anim, limb_roll_base, limbPitchBase, hit_loc);
 				}
 			}
 		}
+		return qfalse;
 	}
-	return qfalse;
-}
+
+	// a pistol hit (G_IsPistolWeapon): G_DoGunDismemberment takes an arm or a hand, nothing else (DH 2026-10-31)
+	static qboolean s_gun_arms_only = qfalse;
+
+	// The gun MODs that also cut a body that is already dead (player_die). The clone rifle, repeater alt, disruptor (not
+	// the charged sniper shot, that one disintegrates) and concussion were missing (2026-11-09).
+	static qboolean G_IsCorpseGunMOD(const int mod)
+	{
+		switch (mod)
+		{
+		case MOD_BLASTER:
+		case MOD_BLASTER_ALT:
+		case MOD_REBELBLASTER:
+		case MOD_REBELBLASTER_ALT:
+		case MOD_CLONERIFLE:
+		case MOD_CLONERIFLE_ALT:
+		case MOD_CLONECOMMANDO:
+		case MOD_CLONECOMMANDO_ALT:
+		case MOD_REBELRIFLE:
+		case MOD_REBELRIFLE_ALT:
+		case MOD_BOBA:
+		case MOD_BOBA_ALT:
+		case MOD_BOWCASTER:
+		case MOD_BOWCASTER_ALT:
+		case MOD_REPEATER:
+		case MOD_REPEATER_ALT:
+		case MOD_DISRUPTOR:
+		case MOD_CONC:
+		case MOD_CONC_ALT:
+		case MOD_FLECHETTE:
+		case MOD_EMPLACED:
+			return qtrue;
+		default:
+			return qfalse;
+		}
+	}
+
+	static qboolean G_DoGunDismemberment(gentity_t * self, vec3_t point, const int mod, const int hit_loc, const qboolean gun_shot)
+	{
+		if (gun_shot || G_IsCorpseGunMOD(mod))
+		{
+			if (g_gundismemberment->integer > 0)
+			{
+				if (g_standard_humanoid(self) && !NPC_IsNotDismemberable(self)
+					&& g_dismemberProbabilities->value > 0.0f)
+				{
+					const char* limb_bone = nullptr, * rotate_bone = nullptr, * limb_tag_name = nullptr, * stub_tag_name =
+						nullptr;
+					int anim = -1;
+					float limb_roll_base = 0, limb_pitch_base = 0;
+					qboolean do_dismemberment = qfalse;
+					char limb_name[MAX_QPATH] = {};
+					char stub_name[MAX_QPATH] = {};
+					char limb_cap_name[MAX_QPATH] = {};
+					char stub_cap_name[MAX_QPATH] = {};
+
+					switch (hit_loc)
+					{
+					case HL_LEG_RT:
+						do_dismemberment = qtrue;
+						limb_bone = "rtibia";
+						rotate_bone = "rtalus";
+						G_GetRootSurfNameWithVariant(self, "r_leg", limb_name, sizeof limb_name);
+						G_GetRootSurfNameWithVariant(self, "hips", stub_name, sizeof stub_name);
+						Com_sprintf(limb_cap_name, sizeof limb_cap_name, "%s_cap_hips", limb_name);
+						Com_sprintf(stub_cap_name, sizeof stub_cap_name, "%s_cap_r_leg", stub_name);
+						limb_tag_name = "*r_leg_cap_hips";
+						stub_tag_name = "*hips_cap_r_leg";
+						anim = BOTH_DISMEMBER_RLEG;
+						limb_roll_base = 0;
+						limb_pitch_base = 0;
+						break;
+					case HL_LEG_LT:
+						do_dismemberment = qtrue;
+						limb_bone = "ltibia";
+						rotate_bone = "ltalus";
+						G_GetRootSurfNameWithVariant(self, "l_leg", limb_name, sizeof limb_name);
+						G_GetRootSurfNameWithVariant(self, "hips", stub_name, sizeof stub_name);
+						Com_sprintf(limb_cap_name, sizeof limb_cap_name, "%s_cap_hips", limb_name);
+						Com_sprintf(stub_cap_name, sizeof stub_cap_name, "%s_cap_l_leg", stub_name);
+						limb_tag_name = "*l_leg_cap_hips";
+						stub_tag_name = "*hips_cap_l_leg";
+						anim = BOTH_DISMEMBER_LLEG;
+						limb_roll_base = 0;
+						limb_pitch_base = 0;
+						break;
+					case HL_WAIST:
+						do_dismemberment = qtrue;
+						limb_bone = "pelvis";
+						rotate_bone = "thoracic";
+						Q_strncpyz(limb_name, "torso", sizeof limb_name);
+						Q_strncpyz(limb_cap_name, "torso_cap_hips", sizeof limb_cap_name);
+						Q_strncpyz(stub_cap_name, "hips_cap_torso", sizeof stub_cap_name);
+						limb_tag_name = "*torso_cap_hips";
+						stub_tag_name = "*hips_cap_torso";
+						anim = BOTH_DISMEMBER_TORSO1;
+						limb_roll_base = 0;
+						limb_pitch_base = 0;
+						break;
+						// a gun hit on the chest or back takes nothing, only arm and hand hits take arms
+					case HL_ARM_RT:
+						do_dismemberment = qtrue;
+						limb_bone = "rhumerus";
+						rotate_bone = "rradius";
+						G_GetRootSurfNameWithVariant(self, "r_arm", limb_name, sizeof limb_name);
+						G_GetRootSurfNameWithVariant(self, "torso", stub_name, sizeof stub_name);
+						Com_sprintf(limb_cap_name, sizeof limb_cap_name, "%s_cap_torso", limb_name);
+						Com_sprintf(stub_cap_name, sizeof stub_cap_name, "%s_cap_r_arm", stub_name);
+						limb_tag_name = "*r_arm_cap_torso";
+						stub_tag_name = "*torso_cap_r_arm";
+						anim = BOTH_DISMEMBER_RARM;
+						limb_roll_base = 0;
+						limb_pitch_base = 0;
+						break;
+					case HL_ARM_LT:
+						do_dismemberment = qtrue;
+						limb_bone = "lhumerus";
+						rotate_bone = "lradius";
+						G_GetRootSurfNameWithVariant(self, "l_arm", limb_name, sizeof limb_name);
+						G_GetRootSurfNameWithVariant(self, "torso", stub_name, sizeof stub_name);
+						Com_sprintf(limb_cap_name, sizeof limb_cap_name, "%s_cap_torso", limb_name);
+						Com_sprintf(stub_cap_name, sizeof stub_cap_name, "%s_cap_l_arm", stub_name);
+						limb_tag_name = "*l_arm_cap_torso";
+						stub_tag_name = "*torso_cap_l_arm";
+						anim = BOTH_DISMEMBER_LARM;
+						limb_roll_base = 0;
+						limb_pitch_base = 0;
+						break;
+					case HL_HAND_RT:
+						do_dismemberment = qtrue;
+						limb_bone = "rradiusX";
+						rotate_bone = "rhand";
+						G_GetRootSurfNameWithVariant(self, "r_hand", limb_name, sizeof limb_name);
+						G_GetRootSurfNameWithVariant(self, "r_arm", stub_name, sizeof stub_name);
+						Com_sprintf(limb_cap_name, sizeof limb_cap_name, "%s_cap_r_arm", limb_name);
+						Com_sprintf(stub_cap_name, sizeof stub_cap_name, "%s_cap_r_hand", stub_name);
+						limb_tag_name = "*r_hand_cap_r_arm";
+						stub_tag_name = "*r_arm_cap_r_hand";
+						anim = BOTH_DISMEMBER_RARM;
+						limb_roll_base = 0;
+						limb_pitch_base = 0;
+						break;
+					case HL_HAND_LT:
+						do_dismemberment = qtrue;
+						limb_bone = "lradiusX";
+						rotate_bone = "lhand";
+						G_GetRootSurfNameWithVariant(self, "l_hand", limb_name, sizeof limb_name);
+						G_GetRootSurfNameWithVariant(self, "l_arm", stub_name, sizeof stub_name);
+						Com_sprintf(limb_cap_name, sizeof limb_cap_name, "%s_cap_l_arm", limb_name);
+						Com_sprintf(stub_cap_name, sizeof stub_cap_name, "%s_cap_l_hand", stub_name);
+						limb_tag_name = "*l_hand_cap_l_arm";
+						stub_tag_name = "*l_arm_cap_l_hand";
+						anim = BOTH_DISMEMBER_LARM;
+						limb_roll_base = 0;
+						limb_pitch_base = 0;
+						break;
+					case HL_HEAD:
+						do_dismemberment = qtrue;
+						limb_bone = "cervical";
+						rotate_bone = "cranium";
+						Q_strncpyz(limb_name, "head", sizeof limb_name);
+						Q_strncpyz(limb_cap_name, "head_cap_torso", sizeof limb_cap_name);
+						Q_strncpyz(stub_cap_name, "torso_cap_head", sizeof stub_cap_name);
+						limb_tag_name = "*head_cap_torso";
+						stub_tag_name = "*torso_cap_head";
+						anim = BOTH_DISMEMBER_HEAD1;
+						limb_roll_base = -1;
+						limb_pitch_base = -1;
+						break;
+					case HL_FOOT_RT:
+					case HL_FOOT_LT:
+					case HL_CHEST:
+					case HL_BACK:
+					default:
+						break;
+					}
+					if (s_gun_arms_only && hit_loc != HL_ARM_RT && hit_loc != HL_ARM_LT && hit_loc != HL_HAND_RT
+						&& hit_loc != HL_HAND_LT)
+					{
+						do_dismemberment = qfalse; // a pistol takes an arm or a hand at the most
+					}
+					if (do_dismemberment)
+					{
+						return G_Dismember(self, point, limb_bone, rotate_bone, limb_name, limb_cap_name, stub_cap_name,
+							limb_tag_name, stub_tag_name, anim, limb_roll_base, limb_pitch_base, hit_loc);
+					}
+				}
+			}
+		}
+		return qfalse;
+	}
 #else
 		piece->epGravFactor = 0;
 		VectorScale(ent->client->ps.velocity, 0.4f, piece->epVelocity);
@@ -10506,7 +10510,7 @@ static qboolean G_DoGunDismemberment(gentity_t* self, vec3_t point, const int mo
 }
 #endif
 
-static int G_CheckSpecialDeathAnim(gentity_t* self)
+static int G_CheckSpecialDeathAnim(gentity_t * self)
 {
 	int death_anim = -1;
 
@@ -11249,13 +11253,13 @@ static int G_CheckSpecialDeathAnim(gentity_t* self)
 	}
 
 	return death_anim;
-}
+	}
 
 #ifdef SP_GAME
-extern qboolean PM_FinishedCurrentLegsAnim(gentity_t* self);
+extern qboolean PM_FinishedCurrentLegsAnim(gentity_t * self);
 #endif
 
-static int G_PickDeathAnim(gentity_t* self, vec3_t point, const int damage, int hit_loc)
+static int G_PickDeathAnim(gentity_t * self, vec3_t point, const int damage, int hit_loc)
 {
 #ifdef SP_GAME
 	int death_anim = -1;
@@ -11313,128 +11317,128 @@ static int G_PickDeathAnim(gentity_t* self, vec3_t point, const int damage, int 
 		switch (cl->ps.legsAnim)
 		{
 #endif
-	case BOTH_DEATH1: //# First Death anim
-	case BOTH_DEAD1:
-	case BOTH_DEATH2: //# Second Death anim
-	case BOTH_DEAD2:
-	case BOTH_DEATH8: //#
-	case BOTH_DEAD8:
-	case BOTH_DEATH13: //#
-	case BOTH_DEAD13:
-	case BOTH_DEATH14: //#
-	case BOTH_DEAD14:
-	case BOTH_DEATH16: //#
-	case BOTH_DEAD16:
-	case BOTH_DEADBACKWARD1: //# First thrown backward death finished pose
-	case BOTH_DEADBACKWARD2: //# Second thrown backward death finished pose
+		case BOTH_DEATH1: //# First Death anim
+		case BOTH_DEAD1:
+		case BOTH_DEATH2: //# Second Death anim
+		case BOTH_DEAD2:
+		case BOTH_DEATH8: //#
+		case BOTH_DEAD8:
+		case BOTH_DEATH13: //#
+		case BOTH_DEAD13:
+		case BOTH_DEATH14: //#
+		case BOTH_DEAD14:
+		case BOTH_DEATH16: //#
+		case BOTH_DEAD16:
+		case BOTH_DEADBACKWARD1: //# First thrown backward death finished pose
+		case BOTH_DEADBACKWARD2: //# Second thrown backward death finished pose
 #ifdef SP_GAME
-		if (PM_FinishedCurrentLegsAnim(self))
-		{
-			//done with the anim
-			death_anim = BOTH_DEADFLOP2;
-		}
-		else
-		{
-			death_anim = -2;
-		}
-		return death_anim;
+			if (PM_FinishedCurrentLegsAnim(self))
+			{
+				//done with the anim
+				death_anim = BOTH_DEADFLOP2;
+			}
+			else
+			{
+				death_anim = -2;
+			}
+			return death_anim;
 #else
 			death_anim = -2;
 			break;
 #endif
-	case BOTH_DEADFLOP2:
-		return BOTH_DEADFLOP2;
-	case BOTH_DEATH10: //#
-	case BOTH_DEAD10:
-	case BOTH_DEATH15: //#
-	case BOTH_DEAD15:
-	case BOTH_DEADFORWARD1: //# First thrown forward death finished pose
-	case BOTH_DEADFORWARD2: //# Second thrown forward death finished pose
+		case BOTH_DEADFLOP2:
+			return BOTH_DEADFLOP2;
+		case BOTH_DEATH10: //#
+		case BOTH_DEAD10:
+		case BOTH_DEATH15: //#
+		case BOTH_DEAD15:
+		case BOTH_DEADFORWARD1: //# First thrown forward death finished pose
+		case BOTH_DEADFORWARD2: //# Second thrown forward death finished pose
 #ifdef SP_GAME
-		if (PM_FinishedCurrentLegsAnim(self))
-		{
-			//done with the anim
-			death_anim = BOTH_DEADFLOP1;
-		}
-		else
-		{
-			death_anim = -2;
-		}
-		return death_anim;
+			if (PM_FinishedCurrentLegsAnim(self))
+			{
+				//done with the anim
+				death_anim = BOTH_DEADFLOP1;
+			}
+			else
+			{
+				death_anim = -2;
+			}
+			return death_anim;
 #else
 			death_anim = -2;
 			break;
 #endif
-	case BOTH_DEADFLOP1:
-		return BOTH_DEADFLOP1;
-	case BOTH_DEAD3: //# Third Death finished pose
-	case BOTH_DEAD4: //# Fourth Death finished pose
-	case BOTH_DEAD5: //# Fifth Death finished pose
-	case BOTH_DEAD6: //# Sixth Death finished pose
-	case BOTH_DEAD7: //# Seventh Death finished pose
-	case BOTH_DEAD9: //#
-	case BOTH_DEAD11: //#
-	case BOTH_DEAD12: //#
-	case BOTH_DEAD17: //#
-	case BOTH_DEAD18: //#
-	case BOTH_DEAD19: //#
-	case BOTH_DEAD20: //#
-	case BOTH_DEAD21: //#
-	case BOTH_DEAD22: //#
-	case BOTH_DEAD23: //#
-	case BOTH_DEAD24: //#
-	case BOTH_DEAD25: //#
-	case BOTH_LYINGDEAD1: //# Killed lying down death finished pose
-	case BOTH_STUMBLEDEAD1: //# Stumble forward death finished pose
-	case BOTH_FALLDEAD1LAND: //# Fall forward and splat death finished pose
-	case BOTH_DEATH3: //# Third Death anim
-	case BOTH_DEATH4: //# Fourth Death anim
-	case BOTH_DEATH5: //# Fifth Death anim
-	case BOTH_DEATH6: //# Sixth Death anim
-	case BOTH_DEATH7: //# Seventh Death anim
-	case BOTH_DEATH9: //#
-	case BOTH_DEATH11: //#
-	case BOTH_DEATH12: //#
-	case BOTH_DEATH17: //#
-	case BOTH_DEATH18: //#
-	case BOTH_DEATH19: //#
-	case BOTH_DEATH20: //#
-	case BOTH_DEATH21: //#
-	case BOTH_DEATH22: //#
-	case BOTH_DEATH23: //#
-	case BOTH_DEATH24: //#
-	case BOTH_DEATH25: //#
-	case BOTH_DEATHFORWARD1: //# First Death in which they get thrown forward
-	case BOTH_DEATHFORWARD2: //# Second Death in which they get thrown forward
-	case BOTH_DEATHFORWARD3: //# Second Death in which they get thrown forward
-	case BOTH_DEATHBACKWARD1: //# First Death in which they get thrown backward
-	case BOTH_DEATHBACKWARD2: //# Second Death in which they get thrown backward
-	case BOTH_DEATH1IDLE: //# Idle while close to death
-	case BOTH_LYINGDEATH1: //# Death to play when killed lying down
-	case BOTH_STUMBLEDEATH1: //# Stumble forward and fall face first death
-	case BOTH_FALLDEATH1: //# Fall forward off a high cliff and splat death - start
-	case BOTH_FALLDEATH1INAIR: //# Fall forward off a high cliff and splat death - loop
-	case BOTH_FALLDEATH1LAND: //# Fall forward off a high cliff and splat death - hit bottom
+		case BOTH_DEADFLOP1:
+			return BOTH_DEADFLOP1;
+		case BOTH_DEAD3: //# Third Death finished pose
+		case BOTH_DEAD4: //# Fourth Death finished pose
+		case BOTH_DEAD5: //# Fifth Death finished pose
+		case BOTH_DEAD6: //# Sixth Death finished pose
+		case BOTH_DEAD7: //# Seventh Death finished pose
+		case BOTH_DEAD9: //#
+		case BOTH_DEAD11: //#
+		case BOTH_DEAD12: //#
+		case BOTH_DEAD17: //#
+		case BOTH_DEAD18: //#
+		case BOTH_DEAD19: //#
+		case BOTH_DEAD20: //#
+		case BOTH_DEAD21: //#
+		case BOTH_DEAD22: //#
+		case BOTH_DEAD23: //#
+		case BOTH_DEAD24: //#
+		case BOTH_DEAD25: //#
+		case BOTH_LYINGDEAD1: //# Killed lying down death finished pose
+		case BOTH_STUMBLEDEAD1: //# Stumble forward death finished pose
+		case BOTH_FALLDEAD1LAND: //# Fall forward and splat death finished pose
+		case BOTH_DEATH3: //# Third Death anim
+		case BOTH_DEATH4: //# Fourth Death anim
+		case BOTH_DEATH5: //# Fifth Death anim
+		case BOTH_DEATH6: //# Sixth Death anim
+		case BOTH_DEATH7: //# Seventh Death anim
+		case BOTH_DEATH9: //#
+		case BOTH_DEATH11: //#
+		case BOTH_DEATH12: //#
+		case BOTH_DEATH17: //#
+		case BOTH_DEATH18: //#
+		case BOTH_DEATH19: //#
+		case BOTH_DEATH20: //#
+		case BOTH_DEATH21: //#
+		case BOTH_DEATH22: //#
+		case BOTH_DEATH23: //#
+		case BOTH_DEATH24: //#
+		case BOTH_DEATH25: //#
+		case BOTH_DEATHFORWARD1: //# First Death in which they get thrown forward
+		case BOTH_DEATHFORWARD2: //# Second Death in which they get thrown forward
+		case BOTH_DEATHFORWARD3: //# Second Death in which they get thrown forward
+		case BOTH_DEATHBACKWARD1: //# First Death in which they get thrown backward
+		case BOTH_DEATHBACKWARD2: //# Second Death in which they get thrown backward
+		case BOTH_DEATH1IDLE: //# Idle while close to death
+		case BOTH_LYINGDEATH1: //# Death to play when killed lying down
+		case BOTH_STUMBLEDEATH1: //# Stumble forward and fall face first death
+		case BOTH_FALLDEATH1: //# Fall forward off a high cliff and splat death - start
+		case BOTH_FALLDEATH1INAIR: //# Fall forward off a high cliff and splat death - loop
+		case BOTH_FALLDEATH1LAND: //# Fall forward off a high cliff and splat death - hit bottom
 #ifdef SP_GAME
-		return -2;
+			return -2;
 #else
 			death_anim = -2;
 			break;
 #endif
-	case BOTH_DEATH_ROLL: //# Death anim from a roll
-	case BOTH_DEATH_FLIP: //# Death anim from a flip
-	case BOTH_DEATH_SPIN_90_R: //# Death anim when facing 90 degrees right
-	case BOTH_DEATH_SPIN_90_L: //# Death anim when facing 90 degrees left
-	case BOTH_DEATH_SPIN_180: //# Death anim when facing backwards
-	case BOTH_DEATH_LYING_UP: //# Death anim when lying on back
-	case BOTH_DEATH_LYING_DN: //# Death anim when lying on front
-	case BOTH_DEATH_FALLING_DN: //# Death anim when falling on face
-	case BOTH_DEATH_FALLING_UP: //# Death anim when falling on back
-	case BOTH_DEATH_CROUCHED: //# Death anim when crouched
-	case BOTH_RIGHTHANDCHOPPEDOFF:
+		case BOTH_DEATH_ROLL: //# Death anim from a roll
+		case BOTH_DEATH_FLIP: //# Death anim from a flip
+		case BOTH_DEATH_SPIN_90_R: //# Death anim when facing 90 degrees right
+		case BOTH_DEATH_SPIN_90_L: //# Death anim when facing 90 degrees left
+		case BOTH_DEATH_SPIN_180: //# Death anim when facing backwards
+		case BOTH_DEATH_LYING_UP: //# Death anim when lying on back
+		case BOTH_DEATH_LYING_DN: //# Death anim when lying on front
+		case BOTH_DEATH_FALLING_DN: //# Death anim when falling on face
+		case BOTH_DEATH_FALLING_UP: //# Death anim when falling on back
+		case BOTH_DEATH_CROUCHED: //# Death anim when crouched
+		case BOTH_RIGHTHANDCHOPPEDOFF:
 #ifdef SP_GAME
-		return -2;
-	default:;
+			return -2;
+		default:;
 #else
 			death_anim = -2;
 			break;
@@ -11794,9 +11798,9 @@ static int G_PickDeathAnim(gentity_t* self, vec3_t point, const int damage, int 
 		}
 #else
 				// … the rest of your cases remain unchanged …
-			}
-		}
 	}
+	}
+}
 
 	if (death_anim == -2)
 	{
@@ -11827,10 +11831,10 @@ static int G_PickDeathAnim(gentity_t* self, vec3_t point, const int damage, int 
 	}
 
 	return death_anim;
-}
+	}
 
 #ifdef SP_GAME
-int G_CheckLedgeDive(gentity_t* self, const float check_dist, const vec3_t check_vel, const qboolean try_opposite,
+int G_CheckLedgeDive(gentity_t * self, const float check_dist, const vec3_t check_vel, const qboolean try_opposite,
 	const qboolean try_perp)
 {
 	//		Intelligent Ledge-Diving Deaths:
@@ -11843,7 +11847,7 @@ int G_CheckLedgeDive(gentity_t* self, const float check_dist, const vec3_t check
 		return 0;
 	}
 #else
-int G_CheckLedgeDive(gentity_t* self, const float check_dist, const vec3_t check_vel, const qboolean try_opposite,
+int G_CheckLedgeDive(gentity_t * self, const float check_dist, const vec3_t check_vel, const qboolean try_opposite,
 	const qboolean try_perp)
 {
 #endif
@@ -11937,7 +11941,7 @@ int G_CheckLedgeDive(gentity_t* self, const float check_dist, const vec3_t check
 GibEntity
 ==================
 */
-static void GibEntity(gentity_t* self)
+static void GibEntity(gentity_t * self)
 {
 	G_AddEvent(self, EV_GIB_PLAYER, 0);
 }
@@ -12092,7 +12096,7 @@ static qboolean G_IsPistolWeapon(const int weapon)
 	}
 }
 
-static void GibEntity_Headshot(gentity_t* self)
+static void GibEntity_Headshot(gentity_t * self)
 {
 	G_AddEvent(self, EV_GIB_PLAYER_HEADSHOT, 0);
 	self->client->noHead = qtrue;
@@ -12131,14 +12135,14 @@ qboolean G_RagDollDisallowedClass(const class_t npc_class)
 player_die
 ==================
 */
-void NPC_SetAnim(gentity_t* ent, int set_anim_parts, int anim, int set_anim_flags, int i_blend);
-extern void AI_DeleteSelfFromGroup(const gentity_t* self);
-extern void AI_GroupMemberKilled(const gentity_t* self);
-extern void G_DrivableATSTDie(gentity_t* self);
-extern void Rancor_DropVictim(gentity_t* self);
-extern void Wampa_DropVictim(gentity_t* self);
-extern void WP_StopForceHealEffects(const gentity_t* self);
-extern void Boba_NoDeadFlameThrower(const gentity_t* self);
+void NPC_SetAnim(gentity_t * ent, int set_anim_parts, int anim, int set_anim_flags, int i_blend);
+extern void AI_DeleteSelfFromGroup(const gentity_t * self);
+extern void AI_GroupMemberKilled(const gentity_t * self);
+extern void G_DrivableATSTDie(gentity_t * self);
+extern void Rancor_DropVictim(gentity_t * self);
+extern void Wampa_DropVictim(gentity_t * self);
+extern void WP_StopForceHealEffects(const gentity_t * self);
+extern void Boba_NoDeadFlameThrower(const gentity_t * self);
 
 // award streaks (DH 2026-10-25, g_awardStreaks 1; 0 = the old awards): every 4th kill in a row without dying plays
 // "excellent", every 4th kill of a saber user with saber offense 3 or more (without dying) "impressive", and every 4th
@@ -12151,7 +12155,7 @@ static int s_awardDeaths[MAX_CLIENTS];
 #endif
 
 // award sounds are only for the player who earned them: NPCs never get one (Jace 2026-11-05)
-static qboolean G_AwardHuman(const gentity_t* ent)
+static qboolean G_AwardHuman(const gentity_t * ent)
 {
 #ifdef SP_GAME
 	return ent && ent->client && ent->s.number == 0 ? qtrue : qfalse;
@@ -12161,7 +12165,7 @@ static qboolean G_AwardHuman(const gentity_t* ent)
 #endif
 }
 
-static void G_AwardStreaks(gentity_t* self, gentity_t* attacker)
+static void G_AwardStreaks(gentity_t * self, gentity_t * attacker)
 {
 	if (!AWARD_STREAKS_ON || !self->client)
 	{
@@ -12197,10 +12201,10 @@ static void G_AwardStreaks(gentity_t* self, gentity_t* attacker)
 }
 
 #ifdef SP_GAME
-extern void G_Shop_Died(gentity_t* victim, gentity_t* attacker);
+extern void G_Shop_Died(gentity_t * victim, gentity_t * attacker);
 
-extern void G_DynDiffDeath(const gentity_t* self, const gentity_t* attacker); // wp_saberblocking.cpp
-void player_die(gentity_t* self, gentity_t* inflictor, gentity_t* attacker,
+extern void G_DynDiffDeath(const gentity_t * self, const gentity_t * attacker); // wp_saberblocking.cpp
+void player_die(gentity_t * self, gentity_t * inflictor, gentity_t * attacker,
 	const int damage, const int means_of_death, const int dflags, const int hit_loc)
 {
 	G_DynDiffDeath(self, attacker); // g_dynamicDifficulty (2026-11-22)
@@ -12217,7 +12221,7 @@ void player_die(gentity_t* self, gentity_t* inflictor, gentity_t* attacker,
 	qboolean holding_saber = qfalse;
 	int      cliff_fall = 0;
 #else
-void player_die(gentity_t* self, const gentity_t* inflictor, gentity_t* attacker, const int damage, const int means_of_death)
+void player_die(gentity_t * self, const gentity_t * inflictor, gentity_t * attacker, const int damage, const int means_of_death)
 {
 	G_DynDiffDeath(self, attacker); // g_dynamicDifficulty (2026-11-22)
 	const int gun_shot = s_die_gun_shot;
@@ -12829,7 +12833,7 @@ void player_die(gentity_t* self, const gentity_t* inflictor, gentity_t* attacker
 		{
 			Rancor_DropVictim(self);
 		}
-	}
+			}
 
 	if (self->r.svFlags & SVF_BOT)
 	{
@@ -13474,67 +13478,67 @@ void player_die(gentity_t* self, const gentity_t* inflictor, gentity_t* attacker
 					}
 				}
 #endif
-		}
-		else
-		{
-			AddScore(attacker, 1);
-			AddFatigueKillBonus(attacker, self, means_of_death);
-		}
+			}
+			else
+			{
+				AddScore(attacker, 1);
+				AddFatigueKillBonus(attacker, self, means_of_death);
+			}
 
 #ifdef SP_GAME
-		if (!AWARD_STREAKS_ON && means_of_death == MOD_FORCE_LIGHTNING && (self->s.number < MAX_CLIENTS || G_ControlledByPlayer(self)))
-		{
+			if (!AWARD_STREAKS_ON && means_of_death == MOD_FORCE_LIGHTNING && (self->s.number < MAX_CLIENTS || G_ControlledByPlayer(self)))
+			{
 #else
 			if (!AWARD_STREAKS_ON && means_of_death == MOD_FORCE_LIGHTNING && !(self->r.svFlags & SVF_BOT || self->s.eType == ET_NPC))
 			{
 #endif
-			// play humiliation on player (only a human player: bots and NPCs never get award sounds)
-			if (G_AwardHuman(attacker))
+				// play humiliation on player (only a human player: bots and NPCs never get award sounds)
+				if (G_AwardHuman(attacker))
+				{
+					attacker->client->ps.persistant[PERS_GAUNTLET_FRAG_COUNT]++;
+					attacker->client->rewardTime = level.time + REWARD_SPRITE_TIME;
+				}
+				// also play humiliation on target
+				if (G_AwardHuman(self))
+				{
+					self->client->ps.persistant[PERS_PLAYEREVENTS] ^= PLAYEREVENT_GAUNTLETREWARD;
+				}
+			}
+
+			// check for two kills in a short amount of time
+			// if this is close enough to the last kill, give a reward sound
+			if (!AWARD_STREAKS_ON && level.time - attacker->client->lastKillTime < CARNAGE_REWARD_TIME && G_AwardHuman(attacker))
 			{
-				attacker->client->ps.persistant[PERS_GAUNTLET_FRAG_COUNT]++;
+				// play excellent on player
+				attacker->client->ps.persistant[PERS_EXCELLENT_COUNT]++;
+
+				// add the sprite over the player's head
 				attacker->client->rewardTime = level.time + REWARD_SPRITE_TIME;
 			}
-			// also play humiliation on target
-			if (G_AwardHuman(self))
-			{
-				self->client->ps.persistant[PERS_PLAYEREVENTS] ^= PLAYEREVENT_GAUNTLETREWARD;
+			attacker->client->lastKillTime = level.time;
 			}
-		}
-
-		// check for two kills in a short amount of time
-		// if this is close enough to the last kill, give a reward sound
-		if (!AWARD_STREAKS_ON && level.time - attacker->client->lastKillTime < CARNAGE_REWARD_TIME && G_AwardHuman(attacker))
-		{
-			// play excellent on player
-			attacker->client->ps.persistant[PERS_EXCELLENT_COUNT]++;
-
-			// add the sprite over the player's head
-			attacker->client->rewardTime = level.time + REWARD_SPRITE_TIME;
-		}
-		attacker->client->lastKillTime = level.time;
-	}
 #ifdef SP_GAME
-	else
-	{
-		AddScore(self, -1);
-	}
-
-	contents = gi.pointcontents(self->currentOrigin, -1);
-
-	if (holding_saber == qfalse
-		&& !(contents & CONTENTS_NODROP)
-		&& means_of_death != MOD_SNIPER
-		&& (!self->client || self->client->NPC_class != CLASS_GALAKMECH))
-	{
-		TossClientItems(self);
-	}
-
-	if (means_of_death == MOD_SNIPER)
-	{
-		if (self->message)
+		else
 		{
+			AddScore(self, -1);
+		}
+
+		contents = gi.pointcontents(self->currentOrigin, -1);
+
+		if (holding_saber == qfalse
+			&& !(contents & CONTENTS_NODROP)
+			&& means_of_death != MOD_SNIPER
+			&& (!self->client || self->client->NPC_class != CLASS_GALAKMECH))
+		{
+			TossClientItems(self);
+		}
+
+		if (means_of_death == MOD_SNIPER)
+		{
+			if (self->message)
+			{
 #else
-	}
+			}
 	else
 	{
 		if (self->client && self->client->ps.isJediMaster)
@@ -13614,396 +13618,342 @@ void player_die(gentity_t* self, const gentity_t* inflictor, gentity_t* attacker
 		&& level.gametype == GT_SINGLE_PLAYER)
 	{
 #endif
-			G_DropKey(self);
+		G_DropKey(self);
 #ifdef SP_GAME
-		}
 	}
+		}
 
-	if (holding_saber == qtrue)
+if (holding_saber == qtrue)
+{
+	if (self->client->ps.SaberActive())
 	{
-		if (self->client->ps.SaberActive())
+		self->client->ps.SaberDeactivate();
+		G_SoundIndexOnEnt(self, CHAN_AUTO, self->client->ps.saber[0].soundOff);
+	}
+}
+else if (self->s.weapon != WP_BRYAR_PISTOL
+	&& self->s.weapon != WP_SBD_BLASTER
+	&& self->s.weapon != WP_JAWA
+	&& self->s.weapon != WP_DUAL_PISTOL
+	&& self->s.weapon != WP_DUAL_CLONEPISTOL
+	&& self->s.weapon != WP_WRIST_BLASTER
+	&& self->s.weapon != WP_DROIDEKA)
+{
+	self->s.weapon = WP_NONE;
+	G_RemoveWeaponModels(self);
+}
+
+self->s.powerups &= ~PW_REMOVE_AT_DEATH;
+
+if (!self->s.number)
+{
+	self->contents = CONTENTS_CORPSE;
+	self->maxs[2] = -8;
+}
+
+self->clipmask &= ~(CONTENTS_MONSTERCLIP | CONTENTS_BOTCLIP);
+
+// -----------------------------------------------------------------
+// 6. Facing, viewentity, force effects, jetpack, hacking
+// -----------------------------------------------------------------
+if (attacker && self->s.number == 0)
+{
+	self->client->ps.stats[STAT_DEAD_YAW] =
+		AngleNormalize180(self->client->ps.viewangles[YAW]);
+}
+
+self->currentAngles[PITCH] = 0;
+self->currentAngles[ROLL] = 0;
+
+if (self->NPC)
+{
+	self->NPC->desiredYaw = 0;
+	self->NPC->desiredPitch = 0;
+	self->NPC->confusionTime = 0;
+	self->NPC->charmedTime = 0;
+
+	if (self->ghoul2.size())
+	{
+		if (self->chestBolt != -1)
 		{
-			self->client->ps.SaberDeactivate();
-			G_SoundIndexOnEnt(self, CHAN_AUTO, self->client->ps.saber[0].soundOff);
+			G_StopEffect("force/rage2", self->playerModel, self->chestBolt, self->s.number);
 		}
+		if (self->headBolt != -1)
+		{
+			G_StopEffect("force/confusion", self->playerModel, self->headBolt, self->s.number);
+		}
+		WP_StopForceHealEffects(self);
 	}
-	else if (self->s.weapon != WP_BRYAR_PISTOL
-		&& self->s.weapon != WP_SBD_BLASTER
-		&& self->s.weapon != WP_JAWA
-		&& self->s.weapon != WP_DUAL_PISTOL
-		&& self->s.weapon != WP_DUAL_CLONEPISTOL
-		&& self->s.weapon != WP_WRIST_BLASTER
-		&& self->s.weapon != WP_DROIDEKA)
-	{
-		self->s.weapon = WP_NONE;
-		G_RemoveWeaponModels(self);
-	}
+}
 
-	self->s.powerups &= ~PW_REMOVE_AT_DEATH;
+self->client->ps.stasisTime = 0;
+self->client->ps.stasisJediTime = 0;
+self->client->ps.darkStasisTime = 0;
 
+VectorCopy(self->currentAngles, self->client->ps.viewangles);
+
+Jetpack_Off(self);
+
+self->client->isHacking = 0;
+self->client->ps.hackingTime = 0;
+
+if (player && player->client &&
+	player->client->ps.viewEntity == self->s.number)
+{
+	G_ClearViewEntity(player);
+}
+else if (!self->s.number &&
+	self->client->ps.viewEntity > 0 &&
+	self->client->ps.viewEntity < ENTITYNUM_NONE)
+{
+	G_ClearViewEntity(self);
+}
+
+self->s.loopSound = 0;
+
+memset(self->client->ps.powerups, 0, sizeof(self->client->ps.powerups));
+
+// -----------------------------------------------------------------
+// 7. Class-specific death handling, anim selection, sounds, alerts
+// -----------------------------------------------------------------
+if (self->client->ps.eFlags & EF_HELD_BY_RANCOR
+	|| self->client->ps.eFlags & EF_HELD_BY_SAND_CREATURE
+	|| self->client->ps.eFlags & EF_HELD_BY_WAMPA)
+{
+	// no special handling here
+}
+else if (self->client->NPC_class == CLASS_MARK1)
+{
+	Mark1_die(self, inflictor, attacker, damage, means_of_death, dflags, hit_loc);
+}
+else if (self->client->NPC_class == CLASS_INTERROGATOR)
+{
+	Interrogator_die(self, inflictor, attacker, damage, means_of_death, dflags, hit_loc);
+}
+else if (self->client->NPC_class == CLASS_GALAKMECH)
+{
+	NPC_SetAnim(self, SETANIM_BOTH, BOTH_DEATH1,
+		SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+	G_AddEvent(self, Q_irand(EV_DEATH1, EV_DEATH3), self->health);
+}
+else if (self->client->NPC_class == CLASS_ATST)
+{
 	if (!self->s.number)
 	{
-		self->contents = CONTENTS_CORPSE;
-		self->maxs[2] = -8;
+		G_DrivableATSTDie(self);
 	}
-
-	self->clipmask &= ~(CONTENTS_MONSTERCLIP | CONTENTS_BOTCLIP);
-
-	// -----------------------------------------------------------------
-	// 6. Facing, viewentity, force effects, jetpack, hacking
-	// -----------------------------------------------------------------
-	if (attacker && self->s.number == 0)
+	anim = PM_PickAnim(self, BOTH_DEATH1, BOTH_DEATH25);
+	if (anim != -1)
 	{
-		self->client->ps.stats[STAT_DEAD_YAW] =
-			AngleNormalize180(self->client->ps.viewangles[YAW]);
-	}
-
-	self->currentAngles[PITCH] = 0;
-	self->currentAngles[ROLL] = 0;
-
-	if (self->NPC)
-	{
-		self->NPC->desiredYaw = 0;
-		self->NPC->desiredPitch = 0;
-		self->NPC->confusionTime = 0;
-		self->NPC->charmedTime = 0;
-
-		if (self->ghoul2.size())
-		{
-			if (self->chestBolt != -1)
-			{
-				G_StopEffect("force/rage2", self->playerModel, self->chestBolt, self->s.number);
-			}
-			if (self->headBolt != -1)
-			{
-				G_StopEffect("force/confusion", self->playerModel, self->headBolt, self->s.number);
-			}
-			WP_StopForceHealEffects(self);
-		}
-	}
-
-	self->client->ps.stasisTime = 0;
-	self->client->ps.stasisJediTime = 0;
-	self->client->ps.darkStasisTime = 0;
-
-	VectorCopy(self->currentAngles, self->client->ps.viewangles);
-
-	Jetpack_Off(self);
-
-	self->client->isHacking = 0;
-	self->client->ps.hackingTime = 0;
-
-	if (player && player->client &&
-		player->client->ps.viewEntity == self->s.number)
-	{
-		G_ClearViewEntity(player);
-	}
-	else if (!self->s.number &&
-		self->client->ps.viewEntity > 0 &&
-		self->client->ps.viewEntity < ENTITYNUM_NONE)
-	{
-		G_ClearViewEntity(self);
-	}
-
-	self->s.loopSound = 0;
-
-	memset(self->client->ps.powerups, 0, sizeof(self->client->ps.powerups));
-
-	// -----------------------------------------------------------------
-	// 7. Class-specific death handling, anim selection, sounds, alerts
-	// -----------------------------------------------------------------
-	if (self->client->ps.eFlags & EF_HELD_BY_RANCOR
-		|| self->client->ps.eFlags & EF_HELD_BY_SAND_CREATURE
-		|| self->client->ps.eFlags & EF_HELD_BY_WAMPA)
-	{
-		// no special handling here
-	}
-	else if (self->client->NPC_class == CLASS_MARK1)
-	{
-		Mark1_die(self, inflictor, attacker, damage, means_of_death, dflags, hit_loc);
-	}
-	else if (self->client->NPC_class == CLASS_INTERROGATOR)
-	{
-		Interrogator_die(self, inflictor, attacker, damage, means_of_death, dflags, hit_loc);
-	}
-	else if (self->client->NPC_class == CLASS_GALAKMECH)
-	{
-		NPC_SetAnim(self, SETANIM_BOTH, BOTH_DEATH1,
-			SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-		G_AddEvent(self, Q_irand(EV_DEATH1, EV_DEATH3), self->health);
-	}
-	else if (self->client->NPC_class == CLASS_ATST)
-	{
-		if (!self->s.number)
-		{
-			G_DrivableATSTDie(self);
-		}
-		anim = PM_PickAnim(self, BOTH_DEATH1, BOTH_DEATH25);
-		if (anim != -1)
-		{
-			NPC_SetAnim(self, SETANIM_BOTH, anim,
-				SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-		}
-	}
-	else if (self->client->NPC_class == CLASS_DROIDEKA)
-	{
-		anim = PM_PickAnim(self, BOTH_DEATH1, BOTH_DEATH1);
-		if (anim != -1)
-		{
-			NPC_SetAnim(self, SETANIM_BOTH, anim,
-				SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-		}
-	}
-	else if (self->s.number && self->message &&
-		means_of_death != MOD_SNIPER &&
-		means_of_death != MOD_PROJECTION_END)
-	{
-		switch (Q_irand(0, 3))
-		{
-		case 0:
-			anim = BOTH_DEATH4;
-			break;
-		case 1:
-			anim = BOTH_DEATH21;
-			break;
-		case 2:
-			anim = BOTH_DEATH17;
-			break;
-		case 3:
-		default:
-			anim = BOTH_DEATH18;
-			break;
-		}
-
 		NPC_SetAnim(self, SETANIM_BOTH, anim,
 			SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-
-		if (means_of_death == MOD_KNOCKOUT || means_of_death == MOD_MELEE)
-		{
-			G_AddEvent(self, EV_JUMP, 0);
-		}
-		else if (means_of_death == MOD_FORCE_DRAIN || means_of_death == MOD_GAS)
-		{
-			G_AddEvent(self, EV_WATER_DROWN, 0);
-		}
-		else
-		{
-			G_AddEvent(self, Q_irand(EV_DEATH1, EV_DEATH3), self->health);
-		}
 	}
-	else if (means_of_death == MOD_FALLING
-		|| (self->client->ps.legsAnim == BOTH_FALLDEATH1INAIR &&
-			self->client->ps.torsoAnim == BOTH_FALLDEATH1INAIR)
-		|| (self->client->ps.legsAnim == BOTH_FALLDEATH1 &&
-			self->client->ps.torsoAnim == BOTH_FALLDEATH1))
+}
+else if (self->client->NPC_class == CLASS_DROIDEKA)
+{
+	anim = PM_PickAnim(self, BOTH_DEATH1, BOTH_DEATH1);
+	if (anim != -1)
 	{
-		if (self->client->ps.groundEntityNum == ENTITYNUM_NONE &&
-			self->client->ps.velocity[2] < 0 &&
-			self->client->ps.legsAnim != BOTH_FALLDEATH1INAIR &&
-			self->client->ps.torsoAnim != BOTH_FALLDEATH1INAIR)
-		{
-			NPC_SetAnim(self, SETANIM_BOTH, BOTH_FALLDEATH1INAIR,
-				SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+		NPC_SetAnim(self, SETANIM_BOTH, anim,
+			SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+	}
+}
+else if (self->s.number && self->message &&
+	means_of_death != MOD_SNIPER &&
+	means_of_death != MOD_PROJECTION_END)
+{
+	switch (Q_irand(0, 3))
+	{
+	case 0:
+		anim = BOTH_DEATH4;
+		break;
+	case 1:
+		anim = BOTH_DEATH21;
+		break;
+	case 2:
+		anim = BOTH_DEATH17;
+		break;
+	case 3:
+	default:
+		anim = BOTH_DEATH18;
+		break;
+	}
 
-			if (!self->NPC)
-			{
-				G_SoundOnEnt(self, CHAN_VOICE_PRIORITY, "*falling1.wav");
-			}
-			else if (!(self->NPC->aiFlags & NPCAI_DIE_ON_IMPACT))
-			{
-				G_SoundOnEnt(self, CHAN_VOICE_PRIORITY, "*falling1.wav");
-				self->NPC->aiFlags |= NPCAI_DIE_ON_IMPACT;
-				self->client->ps.friction = 1;
-			}
+	NPC_SetAnim(self, SETANIM_BOTH, anim,
+		SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+
+	if (means_of_death == MOD_KNOCKOUT || means_of_death == MOD_MELEE)
+	{
+		G_AddEvent(self, EV_JUMP, 0);
+	}
+	else if (means_of_death == MOD_FORCE_DRAIN || means_of_death == MOD_GAS)
+	{
+		G_AddEvent(self, EV_WATER_DROWN, 0);
+	}
+	else
+	{
+		G_AddEvent(self, Q_irand(EV_DEATH1, EV_DEATH3), self->health);
+	}
+}
+else if (means_of_death == MOD_FALLING
+	|| (self->client->ps.legsAnim == BOTH_FALLDEATH1INAIR &&
+		self->client->ps.torsoAnim == BOTH_FALLDEATH1INAIR)
+	|| (self->client->ps.legsAnim == BOTH_FALLDEATH1 &&
+		self->client->ps.torsoAnim == BOTH_FALLDEATH1))
+{
+	if (self->client->ps.groundEntityNum == ENTITYNUM_NONE &&
+		self->client->ps.velocity[2] < 0 &&
+		self->client->ps.legsAnim != BOTH_FALLDEATH1INAIR &&
+		self->client->ps.torsoAnim != BOTH_FALLDEATH1INAIR)
+	{
+		NPC_SetAnim(self, SETANIM_BOTH, BOTH_FALLDEATH1INAIR,
+			SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+
+		if (!self->NPC)
+		{
+			G_SoundOnEnt(self, CHAN_VOICE_PRIORITY, "*falling1.wav");
 		}
-		else
+		else if (!(self->NPC->aiFlags & NPCAI_DIE_ON_IMPACT))
 		{
-			int death_anim = BOTH_FALLDEATH1LAND;
-
-			if (PM_InOnGroundAnim(&self->client->ps))
-			{
-				if (AngleNormalize180(self->client->renderInfo.torsoAngles[PITCH]) < 0)
-				{
-					death_anim = BOTH_DEATH_LYING_UP;
-				}
-				else
-				{
-					death_anim = BOTH_DEATH_LYING_DN;
-				}
-			}
-			else if (PM_InKnockDown(&self->client->ps))
-			{
-				if (AngleNormalize180(self->client->renderInfo.torsoAngles[PITCH]) < 0)
-				{
-					death_anim = BOTH_DEATH_FALLING_UP;
-				}
-				else
-				{
-					death_anim = BOTH_DEATH_FALLING_DN;
-				}
-			}
-
-			NPC_SetAnim(self, SETANIM_BOTH, death_anim,
-				SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-
-			G_SoundOnEnt(self, CHAN_BODY, "sound/player/fallsplat.wav");
-
-			if (gi.VoiceVolume[self->s.number] &&
-				self->NPC &&
-				(self->NPC->aiFlags & NPCAI_DIE_ON_IMPACT))
-			{
-				G_SoundOnEnt(self, CHAN_VOICE_ATTEN_PRIORITY, "*pain100.wav");
-			}
+			G_SoundOnEnt(self, CHAN_VOICE_PRIORITY, "*falling1.wav");
+			self->NPC->aiFlags |= NPCAI_DIE_ON_IMPACT;
+			self->client->ps.friction = 1;
 		}
 	}
 	else
 	{
-		anim = G_CheckSpecialDeathAnim(self);
+		int death_anim = BOTH_FALLDEATH1LAND;
 
-		if (anim == -1)
+		if (PM_InOnGroundAnim(&self->client->ps))
 		{
-			if (PM_InOnGroundAnim(&self->client->ps) &&
-				PM_HasAnimation(self, BOTH_LYINGDEATH1))
+			if (AngleNormalize180(self->client->renderInfo.torsoAngles[PITCH]) < 0)
 			{
-				anim = BOTH_LYINGDEATH1;
+				death_anim = BOTH_DEATH_LYING_UP;
 			}
-			else if (self->client->AmputateTime > 0)
+			else
 			{
-				// no special override here
+				death_anim = BOTH_DEATH_LYING_DN;
 			}
-			else if (means_of_death == MOD_TRIGGER_HURT &&
-				(self->s.powerups & (1 << PW_SHOCKED)))
+		}
+		else if (PM_InKnockDown(&self->client->ps))
+		{
+			if (AngleNormalize180(self->client->renderInfo.torsoAngles[PITCH]) < 0)
 			{
-				anim = BOTH_DEATH17;
+				death_anim = BOTH_DEATH_FALLING_UP;
 			}
-			else if (means_of_death == MOD_WATER ||
-				means_of_death == MOD_GAS ||
-				means_of_death == MOD_FORCE_DRAIN)
+			else
 			{
-				anim = BOTH_DEATH17;
+				death_anim = BOTH_DEATH_FALLING_DN;
 			}
-			else if (means_of_death != MOD_SNIPER &&
-				means_of_death != MOD_PROJECTION_END &&
-				means_of_death != MOD_CONC_ALT)
-			{
-				cliff_fall = G_CheckLedgeDive(self, 128,
-					self->client->ps.velocity, qtrue, qfalse);
+		}
 
-				if (cliff_fall == 2)
+		NPC_SetAnim(self, SETANIM_BOTH, death_anim,
+			SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+
+		G_SoundOnEnt(self, CHAN_BODY, "sound/player/fallsplat.wav");
+
+		if (gi.VoiceVolume[self->s.number] &&
+			self->NPC &&
+			(self->NPC->aiFlags & NPCAI_DIE_ON_IMPACT))
+		{
+			G_SoundOnEnt(self, CHAN_VOICE_ATTEN_PRIORITY, "*pain100.wav");
+		}
+	}
+}
+else
+{
+	anim = G_CheckSpecialDeathAnim(self);
+
+	if (anim == -1)
+	{
+		if (PM_InOnGroundAnim(&self->client->ps) &&
+			PM_HasAnimation(self, BOTH_LYINGDEATH1))
+		{
+			anim = BOTH_LYINGDEATH1;
+		}
+		else if (self->client->AmputateTime > 0)
+		{
+			// no special override here
+		}
+		else if (means_of_death == MOD_TRIGGER_HURT &&
+			(self->s.powerups & (1 << PW_SHOCKED)))
+		{
+			anim = BOTH_DEATH17;
+		}
+		else if (means_of_death == MOD_WATER ||
+			means_of_death == MOD_GAS ||
+			means_of_death == MOD_FORCE_DRAIN)
+		{
+			anim = BOTH_DEATH17;
+		}
+		else if (means_of_death != MOD_SNIPER &&
+			means_of_death != MOD_PROJECTION_END &&
+			means_of_death != MOD_CONC_ALT)
+		{
+			cliff_fall = G_CheckLedgeDive(self, 128,
+				self->client->ps.velocity, qtrue, qfalse);
+
+			if (cliff_fall == 2)
+			{
+				if (!FlyingCreature(self) && g_gravity->value > 0)
 				{
-					if (!FlyingCreature(self) && g_gravity->value > 0)
+					if (!self->NPC)
 					{
-						if (!self->NPC)
-						{
-							G_SoundOnEnt(self, CHAN_VOICE_PRIORITY, "*falling1.wav");
-						}
-						else if (!(self->NPC->aiFlags & NPCAI_DIE_ON_IMPACT))
-						{
-							G_SoundOnEnt(self, CHAN_VOICE_PRIORITY, "*falling1.wav");
-							self->NPC->aiFlags |= NPCAI_DIE_ON_IMPACT;
-							self->client->ps.friction = 0;
-						}
+						G_SoundOnEnt(self, CHAN_VOICE_PRIORITY, "*falling1.wav");
+					}
+					else if (!(self->NPC->aiFlags & NPCAI_DIE_ON_IMPACT))
+					{
+						G_SoundOnEnt(self, CHAN_VOICE_PRIORITY, "*falling1.wav");
+						self->NPC->aiFlags |= NPCAI_DIE_ON_IMPACT;
+						self->client->ps.friction = 0;
 					}
 				}
+			}
 
-				if (self->client->ps.pm_time > 0 &&
-					(self->client->ps.pm_flags & PMF_TIME_KNOCKBACK) &&
-					self->client->ps.velocity[2] > 0)
+			if (self->client->ps.pm_time > 0 &&
+				(self->client->ps.pm_flags & PMF_TIME_KNOCKBACK) &&
+				self->client->ps.velocity[2] > 0)
+			{
+				vec3_t throwdir = {};
+				vec3_t forward = {};
+
+				AngleVectors(self->currentAngles, forward, nullptr, nullptr);
+
+				const float thrown = VectorNormalize2(self->client->ps.velocity, throwdir);
+				const float dot = DotProduct(forward, throwdir);
+
+				if (thrown > 100.0f)
 				{
-					vec3_t throwdir = {};
-					vec3_t forward = {};
-
-					AngleVectors(self->currentAngles, forward, nullptr, nullptr);
-
-					const float thrown = VectorNormalize2(self->client->ps.velocity, throwdir);
-					const float dot = DotProduct(forward, throwdir);
-
-					if (thrown > 100.0f)
+					if (dot > 0.3f)
 					{
-						if (dot > 0.3f)
+						if (cliff_fall == 2 && PM_HasAnimation(self, BOTH_FALLDEATH1))
 						{
-							if (cliff_fall == 2 && PM_HasAnimation(self, BOTH_FALLDEATH1))
-							{
-								anim = BOTH_FALLDEATH1;
-							}
-							else
-							{
-								switch (Q_irand(0, 7))
-								{
-								case 0:
-								case 1:
-									anim = BOTH_DEATH4;
-									break;
-								case 2:
-									anim = BOTH_DEATH16;
-									break;
-								case 3:
-								case 4:
-								case 5:
-									anim = BOTH_DEATH5;
-									break;
-								case 6:
-									anim = BOTH_DEATH8;
-									break;
-								case 7:
-									anim = BOTH_DEATH14;
-									break;
-								default:
-									break;
-								}
-
-								if (PM_HasAnimation(self, anim))
-								{
-									self->client->ps.gravity *= 0.8f;
-									self->client->ps.friction = 0;
-									if (self->client->ps.velocity[2] > 0 &&
-										self->client->ps.velocity[2] < 100.0f)
-									{
-										self->client->ps.velocity[2] = 100.0f;
-									}
-								}
-								else
-								{
-									anim = -1;
-								}
-							}
+							anim = BOTH_FALLDEATH1;
 						}
-						else if (dot < -0.3f)
+						else
 						{
-							if (thrown >= 250.0f && !Q_irand(0, 3))
+							switch (Q_irand(0, 7))
 							{
-								if (Q_irand(0, 1))
-								{
-									anim = BOTH_DEATHBACKWARD1;
-								}
-								else
-								{
-									anim = BOTH_DEATHBACKWARD2;
-								}
-							}
-							else
-							{
-								switch (Q_irand(0, 7))
-								{
-								case 0:
-								case 1:
-									anim = BOTH_DEATH1;
-									break;
-								case 2:
-								case 3:
-									anim = BOTH_DEATH2;
-									break;
-								case 4:
-								case 5:
-									anim = BOTH_DEATH22;
-									break;
-								case 6:
-								case 7:
-									anim = BOTH_DEATH23;
-									break;
-								default:
-									break;
-								}
+							case 0:
+							case 1:
+								anim = BOTH_DEATH4;
+								break;
+							case 2:
+								anim = BOTH_DEATH16;
+								break;
+							case 3:
+							case 4:
+							case 5:
+								anim = BOTH_DEATH5;
+								break;
+							case 6:
+								anim = BOTH_DEATH8;
+								break;
+							case 7:
+								anim = BOTH_DEATH14;
+								break;
+							default:
+								break;
 							}
 
 							if (PM_HasAnimation(self, anim))
@@ -14021,294 +13971,348 @@ void player_die(gentity_t* self, const gentity_t* inflictor, gentity_t* attacker
 								anim = -1;
 							}
 						}
+					}
+					else if (dot < -0.3f)
+					{
+						if (thrown >= 250.0f && !Q_irand(0, 3))
+						{
+							if (Q_irand(0, 1))
+							{
+								anim = BOTH_DEATHBACKWARD1;
+							}
+							else
+							{
+								anim = BOTH_DEATHBACKWARD2;
+							}
+						}
 						else
 						{
-							if (cliff_fall == 2 && PM_HasAnimation(self, BOTH_FALLDEATH1))
+							switch (Q_irand(0, 7))
 							{
-								anim = BOTH_FALLDEATH1;
-								if (self->client->ps.velocity[2] > 0 &&
-									self->client->ps.velocity[2] < 100.0f)
-								{
-									self->client->ps.velocity[2] = 100.0f;
-								}
+							case 0:
+							case 1:
+								anim = BOTH_DEATH1;
+								break;
+							case 2:
+							case 3:
+								anim = BOTH_DEATH2;
+								break;
+							case 4:
+							case 5:
+								anim = BOTH_DEATH22;
+								break;
+							case 6:
+							case 7:
+								anim = BOTH_DEATH23;
+								break;
+							default:
+								break;
+							}
+						}
+
+						if (PM_HasAnimation(self, anim))
+						{
+							self->client->ps.gravity *= 0.8f;
+							self->client->ps.friction = 0;
+							if (self->client->ps.velocity[2] > 0 &&
+								self->client->ps.velocity[2] < 100.0f)
+							{
+								self->client->ps.velocity[2] = 100.0f;
+							}
+						}
+						else
+						{
+							anim = -1;
+						}
+					}
+					else
+					{
+						if (cliff_fall == 2 && PM_HasAnimation(self, BOTH_FALLDEATH1))
+						{
+							anim = BOTH_FALLDEATH1;
+							if (self->client->ps.velocity[2] > 0 &&
+								self->client->ps.velocity[2] < 100.0f)
+							{
+								self->client->ps.velocity[2] = 100.0f;
 							}
 						}
 					}
 				}
 			}
 		}
-		else
+	}
+	else
+	{
+		special_anim = qtrue;
+	}
+
+	if (anim == -1)
+	{
+		if (means_of_death == MOD_ELECTROCUTE
+			|| (means_of_death == MOD_FORCE_DRAIN &&
+				(self->s.eFlags & EF_FORCE_DRAINED)))
 		{
-			special_anim = qtrue;
+			anim = BOTH_DEATH17;
 		}
-
-		if (anim == -1)
+		else if (means_of_death == MOD_CRUSH &&
+			(self->s.eFlags & EF_FORCE_GRIPPED))
 		{
-			if (means_of_death == MOD_ELECTROCUTE
-				|| (means_of_death == MOD_FORCE_DRAIN &&
-					(self->s.eFlags & EF_FORCE_DRAINED)))
+			if (self->client->ps.groundEntityNum == ENTITYNUM_NONE)
 			{
-				anim = BOTH_DEATH17;
-			}
-			else if (means_of_death == MOD_CRUSH &&
-				(self->s.eFlags & EF_FORCE_GRIPPED))
-			{
-				if (self->client->ps.groundEntityNum == ENTITYNUM_NONE)
-				{
-					anim = BOTH_DEATH10;
-				}
-				else
-				{
-					anim = BOTH_DEATH17;
-				}
-			}
-			else if (means_of_death == MOD_CRUSH &&
-				(self->s.eFlags & EF_FORCE_GRASPED))
-			{
-				if (self->client->ps.groundEntityNum == ENTITYNUM_NONE)
-				{
-					anim = BOTH_DEATH10;
-				}
-				else
-				{
-					anim = BOTH_DEATH17;
-				}
-			}
-		}
-
-		if (anim == -1)
-		{
-			anim = PM_PickAnim(self, BOTH_DEATH1, BOTH_DEATH25);
-			if ((anim == BOTH_DEATH8 || anim == BOTH_DEATH14) && Q_irand(0, 1))
-			{
-				anim = PM_PickAnim(self, BOTH_DEATH1, BOTH_DEATH25);
-			}
-		}
-		else if (!PM_HasAnimation(self, anim))
-		{
-			anim = PM_PickAnim(self, BOTH_DEATH1, BOTH_DEATH25);
-		}
-
-		if (means_of_death == MOD_KNOCKOUT)
-		{
-			G_AddEvent(self, EV_JUMP, 0);
-			G_UseTargets2(self, self, self->target2);
-			G_AlertTeam(self, attacker, 512, 32);
-			if (self->NPC)
-			{
-				self->NPC->timeOfDeath = level.time + 10000;
-			}
-		}
-		else if (means_of_death == MOD_GAS || means_of_death == MOD_FORCE_DRAIN)
-		{
-			G_AddEvent(self, EV_WATER_DROWN, 0);
-			G_AlertTeam(self, attacker, 512, 32);
-			if (self->NPC)
-			{
-				self->NPC->timeOfDeath = level.time + 10000;
-			}
-		}
-		else if (means_of_death == MOD_SNIPER || means_of_death == MOD_PROJECTION_END)
-		{
-			vec3_t spot = {};
-			VectorCopy(self->currentOrigin, spot);
-
-			self->flags |= FL_DISINTEGRATED;
-			self->svFlags |= SVF_BROADCAST;
-
-			gentity_t* tent = G_TempEntity(spot, EV_DISINTEGRATION);
-			tent->s.eventParm = PW_DISRUPTION;
-			tent->svFlags |= SVF_BROADCAST;
-			tent->owner = self;
-
-			G_AlertTeam(self, attacker, 512, 88);
-
-			if (self->playerModel >= 0)
-			{
-				gi.G2API_PauseBoneAnimIndex(&self->ghoul2[self->playerModel],
-					self->rootBone, cg.time);
-				gi.G2API_PauseBoneAnimIndex(&self->ghoul2[self->playerModel],
-					self->motionBone, cg.time);
-				gi.G2API_PauseBoneAnimIndex(&self->ghoul2[self->playerModel],
-					self->lowerLumbarBone, cg.time);
-				anim = -1;
-			}
-
-			self->contents = 0;
-			self->maxs[2] = -8;
-
-			if (self->NPC)
-			{
-				self->NPC->timeOfDeath = level.time + 2000;
-			}
-		}
-		else
-		{
-			if (hit_loc == HL_HEAD
-				&& !(dflags & DAMAGE_RADIUS)
-				&& means_of_death != MOD_REPEATER_ALT
-				&& means_of_death != MOD_FLECHETTE_ALT
-				&& means_of_death != MOD_ROCKET
-				&& means_of_death != MOD_ROCKET_ALT
-				&& means_of_death != MOD_CONC
-				&& means_of_death != MOD_THERMAL
-				&& means_of_death != MOD_THERMAL_ALT
-				&& means_of_death != MOD_DETPACK
-				&& means_of_death != MOD_LASERTRIP
-				&& means_of_death != MOD_LASERTRIP_ALT
-				&& means_of_death != MOD_EXPLOSIVE
-				&& means_of_death != MOD_EXPLOSIVE_SPLASH
-				&& means_of_death != MOD_DESTRUCTION)
-			{
-				G_AlertTeam(self, attacker, 512, 0);
-				if (gi.VoiceVolume[self->s.number])
-				{
-					if (!G_IsRidingVehicle(self))
-					{
-						G_SoundOnEnt(self, CHAN_VOICE_PRIORITY, "*jump1.wav");
-					}
-				}
+				anim = BOTH_DEATH10;
 			}
 			else
 			{
-				if (self->client->ps.eFlags & EF_FORCE_GRIPPED
-					|| self->client->ps.eFlags & EF_FORCE_DRAINED
-					|| self->client->ps.eFlags & EF_FORCE_GRASPED)
+				anim = BOTH_DEATH17;
+			}
+		}
+		else if (means_of_death == MOD_CRUSH &&
+			(self->s.eFlags & EF_FORCE_GRASPED))
+		{
+			if (self->client->ps.groundEntityNum == ENTITYNUM_NONE)
+			{
+				anim = BOTH_DEATH10;
+			}
+			else
+			{
+				anim = BOTH_DEATH17;
+			}
+		}
+	}
+
+	if (anim == -1)
+	{
+		anim = PM_PickAnim(self, BOTH_DEATH1, BOTH_DEATH25);
+		if ((anim == BOTH_DEATH8 || anim == BOTH_DEATH14) && Q_irand(0, 1))
+		{
+			anim = PM_PickAnim(self, BOTH_DEATH1, BOTH_DEATH25);
+		}
+	}
+	else if (!PM_HasAnimation(self, anim))
+	{
+		anim = PM_PickAnim(self, BOTH_DEATH1, BOTH_DEATH25);
+	}
+
+	if (means_of_death == MOD_KNOCKOUT)
+	{
+		G_AddEvent(self, EV_JUMP, 0);
+		G_UseTargets2(self, self, self->target2);
+		G_AlertTeam(self, attacker, 512, 32);
+		if (self->NPC)
+		{
+			self->NPC->timeOfDeath = level.time + 10000;
+		}
+	}
+	else if (means_of_death == MOD_GAS || means_of_death == MOD_FORCE_DRAIN)
+	{
+		G_AddEvent(self, EV_WATER_DROWN, 0);
+		G_AlertTeam(self, attacker, 512, 32);
+		if (self->NPC)
+		{
+			self->NPC->timeOfDeath = level.time + 10000;
+		}
+	}
+	else if (means_of_death == MOD_SNIPER || means_of_death == MOD_PROJECTION_END)
+	{
+		vec3_t spot = {};
+		VectorCopy(self->currentOrigin, spot);
+
+		self->flags |= FL_DISINTEGRATED;
+		self->svFlags |= SVF_BROADCAST;
+
+		gentity_t* tent = G_TempEntity(spot, EV_DISINTEGRATION);
+		tent->s.eventParm = PW_DISRUPTION;
+		tent->svFlags |= SVF_BROADCAST;
+		tent->owner = self;
+
+		G_AlertTeam(self, attacker, 512, 88);
+
+		if (self->playerModel >= 0)
+		{
+			gi.G2API_PauseBoneAnimIndex(&self->ghoul2[self->playerModel],
+				self->rootBone, cg.time);
+			gi.G2API_PauseBoneAnimIndex(&self->ghoul2[self->playerModel],
+				self->motionBone, cg.time);
+			gi.G2API_PauseBoneAnimIndex(&self->ghoul2[self->playerModel],
+				self->lowerLumbarBone, cg.time);
+			anim = -1;
+		}
+
+		self->contents = 0;
+		self->maxs[2] = -8;
+
+		if (self->NPC)
+		{
+			self->NPC->timeOfDeath = level.time + 2000;
+		}
+	}
+	else
+	{
+		if (hit_loc == HL_HEAD
+			&& !(dflags & DAMAGE_RADIUS)
+			&& means_of_death != MOD_REPEATER_ALT
+			&& means_of_death != MOD_FLECHETTE_ALT
+			&& means_of_death != MOD_ROCKET
+			&& means_of_death != MOD_ROCKET_ALT
+			&& means_of_death != MOD_CONC
+			&& means_of_death != MOD_THERMAL
+			&& means_of_death != MOD_THERMAL_ALT
+			&& means_of_death != MOD_DETPACK
+			&& means_of_death != MOD_LASERTRIP
+			&& means_of_death != MOD_LASERTRIP_ALT
+			&& means_of_death != MOD_EXPLOSIVE
+			&& means_of_death != MOD_EXPLOSIVE_SPLASH
+			&& means_of_death != MOD_DESTRUCTION)
+		{
+			G_AlertTeam(self, attacker, 512, 0);
+			if (gi.VoiceVolume[self->s.number])
+			{
+				if (!G_IsRidingVehicle(self))
 				{
-					G_AlertTeam(self, attacker, 512, 32);
+					G_SoundOnEnt(self, CHAN_VOICE_PRIORITY, "*jump1.wav");
 				}
-				else if (cliff_fall != 2)
+			}
+		}
+		else
+		{
+			if (self->client->ps.eFlags & EF_FORCE_GRIPPED
+				|| self->client->ps.eFlags & EF_FORCE_DRAINED
+				|| self->client->ps.eFlags & EF_FORCE_GRASPED)
+			{
+				G_AlertTeam(self, attacker, 512, 32);
+			}
+			else if (cliff_fall != 2)
+			{
+				if (means_of_death == MOD_KNOCKOUT || means_of_death == MOD_MELEE)
 				{
-					if (means_of_death == MOD_KNOCKOUT || means_of_death == MOD_MELEE)
-					{
-						G_AddEvent(self, EV_JUMP, 0);
-					}
-					else if (means_of_death == MOD_GAS || means_of_death == MOD_FORCE_DRAIN)
-					{
-						G_AddEvent(self, EV_WATER_DROWN, 0);
-					}
-					else
-					{
-						G_AddEvent(self, Q_irand(EV_DEATH1, EV_DEATH3), self->health);
-					}
-					G_DeathAlert(self, attacker);
+					G_AddEvent(self, EV_JUMP, 0);
+				}
+				else if (means_of_death == MOD_GAS || means_of_death == MOD_FORCE_DRAIN)
+				{
+					G_AddEvent(self, EV_WATER_DROWN, 0);
 				}
 				else
 				{
-					G_AlertTeam(self, attacker, 512, 1024);
+					G_AddEvent(self, Q_irand(EV_DEATH1, EV_DEATH3), self->health);
 				}
+				G_DeathAlert(self, attacker);
 			}
-		}
-
-		if (attacker && attacker->s.number == 0)
-		{
-			AddSightEvent(attacker, self->currentOrigin, 384, AEL_DISCOVERED, 10);
-		}
-
-		if (anim >= 0 && self->waterlevel >= 2)
-		{	// dying in water: BOTH_DEATH19, then float and ragdoll (PM_WaterDeathFrame) (DH 2026-10-25)
-			anim = BOTH_DEATH19;
-		}
-		if (anim >= 0)
-		{
-			NPC_SetAnim(self, SETANIM_BOTH, anim,
-				SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-		}
-	}
-
-	// -----------------------------------------------------------------
-	// 8. Dismemberment / gibs after anim selection
-	// -----------------------------------------------------------------
-	// an own skeleton (SBD, droids, creatures) never gets DAMAGE_DISMEMBER from the saber code (no humanoid hit
-	// surfaces), so a killing saber blow on one always goes to the saber cut (DH 2026-10-31)
-	// not a wampa / rancor that died holding a victim: it only loses the arm (G_Damage), not also the upper body here
-	// (MD team, 23.11.) ... and with Saber Slice on every killing saber blow does: at saber damage Low the blow carries
-	// DAMAGE_DISMEMBER only when the classic limb test passed (see G_DoDismemberment)
-	if (self != s_noSliceDying
-		&& ((dflags & DAMAGE_DISMEMBER) || (means_of_death == MOD_SABER && (!g_standard_humanoid(self) || G_SaberSliceNoHitSurfaces(self)
-			|| (g_dismemberment->integer > 0 && G_SaberSliceCvar()->integer))))
-		&& G_DoDismemberment(self, self->pos1, means_of_death, hit_loc)
-		&& special_anim == qfalse)
-	{
-		if (hit_loc == HL_HAND_RT &&
-			self->locationDamage[hit_loc] >= Q3_INFINITE &&
-			cliff_fall != 2 &&
-			self->client->ps.groundEntityNum != ENTITYNUM_NONE)
-		{
-			NPC_SetAnim(self, SETANIM_BOTH, BOTH_RIGHTHANDCHOPPEDOFF,
-				SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
-		}
-	}
-
-	if (gun_shot == GUN_SHOT_BODY && !NPC_IsNotDismemberable(self))
-	{
-		GibEntity(self);
-		G_DoGunDismemberment(self, self->pos1, means_of_death, hit_loc, qtrue);
-	}
-	else if (gun_shot == GUN_SHOT_HEAD && !NPC_IsNotDismemberable(self))
-	{
-		GibEntity_Headshot(self);
-		G_DoGunDismemberment(self, self->pos1, means_of_death, hit_loc, qtrue);
-	}
-	else if (gun_shot == GUN_SHOT_ARMS && !NPC_IsNotDismemberable(self))
-	{
-		// a pistol: an arm or a hand at the most, no gibs
-		s_gun_arms_only = qtrue;
-		G_DoGunDismemberment(self, self->pos1, means_of_death, hit_loc, qtrue);
-		s_gun_arms_only = qfalse;
-		self->client->noHead = qfalse;
-	}
-	else
-	{
-		self->client->noHead = qfalse;
-	}
-
-	// -----------------------------------------------------------------
-	// 9. Ragdoll, pm_type, scripts, timers, objectives, link, FX
-	// -----------------------------------------------------------------
-	self->client->respawnTime = level.time + 2000;
-
-	// rww - RAGDOLL_BEGIN
-	if (g_broadsword->integer && !G_RagDollDisallowedClass(self->client->NPC_class))
-	{
-		// Clear anim timers so ragdoll can take over
-		if (self->client != NULL &&
-			(self->NPC == NULL || !g_standard_humanoid(self)))
-		{
-			PM_SetLegsAnimTimer(self, &self->client->ps.legsAnimTimer, -1);
-			PM_SetTorsoAnimTimer(self, &self->client->ps.torsoAnimTimer, -1);
-		}
-
-		// ------------------------------------------------------------
-		// NEW: Attempt to start ragdoll (server‑side authoritative)
-		// ------------------------------------------------------------
-		{
-			vec3_t forcedAngles = {};
-			VectorCopy(self->client->ps.viewangles, forcedAngles);
-
-			if (G_RagDoll(self, forcedAngles) == qtrue)
+			else
 			{
+				G_AlertTeam(self, attacker, 512, 1024);
 			}
 		}
 	}
-	else
+
+	if (attacker && attacker->s.number == 0)
 	{
-		// Not allowed to ragdoll: still clear timers so death anim plays correctly
-		if (self->client != NULL)
+		AddSightEvent(attacker, self->currentOrigin, 384, AEL_DISCOVERED, 10);
+	}
+
+	if (anim >= 0 && self->waterlevel >= 2)
+	{	// dying in water: BOTH_DEATH19, then float and ragdoll (PM_WaterDeathFrame) (DH 2026-10-25)
+		anim = BOTH_DEATH19;
+	}
+	if (anim >= 0)
+	{
+		NPC_SetAnim(self, SETANIM_BOTH, anim,
+			SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+	}
+}
+
+// -----------------------------------------------------------------
+// 8. Dismemberment / gibs after anim selection
+// -----------------------------------------------------------------
+// an own skeleton (SBD, droids, creatures) never gets DAMAGE_DISMEMBER from the saber code (no humanoid hit
+// surfaces), so a killing saber blow on one always goes to the saber cut (DH 2026-10-31)
+// not a wampa / rancor that died holding a victim: it only loses the arm (G_Damage), not also the upper body here
+// (MD team, 23.11.) ... and with Saber Slice on every killing saber blow does: at saber damage Low the blow carries
+// DAMAGE_DISMEMBER only when the classic limb test passed (see G_DoDismemberment)
+if (self != s_noSliceDying
+	&& ((dflags & DAMAGE_DISMEMBER) || (means_of_death == MOD_SABER && (!g_standard_humanoid(self) || G_SaberSliceNoHitSurfaces(self)
+		|| (g_dismemberment->integer > 0 && G_SaberSliceCvar()->integer))))
+	&& G_DoDismemberment(self, self->pos1, means_of_death, hit_loc)
+	&& special_anim == qfalse)
+{
+	if (hit_loc == HL_HAND_RT &&
+		self->locationDamage[hit_loc] >= Q3_INFINITE &&
+		cliff_fall != 2 &&
+		self->client->ps.groundEntityNum != ENTITYNUM_NONE)
+	{
+		NPC_SetAnim(self, SETANIM_BOTH, BOTH_RIGHTHANDCHOPPEDOFF,
+			SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+	}
+}
+
+if (gun_shot == GUN_SHOT_BODY && !NPC_IsNotDismemberable(self))
+{
+	GibEntity(self);
+	G_DoGunDismemberment(self, self->pos1, means_of_death, hit_loc, qtrue);
+}
+else if (gun_shot == GUN_SHOT_HEAD && !NPC_IsNotDismemberable(self))
+{
+	GibEntity_Headshot(self);
+	G_DoGunDismemberment(self, self->pos1, means_of_death, hit_loc, qtrue);
+}
+else if (gun_shot == GUN_SHOT_ARMS && !NPC_IsNotDismemberable(self))
+{
+	// a pistol: an arm or a hand at the most, no gibs
+	s_gun_arms_only = qtrue;
+	G_DoGunDismemberment(self, self->pos1, means_of_death, hit_loc, qtrue);
+	s_gun_arms_only = qfalse;
+	self->client->noHead = qfalse;
+}
+else
+{
+	self->client->noHead = qfalse;
+}
+
+// -----------------------------------------------------------------
+// 9. Ragdoll, pm_type, scripts, timers, objectives, link, FX
+// -----------------------------------------------------------------
+self->client->respawnTime = level.time + 2000;
+
+// rww - RAGDOLL_BEGIN
+if (g_broadsword->integer && !G_RagDollDisallowedClass(self->client->NPC_class))
+{
+	// Clear anim timers so ragdoll can take over
+	if (self->client != NULL &&
+		(self->NPC == NULL || !g_standard_humanoid(self)))
+	{
+		PM_SetLegsAnimTimer(self, &self->client->ps.legsAnimTimer, -1);
+		PM_SetTorsoAnimTimer(self, &self->client->ps.torsoAnimTimer, -1);
+	}
+
+	// ------------------------------------------------------------
+	// NEW: Attempt to start ragdoll (server‑side authoritative)
+	// ------------------------------------------------------------
+	{
+		vec3_t forcedAngles = {};
+		VectorCopy(self->client->ps.viewangles, forcedAngles);
+
+		if (G_RagDoll(self, forcedAngles) == qtrue)
 		{
-			PM_SetLegsAnimTimer(self, &self->client->ps.legsAnimTimer, -1);
-			PM_SetTorsoAnimTimer(self, &self->client->ps.torsoAnimTimer, -1);
 		}
 	}
-	// rww - RAGDOLL_END
-
-	self->svFlags &= ~SVF_CUSTOM_GRAVITY;
-
-	self->client->ps.pm_type = PM_DEAD;
-	self->client->ps.pm_flags &= ~PMF_STUCK_TO_WALL;
-	self->client->ps.stats[STAT_HEALTH] = self->health;
-#else
+}
+else
+{
+	// Not allowed to ragdoll: still clear timers so death anim plays correctly
+	if (self->client != NULL)
+	{
+		PM_SetLegsAnimTimer(self, &self->client->ps.legsAnimTimer, -1);
+		PM_SetTorsoAnimTimer(self, &self->client->ps.torsoAnimTimer, -1);
 	}
+}
+// rww - RAGDOLL_END
+
+self->svFlags &= ~SVF_CUSTOM_GRAVITY;
+
+self->client->ps.pm_type = PM_DEAD;
+self->client->ps.pm_flags &= ~PMF_STUCK_TO_WALL;
+self->client->ps.stats[STAT_HEALTH] = self->health;
+#else
+		}
 	else
 	{
 		if (self->client->ps.powerups[PW_NEUTRALFLAG])
@@ -14677,8 +14681,8 @@ void player_die(gentity_t* self, const gentity_t* inflictor, gentity_t* attacker
 		const class_t droid_class = self->client->NPC_class;
 		if (!G_ForceCrushed(self) // (a crushed droid is a wreck, 2026-12-23)
 			&& !(droid_cut_stays->integer && self->saberSliceCount > 0
-			&& (droid_class == CLASS_PROTOCOL || droid_class == CLASS_R2D2 || droid_class == CLASS_R5D2 || droid_class == CLASS_GONK
-				|| droid_class == CLASS_MOUSE)))
+				&& (droid_class == CLASS_PROTOCOL || droid_class == CLASS_R2D2 || droid_class == CLASS_R5D2 || droid_class == CLASS_GONK
+					|| droid_class == CLASS_MOUSE)))
 		{
 			DeathFX(self);
 		}
@@ -14692,7 +14696,7 @@ void player_die(gentity_t* self, const gentity_t* inflictor, gentity_t* attacker
 #else
 			//FIXME: should running this preclude running the normal deathscript?
 			//deathScript = qtrue;
-		}
+	}
 		G_UseTargets2(self, self, self->target4);
 	}
 
@@ -14730,7 +14734,7 @@ void player_die(gentity_t* self, const gentity_t* inflictor, gentity_t* attacker
 		SHR_LinkEntity(self);
 #ifdef SP_GAME
 	}
-}
+		}
 #else
 	}
 
@@ -14772,10 +14776,10 @@ void player_die(gentity_t* self, const gentity_t* inflictor, gentity_t* attacker
 			}
 		}
 	}
-}
+		}
 #endif
 
-qboolean G_CheckForStrongAttackMomentum(const gentity_t* self)
+qboolean G_CheckForStrongAttackMomentum(const gentity_t * self)
 {
 	//see if our saber attack has too much momentum to be interrupted
 	if (PM_PowerLevelForSaberAnim(&self->client->ps) > FORCE_LEVEL_2)
@@ -14823,13 +14827,13 @@ qboolean G_CheckForStrongAttackMomentum(const gentity_t* self)
 }
 
 #ifdef SP_GAME
-void PlayerPain(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, const vec3_t point, const int damage,
+void PlayerPain(gentity_t * self, gentity_t * inflictor, gentity_t * attacker, const vec3_t point, const int damage,
 	const int mod, const int hit_loc)
 {
 #else
 // what a hit does to a player where SP's moves go (missions; g_missionSPMoves): the sound, the flinch, the event for his
 // screen. G_Damage calls it
-static void PlayerPain(gentity_t* self, gentity_t* attacker, const int damage, const int mod)
+static void PlayerPain(gentity_t * self, gentity_t * attacker, const int damage, const int mod)
 {
 	// (lava, falls and P_DamageFeedback keep an MP player's pain time in a field of its own)
 	if (self->painDebounceTime < self->pain_debounce_time)
@@ -14987,7 +14991,7 @@ static void PlayerPain(gentity_t* self, gentity_t* attacker, const int damage, c
 CheckArmor
 ================
 */
-static int CheckArmor(const gentity_t* ent, const int damage, const int dflags, const int mod)
+static int CheckArmor(const gentity_t * ent, const int damage, const int dflags, const int mod)
 {
 	int save = 0;
 
@@ -15100,7 +15104,7 @@ static int CheckArmor(const gentity_t* ent, const int damage, const int dflags, 
 			client->ps.stats[STAT_ARMOR] = 0;
 		}
 		return previous_armor - client->ps.stats[STAT_ARMOR];
-	}
+		}
 
 	if (client->NPC_class == CLASS_GALAKMECH)
 	{
@@ -15213,15 +15217,15 @@ static int CheckArmor(const gentity_t* ent, const int damage, const int dflags, 
 	{
 #endif
 
-	client->ps.stats[STAT_ARMOR] -= save;
+		client->ps.stats[STAT_ARMOR] -= save;
 #ifndef SP_GAME
 	}
 #endif
 
 	return save;
-}
+	}
 
-extern qboolean G_BlastShielding(const gentity_t* ent);
+extern qboolean G_BlastShielding(const gentity_t * ent);
 
 #ifdef SP_GAME
 // the player is only knocked down if he is pushed *hard*
@@ -15231,7 +15235,7 @@ extern qboolean G_BlastShielding(const gentity_t* ent);
 #define FALLS_ONLY_HARD(ent) (bg_spMoves && (ent)->s.number < MAX_CLIENTS)
 #endif
 
-void G_Slapdown(gentity_t* self, gentity_t* attacker, const vec3_t push_dir, float strength,
+void G_Slapdown(gentity_t * self, gentity_t * attacker, const vec3_t push_dir, float strength,
 	const qboolean breakSaberLock)
 {
 	if (!self || !self->client)
@@ -15462,7 +15466,7 @@ void G_Slapdown(gentity_t* self, gentity_t* attacker, const vec3_t push_dir, flo
 }
 
 #ifndef SP_GAME
-void G_CheckForDismemberment(gentity_t* ent, const gentity_t* enemy, vec3_t point, const int damage)
+void G_CheckForDismemberment(gentity_t * ent, const gentity_t * enemy, vec3_t point, const int damage)
 {
 	int hit_loc = -1;
 	int hit_loc_use = 0;
@@ -15718,7 +15722,7 @@ qboolean G_SaberLockHandChop(const int winner_num, const int loser_num, const in
 	return qtrue;
 }
 
-void G_CheckForblowingup(gentity_t* ent, const gentity_t* enemy, const int damage)
+void G_CheckForblowingup(gentity_t * ent, const gentity_t * enemy, const int damage)
 {
 	vec3_t bolt_point = { 0 };
 	const int dismember = g_dismember.integer;
@@ -15779,7 +15783,7 @@ void G_CheckForblowingup(gentity_t* ent, const gentity_t* enemy, const int damag
 	G_Dismember(ent, enemy, bolt_point, G2_MODELPART_WAIST);
 }
 
-static void G_LocationBasedDamageModifier(gentity_t* ent, vec3_t point, const int mod, const int dflags, int* damage)
+static void G_LocationBasedDamageModifier(gentity_t * ent, vec3_t point, const int mod, const int dflags, int* damage)
 {
 	int hit_loc = -1;
 
@@ -15875,7 +15879,7 @@ armor, explosives too) stays for the other game types.
 */
 
 // SP G_NonLocationSpecificDamage: what does not care where it hits
-static qboolean G_MissionNoHitPlace(const gentity_t* inflictor, const int mod)
+static qboolean G_MissionNoHitPlace(const gentity_t * inflictor, const int mod)
 {
 	switch (mod)
 	{
@@ -15905,7 +15909,7 @@ static qboolean G_MissionNoHitPlace(const gentity_t* inflictor, const int mod)
 }
 
 // the place on the model this hit's trace found, HL_NONE for all damage SP gives no place: splash, fire, falls, ...
-static int G_MissionHitPlace(gentity_t* targ, const gentity_t* inflictor, vec3_t point, const int dflags, const int mod)
+static int G_MissionHitPlace(gentity_t * targ, const gentity_t * inflictor, vec3_t point, const int dflags, const int mod)
 {
 	int hit_loc = HL_NONE;
 	char hit_surface[MAX_QPATH] = { 0 };
@@ -15947,7 +15951,7 @@ static int G_MissionHitPlace(gentity_t* targ, const gentity_t* inflictor, vec3_t
 }
 
 // SP's damageModifier
-static int G_MissionBodyPartDamage(gentity_t* targ, const gentity_t* inflictor, vec3_t point, const int dflags, const int mod,
+static int G_MissionBodyPartDamage(gentity_t * targ, const gentity_t * inflictor, vec3_t point, const int dflags, const int mod,
 	const int take)
 {
 	float part = 1.0f;
@@ -15979,7 +15983,7 @@ static int G_MissionBodyPartDamage(gentity_t* targ, const gentity_t* inflictor, 
 }
 
 // SP NPC_IsNotDismemberable: for these the height of the hit counts nothing
-static qboolean G_MissionNoHeightDamage(const gentity_t* targ)
+static qboolean G_MissionNoHeightDamage(const gentity_t * targ)
 {
 	switch (targ->client->NPC_class)
 	{
@@ -16015,7 +16019,7 @@ static qboolean G_MissionNoHeightDamage(const gentity_t* targ)
 
 // SP G_LocationDamage's factors, with lasthurt_location set (by G_LocationDamage below); like there the menu's "weapon
 // dismemberment" turns them off
-static int G_MissionHeightDamage(const gentity_t* targ, int take)
+static int G_MissionHeightDamage(const gentity_t * targ, int take)
 {
 	const int location = targ->client->lasthurt_location;
 
@@ -16081,10 +16085,9 @@ qboolean G_ThereIsAMaster(void)
 }
 #endif
 
-
 #ifdef _GAME
 // the blade goes out when somebody falls (SP: SaberActive, the saber in his hand and lit)
-void G_SabersOffInFall(gentity_t* self)
+void G_SabersOffInFall(gentity_t * self)
 {
 	if (self->client->ps.weapon != WP_SABER || BG_SabersOff(&self->client->ps))
 	{
@@ -16101,7 +16104,7 @@ void G_SabersOffInFall(gentity_t* self)
 }
 
 #endif
-void G_Knockdown(gentity_t* self, gentity_t* attacker, const vec3_t push_dir, float strength, const qboolean breakSaberLock)
+void G_Knockdown(gentity_t * self, gentity_t * attacker, const vec3_t push_dir, float strength, const qboolean breakSaberLock)
 {
 #ifdef SP_GAME
 	if (!self || !self->client || !attacker || !attacker->client)
@@ -16347,9 +16350,9 @@ void G_Knockdown(gentity_t* self, gentity_t* attacker, const vec3_t push_dir, fl
 			}
 		}
 	}
-}
+	}
 
-void G_KnockOver(gentity_t* self, gentity_t* attacker, const vec3_t push_dir, const float strength,
+void G_KnockOver(gentity_t * self, gentity_t * attacker, const vec3_t push_dir, const float strength,
 	const qboolean breakSaberLock)
 {
 #ifdef SP_GAME
@@ -16578,10 +16581,10 @@ void G_KnockOver(gentity_t* self, gentity_t* attacker, const vec3_t push_dir, co
 			}
 		}
 	}
-}
+	}
 
 #ifdef SP_GAME
-void G_BlastDown(gentity_t* self, gentity_t* attacker, const vec3_t push_dir, float strength)
+void G_BlastDown(gentity_t * self, gentity_t * attacker, const vec3_t push_dir, float strength)
 {
 	if (!self || !self->client)
 	{
@@ -16790,7 +16793,7 @@ void G_BlastDown(gentity_t* self, gentity_t* attacker, const vec3_t push_dir, fl
 G_LocationDamage
 ============
 */
-static int G_LocationDamage(const vec3_t point, const gentity_t* targ, int take)
+static int G_LocationDamage(const vec3_t point, const gentity_t * targ, int take)
 {
 	vec3_t bullet_path = { 0 };
 	vec3_t bullet_angle = { 0 };
@@ -16888,68 +16891,68 @@ static int G_LocationDamage(const vec3_t point, const gentity_t* targ, int take)
 #endif
 
 	// Check the location ignoring the rotation info
-		switch (targ->client->lasthurt_location & ~(LOCATION_BACK | LOCATION_LEFT | LOCATION_RIGHT | LOCATION_FRONT))
-		{
-		case LOCATION_HEAD:
+	switch (targ->client->lasthurt_location & ~(LOCATION_BACK | LOCATION_LEFT | LOCATION_RIGHT | LOCATION_FRONT))
+	{
+	case LOCATION_HEAD:
 #ifdef SP_GAME
-			take *= 1.8f;
-			break;
+		take *= 1.8f;
+		break;
 
-		case LOCATION_FACE:
-			if (targ->client->lasthurt_location & LOCATION_FRONT)
-			{
-				take *= 2.0f; // front face shot
-			}
-			else
-			{
-				take *= 1.6f; // side/back face shot
-			}
-			break;
-
-		case LOCATION_SHOULDER:
-			if (targ->client->lasthurt_location & (LOCATION_FRONT | LOCATION_BACK))
-			{
-				take *= 1.1f; // throat or nape
-			}
-			else
-			{
-				take *= 1.0f; // shoulder
-			}
-			break;
-
-		case LOCATION_CHEST:
-			if (targ->client->lasthurt_location & (LOCATION_FRONT | LOCATION_BACK))
-			{
-				take *= 1.2f; // chest/back
-			}
-			else
-			{
-				take *= 1.1f; // arms
-			}
-			break;
-
-		case LOCATION_STOMACH:
-			take *= 1.1f;
-			break;
-
-		case LOCATION_GROIN:
-			if (targ->client->lasthurt_location & LOCATION_FRONT)
-			{
-				take *= 1.1f;
-			}
-			break;
-
-		case LOCATION_LEG:
-			take *= 0.8f;
-			break;
-
-		case LOCATION_FOOT:
-			take *= 0.7f;
-			break;
-
-		default:
-			break;
+	case LOCATION_FACE:
+		if (targ->client->lasthurt_location & LOCATION_FRONT)
+		{
+			take *= 2.0f; // front face shot
 		}
+		else
+		{
+			take *= 1.6f; // side/back face shot
+		}
+		break;
+
+	case LOCATION_SHOULDER:
+		if (targ->client->lasthurt_location & (LOCATION_FRONT | LOCATION_BACK))
+		{
+			take *= 1.1f; // throat or nape
+		}
+		else
+		{
+			take *= 1.0f; // shoulder
+		}
+		break;
+
+	case LOCATION_CHEST:
+		if (targ->client->lasthurt_location & (LOCATION_FRONT | LOCATION_BACK))
+		{
+			take *= 1.2f; // chest/back
+		}
+		else
+		{
+			take *= 1.1f; // arms
+		}
+		break;
+
+	case LOCATION_STOMACH:
+		take *= 1.1f;
+		break;
+
+	case LOCATION_GROIN:
+		if (targ->client->lasthurt_location & LOCATION_FRONT)
+		{
+			take *= 1.1f;
+		}
+		break;
+
+	case LOCATION_LEG:
+		take *= 0.8f;
+		break;
+
+	case LOCATION_FOOT:
+		take *= 0.7f;
+		break;
+
+	default:
+		break;
+	}
 #else
 		take *= 2.8;
 		break;
@@ -16993,7 +16996,7 @@ static int G_LocationDamage(const vec3_t point, const gentity_t* targ, int take)
 #ifndef SP_GAME
 // a blast knocks a player down less often, by SP's rule: never while he looks through a scope, and by the difficulty: never, one
 // time in three, one in two. Where SP's moves are off it is one time in two
-static qboolean G_PlayerStandsBlast(const gentity_t* targ)
+static qboolean G_PlayerStandsBlast(const gentity_t * targ)
 {
 	if (targ->client->ps.zoomMode)
 	{
@@ -17016,7 +17019,7 @@ static qboolean G_PlayerStandsBlast(const gentity_t* targ)
 }
 #endif
 
-static void G_CheckKnockdown(gentity_t* targ, gentity_t* attacker, vec3_t new_dir, const int dflags, const int mod)
+static void G_CheckKnockdown(gentity_t * targ, gentity_t * attacker, vec3_t new_dir, const int dflags, const int mod)
 {
 	if (!targ || !attacker)
 	{
@@ -17056,7 +17059,7 @@ static void G_CheckKnockdown(gentity_t* targ, gentity_t* attacker, vec3_t new_di
 #endif
 			return;
 		}
-	}
+		}
 
 	if (!targ->client || targ->client->NPC_class == CLASS_PROTOCOL || !g_standard_humanoid(targ))
 	{
@@ -17113,9 +17116,9 @@ static void G_CheckKnockdown(gentity_t* targ, gentity_t* attacker, vec3_t new_di
 		//explosive concussion possibly do a knockdown?
 		G_Knockdown(targ, attacker, new_dir, strength, qtrue);
 	}
-}
+	}
 
-static void G_CheckLightningKnockdown(gentity_t* targ, gentity_t* attacker, vec3_t new_dir, const int dflags, const int mod)
+static void G_CheckLightningKnockdown(gentity_t * targ, gentity_t * attacker, vec3_t new_dir, const int dflags, const int mod)
 {
 	if (!targ || !attacker)
 	{
@@ -17155,7 +17158,7 @@ static void G_CheckLightningKnockdown(gentity_t* targ, gentity_t* attacker, vec3
 #endif
 			return;
 		}
-	}
+		}
 
 	if (!targ->client || targ->client->NPC_class == CLASS_PROTOCOL || !g_standard_humanoid(targ))
 	{
@@ -17213,21 +17216,21 @@ static void G_CheckLightningKnockdown(gentity_t* targ, gentity_t* attacker, vec3
 		//explosive concussion possibly do a knockdown?
 		G_Knockdown(targ, attacker, new_dir, strength, qtrue);
 	}
-}/*
-==========================
-G_ApplyKnockback
+	}/*
+	==========================
+	G_ApplyKnockback
 
-Applies knockback to an entity. NPCs that are too large
-(ATST, Rancor, Sand Creature, Wampa) are immune.
+	Applies knockback to an entity. NPCs that are too large
+	(ATST, Rancor, Sand Creature, Wampa) are immune.
 
-- Adds NULL safety for targ
-- Adds explicit qboolean logic
-- Removes C6011 warning
-- Behaviour unchanged
-==========================
-*/
+	- Adds NULL safety for targ
+	- Adds explicit qboolean logic
+	- Removes C6011 warning
+	- Behaviour unchanged
+	==========================
+	*/
 
-void G_ApplyKnockback(gentity_t* targ, vec3_t new_dir, float knockback)
+void G_ApplyKnockback(gentity_t * targ, vec3_t new_dir, float knockback)
 {
 #ifdef SP_GAME
 	// FIX: explicit null guard to satisfy analyzer
@@ -17344,8 +17347,8 @@ void G_ApplyKnockback(gentity_t* targ, vec3_t new_dir, float knockback)
 
 		targ->client->ps.pm_time = t;
 		targ->client->ps.pm_flags |= PMF_TIME_KNOCKBACK;
+		}
 	}
-}
 
 /*
 Blast shield (dennis, 2026-12-26): an explosion near a player, bot or NPC that is not strong enough to knock him down or back
@@ -17378,12 +17381,12 @@ static int blast_shield_held[MAX_GENTITIES];	// the buttons a player with a gun 
 static int blast_shield_torso[MAX_GENTITIES];	// what his upper body played before the blast
 static int blast_shield_gun[MAX_GENTITIES];	// when his gun would have been ready again, 0: nobody touched its weaponTime
 
-extern qboolean PM_InRoll(const playerState_t* ps);
-extern qboolean G_ControlledByPlayer(const gentity_t* self);
-extern qboolean g_standard_humanoid(gentity_t* self);
+extern qboolean PM_InRoll(const playerState_t * ps);
+extern qboolean G_ControlledByPlayer(const gentity_t * self);
+extern qboolean g_standard_humanoid(gentity_t * self);
 extern qboolean PM_GunStanceTimedAnim(int anim);
 
-qboolean G_BlastShielding(const gentity_t* ent)
+qboolean G_BlastShielding(const gentity_t * ent)
 {
 	if (!ent || !ent->client || ent->s.number < 0 || ent->s.number >= MAX_GENTITIES)
 	{
@@ -17397,7 +17400,7 @@ qboolean G_BlastShielding(const gentity_t* ent)
 }
 
 // moved by the AI: an NPC no player steers, or a bot
-static qboolean G_BlastShieldIsAI(const gentity_t* ent)
+static qboolean G_BlastShieldIsAI(const gentity_t * ent)
 {
 #ifndef SP_GAME
 	if (ent->r.svFlags & SVF_BOT)
@@ -17409,7 +17412,7 @@ static qboolean G_BlastShieldIsAI(const gentity_t* ent)
 }
 
 // an NPC with arms and a face, and none whose arms a script or his surrender holds up
-static qboolean G_BlastShieldFitsNPC(gentity_t* ent)
+static qboolean G_BlastShieldFitsNPC(gentity_t * ent)
 {
 	return ent->client->NPC_class != CLASS_VEHICLE
 		&& ent->client->NPC_class != CLASS_DROIDEKA
@@ -17481,7 +17484,7 @@ static qboolean G_BlastShieldGunAnim(const int anim)
 	}
 }
 
-static qboolean G_BlastShieldArmsFree(gentity_t* ent)
+static qboolean G_BlastShieldArmsFree(gentity_t * ent)
 {
 	if (!ent->inuse || !ent->client || ent->health <= 0 || in_camera)
 	{
@@ -17553,7 +17556,7 @@ static float G_BlastShieldReach(const float damage, const float radius, const in
 }
 
 // the distance to his bounding box, as G_RadiusDamage measures it
-static qboolean G_BlastShieldNear(const gentity_t* ent, const vec3_t origin, const float reach)
+static qboolean G_BlastShieldNear(const gentity_t * ent, const vec3_t origin, const float reach)
 {
 	vec3_t from;
 
@@ -17565,8 +17568,8 @@ static qboolean G_BlastShieldNear(const gentity_t* ent, const vec3_t origin, con
 	return VectorLength(from) < reach ? qtrue : qfalse;
 }
 
-static void G_BlastShieldBegin(blastShield_t* shield, const vec3_t origin, const float damage, const float radius,
-	const gentity_t* ignore, const int mod)
+static void G_BlastShieldBegin(blastShield_t * shield, const vec3_t origin, const float damage, const float radius,
+	const gentity_t * ignore, const int mod)
 {
 	const float reach = G_BlastShieldReach(damage, radius, mod);
 
@@ -17595,7 +17598,7 @@ static void G_BlastShieldBegin(blastShield_t* shield, const vec3_t origin, const
 	}
 }
 
-static void G_BlastShieldEnd(const blastShield_t* shield, const vec3_t origin, const float radius)
+static void G_BlastShieldEnd(const blastShield_t * shield, const vec3_t origin, const float radius)
 {
 	int time = 500 + (int)(radius * 2.0f); // a bigger explosion burns longer
 
@@ -17673,7 +17676,7 @@ static void G_BlastShieldEnd(const blastShield_t* shield, const vec3_t origin, c
 }
 
 // his gun waits no longer than it would have without the blast
-static void G_BlastShieldFreeGun(gentity_t* ent)
+static void G_BlastShieldFreeGun(gentity_t * ent)
 {
 	int* ready = &blast_shield_gun[ent->s.number];
 
@@ -17691,7 +17694,7 @@ static void G_BlastShieldFreeGun(gentity_t* ent)
 
 // a new press put his arms down: back into the pose of his gun, or with the legs if he didn't hold one (always with
 // the legs before: a rocket launcher's arms hung down for a moment before the gun came up)
-static int G_BlastShieldPoseAfter(const gentity_t* ent)
+static int G_BlastShieldPoseAfter(const gentity_t * ent)
 {
 	const int before = blast_shield_torso[ent->s.number];
 
@@ -17731,7 +17734,7 @@ static int G_BlastShieldPoseAfter(const gentity_t* ent)
 	}
 }
 
-void G_BlastShieldThink(gentity_t* ent, usercmd_t* ucmd)
+void G_BlastShieldThink(gentity_t * ent, usercmd_t * ucmd)
 {
 	if (!G_BlastShielding(ent))
 	{
@@ -17762,7 +17765,7 @@ void G_BlastShieldThink(gentity_t* ent, usercmd_t* ucmd)
 }
 
 #ifdef SP_GAME
-static void G_ApplyLightningKnockback(gentity_t* targ, vec3_t new_dir, float knockback)
+static void G_ApplyLightningKnockback(gentity_t * targ, vec3_t new_dir, float knockback)
 {
 	if (g_lightningdamage->integer)
 	{
@@ -17838,7 +17841,7 @@ static void G_ApplyLightningKnockback(gentity_t* targ, vec3_t new_dir, float kno
 }
 #endif
 
-static int G_CheckForLedge(const gentity_t* self, vec3_t fall_check_dir, const float check_dist)
+static int G_CheckForLedge(const gentity_t * self, vec3_t fall_check_dir, const float check_dist)
 {
 	//racc - this function checks to see if there is a ledge/cliff/empty in fallCheckDir @ checkDist away from the player.
 	//This also checks to see if there's a clear path between the player and the point from which the fall check is made.
@@ -17870,7 +17873,7 @@ static int G_CheckForLedge(const gentity_t* self, vec3_t fall_check_dir, const f
 }
 
 #ifdef SP_GAME
-static void G_FriendlyFireReaction(const gentity_t* self, const gentity_t* other, const int dflags)
+static void G_FriendlyFireReaction(const gentity_t * self, const gentity_t * other, const int dflags)
 {
 	if (!player->client->ps.viewEntity || other->s.number != player->client->ps.viewEntity)
 	{
@@ -17928,7 +17931,7 @@ float damageModifier[HL_MAX] =
 	1.0f, //HL_GENERIC6,
 };
 
-void G_TrackWeaponUsage(const gentity_t* self, const gentity_t* inflictor, const int add, const int mod)
+void G_TrackWeaponUsage(const gentity_t * self, const gentity_t * inflictor, const int add, const int mod)
 {
 	if (!self || !self->client || self->s.number)
 	{
@@ -18083,7 +18086,7 @@ static qboolean G_NonLocationSpecificDamage(const int means_of_death)
 	return qfalse;
 }
 
-static qboolean G_ImmuneToGas(const gentity_t* ent)
+static qboolean G_ImmuneToGas(const gentity_t * ent)
 {
 	if (!ent || !ent->client)
 	{
@@ -18125,7 +18128,7 @@ static qboolean G_ImmuneToGas(const gentity_t* ent)
 	return qfalse;
 }
 
-static qboolean G_IsJediClass(const gclient_t* client)
+static qboolean G_IsJediClass(const gclient_t * client)
 {
 	if (!client)
 	{
@@ -18156,7 +18159,7 @@ static qboolean G_IsJediClass(const gclient_t* client)
 	}
 }
 
-qboolean NPC_IsNotDismemberable(const gentity_t* self)
+qboolean NPC_IsNotDismemberable(const gentity_t * self)
 {
 	switch (self->client->NPC_class)
 	{
@@ -18223,7 +18226,7 @@ dflags		these flags are used to control how T_Damage works
 // (1 = default, 0 = off). Big creatures, vehicles and droids keep their death anims.
 extern int g_deathImpulseRagTime[MAX_GENTITIES]; // g_main.cpp (Jace 2026-11-04)
 #else
-static void G_ApplyVehicleOtherKiller(const gentity_t* targ, const gentity_t* inflictor, const gentity_t* attacker,
+static void G_ApplyVehicleOtherKiller(const gentity_t * targ, const gentity_t * inflictor, const gentity_t * attacker,
 	const int mod,
 	const qboolean vehicle_dying)
 {
@@ -18322,7 +18325,7 @@ int gPainHitLoc = -1;
 vec3_t gPainPoint;
 
 // as SP's G_ImmuneToGas: whoever holds the noghri stick (its own gas), droids, machines and the armoured or masked
-static qboolean G_ImmuneToGas(const gentity_t* ent)
+static qboolean G_ImmuneToGas(const gentity_t * ent)
 {
 	if (!ent->client)
 	{
@@ -18403,7 +18406,7 @@ static qboolean G_ImmuneToGas(const gentity_t* ent)
 // Explosions throw it high and far, heavy shots and kicks knock it back; plain blaster bolts and the saber don't
 // (their death anims play: saber kills never throw, Jace). Strong enough to start the ragdoll in the air. g_deathImpulse scales it
 // (1 = default, 0 = off). Big creatures, vehicles and droids keep their death anims.
-static void G_DeathImpulse(gentity_t* targ, const gentity_t* inflictor, const vec3_t dir, const int damage,
+static void G_DeathImpulse(gentity_t * targ, const gentity_t * inflictor, const vec3_t dir, const int damage,
 	const int dflags, const int mod)
 {
 #ifdef SP_GAME
@@ -18527,10 +18530,10 @@ static void G_DeathImpulse(gentity_t* targ, const gentity_t* inflictor, const ve
 	targ->client->ps.groundEntityNum = ENTITYNUM_NONE;
 #ifdef SP_GAME
 	g_deathImpulseRagTime[targ->s.number] = level.time + 500; // G_RagDoll starts the ragdoll (it is slower than 400 now)
-}
+	}
 
-qboolean G_NPCDownInstead(gentity_t* targ, int mod); // (below, 2026-12-17)
-void G_Damage(gentity_t* targ, gentity_t* inflictor, gentity_t* attacker, const vec3_t dir, const vec3_t point, int damage, int dflags, int mod, int hit_loc)
+qboolean G_NPCDownInstead(gentity_t * targ, int mod); // (below, 2026-12-17)
+void G_Damage(gentity_t * targ, gentity_t * inflictor, gentity_t * attacker, const vec3_t dir, const vec3_t point, int damage, int dflags, int mod, int hit_loc)
 {
 	gclient_t* client = nullptr;
 	int take = 0;
@@ -18600,13 +18603,13 @@ void G_Damage(gentity_t* targ, gentity_t* inflictor, gentity_t* attacker, const 
 				damage = 10;
 #else
 	targ->client->ps.eFlags |= EF_RAG; // the client ragdoll starts
-}
+			}
 
 /*
 SP's rage, protect and absorb (its half of G_Damage, where they cost nothing by being hit): rage takes away a half, three
 quarters or five sixths, protect a quarter, a half or three quarters of all but the Force, absorb the same of a destruction.
 */
-static int G_ForceProtectedSP(const gentity_t* targ, const gentity_t* inflictor, const gentity_t* attacker, int damage, const int mod)
+static int G_ForceProtectedSP(const gentity_t * targ, const gentity_t * inflictor, const gentity_t * attacker, int damage, const int mod)
 {
 	playerState_t* ps = &targ->client->ps;
 	const qboolean destruction = inflictor && inflictor->s.powerups & 1 << PW_FORCE_PROJECTILE ? qtrue : qfalse;
@@ -18669,7 +18672,7 @@ static int G_ForceProtectedSP(const gentity_t* targ, const gentity_t* inflictor,
 
 // (2026-12-27) SP's factors of the ion gun for droids. There they count before the armour takes its part, in MP they came
 // after it, so a droid's shield swallowed much more of a shot
-static int G_IonDamageSP(const gclient_t* client, const int damage)
+static int G_IonDamageSP(const gclient_t * client, const int damage)
 {
 	switch (client->NPC_class)
 	{
@@ -18698,7 +18701,7 @@ static int G_IonDamageSP(const gclient_t* client, const int damage)
 }
 
 // whose side he is on; somebody a player steers is on the player's
-static npcteam_t G_DamageSide(const gentity_t* ent)
+static npcteam_t G_DamageSide(const gentity_t * ent)
 {
 	const gentity_t* user = G_ViewEntityController(ent);
 
@@ -18711,7 +18714,7 @@ one side never hurt each other, an ally hurts a player only when he means him, a
 does). The shield loses its part all the same and he feels the hit, as there. Players among themselves, vehicles and what an
 NPC does to himself on purpose (AI_Seeker.c, the scripts): as before.
 */
-static qboolean G_MissionFriendSpared(const gentity_t* targ, const gentity_t* attacker, const int dflags)
+static qboolean G_MissionFriendSpared(const gentity_t * targ, const gentity_t * attacker, const int dflags)
 {
 	const qboolean blast = dflags & DAMAGE_RADIUS && !(dflags & DAMAGE_IGNORE_TEAM) ? qtrue : qfalse;
 	const qboolean targ_plays = targ->s.number < MAX_CLIENTS ? qtrue : qfalse;
@@ -18746,7 +18749,7 @@ static qboolean G_MissionFriendSpared(const gentity_t* targ, const gentity_t* at
 Ragnos fills her up and ten seconds more, Rosh and the twins while they heal him, a player while the Force slows his fall. MP drew
 the glow around them and hurt them all the same (only god mode helped).
 */
-static qboolean G_UntouchableSP(const gentity_t* targ)
+static qboolean G_UntouchableSP(const gentity_t * targ)
 {
 	const gclient_t* client = targ->client;
 
@@ -18766,7 +18769,7 @@ static qboolean G_UntouchableSP(const gentity_t* targ)
 (2026-12-27) SP's PM_InOnGroundAnim: he lies flat. MP's own counts all of the fall and all of the way up, and who is still falling
 over or half up again is pushed on in SP.
 */
-static qboolean G_LiesFlatSP(const gentity_t* targ)
+static qboolean G_LiesFlatSP(const gentity_t * targ)
 {
 	const playerState_t* ps = &targ->client->ps;
 
@@ -18818,7 +18821,7 @@ static qboolean G_LiesFlatSP(const gentity_t* targ)
 	}
 }
 
-void G_Damage(gentity_t* targ, gentity_t* inflictor, gentity_t* attacker, vec3_t dir, vec3_t point, int damage,
+void G_Damage(gentity_t * targ, gentity_t * inflictor, gentity_t * attacker, vec3_t dir, vec3_t point, int damage,
 	int dflags, int mod)
 {
 	gclient_t* client = NULL;
@@ -18959,27 +18962,27 @@ void G_Damage(gentity_t* targ, gentity_t* inflictor, gentity_t* attacker, vec3_t
 		{
 			damage = 25;
 #endif
-			}
+		}
 
-			if (targ->client->ps.saberFatigueChainCount >= MISHAPLEVEL_HEAVY || targ->client->ps.SHR_forcePower < 50)
-			{
-				//knockdown
-				G_Knockdown(targ, attacker, dir, 50, qtrue);
-			}
-			else if (targ->client->ps.saberFatigueChainCount >= MISHAPLEVEL_LIGHT && !PM_InKnockDown(&targ->client->ps))
-			{
-				//stumble
+		if (targ->client->ps.saberFatigueChainCount >= MISHAPLEVEL_HEAVY || targ->client->ps.SHR_forcePower < 50)
+		{
+			//knockdown
+			G_Knockdown(targ, attacker, dir, 50, qtrue);
+		}
+		else if (targ->client->ps.saberFatigueChainCount >= MISHAPLEVEL_LIGHT && !PM_InKnockDown(&targ->client->ps))
+		{
+			//stumble
 #ifdef SP_GAME
-				AnimateStun(targ, attacker);
-			}
-			else
+			AnimateStun(targ, attacker);
+		}
+		else
+		{
+			if (!PM_InKnockDown(&targ->client->ps))
 			{
-				if (!PM_InKnockDown(&targ->client->ps))
-				{
-					NPC_SetAnim(targ, SETANIM_TORSO, BOTH_SONICPAIN_HOLD, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+				NPC_SetAnim(targ, SETANIM_TORSO, BOTH_SONICPAIN_HOLD, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 #else
 			AnimateStun(targ, attacker, point);
-		}
+			}
 		else
 		{
 			if (!PM_InKnockDown(&targ->client->ps))
@@ -18987,21 +18990,21 @@ void G_Damage(gentity_t* targ, gentity_t* inflictor, gentity_t* attacker, vec3_t
 				G_SetAnim(targ, NULL, SETANIM_TORSO, BOTH_SONICPAIN_HOLD, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD,
 					100);
 #endif
-					targ->client->ps.SHR_torsoAnimTimer += 100;
-					targ->client->ps.weaponTime = targ->client->ps.SHR_torsoAnimTimer;
-				}
+				targ->client->ps.SHR_torsoAnimTimer += 100;
+				targ->client->ps.weaponTime = targ->client->ps.SHR_torsoAnimTimer;
 			}
+		}
 
 #ifdef SP_GAME
-			if (targ->client->ps.powerups[PW_SHOCKED] < level.time + 100)
-			{
-				// ... do the effect for a split second for some more feedback
-				targ->s.powerups |= 1 << PW_SHOCKED;
-				targ->client->ps.powerups[PW_SHOCKED] = level.time + 3000;
-			}
+		if (targ->client->ps.powerups[PW_SHOCKED] < level.time + 100)
+		{
+			// ... do the effect for a split second for some more feedback
+			targ->s.powerups |= 1 << PW_SHOCKED;
+			targ->client->ps.powerups[PW_SHOCKED] = level.time + 3000;
+		}
 
-			if (targ->client->ps.powerups[PW_SHOCKED] > level.time + 100)
-			{
+		if (targ->client->ps.powerups[PW_SHOCKED] > level.time + 100)
+		{
 #else
 		if (targ->client->ps.electrifyTime < level.time + 100)
 		{
@@ -19021,66 +19024,66 @@ void G_Damage(gentity_t* targ, gentity_t* inflictor, gentity_t* attacker, vec3_t
 		{
 			gentity_t* tent = NULL;
 #endif
-				targ->client->stunDamage = 9;
-				targ->client->stunTime = level.time + 1000;
+			targ->client->stunDamage = 9;
+			targ->client->stunTime = level.time + 1000;
 #ifdef SP_GAME
-				gentity_t* tent = G_TempEntity(targ->currentOrigin, EV_STUNNED);
-				tent->owner = targ;
-			}
-			// (Jace 2026-11-04) the stun hit still does its damage (the 10 above): it returned here, so the DEMP2,
-			// the charged pistol and the seeker did no damage at all to a character
-			if (damage <= 0)
-			{
-				return;
-			}
+			gentity_t* tent = G_TempEntity(targ->currentOrigin, EV_STUNNED);
+			tent->owner = targ;
 		}
-	}
-
-	if (targ->health <= 0 && !targ->client)
-	{
-		// allow corpses to be disintegrated
-		if (mod != MOD_SNIPER && mod != MOD_PROJECTION_END || targ->flags & FL_DISINTEGRATED)
+		// (Jace 2026-11-04) the stun hit still does its damage (the 10 above): it returned here, so the DEMP2,
+		// the charged pistol and the seeker did no damage at all to a character
+		if (damage <= 0)
+		{
 			return;
-	}
+		}
+		}
+		}
 
-	// if we are the player and we are locked to an emplaced gun, we have to reroute damage to the gun....sigh.
-	if (targ->s.eFlags & EF_LOCKED_TO_WEAPON
-		&& targ->s.number == 0
-		&& targ->owner
-		&& !targ->owner->bounceCount //not an EWeb
-		&& !(targ->owner->flags & FL_GODMODE))
-	{
-		// swapping the gun into our place to absorb our damage
-		targ = targ->owner;
-	}
+if (targ->health <= 0 && !targ->client)
+{
+	// allow corpses to be disintegrated
+	if (mod != MOD_SNIPER && mod != MOD_PROJECTION_END || targ->flags & FL_DISINTEGRATED)
+		return;
+}
 
-	if (targ->flags & FL_DINDJARIN
-		&& mod != MOD_SABER
-		&& mod != MOD_REPEATER_ALT
-		&& mod != MOD_FLECHETTE_ALT
-		&& mod != MOD_ROCKET
-		&& mod != MOD_ROCKET_ALT
-		&& mod != WP_NOGHRI_STICK
-		&& mod != MOD_CONC_ALT
-		&& mod != MOD_THERMAL
-		&& mod != MOD_THERMAL_ALT
-		&& mod != MOD_DEMP2
-		&& mod != MOD_DEMP2_ALT
-		&& mod != MOD_EXPLOSIVE
-		&& mod != MOD_DETPACK
-		&& mod != MOD_LASERTRIP
-		&& mod != MOD_LASERTRIP_ALT
-		&& mod != MOD_FORCE_GRIP
-		&& mod != MOD_FORCE_LIGHTNING
-		&& mod != MOD_FORCE_DRAIN
-		&& mod != MOD_SEEKER
-		&& mod != MOD_CONC)
-	{
+// if we are the player and we are locked to an emplaced gun, we have to reroute damage to the gun....sigh.
+if (targ->s.eFlags & EF_LOCKED_TO_WEAPON
+	&& targ->s.number == 0
+	&& targ->owner
+	&& !targ->owner->bounceCount //not an EWeb
+	&& !(targ->owner->flags & FL_GODMODE))
+{
+	// swapping the gun into our place to absorb our damage
+	targ = targ->owner;
+}
+
+if (targ->flags & FL_DINDJARIN
+	&& mod != MOD_SABER
+	&& mod != MOD_REPEATER_ALT
+	&& mod != MOD_FLECHETTE_ALT
+	&& mod != MOD_ROCKET
+	&& mod != MOD_ROCKET_ALT
+	&& mod != WP_NOGHRI_STICK
+	&& mod != MOD_CONC_ALT
+	&& mod != MOD_THERMAL
+	&& mod != MOD_THERMAL_ALT
+	&& mod != MOD_DEMP2
+	&& mod != MOD_DEMP2_ALT
+	&& mod != MOD_EXPLOSIVE
+	&& mod != MOD_DETPACK
+	&& mod != MOD_LASERTRIP
+	&& mod != MOD_LASERTRIP_ALT
+	&& mod != MOD_FORCE_GRIP
+	&& mod != MOD_FORCE_LIGHTNING
+	&& mod != MOD_FORCE_DRAIN
+	&& mod != MOD_SEEKER
+	&& mod != MOD_CONC)
+{
 #else
 			tent = G_TempEntity(targ->r.currentOrigin, EV_STUNNED);
 			tent->owner = targ;
 			tent->s.owner = targ->s.number; // the cgame starts the stunned view for this client only (it reads s.owner)
-		}
+}
 		// (Jace 2026-11-04) the stun hit still does its damage (the 5 - 25 above): it returned here, so the DEMP2,
 		// the charged pistol and the seeker did no damage at all to a character
 		if (damage <= 0)
@@ -19203,9 +19206,9 @@ void G_Damage(gentity_t* targ, gentity_t* inflictor, gentity_t* attacker, vec3_t
 			case 3:
 				damage = ceil(damage * (BG_MissionWeaponsSP() ? 1.0f : 0.95f));
 				break;
-			}
 		}
 	}
+}
 
 	if (targ->client)
 	{
@@ -19232,32 +19235,32 @@ void G_Damage(gentity_t* targ, gentity_t* inflictor, gentity_t* attacker, vec3_t
 		&& (targ->flags & FL_BBRUSH || (targ->classname && !Q_stricmp("misc_model_breakable", targ->classname))))
 	{
 #endif
-			//only a certain attacker can destroy this
-		// Missions, as SP (g_combat.cpp G_Damage): a breakable brush or model with an "NPC_targetname" can only be
-		// destroyed by the one of that name. t3_stamp's crates and walls (135, most with 1 health) are the rancor's
-		// ("beast") to smash - here a player broke them with anything, even by landing on one (DH 2026-12-13).
-			if (!attacker
-				|| !attacker->targetname
-				|| Q_stricmp(targ->NPC_targetname, attacker->targetname) != 0)
-			{
-				//and it's not this one, do nothing
-				return;
-			}
-		}
-
-#ifdef SP_GAME
-	}
-
-	if (targ->client && targ->client->NPC_class == CLASS_ATST)
-	{
-		// extra checks can be done here
-		if (mod == MOD_SNIPER
-			|| mod == MOD_DISRUPTOR
-			|| mod == MOD_CONC_ALT)
+		//only a certain attacker can destroy this
+	// Missions, as SP (g_combat.cpp G_Damage): a breakable brush or model with an "NPC_targetname" can only be
+	// destroyed by the one of that name. t3_stamp's crates and walls (135, most with 1 health) are the rancor's
+	// ("beast") to smash - here a player broke them with anything, even by landing on one (DH 2026-12-13).
+		if (!attacker
+			|| !attacker->targetname
+			|| Q_stricmp(targ->NPC_targetname, attacker->targetname) != 0)
 		{
-			// disruptor does not hurt an atst
+			//and it's not this one, do nothing
 			return;
 		}
+	}
+
+#ifdef SP_GAME
+		}
+
+if (targ->client && targ->client->NPC_class == CLASS_ATST)
+{
+	// extra checks can be done here
+	if (mod == MOD_SNIPER
+		|| mod == MOD_DISRUPTOR
+		|| mod == MOD_CONC_ALT)
+	{
+		// disruptor does not hurt an atst
+		return;
+	}
 #else
 	if (targ->flags & FL_DMG_BY_HEAVY_WEAP_ONLY)
 	{
@@ -19470,12 +19473,20 @@ void G_Damage(gentity_t* targ, gentity_t* inflictor, gentity_t* attacker, vec3_t
 		return;
 #endif
 	}
+	if (mod == MOD_FORCE_LIGHTNING && damage > 0 && targ->client)
+	{
+		G_BeastShocked(targ, attacker); // (2026-12-30: a rancor, a wampa, an AT-ST staggers now and then, g_forcebeast.c)
+	}
 	if (targ->client
 		&& targ->client->NPC_class == CLASS_RANCOR
 		&& (!attacker || !attacker->client || attacker->client->NPC_class != CLASS_RANCOR))
 	{
 		// I guess always do 10 points of damage...feel free to tweak as needed
-		if (damage < 10)
+		if (mod == MOD_FORCE_LIGHTNING)
+		{
+			damage = damage > 3 ? 3 : damage; // (many small ones: lightning hurts him too)
+		}
+		else if (damage < 10)
 		{
 			//ignore piddly little damage
 			damage = 0;
@@ -20366,7 +20377,6 @@ void G_Damage(gentity_t* targ, gentity_t* inflictor, gentity_t* attacker, vec3_t
 				}
 			}
 		}
-
 	}
 
 	if ((targ->flags & FL_GODMODE || targ->client && targ->client->ps.powerups[PW_INVINCIBLE] > level.time)
@@ -20516,356 +20526,356 @@ void G_Damage(gentity_t* targ, gentity_t* inflictor, gentity_t* attacker, vec3_t
 
 	// save some from armor
 #endif
-		asave = CheckArmor(targ, take, dflags, mod);
+	asave = CheckArmor(targ, take, dflags, mod);
 
-		if (asave)
-		{
-			shield_absorbed = asave;
-		}
+	if (asave)
+	{
+		shield_absorbed = asave;
+	}
 #ifdef SP_GAME
-		if (targ->client->NPC_class != CLASS_VEHICLE)
+	if (targ->client->NPC_class != CLASS_VEHICLE)
+	{
+		//vehicles don't have personal shields
+		if (mod == MOD_DEMP2
+			|| mod == MOD_DEMP2_ALT
+			|| mod == MOD_CONC
+			|| mod == MOD_CONC_ALT
+			|| mod == MOD_ENERGY
+			|| mod == MOD_ENERGY_SPLASH)
 		{
-			//vehicles don't have personal shields
-			if (mod == MOD_DEMP2
-				|| mod == MOD_DEMP2_ALT
-				|| mod == MOD_CONC
-				|| mod == MOD_CONC_ALT
-				|| mod == MOD_ENERGY
-				|| mod == MOD_ENERGY_SPLASH)
+			targ->client->ps.powerups[PW_BATTLESUIT] = level.time + ARMOR_EFFECT_TIME;
+		}
+		if (targ->client->ps.stats[STAT_ARMOR] <= 0)
+		{
+			//all out of armor
+			//remove Galak's shield
+			targ->client->ps.powerups[PW_BATTLESUIT] = 0;
+		}
+	}
+
+	if (mod == MOD_SLIME || mod == MOD_LAVA)
+	{
+		// Hazard Troopers Don't Mind Acid Rain
+		if (targ->client->NPC_class == CLASS_HAZARD_TROOPER
+			&& !(dflags & DAMAGE_NO_PROTECTION))
+		{
+			take = 0;
+		}
+
+		if (mod == MOD_SLIME)
+		{
+			trace_t test_trace;
+
 			{
-				targ->client->ps.powerups[PW_BATTLESUIT] = level.time + ARMOR_EFFECT_TIME;
+				vec3_t test_end_pos = {};
+				vec3_t test_start_pos = {};
+				vec3_t test_direction{};
+				test_direction[0] = Q_flrand(0.0f, 1.0f) * 0.5f - 0.25f;
+				test_direction[1] = Q_flrand(0.0f, 1.0f) * 0.5f - 0.25f;
+				test_direction[2] = 1.0f;
+				VectorMA(targ->currentOrigin, 60.0f, test_direction, test_start_pos);
+				VectorCopy(targ->currentOrigin, test_end_pos);
+				test_end_pos[0] += Q_flrand(0.0f, 1.0f) * 8.0f - 4.0f;
+				test_end_pos[1] += Q_flrand(0.0f, 1.0f) * 8.0f - 4.0f;
+				test_end_pos[2] += Q_flrand(0.0f, 1.0f) * 8.0f;
+
+				gi.trace(&test_trace, test_start_pos, nullptr, nullptr, test_end_pos, ENTITYNUM_NONE, MASK_SHOT,
+					G2_COLLIDE, 0);
+
+				if (!test_trace.startsolid &&
+					!test_trace.allsolid &&
+					test_trace.entityNum == targ->s.number &&
+					test_trace.G2CollisionMap[0].mEntityNum != -1)
+				{
+					G_PlayEffect("world/acid_fizz", test_trace.G2CollisionMap[0].mCollisionPosition);
+				}
+				float chance_of_fizz = gi.WE_GetChanceOfSaberFizz();
+				TIMER_Set(targ, "AcidPainDebounce", 200 + 10000.0f * Q_flrand(0.0f, 1.0f) * chance_of_fizz);
+				hit_loc = HL_CHEST;
 			}
-			if (targ->client->ps.stats[STAT_ARMOR] <= 0)
+		}
+	}
+
+	take -= asave;
+
+	if (targ->client->NPC_class == CLASS_VEHICLE)
+	{
+		if (targ->m_pVehicle->m_pVehicleInfo->type == VH_ANIMAL)
+		{
+		}
+
+		if (damage > 0 && // Actually took some damage
+			mod != MOD_SABER && // and damage didn't come from a saber
+			(targ->m_pVehicle->m_pVehicleInfo->type == VH_SPEEDER || targ->m_pVehicle->m_pVehicleInfo->type ==
+				VH_FIGHTER) && // and is a speeder
+			attacker && // and there is an attacker
+			attacker->client && // who is a client
+			attacker->s.number < MAX_CLIENTS && // who is the player
+			G_IsRidingVehicle(attacker)) // who is riding a bike
+		{
+			vec3_t veh_fwd = {};
+			vec3_t actor_fwd = {};
+			AngleVectors(targ->currentAngles, actor_fwd, nullptr, nullptr);
+
+			Vehicle_t* p_veh = G_IsRidingVehicle(attacker);
+			VectorCopy(p_veh->m_pParentEntity->client->ps.velocity, veh_fwd);
+			VectorNormalize(veh_fwd);
+
+			if (DotProduct(veh_fwd, actor_fwd) > 0.5)
 			{
-				//all out of armor
-				//remove Galak's shield
-				targ->client->ps.powerups[PW_BATTLESUIT] = 0;
+				damage *= 10.0f;
 			}
 		}
 
-		if (mod == MOD_SLIME || mod == MOD_LAVA)
+		if (damage > 0 && // Actually took some damage
+			mod == MOD_SABER && // If Attacked By A Saber
+			(targ->m_pVehicle->m_pVehicleInfo->type == VH_SPEEDER || targ->m_pVehicle->m_pVehicleInfo->type ==
+				VH_FIGHTER) && // and is a speeder
+			!(targ->m_pVehicle->m_ulFlags & VEH_OUTOFCONTROL) && // and is not already spinning
+			targ->client->ps.speed > 30.0f && // and is moving
+			(attacker == inflictor || Q_irand(0, 30) == 0)
+			// and EITHER saber is held, or 1 in 30 chance of hitting when thrown
+			)
 		{
-			// Hazard Troopers Don't Mind Acid Rain
-			if (targ->client->NPC_class == CLASS_HAZARD_TROOPER
-				&& !(dflags & DAMAGE_NO_PROTECTION))
+			Vehicle_t* p_veh = targ->m_pVehicle;
+			gentity_t* parent = p_veh->m_pParentEntity;
+			float cur_speed = VectorLength(parent->client->ps.velocity);
+			p_veh->m_iArmor = 0; // Remove all remaining Armor
+			p_veh->m_pVehicleInfo->StartDeathDelay(p_veh, 10000);
+			p_veh->m_ulFlags |= VEH_OUTOFCONTROL | VEH_SPINNING;
+			VectorScale(parent->client->ps.velocity, 1.25f, parent->pos3);
+			if (cur_speed < p_veh->m_pVehicleInfo->speedMax)
 			{
-				take = 0;
-			}
-
-			if (mod == MOD_SLIME)
-			{
-				trace_t test_trace;
-
-				{
-					vec3_t test_end_pos = {};
-					vec3_t test_start_pos = {};
-					vec3_t test_direction{};
-					test_direction[0] = Q_flrand(0.0f, 1.0f) * 0.5f - 0.25f;
-					test_direction[1] = Q_flrand(0.0f, 1.0f) * 0.5f - 0.25f;
-					test_direction[2] = 1.0f;
-					VectorMA(targ->currentOrigin, 60.0f, test_direction, test_start_pos);
-					VectorCopy(targ->currentOrigin, test_end_pos);
-					test_end_pos[0] += Q_flrand(0.0f, 1.0f) * 8.0f - 4.0f;
-					test_end_pos[1] += Q_flrand(0.0f, 1.0f) * 8.0f - 4.0f;
-					test_end_pos[2] += Q_flrand(0.0f, 1.0f) * 8.0f;
-
-					gi.trace(&test_trace, test_start_pos, nullptr, nullptr, test_end_pos, ENTITYNUM_NONE, MASK_SHOT,
-						G2_COLLIDE, 0);
-
-					if (!test_trace.startsolid &&
-						!test_trace.allsolid &&
-						test_trace.entityNum == targ->s.number &&
-						test_trace.G2CollisionMap[0].mEntityNum != -1)
-					{
-						G_PlayEffect("world/acid_fizz", test_trace.G2CollisionMap[0].mCollisionPosition);
-					}
-					float chance_of_fizz = gi.WE_GetChanceOfSaberFizz();
-					TIMER_Set(targ, "AcidPainDebounce", 200 + 10000.0f * Q_flrand(0.0f, 1.0f) * chance_of_fizz);
-					hit_loc = HL_CHEST;
-				}
-			}
-		}
-
-		take -= asave;
-
-		if (targ->client->NPC_class == CLASS_VEHICLE)
-		{
-			if (targ->m_pVehicle->m_pVehicleInfo->type == VH_ANIMAL)
-			{
-			}
-
-			if (damage > 0 && // Actually took some damage
-				mod != MOD_SABER && // and damage didn't come from a saber
-				(targ->m_pVehicle->m_pVehicleInfo->type == VH_SPEEDER || targ->m_pVehicle->m_pVehicleInfo->type ==
-					VH_FIGHTER) && // and is a speeder
-				attacker && // and there is an attacker
-				attacker->client && // who is a client
-				attacker->s.number < MAX_CLIENTS && // who is the player
-				G_IsRidingVehicle(attacker)) // who is riding a bike
-			{
-				vec3_t veh_fwd = {};
-				vec3_t actor_fwd = {};
-				AngleVectors(targ->currentAngles, actor_fwd, nullptr, nullptr);
-
-				Vehicle_t* p_veh = G_IsRidingVehicle(attacker);
-				VectorCopy(p_veh->m_pParentEntity->client->ps.velocity, veh_fwd);
-				VectorNormalize(veh_fwd);
-
-				if (DotProduct(veh_fwd, actor_fwd) > 0.5)
-				{
-					damage *= 10.0f;
-				}
-			}
-
-			if (damage > 0 && // Actually took some damage
-				mod == MOD_SABER && // If Attacked By A Saber
-				(targ->m_pVehicle->m_pVehicleInfo->type == VH_SPEEDER || targ->m_pVehicle->m_pVehicleInfo->type ==
-					VH_FIGHTER) && // and is a speeder
-				!(targ->m_pVehicle->m_ulFlags & VEH_OUTOFCONTROL) && // and is not already spinning
-				targ->client->ps.speed > 30.0f && // and is moving
-				(attacker == inflictor || Q_irand(0, 30) == 0)
-				// and EITHER saber is held, or 1 in 30 chance of hitting when thrown
-				)
-			{
-				Vehicle_t* p_veh = targ->m_pVehicle;
-				gentity_t* parent = p_veh->m_pParentEntity;
-				float cur_speed = VectorLength(parent->client->ps.velocity);
-				p_veh->m_iArmor = 0; // Remove all remaining Armor
-				p_veh->m_pVehicleInfo->StartDeathDelay(p_veh, 10000);
-				p_veh->m_ulFlags |= VEH_OUTOFCONTROL | VEH_SPINNING;
-				VectorScale(parent->client->ps.velocity, 1.25f, parent->pos3);
+				VectorNormalize(parent->pos3);
 				if (cur_speed < p_veh->m_pVehicleInfo->speedMax)
 				{
 					VectorNormalize(parent->pos3);
-					if (cur_speed < p_veh->m_pVehicleInfo->speedMax)
+					if (fabsf(parent->pos3[2]) < 0.25f)
 					{
-						VectorNormalize(parent->pos3);
-						if (fabsf(parent->pos3[2]) < 0.25f)
-						{
-							VectorScale(parent->pos3, p_veh->m_pVehicleInfo->speedMax * 1.25f, parent->pos3);
-						}
-						else
-						{
-							VectorScale(parent->client->ps.velocity, 1.25f, parent->pos3);
-						}
+						VectorScale(parent->pos3, p_veh->m_pVehicleInfo->speedMax * 1.25f, parent->pos3);
+					}
+					else
+					{
+						VectorScale(parent->client->ps.velocity, 1.25f, parent->pos3);
 					}
 				}
-				if (attacker == inflictor && (!G_IsRidingVehicle(attacker) || Q_irand(0, 3) == 0))
+			}
+			if (attacker == inflictor && (!G_IsRidingVehicle(attacker) || Q_irand(0, 3) == 0))
+			{
+				attacker->lastEnemy = targ;
+				G_StartMatrixEffect(attacker, MEF_LOOK_AT_ENEMY | MEF_NO_RANGEVAR | MEF_NO_VERTBOB | MEF_NO_SPIN,
+					1000);
+				if (!G_IsRidingVehicle(attacker))
 				{
-					attacker->lastEnemy = targ;
-					G_StartMatrixEffect(attacker, MEF_LOOK_AT_ENEMY | MEF_NO_RANGEVAR | MEF_NO_VERTBOB | MEF_NO_SPIN,
-						1000);
-					if (!G_IsRidingVehicle(attacker))
-					{
-						G_StartRoll(attacker, Q_irand(0, 1) == 0 ? BOTH_ROLL_L : BOTH_ROLL_R);
-					}
+					G_StartRoll(attacker, Q_irand(0, 1) == 0 ? BOTH_ROLL_L : BOTH_ROLL_R);
 				}
+			}
 
-				if (targ->m_pVehicle->m_pPilot && targ->m_pVehicle->m_pPilot->s.number >= MAX_CLIENTS)
+			if (targ->m_pVehicle->m_pPilot && targ->m_pVehicle->m_pPilot->s.number >= MAX_CLIENTS)
+			{
+				G_SoundOnEnt(targ->m_pVehicle->m_pPilot, CHAN_VOICE, "*falling1.wav");
+			}
+
+			// DISMEMBER THE FRONT PART OF THE MODEL
+			{
+				trace_t trace;
+
+				gentity_t* limb = G_Spawn();
+
+				// Setup Basic Limb Entity Properties
+				//------------------------------------
+				limb->s.radius = 60;
+				limb->s.eType = ET_THINKER;
+				limb->s.eFlags |= EF_BOUNCE_HALF;
+				limb->classname = "limb";
+				limb->owner = targ;
+				limb->enemy = targ->enemy;
+				limb->svFlags = SVF_USE_CURRENT_ORIGIN;
+				limb->playerModel = 0;
+				limb->clipmask = MASK_SOLID | CONTENTS_THINGBOX;
+				limb->contents = CONTENTS_CORPSE;
+				limb->e_clThinkFunc = clThinkF_CG_Limb;
+				limb->e_ThinkFunc = thinkF_LimbThink;
+				limb->nextthink = level.time + FRAMETIME;
+				limb->physicsBounce = 0.2f;
+				limb->craniumBone = targ->craniumBone;
+				limb->cervicalBone = targ->cervicalBone;
+				limb->thoracicBone = targ->thoracicBone;
+				limb->upperLumbarBone = targ->upperLumbarBone;
+				limb->lowerLumbarBone = targ->lowerLumbarBone;
+				limb->hipsBone = targ->hipsBone;
+				limb->rootBone = targ->rootBone;
+
+				// Calculate The Location Of The New Limb
+				//----------------------------------------
+				G_SetOrigin(limb, targ->currentOrigin);
+
+				VectorCopy(targ->currentOrigin, limb->s.pos.trBase);
+				VectorSet(limb->mins, -3.0f, -3.0f, -6.0f);
+				VectorSet(limb->maxs, 3.0f, 3.0f, 6.0f);
+				VectorCopy(targ->s.modelScale, limb->s.modelScale);
+
+				//copy the g2 instance of the victim into the limb
+				//-------------------------------------------------
+				gi.G2API_CopyGhoul2Instance(targ->ghoul2, limb->ghoul2, -1);
+				gi.G2API_SetRootSurface(limb->ghoul2, limb->playerModel, "lfront");
+				gi.G2API_SetSurfaceOnOff(&targ->ghoul2[targ->playerModel], "lfront", TURN_OFF);
+				animation_t* animations = level.knownAnimFileSets[targ->client->clientInfo.animFileIndex].
+					animations;
+
+				//play the proper dismember anim on the limb
+				gi.G2API_SetBoneAnim(&limb->ghoul2[limb->playerModel], nullptr,
+					animations[BOTH_A1_BL_TR].firstFrame,
+					animations[BOTH_A1_BL_TR].numFrames + animations[BOTH_A1_BL_TR].firstFrame,
+					BONE_ANIM_OVERRIDE_FREEZE, 1, level.time, -1, -1);
+
+				// Check For Start In Solid
+				//--------------------------
+				gi.linkentity(limb);
+				gi.trace(&trace, limb->s.pos.trBase, limb->mins, limb->maxs, limb->s.pos.trBase, limb->s.number,
+					limb->clipmask, static_cast<EG2_Collision>(0), 0);
+				if (trace.startsolid)
 				{
-					G_SoundOnEnt(targ->m_pVehicle->m_pPilot, CHAN_VOICE, "*falling1.wav");
-				}
-
-				// DISMEMBER THE FRONT PART OF THE MODEL
-				{
-					trace_t trace;
-
-					gentity_t* limb = G_Spawn();
-
-					// Setup Basic Limb Entity Properties
-					//------------------------------------
-					limb->s.radius = 60;
-					limb->s.eType = ET_THINKER;
-					limb->s.eFlags |= EF_BOUNCE_HALF;
-					limb->classname = "limb";
-					limb->owner = targ;
-					limb->enemy = targ->enemy;
-					limb->svFlags = SVF_USE_CURRENT_ORIGIN;
-					limb->playerModel = 0;
-					limb->clipmask = MASK_SOLID | CONTENTS_THINGBOX;
-					limb->contents = CONTENTS_CORPSE;
-					limb->e_clThinkFunc = clThinkF_CG_Limb;
-					limb->e_ThinkFunc = thinkF_LimbThink;
-					limb->nextthink = level.time + FRAMETIME;
-					limb->physicsBounce = 0.2f;
-					limb->craniumBone = targ->craniumBone;
-					limb->cervicalBone = targ->cervicalBone;
-					limb->thoracicBone = targ->thoracicBone;
-					limb->upperLumbarBone = targ->upperLumbarBone;
-					limb->lowerLumbarBone = targ->lowerLumbarBone;
-					limb->hipsBone = targ->hipsBone;
-					limb->rootBone = targ->rootBone;
-
-					// Calculate The Location Of The New Limb
-					//----------------------------------------
-					G_SetOrigin(limb, targ->currentOrigin);
-
-					VectorCopy(targ->currentOrigin, limb->s.pos.trBase);
-					VectorSet(limb->mins, -3.0f, -3.0f, -6.0f);
-					VectorSet(limb->maxs, 3.0f, 3.0f, 6.0f);
-					VectorCopy(targ->s.modelScale, limb->s.modelScale);
-
-					//copy the g2 instance of the victim into the limb
-					//-------------------------------------------------
-					gi.G2API_CopyGhoul2Instance(targ->ghoul2, limb->ghoul2, -1);
-					gi.G2API_SetRootSurface(limb->ghoul2, limb->playerModel, "lfront");
-					gi.G2API_SetSurfaceOnOff(&targ->ghoul2[targ->playerModel], "lfront", TURN_OFF);
-					animation_t* animations = level.knownAnimFileSets[targ->client->clientInfo.animFileIndex].
-						animations;
-
-					//play the proper dismember anim on the limb
-					gi.G2API_SetBoneAnim(&limb->ghoul2[limb->playerModel], nullptr,
-						animations[BOTH_A1_BL_TR].firstFrame,
-						animations[BOTH_A1_BL_TR].numFrames + animations[BOTH_A1_BL_TR].firstFrame,
-						BONE_ANIM_OVERRIDE_FREEZE, 1, level.time, -1, -1);
-
-					// Check For Start In Solid
-					//--------------------------
-					gi.linkentity(limb);
+					limb->s.pos.trBase[2] -= limb->mins[2];
 					gi.trace(&trace, limb->s.pos.trBase, limb->mins, limb->maxs, limb->s.pos.trBase, limb->s.number,
 						limb->clipmask, static_cast<EG2_Collision>(0), 0);
 					if (trace.startsolid)
 					{
-						limb->s.pos.trBase[2] -= limb->mins[2];
-						gi.trace(&trace, limb->s.pos.trBase, limb->mins, limb->maxs, limb->s.pos.trBase, limb->s.number,
-							limb->clipmask, static_cast<EG2_Collision>(0), 0);
-						if (trace.startsolid)
-						{
-							limb->s.pos.trBase[2] += limb->mins[2];
-							gi.trace(&trace, limb->s.pos.trBase, limb->mins, limb->maxs, limb->s.pos.trBase,
-								limb->s.number, limb->clipmask, static_cast<EG2_Collision>(0), 0);
-						}
-					}
-
-					// If Started In Solid, Remove
-					//-----------------------------
-					if (trace.startsolid)
-					{
-						G_FreeEntity(limb);
-					}
-
-					// Otherwise, Send It Flying
-					//---------------------------
-					else
-					{
-						VectorCopy(limb->s.pos.trBase, limb->currentOrigin);
-						VectorScale(targ->client->ps.velocity, 1.0f, limb->s.pos.trDelta);
-						limb->s.pos.trType = TR_GRAVITY;
-						limb->s.pos.trTime = level.time;
-
-						VectorCopy(targ->currentAngles, limb->s.apos.trBase);
-						VectorClear(limb->s.apos.trDelta);
-						limb->s.apos.trTime = level.time;
-						limb->s.apos.trType = TR_LINEAR;
-						limb->s.apos.trDelta[0] = Q_irand(-300, 300);
-						limb->s.apos.trDelta[1] = Q_irand(-800, 800);
-
-						gi.linkentity(limb);
+						limb->s.pos.trBase[2] += limb->mins[2];
+						gi.trace(&trace, limb->s.pos.trBase, limb->mins, limb->maxs, limb->s.pos.trBase,
+							limb->s.number, limb->clipmask, static_cast<EG2_Collision>(0), 0);
 					}
 				}
-			}
 
-			targ->m_pVehicle->m_iShields = targ->client->ps.stats[STAT_ARMOR];
-			targ->m_pVehicle->m_iArmor -= take;
-			if (targ->m_pVehicle->m_iArmor < 0)
-			{
-				targ->m_pVehicle->m_iArmor = 0;
-			}
-
-			//if (targ->m_pVehicle->m_pVehicleInfo->type == VH_FIGHTER)
-			//{//get the last surf that was hit
-			//	//if (targ->client && targ->client->g2LastSurfaceTime == level.time)
-			//	if (targ->client && targ->painDebounceTime == level.time)
-			//	{
-			//		char hitSurface[MAX_QPATH];
-			//		int surface = -1;
-
-			//			if (take && surface > 0)
-			//			{//hit a certain part of the ship
-			//				int deathPoint = 0;
-
-			//				//presume 0 means it wasn't set and so it should never die.
-			//				if (deathPoint)
-			//				{
-			//					if (targ->locationDamage[surface] >= deathPoint)
-			//					{ //this area of the ship is now dead
-			//						if (G_FlyVehicleDestroySurface(targ, surface))
-			//						{//actually took off a surface
-			//							G_VehicleSetDamageLocFlags(targ, surface, deathPoint);
-			//						}
-			//					}
-			//					else
-			//					{
-			//						G_VehicleSetDamageLocFlags(targ, surface, deathPoint);
-			//					}
-			//				}
-			//			}
-			//		}
-			//	}
-			//}
-			if (targ->m_pVehicle->m_iArmor <= 0
-				&& targ->m_pVehicle->m_pVehicleInfo->type != VH_ANIMAL)
-			{
-				//vehicle all out of armor
-				Vehicle_t* p_veh = targ->m_pVehicle;
-				if (dflags & DAMAGE_IMPACT_DIE)
+				// If Started In Solid, Remove
+				//-----------------------------
+				if (trace.startsolid)
 				{
-					// kill it now
-					p_veh->m_pVehicleInfo->StartDeathDelay(p_veh, -1/* -1 causes instant death */);
+					G_FreeEntity(limb);
 				}
+
+				// Otherwise, Send It Flying
+				//---------------------------
 				else
 				{
-					if (p_veh->m_iDieTime == 0)
-					{
-						//just start the flaming effect and explosion delay, if it's not going already...
-						p_veh->m_pVehicleInfo->StartDeathDelay(p_veh, Q_irand(4000, 5500));
-					}
+					VectorCopy(limb->s.pos.trBase, limb->currentOrigin);
+					VectorScale(targ->client->ps.velocity, 1.0f, limb->s.pos.trDelta);
+					limb->s.pos.trType = TR_GRAVITY;
+					limb->s.pos.trTime = level.time;
+
+					VectorCopy(targ->currentAngles, limb->s.apos.trBase);
+					VectorClear(limb->s.apos.trDelta);
+					limb->s.apos.trTime = level.time;
+					limb->s.apos.trType = TR_LINEAR;
+					limb->s.apos.trDelta[0] = Q_irand(-300, 300);
+					limb->s.apos.trDelta[1] = Q_irand(-800, 800);
+
+					gi.linkentity(limb);
 				}
 			}
-			else if (targ->m_pVehicle->m_pVehicleInfo->type != VH_ANIMAL)
+		}
+
+		targ->m_pVehicle->m_iShields = targ->client->ps.stats[STAT_ARMOR];
+		targ->m_pVehicle->m_iArmor -= take;
+		if (targ->m_pVehicle->m_iArmor < 0)
+		{
+			targ->m_pVehicle->m_iArmor = 0;
+		}
+
+		//if (targ->m_pVehicle->m_pVehicleInfo->type == VH_FIGHTER)
+		//{//get the last surf that was hit
+		//	//if (targ->client && targ->client->g2LastSurfaceTime == level.time)
+		//	if (targ->client && targ->painDebounceTime == level.time)
+		//	{
+		//		char hitSurface[MAX_QPATH];
+		//		int surface = -1;
+
+		//			if (take && surface > 0)
+		//			{//hit a certain part of the ship
+		//				int deathPoint = 0;
+
+		//				//presume 0 means it wasn't set and so it should never die.
+		//				if (deathPoint)
+		//				{
+		//					if (targ->locationDamage[surface] >= deathPoint)
+		//					{ //this area of the ship is now dead
+		//						if (G_FlyVehicleDestroySurface(targ, surface))
+		//						{//actually took off a surface
+		//							G_VehicleSetDamageLocFlags(targ, surface, deathPoint);
+		//						}
+		//					}
+		//					else
+		//					{
+		//						G_VehicleSetDamageLocFlags(targ, surface, deathPoint);
+		//					}
+		//				}
+		//			}
+		//		}
+		//	}
+		//}
+		if (targ->m_pVehicle->m_iArmor <= 0
+			&& targ->m_pVehicle->m_pVehicleInfo->type != VH_ANIMAL)
+		{
+			//vehicle all out of armor
+			Vehicle_t* p_veh = targ->m_pVehicle;
+			if (dflags & DAMAGE_IMPACT_DIE)
 			{
-				take = 0;
+				// kill it now
+				p_veh->m_pVehicleInfo->StartDeathDelay(p_veh, -1/* -1 causes instant death */);
+			}
+			else
+			{
+				if (p_veh->m_iDieTime == 0)
+				{
+					//just start the flaming effect and explosion delay, if it's not going already...
+					p_veh->m_pVehicleInfo->StartDeathDelay(p_veh, Q_irand(4000, 5500));
+				}
 			}
 		}
-	}
-	if (!(dflags & DAMAGE_NO_HIT_LOC) || !(dflags & DAMAGE_RADIUS))
-	{
-		if (!G_NonLocationSpecificDamage(mod))
+		else if (targ->m_pVehicle->m_pVehicleInfo->type != VH_ANIMAL)
 		{
-			//certain kinds of damage don't care about hit location
-			take = ceil(static_cast<float>(take) * damageModifier[hit_loc]);
+			take = 0;
 		}
 	}
-
-	if (SHR_CVAR(g_debugDamage).integer)
-	{
-		gi.Printf("[%d]client:%i health:%i damage:%i armor:%i hitloc:%s\n", level.time, targ->s.number, targ->health,
-			take, asave, hitLocName[hit_loc]);
 	}
-
-	// add to the damage inflicted on a player this frame
-	// the total will be turned into screen blends and view angle kicks
-	// at the end of the frame
-	if (client)
+if (!(dflags & DAMAGE_NO_HIT_LOC) || !(dflags & DAMAGE_RADIUS))
+{
+	if (!G_NonLocationSpecificDamage(mod))
 	{
-		client->ps.persistant[PERS_ATTACKER] = attacker->s.number; //attack can be the world ent
-		client->damage_armor += asave;
-		client->damage_blood += take;
-		if (dir)
-		{
-			//can't check newdir since it's local, newdir is dir normalized
-			VectorCopy(new_dir, client->damage_from);
-			client->damage_fromWorld = false;
-		}
-		else
-		{
-			VectorCopy(targ->SHR_currentOrigin, client->damage_from);
-			client->damage_fromWorld = true;
-		}
+		//certain kinds of damage don't care about hit location
+		take = ceil(static_cast<float>(take) * damageModifier[hit_loc]);
 	}
+}
 
-	if (targ->client && g_standard_humanoid(targ) && !NPC_IsNotDismemberable(targ))
+if (SHR_CVAR(g_debugDamage).integer)
+{
+	gi.Printf("[%d]client:%i health:%i damage:%i armor:%i hitloc:%s\n", level.time, targ->s.number, targ->health,
+		take, asave, hitLocName[hit_loc]);
+}
+
+// add to the damage inflicted on a player this frame
+// the total will be turned into screen blends and view angle kicks
+// at the end of the frame
+if (client)
+{
+	client->ps.persistant[PERS_ATTACKER] = attacker->s.number; //attack can be the world ent
+	client->damage_armor += asave;
+	client->damage_blood += take;
+	if (dir)
 	{
+		//can't check newdir since it's local, newdir is dir normalized
+		VectorCopy(new_dir, client->damage_from);
+		client->damage_fromWorld = false;
+	}
+	else
+	{
+		VectorCopy(targ->SHR_currentOrigin, client->damage_from);
+		client->damage_fromWorld = true;
+	}
+}
+
+if (targ->client && g_standard_humanoid(targ) && !NPC_IsNotDismemberable(targ))
+{
 #else
 	take -= asave;
 	if (targ->client)
@@ -21066,15 +21076,15 @@ void G_Damage(gentity_t* targ, gentity_t* inflictor, gentity_t* attacker, vec3_t
 		//NPCs get stunned by demps
 		if (!BG_MissionWeaponsSP() && // (SP's factors: above, before the armour)
 			(client->NPC_class == CLASS_SABER_DROID ||
-			client->NPC_class == CLASS_ASSASSIN_DROID ||
-			client->NPC_class == CLASS_GONK ||
-			client->NPC_class == CLASS_MOUSE ||
-			client->NPC_class == CLASS_PROBE ||
-			client->NPC_class == CLASS_PROTOCOL ||
-			client->NPC_class == CLASS_R2D2 ||
-			client->NPC_class == CLASS_R5D2 ||
-			client->NPC_class == CLASS_SEEKER ||
-			client->NPC_class == CLASS_INTERROGATOR))
+				client->NPC_class == CLASS_ASSASSIN_DROID ||
+				client->NPC_class == CLASS_GONK ||
+				client->NPC_class == CLASS_MOUSE ||
+				client->NPC_class == CLASS_PROBE ||
+				client->NPC_class == CLASS_PROTOCOL ||
+				client->NPC_class == CLASS_R2D2 ||
+				client->NPC_class == CLASS_R5D2 ||
+				client->NPC_class == CLASS_SEEKER ||
+				client->NPC_class == CLASS_INTERROGATOR))
 		{
 			//these NPC_types take way more damage from demps
 			take *= 7;
@@ -21266,7 +21276,7 @@ void G_Damage(gentity_t* targ, gentity_t* inflictor, gentity_t* attacker, vec3_t
 		{
 			targ->client->lasthurt_location = LOCATION_NONE;
 		}
-	}
+		}
 
 	int gun_shot = GUN_SHOT_NONE;
 
@@ -21435,162 +21445,162 @@ void G_Damage(gentity_t* targ, gentity_t* inflictor, gentity_t* attacker, vec3_t
 		{
 			gentity_t* ev_ent = NULL;
 #endif
-		// Send off an event to show a shield shell on the player, pointing in the right direction.
-		ev_ent = G_TempEntity(targ->SHR_currentOrigin, EV_SHIELD_HIT);
-		ev_ent->s.otherEntityNum = targ->s.number;
+			// Send off an event to show a shield shell on the player, pointing in the right direction.
+			ev_ent = G_TempEntity(targ->SHR_currentOrigin, EV_SHIELD_HIT);
+			ev_ent->s.otherEntityNum = targ->s.number;
 #ifdef SP_GAME
-		ev_ent->s.eventParm = DirToByte(vec3);
-		ev_ent->s.time2 = shield_absorbed;
-	}
+			ev_ent->s.eventParm = DirToByte(vec3);
+			ev_ent->s.time2 = shield_absorbed;
+		}
 
-	// do the damage
-	if (targ->health <= 0)
-	{
-		already_dead = qtrue;
-	}
+		// do the damage
+		if (targ->health <= 0)
+		{
+			already_dead = qtrue;
+		}
 
-	// Undying If:
-	//--------------------------------------------------------------------------
-	auto targ_undying = static_cast<qboolean>(!already_dead &&
-		!(dflags & DAMAGE_NO_PROTECTION) &&
-		(targ->flags & FL_UNDYING ||
-			dflags & DAMAGE_NO_KILL ||
-			targ->client &&
-			targ->client->ps.forcePowersActive & 1 << FP_RAGE &&
+		// Undying If:
+		//--------------------------------------------------------------------------
+		auto targ_undying = static_cast<qboolean>(!already_dead &&
 			!(dflags & DAMAGE_NO_PROTECTION) &&
-			!(dflags & DAMAGE_DIE_ON_IMPACT)));
+			(targ->flags & FL_UNDYING ||
+				dflags & DAMAGE_NO_KILL ||
+				targ->client &&
+				targ->client->ps.forcePowersActive & 1 << FP_RAGE &&
+				!(dflags & DAMAGE_NO_PROTECTION) &&
+				!(dflags & DAMAGE_DIE_ON_IMPACT)));
 
-	// a wampa killed while it holds a victim drops him here, before it dies: no saber slice on it until this damage is done
-	const NoSliceDyingGuard no_slice_wampa(targ->client && targ->client->NPC_class == CLASS_WAMPA && targ->count && targ->activator
-		&& take >= targ->health ? targ : s_noSliceDying);
-	if (targ->client
-		&& targ->client->NPC_class == CLASS_WAMPA
-		&& targ->count
-		&& take >= targ->health)
-	{
-		//wampa holding someone, don't die unless you can release them!
-		qboolean remove_arm = qfalse;
-		if (targ->activator
-			&& attacker == targ->activator
-			&& mod == MOD_SABER)
+		// a wampa killed while it holds a victim drops him here, before it dies: no saber slice on it until this damage is done
+		const NoSliceDyingGuard no_slice_wampa(targ->client && targ->client->NPC_class == CLASS_WAMPA && targ->count && targ->activator
+			&& take >= targ->health ? targ : s_noSliceDying);
+		if (targ->client
+			&& targ->client->NPC_class == CLASS_WAMPA
+			&& targ->count
+			&& take >= targ->health)
 		{
-			remove_arm = qtrue;
-		}
-		if (Wampa_CheckDropVictim(targ, qtrue))
-		{
-			//released our victim
-			if (remove_arm)
+			//wampa holding someone, don't die unless you can release them!
+			qboolean remove_arm = qfalse;
+			if (targ->activator
+				&& attacker == targ->activator
+				&& mod == MOD_SABER)
 			{
-				targ->client->dismembered = false;
-				s_wampaArmCut = qtrue;
-				G_DoDismemberment(targ, targ->currentOrigin, MOD_SABER, HL_ARM_RT, qtrue);
-				s_wampaArmCut = qfalse;
+				remove_arm = qtrue;
 			}
-		}
-		else
-		{
-			//couldn't release him
-			targ_undying = qtrue;
-		}
-	}
-
-	if (attacker && attacker->client && !attacker->s.number)
-	{
-		if (!already_dead)
-		{
-			int add = 0;
-			if (take > targ->health)
+			if (Wampa_CheckDropVictim(targ, qtrue))
 			{
-				add = targ->health;
+				//released our victim
+				if (remove_arm)
+				{
+					targ->client->dismembered = false;
+					s_wampaArmCut = qtrue;
+					G_DoDismemberment(targ, targ->currentOrigin, MOD_SABER, HL_ARM_RT, qtrue);
+					s_wampaArmCut = qfalse;
+				}
 			}
 			else
 			{
-				add = take;
-			}
-			add += asave;
-			add = ceil(add / 10.0f);
-			if (attacker != targ)
-			{
-				G_TrackWeaponUsage(attacker, inflictor, add, mod);
+				//couldn't release him
+				targ_undying = qtrue;
 			}
 		}
-	}
 
-	// burning (wp_saber.cpp): flame damage sets a character on fire - any MOD_BURNING except the fire's own ticks,
-	// which come from the burning character itself (inflictor == targ)
-	if (take > 0 && mod == MOD_BURNING && inflictor != targ && targ->client && targ->health > 0)
-	{
-		G_SetOnFire(targ, attacker);
-	}
-
-	if (take || dflags & DAMAGE_NO_DAMAGE)
-	{
-		if (!targ->client || !attacker->client)
+		if (attacker && attacker->client && !attacker->s.number)
 		{
-			targ->health = targ->health - take;
-			if (targ->health < 0)
+			if (!already_dead)
 			{
-				targ->health = 0;
-			}
-			if (targ_undying)
-			{
-				if (targ->health < 1)
+				int add = 0;
+				if (take > targ->health)
 				{
-					G_ActivateBehavior(targ, BSET_DEATH);
-					targ->health = 1;
+					add = targ->health;
+				}
+				else
+				{
+					add = take;
+				}
+				add += asave;
+				add = ceil(add / 10.0f);
+				if (attacker != targ)
+				{
+					G_TrackWeaponUsage(attacker, inflictor, add, mod);
 				}
 			}
 		}
-		else
+
+		// burning (wp_saber.cpp): flame damage sets a character on fire - any MOD_BURNING except the fire's own ticks,
+		// which come from the burning character itself (inflictor == targ)
+		if (take > 0 && mod == MOD_BURNING && inflictor != targ && targ->client && targ->health > 0)
 		{
-			//two clients
-			team_t targ_team = TEAM_FREE;
-			team_t attacker_team = TEAM_FREE;
+			G_SetOnFire(targ, attacker);
+		}
 
-			if (player->client->ps.viewEntity && targ->s.number == player->client->ps.viewEntity)
+		if (take || dflags & DAMAGE_NO_DAMAGE)
+		{
+			if (!targ->client || !attacker->client)
 			{
-				targ_team = player->client->playerTeam;
-			}
-			else if (targ->client)
-			{
-				targ_team = targ->client->playerTeam;
-			}
-			else
-			{
-				targ_team = targ->noDamageTeam;
-			}
-			if (player->client->ps.viewEntity && attacker->s.number == player->client->ps.viewEntity)
-			{
-				attacker_team = player->client->playerTeam;
-			}
-			else if (attacker->client)
-			{
-				attacker_team = attacker->client->playerTeam;
-			}
-			else
-			{
-				attacker_team = attacker->noDamageTeam;
-			}
-
-			if (targ_team != attacker_team || targ_team == TEAM_SOLO
-				|| targ->s.number < MAX_CLIENTS && targ_team == TEAM_FREE //evil player hit
-				|| attacker && attacker->s.number < MAX_CLIENTS && attacker_team == TEAM_FREE) //evil player attacked
-			{
-				//on opposite team
-				if (targ->client &&
-					targ->health > 0 &&
-					attacker &&
-					attacker->client &&
-					mod != MOD_FORCE_LIGHTNING &&
-					g_spskill->integer <= 1 &&
-					(attacker->s.number < MAX_CLIENTS || G_ControlledByPlayer(attacker)) &&
-					mod != MOD_MELEE)
+				targ->health = targ->health - take;
+				if (targ->health < 0)
 				{
+					targ->health = 0;
+				}
+				if (targ_undying)
+				{
+					if (targ->health < 1)
+					{
+						G_ActivateBehavior(targ, BSET_DEATH);
+						targ->health = 1;
+					}
+				}
+			}
+			else
+			{
+				//two clients
+				team_t targ_team = TEAM_FREE;
+				team_t attacker_team = TEAM_FREE;
+
+				if (player->client->ps.viewEntity && targ->s.number == player->client->ps.viewEntity)
+				{
+					targ_team = player->client->playerTeam;
+				}
+				else if (targ->client)
+				{
+					targ_team = targ->client->playerTeam;
+				}
+				else
+				{
+					targ_team = targ->noDamageTeam;
+				}
+				if (player->client->ps.viewEntity && attacker->s.number == player->client->ps.viewEntity)
+				{
+					attacker_team = player->client->playerTeam;
+				}
+				else if (attacker->client)
+				{
+					attacker_team = attacker->client->playerTeam;
+				}
+				else
+				{
+					attacker_team = attacker->noDamageTeam;
+				}
+
+				if (targ_team != attacker_team || targ_team == TEAM_SOLO
+					|| targ->s.number < MAX_CLIENTS && targ_team == TEAM_FREE //evil player hit
+					|| attacker && attacker->s.number < MAX_CLIENTS && attacker_team == TEAM_FREE) //evil player attacked
+				{
+					//on opposite team
+					if (targ->client &&
+						targ->health > 0 &&
+						attacker &&
+						attacker->client &&
+						mod != MOD_FORCE_LIGHTNING &&
+						g_spskill->integer <= 1 &&
+						(attacker->s.number < MAX_CLIENTS || G_ControlledByPlayer(attacker)) &&
+						mod != MOD_MELEE)
+					{
 #else
 			ev_ent->s.eventParm = DirToByte(dir);
 			ev_ent->s.time2 = shield_absorbed;
-		}
-	}
+					}
+				}
 
 	// do the damage
 	if (take)
@@ -21632,172 +21642,172 @@ void G_Damage(gentity_t* targ, gentity_t* inflictor, gentity_t* attacker, vec3_t
 		{
 #endif
 			//targ is creature and attacker is creature
-					if (take > targ->health)
-					{//damage is greated than target's health, so he gonna die ...Probably.
-						AddFatigueHurtBonusMax(attacker, targ, mod);
-					}
-					else
-					{
-						AddFatigueHurtBonus(attacker, targ, mod);
-					}
-				}
-
-#ifdef SP_GAME
-				targ->health = targ->health - take;
-
-				//MCG - Falling should never kill player- only if a trigger_hurt does so.
-				if (mod == MOD_FALLING && targ->s.number == 0 && targ->health < 1)
-				{
-					targ->health = 1;
-				}
-				else if (targ->health < 0)
-				{
-					targ->health = 0;
-				}
-
-				if (targ_undying)
-				{
-					if (targ->health < 1)
-					{
-						if (targ->NPC == nullptr || !(targ->NPC->aiFlags & NPCAI_ROSH) || !rosh_twin_present())
-						{
-							//NOTE: Rosh won't run his death script until he doesn't have the twins to heal him
-							targ->client->dismembered = qtrue;
-							G_ActivateBehavior(targ, BSET_DEATH);
-						}
-						targ->health = 1;
-					}
-				}
-				else if (targ->health < 1 && attacker->client)
-				{
-					// The player or NPC just killed an enemy so increment the kills counter
-					attacker->client->ps.persistant[PERS_ENEMIES_KILLED]++;
-				}
-			}
-			else if (targ_team == TEAM_PLAYER && targ->s.number == 0 || targ_team == TEAM_PLAYER && attacker ==
-				player || targ_team == TEAM_SOLO)
-			{
-				//on the same team, and target is an ally
-				qboolean take_damage = qtrue;
-				qboolean yell_at_attacker = qtrue;
-
-				//1) player doesn't take damage from teammates unless they're angry at him
-				if (targ->s.number == 0)
-				{
-					//the player
-					if (attacker->enemy != targ && attacker != targ)
-					{
-						//an NPC shot the player by accident
-						take_damage = qfalse;
-					}
-				}
-				//2) NPCs don't take any damage from player during combat
-				else
-				{
-					//an NPC
-					if (dflags & DAMAGE_RADIUS && !(dflags & DAMAGE_IGNORE_TEAM))
-					{
-						//An NPC got hit by player and this is during combat or it was slash damage
-						//NOTE: though it's not realistic to have teammates not take splash damage,
-						//		even when not in combat, it feels really bad to have them able to
-						//		actually be killed by the player's splash damage
-						take_damage = qfalse;
-					}
-
-					if (dflags & DAMAGE_RADIUS)
-					{
-						//you're fighting and it's just radius damage, so don't even mention it
-						yell_at_attacker = qfalse;
-					}
-				}
-
-				if (take_damage)
-				{
-					if (targ->client &&
-						targ->health > 0 &&
-						attacker &&
-						attacker->client &&
-						mod != MOD_FORCE_LIGHTNING &&
-						g_spskill->integer <= 1 &&
-						(attacker->s.number < MAX_CLIENTS || G_ControlledByPlayer(attacker)) &&
-						mod != MOD_MELEE)
-					{
-						if (take > targ->health)
-						{//damage is greated than target's health, so he gonna die ...Probably.
-							AddFatigueHurtBonusMax(attacker, targ, mod);
-						}
-						else
-						{
-							AddFatigueHurtBonus(attacker, targ, mod);
-						}
-					}
-
-					targ->health = targ->health - take;
-
-					if (!already_dead && ((targ->flags & FL_UNDYING || targ->client->ps.forcePowersActive & 1 <<
-						FP_RAGE) && !(dflags & DAMAGE_NO_PROTECTION) && attacker->s.number != 0 || dflags &
-						DAMAGE_NO_KILL))
-					{
-						//guy is marked undying and we're not the player or we're in combat
-						if (targ->health < 1)
-						{
-							G_ActivateBehavior(targ, BSET_DEATH);
-
-							targ->health = 1;
-						}
-					}
-					else if (!already_dead && ((targ->flags & FL_UNDYING || targ->client->ps.forcePowersActive & 1 <<
-						FP_RAGE) && !(dflags & DAMAGE_NO_PROTECTION) && !attacker->s.number && !targ->s.number ||
-						dflags
-						& DAMAGE_NO_KILL))
-					{
-						// player is undying and he's attacking himself, don't let him die
-						if (targ->health < 1)
-						{
-							G_ActivateBehavior(targ, BSET_DEATH);
-
-							targ->health = 1;
-						}
-					}
-					else if (targ->health < 0)
-					{
-						targ->health = 0;
-						if (attacker->s.number == 0 && targ->NPC)
-						{
-							targ->NPC->scriptFlags |= SCF_FFDEATH;
-						}
-					}
-				}
-
-				if (yell_at_attacker)
-				{
-					if (!targ->NPC || !targ->NPC->charmedTime)
-					{
-						G_FriendlyFireReaction(targ, attacker, dflags);
-					}
-				}
+			if (take > targ->health)
+			{//damage is greated than target's health, so he gonna die ...Probably.
+				AddFatigueHurtBonusMax(attacker, targ, mod);
 			}
 			else
 			{
+				AddFatigueHurtBonus(attacker, targ, mod);
 			}
 		}
 
-		// (2026-12-17) a mission NPC is knocked down instead of killed, and can be revived (G_NPCDownInstead)
-		if (!already_dead && targ->health <= 0 && targ->NPC && G_NPCDownInstead(targ, mod))
+#ifdef SP_GAME
+		targ->health = targ->health - take;
+
+		//MCG - Falling should never kill player- only if a trigger_hurt does so.
+		if (mod == MOD_FALLING && targ->s.number == 0 && targ->health < 1)
 		{
 			targ->health = 1;
 		}
-
-		if (targ->client)
+		else if (targ->health < 0)
 		{
-			targ->client->ps.stats[STAT_HEALTH] = targ->health;
-			g_lastClientDamaged = targ;
+			targ->health = 0;
 		}
 
-		//TEMP HACK FOR PLAYER LOOK AT ENEMY CODE
-		//FIXME: move this to a player pain func?
+		if (targ_undying)
+		{
+			if (targ->health < 1)
+			{
+				if (targ->NPC == nullptr || !(targ->NPC->aiFlags & NPCAI_ROSH) || !rosh_twin_present())
+				{
+					//NOTE: Rosh won't run his death script until he doesn't have the twins to heal him
+					targ->client->dismembered = qtrue;
+					G_ActivateBehavior(targ, BSET_DEATH);
+				}
+				targ->health = 1;
+			}
+		}
+		else if (targ->health < 1 && attacker->client)
+		{
+			// The player or NPC just killed an enemy so increment the kills counter
+			attacker->client->ps.persistant[PERS_ENEMIES_KILLED]++;
+		}
+	}
+	else if (targ_team == TEAM_PLAYER && targ->s.number == 0 || targ_team == TEAM_PLAYER && attacker ==
+		player || targ_team == TEAM_SOLO)
+	{
+		//on the same team, and target is an ally
+		qboolean take_damage = qtrue;
+		qboolean yell_at_attacker = qtrue;
+
+		//1) player doesn't take damage from teammates unless they're angry at him
 		if (targ->s.number == 0)
 		{
+			//the player
+			if (attacker->enemy != targ && attacker != targ)
+			{
+				//an NPC shot the player by accident
+				take_damage = qfalse;
+			}
+		}
+		//2) NPCs don't take any damage from player during combat
+		else
+		{
+			//an NPC
+			if (dflags & DAMAGE_RADIUS && !(dflags & DAMAGE_IGNORE_TEAM))
+			{
+				//An NPC got hit by player and this is during combat or it was slash damage
+				//NOTE: though it's not realistic to have teammates not take splash damage,
+				//		even when not in combat, it feels really bad to have them able to
+				//		actually be killed by the player's splash damage
+				take_damage = qfalse;
+			}
+
+			if (dflags & DAMAGE_RADIUS)
+			{
+				//you're fighting and it's just radius damage, so don't even mention it
+				yell_at_attacker = qfalse;
+			}
+		}
+
+		if (take_damage)
+		{
+			if (targ->client &&
+				targ->health > 0 &&
+				attacker &&
+				attacker->client &&
+				mod != MOD_FORCE_LIGHTNING &&
+				g_spskill->integer <= 1 &&
+				(attacker->s.number < MAX_CLIENTS || G_ControlledByPlayer(attacker)) &&
+				mod != MOD_MELEE)
+			{
+				if (take > targ->health)
+				{//damage is greated than target's health, so he gonna die ...Probably.
+					AddFatigueHurtBonusMax(attacker, targ, mod);
+				}
+				else
+				{
+					AddFatigueHurtBonus(attacker, targ, mod);
+				}
+			}
+
+			targ->health = targ->health - take;
+
+			if (!already_dead && ((targ->flags & FL_UNDYING || targ->client->ps.forcePowersActive & 1 <<
+				FP_RAGE) && !(dflags & DAMAGE_NO_PROTECTION) && attacker->s.number != 0 || dflags &
+				DAMAGE_NO_KILL))
+			{
+				//guy is marked undying and we're not the player or we're in combat
+				if (targ->health < 1)
+				{
+					G_ActivateBehavior(targ, BSET_DEATH);
+
+					targ->health = 1;
+				}
+			}
+			else if (!already_dead && ((targ->flags & FL_UNDYING || targ->client->ps.forcePowersActive & 1 <<
+				FP_RAGE) && !(dflags & DAMAGE_NO_PROTECTION) && !attacker->s.number && !targ->s.number ||
+				dflags
+				& DAMAGE_NO_KILL))
+			{
+				// player is undying and he's attacking himself, don't let him die
+				if (targ->health < 1)
+				{
+					G_ActivateBehavior(targ, BSET_DEATH);
+
+					targ->health = 1;
+				}
+			}
+			else if (targ->health < 0)
+			{
+				targ->health = 0;
+				if (attacker->s.number == 0 && targ->NPC)
+				{
+					targ->NPC->scriptFlags |= SCF_FFDEATH;
+				}
+			}
+		}
+
+		if (yell_at_attacker)
+		{
+			if (!targ->NPC || !targ->NPC->charmedTime)
+			{
+				G_FriendlyFireReaction(targ, attacker, dflags);
+			}
+		}
+	}
+	else
+	{
+	}
+			}
+
+// (2026-12-17) a mission NPC is knocked down instead of killed, and can be revived (G_NPCDownInstead)
+if (!already_dead && targ->health <= 0 && targ->NPC && G_NPCDownInstead(targ, mod))
+{
+	targ->health = 1;
+}
+
+if (targ->client)
+{
+	targ->client->ps.stats[STAT_HEALTH] = targ->health;
+	g_lastClientDamaged = targ;
+}
+
+//TEMP HACK FOR PLAYER LOOK AT ENEMY CODE
+//FIXME: move this to a player pain func?
+if (targ->s.number == 0)
+{
 #else
 		// burning (w_saber.c): flame damage sets a character on fire - any MOD_BURNING except the fire's own ticks,
 		// which come from the burning character itself (inflictor == targ)
@@ -21876,70 +21886,70 @@ void G_Damage(gentity_t* targ, gentity_t* inflictor, gentity_t* attacker, vec3_t
 			if (targ->s.number < MAX_CLIENTS && attacker->NPC)
 			{
 #endif
-			if (!targ->enemy //player does not have an enemy yet
-				|| targ->enemy->s.weapon != WP_SABER //or player's enemy is not a jedi
-				|| attacker->s.weapon == WP_SABER) //and attacker is a jedi
+				if (!targ->enemy //player does not have an enemy yet
+					|| targ->enemy->s.weapon != WP_SABER //or player's enemy is not a jedi
+					|| attacker->s.weapon == WP_SABER) //and attacker is a jedi
+					//keep enemy jedi over shooters
+				{
+#ifdef SP_GAME
+					if (attacker->enemy == targ || !OnSameTeam(targ, attacker))
+					{
+						//don't set player's enemy to teammates that hit him by accident
+						targ->enemy = attacker;
+					}
+					NPC_SetLookTarget(targ, attacker->s.number, level.time + 1000);
+				}
+			}
+			else if (attacker->s.number == 0 && (!targ->NPC || !targ->NPC->timeOfDeath) && (mod == MOD_SABER || attacker->s.
+				weapon != WP_SABER || !attacker->enemy || attacker->enemy->s.weapon != WP_SABER))
 				//keep enemy jedi over shooters
 			{
-#ifdef SP_GAME
-				if (attacker->enemy == targ || !OnSameTeam(targ, attacker))
+				//this looks dumb when they're on the ground and you keep hitting them, so only do this when first kill them
+				if (!OnSameTeam(targ, attacker))
 				{
-					//don't set player's enemy to teammates that hit him by accident
-					targ->enemy = attacker;
+					//don't set player's enemy to teammates that he hits by accident
+					attacker->enemy = targ;
 				}
-				NPC_SetLookTarget(targ, attacker->s.number, level.time + 1000);
+				NPC_SetLookTarget(attacker, targ->s.number, level.time + 1000);
 			}
-		}
-		else if (attacker->s.number == 0 && (!targ->NPC || !targ->NPC->timeOfDeath) && (mod == MOD_SABER || attacker->s.
-			weapon != WP_SABER || !attacker->enemy || attacker->enemy->s.weapon != WP_SABER))
-			//keep enemy jedi over shooters
-		{
-			//this looks dumb when they're on the ground and you keep hitting them, so only do this when first kill them
-			if (!OnSameTeam(targ, attacker))
-			{
-				//don't set player's enemy to teammates that he hits by accident
-				attacker->enemy = targ;
-			}
-			NPC_SetLookTarget(attacker, targ->s.number, level.time + 1000);
-		}
-		//TEMP HACK FOR PLAYER LOOK AT ENEMY CODE
+			//TEMP HACK FOR PLAYER LOOK AT ENEMY CODE
 
-		//add up the damage to the location
-		if (targ->client)
-		{
-			if (targ->locationDamage[hit_loc] < Q3_INFINITE)
+			//add up the damage to the location
+			if (targ->client)
 			{
-				targ->locationDamage[hit_loc] += take;
-			}
-		}
-
-		if (targ->health > 0 && targ->NPC && targ->NPC->surrenderTime > level.time)
-		{
-			//he was surrendering, goes down with one hit
-			if (!targ->client || targ->client->NPC_class != CLASS_BOBAFETT && targ->client->NPC_class !=
-				CLASS_MANDALORIAN && targ->client->NPC_class != CLASS_JANGO && targ->client->NPC_class !=
-				CLASS_JANGODUAL)
-			{
-				targ->health = 0;
-			}
-		}
-
-		if (targ->health <= 0)
-		{
-			if (knockback && dflags & DAMAGE_DEATH_KNOCKBACK)
-			{
-				if (mod == MOD_FLECHETTE || mod == MOD_BOWCASTER || mod == MOD_BOWCASTER_ALT
-					|| mod == MOD_CONC || mod == MOD_CONC_ALT)
+				if (targ->locationDamage[hit_loc] < Q3_INFINITE)
 				{
-					//special case because this is shotgun-ish damage, we need to multiply the knockback
-					knockback *= 4;
+					targ->locationDamage[hit_loc] += take;
 				}
-				else if (mod == MOD_FORCE_LIGHTNING)
+			}
+
+			if (targ->health > 0 && targ->NPC && targ->NPC->surrenderTime > level.time)
+			{
+				//he was surrendering, goes down with one hit
+				if (!targ->client || targ->client->NPC_class != CLASS_BOBAFETT && targ->client->NPC_class !=
+					CLASS_MANDALORIAN && targ->client->NPC_class != CLASS_JANGO && targ->client->NPC_class !=
+					CLASS_JANGODUAL)
 				{
-					//special case because this is shotgun-ish damage, we need to multiply the knockback
-					knockback *= 1.5;
+					targ->health = 0;
 				}
-				G_ApplyKnockback(targ, new_dir, knockback);
+			}
+
+			if (targ->health <= 0)
+			{
+				if (knockback && dflags & DAMAGE_DEATH_KNOCKBACK)
+				{
+					if (mod == MOD_FLECHETTE || mod == MOD_BOWCASTER || mod == MOD_BOWCASTER_ALT
+						|| mod == MOD_CONC || mod == MOD_CONC_ALT)
+					{
+						//special case because this is shotgun-ish damage, we need to multiply the knockback
+						knockback *= 4;
+					}
+					else if (mod == MOD_FORCE_LIGHTNING)
+					{
+						//special case because this is shotgun-ish damage, we need to multiply the knockback
+						knockback *= 1.5;
+					}
+					G_ApplyKnockback(targ, new_dir, knockback);
 #else
 					if (attacker->enemy == targ || attacker->client->playerTeam != targ->client->playerTeam)
 					{
@@ -22120,8 +22130,8 @@ void G_Damage(gentity_t* targ, gentity_t* inflictor, gentity_t* attacker, vec3_t
 				}
 			}
 		}
-	}
 }
+		}
 #else
 				if (dir)
 				{
@@ -22131,7 +22141,7 @@ void G_Damage(gentity_t* targ, gentity_t* inflictor, gentity_t* attacker, vec3_t
 				{
 					VectorClear(targ->pos2);
 				}
-			}
+	}
 
 			if (targ->s.eType == ET_NPC &&
 				targ->client &&
@@ -22191,7 +22201,7 @@ void G_Damage(gentity_t* targ, gentity_t* inflictor, gentity_t* attacker, vec3_t
 				}
 			}
 			return;
-		}
+	}
 		if (targ->pain)
 		{
 			if (targ->s.eType != ET_NPC || mod != MOD_SABER || take > 1)
@@ -22225,9 +22235,9 @@ void G_Damage(gentity_t* targ, gentity_t* inflictor, gentity_t* attacker, vec3_t
 
 		G_LogWeaponDamage(attacker->s.number, mod, take);
 	}
-}
+	}
 
-void G_DamageFromKiller(gentity_t* pEnt, const gentity_t* p_veh_ent, gentity_t* attacker, vec3_t org, const int damage,
+void G_DamageFromKiller(gentity_t * pEnt, const gentity_t * p_veh_ent, gentity_t * attacker, vec3_t org, const int damage,
 	const int dflags,
 	int mod)
 {
@@ -22284,10 +22294,10 @@ explosions and melee attacks.
 ============
 */
 #ifdef SP_GAME
-qboolean CanDamage(const gentity_t* targ, const vec3_t origin)
+qboolean CanDamage(const gentity_t * targ, const vec3_t origin)
 {
 #else
-qboolean CanDamage(const gentity_t* targ, vec3_t origin)
+qboolean CanDamage(const gentity_t * targ, vec3_t origin)
 {
 #endif
 	vec3_t dest = { 0 };
@@ -22378,7 +22388,7 @@ qboolean CanDamage(const gentity_t* targ, vec3_t origin)
 
 #ifdef SP_GAME
 extern void Boba_DustFallNear(const vec3_t origin, int dustcount);
-extern void G_GetMassAndVelocityForEnt(const gentity_t* ent, float* mass, vec3_t velocity);
+extern void G_GetMassAndVelocityForEnt(const gentity_t * ent, float* mass, vec3_t velocity);
 // SJE cg_clothMapExplosion: set by G_MissileImpacted for a missile whose own blast the cgame sends from its impact event
 // (CG_ClothBlast); the next G_RadiusDamage takes it back and leaves the cloth to the cgame (not blown twice)
 qboolean g_clothBlastByCgame = qfalse;
@@ -22422,9 +22432,9 @@ static void Do_DustFallNear(const vec3_t origin, const int dustcount)
 gentity_t* g_radiusNoDodge = NULL;
 #endif
 
-extern void G_ThingBlast(gentity_t* ent, const vec3_t origin, float points);
+extern void G_ThingBlast(gentity_t * ent, const vec3_t origin, float points);
 extern void G_ThingStaticsBlast(const vec3_t origin, float radius);
-extern qboolean G_ThingBlastable(const gentity_t* ent);
+extern qboolean G_ThingBlastable(const gentity_t * ent);
 
 #ifdef SP_GAME
 /*
@@ -22432,11 +22442,11 @@ extern qboolean G_ThingBlastable(const gentity_t* ent);
 G_RadiusDamage
 ============
 */
-void G_RadiusDamage(const vec3_t origin, gentity_t* attacker, const float damage, float radius, const gentity_t* ignore, const int mod)
+void G_RadiusDamage(const vec3_t origin, gentity_t * attacker, const float damage, float radius, const gentity_t * ignore, const int mod)
 {
 #else
-qboolean G_RadiusDamage(vec3_t origin, gentity_t* attacker, const float damage, float radius, const gentity_t* ignore,
-	gentity_t* missile, const int mod)
+qboolean G_RadiusDamage(vec3_t origin, gentity_t * attacker, const float damage, float radius, const gentity_t * ignore,
+	gentity_t * missile, const int mod)
 {
 #endif
 	// SJE cg_clothMapExplosion: an explosion of the map's (a crate, a barrel, a breakable, an effect that does damage)
@@ -22706,15 +22716,14 @@ qboolean G_RadiusDamage(vec3_t origin, gentity_t* attacker, const float damage, 
 				G_ThingBlast(ent, origin, points); // (a crate is thrown and turned - g_thingPhysics 2)
 			}
 		}
-	}
+		}
 
 	G_BlastShieldEnd(&shield, origin, radius);
 
 #ifndef SP_GAME
 	return hit_client;
 #endif
-
-}
+	}
 
 //Combat Reward Code
 #ifdef SP_GAME
@@ -22731,7 +22740,7 @@ constexpr auto FATIGUE_SMALLBONUS = 2; //the bonus you get for hurting another p
 #define FATIGUE_SMALLBONUS 2 //the bonus you get for hurting another player a small amount;
 #endif
 
-void AddFatigueKillBonus(const gentity_t* attacker, const gentity_t* victim, const int mod)
+void AddFatigueKillBonus(const gentity_t * attacker, const gentity_t * victim, const int mod)
 {
 	// Validate attacker and victim first
 	if (attacker == NULL ||
@@ -22799,7 +22808,7 @@ void AddFatigueKillBonus(const gentity_t* attacker, const gentity_t* victim, con
 		if (g_SerenityJediEngineMode->integer == 2)
 		{
 #endif
-		// Reduced bonus
+			// Reduced bonus
 			WP_BlockPointsRegenerate(attacker, FATIGUE_HURTBONUSMAX);
 #ifdef SP_GAME
 		}
@@ -22809,7 +22818,7 @@ void AddFatigueKillBonus(const gentity_t* attacker, const gentity_t* victim, con
 #ifndef SP_GAME
 			if (!bg_spSaber) // (SP gives block points only)
 #endif
-			WP_ForcePowerRegenerate(attacker, FATIGUE_HURTBONUSMAX);
+				WP_ForcePowerRegenerate(attacker, FATIGUE_HURTBONUSMAX);
 		}
 #ifdef SP_GAME
 	}
@@ -22823,29 +22832,29 @@ void AddFatigueKillBonus(const gentity_t* attacker, const gentity_t* victim, con
 	{
 #endif
 		// Full kill bonus
-			WP_BlockPointsRegenerate(attacker, FATIGUE_KILLBONUS);
+		WP_BlockPointsRegenerate(attacker, FATIGUE_KILLBONUS);
 #ifdef SP_GAME
-		}
-		else
-		{
+	}
+	else
+	{
 #endif
 #ifndef SP_GAME
-			if (!bg_spSaber) // (SP gives block points only)
+		if (!bg_spSaber) // (SP gives block points only)
 #endif
 			WP_ForcePowerRegenerate(attacker, FATIGUE_KILLBONUS);
 #ifdef SP_GAME
-		}
+	}
 #endif
 
-		// Reset fatigue chain if too high
-		if (attacker->client->ps.saberFatigueChainCount >= MISHAPLEVEL_TEN)
-		{
-			attacker->client->ps.saberFatigueChainCount = MISHAPLEVEL_LIGHT;
+	// Reset fatigue chain if too high
+	if (attacker->client->ps.saberFatigueChainCount >= MISHAPLEVEL_TEN)
+	{
+		attacker->client->ps.saberFatigueChainCount = MISHAPLEVEL_LIGHT;
+	}
 		}
 	}
-}
 
-void AddFatigueHurtBonus(const gentity_t* attacker, const gentity_t* victim, const int mod)
+void AddFatigueHurtBonus(const gentity_t * attacker, const gentity_t * victim, const int mod)
 {// Normaly gives this bonus for block bolt kills. But also gives it for regular saber kills, to reward aggressive play and not just turtling.
  // Validate attacker and victim first
 	if (attacker == NULL ||
@@ -22913,7 +22922,7 @@ void AddFatigueHurtBonus(const gentity_t* attacker, const gentity_t* victim, con
 		if (g_SerenityJediEngineMode->integer == 2)
 		{
 #endif
-		// Reduced bonus
+			// Reduced bonus
 			WP_BlockPointsRegenerate(attacker, FATIGUE_SMALLBONUS);
 #ifdef SP_GAME
 		}
@@ -22923,7 +22932,7 @@ void AddFatigueHurtBonus(const gentity_t* attacker, const gentity_t* victim, con
 #ifndef SP_GAME
 			if (!bg_spSaber) // (SP gives block points only)
 #endif
-			WP_ForcePowerRegenerate(attacker, FATIGUE_SMALLBONUS);
+				WP_ForcePowerRegenerate(attacker, FATIGUE_SMALLBONUS);
 #ifdef SP_GAME
 		}
 #endif
@@ -22935,7 +22944,7 @@ void AddFatigueHurtBonus(const gentity_t* attacker, const gentity_t* victim, con
 		if (g_SerenityJediEngineMode->integer == 2)
 		{
 #endif
-		// Full hurt bonus
+			// Full hurt bonus
 			WP_BlockPointsRegenerate(attacker, FATIGUE_HURTBONUS);
 #ifdef SP_GAME
 		}
@@ -22945,7 +22954,7 @@ void AddFatigueHurtBonus(const gentity_t* attacker, const gentity_t* victim, con
 #ifndef SP_GAME
 			if (!bg_spSaber) // (SP gives block points only)
 #endif
-			WP_ForcePowerRegenerate(attacker, FATIGUE_HURTBONUS);
+				WP_ForcePowerRegenerate(attacker, FATIGUE_HURTBONUS);
 #ifdef SP_GAME
 		}
 #endif
@@ -22956,9 +22965,9 @@ void AddFatigueHurtBonus(const gentity_t* attacker, const gentity_t* victim, con
 			attacker->client->ps.saberFatigueChainCount = MISHAPLEVEL_LIGHT;
 		}
 	}
-}
+	}
 
-void AddFatigueHurtBonusMax(const gentity_t* attacker, const gentity_t* victim, const int mod)
+void AddFatigueHurtBonusMax(const gentity_t * attacker, const gentity_t * victim, const int mod)
 {
 	// Validate attacker and victim first
 	if (attacker == NULL ||
@@ -23026,7 +23035,7 @@ void AddFatigueHurtBonusMax(const gentity_t* attacker, const gentity_t* victim, 
 		if (g_SerenityJediEngineMode->integer == 2)
 		{
 #endif
-		// Reduced bonus
+			// Reduced bonus
 			WP_BlockPointsRegenerate(attacker, FATIGUE_SMALLBONUS);
 #ifdef SP_GAME
 		}
@@ -23036,7 +23045,7 @@ void AddFatigueHurtBonusMax(const gentity_t* attacker, const gentity_t* victim, 
 #ifndef SP_GAME
 			if (!bg_spSaber) // (SP gives block points only)
 #endif
-			WP_ForcePowerRegenerate(attacker, FATIGUE_SMALLBONUS);
+				WP_ForcePowerRegenerate(attacker, FATIGUE_SMALLBONUS);
 		}
 #ifdef SP_GAME
 	}
@@ -23050,29 +23059,29 @@ void AddFatigueHurtBonusMax(const gentity_t* attacker, const gentity_t* victim, 
 	{
 #endif
 		// Full max hurt bonus
-			WP_BlockPointsRegenerate(attacker, FATIGUE_HURTBONUSMAX);
+		WP_BlockPointsRegenerate(attacker, FATIGUE_HURTBONUSMAX);
 #ifdef SP_GAME
-		}
-		else
-		{
+	}
+	else
+	{
 #endif
 #ifndef SP_GAME
-			if (!bg_spSaber) // (SP gives block points only)
+		if (!bg_spSaber) // (SP gives block points only)
 #endif
 			WP_ForcePowerRegenerate(attacker, FATIGUE_HURTBONUSMAX);
 #ifdef SP_GAME
-		}
+	}
 #endif
 
-		// Reset fatigue chain if too high
-		if (attacker->client->ps.saberFatigueChainCount >= MISHAPLEVEL_TEN)
-		{
-			attacker->client->ps.saberFatigueChainCount = MISHAPLEVEL_LIGHT;
+	// Reset fatigue chain if too high
+	if (attacker->client->ps.saberFatigueChainCount >= MISHAPLEVEL_TEN)
+	{
+		attacker->client->ps.saberFatigueChainCount = MISHAPLEVEL_LIGHT;
+	}
 		}
 	}
-}
 
-void AddFatigueMeleeBonus(const gentity_t* attacker, const gentity_t* victim)
+void AddFatigueMeleeBonus(const gentity_t * attacker, const gentity_t * victim)
 {
 	// Validate attacker and victim
 	if (attacker == NULL ||
@@ -23097,22 +23106,22 @@ void AddFatigueMeleeBonus(const gentity_t* attacker, const gentity_t* victim)
 #endif
 
 	// Apply melee bonus
-		WP_BlockPointsRegenerate(attacker, FATIGUE_SMALLBONUS);
+	WP_BlockPointsRegenerate(attacker, FATIGUE_SMALLBONUS);
 #ifdef SP_GAME
 	}
 	else
 	{
 #endif
 #ifndef SP_GAME
-			if (!bg_spSaber) // (SP gives block points only)
+		if (!bg_spSaber) // (SP gives block points only)
 #endif
-		WP_ForcePowerRegenerate(attacker, FATIGUE_SMALLBONUS);
+			WP_ForcePowerRegenerate(attacker, FATIGUE_SMALLBONUS);
 #ifdef SP_GAME
-	}
+			}
 #endif
 }
 
-void AddNPCBlockPointBonus(const gentity_t* self)
+void AddNPCBlockPointBonus(const gentity_t * self)
 {
 	// Add block‑point bonus
 	WP_BlockPointsRegenerate(self, FATIGUE_DAMAGEBONUS);
@@ -23174,7 +23183,7 @@ static int G_NPCReviveMax()
 }
 
 // the NPCs a mission fails without (as SJE's FL_GODMODE list in NPC_stats.cpp)
-static qboolean G_NPCIsMissionCritical(const gentity_t* ent)
+static qboolean G_NPCIsMissionCritical(const gentity_t * ent)
 {
 	if (!ent || !ent->NPC || !ent->client || !ent->NPC_type || ent->client->playerTeam != TEAM_PLAYER)
 	{
@@ -23212,7 +23221,7 @@ static qboolean G_NPCIsMissionCritical(const gentity_t* ent)
 	return qfalse;
 }
 
-static npcDown_t* G_NPCDownSlot(const gentity_t* ent)
+static npcDown_t* G_NPCDownSlot(const gentity_t * ent)
 {
 	if (!ent || ent->s.number <= 0 || ent->s.number >= MAX_GENTITIES || !ent->NPC)
 	{
@@ -23227,12 +23236,12 @@ static npcDown_t* G_NPCDownSlot(const gentity_t* ent)
 	return d;
 }
 
-static const char* G_NPCDownName(const gentity_t* ent)
+static const char* G_NPCDownName(const gentity_t * ent)
 {
 	return ent->fullName && ent->fullName[0] ? ent->fullName : ent->NPC_type ? ent->NPC_type : "";
 }
 
-static const char* G_NPCDownHim(const gentity_t* ent)
+static const char* G_NPCDownHim(const gentity_t * ent)
 {
 	return ent->client->NPC_class == CLASS_JAN || ent->NPC_type && !Q_stricmpn(ent->NPC_type, "jan", 3) ? "her" : "him";
 }
@@ -23240,9 +23249,9 @@ static const char* G_NPCDownHim(const gentity_t* ent)
 // cgame: the level.time this entity went down, 0 = not down
 int G_NPCDownedTime(const int entNum)
 {
-	if (entNum <= 0 || entNum >= MAX_GENTITIES)
+	if (entNum <= 0 || entNum >= MAX_GENTITIES || !s_npcDown[entNum].downTime)
 	{
-		return 0;
+		return 0;	// (the small list first: every drawn frame asks for all 1024 entities)
 	}
 	const gentity_t* ent = &g_entities[entNum];
 	if (!ent->inuse || !ent->NPC || !ent->client || ent->health <= 0 || s_npcDown[entNum].npc != ent->NPC)
@@ -23313,7 +23322,7 @@ void G_NPCDownLoad()
 }
 
 // G_Damage, when a hit would kill targ: qtrue = it is down at 1 health instead
-qboolean G_NPCDownInstead(gentity_t* targ, const int mod)
+qboolean G_NPCDownInstead(gentity_t * targ, const int mod)
 {
 	if (!G_NPCReviveOn() || !G_NPCIsMissionCritical(targ))
 	{
@@ -23365,7 +23374,7 @@ qboolean G_NPCDownInstead(gentity_t* targ, const int mod)
 }
 
 // NPC_Think: qtrue = it is down and lies there (its AI and scripts rest) until revived or bled out
-qboolean G_NPCDownThink(gentity_t* npc)
+qboolean G_NPCDownThink(gentity_t * npc)
 {
 	if (!npc || npc->s.number <= 0 || npc->s.number >= MAX_GENTITIES || !npc->NPC || !npc->client
 		|| s_npcDown[npc->s.number].npc != npc->NPC || !s_npcDown[npc->s.number].downTime)
@@ -23415,10 +23424,11 @@ qboolean G_NPCDownThink(gentity_t* npc)
 }
 
 static qboolean s_playerReviving = qfalse; // the player is in the revive anim
+extern void G_Pazaak_Revived(const gentity_t* reviver, const gentity_t* revived); // g_pazaak.c
 
 // (2026-12-25, dennis) he stopped reviving, or the NPC is up: the anim lets go of him at once, as MP
 // (g_target.c G_MissionReviveAnimEnd)
-static void G_NPCReviveEnd(gentity_t* player)
+static void G_NPCReviveEnd(gentity_t * player)
 {
 	if (!s_playerReviving)
 	{
@@ -23459,7 +23469,7 @@ qboolean G_PlayerReviving()
 }
 
 // ClientThink, the player: holding USE next to a downed mission NPC revives it
-void G_NPCReviveThink(gentity_t* player, usercmd_t* ucmd)
+void G_NPCReviveThink(gentity_t * player, usercmd_t * ucmd)
 {
 	if (!player || !player->client || player->health <= 0 || !(ucmd->buttons & BUTTON_USE))
 	{
@@ -23506,6 +23516,7 @@ void G_NPCReviveThink(gentity_t* player, usercmd_t* ucmd)
 		d->reviveWork = 0;
 		d->lastWork = 0;
 		d->revives++;
+		G_Pazaak_Revived(player, target); // no shop or pazaak menu for either for 10 s
 		target->flags &= ~FL_NOTARGET;
 		target->health = health;
 		target->client->ps.stats[STAT_HEALTH] = health;
@@ -23555,7 +23566,7 @@ void G_NPCReviveThink(gentity_t* player, usercmd_t* ucmd)
 	}
 }
 #else
-void G_DodgeDrain(const gentity_t* victim, const gentity_t* attacker, int amount)
+void G_DodgeDrain(const gentity_t * victim, const gentity_t * attacker, int amount)
 {
 	if (victim == NULL)
 	{

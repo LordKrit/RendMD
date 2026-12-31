@@ -181,7 +181,7 @@ protected:
 	static int LoadCommand(CBlock* block, CIcarus* icarus);
 #else
 		Z_Free(pRawData);
-	}
+}
 
 protected:
 	int SaveCommand(const CBlock* block) const;

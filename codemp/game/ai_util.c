@@ -46,24 +46,19 @@ void B_TempFree(const int size)
 
 void* B_Alloc(int size)
 {
-
 	return BG_Alloc(size);
-
 }
 
 void B_Free(void* ptr)
-{
-}
+{}
 
 void B_InitAlloc(void)
 {
-
 	memset(gWPArray, 0, sizeof gWPArray);
 }
 
 void B_CleanupAlloc(void)
-{
-}
+{}
 
 static int GetValueGroup(const char* buf, const char* group, char* outbuf)
 {

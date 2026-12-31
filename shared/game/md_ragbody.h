@@ -58,7 +58,7 @@ extern "C" {
 
 	// General Grievous' second pair of arms (2026-12-26): with the first one's parts, each bone turned as the one it lies
 	// behind (their axes in the base pose differ by less than 2 degrees)
-	#define MDR_REAR 4
+#define MDR_REAR 4
 	static const char* const mdrRearBone[MDR_REAR] = { "rhumerus_b", "rradius_b", "lhumerus_b", "lradius_b" };
 	static const int mdrRearAs[MDR_REAR] = { MDR_B_RHUMERUS, MDR_B_RRADIUS, MDR_B_LHUMERUS, MDR_B_LRADIUS };
 

@@ -847,6 +847,7 @@ void R_MarkLeaves(void)
 	// current viewcluster
 	mnode_t* leaf = R_PointInLeaf(tr.viewParms.pvsOrigin);
 	int cluster = leaf->cluster;
+	const int viewArea = leaf->area;
 
 	// if the cluster is the same and the area visibility matrix
 	// hasn't changed, we don't need to mark everything again
@@ -885,6 +886,12 @@ void R_MarkLeaves(void)
 
 	const byte* vis = R_ClusterPVS(tr.visClusters[tr.visIndex]);
 
+	// Handle skyportal draws
+	const byte* areamask = tr.viewParms.isSkyPortal == qtrue ? tr.skyPortalAreaMask : tr.refdef.areamask;
+	// (2026-12-29) the mask comes from the server, for the player's eyes. Where the camera is in another area (yavin_swamp: under
+	// the water while the eyes are above it) it hid all the camera sees, and only the colour of the fog was left
+	const bool useAreamask = viewArea >= 0 && !(areamask[viewArea >> 3] & (1 << (viewArea & 7)));
+
 	int i = 0;
 
 	for (i = 0, leaf = tr.world->nodes; i < tr.world->numnodes; i++, leaf++)
@@ -899,11 +906,8 @@ void R_MarkLeaves(void)
 			continue;
 		}
 
-		// Handle skyportal draws
-		byte* areamask = tr.viewParms.isSkyPortal == qtrue ? tr.skyPortalAreaMask : tr.refdef.areamask;
-
 		// check for door connection
-		if ((areamask[leaf->area >> 3] & (1 << (leaf->area & 7)))) {
+		if (useAreamask && (areamask[leaf->area >> 3] & (1 << (leaf->area & 7)))) {
 			continue;		// not visible
 		}
 

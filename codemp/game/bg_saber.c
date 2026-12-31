@@ -903,8 +903,8 @@ void PM_SaberLockBreak(playerState_t* genemy, const saberLockResult_t result, co
 #endif
 				pm->checkDuelLoss = genemy->clientNum + 1;
 			}
+			}
 		}
-	}
 	else
 	{//If no one lost, then shove each player away from the other
 		vec3_t opp_dir = { 0 };
@@ -940,7 +940,7 @@ void PM_SaberLockBreak(playerState_t* genemy, const saberLockResult_t result, co
 			BG_AddPredictableEventToPlayerstate(EV_JUMP, PM_irand_timesync(0, 75), genemy);
 		}
 	}
-}
+	}
 
 qboolean BG_CheckIncrementLockAnim(const int anim, const int win_or_lose)
 {
@@ -1033,10 +1033,10 @@ static int PM_EnemyNum(void)
 }
 
 #ifndef _CGAME
-extern void G_PosedEyePoint(const gentity_t* ent, vec3_t point); // g_ICARUScb.c
+extern void G_PosedEyePoint(const gentity_t * ent, vec3_t point); // g_ICARUScb.c
 #endif
 // SP's pm->gent->enemy. A living being is seen on the server as the clients see him, so both choose the same attack.
-static const pmEnemy_t* PM_FillEnemy(pmEnemy_t* enemy, const int num)
+static const pmEnemy_t* PM_FillEnemy(pmEnemy_t * enemy, const int num)
 {
 	if (num < 0 || num >= ENTITYNUM_WORLD || num == pm->ps->clientNum)
 	{
@@ -1544,7 +1544,7 @@ static qboolean BG_SpotThere(const vec3_t from, const vec3_t angles, const vec3_
 }
 
 #ifndef _CGAME
-qboolean G_CheckEnemyPresence(const gentity_t* ent, const int dir, const float radius, const float tolerance)
+qboolean G_CheckEnemyPresence(const gentity_t * ent, const int dir, const float radius, const float tolerance)
 {
 	static gentity_t* near_ents[MAX_GENTITIES];
 	vec3_t mins, maxs;
@@ -2342,7 +2342,7 @@ float BG_ScriptTorsoSpeed(const int clientNum)
 #endif
 }
 
-qboolean BG_SaberInPartialDamageMove(const playerState_t* ps, const int animSetIndex)
+qboolean BG_SaberInPartialDamageMove(const playerState_t * ps, const int animSetIndex)
 {
 	if (ps == NULL)
 	{

@@ -90,7 +90,7 @@ Determine which dynamic lights may effect this bmodel
 #ifdef SP_GAME
 void R_DlightBmodel(const bmodel_t* bmodel, const qboolean NoLight) {
 #else
-void R_DlightBmodel(const bmodel_t* bmodel, const bool NoLight)
+void R_DlightBmodel(const bmodel_t * bmodel, const bool NoLight)
 { //rwwRMG - modified args
 #endif
 	int			i = 0;
@@ -170,7 +170,7 @@ up and went black again as they moved (DH). So for such a model a black point co
 the light around it (R_SetupCrateLighting).
 =================
 */
-static qboolean R_CrateLightModel(const trRefEntity_t* ent, vec3_t half)
+static qboolean R_CrateLightModel(const trRefEntity_t * ent, vec3_t half)
 {
 	if (ent->e.reType != RT_MODEL || ent->e.hModel <= 0)
 	{
@@ -196,7 +196,7 @@ static qboolean R_CrateLightModel(const trRefEntity_t* ent, vec3_t half)
 	return qtrue;
 }
 
-static qboolean R_GridPointBlack(const mgrid_t* data)
+static qboolean R_GridPointBlack(const mgrid_t * data)
 {
 	for (int j = 0; j < MAXLIGHTMAPS && data->styles[j] != LS_LSNONE; j++)
 	{
@@ -215,7 +215,7 @@ R_SetupEntityLightingGrid
 
 =================
 */
-static float R_SetupEntityLightingGrid(trRefEntity_t* ent) {
+static float R_SetupEntityLightingGrid(trRefEntity_t * ent) {
 	vec3_t			lightOrigin;
 	int				pos[3]{};
 	int				i = 0, j = 0;
@@ -371,7 +371,7 @@ static float R_SetupEntityLightingGrid(trRefEntity_t* ent) {
 			{
 				break;
 			}
-		}
+			}
 
 		lat = data->latLong[1];
 		lng = data->latLong[0];
@@ -436,7 +436,7 @@ static float R_SetupEntityLightingGrid(trRefEntity_t* ent) {
 
 		VectorMA(direction, factor, normal, direction);
 #endif
-	}
+		}
 
 	const float lit = totalFactor; // (how much of the cell had light)
 
@@ -452,7 +452,7 @@ static float R_SetupEntityLightingGrid(trRefEntity_t* ent) {
 
 	VectorNormalize2(direction, ent->lightDir);
 	return lit;
-}
+	}
 
 /*
 =================
@@ -462,7 +462,7 @@ R_SetupCrateLighting
 off each of its six sides, each as much as it has light (a point in the next crate, in the floor has none).
 =================
 */
-static void R_SetupCrateLighting(trRefEntity_t* ent, const vec3_t lightOrigin, const vec3_t half)
+static void R_SetupCrateLighting(trRefEntity_t * ent, const vec3_t lightOrigin, const vec3_t half)
 {
 	vec3_t ambient = { 0, 0, 0 }, directed = { 0, 0, 0 }, dir = { 0, 0, 0 };
 	float total = 0.0f;
@@ -504,8 +504,7 @@ LogLight
 ===============
 */
 #ifdef SP_GAME
-static void LogLight(const trRefEntity_t* ent) {
-
+static void LogLight(const trRefEntity_t * ent) {
 	const int max1 = VectorLength(ent->ambientLight);
 
 	const int max2 = VectorLength(ent->directedLight);
@@ -513,7 +512,7 @@ static void LogLight(const trRefEntity_t* ent) {
 	ri.Printf(PRINT_ALL, "amb:%i  dir:%i  direction: (%4.2f, %4.2f, %4.2f)\n", max1, max2, ent->lightDir[0], ent->lightDir[1], ent->lightDir[2]);
 }
 #else
-static void LogLight(const trRefEntity_t* ent) {
+static void LogLight(const trRefEntity_t * ent) {
 	if (!(ent->e.renderfx & RF_FIRST_PERSON)) {
 		return;
 	}
@@ -546,7 +545,7 @@ Calculates all the lighting values that will be used
 by the Calc_* functions
 =================
 */
-void R_SetupEntityLighting(const trRefdef_t* refdef, trRefEntity_t* ent) {
+void R_SetupEntityLighting(const trRefdef_t * refdef, trRefEntity_t * ent) {
 	int				i = 0;
 	vec3_t			lightDir;
 	vec3_t			lightOrigin;

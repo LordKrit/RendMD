@@ -210,7 +210,7 @@ static int R_ComputeLOD(trRefEntity_t* ent) {
 	float flod = 0.0f;
 	float projected_radius = 0.0f;
 #else
-int R_ComputeLOD(trRefEntity_t* ent) {
+int R_ComputeLOD(trRefEntity_t * ent) {
 	int lod = 0;
 #endif
 
@@ -231,7 +231,7 @@ int R_ComputeLOD(trRefEntity_t* ent) {
 #else
 		// model has only 1 LOD level, skip computations and bias
 		lod = 0;
-	}
+}
 	else
 	{
 		float projected_radius = 0.0f;
@@ -246,11 +246,11 @@ int R_ComputeLOD(trRefEntity_t* ent) {
 		const float radius = RadiusFromBounds(frame->bounds[0], frame->bounds[1]);
 #endif
 
-	if ((projected_radius = ProjectRadius(radius, ent->e.origin)) != 0)
-	{
+		if ((projected_radius = ProjectRadius(radius, ent->e.origin)) != 0)
+		{
 #ifdef SP_GAME
-		flod = 1.0f - projected_radius * r_lodscale->value;
-		flod *= tr.currentModel->numLods;
+			flod = 1.0f - projected_radius * r_lodscale->value;
+			flod *= tr.currentModel->numLods;
 #else
 			float lodscale = r_lodscale->value + r_autolodscalevalue->value;
 			if (lodscale > 20)
@@ -263,25 +263,25 @@ int R_ComputeLOD(trRefEntity_t* ent) {
 			}
 			flod = 1.0f - projected_radius * lodscale;
 #endif
-	}
-	else
-	{	// object intersects near view plane, e.g. view weapon
-			// object intersects near view plane, e.g. view weapon
-		flod = 0;
-	}
+		}
+		else
+		{	// object intersects near view plane, e.g. view weapon
+				// object intersects near view plane, e.g. view weapon
+			flod = 0;
+		}
 
 #ifdef SP_GAME
-	int lod = Q_ftol(flod);
+		int lod = Q_ftol(flod);
 #else
 		flod *= tr.currentModel->numLods;
 		lod = Q_ftol(flod);
 #endif
 
-	if (lod < 0) {
-		lod = 0;
-	}
-	else if (lod >= tr.currentModel->numLods) {
-		lod = tr.currentModel->numLods - 1;
+		if (lod < 0) {
+			lod = 0;
+		}
+		else if (lod >= tr.currentModel->numLods) {
+			lod = tr.currentModel->numLods - 1;
 #ifndef SP_GAME
 		}
 #endif
@@ -305,7 +305,7 @@ R_ComputeFogNum
 #ifdef SP_GAME
 static int R_ComputeFogNum(md3Header_t* header, const trRefEntity_t* ent) {
 #else
-int R_ComputeFogNum(md3Header_t* header, const trRefEntity_t* ent) {
+int R_ComputeFogNum(md3Header_t * header, const trRefEntity_t * ent) {
 	int j = 0;
 #endif
 	vec3_t			local_origin;
@@ -372,7 +372,7 @@ int R_ComputeFogNum(md3Header_t* header, const trRefEntity_t* ent) {
 		if (j == 3) {
 			return i;
 		}
-	}
+}
 
 	return 0;
 #endif
@@ -484,8 +484,8 @@ void R_AddMD3Surfaces(trRefEntity_t* ent) {
 #endif
 					break;
 				}
+				}
 			}
-		}
 		else if (surface->numShaders <= 0) {
 			shader = tr.defaultShader;
 		}
@@ -514,7 +514,7 @@ void R_AddMD3Surfaces(trRefEntity_t* ent) {
 #endif
 				R_AddDrawSurf(reinterpret_cast<surfaceType_t*>(surface), tr.shadowShader, 0, qfalse);
 			}
-		}
+			}
 		else
 		{
 			if (!personalModel
@@ -544,6 +544,6 @@ void R_AddMD3Surfaces(trRefEntity_t* ent) {
 		}
 
 		surface = reinterpret_cast<md3Surface_t*>(reinterpret_cast<byte*>(surface) + surface->ofsEnd);
-	}
-}
+		}
+		}
 #endif

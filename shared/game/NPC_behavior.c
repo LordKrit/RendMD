@@ -426,7 +426,7 @@ void NPC_BSCinematic(void)
 	}
 
 	NPC_UpdateAngles(qtrue, qtrue);
-}
+	}
 
 void NPC_BSWait(void)
 {
@@ -597,7 +597,7 @@ static SHR_bool NPC_BSFollowLeader_UpdateLeader(void)
 	return true;
 #else
 		return qfalse;
-	}
+}
 	return qtrue;
 #endif
 }
@@ -675,8 +675,8 @@ static void NPC_BSFollowLeader_UpdateEnemy(void)
 				SHR_NPCInfo->enemyCheckDebounceTime = level.time + Q_irand(3000, 10000);
 				SHR_NPCInfo->enemyLastSeenTime = level.time;
 			}
+			}
 		}
-	}
 	else
 	{
 		//already have an enemy targeted
@@ -696,7 +696,7 @@ static void NPC_BSFollowLeader_UpdateEnemy(void)
 			NPC_CheckEnemy((qboolean)(SHR_NPCInfo->confusionTime < level.time || SHR_NPCInfo->tempBehavior != BS_FOLLOW_LEADER), qfalse, qtrue); //don't find new enemy if this is tempbehav
 		}
 	}
-}
+	}
 
 #ifdef SP_GAME
 static bool NPC_BSFollowLeader_AttackEnemy()
@@ -765,7 +765,6 @@ qboolean NPC_BSFollowLeader_AttackEnemy(void)
 			//focus more on aiming
 			NPC_AimAdjust(1);
 		}
-
 	}
 	else
 	{
@@ -979,8 +978,8 @@ static void NPC_FollowLeader_AllyTactics(void)
 			TIMER_Set(SHR_NPC, "allyWarn", 20000);
 			break;
 		}
-	}
-}
+			}
+		}
 
 void NPC_BSFollowLeader(void)
 {
@@ -1074,10 +1073,10 @@ void NPC_BSFollowLeader(void)
 		{
 			STEER_Stop(SHR_NPC);
 		}
-	}
+		}
 	STEER_DeActivate(SHR_NPC, &SHR_ucmd);
 	NPC_FollowLeader_AllyTactics(); // g_allyTactics (2026-11-22)
-}
+	}
 
 #ifdef SP_GAME
 constexpr auto APEX_HEIGHT = 200.0f;
@@ -1300,7 +1299,7 @@ void NPC_BSJump(void)
 					//still in air, but done with jump anim, play inair anim
 					NPC_SetAnim(NPC, SETANIM_BOTH, BOTH_INAIR1_MAUL, SETANIM_FLAG_OVERRIDE);
 #endif
-			//Still playing jumping anim
+					//Still playing jumping anim
 				}
 				else
 				{
@@ -1318,26 +1317,26 @@ void NPC_BSJump(void)
 		}
 		break;
 	case JS_LANDING:
+	{
+		if (SHR_NPC->client->ps.SHR_legsAnimTimer > 0)
 		{
-			if (SHR_NPC->client->ps.SHR_legsAnimTimer > 0)
-			{
 			//Still playing landing anim
 			return;
-			}
-			SHR_NPCInfo->jumpState = JS_WAITING;
+		}
+		SHR_NPCInfo->jumpState = JS_WAITING;
 
-			SHR_NPCInfo->goalEntity = UpdateGoal();
-			// If he made it to his goal or his task is no longer pending.
-			if (!SHR_NPCInfo->goalEntity || !SHR_TaskIDPending(SHR_NPC, TID_MOVE_NAV))
-			{
-				NPC_ClearGoal();
-				SHR_NPCInfo->goalTime = level.time;
-				SHR_NPCInfo->aiFlags &= ~NPCAI_MOVING;
-				SHR_ucmd.forwardmove = 0;
-				SHR_NPC->flags &= ~FL_NO_KNOCKBACK;
-				//Return that the goal was reached
-				SHR_TaskIDComplete(SHR_NPC, TID_MOVE_NAV);
-			}
+		SHR_NPCInfo->goalEntity = UpdateGoal();
+		// If he made it to his goal or his task is no longer pending.
+		if (!SHR_NPCInfo->goalEntity || !SHR_TaskIDPending(SHR_NPC, TID_MOVE_NAV))
+		{
+			NPC_ClearGoal();
+			SHR_NPCInfo->goalTime = level.time;
+			SHR_NPCInfo->aiFlags &= ~NPCAI_MOVING;
+			SHR_ucmd.forwardmove = 0;
+			SHR_NPC->flags &= ~FL_NO_KNOCKBACK;
+			//Return that the goal was reached
+			SHR_TaskIDComplete(SHR_NPC, TID_MOVE_NAV);
+		}
 	}
 	break;
 	case JS_WAITING:
@@ -1373,7 +1372,7 @@ void NPC_BSRemove(void)
 		SHR_SET_THINK(SHR_NPC, G_FreeEntity);
 		SHR_NPC->nextthink = level.time + FRAMETIME;
 	} //FIXME: else allow for out of FOV???
-}
+	}
 
 #ifdef SP_GAME
 void NPC_BSSearch(void)
@@ -1383,7 +1382,7 @@ void NPC_BSSearch(void)
 // SP NPC_BSSearch: the guard idle at a search point is the character's own with the animation styles on
 // (BOTH_GUARD_IDLE1_BDROID / BOTH_GUARD_IDLE1_JANGO), when its anim set has it. SP's other guard idles (wandering,
 // the rancor) stay the plain BOTH_GUARD_IDLE1, so this is not a generic style remap.
-static int NPC_SearchGuardIdleAnim(const gentity_t* self)
+static int NPC_SearchGuardIdleAnim(const gentity_t * self)
 {
 	int anim = BOTH_GUARD_IDLE1;
 
@@ -1600,9 +1599,9 @@ void NPC_BSSearch(void)
 						VectorSubtract(branch_pos, NPCS.NPCInfo->tempGoal->r.currentOrigin, lookDir);
 						NPCS.NPCInfo->desiredYaw = AngleNormalize360(vectoyaw(lookDir) + flrand(-45, 45));
 					}
-				}
 			}
 		}
+	}
 		else
 		{
 			//Just finished waiting
@@ -1634,7 +1633,7 @@ void NPC_BSSearch(void)
 			SHR_NPCInfo->goalEntity = SHR_NPCInfo->tempGoal;
 			NPC_MoveToGoal(qtrue);
 		}
-	}
+}
 
 	NPC_UpdateAngles(qtrue, qtrue);
 }
@@ -1834,13 +1833,13 @@ void NPC_BSWander(void)
 NPC_BSFlee
 -------------------------
 */
-extern void WP_DropWeapon(gentity_t* dropper, vec3_t velocity);
+extern void WP_DropWeapon(gentity_t * dropper, vec3_t velocity);
 #else
 				NPCS.NPCInfo->behaviorState = BS_DEFAULT;
-			}
+}
 			return;
-		}
-	}
+}
+}
 	if (!NPCS.NPCInfo->investigateDebounceTime)
 	{
 		//Starting out
@@ -1934,7 +1933,7 @@ extern void WP_DropWeapon(gentity_t* dropper, vec3_t velocity);
 	}
 
 	NPC_UpdateAngles(qtrue, qtrue);
-}
+		}
 #endif
 
 static qboolean NPC_CanSurrender(void)
@@ -2250,7 +2249,7 @@ qboolean NPC_CheckSurrender(void)
 						return qfalse;
 					}
 				}
-			}
+					}
 			if (!SHR_NPCInfo->group || SHR_NPCInfo->group && SHR_NPCInfo->group->numGroup <= 1)
 			{
 				//I'm alone but I was in a group//FIXME: surrender anyway if just melee or no weap?
@@ -2324,7 +2323,7 @@ qboolean NPC_CheckSurrender(void)
 								}
 							}
 						}
-					}
+									}
 					else if (SHR_NPC->enemy)
 					{
 						//???
@@ -2348,15 +2347,15 @@ qboolean NPC_CheckSurrender(void)
 							}
 						}
 					}
-				}
-			}
-		}
-	}
+								}
+							}
+						}
+					}
 	return qfalse;
-}
+				}
 
 #ifndef SP_GAME
-extern void G_SoundOnEnt(gentity_t* ent, soundChannel_t channel, const char* sound_path);
+extern void G_SoundOnEnt(gentity_t * ent, soundChannel_t channel, const char* sound_path);
 #endif
 
 static void NPC_JawaFleeSound(void)
@@ -2384,8 +2383,8 @@ qboolean NPC_BSFlee()
 		//ooteenee!!!!
 		G_SoundOnEnt(NPCS.NPC, CHAN_VOICE, "sound/chars/jawa/misc/ooh-tee-nee.mp3");
 		SHR_NPCInfo->blockedSpeechDebounceTime = level.time + 2000;
-	}
 }
+						}
 
 extern gentity_t* NPC_SearchForWeapons(void);
 
@@ -2465,7 +2464,7 @@ void NPC_BSFlee(void)
 		{
 			TIMER_Set(SHR_NPC, "CheckForWeaponToPickup", Q_irand(1000, 5000));
 		}
-	}
+		}
 
 	// If Attempting To Get To An Entity That Is Gone, Clear The Pointer
 	//-------------------------------------------------------------------
@@ -2629,9 +2628,9 @@ void NPC_BSFlee(void)
 
 	NPC_CheckGetNewWeapon();
 #endif
-}
+	}
 
-void NPC_StartFlee(gentity_t* enemy, vec3_t danger_point, const int danger_level, const int flee_time_min,
+void NPC_StartFlee(gentity_t * enemy, vec3_t danger_point, const int danger_level, const int flee_time_min,
 	const int flee_time_max)
 {
 #ifndef SP_GAME
@@ -2742,7 +2741,7 @@ void NPC_StartFlee(gentity_t* enemy, vec3_t danger_point, const int danger_level
 	TIMER_Set(SHR_NPC, "duck", 0);
 }
 
-void G_StartFlee(gentity_t* self, gentity_t* enemy, vec3_t danger_point, const int danger_level,
+void G_StartFlee(gentity_t * self, gentity_t * enemy, vec3_t danger_point, const int danger_level,
 	const int flee_time_min,
 	const int flee_time_max)
 {
@@ -2761,7 +2760,6 @@ void G_StartFlee(gentity_t* self, gentity_t* enemy, vec3_t danger_point, const i
 
 void NPC_BSEmplaced(void)
 {
-
 #ifndef SP_GAME
 	qboolean enemyLOS = qfalse;
 	qboolean enemyCS = qfalse;
@@ -2869,7 +2867,7 @@ void NPC_BSEmplaced(void)
 			//don't shoot at an enemy jedi who is fighting another jedi, for fear of injuring one or causing rogue blaster deflections (a la Obi Wan/Vader duel at end of ANH)
 			shoot = qfalse;
 		}
-	}
+		}
 	if (shoot)
 	{
 		//try to shoot if it's time
@@ -2878,7 +2876,7 @@ void NPC_BSEmplaced(void)
 			WeaponThink();
 		}
 	}
-}
+	}
 
 #ifndef SP_GAME
 /*

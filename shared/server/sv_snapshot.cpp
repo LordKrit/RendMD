@@ -89,7 +89,7 @@ Writes a delta update of an entityState_t list to the message.
 static void SV_EmitPacketEntities(const clientSnapshot_t* from, const clientSnapshot_t* to, msg_t* msg)
 {
 #else
-static void SV_EmitPacketEntities(clientSnapshot_t* from, clientSnapshot_t* to, msg_t* msg)
+static void SV_EmitPacketEntities(clientSnapshot_t * from, clientSnapshot_t * to, msg_t * msg)
 {
 #endif
 	int oldnum = 0, newnum = 0;
@@ -200,7 +200,7 @@ static void SV_EmitPacketEntities(clientSnapshot_t* from, clientSnapshot_t* to, 
 SV_WriteSnapshotToClient
 ==================
 */
-static void SV_WriteSnapshotToClient(client_t* client, msg_t* msg)
+static void SV_WriteSnapshotToClient(client_t * client, msg_t * msg)
 {
 	clientSnapshot_t* oldframe = nullptr;
 	int lastframe = 0;
@@ -405,8 +405,7 @@ static void SV_WriteSnapshotToClient(client_t* client, msg_t* msg)
 		}
 	}
 #endif
-
-}
+	}
 
 /*
 ==================
@@ -416,7 +415,7 @@ SV_UpdateServerCommandsToClient
 ==================
 */
 #ifdef SP_GAME
-static void SV_UpdateServerCommandsToClient(const client_t* client, msg_t* msg)
+static void SV_UpdateServerCommandsToClient(const client_t * client, msg_t * msg)
 {
 	// write any unacknowledged serverCommands
 	for (int i = client->reliableAcknowledge + 1; i <= client->reliableSequence; i++)
@@ -427,7 +426,7 @@ static void SV_UpdateServerCommandsToClient(const client_t* client, msg_t* msg)
 	}
 }
 #else
-void SV_UpdateServerCommandsToClient(client_t* client, msg_t* msg)
+void SV_UpdateServerCommandsToClient(client_t * client, msg_t * msg)
 {
 	int reliableAcknowledge = 0;
 
@@ -509,10 +508,10 @@ SV_AddEntToSnapshot
 ===============
 */
 #ifdef SP_GAME
-static void SV_AddEntToSnapshot(svEntity_t* svEnt, const gentity_t* gEnt, snapshotEntityNumbers_t* eNums)
+static void SV_AddEntToSnapshot(svEntity_t * svEnt, const gentity_t * gEnt, snapshotEntityNumbers_t * eNums)
 {
 #else
-static void SV_AddEntToSnapshot(svEntity_t* svEnt, sharedEntity_t* gEnt, snapshotentity_numbers_t* eNums)
+static void SV_AddEntToSnapshot(svEntity_t * svEnt, sharedEntity_t * gEnt, snapshotentity_numbers_t * eNums)
 {
 #endif
 	// if we have already added this entity to this snapshot, don't add again
@@ -561,7 +560,7 @@ float sv_sightRangeForLevel[6] =
 	4096.0f //FORCE_LEVEL_5
 };
 
-static qboolean SV_PlayerCanSeeEnt(const gentity_t* ent, const int sightLevel)
+static qboolean SV_PlayerCanSeeEnt(const gentity_t * ent, const int sightLevel)
 {
 	//return true if this ent is in view
 	//NOTE: this is similar to the func CG_PlayerCanSeeCent in cg_players
@@ -620,8 +619,8 @@ static qboolean SV_PlayerCanSeeEnt(const gentity_t* ent, const int sightLevel)
 SV_AddEntitiesVisibleFromPoint
 ===============
 */
-static void SV_AddEntitiesVisibleFromPoint(vec3_t origin, clientSnapshot_t* frame,
-	snapshotEntityNumbers_t* eNums, const qboolean portal)
+static void SV_AddEntitiesVisibleFromPoint(vec3_t origin, clientSnapshot_t * frame,
+	snapshotEntityNumbers_t * eNums, const qboolean portal)
 {
 	int i = 0;
 	gentity_t* ent = nullptr;
@@ -652,8 +651,8 @@ SV_AddEntitiesVisibleFromPoint
 */
 float g_svCullDist = -1.0f;
 
-static void SV_AddEntitiesVisibleFromPoint(vec3_t origin, clientSnapshot_t* frame,
-	snapshotentity_numbers_t* eNums, qboolean portal)
+static void SV_AddEntitiesVisibleFromPoint(vec3_t origin, clientSnapshot_t * frame,
+	snapshotentity_numbers_t * eNums, qboolean portal)
 {
 	int i = 0;
 
@@ -926,8 +925,8 @@ static void SV_AddEntitiesVisibleFromPoint(vec3_t origin, clientSnapshot_t* fram
 #endif
 			SV_AddEntitiesVisibleFromPoint(ent->s.origin2, frame, eNums, qtrue);
 		}
-	}
-}
+		}
+		}
 
 #ifdef SP_GAME
 /*
@@ -943,7 +942,7 @@ currently doesn't.
 For viewing through other player's eyes, clent can be something other than client->gentity
 =============
 */
-static clientSnapshot_t* SV_BuildClientSnapshot(client_t* client)
+static clientSnapshot_t* SV_BuildClientSnapshot(client_t * client)
 {
 	vec3_t org;
 	snapshotEntityNumbers_t entityNumbers{};
@@ -962,7 +961,7 @@ currently doesn't.
 For viewing through other player's eyes, client can be something other than client->gentity
 =============
 */
-static void SV_BuildClientSnapshot(client_t* client)
+static void SV_BuildClientSnapshot(client_t * client)
 {
 	vec3_t org;
 	snapshotentity_numbers_t entityNumbers{};
@@ -1165,7 +1164,7 @@ Called by SV_SendClientSnapshot and SV_SendClientGameState
 */
 static constexpr int HEADER_RATE_BYTES = 16;
 
-void SV_SendMessageToClient(const msg_t* msg, client_t* client)
+void SV_SendMessageToClient(const msg_t * msg, client_t * client)
 {
 #else
 		ent = SV_GentityNum(entityNumbers.snapshotEntities[i]);
@@ -1178,7 +1177,7 @@ void SV_SendMessageToClient(const msg_t* msg, client_t* client)
 			Com_Error(ERR_FATAL, "svs.nextSnapshotEntities wrapped");
 		}
 		frame->num_entities++;
-	}
+}
 }
 
 /*
@@ -1191,7 +1190,7 @@ to take to clear, based on the current rate
 */
 #define	HEADER_RATE_BYTES	48		// include our header, IP header, and some overhead
 
-static int SV_RateMsec(client_t* client, int messageSize)
+static int SV_RateMsec(client_t * client, int messageSize)
 {
 	// individual messages will never be larger than fragment size
 	if (messageSize > 1500)
@@ -1227,7 +1226,7 @@ static int SV_RateMsec(client_t* client, int messageSize)
 	return rateMsec;
 }
 
-extern void SV_WriteDemoMessage(client_t* cl, msg_t* msg, int headerBytes);
+extern void SV_WriteDemoMessage(client_t * cl, msg_t * msg, int headerBytes);
 /*
 =======================
 SV_SendMessageToClient
@@ -1235,7 +1234,7 @@ SV_SendMessageToClient
 Called by SV_SendClientSnapshot and SV_SendClientGameState
 =======================
 */
-void SV_SendMessageToClient(msg_t* msg, client_t* client)
+void SV_SendMessageToClient(msg_t * msg, client_t * client)
 {
 	// MW - my attempt to fix illegible server message errors caused by
 	// packet fragmentation of initial snapshot.
@@ -1264,7 +1263,7 @@ This is just an empty message so that we can tell if
 the client dropped the gamestate that went out before
 =======================
 */
-static void SV_SendClientEmptyMessage(client_t* client)
+static void SV_SendClientEmptyMessage(client_t * client)
 {
 	msg_t msg;
 	byte buffer[10];
@@ -1336,7 +1335,7 @@ static void SV_SendClientEmptyMessage(client_t* client)
 			client->nextSnapshotTime = svs.time + static_cast<int>(1000 * com_timescale->value);
 		}
 	}
-}
+	}
 
 /*
 =======================
@@ -1374,7 +1373,7 @@ Builds and sends a snapshot to the client. Bots do not receive network
 snapshots; they query the snapshot directly.
 =================
 */
-void SV_SendClientSnapshot(client_t* client)
+void SV_SendClientSnapshot(client_t * client)
 {
 #ifdef SP_GAME
 	// ----------------------------------------------------------------------
@@ -1533,7 +1532,7 @@ void SV_SendClientSnapshot(client_t* client)
 	// ----------------------------------------------------------------------
 	free(msg_buf);
 #endif
-}
+	}
 
 /*
 =======================
@@ -1590,5 +1589,5 @@ void SV_SendClientMessages(void)
 
 		// generate and send a new message
 		SV_SendClientSnapshot(c);
+		}
 	}
-}

@@ -654,7 +654,7 @@ static void RB_SurfaceCylinder()
 #define NUM_CYLINDER_SEGMENTS 32
 
 // FIXME: use quad stamp?
-static void DoCylinderPart(polyVert_t* verts)
+static void DoCylinderPart(polyVert_t * verts)
 {
 	RB_CHECKOVERFLOW(4, 6);
 
@@ -672,9 +672,9 @@ static void DoCylinderPart(polyVert_t* verts)
 		tess.numVertexes++;
 		verts++;
 	}
-		tess.indexes[tess.numIndexes++] = vbase;
-		tess.indexes[tess.numIndexes++] = vbase + 1;
-		tess.indexes[tess.numIndexes++] = vbase + 2;
+	tess.indexes[tess.numIndexes++] = vbase;
+	tess.indexes[tess.numIndexes++] = vbase + 1;
+	tess.indexes[tess.numIndexes++] = vbase + 2;
 
 	tess.indexes[tess.numIndexes++] = vbase + 2;
 	tess.indexes[tess.numIndexes++] = vbase + 3;
@@ -1093,8 +1093,8 @@ static void DoBoltSeg(vec3_t start, vec3_t end, vec3_t right, const float radius
 		// Current point along the line becomes our new old attach point
 		VectorCopy(cur, old);
 		oldPerc = perc;
+		}
 	}
-}
 
 //------------------------------------------
 static void RB_SurfaceElectricity()
@@ -1280,14 +1280,14 @@ void RB_SurfacePolychain( srfPoly_t *p ) {
 	tess.numVertexes = numv;
 }
 */
-void RB_SurfacePolychain(const srfPoly_t* p) {
+void RB_SurfacePolychain(const srfPoly_t * p) {
 #else
 /*
 =============
 RB_SurfacePolychain
 =============
 */
-static void RB_SurfacePolychain(const srfPoly_t* p)
+static void RB_SurfacePolychain(const srfPoly_t * p)
 {
 #endif
 	int		i = 0;
@@ -1316,44 +1316,62 @@ static void RB_SurfacePolychain(const srfPoly_t* p)
 	tess.numVertexes = numv;
 }
 
-static uint32_t ComputeFinalVertexColor(const byte* colors) {
-	int k = 0;
-	byteAlias_t result{};
-	uint32_t g = 0, b = 0;
+// what the shader and the light styles say is the same for every vertex of a surface: looked up once per surface
+struct vertexColorRule_t {
+	int		mode;						// 0 = the colour as it is, 1 = full bright, 2 = through the light styles
+	int		styles;
+	uint32_t light[MAXLIGHTMAPS][3];
+};
 
-	for (k = 0; k < 4; k++)
-		result.b[k] = colors[k];
+static vertexColorRule_t RB_VertexColorRule() {
+	vertexColorRule_t rule{};
 
 	if (tess.shader->lightmapIndex[0] != LIGHTMAP_BY_VERTEX)
-		// ReSharper disable once CppObjectMemberMightNotBeInitialized
-		return result.ui;
+		return rule;
 
 	if (r_fullbright->integer) {
+		rule.mode = 1;
+		return rule;
+	}
+	rule.mode = 2;
+	for (int k = 0; k < MAXLIGHTMAPS; k++) {
+		if (tess.shader->styles[k] >= LS_UNUSED || tess.shader->styles[k] >= MAX_LIGHT_STYLES) // stay inside styleColors[] (a bad style stops, as an unused one does)
+			break;
+		const byte* style_color = RB_SMP(styleColors, styleColors)[tess.shader->styles[k]];
+		rule.light[k][0] = style_color[0];
+		rule.light[k][1] = style_color[1];
+		rule.light[k][2] = style_color[2];
+		rule.styles++;
+	}
+	return rule;
+}
+
+static inline uint32_t ComputeFinalVertexColor(const vertexColorRule_t& rule, const byte* colors) {
+	byteAlias_t result{};
+
+	memcpy(result.b, colors, 4);
+
+	if (rule.mode == 0)
+		return result.ui;
+
+	if (rule.mode == 1) {
 		result.b[0] = 255;
 		result.b[1] = 255;
 		result.b[2] = 255;
-		// ReSharper disable once CppObjectMemberMightNotBeInitialized
 		return result.ui;
 	}
-	// an optimization could be added here to compute the style[0] (which is always the world normal light)
-	uint32_t r = g = b = 0;
-	for (k = 0; k < MAXLIGHTMAPS; k++) {
-		if (tess.shader->styles[k] < LS_UNUSED && tess.shader->styles[k] < MAX_LIGHT_STYLES) { // stay inside styleColors[] (a bad style stops, as an unused one does)
-			const byte* style_color = RB_SMP(styleColors, styleColors)[tess.shader->styles[k]];
-
-			r += static_cast<uint32_t>(*colors++) * static_cast<uint32_t>(*style_color++);
-			g += static_cast<uint32_t>(*colors++) * static_cast<uint32_t>(*style_color++);
-			b += static_cast<uint32_t>(*colors++) * static_cast<uint32_t>(*style_color);
-			colors++;
-		}
-		else
-			break;
+	uint32_t r = 0, g = 0, b = 0;
+	for (int k = 0; k < rule.styles; k++, colors += 4) {
+		r += colors[0] * rule.light[k][0];
+		g += colors[1] * rule.light[k][1];
+		b += colors[2] * rule.light[k][2];
 	}
-	result.b[0] = Com_Clamp(0, 255, r >> 8);
-	result.b[1] = Com_Clamp(0, 255, g >> 8);
-	result.b[2] = Com_Clamp(0, 255, b >> 8);
-
-	// ReSharper disable once CppObjectMemberMightNotBeInitialized
+	r >>= 8;
+	g >>= 8;
+	b >>= 8;
+	result.b[0] = r > 255 ? 255 : r;
+	result.b[1] = g > 255 ? 255 : g;
+	result.b[2] = b > 255 ? 255 : b;
 	return result.ui;
 }
 
@@ -1363,9 +1381,9 @@ RB_SurfaceTriangles
 =============
 */
 #ifdef SP_GAME
-void RB_SurfaceTriangles(const srfTriangles_t* srf) {
+void RB_SurfaceTriangles(const srfTriangles_t * srf) {
 #else
-static void RB_SurfaceTriangles(const srfTriangles_t* srf)
+static void RB_SurfaceTriangles(const srfTriangles_t * srf)
 {
 #endif
 	int			i = 0;
@@ -1382,6 +1400,7 @@ static void RB_SurfaceTriangles(const srfTriangles_t* srf)
 	}
 	tess.numIndexes += srf->numIndexes;
 
+	const vertexColorRule_t color_rule = RB_VertexColorRule();
 	drawVert_t* dv = srf->verts;
 	float* xyz = tess.xyz[tess.numVertexes];
 	float* normal = tess.normal[tess.numVertexes];
@@ -1423,7 +1442,7 @@ static void RB_SurfaceTriangles(const srfTriangles_t* srf)
 		}
 		tex_coords += NUM_TEX_COORDS * 2;
 
-		*reinterpret_cast<unsigned*>(color) = ComputeFinalVertexColor(reinterpret_cast<byte*>(dv->color));
+		*reinterpret_cast<unsigned*>(color) = ComputeFinalVertexColor(color_rule, reinterpret_cast<byte*>(dv->color));
 		color += 4;
 	}
 
@@ -1571,9 +1590,8 @@ static void RB_SurfaceSaberGlow()
 * The inputs to this routing seem to always be close to length = 1.0 (about 0.6 to 2.0)
 * This means that we don't have to worry about zero length or enormously long vectors.
 */
-static void VectorArrayNormalize(vec4_t* normals, unsigned int count)
+static void VectorArrayNormalize(vec4_t * normals, unsigned int count)
 {
-
 #if idppc
 	{
 		register float half = 0.5;
@@ -1623,7 +1641,7 @@ static void VectorArrayNormalize(vec4_t* normals, unsigned int count)
 /*
 ** LerpMeshVertexes
 */
-static void LerpMeshVertexes(md3Surface_t* surf, const float backlerp)
+static void LerpMeshVertexes(md3Surface_t * surf, const float backlerp)
 {
 	int		vert_num = 0;
 	unsigned lat = 0, lng = 0;
@@ -1720,11 +1738,11 @@ static void LerpMeshVertexes(md3Surface_t* surf, const float backlerp)
 RB_SurfaceMesh
 =============
 */
-void RB_SurfaceMesh(md3Surface_t* surface) {
+void RB_SurfaceMesh(md3Surface_t * surface) {
 #else
-		}
+}
 		VectorArrayNormalize((vec4_t*)tess.normal[tess.numVertexes], numVerts);
-	}
+}
 }
 
 /*
@@ -1732,7 +1750,7 @@ void RB_SurfaceMesh(md3Surface_t* surface) {
 RB_SurfaceMesh
 =============
 */
-static void RB_SurfaceMesh(md3Surface_t* surface)
+static void RB_SurfaceMesh(md3Surface_t * surface)
 {
 #endif
 	int				j = 0;
@@ -1776,9 +1794,9 @@ RB_SurfaceFace
 ==============
 */
 #ifdef SP_GAME
-void RB_SurfaceFace(srfSurfaceFace_t* surf) {
+void RB_SurfaceFace(srfSurfaceFace_t * surf) {
 #else
-static void RB_SurfaceFace(srfSurfaceFace_t* surf)
+static void RB_SurfaceFace(srfSurfaceFace_t * surf)
 {
 #endif
 	int			i = 0;
@@ -1811,6 +1829,7 @@ static void RB_SurfaceFace(srfSurfaceFace_t* surf)
 		}
 	}
 
+	const vertexColorRule_t color_rule = RB_VertexColorRule();
 	for (i = 0, v = surf->points[0], ndx = tess.numVertexes; i < num_points; i++, v += VERTEXSIZE, ndx++) {
 		byteAlias_t ba{};
 		VectorCopy(v, tess.xyz[ndx]);
@@ -1828,7 +1847,7 @@ static void RB_SurfaceFace(srfSurfaceFace_t* surf)
 				break;
 			}
 		}
-		ba.ui = ComputeFinalVertexColor(reinterpret_cast<byte*>(&v[VERTEX_COLOR]));
+		ba.ui = ComputeFinalVertexColor(color_rule, reinterpret_cast<byte*>(&v[VERTEX_COLOR]));
 		for (int j = 0; j < 4; j++)
 			tess.vertexColors[ndx][j] = ba.b[j];
 		tess.vertexDlightBits[ndx] = dlight_bits;
@@ -1874,9 +1893,9 @@ Just copy the grid of points and triangulate
 =============
 */
 #ifdef SP_GAME
-void RB_SurfaceGrid(srfGridMesh_t* cv) {
+void RB_SurfaceGrid(srfGridMesh_t * cv) {
 #else
-static void RB_SurfaceGrid(srfGridMesh_t* cv)
+static void RB_SurfaceGrid(srfGridMesh_t * cv)
 {
 #endif
 	int		i = 0, j = 0;
@@ -1949,6 +1968,7 @@ static void RB_SurfaceGrid(srfGridMesh_t* cv)
 		float* tex_coords = tess.texCoords[num_vertexes][0];
 		auto color = reinterpret_cast<unsigned char*>(&tess.vertexColors[num_vertexes]);
 		int* v_dlight_bits = &tess.vertexDlightBits[num_vertexes];
+		const vertexColorRule_t color_rule = RB_VertexColorRule();
 
 		for (i = 0; i < rows; i++) {
 			for (j = 0; j < lod_width; j++) {
@@ -1976,7 +1996,7 @@ static void RB_SurfaceGrid(srfGridMesh_t* cv)
 					normal[2] = dv->normal[2];
 				}
 				normal += 4;
-				*reinterpret_cast<unsigned*>(color) = ComputeFinalVertexColor((byte*)dv->color);
+				*reinterpret_cast<unsigned*>(color) = ComputeFinalVertexColor(color_rule, (byte*)dv->color);
 				color += 4;
 				*v_dlight_bits++ = dlight_bits;
 			}
@@ -2273,7 +2293,7 @@ static void RB_SurfaceClouds()
 #else
 		alphaDef = disk_alpha_def;
 		curveDef = diskCurveDef;
-	}
+		}
 
 	// do the strip def, then lathe this around to make a 3d model
 	for (i = 0; i < ct - 1; i++)
@@ -2325,7 +2345,7 @@ static void RB_SurfaceClouds()
 #else
 				VectorSet(pt, (strip_def[i] * (e->radius - e->rotation)) + e->rotation, 0, curveDef[i] * e->radius * e->backlerp);
 				VectorSet(pt2, (strip_def[i + 1] * (e->radius - e->rotation)) + e->rotation, 0, curveDef[i + 1] * e->radius * e->backlerp);
-			}
+		}
 
 			RB_CHECKOVERFLOW(4, 6);
 
@@ -2400,7 +2420,7 @@ static void RB_SurfaceClouds()
 			// Shuffle new points to old
 			VectorCopy2(pt, oldpt);
 			VectorCopy2(pt2, oldpt2);
-		}
+	}
 	}
 }
 
@@ -2446,7 +2466,7 @@ RB_SurfaceEntity
 Entities that have a single procedurally generated surface
 ====================
 */
-static void RB_SurfaceEntity(surfaceType_t* surf_type)
+static void RB_SurfaceEntity(surfaceType_t * surf_type)
 {
 	switch (backEnd.currentEntity->e.reType)
 	{
@@ -2547,99 +2567,175 @@ static void RB_SurfaceEntity(surfaceType_t* surf_type)
 }
 
 #ifdef SP_GAME
-void RB_SurfaceBad(surfaceType_t* surf_type) {
+void RB_SurfaceBad(surfaceType_t * surf_type) {
 #else
-static void RB_SurfaceBad(surfaceType_t* surf_type)
+static void RB_SurfaceBad(surfaceType_t * surf_type)
 {
 #endif
 	ri.Printf(PRINT_ALL, "Bad surface tesselated.\n");
 }
 
-// Flare visibility used a synchronous glReadPixels of the depth under every flare on screen: each read stalls the CPU until
-// the GPU has drawn everything before it (mp/duel5, 19 flares: ~3 ms per frame, 0.5 ms without flares). The depth is now
-// copied into a pixel buffer object and read on the next frame, when the GPU is done with it: the same test, answered one
-// frame later. A flare's first frame on screen, a full pool or no PBO support use the old synchronous read.
-#define FLARE_PBO_SLOTS 256
+// Flare visibility used a glReadPixels of the depth under every flare on screen. A depth read makes the CPU wait until the
+// GPU has drawn everything before it - on NVIDIA also when it goes into a pixel buffer object, because the driver converts
+// the depth format on the CPU (measured: 4.1 ms for one pixel, 0.05 ms for a read without conversion). The GPU does the
+// comparison itself now: an occlusion query with a one pixel quad at the depth the test compares with (24 units in front of
+// the flare). Its answer is taken on a later frame, when it is there, without waiting: the same test, answered a little
+// later. Until then the last answer counts. A flare's first frame on screen and a GL without queries use the depth read.
+#define FLARE_QUERIES 1024
 
-static GLuint flare_pbos[2][FLARE_PBO_SLOTS];
-static int flare_pbo_used[2];
-static int flare_pbo_frame = -1;
-static int flare_pbo_state; // 0 = not tried yet, 1 = ready, -1 = not available
-static PFNGLGENBUFFERSARBPROC flare_glGenBuffers;
-static PFNGLDELETEBUFFERSARBPROC flare_glDeleteBuffers;
-static PFNGLBINDBUFFERARBPROC flare_glBindBuffer;
-static PFNGLBUFFERDATAARBPROC flare_glBufferData;
-static PFNGLGETBUFFERSUBDATAARBPROC flare_glGetBufferSubData;
+struct flareQuery_t {
+	srfFlare_t* surf;		// who has it, nullptr = nobody
+	bool		pending;	// issued, not answered yet
+};
 
-static bool R_FlarePbosReady()
+struct flareTest_t {
+	int		slot;
+	GLint	x, y;
+	float	z;				// normalized device depth to compare with
+};
+
+static GLuint flare_queries[FLARE_QUERIES];
+static flareQuery_t flare_owner[FLARE_QUERIES];
+static int flare_queryNext;
+static int flare_queryState; // 0 = not tried yet, 1 = ready, -1 = not available
+static flareTest_t flare_tests[FLARE_QUERIES];	// to be drawn before the batch that is being filled (RB_DrawFlareTests)
+int flare_testCount;
+static PFNGLGENQUERIESARBPROC flare_glGenQueries;
+static PFNGLDELETEQUERIESARBPROC flare_glDeleteQueries;
+static PFNGLBEGINQUERYARBPROC flare_glBeginQuery;
+static PFNGLENDQUERYARBPROC flare_glEndQuery;
+static PFNGLGETQUERYOBJECTUIVARBPROC flare_glGetQueryObjectuiv;
+
+static bool R_FlareQueriesReady()
 {
-	if (flare_pbo_state == 0)
+	if (flare_queryState == 0)
 	{
-		flare_pbo_state = -1;
-		if (glConfig.extensions_string && strstr(glConfig.extensions_string, "GL_ARB_pixel_buffer_object")
-			&& strstr(glConfig.extensions_string, "GL_ARB_vertex_buffer_object"))
+		flare_queryState = -1;
+		// (not glConfig.extensions_string: MP cuts that off after 128 names, so the flares there never got off the slow read)
+		if (ri.GL_ExtensionSupported("GL_ARB_occlusion_query"))
 		{
-			flare_glGenBuffers = reinterpret_cast<PFNGLGENBUFFERSARBPROC>(ri.GL_GetProcAddress("glGenBuffersARB"));
-			flare_glDeleteBuffers = reinterpret_cast<PFNGLDELETEBUFFERSARBPROC>(ri.GL_GetProcAddress("glDeleteBuffersARB"));
-			flare_glBindBuffer = reinterpret_cast<PFNGLBINDBUFFERARBPROC>(ri.GL_GetProcAddress("glBindBufferARB"));
-			flare_glBufferData = reinterpret_cast<PFNGLBUFFERDATAARBPROC>(ri.GL_GetProcAddress("glBufferDataARB"));
-			flare_glGetBufferSubData = reinterpret_cast<PFNGLGETBUFFERSUBDATAARBPROC>(ri.GL_GetProcAddress("glGetBufferSubDataARB"));
-			if (flare_glGenBuffers && flare_glDeleteBuffers && flare_glBindBuffer && flare_glBufferData && flare_glGetBufferSubData)
+			flare_glGenQueries = reinterpret_cast<PFNGLGENQUERIESARBPROC>(ri.GL_GetProcAddress("glGenQueriesARB"));
+			flare_glDeleteQueries = reinterpret_cast<PFNGLDELETEQUERIESARBPROC>(ri.GL_GetProcAddress("glDeleteQueriesARB"));
+			flare_glBeginQuery = reinterpret_cast<PFNGLBEGINQUERYARBPROC>(ri.GL_GetProcAddress("glBeginQueryARB"));
+			flare_glEndQuery = reinterpret_cast<PFNGLENDQUERYARBPROC>(ri.GL_GetProcAddress("glEndQueryARB"));
+			flare_glGetQueryObjectuiv = reinterpret_cast<PFNGLGETQUERYOBJECTUIVARBPROC>(ri.GL_GetProcAddress("glGetQueryObjectuivARB"));
+			if (flare_glGenQueries && flare_glDeleteQueries && flare_glBeginQuery && flare_glEndQuery && flare_glGetQueryObjectuiv)
 			{
-				flare_glGenBuffers(2 * FLARE_PBO_SLOTS, &flare_pbos[0][0]);
-				for (int set = 0; set < 2; set++)
-				{
-					for (int slot = 0; slot < FLARE_PBO_SLOTS; slot++)
-					{
-						flare_glBindBuffer(GL_PIXEL_PACK_BUFFER_ARB, flare_pbos[set][slot]);
-						flare_glBufferData(GL_PIXEL_PACK_BUFFER_ARB, sizeof(float), nullptr, GL_STREAM_READ_ARB);
-					}
-				}
-				flare_glBindBuffer(GL_PIXEL_PACK_BUFFER_ARB, 0);
-				flare_pbo_used[0] = flare_pbo_used[1] = 0;
-				flare_pbo_frame = -1;
-				flare_pbo_state = 1;
+				flare_glGenQueries(FLARE_QUERIES, flare_queries);
+				memset(flare_owner, 0, sizeof(flare_owner));
+				flare_queryNext = 0;
+				flare_testCount = 0;
+				flare_queryState = 1;
 			}
 		}
 	}
-	return flare_pbo_state == 1;
+	return flare_queryState == 1;
 }
 
-// queue this frame's depth under the flare; read by RB_TestZFlare on the next frame
-static void R_FlarePboQueue(srfFlare_t* surf, const int frame, const GLint x, const GLint y, const float eye_z)
+// ask for this flare's visibility (one question at a time per flare; none while the last one is not answered)
+static void R_FlareQueue(srfFlare_t* surf, const GLint x, const GLint y, const float eye_z)
 {
-	const int set = frame & 1;
-	if (flare_pbo_frame != frame)
+	int slot = surf->querySlot - 1;
+	if (slot < 0 || slot >= FLARE_QUERIES || flare_owner[slot].surf != surf)
 	{
-		flare_pbo_frame = frame;
-		flare_pbo_used[set] = 0;
+		slot = flare_queryNext++ % FLARE_QUERIES;
+		flare_owner[slot].surf = surf;
+		flare_owner[slot].pending = false;
+		surf->querySlot = slot + 1;
 	}
-	if (flare_pbo_used[set] >= FLARE_PBO_SLOTS)
+	if (flare_owner[slot].pending || flare_testCount >= FLARE_QUERIES)
 	{
-		surf->pboQueued = 0;	// pool full: next frame reads synchronously
 		return;
 	}
-	const int slot = flare_pbo_used[set]++;
-	flare_glBindBuffer(GL_PIXEL_PACK_BUFFER_ARB, flare_pbos[set][slot]);
-	qglReadPixels(x, y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
-	flare_glBindBuffer(GL_PIXEL_PACK_BUFFER_ARB, 0);
-	surf->pboQueued = frame + 1;
-	surf->pboSlot = slot;
-	surf->pboEyeZ = eye_z;
-	surf->pboProj[0] = backEnd.viewParms.projectionMatrix[10];
-	surf->pboProj[1] = backEnd.viewParms.projectionMatrix[11];
-	surf->pboProj[2] = backEnd.viewParms.projectionMatrix[14];
+	// visible: eye_z - (distance of what is drawn there) < 24, so what is drawn there has to be behind this distance
+	const float* proj = backEnd.viewParms.projectionMatrix;
+	const float test_z = -(eye_z - 24.0f);
+	float z = -1.0f;
+	if (test_z < 0.0f)
+	{
+		z = (proj[10] * test_z + proj[14]) / (proj[11] * test_z);
+		z = z < -1.0f ? -1.0f : z > 1.0f ? 1.0f : z;
+	}
+	flare_owner[slot].pending = true;
+	flare_tests[flare_testCount++] = { slot, x, y, z };
 }
 
-void R_ShutdownFlarePbos()
+// the last answer for this flare, or the one before while the GPU is not done yet
+static bool R_FlareAnswer(const srfFlare_t* surf)
 {
-	if (flare_pbo_state == 1 && flare_glDeleteBuffers)
+	const int slot = surf->querySlot - 1;
+	if (slot >= 0 && slot < FLARE_QUERIES && flare_owner[slot].surf == surf && flare_owner[slot].pending)
 	{
-		flare_glDeleteBuffers(2 * FLARE_PBO_SLOTS, &flare_pbos[0][0]);
+		GLuint ready = 0, samples = 0;
+		flare_glGetQueryObjectuiv(flare_queries[slot], GL_QUERY_RESULT_AVAILABLE_ARB, &ready);
+		if (ready)
+		{
+			flare_glGetQueryObjectuiv(flare_queries[slot], GL_QUERY_RESULT_ARB, &samples);
+			flare_owner[slot].pending = false;
+			return samples > 0;
+		}
 	}
-	flare_pbo_state = 0;
-	flare_pbo_frame = -1;
-	flare_pbo_used[0] = flare_pbo_used[1] = 0;
+	return surf->queryVisible != 0;
+}
+
+// RB_EndSurface, before the batch with these flares is drawn: the depth buffer is the one the flares were tested against
+void RB_DrawFlareTests()
+{
+	const viewParms_t& view = backEnd.viewParms;
+
+	qglPushAttrib(GL_ENABLE_BIT | GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_CURRENT_BIT | GL_POLYGON_BIT | GL_TRANSFORM_BIT);
+	qglDisable(GL_CULL_FACE);
+	qglDisable(GL_BLEND);
+	qglDisable(GL_ALPHA_TEST);
+	qglDisable(GL_STENCIL_TEST);
+	qglDisable(GL_FOG);
+	qglDisable(GL_CLIP_PLANE0);
+	qglDisable(GL_POLYGON_OFFSET_FILL);
+	qglPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+	qglEnable(GL_DEPTH_TEST);
+	qglDepthFunc(GL_LEQUAL);
+	qglDepthMask(GL_FALSE);
+	qglColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+	qglMatrixMode(GL_PROJECTION);
+	qglPushMatrix();
+	qglLoadIdentity();
+	qglMatrixMode(GL_MODELVIEW);
+	qglPushMatrix();
+	qglLoadIdentity();
+
+	for (int i = 0; i < flare_testCount; i++)
+	{
+		const flareTest_t& test = flare_tests[i];
+		const float x0 = 2.0f * static_cast<float>(test.x - view.viewportX) / static_cast<float>(view.viewportWidth) - 1.0f;
+		const float y0 = 2.0f * static_cast<float>(test.y - view.viewportY) / static_cast<float>(view.viewportHeight) - 1.0f;
+		const float x1 = x0 + 2.0f / static_cast<float>(view.viewportWidth);
+		const float y1 = y0 + 2.0f / static_cast<float>(view.viewportHeight);
+
+		flare_glBeginQuery(GL_SAMPLES_PASSED_ARB, flare_queries[test.slot]);
+		qglBegin(GL_QUADS);
+		qglVertex3f(x0, y0, test.z);
+		qglVertex3f(x1, y0, test.z);
+		qglVertex3f(x1, y1, test.z);
+		qglVertex3f(x0, y1, test.z);
+		qglEnd();
+		flare_glEndQuery(GL_SAMPLES_PASSED_ARB);
+	}
+	flare_testCount = 0;
+
+	qglPopMatrix();
+	qglMatrixMode(GL_PROJECTION);
+	qglPopMatrix();
+	qglPopAttrib();	// the matrix mode as well
+}
+
+void R_ShutdownFlareQueries()
+{
+	if (flare_queryState == 1 && flare_glDeleteQueries)
+	{
+		flare_glDeleteQueries(FLARE_QUERIES, flare_queries);
+	}
+	flare_queryState = 0;
+	flare_testCount = 0;
 }
 /*
 ==================
@@ -2648,7 +2744,7 @@ RB_TestZFlare
 This is called at surface tesselation time
 ==================
 */
-static bool RB_TestZFlare(srfFlare_t* surf) {
+static bool RB_TestZFlare(srfFlare_t * surf) {
 	vec4_t			eye, clip, normalized, window;
 
 	// if the point is off the screen, don't bother adding it
@@ -2686,43 +2782,45 @@ static bool RB_TestZFlare(srfFlare_t* surf) {
 	const GLint read_x = static_cast<GLint>(backEnd.viewParms.viewportX + window[0]);
 	const GLint read_y = static_cast<GLint>(backEnd.viewParms.viewportY + window[1]);
 
-	if (R_FlarePbosReady())
+	if (R_FlareQueriesReady())
 	{
 		const int frame = RB_SMP(frameCount, tr.frameCount);
-		if (surf->pboQueued == frame + 1)
+		if (surf->queryFrame == frame + 1)
 		{
 			// already tested in an earlier view of this frame (portal / mirror): same answer
-			return surf->pboVisible != 0;
+			return surf->queryVisible != 0;
 		}
 
 		bool visible = false;
-		if (surf->pboQueued == frame)
+		if (surf->queryFrame == frame)
 		{
-			// queued on the previous frame: that depth is ready by now
-			flare_glBindBuffer(GL_PIXEL_PACK_BUFFER_ARB, flare_pbos[(frame - 1) & 1][surf->pboSlot]);
-			flare_glGetBufferSubData(GL_PIXEL_PACK_BUFFER_ARB, 0, sizeof(float), &depth);
-			flare_glBindBuffer(GL_PIXEL_PACK_BUFFER_ARB, 0);
-
-			const float screen_z = surf->pboProj[2] / ((2 * depth - 1) * surf->pboProj[1] - surf->pboProj[0]);
-			visible = surf->pboEyeZ - -screen_z < 24;
+			// was on screen in the last frame: the answer to what was asked then
+			visible = R_FlareAnswer(surf);
 		}
 		else
 		{
-			// first frame on screen: nothing queued yet, read it now (as before)
+			// first frame on screen: nothing asked yet, read it now (as before)
 			glState.finishCalled = qtrue;
 			qglReadPixels(read_x, read_y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &depth);
 
 			const float screen_z = backEnd.viewParms.projectionMatrix[14] /
 				((2 * depth - 1) * backEnd.viewParms.projectionMatrix[11] - backEnd.viewParms.projectionMatrix[10]);
 			visible = -eye[2] - -screen_z < 24;
+			// an old question of this flare is about another view
+			const int slot = surf->querySlot - 1;
+			if (slot >= 0 && slot < FLARE_QUERIES && flare_owner[slot].surf == surf)
+			{
+				flare_owner[slot].surf = nullptr;
+			}
 		}
 
-		R_FlarePboQueue(surf, frame, read_x, read_y, -eye[2]);
-		surf->pboVisible = visible ? 1 : 0;
+		R_FlareQueue(surf, read_x, read_y, -eye[2]);
+		surf->queryFrame = frame + 1;
+		surf->queryVisible = visible ? 1 : 0;
 		return visible;
 	}
 
-	// no pixel buffer objects: synchronous read
+	// no occlusion queries: synchronous read
 	// doing a readpixels is as good as doing a glFinish(), so
 	// don't bother with another sync (this was qfalse - the opposite of this comment: every frame with a flare on screen
 	// then also ran a full qglFinish() before the buffer swap)
@@ -2736,9 +2834,9 @@ static bool RB_TestZFlare(srfFlare_t* surf) {
 	return visible;
 }
 #ifdef SP_GAME
-void RB_SurfaceFlare(srfFlare_t* surf) {
+void RB_SurfaceFlare(srfFlare_t * surf) {
 #else
-static void RB_SurfaceFlare(srfFlare_t* surf)
+static void RB_SurfaceFlare(srfFlare_t * surf)
 {
 #endif
 	vec3_t		left, up;
@@ -2792,9 +2890,9 @@ static void RB_SurfaceFlare(srfFlare_t* surf)
 }
 
 #ifdef SP_GAME
-void RB_SurfaceDisplayList(const srfDisplayList_t* surf) {
+void RB_SurfaceDisplayList(const srfDisplayList_t * surf) {
 #else
-static void RB_SurfaceDisplayList(const srfDisplayList_t* surf) {
+static void RB_SurfaceDisplayList(const srfDisplayList_t * surf) {
 #endif
 	// all appropriate state must be set in RB_BeginSurface
 	// this isn't implemented yet...

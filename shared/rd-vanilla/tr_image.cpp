@@ -523,14 +523,14 @@ static void R_MipMap2(unsigned* in, const int inWidth, const int inHeight) {
 							1 * reinterpret_cast<byte*>(&in[((i * 2 + 2) & inHeightMask) * inWidth + ((j * 2 + 2) & inWidthMask)])[k];
 						outpix[k] = total / 36;
 					}
+					}
 				}
-			}
-		});
+			});
 
 	memcpy(in, temp, static_cast<size_t>(outWidth) * outHeight * 4);
 #ifdef SP_GAME
 	R_Free(temp);
-}
+		}
 #else
 	Hunk_FreeTempMemory(temp);
 }
@@ -670,7 +670,7 @@ Upload32
 
 ===============
 */
-static void Upload32(unsigned* data, const GLenum format, const qboolean mipmap, const qboolean picmip, const qboolean isLightmap, const qboolean allowTC, int* pformat, word* p_upload_width, word* p_upload_height, const bool b_rectangle = false)
+static void Upload32(unsigned* data, const GLenum format, const qboolean mipmap, const qboolean picmip, const qboolean isLightmap, const qboolean allowTC, int* pformat, word * p_upload_width, word * p_upload_height, const bool b_rectangle = false)
 {
 	GLuint uiTarget = GL_TEXTURE_2D;
 	if (b_rectangle)
@@ -824,7 +824,7 @@ static void Upload32(unsigned* data, const GLenum format, const qboolean mipmap,
 		}
 
 #ifdef SP_GAME
-		*pUploadWidth = width;
+		* pUploadWidth = width;
 		*pUploadHeight = height;
 
 		// copy or resample data as appropriate for first MIP level
@@ -832,7 +832,7 @@ static void Upload32(unsigned* data, const GLenum format, const qboolean mipmap,
 		{
 			qglTexImage2D(GL_TEXTURE_2D, 0, *pformat, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
 #else
-		*p_upload_width = width;
+		* p_upload_width = width;
 		*p_upload_height = height;
 
 		// copy or resample data as appropriate for first MIP level
@@ -874,7 +874,7 @@ static void Upload32(unsigned* data, const GLenum format, const qboolean mipmap,
 				qglTexImage2D(GL_TEXTURE_2D, miplevel, *pformat, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
 			}
 		}
-	}
+		}
 	else
 	{
 	}
@@ -887,9 +887,9 @@ done:
 		qglTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, gl_filter_max);
 #else
 				qglTexImage2D(uiTarget, miplevel, *pformat, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
-			}
-		}
 	}
+	}
+}
 	else
 	{
 	}
@@ -957,7 +957,7 @@ static void GL_ResetBinds()
 	memset(glState.currenttextures, 0, sizeof(glState.currenttextures));
 #else
 		Z_Free(pImage);
-	}
+}
 }
 
 static void GL_ResetBinds()
@@ -1051,7 +1051,7 @@ void R_Images_DeleteImage(image_t* pImage)
 	{
 		assert(0);
 	}
-}
+	}
 
 // called only at app startup, vid_restart, app-exit
 //
@@ -1101,7 +1101,6 @@ void RE_RegisterImages_Info_f()
 //
 qboolean RE_RegisterImages_LevelLoadEnd()
 {
-
 #ifdef SP_GAME
 	qboolean imageDeleted = qfalse;
 	for (AllocatedImages_t::iterator itImage = AllocatedImages.begin(); itImage != AllocatedImages.end(); /* blank */)
@@ -1265,7 +1264,7 @@ static int R_NearestPowerOf2(const int v)
 
 // Bilinear resize of a 32-bit RGBA image to power-of-2 dimensions. Frees the
 // input and returns a new buffer (same allocator as the image loaders).
-static byte* R_ResampleToPowerOf2(const char* name, byte* in, int* width, int* height)
+static byte* R_ResampleToPowerOf2(const char* name, byte * in, int* width, int* height)
 {
 	const int ow = *width, oh = *height;
 	const int nw = R_NearestPowerOf2(ow), nh = R_NearestPowerOf2(oh);
@@ -1316,7 +1315,7 @@ R_CreateImage
 This is the only way any image_t are created
 ================
 */
-image_t* R_CreateImage(const char* name, const byte* pic, const int width, const int height,
+image_t* R_CreateImage(const char* name, const byte * pic, const int width, const int height,
 	const GLenum format, const qboolean mipmap, const qboolean allow_picmip, const qboolean allow_tc, int gl_wrap_clamp_mode)
 {
 #else
@@ -1327,7 +1326,7 @@ R_CreateImage
 This is the only way any image_t are created
 ================
 */
-image_t* R_CreateImage(const char* name, const byte* pic, const int width, const int height, const GLenum format, const qboolean mipmap, const qboolean allow_picmip, const qboolean allow_tc, int gl_wrap_clamp_mode, const bool b_rectangle)
+image_t* R_CreateImage(const char* name, const byte * pic, const int width, const int height, const GLenum format, const qboolean mipmap, const qboolean allow_picmip, const qboolean allow_tc, int gl_wrap_clamp_mode, const bool b_rectangle)
 {
 #endif
 	R_SyncRenderThread();	// r_smp: GL here on the main thread
@@ -1462,7 +1461,7 @@ image_t* R_CreateImage(const char* name, const byte* pic, const int width, const
 #endif
 
 	return image;
-}
+	}
 
 /*
 ===============
@@ -1550,7 +1549,7 @@ image_t* R_FindImageFile(const char* name, const qboolean mipmap, const qboolean
 	Z_Free(pic);
 #endif
 	return image;
-}
+	}
 
 /*
 ================
@@ -1778,6 +1777,7 @@ static void R_CreateBuiltinImages(void)
 
 	// Create the scene image. - AReis
 	tr.sceneImage = 1024 + giTextureBindNum++;
+	tr.sceneImageGamma = qfalse;
 	qglBindTexture(GL_TEXTURE_RECTANGLE_ARB, tr.sceneImage);
 	qglTexImage2D(GL_TEXTURE_RECTANGLE_ARB, 0, GL_RGBA16, glConfig.vidWidth, glConfig.vidHeight, 0, GL_RGB, GL_FLOAT, nullptr);
 	qglTexParameteri(GL_TEXTURE_RECTANGLE_ARB, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
@@ -1857,7 +1857,7 @@ static void R_CreateBuiltinImages(void)
 				data[y][x][2] = tr.identityLightByte;
 			data[y][x][3] = 255;
 		}
-	}
+}
 
 	tr.identityLightImage = R_CreateImage("*identityLight", (byte*)data, 8, 8, GL_RGBA, qfalse, qfalse, qfalse,
 		GL_REPEAT);
@@ -1937,21 +1937,21 @@ void R_SetColorMappings() {
 		int inf = 0;
 #endif
 
-	for (i = 0; i < 256; i++) {
-		if (g == 1) {
-			inf = i;
-		}
-		else {
-			inf = 255 * pow(i / 255.0f, 1.0f / g) + 0.5f;
-		}
-		inf = static_cast<int>(inf * obScale);
-		if (inf < 0) {
-			inf = 0;
-		}
-		if (inf > 255) {
-			inf = 255;
-		}
-		s_gammatable[i] = inf;
+		for (i = 0; i < 256; i++) {
+			if (g == 1) {
+				inf = i;
+			}
+			else {
+				inf = 255 * pow(i / 255.0f, 1.0f / g) + 0.5f;
+			}
+			inf = static_cast<int>(inf * obScale);
+			if (inf < 0) {
+				inf = 0;
+			}
+			if (inf > 255) {
+				inf = 255;
+			}
+			s_gammatable[i] = inf;
 #ifndef SP_GAME
 		}
 
@@ -2037,7 +2037,7 @@ void R_SetGammaCorrectionLUT()
 		ri.Hunk_FreeTempMemory(lut_table);
 #endif
 	}
-}
+	}
 
 /*
 ===============

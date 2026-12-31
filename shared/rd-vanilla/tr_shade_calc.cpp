@@ -93,7 +93,7 @@ static float* TableForFunc(const genFunc_t func)
 **
 ** Evaluates a given waveForm_t, referencing backEnd.refdef.time directly
 */
-static float EvalWaveForm(const waveForm_t* wf)
+static float EvalWaveForm(const waveForm_t * wf)
 {
 	if (wf->func == GF_NOISE) {
 		return  wf->base + R_NoiseGet4f(0, 0, 0, (backEnd.refdef.floatTime + wf->phase) * wf->frequency) * wf->amplitude;
@@ -112,7 +112,7 @@ static float EvalWaveForm(const waveForm_t* wf)
 	return WAVEVALUE(table, wf->base, wf->amplitude, wf->phase, wf->frequency);
 }
 
-static float EvalWaveFormClamped(const waveForm_t* wf)
+static float EvalWaveFormClamped(const waveForm_t * wf)
 {
 	const float glow = EvalWaveForm(wf);
 
@@ -132,7 +132,7 @@ static float EvalWaveFormClamped(const waveForm_t* wf)
 /*
 ** RB_CalcStretchTexCoords
 */
-void RB_CalcStretchTexCoords(const waveForm_t* wf, float* tex_coords)
+void RB_CalcStretchTexCoords(const waveForm_t * wf, float* tex_coords)
 {
 	texModInfo_t tmi{};
 
@@ -164,10 +164,10 @@ RB_CalcDeformVertexes
 ========================
 */
 #ifdef SP_GAME
-void RB_CalcDeformVertexes(const deformStage_t* ds)
+void RB_CalcDeformVertexes(const deformStage_t * ds)
 {
 #else
-static void RB_CalcDeformVertexes(const deformStage_t* ds)
+static void RB_CalcDeformVertexes(const deformStage_t * ds)
 {
 #endif
 	int i = 0;
@@ -223,12 +223,12 @@ Wiggle the normals for wavy environment mapping
 =========================
 */
 #ifdef SP_GAME
-void RB_CalcDeformNormals(const deformStage_t* ds)
+void RB_CalcDeformNormals(const deformStage_t * ds)
 {
 	auto* xyz = reinterpret_cast<float*>(tess.xyz);
 	auto* normal = reinterpret_cast<float*>(tess.normal);
 #else
-static void RB_CalcDeformNormals(const deformStage_t* ds)
+static void RB_CalcDeformNormals(const deformStage_t * ds)
 {
 	float* xyz = (float*)tess.xyz;
 	float* normal = (float*)tess.normal;
@@ -240,7 +240,7 @@ static void RB_CalcDeformNormals(const deformStage_t* ds)
 #ifdef SP_GAME
 			backEnd.refdef.floatTime * ds->deformationWave.frequency);
 #else
-			tess.shaderTime * ds->deformationWave.frequency);
+			tess.shaderTime* ds->deformationWave.frequency);
 #endif
 		normal[0] += ds->deformationWave.amplitude * scale;
 
@@ -249,7 +249,7 @@ static void RB_CalcDeformNormals(const deformStage_t* ds)
 #ifdef SP_GAME
 			backEnd.refdef.floatTime * ds->deformationWave.frequency);
 #else
-			tess.shaderTime * ds->deformationWave.frequency);
+			tess.shaderTime* ds->deformationWave.frequency);
 #endif
 		normal[1] += ds->deformationWave.amplitude * scale;
 
@@ -258,7 +258,7 @@ static void RB_CalcDeformNormals(const deformStage_t* ds)
 #ifdef SP_GAME
 			backEnd.refdef.floatTime * ds->deformationWave.frequency);
 #else
-			tess.shaderTime * ds->deformationWave.frequency);
+			tess.shaderTime* ds->deformationWave.frequency);
 #endif
 		normal[2] += ds->deformationWave.amplitude * scale;
 
@@ -273,10 +273,10 @@ RB_CalcBulgeVertexes
 ========================
 */
 #ifdef SP_GAME
-void RB_CalcBulgeVertexes(const deformStage_t* ds)
+void RB_CalcBulgeVertexes(const deformStage_t * ds)
 {
 #else
-static void RB_CalcBulgeVertexes(const deformStage_t* ds)
+static void RB_CalcBulgeVertexes(const deformStage_t * ds)
 {
 #endif
 	int		i = 0;
@@ -326,13 +326,13 @@ A deformation that can move an entire surface along a wave path
 ======================
 */
 #ifdef SP_GAME
-void RB_CalcMoveVertexes(const deformStage_t* ds)
+void RB_CalcMoveVertexes(const deformStage_t * ds)
 {
 	vec3_t		offset;
 
 	const float* table = table_for_func(ds->deformationWave.func);
 #else
-static void RB_CalcMoveVertexes(const deformStage_t* ds)
+static void RB_CalcMoveVertexes(const deformStage_t * ds)
 {
 	vec3_t		offset;
 
@@ -575,7 +575,7 @@ static void Autosprite2Deform()
 		int		nums[2]{};
 		vec3_t	mid[2]{};
 		vec3_t	major, minor;
-		float* v1 = nullptr, * v2 = nullptr;
+		float* v1 = nullptr,* v2 = nullptr;
 
 		// find the midpoint
 		float* xyz = tess.xyz[i];
@@ -794,7 +794,7 @@ void RB_CalcAlphaFromOneMinusEntity(unsigned char* dst_colors)
 /*
 ** RB_CalcWaveColor
 */
-void RB_CalcWaveColor(const waveForm_t* wf, unsigned char* dst_colors)
+void RB_CalcWaveColor(const waveForm_t * wf, unsigned char* dst_colors)
 {
 	float glow = 0.0f;
 	auto* colors = reinterpret_cast<int*>(dst_colors);
@@ -832,7 +832,7 @@ void RB_CalcWaveColor(const waveForm_t* wf, unsigned char* dst_colors)
 /*
 ** RB_CalcWaveAlpha
 */
-void RB_CalcWaveAlpha(const waveForm_t* wf, unsigned char* dst_colors)
+void RB_CalcWaveAlpha(const waveForm_t * wf, unsigned char* dst_colors)
 {
 	const float glow = EvalWaveFormClamped(wf);
 
@@ -1070,8 +1070,9 @@ void RB_CalcFogTexCoords(float* dst_tex_coords)
 			}
 		}
 
-		dst_tex_coords[0] = Q_isnan(s) ? 0.0f : s;
-		dst_tex_coords[1] = Q_isnan(s) ? 0.0f : t;
+		// (s != s: not a number; Q_isnan is a call into the C library for every vertex)
+		dst_tex_coords[0] = s != s ? 0.0f : s;
+		dst_tex_coords[1] = s != s ? 0.0f : t;
 		dst_tex_coords += 2;
 	}
 }
@@ -1138,7 +1139,7 @@ void RB_CalcEnvironmentTexCoords(float* dstTexCoords)
 /*
 ** RB_CalcTurbulentTexCoords
 */
-void RB_CalcTurbulentTexCoords(const waveForm_t* wf, float* dst_tex_coords)
+void RB_CalcTurbulentTexCoords(const waveForm_t * wf, float* dst_tex_coords)
 {
 #ifdef SP_GAME
 	const float now = wf->phase + backEnd.refdef.floatTime * wf->frequency;
@@ -1197,7 +1198,7 @@ void RB_CalcScrollTexCoords(const float scroll_speed[2], float* dst_tex_coords)
 /*
 ** RB_CalcTransformTexCoords
 */
-void RB_CalcTransformTexCoords(const texModInfo_t* tmi, float* dst_tex_coords)
+void RB_CalcTransformTexCoords(const texModInfo_t * tmi, float* dst_tex_coords)
 {
 	for (int i = 0; i < tess.numVertexes; i++, dst_tex_coords += 2)
 	{

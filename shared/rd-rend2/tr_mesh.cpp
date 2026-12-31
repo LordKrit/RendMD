@@ -267,7 +267,7 @@ R_ComputeFogNum
 =================
 */
 static int R_ComputeFogNum(mdvModel_t* model, trRefEntity_t* ent) {
-	int				i = 0, j = 0;
+	int				i = 0;
 	float			frameRadius = 0.0f;
 	fog_t* fog = nullptr;
 	mdvFrame_t* mdvFrame = nullptr;
@@ -281,23 +281,8 @@ static int R_ComputeFogNum(mdvModel_t* model, trRefEntity_t* ent) {
 	mdvFrame = model->frames + ent->e.frame;
 	VectorAdd(ent->e.origin, mdvFrame->localOrigin, localOrigin);
 	frameRadius = mdvFrame->radius;
-#ifndef REND2_SP
-	for (i = 1; i < tr.world->numfogs; i++) {
-		fog = &tr.world->fogs[i];
-		for (j = 0; j < 3; j++) {
-			if (localOrigin[j] - frameRadius >= fog->bounds[1][j]) {
-				break;
-			}
-			if (localOrigin[j] + frameRadius <= fog->bounds[0][j]) {
-				break;
-			}
-		}
-		if (j == 3) {
-			return i;
-		}
-	}
-	return 0;
-#else
+	// (2026-12-29) MP as SP: the fog it is wholly inside, else the first one it touches. MP took the first one it touched: whoever
+	// stood in water was drawn in the dark fog of the water, black from afar
 	int partialFog = 0;
 	for (i = 1; i < tr.world->numfogs; i++) {
 		fog = &tr.world->fogs[i];
@@ -323,7 +308,6 @@ static int R_ComputeFogNum(mdvModel_t* model, trRefEntity_t* ent) {
 		}
 	}
 	return partialFog;
-#endif
 }
 
 /*

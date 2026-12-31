@@ -236,7 +236,7 @@ static team_t Fighter_ShipFaction(const char* type)
 static int Fighter_CrewCount(const team_t team)
 {
 #else
-static qboolean Fighter_IsAIPilot(const gentity_t* ent);
+static qboolean Fighter_IsAIPilot(const gentity_t * ent);
 
 // the AI pilots of a side (in a ship or about to get in)
 static int Fighter_CrewCount(const int team)
@@ -261,12 +261,12 @@ static int Fighter_CrewCount(const int team)
 	return count;
 }
 
-static qboolean Fighter_PutInShip(gentity_t* pilot, gentity_t* veh);
+static qboolean Fighter_PutInShip(gentity_t * pilot, gentity_t * veh);
 static qboolean Fighter_AutoSpawnMap();
 
 // the player has a fighter of his side to get into besides this one (or is flying one): an empty one, standing,
 // nobody walking to it
-static qboolean Fighter_PlayerHasShip(const gentity_t* except)
+static qboolean Fighter_PlayerHasShip(const gentity_t * except)
 {
 	if (player && player->client && player->client->ps.m_iVehicleNum
 		&& Fighter_IsFighter(&g_entities[player->client->ps.m_iVehicleNum]))
@@ -309,7 +309,7 @@ static gentity_t* Fighter_SpawnPilot(const team_t team, const vec3_t pos, const 
 		return nullptr;
 	}
 	spawner_ent->classname = "NPC_spawner";
-	spawner_ent->NPC_type = team == TEAM_PLAYER ? "Rebel_Pilot" : "StormPilot";
+	spawner_ent->NPC_type = const_cast<char*>(team == TEAM_PLAYER ? "Rebel_Pilot" : "StormPilot");
 	spawner_ent->count = 1;
 	spawner_ent->spawnflags = spawnflags;
 	VectorCopy(pos, spawner_ent->s.origin);
@@ -327,7 +327,7 @@ static gentity_t* Fighter_SpawnPilot(const team_t team, const vec3_t pos, const 
 		{
 			count++;
 		}
-	}
+}
 	return count;
 }
 #endif
@@ -424,7 +424,7 @@ static void Walk_Load(void)
 		Com_Printf("Ship walk: %d points from %s\n", walk_num_points, file_name);
 #endif
 	}
-}
+	}
 
 // someone (alive) is standing on a pilot start
 static qboolean Walk_StartTaken(const vec3_t start)
@@ -574,7 +574,7 @@ static int Fighter_Developer(void)
 
 // the side a ship is on is its pilot's (an empty ship is on no side): a player's team, or (no teams) the side whose
 // hangar the ship came from
-static int Fighter_ShipSide(const gentity_t* ship)
+static int Fighter_ShipSide(const gentity_t * ship)
 {
 	const gentity_t* pilot = (const gentity_t*)ship->m_pVehicle->m_pPilot;
 	if (!pilot || !pilot->client || pilot->health <= 0)
@@ -592,7 +592,7 @@ static int Fighter_ShipSide(const gentity_t* ship)
 	return ship->s.teamowner == TEAM_RED || ship->s.teamowner == TEAM_BLUE ? ship->s.teamowner : TEAM_FREE;
 }
 
-static qboolean Fighter_IsAIPilot(const gentity_t* ent)
+static qboolean Fighter_IsAIPilot(const gentity_t * ent)
 {
 	return ent && ent->inuse && ent->NPC && ent->classname && !Q_stricmp(ent->classname, FIGHTER_PILOT_CLASSNAME);
 }
@@ -624,7 +624,7 @@ static int Fighter_PlayersWithoutShip(const int side)
 }
 
 // an empty ship of a side, nobody about to get in
-static qboolean Fighter_IsFreeShip(const gentity_t* ship, const int side)
+static qboolean Fighter_IsFreeShip(const gentity_t * ship, const int side)
 {
 	return Fighter_IsFighter(ship) && ship->health > 0 && !ship->m_pVehicle->m_pPilot
 		&& ship->s.teamowner == side && fighter_reserved[ship->s.number] < level.time;
@@ -632,13 +632,13 @@ static qboolean Fighter_IsFreeShip(const gentity_t* ship, const int side)
 
 // an empty ship still waiting where it was made (no player has flown it, not moving): one an AI pilot may take (not
 // one a player has left somewhere)
-static qboolean Fighter_IsParkedShip(const gentity_t* ship)
+static qboolean Fighter_IsParkedShip(const gentity_t * ship)
 {
 	return !fighter_flown[ship->s.number] && VectorLength(ship->client->ps.velocity) < 50.0f;
 }
 
 // a ship made by its spawner (G_VehicleSpawn): nobody has flown it yet
-void G_FighterAI_ShipSpawned(const gentity_t* ship)
+void G_FighterAI_ShipSpawned(const gentity_t * ship)
 {
 	if (ship)
 	{
@@ -649,7 +649,7 @@ void G_FighterAI_ShipSpawned(const gentity_t* ship)
 
 // the pilot for a ship: by what it is (a TIE's is the Empire's, whichever team's hangar it is in: the TIEs' hangars
 // are team 1's on deathstar_trench), else by its side
-static char* Fighter_PilotType(const gentity_t* ship, const int side)
+static char* Fighter_PilotType(const gentity_t * ship, const int side)
 {
 	if (ship->NPC_type && Q_stristr(ship->NPC_type, "tie"))
 	{
@@ -664,7 +664,7 @@ static char* Fighter_PilotType(const gentity_t* ship, const int side)
 }
 
 // a pilot for this ship, made right in it (hidden in there); he gets in on his first think (NPC_FighterAI)
-static void Fighter_MakePilot(gentity_t* ship, const int side)
+static void Fighter_MakePilot(gentity_t * ship, const int side)
 {
 	gentity_t* spawner = G_Spawn();
 	if (!spawner)
@@ -758,7 +758,7 @@ g_spaceBattle 0 switches it off. (As the singleplayer AI_Fighter.cpp.)
 #define FIGHTER_AUTOSPAWN_MAX_CREW 12 // AI pilots of a side at most on those maps (the entities)
 static int fighter_autospawn_time;
 
-extern void NPC_VehicleSpawnUse(gentity_t* self, gentity_t* other, gentity_t* activator);
+extern void NPC_VehicleSpawnUse(gentity_t * self, gentity_t * other, gentity_t * activator);
 static qboolean Fighter_AutoSpawnMap(void);
 
 /*
@@ -900,7 +900,7 @@ void G_FighterAI_Frame(void)
 
 // a made pilot walking to his ship: qtrue while he walks (this think's moves are set), qfalse when he is next to it,
 // late, or it is gone (Fighter_Board then puts him in it or finds it gone)
-static qboolean Fighter_Walk(gentity_t* npc)
+static qboolean Fighter_Walk(gentity_t * npc)
 {
 	if (!fighter_walk_since[npc->s.number])
 	{
@@ -1003,7 +1003,7 @@ G_FighterAI_VehicleSpawned
 A ship an MP map's spawner made (G_VehicleSpawn): it is on the spawner's side, and a fighter can get a pilot.
 -------------------------
 */
-void G_FighterAI_VehicleSpawned(const gentity_t* spawner, gentity_t* veh)
+void G_FighterAI_VehicleSpawned(const gentity_t * spawner, gentity_t * veh)
 {
 	if (!spawner || !veh || !veh->client || spawner->noDamageTeam == TEAM_FREE)
 	{
@@ -1110,7 +1110,7 @@ void G_FighterAI_VehicleSpawned(const gentity_t* spawner, gentity_t* veh)
 }
 
 // the pilot gets into his ship (at once, no boarding time) and the fighter AI flies it. qfalse: he couldn't (freed)
-static qboolean Fighter_PutInShip(gentity_t* pilot, gentity_t* veh)
+static qboolean Fighter_PutInShip(gentity_t * pilot, gentity_t * veh)
 {
 	const team_t team = pilot->client->playerTeam;
 	Vehicle_t* p_veh = veh->m_pVehicle;
@@ -1176,7 +1176,7 @@ static int fighter_autospawn_time;
 #else
 	SHR_ucmd.buttons &= ~BUTTON_WALKING; // he runs
 	return qtrue;
-}
+	}
 #endif
 
 static qboolean Fighter_AutoSpawnMap(void)
@@ -1199,10 +1199,10 @@ static qboolean Fighter_AutoSpawnMap(void)
 		}
 	}
 	return qfalse;
-}
+		}
 
 // a ship (any vehicle, alive) still on the spawner's spot
-static qboolean Fighter_SpawnSpotTaken(const gentity_t* spawner)
+static qboolean Fighter_SpawnSpotTaken(const gentity_t * spawner)
 {
 	for (int i = 0; i < SHR_num_entities; i++)
 	{
@@ -1280,11 +1280,11 @@ void G_FighterAI_AutoSpawn(void)
 		}
 		GEntity_UseFunc(spawner, spawner, spawner);
 	}
-}
+		}
 
 // ships of the other side with a live pilot: the nearest, liking the ones in front of it, and (a wingman) the ones
 // after the player
-static gentity_t* Fighter_FindTarget(const gentity_t* ship, const team_t my_team, const vec3_t fwd)
+static gentity_t* Fighter_FindTarget(const gentity_t * ship, const team_t my_team, const vec3_t fwd)
 {
 	gentity_t* best = NULL;
 	float best_score = 1.0e30f;
@@ -1297,11 +1297,11 @@ static gentity_t* Fighter_FindTarget(const gentity_t* ship, const team_t my_team
 			SHR_Printf("fighter AI: hangar spawner %s makes a %s\n", spawner->targetname, spawner->NPC_type);
 		}
 		spawner->use(spawner, spawner, spawner);
-	}
 }
+	}
 
 // the made pilot gets into his ship. qfalse: it is gone (destroyed, taken by a player)
-static qboolean Fighter_Board(gentity_t* pilot)
+static qboolean Fighter_Board(gentity_t * pilot)
 {
 	const int ship_num = fighter_board[pilot->s.number] - 1;
 	fighter_board[pilot->s.number] = 0;
@@ -1382,7 +1382,7 @@ static qboolean Fighter_Board(gentity_t* pilot)
 }
 
 // the ship a player of this side flies nearest to it (a wingman flies with him)
-static gentity_t* Fighter_LeaderShip(const gentity_t* ship, const int my_side)
+static gentity_t* Fighter_LeaderShip(const gentity_t * ship, const int my_side)
 {
 	gentity_t* best = NULL;
 	float best_dist = 15000.0f;
@@ -1410,7 +1410,7 @@ static gentity_t* Fighter_LeaderShip(const gentity_t* ship, const int my_side)
 
 // ships of the other side with a live pilot: the nearest, liking the ones in front of it, and (a wingman) the ones
 // after a player of its side
-static gentity_t* Fighter_FindTarget(const gentity_t* ship, const int my_team, const vec3_t fwd)
+static gentity_t* Fighter_FindTarget(const gentity_t * ship, const int my_team, const vec3_t fwd)
 {
 	gentity_t* best = NULL;
 	float best_score = 1.0e30f;
@@ -1477,9 +1477,9 @@ static gentity_t* Fighter_FindTarget(const gentity_t* ship, const int my_team, c
 			best_score = score;
 			best = ent;
 		}
-	}
+		}
 	return best;
-}
+		}
 
 // turns the pilot's view (which the ship follows) toward dir, at most max_step degrees
 static void Fighter_TurnTowards(const vec3_t dir, const float max_step)
@@ -1516,7 +1516,7 @@ static void Fighter_TurnTowards(const vec3_t dir, const float max_step)
 
 #ifdef SP_GAME
 // is there a ship of its own side between it and its target (don't shoot through friends)
-static qboolean Fighter_FriendInLine(const gentity_t* ship, const vec3_t start, const vec3_t end, const team_t my_team)
+static qboolean Fighter_FriendInLine(const gentity_t * ship, const vec3_t start, const vec3_t end, const team_t my_team)
 {
 #else
 // The space the ships fly in: inside the map's edges (the trigger_shipboundary slabs around it). A ship that flies into
@@ -1614,7 +1614,7 @@ static qboolean Fighter_EdgeAhead(const vec3_t my_pos, const vec3_t ahead, vec3_
 }
 
 // is there a ship of its own side between it and its target (don't shoot through friends)
-static qboolean Fighter_FriendInLine(const gentity_t* ship, const vec3_t start, const vec3_t end, const int my_team)
+static qboolean Fighter_FriendInLine(const gentity_t * ship, const vec3_t start, const vec3_t end, const int my_team)
 {
 #endif
 	trace_t tr;
@@ -1663,9 +1663,9 @@ static constexpr float ROUTE_REACHED = 1500.0f; // they fly too fast to turn tig
 static constexpr float ROUTE_SHOW_DIST = 30000.0f;
 #else
 		return Fighter_ShipSide(hit) == my_team;
-	}
-	return hit->client && hit->client->sess.sessionTeam == my_team;
 }
+	return hit->client && hit->client->sess.sessionTeam == my_team;
+	}
 
 /*
 ===========================================================================
@@ -1728,7 +1728,7 @@ static const char* Route_FileName(void)
 	char map_name[MAX_QPATH] = { 0 };
 	trap->Cvar_VariableStringBuffer("mapname", map_name, sizeof map_name);
 	return va("shiproutes/%s.route", map_name);
-}
+	}
 
 static void Route_Print(const int client_num, const char* text)
 {
@@ -1897,7 +1897,7 @@ static void Route_Save(const int client_num)
 #else
 		Route_Print(client_num, va(S_COLOR_RED "Could not write %s\n", Route_FileName()));
 		return;
-	}
+}
 	char map_name[MAX_QPATH] = { 0 };
 	trap->Cvar_VariableStringBuffer("mapname", map_name, sizeof map_name);
 	const char* header = va("// ship route for %s: x y z of each point (ship_wp_add, ship_wp_save)\n", map_name);
@@ -1933,7 +1933,7 @@ static int Route_Nearest(const vec3_t pos, const qboolean must_see)
 }
 
 // where the player is (his ship's centre, when he flies one)
-static void Route_PlayerPos(const gentity_t* ent, vec3_t pos)
+static void Route_PlayerPos(const gentity_t * ent, vec3_t pos)
 {
 	if (ent->client && ent->client->ps.m_iVehicleNum)
 	{
@@ -2032,7 +2032,7 @@ G_FighterRoute_ClientCommand
 The ship_wp_ commands. qfalse: not one of them.
 -------------------------
 */
-qboolean G_FighterRoute_ClientCommand(const gentity_t* ent, const char* cmd)
+qboolean G_FighterRoute_ClientCommand(const gentity_t * ent, const char* cmd)
 {
 	if (Q_stricmpn(cmd, "ship_wp_", 8))
 	{
@@ -2108,7 +2108,7 @@ qboolean G_FighterRoute_ClientCommand(const gentity_t* ent, const char* cmd)
 #else
 			Route_Print(client_num, "Ship route: there are no points\n");
 			return qtrue;
-		}
+	}
 		Route_Print(client_num, va("Ship route: point %d removed, %.0f away\n", point, Distance(pos, route_points[point])));
 #endif
 		for (int i = point; i < route_num_points - 1; i++)
@@ -2119,7 +2119,7 @@ qboolean G_FighterRoute_ClientCommand(const gentity_t* ent, const char* cmd)
 		route_links_dirty = qtrue;
 		Route_ResetShips();
 		route_show_time = 0;
-	}
+}
 	else if (!Q_stricmp(cmd, "ship_wp_show"))
 	{
 #ifdef SP_GAME
@@ -2359,8 +2359,8 @@ void G_FighterRoute_Frame(void)
 #endif
 			}
 		}
-	}
-}
+			}
+		}
 
 // a ship without an enemy on a route: pos3 becomes the point it flies to. qfalse: no route here.
 static qboolean Fighter_RouteGoal(const vec3_t my_pos, const vec3_t fwd)
@@ -2438,13 +2438,13 @@ static qboolean Fighter_RouteGoal(const vec3_t my_pos, const vec3_t fwd)
 				}
 				route_prev[n] = cur;
 				cur = next;
+				}
 			}
 		}
-	}
 	route_cur[n] = cur;
 	VectorCopy(route_points[cur], SHR_NPC->pos3);
 	return qtrue;
-}
+	}
 
 #ifndef SP_GAME
 /*
@@ -2454,14 +2454,14 @@ NPC_FighterAI
 An NPC flying a fighter: fills in its usercmd. qfalse: not flying one (normal behaviour).
 -------------------------
 */
-static qboolean Fighter_Fly(gentity_t* npc, Vehicle_t* p_veh);
+static qboolean Fighter_Fly(gentity_t * npc, Vehicle_t * p_veh);
 #endif
 
 // a ship still lifting off a floor: the vehicle code (ProcessMoveCommands) only lets it rise, with no speed forward,
 // until it is FIGHTER_MIN_TAKEOFF_FRACTION (0.7) of its landingHeight up, as a player holds the jump key until then.
 // (The ship's groundEntityNum is no use: an MP ship standing on a floor has none, so its pilot never took off.) Not
 // with a roof just above it.
-static qboolean Fighter_TakingOff(const gentity_t* ship, const Vehicle_t* p_veh)
+static qboolean Fighter_TakingOff(const gentity_t * ship, const Vehicle_t * p_veh)
 {
 	if (p_veh->m_LandTrace.fraction >= 1.0f || p_veh->m_LandTrace.fraction > 0.7f || ship->client->ps.speed > 200)
 	{
@@ -2489,7 +2489,7 @@ are set). A ship in a hangar that is a hyperspace tunnel (the Rebels') flies on 
 */
 // a ship leaving its hangar is never faster than max: its throttle alone did not hold it (deathstar_trench_v1,
 // 2026-12-19: the TIEs crossed the trench at 5000 and hit its far wall 2.5 s after boarding)
-static void Fighter_ExitSpeedClamp(const gentity_t* ship, const float max)
+static void Fighter_ExitSpeedClamp(const gentity_t * ship, const float max)
 {
 	const float speed = VectorLength(ship->client->ps.velocity);
 	if (speed > max)
@@ -2502,7 +2502,7 @@ static void Fighter_ExitSpeedClamp(const gentity_t* ship, const float max)
 	}
 }
 
-static qboolean Fighter_HangarExit(const gentity_t* ship, const Vehicle_t* p_veh, const vec3_t my_pos,
+static qboolean Fighter_HangarExit(const gentity_t * ship, const Vehicle_t * p_veh, const vec3_t my_pos,
 	const float max_step)
 {
 	const int n = NPC->s.number;
@@ -2519,7 +2519,7 @@ are set). A ship in a hangar that is a hyperspace tunnel (the Rebels') flies on 
 AI_Fighter.cpp.)
 -------------------------
 */
-static qboolean Fighter_HangarExit(gentity_t* npc, const gentity_t* ship, const Vehicle_t* p_veh, const vec3_t my_pos,
+static qboolean Fighter_HangarExit(gentity_t * npc, const gentity_t * ship, const Vehicle_t * p_veh, const vec3_t my_pos,
 	const float max_step)
 {
 	const int n = npc->s.number;
@@ -2542,7 +2542,7 @@ static qboolean Fighter_HangarExit(gentity_t* npc, const gentity_t* ship, const 
 				vtos(my_pos));
 		}
 		return qfalse;
-	}
+		}
 	vec3_t out_dir = { 0 };
 #ifdef SP_GAME
 	const float yaw = DEG2RAD(fighter_exit_yaw[n]);
@@ -2590,11 +2590,11 @@ static qboolean Fighter_HangarExit(gentity_t* npc, const gentity_t* ship, const 
 					vtos(my_pos));
 			}
 			return qfalse;
-		}
+			}
 		want[2] = 2.5f; // about 68 degrees up (FIGHTER_MAX_PITCH is 70)
 		step = max_step * 1.5f;
 		cruise = FIGHTER_EXIT_SPEED_CLIMB;
-	}
+		}
 #ifdef SP_GAME
 	Fighter_ExitSpeedClamp(ship, static_cast<float>(cruise + 300));
 #endif
@@ -2618,7 +2618,7 @@ static qboolean Fighter_HangarExit(gentity_t* npc, const gentity_t* ship, const 
 	VectorCopy(my_pos, NPC->pos4); // home is where it is out of the hangar
 	VectorCopy(my_pos, NPC->pos3);
 	return qtrue;
-}
+	}
 
 /*
 -------------------------
@@ -2647,7 +2647,7 @@ qboolean NPC_FighterAI(void)
 	VectorCopy(my_pos, npc->pos4); // home is where it is out of the hangar
 	VectorCopy(my_pos, npc->pos3);
 	return qtrue;
-}
+	}
 
 qboolean NPC_FighterAI(void)
 {
@@ -3010,12 +3010,12 @@ qboolean NPC_FighterAI(void)
 			return qtrue;
 		}
 		return qfalse;
-	}
-	return Fighter_Fly(npc, p_veh);
 }
+	return Fighter_Fly(npc, p_veh);
+	}
 
 // flies the ship: the pilot (an AI pilot, or a bot: G_FighterAI_BotCmd) is NPCS.NPC, his moves go in NPCS.ucmd
-static qboolean Fighter_Fly(gentity_t* npc, Vehicle_t* p_veh)
+static qboolean Fighter_Fly(gentity_t * npc, Vehicle_t * p_veh)
 {
 	gentity_t* ship = (gentity_t*)p_veh->m_pParentEntity;
 	if (ship->health <= 0)
@@ -3350,7 +3350,7 @@ qboolean G_FighterAI_BotFighterMap(void)
 }
 
 // a ship standing in a hangar that this bot may take: empty, not kept for somebody else, not a transport
-static qboolean Fighter_BotShipFree(const gentity_t* ship, const int bot_num)
+static qboolean Fighter_BotShipFree(const gentity_t * ship, const int bot_num)
 {
 	return Fighter_IsFighter(ship) && ship->health > 0 && !ship->m_pVehicle->m_pPilot && Fighter_IsParkedShip(ship)
 		&& (fighter_reserved[ship->s.number] < level.time || fighter_reserver[ship->s.number] == bot_num + 1)
@@ -3359,7 +3359,7 @@ static qboolean Fighter_BotShipFree(const gentity_t* ship, const int bot_num)
 
 // the ship the bot goes for: the one he has if it is still free, else the nearest free one of his team (any with no
 // teams); it is kept for him. NULL: none
-gentity_t* G_FighterAI_BotShip(const gentity_t* bot, gentity_t* current)
+gentity_t* G_FighterAI_BotShip(const gentity_t * bot, gentity_t * current)
 {
 	const int n = bot->s.number;
 	const int team = bot->client->sess.sessionTeam;
@@ -3393,20 +3393,20 @@ gentity_t* G_FighterAI_BotShip(const gentity_t* bot, gentity_t* current)
 }
 
 // where a bot walking to his ship heads now (Walk_NextGoal)
-void G_FighterAI_WalkGoal(const vec3_t pos, const gentity_t* ship, vec3_t goal)
+void G_FighterAI_WalkGoal(const vec3_t pos, const gentity_t * ship, vec3_t goal)
 {
 	Walk_NextGoal(pos, ship->r.currentOrigin, goal);
 }
 
 // close enough to his ship to get in
-qboolean G_FighterAI_BotAtShip(const gentity_t* bot, const gentity_t* ship)
+qboolean G_FighterAI_BotAtShip(const gentity_t * bot, const gentity_t * ship)
 {
 	const float reach = (ship->r.maxs[0] > ship->r.maxs[1] ? ship->r.maxs[0] : ship->r.maxs[1]) + WALK_BOARD_DIST;
 	return DistanceHorizontal(bot->r.currentOrigin, ship->r.currentOrigin) < reach ? qtrue : qfalse;
 }
 
 // the bot gets into the ship (at once) and the fighter AI flies it from now on. qfalse: he couldn't
-qboolean G_FighterAI_BotBoard(gentity_t* bot, gentity_t* ship)
+qboolean G_FighterAI_BotBoard(gentity_t * bot, gentity_t * ship)
 {
 	if (!Fighter_BotShipFree(ship, bot->s.number))
 	{
@@ -3458,7 +3458,7 @@ qboolean G_FighterAI_BotBoard(gentity_t* bot, gentity_t* ship)
 }
 
 // the bot is the pilot of a ship the fighter AI flies for him
-qboolean G_FighterAI_BotFlying(const gentity_t* bot)
+qboolean G_FighterAI_BotFlying(const gentity_t * bot)
 {
 	const int n = bot->s.number;
 	if (!fighter_bot_flying[n])
@@ -3476,7 +3476,7 @@ qboolean G_FighterAI_BotFlying(const gentity_t* bot)
 
 // a bot the fighter AI flies: his moves this frame are the ship's (worked out every FIGHTER_THINK_SECONDS, as an AI
 // pilot's think, and kept in between), in place of his own AI's
-void G_FighterAI_BotCmd(gentity_t* bot, usercmd_t* cmd)
+void G_FighterAI_BotCmd(gentity_t * bot, usercmd_t * cmd)
 {
 	if (!G_FighterAI_BotFlying(bot))
 	{

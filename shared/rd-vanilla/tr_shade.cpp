@@ -330,7 +330,7 @@ void R_BindAnimatedImage(const textureBundle_t* bundle) {
 	}
 
 	GL_Bind(*(reinterpret_cast<image_t**>(bundle->image) + index));
-}
+	}
 
 /*
 ================
@@ -339,7 +339,7 @@ DrawTris
 Draws triangle outlines for debugging
 ================
 */
-static void DrawTris(const shaderCommands_t* input)
+static void DrawTris(const shaderCommands_t * input)
 {
 #ifdef SP_GAME
 	GL_Bind(tr.whiteImage);
@@ -423,28 +423,28 @@ static void DrawTris(const shaderCommands_t* input)
 	GL_Bind(tr.whiteImage);
 	qglColor3f(1, 1, 1);
 #endif
-		// same old showtris
-		GL_State(GLS_POLYMODE_LINE | GLS_DEPTHMASK_TRUE);
-		qglDepthRange(0, 0);
+	// same old showtris
+	GL_State(GLS_POLYMODE_LINE | GLS_DEPTHMASK_TRUE);
+	qglDepthRange(0, 0);
 
-		qglDisableClientState(GL_COLOR_ARRAY);
-		qglDisableClientState(GL_TEXTURE_COORD_ARRAY);
+	qglDisableClientState(GL_COLOR_ARRAY);
+	qglDisableClientState(GL_TEXTURE_COORD_ARRAY);
 
-		qglVertexPointer(3, GL_FLOAT, 16, input->xyz);	// padded for SIMD
+	qglVertexPointer(3, GL_FLOAT, 16, input->xyz);	// padded for SIMD
 
-		if (qglLockArraysEXT) {
-			qglLockArraysEXT(0, input->numVertexes);
-			GLimp_LogComment("glLockArraysEXT\n");
-		}
+	if (qglLockArraysEXT) {
+		qglLockArraysEXT(0, input->numVertexes);
+		GLimp_LogComment("glLockArraysEXT\n");
+	}
 
-		R_DrawElements(input->numIndexes, input->indexes);
+	R_DrawElements(input->numIndexes, input->indexes);
 
-		if (qglUnlockArraysEXT) {
-			qglUnlockArraysEXT();
-			GLimp_LogComment("glUnlockArraysEXT\n");
-		}
+	if (qglUnlockArraysEXT) {
+		qglUnlockArraysEXT();
+		GLimp_LogComment("glUnlockArraysEXT\n");
+	}
 
-		qglDepthRange(0, 1);
+	qglDepthRange(0, 1);
 #ifdef SP_GAME
 	}
 #endif
@@ -457,7 +457,7 @@ DrawNormals
 Draws vertex normals for debugging
 ================
 */
-static void DrawNormals(const shaderCommands_t* input) {
+static void DrawNormals(const shaderCommands_t * input) {
 	GL_Bind(tr.whiteImage);
 	qglColor3f(1, 1, 1);
 	qglDepthRange(0, 0);	// never occluded
@@ -484,7 +484,7 @@ because a surface may be forced to perform a RB_End due
 to overflow.
 ==============
 */
-void RB_BeginSurface(shader_t* shader, const int fogNum)
+void RB_BeginSurface(shader_t * shader, const int fogNum)
 {
 #ifdef SP_GAME
 	shader_t* state = shader;
@@ -530,7 +530,7 @@ t0 = most upstream according to spec
 t1 = most downstream according to spec
 ===================
 */
-static void DrawMultitextured(const shaderCommands_t* input, const int stage)
+static void DrawMultitextured(const shaderCommands_t * input, const int stage)
 {
 	const shaderStage_t* p_stage = &tess.xstages[stage];
 
@@ -744,16 +744,11 @@ Perform dynamic lighting with another rendering pass
 static void ProjectDlightTexture2()
 {
 	int		i = 0;
-	static byte clip_bits[SHADER_MAX_VERTEXES]; // off the stack (C6262)
-	memset(clip_bits, 0, sizeof(clip_bits)); // cleared each time, as the {} on the stack was
-	static float tex_coords_array[SHADER_MAX_VERTEXES][2]; // off the stack (C6262)
-	memset(tex_coords_array, 0, sizeof(tex_coords_array)); // cleared each time, as the {} on the stack was
-	static float old_tex_coords_array[SHADER_MAX_VERTEXES][2]; // off the stack (C6262)
-	memset(old_tex_coords_array, 0, sizeof(old_tex_coords_array)); // cleared each time, as the {} on the stack was
-	static unsigned int color_array[SHADER_MAX_VERTEXES]; // off the stack (C6262)
-	memset(color_array, 0, sizeof(color_array)); // cleared each time, as the {} on the stack was
-	static glIndex_t hit_indexes[SHADER_MAX_INDEXES]; // off the stack (C6262)
-	memset(hit_indexes, 0, sizeof(hit_indexes)); // cleared each time, as the {} on the stack was
+	static byte clip_bits[SHADER_MAX_VERTEXES]; // off the stack (C6262); every entry is written before it is read
+	static float tex_coords_array[SHADER_MAX_VERTEXES][2]; // off the stack (C6262); every entry is written before it is read
+	static float old_tex_coords_array[SHADER_MAX_VERTEXES][2]; // off the stack (C6262); every entry is written before it is read
+	static unsigned int color_array[SHADER_MAX_VERTEXES]; // off the stack (C6262); every entry is written before it is read
+	static glIndex_t hit_indexes[SHADER_MAX_INDEXES]; // off the stack (C6262); every entry is written before it is read
 #else
 /*
 ===================
@@ -766,18 +761,12 @@ static void ProjectDlightTexture2(void)
 {
 	int		i = 0, l = 0;
 	vec3_t	origin;
-	static byte clipBits[SHADER_MAX_VERTEXES]; // off the stack (C6262)
-	memset(clipBits, 0, sizeof(clipBits)); // cleared each time, as the {} on the stack was
-	static float texCoordsArray[SHADER_MAX_VERTEXES][2]; // off the stack (C6262)
-	memset(texCoordsArray, 0, sizeof(texCoordsArray)); // cleared each time, as the {} on the stack was
-	static float oldTexCoordsArray[SHADER_MAX_VERTEXES][2]; // off the stack (C6262)
-	memset(oldTexCoordsArray, 0, sizeof(oldTexCoordsArray)); // cleared each time, as the {} on the stack was
-	static float vertCoordsArray[SHADER_MAX_VERTEXES][4]; // off the stack (C6262)
-	memset(vertCoordsArray, 0, sizeof(vertCoordsArray)); // cleared each time, as the {} on the stack was
-	static unsigned int colorArray[SHADER_MAX_VERTEXES]; // off the stack (C6262)
-	memset(colorArray, 0, sizeof(colorArray)); // cleared each time, as the {} on the stack was
-	static glIndex_t hitIndexes[SHADER_MAX_INDEXES]; // off the stack (C6262)
-	memset(hitIndexes, 0, sizeof(hitIndexes)); // cleared each time, as the {} on the stack was
+	static byte clipBits[SHADER_MAX_VERTEXES]; // off the stack (C6262); every entry is written before it is read
+	static float texCoordsArray[SHADER_MAX_VERTEXES][2]; // off the stack (C6262); every entry is written before it is read
+	static float oldTexCoordsArray[SHADER_MAX_VERTEXES][2]; // off the stack (C6262); every entry is written before it is read
+	static float vertCoordsArray[SHADER_MAX_VERTEXES][4]; // off the stack (C6262); every entry is written before it is read
+	static unsigned int colorArray[SHADER_MAX_VERTEXES]; // off the stack (C6262); every entry is written before it is read
+	static glIndex_t hitIndexes[SHADER_MAX_INDEXES]; // off the stack (C6262); every entry is written before it is read
 #endif
 	int		numIndexes = 0;
 	float	radius = 0.0f;
@@ -807,8 +796,7 @@ static void ProjectDlightTexture2(void)
 	for (int l = 0; l < backEnd.refdef.num_dlights; l++)
 	{
 		vec3_t dist;
-		static float vert_coords_array[SHADER_MAX_VERTEXES][4]; // off the stack (C6262)
-		memset(vert_coords_array, 0, sizeof(vert_coords_array)); // cleared each time, as the {} on the stack was
+		static float vert_coords_array[SHADER_MAX_VERTEXES][4]; // off the stack (C6262); every entry is written before it is read
 		vec3_t origin;
 		if (!(tess.dlightBits & 1 << l)) {
 #else
@@ -1049,7 +1037,7 @@ static void ProjectDlightTexture2(void)
 			{
 				break; // we are out of space, so we are done :)
 			}
-		}
+			}
 
 		if (!numIndexes) {
 			continue;
@@ -1209,7 +1197,7 @@ static void ProjectDlightTexture2(void)
 #else
 			R_DrawElements(numIndexes, hitIndexes);
 #endif
-		}
+			}
 
 		if (fogging)
 		{
@@ -1218,7 +1206,7 @@ static void ProjectDlightTexture2(void)
 
 		backEnd.pc.c_totalIndexes += numIndexes;
 		backEnd.pc.c_dlightIndexes += numIndexes;
-	}
+		}
 	if (need_reset_verts)
 	{
 		qglVertexPointer(3, GL_FLOAT, 16, tess.xyz);	// padded for SIMD
@@ -1228,7 +1216,7 @@ static void ProjectDlightTexture2(void)
 			GLimp_LogComment("glLockArraysEXT\n");
 		}
 	}
-}
+		}
 
 #ifdef SP_GAME
 static void ProjectDlightTexture()
@@ -1236,10 +1224,8 @@ static void ProjectDlightTexture()
 	int		i = 0;
 	float* tex_coords = nullptr;
 	byte* colors = nullptr;
-	static byte clip_bits[SHADER_MAX_VERTEXES]; // off the stack (C6262)
-	memset(clip_bits, 0, sizeof(clip_bits)); // cleared each time, as the {} on the stack was
-	static glIndex_t hit_indexes[SHADER_MAX_INDEXES]; // off the stack (C6262)
-	memset(hit_indexes, 0, sizeof(hit_indexes)); // cleared each time, as the {} on the stack was
+	static byte clip_bits[SHADER_MAX_VERTEXES]; // off the stack (C6262); every entry is written before it is read
+	static glIndex_t hit_indexes[SHADER_MAX_INDEXES]; // off the stack (C6262); every entry is written before it is read
 #else
 static void ProjectDlightTexture(void)
 {
@@ -1247,14 +1233,10 @@ static void ProjectDlightTexture(void)
 	vec3_t	origin;
 	float* tex_coords = nullptr;
 	byte* colors = nullptr;
-	static byte clipBits[SHADER_MAX_VERTEXES]; // off the stack (C6262)
-	memset(clipBits, 0, sizeof(clipBits)); // cleared each time, as the {} on the stack was
-	static float texCoordsArray[SHADER_MAX_VERTEXES][2]; // off the stack (C6262)
-	memset(texCoordsArray, 0, sizeof(texCoordsArray)); // cleared each time, as the {} on the stack was
-	static byte colorArray[SHADER_MAX_VERTEXES][4]; // off the stack (C6262)
-	memset(colorArray, 0, sizeof(colorArray)); // cleared each time, as the {} on the stack was
-	static glIndex_t hitIndexes[SHADER_MAX_INDEXES]; // off the stack (C6262)
-	memset(hitIndexes, 0, sizeof(hitIndexes)); // cleared each time, as the {} on the stack was
+	static byte clipBits[SHADER_MAX_VERTEXES]; // off the stack (C6262); every entry is written before it is read
+	static float texCoordsArray[SHADER_MAX_VERTEXES][2]; // off the stack (C6262); every entry is written before it is read
+	static byte colorArray[SHADER_MAX_VERTEXES][4]; // off the stack (C6262); every entry is written before it is read
+	static glIndex_t hitIndexes[SHADER_MAX_INDEXES]; // off the stack (C6262); every entry is written before it is read
 #endif
 	int		numIndexes = 0;
 	float	scale = 0.0f;
@@ -1269,10 +1251,8 @@ static void ProjectDlightTexture(void)
 
 #ifdef SP_GAME
 	for (int l = 0; l < backEnd.refdef.num_dlights; l++) {
-		static byte color_array[SHADER_MAX_VERTEXES][4]; // off the stack (C6262)
-		memset(color_array, 0, sizeof(color_array)); // cleared each time, as the {} on the stack was
-		static float tex_coords_array[SHADER_MAX_VERTEXES][2]; // off the stack (C6262)
-		memset(tex_coords_array, 0, sizeof(tex_coords_array)); // cleared each time, as the {} on the stack was
+		static byte color_array[SHADER_MAX_VERTEXES][4]; // off the stack (C6262); every entry is written before it is read
+		static float tex_coords_array[SHADER_MAX_VERTEXES][2]; // off the stack (C6262); every entry is written before it is read
 		vec3_t origin;
 		if (!(tess.dlightBits & 1 << l)) {
 #else
@@ -1358,7 +1338,7 @@ static void ProjectDlightTexture(void)
 					}
 					i1++;
 				}
-			}
+					}
 
 			float d_use = 0.0f;
 			constexpr float max_scale = 1.5f;
@@ -1369,7 +1349,7 @@ static void ProjectDlightTexture(void)
 				constexpr float max_ground_scale = 1.4f;
 #else
 						best_index = l;
-					}
+			}
 					l++;
 				}
 			}
@@ -1604,7 +1584,7 @@ static void ProjectDlightTexture(void)
 				i++;
 #endif
 			}
-		}
+			}
 
 		if (d_stage)
 		{
@@ -1652,7 +1632,7 @@ static void ProjectDlightTexture(void)
 
 			qglDisable(GL_TEXTURE_2D);
 			GL_SelectTexture(0);
-		}
+			}
 		else
 		{
 			qglEnableClientState(GL_TEXTURE_COORD_ARRAY);
@@ -1693,7 +1673,7 @@ static void ProjectDlightTexture(void)
 #else
 			R_DrawElements(numIndexes, hitIndexes);
 #endif
-		}
+			}
 
 		if (fogging)
 		{
@@ -1702,8 +1682,8 @@ static void ProjectDlightTexture(void)
 
 		backEnd.pc.c_totalIndexes += numIndexes;
 		backEnd.pc.c_dlightIndexes += numIndexes;
-	}
-}
+		}
+		}
 
 /*
 ===================
@@ -1730,7 +1710,7 @@ static void RB_FogPass() {
 #else
 		const auto ba = (byteAlias_t*)&tess.svars.colors[i];
 		ba->i = fog->colorInt;
-	}
+}
 #endif
 	RB_CalcFogTexCoords(reinterpret_cast<float*>(tess.svars.texcoords[0]));
 
@@ -1744,7 +1724,7 @@ static void RB_FogPass() {
 	}
 
 	R_DrawElements(tess.numIndexes, tess.indexes);
-}
+		}
 
 /*
 ===============
@@ -1752,7 +1732,7 @@ ComputeColors
 ===============
 */
 #ifdef SP_GAME
-static void ComputeColors(shaderStage_t* p_stage, alphaGen_t force_alpha_gen, colorGen_t force_rgb_gen)
+static void ComputeColors(shaderStage_t * p_stage, alphaGen_t force_alpha_gen, colorGen_t force_rgb_gen)
 {
 	int i = 0;
 
@@ -1760,7 +1740,7 @@ static void ComputeColors(shaderStage_t* p_stage, alphaGen_t force_alpha_gen, co
 		backEnd.currentEntity->e.renderfx & (RF_DISINTEGRATE1 | RF_DISINTEGRATE2))
 	{
 #else
-static void ComputeColors(shaderStage_t* p_stage, int force_rgb_gen)
+static void ComputeColors(shaderStage_t * p_stage, int force_rgb_gen)
 {
 	int			i = 0;
 	color4ub_t* colors = tess.svars.colors;
@@ -1831,7 +1811,7 @@ static void ComputeColors(shaderStage_t* p_stage, int force_rgb_gen)
 #ifdef SP_GAME
 		force_rgb_gen = CGEN_SKIP;
 		force_alpha_gen = AGEN_SKIP;
-	}
+		}
 
 	if (!force_alpha_gen)	//set this up so we can override below
 	{
@@ -2157,7 +2137,7 @@ avoidGen:
 ComputeTexCoords
 ===============
 */
-static void ComputeTexCoords(shaderStage_t* p_stage)
+static void ComputeTexCoords(shaderStage_t * p_stage)
 {
 	int		i = 0;
 
@@ -2252,7 +2232,7 @@ static void ComputeTexCoords(shaderStage_t* p_stage)
 			break;
 		case TCGEN_BAD:
 			return;
-		}
+			}
 
 		//
 		// alter texture coordinates
@@ -2321,17 +2301,17 @@ static void ComputeTexCoords(shaderStage_t* p_stage)
 #ifdef SP_GAME
 			}
 		}
+		}
 	}
-}
 
 void ForceAlpha(unsigned char* dst_colors, const int tr_force_ent_alpha)
 {
 #else
 				break;
-			}
-		}
+}
 	}
 }
+	}
 
 static void ForceAlpha(unsigned char* dst_colors, const int tr_force_ent_alpha)
 {
@@ -2413,7 +2393,7 @@ static int RB_HudFadeStage(int stateBits)
 	return stateBits & ~GLS_ATEST_BITS;
 }
 
-static void RB_IterateStagesGeneric(const shaderCommands_t* input)
+static void RB_IterateStagesGeneric(const shaderCommands_t * input)
 {
 #ifndef SP_GAME
 	int stage = 0;
@@ -2455,7 +2435,7 @@ static void RB_IterateStagesGeneric(const shaderCommands_t* input)
 				if (tr.distanceCull - f_start < tr.rangedFog)
 				{ //assure a minimum range between fog beginning and cutoff distance
 #else
-			}
+				}
 			else
 			{
 				//the greater tr.rangedFog is, the more fog we will get between the view point and cull distance
@@ -2478,7 +2458,7 @@ static void RB_IterateStagesGeneric(const shaderCommands_t* input)
 #else
 			qglFogf(GL_FOG_END, tr.distanceCull);
 #endif
-		}
+			}
 		else
 		{
 			qglFogi(GL_FOG_MODE, GL_EXP2);
@@ -2501,7 +2481,7 @@ static void RB_IterateStagesGeneric(const shaderCommands_t* input)
 
 		qglEnable(GL_FOG);
 		use_gl_fog = true;
-	}
+		}
 
 #ifdef SP_GAME
 	for (int stage = 0; stage < input->shader->numUnfoggedPasses; stage++)
@@ -2547,472 +2527,477 @@ static void RB_IterateStagesGeneric(const shaderCommands_t* input)
 		if (backEnd.currentEntity)
 		{
 #else
-		if (stage && r_lightmap->integer && !(p_stage->bundle[0].isLightmap || p_stage->bundle[1].isLightmap || p_stage->bundle[0].vertexLightmap))
-		{
-			break;
-		}
-
-		stateBits = p_stage->stateBits;
-
-		if (backEnd.currentEntity)
-		{
-			assert(backEnd.currentEntity->e.renderfx >= 0);
-#endif
-			if (backEnd.currentEntity->e.renderfx & RF_DISINTEGRATE1)
+			if (stage && r_lightmap->integer && !(p_stage->bundle[0].isLightmap || p_stage->bundle[1].isLightmap || p_stage->bundle[0].vertexLightmap))
 			{
-				// we want to be able to rip a hole in the thing being disintegrated, and by doing the depth-testing it avoids some kinds of artefacts, but will probably introduce others?
-				//	NOTE: adjusting the alphaFunc seems to help a bit
-				stateBits = GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA | GLS_DEPTHMASK_TRUE | GLS_ATEST_GE_C0;
-#ifdef SP_GAME
+				break;
 			}
 
-			if (backEnd.currentEntity->e.renderfx & RF_ALPHA_FADE)
+			stateBits = p_stage->stateBits;
+
+			if (backEnd.currentEntity)
 			{
-				if (backEnd.currentEntity->e.shaderRGBA[3] < 255)
+				assert(backEnd.currentEntity->e.renderfx >= 0);
+#endif
+				if (backEnd.currentEntity->e.renderfx & RF_DISINTEGRATE1)
 				{
-					stateBits = GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA;
-					force_alpha_gen = AGEN_ENTITY;
-				}
-#endif
-			}
-
-			if (backEnd.currentEntity->e.renderfx & RF_RGB_TINT)
-			{//want to use RGBGen from ent
-				force_rgb_gen = CGEN_ENTITY;
-			}
-		}
-
-		if (p_stage->ss && p_stage->ss->surfaceSpriteType)
-		{
-			// We check for surfacesprites AFTER drawing everything else
-			continue;
-		}
-
-		if (use_gl_fog)
-		{
-			if (p_stage->mGLFogColorOverride)
-			{
-				qglFogfv(GL_FOG_COLOR, GLFogOverrideColors[p_stage->mGLFogColorOverride]);
-				fog_color_change = true;
-			}
-			else if (fog_color_change && fog)
-			{
-				fog_color_change = false;
-				qglFogfv(GL_FOG_COLOR, fog->parms.color);
-			}
-		}
-
-		if (!input->fading)
-		{ //this means ignore this, while we do a fade-out
+					// we want to be able to rip a hole in the thing being disintegrated, and by doing the depth-testing it avoids some kinds of artefacts, but will probably introduce others?
+					//	NOTE: adjusting the alphaFunc seems to help a bit
+					stateBits = GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA | GLS_DEPTHMASK_TRUE | GLS_ATEST_GE_C0;
 #ifdef SP_GAME
-			ComputeColors(p_stage, force_alpha_gen, force_rgb_gen);
-#else
-			ComputeColors(p_stage, force_rgb_gen);
-#endif
-			stateBits = RB_HudFadeStage(stateBits);
-		}
-		ComputeTexCoords(p_stage);
-
-		if (!setArraysOnce)
-		{
-			qglEnableClientState(GL_COLOR_ARRAY);
-			qglColorPointer(4, GL_UNSIGNED_BYTE, 0, input->svars.colors);
-		}
-
-		if (p_stage->bundle[0].isLightmap && r_debugStyle->integer >= 0)
-		{
-			if (p_stage->lightmapStyle != r_debugStyle->integer)
-			{
-				if (p_stage->lightmapStyle == 0)
-				{
-					GL_State(GLS_DSTBLEND_ZERO | GLS_SRCBLEND_ZERO);
-					R_DrawElements(input->numIndexes, input->indexes);
 				}
+
+				if (backEnd.currentEntity->e.renderfx & RF_ALPHA_FADE)
+				{
+					if (backEnd.currentEntity->e.shaderRGBA[3] < 255)
+					{
+						stateBits = GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA;
+						force_alpha_gen = AGEN_ENTITY;
+					}
+#endif
+				}
+
+				if (backEnd.currentEntity->e.renderfx & RF_RGB_TINT)
+				{//want to use RGBGen from ent
+					force_rgb_gen = CGEN_ENTITY;
+				}
+			}
+
+			if (p_stage->ss && p_stage->ss->surfaceSpriteType)
+			{
+				// We check for surfacesprites AFTER drawing everything else
 				continue;
 			}
-		}
 
-		//
-		// do multitexture
-		//
+			if (use_gl_fog)
+			{
+				if (p_stage->mGLFogColorOverride)
+				{
+					qglFogfv(GL_FOG_COLOR, GLFogOverrideColors[p_stage->mGLFogColorOverride]);
+					fog_color_change = true;
+				}
+				else if (fog_color_change && fog)
+				{
+					fog_color_change = false;
+					qglFogfv(GL_FOG_COLOR, fog->parms.color);
+				}
+			}
+
+			if (!input->fading)
+			{ //this means ignore this, while we do a fade-out
 #ifdef SP_GAME
-		if (p_stage->bundle[1].image != nullptr)
-		{
-			DrawMultitextured(input, stage);
-		}
-		else
-		{
-			static bool l_stencilled = false;
+				ComputeColors(p_stage, force_alpha_gen, force_rgb_gen);
 #else
-		if (p_stage->bundle[1].image != 0)
-		{
-			DrawMultitextured(input, stage);
-		}
-		else
-		{
-			static bool lStencilled = false;
+				ComputeColors(p_stage, force_rgb_gen);
 #endif
+				stateBits = RB_HudFadeStage(stateBits);
+			}
+			ComputeTexCoords(p_stage);
 
 			if (!setArraysOnce)
 			{
-				qglTexCoordPointer(2, GL_FLOAT, 0, input->svars.texcoords[0]);
+				qglEnableClientState(GL_COLOR_ARRAY);
+				qglColorPointer(4, GL_UNSIGNED_BYTE, 0, input->svars.colors);
+			}
+
+			if (p_stage->bundle[0].isLightmap && r_debugStyle->integer >= 0)
+			{
+				if (p_stage->lightmapStyle != r_debugStyle->integer)
+				{
+					if (p_stage->lightmapStyle == 0)
+					{
+						GL_State(GLS_DSTBLEND_ZERO | GLS_SRCBLEND_ZERO);
+						R_DrawElements(input->numIndexes, input->indexes);
+					}
+					continue;
+				}
 			}
 
 			//
-			// set state
+			// do multitexture
 			//
-			if (tess.shader == tr.distortionShader ||
-				backEnd.currentEntity && backEnd.currentEntity->e.renderfx & RF_DISTORTION)
-			{ //special distortion effect -rww
-				//tr.screenImage should have been set for this specific entity before we got in here.
-				GL_Bind(tr.screenImage);
-				GL_Cull(CT_TWO_SIDED);
-			}
 #ifdef SP_GAME
-			else if (p_stage->bundle[0].vertexLightmap && r_vertexLight->integer && r_lightmap->integer)
+			if (p_stage->bundle[1].image != nullptr)
 			{
-#else
-			else if (p_stage->bundle[0].vertexLightmap && (r_vertexLight->integer && !r_uiFullScreen->integer) && r_lightmap->integer)
-			{
-#endif
-				GL_Bind(tr.whiteImage);
+				DrawMultitextured(input, stage);
 			}
 			else
-				R_BindAnimatedImage(&p_stage->bundle[0]);
-
-			if (tess.shader == tr.distortionShader &&
-				glConfig.stencilBits >= 4)
-			{ //draw it to the stencil buffer!
-				tr_stencilled = true;
-#ifdef SP_GAME
-				l_stencilled = true;
-#else
-				lStencilled = true;
-#endif
-				qglEnable(GL_STENCIL_TEST);
-				qglStencilFunc(GL_ALWAYS, 1, 0xFFFFFFFF);
-				qglStencilOp(GL_KEEP, GL_KEEP, GL_INCR);
-				qglColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
-
-				//don't depthmask, don't blend.. don't do anything
-				GL_State(0);
-			}
-			else if (backEnd.currentEntity && backEnd.currentEntity->e.renderfx & RF_FORCE_ENT_ALPHA)
 			{
-				ForceAlpha(reinterpret_cast<unsigned char*>(tess.svars.colors), backEnd.currentEntity->e.shaderRGBA[3]);
+				static bool l_stencilled = false;
+#else
+			if (p_stage->bundle[1].image != 0)
+			{
+				DrawMultitextured(input, stage);
+			}
+			else
+			{
+				static bool lStencilled = false;
+#endif
 
-				if (backEnd.currentEntity->e.renderfx & RF_ALPHA_DEPTH)
-				{ //depth write, so faces through the model will be stomped over by nearer ones. this works because
-					//we draw RF_FORCE_ENT_ALPHA stuff after everything else, including standard alpha surfs.
-					GL_State(GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA | GLS_DEPTHMASK_TRUE);
+				if (!setArraysOnce)
+				{
+					qglTexCoordPointer(2, GL_FLOAT, 0, input->svars.texcoords[0]);
+				}
+
+				//
+				// set state
+				//
+				if (tess.shader == tr.distortionShader ||
+					backEnd.currentEntity && backEnd.currentEntity->e.renderfx & RF_DISTORTION)
+				{ //special distortion effect -rww
+					//tr.screenImage should have been set for this specific entity before we got in here.
+					GL_Bind(tr.screenImage);
+					GL_Cull(CT_TWO_SIDED);
+				}
+#ifdef SP_GAME
+				else if (p_stage->bundle[0].vertexLightmap && r_vertexLight->integer && r_lightmap->integer)
+				{
+#else
+				else if (p_stage->bundle[0].vertexLightmap && (r_vertexLight->integer && !r_uiFullScreen->integer) && r_lightmap->integer)
+				{
+#endif
+					GL_Bind(tr.whiteImage);
+				}
+				else
+					R_BindAnimatedImage(&p_stage->bundle[0]);
+
+				if (tess.shader == tr.distortionShader &&
+					glConfig.stencilBits >= 4)
+				{ //draw it to the stencil buffer!
+					tr_stencilled = true;
+#ifdef SP_GAME
+					l_stencilled = true;
+#else
+					lStencilled = true;
+#endif
+					qglEnable(GL_STENCIL_TEST);
+					qglStencilFunc(GL_ALWAYS, 1, 0xFFFFFFFF);
+					qglStencilOp(GL_KEEP, GL_KEEP, GL_INCR);
+					qglColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+
+					//don't depthmask, don't blend.. don't do anything
+					GL_State(0);
+				}
+				else if (backEnd.currentEntity && backEnd.currentEntity->e.renderfx & RF_FORCE_ENT_ALPHA)
+				{
+					ForceAlpha(reinterpret_cast<unsigned char*>(tess.svars.colors), backEnd.currentEntity->e.shaderRGBA[3]);
+
+					if (backEnd.currentEntity->e.renderfx & RF_ALPHA_DEPTH)
+					{ //depth write, so faces through the model will be stomped over by nearer ones. this works because
+						//we draw RF_FORCE_ENT_ALPHA stuff after everything else, including standard alpha surfs.
+						GL_State(GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA | GLS_DEPTHMASK_TRUE);
+					}
+					else
+					{
+						GL_State(GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA);
+					}
 				}
 				else
 				{
-					GL_State(GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA);
+					GL_State(stateBits);
 				}
-			}
-			else
-			{
-				GL_State(stateBits);
-			}
 
-			//
-			// draw
-			//
-			R_DrawElements(input->numIndexes, input->indexes);
+				//
+				// draw
+				//
+				R_DrawElements(input->numIndexes, input->indexes);
 
 #ifdef SP_GAME
-			if (l_stencilled)
-			{ //re-enable the color buffer, disable stencil test
-				l_stencilled = false;
+				if (l_stencilled)
+				{ //re-enable the color buffer, disable stencil test
+					l_stencilled = false;
 #else
-			if (lStencilled)
-			{ //re-enable the color buffer, disable stencil test
-				lStencilled = false;
+				if (lStencilled)
+				{ //re-enable the color buffer, disable stencil test
+					lStencilled = false;
 #endif
-				qglDisable(GL_STENCIL_TEST);
-				qglColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-			}
-		}
-	}
-	if (fog_color_change)
-	{
-		qglFogfv(GL_FOG_COLOR, fog->parms.color);
-	}
-}
-
-/*
-** RB_StageIteratorGeneric
-*/
-void RB_StageIteratorGeneric()
-{
-	shaderCommands_t* input = &tess;
-
-	if (input->shader->grassCutPlant)
-	{	// grass cutting: the yavin plant models, before the sway (tr_surfacesprites.cpp)
-		void RB_GrassCutPlants();
-		RB_GrassCutPlants();
-	}
-	RB_DeformTessGeometry();
-
-	//
-	// log this call
-	//
-	if (r_logFile->integer)
-	{
-		// don't just call LogComment, or we will get
-		// a call to va() every frame!
-		GLimp_LogComment(va("--- RB_StageIteratorGeneric( %s ) ---\n", tess.shader->name));
-	}
-
-	//
-	// set face culling appropriately
-	//
-	GL_Cull(input->shader->cullType);
-
-	// set polygon offset if necessary
-	if (input->shader->polygonOffset)
-	{
-		qglEnable(GL_POLYGON_OFFSET_FILL);
-		qglPolygonOffset(r_offsetFactor->value, r_offsetUnits->value);
-	}
-
-	//
-	// if there is only a single pass then we can enable color
-	// and texture arrays before we compile, otherwise we need
-	// to avoid compiling those arrays since they will change
-	// during multipass rendering
-	//
-	if (tess.numPasses > 1 || input->shader->multitextureEnv)
-	{
-		setArraysOnce = qfalse;
-		qglDisableClientState(GL_COLOR_ARRAY);
-		qglDisableClientState(GL_TEXTURE_COORD_ARRAY);
-	}
-	else
-	{
-		setArraysOnce = qtrue;
-
-		qglEnableClientState(GL_COLOR_ARRAY);
-		qglColorPointer(4, GL_UNSIGNED_BYTE, 0, tess.svars.colors);
-
-		qglEnableClientState(GL_TEXTURE_COORD_ARRAY);
-		qglTexCoordPointer(2, GL_FLOAT, 0, tess.svars.texcoords[0]);
-	}
-
-	//
-	// lock XYZ
-	//
-	qglVertexPointer(3, GL_FLOAT, 16, input->xyz);	// padded for SIMD
-
-#ifdef SP_GAME
-	// glLockArraysEXT with a count of 0 is GL_INVALID_VALUE (and the unlock then GL_INVALID_OPERATION),
-	// e.g. for a sky without cloud layers, which reaches here with no vertexes
-	const bool lock_arrays = qglLockArraysEXT && input->numVertexes > 0;
-	if (lock_arrays)
-	{
-#else
-	if (qglLockArraysEXT)
-	{
-#endif
-		qglLockArraysEXT(0, input->numVertexes);
-		GLimp_LogComment("glLockArraysEXT\n");
-	}
-
-	//
-	// enable color and texcoord arrays after the lock if necessary
-	//
-	if (!setArraysOnce)
-	{
-		qglEnableClientState(GL_TEXTURE_COORD_ARRAY);
-		qglEnableClientState(GL_COLOR_ARRAY);
-	}
-
-	//
-	// call shader function
-	//
-	RB_IterateStagesGeneric(input);
-
-	//
-	// now do any dynamic lighting needed
-	//
-	if (tess.dlightBits && tess.shader->sort <= SS_OPAQUE
-		&& !(tess.shader->surfaceFlags & (SURF_NODLIGHT | SURF_SKY))) {
-		if (r_dlightStyle->integer > 0)
+					qglDisable(GL_STENCIL_TEST);
+					qglColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+				}
+				}
+				}
+		if (fog_color_change)
 		{
-			ProjectDlightTexture2();
+			qglFogfv(GL_FOG_COLOR, fog->parms.color);
+		}
+			}
+
+	/*
+	** RB_StageIteratorGeneric
+	*/
+	void RB_StageIteratorGeneric()
+	{
+		shaderCommands_t* input = &tess;
+
+		if (input->shader->grassCutPlant)
+		{	// grass cutting: the yavin plant models, before the sway (tr_surfacesprites.cpp)
+			void RB_GrassCutPlants();
+			RB_GrassCutPlants();
+		}
+		RB_DeformTessGeometry();
+
+		//
+		// log this call
+		//
+		if (r_logFile->integer)
+		{
+			// don't just call LogComment, or we will get
+			// a call to va() every frame!
+			GLimp_LogComment(va("--- RB_StageIteratorGeneric( %s ) ---\n", tess.shader->name));
+		}
+
+		//
+		// set face culling appropriately
+		//
+		GL_Cull(input->shader->cullType);
+
+		// set polygon offset if necessary
+		if (input->shader->polygonOffset)
+		{
+			qglEnable(GL_POLYGON_OFFSET_FILL);
+			qglPolygonOffset(r_offsetFactor->value, r_offsetUnits->value);
+		}
+
+		//
+		// if there is only a single pass then we can enable color
+		// and texture arrays before we compile, otherwise we need
+		// to avoid compiling those arrays since they will change
+		// during multipass rendering
+		//
+		if (tess.numPasses > 1 || input->shader->multitextureEnv)
+		{
+			setArraysOnce = qfalse;
+			qglDisableClientState(GL_COLOR_ARRAY);
+			qglDisableClientState(GL_TEXTURE_COORD_ARRAY);
 		}
 		else
 		{
-			ProjectDlightTexture();
+			setArraysOnce = qtrue;
+
+			qglEnableClientState(GL_COLOR_ARRAY);
+			qglColorPointer(4, GL_UNSIGNED_BYTE, 0, tess.svars.colors);
+
+			qglEnableClientState(GL_TEXTURE_COORD_ARRAY);
+			qglTexCoordPointer(2, GL_FLOAT, 0, tess.svars.texcoords[0]);
 		}
-	}
 
-	//
-	// now do fog
-	//
-	if (tr.world && (tess.fogNum != tr.world->globalFog || r_drawfog->value != 2) && r_drawfog->value && tess.fogNum && tess.shader->fogPass)
-	{
-		RB_FogPass();
-	}
+		//
+		// lock XYZ
+		//
+		qglVertexPointer(3, GL_FLOAT, 16, input->xyz);	// padded for SIMD
 
-	//
-	// unlock arrays
-	//
 #ifdef SP_GAME
-	if (lock_arrays && qglUnlockArraysEXT)
-	{
-#else
-	if (qglUnlockArraysEXT)
-	{
-#endif
-		qglUnlockArraysEXT();
-		GLimp_LogComment("glUnlockArraysEXT\n");
-	}
-
-	//
-	// reset polygon offset
-	//
-	if (input->shader->polygonOffset)
-	{
-		qglDisable(GL_POLYGON_OFFSET_FILL);
-	}
-
-	// Now check for surfacesprites.
-	if (r_surfaceSprites->integer)
-	{
-		for (int stage = 1; stage < tess.shader->numUnfoggedPasses; stage++)
+		// glLockArraysEXT with a count of 0 is GL_INVALID_VALUE (and the unlock then GL_INVALID_OPERATION),
+		// e.g. for a sky without cloud layers, which reaches here with no vertexes
+		const bool lock_arrays = qglLockArraysEXT && input->numVertexes > 0;
+		if (lock_arrays)
 		{
-			if (tess.xstages[stage].ss && tess.xstages[stage].ss->surfaceSpriteType)
-			{	// Draw the surfacesprite
-				RB_DrawSurfaceSprites(&tess.xstages[stage], input);
+#else
+		if (qglLockArraysEXT)
+		{
+#endif
+			qglLockArraysEXT(0, input->numVertexes);
+			GLimp_LogComment("glLockArraysEXT\n");
+		}
+
+		//
+		// enable color and texcoord arrays after the lock if necessary
+		//
+		if (!setArraysOnce)
+		{
+			qglEnableClientState(GL_TEXTURE_COORD_ARRAY);
+			qglEnableClientState(GL_COLOR_ARRAY);
+		}
+
+		//
+		// call shader function
+		//
+		RB_IterateStagesGeneric(input);
+
+		//
+		// now do any dynamic lighting needed
+		//
+		if (tess.dlightBits && tess.shader->sort <= SS_OPAQUE
+			&& !(tess.shader->surfaceFlags & (SURF_NODLIGHT | SURF_SKY))) {
+			if (r_dlightStyle->integer > 0)
+			{
+				ProjectDlightTexture2();
+			}
+			else
+			{
+				ProjectDlightTexture();
 			}
 		}
-	}
 
-	//don't disable the hardware fog til after we do surface sprites
+		//
+		// now do fog
+		//
+		if (tr.world && (tess.fogNum != tr.world->globalFog || r_drawfog->value != 2) && r_drawfog->value && tess.fogNum && tess.shader->fogPass)
+		{
+			RB_FogPass();
+		}
+
+		//
+		// unlock arrays
+		//
 #ifdef SP_GAME
-	if (r_drawfog->value == 2 && tr.world &&
-		tess.fogNum && tess.shader->fogPass &&
-		(tess.fogNum == tr.world->globalFog || tess.fogNum == tr.world->numfogs))
-	{
-		qglDisable(GL_FOG);
-	}
-}
-
-/*
-** RB_EndSurface
-*/
-void RB_EndSurface()
-{
-	const shaderCommands_t* input = &tess;
+		if (lock_arrays && qglUnlockArraysEXT)
+		{
 #else
-	if (r_drawfog->value == 2 && tr.world &&
-		(tess.fogNum == tr.world->globalFog || tess.fogNum == tr.world->numfogs) &&
-		tess.fogNum &&
-		tess.shader->fogPass)
+		if (qglUnlockArraysEXT)
+		{
+#endif
+			qglUnlockArraysEXT();
+			GLimp_LogComment("glUnlockArraysEXT\n");
+		}
+
+		//
+		// reset polygon offset
+		//
+		if (input->shader->polygonOffset)
+		{
+			qglDisable(GL_POLYGON_OFFSET_FILL);
+		}
+
+		// Now check for surfacesprites.
+		if (r_surfaceSprites->integer)
+		{
+			for (int stage = 1; stage < tess.shader->numUnfoggedPasses; stage++)
+			{
+				if (tess.xstages[stage].ss && tess.xstages[stage].ss->surfaceSpriteType)
+				{	// Draw the surfacesprite
+					RB_DrawSurfaceSprites(&tess.xstages[stage], input);
+				}
+			}
+		}
+
+		//don't disable the hardware fog til after we do surface sprites
+#ifdef SP_GAME
+		if (r_drawfog->value == 2 && tr.world &&
+			tess.fogNum && tess.shader->fogPass &&
+			(tess.fogNum == tr.world->globalFog || tess.fogNum == tr.world->numfogs))
+		{
+			qglDisable(GL_FOG);
+		}
+		}
+
+	/*
+	** RB_EndSurface
+	*/
+	void RB_EndSurface()
 	{
-		qglDisable(GL_FOG);
+		const shaderCommands_t* input = &tess;
+#else
+		if (r_drawfog->value == 2 && tr.world &&
+			(tess.fogNum == tr.world->globalFog || tess.fogNum == tr.world->numfogs) &&
+			tess.fogNum &&
+			tess.shader->fogPass)
+		{
+			qglDisable(GL_FOG);
+		}
 	}
-}
 
-/*
-** RB_EndSurface
-*/
-void RB_EndSurface(void) {
-	shaderCommands_t* input = nullptr;
+	/*
+	** RB_EndSurface
+	*/
+	void RB_EndSurface(void) {
+		shaderCommands_t* input = nullptr;
 
-	input = &tess;
+		input = &tess;
 #endif
 
 	RB_BigWorld_Flush();	// what lies on the graphics card with this shader
 
-	if (input->numIndexes == 0)
-	{
-		return;
-	}
+		if (flare_testCount)
+		{
+			RB_DrawFlareTests();	// before this batch, also when none of its flares is visible
+		}
 
-	// profiler: one marker per batch drawn, named by what it is
+		if (input->numIndexes == 0)
+		{
+			return;
+		}
+
+		// profiler: one marker per batch drawn, named by what it is
 #if PROFILE_ENABLED
-	const int profKind = tess.shader == tr.shadowShader ? 0
-		: backEnd.projection2D ? 1
-		: tess.currentStageIteratorFunc == RB_StageIteratorSky ? 2
-		: backEnd.currentEntity == &tr.worldEntity ? 3 : 4;
+		const int profKind = tess.shader == tr.shadowShader ? 0
+			: backEnd.projection2D ? 1
+			: tess.currentStageIteratorFunc == RB_StageIteratorSky ? 2
+			: backEnd.currentEntity == &tr.worldEntity ? 3 : 4;
 #endif
-	PROFILE_ZONE_IF("Draw batch: shadow volume", profKind == 0);
-	PROFILE_ZONE_IF("Draw batch: 2D / HUD", profKind == 1);
-	PROFILE_ZONE_IF("Draw batch: sky", profKind == 2);
-	PROFILE_ZONE_IF("Draw batch: world", profKind == 3);
-	PROFILE_ZONE_IF("Draw batch: models + effects", profKind == 4);
+		PROFILE_ZONE_IF("Draw batch: shadow volume", profKind == 0);
+		PROFILE_ZONE_IF("Draw batch: 2D / HUD", profKind == 1);
+		PROFILE_ZONE_IF("Draw batch: sky", profKind == 2);
+		PROFILE_ZONE_IF("Draw batch: world", profKind == 3);
+		PROFILE_ZONE_IF("Draw batch: models + effects", profKind == 4);
 
-	if (input->indexes[SHADER_MAX_INDEXES - 1] != 0)
-	{
+		if (input->indexes[SHADER_MAX_INDEXES - 1] != 0)
+		{
 #ifdef SP_GAME
-		Com_Error(ERR_DROP, "RB_EndSurface() - SHADER_MAX_INDEXES indexes hit");
-	}
-	if (input->xyz[SHADER_MAX_VERTEXES - 1][0] != 0)
-	{
-		Com_Error(ERR_DROP, "RB_EndSurface() - SHADER_MAX_VERTEXES xyz hit");
-#else
-		Com_Error(ERR_DROP, "RB_EndSurface() - SHADER_MAX_INDEXES hit");
-	}
-	if (input->xyz[SHADER_MAX_VERTEXES - 1][0] != 0) {
-		Com_Error(ERR_DROP, "RB_EndSurface() - SHADER_MAX_VERTEXES hit");
-#endif
-	}
-
-	if (tess.shader == tr.shadowShader) {
-		RB_ShadowTessEnd();
-		return;
-	}
-
-	// for debugging of sort order issues, stop rendering after a given sort value
-	if (r_debugSort->integer && r_debugSort->integer < tess.shader->sort) {
-		return;
-	}
-
-	if (RB_SMP(skyboxportal, skyboxportal))
-	{
-		// world
-		if (!(backEnd.refdef.rdflags & RDF_SKYBOXPORTAL))
-		{
-			if (tess.currentStageIteratorFunc == RB_StageIteratorSky)
-			{	// don't process these tris at all
-				return;
-			}
+			Com_Error(ERR_DROP, "RB_EndSurface() - SHADER_MAX_INDEXES indexes hit");
 		}
-		// portal sky
-		else
+		if (input->xyz[SHADER_MAX_VERTEXES - 1][0] != 0)
 		{
-			if (!RB_SMP(drawskyboxportal, drawskyboxportal))
+			Com_Error(ERR_DROP, "RB_EndSurface() - SHADER_MAX_VERTEXES xyz hit");
+#else
+			Com_Error(ERR_DROP, "RB_EndSurface() - SHADER_MAX_INDEXES hit");
+		}
+		if (input->xyz[SHADER_MAX_VERTEXES - 1][0] != 0) {
+			Com_Error(ERR_DROP, "RB_EndSurface() - SHADER_MAX_VERTEXES hit");
+#endif
+		}
+
+		if (tess.shader == tr.shadowShader) {
+			RB_ShadowTessEnd();
+			return;
+		}
+
+		// for debugging of sort order issues, stop rendering after a given sort value
+		if (r_debugSort->integer && r_debugSort->integer < tess.shader->sort) {
+			return;
+		}
+
+		if (RB_SMP(skyboxportal, skyboxportal))
+		{
+			// world
+			if (!(backEnd.refdef.rdflags & RDF_SKYBOXPORTAL))
 			{
+				if (tess.currentStageIteratorFunc == RB_StageIteratorSky)
+				{	// don't process these tris at all
+					return;
+				}
+			}
+			// portal sky
+			else
+			{
+				if (!RB_SMP(drawskyboxportal, drawskyboxportal))
+				{
 #ifdef SP_GAME
-				if (tess.currentStageIteratorFunc != RB_StageIteratorSky)
-				{	// /only/ process sky tris
-					return;
+					if (tess.currentStageIteratorFunc != RB_StageIteratorSky)
+					{	// /only/ process sky tris
+						return;
+					}
 				}
 			}
 		}
-	}
 
-	//
-	// update performance counters
-	//
-	if (!backEnd.projection2D)
-	{
+		//
+		// update performance counters
+		//
+		if (!backEnd.projection2D)
+		{
 #else
-				if (!(tess.currentStageIteratorFunc == RB_StageIteratorSky))
-				{	// /only/ process sky tris
-					return;
-				}
-			}
+					if (!(tess.currentStageIteratorFunc == RB_StageIteratorSky))
+					{	// /only/ process sky tris
+						return;
+					}
 		}
 	}
+		}
 #endif
 
-	//
-	// update performance counters
-	//
+		//
+		// update performance counters
+		//
 		backEnd.pc.c_shaders++;
 		backEnd.pc.c_vertexes += tess.numVertexes;
 		backEnd.pc.c_indexes += tess.numIndexes;
@@ -3046,4 +3031,4 @@ void RB_EndSurface(void) {
 	tess.numIndexes = 0;
 
 	GLimp_LogComment("----------\n");
-}
+			}

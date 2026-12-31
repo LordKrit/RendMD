@@ -49,7 +49,7 @@ int gTrigFallSound;
 gentity_t* airspace[32];
 int numAirspaces;
 
-void InitTrigger(gentity_t* self)
+void InitTrigger(gentity_t * self)
 {
 	if (!VectorCompare(self->s.angles, vec3_origin))
 	{
@@ -58,8 +58,7 @@ void InitTrigger(gentity_t* self)
 
 	if (self->model)
 	{
-
-	SHR_SetBrushModel(self, self->model);
+		SHR_SetBrushModel(self, self->model);
 	}
 #endif
 	self->SHR_contents = CONTENTS_TRIGGER; // replaces the -1 from gi.SetBrushModel
@@ -72,19 +71,19 @@ void InitTrigger(gentity_t* self)
 }
 
 // the wait time has passed, so set back up for another activation
-void multi_wait(gentity_t* ent)
+void multi_wait(gentity_t * ent)
 {
 	ent->nextthink = 0;
 }
 
 #ifndef SP_GAME
-void trigger_cleared_fire(gentity_t* self);
+void trigger_cleared_fire(gentity_t * self);
 #endif
 
 // the trigger was just activated
 // ent->activator should be set to the activator so it can be held through a delay
 // so wait for the delay time before firing
-void multi_trigger_run(gentity_t* ent)
+void multi_trigger_run(gentity_t * ent)
 {
 	SHR_SET_THINK(ent, NULL);
 
@@ -200,10 +199,10 @@ qboolean G_NameInTriggerClassList(const char* list, const char* str)
 
 	return qfalse;
 }
-void SiegeItemRemoveOwner(gentity_t* ent, gentity_t* carrier);
+void SiegeItemRemoveOwner(gentity_t * ent, gentity_t * carrier);
 #endif
 
-static void multi_trigger(gentity_t* ent, gentity_t* activator)
+static void multi_trigger(gentity_t * ent, gentity_t * activator)
 {
 #ifndef SP_GAME
 	qboolean halt_trigger = qfalse;
@@ -447,7 +446,7 @@ static void multi_trigger(gentity_t* ent, gentity_t* activator)
 	}
 }
 
-void Use_Multi(gentity_t* ent, gentity_t* other, gentity_t* activator)
+void Use_Multi(gentity_t * ent, gentity_t * other, gentity_t * activator)
 {
 	multi_trigger(ent, activator);
 }
@@ -457,7 +456,7 @@ qboolean G_PointInBounds(vec3_t point, vec3_t mins, vec3_t maxs);
 #endif
 extern int Pilot_ActivePilotCount(void); // AI_Vehicle.c
 
-void Touch_Multi(gentity_t* self, gentity_t* other, trace_t* trace)
+void Touch_Multi(gentity_t * self, gentity_t * other, trace_t * trace)
 {
 	if (!other->client)
 	{
@@ -504,7 +503,7 @@ void Touch_Multi(gentity_t* self, gentity_t* other, trace_t* trace)
 #endif
 			return;
 		}
-	}
+		}
 	else
 	{
 		if (self->spawnflags & 16)
@@ -698,8 +697,8 @@ void Touch_Multi(gentity_t* self, gentity_t* other, trace_t* trace)
 				other->client->ps.weaponTime = other->client->ps.SHR_torsoAnimTimer;
 				return; //dont press it
 			}
-		}
-	}
+			}
+			}
 
 #ifdef SP_GAME
 	if (self->spawnflags & 2)
@@ -804,8 +803,8 @@ void Touch_Multi(gentity_t* self, gentity_t* other, trace_t* trace)
 					VectorClear(other->client->hiddenDir);
 				}
 			}
+			}
 		}
-	}
 
 	if (self->spawnflags & 4)
 	{
@@ -849,9 +848,9 @@ void Touch_Multi(gentity_t* self, gentity_t* other, trace_t* trace)
 	}
 
 	multi_trigger(self, other);
-}
+	}
 
-void trigger_cleared_fire(gentity_t* self)
+void trigger_cleared_fire(gentity_t * self)
 {
 	G_UseTargets2(self, self->activator, self->target2);
 	SHR_SET_THINK(self, NULL);
@@ -862,7 +861,7 @@ void trigger_cleared_fire(gentity_t* self)
 	}
 }
 
-qboolean G_TriggerActive(const gentity_t* self)
+qboolean G_TriggerActive(const gentity_t * self)
 {
 	if (SHR_IsInactive(self))
 	{
@@ -934,7 +933,7 @@ so, the basic time between firing is a random time between
 
 "soundSet"	Ambient sound set to play when this trigger is activated
 */
-void SP_trigger_multiple(gentity_t* ent)
+void SP_trigger_multiple(gentity_t * ent)
 {
 	char* s = NULL;
 #ifdef SP_GAME
@@ -1032,7 +1031,7 @@ so, the basic time between firing is a random time between
 
 "soundSet"	Ambient sound set to play when this trigger is activated
 */
-void SP_trigger_once(gentity_t* ent)
+void SP_trigger_once(gentity_t * ent)
 {
 	char* s = NULL;
 #ifdef SP_GAME
@@ -1102,7 +1101,7 @@ Fires "backwardstarget" when someone moves through it in the opposite direction 
   TODO:
 	count
 */
-void SP_trigger_bidirectional(gentity_t* ent)
+void SP_trigger_bidirectional(gentity_t * ent)
 {
 	G_FreeEntity(ent);
 	//FIXME: Implement
@@ -1115,7 +1114,7 @@ When an ent is asked for it's location, it will return this ent's "message" fiel
 
   NOTE: always rectangular
 */
-char* G_GetLocationForEnt(const gentity_t* ent)
+char* G_GetLocationForEnt(const gentity_t * ent)
 {
 	vec3_t mins = {}, maxs = {};
 	gentity_t* found = nullptr;
@@ -1134,7 +1133,7 @@ char* G_GetLocationForEnt(const gentity_t* ent)
 	return nullptr;
 }
 
-void SP_trigger_location(gentity_t* ent)
+void SP_trigger_location(gentity_t * ent)
 {
 	if (!ent->message || !ent->message[0])
 	{
@@ -1156,7 +1155,7 @@ trigger_lightningstrike -rww
 ======================================================================
 */
 //lightning strike trigger lightning strike event
-static void Do_Strike(gentity_t* ent)
+static void Do_Strike(gentity_t * ent)
 {
 	trace_t local_trace = { 0 };
 	vec3_t strike_from = { 0 };
@@ -1210,7 +1209,7 @@ static void Do_Strike(gentity_t* ent)
 }
 
 //lightning strike trigger think loop
-static void Think_Strike(gentity_t* ent)
+static void Think_Strike(gentity_t * ent)
 {
 	if (ent->genericValue1)
 	{
@@ -1223,7 +1222,7 @@ static void Think_Strike(gentity_t* ent)
 }
 
 //lightning strike trigger use event function
-static void Use_Strike(gentity_t* ent, gentity_t* other, gentity_t* activator)
+static void Use_Strike(gentity_t * ent, gentity_t * other, gentity_t * activator)
 {
 	ent->genericValue1 = !ent->genericValue1;
 
@@ -1247,7 +1246,7 @@ START_OFF - start trigger disabled
 
 use to toggle on and off
 */
-void SP_trigger_lightningstrike(gentity_t* ent)
+void SP_trigger_lightningstrike(gentity_t * ent)
 {
 	char* s = NULL;
 
@@ -1300,7 +1299,7 @@ trigger_always
 ==============================================================================
 */
 
-void trigger_always_think(gentity_t* ent)
+void trigger_always_think(gentity_t * ent)
 {
 	G_UseTargets(ent, ent);
 	G_FreeEntity(ent);
@@ -1309,7 +1308,7 @@ void trigger_always_think(gentity_t* ent)
 /*QUAKED trigger_always (.1 .5 .1) (-8 -8 -8) (8 8 8)
 This trigger will always fire.  It is activated by the world.
 */
-void SP_trigger_always(gentity_t* ent)
+void SP_trigger_always(gentity_t * ent)
 {
 #ifdef SP_GAME
 	// we must have some delay to make sure our use targets are present
@@ -1353,7 +1352,7 @@ trigger_push
 //target_push
 #define PUSH_CONSTANT	2
 
-void trigger_push_touch(gentity_t* self, gentity_t* other, trace_t* trace);
+void trigger_push_touch(gentity_t * self, gentity_t * other, trace_t * trace);
 
 /*
 The client predicts every push trigger it is sent as a jump pad (cg_predict.c: BG_TouchJumpPad, origin2 is the
@@ -1363,7 +1362,7 @@ on it, one for NPCs is not for the player and one that is switched off does noth
 and are not sent. (Sent, a conveyor belt threw the player with its target's coordinates as his speed, and the view
 jumped in an updraft that was switched off.) Called at the spawn and whenever the trigger is switched.
 */
-void trigger_push_net(gentity_t* self)
+void trigger_push_net(gentity_t * self)
 {
 	const qboolean spMap = level.gametype == GT_SINGLE_PLAYER ? qtrue : qfalse;
 
@@ -1380,7 +1379,7 @@ void trigger_push_net(gentity_t* self)
 }
 #endif
 
-void trigger_push_touch(gentity_t* self, gentity_t* other, trace_t* trace)
+void trigger_push_touch(gentity_t * self, gentity_t * other, trace_t * trace)
 {
 #ifdef SP_GAME
 	if (self == nullptr || other == nullptr)
@@ -1602,2439 +1601,2439 @@ void trigger_push_touch(gentity_t* self, gentity_t* other, trace_t* trace)
 		else
 		{
 #endif
-		self->painDebounceTime = level.time;
-	}
-#ifdef SP_GAME
-	if (!other->s.number)
-	{
-		// mark that the player has activated this trigger this frame
-		self->aimDebounceTime = level.time;
-#endif
-	}
-}
-
-#ifdef SP_GAME
-constexpr auto PUSH_CONSTANT = 2;
-#endif
-
-/*
-=================
-AimAtTarget
-
-Calculate origin2 so the target apogee will be hit
-=================
-*/
-void AimAtTarget(gentity_t* self)
-{
-	vec3_t origin = { 0 };
-
-	VectorAdd(self->SHR_absmin, self->SHR_absmax, origin);
-	VectorScale(origin, 0.5, origin);
-
-	const gentity_t* ent = G_PickTarget(self->target);
-	if (!ent)
-	{
-		G_FreeEntity(self);
-		return;
-	}
-
-	if (self->classname && !Q_stricmp("trigger_push", self->classname))
-	{
-#ifdef SP_GAME
-		if (self->spawnflags & 2)
-		{
-			//check once a second to see if we should activate or deactivate ourselves
-			self->e_ThinkFunc = thinkF_trigger_push_checkclear;
-			self->nextthink = level.time + FRAMETIME;
+			self->painDebounceTime = level.time;
 		}
-
-		if (self->spawnflags & 16)
+#ifdef SP_GAME
+		if (!other->s.number)
 		{
-#else
-		if (self->spawnflags & PUSH_RELATIVE)
-		{
+			// mark that the player has activated this trigger this frame
+			self->aimDebounceTime = level.time;
 #endif
-			//relative, not an arc or linear
-			VectorCopy(ent->SHR_currentOrigin, self->s.origin2);
+		}
+	}
+
+#ifdef SP_GAME
+	constexpr auto PUSH_CONSTANT = 2;
+#endif
+
+	/*
+	=================
+	AimAtTarget
+
+	Calculate origin2 so the target apogee will be hit
+	=================
+	*/
+	void AimAtTarget(gentity_t * self)
+	{
+		vec3_t origin = { 0 };
+
+		VectorAdd(self->SHR_absmin, self->SHR_absmax, origin);
+		VectorScale(origin, 0.5, origin);
+
+		const gentity_t* ent = G_PickTarget(self->target);
+		if (!ent)
+		{
+			G_FreeEntity(self);
 			return;
 		}
+
+		if (self->classname && !Q_stricmp("trigger_push", self->classname))
+		{
 #ifdef SP_GAME
+			if (self->spawnflags & 2)
+			{
+				//check once a second to see if we should activate or deactivate ourselves
+				self->e_ThinkFunc = thinkF_trigger_push_checkclear;
+				self->nextthink = level.time + FRAMETIME;
+			}
+
+			if (self->spawnflags & 16)
+			{
+#else
+			if (self->spawnflags & PUSH_RELATIVE)
+			{
+#endif
+				//relative, not an arc or linear
+				VectorCopy(ent->SHR_currentOrigin, self->s.origin2);
+				return;
+			}
+#ifdef SP_GAME
+			if (self->spawnflags & 4)
+			{
+#else
+			if (self->spawnflags & PUSH_LINEAR)
+			{
+#endif
+				//linear, not an arc
+				VectorSubtract(ent->SHR_currentOrigin, origin, self->s.origin2);
+				VectorNormalize(self->s.origin2);
+				return;
+			}
+			}
+
+		if (self->classname && !Q_stricmp("target_push", self->classname))
+		{
+			if (self->spawnflags & PUSH_CONSTANT)
+			{
+				VectorSubtract(ent->s.origin, self->s.origin, self->s.origin2);
+				VectorNormalize(self->s.origin2);
+				VectorScale(self->s.origin2, self->speed, self->s.origin2);
+				return;
+			}
+		}
+
+		float height = ent->s.origin[2] - origin[2];
+#ifdef SP_GAME
+		if (height < 0)
+		{
+			//sqrt of negative is bad!
+			height = 0;
+		}
+#endif
+		float gravity = SHR_CVAR(g_gravity).value;
+#ifdef SP_GAME
+		if (gravity < 0)
+		{
+			gravity = 0;
+		}
+#endif
+		const float time = sqrt(height / (.5 * gravity));
+		if (!time)
+		{
+			G_FreeEntity(self);
+			return;
+		}
+
+		// set s.origin2 to the push velocity
+		VectorSubtract(ent->s.origin, origin, self->s.origin2);
+		self->s.origin2[2] = 0;
+		const float dist = VectorNormalize(self->s.origin2);
+
+		const float forward = dist / time;
+		VectorScale(self->s.origin2, forward, self->s.origin2);
+
+		self->s.origin2[2] = time * gravity;
+			}
+
+#ifdef SP_GAME
+	void trigger_push_checkclear(gentity_t * self)
+	{
+		trace_t trace;
+		vec3_t center = {};
+
+		self->nextthink = level.time + 500;
+
+		VectorAdd(self->absmin, self->absmax, center);
+		VectorScale(center, 0.5, center);
+
+		const gentity_t* target = G_Find(nullptr, FOFS(targetname), self->target);
+		gi.trace(&trace, center, vec3_origin, vec3_origin, target->currentOrigin, ENTITYNUM_NONE, CONTENTS_SOLID,
+			static_cast<EG2_Collision>(0), 0);
+
+		if (trace.fraction >= 1.0f)
+		{
+			//can trace, turn on
+			self->contents |= CONTENTS_TRIGGER; //so the EntityContact trace doesn't have to be done against me
+			self->e_TouchFunc = touchF_trigger_push_touch;
+			gi.linkentity(self);
+		}
+		else
+		{
+			//no trace, turn off
+			self->contents &= ~CONTENTS_TRIGGER; //so the EntityContact trace doesn't have to be done against me
+			self->e_TouchFunc = touchF_NULL;
+			gi.unlinkentity(self);
+		}
+	}
+#endif
+
+	/*QUAKED trigger_push (.1 .5 .1) ? PLAYERONLY CHECKCLEAR LINEAR NPCONLY RELATIVE CONVEYOR x INACTIVE MULTIPLE
+	Must point at a target_position, which will be the apex of the leap.
+	This will be client side predicted, unlike target_push
+	PLAYERONLY - only the player is affected
+	LINEAR - Instead of tossing the client at the target_position, it will push them towards it.  Must set a "speed" (see below)
+	CHECKCLEAR - Every 1 second, it will check to see if it can trace to the target_position, if it can, the trigger is touchable, if it can't, the trigger is not touchable
+	NPCONLY - only NPCs are affected
+	RELATIVE - instead of pushing you in a direction that is always from the center of the trigger to the target_position, it pushes *you* toward the target position, relative to your current location (can use with "speed"... if don't set a speed, it will use the distance from you to the target_position)
+	CONVEYOR - acts like a conveyor belt, will only push if player is on the ground ( should probably use RELATIVE also, if you want a true conveyor belt )
+	INACTIVE - not active until targeted by a target_activate
+	MULTIPLE - multiple entities can touch this trigger in a single frame *and* if needed, the trigger can have a wait of > 0
+
+	wait - how long to wait between pushes: -1 = push only once
+	speed - when used with the LINEAR spawnflag, pushes the client toward the position at a constant speed (default is 1000)
+	*/
+	void SP_trigger_push(gentity_t * self)
+	{
+		InitTrigger(self);
+
+#ifdef SP_GAME
+		if (self->wait > 0)
+		{
+#else
+		if (level.gametype == GT_SINGLE_PLAYER && self->wait > 0)
+		{
+#endif
+			self->wait *= 1000;
+#ifdef SP_GAME
+		}
+
+		// unlike other triggers, we need to send this one to the client
+		self->svFlags &= ~SVF_NOCLIENT;
+#else
+		}
+
+		// make sure the client precaches this sound
+		G_SoundIndex("sound/weapons/force/jump.wav");
+#endif
+
+		self->s.eType = ET_PUSH_TRIGGER;
+		if (!(self->spawnflags & 2))
+		{
+			//start on
+			SHR_SET_TOUCH(self, trigger_push_touch);
+		}
+
+#ifndef SP_GAME
+		// unlike other triggers, this one is sent to the client - if it is a throw the client can predict
+		trigger_push_net(self);
+#endif
+
 		if (self->spawnflags & 4)
 		{
-#else
-		if (self->spawnflags & PUSH_LINEAR)
-		{
-#endif
-			//linear, not an arc
-			VectorSubtract(ent->SHR_currentOrigin, origin, self->s.origin2);
-			VectorNormalize(self->s.origin2);
-			return;
+			//linear
+			self->speed = 1000;
 		}
-	}
 
-	if (self->classname && !Q_stricmp("target_push", self->classname))
-	{
-		if (self->spawnflags & PUSH_CONSTANT)
-		{
-			VectorSubtract(ent->s.origin, self->s.origin, self->s.origin2);
-			VectorNormalize(self->s.origin2);
-			VectorScale(self->s.origin2, self->speed, self->s.origin2);
-			return;
-		}
-	}
-
-	float height = ent->s.origin[2] - origin[2];
-#ifdef SP_GAME
-	if (height < 0)
-	{
-		//sqrt of negative is bad!
-		height = 0;
-	}
-#endif
-	float gravity = SHR_CVAR(g_gravity).value;
-#ifdef SP_GAME
-	if (gravity < 0)
-	{
-		gravity = 0;
-	}
-#endif
-	const float time = sqrt(height / (.5 * gravity));
-	if (!time)
-	{
-		G_FreeEntity(self);
-		return;
-	}
-
-	// set s.origin2 to the push velocity
-	VectorSubtract(ent->s.origin, origin, self->s.origin2);
-	self->s.origin2[2] = 0;
-	const float dist = VectorNormalize(self->s.origin2);
-
-	const float forward = dist / time;
-	VectorScale(self->s.origin2, forward, self->s.origin2);
-
-	self->s.origin2[2] = time * gravity;
-}
-
-#ifdef SP_GAME
-void trigger_push_checkclear(gentity_t* self)
-{
-	trace_t trace;
-	vec3_t center = {};
-
-	self->nextthink = level.time + 500;
-
-	VectorAdd(self->absmin, self->absmax, center);
-	VectorScale(center, 0.5, center);
-
-	const gentity_t* target = G_Find(nullptr, FOFS(targetname), self->target);
-	gi.trace(&trace, center, vec3_origin, vec3_origin, target->currentOrigin, ENTITYNUM_NONE, CONTENTS_SOLID,
-		static_cast<EG2_Collision>(0), 0);
-
-	if (trace.fraction >= 1.0f)
-	{
-		//can trace, turn on
-		self->contents |= CONTENTS_TRIGGER; //so the EntityContact trace doesn't have to be done against me
-		self->e_TouchFunc = touchF_trigger_push_touch;
-		gi.linkentity(self);
-	}
-	else
-	{
-		//no trace, turn off
-		self->contents &= ~CONTENTS_TRIGGER; //so the EntityContact trace doesn't have to be done against me
-		self->e_TouchFunc = touchF_NULL;
-		gi.unlinkentity(self);
-	}
-}
-#endif
-
-/*QUAKED trigger_push (.1 .5 .1) ? PLAYERONLY CHECKCLEAR LINEAR NPCONLY RELATIVE CONVEYOR x INACTIVE MULTIPLE
-Must point at a target_position, which will be the apex of the leap.
-This will be client side predicted, unlike target_push
-PLAYERONLY - only the player is affected
-LINEAR - Instead of tossing the client at the target_position, it will push them towards it.  Must set a "speed" (see below)
-CHECKCLEAR - Every 1 second, it will check to see if it can trace to the target_position, if it can, the trigger is touchable, if it can't, the trigger is not touchable
-NPCONLY - only NPCs are affected
-RELATIVE - instead of pushing you in a direction that is always from the center of the trigger to the target_position, it pushes *you* toward the target position, relative to your current location (can use with "speed"... if don't set a speed, it will use the distance from you to the target_position)
-CONVEYOR - acts like a conveyor belt, will only push if player is on the ground ( should probably use RELATIVE also, if you want a true conveyor belt )
-INACTIVE - not active until targeted by a target_activate
-MULTIPLE - multiple entities can touch this trigger in a single frame *and* if needed, the trigger can have a wait of > 0
-
-wait - how long to wait between pushes: -1 = push only once
-speed - when used with the LINEAR spawnflag, pushes the client toward the position at a constant speed (default is 1000)
-*/
-void SP_trigger_push(gentity_t* self)
-{
-	InitTrigger(self);
-
-#ifdef SP_GAME
-	if (self->wait > 0)
-	{
-#else
-	if (level.gametype == GT_SINGLE_PLAYER && self->wait > 0)
-	{
-#endif
-		self->wait *= 1000;
-#ifdef SP_GAME
-	}
-
-	// unlike other triggers, we need to send this one to the client
-	self->svFlags &= ~SVF_NOCLIENT;
-#else
-	}
-
-	// make sure the client precaches this sound
-	G_SoundIndex("sound/weapons/force/jump.wav");
-#endif
-
-	self->s.eType = ET_PUSH_TRIGGER;
-	if (!(self->spawnflags & 2))
-	{
-		//start on
-		SHR_SET_TOUCH(self, trigger_push_touch);
-	}
-
-#ifndef SP_GAME
-	// unlike other triggers, this one is sent to the client - if it is a throw the client can predict
-	trigger_push_net(self);
-#endif
-
-	if (self->spawnflags & 4)
-	{
-		//linear
-		self->speed = 1000;
-	}
-
-	SHR_SET_THINK(self, AimAtTarget);
-#ifdef SP_GAME
-	self->nextthink = level.time + START_TIME_LINK_ENTS;
-#else
-	self->nextthink = level.time + FRAMETIME;
-#endif
-	SHR_LinkEntity(self);
-}
-
-void Use_target_push(gentity_t* self, gentity_t* other, gentity_t* activator)
-{
-	if (!activator->client)
-	{
-		return;
-	}
-
-#ifdef SP_GAME
-	if (activator->client->ps.pm_type != PM_NORMAL)
-	{
-#else
-	if (activator->client->ps.pm_type != PM_NORMAL && activator->client->ps.pm_type != PM_FLOAT)
-	{
-#endif
-		return;
-	}
-
-	G_ActivateBehavior(self, BSET_USE);
-
-	VectorCopy(self->s.origin2, activator->client->ps.velocity);
-
-#ifdef SP_GAME
-	if (self->spawnflags & 4) // lower
-	{
-		// reset this so I don't take falling damage when I land
-		activator->client->ps.jumpZStart = activator->currentOrigin[2];
-	}
-
-	//so we don't take damage unless we land lower than we start here...
-	activator->client->ps.forceJumpZStart = 0;
-	activator->client->ps.pm_flags |= PMF_TRIGGER_PUSHED; //pushed by a trigger
-
-	// play fly sound every 1.5 seconds
-	if (self->noise_index && activator->fly_sound_debounce_time < level.time)
-	{
-#else
-	activator->client->triggerPushed = qtrue; // thrown by a trigger (SP: PMF_TRIGGER_PUSHED): this landing costs nothing
-	activator->client->ps.userInt3 |= 1 << FLAG_TRIGGERPUSHED;
-
-	// play fly sound every 1.5 seconds
-	if (activator->fly_sound_debounce_time < level.time)
-	{
-#endif
-		activator->fly_sound_debounce_time = level.time + 1500;
-#ifndef SP_GAME
-		if (self->noise_index)
-		{
-#endif
-		SHR_Sound(activator, self->noise_index);
-#ifndef SP_GAME
-		}
-#endif
-	}
-}
-
-/*QUAKED target_push (.5 .5 .5) (-8 -8 -8) (8 8 8) ENERGYNOISE CONSTANT NO_DAMAGE
-When triggered, pushes the activator in the direction of angles
-"speed"		defaults to 1000
-ENERGYNOISE plays energy noise
-CONSTANT will push activator in direction of 'target' at constant 'speed'
-NO_DAMAGE the activator won't take falling damage after being pushed
-*/
-void SP_target_push(gentity_t* self)
-{
-	if (!self->speed)
-	{
-		self->speed = 1000;
-	}
-	G_SetMovedir(self->s.angles, self->s.origin2);
-	VectorScale(self->s.origin2, self->speed, self->s.origin2);
-
-	if (self->spawnflags & 1)
-	{
-#ifndef SP_GAME
-		self->noise_index = G_SoundIndex("sound/weapons/force/jump.wav");
-	}
-	else
-	{
-		self->noise_index = 0;
-#endif
-	}
-	if (self->target)
-	{
-		VectorCopy(self->s.origin, self->SHR_absmin);
-		VectorCopy(self->s.origin, self->SHR_absmax);
 		SHR_SET_THINK(self, AimAtTarget);
 #ifdef SP_GAME
 		self->nextthink = level.time + START_TIME_LINK_ENTS;
 #else
 		self->nextthink = level.time + FRAMETIME;
 #endif
+		SHR_LinkEntity(self);
 	}
-	SHR_SET_USE(self, Use_target_push);
-}
+
+	void Use_target_push(gentity_t * self, gentity_t * other, gentity_t * activator)
+	{
+		if (!activator->client)
+		{
+			return;
+		}
 
 #ifdef SP_GAME
-/*
-==============================================================================
-
-trigger_teleport
-
-==============================================================================
-*/
-constexpr auto SNAP_ANGLES = 1;
-constexpr auto NO_MISSILES = 2;
-constexpr auto NO_NPCS = 4;
-constexpr auto TTSF_STASIS = 8;
-constexpr auto TTSF_DEAD_OK = 16;
-void TeleportMover(gentity_t* mover, vec3_t origin, vec3_t diff_angles, qboolean snap_angle);
+		if (activator->client->ps.pm_type != PM_NORMAL)
+		{
 #else
-/*
-=================
-G_ClothWindZones
+		if (activator->client->ps.pm_type != PM_NORMAL && activator->client->ps.pm_type != PM_FLOAT)
+		{
+#endif
+			return;
+		}
 
-SJE cg_clothFans (mesh cloth wind, as SP): the map's pushers - trigger_push (jump pads, air streams, fans) and the
-triggers that fire a target_push - as boxes of moving air, so they blow the capes and robes of the characters in them.
-The game knows which pushers are on (the cgame sees only some of them, and not their state), so it lists them in
-CS_CLOTH_ZONES: per zone the box (the trigger's, grown by G_FAN_GROW all round and by G_FAN_REACH along the push - the
-air of a jump pad rises above it) and the push velocity (at most G_FAN_MAX), nine whole numbers. Each client works out
-its stream from that with its own cg_clothFans (CG_ClothWindZones). Looked at every 200 ms; the configstring changes
-only when a pusher does (switched on or off, used up, its aim worked out at the map's start). At most G_FAN_MAX_ZONES
-(the configstring travels in the game state).
-=================
-*/
+		G_ActivateBehavior(self, BSET_USE);
+
+		VectorCopy(self->s.origin2, activator->client->ps.velocity);
+
+#ifdef SP_GAME
+		if (self->spawnflags & 4) // lower
+		{
+			// reset this so I don't take falling damage when I land
+			activator->client->ps.jumpZStart = activator->currentOrigin[2];
+		}
+
+		//so we don't take damage unless we land lower than we start here...
+		activator->client->ps.forceJumpZStart = 0;
+		activator->client->ps.pm_flags |= PMF_TRIGGER_PUSHED; //pushed by a trigger
+
+		// play fly sound every 1.5 seconds
+		if (self->noise_index && activator->fly_sound_debounce_time < level.time)
+		{
+#else
+		activator->client->triggerPushed = qtrue; // thrown by a trigger (SP: PMF_TRIGGER_PUSHED): this landing costs nothing
+		activator->client->ps.userInt3 |= 1 << FLAG_TRIGGERPUSHED;
+
+		// play fly sound every 1.5 seconds
+		if (activator->fly_sound_debounce_time < level.time)
+		{
+#endif
+			activator->fly_sound_debounce_time = level.time + 1500;
+#ifndef SP_GAME
+			if (self->noise_index)
+			{
+#endif
+				SHR_Sound(activator, self->noise_index);
+#ifndef SP_GAME
+			}
+#endif
+		}
+		}
+
+	/*QUAKED target_push (.5 .5 .5) (-8 -8 -8) (8 8 8) ENERGYNOISE CONSTANT NO_DAMAGE
+	When triggered, pushes the activator in the direction of angles
+	"speed"		defaults to 1000
+	ENERGYNOISE plays energy noise
+	CONSTANT will push activator in direction of 'target' at constant 'speed'
+	NO_DAMAGE the activator won't take falling damage after being pushed
+	*/
+	void SP_target_push(gentity_t * self)
+	{
+		if (!self->speed)
+		{
+			self->speed = 1000;
+		}
+		G_SetMovedir(self->s.angles, self->s.origin2);
+		VectorScale(self->s.origin2, self->speed, self->s.origin2);
+
+		if (self->spawnflags & 1)
+		{
+#ifndef SP_GAME
+			self->noise_index = G_SoundIndex("sound/weapons/force/jump.wav");
+		}
+		else
+		{
+			self->noise_index = 0;
+#endif
+		}
+		if (self->target)
+		{
+			VectorCopy(self->s.origin, self->SHR_absmin);
+			VectorCopy(self->s.origin, self->SHR_absmax);
+			SHR_SET_THINK(self, AimAtTarget);
+#ifdef SP_GAME
+			self->nextthink = level.time + START_TIME_LINK_ENTS;
+#else
+			self->nextthink = level.time + FRAMETIME;
+#endif
+		}
+		SHR_SET_USE(self, Use_target_push);
+	}
+
+#ifdef SP_GAME
+	/*
+	==============================================================================
+
+	trigger_teleport
+
+	==============================================================================
+	*/
+	constexpr auto SNAP_ANGLES = 1;
+	constexpr auto NO_MISSILES = 2;
+	constexpr auto NO_NPCS = 4;
+	constexpr auto TTSF_STASIS = 8;
+	constexpr auto TTSF_DEAD_OK = 16;
+	void TeleportMover(gentity_t * mover, vec3_t origin, vec3_t diff_angles, qboolean snap_angle);
+#else
+	/*
+	=================
+	G_ClothWindZones
+
+	SJE cg_clothFans (mesh cloth wind, as SP): the map's pushers - trigger_push (jump pads, air streams, fans) and the
+	triggers that fire a target_push - as boxes of moving air, so they blow the capes and robes of the characters in them.
+	The game knows which pushers are on (the cgame sees only some of them, and not their state), so it lists them in
+	CS_CLOTH_ZONES: per zone the box (the trigger's, grown by G_FAN_GROW all round and by G_FAN_REACH along the push - the
+	air of a jump pad rises above it) and the push velocity (at most G_FAN_MAX), nine whole numbers. Each client works out
+	its stream from that with its own cg_clothFans (CG_ClothWindZones). Looked at every 200 ms; the configstring changes
+	only when a pusher does (switched on or off, used up, its aim worked out at the map's start). At most G_FAN_MAX_ZONES
+	(the configstring travels in the game state).
+	=================
+	*/
 #define G_FAN_MAX			2000.0f	// a push faster than this counts as this fast
 #define G_FAN_GROW			8.0f
 #define G_FAN_REACH			96.0f
 #define G_FAN_MAX_ZONES		64
 
-// the velocity a trigger_push gives (trigger_push_touch; RELATIVE: as from the middle of the trigger)
-static void G_TriggerPushVelocity(const gentity_t* ent, vec3_t push)
-{
-	if (ent->spawnflags & PUSH_RELATIVE)
+	// the velocity a trigger_push gives (trigger_push_touch; RELATIVE: as from the middle of the trigger)
+	static void G_TriggerPushVelocity(const gentity_t * ent, vec3_t push)
 	{
-		// towards the target_position, whose point is in origin2 (with no speed: the distance as the speed)
-		vec3_t mid;
-		VectorAdd(ent->r.absmin, ent->r.absmax, mid);
-		VectorScale(mid, 0.5f, mid);
-		VectorSubtract(ent->s.origin2, mid, push);
-		if (ent->speed)
+		if (ent->spawnflags & PUSH_RELATIVE)
 		{
-			VectorNormalize(push);
-			VectorScale(push, ent->speed, push);
-		}
-	}
-	else if (ent->spawnflags & PUSH_LINEAR)
-	{
-		VectorScale(ent->s.origin2, ent->speed, push);	// origin2 is the direction
-	}
-	else
-	{
-		VectorCopy(ent->s.origin2, push);	// a throw at the target's apex: origin2 is the velocity (AimAtTarget)
-	}
-}
-
-// one zone onto the list (qfalse: no push)
-static qboolean G_ClothFanZone(char* list, const size_t size, const vec3_t mins, const vec3_t maxs, const vec3_t pushIn)
-{
-	vec3_t push, dir;
-	VectorCopy(pushIn, push);
-	VectorCopy(pushIn, dir);
-	const float speed = VectorNormalize(dir);
-	if (speed < 1.0f)
-	{
-		return qfalse;
-	}
-	if (speed > G_FAN_MAX)
-	{
-		VectorScale(dir, G_FAN_MAX, push);
-	}
-	float zone[9] = { 0 };
-	for (int k = 0; k < 3; k++)
-	{
-		zone[k] = mins[k] - G_FAN_GROW + (dir[k] < 0.0f ? G_FAN_REACH * dir[k] : 0.0f);
-		zone[3 + k] = maxs[k] + G_FAN_GROW + (dir[k] > 0.0f ? G_FAN_REACH * dir[k] : 0.0f);
-		zone[6 + k] = push[k];
-	}
-	Q_strcat(list, size, va("%s%.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f", list[0] ? " " : "", zone[0], zone[1], zone[2],
-		zone[3], zone[4], zone[5], zone[6], zone[7], zone[8]));
-	return qtrue;
-}
-
-void G_ClothWindZones(void)
-{
-	static int lastTime = -1;
-	if (lastTime >= 0 && level.time >= lastTime && level.time - lastTime < 200)
-	{
-		return;
-	}
-	lastTime = level.time;
-
-	static char list[G_FAN_MAX_ZONES * 72];
-	list[0] = '\0';
-	int n = 0;
-	for (int i = MAX_CLIENTS; i < ENTITYNUM_WORLD && n < G_FAN_MAX_ZONES; i++)
-	{
-		const gentity_t* ent = &g_entities[i];
-		if (!ent->inuse || !ent->classname)
-		{
-			continue;
-		}
-		// its aim (origin2) is worked out a moment after the map starts (AimAtTarget)
-		const qboolean aimPending = ent->think == AimAtTarget && ent->nextthink > 0 ? qtrue : qfalse;
-		if (!Q_stricmp(ent->classname, "trigger_push"))
-		{
-			if (ent->touch != trigger_push_touch || ent->flags & FL_INACTIVE || aimPending)
+			// towards the target_position, whose point is in origin2 (with no speed: the distance as the speed)
+			vec3_t mid;
+			VectorAdd(ent->r.absmin, ent->r.absmax, mid);
+			VectorScale(mid, 0.5f, mid);
+			VectorSubtract(ent->s.origin2, mid, push);
+			if (ent->speed)
 			{
-				continue;	// off (start off, inactive, used up)
-			}
-			vec3_t push;
-			G_TriggerPushVelocity(ent, push);
-			if (G_ClothFanZone(list, sizeof list, ent->r.absmin, ent->r.absmax, push))
-			{
-				n++;
+				VectorNormalize(push);
+				VectorScale(push, ent->speed, push);
 			}
 		}
-		else if (!Q_stricmp(ent->classname, "target_push") && ent->targetname && ent->use == Use_target_push && !aimPending)
+		else if (ent->spawnflags & PUSH_LINEAR)
 		{
-			// a target_push has no room of its own: the triggers that fire it are its zones
-			for (int j = MAX_CLIENTS; j < ENTITYNUM_WORLD && n < G_FAN_MAX_ZONES; j++)
+			VectorScale(ent->s.origin2, ent->speed, push);	// origin2 is the direction
+		}
+		else
+		{
+			VectorCopy(ent->s.origin2, push);	// a throw at the target's apex: origin2 is the velocity (AimAtTarget)
+		}
+	}
+
+	// one zone onto the list (qfalse: no push)
+	static qboolean G_ClothFanZone(char* list, const size_t size, const vec3_t mins, const vec3_t maxs, const vec3_t pushIn)
+	{
+		vec3_t push, dir;
+		VectorCopy(pushIn, push);
+		VectorCopy(pushIn, dir);
+		const float speed = VectorNormalize(dir);
+		if (speed < 1.0f)
+		{
+			return qfalse;
+		}
+		if (speed > G_FAN_MAX)
+		{
+			VectorScale(dir, G_FAN_MAX, push);
+		}
+		float zone[9] = { 0 };
+		for (int k = 0; k < 3; k++)
+		{
+			zone[k] = mins[k] - G_FAN_GROW + (dir[k] < 0.0f ? G_FAN_REACH * dir[k] : 0.0f);
+			zone[3 + k] = maxs[k] + G_FAN_GROW + (dir[k] > 0.0f ? G_FAN_REACH * dir[k] : 0.0f);
+			zone[6 + k] = push[k];
+		}
+		Q_strcat(list, size, va("%s%.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f %.0f", list[0] ? " " : "", zone[0], zone[1], zone[2],
+			zone[3], zone[4], zone[5], zone[6], zone[7], zone[8]));
+		return qtrue;
+	}
+
+	void G_ClothWindZones(void)
+	{
+		static int lastTime = -1;
+		if (lastTime >= 0 && level.time >= lastTime && level.time - lastTime < 200)
+		{
+			return;
+		}
+		lastTime = level.time;
+
+		static char list[G_FAN_MAX_ZONES * 72];
+		list[0] = '\0';
+		int n = 0;
+		for (int i = MAX_CLIENTS; i < ENTITYNUM_WORLD && n < G_FAN_MAX_ZONES; i++)
+		{
+			const gentity_t* ent = &g_entities[i];
+			if (!ent->inuse || !ent->classname)
 			{
-				const gentity_t* t = &g_entities[j];
-				if (!t->inuse || !t->classname || !t->target || !t->touch || t->flags & FL_INACTIVE
-					|| Q_stricmpn(t->classname, "trigger_", 8) || !Q_stricmp(t->classname, "trigger_push")
-					|| Q_stricmp(t->target, ent->targetname))
+				continue;
+			}
+			// its aim (origin2) is worked out a moment after the map starts (AimAtTarget)
+			const qboolean aimPending = ent->think == AimAtTarget && ent->nextthink > 0 ? qtrue : qfalse;
+			if (!Q_stricmp(ent->classname, "trigger_push"))
+			{
+				if (ent->touch != trigger_push_touch || ent->flags & FL_INACTIVE || aimPending)
 				{
-					continue;
+					continue;	// off (start off, inactive, used up)
 				}
-				if (G_ClothFanZone(list, sizeof list, t->r.absmin, t->r.absmax, ent->s.origin2))
+				vec3_t push;
+				G_TriggerPushVelocity(ent, push);
+				if (G_ClothFanZone(list, sizeof list, ent->r.absmin, ent->r.absmax, push))
 				{
 					n++;
 				}
 			}
+			else if (!Q_stricmp(ent->classname, "target_push") && ent->targetname && ent->use == Use_target_push && !aimPending)
+			{
+				// a target_push has no room of its own: the triggers that fire it are its zones
+				for (int j = MAX_CLIENTS; j < ENTITYNUM_WORLD && n < G_FAN_MAX_ZONES; j++)
+				{
+					const gentity_t* t = &g_entities[j];
+					if (!t->inuse || !t->classname || !t->target || !t->touch || t->flags & FL_INACTIVE
+						|| Q_stricmpn(t->classname, "trigger_", 8) || !Q_stricmp(t->classname, "trigger_push")
+						|| Q_stricmp(t->target, ent->targetname))
+					{
+						continue;
+					}
+					if (G_ClothFanZone(list, sizeof list, t->r.absmin, t->r.absmax, ent->s.origin2))
+					{
+						n++;
+					}
+				}
+			}
+		}
+		char current[sizeof list];
+		trap->GetConfigstring(CS_CLOTH_ZONES, current, sizeof current);
+		if (strcmp(current, list))
+		{
+			trap->SetConfigstring(CS_CLOTH_ZONES, list);
 		}
 	}
-	char current[sizeof list];
-	trap->GetConfigstring(CS_CLOTH_ZONES, current, sizeof current);
-	if (strcmp(current, list))
-	{
-		trap->SetConfigstring(CS_CLOTH_ZONES, list);
-	}
-}
 #endif
 
-/*
-==============================================================================
+	/*
+	==============================================================================
 
-trigger_teleport
+	trigger_teleport
 
-==============================================================================
-*/
-void trigger_teleporter_touch(const gentity_t* self, gentity_t* other, trace_t* trace)
-{
-	if (SHR_IsInactive(self))
+	==============================================================================
+	*/
+	void trigger_teleporter_touch(const gentity_t * self, gentity_t * other, trace_t * trace)
 	{
-		//set by target_deactivate
-		return;
-	}
+		if (SHR_IsInactive(self))
+		{
+			//set by target_deactivate
+			return;
+		}
 
 #ifndef SP_GAME
-	if (!other->client)
-	{
-		return;
-	}
-	if (level.gametype == GT_SINGLE_PLAYER)
-	{
-		// Missions: SP's flags (g_trigger.cpp) - 1 SNAP_ANGLES, 2 NO_MISSILES, 4 NO_NPCS, 16 DEAD_OK, 128 INACTIVE
-		// (InitTrigger). MP's flag 1 is "spectators only": md_arena1-3 mark all their teleporters 1 (snap angles),
-		// so in MP the player was never taken to the next wave or the boss. (SP also sends moving movers and
-		// missiles through; MP has no TeleportMover, none of MD's maps needs it.)
-		if (other->client->ps.pm_type == PM_DEAD && !(self->spawnflags & 16))
+		if (!other->client)
 		{
 			return;
 		}
-		if (other->NPC && self->spawnflags & 4)
+		if (level.gametype == GT_SINGLE_PLAYER)
 		{
+			// Missions: SP's flags (g_trigger.cpp) - 1 SNAP_ANGLES, 2 NO_MISSILES, 4 NO_NPCS, 16 DEAD_OK, 128 INACTIVE
+			// (InitTrigger). MP's flag 1 is "spectators only": md_arena1-3 mark all their teleporters 1 (snap angles),
+			// so in MP the player was never taken to the next wave or the boss. (SP also sends moving movers and
+			// missiles through; MP has no TeleportMover, none of MD's maps needs it.)
+			if (other->client->ps.pm_type == PM_DEAD && !(self->spawnflags & 16))
+			{
+				return;
+			}
+			if (other->NPC && self->spawnflags & 4)
+			{
+				return;
+			}
+			gentity_t* spDest = G_PickTarget(self->target);
+			if (!spDest)
+			{
+				trap->Print("Couldn't find teleporter destination\n");
+				return;
+			}
+			// (don't go through if something blocks the other side)
+			if (other->client->playerTeam != NPCTEAM_FREE && SpotWouldTelefrag2(other, spDest->s.origin))
+			{
+				return;
+			}
+			TeleportPlayer(other, spDest->s.origin, spDest->s.angles);
 			return;
 		}
-		gentity_t* spDest = G_PickTarget(self->target);
-		if (!spDest)
-		{
-			trap->Print("Couldn't find teleporter destination\n");
-			return;
-		}
-		// (don't go through if something blocks the other side)
-		if (other->client->playerTeam != NPCTEAM_FREE && SpotWouldTelefrag2(other, spDest->s.origin))
-		{
-			return;
-		}
-		TeleportPlayer(other, spDest->s.origin, spDest->s.angles);
-		return;
-	}
-	if (other->client->ps.pm_type == PM_DEAD)
-	{
-		return;
-	}
-	// Spectators only?
-	if (self->spawnflags & 1 &&
-		other->client->sess.sessionTeam != TEAM_SPECTATOR)
-	{
-		return;
-	}
-#endif
-
-	gentity_t* dest = G_PickTarget(self->target);
-	if (!dest)
-	{
-		SHR_Print("Couldn't find teleporter destination\n");
-#ifdef SP_GAME
-		return;
-	}
-
-	if (other->client)
-	{
 		if (other->client->ps.pm_type == PM_DEAD)
 		{
-			if (!(self->spawnflags & TTSF_DEAD_OK))
-			{
-				//dead men can't teleport
-				return;
-			}
-		}
-		if (other->NPC)
-		{
-			if (self->spawnflags & NO_NPCS)
-			{
-				return;
-			}
-		}
-
-		if (other->client->playerTeam != TEAM_FREE && SpotWouldTelefrag2(other, dest->currentOrigin))
-			//SpotWouldTelefrag( dest, other->client->playerTeam ) )
-		{
-#endif
-			//Don't go through if something blocking on the other side
 			return;
 		}
-
-		TeleportPlayer(other, dest->s.origin, dest->s.angles);
-#ifdef SP_GAME
-	}
-	else if (!(self->svFlags & SVF_NO_TELEPORT) && !(self->spawnflags & NO_MISSILES) && VectorLengthSquared(
-		other->s.pos.trDelta))
-	{
-		//It's a mover of some sort and is currently moving
-		vec3_t diffAngles = { 0, 0, 0 };
-		qboolean snap = qfalse;
-
-		if (self->lastEnemy)
-		{
-			VectorSubtract(dest->s.angles, self->lastEnemy->s.angles, diffAngles);
-		}
-		else
-		{
-			//snaps to angle
-			VectorSubtract(dest->s.angles, other->currentAngles, diffAngles);
-			snap = qtrue;
-		}
-
-		TeleportMover(other, dest->s.origin, diffAngles, snap);
-	}
-#endif
-}
-
-#ifdef SP_GAME
-void trigger_teleporter_find_closest_portal(gentity_t* self)
-{
-	gentity_t* found = nullptr;
-	vec3_t org = {};
-	float best_dist = 64 * 64;
-
-	VectorAdd(self->mins, self->maxs, org);
-	VectorScale(org, 0.5, org);
-	while ((found = G_Find(found, FOFS(classname), "misc_portal_surface")) != nullptr)
-	{
-		vec3_t vec = {};
-		VectorSubtract(found->currentOrigin, org, vec);
-		const float dist = VectorLengthSquared(vec);
-		if (dist < best_dist)
-		{
-			self->lastEnemy = found;
-			best_dist = dist;
-		}
-	}
-
-	if (self->lastEnemy)
-	{
-		gi.Printf("trigger_teleporter found misc_portal_surface\n");
-	}
-	self->e_ThinkFunc = thinkF_NULL;
-}
-#endif
-
-/*QUAKED trigger_teleport (.1 .5 .1) ? SNAP_ANGLES NO_MISSILES NO_NPCS STASIS DEAD_OK x x INACTIVE
-Allows client side prediction of teleportation events.
-Must point at a target_position, which will be the teleport destination.
-
-SNAP_ANGLES - Make the entity that passes through snap to the target_position's angles
-NO_MISSILES - Missiles and thrown objects cannot pass through
-NO_NPCS - NPCs cannot pass through
-STASIS - will play stasis teleport sound and fx instead of starfleet
-DEAD_OK - even if dead, you will teleport
-*/
-void SP_trigger_teleport(gentity_t* self)
-{
-	InitTrigger(self);
-
-#ifndef SP_GAME
-	// unlike other triggers, we need to send this one to the client
-	// unless is a spectator trigger
-	if (self->spawnflags & 1)
-	{
-		self->r.svFlags |= SVF_NOCLIENT;
-	}
-	else
-	{
-#endif
-
-	// unlike other triggers, we need to send this one to the client
-	self->SHR_svFlags &= ~SVF_NOCLIENT;
-#ifndef SP_GAME
-	}
-
-	// make sure the client precaches this sound
-	G_SoundIndex("sound/weapons/force/speed.wav");
-#endif
-
-	self->s.eType = ET_TELEPORT_TRIGGER;
-#ifdef SP_GAME
-	self->e_TouchFunc = touchF_trigger_teleporter_touch;
-
-	self->e_ThinkFunc = thinkF_trigger_teleporter_find_closest_portal;
-	self->nextthink = level.time + START_TIME_LINK_ENTS;
-#else
-	self->touch = trigger_teleporter_touch;
-#endif
-
-	SHR_LinkEntity(self);
-}
-
-/*
-==============================================================================
-
-trigger_hurt
-
-==============================================================================
-*/
-
-/*QUAKED trigger_hurt (.1 .5 .1) ? START_OFF PLAYERONLY SILENT NO_PROTECTION LOCKCAM FALLING ELECTRICAL INACTIVE MULTIPLE
-Any entity that touches this will be hurt.
-It does dmg points of damage each server frame
-
-PLAYERONLY		only the player is hurt by it
-SILENT			supresses playing the sound
-NO_PROTECTION	*nothing* stops the damage
-LOCKCAM			Falling death results in camera locking in place
-FALLING			Forces a falling scream and anim
-ELECTRICAL		does electrical damage
-INACTIVE		Cannot be triggered until used by a target_activate
-MULTIPLE        multiple entities can touch this trigger in a single frame *and* if needed, the trigger can have a wait of > 0
-
-"dmg"			default 5 (whole numbers only)
-"delay"			How many seconds it takes to get from 0 to "dmg" (default is 0)
-"wait"			Use in instead of "SLOW" - determines how often the player gets hurt, 0.1 is every frame, 1.0 is once per second.  -1 will stop after one use
-"count"			If set, FALLING death causes a fade to black in this many milliseconds (default is 10000 = 10 seconds)
-"NPC_targetname" - If set, only an NPC with a matching NPC_targetname will trip this trigger
-"noise"         sound to play when it hurts something ( default: "sound/world/electro" )
-*/
-void hurt_use(gentity_t* self, gentity_t* other, gentity_t* activator)
-{
-#ifndef SP_GAME
-	if (activator && activator->inuse && activator->client)
-	{
-		self->activator = activator;
-	}
-	else
-	{
-		self->activator = NULL;
-	}
-#endif
-	G_ActivateBehavior(self, BSET_USE);
-
-	//FIXME: Targeting the trigger will toggle its on / off state???
-	if (self->SHR_linked)
-	{
-		SHR_UnlinkEntity(self);
-	}
-	else
-	{
-		SHR_LinkEntity(self);
-	}
-}
-
-#ifndef SP_GAME
-extern qboolean G_NearFireEffect(const gentity_t* area);
-#endif
-
-void trigger_hurt_reset(gentity_t* self)
-{
-	self->attackDebounceTime = 0;
-	SHR_SET_THINK(self, NULL);
-}
-
-#ifdef SP_GAME
-extern qboolean G_NearFireEffect(const gentity_t* area);
-
-void hurt_touch(gentity_t* self, gentity_t* other, trace_t* trace)
-{
-	int dflags = 0;
-	int actual_dmg = self->damage;
-
-	if (self == nullptr || other == nullptr)
-	{
-		return;
-	}
-
-	if (SHR_IsInactive(self))
-	{
-		//set by target_deactivate
-		return;
-	}
-
-	if (!other->takedamage)
-	{
-		return;
-	}
-
-	if (level.time < self->painDebounceTime + self->wait) // normal 'wait' check
-	{
-		if (self->spawnflags & 2048) // MULTIPLE - allow multiple entities to touch this trigger in one frame
-		{
-			if (self->painDebounceTime && level.time > self->painDebounceTime)
-			{
-				// if we haven't reached the next frame continue to let ents touch the trigger
-				return;
-			}
-		}
-		else // only allowing one ent per frame to touch trigger
+		// Spectators only?
+		if (self->spawnflags & 1 &&
+			other->client->sess.sessionTeam != TEAM_SPECTATOR)
 		{
 			return;
 		}
-	}
+#endif
 
-	// if the player has already activated this trigger this frame
-	if (!other->s.number && self->aimDebounceTime == level.time)
-	{
-		return;
-	}
-
-	if (self->spawnflags & 2)
-	{
-		//player only
-		if (other->s.number)
+		gentity_t* dest = G_PickTarget(self->target);
+		if (!dest)
 		{
+			SHR_Print("Couldn't find teleporter destination\n");
+#ifdef SP_GAME
 			return;
 		}
-	}
 
-	if (self->NPC_targetname && self->NPC_targetname[0])
-	{
-		//I am for you, Kirk
-		if (other->script_targetname && other->script_targetname[0])
+		if (other->client)
 		{
-			//must have a name
-			if (Q_stricmp(self->NPC_targetname, other->script_targetname) != 0)
+			if (other->client->ps.pm_type == PM_DEAD)
 			{
-				//not the right guy to fire me off
+				if (!(self->spawnflags & TTSF_DEAD_OK))
+				{
+					//dead men can't teleport
+					return;
+				}
+			}
+			if (other->NPC)
+			{
+				if (self->spawnflags & NO_NPCS)
+				{
+					return;
+				}
+			}
+
+			if (other->client->playerTeam != TEAM_FREE && SpotWouldTelefrag2(other, dest->currentOrigin))
+				//SpotWouldTelefrag( dest, other->client->playerTeam ) )
+			{
+#endif
+				//Don't go through if something blocking on the other side
 				return;
 			}
+
+			TeleportPlayer(other, dest->s.origin, dest->s.angles);
+#ifdef SP_GAME
 		}
-		else
+		else if (!(self->svFlags & SVF_NO_TELEPORT) && !(self->spawnflags & NO_MISSILES) && VectorLengthSquared(
+			other->s.pos.trDelta))
 		{
-			//no name?  No trigger.
-			return;
-		}
-	}
+			//It's a mover of some sort and is currently moving
+			vec3_t diffAngles = { 0, 0, 0 };
+			qboolean snap = qfalse;
 
-	// play sound
-	if (!(self->spawnflags & 4))
-	{
-		G_Sound(other, self->noise_index);
-	}
-
-	if (self->spawnflags & 8)
-	{
-		dflags = DAMAGE_NO_PROTECTION;
-	}
-	else
-	{
-		dflags = 0;
-	}
-
-	if (self->delay)
-	{
-		//Increase dmg over time
-		if (self->attackDebounceTime < self->delay)
-		{
-			//FIXME: this is for the entire trigger, not per person, so if someone else jumped in after you were in it for 5 seconds, they'd get damaged faster
-			actual_dmg = floor(static_cast<float>(self->damage * self->attackDebounceTime / self->delay));
-		}
-		self->attackDebounceTime += FRAMETIME;
-
-		self->e_ThinkFunc = thinkF_trigger_hurt_reset;
-		self->nextthink = level.time + FRAMETIME * 2;
-	}
-
-	if (actual_dmg)
-	{
-		if ((self->spawnflags & 64) && other->client) //electrical damage
-		{
-			// zap effect
-			other->s.powerups |= 1 << PW_SHOCKED;
-			other->client->ps.powerups[PW_SHOCKED] = level.time + 1000;
-		}
-
-		//make sure his jetpack is off
-		Jetpack_Off(other);
-
-		if (self->spawnflags & 32)
-		{
-			//falling death
-			if (other->client && (other->client->NPC_class == (CLASS_BOBAFETT | CLASS_MANDALORIAN | CLASS_JANGO | CLASS_JANGODUAL | CLASS_ROCKETTROOPER)))
+			if (self->lastEnemy)
 			{
-				//boba never falls to his death!
-				JET_FlyStart(other);
+				VectorSubtract(dest->s.angles, self->lastEnemy->s.angles, diffAngles);
 			}
 			else
 			{
-				if (PM_InForceFall())
-				{
-					// no forcefall damage
-				}
-				else
-				{
-					G_Damage(other, self, self, nullptr, nullptr, actual_dmg, dflags | DAMAGE_NO_ARMOR, MOD_FALLING);
-				}
-				// G_Damage will free this ent, which makes it s.number 0, so we must check inuse...
-				if (!other->s.number && other->health <= 0)
-				{
-					if (self->count)
-					{
-						float src[4] = { 0, 0, 0, 0 }, dst[4] = { 0, 0, 0, 1 };
-						CGCam_Fade(src, dst, self->count);
-					}
-					if (self->spawnflags & 16)
-					{
-						//lock cam
-						cg.overrides.active |= CG_OVERRIDE_3RD_PERSON_CDP;
-						cg.overrides.thirdPersonCameraDamp = 0;
-					}
-					if (other->client)
-					{
-						other->client->ps.pm_flags |= PMF_SLOW_MO_FALL;
-					}
-				}
+				//snaps to angle
+				VectorSubtract(dest->s.angles, other->currentAngles, diffAngles);
+				snap = qtrue;
 			}
+
+			TeleportMover(other, dest->s.origin, diffAngles, snap);
+		}
+#endif
+	}
+
+#ifdef SP_GAME
+	void trigger_teleporter_find_closest_portal(gentity_t * self)
+	{
+		gentity_t* found = nullptr;
+		vec3_t org = {};
+		float best_dist = 64 * 64;
+
+		VectorAdd(self->mins, self->maxs, org);
+		VectorScale(org, 0.5, org);
+		while ((found = G_Find(found, FOFS(classname), "misc_portal_surface")) != nullptr)
+		{
+			vec3_t vec = {};
+			VectorSubtract(found->currentOrigin, org, vec);
+			const float dist = VectorLengthSquared(vec);
+			if (dist < best_dist)
+			{
+				self->lastEnemy = found;
+				best_dist = dist;
+			}
+		}
+
+		if (self->lastEnemy)
+		{
+			gi.Printf("trigger_teleporter found misc_portal_surface\n");
+		}
+		self->e_ThinkFunc = thinkF_NULL;
+	}
+#endif
+
+	/*QUAKED trigger_teleport (.1 .5 .1) ? SNAP_ANGLES NO_MISSILES NO_NPCS STASIS DEAD_OK x x INACTIVE
+	Allows client side prediction of teleportation events.
+	Must point at a target_position, which will be the teleport destination.
+
+	SNAP_ANGLES - Make the entity that passes through snap to the target_position's angles
+	NO_MISSILES - Missiles and thrown objects cannot pass through
+	NO_NPCS - NPCs cannot pass through
+	STASIS - will play stasis teleport sound and fx instead of starfleet
+	DEAD_OK - even if dead, you will teleport
+	*/
+	void SP_trigger_teleport(gentity_t * self)
+	{
+		InitTrigger(self);
+
+#ifndef SP_GAME
+		// unlike other triggers, we need to send this one to the client
+		// unless is a spectator trigger
+		if (self->spawnflags & 1)
+		{
+			self->r.svFlags |= SVF_NOCLIENT;
 		}
 		else
 		{
-			G_Damage(other, self, self, nullptr, nullptr, actual_dmg, dflags, MOD_TRIGGER_HURT);
+#endif
+
+			// unlike other triggers, we need to send this one to the client
+			self->SHR_svFlags &= ~SVF_NOCLIENT;
+#ifndef SP_GAME
 		}
-		// burning: a trigger_hurt at a map fire (a fire fx_runner in / by it) also sets them alight
-		if (other->client && other->health > 0 && G_NearFireEffect(self))
-		{
-			G_SetOnFire(other, nullptr);
-		}
-		if (!other->s.number)
-		{
-			self->aimDebounceTime = level.time;
-		}
-		if ((self->spawnflags & 64) && other->client && other->health <= 0) //electrical damage
-		{
-			//just killed them, make the effect last longer since dead clients don't touch triggers
-			other->client->ps.powerups[PW_SHOCKED] = level.time + 10000;
-		}
-		self->painDebounceTime = level.time;
-	}
 
-	if (self->wait < 0)
-	{
-		self->e_TouchFunc = touchF_NULL;
-	}
-}
+		// make sure the client precaches this sound
+		G_SoundIndex("sound/weapons/force/speed.wav");
+#endif
 
-void SP_trigger_hurt(gentity_t* self)
-{
-	char* s = nullptr;
+		self->s.eType = ET_TELEPORT_TRIGGER;
+#ifdef SP_GAME
+		self->e_TouchFunc = touchF_trigger_teleporter_touch;
 
-	InitTrigger(self);
-
-	if (!(self->spawnflags & 4))
-	{
-		char buffer[MAX_QPATH] = {};
-		G_SpawnString("noise", "sound/world/electro", &s);
-
-		Q_strncpyz(buffer, s, sizeof buffer);
-		self->noise_index = G_SoundIndex(buffer);
-	}
+		self->e_ThinkFunc = thinkF_trigger_teleporter_find_closest_portal;
+		self->nextthink = level.time + START_TIME_LINK_ENTS;
 #else
-/*
-SP's hurt_touch, for an SP map (Missions). MP's own trigger hurts every 100 ms (once a second with spawnflag 16), always
-past shields and armor, anyone, without a sound. An SP map means: every server frame of SP (50 ms) or every "wait"
-seconds, shields and armor count unless NO_PROTECTION (8), spawnflag 2 is PLAYERONLY, 16 LOCKCAM, 32 FALLING,
-64 ELECTRICAL, "delay" lets the damage grow, "noise" is heard unless SILENT (4), "NPC_targetname" is the one it is for.
-SP has one player: the frame rule and the wait are kept for every player by himself here, so that several players in
-one trigger are each hurt as the one of SP is.
-*/
-#define HURT_SP_FRAME	50
-static void hurt_touch_sp(gentity_t* self, gentity_t* other)
-{
-	static int hurtTime[MAX_CLIENTS][2], hurtBy[MAX_CLIENTS][2];
-	const qboolean isPlayer = other->client && other->s.number < MAX_CLIENTS ? qtrue : qfalse;
-	const int n = other->s.number;
-	int dflags = 0, slot = 0;
-	int actual_dmg = self->damage;
+		self->touch = trigger_teleporter_touch;
+#endif
 
-	if (!other->takedamage)
-	{
-		return;
+		SHR_LinkEntity(self);
 	}
 
-	if (isPlayer)
+	/*
+	==============================================================================
+
+	trigger_hurt
+
+	==============================================================================
+	*/
+
+	/*QUAKED trigger_hurt (.1 .5 .1) ? START_OFF PLAYERONLY SILENT NO_PROTECTION LOCKCAM FALLING ELECTRICAL INACTIVE MULTIPLE
+	Any entity that touches this will be hurt.
+	It does dmg points of damage each server frame
+
+	PLAYERONLY		only the player is hurt by it
+	SILENT			supresses playing the sound
+	NO_PROTECTION	*nothing* stops the damage
+	LOCKCAM			Falling death results in camera locking in place
+	FALLING			Forces a falling scream and anim
+	ELECTRICAL		does electrical damage
+	INACTIVE		Cannot be triggered until used by a target_activate
+	MULTIPLE        multiple entities can touch this trigger in a single frame *and* if needed, the trigger can have a wait of > 0
+
+	"dmg"			default 5 (whole numbers only)
+	"delay"			How many seconds it takes to get from 0 to "dmg" (default is 0)
+	"wait"			Use in instead of "SLOW" - determines how often the player gets hurt, 0.1 is every frame, 1.0 is once per second.  -1 will stop after one use
+	"count"			If set, FALLING death causes a fade to black in this many milliseconds (default is 10000 = 10 seconds)
+	"NPC_targetname" - If set, only an NPC with a matching NPC_targetname will trip this trigger
+	"noise"         sound to play when it hurts something ( default: "sound/world/electro" )
+	*/
+	void hurt_use(gentity_t * self, gentity_t * other, gentity_t * activator)
 	{
-		// this player's last hurt by this trigger (he may stand in two of them)
-		if (hurtBy[n][1] == self->s.number && hurtBy[n][0] != self->s.number)
+#ifndef SP_GAME
+		if (activator && activator->inuse && activator->client)
 		{
-			slot = 1;
+			self->activator = activator;
 		}
-		if (hurtBy[n][slot] == self->s.number && hurtTime[n][slot] <= level.time)
+		else
 		{
-			if (self->wait > 0 ? level.time < hurtTime[n][slot] + self->wait
-				: level.time / HURT_SP_FRAME == hurtTime[n][slot] / HURT_SP_FRAME)
-			{
-				return;
-			}
+			self->activator = NULL;
 		}
-		else if (hurtBy[n][slot] != self->s.number)
+#endif
+		G_ActivateBehavior(self, BSET_USE);
+
+		//FIXME: Targeting the trigger will toggle its on / off state???
+		if (self->SHR_linked)
 		{
-			slot = hurtTime[n][0] <= hurtTime[n][1] ? 0 : 1; // the older note goes
+			SHR_UnlinkEntity(self);
+		}
+		else
+		{
+			SHR_LinkEntity(self);
 		}
 	}
-	else
+
+#ifndef SP_GAME
+	extern qboolean G_NearFireEffect(const gentity_t * area);
+#endif
+
+	void trigger_hurt_reset(gentity_t * self)
 	{
+		self->attackDebounceTime = 0;
+		SHR_SET_THINK(self, NULL);
+	}
+
+#ifdef SP_GAME
+	extern qboolean G_NearFireEffect(const gentity_t * area);
+
+	void hurt_touch(gentity_t * self, gentity_t * other, trace_t * trace)
+	{
+		int dflags = 0;
+		int actual_dmg = self->damage;
+
+		if (self == nullptr || other == nullptr)
+		{
+			return;
+		}
+
+		if (SHR_IsInactive(self))
+		{
+			//set by target_deactivate
+			return;
+		}
+
+		if (!other->takedamage)
+		{
+			return;
+		}
+
 		if (level.time < self->painDebounceTime + self->wait) // normal 'wait' check
 		{
 			if (self->spawnflags & 2048) // MULTIPLE - allow multiple entities to touch this trigger in one frame
 			{
 				if (self->painDebounceTime && level.time > self->painDebounceTime)
 				{
+					// if we haven't reached the next frame continue to let ents touch the trigger
 					return;
 				}
 			}
-			else
+			else // only allowing one ent per frame to touch trigger
 			{
 				return;
 			}
 		}
-		// (an NPC thinks, and touches, every 50 ms here as in SP)
-	}
 
-	if (self->spawnflags & 2 && !isPlayer)
-	{
-		//player only
-		return;
-	}
-
-	if (self->NPC_targetname && self->NPC_targetname[0])
-	{
-		if (!other->script_targetname || !other->script_targetname[0]
-			|| Q_stricmp(self->NPC_targetname, other->script_targetname) != 0)
+		// if the player has already activated this trigger this frame
+		if (!other->s.number && self->aimDebounceTime == level.time)
 		{
-			//not the right guy to fire me off
 			return;
 		}
-	}
 
-	// play sound
-	if (!(self->spawnflags & 4))
-	{
-		G_Sound(other, CHAN_AUTO, self->noise_index);
-	}
-
-	if (self->spawnflags & 8)
-	{
-		dflags = DAMAGE_NO_PROTECTION;
-	}
-
-	if (self->delay)
-	{
-		//Increase dmg over time
-		if (self->attackDebounceTime < self->delay)
+		if (self->spawnflags & 2)
 		{
-			actual_dmg = (int)floorf((float)self->damage * self->attackDebounceTime / self->delay);
-		}
-		self->attackDebounceTime += FRAMETIME;
-
-		self->think = trigger_hurt_reset;
-		self->nextthink = level.time + FRAMETIME * 2;
-	}
-
-	if (actual_dmg)
-	{
-		if (self->spawnflags & 64 && other->client) //electrical damage
-		{
-			// zap effect
-			other->client->ps.electrifyTime = level.time + 1000;
-		}
-
-		//make sure his jetpack is off
-		Jetpack_Off(other);
-
-		if (self->spawnflags & 32)
-		{
-			//falling death
-			G_Damage(other, self, self, NULL, NULL, actual_dmg, dflags | DAMAGE_NO_ARMOR, MOD_FALLING);
-		}
-		else
-		{
-			G_Damage(other, self, self, NULL, NULL, actual_dmg, dflags, MOD_TRIGGER_HURT);
-		}
-
-		// burning: a trigger_hurt at a map fire (a fire fx_runner in / by it) also sets them alight
-		if (other->client && other->health > 0 && G_NearFireEffect(self))
-		{
-			G_SetOnFire(other, NULL);
-		}
-
-		if (self->spawnflags & 64 && other->client && other->health <= 0) //electrical damage
-		{
-			//just killed them, make the effect last longer since dead clients don't touch triggers
-			other->client->ps.electrifyTime = level.time + 10000;
-		}
-
-		if (isPlayer)
-		{
-			hurtBy[n][slot] = self->s.number;
-			hurtTime[n][slot] = level.time;
-		}
-		else
-		{
-			self->painDebounceTime = level.time;
-		}
-	}
-
-	if (self->wait < 0)
-	{
-		self->touch = 0;
-	}
-}
-
-void hurt_touch(gentity_t* self, gentity_t* other, trace_t* trace)
-{
-	int dflags = 0;
-
-	if (!other)
-	{
-		return;
-	}
-
-	if (level.gametype == GT_SINGLE_PLAYER)
-	{
-		if (!(self->flags & FL_INACTIVE))
-		{
-			hurt_touch_sp(self, other);
-		}
-		return;
-	}
-
-	// a hurt for one team only (siege_destroyer2's hangar shields: they keep the Rebels out, the Empire's own ships fly
-	// through), in every game type: not only in siege, where the map's ships would die leaving their hangar
-	if (self->team && self->team[0])
-	{
-		const int team = atoi(self->team);
-
-		if (other->inuse && other->client && other->client->sess.sessionTeam != team
-			&& (other->s.number < MAX_CLIENTS || other->client->ps.m_iVehicleNum))
-		{
-			//real client (or an NPC piloting a ship of the other team: ai_fighter.c) don't hurt
-			return;
-		}
-		if (other->inuse && other->client && other->s.eType == ET_NPC &&
-			other->s.NPC_class == CLASS_VEHICLE && other->s.teamowner != team)
-		{
-			//vehicle owned by team don't hurt
-			return;
-		}
-	}
-
-	if (SHR_IsInactive(self))
-	{
-		//set by target_deactivate
-		return;
-	}
-
-	if (!other->takedamage)
-	{
-		return;
-	}
-
-	if (self->timestamp > level.time)
-	{
-		return;
-	}
-
-	if (self->damage == -1 && other->client && other->health < 1)
-	{
-		other->client->ps.fallingToDeath = 0;
-		ClientRespawn(other);
-		return;
-	}
-
-	if (self->damage == -1 && other->client && other->client->ps.fallingToDeath)
-	{
-		return;
-	}
-
-	if (self->spawnflags & 16)
-	{
-		self->timestamp = level.time + 1000;
-	}
-	else
-	{
-		self->timestamp = level.time + FRAMETIME;
-	}
-
-	if (self->spawnflags & 8)
-	{
-		dflags = DAMAGE_NO_PROTECTION;
-	}
-	else
-	{
-		dflags = 0;
-	}
-
-	if (self->damage == -1 && other->client)
-	{
-		if (other->client->ps.otherKillerTime > level.time)
-		{
-			//we're as good as dead, so if someone pushed us into this then remember them
-			other->client->ps.otherKillerTime = level.time + 20000;
-			other->client->ps.otherKillerDebounceTime = level.time + 10000;
-			other->client->otherKillerMOD = MOD_FALLING;
-			other->client->otherKillerVehWeapon = 0;
-			other->client->otherKillerWeaponType = WP_NONE;
-		}
-		other->client->ps.fallingToDeath = level.time;
-
-		//rag on the way down, this flag will automatically be cleared for us on respawn
-		other->client->ps.eFlags |= EF_RAG;
-
-		//make sure his jetpack is off
-		Jetpack_Off(other);
-
-		if (other->NPC)
-		{
-			//kill it now
-			vec3_t vDir = { 0 };
-
-			VectorSet(vDir, 0, 1, 0);
-			G_Damage(other, other, other, vDir, other->client->ps.origin, Q3_INFINITE, 0, MOD_FALLING);
-		}
-		else
-		{
-			G_EntitySound(other, CHAN_VOICE, G_SoundIndex("*falling1.wav"));
-		}
-
-		self->timestamp = 0; //do not ignore others
-	}
-	else
-	{
-		int actual_dmg = self->damage;
-
-		if (actual_dmg == -1)
-		{
-			//so fall-to-blackness triggers destroy evertyhing
-			actual_dmg = 99999;
-			self->timestamp = 0;
-		}
-		if (self->activator && self->activator->inuse && self->activator->client)
-		{
-			G_Damage(other, self->activator, self->activator, NULL, NULL, actual_dmg, dflags | DAMAGE_NO_PROTECTION,
-				MOD_TRIGGER_HURT);
-		}
-		else
-		{
-			G_Damage(other, self, self, NULL, NULL, actual_dmg, dflags | DAMAGE_NO_PROTECTION, MOD_TRIGGER_HURT);
-		}
-		// burning: a trigger_hurt at a map fire (a fire fx_runner in / by it) also sets them alight
-		if (other->client && other->health > 0 && G_NearFireEffect(self))
-		{
-			G_SetOnFire(other, self->activator && self->activator->inuse && self->activator->client ? self->activator : NULL);
-		}
-	}
-}
-
-void SP_trigger_hurt(gentity_t* self)
-{
-	InitTrigger(self);
-
-	gTrigFallSound = G_SoundIndex("*falling1.wav");
-
-	self->noise_index = G_SoundIndex("sound/weapons/force/speed.wav");
-#endif
-
-	SHR_SET_TOUCH(self, hurt_touch);
-
-	if (!self->damage)
-	{
-		self->damage = 5;
-	}
-	else if (self->damage < 0)
-	{
-		// Assuming a damage of -1 or lower is intended as a deathdrop (popular in Multiplayer maps)
-		self->damage = 9999999;
-		if (!(self->spawnflags & 32))
-		{
-			self->spawnflags |= 32;
-		}
-		if (!(self->spawnflags & 16))
-		{
-			self->spawnflags |= 16;
-		}
-#ifndef SP_GAME
-	}
-
-	self->r.contents = CONTENTS_TRIGGER;
-
-	if (level.gametype == GT_SINGLE_PLAYER)
-	{
-		// an SP map (hurt_touch_sp): its sound, and its times are seconds
-		if (!(self->spawnflags & 4))
-		{
-			char* s = NULL;
-			G_SpawnString("noise", "sound/world/electro", &s);
-			self->noise_index = G_SoundIndex(s);
-#endif
-	}
-
-	self->delay *= 1000;
-	self->wait *= 1000;
-
-#ifdef SP_GAME
-	self->contents = CONTENTS_TRIGGER;
-
-	if (self->targetname)
-	{
-#else
-	}
-
-	// SP maps (Missions): SP's trigger_hurt can be switched on / off by anything that targets it (spawnflag 2 is
-	// PLAYERONLY there, not CAN_TARGET), e.g. the START_OFF laser beams on cairn_reactor (DH 2026-11-23)
-	if (self->spawnflags & 2 || (level.gametype == GT_SINGLE_PLAYER && self->targetname && self->targetname[0]))
-	{
-#endif
-		//NOTE: for some reason, this used to be: if(self->spawnflags&2)
-		SHR_SET_USE(self, hurt_use);
-	}
-
-	// link in to the world if starting active
-	if (!(self->spawnflags & 1))
-	{
-		SHR_LinkEntity(self);
-	}
-#ifdef SP_GAME
-	else // triggers automatically get linked into the world by SetBrushModel, so we have to unlink it here
-	{
-#else
-	else if (self->r.linked)
-	{
-#endif
-		SHR_UnlinkEntity(self);
-	}
-}
-
-#ifdef SP_GAME
-constexpr auto INITIAL_SUFFOCATION_DELAY = 500; //5 seconds;
-void space_touch(const gentity_t* self, const gentity_t* other, trace_t* trace)
-{
-	if (!other || !other->inuse || !other->client)
-	{
-		return;
-	}
-
-	if (other->s.m_iVehicleNum)
-	{
-		//a player client inside a vehicle
-		const gentity_t* veh = &g_entities[other->s.m_iVehicleNum];
-#else
-#define	INITIAL_SUFFOCATION_DELAY	500 //.5 seconds
-
-void space_touch(gentity_t* self, const gentity_t* other, trace_t* trace)
-{
-	if (!other || !other->inuse || !other->client)
-	{
-		return;
-	}
-
-	if ((other->s.number < MAX_CLIENTS || other->client->NPC_class != CLASS_VEHICLE) //a player, or an NPC that is no vehicle
-		&& other->client->ps.m_iVehicleNum //in a vehicle
-		&& other->client->ps.m_iVehicleNum >= MAX_CLIENTS)
-	{
-		//a client inside a vehicle (2026-12-14: an NPC pilot or the ship's droid too, as SP - NPCs suffocate in space now;
-		//a ship itself keeps its space state, its gravity in space needs it)
-		const gentity_t* veh = &g_entities[other->client->ps.m_iVehicleNum];
-#endif
-
-		if (veh->inuse && veh->client && veh->m_pVehicle &&
-			veh->m_pVehicle->m_pVehicleInfo->hideRider)
-		{
-			//if they are "inside" a vehicle, then let that protect them from THE HORRORS OF SPACE.
-			other->client->inSpaceSuffocation = 0;
-			other->client->inSpaceIndex = ENTITYNUM_NONE;
-			return;
-		}
-	}
-	//if (other->client->pers.botclass == BCLASS_PROBE
-	//	|| other->client->pers.botclass == BCLASS_INTERROGATOR
-	//	|| other->client->pers.botclass == BCLASS_MARK1
-	//	|| other->client->pers.botclass == BCLASS_MARK2
-	//	|| other->client->pers.botclass == BCLASS_SENTRY
-	//	//|| other->client->pers.botclass == BCLASS_ATST
-	//	|| other->client->pers.botclass == BCLASS_SBD
-	//	|| other->client->pers.botclass == BCLASS_BATTLEDROID
-	//	|| other->client->pers.botclass == BCLASS_DROIDEKA)
-	//{
-	//	//if they are droids, then let that protect them from THE HORRORS OF SPACE.
-	//	other->client->inSpaceSuffocation = 0;
-	//	other->client->inSpaceIndex = ENTITYNUM_NONE;
-	//	return;
-	//}
-
-	if (!G_PointInBounds(other->client->ps.origin, self->SHR_absmin, self->SHR_absmax))
-	{
-		//his origin must be inside the trigger
-		return;
-	}
-
-	if (!other->client->inSpaceIndex ||
-		other->client->inSpaceIndex == ENTITYNUM_NONE)
-	{
-		//freshly entering space
-		other->client->inSpaceSuffocation = level.time + INITIAL_SUFFOCATION_DELAY;
-	}
-
-	other->client->inSpaceIndex = self->s.number;
-}
-
-/*QUAKED trigger_space (.5 .5 .5) ?
-causes human clients to suffocate and have no gravity.
-
-*/
-void SP_trigger_space(gentity_t* self)
-{
-	InitTrigger(self);
-	self->SHR_contents = CONTENTS_TRIGGER;
-
-#ifdef SP_GAME
-	self->e_TouchFunc = touchF_space_touch;
-#else
-	self->touch = space_touch;
-#endif
-
-	SHR_LinkEntity(self);
-}
-
-void shipboundary_touch(gentity_t* self, gentity_t* other, trace_t* trace)
-{
-	if (!other || !other->inuse || !other->client ||
-		other->s.number < MAX_CLIENTS ||
-		!other->m_pVehicle)
-	{
-		//only let vehicles touch
-		return;
-	}
-
-	if (other->client->ps.hyperSpaceTime && level.time - other->client->ps.hyperSpaceTime < HYPERSPACE_TIME)
-	{
-		//don't interfere with hyperspacing ships
-		return;
-	}
-
-	gentity_t* ent = G_Find(NULL, FOFS(targetname), self->target);
-	if (!ent || !ent->inuse)
-	{
-		//this is bad
-		SHR_Error("trigger_shipboundary has invalid target '%s'\n", self->target);
-#ifdef SP_GAME
-	}
-
-	if (!other->s.m_iVehicleNum || other->m_pVehicle->m_iRemovedSurfaces)
-	{
-#else
-		return;
-	}
-
-	if (!other->client->ps.m_iVehicleNum || other->m_pVehicle->m_iRemovedSurfaces)
-	{
-#endif
-		//if a vehicle touches a boundary without a pilot in it or with parts missing, just blow the thing up
-		G_Damage(other, other, other, NULL, other->client->ps.origin, 99999, DAMAGE_NO_PROTECTION, MOD_SUICIDE);
-		return;
-	}
-
-	//make sure this sucker is linked so the prediction knows where to go
-	SHR_LinkEntity(ent);
-
-	other->client->ps.vehTurnaroundIndex = ent->s.number;
-#ifdef SP_GAME
-	other->client->ps.vehTurnaroundTime = level.time + self->count * 2;
-
-	//keep up the detailed checks for another 2 seconds
-	self->bounceCount = level.time + 2000;
-#else
-	other->client->ps.vehTurnaroundTime = level.time + self->genericValue1 * 2;
-
-	//keep up the detailed checks for another 2 seconds
-	self->genericValue7 = level.time + 2000;
-#endif
-}
-
-void shipboundary_think(gentity_t* ent)
-{
-#ifdef SP_GAME
-	static gentity_t* entity_list[MAX_GENTITIES];
-#else
-	// static: too big for the stack, and BG_Alloc is never freed: asked for on every call, this ran the pool dry
-	static int iEntityList[MAX_GENTITIES];
-#endif
-	int i = 0;
-
-	// Schedule next think
-	ent->nextthink = level.time + 100;
-
-#ifdef SP_GAME
-	if (ent->bounceCount < level.time)
-	{
-		//don't need to be doing this check, no one has touched recently
-		return;
-	}
-
-	const int num_listed_entities = gi.EntitiesInBox(ent->absmin, ent->absmax, entity_list, MAX_GENTITIES);
-	while (i < num_listed_entities)
-	{
-		gentity_t* listed_ent = entity_list[i];
-		if (listed_ent->inuse && listed_ent->client && listed_ent->s.m_iVehicleNum)
-		{
-			if (listed_ent->NPC &&
-				listed_ent->client->NPC_class == CLASS_VEHICLE)
+			//player only
+			if (other->s.number)
 			{
-#else
-	// If no recent touches, skip expensive check
-	if (ent->genericValue7 < level.time)
-	{
-		return;
-	}
-
-	// Query all entities inside the ship boundary box
-	const int num_listed_entities =
-		trap->EntitiesInBox(ent->r.absmin, ent->r.absmax, iEntityList, MAX_GENTITIES);
-
-	while (i < num_listed_entities)
-	{
-		gentity_t* listed_ent = &g_entities[iEntityList[i]];
-
-		if (listed_ent->inuse &&
-			listed_ent->client &&
-			listed_ent->client->ps.m_iVehicleNum)
-		{
-			// Must be an NPC vehicle entity
-			if (listed_ent->s.eType == ET_NPC &&
-				listed_ent->s.NPC_class == CLASS_VEHICLE)
-			{
-#endif
-				const Vehicle_t* p_veh = listed_ent->m_pVehicle;
-
-				// Only fighters trigger boundary logic
-				if (p_veh && p_veh->m_pVehicleInfo->type == VH_FIGHTER)
-				{
-					shipboundary_touch(ent, listed_ent, NULL);
-				}
+				return;
 			}
 		}
-		i++;
-	}
-}
 
-/*QUAKED trigger_shipboundary (.5 .5 .5) ?
-causes vehicle to turn toward target and travel in that direction for a set time when hit.
-
-"target"		name of entity to turn toward (can be info_notnull, or whatever).
-"traveltime"	time to travel in this direction
-
-*/
-void SP_trigger_shipboundary(gentity_t* self)
-{
-	InitTrigger(self);
-	self->SHR_contents = CONTENTS_TRIGGER;
-
-	if (!self->target || !self->target[0])
-	{
-		SHR_Error("trigger_shipboundary without a target.");
-	}
-#ifdef SP_GAME
-	G_SpawnInt("traveltime", "0", &self->count);
-
-	if (!self->count)
-	{
-#else
-	G_SpawnInt("traveltime", "0", &self->genericValue1);
-
-	if (!self->genericValue1)
-	{
-#endif
-		SHR_Error("trigger_shipboundary without traveltime.");
-	}
-
-#ifndef SP_GAME
-	self->think = shipboundary_think;
-	self->nextthink = level.time + 500;
-#endif
-
-	//FIXME: implement!
-	SHR_SET_TOUCH(self, shipboundary_touch);
-#ifdef SP_GAME
-	self->nextthink = level.time + 500;
-	self->e_ThinkFunc = thinkF_shipboundary_think;
-#endif
-
-	SHR_LinkEntity(self);
-}
-
-void hyperspace_touch(const gentity_t* self, gentity_t* other, trace_t* trace)
-{
-	gentity_t* ent = NULL;
-
-	if (!other || !other->inuse || !other->client ||
-		other->s.number < MAX_CLIENTS ||
-		!other->m_pVehicle)
-	{
-		//only let vehicles touch
-		return;
-	}
-
-	if (other->client->ps.hyperSpaceTime && level.time - other->client->ps.hyperSpaceTime < HYPERSPACE_TIME)
-	{
-		//already hyperspacing, just keep us moving
-		if (other->client->ps.eFlags2 & EF2_HYPERSPACE)
+		if (self->NPC_targetname && self->NPC_targetname[0])
 		{
-			//they've started the hyperspace but haven't been teleported yet
-			const float timeFrac = (float)(level.time - other->client->ps.hyperSpaceTime) / HYPERSPACE_TIME;
-			//A ship is only sent through while it is in here. If it is about to fly out of the far side before its time
-			//(it came in deep, or the jump is long for the size of this box) send it now, and move its clock on to that
-			//point: it used to fly on in hyperspace, into the ship boundary of the map, which turned it back and killed it.
-			vec3_t next_org = { 0 };
-			VectorMA(other->client->ps.origin, 0.15f, other->client->ps.velocity, next_org);
-#ifdef SP_GAME
-			const auto leaving = static_cast<qboolean>(timeFrac < HYPERSPACE_TELEPORT_FRAC
-				&& !G_PointInBounds(next_org, self->absmin, self->absmax));
-#else
-			const qboolean leaving = timeFrac < HYPERSPACE_TELEPORT_FRAC
-				&& !G_PointInBounds(next_org, (float*)self->r.absmin, (float*)self->r.absmax);
-#endif
-			if (leaving)
+			//I am for you, Kirk
+			if (other->script_targetname && other->script_targetname[0])
 			{
-				other->client->ps.hyperSpaceTime = level.time - (int)(HYPERSPACE_TIME * HYPERSPACE_TELEPORT_FRAC);
-			}
-			if (timeFrac >= HYPERSPACE_TELEPORT_FRAC || leaving)
-			{
-				//half-way, now teleport them!
-				vec3_t diff = { 0 }, fwd = { 0 }, right = { 0 }, up = { 0 }, newOrg = { 0 };
-				//take off the flag so we only do this once
-				other->client->ps.eFlags2 &= ~EF2_HYPERSPACE;
-				//Get the offset from the local position
-				ent = G_Find(NULL, FOFS(targetname), self->target);
-
-				if (!ent || !ent->inuse)
+				//must have a name
+				if (Q_stricmp(self->NPC_targetname, other->script_targetname) != 0)
 				{
-					//this is bad
-					SHR_Error("trigger_hyperspace has invalid target '%s'\n", self->target);
-#ifndef SP_GAME
+					//not the right guy to fire me off
 					return;
-#endif
-				}
-				VectorSubtract(other->client->ps.origin, ent->s.origin, diff);
-				AngleVectors(ent->s.angles, fwd, right, up);
-				const float f_diff = DotProduct(fwd, diff);
-				const float r_diff = DotProduct(right, diff);
-				const float u_diff = DotProduct(up, diff);
-				//Now get the base position of the destination
-				ent = G_Find(NULL, FOFS(targetname), self->target2);
-
-				if (!ent || !ent->inuse)
-				{
-					//this is bad
-					SHR_Error("trigger_hyperspace has invalid target2 '%s'\n", self->target2);
-#ifndef SP_GAME
-					return;
-#endif
-				}
-				VectorCopy(ent->s.origin, newOrg);
-				//finally, add the offset into the new origin
-				AngleVectors(ent->s.angles, fwd, right, up);
-				VectorMA(newOrg, f_diff * self->radius, fwd, newOrg);
-				VectorMA(newOrg, r_diff * self->radius, right, newOrg);
-				VectorMA(newOrg, u_diff * self->radius, up, newOrg);
-				// one that is short of the target (or wide of it) could be put past the map's edge, out of the world
-				// (deathstar_trench: the exit is near a corner): then it comes out at the exit point itself
-				{
-					trace_t tr;
-					SHR_Trace(&tr, ent->s.origin, other->SHR_mins, other->SHR_maxs, newOrg, other->s.number, MASK_SOLID);
-					if (tr.startsolid || tr.allsolid || tr.fraction < 1.0f)
-					{
-						VectorCopy(ent->s.origin, newOrg);
-					}
-				}
-				//now put them in the offset position, facing the angles that position wants them to be facing
-				TeleportPlayer(other, newOrg, ent->s.angles);
-
-				if (other->m_pVehicle && other->m_pVehicle->m_pPilot)
-				{
-					//teleport the pilot, too
-					TeleportPlayer((gentity_t*)other->m_pVehicle->m_pPilot, newOrg, ent->s.angles);
-					//FIXME: and the passengers?
-				}
-				//make them face the new angle
-				VectorCopy(ent->s.angles, other->client->ps.hyperSpaceAngles);
-				//sound
-#ifdef SP_GAME
-				G_SoundOnEnt(other, CHAN_LOCAL, "sound/vehicles/common/hyperend.wav");
-#else
-				G_Sound(other, CHAN_LOCAL, G_SoundIndex("sound/vehicles/common/hyperend.wav"));
-#endif
-			}
-		}
-		return;
-	}
-	ent = G_Find(NULL, FOFS(targetname), self->target);
-	if (!ent || !ent->inuse)
-	{
-		//this is bad
-		SHR_Error("trigger_hyperspace has invalid target '%s'\n", self->target);
-#ifdef SP_GAME
-	}
-
-	if (!other->s.m_iVehicleNum || other->m_pVehicle->m_iRemovedSurfaces)
-	{
-#else
-		return;
-	}
-
-	if (!other->client->ps.m_iVehicleNum || other->m_pVehicle->m_iRemovedSurfaces)
-	{
-#endif
-		//if a vehicle touches a boundary without a pilot in it or with parts missing, just blow the thing up
-		G_Damage(other, other, other, NULL, other->client->ps.origin, 99999, DAMAGE_NO_PROTECTION, MOD_SUICIDE);
-		return;
-	}
-	VectorCopy(ent->s.angles, other->client->ps.hyperSpaceAngles);
-	other->client->ps.hyperSpaceTime = level.time;
-}
-
-/*
- void trigger_hyperspace_find_targets( gentity_t *self )
- {
-	gentity_t *targEnt = NULL;
-	targEnt = G_Find (NULL, FOFS(targetname), self->target);
-	if (!targEnt || !targEnt->inuse)
-	{ //this is bad
- trap->Error( ERR_DROP, "trigger_hyperspace has invalid target '%s'\n", self->target );
- return;
-	}
-	targEnt->r.svFlags |= SVF_BROADCAST;//crap, need to tell the cgame about the target_position
-	targEnt = G_Find (NULL, FOFS(targetname), self->target2);
-	if (!targEnt || !targEnt->inuse)
-	{ //this is bad
- trap->Error( ERR_DROP, "trigger_hyperspace has invalid target2 '%s'\n", self->target2 );
- return;
-	}
-	targEnt->r.svFlags |= SVF_BROADCAST;//crap, need to tell the cgame about the target_position
- }
- */
- /*QUAKED trigger_hyperspace (.5 .5 .5) ?
-  Ship will turn to face the angles of the first target_position then fly forward, playing the hyperspace effect, then pop out at a relative point around the target
-
-  "target"		whatever position the ship teleports from in relation to the target_position specified here, that's the relative position the ship will spawn at around the target2 target_position
-  "target2"		name of target_position to teleport the ship to (will be relative to it's origin)
-  */
-void SP_trigger_hyperspace(gentity_t* self)
-{
-	G_SpawnFloat("exitscale", "1", &self->radius);
-
-	//register the hyperspace end sound (start sounds are customized)
-	G_SoundIndex("sound/vehicles/common/hyperend.wav");
-
-	InitTrigger(self);
-	self->SHR_contents = CONTENTS_TRIGGER;
-
-	if (!self->target || !self->target[0])
-	{
-		SHR_Error("trigger_hyperspace without a target.");
-	}
-	if (!self->target2 || !self->target2[0])
-	{
-		SHR_Error("trigger_hyperspace without a target2.");
-	}
-
-	self->delay = Distance(self->SHR_absmax, self->SHR_absmin); //my size
-
-#ifdef SP_GAME
-	self->e_TouchFunc = touchF_hyperspace_touch;
-#else
-	self->touch = hyperspace_touch;
-#endif
-
-	SHR_LinkEntity(self);
-}
-
-static gentity_t* asteroid_pick_random_asteroid(const gentity_t* self)
-{
-	int t_count = 0;
-	gentity_t* t = NULL;
-
-	while ((t = G_Find(t, FOFS(targetname), self->target)) != NULL)
-	{
-		if (t != self)
-		{
-			t_count++;
-		}
-	}
-
-	if (!t_count)
-	{
-		return NULL;
-	}
-
-	if (t_count == 1)
-	{
-		return t;
-	}
-
-	//FIXME: need a seed
-	const int pick = Q_irand(1, t_count);
-	t_count = 0;
-	while ((t = G_Find(t, FOFS(targetname), self->target)) != NULL)
-	{
-		if (t != self)
-		{
-			t_count++;
-		}
-		else
-		{
-			continue;
-		}
-
-		if (t_count == pick)
-		{
-			return t;
-		}
-	}
-	return NULL;
-}
-
-static int asteroid_count_num_asteroids(const gentity_t* self)
-{
-	int count = 0;
-
-	for (int i = MAX_CLIENTS; i < ENTITYNUM_WORLD; i++)
-	{
-		if (!g_entities[i].inuse)
-		{
-			continue;
-		}
-#ifdef SP_GAME
-		if (g_entities[i].owner == self)
-		{
-#else
-		if (g_entities[i].r.ownerNum == self->s.number)
-		{
-#endif
-			count++;
-		}
-	}
-	return count;
-}
-extern void Q3_Lerp2Origin(int taskID, int entID, vec3_t origin, float duration);
-
-void asteroid_move_to_start(gentity_t* self);
-
-static void asteroid_move_to_start2(gentity_t* self, const gentity_t* owner_trigger)
-{
-	//move asteroid to a new start position
-	if (owner_trigger)
-	{
-		//move it
-		vec3_t startSpot = { 0 }, endSpot = { 0 }, startAngles = { 0 };
-		const float speed = flrand(self->speed * 0.25f, self->speed * 2.0f);
-
-		const int capAxis = Q_irand(0, 2);
-		for (int axis = 0; axis < 3; axis++)
-		{
-			if (axis == capAxis)
-			{
-				if (Q_irand(0, 1))
-				{
-					startSpot[axis] = owner_trigger->SHR_mins[axis];
-					endSpot[axis] = owner_trigger->SHR_maxs[axis];
-				}
-				else
-				{
-					startSpot[axis] = owner_trigger->SHR_maxs[axis];
-					endSpot[axis] = owner_trigger->SHR_mins[axis];
 				}
 			}
 			else
 			{
-				startSpot[axis] = owner_trigger->SHR_mins[axis] + flrand(0, 1.0f) * (owner_trigger->SHR_maxs[axis] -
-					owner_trigger
-					->SHR_mins[axis]);
-				endSpot[axis] = owner_trigger->SHR_mins[axis] + flrand(0, 1.0f) * (owner_trigger->SHR_maxs[axis] - owner_trigger
-					->
-					SHR_mins[axis]);
+				//no name?  No trigger.
+				return;
 			}
 		}
-		//FIXME: maybe trace from start to end to make sure nothing is in the way?  How big of a trace?
 
-		G_SetOrigin(self, startSpot);
-		const float dist = Distance(endSpot, startSpot);
-		const int time = ceil(dist / speed) * 1000;
-		Q3_Lerp2Origin(-1, self->s.number, endSpot, time);
-
-		//spin it
-		startAngles[0] = flrand(-360, 360);
-		startAngles[1] = flrand(-360, 360);
-		startAngles[2] = flrand(-360, 360);
-		G_SetAngles(self, startAngles);
-		self->s.apos.trDelta[0] = flrand(-100, 100);
-		self->s.apos.trDelta[1] = flrand(-100, 100);
-		self->s.apos.trDelta[2] = flrand(-100, 100);
-		self->s.apos.trTime = level.time;
-		self->s.apos.trType = TR_LINEAR;
-		//move itownerTrigger back to a new start when done
-		SHR_SET_THINK(self, asteroid_move_to_start);
-		self->nextthink = level.time + time;
-	}
-	else
-	{
-		//crap, go bye-bye
-		SHR_SET_THINK(self, G_FreeEntity);
-		self->nextthink = level.time + FRAMETIME;
-	}
-}
-
-void asteroid_move_to_start(gentity_t* self)
-{
-	//move asteroid to a new start position
-#ifdef SP_GAME
-	asteroid_move_to_start2(self, &g_entities[self->ownerNum]);
-#else
-	asteroid_move_to_start2(self, &g_entities[self->r.ownerNum]);
-#endif
-}
-
-void asteroid_field_think(gentity_t* self)
-{
-	const int num_asteroids = asteroid_count_num_asteroids(self);
-
-	self->nextthink = level.time + 500;
-
-	if (num_asteroids < self->count)
-	{
-		//need to spawn a new asteroid
-		gentity_t* newAsteroid = G_Spawn();
-		if (newAsteroid)
+		// play sound
+		if (!(self->spawnflags & 4))
 		{
-			gentity_t* copyAsteroid = asteroid_pick_random_asteroid(self);
-			if (copyAsteroid)
+			G_Sound(other, self->noise_index);
+		}
+
+		if (self->spawnflags & 8)
+		{
+			dflags = DAMAGE_NO_PROTECTION;
+		}
+		else
+		{
+			dflags = 0;
+		}
+
+		if (self->delay)
+		{
+			//Increase dmg over time
+			if (self->attackDebounceTime < self->delay)
 			{
-#ifdef SP_GAME
-				newAsteroid->model = G_NewString(copyAsteroid->model);
-#else
-				newAsteroid->model = copyAsteroid->model;
-#endif
-				newAsteroid->model2 = copyAsteroid->model2;
-				newAsteroid->health = copyAsteroid->health;
-				newAsteroid->spawnflags = copyAsteroid->spawnflags;
-				newAsteroid->mass = copyAsteroid->mass;
-				newAsteroid->damage = copyAsteroid->damage;
-				newAsteroid->speed = copyAsteroid->speed;
+				//FIXME: this is for the entire trigger, not per person, so if someone else jumped in after you were in it for 5 seconds, they'd get damaged faster
+				actual_dmg = floor(static_cast<float>(self->damage * self->attackDebounceTime / self->delay));
+			}
+			self->attackDebounceTime += FRAMETIME;
 
-				G_SetOrigin(newAsteroid, copyAsteroid->s.origin);
-				G_SetAngles(newAsteroid, copyAsteroid->s.angles);
-				newAsteroid->classname = "func_rotating";
+			self->e_ThinkFunc = thinkF_trigger_hurt_reset;
+			self->nextthink = level.time + FRAMETIME * 2;
+		}
 
-				SP_func_rotating(newAsteroid);
+		if (actual_dmg)
+		{
+			if ((self->spawnflags & 64) && other->client) //electrical damage
+			{
+				// zap effect
+				other->s.powerups |= 1 << PW_SHOCKED;
+				other->client->ps.powerups[PW_SHOCKED] = level.time + 1000;
+			}
 
-#ifdef SP_GAME
-				VectorCopy(copyAsteroid->s.modelScale, newAsteroid->s.modelScale);
-				VectorSet(newAsteroid->s.modelScale, 2.0, 2.0, 2.0);
-#else
-				newAsteroid->genericValue15 = copyAsteroid->genericValue15;
-				newAsteroid->s.iModelScale = copyAsteroid->s.iModelScale;
-				newAsteroid->maxHealth = newAsteroid->health;
-				G_ScaleNetHealth(newAsteroid);
-#endif
+			//make sure his jetpack is off
+			Jetpack_Off(other);
 
-				newAsteroid->radius = copyAsteroid->radius;
-				newAsteroid->material = copyAsteroid->material;
-
-				//keep track of it
-#ifdef SP_GAME
-				newAsteroid->owner = self;
-#else
-				newAsteroid->r.ownerNum = self->s.number;
-#endif
-
-				//move it
-				asteroid_move_to_start2(newAsteroid, self);
-
-				//think again sooner if need even more
-				if (num_asteroids + 1 < self->count)
+			if (self->spawnflags & 32)
+			{
+				//falling death
+				if (other->client && (other->client->NPC_class == (CLASS_BOBAFETT | CLASS_MANDALORIAN | CLASS_JANGO | CLASS_JANGODUAL | CLASS_ROCKETTROOPER)))
 				{
-					//still need at least one more
-					//spawn it in 100ms
-					self->nextthink = level.time + 100;
+					//boba never falls to his death!
+					JET_FlyStart(other);
+				}
+				else
+				{
+					if (PM_InForceFall())
+					{
+						// no forcefall damage
+					}
+					else
+					{
+						G_Damage(other, self, self, nullptr, nullptr, actual_dmg, dflags | DAMAGE_NO_ARMOR, MOD_FALLING);
+					}
+					// G_Damage will free this ent, which makes it s.number 0, so we must check inuse...
+					if (!other->s.number && other->health <= 0)
+					{
+						if (self->count)
+						{
+							float src[4] = { 0, 0, 0, 0 }, dst[4] = { 0, 0, 0, 1 };
+							CGCam_Fade(src, dst, self->count);
+						}
+						if (self->spawnflags & 16)
+						{
+							//lock cam
+							cg.overrides.active |= CG_OVERRIDE_3RD_PERSON_CDP;
+							cg.overrides.thirdPersonCameraDamp = 0;
+						}
+						if (other->client)
+						{
+							other->client->ps.pm_flags |= PMF_SLOW_MO_FALL;
+						}
+					}
 				}
 			}
-		}
-	}
-}
-
-/*QUAKED trigger_asteroid_field (.5 .5 .5) ?
- speed - how fast, on average, the asteroid moves
- count - how many asteroids, max, to have at one time
- target - target this at func_rotating asteroids
- */
-void SP_trigger_asteroid_field(gentity_t* self)
-{
-	SHR_SetBrushModel(self, self->model);
-	self->SHR_contents = 0;
-	self->SHR_svFlags = SVF_NOCLIENT;
-
-	if (!self->count)
-	{
-		self->health = 20;
-	}
-
-	if (!self->speed)
-	{
-		self->speed = 10000;
-	}
-
-	SHR_SET_THINK(self, asteroid_field_think);
-	self->nextthink = level.time + 100;
-
-	SHR_LinkEntity(self);
-}
-
-/*
-==============================================================================
-
-timer
-
-==============================================================================
-*/
-
-/*QUAKED func_timer (0.3 0.1 0.6) (-8 -8 -8) (8 8 8) START_ON
-This should be renamed trigger_timer...
-Repeatedly fires its targets.
-Can be turned on or off by using.
-
-"wait"			base time between triggering all targets, default is 1
-"random"		wait variance, default is 0
-so, the basic time between firing is a random time between
-(wait - random) and (wait + random)
-
-*/
-void func_timer_think(gentity_t* self)
-{
-	G_UseTargets(self, self->activator);
-	// set time before next firing
-	self->nextthink = level.time + 1000 * (self->wait + Q_flrand(-1.0f, 1.0f) * self->random);
-}
-
-void func_timer_use(gentity_t* self, gentity_t* other, gentity_t* activator)
-{
-	self->activator = activator;
-
-	G_ActivateBehavior(self, BSET_USE);
-
-	// if on, turn it off
-	if (self->nextthink)
-	{
-		self->nextthink = 0;
-		return;
-	}
-
-	// turn it on
-	func_timer_think(self);
-}
-
-void SP_func_timer(gentity_t* self)
-{
-	G_SpawnFloat("random", "1", &self->random);
-	G_SpawnFloat("wait", "1", &self->wait);
-
-	SHR_SET_USE(self, func_timer_use);
-	SHR_SET_THINK(self, func_timer_think);
-
-	if (self->random >= self->wait)
-	{
-		self->random = self->wait - 1;
-		//NOTE: was - FRAMETIME, but FRAMETIME is in msec (100) and these numbers are in *seconds*!
-		SHR_Print("func_timer at %s has random >= wait\n", vtos(self->s.origin));
-	}
-
-	if (self->spawnflags & 1)
-	{
-		self->nextthink = level.time + FRAMETIME;
-		self->activator = self;
-	}
-
-	self->SHR_svFlags = SVF_NOCLIENT;
-}
-
-#ifndef SP_GAME
-static void trigger_visible_think(gentity_t* self)
-{
-	if (self->flags & FL_INACTIVE)
-	{
-		// INACTIVE (128, InitTrigger) waits for its target_activate, as SP: yavin_final's mirror (vis_portal) showed
-		// the Desann ghost before Kyle was in front of it (DH 2026-12-10)
-		self->nextthink = level.time + 100;
-		return;
-	}
-	for (int i = 0; i < MAX_CLIENTS; i++)
-	{
-		gentity_t* player = &g_entities[i];
-
-		if (!player || !player->client || !player->inuse)
-		{
-			continue;
-		}
-
-		if (player->client->sess.sessionTeam == TEAM_SPECTATOR)
-			continue;
-
-		if (!(player->client->ps.fd.forcePowersActive & 1 << FP_SEE) &&
-			self->spawnflags & 2)
-			continue;
-
-		if (self->radius)
-		{
-			if (Distance(self->s.origin, player->client->renderInfo.eyePoint) > self->radius)
+			else
 			{
-				continue;
+				G_Damage(other, self, self, nullptr, nullptr, actual_dmg, dflags, MOD_TRIGGER_HURT);
 			}
+			// burning: a trigger_hurt at a map fire (a fire fx_runner in / by it) also sets them alight
+			if (other->client && other->health > 0 && G_NearFireEffect(self))
+			{
+				G_SetOnFire(other, nullptr);
+			}
+			if (!other->s.number)
+			{
+				self->aimDebounceTime = level.time;
+			}
+			if ((self->spawnflags & 64) && other->client && other->health <= 0) //electrical damage
+			{
+				//just killed them, make the effect last longer since dead clients don't touch triggers
+				other->client->ps.powerups[PW_SHOCKED] = level.time + 10000;
+			}
+			self->painDebounceTime = level.time;
+		}
+
+		if (self->wait < 0)
+		{
+			self->e_TouchFunc = touchF_NULL;
+		}
+	}
+
+	void SP_trigger_hurt(gentity_t * self)
+	{
+		char* s = nullptr;
+
+		InitTrigger(self);
+
+		if (!(self->spawnflags & 4))
+		{
+			char buffer[MAX_QPATH] = {};
+			G_SpawnString("noise", "sound/world/electro", &s);
+
+			Q_strncpyz(buffer, s, sizeof buffer);
+			self->noise_index = G_SoundIndex(buffer);
+		}
+#else
+	/*
+	SP's hurt_touch, for an SP map (Missions). MP's own trigger hurts every 100 ms (once a second with spawnflag 16), always
+	past shields and armor, anyone, without a sound. An SP map means: every server frame of SP (50 ms) or every "wait"
+	seconds, shields and armor count unless NO_PROTECTION (8), spawnflag 2 is PLAYERONLY, 16 LOCKCAM, 32 FALLING,
+	64 ELECTRICAL, "delay" lets the damage grow, "noise" is heard unless SILENT (4), "NPC_targetname" is the one it is for.
+	SP has one player: the frame rule and the wait are kept for every player by himself here, so that several players in
+	one trigger are each hurt as the one of SP is.
+	*/
+#define HURT_SP_FRAME	50
+	static void hurt_touch_sp(gentity_t * self, gentity_t * other)
+	{
+		static int hurtTime[MAX_CLIENTS][2], hurtBy[MAX_CLIENTS][2];
+		const qboolean isPlayer = other->client && other->s.number < MAX_CLIENTS ? qtrue : qfalse;
+		const int n = other->s.number;
+		int dflags = 0, slot = 0;
+		int actual_dmg = self->damage;
+
+		if (!other->takedamage)
+		{
+			return;
+		}
+
+		if (isPlayer)
+		{
+			// this player's last hurt by this trigger (he may stand in two of them)
+			if (hurtBy[n][1] == self->s.number && hurtBy[n][0] != self->s.number)
+			{
+				slot = 1;
+			}
+			if (hurtBy[n][slot] == self->s.number && hurtTime[n][slot] <= level.time)
+			{
+				if (self->wait > 0 ? level.time < hurtTime[n][slot] + self->wait
+					: level.time / HURT_SP_FRAME == hurtTime[n][slot] / HURT_SP_FRAME)
+				{
+					return;
+				}
+			}
+			else if (hurtBy[n][slot] != self->s.number)
+			{
+				slot = hurtTime[n][0] <= hurtTime[n][1] ? 0 : 1; // the older note goes
+			}
+		}
+		else
+		{
+			if (level.time < self->painDebounceTime + self->wait) // normal 'wait' check
+			{
+				if (self->spawnflags & 2048) // MULTIPLE - allow multiple entities to touch this trigger in one frame
+				{
+					if (self->painDebounceTime && level.time > self->painDebounceTime)
+					{
+						return;
+					}
+				}
+				else
+				{
+					return;
+				}
+			}
+			// (an NPC thinks, and touches, every 50 ms here as in SP)
+		}
+
+		if (self->spawnflags & 2 && !isPlayer)
+		{
+			//player only
+			return;
+		}
+
+		if (self->NPC_targetname && self->NPC_targetname[0])
+		{
+			if (!other->script_targetname || !other->script_targetname[0]
+				|| Q_stricmp(self->NPC_targetname, other->script_targetname) != 0)
+			{
+				//not the right guy to fire me off
+				return;
+			}
+		}
+
+		// play sound
+		if (!(self->spawnflags & 4))
+		{
+			G_Sound(other, CHAN_AUTO, self->noise_index);
+		}
+
+		if (self->spawnflags & 8)
+		{
+			dflags = DAMAGE_NO_PROTECTION;
+		}
+
+		if (self->delay)
+		{
+			//Increase dmg over time
+			if (self->attackDebounceTime < self->delay)
+			{
+				actual_dmg = (int)floorf((float)self->damage * self->attackDebounceTime / self->delay);
+			}
+			self->attackDebounceTime += FRAMETIME;
+
+			self->think = trigger_hurt_reset;
+			self->nextthink = level.time + FRAMETIME * 2;
+		}
+
+		if (actual_dmg)
+		{
+			if (self->spawnflags & 64 && other->client) //electrical damage
+			{
+				// zap effect
+				other->client->ps.electrifyTime = level.time + 1000;
+			}
+
+			//make sure his jetpack is off
+			Jetpack_Off(other);
+
+			if (self->spawnflags & 32)
+			{
+				//falling death
+				G_Damage(other, self, self, NULL, NULL, actual_dmg, dflags | DAMAGE_NO_ARMOR, MOD_FALLING);
+			}
+			else
+			{
+				G_Damage(other, self, self, NULL, NULL, actual_dmg, dflags, MOD_TRIGGER_HURT);
+			}
+
+			// burning: a trigger_hurt at a map fire (a fire fx_runner in / by it) also sets them alight
+			if (other->client && other->health > 0 && G_NearFireEffect(self))
+			{
+				G_SetOnFire(other, NULL);
+			}
+
+			if (self->spawnflags & 64 && other->client && other->health <= 0) //electrical damage
+			{
+				//just killed them, make the effect last longer since dead clients don't touch triggers
+				other->client->ps.electrifyTime = level.time + 10000;
+			}
+
+			if (isPlayer)
+			{
+				hurtBy[n][slot] = self->s.number;
+				hurtTime[n][slot] = level.time;
+			}
+			else
+			{
+				self->painDebounceTime = level.time;
+			}
+		}
+
+		if (self->wait < 0)
+		{
+			self->touch = 0;
+		}
+	}
+
+	void hurt_touch(gentity_t * self, gentity_t * other, trace_t * trace)
+	{
+		int dflags = 0;
+
+		if (!other)
+		{
+			return;
 		}
 
 		if (level.gametype == GT_SINGLE_PLAYER)
 		{
-			// a Mission: SP's cone - the dot of view and direction above 1 - FOV / 90, no FOV: 0.7 (about 45 degrees)
-			vec3_t dir = { 0 }, forward = { 0 };
-
-			VectorSubtract(self->s.origin, player->client->renderInfo.eyePoint, dir);
-			VectorNormalize(dir);
-			AngleVectors(player->client->ps.viewangles, forward, NULL, NULL);
-			if (DotProduct(forward, dir) <= (self->genericValue1 > 0 ? 1.0f - self->genericValue1 / 90.0f : 0.7f))
+			if (!(self->flags & FL_INACTIVE))
 			{
-				continue;
+				hurt_touch_sp(self, other);
 			}
+			return;
 		}
-		else if (self->genericValue1)
+
+		// a hurt for one team only (siege_destroyer2's hangar shields: they keep the Rebels out, the Empire's own ships fly
+		// through), in every game type: not only in siege, where the map's ships would die leaving their hangar
+		if (self->team && self->team[0])
 		{
-			//FOV check
-			if (!InFOV3(self->s.origin, player->client->renderInfo.eyePoint, player->client->ps.viewangles,
-				self->genericValue1, self->genericValue1))
+			const int team = atoi(self->team);
+
+			if (other->inuse && other->client && other->client->sess.sessionTeam != team
+				&& (other->s.number < MAX_CLIENTS || other->client->ps.m_iVehicleNum))
 			{
-				continue;
+				//real client (or an NPC piloting a ship of the other team: ai_fighter.c) don't hurt
+				return;
+			}
+			if (other->inuse && other->client && other->s.eType == ET_NPC &&
+				other->s.NPC_class == CLASS_VEHICLE && other->s.teamowner != team)
+			{
+				//vehicle owned by team don't hurt
+				return;
 			}
 		}
 
-		if (!self->genericValue2)
+		if (SHR_IsInactive(self))
 		{
-			//visibility check
-			if (!org_visible(player->client->renderInfo.eyePoint, self->s.origin, -1))
-			{
-				continue;
-			}
+			//set by target_deactivate
+			return;
 		}
 
-		self->think = G_FreeEntity;
-		self->nextthink = level.time + 100;
+		if (!other->takedamage)
+		{
+			return;
+		}
 
-		G_ActivateBehavior(self, BSET_USE);
-		G_UseTargets(self, player);
+		if (self->timestamp > level.time)
+		{
+			return;
+		}
 
-		return;
+		if (self->damage == -1 && other->client && other->health < 1)
+		{
+			other->client->ps.fallingToDeath = 0;
+			ClientRespawn(other);
+			return;
+		}
+
+		if (self->damage == -1 && other->client && other->client->ps.fallingToDeath)
+		{
+			return;
+		}
+
+		if (self->spawnflags & 16)
+		{
+			self->timestamp = level.time + 1000;
+		}
+		else
+		{
+			self->timestamp = level.time + FRAMETIME;
+		}
+
+		if (self->spawnflags & 8)
+		{
+			dflags = DAMAGE_NO_PROTECTION;
+		}
+		else
+		{
+			dflags = 0;
+		}
+
+		if (self->damage == -1 && other->client)
+		{
+			if (other->client->ps.otherKillerTime > level.time)
+			{
+				//we're as good as dead, so if someone pushed us into this then remember them
+				other->client->ps.otherKillerTime = level.time + 20000;
+				other->client->ps.otherKillerDebounceTime = level.time + 10000;
+				other->client->otherKillerMOD = MOD_FALLING;
+				other->client->otherKillerVehWeapon = 0;
+				other->client->otherKillerWeaponType = WP_NONE;
+			}
+			other->client->ps.fallingToDeath = level.time;
+
+			//rag on the way down, this flag will automatically be cleared for us on respawn
+			other->client->ps.eFlags |= EF_RAG;
+
+			//make sure his jetpack is off
+			Jetpack_Off(other);
+
+			if (other->NPC)
+			{
+				//kill it now
+				vec3_t vDir = { 0 };
+
+				VectorSet(vDir, 0, 1, 0);
+				G_Damage(other, other, other, vDir, other->client->ps.origin, Q3_INFINITE, 0, MOD_FALLING);
+			}
+			else
+			{
+				G_EntitySound(other, CHAN_VOICE, G_SoundIndex("*falling1.wav"));
+			}
+
+			self->timestamp = 0; //do not ignore others
+		}
+		else
+		{
+			int actual_dmg = self->damage;
+
+			if (actual_dmg == -1)
+			{
+				//so fall-to-blackness triggers destroy evertyhing
+				actual_dmg = 99999;
+				self->timestamp = 0;
+			}
+			if (self->activator && self->activator->inuse && self->activator->client)
+			{
+				G_Damage(other, self->activator, self->activator, NULL, NULL, actual_dmg, dflags | DAMAGE_NO_PROTECTION,
+					MOD_TRIGGER_HURT);
+			}
+			else
+			{
+				G_Damage(other, self, self, NULL, NULL, actual_dmg, dflags | DAMAGE_NO_PROTECTION, MOD_TRIGGER_HURT);
+			}
+			// burning: a trigger_hurt at a map fire (a fire fx_runner in / by it) also sets them alight
+			if (other->client && other->health > 0 && G_NearFireEffect(self))
+			{
+				G_SetOnFire(other, self->activator && self->activator->inuse && self->activator->client ? self->activator : NULL);
+			}
+		}
 	}
 
-	self->nextthink = level.time + 500;
-}
+	void SP_trigger_hurt(gentity_t * self)
+	{
+		InitTrigger(self);
 
-void SP_trigger_location(gentity_t* ent)
-{
-	InitTrigger(ent);
-	SHR_LinkEntity(ent);
-}
+		gTrigFallSound = G_SoundIndex("*falling1.wav");
 
-void SP_trigger_airspace(gentity_t* self)
-{
-	airspace[numAirspaces] = self;
-	numAirspaces++;
-	InitTrigger(self);
-	trap->LinkEntity((sharedEntity_t*)self);
-}
+		self->noise_index = G_SoundIndex("sound/weapons/force/speed.wav");
+#endif
 
-/*QUAKED trigger_entdist (.1 .5 .1) (-8 -8 -8) (8 8 8) PLAYER NPC
-fires if the given entity is within the given distance.  Sets itself inactive after one use.
------ KEYS -----
-distance - radius entity can be away to fire trigger
-target - fired if entity is within distance
-target2 - fired if entity not within distance
+		SHR_SET_TOUCH(self, hurt_touch);
 
-NPC_target - NPC_types to look for
-ownername - If any, who to calc the distance from- default is the trigger_entdist himself
-example: target "biessman telsia" will look for the biessman and telsia NPC
-if it finds either of these within distance it will fire.
+		if (!self->damage)
+		{
+			self->damage = 5;
+		}
+		else if (self->damage < 0)
+		{
+			// Assuming a damage of -1 or lower is intended as a deathdrop (popular in Multiplayer maps)
+			self->damage = 9999999;
+			if (!(self->spawnflags & 32))
+			{
+				self->spawnflags |= 32;
+			}
+			if (!(self->spawnflags & 16))
+			{
+				self->spawnflags |= 16;
+			}
+#ifndef SP_GAME
+		}
 
-  todo -
-  add delay, count
-  add monster classnames?????
-  add LOS to it???
-*/
+		self->r.contents = CONTENTS_TRIGGER;
+
+		if (level.gametype == GT_SINGLE_PLAYER)
+		{
+			// an SP map (hurt_touch_sp): its sound, and its times are seconds
+			if (!(self->spawnflags & 4))
+			{
+				char* s = NULL;
+				G_SpawnString("noise", "sound/world/electro", &s);
+				self->noise_index = G_SoundIndex(s);
+#endif
+			}
+
+			self->delay *= 1000;
+			self->wait *= 1000;
+
+#ifdef SP_GAME
+			self->contents = CONTENTS_TRIGGER;
+
+			if (self->targetname)
+			{
+#else
+			}
+
+		// SP maps (Missions): SP's trigger_hurt can be switched on / off by anything that targets it (spawnflag 2 is
+		// PLAYERONLY there, not CAN_TARGET), e.g. the START_OFF laser beams on cairn_reactor (DH 2026-11-23)
+		if (self->spawnflags & 2 || (level.gametype == GT_SINGLE_PLAYER && self->targetname && self->targetname[0]))
+		{
+#endif
+			//NOTE: for some reason, this used to be: if(self->spawnflags&2)
+			SHR_SET_USE(self, hurt_use);
+		}
+
+		// link in to the world if starting active
+		if (!(self->spawnflags & 1))
+		{
+			SHR_LinkEntity(self);
+		}
+#ifdef SP_GAME
+		else // triggers automatically get linked into the world by SetBrushModel, so we have to unlink it here
+		{
+#else
+		else if (self->r.linked)
+		{
+#endif
+			SHR_UnlinkEntity(self);
+		}
+		}
+
+#ifdef SP_GAME
+	constexpr auto INITIAL_SUFFOCATION_DELAY = 500; //5 seconds;
+	void space_touch(const gentity_t * self, const gentity_t * other, trace_t * trace)
+	{
+		if (!other || !other->inuse || !other->client)
+		{
+			return;
+		}
+
+		if (other->s.m_iVehicleNum)
+		{
+			//a player client inside a vehicle
+			const gentity_t* veh = &g_entities[other->s.m_iVehicleNum];
+#else
+#define	INITIAL_SUFFOCATION_DELAY	500 //.5 seconds
+
+	void space_touch(gentity_t * self, const gentity_t * other, trace_t * trace)
+	{
+		if (!other || !other->inuse || !other->client)
+		{
+			return;
+		}
+
+		if ((other->s.number < MAX_CLIENTS || other->client->NPC_class != CLASS_VEHICLE) //a player, or an NPC that is no vehicle
+			&& other->client->ps.m_iVehicleNum //in a vehicle
+			&& other->client->ps.m_iVehicleNum >= MAX_CLIENTS)
+		{
+			//a client inside a vehicle (2026-12-14: an NPC pilot or the ship's droid too, as SP - NPCs suffocate in space now;
+			//a ship itself keeps its space state, its gravity in space needs it)
+			const gentity_t* veh = &g_entities[other->client->ps.m_iVehicleNum];
+#endif
+
+			if (veh->inuse && veh->client && veh->m_pVehicle &&
+				veh->m_pVehicle->m_pVehicleInfo->hideRider)
+			{
+				//if they are "inside" a vehicle, then let that protect them from THE HORRORS OF SPACE.
+				other->client->inSpaceSuffocation = 0;
+				other->client->inSpaceIndex = ENTITYNUM_NONE;
+				return;
+			}
+		}
+		//if (other->client->pers.botclass == BCLASS_PROBE
+		//	|| other->client->pers.botclass == BCLASS_INTERROGATOR
+		//	|| other->client->pers.botclass == BCLASS_MARK1
+		//	|| other->client->pers.botclass == BCLASS_MARK2
+		//	|| other->client->pers.botclass == BCLASS_SENTRY
+		//	//|| other->client->pers.botclass == BCLASS_ATST
+		//	|| other->client->pers.botclass == BCLASS_SBD
+		//	|| other->client->pers.botclass == BCLASS_BATTLEDROID
+		//	|| other->client->pers.botclass == BCLASS_DROIDEKA)
+		//{
+		//	//if they are droids, then let that protect them from THE HORRORS OF SPACE.
+		//	other->client->inSpaceSuffocation = 0;
+		//	other->client->inSpaceIndex = ENTITYNUM_NONE;
+		//	return;
+		//}
+
+		if (!G_PointInBounds(other->client->ps.origin, self->SHR_absmin, self->SHR_absmax))
+		{
+			//his origin must be inside the trigger
+			return;
+		}
+
+		if (!other->client->inSpaceIndex ||
+			other->client->inSpaceIndex == ENTITYNUM_NONE)
+		{
+			//freshly entering space
+			other->client->inSpaceSuffocation = level.time + INITIAL_SUFFOCATION_DELAY;
+		}
+
+		other->client->inSpaceIndex = self->s.number;
+	}
+
+	/*QUAKED trigger_space (.5 .5 .5) ?
+	causes human clients to suffocate and have no gravity.
+
+	*/
+	void SP_trigger_space(gentity_t * self)
+	{
+		InitTrigger(self);
+		self->SHR_contents = CONTENTS_TRIGGER;
+
+#ifdef SP_GAME
+		self->e_TouchFunc = touchF_space_touch;
+#else
+		self->touch = space_touch;
+#endif
+
+		SHR_LinkEntity(self);
+	}
+
+	void shipboundary_touch(gentity_t * self, gentity_t * other, trace_t * trace)
+	{
+		if (!other || !other->inuse || !other->client ||
+			other->s.number < MAX_CLIENTS ||
+			!other->m_pVehicle)
+		{
+			//only let vehicles touch
+			return;
+		}
+
+		if (other->client->ps.hyperSpaceTime && level.time - other->client->ps.hyperSpaceTime < HYPERSPACE_TIME)
+		{
+			//don't interfere with hyperspacing ships
+			return;
+		}
+
+		gentity_t* ent = G_Find(NULL, FOFS(targetname), self->target);
+		if (!ent || !ent->inuse)
+		{
+			//this is bad
+			SHR_Error("trigger_shipboundary has invalid target '%s'\n", self->target);
+#ifdef SP_GAME
+		}
+
+		if (!other->s.m_iVehicleNum || other->m_pVehicle->m_iRemovedSurfaces)
+		{
+#else
+			return;
+		}
+
+		if (!other->client->ps.m_iVehicleNum || other->m_pVehicle->m_iRemovedSurfaces)
+		{
+#endif
+			//if a vehicle touches a boundary without a pilot in it or with parts missing, just blow the thing up
+			G_Damage(other, other, other, NULL, other->client->ps.origin, 99999, DAMAGE_NO_PROTECTION, MOD_SUICIDE);
+			return;
+		}
+
+		//make sure this sucker is linked so the prediction knows where to go
+		SHR_LinkEntity(ent);
+
+		other->client->ps.vehTurnaroundIndex = ent->s.number;
+#ifdef SP_GAME
+		other->client->ps.vehTurnaroundTime = level.time + self->count * 2;
+
+		//keep up the detailed checks for another 2 seconds
+		self->bounceCount = level.time + 2000;
+#else
+		other->client->ps.vehTurnaroundTime = level.time + self->genericValue1 * 2;
+
+		//keep up the detailed checks for another 2 seconds
+		self->genericValue7 = level.time + 2000;
+#endif
+	}
+
+	void shipboundary_think(gentity_t * ent)
+	{
+#ifdef SP_GAME
+		static gentity_t* entity_list[MAX_GENTITIES];
+#else
+		// static: too big for the stack, and BG_Alloc is never freed: asked for on every call, this ran the pool dry
+		static int iEntityList[MAX_GENTITIES];
+#endif
+		int i = 0;
+
+		// Schedule next think
+		ent->nextthink = level.time + 100;
+
+#ifdef SP_GAME
+		if (ent->bounceCount < level.time)
+		{
+			//don't need to be doing this check, no one has touched recently
+			return;
+		}
+
+		const int num_listed_entities = gi.EntitiesInBox(ent->absmin, ent->absmax, entity_list, MAX_GENTITIES);
+		while (i < num_listed_entities)
+		{
+			gentity_t* listed_ent = entity_list[i];
+			if (listed_ent->inuse && listed_ent->client && listed_ent->s.m_iVehicleNum)
+			{
+				if (listed_ent->NPC &&
+					listed_ent->client->NPC_class == CLASS_VEHICLE)
+				{
+#else
+		// If no recent touches, skip expensive check
+		if (ent->genericValue7 < level.time)
+		{
+			return;
+		}
+
+		// Query all entities inside the ship boundary box
+		const int num_listed_entities =
+			trap->EntitiesInBox(ent->r.absmin, ent->r.absmax, iEntityList, MAX_GENTITIES);
+
+		while (i < num_listed_entities)
+		{
+			gentity_t* listed_ent = &g_entities[iEntityList[i]];
+
+			if (listed_ent->inuse &&
+				listed_ent->client &&
+				listed_ent->client->ps.m_iVehicleNum)
+			{
+				// Must be an NPC vehicle entity
+				if (listed_ent->s.eType == ET_NPC &&
+					listed_ent->s.NPC_class == CLASS_VEHICLE)
+				{
+#endif
+					const Vehicle_t* p_veh = listed_ent->m_pVehicle;
+
+					// Only fighters trigger boundary logic
+					if (p_veh && p_veh->m_pVehicleInfo->type == VH_FIGHTER)
+					{
+						shipboundary_touch(ent, listed_ent, NULL);
+					}
+				}
+			}
+			i++;
+		}
+				}
+
+	/*QUAKED trigger_shipboundary (.5 .5 .5) ?
+	causes vehicle to turn toward target and travel in that direction for a set time when hit.
+
+	"target"		name of entity to turn toward (can be info_notnull, or whatever).
+	"traveltime"	time to travel in this direction
+
+	*/
+	void SP_trigger_shipboundary(gentity_t * self)
+	{
+		InitTrigger(self);
+		self->SHR_contents = CONTENTS_TRIGGER;
+
+		if (!self->target || !self->target[0])
+		{
+			SHR_Error("trigger_shipboundary without a target.");
+		}
+#ifdef SP_GAME
+		G_SpawnInt("traveltime", "0", &self->count);
+
+		if (!self->count)
+		{
+#else
+		G_SpawnInt("traveltime", "0", &self->genericValue1);
+
+		if (!self->genericValue1)
+		{
+#endif
+			SHR_Error("trigger_shipboundary without traveltime.");
+		}
+
+#ifndef SP_GAME
+		self->think = shipboundary_think;
+		self->nextthink = level.time + 500;
+#endif
+
+		//FIXME: implement!
+		SHR_SET_TOUCH(self, shipboundary_touch);
+#ifdef SP_GAME
+		self->nextthink = level.time + 500;
+		self->e_ThinkFunc = thinkF_shipboundary_think;
+#endif
+
+		SHR_LinkEntity(self);
+		}
+
+	void hyperspace_touch(const gentity_t * self, gentity_t * other, trace_t * trace)
+	{
+		gentity_t* ent = NULL;
+
+		if (!other || !other->inuse || !other->client ||
+			other->s.number < MAX_CLIENTS ||
+			!other->m_pVehicle)
+		{
+			//only let vehicles touch
+			return;
+		}
+
+		if (other->client->ps.hyperSpaceTime && level.time - other->client->ps.hyperSpaceTime < HYPERSPACE_TIME)
+		{
+			//already hyperspacing, just keep us moving
+			if (other->client->ps.eFlags2 & EF2_HYPERSPACE)
+			{
+				//they've started the hyperspace but haven't been teleported yet
+				const float timeFrac = (float)(level.time - other->client->ps.hyperSpaceTime) / HYPERSPACE_TIME;
+				//A ship is only sent through while it is in here. If it is about to fly out of the far side before its time
+				//(it came in deep, or the jump is long for the size of this box) send it now, and move its clock on to that
+				//point: it used to fly on in hyperspace, into the ship boundary of the map, which turned it back and killed it.
+				vec3_t next_org = { 0 };
+				VectorMA(other->client->ps.origin, 0.15f, other->client->ps.velocity, next_org);
+#ifdef SP_GAME
+				const auto leaving = static_cast<qboolean>(timeFrac < HYPERSPACE_TELEPORT_FRAC
+					&& !G_PointInBounds(next_org, self->absmin, self->absmax));
+#else
+				const qboolean leaving = timeFrac < HYPERSPACE_TELEPORT_FRAC
+					&& !G_PointInBounds(next_org, (float*)self->r.absmin, (float*)self->r.absmax);
+#endif
+				if (leaving)
+				{
+					other->client->ps.hyperSpaceTime = level.time - (int)(HYPERSPACE_TIME * HYPERSPACE_TELEPORT_FRAC);
+				}
+				if (timeFrac >= HYPERSPACE_TELEPORT_FRAC || leaving)
+				{
+					//half-way, now teleport them!
+					vec3_t diff = { 0 }, fwd = { 0 }, right = { 0 }, up = { 0 }, newOrg = { 0 };
+					//take off the flag so we only do this once
+					other->client->ps.eFlags2 &= ~EF2_HYPERSPACE;
+					//Get the offset from the local position
+					ent = G_Find(NULL, FOFS(targetname), self->target);
+
+					if (!ent || !ent->inuse)
+					{
+						//this is bad
+						SHR_Error("trigger_hyperspace has invalid target '%s'\n", self->target);
+#ifndef SP_GAME
+						return;
+#endif
+					}
+					VectorSubtract(other->client->ps.origin, ent->s.origin, diff);
+					AngleVectors(ent->s.angles, fwd, right, up);
+					const float f_diff = DotProduct(fwd, diff);
+					const float r_diff = DotProduct(right, diff);
+					const float u_diff = DotProduct(up, diff);
+					//Now get the base position of the destination
+					ent = G_Find(NULL, FOFS(targetname), self->target2);
+
+					if (!ent || !ent->inuse)
+					{
+						//this is bad
+						SHR_Error("trigger_hyperspace has invalid target2 '%s'\n", self->target2);
+#ifndef SP_GAME
+						return;
+#endif
+					}
+					VectorCopy(ent->s.origin, newOrg);
+					//finally, add the offset into the new origin
+					AngleVectors(ent->s.angles, fwd, right, up);
+					VectorMA(newOrg, f_diff * self->radius, fwd, newOrg);
+					VectorMA(newOrg, r_diff * self->radius, right, newOrg);
+					VectorMA(newOrg, u_diff * self->radius, up, newOrg);
+					// one that is short of the target (or wide of it) could be put past the map's edge, out of the world
+					// (deathstar_trench: the exit is near a corner): then it comes out at the exit point itself
+					{
+						trace_t tr;
+						SHR_Trace(&tr, ent->s.origin, other->SHR_mins, other->SHR_maxs, newOrg, other->s.number, MASK_SOLID);
+						if (tr.startsolid || tr.allsolid || tr.fraction < 1.0f)
+						{
+							VectorCopy(ent->s.origin, newOrg);
+						}
+					}
+					//now put them in the offset position, facing the angles that position wants them to be facing
+					TeleportPlayer(other, newOrg, ent->s.angles);
+
+					if (other->m_pVehicle && other->m_pVehicle->m_pPilot)
+					{
+						//teleport the pilot, too
+						TeleportPlayer((gentity_t*)other->m_pVehicle->m_pPilot, newOrg, ent->s.angles);
+						//FIXME: and the passengers?
+					}
+					//make them face the new angle
+					VectorCopy(ent->s.angles, other->client->ps.hyperSpaceAngles);
+					//sound
+#ifdef SP_GAME
+					G_SoundOnEnt(other, CHAN_LOCAL, "sound/vehicles/common/hyperend.wav");
+#else
+					G_Sound(other, CHAN_LOCAL, G_SoundIndex("sound/vehicles/common/hyperend.wav"));
+#endif
+				}
+			}
+			return;
+		}
+		ent = G_Find(NULL, FOFS(targetname), self->target);
+		if (!ent || !ent->inuse)
+		{
+			//this is bad
+			SHR_Error("trigger_hyperspace has invalid target '%s'\n", self->target);
+#ifdef SP_GAME
+		}
+
+		if (!other->s.m_iVehicleNum || other->m_pVehicle->m_iRemovedSurfaces)
+		{
+#else
+			return;
+		}
+
+		if (!other->client->ps.m_iVehicleNum || other->m_pVehicle->m_iRemovedSurfaces)
+		{
+#endif
+			//if a vehicle touches a boundary without a pilot in it or with parts missing, just blow the thing up
+			G_Damage(other, other, other, NULL, other->client->ps.origin, 99999, DAMAGE_NO_PROTECTION, MOD_SUICIDE);
+			return;
+		}
+		VectorCopy(ent->s.angles, other->client->ps.hyperSpaceAngles);
+		other->client->ps.hyperSpaceTime = level.time;
+	}
+
+	/*
+	 void trigger_hyperspace_find_targets( gentity_t *self )
+	 {
+		gentity_t *targEnt = NULL;
+		targEnt = G_Find (NULL, FOFS(targetname), self->target);
+		if (!targEnt || !targEnt->inuse)
+		{ //this is bad
+	 trap->Error( ERR_DROP, "trigger_hyperspace has invalid target '%s'\n", self->target );
+	 return;
+		}
+		targEnt->r.svFlags |= SVF_BROADCAST;//crap, need to tell the cgame about the target_position
+		targEnt = G_Find (NULL, FOFS(targetname), self->target2);
+		if (!targEnt || !targEnt->inuse)
+		{ //this is bad
+	 trap->Error( ERR_DROP, "trigger_hyperspace has invalid target2 '%s'\n", self->target2 );
+	 return;
+		}
+		targEnt->r.svFlags |= SVF_BROADCAST;//crap, need to tell the cgame about the target_position
+	 }
+	 */
+	 /*QUAKED trigger_hyperspace (.5 .5 .5) ?
+	  Ship will turn to face the angles of the first target_position then fly forward, playing the hyperspace effect, then pop out at a relative point around the target
+
+	  "target"		whatever position the ship teleports from in relation to the target_position specified here, that's the relative position the ship will spawn at around the target2 target_position
+	  "target2"		name of target_position to teleport the ship to (will be relative to it's origin)
+	  */
+	void SP_trigger_hyperspace(gentity_t * self)
+	{
+		G_SpawnFloat("exitscale", "1", &self->radius);
+
+		//register the hyperspace end sound (start sounds are customized)
+		G_SoundIndex("sound/vehicles/common/hyperend.wav");
+
+		InitTrigger(self);
+		self->SHR_contents = CONTENTS_TRIGGER;
+
+		if (!self->target || !self->target[0])
+		{
+			SHR_Error("trigger_hyperspace without a target.");
+		}
+		if (!self->target2 || !self->target2[0])
+		{
+			SHR_Error("trigger_hyperspace without a target2.");
+		}
+
+		self->delay = Distance(self->SHR_absmax, self->SHR_absmin); //my size
+
+#ifdef SP_GAME
+		self->e_TouchFunc = touchF_hyperspace_touch;
+#else
+		self->touch = hyperspace_touch;
+#endif
+
+		SHR_LinkEntity(self);
+	}
+
+	static gentity_t* asteroid_pick_random_asteroid(const gentity_t * self)
+	{
+		int t_count = 0;
+		gentity_t* t = NULL;
+
+		while ((t = G_Find(t, FOFS(targetname), self->target)) != NULL)
+		{
+			if (t != self)
+			{
+				t_count++;
+			}
+		}
+
+		if (!t_count)
+		{
+			return NULL;
+		}
+
+		if (t_count == 1)
+		{
+			return t;
+		}
+
+		//FIXME: need a seed
+		const int pick = Q_irand(1, t_count);
+		t_count = 0;
+		while ((t = G_Find(t, FOFS(targetname), self->target)) != NULL)
+		{
+			if (t != self)
+			{
+				t_count++;
+			}
+			else
+			{
+				continue;
+			}
+
+			if (t_count == pick)
+			{
+				return t;
+			}
+		}
+		return NULL;
+	}
+
+	static int asteroid_count_num_asteroids(const gentity_t * self)
+	{
+		int count = 0;
+
+		for (int i = MAX_CLIENTS; i < ENTITYNUM_WORLD; i++)
+		{
+			if (!g_entities[i].inuse)
+			{
+				continue;
+			}
+#ifdef SP_GAME
+			if (g_entities[i].owner == self)
+			{
+#else
+			if (g_entities[i].r.ownerNum == self->s.number)
+			{
+#endif
+				count++;
+			}
+			}
+		return count;
+		}
+	extern void Q3_Lerp2Origin(int taskID, int entID, vec3_t origin, float duration);
+
+	void asteroid_move_to_start(gentity_t * self);
+
+	static void asteroid_move_to_start2(gentity_t * self, const gentity_t * owner_trigger)
+	{
+		//move asteroid to a new start position
+		if (owner_trigger)
+		{
+			//move it
+			vec3_t startSpot = { 0 }, endSpot = { 0 }, startAngles = { 0 };
+			const float speed = flrand(self->speed * 0.25f, self->speed * 2.0f);
+
+			const int capAxis = Q_irand(0, 2);
+			for (int axis = 0; axis < 3; axis++)
+			{
+				if (axis == capAxis)
+				{
+					if (Q_irand(0, 1))
+					{
+						startSpot[axis] = owner_trigger->SHR_mins[axis];
+						endSpot[axis] = owner_trigger->SHR_maxs[axis];
+					}
+					else
+					{
+						startSpot[axis] = owner_trigger->SHR_maxs[axis];
+						endSpot[axis] = owner_trigger->SHR_mins[axis];
+					}
+				}
+				else
+				{
+					startSpot[axis] = owner_trigger->SHR_mins[axis] + flrand(0, 1.0f) * (owner_trigger->SHR_maxs[axis] -
+						owner_trigger
+						->SHR_mins[axis]);
+					endSpot[axis] = owner_trigger->SHR_mins[axis] + flrand(0, 1.0f) * (owner_trigger->SHR_maxs[axis] - owner_trigger
+						->
+						SHR_mins[axis]);
+				}
+			}
+			//FIXME: maybe trace from start to end to make sure nothing is in the way?  How big of a trace?
+
+			G_SetOrigin(self, startSpot);
+			const float dist = Distance(endSpot, startSpot);
+			const int time = ceil(dist / speed) * 1000;
+			Q3_Lerp2Origin(-1, self->s.number, endSpot, time);
+
+			//spin it
+			startAngles[0] = flrand(-360, 360);
+			startAngles[1] = flrand(-360, 360);
+			startAngles[2] = flrand(-360, 360);
+			G_SetAngles(self, startAngles);
+			self->s.apos.trDelta[0] = flrand(-100, 100);
+			self->s.apos.trDelta[1] = flrand(-100, 100);
+			self->s.apos.trDelta[2] = flrand(-100, 100);
+			self->s.apos.trTime = level.time;
+			self->s.apos.trType = TR_LINEAR;
+			//move itownerTrigger back to a new start when done
+			SHR_SET_THINK(self, asteroid_move_to_start);
+			self->nextthink = level.time + time;
+		}
+		else
+		{
+			//crap, go bye-bye
+			SHR_SET_THINK(self, G_FreeEntity);
+			self->nextthink = level.time + FRAMETIME;
+		}
+	}
+
+	void asteroid_move_to_start(gentity_t * self)
+	{
+		//move asteroid to a new start position
+#ifdef SP_GAME
+		asteroid_move_to_start2(self, &g_entities[self->ownerNum]);
+#else
+		asteroid_move_to_start2(self, &g_entities[self->r.ownerNum]);
+#endif
+	}
+
+	void asteroid_field_think(gentity_t * self)
+	{
+		const int num_asteroids = asteroid_count_num_asteroids(self);
+
+		self->nextthink = level.time + 500;
+
+		if (num_asteroids < self->count)
+		{
+			//need to spawn a new asteroid
+			gentity_t* newAsteroid = G_Spawn();
+			if (newAsteroid)
+			{
+				gentity_t* copyAsteroid = asteroid_pick_random_asteroid(self);
+				if (copyAsteroid)
+				{
+#ifdef SP_GAME
+					newAsteroid->model = G_NewString(copyAsteroid->model);
+#else
+					newAsteroid->model = copyAsteroid->model;
+#endif
+					newAsteroid->model2 = copyAsteroid->model2;
+					newAsteroid->health = copyAsteroid->health;
+					newAsteroid->spawnflags = copyAsteroid->spawnflags;
+					newAsteroid->mass = copyAsteroid->mass;
+					newAsteroid->damage = copyAsteroid->damage;
+					newAsteroid->speed = copyAsteroid->speed;
+
+					G_SetOrigin(newAsteroid, copyAsteroid->s.origin);
+					G_SetAngles(newAsteroid, copyAsteroid->s.angles);
+					newAsteroid->classname = "func_rotating";
+
+					SP_func_rotating(newAsteroid);
+
+#ifdef SP_GAME
+					VectorCopy(copyAsteroid->s.modelScale, newAsteroid->s.modelScale);
+					VectorSet(newAsteroid->s.modelScale, 2.0, 2.0, 2.0);
+#else
+					newAsteroid->genericValue15 = copyAsteroid->genericValue15;
+					newAsteroid->s.iModelScale = copyAsteroid->s.iModelScale;
+					newAsteroid->maxHealth = newAsteroid->health;
+					G_ScaleNetHealth(newAsteroid);
+#endif
+
+					newAsteroid->radius = copyAsteroid->radius;
+					newAsteroid->material = copyAsteroid->material;
+
+					//keep track of it
+#ifdef SP_GAME
+					newAsteroid->owner = self;
+#else
+					newAsteroid->r.ownerNum = self->s.number;
+#endif
+
+					//move it
+					asteroid_move_to_start2(newAsteroid, self);
+
+					//think again sooner if need even more
+					if (num_asteroids + 1 < self->count)
+					{
+						//still need at least one more
+						//spawn it in 100ms
+						self->nextthink = level.time + 100;
+					}
+				}
+			}
+		}
+	}
+
+	/*QUAKED trigger_asteroid_field (.5 .5 .5) ?
+	 speed - how fast, on average, the asteroid moves
+	 count - how many asteroids, max, to have at one time
+	 target - target this at func_rotating asteroids
+	 */
+	void SP_trigger_asteroid_field(gentity_t * self)
+	{
+		SHR_SetBrushModel(self, self->model);
+		self->SHR_contents = 0;
+		self->SHR_svFlags = SVF_NOCLIENT;
+
+		if (!self->count)
+		{
+			self->health = 20;
+		}
+
+		if (!self->speed)
+		{
+			self->speed = 10000;
+		}
+
+		SHR_SET_THINK(self, asteroid_field_think);
+		self->nextthink = level.time + 100;
+
+		SHR_LinkEntity(self);
+	}
+
+	/*
+	==============================================================================
+
+	timer
+
+	==============================================================================
+	*/
+
+	/*QUAKED func_timer (0.3 0.1 0.6) (-8 -8 -8) (8 8 8) START_ON
+	This should be renamed trigger_timer...
+	Repeatedly fires its targets.
+	Can be turned on or off by using.
+
+	"wait"			base time between triggering all targets, default is 1
+	"random"		wait variance, default is 0
+	so, the basic time between firing is a random time between
+	(wait - random) and (wait + random)
+
+	*/
+	void func_timer_think(gentity_t * self)
+	{
+		G_UseTargets(self, self->activator);
+		// set time before next firing
+		self->nextthink = level.time + 1000 * (self->wait + Q_flrand(-1.0f, 1.0f) * self->random);
+	}
+
+	void func_timer_use(gentity_t * self, gentity_t * other, gentity_t * activator)
+	{
+		self->activator = activator;
+
+		G_ActivateBehavior(self, BSET_USE);
+
+		// if on, turn it off
+		if (self->nextthink)
+		{
+			self->nextthink = 0;
+			return;
+		}
+
+		// turn it on
+		func_timer_think(self);
+	}
+
+	void SP_func_timer(gentity_t * self)
+	{
+		G_SpawnFloat("random", "1", &self->random);
+		G_SpawnFloat("wait", "1", &self->wait);
+
+		SHR_SET_USE(self, func_timer_use);
+		SHR_SET_THINK(self, func_timer_think);
+
+		if (self->random >= self->wait)
+		{
+			self->random = self->wait - 1;
+			//NOTE: was - FRAMETIME, but FRAMETIME is in msec (100) and these numbers are in *seconds*!
+			SHR_Print("func_timer at %s has random >= wait\n", vtos(self->s.origin));
+		}
+
+		if (self->spawnflags & 1)
+		{
+			self->nextthink = level.time + FRAMETIME;
+			self->activator = self;
+		}
+
+		self->SHR_svFlags = SVF_NOCLIENT;
+	}
+
+#ifndef SP_GAME
+	static void trigger_visible_think(gentity_t * self)
+	{
+		if (self->flags & FL_INACTIVE)
+		{
+			// INACTIVE (128, InitTrigger) waits for its target_activate, as SP: yavin_final's mirror (vis_portal) showed
+			// the Desann ghost before Kyle was in front of it (DH 2026-12-10)
+			self->nextthink = level.time + 100;
+			return;
+		}
+		for (int i = 0; i < MAX_CLIENTS; i++)
+		{
+			gentity_t* player = &g_entities[i];
+
+			if (!player || !player->client || !player->inuse)
+			{
+				continue;
+			}
+
+			if (player->client->sess.sessionTeam == TEAM_SPECTATOR)
+				continue;
+
+			if (!(player->client->ps.fd.forcePowersActive & 1 << FP_SEE) &&
+				self->spawnflags & 2)
+				continue;
+
+			if (self->radius)
+			{
+				if (Distance(self->s.origin, player->client->renderInfo.eyePoint) > self->radius)
+				{
+					continue;
+				}
+			}
+
+			if (level.gametype == GT_SINGLE_PLAYER)
+			{
+				// a Mission: SP's cone - the dot of view and direction above 1 - FOV / 90, no FOV: 0.7 (about 45 degrees)
+				vec3_t dir = { 0 }, forward = { 0 };
+
+				VectorSubtract(self->s.origin, player->client->renderInfo.eyePoint, dir);
+				VectorNormalize(dir);
+				AngleVectors(player->client->ps.viewangles, forward, NULL, NULL);
+				if (DotProduct(forward, dir) <= (self->genericValue1 > 0 ? 1.0f - self->genericValue1 / 90.0f : 0.7f))
+				{
+					continue;
+				}
+			}
+			else if (self->genericValue1)
+			{
+				//FOV check
+				if (!InFOV3(self->s.origin, player->client->renderInfo.eyePoint, player->client->ps.viewangles,
+					self->genericValue1, self->genericValue1))
+				{
+					continue;
+				}
+			}
+
+			if (!self->genericValue2)
+			{
+				//visibility check
+				if (!org_visible(player->client->renderInfo.eyePoint, self->s.origin, -1))
+				{
+					continue;
+				}
+			}
+
+			self->think = G_FreeEntity;
+			self->nextthink = level.time + 100;
+
+			G_ActivateBehavior(self, BSET_USE);
+			G_UseTargets(self, player);
+
+			return;
+		}
+
+		self->nextthink = level.time + 500;
+	}
+
+	void SP_trigger_location(gentity_t * ent)
+	{
+		InitTrigger(ent);
+		SHR_LinkEntity(ent);
+	}
+
+	void SP_trigger_airspace(gentity_t * self)
+	{
+		airspace[numAirspaces] = self;
+		numAirspaces++;
+		InitTrigger(self);
+		trap->LinkEntity((sharedEntity_t*)self);
+	}
+
+	/*QUAKED trigger_entdist (.1 .5 .1) (-8 -8 -8) (8 8 8) PLAYER NPC
+	fires if the given entity is within the given distance.  Sets itself inactive after one use.
+	----- KEYS -----
+	distance - radius entity can be away to fire trigger
+	target - fired if entity is within distance
+	target2 - fired if entity not within distance
+
+	NPC_target - NPC_types to look for
+	ownername - If any, who to calc the distance from- default is the trigger_entdist himself
+	example: target "biessman telsia" will look for the biessman and telsia NPC
+	if it finds either of these within distance it will fire.
+
+	  todo -
+	  add delay, count
+	  add monster classnames?????
+	  add LOS to it???
+	*/
 
 #define ENTDIST_PLAYER	1
 #define ENTDIST_NPC		2
 
-static qboolean trigger_entdist_near(const gentity_t* self, const gentity_t* owner, const gentity_t* found)
-{
-	vec3_t diff = { 0 };
-	VectorSubtract(owner->r.currentOrigin, found->r.currentOrigin, diff);
-	return VectorLength(diff) < self->count ? qtrue : qfalse;
-}
-#endif
-
-/*
-==============================================================================
-
-timer
-
-==============================================================================
-*/
-
-/*QUAKED trigger_entdist (.1 .5 .1) (-8 -8 -8) (8 8 8) PLAYER NPC
-fires if the given entity is within the given distance.  Sets itself inactive after one use.
------ KEYS -----
-distance - radius entity can be away to fire trigger
-target - fired if entity is within distance
-target2 - fired if entity not within distance
-
-NPC_target - NPC_types to look for
-ownername - If any, who to calc the distance from- default is the trigger_entdist himself
-example: target "biessman telsia" will look for the biessman and telsia NPC
-if it finds either of these within distance it will fire.
-
-  add delay, count
-  add monster classnames?????
-  add LOS to it???
-*/
-
-void trigger_entdist_use(gentity_t* self, gentity_t* other, gentity_t* activator)
-{
-#ifdef SP_GAME
-	vec3_t diff = {};
-	gentity_t* found = nullptr;
-	const gentity_t* owner = nullptr;
-	const char* holdString = nullptr;
-#else
-	const gentity_t* owner = NULL;
-	qboolean useflag = qfalse;
-#endif
-
-	if (SHR_IsInactive(self)) // Don't use INACTIVE
-		return;
-
-	G_ActivateBehavior(self, BSET_USE);
-
-	if (self->ownername && self->ownername[0])
+	static qboolean trigger_entdist_near(const gentity_t * self, const gentity_t * owner, const gentity_t * found)
 	{
-		owner = G_Find(NULL, FOFS(targetname), self->ownername);
+		vec3_t diff = { 0 };
+		VectorSubtract(owner->r.currentOrigin, found->r.currentOrigin, diff);
+		return VectorLength(diff) < self->count ? qtrue : qfalse;
 	}
-
-	if (owner == NULL)
-	{
-		owner = self;
-	}
-
-	self->activator = activator;
-
-#ifdef SP_GAME
-	qboolean useflag = qfalse;
 #endif
 
-	// Make it inactive after one use
-	SHR_SetInactive(self); // Make it inactive after one use
+	/*
+	==============================================================================
 
-	if (self->spawnflags & ENTDIST_PLAYER) // Look for player???
+	timer
+
+	==============================================================================
+	*/
+
+	/*QUAKED trigger_entdist (.1 .5 .1) (-8 -8 -8) (8 8 8) PLAYER NPC
+	fires if the given entity is within the given distance.  Sets itself inactive after one use.
+	----- KEYS -----
+	distance - radius entity can be away to fire trigger
+	target - fired if entity is within distance
+	target2 - fired if entity not within distance
+
+	NPC_target - NPC_types to look for
+	ownername - If any, who to calc the distance from- default is the trigger_entdist himself
+	example: target "biessman telsia" will look for the biessman and telsia NPC
+	if it finds either of these within distance it will fire.
+
+	  add delay, count
+	  add monster classnames?????
+	  add LOS to it???
+	*/
+
+	void trigger_entdist_use(gentity_t * self, gentity_t * other, gentity_t * activator)
 	{
 #ifdef SP_GAME
-		found = &g_entities[0];
-
-		if (found)
-		{
-			VectorSubtract(owner->currentOrigin, found->currentOrigin, diff);
-			if (VectorLength(diff) < self->count)
-			{
-				useflag = qtrue;
+		vec3_t diff = {};
+		gentity_t* found = nullptr;
+		const gentity_t* owner = nullptr;
+		const char* holdString = nullptr;
 #else
-		// (any player who plays)
-		for (int i = 0; i < MAX_CLIENTS && !useflag; i++)
-		{
-			const gentity_t* found = &g_entities[i];
-			if (found->inuse && found->client && found->health > 0 && found->client->sess.sessionTeam != TEAM_SPECTATOR)
-			{
-				useflag = trigger_entdist_near(self, owner, found);
+		const gentity_t* owner = NULL;
+		qboolean useflag = qfalse;
 #endif
-			}
+
+		if (SHR_IsInactive(self)) // Don't use INACTIVE
+			return;
+
+		G_ActivateBehavior(self, BSET_USE);
+
+		if (self->ownername && self->ownername[0])
+		{
+			owner = G_Find(NULL, FOFS(targetname), self->ownername);
 		}
-	}
 
-	if (self->spawnflags & ENTDIST_NPC && !useflag)
-	{
+		if (owner == NULL)
+		{
+			owner = self;
+		}
+
+		self->activator = activator;
+
 #ifdef SP_GAME
-		holdString = self->NPC_target;
-
-		while (holdString)
-		{
-#else
-		const char* holdString = self->NPC_target;
-
-		while (holdString)
-		{
-			const gentity_t* found = NULL;
+		qboolean useflag = qfalse;
 #endif
-			const char* token = COM_Parse(&holdString);
-#ifdef SP_GAME
-			if (!token) // Nothing left to look at
-			{
-				break;
-			}
 
-			found = G_Find(found, FOFS(targetname), token); // Look for the specified NPC
-			if (found) //Found???
+		// Make it inactive after one use
+		SHR_SetInactive(self); // Make it inactive after one use
+
+		if (self->spawnflags & ENTDIST_PLAYER) // Look for player???
+		{
+#ifdef SP_GAME
+			found = &g_entities[0];
+
+			if (found)
 			{
 				VectorSubtract(owner->currentOrigin, found->currentOrigin, diff);
-				if (VectorLength(diff) < self->count) // Within distance
+				if (VectorLength(diff) < self->count)
 				{
 					useflag = qtrue;
+#else
+			// (any player who plays)
+			for (int i = 0; i < MAX_CLIENTS && !useflag; i++)
+			{
+				const gentity_t* found = &g_entities[i];
+				if (found->inuse && found->client && found->health > 0 && found->client->sess.sessionTeam != TEAM_SPECTATOR)
+				{
+					useflag = trigger_entdist_near(self, owner, found);
+#endif
+				}
+			}
+				}
+
+		if (self->spawnflags & ENTDIST_NPC && !useflag)
+		{
+#ifdef SP_GAME
+			holdString = self->NPC_target;
+
+			while (holdString)
+			{
+#else
+			const char* holdString = self->NPC_target;
+
+			while (holdString)
+			{
+				const gentity_t* found = NULL;
+#endif
+				const char* token = COM_Parse(&holdString);
+#ifdef SP_GAME
+				if (!token) // Nothing left to look at
+				{
 					break;
 				}
+
+				found = G_Find(found, FOFS(targetname), token); // Look for the specified NPC
+				if (found) //Found???
+				{
+					VectorSubtract(owner->currentOrigin, found->currentOrigin, diff);
+					if (VectorLength(diff) < self->count) // Within distance
+					{
+						useflag = qtrue;
+						break;
+					}
 #else
-			if (!token || !token[0]) // Nothing left to look at
-			{
-				break;
-			}
+				if (!token || !token[0]) // Nothing left to look at
+				{
+					break;
+				}
 
-			// Look for the specified NPC: any of that name
-			while (!useflag && (found = G_Find((gentity_t*)found, FOFS(targetname), token)) != NULL)
-			{
-				useflag = trigger_entdist_near(self, owner, found);
+				// Look for the specified NPC: any of that name
+				while (!useflag && (found = G_Find((gentity_t*)found, FOFS(targetname), token)) != NULL)
+				{
+					useflag = trigger_entdist_near(self, owner, found);
 #endif
+				}
+				}
 			}
+
+		if (useflag)
+		{
+			G_UseTargets2(self, self->activator, self->target);
 		}
-	}
+		else if (self->target2)
+		{
+			// This is the negative target
+			G_UseTargets2(self, self->activator, self->target2);
+		}
+			}
 
-	if (useflag)
+	void SP_trigger_entdist(gentity_t * self)
 	{
-		G_UseTargets2(self, self->activator, self->target);
-	}
-	else if (self->target2)
-	{
-		// This is the negative target
-		G_UseTargets2(self, self->activator, self->target2);
-	}
-}
+		G_SpawnInt("distance", "0", &self->count);
 
-void SP_trigger_entdist(gentity_t* self)
-{
-	G_SpawnInt("distance", "0", &self->count);
-
-	SHR_SET_USE(self, trigger_entdist_use);
-}
+		SHR_SET_USE(self, trigger_entdist_use);
+	}
 
 #ifdef SP_GAME
-// spawnflag
-constexpr auto TRIGGERVISIBLE_FORCESIGHT = 2;
+	// spawnflag
+	constexpr auto TRIGGERVISIBLE_FORCESIGHT = 2;
 
-void trigger_visible_check_player_visibility(gentity_t* self)
-{
-	//Check every FRAMETIME*2
-	self->nextthink = level.time + FRAMETIME * 2;
-
-	if (self->svFlags & SVF_INACTIVE)
+	void trigger_visible_check_player_visibility(gentity_t * self)
 	{
-		return;
-	}
+		//Check every FRAMETIME*2
+		self->nextthink = level.time + FRAMETIME * 2;
 
-	vec3_t dir = {};
-	gentity_t* player = &g_entities[0];
-
-	if (!player || !player->client)
-	{
-		return;
-	}
-
-	// Added 01/20/03 by AReis
-	// If this trigger can only be used if the players force sight is on...
-	if (self->spawnflags & TRIGGERVISIBLE_FORCESIGHT)
-	{
-		// If their force sight is not on, leave...
-		if (!(player->client->ps.forcePowersActive & 1 << FP_SEE))
+		if (self->svFlags & SVF_INACTIVE)
 		{
 			return;
 		}
-	}
 
-	//1: see if player is within 512*512 range
-	VectorSubtract(self->currentOrigin, player->client->renderInfo.eyePoint, dir);
-	const float dist = VectorNormalize(dir);
-	if (dist < self->radius)
-	{
-		//Within range
-		vec3_t forward = {};
-		//2: see if dot to us and player viewangles is > 0.7
-		AngleVectors(player->client->renderInfo.eyeAngles, forward, nullptr, nullptr);
-		const float dot = DotProduct(forward, dir);
-		if (dot > self->random)
+		vec3_t dir = {};
+		gentity_t* player = &g_entities[0];
+
+		if (!player || !player->client)
 		{
-			//Within the desired FOV
-			//3: see if player is in PVS
-			if (gi.inPVS(self->currentOrigin, player->client->renderInfo.eyePoint))
+			return;
+		}
+
+		// Added 01/20/03 by AReis
+		// If this trigger can only be used if the players force sight is on...
+		if (self->spawnflags & TRIGGERVISIBLE_FORCESIGHT)
+		{
+			// If their force sight is not on, leave...
+			if (!(player->client->ps.forcePowersActive & 1 << FP_SEE))
 			{
-				constexpr vec3_t mins = { -1, -1, -1 };
-				constexpr vec3_t maxs = { 1, 1, 1 };
-				//4: If needbe, trace to see if there is clear LOS from player viewpos
-				if (self->spawnflags & 1 || G_ClearTrace(player->client->renderInfo.eyePoint, mins, maxs,
-					self->currentOrigin, 0, MASK_OPAQUE))
+				return;
+			}
+		}
+
+		//1: see if player is within 512*512 range
+		VectorSubtract(self->currentOrigin, player->client->renderInfo.eyePoint, dir);
+		const float dist = VectorNormalize(dir);
+		if (dist < self->radius)
+		{
+			//Within range
+			vec3_t forward = {};
+			//2: see if dot to us and player viewangles is > 0.7
+			AngleVectors(player->client->renderInfo.eyeAngles, forward, nullptr, nullptr);
+			const float dot = DotProduct(forward, dir);
+			if (dot > self->random)
+			{
+				//Within the desired FOV
+				//3: see if player is in PVS
+				if (gi.inPVS(self->currentOrigin, player->client->renderInfo.eyePoint))
 				{
-					//5: Fire!
-					G_UseTargets(self, player);
-					//6: Remove yourself
-					G_FreeEntity(self);
+					constexpr vec3_t mins = { -1, -1, -1 };
+					constexpr vec3_t maxs = { 1, 1, 1 };
+					//4: If needbe, trace to see if there is clear LOS from player viewpos
+					if (self->spawnflags & 1 || G_ClearTrace(player->client->renderInfo.eyePoint, mins, maxs,
+						self->currentOrigin, 0, MASK_OPAQUE))
+					{
+						//5: Fire!
+						G_UseTargets(self, player);
+						//6: Remove yourself
+						G_FreeEntity(self);
+					}
 				}
 			}
 		}
 	}
-}
 
-/*QUAKED trigger_visible (.1 .5 .1) (-8 -8 -8) (8 8 8) NOTRACE FORCESIGHT x x x x x INACTIVE
+	/*QUAKED trigger_visible (.1 .5 .1) (-8 -8 -8) (8 8 8) NOTRACE FORCESIGHT x x x x x INACTIVE
 
-  Only fires when player is looking at it, fires only once then removes itself.
+	  Only fires when player is looking at it, fires only once then removes itself.
 
-  NOTRACE - Doesn't check to make sure the line of sight is completely clear (penetrates walls, forcefields, etc)
-  FORCESIGHT - Only activates this trigger if force sight is on.
-  INACTIVE - won't check for player visibility until activated
+	  NOTRACE - Doesn't check to make sure the line of sight is completely clear (penetrates walls, forcefields, etc)
+	  FORCESIGHT - Only activates this trigger if force sight is on.
+	  INACTIVE - won't check for player visibility until activated
 
-  radius - how far this ent can be from player's eyes, max, and still be considered "seen"
-  FOV - how far off to the side of the player's field of view this can be, max, and still be considered "seen".  Player FOV is 80, so the default for this value is 30.
+	  radius - how far this ent can be from player's eyes, max, and still be considered "seen"
+	  FOV - how far off to the side of the player's field of view this can be, max, and still be considered "seen".  Player FOV is 80, so the default for this value is 30.
 
-  "target" - What to use when it fires.
-*/
-void SP_trigger_visible(gentity_t* self)
-{
-	if (self->radius <= 0)
+	  "target" - What to use when it fires.
+	*/
+	void SP_trigger_visible(gentity_t * self)
 	{
-		self->radius = 512;
-	}
+		if (self->radius <= 0)
+		{
+			self->radius = 512;
+		}
 
-	if (self->random <= 0)
-	{
-		//about 30 degrees
-		self->random = 0.7f;
-	}
-	else
-	{
-		//convert from FOV degrees to number meaningful for dot products
-		self->random = 1.0f - self->random / 90.0f;
-	}
+		if (self->random <= 0)
+		{
+			//about 30 degrees
+			self->random = 0.7f;
+		}
+		else
+		{
+			//convert from FOV degrees to number meaningful for dot products
+			self->random = 1.0f - self->random / 90.0f;
+		}
 
-	if (self->spawnflags & 128)
-	{
-		// Make it inactive
-		self->svFlags |= SVF_INACTIVE;
+		if (self->spawnflags & 128)
+		{
+			// Make it inactive
+			self->svFlags |= SVF_INACTIVE;
+		}
+
+		G_SetOrigin(self, self->s.origin);
+		gi.linkentity(self);
+
+		self->e_ThinkFunc = thinkF_trigger_visible_check_player_visibility;
+		self->nextthink = level.time + FRAMETIME * 2;
 	}
-
-	G_SetOrigin(self, self->s.origin);
-	gi.linkentity(self);
-
-	self->e_ThinkFunc = thinkF_trigger_visible_check_player_visibility;
-	self->nextthink = level.time + FRAMETIME * 2;
-}
 #else
-void SP_trigger_visible(gentity_t* self)
-{
-	InitTrigger(self);
-
-	G_SpawnInt("FOV", "0", &self->genericValue1);
-	if (level.gametype == GT_SINGLE_PLAYER && self->radius <= 0)
+	void SP_trigger_visible(gentity_t * self)
 	{
-		self->radius = 512; // (SP: no radius is 512, not "any distance")
+		InitTrigger(self);
+
+		G_SpawnInt("FOV", "0", &self->genericValue1);
+		if (level.gametype == GT_SINGLE_PLAYER && self->radius <= 0)
+		{
+			self->radius = 512; // (SP: no radius is 512, not "any distance")
+		}
+
+		if (self->spawnflags & 1)
+		{
+			//no obsticle tracing
+			self->genericValue2 = 1;
+		}
+
+		self->think = trigger_visible_think;
+		self->nextthink = level.time + 500;
+
+		trap->LinkEntity((sharedEntity_t*)self);
 	}
-
-	if (self->spawnflags & 1)
-	{
-		//no obsticle tracing
-		self->genericValue2 = 1;
-	}
-
-	self->think = trigger_visible_think;
-	self->nextthink = level.time + 500;
-
-	trap->LinkEntity((sharedEntity_t*)self);
-}
 #endif

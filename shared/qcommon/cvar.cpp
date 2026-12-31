@@ -270,8 +270,8 @@ void Cvar_CommandCompletion(const callbackFunc_t callback)
 			continue;
 		}
 		callback(cvar->name);
+		}
 	}
-}
 
 /*
 ============
@@ -279,10 +279,10 @@ Cvar_Validate
 ============
 */
 #ifdef SP_GAME
-static const char* Cvar_Validate(const cvar_t* var, const char* value, const qboolean warn)
+static const char* Cvar_Validate(const cvar_t * var, const char* value, const qboolean warn)
 {
 #else
-static const char* Cvar_Validate(cvar_t* var, const char* value, const qboolean warn)
+static const char* Cvar_Validate(cvar_t * var, const char* value, const qboolean warn)
 {
 #endif
 	float valuef = 0.0f;
@@ -569,7 +569,7 @@ cvar_t* Cvar_Get(const char* var_name, const char* var_value, uint32_t flags, co
 	return var;
 }
 
-static void Cvar_QSortByName(cvar_t** a, const int n)
+static void Cvar_QSortByName(cvar_t * *a, const int n)
 {
 	int i = 0;
 	int j = n;
@@ -677,7 +677,7 @@ static void Cvar_Sort(void)
 		var->prev = nullptr;
 		cvar_vars = var;
 	}
-}
+		}
 
 /*
 ============
@@ -687,10 +687,10 @@ Prints the value, default, and latched string of the given variable
 ============
 */
 #ifdef SP_GAME
-static void Cvar_Print(const cvar_t* v)
+static void Cvar_Print(const cvar_t * v)
 {
 #else
-void Cvar_Print(cvar_t* v)
+void Cvar_Print(cvar_t * v)
 {
 #endif
 	Com_Printf(
@@ -1060,7 +1060,7 @@ void Cvar_UI_Set(const char* var_name, const char* value)
 		Cvar_VM_Set(var_name, value, VM_UI);
 #endif
 	}
-}
+	}
 
 void Cvar_UI_SetValue(const char* var_name, const float value)
 {
@@ -1164,7 +1164,7 @@ Any testing variables will be reset to the safe values
 #ifdef SP_GAME
 void Cvar_SetCheatState()
 #else
-void Cvar_SetCheatState(const cvar_t* keep)
+void Cvar_SetCheatState(const cvar_t * keep)
 #endif
 {
 	// set all default vars to the safe value
@@ -1237,7 +1237,7 @@ qboolean Cvar_Command(void)
 #else
 		Cvar_User_SetValue(v->name, !v->value);
 		return qtrue;
-	}
+}
 
 	// set the value if forcing isn't required
 	Cvar_User_Set(v->name, Cmd_Args());
@@ -1341,8 +1341,8 @@ void Cvar_Toggle_f(void)
 #else
 			Cvar_User_Set(Cmd_Argv(1), Cmd_Argv(i + 1));
 			return;
-		}
-	}
+}
+}
 
 	// fallback
 	Cvar_User_Set(Cmd_Argv(1), Cmd_Argv(2));
@@ -1698,10 +1698,10 @@ Unsets a cvar
 */
 
 #ifdef SP_GAME
-static cvar_t* Cvar_Unset(cvar_t* cv)
+static cvar_t* Cvar_Unset(cvar_t * cv)
 {
 #else
-cvar_t* Cvar_Unset(cvar_t* cv)
+cvar_t* Cvar_Unset(cvar_t * cv)
 {
 #endif
 	cvar_t* next = cv->next;
@@ -1874,9 +1874,9 @@ char* Cvar_InfoString(const int bit)
 #endif
 			Info_SetValueForKey(info, var->name, var->string);
 		}
-	}
+		}
 	return info;
-}
+	}
 
 #ifndef SP_GAME
 /*
@@ -1919,7 +1919,7 @@ void Cvar_InfoStringBuffer(const int bit, char* buff, const int buffsize)
 Cvar_CheckRange
 =====================
 */
-void Cvar_CheckRange(cvar_t* var, const float min_val, const float max, const qboolean integral)
+void Cvar_CheckRange(cvar_t * var, const float min_val, const float max, const qboolean integral)
 {
 	var->validate = qtrue;
 	var->min = min_val;
@@ -1938,10 +1938,10 @@ basically a slightly modified Cvar_Get for the interpreted modules
 =====================
 */
 #ifdef SP_GAME
-void Cvar_Register(vmCvar_t* vmCvar, const char* varName, const char* defaultValue, int flags)
+void Cvar_Register(vmCvar_t * vmCvar, const char* varName, const char* defaultValue, int flags)
 {
 #else
-void Cvar_Register(vmCvar_t* vmCvar, const char* varName, const char* defaultValue, uint32_t flags)
+void Cvar_Register(vmCvar_t * vmCvar, const char* varName, const char* defaultValue, uint32_t flags)
 {
 #endif
 	// There is code in Cvar_Get to prevent CVAR_ROM cvars being changed by the
@@ -1976,7 +1976,7 @@ Cvar_Update
 updates an interpreted modules' version of a cvar
 =====================
 */
-void Cvar_Update(vmCvar_t* vmCvar)
+void Cvar_Update(vmCvar_t * vmCvar)
 {
 	assert(vmCvar);
 

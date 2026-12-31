@@ -98,7 +98,7 @@ CG_FreeLocalEntity
 static void CG_FreeLocalEntity(localEntity_t* le)
 {
 #else
-void CG_FreeLocalEntity(localEntity_t* le)
+void CG_FreeLocalEntity(localEntity_t * le)
 {
 #endif
 	if (!le->prev)
@@ -144,20 +144,20 @@ localEntity_t* CG_AllocLocalEntity(void)
 	}
 #endif
 
-		// after freeing, we still expect cg_freeLocalEntities to be non-NULL
-		if (cg_freeLocalEntities == NULL)
-		{
+	// after freeing, we still expect cg_freeLocalEntities to be non-NULL
+	if (cg_freeLocalEntities == NULL)
+	{
 #ifdef SP_GAME
-			Com_Printf(S_COLOR_YELLOW "CG_AllocLocalEntity: cg_freeLocalEntities still NULL after CG_FreeLocalEntity\n");
-			return NULL;
-		}
+		Com_Printf(S_COLOR_YELLOW "CG_AllocLocalEntity: cg_freeLocalEntities still NULL after CG_FreeLocalEntity\n");
+		return NULL;
+	}
 #else
 		/* This should never happen, but prevents a crash */
 		trap->Print(S_COLOR_RED
 			"CG_AllocLocalEntity: ERROR - free list empty after forced free\n");
 		return NULL;
 #endif
-	}
+}
 
 	/* Pop from free list */
 	localEntity_t* le = cg_freeLocalEntities;
@@ -247,7 +247,6 @@ CG_FragmentBounceMark
 */
 void CG_FragmentBounceMark(localEntity_t* le)
 {
-
 	if (le->leMarkType == LEMT_BLOOD)
 	{
 	}
@@ -413,7 +412,7 @@ static void CG_AddFragment(localEntity_t* le)
 			le->refEntity.shaderRGBA[3] = t_e;
 #endif
 
-		cgi_R_AddRefEntityToScene(&le->refEntity);
+			cgi_R_AddRefEntityToScene(&le->refEntity);
 
 #ifndef SP_GAME
 		}
@@ -498,8 +497,8 @@ static void CG_AddFragment(localEntity_t* le)
 		CG_FragmentBounceMark(le);
 #endif
 
-	// do a bouncy sound
-	CG_FragmentBounceSound(le, &trace);
+		// do a bouncy sound
+		CG_FragmentBounceSound(le, &trace);
 
 #ifndef SP_GAME
 		if (le->bounceSound)
@@ -509,15 +508,15 @@ static void CG_AddFragment(localEntity_t* le)
 		}
 #endif
 
-	// reflect the velocity on the trace plane
-	CG_ReflectVelocity(le, &trace);
-	//FIXME: if LEF_TUMBLE, change avelocity too?
+		// reflect the velocity on the trace plane
+		CG_ReflectVelocity(le, &trace);
+		//FIXME: if LEF_TUMBLE, change avelocity too?
 
-	cgi_R_AddRefEntityToScene(&le->refEntity);
+		cgi_R_AddRefEntityToScene(&le->refEntity);
 #ifndef SP_GAME
 	}
 #endif
-}
+	}
 
 /*
 =====================================================================
@@ -531,7 +530,7 @@ These only do simple scaling or modulation before passing to the renderer
 /*
 ** CG_AddFadeRGB
 */
-static void CG_AddFadeRGB(localEntity_t* le)
+static void CG_AddFadeRGB(localEntity_t * le)
 {
 	refEntity_t* re = &le->refEntity;
 
@@ -551,7 +550,7 @@ static void CG_AddFadeRGB(localEntity_t* le)
 CG_AddPuff
 ==================
 */
-static void CG_AddPuff(localEntity_t* le)
+static void CG_AddPuff(localEntity_t * le)
 {
 	vec3_t delta = { 0 };
 
@@ -590,7 +589,7 @@ static void CG_AddPuff(localEntity_t* le)
 CG_AddLocalLight
 ================
 */
-static void CG_AddLocalLight(const localEntity_t* le)
+static void CG_AddLocalLight(const localEntity_t * le)
 {
 	// There should be a light if this is being used, but hey...
 	if (le->light)
@@ -613,7 +612,7 @@ static void CG_AddLocalLight(const localEntity_t* le)
 }
 
 //---------------------------------------------------
-static void CG_AddFadeModel(localEntity_t* le)
+static void CG_AddFadeModel(localEntity_t * le)
 {
 	refEntity_t* ent = &le->refEntity;
 
@@ -640,7 +639,7 @@ static void CG_AddFadeModel(localEntity_t* le)
 
 // NOTE: this is 100% for the demp2 alt-fire effect, so changes to the visual effect will affect game side demp2 code
 //---------------------------------------------------
-static void CG_AddFadeScaleModel(localEntity_t* le)
+static void CG_AddFadeScaleModel(localEntity_t * le)
 {
 	refEntity_t* ent = &le->refEntity;
 
@@ -671,7 +670,7 @@ static void CG_AddFadeScaleModel(localEntity_t* le)
 #ifdef SP_GAME
 // create a quad that doesn't use a refEnt.  Currently only for use with the DebugNav drawing so it doesn't have to use fx
 //------------------------------------------
-static void CG_AddQuad(const localEntity_t* le)
+static void CG_AddQuad(const localEntity_t * le)
 {
 	polyVert_t verts[4]{};
 
@@ -712,7 +711,7 @@ static void CG_AddQuad(const localEntity_t* le)
 
 // create a sprite that doesn't use a refEnt.  Currently only for use with the DebugNav drawing so it doesn't have to use fx
 //------------------------------------------
-static void CG_AddSprite(const localEntity_t* le)
+static void CG_AddSprite(const localEntity_t * le)
 {
 	polyVert_t verts[4]{};
 
@@ -756,7 +755,7 @@ static void CG_AddSprite(const localEntity_t* le)
 CG_AddMoveScaleFade
 ==================
 */
-static void CG_AddMoveScaleFade(localEntity_t* le)
+static void CG_AddMoveScaleFade(localEntity_t * le)
 {
 	float c = 0.0f;
 	vec3_t delta = { 0 };
@@ -805,7 +804,7 @@ removed if the view passes through them.
 There are often many of these, so it needs to be simple.
 ===================
 */
-static void CG_AddScaleFade(localEntity_t* le)
+static void CG_AddScaleFade(localEntity_t * le)
 {
 	vec3_t delta = { 0 };
 
@@ -840,7 +839,7 @@ removed if the view passes through them.
 There are often 100+ of these, so it needs to be simple.
 =================
 */
-static void CG_AddFallScaleFade(localEntity_t* le)
+static void CG_AddFallScaleFade(localEntity_t * le)
 {
 	vec3_t delta = { 0 };
 
@@ -873,7 +872,7 @@ static void CG_AddFallScaleFade(localEntity_t* le)
 CG_AddExplosion
 ================
 */
-static void CG_AddExplosion(const localEntity_t* ex)
+static void CG_AddExplosion(const localEntity_t * ex)
 {
 	const refEntity_t* ent = &ex->refEntity;
 
@@ -902,7 +901,7 @@ static void CG_AddExplosion(const localEntity_t* ex)
 CG_AddSpriteExplosion
 ================
 */
-static void CG_AddSpriteExplosion(localEntity_t* le)
+static void CG_AddSpriteExplosion(localEntity_t * le)
 {
 	refEntity_t re = { 0 };
 	float c = 0.0f;
@@ -949,7 +948,7 @@ static void CG_AddSpriteExplosion(localEntity_t* le)
 CG_AddRefEntity
 ===================
 */
-void CG_AddRefEntity(localEntity_t* le)
+void CG_AddRefEntity(localEntity_t * le)
 {
 	if (le->endTime < cg.time)
 	{
@@ -966,7 +965,7 @@ CG_AddScorePlum
 */
 #define NUMBER_SIZE		8
 
-void CG_AddScorePlum(localEntity_t* le)
+void CG_AddScorePlum(localEntity_t * le)
 {
 	vec3_t origin = { 0 }, delta = { 0 }, dir = { 0 }, vec = { 0 };
 	const vec3_t up = { 0, 0, 1 };
@@ -1065,7 +1064,7 @@ CG_AddOLine
 For forcefields/other rectangular things
 ===================
 */
-static void CG_AddOLine(localEntity_t* le)
+static void CG_AddOLine(localEntity_t * le)
 {
 	refEntity_t* re = &le->refEntity;
 
@@ -1108,7 +1107,7 @@ CG_AddLine
 for beams and the like.
 ===================
 */
-static void CG_AddLine(localEntity_t* le)
+static void CG_AddLine(localEntity_t * le)
 {
 	refEntity_t* re = &le->refEntity;
 
@@ -1236,4 +1235,4 @@ void CG_AddLocalEntities(void)
 #endif
 		}
 	}
-}
+	}

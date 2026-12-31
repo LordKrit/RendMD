@@ -212,7 +212,7 @@ void SV_SetConfigstring(const int index, const char* val)
 		}
 #endif
 	}
-}
+	}
 
 /*
 ===============
@@ -266,7 +266,7 @@ void SV_SetUserinfo(const int index, const char* val)
 #ifndef SP_GAME
 	Q_strncpyz(svs.clients[index].name, Info_ValueForKey(val, "name"), sizeof svs.clients[index].name);
 #endif
-}
+	}
 
 /*
 ===============
@@ -290,7 +290,7 @@ void SV_GetUserinfo(const int index, char* buffer, const int buffer_size)
 		Com_Error(ERR_DROP, "SV_GetUserinfo: bad index %i\n", index);
 	}
 	Q_strncpyz(buffer, svs.clients[index].userinfo, buffer_size);
-}
+	}
 
 /*
 ================
@@ -579,7 +579,7 @@ static void SV_SendMapChange(void)
 	}
 }
 
-extern void SV_SendClientGameState(client_t* client);
+extern void SV_SendClientGameState(client_t * client);
 /*
 ================
 SV_SpawnServer
@@ -700,7 +700,7 @@ void SV_SpawnServer(char* server, const qboolean e_force_reload, const ForceRelo
 #else
 		delete[] svs.snapshotEntities;
 		svs.snapshotEntities = nullptr;
-	}
+}
 	/*
 	Ghoul2 Insert End
 	*/
@@ -923,21 +923,21 @@ void SV_SpawnServer(char* server, const qboolean e_force_reload, const ForceRelo
 #endif
 					// when we get the next packet from a connected client,
 					// the new gamestate will be sent
-				svs.clients[i].state = CS_CONNECTED;
-				// when we get the next packet from a connected client,
-				// the new gamestate will be sent
-			}
+					svs.clients[i].state = CS_CONNECTED;
+					// when we get the next packet from a connected client,
+					// the new gamestate will be sent
+				}
 #ifdef SP_GAME
+			}
 		}
-	}
 
-	// run another frame to allow things to look at all connected clients
-	ge->RunFrame(sv.time);
-	sv.time += 100;
-	re.G2API_SetTime(sv.time, G2T_SV_TIME);
+		// run another frame to allow things to look at all connected clients
+		ge->RunFrame(sv.time);
+		sv.time += 100;
+		re.G2API_SetTime(sv.time, G2T_SV_TIME);
 
-	// save systeminfo and serverinfo strings
-	SV_SetConfigstring(CS_SYSTEMINFO, Cvar_InfoString(CVAR_SYSTEMINFO));
+		// save systeminfo and serverinfo strings
+		SV_SetConfigstring(CS_SYSTEMINFO, Cvar_InfoString(CVAR_SYSTEMINFO));
 #else
 				else
 				{
@@ -953,9 +953,9 @@ void SV_SpawnServer(char* server, const qboolean e_force_reload, const ForceRelo
 
 					GVM_ClientBegin(i);
 				}
-			}
-		}
 	}
+	}
+}
 
 	// run another frame to allow things to look at all the players
 	GVM_RunFrame(sv.time);
@@ -1049,7 +1049,7 @@ void SV_SpawnServer(char* server, const qboolean e_force_reload, const ForceRelo
 		FS_LookupCacheEnd();	// no client here to end it in CL_InitCGame
 	}
 #endif
-}
+		}
 
 #ifdef SP_GAME
 constexpr auto G2_VERT_SPACE_SIZE = 4096; // x4 KB = 16 MB, was 256 (1 MB): saber hit tests transform whole NPC models here (2026-12-01)
@@ -1353,7 +1353,6 @@ void SV_Init(void)
 	// create a heap for Ghoul2 to use for game side model vertex transforms used in collision detection
 	SV_InitRef();
 #endif
-
 }
 
 /*
@@ -1489,7 +1488,6 @@ void SV_Shutdown(char* finalmsg)
 	CM_CleanLeafCache();
 
 	Cvar_Set("sv_running", "0");
-
 }
 #else
 	SV_MasterShutdown();

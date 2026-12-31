@@ -252,7 +252,7 @@ void G_VehicleSpawn(gentity_t* self)
 			vehEnt->speed = 512.0f;
 		}
 		vehEnt->m_pVehicle->m_iPilotTime = level.time + vehEnt->damage;
-	}
+}
 #endif
 }
 
@@ -870,7 +870,6 @@ static SHR_bool Board(Vehicle_t* p_veh, bgEntity_t* pEnt)
 			parent->client->ps.loopSound = parent->s.loopSound = p_veh->m_pVehicleInfo->soundLoop;
 #endif
 		}
-
 	}
 	else
 	{
@@ -937,11 +936,11 @@ static SHR_bool Board(Vehicle_t* p_veh, bgEntity_t* pEnt)
 #endif
 
 	// Make sure the entity knows it's in a vehicle.
-		ent->client->ps.m_iVehicleNum = parent->s.number;
+	ent->client->ps.m_iVehicleNum = parent->s.number;
 #ifdef SP_GAME
 	}
-	if (parent->client)
-	{
+if (parent->client)
+{
 #else
 	ent->r.ownerNum = parent->s.number;
 	ent->s.owner = ent->r.ownerNum;
@@ -1014,9 +1013,9 @@ static SHR_bool Board(Vehicle_t* p_veh, bgEntity_t* pEnt)
 #endif
 }
 
-static SHR_bool VEH_TryEject(const Vehicle_t* p_veh,
-	gentity_t* parent,
-	gentity_t* ent,
+static SHR_bool VEH_TryEject(const Vehicle_t * p_veh,
+	gentity_t * parent,
+	gentity_t * ent,
 	const int ejectDir,
 	vec3_t vExitPos)
 {
@@ -1147,7 +1146,7 @@ static SHR_bool VEH_TryEject(const Vehicle_t* p_veh,
 
 #ifdef SP_GAME
 // Take the droid unit (R2/R5) off the vehicle; kill it too if asked (vehicle died, killRiderOnDeath).
-static void G_EjectDroidUnit(Vehicle_t* p_veh, qboolean kill)
+static void G_EjectDroidUnit(Vehicle_t * p_veh, qboolean kill)
 {
 	gentity_t* droidEnt = p_veh->m_pDroidUnit;
 	if (!droidEnt)
@@ -1169,7 +1168,7 @@ static void G_EjectDroidUnit(Vehicle_t* p_veh, qboolean kill)
 	}
 }
 #else
-static void G_EjectDroidUnit(Vehicle_t* p_veh, qboolean kill)
+static void G_EjectDroidUnit(Vehicle_t * p_veh, qboolean kill)
 {
 	if (!p_veh->m_pDroidUnit)
 	{
@@ -1199,7 +1198,7 @@ static void G_EjectDroidUnit(Vehicle_t* p_veh, qboolean kill)
 #endif
 
 // Eject the pilot from the vehicle.
-static SHR_bool Eject(Vehicle_t* p_veh, bgEntity_t* pEnt, const qboolean force_eject)
+static SHR_bool Eject(Vehicle_t * p_veh, bgEntity_t * pEnt, const qboolean force_eject)
 {
 	gentity_t* parent = NULL;
 	vec3_t vExitPos = { 0 };
@@ -1333,7 +1332,6 @@ static SHR_bool Eject(Vehicle_t* p_veh, bgEntity_t* pEnt, const qboolean force_e
 	{
 #ifdef SP_GAME
 		cg.overrides.active = 0;
-
 	}
 #else
 	}
@@ -1344,7 +1342,6 @@ getItOutOfMe:
 	// If he's the pilot...
 	if ((gentity_t*)p_veh->m_pPilot == ent)
 	{
-
 #ifdef SP_GAME
 		p_veh->m_pPilot = nullptr;
 		parent->owner = nullptr;
@@ -1401,7 +1398,6 @@ getItOutOfMe:
 			j++;
 		}
 #endif
-
 	}
 	else if (ent == (gentity_t*)p_veh->m_pOldPilot)
 	{
@@ -1444,16 +1440,16 @@ getItOutOfMe:
 		}
 
 #ifdef SP_GAME
-	// If the vehicle now has no pilot...
-	if (p_veh->m_pPilot == nullptr)
-	{
-		parent->s.loopSound = 0;
-		// Completely empty vehicle...?
-		parent->s.m_iVehicleNum = 0;
-		if (parent->client)
+		// If the vehicle now has no pilot...
+		if (p_veh->m_pPilot == nullptr)
 		{
+			parent->s.loopSound = 0;
+			// Completely empty vehicle...?
+			parent->s.m_iVehicleNum = 0;
+			if (parent->client)
+			{
 #else
-	}
+			}
 
 	// If the vehicle now has no pilot...
 	if (p_veh->m_pPilot == NULL)
@@ -1482,20 +1478,20 @@ getItOutOfMe:
 #endif
 
 	// Client not in a vehicle.
-		ent->client->ps.m_iVehicleNum = 0;
+	ent->client->ps.m_iVehicleNum = 0;
 #ifdef SP_GAME
 	}
-	ent->s.m_iVehicleNum = 0;
+ent->s.m_iVehicleNum = 0;
 
-	// Make sure entity is facing the direction it got off at.
-	VectorCopy(p_veh->m_vOrientation, vPlayerDir);
-	vPlayerDir[ROLL] = 0;
-	SetClientViewAngle(ent, vPlayerDir);
-	if (ent->client)
-	{
-		PM_SetLegsAnimTimer(ent, &ent->client->ps.legsAnimTimer, 0);
-		PM_SetTorsoAnimTimer(ent, &ent->client->ps.torsoAnimTimer, 0);
-	}
+// Make sure entity is facing the direction it got off at.
+VectorCopy(p_veh->m_vOrientation, vPlayerDir);
+vPlayerDir[ROLL] = 0;
+SetClientViewAngle(ent, vPlayerDir);
+if (ent->client)
+{
+	PM_SetLegsAnimTimer(ent, &ent->client->ps.legsAnimTimer, 0);
+	PM_SetTorsoAnimTimer(ent, &ent->client->ps.torsoAnimTimer, 0);
+}
 #else
 	ent->r.ownerNum = ENTITYNUM_NONE;
 	ent->s.owner = ent->r.ownerNum; //for prediction
@@ -1533,14 +1529,14 @@ getItOutOfMe:
 #else
 	return qtrue;
 #endif
-}
+		}
 
 // Eject all the inhabitants of this vehicle.
 #ifdef SP_GAME
-static bool EjectAll(Vehicle_t* p_veh)
+static bool EjectAll(Vehicle_t * p_veh)
 {
 #else
-qboolean EjectAll(Vehicle_t* p_veh)
+qboolean EjectAll(Vehicle_t * p_veh)
 {
 #endif
 	// TODO: Setup a default escape for ever vehicle type.
@@ -1621,7 +1617,7 @@ qboolean EjectAll(Vehicle_t* p_veh)
 }
 
 // Start a delay until the vehicle explodes.
-static void StartDeathDelay(Vehicle_t* p_veh, const int iDelayTimeOverride)
+static void StartDeathDelay(Vehicle_t * p_veh, const int iDelayTimeOverride)
 {
 #ifdef SP_GAME
 	auto parent = p_veh->m_pParentEntity;
@@ -1656,10 +1652,10 @@ static void StartDeathDelay(Vehicle_t* p_veh, const int iDelayTimeOverride)
 		parent->client->ps.loopSound = parent->s.loopSound = G_SoundIndex("sound/vehicles/common/fire_lp.wav");
 #endif
 	}
-}
+	}
 
 // Decide whether to explode the vehicle or not.
-static void DeathUpdate(Vehicle_t* p_veh)
+static void DeathUpdate(Vehicle_t * p_veh)
 {
 #ifdef SP_GAME
 	auto parent = p_veh->m_pParentEntity;
@@ -1818,11 +1814,11 @@ static void DeathUpdate(Vehicle_t* p_veh)
 }
 
 // Register all the assets used by this vehicle.
-static void RegisterAssets(Vehicle_t* p_veh)
+static void RegisterAssets(Vehicle_t * p_veh)
 {}
 
 // Initialize the vehicle.
-static SHR_bool Initialize(Vehicle_t* p_veh)
+static SHR_bool Initialize(Vehicle_t * p_veh)
 {
 #ifdef SP_GAME
 	auto parent = p_veh->m_pParentEntity;
@@ -1957,11 +1953,11 @@ static SHR_bool Initialize(Vehicle_t* p_veh)
 
 #ifndef SP_GAME
 // Like a think or move command, this updates various vehicle properties.
-void G_VehicleDamageBoxSizing(const Vehicle_t* p_veh); //declared below
+void G_VehicleDamageBoxSizing(const Vehicle_t * p_veh); //declared below
 #endif
 
 // Like a think or move command, this updates various vehicle properties.
-static SHR_bool Update(Vehicle_t* p_veh, const usercmd_t* pUmcd)
+static SHR_bool Update(Vehicle_t * p_veh, const usercmd_t * pUmcd)
 {
 #ifdef SP_GAME
 	// Validate first (as MP does): parent->client->ps is used right below, the old check came much later
@@ -2174,7 +2170,7 @@ static SHR_bool Update(Vehicle_t* p_veh, const usercmd_t* pUmcd)
 				}
 #else
 		return qfalse;
-	}
+			}
 	// Vehicle dead!
 	if (parent->health <= 0)
 	{
@@ -2476,7 +2472,7 @@ maintainSelfDuringBoarding:
 		{
 			SetClientViewAngle(p_veh->m_pPilot, p_veh->m_vOrientation);
 		}
-	}
+		}
 	G_WalkerHeadPitch(p_veh, parent);
 #else
 	}
@@ -2552,7 +2548,7 @@ maintainSelfDuringBoarding:
 #endif
 			// TODO: MP Shift Sound Playback
 		}
-	}
+		}
 	//=====================================================================
 
 	// Setup the move direction.
@@ -2617,10 +2613,10 @@ maintainSelfDuringBoarding:
 
 	return qtrue;
 #endif
-}
+	}
 
 // Update the properties of a Rider (that may reflect what happens to the vehicle).
-static SHR_bool UpdateRider(Vehicle_t* p_veh, bgEntity_t* pRider, usercmd_t* pUmcd)
+static SHR_bool UpdateRider(Vehicle_t * p_veh, bgEntity_t * pRider, usercmd_t * pUmcd)
 {
 #ifdef SP_GAME
 	if (p_veh->m_iBoarding != 0 && p_veh->m_iDieTime == 0)
@@ -2730,25 +2726,25 @@ static SHR_bool UpdateRider(Vehicle_t* p_veh, bgEntity_t* pRider, usercmd_t* pUm
 				const int i_flags = SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD;
 				const int i_blend = 500;
 #endif
-					if (pUmcd->rightmove > 0)
-					{
-						anim = BOTH_VS_DISMOUNT_R;
-						p_veh->m_EjectDir = VEH_EJECT_RIGHT;
-					}
-					else
-					{
-						anim = BOTH_VS_DISMOUNT_L;
-						p_veh->m_EjectDir = VEH_EJECT_LEFT;
-					}
-
-#ifdef SP_GAME
+				if (pUmcd->rightmove > 0)
+				{
+					anim = BOTH_VS_DISMOUNT_R;
+					p_veh->m_EjectDir = VEH_EJECT_RIGHT;
+				}
+				else
+				{
+					anim = BOTH_VS_DISMOUNT_L;
+					p_veh->m_EjectDir = VEH_EJECT_LEFT;
 				}
 
-				if (p_veh->m_iBoarding <= 1)
-				{
-					// NOTE: I know I shouldn't reuse p_veh->m_iBoarding so many times for so many different
-					// purposes, but it's not used anywhere else right here so why waste memory???
-					const int iAnimLen = PM_AnimLength(pRider->client->clientInfo.animFileIndex, anim);
+#ifdef SP_GAME
+			}
+
+			if (p_veh->m_iBoarding <= 1)
+			{
+				// NOTE: I know I shouldn't reuse p_veh->m_iBoarding so many times for so many different
+				// purposes, but it's not used anywhere else right here so why waste memory???
+				const int iAnimLen = PM_AnimLength(pRider->client->clientInfo.animFileIndex, anim);
 #else
 				if (p_veh->m_iBoarding <= 1)
 				{
@@ -2816,1193 +2812,1193 @@ static SHR_bool UpdateRider(Vehicle_t* p_veh, bgEntity_t* pRider, usercmd_t* pUm
 			return false;
 		}
 #else
-				return qfalse;
-		}
+					return qfalse;
 	}
-
-	// Getting off animation complete?
-	if (p_veh->m_iBoarding < level.time && (rider->flags & FL_VEH_BOARDING))
-	{
-		rider->flags &= ~FL_VEH_BOARDING;
-		if (p_veh->m_pVehicleInfo->Eject(p_veh, pRider, qfalse))
-			return qfalse;
-#endif
-	}
-
-	// Jump off
-	if (p_veh->m_pVehicleInfo->type != VH_FIGHTER
-		&& p_veh->m_pVehicleInfo->type != VH_WALKER)
-	{
-		// Jump off.
-		if (pUmcd->upmove > 0)
-		{
-#ifdef SP_GAME
-			// NOT IN MULTI PLAYER!
-			//===================================================================
-			const float riderRightDot = G_CanJumpToEnemyVeh(p_veh, pUmcd);
-			Vehicle_t* enemyVeh = riderRightDot != 0.0f && rider->enemy ? G_IsRidingVehicle(rider->enemy) : nullptr;
-			if (enemyVeh && enemyVeh->m_pVehicleInfo) // check the target vehicle BEFORE ejecting from ours
-			{
-				// Eject Player From Current Vehicle
-				//-----------------------------------
-				p_veh->m_EjectDir = VEH_EJECT_TOP;
-				p_veh->m_pVehicleInfo->Eject(p_veh, pRider, qtrue);
-
-				// Send Current Vehicle Spinning Out Of Control
-				//----------------------------------------------
-				p_veh->m_pVehicleInfo->StartDeathDelay(p_veh, 10000);
-				p_veh->m_ulFlags |= VEH_OUTOFCONTROL;
-				VectorScale(p_veh->m_pParentEntity->client->ps.velocity, 1.0f, p_veh->m_pParentEntity->pos3);
-
-				// Todo: Throw Old Vehicle Away From The New Vehicle Some
-				//-------------------------------------------------------
-				vec3_t toEnemy = {};
-				VectorSubtract(p_veh->m_pParentEntity->currentOrigin, rider->enemy->currentOrigin, toEnemy);
-				VectorNormalize(toEnemy);
-				G_Throw(p_veh->m_pParentEntity, toEnemy, 50);
-
-				// Start Boarding On Enemy's Vehicle
-				//-----------------------------------
-				enemyVeh->m_iBoarding = riderRightDot > 0 ? VEH_MOUNT_THROW_RIGHT : VEH_MOUNT_THROW_LEFT;
-				enemyVeh->m_pVehicleInfo->Board(enemyVeh, rider);
-			}
-
-			// Don't Jump Off If Holding Strafe Key and Moving Fast
-			else if (pUmcd->rightmove && parent->client->ps.speed >= 10)
-			{
-				return true;
-			}
-#endif
-			//===================================================================
-
-			if (p_veh->m_pVehicleInfo->Eject(p_veh, pRider, qfalse))
-			{
-				// Allow them to force jump off.
-				VectorScale(parent->client->ps.velocity, 0.5f, rider->client->ps.velocity);
-				rider->client->ps.velocity[2] += JUMP_VELOCITY;
-#ifdef SP_GAME
-				rider->client->ps.pm_flags |= PMF_JUMPING | PMF_JUMP_HELD;
-#endif
-				rider->client->ps.SHR_forceJumpZStart = rider->client->ps.origin[2];
-
-				if (!SHR_TaskIDPending(rider, TID_CHAN_VOICE))
-				{
-					G_AddEvent(rider, EV_JUMP, 0);
-				}
-				Vehicle_SetAnim(rider, SETANIM_BOTH, BOTH_JUMP1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 300);
-
-#ifdef SP_GAME
-				return false;
-			}
-		}
-
-		// Roll off.
-	}
-
-	return true;
 }
 
-// Attachs all the riders of this vehicle to their appropriate tag (*driver, *pass1, *pass2, whatever...).
-static void AttachRiders(Vehicle_t* p_veh)
-{
-	vec3_t model_angles = {};
-	G_VehicleModelAngles(p_veh, model_angles);
-
-	// If we have a pilot, attach him to the driver tag.
-	if (p_veh->m_pPilot)
-	{
-		gentity_t* const parent = p_veh->m_pParentEntity;
-		gentity_t* const pilot = p_veh->m_pPilot;
-		mdxaBone_t boltMatrix = {};
-
-		pilot->waypoint = parent->waypoint; // take the veh's waypoint as your own
-
-		// Get the driver tag.
-		gi.G2API_GetBoltMatrix(parent->ghoul2, parent->playerModel, parent->crotchBolt, &boltMatrix,
-			model_angles, parent->currentOrigin,
-			cg.time ? cg.time : level.time, nullptr, parent->s.modelScale);
-		gi.G2API_GiveMeVectorFromMatrix(boltMatrix, ORIGIN, pilot->client->ps.origin);
-#else
-				return qfalse;
-			}
-		}
-
-		// Roll off
-		if (pUmcd->upmove < 0)
+		// Getting off animation complete?
+		if (p_veh->m_iBoarding < level.time && (rider->flags & FL_VEH_BOARDING))
 		{
-			animNumber_t anim = BOTH_ROLL_B;
-			p_veh->m_EjectDir = VEH_EJECT_REAR;
-
-			if (pUmcd->rightmove > 0)
-			{
-				anim = BOTH_ROLL_R;
-				p_veh->m_EjectDir = VEH_EJECT_RIGHT;
-			}
-			else if (pUmcd->rightmove < 0)
-			{
-				anim = BOTH_ROLL_L;
-				p_veh->m_EjectDir = VEH_EJECT_LEFT;
-			}
-			else if (pUmcd->forwardmove < 0)
-			{
-				anim = BOTH_ROLL_B;
-				p_veh->m_EjectDir = VEH_EJECT_REAR;
-			}
-			else if (pUmcd->forwardmove > 0)
-			{
-				anim = BOTH_ROLL_F;
-				p_veh->m_EjectDir = VEH_EJECT_FRONT;
-			}
-
+			rider->flags &= ~FL_VEH_BOARDING;
 			if (p_veh->m_pVehicleInfo->Eject(p_veh, pRider, qfalse))
-			{
-				if (!(p_veh->m_ulFlags & VEH_FLYING))
-				{
-					VectorScale(parent->client->ps.velocity, 0.25f, rider->client->ps.velocity);
-					Vehicle_SetAnim(rider, SETANIM_BOTH, anim,
-						SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD | SETANIM_FLAG_HOLDLESS, 300);
-					rider->client->ps.weaponTime = rider->client->ps.torsoTimer - 200;
-					G_AddEvent(rider, EV_ROLL, 0);
-				}
 				return qfalse;
-			}
-		}
-	}
-
-	return qtrue;
-}
-
-//generic vehicle function we care about over there
-extern void AttachRidersGeneric(const Vehicle_t* p_veh);
-
-// Attachs all the riders of this vehicle to their appropriate tag (*driver, *pass1, *pass2, whatever...).
-static void AttachRiders(const Vehicle_t* p_veh)
-{
-	int model_angles = 0;
-
-	AttachRidersGeneric(p_veh);
-
-	if (p_veh->m_pPilot)
-	{
-		const gentity_t* parent = (gentity_t*)p_veh->m_pParentEntity;
-		gentity_t* pilot = (gentity_t*)p_veh->m_pPilot;
-		pilot->waypoint = parent->waypoint; // take the veh's waypoint as your own
 #endif
+		}
 
-		//assuming we updated him relative to the bolt in AttachRidersGeneric
-		G_SetOrigin(pilot, pilot->client->ps.origin);
-		SHR_LinkEntity(pilot);
-	}
-	// If we have a pilot, attach him to the driver tag.
-	if (p_veh->m_pOldPilot)
-	{
-#ifdef SP_GAME
-		gentity_t* const parent = p_veh->m_pParentEntity;
-		gentity_t* const pilot = p_veh->m_pOldPilot;
-		mdxaBone_t boltMatrix = {};
-
-		pilot->waypoint = parent->waypoint; // take the veh's waypoint as your own
-
-		// Get the driver tag.
-		gi.G2API_GetBoltMatrix(parent->ghoul2, parent->playerModel, parent->crotchBolt, &boltMatrix,
-			model_angles, parent->currentOrigin,
-			cg.time ? cg.time : level.time, nullptr, parent->s.modelScale);
-		gi.G2API_GiveMeVectorFromMatrix(boltMatrix, ORIGIN, pilot->client->ps.origin);
-		G_SetOrigin(pilot, pilot->client->ps.origin);
-		gi.linkentity(pilot);
-	}
-
-	// Keep the droid unit (R2/R5) on its *droidunit tag (as MP; full vehicle orientation, like the pilot)
-	if (p_veh->m_pDroidUnit && p_veh->m_iDroidUnitTag != -1)
-	{
-		gentity_t* const parent = p_veh->m_pParentEntity;
-		gentity_t* const droid = p_veh->m_pDroidUnit;
-		if (parent && parent->ghoul2.size() && droid->inuse && droid->client)
+		// Jump off
+		if (p_veh->m_pVehicleInfo->type != VH_FIGHTER
+			&& p_veh->m_pVehicleInfo->type != VH_WALKER)
 		{
+			// Jump off.
+			if (pUmcd->upmove > 0)
+			{
+#ifdef SP_GAME
+				// NOT IN MULTI PLAYER!
+				//===================================================================
+				const float riderRightDot = G_CanJumpToEnemyVeh(p_veh, pUmcd);
+				Vehicle_t* enemyVeh = riderRightDot != 0.0f && rider->enemy ? G_IsRidingVehicle(rider->enemy) : nullptr;
+				if (enemyVeh && enemyVeh->m_pVehicleInfo) // check the target vehicle BEFORE ejecting from ours
+				{
+					// Eject Player From Current Vehicle
+					//-----------------------------------
+					p_veh->m_EjectDir = VEH_EJECT_TOP;
+					p_veh->m_pVehicleInfo->Eject(p_veh, pRider, qtrue);
+
+					// Send Current Vehicle Spinning Out Of Control
+					//----------------------------------------------
+					p_veh->m_pVehicleInfo->StartDeathDelay(p_veh, 10000);
+					p_veh->m_ulFlags |= VEH_OUTOFCONTROL;
+					VectorScale(p_veh->m_pParentEntity->client->ps.velocity, 1.0f, p_veh->m_pParentEntity->pos3);
+
+					// Todo: Throw Old Vehicle Away From The New Vehicle Some
+					//-------------------------------------------------------
+					vec3_t toEnemy = {};
+					VectorSubtract(p_veh->m_pParentEntity->currentOrigin, rider->enemy->currentOrigin, toEnemy);
+					VectorNormalize(toEnemy);
+					G_Throw(p_veh->m_pParentEntity, toEnemy, 50);
+
+					// Start Boarding On Enemy's Vehicle
+					//-----------------------------------
+					enemyVeh->m_iBoarding = riderRightDot > 0 ? VEH_MOUNT_THROW_RIGHT : VEH_MOUNT_THROW_LEFT;
+					enemyVeh->m_pVehicleInfo->Board(enemyVeh, rider);
+				}
+
+				// Don't Jump Off If Holding Strafe Key and Moving Fast
+				else if (pUmcd->rightmove && parent->client->ps.speed >= 10)
+				{
+					return true;
+				}
+#endif
+				//===================================================================
+
+				if (p_veh->m_pVehicleInfo->Eject(p_veh, pRider, qfalse))
+				{
+					// Allow them to force jump off.
+					VectorScale(parent->client->ps.velocity, 0.5f, rider->client->ps.velocity);
+					rider->client->ps.velocity[2] += JUMP_VELOCITY;
+#ifdef SP_GAME
+					rider->client->ps.pm_flags |= PMF_JUMPING | PMF_JUMP_HELD;
+#endif
+					rider->client->ps.SHR_forceJumpZStart = rider->client->ps.origin[2];
+
+					if (!SHR_TaskIDPending(rider, TID_CHAN_VOICE))
+					{
+						G_AddEvent(rider, EV_JUMP, 0);
+					}
+					Vehicle_SetAnim(rider, SETANIM_BOTH, BOTH_JUMP1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 300);
+
+#ifdef SP_GAME
+					return false;
+				}
+			}
+
+			// Roll off.
+		}
+
+		return true;
+		}
+
+	// Attachs all the riders of this vehicle to their appropriate tag (*driver, *pass1, *pass2, whatever...).
+	static void AttachRiders(Vehicle_t * p_veh)
+	{
+		vec3_t model_angles = {};
+		G_VehicleModelAngles(p_veh, model_angles);
+
+		// If we have a pilot, attach him to the driver tag.
+		if (p_veh->m_pPilot)
+		{
+			gentity_t* const parent = p_veh->m_pParentEntity;
+			gentity_t* const pilot = p_veh->m_pPilot;
 			mdxaBone_t boltMatrix = {};
-			vec3_t fwd = {};
 
-			gi.G2API_GetBoltMatrix(parent->ghoul2, parent->playerModel, p_veh->m_iDroidUnitTag, &boltMatrix,
-				p_veh->m_vOrientation, parent->currentOrigin,
-				cg.time ? cg.time : level.time, nullptr, parent->s.modelScale);
-			gi.G2API_GiveMeVectorFromMatrix(boltMatrix, ORIGIN, droid->client->ps.origin);
-			gi.G2API_GiveMeVectorFromMatrix(boltMatrix, NEGATIVE_Y, fwd);
-#else
-		const gentity_t* parent = (gentity_t*)p_veh->m_pParentEntity;
-		gentity_t* oldpilot = (gentity_t*)p_veh->m_pOldPilot;
-		oldpilot->waypoint = parent->waypoint; // take the veh's waypoint as your own
-
-		//assuming we updated him relative to the bolt in AttachRidersGeneric
-		G_SetOrigin(oldpilot, oldpilot->client->ps.origin);
-		trap->LinkEntity((sharedEntity_t*)oldpilot);
-	}
-
-	//attach passengers
-	while (model_angles < p_veh->m_pVehicleInfo->maxPassengers && model_angles < VEH_MAX_PASSENGERS) // seats can be sparse after an Eject: scan them all
-	{
-		if (p_veh->m_ppPassengers[model_angles])
-		{
-			mdxaBone_t boltMatrix = { 0 };
-			vec3_t yawOnlyAngles = { 0 };
-			gentity_t* parent = (gentity_t*)p_veh->m_pParentEntity;
-			gentity_t* pilot = (gentity_t*)p_veh->m_ppPassengers[model_angles];
-
-			assert(parent->ghoul2);
-			const int crotchBolt = trap->G2API_AddBolt(parent->ghoul2, 0, "*driver");
-			assert(parent->client);
-			assert(pilot->client);
-
-			VectorSet(yawOnlyAngles, 0, parent->client->ps.viewangles[YAW], 0);
+			pilot->waypoint = parent->waypoint; // take the veh's waypoint as your own
 
 			// Get the driver tag.
-			trap->G2API_GetBoltMatrix(parent->ghoul2, 0, crotchBolt, &boltMatrix,
-				yawOnlyAngles, parent->client->ps.origin,
-				level.time, NULL, parent->modelScale);
-			BG_GiveMeVectorFromMatrix(&boltMatrix, ORIGIN, pilot->client->ps.origin);
-
-			G_SetOrigin(pilot, pilot->client->ps.origin);
-			trap->LinkEntity((sharedEntity_t*)pilot);
+			gi.G2API_GetBoltMatrix(parent->ghoul2, parent->playerModel, parent->crotchBolt, &boltMatrix,
+				model_angles, parent->currentOrigin,
+				cg.time ? cg.time : level.time, nullptr, parent->s.modelScale);
+			gi.G2API_GiveMeVectorFromMatrix(boltMatrix, ORIGIN, pilot->client->ps.origin);
+#else
+					return qfalse;
 		}
-		model_angles++;
 	}
 
-	//attach droid
-	if (p_veh->m_pDroidUnit
-		&& p_veh->m_iDroidUnitTag != -1)
-	{
-		mdxaBone_t boltMatrix = { 0 };
-		gentity_t* parent = (gentity_t*)p_veh->m_pParentEntity;
-		gentity_t* droid = (gentity_t*)p_veh->m_pDroidUnit;
-
-		assert(parent->ghoul2);
-		assert(parent->client);
-
-		if (droid->client)
-		{
-			vec3_t fwd = { 0 };
-			vec3_t yaw_only_angles = { 0 };
-			VectorSet(yaw_only_angles, 0, parent->client->ps.viewangles[YAW], 0);
-
-			// Get the droid tag.
-			trap->G2API_GetBoltMatrix(parent->ghoul2, 0, p_veh->m_iDroidUnitTag, &boltMatrix,
-				yaw_only_angles, parent->r.currentOrigin,
-				level.time, NULL, parent->modelScale);
-			BG_GiveMeVectorFromMatrix(&boltMatrix, ORIGIN, droid->client->ps.origin);
-			BG_GiveMeVectorFromMatrix(&boltMatrix, NEGATIVE_Y, fwd);
-#endif
-			vectoangles(fwd, droid->client->ps.viewangles);
-
-			G_SetOrigin(droid, droid->client->ps.origin);
-			G_SetAngles(droid, droid->client->ps.viewangles);
-			SetClientViewAngle(droid, droid->client->ps.viewangles);
-			SHR_LinkEntity(droid);
-
-			if (droid->NPC)
+			// Roll off
+			if (pUmcd->upmove < 0)
 			{
-#ifdef SP_GAME
-				NPC_SetAnim(droid, SETANIM_BOTH, BOTH_STAND2, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
-#else
-				NPC_SetAnim(droid, SETANIM_BOTH, BOTH_STAND2, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+				animNumber_t anim = BOTH_ROLL_B;
+				p_veh->m_EjectDir = VEH_EJECT_REAR;
+
+				if (pUmcd->rightmove > 0)
+				{
+					anim = BOTH_ROLL_R;
+					p_veh->m_EjectDir = VEH_EJECT_RIGHT;
+				}
+				else if (pUmcd->rightmove < 0)
+				{
+					anim = BOTH_ROLL_L;
+					p_veh->m_EjectDir = VEH_EJECT_LEFT;
+				}
+				else if (pUmcd->forwardmove < 0)
+				{
+					anim = BOTH_ROLL_B;
+					p_veh->m_EjectDir = VEH_EJECT_REAR;
+				}
+				else if (pUmcd->forwardmove > 0)
+				{
+					anim = BOTH_ROLL_F;
+					p_veh->m_EjectDir = VEH_EJECT_FRONT;
+				}
+
+				if (p_veh->m_pVehicleInfo->Eject(p_veh, pRider, qfalse))
+				{
+					if (!(p_veh->m_ulFlags & VEH_FLYING))
+					{
+						VectorScale(parent->client->ps.velocity, 0.25f, rider->client->ps.velocity);
+						Vehicle_SetAnim(rider, SETANIM_BOTH, anim,
+							SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD | SETANIM_FLAG_HOLDLESS, 300);
+						rider->client->ps.weaponTime = rider->client->ps.torsoTimer - 200;
+						G_AddEvent(rider, EV_ROLL, 0);
+					}
+					return qfalse;
+				}
+			}
+	}
+
+		return qtrue;
+		}
+
+	//generic vehicle function we care about over there
+	extern void AttachRidersGeneric(const Vehicle_t * p_veh);
+
+	// Attachs all the riders of this vehicle to their appropriate tag (*driver, *pass1, *pass2, whatever...).
+	static void AttachRiders(const Vehicle_t * p_veh)
+	{
+		int model_angles = 0;
+
+		AttachRidersGeneric(p_veh);
+
+		if (p_veh->m_pPilot)
+		{
+			const gentity_t* parent = (gentity_t*)p_veh->m_pParentEntity;
+			gentity_t* pilot = (gentity_t*)p_veh->m_pPilot;
+			pilot->waypoint = parent->waypoint; // take the veh's waypoint as your own
 #endif
-				droid->client->ps.SHR_legsAnimTimer = 500;
-				droid->client->ps.SHR_torsoAnimTimer = 500;
+
+			//assuming we updated him relative to the bolt in AttachRidersGeneric
+			G_SetOrigin(pilot, pilot->client->ps.origin);
+			SHR_LinkEntity(pilot);
+		}
+		// If we have a pilot, attach him to the driver tag.
+		if (p_veh->m_pOldPilot)
+		{
+#ifdef SP_GAME
+			gentity_t* const parent = p_veh->m_pParentEntity;
+			gentity_t* const pilot = p_veh->m_pOldPilot;
+			mdxaBone_t boltMatrix = {};
+
+			pilot->waypoint = parent->waypoint; // take the veh's waypoint as your own
+
+			// Get the driver tag.
+			gi.G2API_GetBoltMatrix(parent->ghoul2, parent->playerModel, parent->crotchBolt, &boltMatrix,
+				model_angles, parent->currentOrigin,
+				cg.time ? cg.time : level.time, nullptr, parent->s.modelScale);
+			gi.G2API_GiveMeVectorFromMatrix(boltMatrix, ORIGIN, pilot->client->ps.origin);
+			G_SetOrigin(pilot, pilot->client->ps.origin);
+			gi.linkentity(pilot);
+		}
+
+		// Keep the droid unit (R2/R5) on its *droidunit tag (as MP; full vehicle orientation, like the pilot)
+		if (p_veh->m_pDroidUnit && p_veh->m_iDroidUnitTag != -1)
+		{
+			gentity_t* const parent = p_veh->m_pParentEntity;
+			gentity_t* const droid = p_veh->m_pDroidUnit;
+			if (parent && parent->ghoul2.size() && droid->inuse && droid->client)
+			{
+				mdxaBone_t boltMatrix = {};
+				vec3_t fwd = {};
+
+				gi.G2API_GetBoltMatrix(parent->ghoul2, parent->playerModel, p_veh->m_iDroidUnitTag, &boltMatrix,
+					p_veh->m_vOrientation, parent->currentOrigin,
+					cg.time ? cg.time : level.time, nullptr, parent->s.modelScale);
+				gi.G2API_GiveMeVectorFromMatrix(boltMatrix, ORIGIN, droid->client->ps.origin);
+				gi.G2API_GiveMeVectorFromMatrix(boltMatrix, NEGATIVE_Y, fwd);
+#else
+			const gentity_t* parent = (gentity_t*)p_veh->m_pParentEntity;
+			gentity_t* oldpilot = (gentity_t*)p_veh->m_pOldPilot;
+			oldpilot->waypoint = parent->waypoint; // take the veh's waypoint as your own
+
+			//assuming we updated him relative to the bolt in AttachRidersGeneric
+			G_SetOrigin(oldpilot, oldpilot->client->ps.origin);
+			trap->LinkEntity((sharedEntity_t*)oldpilot);
+			}
+
+		//attach passengers
+		while (model_angles < p_veh->m_pVehicleInfo->maxPassengers && model_angles < VEH_MAX_PASSENGERS) // seats can be sparse after an Eject: scan them all
+		{
+			if (p_veh->m_ppPassengers[model_angles])
+			{
+				mdxaBone_t boltMatrix = { 0 };
+				vec3_t yawOnlyAngles = { 0 };
+				gentity_t* parent = (gentity_t*)p_veh->m_pParentEntity;
+				gentity_t* pilot = (gentity_t*)p_veh->m_ppPassengers[model_angles];
+
+				assert(parent->ghoul2);
+				const int crotchBolt = trap->G2API_AddBolt(parent->ghoul2, 0, "*driver");
+				assert(parent->client);
+				assert(pilot->client);
+
+				VectorSet(yawOnlyAngles, 0, parent->client->ps.viewangles[YAW], 0);
+
+				// Get the driver tag.
+				trap->G2API_GetBoltMatrix(parent->ghoul2, 0, crotchBolt, &boltMatrix,
+					yawOnlyAngles, parent->client->ps.origin,
+					level.time, NULL, parent->modelScale);
+				BG_GiveMeVectorFromMatrix(&boltMatrix, ORIGIN, pilot->client->ps.origin);
+
+				G_SetOrigin(pilot, pilot->client->ps.origin);
+				trap->LinkEntity((sharedEntity_t*)pilot);
+			}
+			model_angles++;
+		}
+
+		//attach droid
+		if (p_veh->m_pDroidUnit
+			&& p_veh->m_iDroidUnitTag != -1)
+		{
+			mdxaBone_t boltMatrix = { 0 };
+			gentity_t* parent = (gentity_t*)p_veh->m_pParentEntity;
+			gentity_t* droid = (gentity_t*)p_veh->m_pDroidUnit;
+
+			assert(parent->ghoul2);
+			assert(parent->client);
+
+			if (droid->client)
+			{
+				vec3_t fwd = { 0 };
+				vec3_t yaw_only_angles = { 0 };
+				VectorSet(yaw_only_angles, 0, parent->client->ps.viewangles[YAW], 0);
+
+				// Get the droid tag.
+				trap->G2API_GetBoltMatrix(parent->ghoul2, 0, p_veh->m_iDroidUnitTag, &boltMatrix,
+					yaw_only_angles, parent->r.currentOrigin,
+					level.time, NULL, parent->modelScale);
+				BG_GiveMeVectorFromMatrix(&boltMatrix, ORIGIN, droid->client->ps.origin);
+				BG_GiveMeVectorFromMatrix(&boltMatrix, NEGATIVE_Y, fwd);
+#endif
+				vectoangles(fwd, droid->client->ps.viewangles);
+
+				G_SetOrigin(droid, droid->client->ps.origin);
+				G_SetAngles(droid, droid->client->ps.viewangles);
+				SetClientViewAngle(droid, droid->client->ps.viewangles);
+				SHR_LinkEntity(droid);
+
+				if (droid->NPC)
+				{
+#ifdef SP_GAME
+					NPC_SetAnim(droid, SETANIM_BOTH, BOTH_STAND2, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
+#else
+					NPC_SetAnim(droid, SETANIM_BOTH, BOTH_STAND2, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+#endif
+					droid->client->ps.SHR_legsAnimTimer = 500;
+					droid->client->ps.SHR_torsoAnimTimer = 500;
+				}
 			}
 		}
-	}
-}
+		}
 
-// Make someone invisible and un-collidable.
-static void Ghost(Vehicle_t* p_veh, bgEntity_t* pEnt)
-{
-	if (!pEnt)
-		return;
+	// Make someone invisible and un-collidable.
+	static void Ghost(Vehicle_t * p_veh, bgEntity_t * pEnt)
+	{
+		if (!pEnt)
+			return;
 
 #ifdef SP_GAME
-	auto ent = pEnt;
+		auto ent = pEnt;
 #else
-	gentity_t* ent = (gentity_t*)pEnt;
+		gentity_t* ent = (gentity_t*)pEnt;
 
-	// This was introduced to prevent one extra entity from being sent to the clients
-	ent->r.svFlags |= SVF_NOCLIENT;
+		// This was introduced to prevent one extra entity from being sent to the clients
+		ent->r.svFlags |= SVF_NOCLIENT;
 #endif
 
-	ent->s.eFlags |= EF_NODRAW;
-	if (ent->client)
-	{
-		ent->client->ps.eFlags |= EF_NODRAW;
+		ent->s.eFlags |= EF_NODRAW;
+		if (ent->client)
+		{
+			ent->client->ps.eFlags |= EF_NODRAW;
+		}
+		ent->SHR_contents = 0;
 	}
-	ent->SHR_contents = 0;
-}
 
-// Make someone visible and collidable.
-static void UnGhost(Vehicle_t* p_veh, bgEntity_t* pEnt)
-{
-	if (!pEnt)
-		return;
+	// Make someone visible and collidable.
+	static void UnGhost(Vehicle_t * p_veh, bgEntity_t * pEnt)
+	{
+		if (!pEnt)
+			return;
 
 #ifdef SP_GAME
-	auto ent = pEnt;
+		auto ent = pEnt;
 #else
-	gentity_t* ent = (gentity_t*)pEnt;
+		gentity_t* ent = (gentity_t*)pEnt;
 
-	// make sure the client is sent again
-	ent->r.svFlags &= ~SVF_NOCLIENT;
+		// make sure the client is sent again
+		ent->r.svFlags &= ~SVF_NOCLIENT;
 #endif
 
-	ent->s.eFlags &= ~EF_NODRAW;
-	if (ent->client)
-	{
-		ent->client->ps.eFlags &= ~EF_NODRAW;
+		ent->s.eFlags &= ~EF_NODRAW;
+		if (ent->client)
+		{
+			ent->client->ps.eFlags &= ~EF_NODRAW;
+		}
+		ent->SHR_contents = CONTENTS_BODY;
 	}
-	ent->SHR_contents = CONTENTS_BODY;
-}
 
 #ifndef SP_GAME
-//try to resize the bounding box around a torn apart ship
-void G_VehicleDamageBoxSizing(const Vehicle_t* p_veh)
-{
-	vec3_t fwd = { 0 }, right = { 0 }, up = { 0 };
-	vec3_t nose = { 0 }; //maxs
-	vec3_t back = { 0 }; //mins
-	trace_t trace = { 0 };
-	const float fDist = 256.0f; //estimated distance to nose from origin
-	const float bDist = 256.0f; //estimated distance to back from origin
-	const float wDist = 32.0f; //width on each side from origin
-	const float hDist = 32.0f; //height on each side from origin
-	gentity_t* parent = (gentity_t*)p_veh->m_pParentEntity;
-
-	if (!parent->ghoul2 || !parent->m_pVehicle || !parent->client)
+	//try to resize the bounding box around a torn apart ship
+	void G_VehicleDamageBoxSizing(const Vehicle_t * p_veh)
 	{
-		//shouldn't have gotten in here then
-		return;
-	}
+		vec3_t fwd = { 0 }, right = { 0 }, up = { 0 };
+		vec3_t nose = { 0 }; //maxs
+		vec3_t back = { 0 }; //mins
+		trace_t trace = { 0 };
+		const float fDist = 256.0f; //estimated distance to nose from origin
+		const float bDist = 256.0f; //estimated distance to back from origin
+		const float wDist = 32.0f; //width on each side from origin
+		const float hDist = 32.0f; //height on each side from origin
+		gentity_t* parent = (gentity_t*)p_veh->m_pParentEntity;
 
-	//for now, let's only do anything if all wings are stripped off.
-	//this is because I want to be able to tear my wings off and fling
-	//myself down narrow hallways to my death. Because it's fun! -rww
-	if (!(p_veh->m_iRemovedSurfaces & SHIPSURF_BROKEN_C) ||
-		!(p_veh->m_iRemovedSurfaces & SHIPSURF_BROKEN_D) ||
-		!(p_veh->m_iRemovedSurfaces & SHIPSURF_BROKEN_E) ||
-		!(p_veh->m_iRemovedSurfaces & SHIPSURF_BROKEN_F))
-	{
-		return;
-	}
+		if (!parent->ghoul2 || !parent->m_pVehicle || !parent->client)
+		{
+			//shouldn't have gotten in here then
+			return;
+		}
 
-	//get directions based on orientation
-	AngleVectors(p_veh->m_vOrientation, fwd, right, up);
-
-	//get the nose and back positions (relative to 0, they're gonna be mins/maxs)
-	VectorMA(vec3_origin, fDist, fwd, nose);
-	VectorMA(vec3_origin, -bDist, fwd, back);
-
-	//move the nose and back to opposite right/left, they will end up as our relative mins and maxs
-	VectorMA(nose, wDist, right, nose);
-	VectorMA(nose, -wDist, right, back);
-
-	//use the same concept for up/down now
-	VectorMA(nose, hDist, up, nose);
-	VectorMA(nose, -hDist, up, back);
-
-	//and now, let's trace and see if our new mins/maxs are safe..
-	trap->Trace(&trace, parent->client->ps.origin, back, nose, parent->client->ps.origin, parent->s.number,
-		parent->clipmask, qfalse, 0, 0);
-	if (!trace.allsolid && !trace.startsolid && trace.fraction == 1.0f)
-	{
-		//all clear!
-		VectorCopy(nose, parent->r.maxs);
-		VectorCopy(back, parent->r.mins);
-	}
-	else
-	{
-		//oh well, DIE!
-		//FIXME: does this give proper credit to the enemy who shot you down?
-		G_Damage(parent, parent, parent, NULL, parent->client->ps.origin, 9999, DAMAGE_NO_PROTECTION, MOD_SUICIDE);
-	}
-}
-
-//get one of 4 possible impact locations based on the trace direction
-static int G_FlyVehicleImpactDir(const gentity_t* veh, const trace_t* trace)
-{
-	trace_t localTrace = { 0 };
-	vec3_t testMins = { 0 }, testMaxs = { 0 };
-	vec3_t fwd = { 0 }, right = { 0 };
-	vec3_t fPos = { 0 };
-	const Vehicle_t* p_veh = veh->m_pVehicle;
-	qboolean noseClear = qfalse;
-
-	if (!trace || !p_veh || !veh->client)
-	{
-		return -1;
-	}
-
-	AngleVectors(veh->client->ps.viewangles, fwd, right, 0);
-	VectorSet(testMins, -24.0f, -24.0f, -24.0f);
-	VectorSet(testMaxs, 24.0f, 24.0f, 24.0f);
-
-	//do a trace to determine if the nose is clear
-	VectorMA(veh->client->ps.origin, 256.0f, fwd, fPos);
-	trap->Trace(&localTrace, veh->client->ps.origin, testMins, testMaxs, fPos, veh->s.number, veh->clipmask, qfalse, 0,
-		0);
-	if (!localTrace.startsolid && !localTrace.allsolid && localTrace.fraction == 1.0f)
-	{
-		//otherwise I guess it's not clear..
-		noseClear = qtrue;
-	}
-
-	if (noseClear)
-	{
-		vec3_t lWing = { 0 };
-		vec3_t rWing = { 0 };
-		//if nose is clear check for tearing the wings off
-		//sadly, the trace endpos given always matches the vehicle origin, so we
-		//can't get a real impact direction. First we'll trace forward and see if the wings are colliding
-		//with anything, and if not, we'll fall back to checking the trace plane normal.
-		VectorMA(veh->client->ps.origin, 128.0f, right, rWing);
-		VectorMA(veh->client->ps.origin, -128.0f, right, lWing);
-
-		//test the right wing - unless it's already removed
-		if (!(p_veh->m_iRemovedSurfaces & SHIPSURF_BROKEN_E) ||
+		//for now, let's only do anything if all wings are stripped off.
+		//this is because I want to be able to tear my wings off and fling
+		//myself down narrow hallways to my death. Because it's fun! -rww
+		if (!(p_veh->m_iRemovedSurfaces & SHIPSURF_BROKEN_C) ||
+			!(p_veh->m_iRemovedSurfaces & SHIPSURF_BROKEN_D) ||
+			!(p_veh->m_iRemovedSurfaces & SHIPSURF_BROKEN_E) ||
 			!(p_veh->m_iRemovedSurfaces & SHIPSURF_BROKEN_F))
 		{
-			VectorMA(rWing, 256.0f, fwd, fPos);
-			trap->Trace(&localTrace, rWing, testMins, testMaxs, fPos, veh->s.number, veh->clipmask, qfalse, 0, 0);
-			if (localTrace.startsolid || localTrace.allsolid || localTrace.fraction != 1.0f)
-			{
-				//impact
-				return SHIPSURF_RIGHT;
-			}
+			return;
 		}
 
-		//test the left wing - unless it's already removed
-		if (!(p_veh->m_iRemovedSurfaces & SHIPSURF_BROKEN_C) ||
-			!(p_veh->m_iRemovedSurfaces & SHIPSURF_BROKEN_D))
+		//get directions based on orientation
+		AngleVectors(p_veh->m_vOrientation, fwd, right, up);
+
+		//get the nose and back positions (relative to 0, they're gonna be mins/maxs)
+		VectorMA(vec3_origin, fDist, fwd, nose);
+		VectorMA(vec3_origin, -bDist, fwd, back);
+
+		//move the nose and back to opposite right/left, they will end up as our relative mins and maxs
+		VectorMA(nose, wDist, right, nose);
+		VectorMA(nose, -wDist, right, back);
+
+		//use the same concept for up/down now
+		VectorMA(nose, hDist, up, nose);
+		VectorMA(nose, -hDist, up, back);
+
+		//and now, let's trace and see if our new mins/maxs are safe..
+		trap->Trace(&trace, parent->client->ps.origin, back, nose, parent->client->ps.origin, parent->s.number,
+			parent->clipmask, qfalse, 0, 0);
+		if (!trace.allsolid && !trace.startsolid && trace.fraction == 1.0f)
 		{
-			VectorMA(lWing, 256.0f, fwd, fPos);
-			trap->Trace(&localTrace, lWing, testMins, testMaxs, fPos, veh->s.number, veh->clipmask, qfalse, 0, 0);
-			if (localTrace.startsolid || localTrace.allsolid || localTrace.fraction != 1.0f)
-			{
-				//impact
-				return SHIPSURF_LEFT;
-			}
-		}
-	}
-
-	//try to use the trace plane normal
-	const float impactAngle = vectoyaw(trace->plane.normal);
-	const float relativeAngle = AngleSubtract(impactAngle, veh->client->ps.viewangles[YAW]);
-
-	if (relativeAngle > 130 ||
-		relativeAngle < -130)
-	{
-		//consider this front
-		return SHIPSURF_FRONT;
-	}
-	if (relativeAngle > 0)
-	{
-		return SHIPSURF_RIGHT;
-	}
-	if (relativeAngle < 0)
-	{
-		return SHIPSURF_LEFT;
-	}
-
-	return SHIPSURF_BACK;
-}
-
-//try to break surfaces off the ship on impact
-#define TURN_OFF			0x00000100
-#endif
-
-int G_ShipSurfaceForSurfName(const char* surfaceName)
-{
-	if (!surfaceName)
-	{
-		return -1;
-	}
-	if (!Q_strncmp("nose", surfaceName, 4)
-		|| !Q_strncmp("f_gear", surfaceName, 6)
-		|| !Q_strncmp("glass", surfaceName, 5))
-	{
-		return SHIPSURF_FRONT;
-	}
-	if (!Q_strncmp("body", surfaceName, 4))
-	{
-		return SHIPSURF_BACK;
-	}
-	if (!Q_strncmp("r_wing1", surfaceName, 7)
-		|| !Q_strncmp("r_wing2", surfaceName, 7)
-		|| !Q_strncmp("r_gear", surfaceName, 6))
-	{
-		return SHIPSURF_RIGHT;
-	}
-	if (!Q_strncmp("l_wing1", surfaceName, 7)
-		|| !Q_strncmp("l_wing2", surfaceName, 7)
-		|| !Q_strncmp("l_gear", surfaceName, 6))
-	{
-		return SHIPSURF_LEFT;
-	}
-	return -1;
-}
-
-#ifdef SP_GAME
-// Set the parent entity of this Vehicle NPC.
-static void SetParent(Vehicle_t* p_veh, bgEntity_t* pParentEntity) { p_veh->m_pParentEntity = pParentEntity; }
-#else
-void G_SetVehDamageFlags(gentity_t* veh, const int shipSurf, const int damageLevel)
-{
-	int dmgFlag = 0;
-	switch (damageLevel)
-	{
-	case 3: //destroyed
-		//add both flags so cgame side knows this surf is GONE
-		//add heavy
-		dmgFlag = SHIPSURF_DAMAGE_FRONT_HEAVY + (shipSurf - SHIPSURF_FRONT);
-		veh->client->ps.brokenLimbs |= 1 << dmgFlag;
-		//add light
-		dmgFlag = SHIPSURF_DAMAGE_FRONT_LIGHT + (shipSurf - SHIPSURF_FRONT);
-		veh->client->ps.brokenLimbs |= 1 << dmgFlag;
-		//copy down
-		veh->s.brokenLimbs = veh->client->ps.brokenLimbs;
-		//check droid
-		if (shipSurf == SHIPSURF_BACK)
-		{
-			//destroy the droid if we have one
-			if (veh->m_pVehicle
-				&& veh->m_pVehicle->m_pDroidUnit)
-			{
-				//we have one
-				gentity_t* droidEnt = (gentity_t*)veh->m_pVehicle->m_pDroidUnit;
-				if (droidEnt
-					&& (droidEnt->flags & FL_UNDYING || droidEnt->health > 0))
-				{
-					//boom
-					//make it vulnerable
-					droidEnt->flags &= ~FL_UNDYING;
-					//blow it up
-					G_Damage(droidEnt, veh->enemy, veh->enemy, NULL, NULL, 99999, 0, MOD_UNKNOWN);
-				}
-			}
-		}
-		break;
-	case 2: //heavy only
-		dmgFlag = SHIPSURF_DAMAGE_FRONT_HEAVY + (shipSurf - SHIPSURF_FRONT);
-		veh->client->ps.brokenLimbs |= 1 << dmgFlag;
-		//remove light
-		dmgFlag = SHIPSURF_DAMAGE_FRONT_LIGHT + (shipSurf - SHIPSURF_FRONT);
-		veh->client->ps.brokenLimbs &= ~(1 << dmgFlag);
-		//copy down
-		veh->s.brokenLimbs = veh->client->ps.brokenLimbs;
-		//check droid
-		if (shipSurf == SHIPSURF_BACK)
-		{
-			//make the droid vulnerable if we have one
-			if (veh->m_pVehicle
-				&& veh->m_pVehicle->m_pDroidUnit)
-			{
-				//we have one
-				gentity_t* droidEnt = (gentity_t*)veh->m_pVehicle->m_pDroidUnit;
-				if (droidEnt
-					&& droidEnt->flags & FL_UNDYING)
-				{
-					//make it vulnerab;e
-					droidEnt->flags &= ~FL_UNDYING;
-				}
-			}
-		}
-		break;
-	case 1: //light only
-		//add light
-		dmgFlag = SHIPSURF_DAMAGE_FRONT_LIGHT + (shipSurf - SHIPSURF_FRONT);
-		veh->client->ps.brokenLimbs |= 1 << dmgFlag;
-		//remove heavy (shouldn't have to do this, but...
-		dmgFlag = SHIPSURF_DAMAGE_FRONT_HEAVY + (shipSurf - SHIPSURF_FRONT);
-		veh->client->ps.brokenLimbs &= ~(1 << dmgFlag);
-		//copy down
-		veh->s.brokenLimbs = veh->client->ps.brokenLimbs;
-		break;
-	case 0: //no damage
-	default:
-		//remove heavy
-		dmgFlag = SHIPSURF_DAMAGE_FRONT_HEAVY + (shipSurf - SHIPSURF_FRONT);
-		veh->client->ps.brokenLimbs &= ~(1 << dmgFlag);
-		//remove light
-		dmgFlag = SHIPSURF_DAMAGE_FRONT_LIGHT + (shipSurf - SHIPSURF_FRONT);
-		veh->client->ps.brokenLimbs &= ~(1 << dmgFlag);
-		//copy down
-		veh->s.brokenLimbs = veh->client->ps.brokenLimbs;
-		break;
-	}
-}
-
-void G_VehicleSetDamageLocFlags(gentity_t* veh, const int impactDir, int deathPoint)
-{
-	if (!veh->client)
-	{
-		return;
-	}
-	int heavyDamagePoint = 0, lightDamagePoint = 0;
-	switch (impactDir)
-	{
-	case SHIPSURF_FRONT:
-		deathPoint = veh->m_pVehicle->m_pVehicleInfo->health_front;
-		break;
-	case SHIPSURF_BACK:
-		deathPoint = veh->m_pVehicle->m_pVehicleInfo->health_back;
-		break;
-	case SHIPSURF_RIGHT:
-		deathPoint = veh->m_pVehicle->m_pVehicleInfo->health_right;
-		break;
-	case SHIPSURF_LEFT:
-		deathPoint = veh->m_pVehicle->m_pVehicleInfo->health_left;
-		break;
-	default:
-		return;
-	}
-	if (veh->m_pVehicle
-		&& veh->m_pVehicle->m_pVehicleInfo
-		&& veh->m_pVehicle->m_pVehicleInfo->malfunctionArmorLevel
-		&& veh->m_pVehicle->m_pVehicleInfo->armor)
-	{
-		float perc = (float)veh->m_pVehicle->m_pVehicleInfo->malfunctionArmorLevel / (float)veh->m_pVehicle->
-			m_pVehicleInfo->armor;
-		if (perc > 0.99f)
-		{
-			perc = 0.99f;
-		}
-		lightDamagePoint = ceil(deathPoint * perc * 0.25f);
-		heavyDamagePoint = ceil(deathPoint * perc);
-	}
-	else
-	{
-		heavyDamagePoint = ceil(deathPoint * 0.66f);
-		lightDamagePoint = ceil(deathPoint * 0.14f);
-	}
-
-	if (veh->locationDamage[impactDir] >= deathPoint)
-	{
-		//destroyed
-		G_SetVehDamageFlags(veh, impactDir, 3);
-	}
-	else if (veh->locationDamage[impactDir] <= lightDamagePoint)
-	{
-		//light only
-		G_SetVehDamageFlags(veh, impactDir, 1);
-	}
-	else if (veh->locationDamage[impactDir] <= heavyDamagePoint)
-	{
-		//heavy only
-		G_SetVehDamageFlags(veh, impactDir, 2);
-	}
-}
-
-qboolean G_FlyVehicleDestroySurface(gentity_t* veh, const int surface)
-{
-	char* surfName[4] = { 0 }; //up to 4 surfs at once
-	int numSurfs = 0;
-	int smashedBits = 0;
-
-	if (surface == -1)
-	{
-		//not valid?
-		return qfalse;
-	}
-
-	switch (surface)
-	{
-	case SHIPSURF_FRONT: //break the nose off
-		surfName[0] = "nose";
-
-		smashedBits = SHIPSURF_BROKEN_G;
-
-		numSurfs = 1;
-		break;
-	case SHIPSURF_BACK: //break both the bottom wings off for a backward impact I guess
-		surfName[0] = "r_wing2";
-		surfName[1] = "l_wing2";
-
-		//get rid of the landing gear
-		surfName[2] = "r_gear";
-		surfName[3] = "l_gear";
-
-		smashedBits = SHIPSURF_BROKEN_A | SHIPSURF_BROKEN_B | SHIPSURF_BROKEN_D | SHIPSURF_BROKEN_F;
-
-		numSurfs = 4;
-		break;
-	case SHIPSURF_RIGHT: //break both right wings off
-		surfName[0] = "r_wing1";
-		surfName[1] = "r_wing2";
-
-		//get rid of the landing gear
-		surfName[2] = "r_gear";
-
-		smashedBits = SHIPSURF_BROKEN_B | SHIPSURF_BROKEN_E | SHIPSURF_BROKEN_F;
-
-		numSurfs = 3;
-		break;
-	case SHIPSURF_LEFT: //break both left wings off
-		surfName[0] = "l_wing1";
-		surfName[1] = "l_wing2";
-
-		//get rid of the landing gear
-		surfName[2] = "l_gear";
-
-		smashedBits = SHIPSURF_BROKEN_A | SHIPSURF_BROKEN_C | SHIPSURF_BROKEN_D;
-
-		numSurfs = 3;
-		break;
-	default:
-		break;
-	}
-
-	if (numSurfs < 1)
-	{
-		//didn't get any valid surfs..
-		return qfalse;
-	}
-
-	while (numSurfs > 0)
-	{
-		//use my silly system of automatically managing surf status on both client and server
-		numSurfs--;
-		NPC_SetSurfaceOnOff(veh, surfName[numSurfs], TURN_OFF);
-	}
-
-	if (!veh->m_pVehicle->m_iRemovedSurfaces)
-	{
-		//first time something got blown off
-		if (veh->m_pVehicle->m_pPilot)
-		{
-			//make the pilot scream to his death
-			G_EntitySound((gentity_t*)veh->m_pVehicle->m_pPilot, CHAN_VOICE, G_SoundIndex("*falling1.wav"));
-		}
-	}
-	//so we can check what's broken
-	veh->m_pVehicle->m_iRemovedSurfaces |= smashedBits;
-
-	//do some explosive damage, but don't damage this ship with it
-	G_RadiusDamage(veh->client->ps.origin, veh, 100, 500, veh, NULL, MOD_VEH_EXPLOSION);
-
-	//when spiraling to your death, do the electical shader
-	veh->client->ps.electrifyTime = level.time + 10000;
-
-	return qtrue;
-}
-
-void G_FlyVehicleSurfaceDestruction(gentity_t* veh, const trace_t* trace, const int magnitude, const qboolean force)
-{
-	int death_point = -1;
-	qboolean already_rebroken = qfalse;
-
-	if (!veh->ghoul2 || !veh->m_pVehicle)
-	{
-		//no g2 instance.. or no vehicle instance
-		return;
-	}
-
-	int impact_dir = G_FlyVehicleImpactDir(veh, trace);
-
-anotherImpact:
-	if (impact_dir == -1)
-	{
-		//not valid?
-		return;
-	}
-
-	veh->locationDamage[impact_dir] += magnitude * 7;
-
-	switch (impact_dir)
-	{
-	case SHIPSURF_FRONT:
-		death_point = veh->m_pVehicle->m_pVehicleInfo->health_front;
-		break;
-	case SHIPSURF_BACK:
-		death_point = veh->m_pVehicle->m_pVehicleInfo->health_back;
-		break;
-	case SHIPSURF_RIGHT:
-		death_point = veh->m_pVehicle->m_pVehicleInfo->health_right;
-		break;
-	case SHIPSURF_LEFT:
-		death_point = veh->m_pVehicle->m_pVehicleInfo->health_left;
-		break;
-	default:
-		break;
-	}
-
-	if (death_point != -1)
-	{
-		//got a valid health value
-		if (force && veh->locationDamage[impact_dir] < death_point)
-		{
-			//force that surf to be destroyed
-			veh->locationDamage[impact_dir] = death_point;
-		}
-		if (veh->locationDamage[impact_dir] >= death_point)
-		{
-			//do it
-			if (G_FlyVehicleDestroySurface(veh, impact_dir))
-			{
-				//actually took off a surface
-				G_VehicleSetDamageLocFlags(veh, impact_dir, death_point);
-			}
+			//all clear!
+			VectorCopy(nose, parent->r.maxs);
+			VectorCopy(back, parent->r.mins);
 		}
 		else
 		{
-			G_VehicleSetDamageLocFlags(veh, impact_dir, death_point);
+			//oh well, DIE!
+			//FIXME: does this give proper credit to the enemy who shot you down?
+			G_Damage(parent, parent, parent, NULL, parent->client->ps.origin, 9999, DAMAGE_NO_PROTECTION, MOD_SUICIDE);
 		}
 	}
 
-	if (!already_rebroken)
+	//get one of 4 possible impact locations based on the trace direction
+	static int G_FlyVehicleImpactDir(const gentity_t * veh, const trace_t * trace)
 	{
-		const int second_impact = G_FlyVehicleImpactDir(veh, trace);
-		if (impact_dir != second_impact)
+		trace_t localTrace = { 0 };
+		vec3_t testMins = { 0 }, testMaxs = { 0 };
+		vec3_t fwd = { 0 }, right = { 0 };
+		vec3_t fPos = { 0 };
+		const Vehicle_t* p_veh = veh->m_pVehicle;
+		qboolean noseClear = qfalse;
+
+		if (!trace || !p_veh || !veh->client)
 		{
-			//can break off another piece in this same impact.. but only break off up to 2 at once
-			already_rebroken = qtrue;
-			impact_dir = second_impact;
-			goto anotherImpact;
+			return -1;
 		}
-	}
-}
 
-void G_VehUpdateShields(const gentity_t* targ)
-{
-	if (!targ || !targ->client
-		|| !targ->m_pVehicle || !targ->m_pVehicle->m_pVehicleInfo)
-	{
-		return;
-	}
-	if (targ->m_pVehicle->m_pVehicleInfo->shields <= 0)
-	{
-		//doesn't have shields, so don't have to send it
-		return;
-	}
-	targ->client->ps.activeForcePass = floor(
-		(float)targ->m_pVehicle->m_iShields / (float)targ->m_pVehicle->m_pVehicleInfo->shields * 10.0f);
-}
+		AngleVectors(veh->client->ps.viewangles, fwd, right, 0);
+		VectorSet(testMins, -24.0f, -24.0f, -24.0f);
+		VectorSet(testMaxs, 24.0f, 24.0f, 24.0f);
 
-// Set the parent entity of this Vehicle NPC.
-static void _SetParent(Vehicle_t* p_veh, bgEntity_t* pParentEntity) { p_veh->m_pParentEntity = pParentEntity; }
-#endif
-
-// Add a pilot to the vehicle.
-static void SetPilot(Vehicle_t* p_veh, bgEntity_t* pPilot) { p_veh->m_pPilot = pPilot; }
-
-// Add a passenger to the vehicle (false if we're full).
-static SHR_bool AddPassenger(Vehicle_t* p_veh) { return qfalse; }
-
-// Whether this vehicle is currently inhabited (by anyone) or not.
-#ifdef SP_GAME
-static bool Inhabited(Vehicle_t* p_veh) { return p_veh->m_pPilot ? true : false; }
-#else
-static qboolean Inhabited(const Vehicle_t* p_veh) { return p_veh->m_pPilot || p_veh->m_iNumPassengers ? qtrue : qfalse; }
-#endif
-
-// Setup the shared functions (one's that all vehicles would generally use).
-void G_SetSharedVehicleFunctions(vehicleInfo_t* pVehInfo)
-{
-	pVehInfo->ValidateBoard = ValidateBoard;
-#ifdef SP_GAME
-	pVehInfo->SetParent = SetParent;
-#else
-	pVehInfo->SetParent = _SetParent;
-#endif
-	pVehInfo->SetPilot = SetPilot;
-	pVehInfo->AddPassenger = AddPassenger;
-	pVehInfo->Animate = Animate;
-	pVehInfo->Board = Board;
-	pVehInfo->Eject = Eject;
-	pVehInfo->EjectAll = EjectAll;
-	pVehInfo->StartDeathDelay = StartDeathDelay;
-	pVehInfo->DeathUpdate = DeathUpdate;
-	pVehInfo->RegisterAssets = RegisterAssets;
-	pVehInfo->Initialize = Initialize;
-	pVehInfo->Update = Update;
-	pVehInfo->UpdateRider = UpdateRider;
-	pVehInfo->AttachRiders = AttachRiders;
-	pVehInfo->Ghost = Ghost;
-	pVehInfo->UnGhost = UnGhost;
-	pVehInfo->Inhabited = Inhabited;
-}
-
-// (2026-10-13) fightertest: the most open spot near the player (room around a ship, well clear of the ground)
-static void G_FighterTestOpenAir(const gentity_t* player, const float height, vec3_t out)
-{
-#ifdef SP_GAME
-	vec3_t boxMins = { -400.0f, -400.0f, -150.0f };
-	vec3_t boxMaxs = { 400.0f, 400.0f, 150.0f };
-#else
-	static vec3_t boxMins = { -400.0f, -400.0f, -150.0f };
-	static vec3_t boxMaxs = { 400.0f, 400.0f, 150.0f };
-#endif
-	static const vec3_t dirs[6] = { { 1, 0, 0 },{ -1, 0, 0 },{ 0, 1, 0 },{ 0, -1, 0 },{ 0, 0, 1 },{ 0, 0, -1 } };
-	float bestScore = -1.0f;
-
-	VectorCopy(player->client->ps.origin, out);
-	for (int iz = 0; iz <= 4; iz++)
-	{
-		for (int ix = -4; ix <= 4; ix++)
+		//do a trace to determine if the nose is clear
+		VectorMA(veh->client->ps.origin, 256.0f, fwd, fPos);
+		trap->Trace(&localTrace, veh->client->ps.origin, testMins, testMaxs, fPos, veh->s.number, veh->clipmask, qfalse, 0,
+			0);
+		if (!localTrace.startsolid && !localTrace.allsolid && localTrace.fraction == 1.0f)
 		{
-			for (int iy = -4; iy <= 4; iy++)
+			//otherwise I guess it's not clear..
+			noseClear = qtrue;
+		}
+
+		if (noseClear)
+		{
+			vec3_t lWing = { 0 };
+			vec3_t rWing = { 0 };
+			//if nose is clear check for tearing the wings off
+			//sadly, the trace endpos given always matches the vehicle origin, so we
+			//can't get a real impact direction. First we'll trace forward and see if the wings are colliding
+			//with anything, and if not, we'll fall back to checking the trace plane normal.
+			VectorMA(veh->client->ps.origin, 128.0f, right, rWing);
+			VectorMA(veh->client->ps.origin, -128.0f, right, lWing);
+
+			//test the right wing - unless it's already removed
+			if (!(p_veh->m_iRemovedSurfaces & SHIPSURF_BROKEN_E) ||
+				!(p_veh->m_iRemovedSurfaces & SHIPSURF_BROKEN_F))
 			{
-				vec3_t p = { 0 };
-				trace_t tr;
-				float score = 0.0f;
-				qboolean ok = qtrue;
-
-				VectorSet(p, player->client->ps.origin[0] + ix * 1024.0f, player->client->ps.origin[1] + iy * 1024.0f,
-					player->client->ps.origin[2] + iz * height * 0.25f);
-				SHR_Trace(&tr, p, boxMins, boxMaxs, p, ENTITYNUM_NONE, MASK_NPCSOLID);
-				if (tr.startsolid || tr.allsolid)
+				VectorMA(rWing, 256.0f, fwd, fPos);
+				trap->Trace(&localTrace, rWing, testMins, testMaxs, fPos, veh->s.number, veh->clipmask, qfalse, 0, 0);
+				if (localTrace.startsolid || localTrace.allsolid || localTrace.fraction != 1.0f)
 				{
-					continue;
+					//impact
+					return SHIPSURF_RIGHT;
 				}
-				for (int d = 0; d < 6 && ok; d++)
+			}
+
+			//test the left wing - unless it's already removed
+			if (!(p_veh->m_iRemovedSurfaces & SHIPSURF_BROKEN_C) ||
+				!(p_veh->m_iRemovedSurfaces & SHIPSURF_BROKEN_D))
+			{
+				VectorMA(lWing, 256.0f, fwd, fPos);
+				trap->Trace(&localTrace, lWing, testMins, testMaxs, fPos, veh->s.number, veh->clipmask, qfalse, 0, 0);
+				if (localTrace.startsolid || localTrace.allsolid || localTrace.fraction != 1.0f)
 				{
-					vec3_t end = { 0 };
-					VectorMA(p, 4096.0f, dirs[d], end);
-					SHR_Trace(&tr, p, boxMins, boxMaxs, end, ENTITYNUM_NONE, MASK_NPCSOLID);
-					score += tr.fraction;
-					if (d == 5 && tr.fraction * 4096.0f < 500.0f)
+					//impact
+					return SHIPSURF_LEFT;
+				}
+			}
+		}
+
+		//try to use the trace plane normal
+		const float impactAngle = vectoyaw(trace->plane.normal);
+		const float relativeAngle = AngleSubtract(impactAngle, veh->client->ps.viewangles[YAW]);
+
+		if (relativeAngle > 130 ||
+			relativeAngle < -130)
+		{
+			//consider this front
+			return SHIPSURF_FRONT;
+		}
+		if (relativeAngle > 0)
+		{
+			return SHIPSURF_RIGHT;
+		}
+		if (relativeAngle < 0)
+		{
+			return SHIPSURF_LEFT;
+		}
+
+		return SHIPSURF_BACK;
+	}
+
+	//try to break surfaces off the ship on impact
+#define TURN_OFF			0x00000100
+#endif
+
+	int G_ShipSurfaceForSurfName(const char* surfaceName)
+	{
+		if (!surfaceName)
+		{
+			return -1;
+		}
+		if (!Q_strncmp("nose", surfaceName, 4)
+			|| !Q_strncmp("f_gear", surfaceName, 6)
+			|| !Q_strncmp("glass", surfaceName, 5))
+		{
+			return SHIPSURF_FRONT;
+		}
+		if (!Q_strncmp("body", surfaceName, 4))
+		{
+			return SHIPSURF_BACK;
+		}
+		if (!Q_strncmp("r_wing1", surfaceName, 7)
+			|| !Q_strncmp("r_wing2", surfaceName, 7)
+			|| !Q_strncmp("r_gear", surfaceName, 6))
+		{
+			return SHIPSURF_RIGHT;
+		}
+		if (!Q_strncmp("l_wing1", surfaceName, 7)
+			|| !Q_strncmp("l_wing2", surfaceName, 7)
+			|| !Q_strncmp("l_gear", surfaceName, 6))
+		{
+			return SHIPSURF_LEFT;
+		}
+		return -1;
+	}
+
+#ifdef SP_GAME
+	// Set the parent entity of this Vehicle NPC.
+	static void SetParent(Vehicle_t * p_veh, bgEntity_t * pParentEntity) { p_veh->m_pParentEntity = pParentEntity; }
+#else
+	void G_SetVehDamageFlags(gentity_t * veh, const int shipSurf, const int damageLevel)
+	{
+		int dmgFlag = 0;
+		switch (damageLevel)
+		{
+		case 3: //destroyed
+			//add both flags so cgame side knows this surf is GONE
+			//add heavy
+			dmgFlag = SHIPSURF_DAMAGE_FRONT_HEAVY + (shipSurf - SHIPSURF_FRONT);
+			veh->client->ps.brokenLimbs |= 1 << dmgFlag;
+			//add light
+			dmgFlag = SHIPSURF_DAMAGE_FRONT_LIGHT + (shipSurf - SHIPSURF_FRONT);
+			veh->client->ps.brokenLimbs |= 1 << dmgFlag;
+			//copy down
+			veh->s.brokenLimbs = veh->client->ps.brokenLimbs;
+			//check droid
+			if (shipSurf == SHIPSURF_BACK)
+			{
+				//destroy the droid if we have one
+				if (veh->m_pVehicle
+					&& veh->m_pVehicle->m_pDroidUnit)
+				{
+					//we have one
+					gentity_t* droidEnt = (gentity_t*)veh->m_pVehicle->m_pDroidUnit;
+					if (droidEnt
+						&& (droidEnt->flags & FL_UNDYING || droidEnt->health > 0))
 					{
-						//too near the ground (it would land)
-						ok = qfalse;
+						//boom
+						//make it vulnerable
+						droidEnt->flags &= ~FL_UNDYING;
+						//blow it up
+						G_Damage(droidEnt, veh->enemy, veh->enemy, NULL, NULL, 99999, 0, MOD_UNKNOWN);
 					}
 				}
-				if (ok && score > bestScore)
+			}
+			break;
+		case 2: //heavy only
+			dmgFlag = SHIPSURF_DAMAGE_FRONT_HEAVY + (shipSurf - SHIPSURF_FRONT);
+			veh->client->ps.brokenLimbs |= 1 << dmgFlag;
+			//remove light
+			dmgFlag = SHIPSURF_DAMAGE_FRONT_LIGHT + (shipSurf - SHIPSURF_FRONT);
+			veh->client->ps.brokenLimbs &= ~(1 << dmgFlag);
+			//copy down
+			veh->s.brokenLimbs = veh->client->ps.brokenLimbs;
+			//check droid
+			if (shipSurf == SHIPSURF_BACK)
+			{
+				//make the droid vulnerable if we have one
+				if (veh->m_pVehicle
+					&& veh->m_pVehicle->m_pDroidUnit)
 				{
-					bestScore = score;
-					VectorCopy(p, out);
+					//we have one
+					gentity_t* droidEnt = (gentity_t*)veh->m_pVehicle->m_pDroidUnit;
+					if (droidEnt
+						&& droidEnt->flags & FL_UNDYING)
+					{
+						//make it vulnerab;e
+						droidEnt->flags &= ~FL_UNDYING;
+					}
+				}
+			}
+			break;
+		case 1: //light only
+			//add light
+			dmgFlag = SHIPSURF_DAMAGE_FRONT_LIGHT + (shipSurf - SHIPSURF_FRONT);
+			veh->client->ps.brokenLimbs |= 1 << dmgFlag;
+			//remove heavy (shouldn't have to do this, but...
+			dmgFlag = SHIPSURF_DAMAGE_FRONT_HEAVY + (shipSurf - SHIPSURF_FRONT);
+			veh->client->ps.brokenLimbs &= ~(1 << dmgFlag);
+			//copy down
+			veh->s.brokenLimbs = veh->client->ps.brokenLimbs;
+			break;
+		case 0: //no damage
+		default:
+			//remove heavy
+			dmgFlag = SHIPSURF_DAMAGE_FRONT_HEAVY + (shipSurf - SHIPSURF_FRONT);
+			veh->client->ps.brokenLimbs &= ~(1 << dmgFlag);
+			//remove light
+			dmgFlag = SHIPSURF_DAMAGE_FRONT_LIGHT + (shipSurf - SHIPSURF_FRONT);
+			veh->client->ps.brokenLimbs &= ~(1 << dmgFlag);
+			//copy down
+			veh->s.brokenLimbs = veh->client->ps.brokenLimbs;
+			break;
+		}
+	}
+
+	void G_VehicleSetDamageLocFlags(gentity_t * veh, const int impactDir, int deathPoint)
+	{
+		if (!veh->client)
+		{
+			return;
+		}
+		int heavyDamagePoint = 0, lightDamagePoint = 0;
+		switch (impactDir)
+		{
+		case SHIPSURF_FRONT:
+			deathPoint = veh->m_pVehicle->m_pVehicleInfo->health_front;
+			break;
+		case SHIPSURF_BACK:
+			deathPoint = veh->m_pVehicle->m_pVehicleInfo->health_back;
+			break;
+		case SHIPSURF_RIGHT:
+			deathPoint = veh->m_pVehicle->m_pVehicleInfo->health_right;
+			break;
+		case SHIPSURF_LEFT:
+			deathPoint = veh->m_pVehicle->m_pVehicleInfo->health_left;
+			break;
+		default:
+			return;
+		}
+		if (veh->m_pVehicle
+			&& veh->m_pVehicle->m_pVehicleInfo
+			&& veh->m_pVehicle->m_pVehicleInfo->malfunctionArmorLevel
+			&& veh->m_pVehicle->m_pVehicleInfo->armor)
+		{
+			float perc = (float)veh->m_pVehicle->m_pVehicleInfo->malfunctionArmorLevel / (float)veh->m_pVehicle->
+				m_pVehicleInfo->armor;
+			if (perc > 0.99f)
+			{
+				perc = 0.99f;
+			}
+			lightDamagePoint = ceil(deathPoint * perc * 0.25f);
+			heavyDamagePoint = ceil(deathPoint * perc);
+		}
+		else
+		{
+			heavyDamagePoint = ceil(deathPoint * 0.66f);
+			lightDamagePoint = ceil(deathPoint * 0.14f);
+		}
+
+		if (veh->locationDamage[impactDir] >= deathPoint)
+		{
+			//destroyed
+			G_SetVehDamageFlags(veh, impactDir, 3);
+		}
+		else if (veh->locationDamage[impactDir] <= lightDamagePoint)
+		{
+			//light only
+			G_SetVehDamageFlags(veh, impactDir, 1);
+		}
+		else if (veh->locationDamage[impactDir] <= heavyDamagePoint)
+		{
+			//heavy only
+			G_SetVehDamageFlags(veh, impactDir, 2);
+		}
+	}
+
+	qboolean G_FlyVehicleDestroySurface(gentity_t * veh, const int surface)
+	{
+		char* surfName[4] = { 0 }; //up to 4 surfs at once
+		int numSurfs = 0;
+		int smashedBits = 0;
+
+		if (surface == -1)
+		{
+			//not valid?
+			return qfalse;
+		}
+
+		switch (surface)
+		{
+		case SHIPSURF_FRONT: //break the nose off
+			surfName[0] = "nose";
+
+			smashedBits = SHIPSURF_BROKEN_G;
+
+			numSurfs = 1;
+			break;
+		case SHIPSURF_BACK: //break both the bottom wings off for a backward impact I guess
+			surfName[0] = "r_wing2";
+			surfName[1] = "l_wing2";
+
+			//get rid of the landing gear
+			surfName[2] = "r_gear";
+			surfName[3] = "l_gear";
+
+			smashedBits = SHIPSURF_BROKEN_A | SHIPSURF_BROKEN_B | SHIPSURF_BROKEN_D | SHIPSURF_BROKEN_F;
+
+			numSurfs = 4;
+			break;
+		case SHIPSURF_RIGHT: //break both right wings off
+			surfName[0] = "r_wing1";
+			surfName[1] = "r_wing2";
+
+			//get rid of the landing gear
+			surfName[2] = "r_gear";
+
+			smashedBits = SHIPSURF_BROKEN_B | SHIPSURF_BROKEN_E | SHIPSURF_BROKEN_F;
+
+			numSurfs = 3;
+			break;
+		case SHIPSURF_LEFT: //break both left wings off
+			surfName[0] = "l_wing1";
+			surfName[1] = "l_wing2";
+
+			//get rid of the landing gear
+			surfName[2] = "l_gear";
+
+			smashedBits = SHIPSURF_BROKEN_A | SHIPSURF_BROKEN_C | SHIPSURF_BROKEN_D;
+
+			numSurfs = 3;
+			break;
+		default:
+			break;
+		}
+
+		if (numSurfs < 1)
+		{
+			//didn't get any valid surfs..
+			return qfalse;
+		}
+
+		while (numSurfs > 0)
+		{
+			//use my silly system of automatically managing surf status on both client and server
+			numSurfs--;
+			NPC_SetSurfaceOnOff(veh, surfName[numSurfs], TURN_OFF);
+		}
+
+		if (!veh->m_pVehicle->m_iRemovedSurfaces)
+		{
+			//first time something got blown off
+			if (veh->m_pVehicle->m_pPilot)
+			{
+				//make the pilot scream to his death
+				G_EntitySound((gentity_t*)veh->m_pVehicle->m_pPilot, CHAN_VOICE, G_SoundIndex("*falling1.wav"));
+			}
+		}
+		//so we can check what's broken
+		veh->m_pVehicle->m_iRemovedSurfaces |= smashedBits;
+
+		//do some explosive damage, but don't damage this ship with it
+		G_RadiusDamage(veh->client->ps.origin, veh, 100, 500, veh, NULL, MOD_VEH_EXPLOSION);
+
+		//when spiraling to your death, do the electical shader
+		veh->client->ps.electrifyTime = level.time + 10000;
+
+		return qtrue;
+	}
+
+	void G_FlyVehicleSurfaceDestruction(gentity_t * veh, const trace_t * trace, const int magnitude, const qboolean force)
+	{
+		int death_point = -1;
+		qboolean already_rebroken = qfalse;
+
+		if (!veh->ghoul2 || !veh->m_pVehicle)
+		{
+			//no g2 instance.. or no vehicle instance
+			return;
+		}
+
+		int impact_dir = G_FlyVehicleImpactDir(veh, trace);
+
+	anotherImpact:
+		if (impact_dir == -1)
+		{
+			//not valid?
+			return;
+		}
+
+		veh->locationDamage[impact_dir] += magnitude * 7;
+
+		switch (impact_dir)
+		{
+		case SHIPSURF_FRONT:
+			death_point = veh->m_pVehicle->m_pVehicleInfo->health_front;
+			break;
+		case SHIPSURF_BACK:
+			death_point = veh->m_pVehicle->m_pVehicleInfo->health_back;
+			break;
+		case SHIPSURF_RIGHT:
+			death_point = veh->m_pVehicle->m_pVehicleInfo->health_right;
+			break;
+		case SHIPSURF_LEFT:
+			death_point = veh->m_pVehicle->m_pVehicleInfo->health_left;
+			break;
+		default:
+			break;
+		}
+
+		if (death_point != -1)
+		{
+			//got a valid health value
+			if (force && veh->locationDamage[impact_dir] < death_point)
+			{
+				//force that surf to be destroyed
+				veh->locationDamage[impact_dir] = death_point;
+			}
+			if (veh->locationDamage[impact_dir] >= death_point)
+			{
+				//do it
+				if (G_FlyVehicleDestroySurface(veh, impact_dir))
+				{
+					//actually took off a surface
+					G_VehicleSetDamageLocFlags(veh, impact_dir, death_point);
+				}
+			}
+			else
+			{
+				G_VehicleSetDamageLocFlags(veh, impact_dir, death_point);
+			}
+		}
+
+		if (!already_rebroken)
+		{
+			const int second_impact = G_FlyVehicleImpactDir(veh, trace);
+			if (impact_dir != second_impact)
+			{
+				//can break off another piece in this same impact.. but only break off up to 2 at once
+				already_rebroken = qtrue;
+				impact_dir = second_impact;
+				goto anotherImpact;
+			}
+		}
+	}
+
+	void G_VehUpdateShields(const gentity_t * targ)
+	{
+		if (!targ || !targ->client
+			|| !targ->m_pVehicle || !targ->m_pVehicle->m_pVehicleInfo)
+		{
+			return;
+		}
+		if (targ->m_pVehicle->m_pVehicleInfo->shields <= 0)
+		{
+			//doesn't have shields, so don't have to send it
+			return;
+		}
+		targ->client->ps.activeForcePass = floor(
+			(float)targ->m_pVehicle->m_iShields / (float)targ->m_pVehicle->m_pVehicleInfo->shields * 10.0f);
+	}
+
+	// Set the parent entity of this Vehicle NPC.
+	static void _SetParent(Vehicle_t * p_veh, bgEntity_t * pParentEntity) { p_veh->m_pParentEntity = pParentEntity; }
+#endif
+
+	// Add a pilot to the vehicle.
+	static void SetPilot(Vehicle_t * p_veh, bgEntity_t * pPilot) { p_veh->m_pPilot = pPilot; }
+
+	// Add a passenger to the vehicle (false if we're full).
+	static SHR_bool AddPassenger(Vehicle_t * p_veh) { return qfalse; }
+
+	// Whether this vehicle is currently inhabited (by anyone) or not.
+#ifdef SP_GAME
+	static bool Inhabited(Vehicle_t * p_veh) { return p_veh->m_pPilot ? true : false; }
+#else
+	static qboolean Inhabited(const Vehicle_t * p_veh) { return p_veh->m_pPilot || p_veh->m_iNumPassengers ? qtrue : qfalse; }
+#endif
+
+	// Setup the shared functions (one's that all vehicles would generally use).
+	void G_SetSharedVehicleFunctions(vehicleInfo_t * pVehInfo)
+	{
+		pVehInfo->ValidateBoard = ValidateBoard;
+#ifdef SP_GAME
+		pVehInfo->SetParent = SetParent;
+#else
+		pVehInfo->SetParent = _SetParent;
+#endif
+		pVehInfo->SetPilot = SetPilot;
+		pVehInfo->AddPassenger = AddPassenger;
+		pVehInfo->Animate = Animate;
+		pVehInfo->Board = Board;
+		pVehInfo->Eject = Eject;
+		pVehInfo->EjectAll = EjectAll;
+		pVehInfo->StartDeathDelay = StartDeathDelay;
+		pVehInfo->DeathUpdate = DeathUpdate;
+		pVehInfo->RegisterAssets = RegisterAssets;
+		pVehInfo->Initialize = Initialize;
+		pVehInfo->Update = Update;
+		pVehInfo->UpdateRider = UpdateRider;
+		pVehInfo->AttachRiders = AttachRiders;
+		pVehInfo->Ghost = Ghost;
+		pVehInfo->UnGhost = UnGhost;
+		pVehInfo->Inhabited = Inhabited;
+	}
+
+	// (2026-10-13) fightertest: the most open spot near the player (room around a ship, well clear of the ground)
+	static void G_FighterTestOpenAir(const gentity_t * player, const float height, vec3_t out)
+	{
+#ifdef SP_GAME
+		vec3_t boxMins = { -400.0f, -400.0f, -150.0f };
+		vec3_t boxMaxs = { 400.0f, 400.0f, 150.0f };
+#else
+		static vec3_t boxMins = { -400.0f, -400.0f, -150.0f };
+		static vec3_t boxMaxs = { 400.0f, 400.0f, 150.0f };
+#endif
+		static const vec3_t dirs[6] = { { 1, 0, 0 },{ -1, 0, 0 },{ 0, 1, 0 },{ 0, -1, 0 },{ 0, 0, 1 },{ 0, 0, -1 } };
+		float bestScore = -1.0f;
+
+		VectorCopy(player->client->ps.origin, out);
+		for (int iz = 0; iz <= 4; iz++)
+		{
+			for (int ix = -4; ix <= 4; ix++)
+			{
+				for (int iy = -4; iy <= 4; iy++)
+				{
+					vec3_t p = { 0 };
+					trace_t tr;
+					float score = 0.0f;
+					qboolean ok = qtrue;
+
+					VectorSet(p, player->client->ps.origin[0] + ix * 1024.0f, player->client->ps.origin[1] + iy * 1024.0f,
+						player->client->ps.origin[2] + iz * height * 0.25f);
+					SHR_Trace(&tr, p, boxMins, boxMaxs, p, ENTITYNUM_NONE, MASK_NPCSOLID);
+					if (tr.startsolid || tr.allsolid)
+					{
+						continue;
+					}
+					for (int d = 0; d < 6 && ok; d++)
+					{
+						vec3_t end = { 0 };
+						VectorMA(p, 4096.0f, dirs[d], end);
+						SHR_Trace(&tr, p, boxMins, boxMaxs, end, ENTITYNUM_NONE, MASK_NPCSOLID);
+						score += tr.fraction;
+						if (d == 5 && tr.fraction * 4096.0f < 500.0f)
+						{
+							//too near the ground (it would land)
+							ok = qfalse;
+						}
+					}
+					if (ok && score > bestScore)
+					{
+						bestScore = score;
+						VectorCopy(p, out);
+					}
 				}
 			}
 		}
 	}
-}
 
 #ifdef SP_GAME
-// (2026-10-13) fightertest: put the player into this vehicle, level and at idle speed
-static void G_FighterTestBoard(gentity_t* player, gentity_t* veh)
-{
-	if (!veh->m_pVehicle->m_pVehicleInfo->Board(veh->m_pVehicle, player))
+	// (2026-10-13) fightertest: put the player into this vehicle, level and at idle speed
+	static void G_FighterTestBoard(gentity_t * player, gentity_t * veh)
 	{
-		gi.Printf("fightertest: could not board\n");
-		return;
-	}
-	{
-		//aim level, along the ship (not into the ground)
-		vec3_t levelAim = { 0.0f, 0.0f, 0.0f };
-		levelAim[YAW] = veh->client->ps.viewangles[YAW];
-		SetClientViewAngle(player, levelAim);
-	}
-	if (veh->m_pVehicle->m_pVehicleInfo->type == VH_FIGHTER)
-	{
-		//already flying, level (an empty ship noses down as it falls), no tumble, no fall
-		veh->client->ps.speed = veh->m_pVehicle->m_pVehicleInfo->speedIdle;
-		veh->m_pVehicle->m_vOrientation[PITCH] = veh->m_pVehicle->m_vOrientation[ROLL] = 0.0f;
-		VectorClear(veh->m_pVehicle->m_vFullAngleVelocity);
-		VectorClear(veh->client->ps.velocity);
-	}
-	gi.Printf("fightertest: player in %s (entity %d) at %.0f %.0f %.0f\n", veh->m_pVehicle->m_pVehicleInfo->name,
-		veh->s.number, veh->currentOrigin[0], veh->currentOrigin[1], veh->currentOrigin[2]);
-}
-
-// (2026-10-13) developer test (cheats; the fighter control tests: a map's fighters sit on the ground or far away):
-// "fightertest <vehicle> [height]" takes the map's nearest empty vehicle of that kind up into open air near the player
-// and puts the player into it, level and at idle speed (with none in the map it spawns one there - "npc spawn
-// vehicle" - and "fightertest board" then boards the nearest empty vehicle). Not for normal play.
-void Svcmd_FighterTest_f()
-{
-	gentity_t* player = &g_entities[0];
-	const char* arg = gi.argv(1);
-
-	if (!player->client || player->health <= 0 || player->client->ps.m_iVehicleNum)
-	{
-		gi.Printf("fightertest: the player must be alive and on foot\n");
-		return;
-	}
-	if (!arg[0])
-	{
-		gi.Printf("usage: fightertest <vehicle> [height, default 1024], or fightertest board\n");
-		return;
-	}
-
-	//a test script may send the command more than once: once a second
-	static int lastTime = -1000;
-	if (level.time >= lastTime && level.time - lastTime < 1000)
-	{
-		return;
-	}
-	lastTime = level.time;
-
-	const qboolean anyKind = static_cast<qboolean>(!Q_stricmp(arg, "board"));
-	gentity_t* best = nullptr;
-	float bestDist = 0.0f;
-	for (int i = 1; i < globals.num_entities; i++)
-	{
-		gentity_t* e = &g_entities[i];
-		vec3_t d = {};
-
-		if (!e->inuse || !e->client || !e->m_pVehicle || !e->m_pVehicle->m_pVehicleInfo || e->m_pVehicle->m_pPilot
-			|| e->health <= 0 || (!anyKind && Q_stricmp(e->m_pVehicle->m_pVehicleInfo->name, arg)))
+		if (!veh->m_pVehicle->m_pVehicleInfo->Board(veh->m_pVehicle, player))
 		{
-#else
-void G_FighterTest_f(void)
-{
-	char vehName[MAX_QPATH] = { 0 };
-	char arg[32] = { 0 };
-	gentity_t* player = &g_entities[0];
-	vec3_t top = { 0 };
-	float height = 1024.0f;
-
-	if (!trap->Cvar_VariableIntegerValue("sv_cheats"))
-	{
-		trap->Print("fightertest: needs sv_cheats 1\n");
-		return;
-	}
-	if (trap->Argc() < 2)
-	{
-		trap->Print("usage: fightertest <vehicle> [height, default 1024], then fightertest board\n");
-		return;
-	}
-	if (!player->inuse || !player->client || player->health <= 0 || player->client->ps.m_iVehicleNum)
-	{
-		trap->Print("fightertest: client 0 must be alive and on foot\n");
-		return;
-	}
-	trap->Argv(1, vehName, sizeof vehName);
-
-	if (!Q_stricmp(vehName, "board"))
-	{
-		gentity_t* best = NULL;
-		float bestDist = 0.0f;
-
-		for (int i = MAX_CLIENTS; i < level.num_entities; i++)
-		{
-			gentity_t* e = &g_entities[i];
-			vec3_t d = { 0 };
-
-			if (!e->inuse || !e->client || !e->m_pVehicle || !e->m_pVehicle->m_pVehicleInfo || e->m_pVehicle->m_pPilot
-				|| e->health <= 0 || e->think == NPC_Begin)
-			{
-#endif
-			continue;
+			gi.Printf("fightertest: could not board\n");
+			return;
 		}
-		VectorSubtract(e->SHR_currentOrigin, player->SHR_currentOrigin, d);
-		if (!best || VectorLengthSquared(d) < bestDist)
-		{
-			best = e;
-			bestDist = VectorLengthSquared(d);
-		}
-	}
-
-#ifdef SP_GAME
-	//the most open spot near by, up to height higher
-	float height = 1024.0f;
-	if (gi.argc() > 2)
-	{
-		height = atof(gi.argv(2));
-	}
-	vec3_t top = {};
-	G_FighterTestOpenAir(player, height, top);
-
-	if (best)
-	{
-		if (!anyKind)
-		{
-			//take it there, the player a little behind it
-			vec3_t fwd = {}, behind = {};
-			vec3_t yawOnly = { 0.0f, 0.0f, 0.0f };
-			yawOnly[YAW] = best->client->ps.viewangles[YAW];
-			AngleVectors(yawOnly, fwd, nullptr, nullptr);
-			G_SetOrigin(best, top);
-			VectorCopy(top, best->client->ps.origin);
-			gi.linkentity(best);
-			VectorMA(top, -700.0f, fwd, behind);
-			G_SetOrigin(player, behind);
-			VectorCopy(behind, player->client->ps.origin);
-			VectorClear(player->client->ps.velocity);
-			gi.linkentity(player);
-		}
-		G_FighterTestBoard(player, best);
-		return;
-	}
-	if (anyKind)
-	{
-#else
-		if (!best || !best->m_pVehicle->m_pVehicleInfo->Board(best->m_pVehicle, (bgEntity_t*)player))
-		{
-#endif
-		SHR_Print("fightertest: no vehicle to board\n");
-		return;
-	}
-#ifndef SP_GAME
 		{
 			//aim level, along the ship (not into the ground)
 			vec3_t levelAim = { 0.0f, 0.0f, 0.0f };
-			levelAim[YAW] = best->client->ps.viewangles[YAW];
+			levelAim[YAW] = veh->client->ps.viewangles[YAW];
 			SetClientViewAngle(player, levelAim);
 		}
-		if (best->m_pVehicle->m_pVehicleInfo->type == VH_FIGHTER)
+		if (veh->m_pVehicle->m_pVehicleInfo->type == VH_FIGHTER)
 		{
-			//already flying
-			best->client->ps.speed = best->m_pVehicle->m_pVehicleInfo->speedIdle;
-			//level (an empty ship noses down as it falls), no tumble, no fall
-			best->m_pVehicle->m_vOrientation[PITCH] = best->m_pVehicle->m_vOrientation[ROLL] = 0.0f;
-			VectorClear(best->m_pVehicle->m_vFullAngleVelocity);
-			VectorClear(best->client->ps.velocity);
-			//a test ship: walls and the ground do not wreck it
-			best->flags |= FL_GODMODE;
+			//already flying, level (an empty ship noses down as it falls), no tumble, no fall
+			veh->client->ps.speed = veh->m_pVehicle->m_pVehicleInfo->speedIdle;
+			veh->m_pVehicle->m_vOrientation[PITCH] = veh->m_pVehicle->m_vOrientation[ROLL] = 0.0f;
+			VectorClear(veh->m_pVehicle->m_vFullAngleVelocity);
+			VectorClear(veh->client->ps.velocity);
 		}
-		trap->Print("fightertest: client 0 in %s (entity %d) at %.0f %.0f %.0f\n", best->m_pVehicle->m_pVehicleInfo->name,
-			best->s.number, best->r.currentOrigin[0], best->r.currentOrigin[1], best->r.currentOrigin[2]);
-		return;
+		gi.Printf("fightertest: player in %s (entity %d) at %.0f %.0f %.0f\n", veh->m_pVehicle->m_pVehicleInfo->name,
+			veh->s.number, veh->currentOrigin[0], veh->currentOrigin[1], veh->currentOrigin[2]);
 	}
 
-	//a test script may send the command more than once: one ship a second
-	static int lastSpawnTime = -1000;
-	if (level.time >= lastSpawnTime && level.time - lastSpawnTime < 1000)
+	// (2026-10-13) developer test (cheats; the fighter control tests: a map's fighters sit on the ground or far away):
+	// "fightertest <vehicle> [height]" takes the map's nearest empty vehicle of that kind up into open air near the player
+	// and puts the player into it, level and at idle speed (with none in the map it spawns one there - "npc spawn
+	// vehicle" - and "fightertest board" then boards the nearest empty vehicle). Not for normal play.
+	void Svcmd_FighterTest_f()
 	{
-		return;
-	}
-	lastSpawnTime = level.time;
+		gentity_t* player = &g_entities[0];
+		const char* arg = gi.argv(1);
 
-	if (trap->Argc() > 2)
+		if (!player->client || player->health <= 0 || player->client->ps.m_iVehicleNum)
+		{
+			gi.Printf("fightertest: the player must be alive and on foot\n");
+			return;
+		}
+		if (!arg[0])
+		{
+			gi.Printf("usage: fightertest <vehicle> [height, default 1024], or fightertest board\n");
+			return;
+		}
+
+		//a test script may send the command more than once: once a second
+		static int lastTime = -1000;
+		if (level.time >= lastTime && level.time - lastTime < 1000)
+		{
+			return;
+		}
+		lastTime = level.time;
+
+		const qboolean anyKind = static_cast<qboolean>(!Q_stricmp(arg, "board"));
+		gentity_t* best = nullptr;
+		float bestDist = 0.0f;
+		for (int i = 1; i < globals.num_entities; i++)
+		{
+			gentity_t* e = &g_entities[i];
+			vec3_t d = {};
+
+			if (!e->inuse || !e->client || !e->m_pVehicle || !e->m_pVehicle->m_pVehicleInfo || e->m_pVehicle->m_pPilot
+				|| e->health <= 0 || (!anyKind && Q_stricmp(e->m_pVehicle->m_pVehicleInfo->name, arg)))
+			{
+#else
+	void G_FighterTest_f(void)
 	{
-		trap->Argv(2, arg, sizeof arg);
-		height = atof(arg);
-	}
+		char vehName[MAX_QPATH] = { 0 };
+		char arg[32] = { 0 };
+		gentity_t* player = &g_entities[0];
+		vec3_t top = { 0 };
+		float height = 1024.0f;
 
-	//to the most open spot near by, up to height higher
-	G_FighterTestOpenAir(player, height, top);
+		if (!trap->Cvar_VariableIntegerValue("sv_cheats"))
+		{
+			trap->Print("fightertest: needs sv_cheats 1\n");
+			return;
+		}
+		if (trap->Argc() < 2)
+		{
+			trap->Print("usage: fightertest <vehicle> [height, default 1024], then fightertest board\n");
+			return;
+		}
+		if (!player->inuse || !player->client || player->health <= 0 || player->client->ps.m_iVehicleNum)
+		{
+			trap->Print("fightertest: client 0 must be alive and on foot\n");
+			return;
+		}
+		trap->Argv(1, vehName, sizeof vehName);
+
+		if (!Q_stricmp(vehName, "board"))
+		{
+			gentity_t* best = NULL;
+			float bestDist = 0.0f;
+
+			for (int i = MAX_CLIENTS; i < level.num_entities; i++)
+			{
+				gentity_t* e = &g_entities[i];
+				vec3_t d = { 0 };
+
+				if (!e->inuse || !e->client || !e->m_pVehicle || !e->m_pVehicle->m_pVehicleInfo || e->m_pVehicle->m_pPilot
+					|| e->health <= 0 || e->think == NPC_Begin)
+				{
 #endif
-
-	//none in the map: spawn one there
-	G_SetOrigin(player, top);
-	VectorCopy(top, player->client->ps.origin);
-	VectorClear(player->client->ps.velocity);
-	SHR_LinkEntity(player);
+					continue;
+				}
+				VectorSubtract(e->SHR_currentOrigin, player->SHR_currentOrigin, d);
+				if (!best || VectorLengthSquared(d) < bestDist)
+				{
+					best = e;
+					bestDist = VectorLengthSquared(d);
+				}
+			}
 
 #ifdef SP_GAME
-	gi.SendConsoleCommand(va("npc spawn vehicle %s\n", arg));
-	gi.Printf("fightertest: spawning %s; then fightertest board\n", arg);
+			//the most open spot near by, up to height higher
+			float height = 1024.0f;
+			if (gi.argc() > 2)
+			{
+				height = atof(gi.argv(2));
+			}
+			vec3_t top = {};
+			G_FighterTestOpenAir(player, height, top);
+
+			if (best)
+			{
+				if (!anyKind)
+				{
+					//take it there, the player a little behind it
+					vec3_t fwd = {}, behind = {};
+					vec3_t yawOnly = { 0.0f, 0.0f, 0.0f };
+					yawOnly[YAW] = best->client->ps.viewangles[YAW];
+					AngleVectors(yawOnly, fwd, nullptr, nullptr);
+					G_SetOrigin(best, top);
+					VectorCopy(top, best->client->ps.origin);
+					gi.linkentity(best);
+					VectorMA(top, -700.0f, fwd, behind);
+					G_SetOrigin(player, behind);
+					VectorCopy(behind, player->client->ps.origin);
+					VectorClear(player->client->ps.velocity);
+					gi.linkentity(player);
+				}
+				G_FighterTestBoard(player, best);
+				return;
+			}
+			if (anyKind)
+			{
 #else
-	const gentity_t* veh = NPC_SpawnType(player, vehName, NULL, qtrue);
-	if (!veh)
-	{
-		trap->Print("fightertest: could not spawn vehicle %s\n", vehName);
-		return;
-	}
-	{
-		//step back out of the ship (a ship that runs into the pilot standing in it gets wrecked)
-		vec3_t yawOnly = { 0.0f, 0.0f, 0.0f };
-		vec3_t fwd = { 0 };
-		yawOnly[YAW] = player->client->ps.viewangles[YAW];
-		AngleVectors(yawOnly, fwd, NULL, NULL);
-		VectorMA(top, -700.0f, fwd, top);
+			if (!best || !best->m_pVehicle->m_pVehicleInfo->Board(best->m_pVehicle, (bgEntity_t*)player))
+			{
+#endif
+				SHR_Print("fightertest: no vehicle to board\n");
+				return;
+			}
+#ifndef SP_GAME
+			{
+				//aim level, along the ship (not into the ground)
+				vec3_t levelAim = { 0.0f, 0.0f, 0.0f };
+				levelAim[YAW] = best->client->ps.viewangles[YAW];
+				SetClientViewAngle(player, levelAim);
+			}
+			if (best->m_pVehicle->m_pVehicleInfo->type == VH_FIGHTER)
+			{
+				//already flying
+				best->client->ps.speed = best->m_pVehicle->m_pVehicleInfo->speedIdle;
+				//level (an empty ship noses down as it falls), no tumble, no fall
+				best->m_pVehicle->m_vOrientation[PITCH] = best->m_pVehicle->m_vOrientation[ROLL] = 0.0f;
+				VectorClear(best->m_pVehicle->m_vFullAngleVelocity);
+				VectorClear(best->client->ps.velocity);
+				//a test ship: walls and the ground do not wreck it
+				best->flags |= FL_GODMODE;
+			}
+			trap->Print("fightertest: client 0 in %s (entity %d) at %.0f %.0f %.0f\n", best->m_pVehicle->m_pVehicleInfo->name,
+				best->s.number, best->r.currentOrigin[0], best->r.currentOrigin[1], best->r.currentOrigin[2]);
+			return;
+			}
+
+		//a test script may send the command more than once: one ship a second
+		static int lastSpawnTime = -1000;
+		if (level.time >= lastSpawnTime && level.time - lastSpawnTime < 1000)
+		{
+			return;
+		}
+		lastSpawnTime = level.time;
+
+		if (trap->Argc() > 2)
+		{
+			trap->Argv(2, arg, sizeof arg);
+			height = atof(arg);
+		}
+
+		//to the most open spot near by, up to height higher
+		G_FighterTestOpenAir(player, height, top);
+#endif
+
+		//none in the map: spawn one there
 		G_SetOrigin(player, top);
 		VectorCopy(top, player->client->ps.origin);
-		trap->LinkEntity((sharedEntity_t*)player);
-	}
-	trap->Print("fightertest: spawned %s (entity %d) at %.0f %.0f %.0f; now fightertest board\n", vehName, veh->s.number,
-		veh->r.currentOrigin[0], veh->r.currentOrigin[1], veh->r.currentOrigin[2]);
+		VectorClear(player->client->ps.velocity);
+		SHR_LinkEntity(player);
+
+#ifdef SP_GAME
+		gi.SendConsoleCommand(va("npc spawn vehicle %s\n", arg));
+		gi.Printf("fightertest: spawning %s; then fightertest board\n", arg);
+#else
+		const gentity_t* veh = NPC_SpawnType(player, vehName, NULL, qtrue);
+		if (!veh)
+		{
+			trap->Print("fightertest: could not spawn vehicle %s\n", vehName);
+			return;
+		}
+		{
+			//step back out of the ship (a ship that runs into the pilot standing in it gets wrecked)
+			vec3_t yawOnly = { 0.0f, 0.0f, 0.0f };
+			vec3_t fwd = { 0 };
+			yawOnly[YAW] = player->client->ps.viewangles[YAW];
+			AngleVectors(yawOnly, fwd, NULL, NULL);
+			VectorMA(top, -700.0f, fwd, top);
+			G_SetOrigin(player, top);
+			VectorCopy(top, player->client->ps.origin);
+			trap->LinkEntity((sharedEntity_t*)player);
+		}
+		trap->Print("fightertest: spawned %s (entity %d) at %.0f %.0f %.0f; now fightertest board\n", vehName, veh->s.number,
+			veh->r.currentOrigin[0], veh->r.currentOrigin[1], veh->r.currentOrigin[2]);
 #endif
-}
+		}

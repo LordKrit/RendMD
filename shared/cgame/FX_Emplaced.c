@@ -197,8 +197,8 @@ void FX_TurretProjectileThink(centity_t* cent, const struct weaponInfo_s* weapon
 
 	theFxScheduler.PlayEffect("turret/shot", cent->lerpOrigin, forward);
 #else
-	FX_ShotTailScale(cent, forward);
+		FX_ShotTailScale(cent, forward);
 
-	trap->FX_PlayEffectID(cgs.effects.turretShotEffect, cent->lerpOrigin, forward, -1, -1, qfalse);
+		trap->FX_PlayEffectID(cgs.effects.turretShotEffect, cent->lerpOrigin, forward, -1, -1, qfalse);
 #endif
 }

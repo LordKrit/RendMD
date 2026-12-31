@@ -212,7 +212,6 @@ CL_InitUI
 */
 void CL_InitUI()
 {
-
 	uiimport_t uii = {};
 
 	uii.Printf = Com_Printf;

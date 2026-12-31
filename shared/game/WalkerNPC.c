@@ -343,7 +343,7 @@ static void ProcessMoveCommands(Vehicle_t* p_veh)
 	/********************************************************************************/
 	/*	END Here is where we move the vehicle (forward or back or whatever). END	*/
 	/********************************************************************************/
-}
+	}
 
 #ifndef SP_GAME
 // (2026-12-12) g_vehicleModernControls, a walker (the AT-ST) a player drives: the mouse moves the view (the camera) and
@@ -356,12 +356,12 @@ static void ProcessMoveCommands(Vehicle_t* p_veh)
 #define WALKER_MODERN_TURN_GAIN		10.0f	// 1/s: the last degrees close smoothly
 
 // a modern walker's turn rate (deg/s) - the turn keys and a controller's stick turn the view at it (SpeederNPC.c)
-float BG_WalkerModernTurnRate(const Vehicle_t* p_veh)
+float BG_WalkerModernTurnRate(const Vehicle_t * p_veh)
 {
 	return p_veh->m_pVehicleInfo->turningSpeed * WALKER_MODERN_TURN_FACTOR;
 }
 
-static void WalkerModernYaw(Vehicle_t* p_veh, const playerState_t* rider_ps, const playerState_t* parent_ps)
+static void WalkerModernYaw(Vehicle_t * p_veh, const playerState_t * rider_ps, const playerState_t * parent_ps)
 {
 	const float dt = p_veh->m_fTimeModifier / 60.0f;
 	const float rate = p_veh->m_pVehicleInfo->turningSpeed * WALKER_MODERN_TURN_FACTOR;
@@ -382,7 +382,7 @@ static void WalkerModernYaw(Vehicle_t* p_veh, const playerState_t* rider_ps, con
 		dt);
 }
 
-static void WalkerYawAdjust(const Vehicle_t* p_veh, const playerState_t* rider_ps, const playerState_t* parent_ps)
+static void WalkerYawAdjust(const Vehicle_t * p_veh, const playerState_t * rider_ps, const playerState_t * parent_ps)
 {
 	float angDif = AngleSubtract(p_veh->m_vOrientation[YAW], rider_ps->viewangles[YAW]);
 
@@ -417,7 +417,7 @@ static void WalkerYawAdjust(const Vehicle_t* p_veh, const playerState_t* rider_p
 //as a gentity, but the MP-compatible access restrictions are based
 //on the bgEntity structure in the MP codebase) -rww
 // ProcessOrientCommands the Vehicle.
-static void ProcessOrientCommands(Vehicle_t* p_veh)
+static void ProcessOrientCommands(Vehicle_t * p_veh)
 {
 	/********************************************************************************/
 	/*	BEGIN	Here is where make sure the vehicle is properly oriented.	BEGIN	*/
@@ -517,20 +517,20 @@ static void ProcessOrientCommands(Vehicle_t* p_veh)
 		{
 			//damaged badly
 		}
-	}
+			}
 
 	/********************************************************************************/
 	/*	END	Here is where make sure the vehicle is properly oriented.	END			*/
 	/********************************************************************************/
-}
+		}
 
 #ifdef _CGAME
 //rwwFIXMEFIXME: This is all going to have to be predicted I think, or it will feel awful
 //and lagged
-void AttachRidersGeneric(const Vehicle_t* p_veh);
+void AttachRidersGeneric(const Vehicle_t * p_veh);
 #else
 // This function makes sure that the vehicle is properly animated.
-static void AnimateVehicle(Vehicle_t* p_veh)
+static void AnimateVehicle(Vehicle_t * p_veh)
 {
 	animNumber_t anim = FACE_TALK0;
 	int i_flags = 0, i_blend = 0;
@@ -589,7 +589,6 @@ static void AnimateVehicle(Vehicle_t* p_veh)
 	// If we're moving...
 	if (f_speed_perc_to_max > 0.0f) //fSpeedPercToMax >= 0.85f )
 	{
-
 		i_blend = 300;
 		i_flags = SETANIM_FLAG_OVERRIDE;
 
@@ -621,7 +620,6 @@ static void AnimateVehicle(Vehicle_t* p_veh)
 		}
 		else
 		{
-
 			// Every once in a while buck or do a different idle...
 			i_flags = SETANIM_FLAG_NORMAL | SETANIM_FLAG_RESTART | SETANIM_FLAG_HOLD;
 			i_blend = 600;
@@ -640,17 +638,17 @@ static void AnimateVehicle(Vehicle_t* p_veh)
 				//wide open for you, baby
 				anim = BOTH_STAND2;
 			}
+			}
 		}
-	}
 
 	Vehicle_SetAnim(parent, SETANIM_LEGS, anim, i_flags, i_blend);
-}
+	}
 #endif
 
 //rwwFIXMEFIXME: This is all going to have to be predicted I think, or it will feel awful
 //and lagged
 //on the client this function will only set up the process command funcs
-void G_SetWalkerVehicleFunctions(vehicleInfo_t* pVehInfo)
+void G_SetWalkerVehicleFunctions(vehicleInfo_t * pVehInfo)
 {
 #ifndef _CGAME
 	pVehInfo->AnimateVehicle = AnimateVehicle;
@@ -663,15 +661,14 @@ void G_SetWalkerVehicleFunctions(vehicleInfo_t* pVehInfo)
 #ifdef _CGAME
 	pVehInfo->AttachRiders = AttachRidersGeneric;
 #endif
-
 }
 
 // Create/Allocate a new Animal Vehicle (initializing it as well).
 //this is a BG function too in MP so don't un-bg-compatibilify it -rww
-void G_CreateWalkerNPC(Vehicle_t** p_veh, const char* str_animal_type)
+void G_CreateWalkerNPC(Vehicle_t * *p_veh, const char* str_animal_type)
 {
 #ifdef SP_GAME
-	*p_veh = static_cast<Vehicle_t*>(gi.Malloc(sizeof(Vehicle_t), TAG_G_ALLOC, qtrue));
+	* p_veh = static_cast<Vehicle_t*>(gi.Malloc(sizeof(Vehicle_t), TAG_G_ALLOC, qtrue));
 #else
 #ifdef _CGAME
 	if (!*p_veh)

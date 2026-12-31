@@ -850,9 +850,8 @@ static void G_FindTeams(void)
 				}
 			}
 		}
+		}
 	}
-
-}
 
 #ifdef SP_GAME
 extern void G_InitSJEModeScope();
@@ -1308,9 +1307,8 @@ static void InitGame(const char* mapname, const char* spawntarget, const int che
 	WP_SaberLoadParms();
 	//Set up NPC init data
 	{
-	G_LimbBodyReset(); // (no part of the last level is a body: g_limbbody.c)
-	G_ThingsReset(); // (nor a thing somebody holds: g_things.c)
-
+		G_LimbBodyReset(); // (no part of the last level is a body: g_limbbody.c)
+		G_ThingsReset(); // (nor a thing somebody holds: g_things.c)
 	}
 	NPC_InitGame();
 	G_Pazaak_Init();
@@ -1384,7 +1382,6 @@ Ghoul2 Insert End
 */
 	G_ASPreCacheFree();
 	MDP_Stop(); // (the things' physics world: shared/game/md_physics.cpp)
-
 }
 
 //===================================================================
@@ -1439,7 +1436,7 @@ static void GameModuleMarkTeardown(void*)
 	g_ghoul2EngineTeardown = true;
 }
 
-extern "C" Q_EXPORT game_export_t* QDECL GetGameAPI(const game_import_t* import)
+extern "C" Q_EXPORT game_export_t* QDECL GetGameAPI(const game_import_t * import)
 {
 	gameinfo_import_t gameinfo_import{};
 
@@ -1551,7 +1548,7 @@ FUNCTIONS CALLED EVERY FRAME
 ========================================================================
 */
 
-static void G_CheckTasksCompleted(gentity_t* ent)
+static void G_CheckTasksCompleted(gentity_t * ent)
 {
 	if (Q3_TaskIDPending(ent, TID_CHAN_VOICE))
 	{
@@ -1577,7 +1574,7 @@ static void G_CheckTasksCompleted(gentity_t* ent)
 }
 #endif
 
-static void G_CheckSpecialPersistentEvents(gentity_t* ent)
+static void G_CheckSpecialPersistentEvents(gentity_t * ent)
 {
 	//special-case alerts that would be a pain in the ass to have the ent's think funcs generate
 	if (ent == NULL)
@@ -1614,14 +1611,14 @@ static void G_CheckSpecialPersistentEvents(gentity_t* ent)
 			else
 			{
 #endif
-			//events were just cleared out so add me again
-			//NOTE: presumes the player did the pushing, this is not always true, but shouldn't really matter?
-			//if ( ent->item && ent->item->giTag == INV_SECURITY_KEY )
-			//{
-			//AddSightEvent( player, ent->r.currentOrigin, 128, AEL_DISCOVERED, 0);//security keys are more important
-			//}
-			//else
-			//{
+				//events were just cleared out so add me again
+				//NOTE: presumes the player did the pushing, this is not always true, but shouldn't really matter?
+				//if ( ent->item && ent->item->giTag == INV_SECURITY_KEY )
+				//{
+				//AddSightEvent( player, ent->r.currentOrigin, 128, AEL_DISCOVERED, 0);//security keys are more important
+				//}
+				//else
+				//{
 				AddSightEvent(player, ent->SHR_currentOrigin, 128, AEL_SUSPICIOUS, 0.0f);
 #ifdef SP_GAME
 				//hmm... or should this always be discovered?
@@ -1673,8 +1670,8 @@ static void G_CheckSpecialPersistentEvents(gentity_t* ent)
 #endif
 			}
 		}
-	}
-}
+			}
+		}
 
 #ifndef SP_GAME
 sharedBuffer_t gSharedBuffer;
@@ -1713,16 +1710,16 @@ static void G_CacheGametype(void)
 	trap->Cvar_Update(&g_gametype);
 }
 
-static void G_CacheMapname(const vmCvar_t* mapname)
+static void G_CacheMapname(const vmCvar_t * mapname)
 {
 	Com_sprintf(level.mapname, sizeof level.mapname, "maps/%s.bsp", mapname->string);
 }
 
 // creates a ctf flag spawn point
-extern void sje_set_entity_field(gentity_t* ent, const char* key, const char* value);
-extern void sje_spawn_entity(gentity_t* ent);
-extern void sje_main_set_entity_field(const gentity_t* ent, const char* key, const char* value);
-extern void sje_main_spawn_entity(gentity_t* ent);
+extern void sje_set_entity_field(gentity_t * ent, const char* key, const char* value);
+extern void sje_spawn_entity(gentity_t * ent);
+extern void sje_main_set_entity_field(const gentity_t * ent, const char* key, const char* value);
+extern void sje_main_spawn_entity(gentity_t * ent);
 
 static void sje_create_info_player_deathmatch(const int x, const int y, const int z, const int yaw)
 {
@@ -1800,7 +1797,7 @@ static void sje_create_ctf_player_spawn(const int x, const int y, const int z, c
 }
 
 // used to fix func_door entities in SP maps that wont work and must be removed without causing the door glitch
-static void fix_sp_func_door(gentity_t* ent)
+static void fix_sp_func_door(gentity_t * ent)
 {
 	ent->spawnflags = 0;
 	ent->flags = 0;
@@ -3569,7 +3566,7 @@ Add client to end of tournament queue
 =======================
 */
 
-void AddTournamentQueue(const gclient_t* client)
+void AddTournamentQueue(const gclient_t * client)
 {
 	for (int index = 0; index < level.maxclients; index++)
 	{
@@ -4229,7 +4226,7 @@ If a new client connects, this will be called after the spawn function.
 ========================
 */
 
-void MoveClientToIntermission(gentity_t* ent)
+void MoveClientToIntermission(gentity_t * ent)
 {
 	// take out of follow mode if needed
 	if (ent->client->sess.spectatorState == SPECTATOR_FOLLOW)
@@ -5834,7 +5831,7 @@ static void CheckCvars(void)
 }
 
 //This checks for the end of a sound script being played on this entity
-static void ICARUS_SoundCheck(gentity_t* ent)
+static void ICARUS_SoundCheck(gentity_t * ent)
 {
 	if (trap->ICARUS_TaskIDPending((sharedEntity_t*)ent, TID_CHAN_VOICE) && ent->IcarusSoundTime < level.time)
 	{
@@ -5850,7 +5847,7 @@ G_RunThink
 Runs thinking code for this frame if necessary
 =============
 */
-void G_RunThink(gentity_t* ent)
+void G_RunThink(gentity_t * ent)
 {
 #ifdef SP_GAME
 	if (ent->nextthink <= 0 || ent->nextthink > level.time)
@@ -5906,7 +5903,7 @@ runicarus:
 		RestoreNPCGlobals();
 #endif
 	}
-}
+	}
 
 #ifndef SP_GAME
 int g_LastFrameTime = 0;
@@ -5956,7 +5953,7 @@ G_Animate
 -------------------------
 */
 
-static void G_Animate(gentity_t* self)
+static void G_Animate(gentity_t * self)
 {
 	if (self->s.eFlags & EF_SHADER_ANIM)
 	{
@@ -5988,23 +5985,23 @@ static void G_Animate(gentity_t* self)
 			else // not ghoul2
 			{
 #else
-			{
+				{
 #endif
-				if (self->loopAnim)
-				{
-					self->s.frame = self->startFrame;
-				}
-				else
-				{
-					self->SHR_svFlags &= ~SVF_ANIMATING;
-				}
+					if (self->loopAnim)
+					{
+						self->s.frame = self->startFrame;
+					}
+					else
+					{
+						self->SHR_svFlags &= ~SVF_ANIMATING;
+					}
 
-				//Finished sequence - FIXME: only do this once even on looping anims?
-				SHR_TaskIDComplete(self, TID_ANIM_BOTH);
+					//Finished sequence - FIXME: only do this once even on looping anims?
+					SHR_TaskIDComplete(self, TID_ANIM_BOTH);
+				}
 			}
-		}
 		return;
-	}
+		}
 
 	self->SHR_svFlags |= SVF_ANIMATING;
 
@@ -6046,7 +6043,7 @@ static void G_Animate(gentity_t* self)
 	{
 		self->s.frame = self->endFrame;
 	}
-}
+	}
 
 #ifdef SP_GAME
 /*
@@ -6144,11 +6141,11 @@ void G_PlayerGuiltDeath()
 	}
 }
 
-extern void NPC_SetAnim(gentity_t* ent, int set_anim_parts, int anim, int set_anim_flags, int i_blend);
+extern void NPC_SetAnim(gentity_t * ent, int set_anim_parts, int anim, int set_anim_flags, int i_blend);
 extern void G_MakeTeamVulnerable();
 int killPlayerTimer = 0;
 
-static void G_CheckEndLevelTimers(gentity_t* ent)
+static void G_CheckEndLevelTimers(gentity_t * ent)
 {
 	if (killPlayerTimer && level.time > killPlayerTimer)
 	{
@@ -6256,7 +6253,7 @@ static const char* g_effectorStringTable[] =
 	nullptr //always terminate
 };
 
-static void G_BodyDragUpdate(const gentity_t* ent, const gentity_t* dragger)
+static void G_BodyDragUpdate(const gentity_t * ent, const gentity_t * dragger)
 {
 	vec3_t hand_vec = {};
 
@@ -6288,7 +6285,7 @@ static void G_BodyDragUpdate(const gentity_t* ent, const gentity_t* dragger)
 //we want to see which way the pelvis is facing to get a relatively oriented base settling frame
 //this is to avoid the arms stretching in opposite directions on the body trying to reach the base
 //pose if the pelvis is flipped opposite of the base pose or something -rww
-static int G_RagAnimForPositioning(gentity_t* ent)
+static int G_RagAnimForPositioning(gentity_t * ent)
 {
 	vec3_t dir = {};
 	mdxaBone_t matrix = {};
@@ -6311,7 +6308,7 @@ static int G_RagAnimForPositioning(gentity_t* ent)
 	return BOTH_DEADFLOP1;
 }
 
-static inline qboolean G_RagWantsHumanoidsOnly(CGhoul2Info* ghlInfo)
+static inline qboolean G_RagWantsHumanoidsOnly(CGhoul2Info * ghlInfo)
 {
 	if (!ghlInfo || !ghlInfo->mModel)
 	{
@@ -6378,7 +6375,7 @@ extern qboolean G_RagDollDisallowedClass(const class_t npc_class);
 // A corpse held up by force grip (EF_FORCE_GRIPPED, or the player's grip on it)
 int g_deathImpulseRagTime[MAX_GENTITIES]; // until when a thrown body starts its ragdoll (G_DeathImpulse, Jace 2026-11-04)
 
-static qboolean G_RagGripped(const gentity_t* ent)
+static qboolean G_RagGripped(const gentity_t * ent)
 {
 	// DH 2026-12-02: Force Grasp holds a body as Force Grip does (the grasped flag; the player's FP_GRASP on the same
 	// entity field). Only the grip was known here: a body lifted with Force Grasp kept its ragdoll off and was carried
@@ -6394,7 +6391,7 @@ static qboolean G_RagGripped(const gentity_t* ent)
 }
 
 // (g_ragphys.cpp: a ragdoll of the physics world is held up by its head so)
-qboolean G_RagHeldUp(const gentity_t* ent)
+qboolean G_RagHeldUp(const gentity_t * ent)
 {
 	return ent && ent->client ? G_RagGripped(ent) : qfalse;
 }
@@ -6455,7 +6452,7 @@ static const float s_ragSwingSize[RAGSWING_POINTS] = { 5.0f, 3.0f, 3.0f, 3.0f, 3
 static const int s_ragSwingGone[RAGSWING_POINTS] = { 0, CRagDollParams::RE_RTIBIA, CRagDollParams::RE_LTIBIA, CRagDollParams::RE_RTALUS,
 	CRagDollParams::RE_LTALUS, CRagDollParams::RE_RRADIUS, CRagDollParams::RE_LRADIUS, CRagDollParams::RE_RHAND, CRagDollParams::RE_LHAND };
 
-static ragSwing_t* G_RagSwingOf(const gentity_t* ent, const qboolean make)
+static ragSwing_t* G_RagSwingOf(const gentity_t * ent, const qboolean make)
 {
 	ragSwing_t* free_one = nullptr;
 	for (auto& known : s_ragSwing)
@@ -6490,7 +6487,7 @@ static ragSwing_t* G_RagSwingOf(const gentity_t* ent, const qboolean make)
 	return free_one;
 }
 
-static qboolean G_RagSwingBolt(gentity_t* ent, const char* bone, vec3_t ragAngles, vec3_t origin, vec3_t out)
+static qboolean G_RagSwingBolt(gentity_t * ent, const char* bone, vec3_t ragAngles, vec3_t origin, vec3_t out)
 {
 	const int bolt = gi.G2API_AddBolt(&ent->ghoul2[ent->playerModel], bone);
 	if (bolt < 0)
@@ -6546,7 +6543,7 @@ static void G_RagSwingApart(vec3_t right_one, vec3_t left_one, const float least
 // The world stops a point on its way from 'from' to 'to' (a box of 'size'): 'to' becomes where it gets to - along the
 // wall or the floor it met, if it met one. qtrue: it met the world. 'anchor': a place that is free (what the point
 // hangs on) - a point that is inside the world is taken back to the way from there
-static qboolean G_RagSwingWorld(const gentity_t* ent, const vec3_t from, vec3_t to, const float size, const vec3_t anchor)
+static qboolean G_RagSwingWorld(const gentity_t * ent, const vec3_t from, vec3_t to, const float size, const vec3_t anchor)
 {
 	const vec3_t mins = { -size, -size, -size }, maxs = { size, size, size };
 	trace_t tr;
@@ -6587,7 +6584,7 @@ static qboolean G_RagSwingWorld(const gentity_t* ent, const vec3_t from, vec3_t 
 // its limits, the whole body would jump round in one frame).
 static const char* const s_ragSwingJoint[] = { "model_root", "pelvis", "lower_lumbar", "upper_lumbar", "thoracic", "cranium",
 	"rhumerus", "lhumerus", "rradius", "lradius", "rfemurYZ", "lfemurYZ", "rtibia", "ltibia" };
-static void G_RagGripSwingLoose(gentity_t* ent, const qboolean held)
+static void G_RagGripSwingLoose(gentity_t * ent, const qboolean held)
 {
 	if (held)
 	{
@@ -6624,7 +6621,7 @@ static const ragSwingGoal_t s_ragSwingGoal[] = {
 	{ "lfemurX", 0, 2, 1 },{ "ltibia", 2, 2, -1 },{ "ltalus", 4, 4, -1 },
 	{ "rradiusX", 5, 7, 2 },{ "rhand", 7, 7, -1 },
 	{ "lradiusX", 6, 8, 3 },{ "lhand", 8, 8, -1 } };
-static void G_RagGripSwingGoals(gentity_t* ent, const ragSwing_t* sw, const qboolean on)
+static void G_RagGripSwingGoals(gentity_t * ent, const ragSwing_t * sw, const qboolean on)
 {
 	vec3_t at[RAGSWING_POINTS + 2] = {};
 	for (int k = 0; k < RAGSWING_POINTS; k++)
@@ -6662,7 +6659,7 @@ static float G_RagSwingPart(const vec3_t from, const vec3_t to, const vec3_t at,
 
 // Called in G_RagDoll before the ragdoll is given its place: 'used_org' is the entity's origin and becomes the place the
 // ragdoll is put at (its swinging pelvis, or on its way back after the grip)
-static void G_RagGripSwing(gentity_t* ent, vec3_t ragAngles, vec3_t used_org)
+static void G_RagGripSwing(gentity_t * ent, vec3_t ragAngles, vec3_t used_org)
 {
 	static cvar_t* swing_cv = nullptr;
 	if (!swing_cv)
@@ -6912,7 +6909,7 @@ static void G_RagGripSwing(gentity_t* ent, vec3_t ragAngles, vec3_t used_org)
 
 // cg_players.cpp (CG_Player): where a held body's ragdoll was put in this frame - the body is drawn there ('place' comes
 // in as the entity's drawn origin). qfalse: it is where the entity is
-qboolean G_RagGripSwingPlace(const gentity_t* ent, vec3_t place)
+qboolean G_RagGripSwingPlace(const gentity_t * ent, vec3_t place)
 {
 	const ragSwing_t* sw = ent && ent->client ? G_RagSwingOf(ent, qfalse) : nullptr;
 	const int now = cg.time ? cg.time : level.time;
@@ -6925,7 +6922,7 @@ qboolean G_RagGripSwingPlace(const gentity_t* ent, vec3_t place)
 }
 
 // G_RagGripHang: where the head of a body that swings is led ('head' is left alone if it does not)
-static void G_RagGripSwingHead(const gentity_t* ent, vec3_t head)
+static void G_RagGripSwingHead(const gentity_t * ent, vec3_t head)
 {
 	const ragSwing_t* sw = G_RagSwingOf(ent, qfalse);
 	if (sw && !sw->backTime && sw->lastTime)
@@ -6936,7 +6933,7 @@ static void G_RagGripSwingHead(const gentity_t* ent, vec3_t head)
 
 // A force gripped corpse hangs by the head: the head (the ceyebrow effector) stays where it was when the ragdoll began,
 // moving with the grip, and the rest of the body dangles. Released, the head is let go and it falls as a normal ragdoll.
-static void G_RagGripHang(gentity_t* ent, vec3_t ragAngles)
+static void G_RagGripHang(gentity_t * ent, vec3_t ragAngles)
 {
 	gclient_t* cl = ent->client;
 
@@ -6978,8 +6975,8 @@ static void G_RagGripHang(gentity_t* ent, vec3_t ragAngles)
 // DH 2026-11-30: the ragdoll's collision points (effectors) that lie beyond this body's cuts - a limb that has been cut
 // off is not drawn any more, but the body still lay on it. By the cut slot of each saber slice (the far side of the
 // cut is gone) and by the classic dismemberment's locationDamage. Named to the solver with RP_DISABLE_EFFECTORS.
-extern qboolean G_SaberSliceBoneModes(gentity_t* ent, int cut, const char* const* bones, int count, signed char* modes); // g_combat.cpp
-int G_RagGoneEffectors(const gentity_t* ent)
+extern qboolean G_SaberSliceBoneModes(gentity_t * ent, int cut, const char* const* bones, int count, signed char* modes); // g_combat.cpp
+int G_RagGoneEffectors(const gentity_t * ent)
 {
 	constexpr int head = CRagDollParams::RE_CRANIUM | CRagDollParams::RE_CEYEBROW;
 	constexpr int arm_r = CRagDollParams::RE_RRADIUS | CRagDollParams::RE_RHAND | CRagDollParams::RE_RRADIUSX;
@@ -7106,7 +7103,7 @@ static int s_ragStepLetGo[MAX_GENTITIES]; // ... until
 static int s_ragStepSolve[MAX_GENTITIES]; // solved on until (0: not by us)
 
 // where a bone of a ragdoll is now (the renderer's G2API_GetRagBonePos is a stub that gives none): through a bolt on it
-static qboolean G_RagStepBonePos(gentity_t* ent, const char* bone, const vec3_t angles, const vec3_t origin, const vec3_t scale,
+static qboolean G_RagStepBonePos(gentity_t * ent, const char* bone, const vec3_t angles, const vec3_t origin, const vec3_t scale,
 	vec3_t at)
 {
 	if (ent->playerModel < 0 || ent->playerModel >= static_cast<int>(ent->ghoul2.size()))
@@ -7128,7 +7125,7 @@ static qboolean G_RagStepBonePos(gentity_t* ent, const char* bone, const vec3_t 
 }
 
 // the arm and leg joints turn so fast (0: the solver's own speed)
-static void G_RagStepJointSpeed(gentity_t* ent, const float speed)
+static void G_RagStepJointSpeed(gentity_t * ent, const float speed)
 {
 	for (const char* joint : s_ragStepJoints)
 	{
@@ -7136,7 +7133,7 @@ static void G_RagStepJointSpeed(gentity_t* ent, const float speed)
 	}
 }
 
-static void G_RagStepLetGo(gentity_t* ent)
+static void G_RagStepLetGo(gentity_t * ent)
 {
 	const int n = ent->s.number;
 	for (int i = 0; i < RAGSTEP_POINTS; i++)
@@ -7149,7 +7146,7 @@ static void G_RagStepLetGo(gentity_t* ent)
 	s_ragStepLed[n] = 0;
 }
 
-static void G_RagStepPush(gentity_t* ent, const vec3_t angles, const vec3_t origin)
+static void G_RagStepPush(gentity_t * ent, const vec3_t angles, const vec3_t origin)
 {
 	static gentity_t* touch[MAX_GENTITIES]; // static: too big for the stack
 	const int n = ent->s.number;
@@ -7306,7 +7303,7 @@ void G_RagFallClear(void)
 	memset(s_ragFallAnimWas, 0, sizeof s_ragFallAnimWas);
 }
 
-qboolean G_RagFalling(const gentity_t* ent)
+qboolean G_RagFalling(const gentity_t * ent)
 {
 #ifndef SP_GAME
 	const ragFall_t* f = NULL;
@@ -7326,7 +7323,7 @@ qboolean G_RagFalling(const gentity_t* ent)
 
 #ifdef SP_GAME
 // can he fall as a ragdoll (and lie at least 'least' ms)? He does from now on (pmove's knockdown holds him down)
-static qboolean G_RagFallBegin(gentity_t* ent, const int least)
+static qboolean G_RagFallBegin(gentity_t * ent, const int least)
 {
 	if (!ent || !ent->client || ent->health <= 0 || ent->s.number < MAX_CLIENTS || !ent->NPC
 		|| !g_broadsword->integer || G_RagDollDisallowedClass(ent->client->NPC_class) || ent->client->NPC_class == CLASS_VEHICLE
@@ -7347,7 +7344,7 @@ static qboolean G_RagFallBegin(gentity_t* ent, const int least)
 #else
 // can he fall as a ragdoll (and lie at least 'least' ms)? He does from now on (pmove's knockdown holds him down). qfalse: he
 // does not (a knockdown as before) - the player, a creature or vehicle (not of the humanoid skeleton), no knockdown.
-static qboolean G_RagFallBegin(gentity_t* ent, const int least)
+static qboolean G_RagFallBegin(gentity_t * ent, const int least)
 {
 	ragFall_t* f = NULL;
 	float speed = 0.0f;
@@ -7375,7 +7372,7 @@ static qboolean G_RagFallBegin(gentity_t* ent, const int least)
 
 // a heavy thing knocked him down (G_Knockdown has put him down): his body falls as a ragdoll. qfalse: it does not (a
 // knockdown as before) - the player, a creature without a ragdoll, no knockdown.
-qboolean G_RagFallStart(gentity_t* ent)
+qboolean G_RagFallStart(gentity_t * ent)
 {
 #ifdef SP_GAME
 	static cvar_t* rag_fall = nullptr;
@@ -7393,7 +7390,7 @@ qboolean G_RagFallStart(gentity_t* ent)
 // any knockdown that begins (the legs' animation one now, not as the frame before - G_RagFallGetUp's own, put in its last
 // frame, has nothing left): he falls as a ragdoll of the physics, and lies at least as long as the knockdown would have
 // kept him down (pmove gets one up when G_MinGetUpTime is left). Not one a script or a cinematic puts down.
-static void G_RagFallKnocked(gentity_t* ent, const int anim_was)
+static void G_RagFallKnocked(gentity_t * ent, const int anim_was)
 {
 	static cvar_t* rag_knockdown = nullptr;
 	if (!rag_knockdown)
@@ -7413,11 +7410,11 @@ static void G_RagFallKnocked(gentity_t* ent, const int anim_was)
 	G_RagFallBegin(ent, least);
 }
 
-extern void G_JoltRagRise(gentity_t* ent, const float* from, qboolean forget);
+extern void G_JoltRagRise(gentity_t * ent, const float* from, qboolean forget);
 
 // the ragdoll ends: the animations lead his bones again (and one of the physics stood up where it lay - g_ragphys.cpp).
 // 'forget': a living ragdoll nobody leads (a loaded game)
-static void G_RagFallEndRag(gentity_t* ent, const qboolean forget = qfalse)
+static void G_RagFallEndRag(gentity_t * ent, const qboolean forget = qfalse)
 {
 	CRagDollParams end_parms = CRagDollParams();
 	end_parms.me = ent->s.number;
@@ -7431,7 +7428,7 @@ static void G_RagFallEndRag(gentity_t* ent, const qboolean forget = qfalse)
 
 // the way the front of his body looks (not of length 1): his spine, from pelvis to chest, across the line from his left
 // hip and shoulder to his right ones
-static void G_RagFallFront(gentity_t* ent, const vec3_t angles, const vec3_t origin, const vec3_t scale, const vec3_t pelvis,
+static void G_RagFallFront(gentity_t * ent, const vec3_t angles, const vec3_t origin, const vec3_t scale, const vec3_t pelvis,
 	const vec3_t chest, vec3_t front)
 {
 	VectorClear(front);
@@ -7451,7 +7448,7 @@ static void G_RagFallFront(gentity_t* ent, const vec3_t angles, const vec3_t ori
 	CrossProduct(spine, across, front);
 }
 
-static void G_RagFallGetUp(gentity_t* ent)
+static void G_RagFallGetUp(gentity_t * ent)
 {
 	ragFall_t& f = s_ragFall[ent->s.number];
 	int knock = BOTH_KNOCKDOWN1;
@@ -7526,12 +7523,12 @@ static void G_RagFallGetUp(gentity_t* ent)
 	}
 }
 
-extern qboolean G_ThingsPinning(const gentity_t* who);
-extern qboolean G_ThingsShoveFrom(const gentity_t* who, const vec3_t at, const vec3_t mins, const vec3_t maxs);
-extern qboolean G_JoltRagStandAt(const gentity_t* ent, const float* from, vec3_t place, vec3_t mins, vec3_t maxs);
+extern qboolean G_ThingsPinning(const gentity_t * who);
+extern qboolean G_ThingsShoveFrom(const gentity_t * who, const vec3_t at, const vec3_t mins, const vec3_t maxs);
+extern qboolean G_JoltRagStandAt(const gentity_t * ent, const float* from, vec3_t place, vec3_t mins, vec3_t maxs);
 
 // every frame, before he thinks: hold him down while he is a ragdoll, and get him up when it has come to rest
-void G_RagFallFrame(gentity_t* ent)
+void G_RagFallFrame(gentity_t * ent)
 {
 	ragFall_t& f = s_ragFall[ent->s.number];
 	const int anim_was = s_ragFallAnimWas[ent->s.number];
@@ -7626,10 +7623,10 @@ void G_RagFallFrame(gentity_t* ent)
 		G_RagFallGetUp(ent);
 	}
 }
-extern qboolean G_JoltRagWanted(gentity_t* ent);
-extern qboolean G_JoltRag(gentity_t* ent, const vec3_t angles, const vec3_t origin);
+extern qboolean G_JoltRagWanted(gentity_t * ent);
+extern qboolean G_JoltRag(gentity_t * ent, const vec3_t angles, const vec3_t origin);
 
-qboolean G_RagDoll(gentity_t* ent, vec3_t forcedAngles)
+qboolean G_RagDoll(gentity_t * ent, vec3_t forcedAngles)
 {
 	vec3_t    G2Angles = {};
 	vec3_t    usedOrg = {};
@@ -8294,7 +8291,7 @@ static void G_CheckAnimationStyleChange()
 }
 
 // Hold a dead body in the last frame of its death animation (so it does not fall down again).
-static void G_FreezeOnLastFrame(gentity_t* ent, const int anim)
+static void G_FreezeOnLastFrame(gentity_t * ent, const int anim)
 {
 	if (anim < 0 || anim >= MAX_ANIMATIONS)
 	{
@@ -8403,7 +8400,7 @@ static void G_RestartAnimsAfterLoad()
 // The player's animation style (DH 2026-11-02): with the Master style a style picked in the menu
 // (g_PlayerAnimationStyle other than "default"); otherwise his own model's style, from its NPC file
 // (client->parsedAnimationStyle, set by NPC_ParseParms and G_ChangePlayerModel).
-Animationstyles_t G_PlayerAnimationStyleFor(const gentity_t* ent)
+Animationstyles_t G_PlayerAnimationStyleFor(const gentity_t * ent)
 {
 	if (!ent || !ent->client)
 	{
@@ -8508,7 +8505,7 @@ static constexpr float CORPSE_THING_LOOK = 96.0f; // (a crate at 600 units / s, 
 }
 #endif
 
-static qboolean G_CorpseThingAhead(const gentity_t* thing, const vec3_t mins, const vec3_t maxs, const gentity_t* corpse,
+static qboolean G_CorpseThingAhead(const gentity_t * thing, const vec3_t mins, const vec3_t maxs, const gentity_t * corpse,
 	vec3_t move)
 {
 #ifdef SP_GAME
@@ -8550,10 +8547,10 @@ static qboolean G_CorpseThingAhead(const gentity_t* thing, const vec3_t mins, co
 		}
 	}
 	return qtrue;
-}
+	}
 
 #ifdef SP_GAME
-static void G_CorpseTouchPush(gentity_t* corpse)
+static void G_CorpseTouchPush(gentity_t * corpse)
 {
 	static gentity_t* touch[MAX_GENTITIES]; // static: too big for the stack
 	vec3_t mins = {}, maxs = {}, look_mins = {}, look_maxs = {};
@@ -8626,7 +8623,7 @@ static void G_CorpseTouchPush(gentity_t* corpse)
 	}
 }
 
-extern void G_SetSJEModeScope(const gentity_t* ent);
+extern void G_SetSJEModeScope(const gentity_t * ent);
 
 extern void G_RancorPitThink();
 extern void G_FighterRoute_Frame();
@@ -8663,20 +8660,20 @@ Advances the non-player objects in the world
 void ClearNPCGlobals(void);
 void AI_UpdateGroups(void);
 void SiegeCheckTimers(void);
-extern void wp_saber_start_missile_block_check(gentity_t* self, const usercmd_t* ucmd);
+extern void wp_saber_start_missile_block_check(gentity_t * self, const usercmd_t * ucmd);
 qboolean G_PointInBounds(vec3_t point, vec3_t mins, vec3_t maxs);
 extern void UpdatePlayerCameraPos(void);
 extern void G_MissionSoloThink(void); // (Missions: a solo player watches the cutscenes, g_ICARUScb.c)
 extern void G_MissionHoldSkipThink(void); // (Missions: a scene without a camera is skipped, g_ICARUScb.c)
 extern void G_MissionJoinMenuThink(void); // (Missions: a SOLO game's join menu after the intro, g_ICARUScb.c)
 extern void G_MissionSkipThink(void); // (Missions: a skip script's movers go through the players, g_ICARUScb.c)
-extern void G_MissionMaintainScripts(const gentity_t* ent); // (Missions: a player's scripts, which may be a skip's)
+extern void G_MissionMaintainScripts(const gentity_t * ent); // (Missions: a player's scripts, which may be a skip's)
 extern void G_MissionStandInsThink(void);
 int g_siegeRespawnCheck = 0;
 int g_ffaRespawnTimerCheck = 0;
-void SetMoverState(gentity_t* ent, moverState_t moverState, int time);
-extern void G_Roff(gentity_t* ent);
-extern void TieFighterThink(gentity_t* self);
+void SetMoverState(gentity_t * ent, moverState_t moverState, int time);
+extern void G_Roff(gentity_t * ent);
+extern void TieFighterThink(gentity_t * self);
 
 #define CLOAK_DEFUEL_RATE		150 //approx. 20 seconds of idle use from a fully charged fuel amt
 #define CLOAK_REFUEL_RATE		100 //seems fair
@@ -8692,7 +8689,7 @@ void G_RancorPitThink(void);
 
 // (Bug 72, DH 2026-12-01; as SP) Sprint costs stamina only while the figure really gets on: its way since the last
 // look, as a speed, is over 5 units a second. Standing with a sprint flag set - pressed against a wall - costs nothing.
-static qboolean G_SprintReallyMoves(const gentity_t* ent)
+static qboolean G_SprintReallyMoves(const gentity_t * ent)
 {
 	static vec3_t last_org[MAX_GENTITIES];
 	static int last_time[MAX_GENTITIES];
@@ -9031,14 +9028,14 @@ void G_RunFrame(const int level_time)
 					G_FreeEntity(ent);
 					continue;
 				}
-			}
+	}
 			else if (ent->unlinkAfterEvent)
 			{
 				// items that will respawn will hide themselves after their pickup event
 				ent->unlinkAfterEvent = qfalse;
 				trap->UnlinkEntity((sharedEntity_t*)ent);
 			}
-		}
+	}
 
 		// temporary entities don't think
 		if (ent->freeAfterEvent)
@@ -9089,1610 +9086,1609 @@ void G_RunFrame(const int level_time)
 			G_CorpseTouchPush(ent);
 		}
 #endif
-			if (G_ThingRun(ent))
-			{
-				continue;
-			}
+		if (G_ThingRun(ent))
+		{
+			continue;
+		}
 #ifdef SP_GAME
 		}
 #endif
-		if (ent->s.eType == ET_MISSILE)
-		{
-			G_RunMissile(ent);
-			continue;
-		}
+	if (ent->s.eType == ET_MISSILE)
+	{
+		G_RunMissile(ent);
+		continue;
+	}
 #ifdef SP_GAME
-		if (ent->s.eType == ET_ITEM)
-		{
+	if (ent->s.eType == ET_ITEM)
+	{
 #else
-		if (ent->s.eType == ET_ITEM || ent->physicsObject)
-		{
+	if (ent->s.eType == ET_ITEM || ent->physicsObject)
+	{
 #endif
-			G_RunItem(ent);
-			continue;
-		}
+		G_RunItem(ent);
+		continue;
+	}
 
-		if (ent->s.eType == ET_MOVER)
+	if (ent->s.eType == ET_MOVER)
+	{
+		// FIXME string comparison in per-frame thinks wut???
+		if (ent->model && Q_stricmp("models/test/mikeg/tie_fighter.md3", ent->model) == 0)
 		{
-			// FIXME string comparison in per-frame thinks wut???
-			if (ent->model && Q_stricmp("models/test/mikeg/tie_fighter.md3", ent->model) == 0)
-			{
-				TieFighterThink(ent);
-			}
-			G_RunMover(ent);
-			continue;
+			TieFighterThink(ent);
 		}
+		G_RunMover(ent);
+		continue;
+	}
 
 #ifdef SP_GAME
-		//The player
-		if (i == 0 && ent->client) // the player (entity 0 always has a client; the check is for code analysis, C6011)
+	//The player
+	if (i == 0 && ent->client) // the player (entity 0 always has a client; the check is for code analysis, C6011)
+	{
+		if (ent->client->ps.powerups[PW_CLOAKED])
 		{
-			if (ent->client->ps.powerups[PW_CLOAKED])
+			//using cloak, drain battery
+			if (ent->client->cloakDebReduce < level.time)
 			{
-				//using cloak, drain battery
-				if (ent->client->cloakDebReduce < level.time)
-				{
-					ent->client->ps.cloakFuel--;
+				ent->client->ps.cloakFuel--;
 
-					if (ent->client->ps.cloakFuel <= 0)
-					{
-						//turn it off
-						ent->client->ps.cloakFuel = 0;
-						player_Decloak(ent);
-					}
-					ent->client->cloakDebReduce = level.time + CLOAK_DEFUEL_RATE;
+				if (ent->client->ps.cloakFuel <= 0)
+				{
+					//turn it off
+					ent->client->ps.cloakFuel = 0;
+					player_Decloak(ent);
+				}
+				ent->client->cloakDebReduce = level.time + CLOAK_DEFUEL_RATE;
+			}
+		}
+		else if (ent->client->ps.cloakFuel < 100)
+		{
+			//recharge cloak
+			if (ent->client->cloakDebRecharge < level.time && !ent->client->ps.powerups[PW_CLOAKED])
+			{
+				ent->client->ps.cloakFuel++;
+				ent->client->cloakDebRecharge = level.time + CLOAK_REFUEL_RATE;
+			}
+		}
+
+		if (ent->client->ps.powerups[PW_GALAK_SHIELD])
+		{
+			if (ent->client->BarrierDebReduce < level.time)
+			{
+				ent->client->ps.BarrierFuel--;
+
+				if (ent->client->ps.BarrierFuel <= 0)
+				{
+					//turn it off
+					ent->client->ps.BarrierFuel = 0;
+					RemoveBarrier(ent);
+				}
+
+				if (ent->client->NPC_class == CLASS_DROIDEKA)
+				{
+					ent->client->BarrierDebReduce = level.time + DROIDEKA_BARRIER_DEFUEL_RATE;
+				}
+				else
+				{
+					ent->client->BarrierDebReduce = level.time + BARRIER_DEFUEL_RATE;
 				}
 			}
-			else if (ent->client->ps.cloakFuel < 100)
+		}
+		else if (ent->client->ps.BarrierFuel < 100)
+		{
+			//recharge cloak
+			if (ent->client->BarrierDebRecharge < level.time && !ent->client->ps.powerups[PW_GALAK_SHIELD])
 			{
-				//recharge cloak
-				if (ent->client->cloakDebRecharge < level.time && !ent->client->ps.powerups[PW_CLOAKED])
-				{
-					ent->client->ps.cloakFuel++;
-					ent->client->cloakDebRecharge = level.time + CLOAK_REFUEL_RATE;
-				}
+				ent->client->ps.BarrierFuel++;
+				ent->client->BarrierDebRecharge = level.time + BARRIER_REFUEL_RATE;
 			}
+		}
 
-			if (ent->client->ps.powerups[PW_GALAK_SHIELD])
+		// decay batteries if the goggles are active
+		if (cg.zoomMode == 1 && ent->client->ps.batteryCharge > 0)
+		{
+			ent->client->ps.batteryCharge--;
+		}
+		else if (cg.zoomMode == 3 && ent->client->ps.batteryCharge > 0)
+		{
+			ent->client->ps.batteryCharge -= 2;
+
+			if (ent->client->ps.batteryCharge < 0)
 			{
-				if (ent->client->BarrierDebReduce < level.time)
-				{
-					ent->client->ps.BarrierFuel--;
-
-					if (ent->client->ps.BarrierFuel <= 0)
-					{
-						//turn it off
-						ent->client->ps.BarrierFuel = 0;
-						RemoveBarrier(ent);
-					}
-
-					if (ent->client->NPC_class == CLASS_DROIDEKA)
-					{
-						ent->client->BarrierDebReduce = level.time + DROIDEKA_BARRIER_DEFUEL_RATE;
-					}
-					else
-					{
-						ent->client->BarrierDebReduce = level.time + BARRIER_DEFUEL_RATE;
-					}
-				}
-			}
-			else if (ent->client->ps.BarrierFuel < 100)
-			{
-				//recharge cloak
-				if (ent->client->BarrierDebRecharge < level.time && !ent->client->ps.powerups[PW_GALAK_SHIELD])
-				{
-					ent->client->ps.BarrierFuel++;
-					ent->client->BarrierDebRecharge = level.time + BARRIER_REFUEL_RATE;
-				}
-			}
-
-			// decay batteries if the goggles are active
-			if (cg.zoomMode == 1 && ent->client->ps.batteryCharge > 0)
-			{
-				ent->client->ps.batteryCharge--;
-			}
-			else if (cg.zoomMode == 3 && ent->client->ps.batteryCharge > 0)
-			{
-				ent->client->ps.batteryCharge -= 2;
-
-				if (ent->client->ps.batteryCharge < 0)
-				{
-					ent->client->ps.batteryCharge = 0;
+				ent->client->ps.batteryCharge = 0;
 #else
-		//fix for self-deactivating areaportals in Siege
-		if (ent->s.eType == ET_MOVER && level.gametype == GT_SIEGE && level.intermissiontime)
+	//fix for self-deactivating areaportals in Siege
+	if (ent->s.eType == ET_MOVER && level.gametype == GT_SIEGE && level.intermissiontime)
+	{
+		if (!Q_stricmp("func_door", ent->classname) && ent->moverState != MOVER_POS1)
 		{
-			if (!Q_stricmp("func_door", ent->classname) && ent->moverState != MOVER_POS1)
+			SetMoverState(ent, MOVER_POS1, level.time);
+			if (ent->teammaster == ent || !ent->teammaster)
 			{
-				SetMoverState(ent, MOVER_POS1, level.time);
-				if (ent->teammaster == ent || !ent->teammaster)
-				{
-					trap->AdjustAreaPortalState((sharedEntity_t*)ent, qfalse);
-				}
-
-				//stop the looping sound
-				ent->s.loopSound = 0;
-				ent->s.loopIsSoundset = qfalse;
+				trap->AdjustAreaPortalState((sharedEntity_t*)ent, qfalse);
 			}
-			continue;
+
+			//stop the looping sound
+			ent->s.loopSound = 0;
+			ent->s.loopIsSoundset = qfalse;
 		}
+		continue;
+	}
 
-		if (ent->client && (ent->s.eType == ET_PLAYER || ent->s.eType == ET_NPC))
-		{//  NPCs can hack/use too!!!
-			if (ent->client->isHacking > MAX_CLIENTS)
-			{ //hacking checks
-				gentity_t* hacked = &g_entities[ent->client->isHacking];
-				vec3_t angDif = { 0 };
+	if (ent->client && (ent->s.eType == ET_PLAYER || ent->s.eType == ET_NPC))
+	{//  NPCs can hack/use too!!!
+		if (ent->client->isHacking > MAX_CLIENTS)
+		{ //hacking checks
+			gentity_t* hacked = &g_entities[ent->client->isHacking];
+			vec3_t angDif = { 0 };
 
-				VectorSubtract(ent->client->ps.viewangles, ent->client->hackingAngles, angDif);
+			VectorSubtract(ent->client->ps.viewangles, ent->client->hackingAngles, angDif);
 
-				//keep him in the "use" anim
-				if (ent->client->ps.torsoAnim != BOTH_CONSOLE1)
-				{
-					G_SetAnim(ent, NULL, SETANIM_TORSO, BOTH_CONSOLE1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
-				}
-				else
-				{
-					ent->client->ps.torsoTimer = 500;
-				}
+			//keep him in the "use" anim
+			if (ent->client->ps.torsoAnim != BOTH_CONSOLE1)
+			{
+				G_SetAnim(ent, NULL, SETANIM_TORSO, BOTH_CONSOLE1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
+			}
+			else
+			{
+				ent->client->ps.torsoTimer = 500;
+			}
 
-				ent->client->ps.weaponTime = ent->client->ps.torsoTimer;
+			ent->client->ps.weaponTime = ent->client->ps.torsoTimer;
 
-				if (!(ent->client->pers.cmd.buttons & BUTTON_USE) && (ent->s.eType == ET_PLAYER || ent->s.eType == ET_NPC))
-				{ //have to keep holding use
-					ent->client->isHacking = 0;
-					ent->client->ps.hackingTime = 0;
-				}
-				else if (!hacked->inuse)
-				{ //shouldn't happen, but safety first
-					ent->client->isHacking = 0;
-					ent->client->ps.hackingTime = 0;
-				}
-				else if (!G_PointInBounds(ent->client->ps.origin, hacked->r.absmin, hacked->r.absmax))
-				{ //they stepped outside the thing they're hacking, so reset hacking time
-					ent->client->isHacking = 0;
-					ent->client->ps.hackingTime = 0;
-				}
-				else if (VectorLength(angDif) > 10.0f && (ent->s.eType == ET_PLAYER || ent->s.eType == ET_NPC))
-				{ //must remain facing generally the same angle as when we start (But only for players)
-					ent->client->isHacking = 0;
-					ent->client->ps.hackingTime = 0;
-				}
+			if (!(ent->client->pers.cmd.buttons & BUTTON_USE) && (ent->s.eType == ET_PLAYER || ent->s.eType == ET_NPC))
+			{ //have to keep holding use
+				ent->client->isHacking = 0;
+				ent->client->ps.hackingTime = 0;
+			}
+			else if (!hacked->inuse)
+			{ //shouldn't happen, but safety first
+				ent->client->isHacking = 0;
+				ent->client->ps.hackingTime = 0;
+			}
+			else if (!G_PointInBounds(ent->client->ps.origin, hacked->r.absmin, hacked->r.absmax))
+			{ //they stepped outside the thing they're hacking, so reset hacking time
+				ent->client->isHacking = 0;
+				ent->client->ps.hackingTime = 0;
+			}
+			else if (VectorLength(angDif) > 10.0f && (ent->s.eType == ET_PLAYER || ent->s.eType == ET_NPC))
+			{ //must remain facing generally the same angle as when we start (But only for players)
+				ent->client->isHacking = 0;
+				ent->client->ps.hackingTime = 0;
 			}
 		}
+	}
 
-		if (i < MAX_CLIENTS)
+	if (i < MAX_CLIENTS)
+	{
+		G_CheckClientTimeouts(ent);
+
+		if (ent->client->inSpaceIndex && ent->client->inSpaceIndex != ENTITYNUM_NONE)
 		{
-			G_CheckClientTimeouts(ent);
+			//we're in space, check for suffocating and for exiting
+			gentity_t* spacetrigger = &g_entities[ent->client->inSpaceIndex];
 
-			if (ent->client->inSpaceIndex && ent->client->inSpaceIndex != ENTITYNUM_NONE)
+			if (!spacetrigger->inuse ||
+				!G_PointInBounds(ent->client->ps.origin, spacetrigger->r.absmin, spacetrigger->r.absmax))
 			{
-				//we're in space, check for suffocating and for exiting
-				gentity_t* spacetrigger = &g_entities[ent->client->inSpaceIndex];
-
-				if (!spacetrigger->inuse ||
-					!G_PointInBounds(ent->client->ps.origin, spacetrigger->r.absmin, spacetrigger->r.absmax))
+				//no longer in space then I suppose
+				ent->client->inSpaceIndex = 0;
+			}
+			else
+			{
+				//check for suffocation
+				if (ent->client->inSpaceSuffocation < level.time)
 				{
-					//no longer in space then I suppose
-					ent->client->inSpaceIndex = 0;
-				}
-				else
-				{
-					//check for suffocation
-					if (ent->client->inSpaceSuffocation < level.time)
+					//suffocate!
+					if (ent->health > 0 && ent->takedamage)
 					{
-						//suffocate!
-						if (ent->health > 0 && ent->takedamage)
+						//if they're still alive..
+						G_Damage(ent, spacetrigger, spacetrigger, NULL, ent->client->ps.origin, Q_irand(50, 70),
+							DAMAGE_NO_ARMOR, MOD_SUICIDE);
+
+						if (ent->health > 0)
 						{
-							//if they're still alive..
-							G_Damage(ent, spacetrigger, spacetrigger, NULL, ent->client->ps.origin, Q_irand(50, 70),
-								DAMAGE_NO_ARMOR, MOD_SUICIDE);
+							//did that last one kill them?
+							//play the choking sound
+							G_EntitySound(ent, CHAN_VOICE, G_SoundIndex(va("*choke%d.wav", Q_irand(1, 3))));
 
-							if (ent->health > 0)
-							{
-								//did that last one kill them?
-								//play the choking sound
-								G_EntitySound(ent, CHAN_VOICE, G_SoundIndex(va("*choke%d.wav", Q_irand(1, 3))));
-
-								//make them grasp their throat
-								G_SetAnim(ent, NULL, SETANIM_BOTH, ent->health > 70 ? BOTH_CHOKE4 : ent->health > 50 ? BOTH_CHOKE3
-									: BOTH_CHOKE1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
-							}
+							//make them grasp their throat
+							G_SetAnim(ent, NULL, SETANIM_BOTH, ent->health > 70 ? BOTH_CHOKE4 : ent->health > 50 ? BOTH_CHOKE3
+								: BOTH_CHOKE1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
 						}
-
-						ent->client->inSpaceSuffocation = level.time + Q_irand(100, 200);
 					}
-#endif
+
+					ent->client->inSpaceSuffocation = level.time + Q_irand(100, 200);
 				}
+#endif
 			}
+		}
 
-			if (ent->client->isHacking)
-			{ //hacking checks
-				gentity_t* hacked = &g_entities[ent->client->isHacking];
-				vec3_t angDif = { 0 };
+		if (ent->client->isHacking)
+		{ //hacking checks
+			gentity_t* hacked = &g_entities[ent->client->isHacking];
+			vec3_t angDif = { 0 };
 
-				VectorSubtract(ent->client->ps.viewangles, ent->client->hackingAngles, angDif);
+			VectorSubtract(ent->client->ps.viewangles, ent->client->hackingAngles, angDif);
 
-				//keep him in the "use" anim
-				if (ent->client->ps.torsoAnim != BOTH_CONSOLE1)
-				{ //have to keep holding use
+			//keep him in the "use" anim
+			if (ent->client->ps.torsoAnim != BOTH_CONSOLE1)
+			{ //have to keep holding use
 #ifndef SP_GAME
-					G_SetAnim(ent, NULL, SETANIM_TORSO, BOTH_CONSOLE1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
-				}
-				else
-				{
-					ent->client->ps.torsoTimer = 500;
-				}
-				ent->client->ps.weaponTime = ent->client->ps.torsoTimer;
-
-				if (!(ent->client->pers.cmd.buttons & BUTTON_USE))
-				{//have to keep holding use
-					ent->client->isHacking = 0;
-					ent->client->ps.hackingTime = 0;
-				}
-				else if (!hacked || !hacked->inuse)
-				{//shouldn't happen, but safety first
-					ent->client->isHacking = 0;
-					ent->client->ps.hackingTime = 0;
-				}
-				else if (!G_PointInBounds(ent->client->ps.origin, hacked->r.absmin, hacked->r.absmax))
-				{//they stepped outside the thing they're hacking, so reset hacking time
-					ent->client->isHacking = 0;
-					ent->client->ps.hackingTime = 0;
-				}
-				else if (VectorLength(angDif) > 10.0f)
-				{//must remain facing generally the same angle as when we start
-#endif
-					ent->client->isHacking = 0;
-					ent->client->ps.hackingTime = 0;
-#ifdef SP_GAME
-				}
+				G_SetAnim(ent, NULL, SETANIM_TORSO, BOTH_CONSOLE1, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
 			}
-
-			//////////////////////JETPACKFUEL//////////////////////////////////////////////////////////
-
-			if (g_SerenityJediEngineMode->integer)
+			else
 			{
-				if ((ent->s.number < MAX_CLIENTS || G_ControlledByPlayer(ent)) && (ent->client->jetPackOn || ent->client->flamethrowerOn))
-				{
-					//using jetpack, drain fuel
-					if (ent->client->jetPackDebReduce < level.time)
-					{
-						if ((ent->client->usercmd.forwardmove || ent->client->usercmd.upmove || ent->client->usercmd.
-							rightmove) && ent->client->jetPackOn && !ent->client->flamethrowerOn)
-						{
-							//take more if they're thrusting (usercmd: pers.cmd is never filled in SP)
-							//2, not 10: since the usercmd fix (item 307) this really applies, and 10 emptied the tank in
-							//about 2.5 s of flight. 2 = about 12.5 s of thrust. Flamethrower in flight keeps its 4 (below).
-							ent->client->ps.jetpackFuel -= 2;
-						}
-						else if (ent->client->flamethrowerOn && ent->client->jetPackOn)
-						{
-							ent->client->ps.jetpackFuel -= 4;
-						}
-						else if (ent->client->ps.groundEntityNum == ENTITYNUM_NONE)
-						{
-							//in midair
-							ent->client->ps.jetpackFuel--;
-						}
-						else if (ent->client->flamethrowerOn || ent->client->jetPackOn)
-						{
-							ent->client->ps.jetpackFuel--;
-#else
-				}
+				ent->client->ps.torsoTimer = 500;
 			}
+			ent->client->ps.weaponTime = ent->client->ps.torsoTimer;
 
-			if ((ent->client->jetPackOn || ent->client->flamethrowerOn))
+			if (!(ent->client->pers.cmd.buttons & BUTTON_USE))
+			{//have to keep holding use
+				ent->client->isHacking = 0;
+				ent->client->ps.hackingTime = 0;
+			}
+			else if (!hacked || !hacked->inuse)
+			{//shouldn't happen, but safety first
+				ent->client->isHacking = 0;
+				ent->client->ps.hackingTime = 0;
+			}
+			else if (!G_PointInBounds(ent->client->ps.origin, hacked->r.absmin, hacked->r.absmax))
+			{//they stepped outside the thing they're hacking, so reset hacking time
+				ent->client->isHacking = 0;
+				ent->client->ps.hackingTime = 0;
+			}
+			else if (VectorLength(angDif) > 10.0f)
+			{//must remain facing generally the same angle as when we start
+#endif
+				ent->client->isHacking = 0;
+				ent->client->ps.hackingTime = 0;
+#ifdef SP_GAME
+			}
+		}
+
+		//////////////////////JETPACKFUEL//////////////////////////////////////////////////////////
+
+		if (g_SerenityJediEngineMode->integer)
+		{
+			if ((ent->s.number < MAX_CLIENTS || G_ControlledByPlayer(ent)) && (ent->client->jetPackOn || ent->client->flamethrowerOn))
 			{
 				//using jetpack, drain fuel
 				if (ent->client->jetPackDebReduce < level.time)
 				{
-					const qboolean thrusting = ent->client->pers.cmd.forwardmove || ent->client->pers.cmd.upmove
-						|| ent->client->pers.cmd.rightmove;
-
-					if (bg_spMoves && !(ent->r.svFlags & SVF_BOT))
+					if ((ent->client->usercmd.forwardmove || ent->client->usercmd.upmove || ent->client->usercmd.
+						rightmove) && ent->client->jetPackOn && !ent->client->flamethrowerOn)
 					{
-						// as SP: 4 with the flamethrower in flight, 2 for thrust, otherwise 1
-						ent->client->ps.jetpackFuel -= !ent->client->jetPackOn ? 1
-							: ent->client->flamethrowerOn ? 4 : thrusting ? 2 : 1;
+						//take more if they're thrusting (usercmd: pers.cmd is never filled in SP)
+						//2, not 10: since the usercmd fix (item 307) this really applies, and 10 emptied the tank in
+						//about 2.5 s of flight. 2 = about 12.5 s of thrust. Flamethrower in flight keeps its 4 (below).
+						ent->client->ps.jetpackFuel -= 2;
 					}
-					else if (thrusting)
+					else if (ent->client->flamethrowerOn && ent->client->jetPackOn)
 					{
-						if (!(ent->r.svFlags & SVF_BOT))
-						{
-							//take more if they're thrusting
-							ent->client->ps.jetpackFuel -= 4;
-						}
+						ent->client->ps.jetpackFuel -= 4;
 					}
-					else
+					else if (ent->client->ps.groundEntityNum == ENTITYNUM_NONE)
 					{
-						if (!(ent->r.svFlags & SVF_BOT))
-						{
-							if (ent->client->ps.groundEntityNum == ENTITYNUM_NONE)
-							{
-								//in midair
-								ent->client->ps.jetpackFuel--;
-							}
-							else
-							{
-								if (ent->client->flamethrowerOn)
-								{
-									ent->client->ps.jetpackFuel--;
-								}
-							}
-						}
-#endif
-						}
-
-						if (ent->client->ps.jetpackFuel <= 0)
-						{
-							//turn it off
-							ent->client->ps.jetpackFuel = 0;
-							Jetpack_Off(ent);
-#ifdef SP_GAME
-							if (JET_Flying(ent))
-							{
-								jet_fly_stop(ent);
-							}
-							Boba_StopFlameThrower(ent);
-#endif
-						}
-						ent->client->jetPackDebReduce = level.time + JETPACK_DEFUEL_RATE;
+						//in midair
+						ent->client->ps.jetpackFuel--;
 					}
-				}
-				else if (ent->client->ps.jetpackFuel < 100 && ent->client->ps.groundEntityNum != ENTITYNUM_NONE)
-				{
-					//recharge jetpack
-#ifdef SP_GAME
-					if (ent->client->jetPackDebRecharge < level.time && !ent->client->flamethrowerOn && !ent->client->
-						jetPackOn)
+					else if (ent->client->flamethrowerOn || ent->client->jetPackOn)
 					{
-						ent->client->ps.jetpackFuel++;
-						ent->client->jetPackDebRecharge = level.time + JETPACK_RECHARGE_RATE;
-					}
-				}
-			}
-
-			G_FourArmSpinForce(ent); // (2026-12-26) General Grievous' held spin with four sabers
-			if (ent->client->ps.PlayerEffectFlags & 1 << PEF_SPRINTING)
-			{
-				//using sprint fuel
-				// (only while he really moves - lastMoveTime is kept by Pmove from the way he really got on. Standing with a
-				// sprint flag left set, e.g. pressed against a wall, cost stamina all the time; Bug 72, DH 2026-12-01)
-				if (ent->client->sprintDebReduce < level.time && level.time - ent->lastMoveTime <= 250)
-				{
+						ent->client->ps.jetpackFuel--;
 #else
-				if (ent->client->jetPackDebRecharge < level.time && !ent->client->flamethrowerOn)
-				{
-					ent->client->ps.jetpackFuel++;
-					ent->client->jetPackDebRecharge = level.time + JETPACK_RECHARGE_RATE;
-				}
-			}
-
-			G_FourArmSpinForce(ent); // (2026-12-26) General Grievous' held spin with four sabers
-			if (ent->client->ps.PlayerEffectFlags & 1 << PEF_SPRINTING || ent->client->ps.PlayerEffectFlags & 1 <<
-				PEF_WEAPONSPRINTING)
-			{
-				//using jetpack, drain fuel
-				// (sprint fuel: only while he really moves - G_SprintReallyMoves)
-				if (ent->client->sprintDebReduce < level.time && G_SprintReallyMoves(ent))
-				{
-#endif
-					ent->client->ps.sprintFuel--;
-
-					if (ent->client->ps.sprintFuel <= 0)
-					{
-						//turn it off
-						ent->client->ps.sprintFuel = 0;
 					}
-					ent->client->sprintDebReduce = level.time + SPRINT_DEFUEL_RATE;
 				}
-			}
-#ifdef SP_GAME
-			else if (ent->client->ps.sprintFuel < 100 &&
-				!ent->client->IsSprinting &&
-				!(ent->client->ps.PlayerEffectFlags & 1 << PEF_SPRINTING))
+
+		if ((ent->client->jetPackOn || ent->client->flamethrowerOn))
+		{
+			//using jetpack, drain fuel
+			if (ent->client->jetPackDebReduce < level.time)
 			{
-				//recharge sprint
-				if (ent->client->sprintkDebRecharge < level.time)
+				const qboolean thrusting = ent->client->pers.cmd.forwardmove || ent->client->pers.cmd.upmove
+					|| ent->client->pers.cmd.rightmove;
+
+				if (bg_spMoves && !(ent->r.svFlags & SVF_BOT))
 				{
-#else
-			else if (ent->client->ps.sprintFuel < 100 && !(ent->client->ps.PlayerEffectFlags & 1 << PEF_SPRINTING) && !(
-				ent->client->ps.PlayerEffectFlags & 1 << PEF_WEAPONSPRINTING))
-			{
-				//recharge jetpack
-				if (ent->client->sprintkDebRecharge < level.time && !ent->client->IsSprinting)
+					// as SP: 4 with the flamethrower in flight, 2 for thrust, otherwise 1
+					ent->client->ps.jetpackFuel -= !ent->client->jetPackOn ? 1
+						: ent->client->flamethrowerOn ? 4 : thrusting ? 2 : 1;
+				}
+				else if (thrusting)
 				{
-#endif
-					ent->client->ps.sprintFuel++;
-					if (PM_RestAnim(ent->client->ps.legsAnim) || PM_CrouchAnim(ent->client->ps.legsAnim))
+					if (!(ent->r.svFlags & SVF_BOT))
 					{
-						ent->client->sprintkDebRecharge = level.time + ENHANCED_REFUEL_RATE;
+						//take more if they're thrusting
+						ent->client->ps.jetpackFuel -= 4;
 					}
-					else
+				}
+				else
+				{
+					if (!(ent->r.svFlags & SVF_BOT))
 					{
-#ifdef SP_GAME
-						if (ent->client->ps.sprintFuel < 15)
+						if (ent->client->ps.groundEntityNum == ENTITYNUM_NONE)
 						{
-							ent->client->sprintkDebRecharge = level.time + SPRINT_SLOW_REFUEL_RATE;
+							//in midair
+							ent->client->ps.jetpackFuel--;
 						}
 						else
 						{
-							ent->client->sprintkDebRecharge = level.time + JETPACK_REFUEL_RATE;
+							if (ent->client->flamethrowerOn)
+							{
+								ent->client->ps.jetpackFuel--;
+							}
 						}
 					}
-				}
-			}
-
-			G_CheckEndLevelTimers(ent);
-			//Recalculate the nearest waypoint for the coming NPC updates
-			NAV::GetNearestNode(ent);
-
-			if (ent->m_iIcarusID != IIcarusInterface::ICARUS_INVALID && !stop_icarus)
-			{
-				IIcarusInterface::GetIcarus()->Update(ent->m_iIcarusID);
-			}
-			//dead
-			if (ent->health <= 0)
-			{
-				if (ent->client->ps.groundEntityNum != ENTITYNUM_NONE)
-				{
-					//on the ground
-					pitch_roll_for_slope(ent);
-				}
-			}
-
-			continue; // players are ucmd driven
-		}
-
-		G_RunThink(ent); // be aware that ent may be free after returning from here, at least one func frees them
-		ClearNPCGlobals(); //	but these 2 funcs are ok
-		//UpdateTeamCounters( ent );	//	   to call anyway on a freed ent.
-	}
-	G_SetSJEModeScope(nullptr); // between entities only the cutscene camera counts
-	{
-		// the physics world goes on also in a frame no thing ran (a map without crates: its ragdolls, g_ragphys.cpp)
-		G_ThingsPhysicsFrame();
-	}
-
-	// holstered sabers make room for the holstered guns on the hips (wp_saber.cpp)
-	for (int i = 0; i < globals.num_entities; i++)
-	{
-		if (g_entities[i].inuse && g_entities[i].client)
-		{
-			WP_SaberHolsterCheckGuns(&g_entities[i]);
-			G_FourArmsThink(&g_entities[i]); // Grievous: two arms or four (g_grievous.c)
-		}
-	}
-
-	// perform final fixups on the player
-	ent = &g_entities[0];
-	if (ent->inuse)
-	{
-		ClientEndFrame(ent);
-	}
-	if (g_numEntities->integer)
-	{
-		gi.Printf(S_COLOR_WHITE"Number of Entities in use : %d\n", ents_inuse);
-	}
-	//DEBUG STUFF
-	NAV::ShowDebugInfo(ent->currentOrigin, ent->waypoint);
-	NPC_ShowDebugInfo();
-
-	G_DynamicMusicUpdate();
-
-#if	AI_TIMERS
-	AITime -= navTime;
-	if (AITime > 20)
-	{
-		gi.Printf(S_COLOR_RED"ERROR: total AI time: %d\n", AITime);
-	}
-	else if (AITime > 10)
-	{
-		gi.Printf(S_COLOR_YELLOW"WARNING: total AI time: %d\n", AITime);
-	}
-	else if (AITime > 2)
-	{
-		gi.Printf(S_COLOR_GREEN"total AI time: %d\n", AITime);
-	}
-	if (navTime > 20)
-	{
-		gi.Printf(S_COLOR_RED"ERROR: total nav time: %d\n", navTime);
-	}
-	else if (navTime > 10)
-	{
-		gi.Printf(S_COLOR_YELLOW"WARNING: total nav time: %d\n", navTime);
-	}
-	else if (navTime > 2)
-	{
-		gi.Printf(S_COLOR_GREEN"total nav time: %d\n", navTime);
-	}
-#endif//	AI_TIMERS
-
-	extern int delayedShutDown;
-	if (g_delayedShutdown->integer && delayedShutDown != 0 && delayedShutDown < level.time)
-	{
-		assert(0);
-		G_Error("Game Errors. Scroll up the console to read them.\n");
-	}
-
-#ifdef _DEBUG
-	if (!(level.framenum & 0xff))
-	{
-		ValidateInUseBits();
-	}
 #endif
-}
+				}
 
-void G_LoadSave_WriteMiscData()
-{
-	ojk::SavedGameHelper saved_game(
-		gi.saved_game);
+				if (ent->client->ps.jetpackFuel <= 0)
+				{
+					//turn it off
+					ent->client->ps.jetpackFuel = 0;
+					Jetpack_Off(ent);
+#ifdef SP_GAME
+					if (JET_Flying(ent))
+					{
+						jet_fly_stop(ent);
+					}
+					Boba_StopFlameThrower(ent);
+#endif
+				}
+				ent->client->jetPackDebReduce = level.time + JETPACK_DEFUEL_RATE;
+			}
+		}
+		else if (ent->client->ps.jetpackFuel < 100 && ent->client->ps.groundEntityNum != ENTITYNUM_NONE)
+		{
+			//recharge jetpack
+#ifdef SP_GAME
+			if (ent->client->jetPackDebRecharge < level.time && !ent->client->flamethrowerOn && !ent->client->
+				jetPackOn)
+			{
+				ent->client->ps.jetpackFuel++;
+				ent->client->jetPackDebRecharge = level.time + JETPACK_RECHARGE_RATE;
+			}
+		}
+			}
 
-	saved_game.write_chunk<int32_t>(
-		INT_ID('L', 'C', 'K', 'D'),
-		player_locked);
-}
-
-void G_LoadSave_ReadMiscData()
-{
-	ojk::SavedGameHelper saved_game(
-		gi.saved_game);
-
-	saved_game.read_chunk<int32_t>(
-		INT_ID('L', 'C', 'K', 'D'),
-		player_locked);
-}
-
-IGhoul2InfoArray& TheGameGhoul2InfoArray()
-{
-	return gi.TheGhoul2InfoArray();
-}
+	G_FourArmSpinForce(ent); // (2026-12-26) General Grievous' held spin with four sabers
+	if (ent->client->ps.PlayerEffectFlags & 1 << PEF_SPRINTING)
+	{
+		//using sprint fuel
+		// (only while he really moves - lastMoveTime is kept by Pmove from the way he really got on. Standing with a
+		// sprint flag left set, e.g. pressed against a wall, cost stamina all the time; Bug 72, DH 2026-12-01)
+		if (ent->client->sprintDebReduce < level.time && level.time - ent->lastMoveTime <= 250)
+		{
 #else
+			if (ent->client->jetPackDebRecharge < level.time && !ent->client->flamethrowerOn)
+			{
+				ent->client->ps.jetpackFuel++;
+				ent->client->jetPackDebRecharge = level.time + JETPACK_RECHARGE_RATE;
+			}
+		}
+
+		G_FourArmSpinForce(ent); // (2026-12-26) General Grievous' held spin with four sabers
+		if (ent->client->ps.PlayerEffectFlags & 1 << PEF_SPRINTING || ent->client->ps.PlayerEffectFlags & 1 <<
+			PEF_WEAPONSPRINTING)
+		{
+			//using jetpack, drain fuel
+			// (sprint fuel: only while he really moves - G_SprintReallyMoves)
+			if (ent->client->sprintDebReduce < level.time && G_SprintReallyMoves(ent))
+			{
+#endif
+				ent->client->ps.sprintFuel--;
+
+				if (ent->client->ps.sprintFuel <= 0)
+				{
+					//turn it off
+					ent->client->ps.sprintFuel = 0;
+				}
+				ent->client->sprintDebReduce = level.time + SPRINT_DEFUEL_RATE;
+			}
+		}
+#ifdef SP_GAME
+		else if (ent->client->ps.sprintFuel < 100 &&
+			!ent->client->IsSprinting &&
+			!(ent->client->ps.PlayerEffectFlags & 1 << PEF_SPRINTING))
+		{
+			//recharge sprint
+			if (ent->client->sprintkDebRecharge < level.time)
+			{
+#else
+		else if (ent->client->ps.sprintFuel < 100 && !(ent->client->ps.PlayerEffectFlags & 1 << PEF_SPRINTING) && !(
+			ent->client->ps.PlayerEffectFlags & 1 << PEF_WEAPONSPRINTING))
+		{
+			//recharge jetpack
+			if (ent->client->sprintkDebRecharge < level.time && !ent->client->IsSprinting)
+			{
+#endif
+				ent->client->ps.sprintFuel++;
+				if (PM_RestAnim(ent->client->ps.legsAnim) || PM_CrouchAnim(ent->client->ps.legsAnim))
+				{
+					ent->client->sprintkDebRecharge = level.time + ENHANCED_REFUEL_RATE;
+				}
+				else
+				{
+#ifdef SP_GAME
+					if (ent->client->ps.sprintFuel < 15)
+					{
+						ent->client->sprintkDebRecharge = level.time + SPRINT_SLOW_REFUEL_RATE;
+					}
+					else
+					{
 						ent->client->sprintkDebRecharge = level.time + JETPACK_REFUEL_RATE;
 					}
 				}
 			}
-
-			if (ent->client->ps.powerups[PW_CLOAKED] && !ent->client->viewEntityGhostCloak) // (not the cloak of a body left standing while he steers an NPC, 2026-12-17)
-			{
-				//using cloak, drain battery
-				if (ent->client->cloakDebReduce < level.time)
-				{
-					ent->client->ps.cloakFuel--;
-
-					if (ent->client->ps.cloakFuel <= 0)
-					{
-						//turn it off
-						ent->client->ps.cloakFuel = 0;
-						jedi_decloak(ent);
-					}
-					ent->client->cloakDebReduce = level.time + CLOAK_DEFUEL_RATE;
-				}
-			}
-			else if (ent->client->ps.powerups[PW_SPHERESHIELDED])
-			{ //using cloak, drain battery
-				if (ent->client->cloakDebReduce < level.time)
-				{
-					ent->client->ps.cloakFuel--;
-
-					if (ent->client->ps.cloakFuel <= 0)
-					{ //turn it off
-						ent->client->ps.cloakFuel = 0;
-						Sphereshield_Off(ent);
-					}
-					ent->client->cloakDebReduce = level.time + CLOAK_DEFUEL_RATE;
-				}
-			}
-			else if (ent->client->ps.cloakFuel < 100)
-			{
-				//recharge cloak
-				if (ent->client->cloakDebRecharge < level.time)
-				{
-					ent->client->ps.cloakFuel++;
-					ent->client->cloakDebRecharge = level.time + CLOAK_REFUEL_RATE;
-					ent->client->cloak_is_charging = qtrue;
-				}
-			}
-			else if (ent->client->ps.cloakFuel >= 90)
-			{
-				ent->client->cloak_is_charging = qfalse;
-			}
-
-			if (level.gametype == GT_SIEGE &&
-				ent->client->siegeClass != -1 &&
-				bgSiegeClasses[ent->client->siegeClass].classflags & 1 << CFL_STATVIEWER)
-			{
-				//see if it's time to send this guy an update of extended info
-				if (ent->client->siegeEDataSend < level.time)
-				{
-					G_SiegeClientExData(ent);
-					ent->client->siegeEDataSend = level.time + 1000; //once every sec seems ok
-				}
-			}
-
-			if (!level.intermissiontime && !(ent->client->ps.pm_flags & PMF_FOLLOW) && ent->client->sess.sessionTeam != TEAM_SPECTATOR)
-			{
-				WP_ForcePowersUpdate(ent, &ent->client->pers.cmd);
-				WP_SaberPositionUpdate(ent, &ent->client->pers.cmd);
-				wp_saber_start_missile_block_check(ent, &ent->client->pers.cmd);
-
-				if (ent->client->ps.fd.blockPoints < BLOCK_POINTS_MAX)
-				{
-					WP_BlockPointsUpdate(ent);
-				}
-			}
-
-			if (level.gametype == GT_SINGLE_PLAYER) // (DH 2026-11-02: also at g_allowNPC 0, the needed NPCs walk)
-			{
-				//This was originally intended to only be done for client 0.
-				//Make sure it doesn't slow things down too much with lots of clients in game.
-				NAV_FindPlayerWaypoint(i);
-			}
-			//total hack to let ICARUS know that dowaits on sound files have ended
-			ICARUS_SoundCheck(ent);
-
-			G_MissionMaintainScripts(ent); // (ICARUS_MaintainTaskManager - Missions: is it a skip script's doing, g_ICARUScb.c)
-
-			G_RunClient(ent);
-			continue;
 		}
-		G_RunThink(ent);
 
-		if (ent->inuse && ent->client && ent->s.eType == ET_NPC)
-		{// (as SP: when he has thought and moved. A swing of his came a turn late)
-			// turn off any expired powerups
-			for (int j = 0; j < MAX_POWERUPS; j++)
+		G_CheckEndLevelTimers(ent);
+		//Recalculate the nearest waypoint for the coming NPC updates
+		NAV::GetNearestNode(ent);
+
+		if (ent->m_iIcarusID != IIcarusInterface::ICARUS_INVALID && !stop_icarus)
+		{
+			IIcarusInterface::GetIcarus()->Update(ent->m_iIcarusID);
+		}
+		//dead
+		if (ent->health <= 0)
+		{
+			if (ent->client->ps.groundEntityNum != ENTITYNUM_NONE)
 			{
-				if (ent->client->ps.powerups[j] < level.time)
-				{
-					ent->client->ps.powerups[j] = 0;
-				}
+				//on the ground
+				pitch_roll_for_slope(ent);
+			}
+		}
+
+		continue; // players are ucmd driven
 			}
 
+	G_RunThink(ent); // be aware that ent may be free after returning from here, at least one func frees them
+	ClearNPCGlobals(); //	but these 2 funcs are ok
+	//UpdateTeamCounters( ent );	//	   to call anyway on a freed ent.
+		}
+G_SetSJEModeScope(nullptr); // between entities only the cutscene camera counts
+{
+	// the physics world goes on also in a frame no thing ran (a map without crates: its ragdolls, g_ragphys.cpp)
+	G_ThingsPhysicsFrame();
+}
+
+// holstered sabers make room for the holstered guns on the hips (wp_saber.cpp)
+for (int i = 0; i < globals.num_entities; i++)
+{
+	if (g_entities[i].inuse && g_entities[i].client)
+	{
+		WP_SaberHolsterCheckGuns(&g_entities[i]);
+		G_FourArmsThink(&g_entities[i]); // Grievous: two arms or four (g_grievous.c)
+	}
+}
+
+// perform final fixups on the player
+ent = &g_entities[0];
+if (ent->inuse)
+{
+	ClientEndFrame(ent);
+}
+if (g_numEntities->integer)
+{
+	gi.Printf(S_COLOR_WHITE"Number of Entities in use : %d\n", ents_inuse);
+}
+//DEBUG STUFF
+NAV::ShowDebugInfo(ent->currentOrigin, ent->waypoint);
+NPC_ShowDebugInfo();
+
+G_DynamicMusicUpdate();
+
+#if	AI_TIMERS
+AITime -= navTime;
+if (AITime > 20)
+{
+	gi.Printf(S_COLOR_RED"ERROR: total AI time: %d\n", AITime);
+}
+else if (AITime > 10)
+{
+	gi.Printf(S_COLOR_YELLOW"WARNING: total AI time: %d\n", AITime);
+}
+else if (AITime > 2)
+{
+	gi.Printf(S_COLOR_GREEN"total AI time: %d\n", AITime);
+}
+if (navTime > 20)
+{
+	gi.Printf(S_COLOR_RED"ERROR: total nav time: %d\n", navTime);
+}
+else if (navTime > 10)
+{
+	gi.Printf(S_COLOR_YELLOW"WARNING: total nav time: %d\n", navTime);
+}
+else if (navTime > 2)
+{
+	gi.Printf(S_COLOR_GREEN"total nav time: %d\n", navTime);
+}
+#endif//	AI_TIMERS
+
+extern int delayedShutDown;
+if (g_delayedShutdown->integer && delayedShutDown != 0 && delayedShutDown < level.time)
+{
+	assert(0);
+	G_Error("Game Errors. Scroll up the console to read them.\n");
+}
+
+#ifdef _DEBUG
+if (!(level.framenum & 0xff))
+{
+	ValidateInUseBits();
+}
+#endif
+	}
+
+	void G_LoadSave_WriteMiscData()
+	{
+		ojk::SavedGameHelper saved_game(
+			gi.saved_game);
+
+		saved_game.write_chunk<int32_t>(
+			INT_ID('L', 'C', 'K', 'D'),
+			player_locked);
+	}
+
+	void G_LoadSave_ReadMiscData()
+	{
+		ojk::SavedGameHelper saved_game(
+			gi.saved_game);
+
+		saved_game.read_chunk<int32_t>(
+			INT_ID('L', 'C', 'K', 'D'),
+			player_locked);
+	}
+
+	IGhoul2InfoArray& TheGameGhoul2InfoArray()
+	{
+		return gi.TheGhoul2InfoArray();
+	}
+#else
+					ent->client->sprintkDebRecharge = level.time + JETPACK_REFUEL_RATE;
+		}
+	}
+			}
+
+		if (ent->client->ps.powerups[PW_CLOAKED] && !ent->client->viewEntityGhostCloak) // (not the cloak of a body left standing while he steers an NPC, 2026-12-17)
+		{
+			//using cloak, drain battery
+			if (ent->client->cloakDebReduce < level.time)
+			{
+				ent->client->ps.cloakFuel--;
+
+				if (ent->client->ps.cloakFuel <= 0)
+				{
+					//turn it off
+					ent->client->ps.cloakFuel = 0;
+					jedi_decloak(ent);
+				}
+				ent->client->cloakDebReduce = level.time + CLOAK_DEFUEL_RATE;
+			}
+		}
+		else if (ent->client->ps.powerups[PW_SPHERESHIELDED])
+		{ //using cloak, drain battery
+			if (ent->client->cloakDebReduce < level.time)
+			{
+				ent->client->ps.cloakFuel--;
+
+				if (ent->client->ps.cloakFuel <= 0)
+				{ //turn it off
+					ent->client->ps.cloakFuel = 0;
+					Sphereshield_Off(ent);
+				}
+				ent->client->cloakDebReduce = level.time + CLOAK_DEFUEL_RATE;
+			}
+		}
+		else if (ent->client->ps.cloakFuel < 100)
+		{
+			//recharge cloak
+			if (ent->client->cloakDebRecharge < level.time)
+			{
+				ent->client->ps.cloakFuel++;
+				ent->client->cloakDebRecharge = level.time + CLOAK_REFUEL_RATE;
+				ent->client->cloak_is_charging = qtrue;
+			}
+		}
+		else if (ent->client->ps.cloakFuel >= 90)
+		{
+			ent->client->cloak_is_charging = qfalse;
+		}
+
+		if (level.gametype == GT_SIEGE &&
+			ent->client->siegeClass != -1 &&
+			bgSiegeClasses[ent->client->siegeClass].classflags & 1 << CFL_STATVIEWER)
+		{
+			//see if it's time to send this guy an update of extended info
+			if (ent->client->siegeEDataSend < level.time)
+			{
+				G_SiegeClientExData(ent);
+				ent->client->siegeEDataSend = level.time + 1000; //once every sec seems ok
+			}
+		}
+
+		if (!level.intermissiontime && !(ent->client->ps.pm_flags & PMF_FOLLOW) && ent->client->sess.sessionTeam != TEAM_SPECTATOR)
+		{
 			WP_ForcePowersUpdate(ent, &ent->client->pers.cmd);
 			WP_SaberPositionUpdate(ent, &ent->client->pers.cmd);
+			wp_saber_start_missile_block_check(ent, &ent->client->pers.cmd);
 
-			// an NPC's block points come back as SP's: one every 2 seconds (it ran the player's 10 a second, 2026-12-14)
-			WP_NPCBlockPointsRegen(ent);
-
-			// acid rain damage (players get it in P_WorldEffects, NPCs all of it but this)
-			G_WeatherDamageCheck(ent);
-			G_NPCWorldEffects(ent); // (2026-12-14) as SP: an NPC drowns in deep water (it never did in MP)
+			if (ent->client->ps.fd.blockPoints < BLOCK_POINTS_MAX)
+			{
+				WP_BlockPointsUpdate(ent);
+			}
 		}
 
 		if (level.gametype == GT_SINGLE_PLAYER) // (DH 2026-11-02: also at g_allowNPC 0, the needed NPCs walk)
 		{
-			ClearNPCGlobals();
+			//This was originally intended to only be done for client 0.
+			//Make sure it doesn't slow things down too much with lots of clients in game.
+			NAV_FindPlayerWaypoint(i);
 		}
-	}
+		//total hack to let ICARUS know that dowaits on sound files have ended
+		ICARUS_SoundCheck(ent);
 
-	SiegeCheckTimers();
-	UpdatePlayerScriptTarget();
-	UpdatePlayerCameraPos();
-	if (G_IsMission())
-	{
-		G_MissionStandInsThink(); // (in co-op a stand-in for the player is there for its scripts only)
-	}
+		G_MissionMaintainScripts(ent); // (ICARUS_MaintainTaskManager - Missions: is it a skip script's doing, g_ICARUScb.c)
 
-	if (DMSData.valid)
-	{
-		//if we're using DMS so we need to update the system.
-		G_DynamicMusicUpdate();
-	}
-
-	trap->ROFF_UpdateEntities();
-
-	for (i = 0; i < level.num_entities; i++)
-	{
-		if (g_entities[i].inuse && g_entities[i].client)
-		{
-			G_FourArmsThink(&g_entities[i]); // Grievous: two arms or four (g_grievous.c)
+		G_RunClient(ent);
+		continue;
 		}
-	}
+	G_RunThink(ent);
 
-	// perform final fixups on the players
-	ent = &g_entities[0];
-	for (i = 0; i < level.maxclients; i++, ent++)
-	{
-		if (ent->inuse)
+	if (ent->inuse && ent->client && ent->s.eType == ET_NPC)
+	{// (as SP: when he has thought and moved. A swing of his came a turn late)
+		// turn off any expired powerups
+		for (int j = 0; j < MAX_POWERUPS; j++)
 		{
-			ClientEndFrame(ent);
-		}
-	}
-
-	// see if it is time to do a tournament restart
-	CheckTournament();
-
-	G_MissionSquadThink(); // Missions: the squad's queue (g_cmds.c)
-	G_MissionSpawnTargetsThink(); // Missions: start spot targets that waited for the map's NPCs (g_target.c)
-	{
-		G_MissionStateThink(); // Missions: a checkpoint's state written / put back once more (g_missionstate.c)
-	}
-
-	// see if it is time to end the level
-	CheckExitRules();
-
-	CheckLMS();
-
-	// update to team status?
-	CheckTeamStatus();
-
-	// cancel vote if timed out
-	CheckVote();
-
-	// check team votes
-	CheckTeamVote(TEAM_RED);
-	CheckTeamVote(TEAM_BLUE);
-
-	// for tracking changes
-	CheckCvars();
-
-	// Adminmute mutes the voice chat too: tell the server who is muted (2026-12-25)
-	G_AdminVoiceMutes();
-
-	// SJE cg_clothFans: the map's pushers as wind for mesh cloth (CS_CLOTH_ZONES, when they change)
-	G_ClothWindZones();
-
-	//At the end of the frame, send out the ghoul2 kill queue, if there is one
-	G_SendG2KillQueue();
-
-	if (gQueueScoreMessage)
-	{
-		if (gQueueScoreMessageTime < level.time)
-		{
-			SendScoreboardMessageToAllClients();
-
-			gQueueScoreMessageTime = 0;
-			gQueueScoreMessage = 0;
-		}
-	}
-
-	g_LastFrameTime = level.time;
-}
-
-const char* G_GetStringEdString(char* refSection, char* refName)
-{
-
-	//Well, it would've been lovely doing it the above way, but it would mean mixing
-	//languages for the client depending on what the server is. So we'll mark this as
-	//a stringed reference with @@@ and send the refname to the client, and when it goes
-	//to print it will get scanned for the stringed reference indication and dealt with
-	//properly.
-	static char text[1024] = { 0 };
-	Com_sprintf(text, sizeof text, "@@@%s", refName);
-	return text;
-}
-
-static void G_SpawnRMGEntity(void)
-{
-	if (G_ParseSpawnVars(qfalse))
-		G_SpawnGEntityFromSpawnVars(qfalse);
-}
-
-static void _G_ROFF_NotetrackCallback(const int entID, const char* notetrack)
-{
-	G_ROFF_NotetrackCallback(&g_entities[entID], notetrack);
-}
-
-static int G_ICARUS_PlaySound(void)
-{
-	const T_G_ICARUS_PLAYSOUND* sharedMem = &gSharedBuffer.playSound;
-	return Q3_PlaySound(sharedMem->taskID, sharedMem->entID, sharedMem->name, sharedMem->channel);
-}
-
-// The engine hands a script command's text over in the one shared buffer. What a command does can start another script
-// at once (the use script of a used entity, an NPC's anger script), and the first get() or set() of that script puts its
-// own text into the same buffer. So set, use, kill and remove work on a copy. (kejim_base: use( "dangerblocks" ) reached
-// the first of 90 floor blocks only - that block's script asked for a variable, and the name was gone for the other 89.
-// SP passes pointers and never had this.)
-static qboolean G_ICARUS_Set(void)
-{
-	const T_G_ICARUS_SET command = gSharedBuffer.set;
-	return Q3_Set(command.taskID, command.entID, command.type_name, command.data);
-}
-
-static void G_ICARUS_Lerp2Pos(void)
-{
-	T_G_ICARUS_LERP2POS* sharedMem = &gSharedBuffer.lerp2Pos;
-	Q3_Lerp2Pos(sharedMem->taskID, sharedMem->entID, sharedMem->origin,
-		sharedMem->nullAngles ? NULL : sharedMem->angles, sharedMem->duration);
-}
-
-static void G_ICARUS_Lerp2Origin(void)
-{
-	T_G_ICARUS_LERP2ORIGIN* sharedMem = &gSharedBuffer.lerp2Origin;
-	Q3_Lerp2Origin(sharedMem->taskID, sharedMem->entID, sharedMem->origin, sharedMem->duration);
-}
-
-static void G_ICARUS_Lerp2Angles(void)
-{
-	T_G_ICARUS_LERP2ANGLES* sharedMem = &gSharedBuffer.lerp2Angles;
-	Q3_Lerp2Angles(sharedMem->taskID, sharedMem->entID, sharedMem->angles, sharedMem->duration);
-}
-
-static int G_ICARUS_GetTag(void)
-{
-	T_G_ICARUS_GETTAG* sharedMem = &gSharedBuffer.getTag;
-	return Q3_GetTag(sharedMem->entID, sharedMem->name, sharedMem->lookup, sharedMem->info);
-}
-
-static void G_ICARUS_Lerp2Start(void)
-{
-	const T_G_ICARUS_LERP2START* sharedMem = &gSharedBuffer.lerp2Start;
-	Q3_Lerp2Start(sharedMem->entID, sharedMem->taskID, sharedMem->duration);
-}
-
-static void G_ICARUS_Lerp2End(void)
-{
-	const T_G_ICARUS_LERP2END* sharedMem = &gSharedBuffer.lerp2End;
-	Q3_Lerp2End(sharedMem->entID, sharedMem->taskID, sharedMem->duration);
-}
-
-static void G_ICARUS_Use(void)
-{
-	const T_G_ICARUS_USE command = gSharedBuffer.use; // (a copy, see G_ICARUS_Set)
-	Q3_Use(command.entID, command.target);
-}
-
-static void G_ICARUS_Kill(void)
-{
-	const T_G_ICARUS_KILL command = gSharedBuffer.kill; // (a copy, see G_ICARUS_Set)
-	Q3_Kill(command.entID, command.name);
-}
-
-static void G_ICARUS_Remove(void)
-{
-	const T_G_ICARUS_REMOVE command = gSharedBuffer.remove; // (a copy, see G_ICARUS_Set)
-	Q3_Remove(command.entID, command.name);
-}
-
-static void G_ICARUS_Play(void)
-{
-	const T_G_ICARUS_PLAY* sharedMem = &gSharedBuffer.play;
-	Q3_Play(sharedMem->taskID, sharedMem->entID, sharedMem->type, sharedMem->name);
-}
-
-static int G_ICARUS_GetFloat(void)
-{
-	T_G_ICARUS_GETFLOAT* sharedMem = &gSharedBuffer.getFloat;
-	return Q3_GetFloat(sharedMem->entID, sharedMem->type, sharedMem->name, &sharedMem->value);
-}
-
-static int G_ICARUS_GetVector(void)
-{
-	T_G_ICARUS_GETVECTOR* sharedMem = &gSharedBuffer.getVector;
-	return Q3_GetVector(sharedMem->entID, sharedMem->type, sharedMem->name, sharedMem->value);
-}
-
-static int G_ICARUS_GetString(void)
-{
-	T_G_ICARUS_GETSTRING* sharedMem = &gSharedBuffer.getString;
-	char* crap = NULL; //I am sorry for this -rww
-	char** morecrap = &crap; //and this
-	const int r = Q3_GetString(sharedMem->entID, sharedMem->type, sharedMem->name, morecrap);
-
-	if (crap)
-		strcpy(sharedMem->value, crap);
-
-	return r;
-}
-
-static void G_ICARUS_SoundIndex(void)
-{
-	const T_G_ICARUS_SOUNDINDEX* sharedMem = &gSharedBuffer.soundIndex;
-	G_SoundIndex(sharedMem->filename);
-}
-
-static int G_ICARUS_GetSetIDForString(void)
-{
-	const T_G_ICARUS_GETSETIDFORSTRING* sharedMem = &gSharedBuffer.getSetIDForString;
-	return GetIDForString(setTable, sharedMem->string);
-}
-
-static qboolean G_NAV_ClearPathToPoint(const int entID, vec3_t pmins, vec3_t pmaxs, vec3_t point, const int clipmask,
-	const int okToHitEnt)
-{
-	return NAV_ClearPathToPoint(&g_entities[entID], pmins, pmaxs, point, clipmask, okToHitEnt);
-}
-
-static qboolean G_NPC_ClearLOS2(const int entID, const vec3_t end)
-{
-	return NPC_ClearLOS2(&g_entities[entID], end);
-}
-
-static qboolean G_NAV_CheckNodeFailedForEnt(const int entID, const int nodeNum)
-{
-	return NAV_CheckNodeFailedForEnt(&g_entities[entID], nodeNum);
-}
-
-/*
-============
-GetModuleAPI
-============
-*/
-
-gameImport_t* trap = NULL;
-
-Q_EXPORT gameExport_t* QDECL GetModuleAPI(const int apiVersion, gameImport_t* import)
-{
-	static gameExport_t ge = { 0 };
-
-	assert(import);
-	trap = import;
-	Com_Printf = trap->Print;
-	Com_Error = trap->Error;
-
-	memset(&ge, 0, sizeof ge);
-
-	if (apiVersion != GAME_API_VERSION)
-	{
-		trap->Print("Mismatched GAME_API_VERSION: expected %i, got %i\n", GAME_API_VERSION, apiVersion);
-		return NULL;
-	}
-
-	ge.InitGame = G_InitGame;
-	ge.ShutdownGame = G_ShutdownGame;
-	ge.ClientConnect = ClientConnect;
-	ge.ClientBegin = ClientBegin;
-	ge.client_userinfo_changed = client_userinfo_changed;
-	ge.ClientDisconnect = ClientDisconnect;
-	ge.ClientCommand = ClientCommand;
-	ge.ClientThink = ClientThink;
-	ge.RunFrame = G_RunFrame;
-	ge.ConsoleCommand = ConsoleCommand;
-	ge.BotAIStartFrame = bot_ai_startframe;
-	ge.ROFF_NotetrackCallback = _G_ROFF_NotetrackCallback;
-	ge.SpawnRMGEntity = G_SpawnRMGEntity;
-	ge.ICARUS_PlaySound = G_ICARUS_PlaySound;
-	ge.ICARUS_Set = G_ICARUS_Set;
-	ge.ICARUS_Lerp2Pos = G_ICARUS_Lerp2Pos;
-	ge.ICARUS_Lerp2Origin = G_ICARUS_Lerp2Origin;
-	ge.ICARUS_Lerp2Angles = G_ICARUS_Lerp2Angles;
-	ge.ICARUS_GetTag = G_ICARUS_GetTag;
-	ge.ICARUS_Lerp2Start = G_ICARUS_Lerp2Start;
-	ge.ICARUS_Lerp2End = G_ICARUS_Lerp2End;
-	ge.ICARUS_Use = G_ICARUS_Use;
-	ge.ICARUS_Kill = G_ICARUS_Kill;
-	ge.ICARUS_Remove = G_ICARUS_Remove;
-	ge.ICARUS_Play = G_ICARUS_Play;
-	ge.ICARUS_GetFloat = G_ICARUS_GetFloat;
-	ge.ICARUS_GetVector = G_ICARUS_GetVector;
-	ge.ICARUS_GetString = G_ICARUS_GetString;
-	ge.ICARUS_SoundIndex = G_ICARUS_SoundIndex;
-	ge.ICARUS_GetSetIDForString = G_ICARUS_GetSetIDForString;
-	ge.NAV_ClearPathToPoint = G_NAV_ClearPathToPoint;
-	ge.NPC_ClearLOS2 = G_NPC_ClearLOS2;
-	ge.NAVNEW_ClearPathBetweenPoints = NAVNEW_ClearPathBetweenPoints;
-	ge.NAV_CheckNodeFailedForEnt = G_NAV_CheckNodeFailedForEnt;
-	ge.NAV_EntIsUnlockedDoor = G_EntIsUnlockedDoor;
-	ge.NAV_EntIsDoor = G_EntIsDoor;
-	ge.NAV_EntIsBreakable = G_EntIsBreakable;
-	ge.NAV_EntIsRemovableUsable = G_EntIsRemovableUsable;
-	ge.NAV_FindCombatPointWaypoints = CP_FindCombatPointWaypoints;
-	ge.BG_GetItemIndexByTag = BG_GetItemIndexByTag;
-
-	return &ge;
-}
-
-/*
-================
-vmMain
-
-This is the only way control passes into the module.
-This must be the very first function compiled into the .q3vm file
-================
-*/
-Q_EXPORT intptr_t vmMain(const int command, const intptr_t arg0, const intptr_t arg1, const intptr_t arg2,
-	const intptr_t arg3, const intptr_t arg4,
-	const intptr_t arg5, intptr_t arg6, intptr_t arg7, intptr_t arg8, intptr_t arg9,
-	intptr_t arg10,
-	intptr_t arg11)
-{
-	switch (command)
-	{
-	case GAME_INIT:
-		G_InitGame(arg0, arg1, arg2);
-		return 0;
-
-	case GAME_SHUTDOWN:
-		G_ShutdownGame(arg0);
-		return 0;
-
-	case GAME_CLIENT_CONNECT:
-		return (intptr_t)ClientConnect(arg0, arg1, arg2);
-
-	case GAME_CLIENT_THINK:
-		ClientThink(arg0, NULL);
-		return 0;
-
-	case GAME_CLIENT_USERINFO_CHANGED:
-		client_userinfo_changed(arg0);
-		return 0;
-
-	case GAME_CLIENT_DISCONNECT:
-		ClientDisconnect(arg0);
-		return 0;
-
-	case GAME_CLIENT_BEGIN:
-		ClientBegin(arg0, qtrue);
-		return 0;
-
-	case GAME_CLIENT_COMMAND:
-		ClientCommand(arg0);
-		return 0;
-
-	case GAME_RUN_FRAME:
-		G_RunFrame(arg0);
-		return 0;
-
-	case GAME_CONSOLE_COMMAND:
-		return ConsoleCommand();
-
-	case BOTAI_startFrame:
-		return bot_ai_startframe(arg0);
-
-	case GAME_ROFF_NOTETRACK_CALLBACK:
-		_G_ROFF_NotetrackCallback(arg0, (const char*)arg1);
-		return 0;
-
-	case GAME_SPAWN_RMG_ENTITY:
-		G_SpawnRMGEntity();
-		return 0;
-
-	case GAME_ICARUS_PLAYSOUND:
-		return G_ICARUS_PlaySound();
-
-	case GAME_ICARUS_SET:
-		return G_ICARUS_Set();
-
-	case GAME_ICARUS_LERP2POS:
-		G_ICARUS_Lerp2Pos();
-		return 0;
-
-	case GAME_ICARUS_LERP2ORIGIN:
-		G_ICARUS_Lerp2Origin();
-		return 0;
-
-	case GAME_ICARUS_LERP2ANGLES:
-		G_ICARUS_Lerp2Angles();
-		return 0;
-
-	case GAME_ICARUS_GETTAG:
-		return G_ICARUS_GetTag();
-
-	case GAME_ICARUS_LERP2START:
-		G_ICARUS_Lerp2Start();
-		return 0;
-
-	case GAME_ICARUS_LERP2END:
-		G_ICARUS_Lerp2End();
-		return 0;
-
-	case GAME_ICARUS_USE:
-		G_ICARUS_Use();
-		return 0;
-
-	case GAME_ICARUS_KILL:
-		G_ICARUS_Kill();
-		return 0;
-
-	case GAME_ICARUS_REMOVE:
-		G_ICARUS_Remove();
-		return 0;
-
-	case GAME_ICARUS_PLAY:
-		G_ICARUS_Play();
-		return 0;
-
-	case GAME_ICARUS_GETFLOAT:
-		return G_ICARUS_GetFloat();
-
-	case GAME_ICARUS_GETVECTOR:
-		return G_ICARUS_GetVector();
-
-	case GAME_ICARUS_GETSTRING:
-		return G_ICARUS_GetString();
-
-	case GAME_ICARUS_SOUNDINDEX:
-		G_ICARUS_SoundIndex();
-		return 0;
-
-	case GAME_ICARUS_GETSETIDFORSTRING:
-		return G_ICARUS_GetSetIDForString();
-
-	case GAME_NAV_CLEARPATHTOPOINT:
-		return G_NAV_ClearPathToPoint(arg0, (float*)arg1, (float*)arg2, (float*)arg3, arg4, arg5);
-
-	case GAME_NAV_CLEARLOS:
-		return G_NPC_ClearLOS2(arg0, (const float*)arg1);
-
-	case GAME_NAV_CLEARPATHBETWEENPOINTS:
-		return NAVNEW_ClearPathBetweenPoints((float*)arg0, (float*)arg1, (float*)arg2, (float*)arg3, arg4, arg5);
-
-	case GAME_NAV_CHECKNODEFAILEDFORENT:
-		return NAV_CheckNodeFailedForEnt(&g_entities[arg0], arg1);
-
-	case GAME_NAV_ENTISUNLOCKEDDOOR:
-		return G_EntIsUnlockedDoor(arg0);
-
-	case GAME_NAV_ENTISDOOR:
-		return G_EntIsDoor(arg0);
-
-	case GAME_NAV_ENTISBREAKABLE:
-		return G_EntIsBreakable(arg0);
-
-	case GAME_NAV_ENTISREMOVABLEUSABLE:
-		return G_EntIsRemovableUsable(arg0);
-
-	case GAME_NAV_FINDCOMBATPOINTWAYPOINTS:
-		CP_FindCombatPointWaypoints();
-		return 0;
-
-	case GAME_GETITEMINDEXBYTAG:
-		return BG_GetItemIndexByTag(arg0, arg1);
-	default:;
-	}
-
-	return -1;
-}
-
-//ported from SP
-void G_DynamicMusicUpdate(void)
-{
-	int battle = 0;
-	int entTeam = 0;
-	vec3_t mins = { 0, 0, 0 }, maxs = { 0, 0, 0 };
-
-	if (DMSData.dmDebounceTime >= 0 && DMSData.dmDebounceTime < level.time)
-	{
-		DMSData.dmDebounceTime = -1;
-		DMSData.dmState = DM_AUTO;
-		DMSData.olddmState = DM_AUTO;
-	}
-
-	if (DMSData.dmState == DM_DEATH)
-	{
-		if (DMSData.olddmState != DM_DEATH)
-		{
-			trap->SetConfigstring(CS_MUSIC, DMS_DEATH_MUSIC);
-			DMSData.olddmState = DM_DEATH;
-			DMSData.dmDebounceTime = level.time + DMS_DEATH_MUSIC_TIME;
-		}
-		return;
-	}
-
-	if (DMSData.dmState == DM_BOSS)
-	{
-		if (DMSData.olddmState != DM_BOSS)
-		{
-			trap->SetConfigstring(CS_MUSIC, DMSData.bossMusic.fileName);
-			DMSData.olddmState = DM_BOSS;
-		}
-		return;
-	}
-
-	if (DMSData.dmState == DM_SILENCE)
-	{
-		if (DMSData.olddmState != DM_SILENCE)
-		{
-			trap->SetConfigstring(CS_MUSIC, "");
-			DMSData.olddmState = DM_SILENCE;
-		}
-		return;
-	}
-
-	if (DMSData.dmBeatTime > level.time)
-	{
-		return;
-	}
-
-	DMSData.dmBeatTime = level.time + 1000;
-
-	for (int i = 0; i < MAX_CLIENTS; i++)
-	{
-		// FIX: move large array off the stack
-		static int entity_list[MAX_GENTITIES];
-
-		vec3_t center = { 0 };
-		gentity_t* player = &g_entities[i];
-
-		if (!player || !player->inuse
-			|| player->client->pers.connected == CON_DISCONNECTED
-			|| player->client->sess.sessionTeam == TEAM_SPECTATOR)
-		{
-			continue;
+			if (ent->client->ps.powerups[j] < level.time)
+			{
+				ent->client->ps.powerups[j] = 0;
+			}
 		}
 
-		VectorCopy(player->SHR_currentOrigin, center);
+		WP_ForcePowersUpdate(ent, &ent->client->pers.cmd);
+		WP_SaberPositionUpdate(ent, &ent->client->pers.cmd);
 
-		for (int x = 0; x < 3; x++)
+		// an NPC's block points come back as SP's: one every 2 seconds (it ran the player's 10 a second, 2026-12-14)
+		WP_NPCBlockPointsRegen(ent);
+
+		// acid rain damage (players get it in P_WorldEffects, NPCs all of it but this)
+		G_WeatherDamageCheck(ent);
+		G_NPCWorldEffects(ent); // (2026-12-14) as SP: an NPC drowns in deep water (it never did in MP)
+	}
+
+	if (level.gametype == GT_SINGLE_PLAYER) // (DH 2026-11-02: also at g_allowNPC 0, the needed NPCs walk)
+	{
+		ClearNPCGlobals();
+	}
+	}
+
+SiegeCheckTimers();
+UpdatePlayerScriptTarget();
+UpdatePlayerCameraPos();
+if (G_IsMission())
+{
+	G_MissionStandInsThink(); // (in co-op a stand-in for the player is there for its scripts only)
+}
+
+if (DMSData.valid)
+{
+	//if we're using DMS so we need to update the system.
+	G_DynamicMusicUpdate();
+}
+
+trap->ROFF_UpdateEntities();
+
+for (i = 0; i < level.num_entities; i++)
+{
+	if (g_entities[i].inuse && g_entities[i].client)
+	{
+		G_FourArmsThink(&g_entities[i]); // Grievous: two arms or four (g_grievous.c)
+	}
+}
+
+// perform final fixups on the players
+ent = &g_entities[0];
+for (i = 0; i < level.maxclients; i++, ent++)
+{
+	if (ent->inuse)
+	{
+		ClientEndFrame(ent);
+	}
+}
+
+// see if it is time to do a tournament restart
+CheckTournament();
+
+G_MissionSquadThink(); // Missions: the squad's queue (g_cmds.c)
+G_MissionSpawnTargetsThink(); // Missions: start spot targets that waited for the map's NPCs (g_target.c)
+{
+	G_MissionStateThink(); // Missions: a checkpoint's state written / put back once more (g_missionstate.c)
+}
+
+// see if it is time to end the level
+CheckExitRules();
+
+CheckLMS();
+
+// update to team status?
+CheckTeamStatus();
+
+// cancel vote if timed out
+CheckVote();
+
+// check team votes
+CheckTeamVote(TEAM_RED);
+CheckTeamVote(TEAM_BLUE);
+
+// for tracking changes
+CheckCvars();
+
+// Adminmute mutes the voice chat too: tell the server who is muted (2026-12-25)
+G_AdminVoiceMutes();
+
+// SJE cg_clothFans: the map's pushers as wind for mesh cloth (CS_CLOTH_ZONES, when they change)
+G_ClothWindZones();
+
+//At the end of the frame, send out the ghoul2 kill queue, if there is one
+G_SendG2KillQueue();
+
+if (gQueueScoreMessage)
+{
+	if (gQueueScoreMessageTime < level.time)
+	{
+		SendScoreboardMessageToAllClients();
+
+		gQueueScoreMessageTime = 0;
+		gQueueScoreMessage = 0;
+	}
+}
+
+g_LastFrameTime = level.time;
+	}
+
+	const char* G_GetStringEdString(char* refSection, char* refName)
+	{
+		//Well, it would've been lovely doing it the above way, but it would mean mixing
+		//languages for the client depending on what the server is. So we'll mark this as
+		//a stringed reference with @@@ and send the refname to the client, and when it goes
+		//to print it will get scanned for the stringed reference indication and dealt with
+		//properly.
+		static char text[1024] = { 0 };
+		Com_sprintf(text, sizeof text, "@@@%s", refName);
+		return text;
+	}
+
+	static void G_SpawnRMGEntity(void)
+	{
+		if (G_ParseSpawnVars(qfalse))
+			G_SpawnGEntityFromSpawnVars(qfalse);
+	}
+
+	static void _G_ROFF_NotetrackCallback(const int entID, const char* notetrack)
+	{
+		G_ROFF_NotetrackCallback(&g_entities[entID], notetrack);
+	}
+
+	static int G_ICARUS_PlaySound(void)
+	{
+		const T_G_ICARUS_PLAYSOUND* sharedMem = &gSharedBuffer.playSound;
+		return Q3_PlaySound(sharedMem->taskID, sharedMem->entID, sharedMem->name, sharedMem->channel);
+	}
+
+	// The engine hands a script command's text over in the one shared buffer. What a command does can start another script
+	// at once (the use script of a used entity, an NPC's anger script), and the first get() or set() of that script puts its
+	// own text into the same buffer. So set, use, kill and remove work on a copy. (kejim_base: use( "dangerblocks" ) reached
+	// the first of 90 floor blocks only - that block's script asked for a variable, and the name was gone for the other 89.
+	// SP passes pointers and never had this.)
+	static qboolean G_ICARUS_Set(void)
+	{
+		const T_G_ICARUS_SET command = gSharedBuffer.set;
+		return Q3_Set(command.taskID, command.entID, command.type_name, command.data);
+	}
+
+	static void G_ICARUS_Lerp2Pos(void)
+	{
+		T_G_ICARUS_LERP2POS* sharedMem = &gSharedBuffer.lerp2Pos;
+		Q3_Lerp2Pos(sharedMem->taskID, sharedMem->entID, sharedMem->origin,
+			sharedMem->nullAngles ? NULL : sharedMem->angles, sharedMem->duration);
+	}
+
+	static void G_ICARUS_Lerp2Origin(void)
+	{
+		T_G_ICARUS_LERP2ORIGIN* sharedMem = &gSharedBuffer.lerp2Origin;
+		Q3_Lerp2Origin(sharedMem->taskID, sharedMem->entID, sharedMem->origin, sharedMem->duration);
+	}
+
+	static void G_ICARUS_Lerp2Angles(void)
+	{
+		T_G_ICARUS_LERP2ANGLES* sharedMem = &gSharedBuffer.lerp2Angles;
+		Q3_Lerp2Angles(sharedMem->taskID, sharedMem->entID, sharedMem->angles, sharedMem->duration);
+	}
+
+	static int G_ICARUS_GetTag(void)
+	{
+		T_G_ICARUS_GETTAG* sharedMem = &gSharedBuffer.getTag;
+		return Q3_GetTag(sharedMem->entID, sharedMem->name, sharedMem->lookup, sharedMem->info);
+	}
+
+	static void G_ICARUS_Lerp2Start(void)
+	{
+		const T_G_ICARUS_LERP2START* sharedMem = &gSharedBuffer.lerp2Start;
+		Q3_Lerp2Start(sharedMem->entID, sharedMem->taskID, sharedMem->duration);
+	}
+
+	static void G_ICARUS_Lerp2End(void)
+	{
+		const T_G_ICARUS_LERP2END* sharedMem = &gSharedBuffer.lerp2End;
+		Q3_Lerp2End(sharedMem->entID, sharedMem->taskID, sharedMem->duration);
+	}
+
+	static void G_ICARUS_Use(void)
+	{
+		const T_G_ICARUS_USE command = gSharedBuffer.use; // (a copy, see G_ICARUS_Set)
+		Q3_Use(command.entID, command.target);
+	}
+
+	static void G_ICARUS_Kill(void)
+	{
+		const T_G_ICARUS_KILL command = gSharedBuffer.kill; // (a copy, see G_ICARUS_Set)
+		Q3_Kill(command.entID, command.name);
+	}
+
+	static void G_ICARUS_Remove(void)
+	{
+		const T_G_ICARUS_REMOVE command = gSharedBuffer.remove; // (a copy, see G_ICARUS_Set)
+		Q3_Remove(command.entID, command.name);
+	}
+
+	static void G_ICARUS_Play(void)
+	{
+		const T_G_ICARUS_PLAY* sharedMem = &gSharedBuffer.play;
+		Q3_Play(sharedMem->taskID, sharedMem->entID, sharedMem->type, sharedMem->name);
+	}
+
+	static int G_ICARUS_GetFloat(void)
+	{
+		T_G_ICARUS_GETFLOAT* sharedMem = &gSharedBuffer.getFloat;
+		return Q3_GetFloat(sharedMem->entID, sharedMem->type, sharedMem->name, &sharedMem->value);
+	}
+
+	static int G_ICARUS_GetVector(void)
+	{
+		T_G_ICARUS_GETVECTOR* sharedMem = &gSharedBuffer.getVector;
+		return Q3_GetVector(sharedMem->entID, sharedMem->type, sharedMem->name, sharedMem->value);
+	}
+
+	static int G_ICARUS_GetString(void)
+	{
+		T_G_ICARUS_GETSTRING* sharedMem = &gSharedBuffer.getString;
+		char* crap = NULL; //I am sorry for this -rww
+		char** morecrap = &crap; //and this
+		const int r = Q3_GetString(sharedMem->entID, sharedMem->type, sharedMem->name, morecrap);
+
+		if (crap)
+			strcpy(sharedMem->value, crap);
+
+		return r;
+	}
+
+	static void G_ICARUS_SoundIndex(void)
+	{
+		const T_G_ICARUS_SOUNDINDEX* sharedMem = &gSharedBuffer.soundIndex;
+		G_SoundIndex(sharedMem->filename);
+	}
+
+	static int G_ICARUS_GetSetIDForString(void)
+	{
+		const T_G_ICARUS_GETSETIDFORSTRING* sharedMem = &gSharedBuffer.getSetIDForString;
+		return GetIDForString(setTable, sharedMem->string);
+	}
+
+	static qboolean G_NAV_ClearPathToPoint(const int entID, vec3_t pmins, vec3_t pmaxs, vec3_t point, const int clipmask,
+		const int okToHitEnt)
+	{
+		return NAV_ClearPathToPoint(&g_entities[entID], pmins, pmaxs, point, clipmask, okToHitEnt);
+	}
+
+	static qboolean G_NPC_ClearLOS2(const int entID, const vec3_t end)
+	{
+		return NPC_ClearLOS2(&g_entities[entID], end);
+	}
+
+	static qboolean G_NAV_CheckNodeFailedForEnt(const int entID, const int nodeNum)
+	{
+		return NAV_CheckNodeFailedForEnt(&g_entities[entID], nodeNum);
+	}
+
+	/*
+	============
+	GetModuleAPI
+	============
+	*/
+
+	gameImport_t* trap = NULL;
+
+	Q_EXPORT gameExport_t* QDECL GetModuleAPI(const int apiVersion, gameImport_t * import)
+	{
+		static gameExport_t ge = { 0 };
+
+		assert(import);
+		trap = import;
+		Com_Printf = trap->Print;
+		Com_Error = trap->Error;
+
+		memset(&ge, 0, sizeof ge);
+
+		if (apiVersion != GAME_API_VERSION)
 		{
-			const int radius = 2048;
-			mins[x] = center[x] - radius;
-			maxs[x] = center[x] + radius;
+			trap->Print("Mismatched GAME_API_VERSION: expected %i, got %i\n", GAME_API_VERSION, apiVersion);
+			return NULL;
 		}
 
-		const int num_listed_entities = trap->EntitiesInBox(mins, maxs, entity_list, MAX_GENTITIES);
+		ge.InitGame = G_InitGame;
+		ge.ShutdownGame = G_ShutdownGame;
+		ge.ClientConnect = ClientConnect;
+		ge.ClientBegin = ClientBegin;
+		ge.client_userinfo_changed = client_userinfo_changed;
+		ge.ClientDisconnect = ClientDisconnect;
+		ge.ClientCommand = ClientCommand;
+		ge.ClientThink = ClientThink;
+		ge.RunFrame = G_RunFrame;
+		ge.ConsoleCommand = ConsoleCommand;
+		ge.BotAIStartFrame = bot_ai_startframe;
+		ge.ROFF_NotetrackCallback = _G_ROFF_NotetrackCallback;
+		ge.SpawnRMGEntity = G_SpawnRMGEntity;
+		ge.ICARUS_PlaySound = G_ICARUS_PlaySound;
+		ge.ICARUS_Set = G_ICARUS_Set;
+		ge.ICARUS_Lerp2Pos = G_ICARUS_Lerp2Pos;
+		ge.ICARUS_Lerp2Origin = G_ICARUS_Lerp2Origin;
+		ge.ICARUS_Lerp2Angles = G_ICARUS_Lerp2Angles;
+		ge.ICARUS_GetTag = G_ICARUS_GetTag;
+		ge.ICARUS_Lerp2Start = G_ICARUS_Lerp2Start;
+		ge.ICARUS_Lerp2End = G_ICARUS_Lerp2End;
+		ge.ICARUS_Use = G_ICARUS_Use;
+		ge.ICARUS_Kill = G_ICARUS_Kill;
+		ge.ICARUS_Remove = G_ICARUS_Remove;
+		ge.ICARUS_Play = G_ICARUS_Play;
+		ge.ICARUS_GetFloat = G_ICARUS_GetFloat;
+		ge.ICARUS_GetVector = G_ICARUS_GetVector;
+		ge.ICARUS_GetString = G_ICARUS_GetString;
+		ge.ICARUS_SoundIndex = G_ICARUS_SoundIndex;
+		ge.ICARUS_GetSetIDForString = G_ICARUS_GetSetIDForString;
+		ge.NAV_ClearPathToPoint = G_NAV_ClearPathToPoint;
+		ge.NPC_ClearLOS2 = G_NPC_ClearLOS2;
+		ge.NAVNEW_ClearPathBetweenPoints = NAVNEW_ClearPathBetweenPoints;
+		ge.NAV_CheckNodeFailedForEnt = G_NAV_CheckNodeFailedForEnt;
+		ge.NAV_EntIsUnlockedDoor = G_EntIsUnlockedDoor;
+		ge.NAV_EntIsDoor = G_EntIsDoor;
+		ge.NAV_EntIsBreakable = G_EntIsBreakable;
+		ge.NAV_EntIsRemovableUsable = G_EntIsRemovableUsable;
+		ge.NAV_FindCombatPointWaypoints = CP_FindCombatPointWaypoints;
+		ge.BG_GetItemIndexByTag = BG_GetItemIndexByTag;
 
-		for (int e = 0; e < num_listed_entities; e++)
+		return &ge;
+	}
+
+	/*
+	================
+	vmMain
+
+	This is the only way control passes into the module.
+	This must be the very first function compiled into the .q3vm file
+	================
+	*/
+	Q_EXPORT intptr_t vmMain(const int command, const intptr_t arg0, const intptr_t arg1, const intptr_t arg2,
+		const intptr_t arg3, const intptr_t arg4,
+		const intptr_t arg5, intptr_t arg6, intptr_t arg7, intptr_t arg8, intptr_t arg9,
+		intptr_t arg10,
+		intptr_t arg11)
+	{
+		switch (command)
 		{
-			const gentity_t* ent = &g_entities[entity_list[e]];
+		case GAME_INIT:
+			G_InitGame(arg0, arg1, arg2);
+			return 0;
 
-			if (!ent || !ent->inuse)
+		case GAME_SHUTDOWN:
+			G_ShutdownGame(arg0);
+			return 0;
+
+		case GAME_CLIENT_CONNECT:
+			return (intptr_t)ClientConnect(arg0, arg1, arg2);
+
+		case GAME_CLIENT_THINK:
+			ClientThink(arg0, NULL);
+			return 0;
+
+		case GAME_CLIENT_USERINFO_CHANGED:
+			client_userinfo_changed(arg0);
+			return 0;
+
+		case GAME_CLIENT_DISCONNECT:
+			ClientDisconnect(arg0);
+			return 0;
+
+		case GAME_CLIENT_BEGIN:
+			ClientBegin(arg0, qtrue);
+			return 0;
+
+		case GAME_CLIENT_COMMAND:
+			ClientCommand(arg0);
+			return 0;
+
+		case GAME_RUN_FRAME:
+			G_RunFrame(arg0);
+			return 0;
+
+		case GAME_CONSOLE_COMMAND:
+			return ConsoleCommand();
+
+		case BOTAI_startFrame:
+			return bot_ai_startframe(arg0);
+
+		case GAME_ROFF_NOTETRACK_CALLBACK:
+			_G_ROFF_NotetrackCallback(arg0, (const char*)arg1);
+			return 0;
+
+		case GAME_SPAWN_RMG_ENTITY:
+			G_SpawnRMGEntity();
+			return 0;
+
+		case GAME_ICARUS_PLAYSOUND:
+			return G_ICARUS_PlaySound();
+
+		case GAME_ICARUS_SET:
+			return G_ICARUS_Set();
+
+		case GAME_ICARUS_LERP2POS:
+			G_ICARUS_Lerp2Pos();
+			return 0;
+
+		case GAME_ICARUS_LERP2ORIGIN:
+			G_ICARUS_Lerp2Origin();
+			return 0;
+
+		case GAME_ICARUS_LERP2ANGLES:
+			G_ICARUS_Lerp2Angles();
+			return 0;
+
+		case GAME_ICARUS_GETTAG:
+			return G_ICARUS_GetTag();
+
+		case GAME_ICARUS_LERP2START:
+			G_ICARUS_Lerp2Start();
+			return 0;
+
+		case GAME_ICARUS_LERP2END:
+			G_ICARUS_Lerp2End();
+			return 0;
+
+		case GAME_ICARUS_USE:
+			G_ICARUS_Use();
+			return 0;
+
+		case GAME_ICARUS_KILL:
+			G_ICARUS_Kill();
+			return 0;
+
+		case GAME_ICARUS_REMOVE:
+			G_ICARUS_Remove();
+			return 0;
+
+		case GAME_ICARUS_PLAY:
+			G_ICARUS_Play();
+			return 0;
+
+		case GAME_ICARUS_GETFLOAT:
+			return G_ICARUS_GetFloat();
+
+		case GAME_ICARUS_GETVECTOR:
+			return G_ICARUS_GetVector();
+
+		case GAME_ICARUS_GETSTRING:
+			return G_ICARUS_GetString();
+
+		case GAME_ICARUS_SOUNDINDEX:
+			G_ICARUS_SoundIndex();
+			return 0;
+
+		case GAME_ICARUS_GETSETIDFORSTRING:
+			return G_ICARUS_GetSetIDForString();
+
+		case GAME_NAV_CLEARPATHTOPOINT:
+			return G_NAV_ClearPathToPoint(arg0, (float*)arg1, (float*)arg2, (float*)arg3, arg4, arg5);
+
+		case GAME_NAV_CLEARLOS:
+			return G_NPC_ClearLOS2(arg0, (const float*)arg1);
+
+		case GAME_NAV_CLEARPATHBETWEENPOINTS:
+			return NAVNEW_ClearPathBetweenPoints((float*)arg0, (float*)arg1, (float*)arg2, (float*)arg3, arg4, arg5);
+
+		case GAME_NAV_CHECKNODEFAILEDFORENT:
+			return NAV_CheckNodeFailedForEnt(&g_entities[arg0], arg1);
+
+		case GAME_NAV_ENTISUNLOCKEDDOOR:
+			return G_EntIsUnlockedDoor(arg0);
+
+		case GAME_NAV_ENTISDOOR:
+			return G_EntIsDoor(arg0);
+
+		case GAME_NAV_ENTISBREAKABLE:
+			return G_EntIsBreakable(arg0);
+
+		case GAME_NAV_ENTISREMOVABLEUSABLE:
+			return G_EntIsRemovableUsable(arg0);
+
+		case GAME_NAV_FINDCOMBATPOINTWAYPOINTS:
+			CP_FindCombatPointWaypoints();
+			return 0;
+
+		case GAME_GETITEMINDEXBYTAG:
+			return BG_GetItemIndexByTag(arg0, arg1);
+		default:;
+		}
+
+		return -1;
+	}
+
+	//ported from SP
+	void G_DynamicMusicUpdate(void)
+	{
+		int battle = 0;
+		int entTeam = 0;
+		vec3_t mins = { 0, 0, 0 }, maxs = { 0, 0, 0 };
+
+		if (DMSData.dmDebounceTime >= 0 && DMSData.dmDebounceTime < level.time)
+		{
+			DMSData.dmDebounceTime = -1;
+			DMSData.dmState = DM_AUTO;
+			DMSData.olddmState = DM_AUTO;
+		}
+
+		if (DMSData.dmState == DM_DEATH)
+		{
+			if (DMSData.olddmState != DM_DEATH)
+			{
+				trap->SetConfigstring(CS_MUSIC, DMS_DEATH_MUSIC);
+				DMSData.olddmState = DM_DEATH;
+				DMSData.dmDebounceTime = level.time + DMS_DEATH_MUSIC_TIME;
+			}
+			return;
+		}
+
+		if (DMSData.dmState == DM_BOSS)
+		{
+			if (DMSData.olddmState != DM_BOSS)
+			{
+				trap->SetConfigstring(CS_MUSIC, DMSData.bossMusic.fileName);
+				DMSData.olddmState = DM_BOSS;
+			}
+			return;
+		}
+
+		if (DMSData.dmState == DM_SILENCE)
+		{
+			if (DMSData.olddmState != DM_SILENCE)
+			{
+				trap->SetConfigstring(CS_MUSIC, "");
+				DMSData.olddmState = DM_SILENCE;
+			}
+			return;
+		}
+
+		if (DMSData.dmBeatTime > level.time)
+		{
+			return;
+		}
+
+		DMSData.dmBeatTime = level.time + 1000;
+
+		for (int i = 0; i < MAX_CLIENTS; i++)
+		{
+			// FIX: move large array off the stack
+			static int entity_list[MAX_GENTITIES];
+
+			vec3_t center = { 0 };
+			gentity_t* player = &g_entities[i];
+
+			if (!player || !player->inuse
+				|| player->client->pers.connected == CON_DISCONNECTED
+				|| player->client->sess.sessionTeam == TEAM_SPECTATOR)
 			{
 				continue;
 			}
 
-			if (!ent->client || !ent->NPC)
+			VectorCopy(player->SHR_currentOrigin, center);
+
+			for (int x = 0; x < 3; x++)
 			{
-				if (ent->classname &&
-					(!Q_stricmp("PAS", ent->classname) ||
-						!Q_stricmp("misc_turret", ent->classname)))
-				{
-					entTeam = ent->teamnodmg;
-				}
-				else
+				const int radius = 2048;
+				mins[x] = center[x] - radius;
+				maxs[x] = center[x] + radius;
+			}
+
+			const int num_listed_entities = trap->EntitiesInBox(mins, maxs, entity_list, MAX_GENTITIES);
+
+			for (int e = 0; e < num_listed_entities; e++)
+			{
+				const gentity_t* ent = &g_entities[entity_list[e]];
+
+				if (!ent || !ent->inuse)
 				{
 					continue;
 				}
-			}
-			else
-			{
-				entTeam = ent->client->playerTeam;
-			}
 
-			if (entTeam == player->client->playerTeam)
-			{
-				continue;
-			}
-
-			if (entTeam == NPCTEAM_FREE &&
-				(!ent->enemy || !ent->enemy->client ||
-					ent->enemy->client->playerTeam != player->client->playerTeam))
-			{
-				continue;
-			}
-
-			if (!SHR_InPVS(player->SHR_currentOrigin, ent->SHR_currentOrigin))
-			{
-				continue;
-			}
-
-			if (ent->client && ent->s.weapon == WP_NONE)
-			{
-				continue;
-			}
-
-			if (ent->enemy == player &&
-				((!ent->NPC || ent->NPC->confusionTime < level.time) ||
-					(ent->client && ent->client->ps.weaponTime) ||
-					(!ent->client && ent->attackDebounceTime > level.time)))
-			{
-				if (ent->health > 0)
+				if (!ent->client || !ent->NPC)
 				{
-					if (ent->s.weapon == WP_SABER &&
-						ent->client &&
-						ent->client->ps.saberHolstered == 2 &&
-						ent->enemy != player)
+					if (ent->classname &&
+						(!Q_stricmp("PAS", ent->classname) ||
+							!Q_stricmp("misc_turret", ent->classname)))
 					{
-						continue;
-					}
-
-					if (ent->NPC && ent->NPC->behaviorState == BS_CINEMATIC)
-					{
-						continue;
-					}
-
-					if (!ent->client &&
-						ent->s.weapon == WP_TURRET &&
-						ent->fly_sound_debounce_time &&
-						ent->fly_sound_debounce_time - level.time < 10000)
-					{
-					}
-					else if (ent->NPC && level.time < ent->NPC->shotTime)
-					{
+						entTeam = ent->teamnodmg;
 					}
 					else
 					{
-						const int distSq = DistanceSquared(ent->SHR_currentOrigin, player->SHR_currentOrigin);
+						continue;
+					}
+				}
+				else
+				{
+					entTeam = ent->client->playerTeam;
+				}
 
-						if (distSq > 4194304)
+				if (entTeam == player->client->playerTeam)
+				{
+					continue;
+				}
+
+				if (entTeam == NPCTEAM_FREE &&
+					(!ent->enemy || !ent->enemy->client ||
+						ent->enemy->client->playerTeam != player->client->playerTeam))
+				{
+					continue;
+				}
+
+				if (!SHR_InPVS(player->SHR_currentOrigin, ent->SHR_currentOrigin))
+				{
+					continue;
+				}
+
+				if (ent->client && ent->s.weapon == WP_NONE)
+				{
+					continue;
+				}
+
+				if (ent->enemy == player &&
+					((!ent->NPC || ent->NPC->confusionTime < level.time) ||
+						(ent->client && ent->client->ps.weaponTime) ||
+						(!ent->client && ent->attackDebounceTime > level.time)))
+				{
+					if (ent->health > 0)
+					{
+						if (ent->s.weapon == WP_SABER &&
+							ent->client &&
+							ent->client->ps.saberHolstered == 2 &&
+							ent->enemy != player)
 						{
 							continue;
 						}
 
-						if (distSq > 1048576)
+						if (ent->NPC && ent->NPC->behaviorState == BS_CINEMATIC)
 						{
-							const qboolean clearLOS =
-								G_ClearLOS3(player, player->client->renderInfo.eyePoint, ent);
+							continue;
+						}
 
-							if (clearLOS == qfalse)
+						if (!ent->client &&
+							ent->s.weapon == WP_TURRET &&
+							ent->fly_sound_debounce_time &&
+							ent->fly_sound_debounce_time - level.time < 10000)
+						{
+						}
+						else if (ent->NPC && level.time < ent->NPC->shotTime)
+						{
+						}
+						else
+						{
+							const int distSq = DistanceSquared(ent->SHR_currentOrigin, player->SHR_currentOrigin);
+
+							if (distSq > 4194304)
 							{
 								continue;
 							}
+
+							if (distSq > 1048576)
+							{
+								const qboolean clearLOS =
+									G_ClearLOS3(player, player->client->renderInfo.eyePoint, ent);
+
+								if (clearLOS == qfalse)
+								{
+									continue;
+								}
+							}
 						}
+
+						battle++;
 					}
-
-					battle++;
 				}
 			}
-		}
 
-		if (!battle)
-		{
-			const int alert = G_CheckAlertEvents(player, qtrue, qtrue, 1024, 1024, -1, qfalse, AEL_SUSPICIOUS);
-
-			if (alert != -1)
+			if (!battle)
 			{
-				if (G_CheckForDanger(player, alert))
+				const int alert = G_CheckAlertEvents(player, qtrue, qtrue, 1024, 1024, -1, qfalse, AEL_SUSPICIOUS);
+
+				if (alert != -1)
 				{
-					battle = 1;
+					if (G_CheckForDanger(player, alert))
+					{
+						battle = 1;
+					}
 				}
 			}
 		}
-	}
 
-	if (battle)
-	{
-		SetDMSState(DM_ACTION);
-	}
-	else
-	{
-		SetDMSState(DM_EXPLORE);
-	}
-
-	if (DMSData.dmState != DMSData.olddmState)
-	{
-		TransitionBetweenState();
-	}
-}
-
-// somebody walking or running into the body pushes it along (at most once per 100 ms) - and so does a crate that moves into
-// it (DH 2026-12-11, G_CorpseThingAhead)
-void G_CorpseTouchPush(gentity_t* corpse)
-{
-	// static: too big for the stack (C6262); filled by EntitiesInBox before it is read
-	static int touch[MAX_GENTITIES];
-	vec3_t mins = { 0 }, maxs = { 0 }, look_mins = { 0 }, look_maxs = { 0 }, cur = { 0 };
-	int i = 0, num = 0;
-
-	if (!G_CorpsePushable(corpse) && !G_RagFalling(corpse) || corpse->corpseTouchTime > level.time)
-	{
-		return;
-	}
-	VectorSet(mins, corpse->SHR_absmin[0] - 8, corpse->SHR_absmin[1] - 8, corpse->SHR_absmin[2]);
-	VectorSet(maxs, corpse->SHR_absmax[0] + 8, corpse->SHR_absmax[1] + 8, corpse->SHR_absmax[2] + 8);
-	// (a crate is looked for further out: G_CorpseThingAhead)
-	VectorSet(look_mins, mins[0] - CORPSE_THING_LOOK, mins[1] - CORPSE_THING_LOOK, mins[2] - CORPSE_THING_LOOK);
-	VectorSet(look_maxs, maxs[0] + CORPSE_THING_LOOK, maxs[1] + CORPSE_THING_LOOK, maxs[2]);
-	if (corpse->client)
-	{
-		VectorCopy(corpse->client->ps.velocity, cur);
-	}
-	else if (corpse->s.pos.trType == TR_STATIONARY)
-	{
-		VectorClear(cur);
-	}
-	else
-	{
-		EvaluateTrajectoryDelta(&corpse->s.pos, level.time, cur);
-	}
-	num = trap->EntitiesInBox(look_mins, look_maxs, touch, MAX_GENTITIES);
-	for (int i = 0; i < num; i++)
-	{
-		gentity_t* other = &g_entities[touch[i]];
-		vec3_t move = { 0 }, push = { 0 };
-		float speed = 0.0f, along = 0.6f; // (of his speed the body gets)
-
-		if (other == corpse)
+		if (battle)
 		{
-			continue;
-		}
-		if (other->client && other->health > 0)
-		{
-			if (other->SHR_absmin[0] > maxs[0] || other->SHR_absmin[1] > maxs[1] || other->SHR_absmin[2] > maxs[2]
-				|| other->SHR_absmax[0] < mins[0] || other->SHR_absmax[1] < mins[1] || other->SHR_absmax[2] < mins[2])
-			{
-				continue; // (not at it: only a crate is looked for further out)
-			}
-			VectorSet(move, other->client->ps.velocity[0], other->client->ps.velocity[1], 0.0f);
-		}
-		else if (G_CorpseThingAhead(other, mins, maxs, corpse, move))
-		{
-			along = 1.1f;
+			SetDMSState(DM_ACTION);
 		}
 		else
 		{
-			continue;
+			SetDMSState(DM_EXPLORE);
 		}
-		speed = VectorLength(move);
-		if (speed < 60.0f)
+
+		if (DMSData.dmState != DMSData.olddmState)
 		{
-			continue;
+			TransitionBetweenState();
 		}
-		if ((cur[0] * move[0] + cur[1] * move[1]) / speed >= speed * along)
+	}
+
+	// somebody walking or running into the body pushes it along (at most once per 100 ms) - and so does a crate that moves into
+	// it (DH 2026-12-11, G_CorpseThingAhead)
+	void G_CorpseTouchPush(gentity_t * corpse)
+	{
+		// static: too big for the stack (C6262); filled by EntitiesInBox before it is read
+		static int touch[MAX_GENTITIES];
+		vec3_t mins = { 0 }, maxs = { 0 }, look_mins = { 0 }, look_maxs = { 0 }, cur = { 0 };
+		int i = 0, num = 0;
+
+		if (!G_CorpsePushable(corpse) && !G_RagFalling(corpse) || corpse->corpseTouchTime > level.time)
 		{
-			continue; // already going along with him
+			return;
 		}
-		VectorScale(move, along, push);
-		// a body on the floor slides over it, a bit, whoever pushes it - one who walks into it or a crate (DH 2026-12-11: "dass
-		// die Leiche wirklich ein Stück mitrutscht"). Lifted off it, it was on the floor again in the same pmove, and a landing
-		// stops it dead (PM_CrashLand): it did not move by a hair. (The body que copy is no client: it flies its arc.)
-		push[2] = corpse->client && corpse->client->ps.groundEntityNum != ENTITYNUM_NONE ? 0.0f : 60.0f;
-		if (corpse->client && G_RagFalling(corpse))
+		VectorSet(mins, corpse->SHR_absmin[0] - 8, corpse->SHR_absmin[1] - 8, corpse->SHR_absmin[2]);
+		VectorSet(maxs, corpse->SHR_absmax[0] + 8, corpse->SHR_absmax[1] + 8, corpse->SHR_absmax[2] + 8);
+		// (a crate is looked for further out: G_CorpseThingAhead)
+		VectorSet(look_mins, mins[0] - CORPSE_THING_LOOK, mins[1] - CORPSE_THING_LOOK, mins[2] - CORPSE_THING_LOOK);
+		VectorSet(look_maxs, maxs[0] + CORPSE_THING_LOOK, maxs[1] + CORPSE_THING_LOOK, maxs[2]);
+		if (corpse->client)
 		{
-			// one knocked down who lies as a ragdoll is pushed as a body (a crate that comes on does not go into him)
-			VectorAdd(corpse->client->ps.velocity, push, corpse->client->ps.velocity);
-			if (push[2] > 0.0f)
-			{
-				corpse->client->ps.groundEntityNum = ENTITYNUM_NONE;
-			}
+			VectorCopy(corpse->client->ps.velocity, cur);
+		}
+		else if (corpse->s.pos.trType == TR_STATIONARY)
+		{
+			VectorClear(cur);
 		}
 		else
 		{
-			G_PushCorpse(corpse, push);
+			EvaluateTrajectoryDelta(&corpse->s.pos, level.time, cur);
 		}
-		corpse->corpseTouchTime = level.time + 100;
-		return;
-	}
-}
+		num = trap->EntitiesInBox(look_mins, look_maxs, touch, MAX_GENTITIES);
+		for (int i = 0; i < num; i++)
+		{
+			gentity_t* other = &g_entities[touch[i]];
+			vec3_t move = { 0 }, push = { 0 };
+			float speed = 0.0f, along = 0.6f; // (of his speed the body gets)
 
-// any knockdown that begins (the legs' animation one now, not as the frame before - G_RagFallGetUp's own, put in its last
-// frame, has nothing left): he falls as a ragdoll of the server's physics, and lies at least as long as the knockdown would
-// have kept him down (pmove gets one up when G_MinGetUpTime is left). Not one a script puts down. (As single player.)
-void G_RagFallKnocked(gentity_t* ent, const int anim_was)
-{
-	playerState_t* ps = &ent->client->ps;
-	int least = 0;
-	if (!g_ragKnockdown.integer || ent->health <= 0 || !ent->NPC || ent->s.number < MAX_CLIENTS || !PM_KnockDownAnim(ps->legsAnim)
-		|| PM_KnockDownAnim(anim_was) || ps->legsTimer < RAGFALL_KNOCK_LEFT || ps->eFlags & (EF_RAG | EF_DEAD)
-		|| trap->ICARUS_TaskIDPending((sharedEntity_t*)ent, TID_ANIM_LOWER) || trap->ICARUS_TaskIDPending((sharedEntity_t*)ent, TID_ANIM_BOTH)
-		|| !G_JoltRagsOn())
-	{
-		return;
-	}
-	least = ps->legsTimer - G_MinGetUpTime(ps);
-	least = least < RAGFALL_KNOCK_LEAST ? RAGFALL_KNOCK_LEAST : least > RAGFALL_LEAST_MS ? RAGFALL_LEAST_MS : least;
-	G_RagFallBegin(ent, least);
-}
-
-// his ragdoll ends: he is turned the way he lies and put in the end of the knockdown that lies so - pmove gets him up. A
-// ragdoll of the server's (g_ragphys.c): as its parts lie (as single player) - face up or down by the way the front of
-// its body looks, his head the way it lies; he stands up over its hips (G_JoltRagRise), the knockdown's last frame drawn
-// so that its pelvis lies where the ragdoll's did, as far as his box goes that way
-void G_RagFallGetUp(gentity_t* ent)
-{
-	ragFall_t* f = &s_ragFall[ent->s.number];
-	qboolean face_up = f->restTime ? f->restFaceUp : qfalse;
-	float yaw = f->restTime ? f->restYaw : f->fallYaw;
-	int knock = 0;
-	vec3_t angles = { 0 }, pelvis = { 0 }, chest = { 0 }, front = { 0 };
-	const qboolean jolt = G_JoltRagLies(ent, pelvis, chest, front);
-	if (jolt)
-	{
-		vec3_t head = { 0 };
-		face_up = front[2] > 0.0f ? qtrue : qfalse;
-		VectorSet(head, chest[0] - pelvis[0], chest[1] - pelvis[1], 0.0f);
-		if (VectorNormalize(head) > 0.1f)
-		{
-			yaw = AngleNormalize360(vectoyaw(head) + (face_up ? 180.0f : 0.0f));
-		}
-		G_JoltRagRise(ent, f->start ? f->from : NULL);
-	}
-	knock = face_up ? BOTH_KNOCKDOWN1 : BOTH_KNOCKDOWN3;
-	angles[YAW] = yaw;
-	SetClientViewAngle(ent, angles);
-	if (ent->NPC)
-	{
-		ent->NPC->desiredYaw = ent->NPC->lockedDesiredYaw = yaw;
-	}
-	G_SetAnim(ent, NULL, SETANIM_BOTH, knock, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
-	ent->client->ps.legsTimer = ent->client->ps.torsoTimer = 0;
-	ent->client->ps.eFlags &= ~EF_RAG;
-	if (jolt && ent->ghoul2 && ent->localAnimIndex >= 0 && ent->localAnimIndex < MAX_ANIM_FILES)
-	{
-		// the knockdown's last frame on the server's model: where is its pelvis in it?
-		static const char* const root_bones[3] = { "model_root", "lower_lumbar", "Motion" };
-		const animation_t* anim = &bgAllAnims[ent->localAnimIndex].anims[knock];
-		const int last = anim->firstFrame + (anim->numFrames > 0 ? anim->numFrames - 1 : 0);
-		const int bolt = trap->G2API_AddBolt(ent->ghoul2, 0, "pelvis");
-		mdxaBone_t m;
-		vec3_t none = { 0 }, want = { 0 };
-		int i = 0;
-		for (i = 0; i < 3; i++)
-		{
-			trap->G2API_SetBoneAnim(ent->ghoul2, 0, root_bones[i], last, last + 1, BONE_ANIM_OVERRIDE_FREEZE, 1.0f, level.time,
-				(float)last, 0);
-		}
-		memset(&m, 0, sizeof m);
-		if (bolt >= 0 && trap->G2API_GetBoltMatrix(ent->ghoul2, 0, bolt, &m, angles, none, level.time, NULL, ent->modelScale))
-		{
-			trace_t tr;
-			VectorSet(want, pelvis[0] - m.matrix[0][3], pelvis[1] - m.matrix[1][3], ent->client->ps.origin[2]);
-			memset(&tr, 0, sizeof tr);
-			trap->Trace(&tr, ent->client->ps.origin, ent->r.mins, ent->r.maxs, want, ent->s.number,
-				ent->clipmask ? ent->clipmask : MASK_PLAYERSOLID, qfalse, 0, 0);
-			if (!tr.startsolid && !tr.allsolid)
+			if (other == corpse)
 			{
-				VectorCopy(tr.endpos, ent->client->ps.origin);
-				VectorCopy(tr.endpos, ent->SHR_currentOrigin);
-				VectorCopy(tr.endpos, ent->s.pos.trBase);
-				SHR_LinkEntity(ent);
+				continue;
+			}
+			if (other->client && other->health > 0)
+			{
+				if (other->SHR_absmin[0] > maxs[0] || other->SHR_absmin[1] > maxs[1] || other->SHR_absmin[2] > maxs[2]
+					|| other->SHR_absmax[0] < mins[0] || other->SHR_absmax[1] < mins[1] || other->SHR_absmax[2] < mins[2])
+				{
+					continue; // (not at it: only a crate is looked for further out)
+				}
+				VectorSet(move, other->client->ps.velocity[0], other->client->ps.velocity[1], 0.0f);
+			}
+			else if (G_CorpseThingAhead(other, mins, maxs, corpse, move))
+			{
+				along = 1.1f;
+			}
+			else
+			{
+				continue;
+			}
+			speed = VectorLength(move);
+			if (speed < 60.0f)
+			{
+				continue;
+			}
+			if ((cur[0] * move[0] + cur[1] * move[1]) / speed >= speed * along)
+			{
+				continue; // already going along with him
+			}
+			VectorScale(move, along, push);
+			// a body on the floor slides over it, a bit, whoever pushes it - one who walks into it or a crate (DH 2026-12-11: "dass
+			// die Leiche wirklich ein Stück mitrutscht"). Lifted off it, it was on the floor again in the same pmove, and a landing
+			// stops it dead (PM_CrashLand): it did not move by a hair. (The body que copy is no client: it flies its arc.)
+			push[2] = corpse->client && corpse->client->ps.groundEntityNum != ENTITYNUM_NONE ? 0.0f : 60.0f;
+			if (corpse->client && G_RagFalling(corpse))
+			{
+				// one knocked down who lies as a ragdoll is pushed as a body (a crate that comes on does not go into him)
+				VectorAdd(corpse->client->ps.velocity, push, corpse->client->ps.velocity);
+				if (push[2] > 0.0f)
+				{
+					corpse->client->ps.groundEntityNum = ENTITYNUM_NONE;
+				}
+			}
+			else
+			{
+				G_PushCorpse(corpse, push);
+			}
+			corpse->corpseTouchTime = level.time + 100;
+			return;
+		}
+	}
+
+	// any knockdown that begins (the legs' animation one now, not as the frame before - G_RagFallGetUp's own, put in its last
+	// frame, has nothing left): he falls as a ragdoll of the server's physics, and lies at least as long as the knockdown would
+	// have kept him down (pmove gets one up when G_MinGetUpTime is left). Not one a script puts down. (As single player.)
+	void G_RagFallKnocked(gentity_t * ent, const int anim_was)
+	{
+		playerState_t* ps = &ent->client->ps;
+		int least = 0;
+		if (!g_ragKnockdown.integer || ent->health <= 0 || !ent->NPC || ent->s.number < MAX_CLIENTS || !PM_KnockDownAnim(ps->legsAnim)
+			|| PM_KnockDownAnim(anim_was) || ps->legsTimer < RAGFALL_KNOCK_LEFT || ps->eFlags & (EF_RAG | EF_DEAD)
+			|| trap->ICARUS_TaskIDPending((sharedEntity_t*)ent, TID_ANIM_LOWER) || trap->ICARUS_TaskIDPending((sharedEntity_t*)ent, TID_ANIM_BOTH)
+			|| !G_JoltRagsOn())
+		{
+			return;
+		}
+		least = ps->legsTimer - G_MinGetUpTime(ps);
+		least = least < RAGFALL_KNOCK_LEAST ? RAGFALL_KNOCK_LEAST : least > RAGFALL_LEAST_MS ? RAGFALL_LEAST_MS : least;
+		G_RagFallBegin(ent, least);
+	}
+
+	// his ragdoll ends: he is turned the way he lies and put in the end of the knockdown that lies so - pmove gets him up. A
+	// ragdoll of the server's (g_ragphys.c): as its parts lie (as single player) - face up or down by the way the front of
+	// its body looks, his head the way it lies; he stands up over its hips (G_JoltRagRise), the knockdown's last frame drawn
+	// so that its pelvis lies where the ragdoll's did, as far as his box goes that way
+	void G_RagFallGetUp(gentity_t * ent)
+	{
+		ragFall_t* f = &s_ragFall[ent->s.number];
+		qboolean face_up = f->restTime ? f->restFaceUp : qfalse;
+		float yaw = f->restTime ? f->restYaw : f->fallYaw;
+		int knock = 0;
+		vec3_t angles = { 0 }, pelvis = { 0 }, chest = { 0 }, front = { 0 };
+		const qboolean jolt = G_JoltRagLies(ent, pelvis, chest, front);
+		if (jolt)
+		{
+			vec3_t head = { 0 };
+			face_up = front[2] > 0.0f ? qtrue : qfalse;
+			VectorSet(head, chest[0] - pelvis[0], chest[1] - pelvis[1], 0.0f);
+			if (VectorNormalize(head) > 0.1f)
+			{
+				yaw = AngleNormalize360(vectoyaw(head) + (face_up ? 180.0f : 0.0f));
+			}
+			G_JoltRagRise(ent, f->start ? f->from : NULL);
+		}
+		knock = face_up ? BOTH_KNOCKDOWN1 : BOTH_KNOCKDOWN3;
+		angles[YAW] = yaw;
+		SetClientViewAngle(ent, angles);
+		if (ent->NPC)
+		{
+			ent->NPC->desiredYaw = ent->NPC->lockedDesiredYaw = yaw;
+		}
+		G_SetAnim(ent, NULL, SETANIM_BOTH, knock, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD, 0);
+		ent->client->ps.legsTimer = ent->client->ps.torsoTimer = 0;
+		ent->client->ps.eFlags &= ~EF_RAG;
+		if (jolt && ent->ghoul2 && ent->localAnimIndex >= 0 && ent->localAnimIndex < MAX_ANIM_FILES)
+		{
+			// the knockdown's last frame on the server's model: where is its pelvis in it?
+			static const char* const root_bones[3] = { "model_root", "lower_lumbar", "Motion" };
+			const animation_t* anim = &bgAllAnims[ent->localAnimIndex].anims[knock];
+			const int last = anim->firstFrame + (anim->numFrames > 0 ? anim->numFrames - 1 : 0);
+			const int bolt = trap->G2API_AddBolt(ent->ghoul2, 0, "pelvis");
+			mdxaBone_t m;
+			vec3_t none = { 0 }, want = { 0 };
+			int i = 0;
+			for (i = 0; i < 3; i++)
+			{
+				trap->G2API_SetBoneAnim(ent->ghoul2, 0, root_bones[i], last, last + 1, BONE_ANIM_OVERRIDE_FREEZE, 1.0f, level.time,
+					(float)last, 0);
+			}
+			memset(&m, 0, sizeof m);
+			if (bolt >= 0 && trap->G2API_GetBoltMatrix(ent->ghoul2, 0, bolt, &m, angles, none, level.time, NULL, ent->modelScale))
+			{
+				trace_t tr;
+				VectorSet(want, pelvis[0] - m.matrix[0][3], pelvis[1] - m.matrix[1][3], ent->client->ps.origin[2]);
+				memset(&tr, 0, sizeof tr);
+				trap->Trace(&tr, ent->client->ps.origin, ent->r.mins, ent->r.maxs, want, ent->s.number,
+					ent->clipmask ? ent->clipmask : MASK_PLAYERSOLID, qfalse, 0, 0);
+				if (!tr.startsolid && !tr.allsolid)
+				{
+					VectorCopy(tr.endpos, ent->client->ps.origin);
+					VectorCopy(tr.endpos, ent->SHR_currentOrigin);
+					VectorCopy(tr.endpos, ent->s.pos.trBase);
+					SHR_LinkEntity(ent);
+				}
 			}
 		}
+		memset(f, 0, sizeof * f);
 	}
-	memset(f, 0, sizeof * f);
-}
 
-//Do the transitions between DMS action/explore DMS states
-static void TransitionBetweenState(void)
-{
-	DynamicMusicSet_t* oldSongGroup = NULL;
-	DynamicMusicSet_t* newSongGroup = NULL;
-
-	if (DMSData.olddmState != DM_ACTION && DMSData.olddmState != DM_EXPLORE
-		|| !DMSData.dmStartTime)
+	//Do the transitions between DMS action/explore DMS states
+	static void TransitionBetweenState(void)
 	{
-		//not transitioning between action and explore, just start the music
+		DynamicMusicSet_t* oldSongGroup = NULL;
+		DynamicMusicSet_t* newSongGroup = NULL;
+
+		if (DMSData.olddmState != DM_ACTION && DMSData.olddmState != DM_EXPLORE
+			|| !DMSData.dmStartTime)
+		{
+			//not transitioning between action and explore, just start the music
+			if (DMSData.dmState == DM_ACTION)
+			{
+				//want to switch to action
+				trap->SetConfigstring(CS_MUSIC, DMSData.actionMusic.fileName);
+			}
+			else
+			{
+				//want to switch to explore
+				trap->SetConfigstring(CS_MUSIC, DMSData.exploreMusic.fileName);
+			}
+			DMSData.olddmState = DMSData.dmState;
+			DMSData.dmStartTime = level.time;
+			return;
+		}
+
 		if (DMSData.dmState == DM_ACTION)
 		{
-			//want to switch to action
-			trap->SetConfigstring(CS_MUSIC, DMSData.actionMusic.fileName);
+			//transition is from explore's group
+			oldSongGroup = &DMSData.exploreMusic;
+			newSongGroup = &DMSData.actionMusic;
 		}
 		else
 		{
-			//want to switch to explore
-			trap->SetConfigstring(CS_MUSIC, DMSData.exploreMusic.fileName);
+			//transition from action
+			oldSongGroup = &DMSData.actionMusic;
+			newSongGroup = &DMSData.exploreMusic;
 		}
-		DMSData.olddmState = DMSData.dmState;
-		DMSData.dmStartTime = level.time;
-		return;
-	}
 
-	if (DMSData.dmState == DM_ACTION)
-	{
-		//transition is from explore's group
-		oldSongGroup = &DMSData.exploreMusic;
-		newSongGroup = &DMSData.actionMusic;
-	}
-	else
-	{
-		//transition from action
-		oldSongGroup = &DMSData.actionMusic;
-		newSongGroup = &DMSData.exploreMusic;
-	}
-
-	//find the closest transition point for this song state
-	int songTime = level.time - DMSData.dmStartTime;
-	if (oldSongGroup->fileLength > 0)
-	{
-		//convert the start time to be in relation to the file length
-		//(guarded: with a 0 length this loop never ended and froze the game when the music changed state)
-		while (songTime > oldSongGroup->fileLength)
+		//find the closest transition point for this song state
+		int songTime = level.time - DMSData.dmStartTime;
+		if (oldSongGroup->fileLength > 0)
 		{
-			songTime -= oldSongGroup->fileLength;
-		}
-	}
-
-	//have the relative songTime, check to see if we're at one of the transition points
-	for (int i = 0; i < oldSongGroup->numTransitions; i++)
-	{
-		for (int x = 0; x < oldSongGroup->Transitions[i].numExitPoints; x++)
-		{
-			const int TransitionTime = songTime - oldSongGroup->Transitions[i].exitPoints[x];
-			if (TransitionTime == 0
-				|| TransitionTime > 0 && TransitionTime < DMS_TRANSITIONFUDGEFACTOR)
+			//convert the start time to be in relation to the file length
+			//(guarded: with a 0 length this loop never ended and froze the game when the music changed state)
+			while (songTime > oldSongGroup->fileLength)
 			{
-				//on the money or close enough
-				trap->SetConfigstring(CS_MUSIC, va("%s %s",
-					oldSongGroup->Transitions[i].fileName,
-					newSongGroup->fileName));
-				DMSData.olddmState = DMSData.dmState;
-				DMSData.dmStartTime = level.time + oldSongGroup->Transitions[i].fileLength;
-				return;
+				songTime -= oldSongGroup->fileLength;
+			}
+		}
+
+		//have the relative songTime, check to see if we're at one of the transition points
+		for (int i = 0; i < oldSongGroup->numTransitions; i++)
+		{
+			for (int x = 0; x < oldSongGroup->Transitions[i].numExitPoints; x++)
+			{
+				const int TransitionTime = songTime - oldSongGroup->Transitions[i].exitPoints[x];
+				if (TransitionTime == 0
+					|| TransitionTime > 0 && TransitionTime < DMS_TRANSITIONFUDGEFACTOR)
+				{
+					//on the money or close enough
+					trap->SetConfigstring(CS_MUSIC, va("%s %s",
+						oldSongGroup->Transitions[i].fileName,
+						newSongGroup->fileName));
+					DMSData.olddmState = DMSData.dmState;
+					DMSData.dmStartTime = level.time + oldSongGroup->Transitions[i].fileLength;
+					return;
+				}
 			}
 		}
 	}
-}
 #endif

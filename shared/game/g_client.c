@@ -550,7 +550,7 @@ qboolean SpotWouldTelefrag2(const gentity_t* mover, vec3_t dest)
 #else
 #define JMSABER_RESPAWN_TIME 20000 //in case it gets stuck somewhere no one can reach
 
-void ThrowSaberToAttacker(gentity_t* self, const gentity_t* attacker)
+void ThrowSaberToAttacker(gentity_t * self, const gentity_t * attacker)
 {
 	gentity_t* ent = &g_entities[self->client->ps.saberIndex];
 	int altVelocity = 0;
@@ -640,7 +640,7 @@ void ThrowSaberToAttacker(gentity_t* self, const gentity_t* attacker)
 	trap->LinkEntity((sharedEntity_t*)ent);
 }
 
-static void JMSaberThink(gentity_t* ent)
+static void JMSaberThink(gentity_t * ent)
 {
 	gJMSaberEnt = ent;
 
@@ -680,7 +680,7 @@ static void JMSaberThink(gentity_t* ent)
 	G_RunObject(ent);
 }
 
-static void JMSaberTouch(gentity_t* self, gentity_t* other, trace_t* trace)
+static void JMSaberTouch(gentity_t * self, gentity_t * other, trace_t * trace)
 {
 	int i = 0;
 
@@ -773,7 +773,7 @@ gentity_t* gJMSaberEnt = NULL;
 /*QUAKED info_jedimaster_start (1 0 0) (-16 -16 -24) (16 16 32)
 "jedi master" saber spawn point
 */
-void SP_info_jedimaster_start(gentity_t* ent)
+void SP_info_jedimaster_start(gentity_t * ent)
 {
 	if (level.gametype != GT_JEDIMASTER)
 	{
@@ -828,7 +828,7 @@ SpotWouldTelefrag
 
 ================
 */
-qboolean SpotWouldTelefrag(const gentity_t* spot)
+qboolean SpotWouldTelefrag(const gentity_t * spot)
 {
 	static int touch[MAX_GENTITIES];  // safe and recommended
 	vec3_t mins = { 0 }, maxs = { 0 };
@@ -857,7 +857,7 @@ qboolean SpotWouldTelefrag(const gentity_t* spot)
 	return qfalse;
 }
 
-qboolean SpotWouldTelefrag2(const gentity_t* mover, vec3_t dest)
+qboolean SpotWouldTelefrag2(const gentity_t * mover, vec3_t dest)
 {
 	static int touch[MAX_GENTITIES];  // safe and recommended
 #endif
@@ -890,7 +890,7 @@ qboolean SpotWouldTelefrag2(const gentity_t* mover, vec3_t dest)
 	}
 
 	return qfalse;
-}
+	}
 
 /*
 ================
@@ -1110,7 +1110,7 @@ static gentity_t* SelectMultiplayerSpawnPoint()
 
 		spots[count] = spot;
 		count++;
-	}
+}
 
 	if (!count)
 	{
@@ -1830,7 +1830,7 @@ BodySink
 After sitting around for five seconds, fall into the ground and disappear
 =============
 */
-static void BodySink(gentity_t* ent)
+static void BodySink(gentity_t * ent)
 {
 	//while we're at it, I'm making the corpse removal time be set by a cvar like in SP.
 	if (g_corpseRemovalTime.integer && level.time - ent->timestamp > g_corpseRemovalTime.integer * 1000 + 2500)
@@ -1847,9 +1847,9 @@ static void BodySink(gentity_t* ent)
 
 // a body left dead in water (DH 2026-10-25): once its death anim is done it ragdolls (EF_RAG) and rises to
 // the water surface, then BodySink takes over at the corpse removal time
-static void BodyRag(gentity_t* body);
+static void BodyRag(gentity_t * body);
 
-static void BodyFloat(gentity_t* body)
+static void BodyFloat(gentity_t * body)
 {
 	vec3_t top = { 0 };
 	int k = 0;
@@ -1881,7 +1881,7 @@ static void BodyFloat(gentity_t* body)
 }
 
 // the floating body becomes a ragdoll (EF_RAG), then BodySink takes over at the corpse removal time
-static void BodyRag(gentity_t* body)
+static void BodyRag(gentity_t * body)
 {
 	body->s.eFlags |= EF_RAG;
 	if (g_corpseRemovalTime.integer)
@@ -1900,7 +1900,7 @@ static void BodyRag(gentity_t* body)
 	}
 }
 
-extern void G_JoltRagToBody(gentity_t* ent, gentity_t* body);
+extern void G_JoltRagToBody(gentity_t * ent, gentity_t * body);
 
 /*
 =============
@@ -1915,7 +1915,7 @@ Behaviour:
 - A new body entity is spawned and configured to match the player.
 =============
 */
-static qboolean CopyToBodyQue(gentity_t* ent)
+static qboolean CopyToBodyQue(gentity_t * ent)
 {
 	qboolean result = qfalse;
 	qboolean isLight = qfalse;
@@ -2124,7 +2124,7 @@ SetClientViewAngle
 
 ==================
 */
-void SetClientViewAngle(gentity_t* ent, vec3_t angle)
+void SetClientViewAngle(gentity_t * ent, vec3_t angle)
 {
 	// set the delta angle
 	for (int i = 0; i < 3; i++)
@@ -2146,12 +2146,12 @@ void SetClientViewAngle(gentity_t* ent, vec3_t angle)
 respawn
 ================
 */
-void respawn(gentity_t* ent)
+void respawn(gentity_t * ent)
 {
 	gi.SendConsoleCommand("load *respawn\n"); // special case
 }
 #else
-void MaintainBodyQueue(gentity_t* ent)
+void MaintainBodyQueue(gentity_t * ent)
 {
 	//do whatever should be done taking ragdoll and dismemberment states into account.
 	qboolean doRCG = qfalse;
@@ -2198,9 +2198,9 @@ ClientRespawn
 ================
 */
 extern int g_ffaRespawnTimerCheck;
-void SiegeRespawn(gentity_t* ent);
+void SiegeRespawn(gentity_t * ent);
 
-void ClientRespawn(gentity_t* ent)
+void ClientRespawn(gentity_t * ent)
 {
 	MaintainBodyQueue(ent);
 
@@ -2653,7 +2653,6 @@ static void ClientCleanName(const char* in, char* out, const int out_size)
 			if (Q_IsColorStringExt(&out[outpos - 1]))
 			{
 				colorless_len--;
-
 			}
 			else
 			{
@@ -2681,7 +2680,7 @@ static void ClientCleanName(const char* in, char* out, const int out_size)
 // -----------------------------------------------------------------------------
 // reset communicating / dash / speed-related state after save-load
 // -----------------------------------------------------------------------------
-static void Client_ResetCommunicatingDashAndSpeedState(gclient_t* client)
+static void Client_ResetCommunicatingDashAndSpeedState(gclient_t * client)
 {
 	// Clear communicating / gesture / special flags
 	client->ps.communicatingflags &= ~(1 << CF_SABERLOCK_ADVANCE);
@@ -2763,7 +2762,7 @@ static void G_DebugWrite(const char* path, const char* text)
 }
 #endif
 
-static qboolean G_SaberModelSetup(const gentity_t* ent)
+static qboolean G_SaberModelSetup(const gentity_t * ent)
 {
 	int i = 0;
 	qboolean fallbackForSaber = qtrue; // assume fallback until a valid blade tag is found
@@ -2877,7 +2876,7 @@ static qboolean G_SaberModelSetup(const gentity_t* ent)
 }
 
 // breakable saber staffs (w_saberblocking.c): rebuild the saber models after the staff swaps for its pieces
-void G_SaberModelSetupAll(const gentity_t* ent)
+void G_SaberModelSetupAll(const gentity_t * ent)
 {
 	G_SaberModelSetup(ent);
 }
@@ -2959,7 +2958,7 @@ static qboolean R_IsHumanoidPath(const char* path)
 	return qfalse;
 }
 
-void SetupGameGhoul2Model(gentity_t* ent, char* modelname, char* skinName)
+void SetupGameGhoul2Model(gentity_t * ent, char* modelname, char* skinName)
 {
 	int handle = 0;
 	char gla_name[MAX_QPATH] = { 0 };
@@ -3383,7 +3382,7 @@ The game can override any of the settings and call trap->SetUserinfo
 if desired.
 ============
 */
-void G_ValidateSiegeClassForTeam(const gentity_t* ent, int team);
+void G_ValidateSiegeClassForTeam(const gentity_t * ent, int team);
 
 typedef struct userinfoValidate_s
 {
@@ -3697,7 +3696,7 @@ Sets the player's model scale. Accepts an integer percentage
 Behaviour preserved exactly, but structure cleaned and bugs fixed.
 ==================
 */
-void ScalePlayer(gentity_t* self, const int scale)
+void ScalePlayer(gentity_t * self, const int scale)
 {
 	float fc = 0.0f;
 
@@ -3926,7 +3925,7 @@ static int G_AnimStyleForModel(const char* model)
 // picked in the menu (g_PlayerAnimationStyle, as SP's G_ApplyPlayerAnimationStyle: "default" = no style, whatever the
 // model), bots the style of their model (their class / default style, as SP's NPCs). Classic: ANIMSTYLE_DEFAULT.
 // Models on their own (non-humanoid) skeleton never get a style - but Grievous on his: two arms, or the four he has out.
-static int G_AnimStyleForClient(const gentity_t* ent, const char* model)
+static int G_AnimStyleForClient(const gentity_t * ent, const char* model)
 {
 	static int warnedModification = -1;
 
@@ -4025,7 +4024,7 @@ int G_NPCAnimStyle(const char* model, const int parsed)
 	return G_AnimStyleForModel(model);
 }
 
-static qboolean G_CharacterSaberStyles(const gentity_t* ent, const char* model, int* startStyle, int* styleBits)
+static qboolean G_CharacterSaberStyles(const gentity_t * ent, const char* model, int* startStyle, int* styleBits)
 {
 	char clean[MAX_QPATH] = { 0 }, folder[MAX_QPATH] = { 0 }, saberName[MAX_QPATH] = { 0 };
 	const saberInfo_t* saber1 = &ent->client->saber[0];
@@ -4158,7 +4157,7 @@ const char* G_PlayerModelString(const int clientNum, const char* userinfo)
 
 // Sets the client's styles from his character: at every spawn, and when he picks another model. A new character
 // starts in its own start style; the same character keeps the style he switched to, as long as it is one of its own.
-void G_ApplyCharacterSaberStyles(gentity_t* ent)
+void G_ApplyCharacterSaberStyles(gentity_t * ent)
 {
 	char userinfo[MAX_INFO_STRING] = { 0 };
 	const char* model = NULL;
@@ -4235,7 +4234,7 @@ void G_ApplyCharacterSaberStyles(gentity_t* ent)
 }
 
 // is the model of his userinfo General Grievous on his own skeleton (g_grievous.c)?
-qboolean G_ClientModelFourArms(const gentity_t* ent)
+qboolean G_ClientModelFourArms(const gentity_t * ent)
 {
 	char userinfo[MAX_INFO_STRING] = { 0 };
 
@@ -4247,7 +4246,7 @@ qboolean G_ClientModelFourArms(const gentity_t* ent)
 	return G_ModelFourArms(G_PlayerModelString(ent->s.number, userinfo));
 }
 
-void G_SetClientAnimStyle(gentity_t* ent)
+void G_SetClientAnimStyle(gentity_t * ent)
 {
 	char userinfo[MAX_INFO_STRING] = { 0 };
 
@@ -4263,7 +4262,7 @@ void G_SetClientAnimStyle(gentity_t* ent)
 	}
 }
 
-static void G_AssignClassAndScaleFromModel(gentity_t* ent, const int clientNum, char* userinfo, char* model, const size_t modelSize)
+static void G_AssignClassAndScaleFromModel(gentity_t * ent, const int clientNum, char* userinfo, char* model, const size_t modelSize)
 {
 	gclient_t* client = ent->client;
 
@@ -4412,7 +4411,7 @@ extern void WP_PlayerSaberNames(const char* saber1, const char* saber2, char* na
 
 // the last wrong admin password each client had in his userinfo (counted once, 2026-11-18)
 static char adminUserinfoTried[MAX_CLIENTS][64];
-extern void Admin_PrintHelp(const gentity_t* ent); // g_cmds.c
+extern void Admin_PrintHelp(const gentity_t * ent); // g_cmds.c
 
 extern qboolean G_MissionStoryForce(void);
 
@@ -4981,7 +4980,6 @@ qboolean client_userinfo_changed(const int clientNum)
 
 	return qtrue;
 #endif
-
 }
 
 #ifdef SP_GAME
@@ -5080,7 +5078,7 @@ to be placed into the level.  This will happen every level load,
 and on transition between teams, but doesn't happen on respawns
 ============
 */
-void ClientBegin(const int clientNum, const usercmd_t* cmd, const SavedGameJustLoaded_e e_saved_game_just_loaded)
+void ClientBegin(const int clientNum, const usercmd_t * cmd, const SavedGameJustLoaded_e e_saved_game_just_loaded)
 {
 	gentity_t* ent = g_entities + clientNum;
 	gclient_t* client = level.clients + clientNum;
@@ -5206,10 +5204,10 @@ Player_RestoreFromPrevLevel
   Argument		: gentity_t *ent
 ============
 */
-extern void G_Shop_RestoreFromPrevLevel(gentity_t* ent);
+extern void G_Shop_RestoreFromPrevLevel(gentity_t * ent);
 extern int G_Shop_StartCredits();
 
-static void Player_RestoreFromPrevLevel(gentity_t* ent)
+static void Player_RestoreFromPrevLevel(gentity_t * ent)
 {
 	gclient_t* client = ent->client;
 
@@ -5481,7 +5479,7 @@ qboolean G_HasWinterGear(const char* model)
 	return qtrue;
 }
 
-static void G_SetSkin(gentity_t* ent)
+static void G_SetSkin(gentity_t * ent)
 {
 	char skin_name[MAX_QPATH] = {};
 	//ok, lets register the skin name, and then pass that name to the config strings so the client can get it too.
@@ -5527,7 +5525,7 @@ static void G_SetSkin(gentity_t* ent)
 	}
 }
 // Returns qtrue if the entity uses a humanoid-compatible GLA
-qboolean g_standard_humanoid(gentity_t* self)
+qboolean g_standard_humanoid(gentity_t * self)
 {
 	if (self == NULL || self->ghoul2.size() == 0)
 	{
@@ -5760,8 +5758,8 @@ void G_NextTestAxes()
 	}
 }
 
-void G_BoneOrientationsForClass(const int npc_class, const char* boneName, Eorientations* o_up, Eorientations* o_rt,
-	Eorientations* o_fwd)
+void G_BoneOrientationsForClass(const int npc_class, const char* boneName, Eorientations * o_up, Eorientations * o_rt,
+	Eorientations * o_fwd)
 {
 	//defaults
 	*o_up = POSITIVE_X;
@@ -5874,7 +5872,7 @@ void G_BoneOrientationsForClass(const int npc_class, const char* boneName, Eorie
 	}
 }
 
-qboolean G_SetG2PlayerModelInfo(gentity_t* ent, const char* model_name, const char* surf_off, const char* surf_on)
+qboolean G_SetG2PlayerModelInfo(gentity_t * ent, const char* model_name, const char* surf_off, const char* surf_on)
 {
 	if (ent->playerModel != -1)
 	{
@@ -6536,7 +6534,7 @@ qboolean G_SetG2PlayerModelInfo(gentity_t* ent, const char* model_name, const ch
 }
 
 constexpr auto TURN_OFF = 0x00000100;
-void g_set_g2_player_model(gentity_t* ent, const char* model_name, const char* customSkin, const char* surf_off, const char* surf_on)
+void g_set_g2_player_model(gentity_t * ent, const char* model_name, const char* customSkin, const char* surf_off, const char* surf_on)
 {
 	char skin_name[MAX_QPATH] = {};
 
@@ -6568,7 +6566,6 @@ void g_set_g2_player_model(gentity_t* ent, const char* model_name, const char* c
 		else
 		{
 			Com_sprintf(skin_name, sizeof skin_name, "models/players/%s/model_%s.skin", model_name, customSkin);
-
 		}
 	}
 	int skin = gi.RE_RegisterSkin(skin_name);
@@ -6625,7 +6622,7 @@ void g_set_g2_player_model(gentity_t* ent, const char* model_name, const char* c
 Ghoul2 Insert End
 */
 
-void G_RemovePlayerModel(gentity_t* ent)
+void G_RemovePlayerModel(gentity_t * ent)
 {
 	if (ent->playerModel >= 0 && ent->ghoul2.size())
 	{
@@ -6634,7 +6631,7 @@ void G_RemovePlayerModel(gentity_t* ent)
 	}
 }
 
-void G_RemoveWeaponModels(gentity_t* ent)
+void G_RemoveWeaponModels(gentity_t * ent)
 {
 	if (ent->ghoul2.size())
 	{
@@ -6651,7 +6648,7 @@ void G_RemoveWeaponModels(gentity_t* ent)
 	}
 }
 
-void G_RemoveHolsterModels(gentity_t* ent)
+void G_RemoveHolsterModels(gentity_t * ent)
 {
 	if (ent->ghoul2.size())
 	{
@@ -6668,7 +6665,7 @@ void G_RemoveHolsterModels(gentity_t* ent)
 	}
 }
 
-static void G_AddWeaponModels(gentity_t* ent)
+static void G_AddWeaponModels(gentity_t * ent)
 {
 	if (!ent || !ent->client)
 	{
@@ -6735,7 +6732,7 @@ static void G_AddWeaponModels(gentity_t* ent)
 	}
 }
 
-void G_SetSabersFromCVars(gentity_t* ent)
+void G_SetSabersFromCVars(gentity_t * ent)
 {
 	if (g_saber->string
 		&& g_saber->string[0]
@@ -6834,7 +6831,7 @@ void G_SetSabersFromCVars(gentity_t* ent)
 	}
 }
 
-void G_InitPlayerFromCvars(gentity_t* ent)
+void G_InitPlayerFromCvars(gentity_t * ent)
 {
 	//set model based on cvars
 	if (Q_stricmp(g_char_skin_head->string, "model_default") == 0 &&
@@ -6854,7 +6851,7 @@ void G_InitPlayerFromCvars(gentity_t* ent)
 	// Bad casting I know, but NPC_type can also come the memory manager,
 	// and you can't free a const-pointer later on. This seemed like the
 	// better options.
-	ent->NPC_type = static_cast<char*>("player"); //default for now
+	ent->NPC_type = const_cast<char*>("player"); //default for now
 	if (ent->client->clientInfo.customBasicSoundDir && gi.bIsFromZone(ent->client->clientInfo.customBasicSoundDir,
 		TAG_G_ALLOC))
 	{
@@ -6896,7 +6893,7 @@ void G_InitPlayerFromCvars(gentity_t* ent)
 extern void NPC_GetSurfaceParms(const char* npc_name, char* surf_off, int off_size, char* surf_on, int on_size);
 
 // how far through its anim a bone of ent's is (0..1; -1: it plays none)
-static float G_BoneAnimPlayed(gentity_t* ent, const int bone)
+static float G_BoneAnimPlayed(gentity_t * ent, const int bone)
 {
 	float current = 0.0f, speed = 0.0f;
 	int start = 0, end = 0, flags = 0;
@@ -6913,7 +6910,7 @@ static float G_BoneAnimPlayed(gentity_t* ent, const int bone)
 // Gives ent (a force projection, a scene's stand-in) the player's look as it is right now: his model and skin (from his ghoul2 model,
 // so also after a character change in game or a save game load), the surfaces his NPC file turns on / off, his
 // tint, scale, sounds, animation style and sabers. qfalse if the player has no model to copy.
-qboolean G_InitPlayerLookFromPlayer(gentity_t* ent)
+qboolean G_InitPlayerLookFromPlayer(gentity_t * ent)
 {
 	const gentity_t* pl = &g_entities[0];
 	if (!ent || !ent->client || !pl->inuse || !pl->client || pl->playerModel < 0 || pl->ghoul2.size() <= pl->playerModel)
@@ -7138,7 +7135,7 @@ static void G_KeepPlayerCharacter()
 	}
 }
 
-static qboolean G_RestorePlayerCharacter(gentity_t* ent)
+static qboolean G_RestorePlayerCharacter(gentity_t * ent)
 {
 	char last_level[MAX_STRING_CHARS] = {};
 
@@ -7169,7 +7166,7 @@ static qboolean G_RestorePlayerCharacter(gentity_t* ent)
 }
 
 // is this NPC a scene's figure for the player?
-qboolean G_IsPlayerStandIn(const gentity_t* ent, const char* type)
+qboolean G_IsPlayerStandIn(const gentity_t * ent, const char* type)
 {
 	if (!ent || ent->s.number == 0 || !type)
 	{
@@ -7180,7 +7177,7 @@ qboolean G_IsPlayerStandIn(const gentity_t* ent, const char* type)
 }
 
 // a script dresses the player as the new game's character (SET_PLAYERMODEL): not one who picked another
-qboolean G_KeepsOwnCharacter(const gentity_t* ent, const char* new_model)
+qboolean G_KeepsOwnCharacter(const gentity_t * ent, const char* new_model)
 {
 	return ent && !ent->s.number && G_IsNewGameCharacter(new_model) && (G_IsAcademyMap() || G_IsOutcastMap())
 		&& G_PlayerHasOwnCharacter() ? qtrue : qfalse;
@@ -7251,7 +7248,7 @@ void G_RefreshPlayerStandIns()
 	}
 }
 
-static qboolean AllowedDualPistol(const gentity_t* ent)
+static qboolean AllowedDualPistol(const gentity_t * ent)
 {
 	switch (ent->s.weapon)
 	{
@@ -7284,7 +7281,7 @@ void G_ChangeScale(const char* data)
 // ============================================================================
 // Allow model change to cancel buttons and stop jetpack and flamethrower
 // ============================================================================
-static void G_ForceSafeModelChangeState(gentity_t* ent)
+static void G_ForceSafeModelChangeState(gentity_t * ent)
 {
 	if (ent == NULL || ent->client == NULL)
 	{
@@ -7385,7 +7382,7 @@ struct saberSetBefore_t
 	float length[MAX_SABERS][MAX_BLADES];
 };
 
-static void G_RememberSaberSet(gentity_t* ent, saberSetBefore_t* before)
+static void G_RememberSaberSet(gentity_t * ent, saberSetBefore_t * before)
 {
 	before->on = ent->client->ps.SaberActive();
 	before->dual = ent->client->ps.dualSabers;
@@ -7409,7 +7406,7 @@ static void G_RememberSaberSet(gentity_t* ent, saberSetBefore_t* before)
 // PM_WeaponLightsaber only lets him put the saber away "if we have our saber with us": the mouse wheel, the weapon wheel
 // and the number keys moved the HUD's choice, the weapon in his hand never changed, and the saber could not be thrown.
 // Set it up as the spawn does. A saber that is there (or thrown) is left alone.
-static void G_GiveSaberEntity(gentity_t* ent)
+static void G_GiveSaberEntity(gentity_t * ent)
 {
 	if (!ent->client->ps.weapons[WP_SABER])
 	{
@@ -7423,7 +7420,7 @@ static void G_GiveSaberEntity(gentity_t* ent)
 	WP_SaberInitBladeData(ent);
 }
 
-static void G_SettleSaberBlades(gentity_t* ent, const saberSetBefore_t* before)
+static void G_SettleSaberBlades(gentity_t * ent, const saberSetBefore_t * before)
 {
 	G_GiveSaberEntity(ent); // (before the blades are settled: it starts them at length 0)
 
@@ -7474,7 +7471,7 @@ static void G_SettleSaberBlades(gentity_t* ent, const saberSetBefore_t* before)
 // in the hands, then the new character is set. If the weapon was lit, the new saber set is in hand and lit as
 // well, all its blades; before, it came up dark and the saber key had to be pressed. A saber that was off or put
 // away stays off, and so does the new one after a change while the saber was thrown.
-void G_ChangePlayerModelAndSabers(gentity_t* ent, const char* new_model)
+void G_ChangePlayerModelAndSabers(gentity_t * ent, const char* new_model)
 {
 	if (!ent || !ent->client || !new_model)
 	{
@@ -7521,7 +7518,7 @@ void G_ChangePlayerModelAndSabers(gentity_t* ent, const char* new_model)
 	G_SettleSaberBlades(ent, &sabers_before);
 }
 
-void G_ChangePlayerModel(gentity_t* ent, const char* new_model)
+void G_ChangePlayerModel(gentity_t * ent, const char* new_model)
 {
 	if (!ent || !ent->client || !new_model)
 	{
@@ -8046,7 +8043,7 @@ void G_ChangePlayerModel(gentity_t* ent, const char* new_model)
 	}
 }
 
-void G_ReloadSaberData(const gentity_t* ent)
+void G_ReloadSaberData(const gentity_t * ent)
 {
 	//dualSabers should already be set
 	if (ent->client->ps.saber[0].name != nullptr)
@@ -8122,7 +8119,7 @@ qboolean G_CheckPlayerDarkSide()
 	return qfalse;
 }
 
-qboolean ClientSpawn(gentity_t* ent, SavedGameJustLoaded_e e_saved_game_just_loaded)
+qboolean ClientSpawn(gentity_t * ent, SavedGameJustLoaded_e e_saved_game_just_loaded)
 {
 	int index = 0;
 	gclient_t* client = nullptr;
@@ -8329,7 +8326,7 @@ qboolean ClientSpawn(gentity_t* ent, SavedGameJustLoaded_e e_saved_game_just_loa
 		ent->m_iIcarusID = IIcarusInterface::ICARUS_INVALID;
 		if (!ent->NPC_type)
 		{
-			ent->NPC_type = static_cast<char*>("player");
+			ent->NPC_type = const_cast<char*>("player");
 		}
 		ent->classname = const_cast<char*>("player");
 		ent->targetname = ent->script_targetname = const_cast<char*>("player");
@@ -9029,7 +9026,7 @@ char* ClientConnect(int clientNum, const qboolean first_time, const qboolean e_s
 	return NULL;
 }
 
-void G_WriteClientSessionData(const gclient_t* client);
+void G_WriteClientSessionData(const gclient_t * client);
 
 /*
 ===========
@@ -9043,7 +9040,7 @@ and on transition between teams, but doesn't happen on respawns
 
 #include "game/ai_main.h"
 extern bot_state_t* botstates[MAX_CLIENTS];
-extern void Bot_GiveStartingCredits(bot_state_t* bs);
+extern void Bot_GiveStartingCredits(bot_state_t * bs);
 extern void G_MissionCheckContinue(void);
 extern void G_MissionSendObjectives(int clientNum);
 extern qboolean G_MissionFull(int clientNum);
@@ -9290,7 +9287,7 @@ void ClientBegin(const int clientNum, const qboolean allowTeamReset)
 	G_ClearClientLog(clientNum);
 }
 
-qboolean g_standard_humanoid(gentity_t* self)
+qboolean g_standard_humanoid(gentity_t * self)
 {
 	char gla_name[MAX_QPATH] = { 0 };
 	char resolvedGLA[MAX_QPATH] = { 0 };
@@ -9350,7 +9347,7 @@ qboolean AllForceDisabled(const int force)
 }
 
 //Convenient interface to set all my limb breakage stuff up -rww
-void G_BreakArm(gentity_t* ent, const int arm)
+void G_BreakArm(gentity_t * ent, const int arm)
 {
 	int anim = -1;
 
@@ -9416,7 +9413,7 @@ void G_BreakArm(gentity_t* ent, const int arm)
 
 // As SP (PM_SetAnimFinal) and as the clients draw it: one half of the body that starts the clip the other half already plays goes on
 // from its frame, so legs and arms of a swing run in step
-static float G_FrameInStep(gentity_t* self, const char* other_bone, const int first, const int last, const int time)
+static float G_FrameInStep(gentity_t * self, const char* other_bone, const int first, const int last, const int time)
 {
 	float frame = 0.0f, speed = 0.0f;
 	int start = 0, end = 0, flags = 0;
@@ -9426,7 +9423,7 @@ static float G_FrameInStep(gentity_t* self, const char* other_bone, const int fi
 }
 
 // time: when the clips start that he has new
-void G_UpdateClientAnims(gentity_t* self, const int time)
+void G_UpdateClientAnims(gentity_t * self, const int time)
 {
 	static int torsoAnim;
 	static int legsAnim;
@@ -9622,7 +9619,7 @@ after the first ClientBegin, and after each respawn
 Initializes all non-persistant parts of playerState
 ============
 */
-static void AI_SetBotSaberStyle(gentity_t* ent)
+static void AI_SetBotSaberStyle(gentity_t * ent)
 {
 	if (!ent || !ent->client)
 		return;
@@ -9672,9 +9669,9 @@ static void AI_SetBotSaberStyle(gentity_t* ent)
 		return;
 	}
 }
-extern qboolean WP_HasForcePowers(const playerState_t* ps);
+extern qboolean WP_HasForcePowers(const playerState_t * ps);
 
-static void ClassAmmoSetup(gentity_t* ent)
+static void ClassAmmoSetup(gentity_t * ent)
 {
 	if (!ent || !ent->client)
 	{
@@ -9699,7 +9696,7 @@ static void ClassAmmoSetup(gentity_t* ent)
 	}
 }
 
-static void ClassItemHealthSetup(gentity_t* ent)
+static void ClassItemHealthSetup(gentity_t * ent)
 {
 	if (!ent || !ent->client)
 	{
@@ -9720,7 +9717,7 @@ static void ClassItemHealthSetup(gentity_t* ent)
 
 // the ten SJE SP powers (Stasis .. Blinding, FP_STASIS onwards): the classes without the Force lose them as well
 // (their rules in ClientSpawn only list the original eighteen) (2026-10-13)
-static void G_ClearNewForcePowers(gclient_t* client)
+static void G_ClearNewForcePowers(gclient_t * client)
 {
 	for (int fp = FP_STASIS; fp < NUM_FORCE_POWERS; fp++)
 	{
@@ -9729,7 +9726,7 @@ static void G_ClearNewForcePowers(gclient_t* client)
 }
 
 // after the class rules: a power at level 0 is not known and not running, and the selected power is a known one
-static void G_DropUnusableForcePowers(gentity_t* ent)
+static void G_DropUnusableForcePowers(gentity_t * ent)
 {
 	gclient_t* client = ent->client;
 
@@ -9777,7 +9774,7 @@ has no FP_ line (the gunners), keeps the player's own setup.
 */
 
 // the player model string of a menu character, as the character menu makes it (ui_main.c MD_PlayerModelForCharacter)
-static void G_MenuCharacterModel(const charMD_t* c, char* model, const int modelSize)
+static void G_MenuCharacterModel(const charMD_t * c, char* model, const int modelSize)
 {
 	if (!c->skin[0] || !Q_stricmp(c->skin, "model_default"))
 	{
@@ -9854,7 +9851,7 @@ static const charMD_t* G_MenuCharacterForModel(const char* model, const char* sa
 
 extern qboolean G_MissionPlayerForceSelected(void);
 // levels[]: the force power levels (0..3) of the character a player plays in a mission; qfalse: his own setup stays
-qboolean G_MissionCharacterForceFor(const gentity_t* ent, int levels[NUM_FORCE_POWERS])
+qboolean G_MissionCharacterForceFor(const gentity_t * ent, int levels[NUM_FORCE_POWERS])
 {
 	char userinfo[MAX_INFO_STRING] = { 0 };
 	char model[MAX_QPATH] = { 0 };
@@ -9894,7 +9891,7 @@ qboolean G_MissionCharacterForceFor(const gentity_t* ent, int levels[NUM_FORCE_P
 
 // a player's force powers become his character's (see above): at spawn (WP_InitForcePowers) and when he picks another
 // character; qfalse: his own setup stays
-qboolean G_MissionCharacterForce(gentity_t* ent)
+qboolean G_MissionCharacterForce(gentity_t * ent)
 {
 	int levels[NUM_FORCE_POWERS] = { 0 };
 
@@ -9924,20 +9921,20 @@ qboolean G_MissionCharacterForce(gentity_t* ent)
 	return qtrue;
 }
 
-extern void G_MissionStoryGearSave(const gentity_t* ent);
-extern gentity_t* G_MissionSpawnPoint(const gentity_t* ent, vec3_t origin, vec3_t angles);
-extern void G_MissionSpreadSpawn(const gentity_t* ent, const gentity_t* spot, vec3_t origin);
-extern qboolean G_MissionSpawnBesideTeam(const gentity_t* ent, vec3_t origin, vec3_t angles);
-extern void G_MissionPlayerVehicle(const gentity_t* ent, vec3_t origin, const vec3_t angles);
-extern void G_MissionPlayerSide(gentity_t* ent);
-extern void G_MissionStoryGearStart(gentity_t* ent, const gentity_t* spot);
-extern void G_MissionApplyLoadout(gentity_t* ent, const gentity_t* spot);
-extern qboolean G_MissionLateStart(const gentity_t* ent);
-extern void G_MissionStoryGearSpawn(gentity_t* ent, const gentity_t* spot);
-extern void G_MissionGiveMindTrick(gentity_t* ent);
-extern void G_MissionGiveGoggles(gentity_t* ent);
+extern void G_MissionStoryGearSave(const gentity_t * ent);
+extern gentity_t* G_MissionSpawnPoint(const gentity_t * ent, vec3_t origin, vec3_t angles);
+extern void G_MissionSpreadSpawn(const gentity_t * ent, const gentity_t * spot, vec3_t origin);
+extern qboolean G_MissionSpawnBesideTeam(const gentity_t * ent, vec3_t origin, vec3_t angles);
+extern void G_MissionPlayerVehicle(const gentity_t * ent, vec3_t origin, const vec3_t angles);
+extern void G_MissionPlayerSide(gentity_t * ent);
+extern void G_MissionStoryGearStart(gentity_t * ent, const gentity_t * spot);
+extern void G_MissionApplyLoadout(gentity_t * ent, const gentity_t * spot);
+extern qboolean G_MissionLateStart(const gentity_t * ent);
+extern void G_MissionStoryGearSpawn(gentity_t * ent, const gentity_t * spot);
+extern void G_MissionGiveMindTrick(gentity_t * ent);
+extern void G_MissionGiveGoggles(gentity_t * ent);
 
-void ClientSpawn(gentity_t* ent)
+void ClientSpawn(gentity_t * ent)
 {
 	int i = 0, index = 0, savesaber_num = ENTITYNUM_NONE, wDisable = 0, savedSiegeIndex = 0, maxHealth = 100;
 	vec3_t spawn_origin = { 0 }, spawn_angles = { 0 };
@@ -13010,7 +13007,7 @@ server system housekeeping.
 ============
 */
 
-void G_ClearVote(const gentity_t* ent)
+void G_ClearVote(const gentity_t * ent)
 {
 	if (level.voteTime)
 	{
@@ -13032,7 +13029,7 @@ void G_ClearVote(const gentity_t* ent)
 	}
 }
 
-void G_ClearTeamVote(const gentity_t* ent, const int team)
+void G_ClearTeamVote(const gentity_t * ent, const int team)
 {
 	int voteteam = 0;
 

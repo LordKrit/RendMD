@@ -73,9 +73,9 @@ void LoadTGA(const char* name, byte** pic, int* width, int* height)
 
 #define TGA_FORMAT_ERROR(blah) {sprintf(sErrorString,blah); bFormatErrors = true; goto TGADone;}
 
-		//
-		// load the file
-		//
+	//
+	// load the file
+	//
 	byte* pTempLoadedBuffer = nullptr;
 	ri.FS_ReadFile(const_cast<char*>(name), reinterpret_cast<void**>(&pTempLoadedBuffer));
 	if (!pTempLoadedBuffer) {

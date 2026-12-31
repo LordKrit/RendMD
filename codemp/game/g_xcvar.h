@@ -430,4 +430,5 @@ XCVAR_DEF(g_civilianTypes, "rodian rodian2 gran gran2 trandoshan weequay jawa ug
 XCVAR_DEF(g_botChatter, "1", NULL, CVAR_ARCHIVE, qfalse) // bots talk to each other and taunt enemy bots (2026-11-16, ai_main.c), 0 = off, 2 = prints
 XCVAR_DEF(g_npcChatter, "1", NULL, CVAR_ARCHIVE, qfalse) // NPC chatter (2026-11-16, NPC.c): idle NPCs talk to each other, 0 = off
 XCVAR_DEF(g_obstacleClimb, "1", NULL, CVAR_ARCHIVE, qfalse) // NPCs and bots stuck against something on their way climb / jump onto it or go round it (DH 2026-11-12); 0 = off
+XCVAR_DEF(ui_menuSlide, "0", NULL, CVAR_SYSTEMINFO, qfalse) // internal: 1 = the text of the menus moves into position, for every client of this server (ui_shared.c)
 #undef XCVAR_DEF

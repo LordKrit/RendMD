@@ -522,7 +522,6 @@ static void RemoveWP_InTrail(const int afterindex)
 	{
 		if (gWPArray[i] && gWPArray[i]->index == foundindex)
 		{
-
 			//Keep reusing the memory
 			memset(gWPArray[i], 0, sizeof * gWPArray[i]);
 
@@ -2951,7 +2950,6 @@ static void G_RMGPathing(void)
 
 	trap->Print("Total routing time taken: %ims\n", endTime - startTime);
 #endif
-
 }
 
 static void BeginAutoPathRoutine(void)

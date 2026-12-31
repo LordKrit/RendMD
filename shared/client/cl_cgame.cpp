@@ -468,7 +468,7 @@ void CL_ConfigstringModified(void)
 	const char* s = Cmd_Argv(2);
 #else
 		Com_Error(ERR_DROP, "CL_ConfigstringModified: bad index %i", index);
-	}
+}
 	// get everything after "cs <num>"
 	char* s = Cmd_ArgsFrom(2);
 #endif
@@ -592,7 +592,7 @@ void CL_ConfigstringModified(void)
 		// parse serverId and other cvars
 		CL_SystemInfoChanged();
 	}
-}
+		}
 #ifndef SP_GAME
 #ifndef MAX_STRINGED_SV_STRING
 #define MAX_STRINGED_SV_STRING 1024
@@ -717,7 +717,7 @@ qboolean CL_GetServerCommand(const int serverCommandNumber)
 	Com_DPrintf("serverCommand: %i : %s\n", serverCommandNumber, s);
 
 #ifndef SP_GAME
-rescan:
+	rescan :
 #endif
 
 	Cmd_TokenizeString(s);
@@ -848,7 +848,6 @@ void CL_ShutdownCGame()
 		return;
 	}
 	VM_Call(CG_SHUTDOWN);
-
 }
 
 /*
@@ -858,11 +857,11 @@ CL_CgameSystemCalls
 The cgame module is making a system call
 ====================
 */
-void CM_SnapPVS(vec3_t origin, byte* buffer);
-extern void Menu_Paint(menuDef_t* menu, qboolean forcePaint);
+void CM_SnapPVS(vec3_t origin, byte * buffer);
+extern void Menu_Paint(menuDef_t * menu, qboolean forcePaint);
 extern menuDef_t* Menus_FindByName(const char* p);
 
-intptr_t CL_CgameSystemCalls(intptr_t* args)
+intptr_t CL_CgameSystemCalls(intptr_t * args)
 {
 	switch (args[0])
 	{
@@ -1759,7 +1758,7 @@ void CL_AdjustTimeDelta(void)
 	{
 		Com_Printf("%i ", cl.serverTimeDelta);
 	}
-}
+	}
 
 /*
 ==================
@@ -1915,31 +1914,31 @@ void CL_SetCGameTime()
 		cl.serverTime = cls.realtime + cl.serverTimeDelta - tn;
 #endif
 
-	// guarantee that time will never flow backwards, even if
-	// serverTimeDelta made an adjustment or cl_timeNudge was changed
-	if (cl.serverTime < cl.oldServerTime)
-	{
-		cl.serverTime = cl.oldServerTime;
-	}
-	cl.oldServerTime = cl.serverTime;
-
-	// note if we are almost past the latest frame (without timeNudge),
-	// so we will try and adjust back a bit when the next snapshot arrives
-#ifdef SP_GAME
-	if (cls.realtime + cl.serverTimeDelta >= cl.frame.serverTime - 5)
-	{
-		cl.extrapolatedSnapshot = qtrue;
-		const int over = cls.realtime + cl.serverTimeDelta - (cl.frame.serverTime - 5);
-		if (over > cl_extrapolatedMsec)
+		// guarantee that time will never flow backwards, even if
+		// serverTimeDelta made an adjustment or cl_timeNudge was changed
+		if (cl.serverTime < cl.oldServerTime)
 		{
-			cl_extrapolatedMsec = over;
+			cl.serverTime = cl.oldServerTime;
+		}
+		cl.oldServerTime = cl.serverTime;
+
+		// note if we are almost past the latest frame (without timeNudge),
+		// so we will try and adjust back a bit when the next snapshot arrives
+#ifdef SP_GAME
+		if (cls.realtime + cl.serverTimeDelta >= cl.frame.serverTime - 5)
+		{
+			cl.extrapolatedSnapshot = qtrue;
+			const int over = cls.realtime + cl.serverTimeDelta - (cl.frame.serverTime - 5);
+			if (over > cl_extrapolatedMsec)
+			{
+				cl_extrapolatedMsec = over;
 #else
 		if (cls.realtime + cl.serverTimeDelta >= cl.snap.serverTime - 5)
 		{
 			cl.extrapolatedSnapshot = qtrue;
 #endif
 		}
-	}
+			}
 
 	// if we have gotten new snapshots, drift serverTimeDelta
 	// don't do this every frame, or a period of packet loss would
@@ -1984,4 +1983,4 @@ void CL_SetCGameTime()
 		}
 #endif
 	}
-}
+		}

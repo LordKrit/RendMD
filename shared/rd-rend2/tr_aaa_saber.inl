@@ -42,7 +42,7 @@ struct blade_t
 {
 	vec3_t base, dir; float len;
 	vec3_t wasBase, wasDir; bool swept;	// where it was when the shutter opened
-	int stroke;				// one of Zinney's strokes behind it (1 lord 2 tcw 3 rough), 0 = blurred like film
+	int stroke;				// one of Zinney's strokes behind it (1 lord 2 tcw 3 rough), 0 = none
 	vec3_t color; bool dark, nearHack;
 	vec3_t edge;			// the way a flat blade's edge points
 	const bladeStyle_t* st; float radius, glow, power;
@@ -55,16 +55,13 @@ struct bladeTrack_t
 	bool trail; int trailTime, trailShown; float trailOn; byte trailRgb[3];	// the game last asked for a trail then, in this colour
 	int n; struct { int time; vec3_t base, dir; float len; } h[BLADE_PAST];
 };
-struct clash_t { vec3_t at, color; float power; int start, seen, spat; };
-struct spark_t { vec3_t from, vel; int born; float life; };
+struct clash_t { vec3_t at, color; float power; int start, seen; };
 
 static const int MAX_BLADES_RMD = 8;
 static blade_t		s_blade[MAX_BLADES_RMD];
 static int			s_blades;
 static bladeTrack_t	s_track[16];
 static clash_t		s_clash[4];
-static spark_t		s_spark[48];
-static int			s_nextSpark, s_sparksAlive;
 extern int			r_numpolys;
 
 // SerenityJediEngine names its blade pictures differently from Movie Duels (gfx/effects/Ep3Sabers/saber_core, not
@@ -72,8 +69,8 @@ extern int			r_numpolys;
 static int SjeStyle(const char* n)
 {
 	static const struct { const char* path; int style; } names[] = {
-		{ "effects/Ep1Sabers/", 1 }, { "effects/Ep2Sabers/", 2 }, { "effects/Ep3Sabers/", 3 }, { "effects/sabers/saber_blade", 4 },
-		{ "effects/sabers/saber_end", 4 }, { "effects/OTsabers/", 5 }, { "effects/TFASabers/", 7 } };
+		{ "effects/Ep1Sabers/", 1 },{ "effects/Ep2Sabers/", 2 },{ "effects/Ep3Sabers/", 3 },{ "effects/sabers/saber_blade", 4 },
+		{ "effects/sabers/saber_end", 4 },{ "effects/OTsabers/", 5 },{ "effects/TFASabers/", 7 } };
 	for (const auto& k : names) if (Q_stristr(n, k.path)) return k.style;
 	return 0;
 }
@@ -103,8 +100,8 @@ bool R_AAA_HidePoly(const srfPoly_t* poly, const shader_t* sh)
 static void Hue(const char* name, const byte* rgba, vec3_t out, bool* dark)
 {
 	static const struct { const char* key; vec3_t c; } hue[] = {
-		{ "red", { 1.0f, 0.012f, 0.010f } }, { "orange", { 1.0f, 0.20f, 0.010f } }, { "yellow", { 1.0f, 0.60f, 0.04f } }, { "green", { 0.030f, 1.0f, 0.045f } },
-		{ "blue", { 0.020f, 0.22f, 1.0f } }, { "purple", { 0.42f, 0.030f, 1.0f } } };
+		{ "red",{ 1.0f, 0.012f, 0.010f } },{ "orange",{ 1.0f, 0.20f, 0.010f } },{ "yellow",{ 1.0f, 0.60f, 0.04f } },{ "green",{ 0.030f, 1.0f, 0.045f } },
+		{ "blue",{ 0.020f, 0.22f, 1.0f } },{ "purple",{ 0.42f, 0.030f, 1.0f } } };
 	*dark = false;
 	const char* file = COM_SkipPath(const_cast<char*>(name));
 	if (Q_stristr(file, "black")) { *dark = true; VectorSet(out, 0.75f, 0.85f, 1.0f); return; }
@@ -195,12 +192,12 @@ static void PaintTrail(const blade_t& b, const bladeTrack_t& k, const int now, c
 
 	static const float at[4] = { 0.0f, 0.12f, 0.88f, 1.0f }, full[4] = { 0.0f, 0.75f, 1.0f, 0.0f };	// soft at the hilt and the tip
 	const auto corner = [&](const int i, const int r, polyVert_t* v)
-	{
-		VectorMA(line[i].base, line[i].len * at[r], line[i].dir, v->xyz);
-		const float power = 0.55f * powf(Com_Clamp(0.0f, 1.0f, line[i].keep * full[r]), 1.2f);	// brighter than this it turns white next to the blade
-		for (int a = 0; a < 3; a++) v->modulate[a] = static_cast<byte>(Com_Clamp(0.0f, 255.0f, col[a] * power * 255.0f + 0.5f));
-		v->modulate[3] = 255;
-	};
+		{
+			VectorMA(line[i].base, line[i].len * at[r], line[i].dir, v->xyz);
+			const float power = 0.55f * powf(Com_Clamp(0.0f, 1.0f, line[i].keep * full[r]), 1.2f);	// brighter than this it turns white next to the blade
+			for (int a = 0; a < 3; a++) v->modulate[a] = static_cast<byte>(Com_Clamp(0.0f, 255.0f, col[a] * power * 255.0f + 0.5f));
+			v->modulate[3] = 255;
+		};
 	for (int i = 0; i + 1 < lines; i++)
 	{
 		if (line[i].keep < 0.02f && line[i + 1].keep < 0.02f) continue;
@@ -264,33 +261,6 @@ static dlight_t* NewLight(trRefdef_t* rd)
 	dlight_t* d = &rd->dlights[rd->num_dlights++];
 	memset(d, 0, sizeof(*d));
 	return d;
-}
-
-// a spark flies, falls and cools. pts: the streak it leaves while the shutter is open
-static bool SparkAt(const spark_t& k, const int now, vec3_t* pts, float* heat)
-{
-	const float t = (now - k.born) * 0.001f;
-	if (k.life <= 0.0f || t < 0.0f || t > k.life) return false;
-	for (int e = 0; e < 2; e++)
-	{
-		const float a = Q_max(0.0f, t - e * 0.018f), slow = (1.0f - expf(-a * 2.2f)) / 2.2f;
-		VectorMA(k.from, slow, k.vel, pts[e]);
-		pts[e][2] -= 190.0f * a * a;
-	}
-	*heat = 1.0f - t / k.life;
-	return true;
-}
-
-static void Spit(const vec3_t at, const int now, const int n, const float speed)
-{
-	for (int i = 0; i < n; i++)
-	{
-		spark_t& k = s_spark[s_nextSpark++ % 48];
-		VectorCopy(at, k.from);
-		const float a = randoms() * 6.2832f, z = crandoms() * 0.8f + 0.25f, r = sqrtf(Q_max(0.05f, 1.0f - Q_min(z * z, 0.95f))), v = speed * (0.35f + 0.9f * randoms() * randoms());
-		VectorSet(k.vel, cosf(a) * r * v, sinf(a) * r * v, z * v);
-		k.born = now - (rand() & 7); k.life = 0.22f + 0.5f * randoms();
-	}
 }
 
 // front end, once the scene's things are known: find the blades
@@ -402,7 +372,7 @@ void R_AAA_Sabers(trRefdef_t* rd)
 		b.track = best;
 
 		// where it was when the shutter opened (film: 1/48 s)
-		const int pick = static_cast<int>(V(V_SABERSTROKE));
+		const int pick = static_cast<int>(V(V_SABERSTROKE));	// rmd_saberStroke (2026-12-29, RendMD): his strokes behind any blade
 		b.stroke = !s_zinney[0] || b.dark ? 0 : pick == 1 ? 2 : pick == 2 ? 1 : b.st->zinney == 3 ? 1 : b.st->zinney == 1 ? 2 : b.st->zinney ? 3 : 0;
 		const float shutter = (b.stroke ? 62.0f : 20.8f) * Com_Clamp(0.0f, 4.0f, V(V_SABERBLUR)), when = now - shutter;
 		b.swept = false;
@@ -501,7 +471,7 @@ void R_AAA_Sabers(trRefdef_t* rd)
 				d->radius = 120.0f;
 			}
 
-	// blades that meet: a flash
+	// blades that meet: a glowing ball of light (2026-12-30: no more sparks; its sound is the cgame's, cg_sabercontact.c)
 	const float clash = Q_max(0.0f, V(V_CLASH));
 	for (int a = 0; a < s_blades && clash > 0.0f; a++)
 		for (int c = a + 1; c < s_blades; c++)
@@ -516,13 +486,11 @@ void R_AAA_Sabers(trRefdef_t* rd)
 			if (slot < 0)
 			{
 				for (int j = 0; j < 4; j++) if (slot < 0 || s_clash[j].seen < s_clash[slot].seen) slot = j;
-				s_clash[slot].start = s_clash[slot].spat = now;
-				Spit(at, now, 11, 260.0f);
+				s_clash[slot].start = now;
 			}
 			clash_t& k = s_clash[slot];
 			VectorCopy(at, k.at);
 			k.seen = now; k.power = clash;
-			if (now - k.spat > 70) { k.spat = now; Spit(at, now, 1 + (rand() & 1), 170.0f); }
 			// the halo: warm in the films, the two blades mixed where they really light the air
 			const bool warm = s_blade[a].st >= &s_styles[1] && s_blade[a].st <= &s_styles[6];
 			vec3_t mixed; VectorAdd(s_blade[a].color, s_blade[c].color, mixed);
@@ -530,8 +498,6 @@ void R_AAA_Sabers(trRefdef_t* rd)
 			static const vec3_t fire = { 1.0f, 0.50f, 0.20f };
 			for (int j = 0; j < 3; j++) k.color[j] = fire[j] * (1.0f - share) + mixed[j] / Q_max(top, 0.1f) * share;
 		}
-	s_sparksAlive = 0;
-	for (auto& k : s_spark) { vec3_t p[2]; float h; if (SparkAt(k, now, p, &h)) s_sparksAlive++; else if (now < k.born || now - k.born > 2000) k.life = 0.0f; }
 	for (auto& k : s_clash)
 	{
 		const float f = k.power > 0.0f ? R_AAA_ClashPower(k, now) : 0.0f;
@@ -657,8 +623,16 @@ void main()
 				stroke = smoothstep(0.42, 0.58, m[c]); strokeGlow = gm[c];
 			}
 		}
-		s0 = s1; t0_ = t1; x0 = x1; bu = b; du = d;
 	}
+	// the light a swing leaves behind: thin, in the blade's colour, brightest at the blade and gone where the shutter opened.
+	// the blade itself is only drawn where it is now, so it keeps its width however fast it moves and however slow the game runs
+	float trail = 0.0;
+	if (!drawn && p3.w > 0.5 && x0 * x1 < 0.0)
+	{
+		float sg, tg, xg; Line(bu, du, rd, sg, tg, xg);
+		if (tg > 1.0) trail = u * u * smoothstep(0.0, 2.0 * R, abs(x0)) * smoothstep(0.0, 0.35 * L, sg) * smoothstep(L, L - min(5.0 * R, 0.3 * L), sg);
+	}
+	s0 = s1; t0_ = t1; x0 = x1; bu = b; du = d;
 	gSide = x1;
 	float s, t, x; Line(bu, du, rd, s, t, x);
 	float tn, hn = Near(bu, du, rd, tn);
@@ -676,23 +650,15 @@ void main()
 		if (e < px * 0.5) cov *= 1.0;
 	}
 	// seen along its axis: the thickest slice
-	if (!inked && (p3.w < 0.5 || drawn))
+	if (!inked)
 	{
 		float sb = L - min(p6.y, L * 0.5); vec3 v = b + d * sb - p0.xyz; float tb = dot(v, rd);
 		if (tb > 0.0) { float rb = Rad(sb), hb = length(v - rd * tb); float c = clamp((rb - hb) / soft * 0.5 + 0.5, 0.0, 1.0); if (c > cov) cov = c; }
 	}
 	hot = 1.0 - smoothstep(p6.w, 1.05, hn / max(r, 0.05));
 
-	// halo, averaged over the shutter
-	vec2 g = vec2(0.0); float k = p8.x > 0.0 ? 0.75 + 0.5 * N1(s * 0.4 - p8.y * 33.0) : 1.0;
-	if (p3.w > 0.5 && !drawn)
-	{
-		float n = Noise(gl_FragCoord.xy), tt; const int M = 7;
-		for (int i = 0; i < M; i++) { float f = (float(i) + n) / float(M); g += Halo(Near(mix(p3.xyz, b, f), normalize(mix(p4.xyz, d, f)), rd, tt) - R); }
-		g /= float(M);
-	}
-	else
-		g = Halo(hn - R);
+	vec2 g = Halo(hn - R); float k = p8.x > 0.0 ? 0.75 + 0.5 * N1(s * 0.4 - p8.y * 33.0) : 1.0;
+	g.x = max(g.x, trail * p7.y * 0.22);
 	if (drawn) { g.x = max(g.x, strokeGlow * p7.y * 0.9); g.y = max(g.y, strokeGlow * p7.w); }
 	g *= k * p8.w;
 
@@ -707,7 +673,7 @@ void main()
 		vec4 a = m0 * vec4(uv * 2.0 - 1.0, min(z, 0.999999) * 2.0 - 1.0, 1.0); float dist = z >= 0.999999 ? 1e6 : length(a.xyz / a.w - p0.xyz);
 		vc += w * smoothstep(-0.7, 0.5, dist - tn); vg += w * smoothstep(-4.0 - hn, 3.0, dist - tn);
 	}
-	hot *= sqrt(clamp(cov, 0.0, 1.0));	// a fast swing thins the light out: the colour shows
+	hot *= sqrt(clamp(cov, 0.0, 1.0));
 	if (drawn) { if (stroke > cov) hot = 1.0; cov = max(cov, stroke * 0.92); }
 	vec3 white = mix(vec3(1.0), p5.rgb, 0.10), deep = pow(p5.rgb, vec3(1.7));
 	vec3 core = p9.w > 0.5 ? mix(vec3(1.6, 1.8, 2.1), vec3(0.0), hot) : mix(p5.rgb * 1.35 + 0.05, white, hot) * p5.w;

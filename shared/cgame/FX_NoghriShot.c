@@ -93,66 +93,66 @@ void FX_NoghriShotProjectileThink(centity_t* cent, const struct weaponInfo_s* we
 
 	theFxScheduler.PlayEffect("noghri_stick/shot", cent->lerpOrigin, forward);
 #else
-	FX_ShotTailScale(cent, forward);
+		FX_ShotTailScale(cent, forward);
 
-	// as SP: shorten the tail for a moment after it was fired so it does not clip so harshly
-	int dif = cg.time - cent->currentState.pos.trTime;
+		// as SP: shorten the tail for a moment after it was fired so it does not clip so harshly
+		int dif = cg.time - cent->currentState.pos.trTime;
 
-	if (dif < 75)
-	{
-		if (dif < 0)
+		if (dif < 75)
 		{
-			dif = 0;
+			if (dif < 0)
+			{
+				dif = 0;
+			}
+
+			VectorScale(forward, dif / 75.0f * 0.95f + 0.05f, forward);
 		}
 
-		VectorScale(forward, dif / 75.0f * 0.95f + 0.05f, forward);
-	}
-
-	trap->FX_PlayEffectID(cgs.effects.noghriShotEffect, cent->lerpOrigin, forward, -1, -1, qfalse);
+		trap->FX_PlayEffectID(cgs.effects.noghriShotEffect, cent->lerpOrigin, forward, -1, -1, qfalse);
 #endif
 }
 
-/*
--------------------------
-FX_NoghriShotWeaponHitWall
--------------------------
-*/
-void FX_NoghriShotWeaponHitWall(vec3_t origin, vec3_t normal)
-{
+	/*
+	-------------------------
+	FX_NoghriShotWeaponHitWall
+	-------------------------
+	*/
+	void FX_NoghriShotWeaponHitWall(vec3_t origin, vec3_t normal)
+	{
 #ifdef SP_GAME
-	theFxScheduler.PlayEffect("noghri_stick/flesh_impact", origin, normal); //no "noghri/wall_impact"?
+		theFxScheduler.PlayEffect("noghri_stick/flesh_impact", origin, normal); //no "noghri/wall_impact"?
 #else
-	trap->FX_PlayEffectID(cgs.effects.noghriImpactEffect, origin, normal, -1, -1, qfalse); // SP has no wall impact either
+		trap->FX_PlayEffectID(cgs.effects.noghriImpactEffect, origin, normal, -1, -1, qfalse); // SP has no wall impact either
 #endif
-}
+	}
 
 #ifdef SP_GAME
-/*
--------------------------
-FX_NoghriShotWeaponHitPlayer
--------------------------
-*/
-void FX_NoghriShotWeaponHitPlayer(gentity_t* hit, vec3_t origin, vec3_t normal, const qboolean humanoid)
-{
-	if (humanoid)
+	/*
+	-------------------------
+	FX_NoghriShotWeaponHitPlayer
+	-------------------------
+	*/
+	void FX_NoghriShotWeaponHitPlayer(gentity_t* hit, vec3_t origin, vec3_t normal, const qboolean humanoid)
 	{
-		if (hit && hit->client && hit->ghoul2.size())
+		if (humanoid)
 		{
-			CG_AddGhoul2Mark(cgs.media.bdecal_bodyburn1, flrand(3.5, 4.0), origin, normal, hit->s.number,
-				hit->client->ps.origin, hit->client->renderInfo.legsYaw, hit->ghoul2, hit->s.modelScale,
-				Q_irand(10000, 13000));
+			if (hit && hit->client && hit->ghoul2.size())
+			{
+				CG_AddGhoul2Mark(cgs.media.bdecal_bodyburn1, flrand(3.5, 4.0), origin, normal, hit->s.number,
+					hit->client->ps.origin, hit->client->renderInfo.legsYaw, hit->ghoul2, hit->s.modelScale,
+					Q_irand(10000, 13000));
+			}
 		}
-	}
-	else
-	{
-		if (hit && hit->client && hit->ghoul2.size())
+		else
 		{
-			CG_AddGhoul2Mark(cgs.media.bdecal_burnmark1, flrand(3.5, 4.0), origin, normal, hit->s.number,
-				hit->client->ps.origin, hit->client->renderInfo.legsYaw, hit->ghoul2, hit->s.modelScale,
-				Q_irand(10000, 13000));
+			if (hit && hit->client && hit->ghoul2.size())
+			{
+				CG_AddGhoul2Mark(cgs.media.bdecal_burnmark1, flrand(3.5, 4.0), origin, normal, hit->s.number,
+					hit->client->ps.origin, hit->client->renderInfo.legsYaw, hit->ghoul2, hit->s.modelScale,
+					Q_irand(10000, 13000));
+			}
 		}
-	}
 
-	theFxScheduler.PlayEffect("noghri_stick/flesh_impact", origin, normal);
-}
+		theFxScheduler.PlayEffect("noghri_stick/flesh_impact", origin, normal);
+	}
 #endif

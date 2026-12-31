@@ -418,9 +418,9 @@ static qboolean AI_GetNextEmptyGroup(gentity_t* self)
 		self->NPC->group = NULL;
 		return qfalse;
 	}
-}
+		}
 
-static qboolean AI_ValidateNoEnemyGroupMember(const AIGroupInfo_t* group, const gentity_t* member)
+static qboolean AI_ValidateNoEnemyGroupMember(const AIGroupInfo_t * group, const gentity_t * member)
 {
 #ifdef SP_GAME
 	if (!group)
@@ -462,7 +462,7 @@ static qboolean AI_ValidateNoEnemyGroupMember(const AIGroupInfo_t* group, const 
 	return qtrue;
 }
 
-qboolean AI_ValidateGroupMember(const AIGroupInfo_t* group, const gentity_t* member)
+qboolean AI_ValidateGroupMember(const AIGroupInfo_t * group, const gentity_t * member)
 {
 	//Validate ents
 	if (member == NULL)
@@ -608,16 +608,15 @@ qboolean AI_ValidateGroupMember(const AIGroupInfo_t* group, const gentity_t* mem
 		return qfalse;
 	//FIXME: need to have a route to enemy and/or clear shot?
 	return qtrue;
-}
+	}
 
 /*
 -------------------------
 AI_GetGroup
 -------------------------
 */
-void AI_GetGroup(gentity_t* self)
+void AI_GetGroup(gentity_t * self)
 {
-
 	if (!self || !self->NPC)
 	{
 		return;
@@ -734,7 +733,7 @@ void AI_GetGroup(gentity_t* self)
 	AI_SetClosestBuddy(self->NPC->group);
 }
 
-static void AI_SetNewGroupCommander(AIGroupInfo_t* group)
+static void AI_SetNewGroupCommander(AIGroupInfo_t * group)
 {
 	group->commander = NULL;
 	for (int i = 0; i < group->numGroup; i++)
@@ -749,7 +748,7 @@ static void AI_SetNewGroupCommander(AIGroupInfo_t* group)
 	}
 }
 
-static void AI_DeleteGroupMember(AIGroupInfo_t* group, const int member_num)
+static void AI_DeleteGroupMember(AIGroupInfo_t * group, const int member_num)
 {
 	if (group->commander && group->commander->s.number == group->member[member_num].number)
 	{
@@ -779,7 +778,7 @@ static void AI_DeleteGroupMember(AIGroupInfo_t* group, const int member_num)
 	AI_SetNewGroupCommander(group);
 }
 
-void AI_DeleteSelfFromGroup(const gentity_t* self)
+void AI_DeleteSelfFromGroup(const gentity_t * self)
 {
 	//FIXME: if killed, keep track of how many in group killed?  To affect morale?
 	for (int i = 0; i < self->NPC->group->numGroup; i++)
@@ -792,9 +791,9 @@ void AI_DeleteSelfFromGroup(const gentity_t* self)
 	}
 }
 
-extern void ST_AggressionAdjust(const gentity_t* self, int change);
-extern void ST_MarkToCover(const gentity_t* self);
-extern void ST_StartFlee(gentity_t* self, gentity_t* enemy, vec3_t danger_point, int danger_level, int min_time,
+extern void ST_AggressionAdjust(const gentity_t * self, int change);
+extern void ST_MarkToCover(const gentity_t * self);
+extern void ST_StartFlee(gentity_t * self, gentity_t * enemy, vec3_t danger_point, int danger_level, int min_time,
 	int max_time);
 
 // g_squadCasualtyReact (2026-11-22, AI audit item 11; archived, 1 = on): squadmates used to ignore a grunt's death
@@ -826,7 +825,7 @@ static int AI_CasualtyReactOn(void)
 	return cv.integer;
 #endif
 }
-static void AI_GroupCasualtyReact(const gentity_t* self, AIGroupInfo_t* group)
+static void AI_GroupCasualtyReact(const gentity_t * self, AIGroupInfo_t * group)
 {
 	qboolean shouted = qfalse;
 
@@ -860,7 +859,7 @@ static void AI_GroupCasualtyReact(const gentity_t* self, AIGroupInfo_t* group)
 	}
 }
 
-void AI_GroupMemberKilled(const gentity_t* self)
+void AI_GroupMemberKilled(const gentity_t * self)
 {
 	AIGroupInfo_t* group = self && self->NPC ? self->NPC->group : NULL; // (read self->NPC before its NULL check)
 	gentity_t* member = NULL;
@@ -952,7 +951,7 @@ void AI_GroupMemberKilled(const gentity_t* self)
 	}
 }
 
-void AI_GroupUpdateEnemyLastSeen(AIGroupInfo_t* group, vec3_t spot)
+void AI_GroupUpdateEnemyLastSeen(AIGroupInfo_t * group, vec3_t spot)
 {
 	if (!group)
 	{
@@ -962,7 +961,7 @@ void AI_GroupUpdateEnemyLastSeen(AIGroupInfo_t* group, vec3_t spot)
 	VectorCopy(spot, group->enemyLastSeenPos);
 }
 
-void AI_GroupUpdateClearShotTime(AIGroupInfo_t* group)
+void AI_GroupUpdateClearShotTime(AIGroupInfo_t * group)
 {
 	if (!group)
 	{
@@ -971,7 +970,7 @@ void AI_GroupUpdateClearShotTime(AIGroupInfo_t* group)
 	group->lastClearShotTime = level.time;
 }
 
-void AI_GroupUpdateSquadstates(AIGroupInfo_t* group, const gentity_t* member, const int new_squad_state)
+void AI_GroupUpdateSquadstates(AIGroupInfo_t * group, const gentity_t * member, const int new_squad_state)
 {
 	if (!group)
 	{
@@ -991,7 +990,7 @@ void AI_GroupUpdateSquadstates(AIGroupInfo_t* group, const gentity_t* member, co
 	}
 }
 
-static qboolean AI_RefreshGroup(AIGroupInfo_t* group)
+static qboolean AI_RefreshGroup(AIGroupInfo_t * group)
 {
 	gentity_t* member = NULL;
 	int i = 0; //, j;
@@ -1126,7 +1125,7 @@ static qboolean AI_RefreshGroup(AIGroupInfo_t* group)
 			G_TestLine(group->commander->r.currentOrigin, member->r.currentOrigin, 0x00000ff, FRAMETIME);
 #endif
 		}
-	}
+		}
 	if (group->enemy)
 	{
 		//modify morale based on enemy health and weapon
@@ -1223,7 +1222,7 @@ static qboolean AI_RefreshGroup(AIGroupInfo_t* group)
 	group->processed = qfalse;
 
 	return (qboolean)(group->numGroup > 0);
-}
+	}
 
 void AI_UpdateGroups(void)
 {
@@ -1241,7 +1240,7 @@ void AI_UpdateGroups(void)
 	}
 }
 
-qboolean AI_GroupContainsEntNum(const AIGroupInfo_t* group, const int entNum)
+qboolean AI_GroupContainsEntNum(const AIGroupInfo_t * group, const int entNum)
 {
 	if (!group)
 	{
@@ -1311,7 +1310,7 @@ static int shr_mr_latSign[MAX_GENTITIES];
 static int shr_mr_flipTime[MAX_GENTITIES];
 static int shr_mr_flips[MAX_GENTITIES];
 
-int SHR_ReadMove(const gentity_t* watcher, const gentity_t* target, const float lookahead, vec3_t predicted)
+int SHR_ReadMove(const gentity_t * watcher, const gentity_t * target, const float lookahead, vec3_t predicted)
 {
 	vec3_t vel = { 0 }, to_target = { 0 }, side = { 0 };
 	const vec3_t up = { 0.0f, 0.0f, 1.0f };
@@ -1436,7 +1435,7 @@ int SHR_ReadMove(const gentity_t* watcher, const gentity_t* target, const float 
 	return pattern;
 }
 
-int SHR_SwingThreat(const gentity_t* self, const gentity_t* attacker, const float reach)
+int SHR_SwingThreat(const gentity_t * self, const gentity_t * attacker, const float reach)
 {
 	vec3_t dir = { 0 }, fwd = { 0 }, ang = { 0 };
 	playerState_t* aps = NULL; // not const: SP SaberActive() is not a const method

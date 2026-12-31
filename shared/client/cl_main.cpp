@@ -565,9 +565,9 @@ static void CL_DemoCompleted(void)
 		}
 	}
 
-		//rww - The above code seems to just stick you in a no-menu state and you can't do anything there.
-		//I'm not sure why it ever worked in TA, but whatever. This code will bring us back to the main menu
-		//after a demo is finished playing instead.
+	//rww - The above code seems to just stick you in a no-menu state and you can't do anything there.
+	//I'm not sure why it ever worked in TA, but whatever. This code will bring us back to the main menu
+	//after a demo is finished playing instead.
 	CL_Disconnect_f();
 	S_StopAllSounds();
 	UIVM_SetActiveMenu(UIMENU_MAIN);
@@ -1692,7 +1692,6 @@ void CL_Vid_Restart_f(void)
 		CL_SendPureChecksums();
 	}
 #endif
-
 }
 
 /*
@@ -2128,7 +2127,7 @@ void CL_CheckForResend()
 	default:
 		Com_Error(ERR_FATAL, "CL_CheckForResend: bad cls.state");
 	}
-}
+	}
 
 /*
 ===================
@@ -2173,7 +2172,7 @@ static void CL_DisconnectPacket(const netadr_t from)
 #else
 	CL_Disconnect(qtrue);
 #endif
-}
+	}
 
 #ifndef SP_GAME
 /*
@@ -2210,7 +2209,7 @@ static void CL_MotdPacket(const netadr_t from)
 CL_InitServerInfo
 ===================
 */
-static void CL_InitServerInfo(serverInfo_t* server, const netadr_t* address)
+static void CL_InitServerInfo(serverInfo_t * server, const netadr_t * address)
 {
 	server->adr = *address;
 	server->clients = 0;
@@ -2237,7 +2236,7 @@ constexpr auto MAX_SERVERSPERPACKET = 256;
 CL_ServersResponsePacket
 ===================
 */
-static void CL_ServersResponsePacket(const msg_t* msg)
+static void CL_ServersResponsePacket(const msg_t * msg)
 {
 	int i = 0, j = 0;
 	netadr_t addresses[MAX_SERVERSPERPACKET]{};
@@ -2420,7 +2419,7 @@ CL_ConnectionlessPacket
 Responses to broadcasts, etc
 =================
 */
-static void CL_ConnectionlessPacket(const netadr_t from, msg_t* msg)
+static void CL_ConnectionlessPacket(const netadr_t from, msg_t * msg)
 {
 #ifdef SP_GAME
 	MSG_BeginReading(msg);
@@ -2485,26 +2484,26 @@ static void CL_ConnectionlessPacket(const netadr_t from, msg_t* msg)
 			}
 		}
 #endif
-			// start sending challenge repsonse instead of challenge request packets
-			clc.challenge = atoi(Cmd_Argv(1));
-			cls.state = CA_CHALLENGING;
-			clc.connectPacketCount = 0;
-			clc.connectTime = -99999;
+		// start sending challenge repsonse instead of challenge request packets
+		clc.challenge = atoi(Cmd_Argv(1));
+		cls.state = CA_CHALLENGING;
+		clc.connectPacketCount = 0;
+		clc.connectTime = -99999;
 
-			// take this address as the new server address.  This allows
-			// a server proxy to hand off connections to multiple servers
-			clc.serverAddress = from;
+		// take this address as the new server address.  This allows
+		// a server proxy to hand off connections to multiple servers
+		clc.serverAddress = from;
 #ifdef SP_GAME
-		}
-		return;
+	}
+	return;
 	}
 
-	// server connection
-	if (strcmp(c, "connectResponse") == 0)
+// server connection
+if (strcmp(c, "connectResponse") == 0)
+{
+	if (cls.state >= CA_CONNECTED)
 	{
-		if (cls.state >= CA_CONNECTED)
-		{
-			Com_Printf("Dup connect received.  Ignored.\n");
+		Com_Printf("Dup connect received.  Ignored.\n");
 #else
 		Com_DPrintf("challengeResponse: %d\n", clc.challenge);
 		return;
@@ -2536,7 +2535,7 @@ static void CL_ConnectionlessPacket(const netadr_t from, msg_t* msg)
 #else
 			Com_Printf("connectResponse packet while not connecting. Ignored.\n");
 			return;
-		}
+	}
 		if (!NET_CompareAdr(from, clc.serverAddress))
 		{
 			Com_Printf("connectResponse from wrong address. Ignored.\n");
@@ -2547,7 +2546,7 @@ static void CL_ConnectionlessPacket(const netadr_t from, msg_t* msg)
 		cls.state = CA_CONNECTED;
 		clc.lastPacketSentTime = -9999; // send first packet immediately
 		return;
-	}
+}
 
 #ifdef SP_GAME
 	// a disconnect message from the server, which will happen if the server
@@ -2637,7 +2636,7 @@ static void CL_ConnectionlessPacket(const netadr_t from, msg_t* msg)
 	}
 
 	Com_DPrintf("Unknown connectionless packet command.\n");
-}
+	}
 
 /*
 =================
@@ -2646,7 +2645,7 @@ CL_PacketEvent
 A packet has arrived from the main event loop
 =================
 */
-void CL_PacketEvent(const netadr_t from, msg_t* msg)
+void CL_PacketEvent(const netadr_t from, msg_t * msg)
 {
 	clc.lastPacketTime = cls.realtime;
 
@@ -2725,8 +2724,7 @@ void CL_PacketEvent(const netadr_t from, msg_t* msg)
 		CL_WriteDemoMessage(msg, headerBytes);
 	}
 #endif
-
-}
+	}
 
 /*
 ==================
@@ -2967,9 +2965,9 @@ void CL_Frame(int msec)
 			Com_sprintf(mess, sizeof mess, "Frame rate=%f\n\n", 1000.0f * (1.0 / (avgFrametime / 32.0f)));
 			Com_Printf("%s", mess);
 			avgFrametime = 0.0f;
-		}
+}
 		frameCount++;
-	}
+		}
 
 	cls.realtime += cls.frametime;
 #endif
@@ -3013,7 +3011,7 @@ void CL_Frame(int msec)
 			Cvar_SetValue("pano", i);
 #endif
 
-	// update the screen
+			// update the screen
 			SCR_UpdateScreen(); // update the screen
 #ifdef SP_GAME
 			Cbuf_ExecuteText(EXEC_NOW, va("screenshot %dpano%02d\n", pref, i)); //grab this screen
@@ -3063,7 +3061,7 @@ void CL_Frame(int msec)
 		CL_TakeVideoFrame();
 	}
 #endif
-}
+	}
 
 //============================================================================
 
@@ -3287,7 +3285,7 @@ CL_InitRef
 ============
 */
 extern qboolean S_FileExists(const char* ps_filename);
-extern bool CM_CullWorldBox(const cplane_t* frustum, const vec3pair_t bounds);
+extern bool CM_CullWorldBox(const cplane_t * frustum, const vec3pair_t bounds);
 extern qboolean SND_RegisterAudio_LevelLoadEnd(qboolean bDeleteEverythingNotUsedThisLevel /* 99% qfalse */);
 extern cvar_t* Cvar_Set2(const char* var_name, const char* value, qboolean force);
 extern CMiniHeap* G2VertSpaceServer;
@@ -3570,7 +3568,7 @@ void CL_InitRef(void)
 
 	// unpause so the cgame definitely gets a snapshot and renders a frame
 	Cvar_Set("cl_paused", "0");
-}
+	}
 #endif
 
 //===========================================================================================
@@ -4101,7 +4099,6 @@ void CL_Shutdown()
 
 	CL_GenerateQKey();
 	CL_UpdateGUID(nullptr, 0);
-
 }
 
 /*
@@ -4197,7 +4194,6 @@ void CL_Shutdown(void)
 
 	Com_Memset(&cls, 0, sizeof cls);
 	Key_SetCatcher(0);
-
 }
 
 qboolean CL_ConnectedToRemoteServer(void)
@@ -4206,7 +4202,7 @@ qboolean CL_ConnectedToRemoteServer(void)
 		demoplaying);
 }
 
-static void CL_SetServerInfo(serverInfo_t* server, const char* info, const int ping)
+static void CL_SetServerInfo(serverInfo_t * server, const char* info, const int ping)
 {
 	if (server)
 	{
@@ -4266,7 +4262,7 @@ static void CL_SetServerInfoByAddress(const netadr_t from, const char* info, con
 CL_ServerInfoPacket
 ===================
 */
-void CL_ServerInfoPacket(netadr_t from, msg_t* msg)
+void CL_ServerInfoPacket(netadr_t from, msg_t * msg)
 {
 	int i = 0, type = 0;
 	char info[MAX_INFO_STRING];
@@ -4474,7 +4470,7 @@ int CL_ServerStatus(const char* serverAddress, char* serverStatusString, const i
 CL_ServerStatusResponse
 ===================
 */
-void CL_ServerStatusResponse(const netadr_t from, msg_t* msg)
+void CL_ServerStatusResponse(const netadr_t from, msg_t * msg)
 {
 	int i = 0, score = 0, ping = 0;
 

@@ -466,7 +466,7 @@ void NPC_BSSD_Default(void)
 
 		NPC_BSSaberDroid_Attack();
 		TIMER_Set(NPCS.NPC, "inactiveDelay", Q_irand(2000, 4000));
-	}
+			}
 	if (!NPCS.NPC->client->ps.weaponTime)
 	{
 		//we're not attacking.
@@ -479,4 +479,4 @@ void NPC_BSSD_Default(void)
 		NPCS.NPC->client->ps.SHR_saberAnimLevel = SS_MEDIUM;
 		NPCS.NPC->client->ps.weaponstate = WEAPON_READY;
 	}
-}
+		}

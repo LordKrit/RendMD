@@ -353,8 +353,8 @@ void S_TransferPaintBuffer(int endtime)
 				out_idx = (out_idx + 1) & out_mask;
 			}
 		}
+		}
 	}
-}
 
 /*
 ===============================================================================
@@ -364,7 +364,7 @@ CHANNEL MIXING
 ===============================================================================
 */
 #ifdef SP_GAME
-static void S_PaintChannelFrom16(const channel_t* ch, const sfx_t* sfx, const int count, int sampleOffset, const int bufferOffset)
+static void S_PaintChannelFrom16(const channel_t * ch, const sfx_t * sfx, const int count, int sampleOffset, const int bufferOffset)
 {
 	const int iLeftVol = ch->leftvol * snd_vol;
 	const int iRightVol = ch->rightvol * snd_vol;
@@ -375,7 +375,7 @@ static void S_PaintChannelFrom16(const channel_t* ch, const sfx_t* sfx, const in
 	{
 		const int iData = sfx->pSoundData[sampleOffset++];
 #else
-static void S_PaintChannelFrom16(channel_t* ch, const sfx_t* sfx, int count, int sampleOffset, int bufferOffset)
+static void S_PaintChannelFrom16(channel_t * ch, const sfx_t * sfx, int count, int sampleOffset, int bufferOffset)
 {
 	portable_samplepair_t* pSamplesDest = nullptr;
 	int iData = 0;
@@ -397,7 +397,7 @@ static void S_PaintChannelFrom16(channel_t* ch, const sfx_t* sfx, int count, int
 	}
 }
 
-static void S_PaintChannelFromMP3(channel_t* ch, const sfx_t* sc, int count, const int sampleOffset, const int bufferOffset)
+static void S_PaintChannelFromMP3(channel_t * ch, const sfx_t * sc, int count, const int sampleOffset, const int bufferOffset)
 {
 	int data = 0;
 #else
@@ -407,10 +407,10 @@ static void S_PaintChannelFromMP3(channel_t* ch, const sfx_t* sc, int count, con
 		else {
 			ofst++;
 		}
-	}
 }
+	}
 
-void S_PaintChannelFromMP3(channel_t* ch, const sfx_t* sc, int count, int sampleOffset, int bufferOffset)
+void S_PaintChannelFromMP3(channel_t * ch, const sfx_t * sc, int count, int sampleOffset, int bufferOffset)
 {
 	int data = 0;
 	int leftvol = 0, rightvol = 0;
@@ -469,15 +469,15 @@ void S_PaintChannelFromMP3(channel_t* ch, const sfx_t* sc, int count, int sample
 		samp[i + 3].left += (data * leftvol) >> 8;
 		samp[i + 3].right += (data * rightvol) >> 8;
 	}
-}
+	}
 
 // subroutinised to save code dup (called twice)	-ste
 //
 #ifdef SP_GAME
-static void ChannelPaint(channel_t* ch, const sfx_t* sc, const int count, const int sampleOffset, const int bufferOffset)
+static void ChannelPaint(channel_t * ch, const sfx_t * sc, const int count, const int sampleOffset, const int bufferOffset)
 {
 #else
-void ChannelPaint(channel_t* ch, sfx_t* sc, int count, int sampleOffset, int bufferOffset)
+void ChannelPaint(channel_t * ch, sfx_t * sc, int count, int sampleOffset, int bufferOffset)
 {
 #endif
 	switch (sc->eSoundCompressionMethod)
@@ -636,9 +636,9 @@ void S_PaintChannels(int endtime)
 				}
 				else {
 #endif
-				if (sampleOffset + count > sc->iSoundLengthInSamples)
-				{
-					count = sc->iSoundLengthInSamples - sampleOffset;
+					if (sampleOffset + count > sc->iSoundLengthInSamples)
+					{
+						count = sc->iSoundLengthInSamples - sampleOffset;
 #ifndef SP_GAME
 					}
 #endif

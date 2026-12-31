@@ -24,6 +24,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "q_profile.h"
 #include "q_jobs.h"
 #include <vector>
+#include <string>
+#include <unordered_map>
 #include "tr_smaa.h"
 
 static byte			 s_intensitytable[256];
@@ -1691,7 +1693,7 @@ static GLenum RawImage_GetFormat(const byte* data, int numPixels, qboolean light
 	}
 	else if (lightMap)
 	{
-			internalFormat = GL_RGBA;
+		internalFormat = GL_RGBA;
 	}
 	else
 	{
@@ -2205,6 +2207,9 @@ static image_t* R_AllocImage()
 
 	tr.numImages++;
 
+	result->fromFile = qfalse;
+	result->askedFlags = 0;
+
 	return result;
 }
 
@@ -2623,6 +2628,151 @@ static image_t* R_GetLoadedImage(const char* name, int flags) {
 	return NULL;
 }
 
+/*
+================
+Images kept over a map load (2026-12-28)
+
+A map load shuts the renderer down and starts it again in the same window. Every texture was deleted then, and the menu,
+the weapons, the effects and the players were read, decoded and given their normal maps once more: 5 seconds for the menu
+alone. rd-vanilla has always kept its images. Here R_DeleteTextures puts those made from files aside, R_FindImageFile takes
+them back when they are asked for in the same way, and what the new map did not ask for goes when it is loaded.
+================
+*/
+static std::unordered_map<std::string, image_t> s_keptImages;
+static uint32_t	s_imageSettings = 0;	// what the images are made with (R_InitImages)
+static uint32_t	s_keptSettings = 0;		// and what the kept ones were made with
+static int		s_keptFrames = 0;
+
+// What the new map does not use lies beside its own images until it is loaded: a third of the video memory at most
+static size_t R_KeptImagesMaxBytes()
+{
+	GLint kilobytes = 0;
+	if (glRefConfig.memInfo == MI_NVX)
+	{
+		qglGetIntegerv(GL_GPU_MEMORY_INFO_DEDICATED_VIDMEM_NVX, &kilobytes);
+	}
+	return kilobytes > 0 ? static_cast<size_t>(kilobytes) * 1024 / 3 : static_cast<size_t>(1024) * 1024 * 1024;
+}
+
+static uint32_t R_HashBytes(uint32_t hash, const void* data, const size_t size)
+{
+	const byte* p = static_cast<const byte*>(data);
+	for (size_t i = 0; i < size; i++)
+	{
+		hash = (hash ^ p[i]) * 16777619u;
+	}
+	return hash;
+}
+
+// Everything that changes the texture made from a file. A map load also brings in latched settings, and a pure server
+// can have other files
+static uint32_t R_ImageSettings()
+{
+	const float values[] = {
+		static_cast<float>(gl_filter_min), static_cast<float>(gl_filter_max),
+		r_ext_texture_filter_anisotropic->value, r_picmip->value, r_texturebits->value, r_ext_compressed_textures->value,
+		r_simpleMipMaps->value, r_roundImagesDown->value, r_colorMipLevels->value, r_greyscale->value, r_hdr->value,
+		r_normalMapping->value, r_imageUpsample->value, r_imageUpsampleMaxSize->value, r_imageUpsampleType->value,
+	};
+	uint32_t hash = R_HashBytes(2166136261u, values, sizeof(values));
+	hash = R_HashBytes(hash, s_gammatable, sizeof(s_gammatable));
+	hash = R_HashBytes(hash, s_intensitytable, sizeof(s_intensitytable));
+
+	const char* game = ri.Cvar_VariableString("fs_game");
+	hash = R_HashBytes(hash, game, strlen(game));
+#ifndef SP_GAME
+	if (!ri.Cvar_VariableIntegerValue("sv_running") && ri.Cvar_VariableIntegerValue("sv_pure"))
+	{
+		const char* paks = ri.Cvar_VariableString("sv_paks");
+		hash = R_HashBytes(hash, paks, strlen(paks));
+	}
+#endif
+	return hash;
+}
+
+void R_DropKeptImages(void)
+{
+	if (s_keptImages.empty())
+	{
+		return;
+	}
+	ri.Printf(PRINT_DEVELOPER, "%i images of the last map not used again\n", static_cast<int>(s_keptImages.size()));
+	for (const auto& kept : s_keptImages)
+	{
+		qglDeleteTextures(1, &kept.second.texnum);
+	}
+	s_keptImages.clear();	// (none of them is in glState.currenttextures: that was cleared when they were put aside)
+}
+
+// Back in the menu no map load ends (RE_EndRegistration): the images of the map go after a while
+void R_KeptImagesFrame(void)
+{
+	if (!s_keptImages.empty() && ++s_keptFrames > 900)
+	{
+		R_DropKeptImages();
+	}
+}
+
+static bool R_HasKeptImage(const char* name, const imgType_t type, const int flags)
+{
+	if (s_keptImages.empty())
+	{
+		return false;
+	}
+	if (s_keptSettings != s_imageSettings)
+	{
+		R_DropKeptImages();
+		return false;
+	}
+	const auto kept = s_keptImages.find(name);
+	return kept != s_keptImages.end() && kept->second.type == type && kept->second.askedFlags == flags;
+}
+
+static image_t* R_TakeKeptImage(const char* name, const imgType_t type, const int flags)
+{
+	if (!R_HasKeptImage(name, type, flags))
+	{
+		return nullptr;
+	}
+
+	const auto kept = s_keptImages.find(name);
+	image_t* image = R_AllocImage();
+	image_t* const poolNext = image->poolNext;
+	*image = kept->second;
+	image->poolNext = poolNext;
+	image->frameUsed = 0;
+	s_keptImages.erase(kept);
+
+	const long hash = generateHashValue(name);
+	image->next = hashTable[hash];
+	hashTable[hash] = image;
+
+	R_ImagePrefetch_Kept(name);
+	return image;
+}
+
+static image_t* R_FromFile(image_t* image, const int askedFlags)
+{
+	image->fromFile = qtrue;
+	image->askedFlags = askedFlags;
+	return image;
+}
+
+// The normal map which R_CreateNormalMap makes (or finds) for this image
+static bool R_WantsNormalMap(const imgType_t type, const int flags)
+{
+	return r_normalMapping->integer && !(type == IMGTYPE_NORMAL) &&
+		(flags & IMGFLAG_PICMIP) && (flags & IMGFLAG_MIPMAP) && (flags & IMGFLAG_GENNORMALMAP);
+}
+
+static void R_NormalMapName(const char* name, const int flags, char* normalName, const size_t size, int* normalFlags)
+{
+	*normalFlags = (flags & ~(IMGFLAG_GENNORMALMAP | IMGFLAG_SRGB)) | IMGFLAG_NOLIGHTSCALE;
+
+	COM_StripExtension(name, normalName, size);
+	Q_strcat(normalName, size, "_n");
+}
+
 void R_LoadPackedMaterialImage(shaderStage_t* stage, const char* packedImageName, int flags)
 {
 	PROFILE_ZONE("Load: packed material image");
@@ -2655,6 +2805,10 @@ void R_LoadPackedMaterialImage(shaderStage_t* stage, const char* packedImageName
 	// see if the image is already loaded
 	//
 	image = R_GetLoadedImage(packedName, flags);
+	if (image == NULL)
+	{
+		image = R_TakeKeptImage(packedName, IMGTYPE_COLORALPHA, flags);
+	}
 	if (image != NULL)
 	{
 		// Don't scale occlusion, roughness and metalness
@@ -2712,7 +2866,8 @@ void R_LoadPackedMaterialImage(shaderStage_t* stage, const char* packedImageName
 		break;
 	}
 
-	stage->bundle[TB_ORMSMAP].image[0] = R_CreateImage(packedName, packedPic, packedWidth, packedHeight, IMGTYPE_COLORALPHA, flags & ~IMGFLAG_SRGB, 0);
+	stage->bundle[TB_ORMSMAP].image[0] = R_FromFile(
+		R_CreateImage(packedName, packedPic, packedWidth, packedHeight, IMGTYPE_COLORALPHA, flags & ~IMGFLAG_SRGB, 0), flags);
 	glBindTexture(GL_TEXTURE_2D, stage->bundle[TB_ORMSMAP].image[0]->texnum);
 	glTexParameteriv(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_RGBA, swizzle);
 	Z_Free(packedPic);
@@ -2735,6 +2890,8 @@ image_t* R_BuildSDRSpecGlossImage(shaderStage_t* stage, const char* specImageNam
 	// see if the image is already loaded
 	//
 	image = R_GetLoadedImage(sdrName, flags);
+	if (image == NULL)
+		image = R_TakeKeptImage(sdrName, IMGTYPE_COLORALPHA, flags);
 	if (image != NULL)
 		return image;
 
@@ -2761,7 +2918,8 @@ image_t* R_BuildSDRSpecGlossImage(shaderStage_t* stage, const char* specImageNam
 	}
 	Hunk_FreeTempMemory(specPic);
 
-	image_t* outImage = R_CreateImage(sdrName, sdrSpecPic, specWidth, specHeight, IMGTYPE_COLORALPHA, flags & ~IMGFLAG_SRGB, 0);
+	image_t* outImage = R_FromFile(
+		R_CreateImage(sdrName, sdrSpecPic, specWidth, specHeight, IMGTYPE_COLORALPHA, flags & ~IMGFLAG_SRGB, 0), flags);
 	Hunk_FreeTempMemory(sdrSpecPic);
 
 	return outImage;
@@ -2774,10 +2932,7 @@ static void R_CreateNormalMap(const char* name, byte* pic, int width, int height
 	int normalWidth = 0, normalHeight = 0;
 	int normalFlags = 0;
 
-	normalFlags = (flags & ~(IMGFLAG_GENNORMALMAP | IMGFLAG_SRGB)) | IMGFLAG_NOLIGHTSCALE;
-
-	COM_StripExtension(name, normalName, sizeof(normalName));
-	Q_strcat(normalName, sizeof(normalName), "_n");
+	R_NormalMapName(name, flags, normalName, sizeof(normalName), &normalFlags);
 
 	// find normalmap in case it's there
 	normalImage = R_FindImageFile(normalName, IMGTYPE_NORMAL, normalFlags);
@@ -2867,7 +3022,7 @@ static void R_CreateNormalMap(const char* name, byte* pic, int width, int height
 		}
 #endif
 
-		R_CreateImage(normalName, normalPic, normalWidth, normalHeight, IMGTYPE_NORMAL, normalFlags, 0);
+		R_FromFile(R_CreateImage(normalName, normalPic, normalWidth, normalHeight, IMGTYPE_NORMAL, normalFlags, 0), normalFlags);
 		Z_Free(normalPic);
 	}
 }
@@ -2910,6 +3065,21 @@ image_t* R_FindImageFile(const char* name, imgType_t type, int flags)
 		return image;
 #endif /* REND2_RENDMD */
 
+	// kept from the last map, together with its normal map
+	if (R_HasKeptImage(name, type, flags))
+	{
+		bool complete = true;
+		if (R_WantsNormalMap(type, flags))
+		{
+			char normalName[MAX_QPATH];
+			int normalFlags = 0;
+			R_NormalMapName(name, flags, normalName, sizeof(normalName), &normalFlags);
+			complete = R_FindImageFile(normalName, IMGTYPE_NORMAL, normalFlags) != nullptr;
+		}
+		if (complete && (image = R_TakeKeptImage(name, type, flags)) != NULL)
+			return image;
+	}
+
 	//
 	// load the pic from disk
 	//
@@ -2947,8 +3117,7 @@ image_t* R_FindImageFile(const char* name, imgType_t type, int flags)
 		return NULL;
 	}
 
-	if (r_normalMapping->integer && !(type == IMGTYPE_NORMAL) &&
-		(flags & IMGFLAG_PICMIP) && (flags & IMGFLAG_MIPMAP) && (flags & IMGFLAG_GENNORMALMAP))
+	if (R_WantsNormalMap(type, flags))
 	{
 		R_CreateNormalMap(name, pic, width, height, flags);
 	}
@@ -2962,7 +3131,7 @@ image_t* R_FindImageFile(const char* name, imgType_t type, int flags)
 		}
 	}
 
-	image = R_CreateImage(name, pic, width, height, type, loadFlags, internalFormat);
+	image = R_FromFile(R_CreateImage(name, pic, width, height, type, loadFlags, internalFormat), flags);
 	Z_Free(pic);
 
 	return image;
@@ -3670,6 +3839,7 @@ R_InitImages
 void R_InitImages(void) {
 	// build brightness translation tables
 	R_SetColorMappings();
+	s_imageSettings = R_ImageSettings();
 
 	// create default texture and white texture
 	R_CreateBuiltinImages();
@@ -3678,15 +3848,46 @@ void R_InitImages(void) {
 /*
 ===============
 R_DeleteTextures
+
+keepFileImages: a map load in the same window, see R_TakeKeptImage
 ===============
 */
-void R_DeleteTextures(void) {
-	image_t* image = tr.images;
-	while (image)
+void R_DeleteTextures(qboolean keepFileImages) {
+	if (!keepFileImages || s_keptSettings != s_imageSettings)
 	{
-		qglDeleteTextures(1, &image->texnum);
-		image = image->poolNext;
+		R_DropKeptImages();
 	}
+
+	// the oldest first (the list has the newest first): those are the menu's, which every map load asks for
+	std::vector<image_t*> images;
+	images.reserve(tr.numImages);
+	for (image_t* image = tr.images; image; image = image->poolNext)
+	{
+		images.push_back(image);
+	}
+
+	const size_t maxBytes = keepFileImages ? R_KeptImagesMaxBytes() : 0;
+	size_t keptBytes = 0;
+	for (const auto& kept : s_keptImages)
+	{
+		keptBytes += static_cast<size_t>(kept.second.uploadWidth) * kept.second.uploadHeight * 16 / 3;
+	}
+	for (auto it = images.rbegin(); it != images.rend(); ++it)
+	{
+		const image_t* image = *it;
+		const size_t bytes = static_cast<size_t>(image->uploadWidth) * image->uploadHeight * 16 / 3;	// RGBA8 with mipmaps
+		if (keepFileImages && image->fromFile && keptBytes + bytes <= maxBytes
+			&& s_keptImages.emplace(image->imgName, *image).second)
+		{
+			keptBytes += bytes;
+			continue;
+		}
+		qglDeleteTextures(1, &image->texnum);
+	}
+	s_keptSettings = s_imageSettings;
+	s_keptFrames = 0;
+	ri.Printf(PRINT_DEVELOPER, "%i images kept for the next map (%i MB)\n",
+		static_cast<int>(s_keptImages.size()), static_cast<int>(keptBytes >> 20));
 
 	// the pool below is freed: don't leave tr.images pointing into it
 	tr.images = NULL;

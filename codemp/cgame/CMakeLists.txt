@@ -115,6 +115,8 @@ set(MPCGameCgameFiles
 	"${SharedDir}/cgame/cg_view.c"
 	"${MPDir}/cgame/cg_weaponinit.c"
 	"${SharedDir}/cgame/cg_weapons.c"
+	"${SharedDir}/cgame/cg_weathersound.c"
+	"${SharedDir}/cgame/cg_sabercontact.c"
 	"${SharedDir}/cgame/FX_Blaster.c"
 	"${SharedDir}/cgame/FX_Bowcaster.c"
 	"${SharedDir}/cgame/FX_BryarPistol.c"

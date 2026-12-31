@@ -141,10 +141,10 @@ CPrimitiveTemplate::CPrimitiveTemplate()
 
 //-----------------------------------------------------------
 #ifdef SP_GAME
-void CPrimitiveTemplate::operator=(const CPrimitiveTemplate& that)
+void CPrimitiveTemplate::operator=(const CPrimitiveTemplate & that)
 {
 #else
-CPrimitiveTemplate& CPrimitiveTemplate::operator=(const CPrimitiveTemplate& that)
+CPrimitiveTemplate& CPrimitiveTemplate::operator=(const CPrimitiveTemplate & that)
 {
 #endif
 	// I'm assuming that doing a memcpy wouldn't work here
@@ -259,7 +259,7 @@ CPrimitiveTemplate& CPrimitiveTemplate::operator=(const CPrimitiveTemplate& that
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseFloat(const gsl::cstring_view& val, float& min, float& max)
+bool CPrimitiveTemplate::ParseFloat(const gsl::cstring_view & val, float& min, float& max)
 {
 	// attempt to read out the values
 	const int v = Q::sscanf(val, min, max);
@@ -319,7 +319,7 @@ bool CPrimitiveTemplate::ParseFloat(const char* val, float* min, float* max)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseVector(const gsl::cstring_view& val, vec3_t min, vec3_t max)
+bool CPrimitiveTemplate::ParseVector(const gsl::cstring_view & val, vec3_t min, vec3_t max)
 {
 #else
 bool CPrimitiveTemplate::ParseVector(const char* val, vec3_t min, vec3_t max)
@@ -380,8 +380,8 @@ namespace detail
 }
 
 template <std::size_t count>
-static gsl::array_view<gsl::cstring_view> scanStrings(const gsl::cstring_view& val,
-	std::array<gsl::cstring_view, count>& arr)
+static gsl::array_view<gsl::cstring_view> scanStrings(const gsl::cstring_view & val,
+	std::array<gsl::cstring_view, count>&arr)
 {
 	int numParsed = detail::ScanStrings<count>::call(val, arr);
 	return { arr.data(), arr.data() + numParsed };
@@ -400,7 +400,7 @@ static gsl::array_view<gsl::cstring_view> scanStrings(const gsl::cstring_view& v
 // return:
 //	success of parse operation.
 //------------------------------------------------------
-bool CPrimitiveTemplate::ParseGroupFlags(const gsl::cstring_view& val, int& flags)
+bool CPrimitiveTemplate::ParseGroupFlags(const gsl::cstring_view & val, int& flags)
 {
 	// For a sub group, really you probably only have one or two flags set
 	std::array<gsl::cstring_view, 4> flag;
@@ -505,7 +505,7 @@ bool CPrimitiveTemplate::ParseGroupFlags(const char* val, int* flags)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseMin(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseMin(const gsl::cstring_view & val)
 {
 	vec3_t min = {};
 #else
@@ -537,7 +537,7 @@ bool CPrimitiveTemplate::ParseMin(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseMax(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseMax(const gsl::cstring_view & val)
 {
 	vec3_t max = {};
 #else
@@ -569,7 +569,7 @@ bool CPrimitiveTemplate::ParseMax(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseLife(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseLife(const gsl::cstring_view & val)
 {
 	float min = 0.0f, max = 0.0f;
 
@@ -601,7 +601,7 @@ bool CPrimitiveTemplate::ParseLife(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseDelay(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseDelay(const gsl::cstring_view & val)
 {
 	float min = 0.0f, max = 0.0f;
 
@@ -633,7 +633,7 @@ bool CPrimitiveTemplate::ParseDelay(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseCount(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseCount(const gsl::cstring_view & val)
 {
 	float min = 0.0f, max = 0.0f;
 
@@ -665,7 +665,7 @@ bool CPrimitiveTemplate::ParseCount(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseElasticity(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseElasticity(const gsl::cstring_view & val)
 {
 	float min = 0.0f, max = 0.0f;
 
@@ -711,7 +711,7 @@ bool CPrimitiveTemplate::ParseElasticity(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseOrigin1(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseOrigin1(const gsl::cstring_view & val)
 {
 	vec3_t min = {}, max = {};
 #else
@@ -742,7 +742,7 @@ bool CPrimitiveTemplate::ParseOrigin1(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseOrigin2(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseOrigin2(const gsl::cstring_view & val)
 {
 	vec3_t min = {}, max = {};
 #else
@@ -773,7 +773,7 @@ bool CPrimitiveTemplate::ParseOrigin2(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseRadius(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseRadius(const gsl::cstring_view & val)
 {
 	float min = 0.0f, max = 0.0f;
 
@@ -805,7 +805,7 @@ bool CPrimitiveTemplate::ParseRadius(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseHeight(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseHeight(const gsl::cstring_view & val)
 {
 	float min = 0.0f, max = 0.0f;
 
@@ -837,7 +837,7 @@ bool CPrimitiveTemplate::ParseHeight(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseWindModifier(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseWindModifier(const gsl::cstring_view & val)
 {
 	float min = 0.0f, max = 0.0f;
 
@@ -869,7 +869,7 @@ bool CPrimitiveTemplate::ParseWindModifier(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseRotation(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseRotation(const gsl::cstring_view & val)
 {
 	float min = 0.0f, max = 0.0f;
 
@@ -901,7 +901,7 @@ bool CPrimitiveTemplate::ParseRotation(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseRotationDelta(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseRotationDelta(const gsl::cstring_view & val)
 {
 	float min = 0.0f, max = 0.0f;
 
@@ -933,7 +933,7 @@ bool CPrimitiveTemplate::ParseRotationDelta(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseAngle(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseAngle(const gsl::cstring_view & val)
 {
 	vec3_t min = {}, max = {};
 #else
@@ -964,7 +964,7 @@ bool CPrimitiveTemplate::ParseAngle(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseAngleDelta(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseAngleDelta(const gsl::cstring_view & val)
 {
 	vec3_t min = {}, max = {};
 #else
@@ -995,7 +995,7 @@ bool CPrimitiveTemplate::ParseAngleDelta(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseVelocity(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseVelocity(const gsl::cstring_view & val)
 {
 	vec3_t min = {}, max = {};
 #else
@@ -1027,7 +1027,7 @@ bool CPrimitiveTemplate::ParseVelocity(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseFlags(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseFlags(const gsl::cstring_view & val)
 {
 	// For a primitive, really you probably only have two or less flags set
 	std::array<gsl::cstring_view, 7> flag;
@@ -1147,7 +1147,7 @@ bool CPrimitiveTemplate::ParseFlags(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseSpawnFlags(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseSpawnFlags(const gsl::cstring_view & val)
 {
 	std::array<gsl::cstring_view, 7> flag;
 
@@ -1267,7 +1267,7 @@ bool CPrimitiveTemplate::ParseMaterialImpact(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseAcceleration(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseAcceleration(const gsl::cstring_view & val)
 {
 	vec3_t min = {}, max = {};
 #else
@@ -1298,7 +1298,7 @@ bool CPrimitiveTemplate::ParseAcceleration(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseGravity(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseGravity(const gsl::cstring_view & val)
 {
 	float min = 0.0f, max = 0.0f;
 
@@ -1332,7 +1332,7 @@ bool CPrimitiveTemplate::ParseGravity(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseDensity(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseDensity(const gsl::cstring_view & val)
 {
 	float min = 0.0f, max = 0.0f;
 
@@ -1367,7 +1367,7 @@ bool CPrimitiveTemplate::ParseDensity(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseVariance(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseVariance(const gsl::cstring_view & val)
 {
 	float min = 0.0f, max = 0.0f;
 
@@ -1399,7 +1399,7 @@ bool CPrimitiveTemplate::ParseVariance(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseRGBStart(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseRGBStart(const gsl::cstring_view & val)
 {
 	vec3_t min = {}, max = {};
 #else
@@ -1430,7 +1430,7 @@ bool CPrimitiveTemplate::ParseRGBStart(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseRGBEnd(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseRGBEnd(const gsl::cstring_view & val)
 {
 	vec3_t min = {}, max = {};
 #else
@@ -1461,7 +1461,7 @@ bool CPrimitiveTemplate::ParseRGBEnd(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseRGBParm(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseRGBParm(const gsl::cstring_view & val)
 {
 	float min = 0.0f, max = 0.0f;
 
@@ -1493,7 +1493,7 @@ bool CPrimitiveTemplate::ParseRGBParm(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseRGBFlags(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseRGBFlags(const gsl::cstring_view & val)
 {
 	int flags = 0;
 
@@ -1526,7 +1526,7 @@ bool CPrimitiveTemplate::ParseRGBFlags(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseAlphaStart(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseAlphaStart(const gsl::cstring_view & val)
 {
 	float min = 0.0f, max = 0.0f;
 
@@ -1558,7 +1558,7 @@ bool CPrimitiveTemplate::ParseAlphaStart(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseAlphaEnd(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseAlphaEnd(const gsl::cstring_view & val)
 {
 	float min = 0.0f, max = 0.0f;
 
@@ -1590,7 +1590,7 @@ bool CPrimitiveTemplate::ParseAlphaEnd(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseAlphaParm(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseAlphaParm(const gsl::cstring_view & val)
 {
 	float min = 0.0f, max = 0.0f;
 
@@ -1622,7 +1622,7 @@ bool CPrimitiveTemplate::ParseAlphaParm(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseAlphaFlags(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseAlphaFlags(const gsl::cstring_view & val)
 {
 	int flags = 0;
 
@@ -1655,7 +1655,7 @@ bool CPrimitiveTemplate::ParseAlphaFlags(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseSizeStart(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseSizeStart(const gsl::cstring_view & val)
 {
 	float min = 0.0f, max = 0.0f;
 
@@ -1687,7 +1687,7 @@ bool CPrimitiveTemplate::ParseSizeStart(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseSizeEnd(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseSizeEnd(const gsl::cstring_view & val)
 {
 	float min = 0.0f, max = 0.0f;
 
@@ -1719,7 +1719,7 @@ bool CPrimitiveTemplate::ParseSizeEnd(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseSizeParm(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseSizeParm(const gsl::cstring_view & val)
 {
 	float min = 0.0f, max = 0.0f;
 
@@ -1751,7 +1751,7 @@ bool CPrimitiveTemplate::ParseSizeParm(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseSizeFlags(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseSizeFlags(const gsl::cstring_view & val)
 {
 	int flags = 0;
 
@@ -1784,7 +1784,7 @@ bool CPrimitiveTemplate::ParseSizeFlags(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseSize2Start(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseSize2Start(const gsl::cstring_view & val)
 {
 	float min = 0.0f, max = 0.0f;
 
@@ -1816,7 +1816,7 @@ bool CPrimitiveTemplate::ParseSize2Start(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseSize2End(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseSize2End(const gsl::cstring_view & val)
 {
 	float min = 0.0f, max = 0.0f;
 
@@ -1848,7 +1848,7 @@ bool CPrimitiveTemplate::ParseSize2End(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseSize2Parm(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseSize2Parm(const gsl::cstring_view & val)
 {
 	float min = 0.0f, max = 0.0f;
 
@@ -1880,7 +1880,7 @@ bool CPrimitiveTemplate::ParseSize2Parm(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseSize2Flags(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseSize2Flags(const gsl::cstring_view & val)
 {
 	int flags = 0;
 
@@ -1913,7 +1913,7 @@ bool CPrimitiveTemplate::ParseSize2Flags(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseLengthStart(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseLengthStart(const gsl::cstring_view & val)
 {
 	float min = 0.0f, max = 0.0f;
 
@@ -1945,7 +1945,7 @@ bool CPrimitiveTemplate::ParseLengthStart(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseLengthEnd(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseLengthEnd(const gsl::cstring_view & val)
 {
 	float min = 0.0f, max = 0.0f;
 
@@ -1977,7 +1977,7 @@ bool CPrimitiveTemplate::ParseLengthEnd(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseLengthParm(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseLengthParm(const gsl::cstring_view & val)
 {
 	float min = 0.0f, max = 0.0f;
 
@@ -2009,7 +2009,7 @@ bool CPrimitiveTemplate::ParseLengthParm(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseLengthFlags(const gsl::cstring_view& val)
+bool CPrimitiveTemplate::ParseLengthFlags(const gsl::cstring_view & val)
 {
 	int flags = 0;
 
@@ -2042,7 +2042,7 @@ bool CPrimitiveTemplate::ParseLengthFlags(const char* val)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseShaders(const CGPProperty& grp)
+bool CPrimitiveTemplate::ParseShaders(const CGPProperty & grp)
 {
 	bool any = false;
 	for (auto& value : grp.GetValues())
@@ -2052,7 +2052,7 @@ bool CPrimitiveTemplate::ParseShaders(const CGPProperty& grp)
 			any = true;
 			const int handle = theFxHelper.RegisterShader(value);
 #else
-bool CPrimitiveTemplate::ParseShaders(const CGPValue* grp)
+bool CPrimitiveTemplate::ParseShaders(const CGPValue * grp)
 {
 	const char* any = nullptr;
 	int handle = 0;
@@ -2092,9 +2092,9 @@ bool CPrimitiveTemplate::ParseShaders(const CGPValue* grp)
 		else
 		{
 #endif
-		// empty "list"
-		theFxHelper.Print("CPrimitiveTemplate::ParseShaders called with an empty list!\n");
-		return false;
+			// empty "list"
+			theFxHelper.Print("CPrimitiveTemplate::ParseShaders called with an empty list!\n");
+			return false;
 #ifndef SP_GAME
 		}
 #endif
@@ -2113,7 +2113,7 @@ bool CPrimitiveTemplate::ParseShaders(const CGPValue* grp)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseSounds(const CGPProperty& grp)
+bool CPrimitiveTemplate::ParseSounds(const CGPProperty & grp)
 {
 	bool any = false;
 	for (auto& value : grp.GetValues())
@@ -2123,7 +2123,7 @@ bool CPrimitiveTemplate::ParseSounds(const CGPProperty& grp)
 			any = true;
 			const int handle = theFxHelper.RegisterSound(value);
 #else
-bool CPrimitiveTemplate::ParseSounds(const CGPValue* grp)
+bool CPrimitiveTemplate::ParseSounds(const CGPValue * grp)
 {
 	const char* any = nullptr;
 	int handle = 0;
@@ -2163,9 +2163,9 @@ bool CPrimitiveTemplate::ParseSounds(const CGPValue* grp)
 		else
 		{
 #endif
-		// empty "list"
-		theFxHelper.Print("CPrimitiveTemplate::ParseSounds called with an empty list!\n");
-		return false;
+			// empty "list"
+			theFxHelper.Print("CPrimitiveTemplate::ParseSounds called with an empty list!\n");
+			return false;
 #ifndef SP_GAME
 		}
 #endif
@@ -2184,7 +2184,7 @@ bool CPrimitiveTemplate::ParseSounds(const CGPValue* grp)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseModels(const CGPProperty& grp)
+bool CPrimitiveTemplate::ParseModels(const CGPProperty & grp)
 {
 	bool any = false;
 	for (auto& value : grp.GetValues())
@@ -2194,7 +2194,7 @@ bool CPrimitiveTemplate::ParseModels(const CGPProperty& grp)
 			any = true;
 			const int handle = theFxHelper.RegisterModel(value);
 #else
-bool CPrimitiveTemplate::ParseModels(const CGPValue* grp)
+bool CPrimitiveTemplate::ParseModels(const CGPValue * grp)
 {
 	const char* any = nullptr;
 	int handle = 0;
@@ -2234,9 +2234,9 @@ bool CPrimitiveTemplate::ParseModels(const CGPValue* grp)
 		else
 		{
 #endif
-		// empty "list"
-		theFxHelper.Print("CPrimitiveTemplate::ParseModels called with an empty list!\n");
-		return false;
+			// empty "list"
+			theFxHelper.Print("CPrimitiveTemplate::ParseModels called with an empty list!\n");
+			return false;
 #ifndef SP_GAME
 		}
 #endif
@@ -2246,7 +2246,7 @@ bool CPrimitiveTemplate::ParseModels(const CGPValue* grp)
 }
 
 #ifdef SP_GAME
-static bool ParseFX(const CGPProperty& grp, CFxScheduler& scheduler, CMediaHandles& handles, SFxHelper& helper,
+static bool ParseFX(const CGPProperty & grp, CFxScheduler & scheduler, CMediaHandles & handles, SFxHelper & helper,
 	int& flags, const int successFlags, const gsl::czstring loadError, const gsl::czstring emptyError)
 {
 	bool any = false;
@@ -2285,7 +2285,7 @@ static bool ParseFX(const CGPProperty& grp, CFxScheduler& scheduler, CMediaHandl
 // return:
 //	success of parse operation.
 //------------------------------------------------------
-bool CPrimitiveTemplate::ParseImpactFxStrings(const CGPProperty& grp)
+bool CPrimitiveTemplate::ParseImpactFxStrings(const CGPProperty & grp)
 {
 	return ParseFX(
 		grp,
@@ -2306,7 +2306,7 @@ bool CPrimitiveTemplate::ParseImpactFxStrings(const CGPProperty& grp)
 // return:
 //	success of parse operation.
 //------------------------------------------------------
-bool CPrimitiveTemplate::ParseImpactFxStrings(const CGPValue* grp)
+bool CPrimitiveTemplate::ParseImpactFxStrings(const CGPValue * grp)
 {
 	const char* val = nullptr;
 	int handle = 0;
@@ -2379,7 +2379,7 @@ bool CPrimitiveTemplate::ParseImpactFxStrings(const CGPValue* grp)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseDeathFxStrings(const CGPProperty& grp)
+bool CPrimitiveTemplate::ParseDeathFxStrings(const CGPProperty & grp)
 {
 	return ParseFX(
 		grp,
@@ -2390,7 +2390,7 @@ bool CPrimitiveTemplate::ParseDeathFxStrings(const CGPProperty& grp)
 	);
 }
 #else
-bool CPrimitiveTemplate::ParseDeathFxStrings(const CGPValue* grp)
+bool CPrimitiveTemplate::ParseDeathFxStrings(const CGPValue * grp)
 {
 	const char* val = nullptr;
 	int handle = 0;
@@ -2463,7 +2463,7 @@ bool CPrimitiveTemplate::ParseDeathFxStrings(const CGPValue* grp)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseEmitterFxStrings(const CGPProperty& grp)
+bool CPrimitiveTemplate::ParseEmitterFxStrings(const CGPProperty & grp)
 {
 	return ParseFX(
 		grp,
@@ -2474,7 +2474,7 @@ bool CPrimitiveTemplate::ParseEmitterFxStrings(const CGPProperty& grp)
 	);
 }
 #else
-bool CPrimitiveTemplate::ParseEmitterFxStrings(const CGPValue* grp)
+bool CPrimitiveTemplate::ParseEmitterFxStrings(const CGPValue * grp)
 {
 	const char* val = nullptr;
 	int handle = 0;
@@ -2547,7 +2547,7 @@ bool CPrimitiveTemplate::ParseEmitterFxStrings(const CGPValue* grp)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParsePlayFxStrings(const CGPProperty& grp)
+bool CPrimitiveTemplate::ParsePlayFxStrings(const CGPProperty & grp)
 {
 	return ParseFX(
 		grp,
@@ -2558,7 +2558,7 @@ bool CPrimitiveTemplate::ParsePlayFxStrings(const CGPProperty& grp)
 	);
 }
 #else
-bool CPrimitiveTemplate::ParsePlayFxStrings(const CGPValue* grp)
+bool CPrimitiveTemplate::ParsePlayFxStrings(const CGPValue * grp)
 {
 	const char* val = nullptr;
 	int handle = 0;
@@ -2619,7 +2619,7 @@ bool CPrimitiveTemplate::ParsePlayFxStrings(const CGPValue* grp)
 #endif
 
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseGroup(const CGPGroup& grp, const StringViewIMap<ParseMethod>& parseMethods,
+bool CPrimitiveTemplate::ParseGroup(const CGPGroup & grp, const StringViewIMap<ParseMethod>&parseMethods,
 	const gsl::czstring name)
 {
 	for (auto& cur : grp.GetProperties())
@@ -2649,7 +2649,7 @@ bool CPrimitiveTemplate::ParseGroup(const CGPGroup& grp, const StringViewIMap<Pa
 // return:
 //	success of parse operation.
 //------------------------------------------------------
-bool CPrimitiveTemplate::ParseRGB(const CGPGroup& grp)
+bool CPrimitiveTemplate::ParseRGB(const CGPGroup & grp)
 {
 	static StringViewIMap<ParseMethod> parseMethods{
 		{ CSTRING_VIEW("start"), &CPrimitiveTemplate::ParseRGBStart },
@@ -2676,7 +2676,7 @@ bool CPrimitiveTemplate::ParseRGB(const CGPGroup& grp)
 // return:
 //	success of parse operation.
 //------------------------------------------------------
-bool CPrimitiveTemplate::ParseRGB(const CGPGroup* grp)
+bool CPrimitiveTemplate::ParseRGB(const CGPGroup * grp)
 {
 	// Inside of the group, we should have a series of pairs
 	const CGPValue* pairs = grp->GetPairs();
@@ -2718,7 +2718,7 @@ bool CPrimitiveTemplate::ParseRGB(const CGPGroup* grp)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseAlpha(const CGPGroup& grp)
+bool CPrimitiveTemplate::ParseAlpha(const CGPGroup & grp)
 {
 	static StringViewIMap<ParseMethod> parseMethods{
 		{ CSTRING_VIEW("start"), &CPrimitiveTemplate::ParseAlphaStart },
@@ -2734,7 +2734,7 @@ bool CPrimitiveTemplate::ParseAlpha(const CGPGroup& grp)
 	return ParseGroup(grp, parseMethods, "Alpha");
 }
 #else
-bool CPrimitiveTemplate::ParseAlpha(const CGPGroup* grp)
+bool CPrimitiveTemplate::ParseAlpha(const CGPGroup * grp)
 {
 	// Inside of the group, we should have a series of pairs
 	const CGPValue* pairs = grp->GetPairs();
@@ -2776,7 +2776,7 @@ bool CPrimitiveTemplate::ParseAlpha(const CGPGroup* grp)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseSize(const CGPGroup& grp)
+bool CPrimitiveTemplate::ParseSize(const CGPGroup & grp)
 {
 	static StringViewIMap<ParseMethod> parseMethods{
 		{ CSTRING_VIEW("start"), &CPrimitiveTemplate::ParseSizeStart },
@@ -2792,7 +2792,7 @@ bool CPrimitiveTemplate::ParseSize(const CGPGroup& grp)
 	return ParseGroup(grp, parseMethods, "Size");
 }
 #else
-bool CPrimitiveTemplate::ParseSize(const CGPGroup* grp)
+bool CPrimitiveTemplate::ParseSize(const CGPGroup * grp)
 {
 	// Inside of the group, we should have a series of pairs
 	const CGPValue* pairs = grp->GetPairs();
@@ -2834,7 +2834,7 @@ bool CPrimitiveTemplate::ParseSize(const CGPGroup* grp)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseSize2(const CGPGroup& grp)
+bool CPrimitiveTemplate::ParseSize2(const CGPGroup & grp)
 {
 	static StringViewIMap<ParseMethod> parseMethods{
 		{ CSTRING_VIEW("start"), &CPrimitiveTemplate::ParseSize2Start },
@@ -2850,7 +2850,7 @@ bool CPrimitiveTemplate::ParseSize2(const CGPGroup& grp)
 	return ParseGroup(grp, parseMethods, "Size2");
 }
 #else
-bool CPrimitiveTemplate::ParseSize2(const CGPGroup* grp)
+bool CPrimitiveTemplate::ParseSize2(const CGPGroup * grp)
 {
 	// Inside of the group, we should have a series of pairs
 	const CGPValue* pairs = grp->GetPairs();
@@ -2892,7 +2892,7 @@ bool CPrimitiveTemplate::ParseSize2(const CGPGroup* grp)
 //	success of parse operation.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParseLength(const CGPGroup& grp)
+bool CPrimitiveTemplate::ParseLength(const CGPGroup & grp)
 {
 	static StringViewIMap<ParseMethod> parseMethods{
 		{ CSTRING_VIEW("start"), &CPrimitiveTemplate::ParseLengthStart },
@@ -2908,7 +2908,7 @@ bool CPrimitiveTemplate::ParseLength(const CGPGroup& grp)
 	return ParseGroup(grp, parseMethods, "Length");
 }
 #else
-bool CPrimitiveTemplate::ParseLength(const CGPGroup* grp)
+bool CPrimitiveTemplate::ParseLength(const CGPGroup * grp)
 {
 	// Inside of the group, we should have a series of pairs
 	const CGPValue* pairs = grp->GetPairs();
@@ -2942,7 +2942,7 @@ bool CPrimitiveTemplate::ParseLength(const CGPGroup* grp)
 //	key pairs, then process any sub groups we may contain.
 //------------------------------------------------------
 #ifdef SP_GAME
-bool CPrimitiveTemplate::ParsePrimitive(const CGPGroup& grp)
+bool CPrimitiveTemplate::ParsePrimitive(const CGPGroup & grp)
 {
 	// Property
 	for (auto& prop : grp.GetProperties())
@@ -3064,7 +3064,7 @@ bool CPrimitiveTemplate::ParsePrimitive(const CGPGroup& grp)
 	return true;
 }
 #else
-bool CPrimitiveTemplate::ParsePrimitive(const CGPGroup* grp)
+bool CPrimitiveTemplate::ParsePrimitive(const CGPGroup * grp)
 {
 	const char* key = nullptr;
 

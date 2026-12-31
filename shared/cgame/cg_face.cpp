@@ -324,8 +324,7 @@ namespace
 	{
 	public:
 		explicit Words(const std::string& text) : p(text.c_str())
-		{
-		}
+		{}
 
 		// the next one in this line, no: the line is over, or the rest of it is a comment
 		bool Next()
@@ -457,7 +456,7 @@ namespace
 				Bone bone;
 				in.Next();
 				bone.name = in.word;
-				for (float (&row)[4] : bone.base)
+				for (float(&row)[4] : bone.base)
 				{
 					in.Numbers(row, 4);
 				}
@@ -547,7 +546,7 @@ namespace
 			return;
 		}
 		s_profilesRead = true;
-		s_profiles["default"].moods = { { "neutral", 4.0f }, { "thoughtful", 1.0f }, { "lid_soft", 1.0f } };
+		s_profiles["default"].moods = { { "neutral", 4.0f },{ "thoughtful", 1.0f },{ "lid_soft", 1.0f } };
 		std::string text;
 		if (!ReadText("ext_data/faces/profiles.txt", text))
 		{
@@ -615,13 +614,13 @@ namespace
 					float* value;
 					int count;
 				} numbers[] = {
-					{ "moodStrength", &to->moodStrength, 1 }, { "moodHold", to->moodHold, 2 }, { "blink", to->blinkGap, 2 },
-					{ "blinkLen", to->blinkLength, 2 }, { "doubleBlink", &to->doubleBlink, 1 }, { "halfBlink", &to->halfBlink, 1 },
-					{ "pauseBlink", &to->pauseBlink, 1 }, { "vergence", &to->vergence, 1 }, { "micro", &to->micro, 1 },
-					{ "talkEmphasis", &to->talkEmphasis, 1 }, { "headDrift", to->headDrift, 3 }, { "nod", &to->nod, 1 },
-					{ "headTalk", &to->headTalk, 1 }, { "headFollow", &to->headFollow, 1 }, { "headShift", to->headShift, 3 },
-					{ "shiftGap", to->shiftGap, 2 }, { "shiftHz", &to->shiftHz, 1 }, { "headLead", &to->headLead, 1 },
-					{ "mouthAsym", &to->mouthAsym, 1 }, { "speechJitter", &to->speechJitter, 1 }, { "visDynamics", to->mouthSpring, 4 },
+					{ "moodStrength", &to->moodStrength, 1 },{ "moodHold", to->moodHold, 2 },{ "blink", to->blinkGap, 2 },
+					{ "blinkLen", to->blinkLength, 2 },{ "doubleBlink", &to->doubleBlink, 1 },{ "halfBlink", &to->halfBlink, 1 },
+					{ "pauseBlink", &to->pauseBlink, 1 },{ "vergence", &to->vergence, 1 },{ "micro", &to->micro, 1 },
+					{ "talkEmphasis", &to->talkEmphasis, 1 },{ "headDrift", to->headDrift, 3 },{ "nod", &to->nod, 1 },
+					{ "headTalk", &to->headTalk, 1 },{ "headFollow", &to->headFollow, 1 },{ "headShift", to->headShift, 3 },
+					{ "shiftGap", to->shiftGap, 2 },{ "shiftHz", &to->shiftHz, 1 },{ "headLead", &to->headLead, 1 },
+					{ "mouthAsym", &to->mouthAsym, 1 },{ "speechJitter", &to->speechJitter, 1 },{ "visDynamics", to->mouthSpring, 4 },
 				};
 				for (const auto& number : numbers)
 				{
@@ -835,7 +834,7 @@ namespace
 
 	void StopBone(const Figure& f, const char* const bone)
 	{
-		static const float none[3][4] = { { 1.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f, 0.0f } };
+		static const float none[3][4] = { { 1.0f, 0.0f, 0.0f, 0.0f },{ 0.0f, 1.0f, 0.0f, 0.0f },{ 0.0f, 0.0f, 1.0f, 0.0f } };
 		SetBone(f, bone, none); // (only one that is set can be stopped, a debug build stops the game otherwise)
 #ifdef SP_GAME
 		gi.G2API_StopBoneAngles(f.body, bone);
@@ -1943,7 +1942,7 @@ namespace
 		st.chin += ((fr.talking && fr.awake ? -0.7f : 0.0f) - st.chin) * Ease(fr.dt, 0.6f);
 		goal[0] += st.chin;
 
-		static const float rates[3][3] = { { 1.7f, 2.3f, 3.1f }, { 1.9f, 2.6f, 3.4f }, { 1.5f, 2.1f, 2.9f } };
+		static const float rates[3][3] = { { 1.7f, 2.3f, 3.1f },{ 1.9f, 2.6f, 3.4f },{ 1.5f, 2.1f, 2.9f } };
 		static const float axis[3] = { 1.0f, 1.3f, 0.7f };
 		for (int i = 0; i < 3; i++)
 		{
@@ -2906,7 +2905,7 @@ void CG_FaceBeforeSave(void)
 #else
 namespace
 {
-	sfxHandle_t (*s_registerSound)(const char* sample);
+	sfxHandle_t(*s_registerSound)(const char* sample);
 	void (*s_startSound)(const vec3_t origin, int entityNum, int channel, sfxHandle_t handle);
 
 	sfxHandle_t RegisterSound(const char* const sample)

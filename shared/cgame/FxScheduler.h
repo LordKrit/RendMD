@@ -113,7 +113,7 @@ public:
 	void operator=(const CMediaHandles& that);
 #else
 		return mMediaList[Q_irand(0, static_cast<int>(mMediaList.size()) - 1)];
-	}
+}
 
 	CMediaHandles& operator=(const CMediaHandles& that);
 #endif
@@ -214,21 +214,21 @@ public:
 		}
 	}
 
-	void operator=(const CFxRange& that)
+	void operator=(const CFxRange & that)
 	{
 		mMin = that.mMin;
 		mMax = that.mMax;
 	}
 
-	bool operator==(const CFxRange& rhs) const
+	bool operator==(const CFxRange & rhs) const
 	{
 		return mMin == rhs.mMin &&
 			mMax == rhs.mMax;
 	}
 #else
-	bool operator==(const CFxRange& rhs) const { return mMin == rhs.mMin && mMax == rhs.mMax; }
+	bool operator==(const CFxRange & rhs) const { return mMin == rhs.mMin && mMax == rhs.mMax; }
 #endif
-};
+	};
 
 //----------------------------
 // Supported primitive types

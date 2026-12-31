@@ -116,7 +116,7 @@ void FX_FlechetteWeaponHitPlayer(vec3_t origin, vec3_t normal, qboolean humanoid
 	if (humanoid)
 	{
 #endif
-	SHR_FX_Play(cgs.effects.flechetteFleshImpactEffect, origin, normal);
+		SHR_FX_Play(cgs.effects.flechetteFleshImpactEffect, origin, normal);
 #ifndef SP_GAME
 	}
 	else

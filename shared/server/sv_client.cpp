@@ -341,7 +341,7 @@ void SV_DirectConnect(netadr_t from)
 			GVM_ClientDisconnect(newcl - svs.clients);
 			//
 			goto gotnewcl;
-		}
+	}
 	}
 
 	// find a client slot
@@ -410,25 +410,25 @@ void SV_DirectConnect(netadr_t from)
 			const char* SV_GetStringEdString(char* refSection, char* refName);
 			NET_OutOfBandPrint(NS_SERVER, from, va("print\n%s\n", SV_GetStringEdString("MD_MP_SVGAME", "SERVER_IS_FULL")));
 #endif
-		Com_DPrintf("Rejected a connection.\n");
+			Com_DPrintf("Rejected a connection.\n");
 #ifdef SP_GAME
-		Z_Free(temp);
-		return;
-	}
-
-gotnewcl:
-	/* ---------------------------------------------------------
-	   Build new connection
-	   --------------------------------------------------------- */
-	*newcl = *temp;   // copy heap temp → real client slot
-	Z_Free(temp);     // free temp
-
-	const int clientNum = newcl - svs.clients;
-	gentity_t* ent = SV_GentityNum(clientNum);
-	newcl->gentity = ent;
-#else
+			Z_Free(temp);
 			return;
 		}
+
+	gotnewcl:
+		/* ---------------------------------------------------------
+		   Build new connection
+		   --------------------------------------------------------- */
+		*newcl = *temp;   // copy heap temp → real client slot
+		Z_Free(temp);     // free temp
+
+		const int clientNum = newcl - svs.clients;
+		gentity_t* ent = SV_GentityNum(clientNum);
+		newcl->gentity = ent;
+#else
+			return;
+	}
 	}
 
 	// we got a newcl, so reset the reliableSequence and reliableAcknowledge
@@ -568,24 +568,24 @@ void SV_DropClient(client_t* drop, const char* reason)
 		Com_DPrintf("Going to CS_ZOMBIE for %s\n", drop->name);
 #endif
 
-	drop->state = CS_ZOMBIE; // become free in a few seconds
+		drop->state = CS_ZOMBIE; // become free in a few seconds
 
 #ifdef SP_GAME
-	if (drop->download)
-	{
-		FS_FreeFile(drop->download);
-		drop->download = nullptr;
-	}
+		if (drop->download)
+		{
+			FS_FreeFile(drop->download);
+			drop->download = nullptr;
+		}
 
-	// call the prog function for removing a client
-	// this will remove the body, among other things
-	ge->ClientDisconnect(drop - svs.clients);
+		// call the prog function for removing a client
+		// this will remove the body, among other things
+		ge->ClientDisconnect(drop - svs.clients);
 
-	// tell everyone why they got dropped
-	SV_SendServerCommand(nullptr, "print \"%s %s\n\"", drop->name, reason);
+		// tell everyone why they got dropped
+		SV_SendServerCommand(nullptr, "print \"%s %s\n\"", drop->name, reason);
 
-	// add the disconnect command
-	SV_SendServerCommand(drop, "disconnect");
+		// add the disconnect command
+		SV_SendServerCommand(drop, "disconnect");
 #else
 	}
 
@@ -1691,7 +1691,7 @@ static void SV_ClientCommand(client_t* cl, msg_t* msg)
 #else
 			bProcessed = qtrue;
 			break;
-		}
+}
 	}
 
 	if (clientOK)
@@ -1754,7 +1754,7 @@ static qboolean SV_ClientCommand(client_t* cl, msg_t* msg)
 #else
 		SV_DropClient(cl, "Lost reliable commands");
 		return qfalse;
-	}
+}
 
 	// malicious users may try using too many string commands
 	// to lag other players.  If we decide that we want to stall
@@ -1836,7 +1836,7 @@ static void SV_UserMove(client_t* cl, msg_t* msg)
 	// cmdNum is the command number of the most recent included usercmd
 	const int cmdNum = MSG_ReadLong(msg);
 #else
-static void SV_UserMove(client_t* cl, msg_t* msg, const qboolean delta)
+static void SV_UserMove(client_t * cl, msg_t * msg, const qboolean delta)
 {
 	int i = 0;
 	usercmd_t nullcmd;

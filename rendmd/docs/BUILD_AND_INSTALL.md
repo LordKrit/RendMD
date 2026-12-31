@@ -24,13 +24,13 @@ MinGW: link the renderer DLL with `-static`. Without it the DLL asks for `libwin
 ## Install
 Keep copies of the files you replace.
 
-Start from a game with Update 9 of 25 December 2026: its `Update9.pk3` has the lava picture, the looks and the settings page.
+Start from a game with Update 9 of 30 December 2026 (Build 18): its `Update9.pk3` has the lava picture, the looks and the settings page. The project is C++20 since then: delete an old build folder and run CMake again.
 
 1. Copy `MovieDuels-rdsp-RendMD9_x86_64.dll` to `GameData`, over the one that came with the update.
    - **Plain rend2 with the larger map limits:** copy the same DLL a second time as `MovieDuels-rdsp-rend2_x86_64.dll` (keep the old one). The look follows the name: with `RendMD` in the name of the renderer it is RendMD, under any other name it is rend2 without the RendMD look, and open worlds such as Tatooine load in it. `rmd_enable 2` forces the RendMD look under any name.
    - **Classic renderer with large maps:** build `MovieDuels-rdsp_x86_64` with Visual Studio and replace the file of that name.
 2. Large maps, room sounds, door keys, sentries and hover cars need `MovieDuels-SP.x86_64.exe` and `MovieDuels-gamex86_64.dll` from this source as well.
-3. Optional, the second settings page: `python menu.py <folder with setup.menu and ingamesetup.menu from Update9.pk3/ui> <new folder>/ui`. Pack the result with the `.cfg` files `lights_*` and `tatooine_*` from `rendmd/gamedata` as `z_RendMD.pk3` (a zip with another ending) and put it in `GameData/MD`.
+3. Optional, more RendMD rows in the settings: `python menu.py <ui/settings/graphics.menu from Update9.pk3> <new folder>/ui/settings/graphics.menu`. Pack the result with the `.cfg` files `lights_*` and `tatooine_*` from `rendmd/gamedata` as `z_RendMD.pk3` (a zip with another ending) and put it in `GameData/MD`.
 4. Copy `rendmd/gamedata/MD/*.pk3` to `GameData/MD`: baked light and materials for Duel of the Fates and Mustafar.
 5. Start the launcher with Renderer: RendMD, or `rendmd/gamedata/RendMD.bat`.
 
@@ -38,4 +38,4 @@ An older `MovieDuels-RendMD-rend2_x86_64.dll` can go. It does not fit the new ga
 
 In the console `RendMD9: on for <map>, with its own light` means that everything was found.
 
-The renderer, exe and game share structures (`refimport_t`, `refexport_t`, `refEntity_t`, `CGhoul2Info`). Build all three from the same source, or test well: this source is Update 9, 25 December 2026.
+The renderer, exe and game share structures (`refimport_t`, `refexport_t`, `refEntity_t`, `CGhoul2Info`). Build all three from the same source, or test well: this source is Update 9, Build 18 of 30 December 2026.

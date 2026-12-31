@@ -161,7 +161,7 @@ void TIMER_Clear(const int idx)
 	{
 		gtimer_t* p = g_timers[idx];
 #else
-void TIMER_Clear2(const gentity_t* ent)
+void TIMER_Clear2(const gentity_t * ent)
 {
 	// rudimentary safety checks, might be other things to check?
 	if (ent && ent->s.number >= 0 && ent->s.number < MAX_GENTITIES)
@@ -354,7 +354,7 @@ static gtimer_t* TIMER_GetNew(const int num, const char* identifier)
 		}
 
 		p = p->next;
-	}
+}
 
 	// No existing timer with this name was found, so grab one from the free list
 	if (!g_timerFreeList)
@@ -387,10 +387,10 @@ static gtimer_t* TIMER_GetExisting(const int num, const char* identifier)
 		}
 
 		p = p->next;
-	}
+		}
 
 	return NULL;
-}
+	}
 
 /*
 -------------------------
@@ -398,7 +398,7 @@ TIMER_Set
 -------------------------
 */
 
-void TIMER_Set(const gentity_t* ent, const char* identifier, const int duration)
+void TIMER_Set(const gentity_t * ent, const char* identifier, const int duration)
 {
 #ifdef SP_GAME
 	assert(ent->inuse);
@@ -416,7 +416,7 @@ void TIMER_Set(const gentity_t* ent, const char* identifier, const int duration)
 	}
 	timer->name = identifier;
 #endif
-		timer->time = level.time + duration;
+	timer->time = level.time + duration;
 #ifdef SP_GAME
 	}
 #endif
@@ -428,7 +428,7 @@ TIMER_Get
 -------------------------
 */
 
-int TIMER_Get(const gentity_t* ent, const char* identifier)
+int TIMER_Get(const gentity_t * ent, const char* identifier)
 {
 	const gtimer_t* timer = TIMER_GetExisting(ent->s.number, identifier);
 
@@ -446,7 +446,7 @@ TIMER_Done
 -------------------------
 */
 
-qboolean TIMER_Done(const gentity_t* ent, const char* identifier)
+qboolean TIMER_Done(const gentity_t * ent, const char* identifier)
 {
 	const gtimer_t* timer = TIMER_GetExisting(ent->s.number, identifier);
 
@@ -468,7 +468,7 @@ timer was never started
 -------------------------
 */
 
-qboolean TIMER_Done2(const gentity_t* ent, const char* identifier, const qboolean remove)
+qboolean TIMER_Done2(const gentity_t * ent, const char* identifier, const qboolean remove)
 {
 	gtimer_t* timer = TIMER_GetExisting(ent->s.number, identifier);
 
@@ -497,7 +497,7 @@ qboolean TIMER_Done2(const gentity_t* ent, const char* identifier, const qboolea
 TIMER_Exists
 -------------------------
 */
-qboolean TIMER_Exists(const gentity_t* ent, const char* identifier)
+qboolean TIMER_Exists(const gentity_t * ent, const char* identifier)
 {
 #ifdef SP_GAME
 	return static_cast<qboolean>(TIMER_GetExisting(ent->s.number, identifier) != nullptr);
@@ -519,7 +519,7 @@ TIMER_Remove
 Utility to get rid of any timer
 -------------------------
 */
-void TIMER_Remove(const gentity_t* ent, const char* identifier)
+void TIMER_Remove(const gentity_t * ent, const char* identifier)
 {
 	gtimer_t* timer = TIMER_GetExisting(ent->s.number, identifier);
 
@@ -538,7 +538,7 @@ TIMER_Start
 -------------------------
 */
 
-qboolean TIMER_Start(const gentity_t* self, const char* identifier, const int duration)
+qboolean TIMER_Start(const gentity_t * self, const char* identifier, const int duration)
 {
 	if (TIMER_Done(self, identifier))
 	{
@@ -554,7 +554,7 @@ qboolean TIMER_Start(const gentity_t* self, const char* identifier, const int du
 TIMER_List
 -------------------------
 */
-std::vector<std::pair<std::string, int>> TIMER_List(const gentity_t* ent)
+std::vector<std::pair<std::string, int>> TIMER_List(const gentity_t * ent)
 {
 	std::vector<std::pair<std::string, int>> returnValue;
 	const gtimer_t* p = g_timers[ent->s.number];

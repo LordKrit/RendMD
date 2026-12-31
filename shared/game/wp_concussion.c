@@ -74,10 +74,10 @@ static void WP_FireConcussionAlt(gentity_t* ent)
 #include "game/surfaceflags.h"
 #include <assert.h>
 #include "game/weapons.h"
-extern void WP_ConcussionNPCAim(const gentity_t* ent);
+extern void WP_ConcussionNPCAim(const gentity_t * ent);
 extern vec3_t forward, vright, up;
 
-void WP_FireConcussionAlt(gentity_t* ent)
+void WP_FireConcussionAlt(gentity_t * ent)
 {
 	//a rail-gun-like beam
 	const int traces = DISRUPTOR_ALT_TRACES;
@@ -294,7 +294,7 @@ void WP_FireConcussionAlt(gentity_t* ent)
 #endif
 				//acts like we didn't even hit him
 			}
-		}
+			}
 		if (!hit_dodged)
 		{
 			if (render_impact)
@@ -326,7 +326,7 @@ void WP_FireConcussionAlt(gentity_t* ent)
 					const auto no_knock_back = static_cast<qboolean>((traceEnt->flags & FL_NO_KNOCKBACK) != 0);
 #else
 						ent->client->accuracy_hits++;
-					}
+				}
 
 					const qboolean no_knock_back = traceEnt->flags & FL_NO_KNOCKBACK;
 #endif
@@ -347,7 +347,7 @@ void WP_FireConcussionAlt(gentity_t* ent)
 						G_Damage(traceEnt, ent, ent, forward, tr.endpos, 10, DAMAGE_NO_KNOCKBACK | DAMAGE_NO_HIT_LOC,
 							MOD_CONC_ALT);
 						break;
-					}
+			}
 					G_Damage(traceEnt, ent, ent, forward, tr.endpos, damage, DAMAGE_NO_KNOCKBACK | DAMAGE_NO_HIT_LOC,
 						MOD_CONC_ALT);
 #endif
@@ -370,7 +370,7 @@ void WP_FireConcussionAlt(gentity_t* ent)
 						{
 #endif
 
-						// The same as SP (wp_concussion.cpp): throw, then the SP knockdown and getup.
+							// The same as SP (wp_concussion.cpp): throw, then the SP knockdown and getup.
 							if (!no_knock_back)
 							{
 								//knock-backable
@@ -388,31 +388,31 @@ void WP_FireConcussionAlt(gentity_t* ent)
 								{
 #else
 							// (2026-12-26: not only the Master set, General Grievous' own one has the knockdowns too)
-							if (BG_AnimSetIsHumanoidLike(traceEnt->localAnimIndex) && BG_KnockDownable(&traceEnt->client->ps))
-							{
-								//knock-downable (humanoids)
-								traceEnt->client->ps.otherKiller = ent->s.number;
-								traceEnt->client->ps.otherKillerTime = level.time + 5000;
-								traceEnt->client->ps.otherKillerDebounceTime = level.time + 100;
-								traceEnt->client->otherKillerMOD = MOD_UNKNOWN;
-								traceEnt->client->otherKillerVehWeapon = 0;
-								traceEnt->client->otherKillerWeaponType = WP_NONE;
+								if (BG_AnimSetIsHumanoidLike(traceEnt->localAnimIndex) && BG_KnockDownable(&traceEnt->client->ps))
+								{
+									//knock-downable (humanoids)
+									traceEnt->client->ps.otherKiller = ent->s.number;
+									traceEnt->client->ps.otherKillerTime = level.time + 5000;
+									traceEnt->client->ps.otherKillerDebounceTime = level.time + 100;
+									traceEnt->client->otherKillerMOD = MOD_UNKNOWN;
+									traceEnt->client->otherKillerVehWeapon = 0;
+									traceEnt->client->otherKillerWeaponType = WP_NONE;
 #endif
 									//knock-downable
 									G_Knockdown(traceEnt, ent, push_dir, 400, qtrue);
 #ifdef SP_GAME
 								}
 #endif
+								}
 							}
 						}
-					}
 
 					if (traceEnt->s.eType == ET_MOVER)
 					{
 						//stop the traces on any mover
 						break;
 					}
-				}
+					}
 				else
 				{
 #ifdef SP_GAME
@@ -424,7 +424,7 @@ void WP_FireConcussionAlt(gentity_t* ent)
 					break;
 					// hit solid, but doesn't take damage, so stop the shot...we _could_ allow it to shoot through walls, might be cool?
 				}
-			}
+		}
 			else // not rendering impact, must be a skybox or other similar thing?
 			{
 				break; // don't try anymore traces
@@ -439,7 +439,7 @@ void WP_FireConcussionAlt(gentity_t* ent)
 		VectorCopy(tr.endpos, start);
 		skip = tr.entityNum;
 		hit_dodged = qfalse;
-	}
+			}
 #ifdef SP_GAME
 	//just draw one beam all the way to the end
 	tent = G_TempEntity(tr.endpos, EV_CONC_ALT_SHOT);
@@ -482,10 +482,10 @@ void WP_FireConcussionAlt(gentity_t* ent)
 	VectorCopy(muzzle, tent->s.origin2);
 	VectorCopy(forward, tent->s.angles2);
 #endif
-}
+		}
 
 #ifdef SP_GAME
-static void WP_FireConcussion(gentity_t* ent)
+static void WP_FireConcussion(gentity_t * ent)
 {
 	//a fast rocket-like projectile
 	vec3_t start = {};
@@ -558,7 +558,7 @@ static void WP_FireConcussion(gentity_t* ent)
 	missile->bounceCount = 0;
 }
 
-void WP_Concussion(gentity_t* ent, const qboolean alt_fire)
+void WP_Concussion(gentity_t * ent, const qboolean alt_fire)
 {
 	if (alt_fire)
 	{

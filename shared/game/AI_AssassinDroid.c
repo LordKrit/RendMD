@@ -206,7 +206,7 @@ static void BubbleShield_PushEnt(gentity_t* pushed, vec3_t smack_dir)
 		pushed->client->ps.electrifyTime = level.time + 1000;
 #endif
 	}
-}
+	}
 
 ////////////////////////////////////////////////////////////////////////////////////////
 // Go Through All The Ents Within The Radius Of The Shield And Push Them
@@ -314,7 +314,7 @@ static void BubbleShield_PushRadiusEnts(void)
 #endif
 		}
 	}
-}
+	}
 
 ////////////////////////////////////////////////////////////////////////////////////////
 //

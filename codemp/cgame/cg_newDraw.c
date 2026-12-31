@@ -264,7 +264,6 @@ void CG_OwnerDraw(float x, float y, float w, float h, float text_x, float text_y
 }
 
 void CG_MouseEvent(int x, int y) {
-
 	cgs.cursorX += x;
 	if (cgs.cursorX < 0)
 		cgs.cursorX = 0;
@@ -456,6 +455,8 @@ static struct
 	qhandle_t litOff, litOn, objCircle, forceOverlay;
 	qhandle_t background[3], prongs[3]; // weapons, inventory, force
 } dpMedia;
+
+const char* CG_BryarNameKey(int weapon); // cg_weapons.c
 
 // the order SP shows them in
 static const struct
@@ -805,49 +806,8 @@ static void CG_DatapadHUD(void)
 	CG_DrawPic(0, 0, 640, 480, dpMedia.frame);
 }
 
-// a text with the prisoners' count in it (t2_rancor): SP puts the numbers in; without them the text ends before
-static void CG_DatapadObjectiveNumbers(char* text, const int size)
-{
-	char now[16] = { 0 }, all[16] = { 0 };
-	char* p = strchr(text, '%');
-
-	if (!p)
-	{
-		return;
-	}
-	trap->Cvar_VariableStringBuffer("ui_prisonerobj_currtotal", now, sizeof now);
-	trap->Cvar_VariableStringBuffer("ui_prisonerobj_maxtotal", all, sizeof all);
-	if (atoi(all) > 0)
-	{
-		static char full[1024];
-		const int count[2] = { atoi(now), atoi(all) };
-		int n = 0, k = 0;
-
-		for (p = text; *p && n < (int)sizeof full - 16; p++)
-		{
-			if (*p == '%' && (p[1] == 'd' || p[1] == 'i') && k < 2)
-			{
-				Com_sprintf(full + n, (int)sizeof full - n, "%i", count[k++]);
-				n = (int)strlen(full);
-				p++;
-			}
-			else
-			{
-				full[n++] = *p;
-				full[n] = 0;
-			}
-		}
-		Q_strncpyz(text, full, size);
-		return;
-	}
-	*p = 0;
-	while (p > text && (p[-1] == ' ' || p[-1] == '(' || p[-1] == ':' || p[-1] == '['))
-	{
-		*--p = 0;
-	}
-}
-
 extern int CG_MissionObjectiveAt(int index, char* name, int nameSize); // cg_servercmds.c: its state, -1 = no more
+extern void CG_MissionObjectiveNumbers(char* text, int size); // cg_servercmds.c: the prisoners' count (t2_rancor)
 
 // (2026-12-25) the door codes some objectives come with (kejim_post, doom_comm): in one row, left to right in the order of
 // their objectives, in the lower part of the blue box. They stood below each other and in the text.
@@ -898,10 +858,10 @@ static void CG_DatapadObjectives(void)
 		dpCode_t code;
 	} code_objectives[] =
 	{
-		{ "DOOM_COMM_OBJ4", { "textures/system/securitycode", 128 } },
-		{ "KEJIM_POST_OBJ3", { "textures/system/securitycode_red", 32 } },
-		{ "KEJIM_POST_OBJ4", { "textures/system/securitycode_green", 32 } },
-		{ "KEJIM_POST_OBJ5", { "textures/system/securitycode_blue", 32 } },
+		{ "DOOM_COMM_OBJ4",{ "textures/system/securitycode", 128 } },
+		{ "KEJIM_POST_OBJ3",{ "textures/system/securitycode_red", 32 } },
+		{ "KEJIM_POST_OBJ4",{ "textures/system/securitycode_green", 32 } },
+		{ "KEJIM_POST_OBJ5",{ "textures/system/securitycode_blue", 32 } },
 	};
 	dpCode_t codes[ARRAY_LEN(code_objectives)] = { { NULL, 0 } };
 	int num_codes = 0;
@@ -930,7 +890,7 @@ static void CG_DatapadObjectives(void)
 		{
 			Q_strncpyz(text, name, sizeof text);
 		}
-		CG_DatapadObjectiveNumbers(text, sizeof text);
+		CG_MissionObjectiveNumbers(text, sizeof text);
 		lines += CG_DatapadBoxedText(DP_OBJ_X, DP_OBJ_Y + line_height * lines, DP_OBJ_WIDTH, DP_OBJ_HEIGHT, text,
 			dpMedia.fontMedium, 1.0f, 1.0f, colorTable[CT_BLUE3]);
 
@@ -1107,7 +1067,8 @@ static void CG_DatapadWeapons(void)
 #endif
 	CG_DatapadDrawIcon(320 - 45 / 2, 300 - (45 - 22) / 2 + 10, 45, CG_DatapadWeaponIcon(dpWeaponSelect));
 
-	CG_DatapadDesc(dpWeapons[dpWeaponSelect].desc, text, sizeof text);
+	// (BLASTER_PISTOL_DESC is SP's text for the bryar, Kyle Katarn's gun)
+	CG_DatapadDesc(CG_BryarNameKey(dpWeapons[dpWeaponSelect].weapon) ? "BLASTER_PISTOL_DESC" : dpWeapons[dpWeaponSelect].desc, text, sizeof text);
 	if (text[0])
 	{
 		CG_DatapadBoxedText(40, 60, 560, 300, text, dpMedia.fontSmall2, 1.0f, 1.5f, colorTable[CT_WHITE]);

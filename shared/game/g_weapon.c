@@ -133,7 +133,7 @@ extern void rocketThink(gentity_t* ent);
 vec3_t forward, vright, up;
 vec3_t muzzle;
 static vec3_t muzzle2;
-static vec3_t forward2; // where the second pistol (the droideka's left arm) points: as the first, but for an NPC (2026-12-23)
+static vec3_t forward2; // where the droideka's left arm points: as the right one, but for an NPC (2026-12-23)
 const int FROZEN_TIME = 5000;
 
 // SDB Pistol
@@ -433,7 +433,7 @@ void WP_TraceSetStart(const gentity_t* ent, vec3_t start)
 	gi.trace(&tr, newstart, entMins, entMaxs, start, ent->s.number, MASK_SOLID | CONTENTS_SHOTCLIP,
 		static_cast<EG2_Collision>(0), 0);
 #else
-void WP_TraceSetStart(const gentity_t* ent, vec3_t start, vec3_t entMins, vec3_t maxs)
+void WP_TraceSetStart(const gentity_t * ent, vec3_t start, vec3_t entMins, vec3_t maxs)
 //-----------------------------------------------------------------------------
 {
 	//make sure our start point isn't on the other side of a wall
@@ -473,7 +473,7 @@ void WP_TraceSetStart(const gentity_t* ent, vec3_t start, vec3_t entMins, vec3_t
 #include "game/md_camerawall.h"
 #endif
 //-----------------------------------------------------------------------------
-gentity_t* CreateMissile(vec3_t org, vec3_t dir, const float vel, const int life, gentity_t* owner,
+gentity_t* CreateMissile(vec3_t org, vec3_t dir, const float vel, const int life, gentity_t * owner,
 	const qboolean alt_fire)
 	//-----------------------------------------------------------------------------
 {
@@ -531,7 +531,7 @@ gentity_t* CreateMissile(vec3_t org, vec3_t dir, const float vel, const int life
 
 //-----------------------------------------------------------------------------
 #ifdef SP_GAME
-void WP_Stick(gentity_t* missile, const trace_t* trace, const float fudge_distance)
+void WP_Stick(gentity_t * missile, const trace_t * trace, const float fudge_distance)
 //-----------------------------------------------------------------------------
 {
 	vec3_t org = {}, ang = {};
@@ -553,7 +553,7 @@ void WP_Stick(gentity_t* missile, const trace_t* trace, const float fudge_distan
 	gi.linkentity(missile);
 }
 #else
-static void W_TraceSetStart(const gentity_t* ent, vec3_t start, vec3_t mins, vec3_t maxs)
+static void W_TraceSetStart(const gentity_t * ent, vec3_t start, vec3_t mins, vec3_t maxs)
 //-----------------------------------------------------------------------------
 {
 	//make sure our start point isn't on the other side of a wall
@@ -606,7 +606,7 @@ BRYAR PISTOL
 */
 
 //----------------------------------------------
-static void WP_FireBryarPistol(gentity_t* ent, const qboolean alt_fire)
+static void WP_FireBryarPistol(gentity_t * ent, const qboolean alt_fire)
 //---------------------------------------------------------
 {
 	int damage = WP_SPA(ent, BRYAR_PISTOL_DAMAGE, SPW_PISTOL_DAMAGE);
@@ -616,20 +616,9 @@ static void WP_FireBryarPistol(gentity_t* ent, const qboolean alt_fire)
 
 	WP_PistolDir(ent, alt_fire, forward, dir);
 	gentity_t* missile = CreateMissile(muzzle, dir, velocity, 10000, ent, alt_fire);
-	// the second pistol's bolt only with two pistols (2026-12-13, as Jango's: it was made with every shot - with one
-	// pistol an empty missile, no weapon, no clipmask, flew on unseen for 10 s and held an entity)
-	WP_PistolDir(ent, alt_fire, forward2, dir);
-	gentity_t* missile2 = ent->client->ps.eFlags & EF3_DUAL_WEAPONS
-		? CreateMissile(muzzle2, dir, velocity, 10000, ent, alt_fire) : NULL;
 
 	missile->classname = "bryar_proj";
 	missile->s.weapon = WP_BRYAR_PISTOL;
-
-	if (ent->client->ps.eFlags & EF3_DUAL_WEAPONS)
-	{
-		missile2->classname = "bryar_proj";
-		missile2->s.weapon = WP_BRYAR_PISTOL;
-	}
 
 	if (alt_fire)
 	{
@@ -657,34 +646,6 @@ static void WP_FireBryarPistol(gentity_t* ent, const qboolean alt_fire)
 
 		VectorSet(missile->r.maxs, box_size, box_size, box_size);
 		VectorSet(missile->r.mins, -box_size, -box_size, -box_size);
-
-		if (ent->client->ps.eFlags & EF3_DUAL_WEAPONS)
-		{
-			count = (level.time - ent->client->ps.weaponChargeTime) / BRYAR_CHARGE_UNIT;
-
-			if (count < 1)
-			{
-				count = 1;
-			}
-			else if (count > BRYAR_MAX_CHARGE)
-			{
-				count = BRYAR_MAX_CHARGE;
-			}
-
-			damage = BRYAR_PISTOL_ALT_DPDAMAGE + (float)count / BRYAR_MAX_CHARGE * (BRYAR_PISTOL_ALT_DPMAXDAMAGE -
-				BRYAR_PISTOL_ALT_DPDAMAGE);
-			if (WP_MissionPlayerShot(ent) || WP_MissionNPCShot(ent))
-			{
-				damage = SPW_PISTOL_DAMAGE * count; // (SP: the damage times the charge; an NPC does not charge)
-			}
-
-			missile2->s.generic1 = count;
-
-			box_size = BRYAR_ALT_SIZE * (count * 0.5);
-
-			VectorSet(missile2->r.maxs, box_size, box_size, box_size);
-			VectorSet(missile2->r.mins, -box_size, -box_size, -box_size);
-		}
 	}
 
 	missile->damage = damage;
@@ -701,28 +662,10 @@ static void WP_FireBryarPistol(gentity_t* ent, const qboolean alt_fire)
 	missile->clipmask = MASK_SHOT;
 	// we don't want it to bounce forever
 	missile->bounceCount = 8;
-
-	if (ent->client->ps.eFlags & EF3_DUAL_WEAPONS)
-	{
-		missile2->damage = damage;
-		missile->dflags = DAMAGE_DEATH_KNOCKBACK | DAMAGE_EXTRA_KNOCKBACK;
-
-		if (alt_fire)
-		{
-			missile->methodOfDeath = MOD_BRYAR_PISTOL_ALT;
-		}
-		else
-		{
-			missile->methodOfDeath = MOD_BRYAR_PISTOL;
-		}
-		missile2->clipmask = MASK_SHOT | CONTENTS_LIGHTSABER;
-		// we don't want it to bounce forever
-		missile2->bounceCount = 8;
-	}
 }
 
 //----------------------------------------------
-static void WP_FireBryarPistolold(gentity_t* ent, const qboolean alt_fire)
+static void WP_FireBryarPistolold(gentity_t * ent, const qboolean alt_fire)
 //---------------------------------------------------------
 {
 	int damage = WP_SPA(ent, SBD_PISTOL_DAMAGE, SPW_PISTOL_DAMAGE);
@@ -786,7 +729,7 @@ static void WP_FireBryarPistolold(gentity_t* ent, const qboolean alt_fire)
 }
 
 //----------------------------------------------
-static void WP_FireReyPistol(gentity_t* ent, qboolean alt_fire)
+static void WP_FireReyPistol(gentity_t * ent, qboolean alt_fire)
 //---------------------------------------------------------
 {
 	int damage = WP_SPA(ent, REY_DAMAGE, SPW_PISTOL_DAMAGE);
@@ -796,20 +739,9 @@ static void WP_FireReyPistol(gentity_t* ent, qboolean alt_fire)
 
 	WP_PistolDir(ent, alt_fire, forward, dir);
 	gentity_t* missile = CreateMissile(muzzle, dir, velocity, 10000, ent, alt_fire);
-	// the second pistol's bolt only with two pistols (2026-12-13, as Jango's: it was made with every shot - with one
-	// pistol an empty missile, no weapon, no clipmask, flew on unseen for 10 s and held an entity)
-	WP_PistolDir(ent, alt_fire, forward2, dir);
-	gentity_t* missile2 = ent->client->ps.eFlags & EF3_DUAL_WEAPONS
-		? CreateMissile(muzzle2, dir, velocity, 10000, ent, alt_fire) : NULL;
 
 	missile->classname = "bryar_proj";
 	missile->s.weapon = WP_REY;
-
-	if (ent->client->ps.eFlags & EF3_DUAL_WEAPONS)
-	{
-		missile2->classname = "bryar_proj";
-		missile2->s.weapon = WP_REY;
-	}
 
 	if (alt_fire)
 	{
@@ -837,34 +769,6 @@ static void WP_FireReyPistol(gentity_t* ent, qboolean alt_fire)
 
 		VectorSet(missile->r.maxs, box_size, box_size, box_size);
 		VectorSet(missile->r.mins, -box_size, -box_size, -box_size);
-
-		if (ent->client->ps.eFlags & EF3_DUAL_WEAPONS)
-		{
-			count = (level.time - ent->client->ps.weaponChargeTime) / REY_CHARGE_UNIT;
-
-			if (count < 1)
-			{
-				count = 1;
-			}
-			else if (count > BRYAR_MAX_CHARGE)
-			{
-				count = BRYAR_MAX_CHARGE;
-			}
-
-			damage = BRYAR_PISTOL_ALT_DPDAMAGE + (float)count / BRYAR_MAX_CHARGE * (BRYAR_PISTOL_ALT_DPMAXDAMAGE -
-				BRYAR_PISTOL_ALT_DPDAMAGE);
-			if (WP_MissionPlayerShot(ent) || WP_MissionNPCShot(ent))
-			{
-				damage = SPW_PISTOL_DAMAGE * count; // (SP: the damage times the charge; an NPC does not charge)
-			}
-
-			missile2->s.generic1 = count;
-
-			box_size = REY_ALT_SIZE * (count * 0.5);
-
-			VectorSet(missile2->r.maxs, box_size, box_size, box_size);
-			VectorSet(missile2->r.mins, -box_size, -box_size, -box_size);
-		}
 	}
 
 	missile->damage = damage;
@@ -881,28 +785,10 @@ static void WP_FireReyPistol(gentity_t* ent, qboolean alt_fire)
 	missile->clipmask = MASK_SHOT;
 	// we don't want it to bounce forever
 	missile->bounceCount = 8;
-
-	if (ent->client->ps.eFlags & EF3_DUAL_WEAPONS)
-	{
-		missile2->damage = damage;
-		missile->dflags = DAMAGE_DEATH_KNOCKBACK | DAMAGE_EXTRA_KNOCKBACK;
-
-		if (alt_fire)
-		{
-			missile->methodOfDeath = MOD_REY_ALT;
-		}
-		else
-		{
-			missile->methodOfDeath = MOD_REY;
-		}
-		missile2->clipmask = MASK_SHOT | CONTENTS_LIGHTSABER;
-		// we don't want it to bounce forever
-		missile2->bounceCount = 8;
-	}
 }
 
 //----------------------------------------------
-static void WP_FireClonePistol(gentity_t* ent, qboolean alt_fire)
+static void WP_FireClonePistol(gentity_t * ent, qboolean alt_fire)
 //---------------------------------------------------------
 {
 	int damage = WP_SPA(ent, CLONEPISTOL_DAMAGE, SPW_PISTOL_DAMAGE);
@@ -912,20 +798,9 @@ static void WP_FireClonePistol(gentity_t* ent, qboolean alt_fire)
 
 	WP_PistolDir(ent, alt_fire, forward, dir);
 	gentity_t* missile = CreateMissile(muzzle, dir, velocity, 10000, ent, alt_fire);
-	// the second pistol's bolt only with two pistols (2026-12-13, as Jango's: it was made with every shot - with one
-	// pistol an empty missile, no weapon, no clipmask, flew on unseen for 10 s and held an entity)
-	WP_PistolDir(ent, alt_fire, forward2, dir);
-	gentity_t* missile2 = ent->client->ps.eFlags & EF3_DUAL_WEAPONS
-		? CreateMissile(muzzle2, dir, velocity, 10000, ent, alt_fire) : NULL;
 
 	missile->classname = "clone_proj";
 	missile->s.weapon = WP_CLONEPISTOL;
-
-	if (ent->client->ps.eFlags & EF3_DUAL_WEAPONS)
-	{
-		missile2->classname = "clone_proj";
-		missile2->s.weapon = WP_CLONEPISTOL;
-	}
 
 	if (alt_fire)
 	{
@@ -953,34 +828,6 @@ static void WP_FireClonePistol(gentity_t* ent, qboolean alt_fire)
 
 		VectorSet(missile->r.maxs, box_size, box_size, box_size);
 		VectorSet(missile->r.mins, -box_size, -box_size, -box_size);
-
-		if (ent->client->ps.eFlags & EF3_DUAL_WEAPONS)
-		{
-			count = (level.time - ent->client->ps.weaponChargeTime) / WP_SPA(ent, CLONEPISTOL_CHARGE_UNIT, 150.0f);
-
-			if (count < 1)
-			{
-				count = 1;
-			}
-			else if (count > BRYAR_MAX_CHARGE)
-			{
-				count = BRYAR_MAX_CHARGE;
-			}
-
-			damage = BRYAR_PISTOL_ALT_DPDAMAGE + (float)count / BRYAR_MAX_CHARGE * (BRYAR_PISTOL_ALT_DPMAXDAMAGE -
-				BRYAR_PISTOL_ALT_DPDAMAGE);
-			if (WP_MissionPlayerShot(ent) || WP_MissionNPCShot(ent))
-			{
-				damage = SPW_PISTOL_DAMAGE * count; // (SP: the damage times the charge; an NPC does not charge)
-			}
-
-			missile2->s.generic1 = count;
-
-			box_size = CLONEPISTOL_ALT_SIZE * (count * 0.5);
-
-			VectorSet(missile2->r.maxs, box_size, box_size, box_size);
-			VectorSet(missile2->r.mins, -box_size, -box_size, -box_size);
-		}
 	}
 
 	missile->damage = damage;
@@ -997,24 +844,6 @@ static void WP_FireClonePistol(gentity_t* ent, qboolean alt_fire)
 	missile->clipmask = MASK_SHOT;
 	// we don't want it to bounce forever
 	missile->bounceCount = 8;
-
-	if (ent->client->ps.eFlags & EF3_DUAL_WEAPONS)
-	{
-		missile2->damage = damage;
-		missile->dflags = DAMAGE_DEATH_KNOCKBACK | DAMAGE_EXTRA_KNOCKBACK;
-
-		if (alt_fire)
-		{
-			missile->methodOfDeath = MOD_CLONEPISTOL_ALT;
-		}
-		else
-		{
-			missile->methodOfDeath = MOD_CLONEPISTOL;
-		}
-		missile2->clipmask = MASK_SHOT | CONTENTS_LIGHTSABER;
-		// we don't want it to bounce forever
-		missile2->bounceCount = 8;
-	}
 }
 
 /*
@@ -1026,9 +855,9 @@ GENERIC
 */
 
 //---------------------------------------------------------
-void WP_FireTurretMissile(gentity_t* ent, vec3_t start, vec3_t dir, const qboolean alt_fire, const int damage,
+void WP_FireTurretMissile(gentity_t * ent, vec3_t start, vec3_t dir, const qboolean alt_fire, const int damage,
 	const int velocity, const int mod,
-	const gentity_t* ignore)
+	const gentity_t * ignore)
 	//---------------------------------------------------------
 {
 	gentity_t* missile = CreateMissile(start, dir, velocity, 10000, ent, alt_fire);
@@ -1053,7 +882,7 @@ void WP_FireTurretMissile(gentity_t* ent, vec3_t start, vec3_t dir, const qboole
 
 // This version shares is in the thinkFunc format
 //-----------------------------------------------------------------------------
-void WP_Explode(gentity_t* self)
+void WP_Explode(gentity_t * self)
 //-----------------------------------------------------------------------------
 {
 	gentity_t* attacker = self;
@@ -1115,12 +944,12 @@ void WP_Explode(gentity_t* self)
 
 	self->nextthink = level.time + 50;
 	SHR_SET_THINK(self, G_FreeEntity);
-}
+	}
 
 #ifdef SP_GAME
 // We need to have a dieFunc, otherwise G_Damage won't actually make us die.  I could modify G_Damage, but that entails too many changes
 //-----------------------------------------------------------------------------
-void WP_ExplosiveDie(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, int damage, int means_of_death,
+void WP_ExplosiveDie(gentity_t * self, gentity_t * inflictor, gentity_t * attacker, int damage, int means_of_death,
 	int dflags, int hit_loc)
 	//-----------------------------------------------------------------------------
 {
@@ -1138,12 +967,12 @@ void WP_ExplosiveDie(gentity_t* self, gentity_t* inflictor, gentity_t* attacker,
 	WP_Explode(self);
 }
 
-bool WP_MissileTargetHint(gentity_t* shooter, vec3_t start, vec3_t out)
+bool WP_MissileTargetHint(gentity_t * shooter, vec3_t start, vec3_t out)
 {
 	return false;
 }
 
-int G_GetHitLocFromTrace(trace_t* trace, const int mod)
+int G_GetHitLocFromTrace(trace_t * trace, const int mod)
 {
 	int hit_loc = HL_NONE;
 	for (auto& i : trace->G2CollisionMap)
@@ -1184,7 +1013,7 @@ void AddLeanOfs(const gentity_t* const ent, vec3_t point)
 }
 
 //---------------------------------------------------------
-void subtract_lean_ofs(const gentity_t* ent, vec3_t point)
+void subtract_lean_ofs(const gentity_t * ent, vec3_t point)
 //---------------------------------------------------------
 {
 	if (ent->client)
@@ -1340,7 +1169,7 @@ qboolean W_AccuracyLoggableWeapon(const int weapon, const qboolean alt_fire, con
 //Currently only the seeker drone uses this, but it might be useful for other things as well.
 
 //---------------------------------------------------------
-void WP_FireGenericBlasterMissile(gentity_t* ent, vec3_t start, vec3_t dir, const qboolean alt_fire, const int damage,
+void WP_FireGenericBlasterMissile(gentity_t * ent, vec3_t start, vec3_t dir, const qboolean alt_fire, const int damage,
 	const int velocity,
 	const int mod)
 	//---------------------------------------------------------
@@ -1368,7 +1197,7 @@ BLASTER
 */
 
 //---------------------------------------------------------
-void WP_FireBlasterMissile(gentity_t* ent, vec3_t start, vec3_t dir, const qboolean alt_fire)
+void WP_FireBlasterMissile(gentity_t * ent, vec3_t start, vec3_t dir, const qboolean alt_fire)
 //---------------------------------------------------------
 {
 	const int velocity = WP_MissionBoltSpeed(ent, BLASTER_VELOCITY, BLASTER_VELOCITY, SPW_NPC_VEL_CUT, SPW_NPC_HARD_VEL_CUT);
@@ -1393,7 +1222,7 @@ void WP_FireBlasterMissile(gentity_t* ent, vec3_t start, vec3_t dir, const qbool
 }
 
 //---------------------------------------------------------
-static void WP_FireBattleDroidMissile(gentity_t* ent, vec3_t start, vec3_t dir, qboolean alt_fire)
+static void WP_FireBattleDroidMissile(gentity_t * ent, vec3_t start, vec3_t dir, qboolean alt_fire)
 //---------------------------------------------------------
 {
 	const int velocity = WP_MissionBoltSpeed(ent, BATTLEDROID_VELOCITY, BATTLEDROID_VELOCITY, SPW_NPC_VEL_CUT, SPW_NPC_HARD_VEL_CUT);
@@ -1420,7 +1249,7 @@ static void WP_FireBattleDroidMissile(gentity_t* ent, vec3_t start, vec3_t dir, 
 }
 
 //---------------------------------------------------------
-static void WP_FireFirstOrderMissile(gentity_t* ent, vec3_t start, vec3_t dir, qboolean alt_fire)
+static void WP_FireFirstOrderMissile(gentity_t * ent, vec3_t start, vec3_t dir, qboolean alt_fire)
 //---------------------------------------------------------
 {
 	const int velocity = WP_MissionBoltSpeed(ent, THEFIRSTORDER_VELOCITY, THEFIRSTORDER_VELOCITY, SPW_NPC_VEL_CUT, SPW_NPC_HARD_VEL_CUT);
@@ -1446,7 +1275,7 @@ static void WP_FireFirstOrderMissile(gentity_t* ent, vec3_t start, vec3_t dir, q
 	missile->bounceCount = 8;
 }
 //---------------------------------------------------------
-static void WP_FireCloneCarbineMissile(gentity_t* ent, vec3_t start, vec3_t dir, qboolean alt_fire)
+static void WP_FireCloneCarbineMissile(gentity_t * ent, vec3_t start, vec3_t dir, qboolean alt_fire)
 //---------------------------------------------------------
 {
 	const int velocity = WP_MissionBoltSpeed(ent, CLONECARBINE_VELOCITY, CLONECARBINE_VELOCITY, SPW_NPC_VEL_CUT, SPW_NPC_HARD_VEL_CUT);
@@ -1473,7 +1302,7 @@ static void WP_FireCloneCarbineMissile(gentity_t* ent, vec3_t start, vec3_t dir,
 }
 
 //---------------------------------------------------------
-static void WP_FireRebelBlasterMissile(gentity_t* ent, vec3_t start, vec3_t dir, qboolean alt_fire)
+static void WP_FireRebelBlasterMissile(gentity_t * ent, vec3_t start, vec3_t dir, qboolean alt_fire)
 //---------------------------------------------------------
 {
 	const int velocity = WP_MissionBoltSpeed(ent, REBELBLASTER_VELOCITY, SPW_REBELBLASTER_VEL, SPW_NPC_VEL_CUT, SPW_NPC_HARD_VEL_CUT);
@@ -1500,7 +1329,7 @@ static void WP_FireRebelBlasterMissile(gentity_t* ent, vec3_t start, vec3_t dir,
 }
 
 //---------------------------------------------------------
-static void WP_FireCloneRifleMissile(gentity_t* ent, vec3_t start, vec3_t dir, qboolean alt_fire)
+static void WP_FireCloneRifleMissile(gentity_t * ent, vec3_t start, vec3_t dir, qboolean alt_fire)
 //---------------------------------------------------------
 {
 	const int velocity = WP_MissionBoltSpeed(ent, CLONERIFLE_VELOCITY, CLONERIFLE_VELOCITY, SPW_NPC_VEL_CUT, SPW_NPC_HARD_VEL_CUT);
@@ -1527,7 +1356,7 @@ static void WP_FireCloneRifleMissile(gentity_t* ent, vec3_t start, vec3_t dir, q
 }
 
 //---------------------------------------------------------
-static void WP_FireCloneCommandoMissile(gentity_t* ent, vec3_t start, vec3_t dir, qboolean alt_fire)
+static void WP_FireCloneCommandoMissile(gentity_t * ent, vec3_t start, vec3_t dir, qboolean alt_fire)
 //---------------------------------------------------------
 {
 	const int velocity = WP_MissionBoltSpeed(ent, CLONECOMMANDO_VELOCITY, CLONECOMMANDO_VELOCITY, SPW_NPC_VEL_CUT, SPW_NPC_HARD_VEL_CUT);
@@ -1554,7 +1383,7 @@ static void WP_FireCloneCommandoMissile(gentity_t* ent, vec3_t start, vec3_t dir
 }
 
 //---------------------------------------------------------
-static void WP_FireZ6RotaryCannonMissile(gentity_t* ent, vec3_t start, vec3_t dir, qboolean alt_fire)
+static void WP_FireZ6RotaryCannonMissile(gentity_t * ent, vec3_t start, vec3_t dir, qboolean alt_fire)
 //---------------------------------------------------------
 {
 	const int velocity = WP_MissionBoltSpeed(ent, Z6_ROTARY_CANNON_VELOCITY, Z6_ROTARY_CANNON_VELOCITY,
@@ -1581,7 +1410,7 @@ static void WP_FireZ6RotaryCannonMissile(gentity_t* ent, vec3_t start, vec3_t di
 	missile->bounceCount = 8;
 }
 //---------------------------------------------------------
-static void WP_FireRebelRifleMissile(gentity_t* ent, vec3_t start, vec3_t dir, qboolean alt_fire)
+static void WP_FireRebelRifleMissile(gentity_t * ent, vec3_t start, vec3_t dir, qboolean alt_fire)
 //---------------------------------------------------------
 {
 	const int velocity = WP_MissionBoltSpeed(ent, REBELRIFLE_VELOCITY, REBELRIFLE_VELOCITY, SPW_NPC_VEL_CUT, SPW_NPC_HARD_VEL_CUT);
@@ -1608,7 +1437,7 @@ static void WP_FireRebelRifleMissile(gentity_t* ent, vec3_t start, vec3_t dir, q
 }
 
 //---------------------------------------------------------
-static void WP_FireJangoPistolMissile(gentity_t* ent, vec3_t start, vec3_t dir, qboolean alt_fire)
+static void WP_FireJangoPistolMissile(gentity_t * ent, vec3_t start, vec3_t dir, qboolean alt_fire)
 //---------------------------------------------------------
 {
 	int damage = JANGO_DAMAGE;
@@ -1624,20 +1453,10 @@ static void WP_FireJangoPistolMissile(gentity_t* ent, vec3_t start, vec3_t dir, 
 	const int velocity = WP_MissionBoltSpeed(ent, JANGO_VELOCITY, SPW_JANGO_VEL, SPW_NPC_VEL_CUT, SPW_NPC_HARD_VEL_CUT);
 	WP_PistolDir(ent, alt_fire, forward, dir); // (Missions: SP's spread for an NPC, for each bolt its own)
 	gentity_t* missile = CreateMissile(muzzle, dir, velocity, 10000, ent, alt_fire);
-	// the second pistol's bolt only with two pistols (2026-12-10: it was made with every shot - with one pistol an empty
-	// missile, no weapon, no clipmask, flew on unseen for 10 s and held an entity)
-	WP_PistolDir(ent, alt_fire, forward2, dir);
-	gentity_t* missile2 = ent->client->ps.eFlags & EF3_DUAL_WEAPONS
-		? CreateMissile(muzzle2, dir, velocity, 10000, ent, alt_fire) : NULL;
 
 	missile->classname = "bryar_proj";
 	missile->s.weapon = WP_JANGO;
 
-	if (missile2)
-	{
-		missile2->classname = "bryar_proj";
-		missile2->s.weapon = WP_JANGO;
-	}
 	missile->damage = damage;
 	missile->dflags = DAMAGE_DEATH_KNOCKBACK | DAMAGE_EXTRA_KNOCKBACK;
 
@@ -1645,22 +1464,10 @@ static void WP_FireJangoPistolMissile(gentity_t* ent, vec3_t start, vec3_t dir, 
 	missile->clipmask = MASK_SHOT | CONTENTS_LIGHTSABER;
 	// we don't want it to bounce forever
 	missile->bounceCount = 8;
-
-	if (missile2)
-	{
-		// (the second bolt's knockback and kind of death: these two lines set the first bolt's again)
-		missile2->damage = damage;
-		missile2->dflags = DAMAGE_DEATH_KNOCKBACK | DAMAGE_EXTRA_KNOCKBACK;
-
-		missile2->methodOfDeath = MOD_JANGO;
-		missile2->clipmask = MASK_SHOT | CONTENTS_LIGHTSABER;
-		// we don't want it to bounce forever
-		missile2->bounceCount = 8;
-	}
 }
 
 //---------------------------------------------------------
-static void WP_FireEmplacedMissile(gentity_t* ent, vec3_t start, vec3_t dir, const qboolean alt_fire, gentity_t* ignore)
+static void WP_FireEmplacedMissile(gentity_t * ent, vec3_t start, vec3_t dir, const qboolean alt_fire, gentity_t * ignore)
 //---------------------------------------------------------
 {
 	int velocity = BLASTER_VELOCITY;
@@ -1696,13 +1503,13 @@ static void WP_FireEmplacedMissile(gentity_t* ent, vec3_t start, vec3_t dir, con
 
 // The spread rules a shot gets: qtrue = a human player's (crouch / aiming steady, running and fatigue widen it),
 // qfalse = the NPC slop, which bots get too (bots and NPCs should not be told apart by how they shoot).
-qboolean G_WeaponPlayerAim(const gentity_t* ent)
+qboolean G_WeaponPlayerAim(const gentity_t * ent)
 {
 	return ent->s.number < MAX_CLIENTS && !(ent->r.svFlags & SVF_BOT) && ent->s.eType != ET_NPC ? qtrue : qfalse;
 }
 
 //---------------------------------------------------------
-void WP_FireWristMissile(gentity_t* ent, vec3_t start, vec3_t dir)
+void WP_FireWristMissile(gentity_t * ent, vec3_t start, vec3_t dir)
 //---------------------------------------------------------
 {
 	const int velocity = BLASTER_VELOCITY;
@@ -1723,7 +1530,7 @@ void WP_FireWristMissile(gentity_t* ent, vec3_t start, vec3_t dir)
 }
 
 //---------------------------------------------------------
-static void WP_FireBattleDroid(gentity_t* ent, qboolean alt_fire)
+static void WP_FireBattleDroid(gentity_t * ent, qboolean alt_fire)
 //---------------------------------------------------------
 {
 	vec3_t  dir = { 0 }, angs = { 0 };
@@ -1744,7 +1551,7 @@ static void WP_FireBattleDroid(gentity_t* ent, qboolean alt_fire)
 }
 
 //---------------------------------------------------------
-static void WP_FireFirstOrder(gentity_t* ent, qboolean alt_fire)
+static void WP_FireFirstOrder(gentity_t * ent, qboolean alt_fire)
 //---------------------------------------------------------
 {
 	vec3_t  dir = { 0 }, angs = { 0 };
@@ -1765,7 +1572,7 @@ static void WP_FireFirstOrder(gentity_t* ent, qboolean alt_fire)
 }
 
 //---------------------------------------------------------
-static void WP_FireCloneCarbine(gentity_t* ent, qboolean alt_fire)
+static void WP_FireCloneCarbine(gentity_t * ent, qboolean alt_fire)
 //---------------------------------------------------------
 {
 	vec3_t  dir = { 0 }, angs = { 0 };
@@ -1786,7 +1593,7 @@ static void WP_FireCloneCarbine(gentity_t* ent, qboolean alt_fire)
 }
 
 //---------------------------------------------------------
-static void WP_FireRebelBlaster(gentity_t* ent, qboolean alt_fire)
+static void WP_FireRebelBlaster(gentity_t * ent, qboolean alt_fire)
 //---------------------------------------------------------
 {
 	vec3_t  dir = { 0 }, angs = { 0 };
@@ -1807,7 +1614,7 @@ static void WP_FireRebelBlaster(gentity_t* ent, qboolean alt_fire)
 }
 
 //---------------------------------------------------------
-static void WP_FireCloneRifle(gentity_t* ent, qboolean alt_fire)
+static void WP_FireCloneRifle(gentity_t * ent, qboolean alt_fire)
 //---------------------------------------------------------
 {
 	vec3_t  dir = { 0 }, angs = { 0 };
@@ -1828,7 +1635,7 @@ static void WP_FireCloneRifle(gentity_t* ent, qboolean alt_fire)
 }
 
 //---------------------------------------------------------
-static void WP_FireCloneCommando(gentity_t* ent, qboolean alt_fire)
+static void WP_FireCloneCommando(gentity_t * ent, qboolean alt_fire)
 //---------------------------------------------------------
 {
 	vec3_t  dir = { 0 }, angs = { 0 };
@@ -1849,7 +1656,7 @@ static void WP_FireCloneCommando(gentity_t* ent, qboolean alt_fire)
 }
 
 //---------------------------------------------------------
-static void WP_FireZ6RotaryCannon(gentity_t* ent, qboolean alt_fire)
+static void WP_FireZ6RotaryCannon(gentity_t * ent, qboolean alt_fire)
 //---------------------------------------------------------
 {
 	vec3_t  dir = { 0 }, angs = { 0 };
@@ -1871,7 +1678,7 @@ static void WP_FireZ6RotaryCannon(gentity_t* ent, qboolean alt_fire)
 }
 
 //---------------------------------------------------------
-static void WP_FireRebelRifle(gentity_t* ent, qboolean alt_fire)
+static void WP_FireRebelRifle(gentity_t * ent, qboolean alt_fire)
 //---------------------------------------------------------
 {
 	vec3_t  dir = { 0 }, angs = { 0 };
@@ -1892,7 +1699,7 @@ static void WP_FireRebelRifle(gentity_t* ent, qboolean alt_fire)
 }
 
 //---------------------------------------------------------
-static void WP_FireJangoPistol(gentity_t* ent, qboolean alt_fire)
+static void WP_FireJangoPistol(gentity_t * ent, qboolean alt_fire)
 //---------------------------------------------------------
 {
 	vec3_t  dir = { 0 }, angs = { 0 };
@@ -1913,7 +1720,7 @@ static void WP_FireJangoPistol(gentity_t* ent, qboolean alt_fire)
 }
 
 //---------------------------------------------------------
-static void WP_FireBobaRifle(gentity_t* ent, qboolean alt_fire)
+static void WP_FireBobaRifle(gentity_t * ent, qboolean alt_fire)
 //---------------------------------------------------------
 {
 	vec3_t  dir = { 0 }, angs = { 0 };
@@ -1955,7 +1762,7 @@ DISRUPTOR
 #define WRIST_SP_NPC_SPREAD			1.8f // SP BLASTER_NPC_SPREAD
 
 // SP NPC_IsMando (MP's class names)
-static qboolean WP_WristShooterIsMando(const gentity_t* ent)
+static qboolean WP_WristShooterIsMando(const gentity_t * ent)
 {
 	switch (ent->client->NPC_class)
 	{
@@ -1970,7 +1777,7 @@ static qboolean WP_WristShooterIsMando(const gentity_t* ent)
 	}
 }
 
-static void WP_FireWristBlasterMissile(gentity_t* ent, vec3_t start, vec3_t dir, const qboolean alt_fire)
+static void WP_FireWristBlasterMissile(gentity_t * ent, vec3_t start, vec3_t dir, const qboolean alt_fire)
 {
 	float velocity = CLONECOMMANDO_VELOCITY;
 	const int damage = alt_fire ? WRIST_BLASTER_ALT_DAMAGE : WRIST_BLASTER_DAMAGE;
@@ -1996,7 +1803,7 @@ static void WP_FireWristBlasterMissile(gentity_t* ent, vec3_t start, vec3_t dir,
 	missile->bounceCount = 8;
 }
 
-static void WP_FireWristBlaster(gentity_t* ent, const qboolean alt_fire)
+static void WP_FireWristBlaster(gentity_t * ent, const qboolean alt_fire)
 {
 	vec3_t dir = { 0 }, angs = { 0 };
 
@@ -2061,7 +1868,7 @@ static void WP_FireWristBlaster(gentity_t* ent, const qboolean alt_fire)
 gentity_t* ent_list[MAX_GENTITIES];
 
 //----------------------------------------------
-void WP_flechette_alt_blow(gentity_t* ent)
+void WP_flechette_alt_blow(gentity_t * ent)
 //----------------------------------------------
 {
 	ent->s.pos.trDelta[0] = 1;
@@ -2071,7 +1878,7 @@ void WP_flechette_alt_blow(gentity_t* ent)
 	laserTrapExplode(ent);
 }
 
-void RocketDie(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, int damage, int mod)
+void RocketDie(gentity_t * self, gentity_t * inflictor, gentity_t * attacker, int damage, int mod)
 {
 	self->die = 0;
 	self->r.contents = 0;
@@ -2083,7 +1890,7 @@ void RocketDie(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, int d
 }
 
 //---------------------------------------------------------
-static void WP_FireRocket(gentity_t* ent, const qboolean alt_fire)
+static void WP_FireRocket(gentity_t * ent, const qboolean alt_fire)
 //---------------------------------------------------------
 {
 	const int damage = WP_SPW(ent, ROCKET_DAMAGE, SPW_ROCKET_DAMAGE);
@@ -2215,10 +2022,10 @@ static void WP_FireRocket(gentity_t* ent, const qboolean alt_fire)
 
 #define GRENADE_SPLASH_RAD	500
 
-void thermalThinkStandard(gentity_t* ent);
+void thermalThinkStandard(gentity_t * ent);
 
 //---------------------------------------------------------
-static void thermalDetonatorExplode(gentity_t* ent)
+static void thermalDetonatorExplode(gentity_t * ent)
 //---------------------------------------------------------
 {
 	if (!ent->count)
@@ -2261,7 +2068,7 @@ static void thermalDetonatorExplode(gentity_t* ent)
 	}
 }
 
-static void WP_GrenadeBlow(gentity_t* self)
+static void WP_GrenadeBlow(gentity_t * self)
 {
 	if (Q_stricmp(self->classname, "cryoban_grenade") == 0
 		|| Q_stricmp(self->classname, "flash_grenade") == 0)
@@ -2361,7 +2168,7 @@ static void WP_GrenadeBlow(gentity_t* self)
 // The player's thrown detonator of SP (wp_thermal.cpp WP_ThermalThink), main fire: once it has bounced it looks round every
 // 300 ms and goes off beside whoever is alive within 102 units (after its warning) - but not with a player of his own side
 // there. It lay until its fuse was out, SP's 4 seconds in a mission, and everybody had walked away from it. (2026-12-24)
-static qboolean WP_ThermalFindsSomebody(gentity_t* ent)
+static qboolean WP_ThermalFindsSomebody(gentity_t * ent)
 {
 	static gentity_t* near_list[MAX_GENTITIES];
 	qboolean found = qfalse;
@@ -2400,7 +2207,7 @@ static qboolean WP_ThermalFindsSomebody(gentity_t* ent)
 	return found;
 }
 
-void thermalThinkStandard(gentity_t* ent)
+void thermalThinkStandard(gentity_t * ent)
 {
 	if (ent->genericValue5 < level.time || WP_ThermalFindsSomebody(ent))
 	{
@@ -2412,7 +2219,7 @@ void thermalThinkStandard(gentity_t* ent)
 	ent->nextthink = level.time;
 }
 
-static void WP_GrenadeThink(gentity_t* ent)
+static void WP_GrenadeThink(gentity_t * ent)
 {
 	if (ent->genericValue5 < level.time)
 	{
@@ -2436,7 +2243,7 @@ with SP's weapons SPW_TD_TIME). A bot and an NPC throw as before: they hold one 
 */
 typedef char thermalFuseTimesMatch[TD_TIME == THERMAL_FUSE_MP && SPW_TD_TIME == THERMAL_FUSE_SP ? 1 : -1];
 
-int WP_ThermalCookTime(const gentity_t* ent)
+int WP_ThermalCookTime(const gentity_t * ent)
 {
 	if (!g_thermalCook.integer || !ent || !ent->client || ent->s.number < 0 || ent->s.number >= MAX_CLIENTS
 		|| ent->r.svFlags & SVF_BOT)
@@ -2447,7 +2254,7 @@ int WP_ThermalCookTime(const gentity_t* ent)
 }
 
 // every frame of a player (g_active.c ClientThink_real): the warning beep of the one in his hand
-void WP_ThermalCookWarn(gentity_t* ent)
+void WP_ThermalCookWarn(gentity_t * ent)
 {
 	static int warned[MAX_CLIENTS]; // the hold (its start) that has beeped
 	const int cook = WP_ThermalCookTime(ent);
@@ -2465,14 +2272,14 @@ void WP_ThermalCookWarn(gentity_t* ent)
 	}
 }
 
-qboolean WP_LobFire(const gentity_t* self, vec3_t start, vec3_t target, vec3_t mins, vec3_t maxs, const int clipmask,
+qboolean WP_LobFire(const gentity_t * self, vec3_t start, vec3_t target, vec3_t mins, vec3_t maxs, const int clipmask,
 	vec3_t velocity, const qboolean trace_path, const int ignore_ent_num, const int enemy_num,
 	float min_speed, float max_speed, float ideal_speed, const qboolean must_hit);
 
 // (2026-12-22) missions: a detonator that hits somebody goes off, as SP's (its G_MissileImpact): the hit for him, the splash
 // for the others. (2026-12-25: a player's too, and G_MissileImpact calls this now, it only bounced off him.) Not on the dead,
 // and a player's not on another player of his side
-static void ThermalTouch(gentity_t* ent, gentity_t* other, trace_t* trace)
+static void ThermalTouch(gentity_t * ent, gentity_t * other, trace_t * trace)
 {
 	if (!other || !other->takedamage || other == ent->parent || other->client && other->health <= 0)
 	{
@@ -2491,7 +2298,7 @@ static void ThermalTouch(gentity_t* ent, gentity_t* other, trace_t* trace)
 }
 
 //---------------------------------------------------------
-gentity_t* WP_FireThermalDetonator(gentity_t* ent, const qboolean alt_fire)
+gentity_t* WP_FireThermalDetonator(gentity_t * ent, const qboolean alt_fire)
 //---------------------------------------------------------
 {
 	vec3_t dir = { 0 }, start = { 0 };
@@ -2695,7 +2502,7 @@ qboolean G_TripMineAsSP(void)
 	return qtrue;
 }
 
-void laserTrapExplode(gentity_t* self)
+void laserTrapExplode(gentity_t * self)
 {
 	vec3_t v = { 0 };
 	self->takedamage = qfalse;
@@ -2744,7 +2551,7 @@ void laserTrapExplode(gentity_t* self)
 	self->nextthink = level.time;
 }
 
-static void laserTrapDelayedExplode(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, int damage, int means_of_death)
+static void laserTrapDelayedExplode(gentity_t * self, gentity_t * inflictor, gentity_t * attacker, int damage, int means_of_death)
 {
 	self->enemy = attacker;
 	self->think = laserTrapExplode;
@@ -2758,7 +2565,7 @@ static void laserTrapDelayedExplode(gentity_t* self, gentity_t* inflictor, genti
 	}
 }
 
-static void touchLaserTrap(gentity_t* ent, const gentity_t* other, trace_t* trace)
+static void touchLaserTrap(gentity_t * ent, const gentity_t * other, trace_t * trace)
 {
 	if (other && other->s.number < ENTITYNUM_WORLD)
 	{
@@ -2783,7 +2590,7 @@ static void touchLaserTrap(gentity_t* ent, const gentity_t* other, trace_t* trac
 	}
 }
 
-static void proxMineThink(gentity_t* ent)
+static void proxMineThink(gentity_t * ent)
 {
 	int i = 0;
 	const gentity_t* owner = NULL;
@@ -2840,7 +2647,7 @@ it as it stuck, looked every frame from two seconds on for a player only, within
 frame, and lived 30 seconds from sticking. MP's team rule stays outside missions (a team mate sets it off only with
 friendly fire); in missions, as in SP, an ally sets it off too. Its owner gone, it goes off (MP's).
 */
-static void proxMineThinkSP(gentity_t* ent)
+static void proxMineThinkSP(gentity_t * ent)
 {
 	const gentity_t* owner = ent->r.ownerNum < ENTITYNUM_WORLD ? &g_entities[ent->r.ownerNum] : NULL;
 	qboolean blow = qfalse;
@@ -2899,7 +2706,7 @@ static void proxMineThinkSP(gentity_t* ent)
 	}
 }
 
-void laserTrapStick(gentity_t* ent, vec3_t endpos, vec3_t normal)
+void laserTrapStick(gentity_t * ent, vec3_t endpos, vec3_t normal)
 {
 	// the trace stopped the mine's box LT_SIZE short of the wall: move it onto the wall, it floated in front of it
 	// (2026-11-16, fix from Jedi Knight Galaxies)
@@ -3001,7 +2808,7 @@ void laserTrapStick(gentity_t* ent, vec3_t endpos, vec3_t normal)
 A map's trip mine (misc_trip_mine, g_misc.c) turned on or off, as SP's misc_trip_mine_activate. Off: no beam, the mine
 stays where it is (a START_OFF one stays hidden). On: the beam again, and a hidden one is seen, solid and shootable.
 */
-void G_MapTripMineSwitch(gentity_t* ent, const qboolean on)
+void G_MapTripMineSwitch(gentity_t * ent, const qboolean on)
 {
 	if (on)
 	{
@@ -3024,7 +2831,7 @@ void G_MapTripMineSwitch(gentity_t* ent, const qboolean on)
 }
 
 // using a map's trip mine turns it on or off (SP: misc_trip_mine_activate); not once it is going off
-void G_MapTripMineUse(gentity_t* self, gentity_t* other, gentity_t* activator)
+void G_MapTripMineUse(gentity_t * self, gentity_t * other, gentity_t * activator)
 {
 	if (self->think == laserTrapExplode || !self->inuse)
 	{
@@ -3033,14 +2840,14 @@ void G_MapTripMineUse(gentity_t* self, gentity_t* other, gentity_t* activator)
 	G_MapTripMineSwitch(self, self->think == laserTrapThink ? qfalse : qtrue);
 }
 
-static void TrapThink(gentity_t* ent)
+static void TrapThink(gentity_t * ent)
 {
 	//laser trap think
 	ent->nextthink = level.time + 50;
 	G_RunObject(ent);
 }
 
-void CreateLaserTrap(gentity_t* laser_trap, vec3_t start, gentity_t* owner)
+void CreateLaserTrap(gentity_t * laser_trap, vec3_t start, gentity_t * owner)
 {
 	//create a laser trap entity
 	laser_trap->classname = "laserTrap";
@@ -3105,7 +2912,7 @@ start, whatever its flags, where the map entity stood, and using it did nothing:
 the bar fight were there and armed before the fight; the ones scripts turn on later (cairn_assembly 11, bespin_streets
 12, kejim_base 1) were on from the start.
 */
-void G_MapTripMineSpawn(gentity_t* ent)
+void G_MapTripMineSpawn(gentity_t * ent)
 {
 	vec3_t fwd = { 0 }, end = { 0 }, spot = { 0 }, normal = { 0 };
 	trace_t tr = { 0 };
@@ -3150,7 +2957,7 @@ void G_MapTripMineSpawn(gentity_t* ent)
 	}
 }
 
-static void WP_PlaceLaserTrap(gentity_t* ent, const qboolean alt_fire)
+static void WP_PlaceLaserTrap(gentity_t * ent, const qboolean alt_fire)
 {
 	// Validate entity and client
 	if (!ent || !ent->client)
@@ -3306,9 +3113,9 @@ static void VectorNPos(vec3_t in, vec3_t out)
 	else { out[2] = in[2]; }
 }
 
-void DetPackBlow(gentity_t* self);
+void DetPackBlow(gentity_t * self);
 
-static void charge_stick(gentity_t* self, gentity_t* other, trace_t* trace)
+static void charge_stick(gentity_t * self, gentity_t * other, trace_t * trace)
 {
 	if (other
 		&& other->flags & FL_BBRUSH
@@ -3419,7 +3226,7 @@ static void charge_stick(gentity_t* self, gentity_t* other, trace_t* trace)
 	self->r.svFlags |= SVF_OWNERNOTSHARED;
 }
 
-void DetPackBlow(gentity_t* self)
+void DetPackBlow(gentity_t * self)
 {
 	vec3_t v = { 0 };
 
@@ -3450,21 +3257,21 @@ void DetPackBlow(gentity_t* self)
 	self->nextthink = level.time;
 }
 
-static void DetPackPain(gentity_t* self, gentity_t* attacker, int damage)
+static void DetPackPain(gentity_t * self, gentity_t * attacker, int damage)
 {
 	self->think = DetPackBlow;
 	self->nextthink = level.time + Q_irand(50, 100);
 	self->takedamage = qfalse;
 }
 
-static void DetPackDie(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, int damage, int mod)
+static void DetPackDie(gentity_t * self, gentity_t * inflictor, gentity_t * attacker, int damage, int mod)
 {
 	self->think = DetPackBlow;
 	self->nextthink = level.time + Q_irand(50, 100);
 	self->takedamage = qfalse;
 }
 
-static void drop_charge(gentity_t* self, vec3_t start, vec3_t dir)
+static void drop_charge(gentity_t * self, vec3_t start, vec3_t dir)
 {
 	VectorNormalize(dir);
 
@@ -3533,7 +3340,7 @@ static void drop_charge(gentity_t* self, vec3_t start, vec3_t dir)
 	AddSightEvent(NULL, bolt->r.currentOrigin, 128, AEL_SUSPICIOUS, 10);
 }
 
-void BlowDetpacks(const gentity_t* ent)
+void BlowDetpacks(const gentity_t * ent)
 {
 	gentity_t* found = NULL;
 
@@ -3556,7 +3363,7 @@ void BlowDetpacks(const gentity_t* ent)
 	}
 }
 
-void RemoveDetpacks(const gentity_t* ent)
+void RemoveDetpacks(const gentity_t * ent)
 {
 	gentity_t* found = NULL;
 
@@ -3585,7 +3392,7 @@ static qboolean CheatsOn(void)
 	return qtrue;
 }
 
-static void WP_DropDetPack(gentity_t* ent, const qboolean alt_fire)
+static void WP_DropDetPack(gentity_t * ent, const qboolean alt_fire)
 {
 	gentity_t* found = NULL;
 	int trapcount = 0;
@@ -3707,7 +3514,7 @@ static void WP_DropDetPack(gentity_t* ent, const qboolean alt_fire)
 }
 
 // Missions, as SP: an NPC's shot goes where his aim leaves it, and the shove of the alt fire against it (2026-12-23)
-void WP_ConcussionNPCAim(const gentity_t* ent)
+void WP_ConcussionNPCAim(const gentity_t * ent)
 {
 	vec3_t angs = { 0 };
 
@@ -3718,7 +3525,7 @@ void WP_ConcussionNPCAim(const gentity_t* ent)
 	}
 }
 
-static void WP_FireConcussion(gentity_t* ent)
+static void WP_FireConcussion(gentity_t * ent)
 {
 	//a fast rocket-like projectile
 	vec3_t start = { 0 };
@@ -3760,7 +3567,7 @@ static void WP_FireConcussion(gentity_t* ent)
 //---------------------------------------------------------
 // FireStunBaton
 //---------------------------------------------------------
-static void WP_FireStunBaton(gentity_t* ent, const qboolean alt_fire)
+static void WP_FireStunBaton(gentity_t * ent, const qboolean alt_fire)
 {
 	if (alt_fire)
 	{
@@ -3860,7 +3667,9 @@ static void WP_FireStunBaton(gentity_t* ent, const qboolean alt_fire)
 // - Traces for a hit and applies damage with class/anim-based modifiers.
 // - Keeps original behaviour, but fixes precedence bugs and adds safety.
 //-----------------------------------------------------------------------------
-static void WP_FireMelee(gentity_t* ent, qboolean alt_fire)
+extern qboolean WP_SaberBlockMelee(gentity_t* blocker, gentity_t* attacker, vec3_t point); // wp_saberblocking.c (2026-12-29)
+
+static void WP_FireMelee(gentity_t * ent, qboolean alt_fire)
 {
 	trace_t tr = { 0 };
 	vec3_t  mins = { 0 };
@@ -3979,6 +3788,11 @@ static void WP_FireMelee(gentity_t* ent, qboolean alt_fire)
 	if (tr.entityNum != ENTITYNUM_NONE)
 	{
 		gentity_t* tr_ent = &g_entities[tr.entityNum];
+
+		if (creatureAnim == -1 && tr_ent->takedamage && WP_SaberBlockMelee(tr_ent, ent, tr.endpos))
+		{
+			return; // his saber met the fist
+		}
 
 		// Play punch sound on attacker
 		G_Sound(ent,
@@ -4121,8 +3935,8 @@ GRAPPLING HOOK
 
 ======================================================================
 */
-extern gentity_t* fire_grapple(gentity_t* self, vec3_t start, vec3_t dir);
-extern gentity_t* fire_stun(gentity_t* self, vec3_t start, vec3_t dir);
+extern gentity_t* fire_grapple(gentity_t * self, vec3_t start, vec3_t dir);
+extern gentity_t* fire_stun(gentity_t * self, vec3_t start, vec3_t dir);
 #endif
 
 /*
@@ -4130,7 +3944,7 @@ extern gentity_t* fire_stun(gentity_t* self, vec3_t start, vec3_t dir);
 LogAccuracyHit
 ===============
 */
-qboolean LogAccuracyHit(const gentity_t* target, const gentity_t* attacker)
+qboolean LogAccuracyHit(const gentity_t * target, const gentity_t * attacker)
 {
 	if (!target->takedamage)
 	{
@@ -4408,7 +4222,7 @@ vec3_t WP_MuzzlePoint[WP_NUM_WEAPONS] =
 	{ 12, 6, -6 }, // WP_CLONEPISTOL,
 };
 
-static void WP_RocketLock(const gentity_t* ent, const float lock_dist)
+static void WP_RocketLock(const gentity_t * ent, const float lock_dist)
 {
 	// Not really a charge weapon, but we still want to delay fire until the button comes up so that we can
 	//	implement our alt-fire locking stuff
@@ -4487,7 +4301,7 @@ static void WP_RocketLock(const gentity_t* ent, const float lock_dist)
 constexpr auto VEH_HOMING_MISSILE_THINK_TIME = 100;
 
 //(not static: the turrets of a ship fire through it too, g_vehicleTurret.cpp)
-void WP_FireVehicleWeapon(gentity_t* ent, vec3_t start, vec3_t dir, const vehWeaponInfo_t* veh_weapon,
+void WP_FireVehicleWeapon(gentity_t * ent, vec3_t start, vec3_t dir, const vehWeaponInfo_t * veh_weapon,
 	const qboolean is_turret_weap)
 {
 	if (!veh_weapon)
@@ -4506,7 +4320,7 @@ The down side would be that it does not necessarily look alright from a
 first person perspective.
 ===============
 */
-void CalcMuzzlePoint(const gentity_t* ent, const vec3_t forward_vec, const vec3_t in_right,
+void CalcMuzzlePoint(const gentity_t * ent, const vec3_t forward_vec, const vec3_t in_right,
 	vec3_t muzzle_point)
 {
 	vec3_t org = { 0 };
@@ -4531,7 +4345,7 @@ void CalcMuzzlePoint(const gentity_t* ent, const vec3_t forward_vec, const vec3_
 	SnapVector(muzzle_point);
 }
 
-static void CalcMuzzlePoint2(const gentity_t* ent, vec3_t muzzle_point, vec3_t right, vec3_t muzzlePoint)
+static void CalcMuzzlePoint2(const gentity_t * ent, vec3_t muzzle_point, vec3_t right, vec3_t muzzlePoint)
 {
 	vec3_t muzzle_off_point = { 0 };
 
@@ -4575,7 +4389,7 @@ g_muzzleFromWeapon 0 = the old eye muzzle.
 // a tag of a gun in the weapon model's own space: read once per weapon from its model, which is then freed again
 enum { WT_FLASH, WT_WEAPON, NUM_WT }; // "*flash", "*weapon"
 
-static qboolean G_WeaponTag(const int weapon, const int which, mdxaBone_t* tag)
+static qboolean G_WeaponTag(const int weapon, const int which, mdxaBone_t * tag)
 {
 	static mdxaBone_t tags[WP_NUM_WEAPONS][NUM_WT];
 	static qboolean tried[WP_NUM_WEAPONS], valid[WP_NUM_WEAPONS][NUM_WT];
@@ -4617,7 +4431,7 @@ static qboolean G_WeaponTag(const int weapon, const int which, mdxaBone_t* tag)
 	return valid[weapon][which];
 }
 
-static qboolean G_UseWeaponMuzzle(const gentity_t* ent)
+static qboolean G_UseWeaponMuzzle(const gentity_t * ent)
 {
 	if (!g_muzzleFromWeapon.integer || !ent->client || !ent->ghoul2
 		|| ent->client->ps.emplacedIndex || ent->client->ps.m_iVehicleNum)
@@ -4645,7 +4459,7 @@ static qboolean G_UseWeaponMuzzle(const gentity_t* ent)
 }
 
 // the gun's "*flash" tag in the right hand (left: the second gun, in the left hand), wherever that is; qfalse: no hand
-static qboolean G_WeaponFlashPoint(const gentity_t* ent, const qboolean left, vec3_t point)
+static qboolean G_WeaponFlashPoint(const gentity_t * ent, const qboolean left, vec3_t point)
 {
 	const renderInfo_t* ri = &ent->client->renderInfo;
 	const int bolt = left ? ri->handLBolt : ri->handRBolt;
@@ -4684,7 +4498,7 @@ static qboolean G_WeaponFlashPoint(const gentity_t* ent, const qboolean left, ve
 // (2026-12-26) for an NPC's own look whether the way to his enemy is free (NPC_utils.c CalcEntitySpot, SPOT_WEAPON). SP
 // looks from the gun's muzzle. MP looked from the eyes: behind a low crate he saw his enemy, shot into the crate and
 // stayed there. qfalse: no such gun, the eyes as before
-qboolean G_GunMuzzlePoint(const gentity_t* ent, vec3_t muzzlePoint)
+qboolean G_GunMuzzlePoint(const gentity_t * ent, vec3_t muzzlePoint)
 {
 	static int point_time[MAX_GENTITIES];
 	static vec3_t points[MAX_GENTITIES]; // (he looks several times in one frame, the bones are worked out once)
@@ -4707,7 +4521,7 @@ qboolean G_GunMuzzlePoint(const gentity_t* ent, vec3_t muzzlePoint)
 }
 
 // the same for the shot itself; qfalse keeps the eye muzzle
-static qboolean G_WeaponMuzzle(const gentity_t* ent, const qboolean left, vec3_t muzzlePoint)
+static qboolean G_WeaponMuzzle(const gentity_t * ent, const qboolean left, vec3_t muzzlePoint)
 {
 	vec3_t point = { 0 }, eye = { 0 };
 	trace_t tr = { 0 };
@@ -4733,7 +4547,7 @@ static qboolean G_WeaponMuzzle(const gentity_t* ent, const qboolean left, vec3_t
 
 // the "*weapon" tag of what he holds, as it lies in his right hand at this time (the staffs' traces, AI_Tusken.c; SP reads it
 // off the weapon's model on the figure, which MP's server does not have)
-qboolean G_HeldWeaponBolt(const gentity_t* ent, const int time, mdxaBone_t* bolt)
+qboolean G_HeldWeaponBolt(const gentity_t * ent, const int time, mdxaBone_t * bolt)
 {
 	const renderInfo_t* ri = &ent->client->renderInfo;
 	const float scale = ent->modelScale[0] > 0.0f ? ent->modelScale[0] : 1.0f; // the weapon is scaled with the model
@@ -4772,7 +4586,7 @@ qboolean G_HeldWeaponBolt(const gentity_t* ent, const int time, mdxaBone_t* bolt
 #define AIM_CONVERGE_MIN_AHEAD	48.0f	// a target nearer than this ahead of the muzzle: the view direction as before
 #define AIM_CONVERGE_MIN_DOT	0.819f	// the muzzle's line to the target more than 35 degrees off the view: as before
 
-static void G_CameraTrace(trace_t* result, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end,
+static void G_CameraTrace(trace_t * result, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end,
 	const int skip_number, const int mask)
 {
 	trap->Trace(result, start, mins, maxs, end, skip_number, mask, qfalse, 0, 0);
@@ -4787,7 +4601,7 @@ static float G_AimCamClamp(const float value, const float low, const float high)
 }
 
 // userinfo cg_camView: "third_person range vert horz angle pitch aim_horz shoulder aim_camera"
-void G_ParseCamView(const char* info, camView_t* cam)
+void G_ParseCamView(const char* info, camView_t * cam)
 {
 	int third = 0, aim_camera = 0;
 	float range = 0.0f, vert = 0.0f, horz = 0.0f, angle = 0.0f, pitch = 0.0f, aim_horz = 0.0f, shoulder = 0.0f;
@@ -4812,7 +4626,7 @@ void G_ParseCamView(const char* info, camView_t* cam)
 
 // his aiming camera (CF_AIMINGGUN) blends in and out over CAMERA_BLEND_MS, as his cgame's cg_aimBlend
 // (cg_view.c CG_UpdateCameraBlends); stepped by his own command time after each Pmove
-void G_AimCamBlendUpdate(gentity_t* ent)
+void G_AimCamBlendUpdate(gentity_t * ent)
 {
 	gclient_t* client = ent->client;
 
@@ -4859,7 +4673,7 @@ void G_AimCamBlendUpdate(gentity_t* ent)
 
 // The ray a player aims his gun along: from his camera through the middle of his screen. qfalse: no convergence for
 // him or this gun now (a bot, an NPC, a vehicle, a turret, a thrown or placed thing).
-qboolean G_PlayerAimRay(const gentity_t* ent, vec3_t start, vec3_t dir)
+qboolean G_PlayerAimRay(const gentity_t * ent, vec3_t start, vec3_t dir)
 {
 	if (!g_aimConverge.integer || !ent || !ent->client || ent->s.number >= MAX_CLIENTS || ent->r.svFlags & SVF_BOT)
 	{
@@ -4961,7 +4775,7 @@ qboolean G_PlayerAimRay(const gentity_t* ent, vec3_t start, vec3_t dir)
 }
 
 // from the gun at what the eyes look at (the crosshair): forward is the eyes' aim until now
-static void G_AimFromMuzzle(const gentity_t* ent, const vec3_t muzzlePoint)
+static void G_AimFromMuzzle(const gentity_t * ent, const vec3_t muzzlePoint)
 {
 	vec3_t eye = { 0 }, end = { 0 }, dir = { 0 };
 	trace_t tr = { 0 };
@@ -5003,9 +4817,9 @@ static qboolean G_NPCFacesLine(const vec3_t from, const vec3_t target, const vec
 		&& fabs(AngleDelta(line_angles[PITCH], view_angles[PITCH])) <= NPC_AIM_CORRECT_PITCH ? qtrue : qfalse;
 }
 
-extern qboolean G_MissileImpact(gentity_t* ent, trace_t* trace);
+extern qboolean G_MissileImpact(gentity_t * ent, trace_t * trace);
 
-static void WP_TouchVehMissile(gentity_t* ent, const gentity_t* other, const trace_t* trace)
+static void WP_TouchVehMissile(gentity_t * ent, const gentity_t * other, const trace_t * trace)
 {
 	trace_t myTrace = { 0 };
 	memcpy(&myTrace, trace, sizeof myTrace);
@@ -5016,7 +4830,7 @@ static void WP_TouchVehMissile(gentity_t* ent, const gentity_t* other, const tra
 	G_MissileImpact(ent, &myTrace);
 }
 
-void WP_CalcVehMuzzle(gentity_t* ent, const int muzzle_num)
+void WP_CalcVehMuzzle(gentity_t * ent, const int muzzle_num)
 {
 	Vehicle_t* p_veh = ent->m_pVehicle;
 	mdxaBone_t boltMatrix = { 0 };
@@ -5047,7 +4861,7 @@ void WP_CalcVehMuzzle(gentity_t* ent, const int muzzle_num)
 	BG_GiveMeVectorFromMatrix(&boltMatrix, NEGATIVE_Y, p_veh->m_vMuzzleDir[muzzle_num]);
 }
 
-static void WP_VehWeapSetSolidToOwner(gentity_t* self)
+static void WP_VehWeapSetSolidToOwner(gentity_t * self)
 {
 	self->r.svFlags |= SVF_OWNERNOTSHARED;
 	if (self->genericValue1)
@@ -5069,7 +4883,7 @@ static void WP_VehWeapSetSolidToOwner(gentity_t* self)
 
 #define VEH_HOMING_MISSILE_THINK_TIME		100
 
-gentity_t* WP_FireVehicleWeapon(gentity_t* ent, vec3_t start, vec3_t dir, const vehWeaponInfo_t* veh_weapon,
+gentity_t* WP_FireVehicleWeapon(gentity_t * ent, vec3_t start, vec3_t dir, const vehWeaponInfo_t * veh_weapon,
 	const qboolean alt_fire,
 	const qboolean is_turret_weap)
 {
@@ -5212,7 +5026,7 @@ gentity_t* WP_FireVehicleWeapon(gentity_t* ent, vec3_t start, vec3_t dir, const 
 			missile->splashMethodOfDeath = MOD_VEHICLE; // ?SPLASH;
 			// we don't want it to bounce forever
 			missile->bounceCount = 8;
-		}
+	}
 
 		if (veh_weapon->bHasGravity)
 		{
@@ -5367,13 +5181,13 @@ gentity_t* WP_FireVehicleWeapon(gentity_t* ent, vec3_t start, vec3_t dir, const 
 				missile->random = 1.0f; //FIXME: externalize?
 			}
 		}
-	}
+				}
 	else
 	{
 		//traceline
 		//FIXME: implement
 	}
-}
+			}
 #else
 						missile->radius = veh_weapon->fHomingFOV;
 						//crap, if we have a lifetime, need to store that somewhere else on ent and have rocketThink func check it every frame...
@@ -5392,13 +5206,13 @@ gentity_t* WP_FireVehicleWeapon(gentity_t* ent, vec3_t start, vec3_t dir, const 
 							//let vehicle know we've locked on to them
 							missile->s.otherEntityNum = missile->enemy->s.number;
 						}
-					}
-				}
+		}
+}
 
 				VectorCopy(dir, missile->movedir);
 				missile->random = 1.0f; //FIXME: externalize?
-			}
-		}
+	}
+}
 		if (!veh_weapon->fSpeed)
 		{
 			//a mine or something?
@@ -5426,7 +5240,7 @@ gentity_t* WP_FireVehicleWeapon(gentity_t* ent, vec3_t start, vec3_t dir, const 
 			missile->think = WP_VehWeapSetSolidToOwner;
 			missile->nextthink = level.time + 3000;
 		}
-	}
+}
 	else
 	{
 		//traceline
@@ -5874,10 +5688,10 @@ static void FireVehicleWeapon(gentity_t* ent, const qboolean alt_fire)
 						G_AddEvent((gentity_t*)p_veh->m_pPilot, EV_NOAMMO, weapon_num);
 						break;
 					}
+					}
 				}
-			}
 			return;
-		}
+			}
 
 		const int delay = p_veh->m_pVehicleInfo->weapon[weapon_num].delay;
 		const qboolean aim_correct = p_veh->m_pVehicleInfo->weapon[weapon_num].aimCorrect;
@@ -5941,7 +5755,7 @@ static void FireVehicleWeapon(gentity_t* ent, const qboolean alt_fire)
 				}
 			}
 			num_muzzles++;
-		}
+			}
 
 		if (linked_firing)
 		{
@@ -6128,7 +5942,7 @@ static void FireVehicleWeapon(gentity_t* ent, const qboolean alt_fire)
 				goto tryFire;
 #endif
 			}
-		}
+			}
 		//we went through all the muzzles, so apply the cumulative delay and ammo cost
 		if (cumulativeAmmo)
 		{
@@ -6156,10 +5970,10 @@ static void FireVehicleWeapon(gentity_t* ent, const qboolean alt_fire)
 				p_veh->m_Muzzles[i].m_iMuzzleWait = level.time + cumulativeDelay;
 			}
 		}
-	}
-}
+		}
+		}
 
-static void WP_FireScepter(gentity_t* ent)
+static void WP_FireScepter(gentity_t * ent)
 {
 	//just a straight beam
 	vec3_t start = {}, end = {};
@@ -6206,8 +6020,8 @@ static void WP_FireScepter(gentity_t* ent)
 }
 #else
 				p_veh->m_iMuzzleWait[i] = level.time + cumulativeDelay;
-			}
 		}
+	}
 	}
 
 tryFire:
@@ -6223,10 +6037,10 @@ tryFire:
 	{
 		G_VehMuzzleFireFX(ent, missile, muzzles_fired);
 	}
-}
+	}
 #endif
 
-static qboolean doesnot_drain_mishap(const gentity_t* ent)
+static qboolean doesnot_drain_mishap(const gentity_t * ent)
 {
 	switch (ent->s.weapon)
 	{
@@ -6261,7 +6075,7 @@ static qboolean doesnot_drain_mishap(const gentity_t* ent)
 	return qfalse;
 }
 
-static void G_AddBlasterAttackChainCount(const gentity_t* ent, int amount)
+static void G_AddBlasterAttackChainCount(const gentity_t * ent, int amount)
 {
 #ifdef SP_GAME
 	if (!g_SerenityJediEngineMode->integer)
@@ -6310,10 +6124,10 @@ static void G_AddBlasterAttackChainCount(const gentity_t* ent, int amount)
 		ent->client->ps.BlasterAttackChainCount = BLASTERMISHAPLEVEL_FULL; // (16 arrives as 0 at the player: four bits, msg.cpp)
 	}
 #endif
-}
+	}
 
 #ifdef SP_GAME
-extern void G_RemoveGunnerAimFlagEnt(gentity_t* ent, qboolean removeFlag);
+extern void G_RemoveGunnerAimFlagEnt(gentity_t * ent, qboolean removeFlag);
 
 // NPC gunners: shoot from the muzzle at the enemy's chest, instead of along the view angles.
 // The view angles point from the NPC's eyes at the enemy's eyes. Fired from the gun, which is beside and below
@@ -6359,13 +6173,13 @@ static qboolean WP_NPCAimsGun(const int weapon)
 }
 
 // Call after the muzzle point is known: replaces forward_vec (and vright_vec, up).
-static void WP_NPCAimAtEnemy(const gentity_t* ent)
+static void WP_NPCAimAtEnemy(const gentity_t * ent)
 {
 	if (!ent->NPC || !ent->enemy || ent->s.number < MAX_CLIENTS || G_ControlledByPlayer(ent) || !WP_NPCAimsGun(ent->s.weapon))
 	{
 #else
 // Call after the muzzle point is known: turns forward (and vright, up)
-static void WP_NPCAimAtEnemy(const gentity_t* ent, const vec3_t muzzlePoint)
+static void WP_NPCAimAtEnemy(const gentity_t * ent, const vec3_t muzzlePoint)
 {
 	vec3_t target = { 0 }, eye = { 0 }, aim_angles = { 0 }, eye_angles = { 0 };
 
@@ -6467,7 +6281,7 @@ static void WP_NPCAimAtEnemy(const gentity_t* ent, const vec3_t muzzlePoint)
 	aim_angles[YAW] += Q_flrand(-1.0f, 1.0f) * error;
 #ifdef SP_GAME
 	AngleVectors(aim_angles, forward_vec, vright_vec, up);
-}
+	}
 
 // ---------------------------------------------------------------------------------------------------------------
 // A PLAYER'S SHOT GOES AT WHAT IS IN THE MIDDLE OF THE SCREEN (DH 2026-12-01; g_aimConverge 1, 0 = as before).
@@ -6499,7 +6313,7 @@ constexpr float AIM_CONVERGE_MIN_DOT = 0.819f;  // the muzzle's line to the targ
 
 // The ray a player (or a figure he controls) aims with. qfalse: no convergence for this figure / gun right now.
 // Used by FireWeapon and by the crosshair (cg_draw.cpp), so both always mean the same point.
-qboolean WP_PlayerAimRay(const gentity_t* ent, vec3_t start, vec3_t dir)
+qboolean WP_PlayerAimRay(const gentity_t * ent, vec3_t start, vec3_t dir)
 {
 	if (!g_aimConverge || !g_aimConverge->integer || !ent || !ent->client || in_camera)
 	{
@@ -6547,9 +6361,18 @@ qboolean WP_PlayerAimRay(const gentity_t* ent, vec3_t start, vec3_t dir)
 	return qtrue;
 }
 
+// First person, the player's two pistols: does the left one fire now, from muzzle2? One bolt per shot, in turn, as in third
+// person (2026-12-30: both fired at once). count is the hand, every shot of a pair changes it. An NPC's muzzle is always that
+// of the hand which fires (cg_players.c)
+static qboolean WP_LeftPistolNext(const gentity_t * ent)
+{
+	return ent->s.number < MAX_CLIENTS && ent->weaponModel[1] > 0 && ent->count
+		&& ent->client->ps.eFlags & EF2_TWO_PISTOLS ? qtrue : qfalse;
+}
+
 // Call after the muzzle point is known (and muzzle2, where a second gun fires from its own): replaces forward_vec
 // (and vright_vec, up) by the direction from the muzzle to what the player aims at.
-static void WP_PlayerAimAtCrosshair(const gentity_t* ent)
+static void WP_PlayerAimAtCrosshair(const gentity_t * ent)
 {
 	vec3_t start = {}, dir = {}, end = {}, from = {}, to_target = {}, aim_angles = {};
 	if (!WP_PlayerAimRay(ent, start, dir))
@@ -6566,9 +6389,16 @@ static void WP_PlayerAimAtCrosshair(const gentity_t* ent)
 	VectorCopy(muzzle, from);
 	if (!cg_trueguns.integer && !cg.renderingThirdPerson && ent->weaponModel[1] > 0 && DistanceSquared(muzzle, muzzle2) < 48.0f * 48.0f)
 	{
-		// first person with two guns: every other shot starts at muzzle2 with this same direction - aim from between them
-		VectorAdd(muzzle, muzzle2, from);
-		VectorScale(from, 0.5f, from);
+		// first person with two guns: his pistols fire in turn, so from the one that fires now. The droideka: from between them
+		if (ent->client->ps.eFlags & EF2_TWO_PISTOLS)
+		{
+			VectorCopy(WP_LeftPistolNext(ent) ? muzzle2 : muzzle, from);
+		}
+		else
+		{
+			VectorAdd(muzzle, muzzle2, from);
+			VectorScale(from, 0.5f, from);
+		}
 	}
 	VectorSubtract(tr.endpos, from, to_target);
 #else
@@ -6577,7 +6407,7 @@ static void WP_PlayerAimAtCrosshair(const gentity_t* ent)
 
 // Call after the muzzle point is known: turns forward (and vright, up) from the muzzle to what the player aims at.
 // qfalse: not for him or this gun (G_PlayerAimRay), forward stays as it was.
-static qboolean WP_PlayerAimAtCrosshair(const gentity_t* ent, const vec3_t muzzlePoint)
+static qboolean WP_PlayerAimAtCrosshair(const gentity_t * ent, const vec3_t muzzlePoint)
 {
 	vec3_t start = { 0 }, dir = { 0 }, end = { 0 }, to_target = { 0 }, aim_angles = { 0 };
 	trace_t tr = { 0 };
@@ -6624,12 +6454,12 @@ FireWeapon
 ===============
 */
 
-extern void FireOverheatFail(gentity_t* ent);
-extern void NPC_SetAnim(gentity_t* ent, int setAnimParts, int anim, int setAnimFlags);
-extern void G_SoundOnEnt(gentity_t* ent, soundChannel_t channel, const char* sound_path);
+extern void FireOverheatFail(gentity_t * ent);
+extern void NPC_SetAnim(gentity_t * ent, int setAnimParts, int anim, int setAnimFlags);
+extern void G_SoundOnEnt(gentity_t * ent, soundChannel_t channel, const char* sound_path);
 
 //---------------------------------------------------------
-static void WP_FireDroideka(gentity_t* ent, const qboolean alt_fire)
+static void WP_FireDroideka(gentity_t * ent, const qboolean alt_fire)
 //---------------------------------------------------------
 {// the droideka's twin arm blasters (from MovieDuels SP): the arms fire in turn
 	static qboolean droideka_left_arm[MAX_GENTITIES];
@@ -6695,7 +6525,7 @@ enum
 	WP_DUAL_CLONEPISTOL
 };
 
-static int G_AIGun(const gentity_t* ent)
+static int G_AIGun(const gentity_t * ent)
 {
 	const int gun = ent->client->ps.weapon;
 
@@ -6802,7 +6632,7 @@ static int G_AIWeaponReloadTime(const int weapon)
 	}
 }
 
-static qboolean G_AIUsesClips(const gentity_t* ent)
+static qboolean G_AIUsesClips(const gentity_t * ent)
 {
 #ifdef SP_GAME
 	if (!g_aiReload || !g_aiReload->integer || !ent || !ent->client || !ent->NPC)
@@ -6851,9 +6681,9 @@ static qboolean G_AIUsesClips(const gentity_t* ent)
 #endif
 	}
 	return G_AIWeaponClipShots(G_AIGun(ent)) > 0 ? qtrue : qfalse;
-}
+	}
 
-static int G_AIClipSize(const gentity_t* ent)
+static int G_AIClipSize(const gentity_t * ent)
 {
 	int clip = G_AIWeaponClipShots(G_AIGun(ent));
 
@@ -6864,7 +6694,7 @@ static int G_AIClipSize(const gentity_t* ent)
 	return clip < 1 ? 1 : clip;
 }
 
-static void G_AIStartReload(gentity_t* ent)
+static void G_AIStartReload(gentity_t * ent)
 {
 	gclient_t* client = ent->client;
 	const int reload_time = G_AIWeaponReloadTime(G_AIGun(ent));
@@ -6953,29 +6783,29 @@ static void G_AIStartReload(gentity_t* ent)
 	if (team > TEAM_FREE && team < TEAM_NUM_TEAMS)
 	{
 #else
-	{
-		const int team = ent->client->playerTeam;
+		{
+			const int team = ent->client->playerTeam;
 
-		if (team > NPCTEAM_FREE && team < NPCTEAM_NUM_TEAMS)
-		{
+			if (team > NPCTEAM_FREE && team < NPCTEAM_NUM_TEAMS)
+			{
 #endif
-		if (aiReloadCalloutTime[team] > level.time + 20000)
-		{
-			aiReloadCalloutTime[team] = 0; // a new level
-		}
-		if (aiReloadCalloutTime[team] < level.time && Q_irand(0, 1))
-		{
-			G_AddVoiceEvent(ent, Q_irand(EV_COVER1, EV_COVER5), 3000);
-			aiReloadCalloutTime[team] = level.time + Q_irand(6000, 10000);
+				if (aiReloadCalloutTime[team] > level.time + 20000)
+				{
+					aiReloadCalloutTime[team] = 0; // a new level
+				}
+				if (aiReloadCalloutTime[team] < level.time && Q_irand(0, 1))
+				{
+					G_AddVoiceEvent(ent, Q_irand(EV_COVER1, EV_COVER5), 3000);
+					aiReloadCalloutTime[team] = level.time + Q_irand(6000, 10000);
 #ifndef SP_GAME
-			}
+				}
 #endif
+			}
 		}
 	}
-}
 
 // a gunner NPC fired a shot: count it, reload when the clip is empty
-static void G_AIClipShot(gentity_t* ent, const qboolean alt_fire)
+static void G_AIClipShot(gentity_t * ent, const qboolean alt_fire)
 {
 #ifndef SP_GAME
 	int cost = 1;
@@ -7006,12 +6836,6 @@ static void G_AIClipShot(gentity_t* ent, const qboolean alt_fire)
 			}
 		}
 	}
-#ifndef SP_GAME
-	if (ent->NPC && ent->client->ps.eFlags & EF3_DUAL_WEAPONS)
-	{
-		cost *= 2; // (both his pistols fire at once here, SP's one after the other)
-	}
-#endif
 	ent->aiClipShots += cost;
 
 	if (ent->aiClipShots >= G_AIClipSize(ent))
@@ -7051,7 +6875,7 @@ rocket: *flash4) and an NPC aims it at its enemy; damage, speed and splash are S
 #define ATST_SIDE_ALT_ROCKET_SPLASH_SCALE	0.5f
 
 // the shot's start at the AT-ST's gun tag, aimed at its enemy (an NPC) or along its view; qfalse: muzzle / forward stay
-static qboolean WP_ATSTMuzzle(gentity_t* ent, const char* tag, vec3_t start, vec3_t dir)
+static qboolean WP_ATSTMuzzle(gentity_t * ent, const char* tag, vec3_t start, vec3_t dir)
 {
 	mdxaBone_t m = { 0 };
 	vec3_t angles = { 0 };
@@ -7091,7 +6915,7 @@ static qboolean WP_ATSTMuzzle(gentity_t* ent, const char* tag, vec3_t start, vec
 	return qtrue;
 }
 
-static void WP_ATSTMainFire(gentity_t* ent)
+static void WP_ATSTMainFire(gentity_t * ent)
 {
 	static int barrel; // the two cannons in turn
 	vec3_t start, dir;
@@ -7118,7 +6942,7 @@ static void WP_ATSTMainFire(gentity_t* ent)
 	missile->bounceCount = 0;
 }
 
-static void WP_ATSTSideFire(gentity_t* ent)
+static void WP_ATSTSideFire(gentity_t * ent)
 {
 	vec3_t start, dir;
 	const qboolean npc = ent->NPC ? qtrue : qfalse;
@@ -7145,7 +6969,7 @@ static void WP_ATSTSideFire(gentity_t* ent)
 	missile->bounceCount = 0;
 }
 
-static void WP_ATSTSideAltFire(gentity_t* ent)
+static void WP_ATSTSideAltFire(gentity_t * ent)
 {
 	vec3_t start, dir;
 	const qboolean npc = ent->NPC ? qtrue : qfalse;
@@ -7177,7 +7001,7 @@ static void WP_ATSTSideAltFire(gentity_t* ent)
 #endif
 
 //---------------------------------------------------------
-void FireWeapon(gentity_t* ent, const qboolean alt_fire)
+void FireWeapon(gentity_t * ent, const qboolean alt_fire)
 //---------------------------------------------------------
 {
 	float alert = 256;
@@ -7483,7 +7307,7 @@ void FireWeapon(gentity_t* ent, const qboolean alt_fire)
 			CalcMuzzlePoint(ent, forward_vec, muzzle, 0);
 			WP_NPCAimAtEnemy(ent);
 
-			if (!cg_trueguns.integer && !cg.renderingThirdPerson && (ent->client->ps.eFlags & EF2_JANGO_DUALS || ent->client->ps.eFlags & EF2_DUAL_CLONE_PISTOLS || ent->client->ps.eFlags & EF2_DUAL_PISTOLS))
+			if (!cg_trueguns.integer && !cg.renderingThirdPerson && ent->client->ps.eFlags & EF2_TWO_PISTOLS)
 			{
 				CalcMuzzlePoint2(ent, muzzle2, 0);
 			}
@@ -7590,19 +7414,26 @@ void FireWeapon(gentity_t* ent, const qboolean alt_fire)
 		AngleVectors(ent->client->ps.viewangles, forward, vright, up);
 	}
 
-	CalcMuzzlePoint(ent, forward, vright, muzzle);
-	if (ent->client->ps.eFlags & EF3_DUAL_WEAPONS || ent->s.weapon == WP_DROIDEKA) // the droideka fires from both arms
+	// two pistols fire in turn, the left one first (PM_Weapon): everything below is for the gun that fires now
+	const qboolean two_pistols = BG_TwoPistols(ent->client->ps.eFlags, ent->s.weapon);
+	const qboolean left_gun = two_pistols && ent->client->ps.communicatingflags & 1u << CF_LEFTGUN ? qtrue : qfalse;
+
+	if (left_gun)
+	{
+		CalcMuzzlePoint2(ent, forward, vright, muzzle);
+	}
+	else
+	{
+		CalcMuzzlePoint(ent, forward, vright, muzzle);
+	}
+	if (ent->s.weapon == WP_DROIDEKA) // the droideka fires from both arms
 	{
 		CalcMuzzlePoint2(ent, forward, vright, muzzle2);
 	}
 
 	// the shot from the gun, not the eyes (G_WeaponMuzzle)
-	if (G_UseWeaponMuzzle(ent) && G_WeaponMuzzle(ent, qfalse, muzzle))
+	if (G_UseWeaponMuzzle(ent) && G_WeaponMuzzle(ent, left_gun, muzzle))
 	{
-		if (ent->client->ps.eFlags & EF3_DUAL_WEAPONS)
-		{
-			G_WeaponMuzzle(ent, qtrue, muzzle2);
-		}
 		// a player: at the middle of his screen (g_aimConverge); the others at what their eyes look at
 		if (!WP_PlayerAimAtCrosshair(ent, muzzle))
 		{
@@ -7615,11 +7446,10 @@ void FireWeapon(gentity_t* ent, const qboolean alt_fire)
 	}
 	WP_NPCAimAtEnemy(ent, muzzle);
 	VectorCopy(forward, forward2);
-	if (ent->NPC && WP_MissionNPCShot(ent)
-		&& (ent->client->ps.eFlags & EF3_DUAL_WEAPONS || ent->s.weapon == WP_DROIDEKA))
+	if (ent->NPC && WP_MissionNPCShot(ent) && ent->s.weapon == WP_DROIDEKA)
 	{
-		// missions: an NPC's second pistol (the droideka's left arm) aims at his enemy from its own muzzle (2026-12-23): its
-		// bolt flew beside the first one's, so past him - every second bolt
+		// missions: the droideka's left arm aims at the enemy from its own muzzle (2026-12-23): its bolt flew beside the
+		// first one's, so past him - every second bolt
 		vec3_t first[3] = { { 0 } };
 
 		VectorCopy(forward, first[0]);
@@ -7635,97 +7465,103 @@ void FireWeapon(gentity_t* ent, const qboolean alt_fire)
 	if (!doesnot_drain_mishap(ent) && ent->client->ps.BlasterAttackChainCount <= BLASTERMISHAPLEVEL_FULL)
 	{
 #endif
-				if (ent->s.weapon == WP_REPEATER)
-				{
-					ent->client->cloneFired++;
+		if (ent->s.weapon == WP_REPEATER)
+		{
+			ent->client->cloneFired++;
 
 #ifdef SP_GAME
-					if (ent->client->cloneFired == 4)
-					{
+			if (ent->client->cloneFired == 4)
+			{
 #else
 			if (ent->client->cloneFired >= WP_SPW(ent, 2, 4)) // (SP's repeater: a step of heat every fourth shot)
 			{
 #endif
-						if (ent->client->SHR_usercmd.forwardmove == 0 && ent->client->SHR_usercmd.rightmove == 0)
-						{
-							G_AddBlasterAttackChainCount(ent, BLASTERMISHAPLEVEL_MIN);
-						}
-						else
-						{
-							G_AddBlasterAttackChainCount(ent, BLASTERMISHAPLEVEL_TWO);
-						}
-
-						ent->client->cloneFired = 0;
-					}
-				}
-#ifdef SP_GAME
-				else if (ent->s.weapon == WP_Z6_ROTARY_CANNON)
+				if (ent->client->SHR_usercmd.forwardmove == 0 && ent->client->SHR_usercmd.rightmove == 0)
 				{
-					ent->client->cloneFired++;
-
-					if (ent->client->cloneFired == 4)
-					{
-						G_AddBlasterAttackChainCount(ent, BLASTERMISHAPLEVEL_MIN);
-
-						ent->client->cloneFired = 0;
-					}
-				}
-				else if (ent->s.weapon == WP_DROIDEKA)
-				{
-					ent->client->DekaFired++;
-
-					if (ent->client->DekaFired == 5)
-					{
-						G_AddBlasterAttackChainCount(ent, BLASTERMISHAPLEVEL_MIN);
-
-						ent->client->DekaFired = 0;
-					}
-				}
-#else
-				else if ((ent->s.weapon == WP_Z6_ROTARY_CANNON || ent->s.weapon == WP_DROIDEKA) && WP_MissionPlayerShot(ent))
-				{
-					// SP's: a step of heat every fourth shot, the droideka's every fifth
-					if (++ent->client->cloneFired >= (ent->s.weapon == WP_DROIDEKA ? 5 : 4))
-					{
-						G_AddBlasterAttackChainCount(ent, BLASTERMISHAPLEVEL_MIN);
-						ent->client->cloneFired = 0;
-					}
-				}
-#endif
-				else if (ent->s.weapon == WP_DISRUPTOR)
-				{
-					G_AddBlasterAttackChainCount(ent, BLASTERMISHAPLEVEL_THREE);
+					G_AddBlasterAttackChainCount(ent, BLASTERMISHAPLEVEL_MIN);
 				}
 				else
 				{
-					ent->client->BoltsFired++;
-
-					if (ent->client->BoltsFired == 2)
-					{
-						if (ent->client->SHR_usercmd.forwardmove == 0 && ent->client->SHR_usercmd.rightmove == 0)
-						{
-							G_AddBlasterAttackChainCount(ent, BLASTERMISHAPLEVEL_MIN);
-						}
-						else
-						{
-							G_AddBlasterAttackChainCount(ent, Q_irand(BLASTERMISHAPLEVEL_MIN, BLASTERMISHAPLEVEL_TWO));
-					// 1 was not enough
-						}
-
-						ent->client->BoltsFired = 0;
-					}
+					G_AddBlasterAttackChainCount(ent, BLASTERMISHAPLEVEL_TWO);
 				}
+
+				ent->client->cloneFired = 0;
 			}
+			}
+#ifdef SP_GAME
+		else if (ent->s.weapon == WP_Z6_ROTARY_CANNON)
+		{
+			ent->client->cloneFired++;
+
+			if (ent->client->cloneFired == 4)
+			{
+				G_AddBlasterAttackChainCount(ent, BLASTERMISHAPLEVEL_MIN);
+
+				ent->client->cloneFired = 0;
+			}
+		}
+		else if (ent->s.weapon == WP_DROIDEKA)
+		{
+			ent->client->DekaFired++;
+
+			if (ent->client->DekaFired == 5)
+			{
+				G_AddBlasterAttackChainCount(ent, BLASTERMISHAPLEVEL_MIN);
+
+				ent->client->DekaFired = 0;
+			}
+		}
+#else
+		else if ((ent->s.weapon == WP_Z6_ROTARY_CANNON || ent->s.weapon == WP_DROIDEKA) && WP_MissionPlayerShot(ent))
+		{
+			// SP's: a step of heat every fourth shot, the droideka's every fifth
+			if (++ent->client->cloneFired >= (ent->s.weapon == WP_DROIDEKA ? 5 : 4))
+			{
+				G_AddBlasterAttackChainCount(ent, BLASTERMISHAPLEVEL_MIN);
+				ent->client->cloneFired = 0;
+			}
+		}
+#endif
+		else if (ent->s.weapon == WP_DISRUPTOR)
+		{
+			G_AddBlasterAttackChainCount(ent, BLASTERMISHAPLEVEL_THREE);
+		}
+		else
+		{
+			ent->client->BoltsFired++;
 
 #ifdef SP_GAME
-		}
-	}
+			if (ent->client->BoltsFired == 2)
+			{
+#else
+			// (two pistols outside the missions fire twice as fast, one bolt a shot: a step of heat every fourth one)
+			if (ent->client->BoltsFired >= (two_pistols && !WP_MissionPlayerShot(ent) ? 4 : 2))
+			{
+#endif
+				if (ent->client->SHR_usercmd.forwardmove == 0 && ent->client->SHR_usercmd.rightmove == 0)
+				{
+					G_AddBlasterAttackChainCount(ent, BLASTERMISHAPLEVEL_MIN);
+				}
+				else
+				{
+					G_AddBlasterAttackChainCount(ent, Q_irand(BLASTERMISHAPLEVEL_MIN, BLASTERMISHAPLEVEL_TWO));
+					// 1 was not enough
+				}
 
-	// fire the specific weapon
-	switch (ent->s.weapon)
-	{
-	case WP_SABER:
-		return;
+				ent->client->BoltsFired = 0;
+			}
+		}
+		}
+
+#ifdef SP_GAME
+	}
+			}
+
+			// fire the specific weapon
+			switch (ent->s.weapon)
+			{
+			case WP_SABER:
+				return;
 #else
 	// fire the specific weapon
 	switch (ent->s.weapon)
@@ -7751,12 +7587,7 @@ void FireWeapon(gentity_t* ent, const qboolean alt_fire)
 	case WP_BLASTER_PISTOL:
 		if (!cg_trueguns.integer && !cg.renderingThirdPerson)
 		{
-			WP_FireBryarPistolDuals(ent, alt_fire, qfalse);
-
-			if (ent->client->ps.eFlags & EF2_DUAL_PISTOLS)
-			{
-				WP_FireBryarPistolDuals(ent, alt_fire, qtrue);
-			}
+			WP_FireBryarPistolDuals(ent, alt_fire, WP_LeftPistolNext(ent));
 		}
 		else
 		{
@@ -7930,12 +7761,7 @@ void FireWeapon(gentity_t* ent, const qboolean alt_fire)
 	case WP_REBELBLASTER:
 		if (!cg_trueguns.integer && !cg.renderingThirdPerson)
 		{
-			WP_FireRebelBlasterDuals(ent, alt_fire, qfalse);
-
-			if (ent->client->ps.eFlags & EF2_DUAL_PISTOLS)
-			{
-				WP_FireRebelBlasterDuals(ent, alt_fire, qtrue);
-			}
+			WP_FireRebelBlasterDuals(ent, alt_fire, WP_LeftPistolNext(ent));
 		}
 		else
 		{
@@ -7945,11 +7771,11 @@ void FireWeapon(gentity_t* ent, const qboolean alt_fire)
 
 	case WP_REBELBLASTER:
 #endif
-			WP_FireRebelBlaster(ent, alt_fire);
+		WP_FireRebelBlaster(ent, alt_fire);
 #ifdef SP_GAME
 		}
 #endif
-		break;
+	break;
 
 	case WP_CLONERIFLE:
 		WP_FireCloneRifle(ent, alt_fire);
@@ -8007,12 +7833,7 @@ void FireWeapon(gentity_t* ent, const qboolean alt_fire)
 #ifdef SP_GAME
 		if (!cg_trueguns.integer && !cg.renderingThirdPerson)
 		{
-			WP_FireReyPistolDuals(ent, alt_fire, qfalse);
-
-			if (ent->client->ps.eFlags & EF2_DUAL_PISTOLS)
-			{
-				WP_FireReyPistolDuals(ent, alt_fire, qtrue);
-			}
+			WP_FireReyPistolDuals(ent, alt_fire, WP_LeftPistolNext(ent));
 		}
 		else
 		{
@@ -8025,12 +7846,7 @@ void FireWeapon(gentity_t* ent, const qboolean alt_fire)
 	case WP_JANGO:
 		if (!cg_trueguns.integer && !cg.renderingThirdPerson)
 		{
-			WP_FireJangoPistol(ent, alt_fire, qfalse);
-
-			if (ent->client->ps.eFlags & EF2_DUAL_PISTOLS)
-			{
-				WP_FireJangoPistol(ent, alt_fire, qtrue);
-			}
+			WP_FireJangoPistol(ent, alt_fire, WP_LeftPistolNext(ent));
 		}
 		else
 		{
@@ -8041,12 +7857,7 @@ void FireWeapon(gentity_t* ent, const qboolean alt_fire)
 	case WP_DUAL_PISTOL:
 		if (!cg_trueguns.integer && !cg.renderingThirdPerson)
 		{
-			WP_FireJangoFPPistolDuals(ent, alt_fire, qfalse);
-
-			if (ent->client->ps.eFlags & EF2_JANGO_DUALS)
-			{
-				WP_FireJangoFPPistolDuals(ent, alt_fire, qtrue);
-			}
+			WP_FireJangoFPPistolDuals(ent, alt_fire, WP_LeftPistolNext(ent));
 		}
 		else
 		{
@@ -8057,12 +7868,7 @@ void FireWeapon(gentity_t* ent, const qboolean alt_fire)
 	case WP_DUAL_CLONEPISTOL:
 		if (!cg_trueguns.integer && !cg.renderingThirdPerson)
 		{
-			WP_FireMandoClonePistolDuals(ent, alt_fire, qfalse);
-
-			if (ent->client->ps.eFlags & EF2_DUAL_CLONE_PISTOLS)
-			{
-				WP_FireMandoClonePistolDuals(ent, alt_fire, qtrue);
-			}
+			WP_FireMandoClonePistolDuals(ent, alt_fire, WP_LeftPistolNext(ent));
 		}
 		else
 		{
@@ -8080,7 +7886,7 @@ void FireWeapon(gentity_t* ent, const qboolean alt_fire)
 			WP_FireDroidekaDualPistol(ent, alt_fire);
 		}
 #else
-		break;
+			break;
 
 	case WP_JANGO:
 		WP_FireJangoPistol(ent, alt_fire);
@@ -8099,25 +7905,20 @@ void FireWeapon(gentity_t* ent, const qboolean alt_fire)
 #ifdef SP_GAME
 			}
 #else
-			WP_FireBobaRifle(ent, alt_fire);
-			WP_FireBobaRifle(ent, alt_fire);
+				WP_FireBobaRifle(ent, alt_fire);
+				WP_FireBobaRifle(ent, alt_fire);
 #endif
-			break;
+				break;
 		}
-		WP_FireBobaRifle(ent, alt_fire);
-		break;
+			WP_FireBobaRifle(ent, alt_fire);
+			break;
 	}
 
 	case WP_CLONEPISTOL:
 #ifdef SP_GAME
 		if (!cg_trueguns.integer && !cg.renderingThirdPerson)
 		{
-			WP_FireClonePistolDuals(ent, alt_fire, qfalse);
-
-			if (ent->client->ps.eFlags & EF2_DUAL_PISTOLS)
-			{
-				WP_FireClonePistolDuals(ent, alt_fire, qtrue);
-			}
+			WP_FireClonePistolDuals(ent, alt_fire, WP_LeftPistolNext(ent));
 		}
 		else
 		{
@@ -8139,7 +7940,7 @@ void FireWeapon(gentity_t* ent, const qboolean alt_fire)
 	default:
 		return;
 #else
-		break;
+			break;
 
 	case WP_DROIDEKA:
 		WP_FireDroideka(ent, alt_fire);
@@ -8174,1364 +7975,1363 @@ void FireWeapon(gentity_t* ent, const qboolean alt_fire)
 #endif
 	}
 
-	G_AIClipShot(ent, alt_fire); // AI clips and reloads (2026-11-02)
+		G_AIClipShot(ent, alt_fire); // AI clips and reloads (2026-11-02)
 
 #ifdef SP_GAME
-	if (!ent->s.number)
-	{
-		if (ent->s.weapon == WP_FLECHETTE || (ent->s.weapon == WP_BOWCASTER && !alt_fire))
+		if (!ent->s.number)
 		{
-			//these can fire multiple shots, count them individually within the firing functions
+			if (ent->s.weapon == WP_FLECHETTE || (ent->s.weapon == WP_BOWCASTER && !alt_fire))
+			{
+				//these can fire multiple shots, count them individually within the firing functions
+			}
+			else if (W_AccuracyLoggableWeapon(ent->s.weapon, alt_fire, MOD_UNKNOWN))
+			{
+				ent->client->sess.missionStats.shotsFired++;
+			}
 		}
-		else if (W_AccuracyLoggableWeapon(ent->s.weapon, alt_fire, MOD_UNKNOWN))
+		if (ent->s.number == 0 && alert > 0)
 		{
-			ent->client->sess.missionStats.shotsFired++;
+			if (ent->client->ps.groundEntityNum == ENTITYNUM_WORLD
+				&& ent->s.weapon != WP_STUN_BATON
+				&& ent->s.weapon != WP_MELEE
+				&& ent->s.weapon != WP_TUSKEN_STAFF
+				&& ent->s.weapon != WP_THERMAL
+				&& ent->s.weapon != WP_TRIP_MINE
+				&& ent->s.weapon != WP_DET_PACK)
+			{
+#else
+		// We should probably just use this as a default behavior, in special cases, just set alert to false.
+		if (alert > 0)
+		{
+			if (ent->client->ps.groundEntityNum == ENTITYNUM_WORLD //FIXME: check for sand contents type?
+				&& ent->s.weapon != WP_STUN_BATON
+				&& ent->s.weapon != WP_MELEE
+				//&& ent->s.weapon != WP_TUSKEN_STAFF //RAFIXME - Impliment?
+				&& ent->s.weapon != WP_THERMAL
+				&& ent->s.weapon != WP_TRIP_MINE
+				&& ent->s.weapon != WP_DET_PACK)
+			{
+#endif
+				//the vibration of the shot carries through your feet into the ground
+				AddSoundEvent(ent, muzzle, alert, AEL_DISCOVERED, qfalse, qtrue);
+			}
+			else
+			{
+#ifdef SP_GAME
+				AddSoundEvent(ent, muzzle, alert, AEL_DISCOVERED);
+#else
+				//an in-air alert
+				AddSoundEvent(ent, muzzle, alert, AEL_DISCOVERED, qfalse, qfalse);
+#endif
+			}
+			AddSightEvent(ent, muzzle, alert * 2, AEL_DISCOVERED, 20);
+		}
+
+#ifndef SP_GAME
+		G_LogWeaponFire(ent->s.number, ent->s.weapon);
+#endif
+			}
+
+	void misc_weapon_shooter_fire(gentity_t * self)
+	{
+		FireWeapon(self, (qboolean)((self->spawnflags & 1) != 0));
+
+		if (self->spawnflags & 2)
+		{
+			//repeat
+			SHR_SET_THINK(self, misc_weapon_shooter_fire);
+			if (self->random)
+			{
+#ifdef SP_GAME
+				self->nextthink = level.time + self->wait + static_cast<int>(Q_flrand(0.0f, 1.0f) * self->random);
+#else
+				self->nextthink = level.time + self->wait + (int)(randoms() * self->random);
+#endif
+			}
+			else
+			{
+				self->nextthink = level.time + self->wait;
+			}
 		}
 	}
-	if (ent->s.number == 0 && alert > 0)
+
+	void misc_weapon_shooter_use(gentity_t * self, gentity_t * other, gentity_t * activator)
 	{
-		if (ent->client->ps.groundEntityNum == ENTITYNUM_WORLD
-			&& ent->s.weapon != WP_STUN_BATON
-			&& ent->s.weapon != WP_MELEE
-			&& ent->s.weapon != WP_TUSKEN_STAFF
-			&& ent->s.weapon != WP_THERMAL
-			&& ent->s.weapon != WP_TRIP_MINE
-			&& ent->s.weapon != WP_DET_PACK)
+		if (SHR_IS_THINK(self, misc_weapon_shooter_fire))
 		{
+			//repeating fire, stop
+#ifdef SP_GAME
+			self->e_ThinkFunc = thinkF_NULL;
+			self->nextthink = -1;
 #else
-	// We should probably just use this as a default behavior, in special cases, just set alert to false.
-	if (alert > 0)
-	{
-		if (ent->client->ps.groundEntityNum == ENTITYNUM_WORLD //FIXME: check for sand contents type?
-			&& ent->s.weapon != WP_STUN_BATON
-			&& ent->s.weapon != WP_MELEE
-			//&& ent->s.weapon != WP_TUSKEN_STAFF //RAFIXME - Impliment?
-			&& ent->s.weapon != WP_THERMAL
-			&& ent->s.weapon != WP_TRIP_MINE
-			&& ent->s.weapon != WP_DET_PACK)
-		{
+			self->nextthink = 0;
 #endif
-			//the vibration of the shot carries through your feet into the ground
-			AddSoundEvent(ent, muzzle, alert, AEL_DISCOVERED, qfalse, qtrue);
+			return;
+		}
+		//otherwise, fire
+		misc_weapon_shooter_fire(self);
+	}
+
+	void misc_weapon_shooter_aim(gentity_t * self)
+	{
+		//update my aim
+		if (self->target)
+		{
+			gentity_t* targ = G_Find(NULL, FOFS(targetname), self->target);
+			if (targ)
+			{
+				self->enemy = targ;
+				VectorSubtract(targ->SHR_currentOrigin, self->SHR_currentOrigin, self->client->renderInfo.muzzleDir);
+				VectorCopy(targ->SHR_currentOrigin, self->pos1);
+				vectoangles(self->client->renderInfo.muzzleDir, self->client->ps.viewangles);
+				SetClientViewAngle(self, self->client->ps.viewangles);
+				//FIXME: don't keep doing this unless target is a moving target?
+				self->nextthink = level.time + FRAMETIME;
+			}
+			else
+			{
+				self->enemy = NULL;
+			}
+		}
+	}
+
+	void SP_misc_weapon_shooter(gentity_t * self)
+	{
+#ifdef SP_GAME
+		//alloc a client just for the weapon code to use
+		self->client = static_cast<gclient_t*>(gi.Malloc(sizeof(gclient_t), TAG_G_ALLOC, qtrue));
+#else
+		char* s = NULL;
+
+		//alloc a client just for the weapon code to use
+		self->client = G_ClientForShooter(); //(gclient_s *)trap->Malloc(sizeof(gclient_s), TAG_G_ALLOC, qtrue);
+
+		G_SpawnString("weapon", "", &s);
+#endif
+
+		//set weapon
+		self->s.weapon = self->client->ps.weapon = WP_BLASTER;
+#ifdef SP_GAME
+		if (self->paintarget)
+		{
+			//use a different weapon
+			self->s.weapon = self->client->ps.weapon = GetIDForString(WPTable, self->paintarget);
+		}
+#else
+		if (s && s[0])
+		{
+			//use a different weapon
+			//added sanity check to prevent a -1 weapon being set
+			const int newWeap = GetIDForString(WPTable, s);
+
+			if (newWeap != -1)
+			{
+				self->s.weapon = self->client->ps.weapon = newWeap;
+			}
+		}
+
+		RegisterItem(BG_FindItemForWeapon(self->s.weapon));
+#endif
+
+		//set where our muzzle is
+		VectorCopy(self->s.origin, self->client->renderInfo.muzzlePoint);
+
+#ifdef SP_GAME
+		//permanently updated
+		self->client->renderInfo.mPCalcTime = Q3_INFINITE;
+#endif
+
+		//set up to link
+		if (self->target)
+		{
+			SHR_SET_THINK(self, misc_weapon_shooter_aim);
+			self->nextthink = level.time + START_TIME_LINK_ENTS;
 		}
 		else
 		{
-#ifdef SP_GAME
-			AddSoundEvent(ent, muzzle, alert, AEL_DISCOVERED);
-#else
-			//an in-air alert
-			AddSoundEvent(ent, muzzle, alert, AEL_DISCOVERED, qfalse, qfalse);
-#endif
+			//just set aim angles
+			VectorCopy(self->s.angles, self->client->ps.viewangles);
+			AngleVectors(self->s.angles, self->client->renderInfo.muzzleDir, NULL, NULL);
 		}
-		AddSightEvent(ent, muzzle, alert * 2, AEL_DISCOVERED, 20);
+
+		//set up to fire when used
+		SHR_SET_USE(self, misc_weapon_shooter_use);
+
+		if (!self->wait)
+		{
+			self->wait = 500;
+		}
+	}
+
+#ifdef SP_GAME
+	extern gentity_t* fire_stun(gentity_t * self, vec3_t start, vec3_t dir);
+#endif
+
+	void Weapon_AltStun_Fire(gentity_t * ent)
+	{
+		vec3_t forward = { 0 }, right = { 0 }, vup = { 0 };
+
+		AngleVectors(ent->client->ps.viewangles, forward, right, vup);
+#ifdef SP_GAME
+		CalcMuzzlePoint(ent, forward, muzzle, 0);
+#else
+		CalcMuzzlePoint(ent, forward, right, muzzle);
+#endif
+		if (!ent->client->stunHeld && !ent->client->stun)
+		{
+			fire_stun(ent, muzzle, forward);
+		}
+		ent->client->stunHeld = qtrue;
+	}
+
+	void Weapon_StunFree(gentity_t * ent)
+	{
+		ent->parent->client->stunHeld = qfalse;
+		ent->parent->client->stunhasbeenfired = qfalse;
+		ent->parent->client->stun = NULL;
+#ifndef SP_GAME
+		ent->parent->client->ps.pm_flags &= ~PMF_GRAPPLE_PULL;
+#endif
+		G_FreeEntity(ent);
+	}
+
+	void Weapon_StunThink(gentity_t * ent)
+	{
+		if (ent->enemy)
+		{
+			vec3_t v = { 0 }, oldorigin = SHR_ZERO;
+
+			VectorCopy(ent->SHR_currentOrigin, oldorigin);
+
+			G_SetOrigin(ent, v);
+			ent->nextthink = level.time + 50; //continue to think if attached to an enemy!
+		}
+
+		VectorCopy(ent->SHR_currentOrigin, ent->parent->client->ps.lastHitLoc);
+	}
+
+#ifdef SP_GAME
+	extern gentity_t* fire_grapple(gentity_t * self, vec3_t start, vec3_t dir);
+#endif
+
+	void Weapon_GrapplingHook_Fire(gentity_t * ent)
+	{
+#ifdef SP_GAME
+		vec3_t forward = {}, right = {}, vup = {};
+
+		AngleVectors(ent->client->ps.viewangles, forward, right, vup);
+		CalcMuzzlePoint(ent, forward, muzzle, 0);
+#else
+		vec3_t right = { 0 };
+
+		AngleVectors(ent->client->ps.viewangles, forward, right, up);
+		CalcMuzzlePoint(ent, forward, right, muzzle);
+#endif
+		if (!ent->client->fireHeld && !ent->client->hook)
+		{
+			fire_grapple(ent, muzzle, forward);
+		}
+		ent->client->fireHeld = qtrue;
+	}
+
+	/*
+	======================
+	SnapVectorTowards
+
+	Round a vector to integers for more efficient network
+	transmission, but make sure that it rounds towards a given point
+	rather than blindly truncating.  This prevents it from truncating
+	into a wall.
+	======================
+	*/
+	void SnapVectorTowards(vec3_t v, vec3_t to)
+	{
+		for (int i = 0; i < 3; i++)
+		{
+			if (to[i] <= v[i])
+			{
+				v[i] = floorf(v[i]);
+			}
+			else
+			{
+				v[i] = ceilf(v[i]);
+			}
+		}
+	}
+
+	void Weapon_HookThink(gentity_t * ent)
+	{
+		if (ent->enemy)
+		{
+			vec3_t v = { 0 }, oldorigin = SHR_ZERO;
+
+			VectorCopy(ent->SHR_currentOrigin, oldorigin);
+			v[0] = ent->enemy->SHR_currentOrigin[0] + (ent->enemy->SHR_mins[0] + ent->enemy->SHR_maxs[0]) * 0.5;
+			v[1] = ent->enemy->SHR_currentOrigin[1] + (ent->enemy->SHR_mins[1] + ent->enemy->SHR_maxs[1]) * 0.5;
+			v[2] = ent->enemy->SHR_currentOrigin[2] + (ent->enemy->SHR_mins[2] + ent->enemy->SHR_maxs[2]) * 0.5;
+			SnapVectorTowards(v, oldorigin); // save net bandwidth
+
+			G_SetOrigin(ent, v);
+			ent->nextthink = level.time + 50; //continue to think if attached to an enemy!
+		}
+
+		VectorCopy(ent->SHR_currentOrigin, ent->parent->client->ps.lastHitLoc);
+	}
+
+	void Weapon_HookFree(gentity_t * ent)
+	{
+		ent->parent->client->fireHeld = qfalse;
+		ent->parent->client->hookhasbeenfired = qfalse;
+		ent->parent->client->hook = NULL;
+		ent->parent->client->ps.pm_flags &= ~PMF_GRAPPLE_PULL;
+		G_FreeEntity(ent);
 	}
 
 #ifndef SP_GAME
-	G_LogWeaponFire(ent->s.number, ent->s.weapon);
-#endif
-
-}
-
-void misc_weapon_shooter_fire(gentity_t* self)
-{
-	FireWeapon(self, (qboolean)((self->spawnflags & 1) != 0));
-
-	if (self->spawnflags & 2)
-	{
-		//repeat
-		SHR_SET_THINK(self, misc_weapon_shooter_fire);
-		if (self->random)
-		{
-#ifdef SP_GAME
-			self->nextthink = level.time + self->wait + static_cast<int>(Q_flrand(0.0f, 1.0f) * self->random);
-#else
-			self->nextthink = level.time + self->wait + (int)(randoms() * self->random);
-#endif
-		}
-		else
-		{
-			self->nextthink = level.time + self->wait;
-		}
-	}
-}
-
-void misc_weapon_shooter_use(gentity_t* self, gentity_t* other, gentity_t* activator)
-{
-	if (SHR_IS_THINK(self, misc_weapon_shooter_fire))
-	{
-		//repeating fire, stop
-#ifdef SP_GAME
-		self->e_ThinkFunc = thinkF_NULL;
-		self->nextthink = -1;
-#else
-		self->nextthink = 0;
-#endif
-		return;
-	}
-	//otherwise, fire
-	misc_weapon_shooter_fire(self);
-}
-
-void misc_weapon_shooter_aim(gentity_t* self)
-{
-	//update my aim
-	if (self->target)
-	{
-		gentity_t* targ = G_Find(NULL, FOFS(targetname), self->target);
-		if (targ)
-		{
-			self->enemy = targ;
-			VectorSubtract(targ->SHR_currentOrigin, self->SHR_currentOrigin, self->client->renderInfo.muzzleDir);
-			VectorCopy(targ->SHR_currentOrigin, self->pos1);
-			vectoangles(self->client->renderInfo.muzzleDir, self->client->ps.viewangles);
-			SetClientViewAngle(self, self->client->ps.viewangles);
-			//FIXME: don't keep doing this unless target is a moving target?
-			self->nextthink = level.time + FRAMETIME;
-		}
-		else
-		{
-			self->enemy = NULL;
-		}
-	}
-}
-
-void SP_misc_weapon_shooter(gentity_t* self)
-{
-#ifdef SP_GAME
-	//alloc a client just for the weapon code to use
-	self->client = static_cast<gclient_t*>(gi.Malloc(sizeof(gclient_t), TAG_G_ALLOC, qtrue));
-#else
-	char* s = NULL;
-
-	//alloc a client just for the weapon code to use
-	self->client = G_ClientForShooter(); //(gclient_s *)trap->Malloc(sizeof(gclient_s), TAG_G_ALLOC, qtrue);
-
-	G_SpawnString("weapon", "", &s);
-#endif
-
-	//set weapon
-	self->s.weapon = self->client->ps.weapon = WP_BLASTER;
-#ifdef SP_GAME
-	if (self->paintarget)
-	{
-		//use a different weapon
-		self->s.weapon = self->client->ps.weapon = GetIDForString(WPTable, self->paintarget);
-	}
-#else
-	if (s && s[0])
-	{
-		//use a different weapon
-		//added sanity check to prevent a -1 weapon being set
-		const int newWeap = GetIDForString(WPTable, s);
-
-		if (newWeap != -1)
-		{
-			self->s.weapon = self->client->ps.weapon = newWeap;
-		}
-	}
-
-	RegisterItem(BG_FindItemForWeapon(self->s.weapon));
-#endif
-
-	//set where our muzzle is
-	VectorCopy(self->s.origin, self->client->renderInfo.muzzlePoint);
-
-#ifdef SP_GAME
-	//permanently updated
-	self->client->renderInfo.mPCalcTime = Q3_INFINITE;
-#endif
-
-	//set up to link
-	if (self->target)
-	{
-		SHR_SET_THINK(self, misc_weapon_shooter_aim);
-		self->nextthink = level.time + START_TIME_LINK_ENTS;
-	}
-	else
-	{
-		//just set aim angles
-		VectorCopy(self->s.angles, self->client->ps.viewangles);
-		AngleVectors(self->s.angles, self->client->renderInfo.muzzleDir, NULL, NULL);
-	}
-
-	//set up to fire when used
-	SHR_SET_USE(self, misc_weapon_shooter_use);
-
-	if (!self->wait)
-	{
-		self->wait = 500;
-	}
-}
-
-#ifdef SP_GAME
-extern gentity_t* fire_stun(gentity_t* self, vec3_t start, vec3_t dir);
-#endif
-
-void Weapon_AltStun_Fire(gentity_t* ent)
-{
-	vec3_t forward = { 0 }, right = { 0 }, vup = { 0 };
-
-	AngleVectors(ent->client->ps.viewangles, forward, right, vup);
-#ifdef SP_GAME
-	CalcMuzzlePoint(ent, forward, muzzle, 0);
-#else
-	CalcMuzzlePoint(ent, forward, right, muzzle);
-#endif
-	if (!ent->client->stunHeld && !ent->client->stun)
-	{
-		fire_stun(ent, muzzle, forward);
-	}
-	ent->client->stunHeld = qtrue;
-}
-
-void Weapon_StunFree(gentity_t* ent)
-{
-	ent->parent->client->stunHeld = qfalse;
-	ent->parent->client->stunhasbeenfired = qfalse;
-	ent->parent->client->stun = NULL;
-#ifndef SP_GAME
-	ent->parent->client->ps.pm_flags &= ~PMF_GRAPPLE_PULL;
-#endif
-	G_FreeEntity(ent);
-}
-
-void Weapon_StunThink(gentity_t* ent)
-{
-	if (ent->enemy)
-	{
-		vec3_t v = { 0 }, oldorigin = SHR_ZERO;
-
-		VectorCopy(ent->SHR_currentOrigin, oldorigin);
-
-		G_SetOrigin(ent, v);
-		ent->nextthink = level.time + 50; //continue to think if attached to an enemy!
-	}
-
-	VectorCopy(ent->SHR_currentOrigin, ent->parent->client->ps.lastHitLoc);
-}
-
-#ifdef SP_GAME
-extern gentity_t* fire_grapple(gentity_t* self, vec3_t start, vec3_t dir);
-#endif
-
-void Weapon_GrapplingHook_Fire(gentity_t* ent)
-{
-#ifdef SP_GAME
-	vec3_t forward = {}, right = {}, vup = {};
-
-	AngleVectors(ent->client->ps.viewangles, forward, right, vup);
-	CalcMuzzlePoint(ent, forward, muzzle, 0);
-#else
-	vec3_t right = { 0 };
-
-	AngleVectors(ent->client->ps.viewangles, forward, right, up);
-	CalcMuzzlePoint(ent, forward, right, muzzle);
-#endif
-	if (!ent->client->fireHeld && !ent->client->hook)
-	{
-		fire_grapple(ent, muzzle, forward);
-	}
-	ent->client->fireHeld = qtrue;
-}
-
-/*
-======================
-SnapVectorTowards
-
-Round a vector to integers for more efficient network
-transmission, but make sure that it rounds towards a given point
-rather than blindly truncating.  This prevents it from truncating
-into a wall.
-======================
-*/
-void SnapVectorTowards(vec3_t v, vec3_t to)
-{
-	for (int i = 0; i < 3; i++)
-	{
-		if (to[i] <= v[i])
-		{
-			v[i] = floorf(v[i]);
-		}
-		else
-		{
-			v[i] = ceilf(v[i]);
-		}
-	}
-}
-
-void Weapon_HookThink(gentity_t* ent)
-{
-	if (ent->enemy)
-	{
-		vec3_t v = { 0 }, oldorigin = SHR_ZERO;
-
-		VectorCopy(ent->SHR_currentOrigin, oldorigin);
-		v[0] = ent->enemy->SHR_currentOrigin[0] + (ent->enemy->SHR_mins[0] + ent->enemy->SHR_maxs[0]) * 0.5;
-		v[1] = ent->enemy->SHR_currentOrigin[1] + (ent->enemy->SHR_mins[1] + ent->enemy->SHR_maxs[1]) * 0.5;
-		v[2] = ent->enemy->SHR_currentOrigin[2] + (ent->enemy->SHR_mins[2] + ent->enemy->SHR_maxs[2]) * 0.5;
-		SnapVectorTowards(v, oldorigin); // save net bandwidth
-
-		G_SetOrigin(ent, v);
-		ent->nextthink = level.time + 50; //continue to think if attached to an enemy!
-	}
-
-	VectorCopy(ent->SHR_currentOrigin, ent->parent->client->ps.lastHitLoc);
-}
-
-void Weapon_HookFree(gentity_t* ent)
-{
-	ent->parent->client->fireHeld = qfalse;
-	ent->parent->client->hookhasbeenfired = qfalse;
-	ent->parent->client->hook = NULL;
-	ent->parent->client->ps.pm_flags &= ~PMF_GRAPPLE_PULL;
-	G_FreeEntity(ent);
-}
-
-#ifndef SP_GAME
-// ---------------------------------------------------------------------------------------------------------------
-// SP emplaced gun chairs in MP (2026-11-18, DH: kejim_post's turret had no chair and could not be used as in SP).
-// On SP maps (g_emplacedChair 1: a map name without "mp/", or a mission; 2: every map; 0: never; the spawn key
-// "mpturret" "1" keeps one gun MP's) emplaced_gun is SP's models/map_objects/imp_mine/turret_chair.glm, as SP
-// g_emplaced.cpp: you sit in it from any side, the whole chair turns the way you look, the guns pitch with your view
-// and fire from its two muzzle tags; use, back or jump gets you out where you got in. s.origin2[1] = 1 tells bg and
-// the cgame it is a chair (s.origin2[0] = 360: no turning limit). SP's spawnflags on a chair: 1 INACTIVE (until a
-// target_activate), 4 VULNERABLE (else it can't be hurt). The MP stand-behind gun is unchanged on MP maps.
-// ---------------------------------------------------------------------------------------------------------------
+	// ---------------------------------------------------------------------------------------------------------------
+	// SP emplaced gun chairs in MP (2026-11-18, DH: kejim_post's turret had no chair and could not be used as in SP).
+	// On SP maps (g_emplacedChair 1: a map name without "mp/", or a mission; 2: every map; 0: never; the spawn key
+	// "mpturret" "1" keeps one gun MP's) emplaced_gun is SP's models/map_objects/imp_mine/turret_chair.glm, as SP
+	// g_emplaced.cpp: you sit in it from any side, the whole chair turns the way you look, the guns pitch with your view
+	// and fire from its two muzzle tags; use, back or jump gets you out where you got in. s.origin2[1] = 1 tells bg and
+	// the cgame it is a chair (s.origin2[0] = 360: no turning limit). SP's spawnflags on a chair: 1 INACTIVE (until a
+	// target_activate), 4 VULNERABLE (else it can't be hurt). The MP stand-behind gun is unchanged on MP maps.
+	// ---------------------------------------------------------------------------------------------------------------
 #define EMPLACED_CHAIR_MODEL	"models/map_objects/imp_mine/turret_chair.glm"
 
-static qboolean G_EmplacedChairMap(void)
-{
-	char mapname[MAX_QPATH] = { 0 };
+	static qboolean G_EmplacedChairMap(void)
+	{
+		char mapname[MAX_QPATH] = { 0 };
 
-	if (g_emplacedChair.integer <= 0)
-	{
-		return qfalse;
+		if (g_emplacedChair.integer <= 0)
+		{
+			return qfalse;
+		}
+		if (g_emplacedChair.integer >= 2 || level.gametype == GT_SINGLE_PLAYER)
+		{
+			return qtrue;
+		}
+		trap->Cvar_VariableStringBuffer("mapname", mapname, sizeof mapname);
+		return Q_stricmpn(mapname, "mp/", 3) ? qtrue : qfalse;
 	}
-	if (g_emplacedChair.integer >= 2 || level.gametype == GT_SINGLE_PLAYER)
+
+	static qboolean G_IsEmplacedChair(const gentity_t * gun)
 	{
+		return gun && gun->inuse && gun->s.origin2[1] > 0.5f && gun->ghoul2 ? qtrue : qfalse;
+	}
+
+	// missions (2026-12-28): a chair that is shot to pieces ends as in SP (g_emplaced.cpp emplaced_gun_die, emplaced_blow). It
+	// blows up three seconds after the last hit, whoever sits in it fires on till then and isn't thrown out, the player takes no
+	// harm in it (g_combat.c), an NPC dies with it. genericValue4: 1 it is about to blow up, 2 it has. genericValue14: SP's
+	// VULNERABLE. s.origin2[1]: 1 a chair, 2 one nobody can use yet (the cgame leaves its lights off)
+	static qboolean G_EmplacedChairAsSP(const gentity_t * gun)
+	{
+		return level.gametype == GT_SINGLE_PLAYER && G_IsEmplacedChair(gun) ? qtrue : qfalse;
+	}
+
+	// the chair turned to this yaw (as SP: the whole chair turns with its user), the guns to this pitch
+	static void G_EmplacedChairAim(gentity_t * gun, const float yaw, const float pitch)
+	{
+		vec3_t swivel = { 0 };
+
+		VectorSet(gun->s.angles, 0, yaw, 0);
+		VectorCopy(gun->s.angles, gun->s.apos.trBase);
+		VectorCopy(gun->s.angles, gun->r.currentAngles);
+		VectorSet(swivel, -pitch, 0, 0);
+		trap->G2API_SetBoneAngles(gun->ghoul2, 0, "swivel_bone", swivel, BONE_ANGLES_POSTMULT, POSITIVE_Y, POSITIVE_Z,
+			POSITIVE_X, NULL, 0, level.time);
+	}
+
+	static qboolean G_EmplacedChairBolt(gentity_t * gun, const int bolt, vec3_t origin)
+	{
+		mdxaBone_t matrix = { 0 };
+
+		if (!gun->ghoul2 || bolt < 0)
+		{
+			return qfalse;
+		}
+		if (!trap->G2API_GetBoltMatrix(gun->ghoul2, 0, bolt, &matrix, gun->r.currentAngles, gun->r.currentOrigin,
+			level.time, NULL, gun->modelScale))
+		{
+			return qfalse;
+		}
+		BG_GiveMeVectorFromMatrix(&matrix, ORIGIN, origin);
 		return qtrue;
 	}
-	trap->Cvar_VariableStringBuffer("mapname", mapname, sizeof mapname);
-	return Q_stricmpn(mapname, "mp/", 3) ? qtrue : qfalse;
-}
 
-static qboolean G_IsEmplacedChair(const gentity_t* gun)
-{
-	return gun && gun->inuse && gun->s.origin2[1] > 0.5f && gun->ghoul2 ? qtrue : qfalse;
-}
-
-// missions (2026-12-28): a chair that is shot to pieces ends as in SP (g_emplaced.cpp emplaced_gun_die, emplaced_blow). It
-// blows up three seconds after the last hit, whoever sits in it fires on till then and isn't thrown out, the player takes no
-// harm in it (g_combat.c), an NPC dies with it. genericValue4: 1 it is about to blow up, 2 it has. genericValue14: SP's
-// VULNERABLE. s.origin2[1]: 1 a chair, 2 one nobody can use yet (the cgame leaves its lights off)
-static qboolean G_EmplacedChairAsSP(const gentity_t* gun)
-{
-	return level.gametype == GT_SINGLE_PLAYER && G_IsEmplacedChair(gun) ? qtrue : qfalse;
-}
-
-// the chair turned to this yaw (as SP: the whole chair turns with its user), the guns to this pitch
-static void G_EmplacedChairAim(gentity_t* gun, const float yaw, const float pitch)
-{
-	vec3_t swivel = { 0 };
-
-	VectorSet(gun->s.angles, 0, yaw, 0);
-	VectorCopy(gun->s.angles, gun->s.apos.trBase);
-	VectorCopy(gun->s.angles, gun->r.currentAngles);
-	VectorSet(swivel, -pitch, 0, 0);
-	trap->G2API_SetBoneAngles(gun->ghoul2, 0, "swivel_bone", swivel, BONE_ANGLES_POSTMULT, POSITIVE_Y, POSITIVE_Z,
-		POSITIVE_X, NULL, 0, level.time);
-}
-
-static qboolean G_EmplacedChairBolt(gentity_t* gun, const int bolt, vec3_t origin)
-{
-	mdxaBone_t matrix = { 0 };
-
-	if (!gun->ghoul2 || bolt < 0)
+	// he gets off: back where he got on (or a free spot around the chair), his own weapon back
+	static void G_EmplacedChairDetach(gentity_t * gun)
 	{
-		return qfalse;
-	}
-	if (!trap->G2API_GetBoltMatrix(gun->ghoul2, 0, bolt, &matrix, gun->r.currentAngles, gun->r.currentOrigin,
-		level.time, NULL, gun->modelScale))
-	{
-		return qfalse;
-	}
-	BG_GiveMeVectorFromMatrix(&matrix, ORIGIN, origin);
-	return qtrue;
-}
+		gentity_t* user = gun->activator;
 
-// he gets off: back where he got on (or a free spot around the chair), his own weapon back
-static void G_EmplacedChairDetach(gentity_t* gun)
-{
-	gentity_t* user = gun->activator;
-
-	if (!user || !user->client)
-	{
-		gun->activator = NULL;
-		gun->s.activeForcePass = 0;
-		return;
-	}
-	if (user->inuse && user->health <= 0 && user->s.number >= MAX_CLIENTS && G_EmplacedChairAsSP(gun))
-	{
-		// as SP: a dead NPC falls out of the seat to one side. He was put where he had got on, for a gunner whom a script had
-		// sent into it from somewhere else
-		vec3_t side = { 0 };
-
-		AngleVectors(gun->s.angles, NULL, side, NULL);
-		VectorMA(user->client->ps.velocity, rand() & 1 ? 75.0f : -75.0f, side, user->client->ps.velocity);
-	}
-	else if (user->inuse)
-	{
-		static const float around[8][2] = {
-			{ -56, 0 },{ 56, 0 },{ 0, 56 },{ 0, -56 },{ -48, 48 },{ -48, -48 },{ 48, 48 },{ 48, -48 }
-		};
-		vec3_t spot = { 0 }, fwd = { 0 }, right = { 0 };
-		trace_t tr = { 0 };
-		int i = 0;
-
-		VectorCopy(gun->pos2, spot);
-		trap->Trace(&tr, spot, user->r.mins, user->r.maxs, spot, user->s.number, MASK_PLAYERSOLID, qfalse, 0, 0);
-		if (tr.startsolid || tr.allsolid)
+		if (!user || !user->client)
 		{
-			// something stands there now: another free spot around the chair (behind it first)
-			AngleVectors(gun->s.angles, fwd, right, NULL);
-			for (i = 0; i < 8; i++)
+			gun->activator = NULL;
+			gun->s.activeForcePass = 0;
+			return;
+		}
+		if (user->inuse && user->health <= 0 && user->s.number >= MAX_CLIENTS && G_EmplacedChairAsSP(gun))
+		{
+			// as SP: a dead NPC falls out of the seat to one side. He was put where he had got on, for a gunner whom a script had
+			// sent into it from somewhere else
+			vec3_t side = { 0 };
+
+			AngleVectors(gun->s.angles, NULL, side, NULL);
+			VectorMA(user->client->ps.velocity, rand() & 1 ? 75.0f : -75.0f, side, user->client->ps.velocity);
+		}
+		else if (user->inuse)
+		{
+			static const float around[8][2] = {
+				{ -56, 0 },{ 56, 0 },{ 0, 56 },{ 0, -56 },{ -48, 48 },{ -48, -48 },{ 48, 48 },{ 48, -48 }
+			};
+			vec3_t spot = { 0 }, fwd = { 0 }, right = { 0 };
+			trace_t tr = { 0 };
+			int i = 0;
+
+			VectorCopy(gun->pos2, spot);
+			trap->Trace(&tr, spot, user->r.mins, user->r.maxs, spot, user->s.number, MASK_PLAYERSOLID, qfalse, 0, 0);
+			if (tr.startsolid || tr.allsolid)
 			{
-				VectorMA(gun->r.currentOrigin, around[i][0], fwd, spot);
-				VectorMA(spot, around[i][1], right, spot);
-				spot[2] = gun->pos2[2];
-				trap->Trace(&tr, spot, user->r.mins, user->r.maxs, spot, user->s.number, MASK_PLAYERSOLID, qfalse, 0, 0);
-				if (!tr.startsolid && !tr.allsolid)
+				// something stands there now: another free spot around the chair (behind it first)
+				AngleVectors(gun->s.angles, fwd, right, NULL);
+				for (i = 0; i < 8; i++)
 				{
-					break;
+					VectorMA(gun->r.currentOrigin, around[i][0], fwd, spot);
+					VectorMA(spot, around[i][1], right, spot);
+					spot[2] = gun->pos2[2];
+					trap->Trace(&tr, spot, user->r.mins, user->r.maxs, spot, user->s.number, MASK_PLAYERSOLID, qfalse, 0, 0);
+					if (!tr.startsolid && !tr.allsolid)
+					{
+						break;
+					}
+				}
+				if (i == 8)
+				{
+					VectorCopy(gun->pos2, spot);
 				}
 			}
-			if (i == 8)
-			{
-				VectorCopy(gun->pos2, spot);
-			}
+			VectorCopy(spot, user->client->ps.origin);
+			VectorCopy(spot, user->r.currentOrigin);
+			VectorClear(user->client->ps.velocity);
+			user->client->ps.eFlags ^= EF_TELEPORT_BIT;
+			trap->LinkEntity((sharedEntity_t*)user);
+			G_Sound(user, CHAN_AUTO, G_SoundIndex("sound/weapons/emplaced/emplaced_dismount.mp3"));
 		}
-		VectorCopy(spot, user->client->ps.origin);
-		VectorCopy(spot, user->r.currentOrigin);
-		VectorClear(user->client->ps.velocity);
-		user->client->ps.eFlags ^= EF_TELEPORT_BIT;
-		trap->LinkEntity((sharedEntity_t*)user);
-		G_Sound(user, CHAN_AUTO, G_SoundIndex("sound/weapons/emplaced/emplaced_dismount.mp3"));
-	}
-	// the chair keeps facing the way it was left (as SP)
-	VectorCopy(gun->s.angles, gun->pos1);
+		// the chair keeps facing the way it was left (as SP)
+		VectorCopy(gun->s.angles, gun->pos1);
 
-	BG_TakeWeapon(user->client->ps.stats, WP_EMPLACED_GUN);
-	user->client->ps.ammo[weaponData[WP_EMPLACED_GUN].ammoIndex] = 0;
-	{
-		const int old_weap = user->client->ps.weapon;
-		user->client->ps.weapon = gun->s.weapon;
-		gun->s.weapon = old_weap;
-	}
-	if (user->NPC && user->inuse && user->health > 0)
-	{
-		ChangeWeapon(user, user->client->ps.weapon); // (an NPC: his AI back on his own weapon)
-	}
-	user->r.ownerNum = ENTITYNUM_NONE;
-	user->client->ps.emplacedTime = level.time + 1000;
-	user->client->ps.emplacedIndex = 0;
-	user->client->ps.saberHolstered = 0;
-	gun->activator = NULL;
-	gun->s.activeForcePass = 0;
-	gun->s.weapon = WP_EMPLACED_GUN;
-}
-
-// ClientThink, after his pmove: the chair turned the way he looks and he in its seat; or he just got off it
-void G_EmplacedChairThink(gentity_t* ent)
-{
-	gentity_t* gun = NULL;
-	vec3_t seat = { 0 };
-
-	if (!ent->client || ent->r.ownerNum <= 0 || ent->r.ownerNum >= ENTITYNUM_WORLD)
-	{
-		return;
-	}
-	gun = &g_entities[ent->r.ownerNum];
-	if (!G_IsEmplacedChair(gun) || gun->activator != ent)
-	{
-		return;
-	}
-	if (ent->client->ps.emplacedIndex != gun->s.number || ent->health <= 0)
-	{
-		G_EmplacedChairDetach(gun); // (use, back, jump or death took him off)
-		return;
-	}
-	G_EmplacedChairAim(gun, ent->client->ps.viewangles[YAW], ent->client->ps.viewangles[PITCH]);
-	if (G_EmplacedChairBolt(gun, gun->genericValue11, seat))
-	{
-		VectorCopy(seat, ent->client->ps.origin);
-		VectorClear(ent->client->ps.velocity);
-	}
-}
-
-// emplaced_gun_use on a chair: he sits in it from any side
-static void G_EmplacedChairUse(gentity_t* self, gentity_t* activator)
-{
-	vec3_t v_len = { 0 };
-	// (2026-12-21) an NPC gets in too, as in SP g_emplaced.cpp: a script's "use" puts him in the seat from wherever he
-	// stands (ns_starpad's Reelo: his spawnscript uses the gun next to him, then he fires it at Lando from a cutscene).
-	// Only players had been let in, so he stayed on foot beside it.
-	const qboolean npc = activator && activator->s.number >= MAX_CLIENTS && activator->NPC ? qtrue : qfalse;
-
-	if (self->health <= 0 || self->activator || !activator || !activator->client
-		|| (activator->s.number >= MAX_CLIENTS && !npc) || activator->health <= 0)
-	{
-		return;
-	}
-	if (activator->client->ps.emplacedTime > level.time || activator->client->ps.forceHandExtend != HANDEXTEND_NONE
-		|| activator->client->ps.isJediMaster || activator->client->ps.m_iVehicleNum
-		|| activator->client->ps.duelInProgress)
-	{
-		return;
-	}
-	VectorSubtract(self->r.currentOrigin, activator->client->ps.origin, v_len);
-	if (!npc && VectorLength(v_len) > 96.0f)
-	{
-		return;
-	}
-
-	self->genericValue1 = 1; // (the use button is still down: not a get-off)
-	{
-		const int old_weapon = activator->s.weapon;
-		activator->client->ps.weapon = WP_EMPLACED_GUN;
-		activator->client->ps.weaponstate = WEAPON_READY;
-		BG_GiveWeapon(activator->client->ps.stats, WP_EMPLACED_GUN);
-		if (npc)
+		BG_TakeWeapon(user->client->ps.stats, WP_EMPLACED_GUN);
+		user->client->ps.ammo[weaponData[WP_EMPLACED_GUN].ammoIndex] = 0;
 		{
-			ChangeWeapon(activator, WP_EMPLACED_GUN); // (his AI's weapon too: burst, ammo, the weapon his moves carry)
+			const int old_weap = user->client->ps.weapon;
+			user->client->ps.weapon = gun->s.weapon;
+			gun->s.weapon = old_weap;
 		}
-		self->s.weapon = old_weapon; // the gun keeps the weapon he had
-	}
-	activator->client->ps.emplacedIndex = self->s.number;
-	self->s.emplacedOwner = activator->s.number;
-	self->s.activeForcePass = NUM_FORCE_POWERS + 1;
-	activator->r.ownerNum = self->s.number;
-	self->activator = activator;
-	VectorCopy(activator->client->ps.origin, self->pos2); // where he gets off again
-
-	// facing the way the chair faces, in its seat now
-	SetClientViewAngle(activator, self->pos1);
-	G_EmplacedChairThink(activator);
-	activator->client->ps.eFlags ^= EF_TELEPORT_BIT;
-
-	G_Sound(self, CHAN_AUTO, G_SoundIndex("sound/weapons/emplaced/emplaced_mount.mp3"));
-	G_ActivateBehavior(self, BSET_USE);
-}
-
-//---------------------------------------------------------
-static void WP_FireEmplaced(gentity_t* ent, const qboolean alt_fire)
-//---------------------------------------------------------
-{
-	vec3_t dir = { 0 }, angs = { 0 }, gunpoint = { 0 };
-	vec3_t right = { 0 };
-	int side = 0;
-
-	if (!ent->client)
-	{
-		return;
+		if (user->NPC && user->inuse && user->health > 0)
+		{
+			ChangeWeapon(user, user->client->ps.weapon); // (an NPC: his AI back on his own weapon)
+		}
+		user->r.ownerNum = ENTITYNUM_NONE;
+		user->client->ps.emplacedTime = level.time + 1000;
+		user->client->ps.emplacedIndex = 0;
+		user->client->ps.saberHolstered = 0;
+		gun->activator = NULL;
+		gun->s.activeForcePass = 0;
+		gun->s.weapon = WP_EMPLACED_GUN;
 	}
 
-	if (!ent->client->ps.emplacedIndex)
+	// ClientThink, after his pmove: the chair turned the way he looks and he in its seat; or he just got off it
+	void G_EmplacedChairThink(gentity_t * ent)
 	{
-		//shouldn't be using WP_EMPLACED_GUN if we aren't on an emplaced weapon
-		return;
-	}
+		gentity_t* gun = NULL;
+		vec3_t seat = { 0 };
 
-	gentity_t* gun = &g_entities[ent->client->ps.emplacedIndex];
-
-	if (!gun->inuse || gun->health <= 0 && (gun->genericValue4 > 1 || !G_EmplacedChairAsSP(gun)))
-	{
-		//gun was removed or killed, although we should never hit this check because we should have been forced off it already
-		// (an SP chair in a mission fires till it blows up)
-		return;
-	}
-
-	VectorCopy(gun->s.origin, gunpoint);
-	gunpoint[2] += 46;
-
-	AngleVectors(ent->client->ps.viewangles, NULL, right, NULL);
-
-	if (gun->genericValue10)
-	{
-		//fire out of the right cannon side
-		VectorMA(gunpoint, 10.0f, right, gunpoint);
-		side = 0;
-	}
-	else
-	{
-		//the left
-		VectorMA(gunpoint, -10.0f, right, gunpoint);
-		side = 1;
-	}
-
-	gun->genericValue10 = side;
-	if (G_IsEmplacedChair(gun))
-	{
-		// an SP chair: out of its muzzle tag on that side (the cgame's flash uses *flash02 for side 1), the guns pitched
-		// the way he looks
+		if (!ent->client || ent->r.ownerNum <= 0 || ent->r.ownerNum >= ENTITYNUM_WORLD)
+		{
+			return;
+		}
+		gun = &g_entities[ent->r.ownerNum];
+		if (!G_IsEmplacedChair(gun) || gun->activator != ent)
+		{
+			return;
+		}
+		if (ent->client->ps.emplacedIndex != gun->s.number || ent->health <= 0)
+		{
+			G_EmplacedChairDetach(gun); // (use, back, jump or death took him off)
+			return;
+		}
 		G_EmplacedChairAim(gun, ent->client->ps.viewangles[YAW], ent->client->ps.viewangles[PITCH]);
-		G_EmplacedChairBolt(gun, side ? gun->genericValue13 : gun->genericValue12, gunpoint);
+		if (G_EmplacedChairBolt(gun, gun->genericValue11, seat))
+		{
+			VectorCopy(seat, ent->client->ps.origin);
+			VectorClear(ent->client->ps.velocity);
+		}
 	}
-	G_AddEvent(gun, EV_FIRE_WEAPON, side);
 
-	vectoangles(forward, angs);
+	// emplaced_gun_use on a chair: he sits in it from any side
+	static void G_EmplacedChairUse(gentity_t * self, gentity_t * activator)
+	{
+		vec3_t v_len = { 0 };
+		// (2026-12-21) an NPC gets in too, as in SP g_emplaced.cpp: a script's "use" puts him in the seat from wherever he
+		// stands (ns_starpad's Reelo: his spawnscript uses the gun next to him, then he fires it at Lando from a cutscene).
+		// Only players had been let in, so he stayed on foot beside it.
+		const qboolean npc = activator && activator->s.number >= MAX_CLIENTS && activator->NPC ? qtrue : qfalse;
 
-	AngleVectors(angs, dir, NULL, NULL);
+		if (self->health <= 0 || self->activator || !activator || !activator->client
+			|| (activator->s.number >= MAX_CLIENTS && !npc) || activator->health <= 0)
+		{
+			return;
+		}
+		if (activator->client->ps.emplacedTime > level.time || activator->client->ps.forceHandExtend != HANDEXTEND_NONE
+			|| activator->client->ps.isJediMaster || activator->client->ps.m_iVehicleNum
+			|| activator->client->ps.duelInProgress)
+		{
+			return;
+		}
+		VectorSubtract(self->r.currentOrigin, activator->client->ps.origin, v_len);
+		if (!npc && VectorLength(v_len) > 96.0f)
+		{
+			return;
+		}
 
-	WP_FireEmplacedMissile(gun, gunpoint, dir, alt_fire, ent);
-}
+		self->genericValue1 = 1; // (the use button is still down: not a get-off)
+		{
+			const int old_weapon = activator->s.weapon;
+			activator->client->ps.weapon = WP_EMPLACED_GUN;
+			activator->client->ps.weaponstate = WEAPON_READY;
+			BG_GiveWeapon(activator->client->ps.stats, WP_EMPLACED_GUN);
+			if (npc)
+			{
+				ChangeWeapon(activator, WP_EMPLACED_GUN); // (his AI's weapon too: burst, ammo, the weapon his moves carry)
+			}
+			self->s.weapon = old_weapon; // the gun keeps the weapon he had
+		}
+		activator->client->ps.emplacedIndex = self->s.number;
+		self->s.emplacedOwner = activator->s.number;
+		self->s.activeForcePass = NUM_FORCE_POWERS + 1;
+		activator->r.ownerNum = self->s.number;
+		self->activator = activator;
+		VectorCopy(activator->client->ps.origin, self->pos2); // where he gets off again
+
+		// facing the way the chair faces, in its seat now
+		SetClientViewAngle(activator, self->pos1);
+		G_EmplacedChairThink(activator);
+		activator->client->ps.eFlags ^= EF_TELEPORT_BIT;
+
+		G_Sound(self, CHAN_AUTO, G_SoundIndex("sound/weapons/emplaced/emplaced_mount.mp3"));
+		G_ActivateBehavior(self, BSET_USE);
+	}
+
+	//---------------------------------------------------------
+	static void WP_FireEmplaced(gentity_t * ent, const qboolean alt_fire)
+		//---------------------------------------------------------
+	{
+		vec3_t dir = { 0 }, angs = { 0 }, gunpoint = { 0 };
+		vec3_t right = { 0 };
+		int side = 0;
+
+		if (!ent->client)
+		{
+			return;
+		}
+
+		if (!ent->client->ps.emplacedIndex)
+		{
+			//shouldn't be using WP_EMPLACED_GUN if we aren't on an emplaced weapon
+			return;
+		}
+
+		gentity_t* gun = &g_entities[ent->client->ps.emplacedIndex];
+
+		if (!gun->inuse || gun->health <= 0 && (gun->genericValue4 > 1 || !G_EmplacedChairAsSP(gun)))
+		{
+			//gun was removed or killed, although we should never hit this check because we should have been forced off it already
+			// (an SP chair in a mission fires till it blows up)
+			return;
+		}
+
+		VectorCopy(gun->s.origin, gunpoint);
+		gunpoint[2] += 46;
+
+		AngleVectors(ent->client->ps.viewangles, NULL, right, NULL);
+
+		if (gun->genericValue10)
+		{
+			//fire out of the right cannon side
+			VectorMA(gunpoint, 10.0f, right, gunpoint);
+			side = 0;
+		}
+		else
+		{
+			//the left
+			VectorMA(gunpoint, -10.0f, right, gunpoint);
+			side = 1;
+		}
+
+		gun->genericValue10 = side;
+		if (G_IsEmplacedChair(gun))
+		{
+			// an SP chair: out of its muzzle tag on that side (the cgame's flash uses *flash02 for side 1), the guns pitched
+			// the way he looks
+			G_EmplacedChairAim(gun, ent->client->ps.viewangles[YAW], ent->client->ps.viewangles[PITCH]);
+			G_EmplacedChairBolt(gun, side ? gun->genericValue13 : gun->genericValue12, gunpoint);
+		}
+		G_AddEvent(gun, EV_FIRE_WEAPON, side);
+
+		vectoangles(forward, angs);
+
+		AngleVectors(angs, dir, NULL, NULL);
+
+		WP_FireEmplacedMissile(gun, gunpoint, dir, alt_fire, ent);
+	}
 
 #define EMPLACED_CANRESPAWN 1
 
-//----------------------------------------------------------
+	//----------------------------------------------------------
 
-/*QUAKED emplaced_gun (0 0 1) (-30 -20 8) (30 20 60) CANRESPAWN
+	/*QUAKED emplaced_gun (0 0 1) (-30 -20 8) (30 20 60) CANRESPAWN
 
- count - if CANRESPAWN spawnflag, decides how long it is before gun respawns (in ms)
- constraint - number of degrees gun is constrained from base angles on each side (default 60.0)
+	 count - if CANRESPAWN spawnflag, decides how long it is before gun respawns (in ms)
+	 constraint - number of degrees gun is constrained from base angles on each side (default 60.0)
 
- showhealth - set to 1 to show health bar on this entity when crosshair is over it
+	 showhealth - set to 1 to show health bar on this entity when crosshair is over it
 
-  teamowner - crosshair shows green for this team, red for opposite team
-	0 - none
-	1 - red
-	2 - blue
+	  teamowner - crosshair shows green for this team, red for opposite team
+		0 - none
+		1 - red
+		2 - blue
 
-  alliedTeam - team that can use this
-	0 - any
-	1 - red
-	2 - blue
+	  alliedTeam - team that can use this
+		0 - any
+		1 - red
+		2 - blue
 
-  teamnodmg - team that turret does not take damage from or do damage to
-	0 - none
-	1 - red
-	2 - blue
-*/
+	  teamnodmg - team that turret does not take damage from or do damage to
+		0 - none
+		1 - red
+		2 - blue
+	*/
 
-//----------------------------------------------------------
-extern qboolean TryHeal(gentity_t* ent, gentity_t* target); //g_utils.c
-void emplaced_gun_use(gentity_t* self, gentity_t* other)
-{
-	vec3_t fwd1 = { 0 }, fwd2 = { 0 };
-	gentity_t* activator = other;
-	const float zoffset = 50;
-	vec3_t angles_to_owner = { 0 };
-	vec3_t v_len = { 0 };
-
-	if (G_IsEmplacedChair(self))
+	//----------------------------------------------------------
+	extern qboolean TryHeal(gentity_t * ent, gentity_t * target); //g_utils.c
+	void emplaced_gun_use(gentity_t * self, gentity_t * other)
 	{
-		G_EmplacedChairUse(self, other); // an SP chair: sit in it from any side
+		vec3_t fwd1 = { 0 }, fwd2 = { 0 };
+		gentity_t* activator = other;
+		const float zoffset = 50;
+		vec3_t angles_to_owner = { 0 };
+		vec3_t v_len = { 0 };
+
+		if (G_IsEmplacedChair(self))
+		{
+			G_EmplacedChairUse(self, other); // an SP chair: sit in it from any side
+			return;
+		}
+
+		if (self->health <= 0)
+		{
+			//gun is destroyed
+			return;
+		}
+
+		if (self->activator)
+		{
+			//someone is already using me
+			return;
+		}
+
+		if (!activator->client)
+		{
+			return;
+		}
+
+		if (activator->client->ps.emplacedTime > level.time)
+		{
+			//last use attempt still too recent
+			return;
+		}
+
+		if (activator->client->ps.forceHandExtend != HANDEXTEND_NONE)
+		{
+			//don't use if busy doing something else
+			return;
+		}
+
+		if (activator->client->ps.origin[2] > self->s.origin[2] + zoffset - 8)
+		{
+			//can't use it from the top
+			return;
+		}
+
+		if (activator->client->ps.pm_flags & PMF_DUCKED)
+		{
+			//must be standing
+			return;
+		}
+
+		if (activator->client->ps.isJediMaster)
+		{
+			//jm can't use weapons
+			return;
+		}
+
+		VectorSubtract(self->s.origin, activator->client->ps.origin, v_len);
+		const float own_len = VectorLength(v_len);
+
+		if (own_len > 64.0f)
+		{
+			//must be within 64 units of the gun to use at all
+			return;
+		}
+
+		// Let's get some direction vectors for the user
+		AngleVectors(activator->client->ps.viewangles, fwd1, NULL, NULL);
+
+		// Get the guns direction vector
+		AngleVectors(self->pos1, fwd2, NULL, NULL);
+
+		float dot = DotProduct(fwd1, fwd2);
+
+		// Must be reasonably facing the way the gun points ( 110 degrees or so ), otherwise we don't allow to use it.
+		if (dot < -0.2f)
+		{
+			goto tryHeal;
+		}
+
+		VectorSubtract(self->s.origin, activator->client->ps.origin, fwd1);
+		VectorNormalize(fwd1);
+
+		dot = DotProduct(fwd1, fwd2);
+
+		//check the positioning in relation to the gun as well
+		if (dot < 0.6f)
+		{
+			goto tryHeal;
+		}
+
+		self->genericValue1 = 1;
+
+		const int old_weapon = activator->s.weapon;
+
+		// swap the users weapon with the emplaced gun
+		activator->client->ps.weapon = self->s.weapon;
+		activator->client->ps.weaponstate = WEAPON_READY;
+		BG_GiveWeapon(activator->client->ps.stats, WP_EMPLACED_GUN);
+
+		activator->client->ps.emplacedIndex = self->s.number;
+
+		self->s.emplacedOwner = activator->s.number;
+		self->s.activeForcePass = NUM_FORCE_POWERS + 1;
+
+		// the gun will track which weapon we used to have
+		self->s.weapon = old_weapon;
+
+		//user's new owner becomes the gun ent
+		activator->r.ownerNum = self->s.number;
+		self->activator = activator;
+
+		VectorSubtract(self->r.currentOrigin, activator->client->ps.origin, angles_to_owner);
+		vectoangles(angles_to_owner, angles_to_owner);
 		return;
+
+	tryHeal: //well, not in the right dir, try healing it instead...
+		TryHeal(activator, self);
 	}
 
-	if (self->health <= 0)
+	static void emplaced_gun_realuse(gentity_t * self, gentity_t * other, gentity_t * activator)
 	{
-		//gun is destroyed
-		return;
+		emplaced_gun_use(self, other);
 	}
-
-	if (self->activator)
-	{
-		//someone is already using me
-		return;
-	}
-
-	if (!activator->client)
-	{
-		return;
-	}
-
-	if (activator->client->ps.emplacedTime > level.time)
-	{
-		//last use attempt still too recent
-		return;
-	}
-
-	if (activator->client->ps.forceHandExtend != HANDEXTEND_NONE)
-	{
-		//don't use if busy doing something else
-		return;
-	}
-
-	if (activator->client->ps.origin[2] > self->s.origin[2] + zoffset - 8)
-	{
-		//can't use it from the top
-		return;
-	}
-
-	if (activator->client->ps.pm_flags & PMF_DUCKED)
-	{
-		//must be standing
-		return;
-	}
-
-	if (activator->client->ps.isJediMaster)
-	{
-		//jm can't use weapons
-		return;
-	}
-
-	VectorSubtract(self->s.origin, activator->client->ps.origin, v_len);
-	const float own_len = VectorLength(v_len);
-
-	if (own_len > 64.0f)
-	{
-		//must be within 64 units of the gun to use at all
-		return;
-	}
-
-	// Let's get some direction vectors for the user
-	AngleVectors(activator->client->ps.viewangles, fwd1, NULL, NULL);
-
-	// Get the guns direction vector
-	AngleVectors(self->pos1, fwd2, NULL, NULL);
-
-	float dot = DotProduct(fwd1, fwd2);
-
-	// Must be reasonably facing the way the gun points ( 110 degrees or so ), otherwise we don't allow to use it.
-	if (dot < -0.2f)
-	{
-		goto tryHeal;
-	}
-
-	VectorSubtract(self->s.origin, activator->client->ps.origin, fwd1);
-	VectorNormalize(fwd1);
-
-	dot = DotProduct(fwd1, fwd2);
-
-	//check the positioning in relation to the gun as well
-	if (dot < 0.6f)
-	{
-		goto tryHeal;
-	}
-
-	self->genericValue1 = 1;
-
-	const int old_weapon = activator->s.weapon;
-
-	// swap the users weapon with the emplaced gun
-	activator->client->ps.weapon = self->s.weapon;
-	activator->client->ps.weaponstate = WEAPON_READY;
-	BG_GiveWeapon(activator->client->ps.stats, WP_EMPLACED_GUN);
-
-	activator->client->ps.emplacedIndex = self->s.number;
-
-	self->s.emplacedOwner = activator->s.number;
-	self->s.activeForcePass = NUM_FORCE_POWERS + 1;
-
-	// the gun will track which weapon we used to have
-	self->s.weapon = old_weapon;
-
-	//user's new owner becomes the gun ent
-	activator->r.ownerNum = self->s.number;
-	self->activator = activator;
-
-	VectorSubtract(self->r.currentOrigin, activator->client->ps.origin, angles_to_owner);
-	vectoangles(angles_to_owner, angles_to_owner);
-	return;
-
-tryHeal: //well, not in the right dir, try healing it instead...
-	TryHeal(activator, self);
-}
-
-static void emplaced_gun_realuse(gentity_t* self, gentity_t* other, gentity_t* activator)
-{
-	emplaced_gun_use(self, other);
-}
 
 #define EMPLACED_GUN_HEALTH 800
 
-extern void fx_runner_think(gentity_t* ent); // g_misc.c
+	extern void fx_runner_think(gentity_t * ent); // g_misc.c
 
-// a mission's chair blows up: SP's emplaced_gun_die, the second time
-static void G_EmplacedChairBlow(gentity_t* gun)
-{
-	gentity_t* user = gun->activator, * smoke = NULL;
-	gentity_t* killer = gun->lastEnemy && gun->lastEnemy->inuse ? gun->lastEnemy : gun;
-	vec3_t org = { 0 }, up = { -90, 0, 0 }, right = { 0 };
-
-	gun->genericValue4 = 2;
-	gun->s.time = -1; // (the cgame draws a wreck)
-
-	if (user && user->inuse && user->client)
+	// a mission's chair blows up: SP's emplaced_gun_die, the second time
+	static void G_EmplacedChairBlow(gentity_t * gun)
 	{
-		user->client->ps.ammo[weaponData[WP_EMPLACED_GUN].ammoIndex] = 0; // it fires no more
-	}
-	if (gun->target)
-	{
-		G_UseTargets(gun, killer);
-	}
-	G_RadiusDamage(gun->r.currentOrigin, gun, gun->splashDamage, gun->splashRadius, gun, NULL, MOD_UNKNOWN);
+		gentity_t* user = gun->activator, * smoke = NULL;
+		gentity_t* killer = gun->lastEnemy && gun->lastEnemy->inuse ? gun->lastEnemy : gun;
+		vec3_t org = { 0 }, up = { -90, 0, 0 }, right = { 0 };
 
-	if (user && user->inuse && user->client && user->NPC && user->s.number >= MAX_CLIENTS && user->health > 0)
-	{
-		// an NPC dies with it, thrown out
-		AngleVectors(gun->r.currentAngles, NULL, right, NULL);
-		VectorMA(user->client->ps.velocity, 140, right, user->client->ps.velocity);
-		user->client->ps.velocity[2] = -100;
-		G_Damage(user, gun, gun, right, user->r.currentOrigin, user->health + 100, DAMAGE_NO_PROTECTION, MOD_UNKNOWN);
-	}
+		gun->genericValue4 = 2;
+		gun->s.time = -1; // (the cgame draws a wreck)
 
-	VectorCopy(gun->r.currentOrigin, org);
-	org[2] += 20;
-	G_PlayEffectID(G_EffectIndex("emplaced/explode"), org, up);
-
-	// the wreck smokes from now on
-	smoke = G_Spawn();
-	if (smoke)
-	{
-		smoke->classname = "fx_runner";
-		smoke->delay = 200;
-		smoke->random = 100;
-		smoke->s.eType = ET_FX;
-		smoke->s.modelIndex = G_EffectIndex("emplaced/dead_smoke");
-		smoke->s.speed = smoke->delay;
-		smoke->s.time = smoke->random;
-		smoke->s.modelindex2 = FX_STATE_OFF;
-		smoke->think = fx_runner_think;
-		smoke->nextthink = level.time + 50;
-		org[2] += 15;
-		G_SetOrigin(smoke, org);
-		VectorCopy(org, smoke->s.origin);
-		VectorCopy(up, smoke->s.angles);
-		G_SetAngles(smoke, smoke->s.angles);
-		VectorSet(smoke->r.maxs, 32, 32, 32);
-		VectorScale(smoke->r.maxs, -1, smoke->r.mins);
-		trap->LinkEntity((sharedEntity_t*)smoke);
-	}
-	G_ActivateBehavior(gun, BSET_DEATH);
-}
-
-//----------------------------------------------------------
-static void emplaced_gun_update(gentity_t* self)
-{
-	vec3_t puff_angle = { 0 };
-	float own_len = 0;
-
-	if (G_IsEmplacedChair(self))
-	{
-		self->s.origin2[1] = self->flags & FL_INACTIVE ? 2.0f : 1.0f;
-		if (self->genericValue4 == 1 && self->s.time < level.time && G_EmplacedChairAsSP(self))
+		if (user && user->inuse && user->client)
 		{
-			G_EmplacedChairBlow(self);
+			user->client->ps.ammo[weaponData[WP_EMPLACED_GUN].ammoIndex] = 0; // it fires no more
 		}
-	}
-
-	if (self->health < 1 && !self->genericValue5)
-	{
-		//we are dead, set our respawn delay if we have one
-		if (self->spawnflags & EMPLACED_CANRESPAWN)
+		if (gun->target)
 		{
-			self->genericValue5 = level.time + 4000 + self->count;
+			G_UseTargets(gun, killer);
 		}
-	}
-	else if (self->health < 1 && self->genericValue5 < level.time)
-	{
-		//we are dead, see if it's time to respawn
-		self->s.time = 0;
-		self->genericValue4 = 0;
-		self->genericValue3 = 0;
-		self->health = EMPLACED_GUN_HEALTH * 0.4;
-		self->s.health = self->health;
-	}
+		G_RadiusDamage(gun->r.currentOrigin, gun, gun->splashDamage, gun->splashRadius, gun, NULL, MOD_UNKNOWN);
 
-	if (self->genericValue4 && self->genericValue4 < 2 && self->s.time < level.time)
-	{
-		//we have finished our warning (red flashing) effect, it's time to finish dying
-		vec3_t expl_org = { 0 };
-
-		VectorSet(puff_angle, 0, 0, 1);
-
-		VectorCopy(self->r.currentOrigin, expl_org);
-		expl_org[2] += 16;
-
-		//just use the detpack explosion effect
-		G_PlayEffect(EFFECT_EXPLOSION_DETPACK, expl_org, puff_angle);
-
-		self->genericValue3 = level.time + Q_irand(2500, 3500);
-
-		G_RadiusDamage(self->r.currentOrigin, self, self->splashDamage, self->splashRadius, self, NULL, MOD_UNKNOWN);
-
-		self->s.time = -1;
-
-		self->genericValue4 = 2;
-	}
-
-	if (self->genericValue3 > level.time)
-	{
-		//see if we are freshly dead and should be smoking
-		if (self->genericValue2 < level.time)
+		if (user && user->inuse && user->client && user->NPC && user->s.number >= MAX_CLIENTS && user->health > 0)
 		{
-			vec3_t smoke_org = { 0 };
-			//is it time yet to spawn another smoke puff?
-			VectorSet(puff_angle, 0, 0, 1);
-			VectorCopy(self->r.currentOrigin, smoke_org);
-
-			smoke_org[2] += 60;
-
-			G_PlayEffect(EFFECT_SMOKE, smoke_org, puff_angle);
-			self->genericValue2 = level.time + Q_irand(250, 400);
-		}
-	}
-
-	if (self->activator && self->activator->client && self->activator->inuse)
-	{
-		//handle updating current user
-		vec3_t v_len = { 0 };
-		VectorSubtract(self->s.origin, self->activator->client->ps.origin, v_len);
-		own_len = VectorLength(v_len);
-
-		if (!(self->activator->client->pers.cmd.buttons & BUTTON_USE) && self->genericValue1)
-		{
-			self->genericValue1 = 0;
+			// an NPC dies with it, thrown out
+			AngleVectors(gun->r.currentAngles, NULL, right, NULL);
+			VectorMA(user->client->ps.velocity, 140, right, user->client->ps.velocity);
+			user->client->ps.velocity[2] = -100;
+			G_Damage(user, gun, gun, right, user->r.currentOrigin, user->health + 100, DAMAGE_NO_PROTECTION, MOD_UNKNOWN);
 		}
 
-		if (self->activator->client->pers.cmd.buttons & BUTTON_USE && !self->genericValue1)
+		VectorCopy(gun->r.currentOrigin, org);
+		org[2] += 20;
+		G_PlayEffectID(G_EffectIndex("emplaced/explode"), org, up);
+
+		// the wreck smokes from now on
+		smoke = G_Spawn();
+		if (smoke)
 		{
-			self->activator->client->ps.emplacedIndex = 0;
-			self->activator->client->ps.saberHolstered = 0;
-			self->nextthink = level.time + 50;
-			return;
+			smoke->classname = "fx_runner";
+			smoke->delay = 200;
+			smoke->random = 100;
+			smoke->s.eType = ET_FX;
+			smoke->s.modelIndex = G_EffectIndex("emplaced/dead_smoke");
+			smoke->s.speed = smoke->delay;
+			smoke->s.time = smoke->random;
+			smoke->s.modelindex2 = FX_STATE_OFF;
+			smoke->think = fx_runner_think;
+			smoke->nextthink = level.time + 50;
+			org[2] += 15;
+			G_SetOrigin(smoke, org);
+			VectorCopy(org, smoke->s.origin);
+			VectorCopy(up, smoke->s.angles);
+			G_SetAngles(smoke, smoke->s.angles);
+			VectorSet(smoke->r.maxs, 32, 32, 32);
+			VectorScale(smoke->r.maxs, -1, smoke->r.mins);
+			trap->LinkEntity((sharedEntity_t*)smoke);
 		}
+		G_ActivateBehavior(gun, BSET_DEATH);
 	}
 
-	if (self->activator && self->activator->client &&
-		(!self->activator->inuse || self->activator->client->ps.emplacedIndex != self->s.number
-			|| self->genericValue4 && !G_EmplacedChairAsSP(self)
-			|| own_len > (G_IsEmplacedChair(self) ? 160.0f : 64.0f)))
+	//----------------------------------------------------------
+	static void emplaced_gun_update(gentity_t * self)
 	{
-		//get the user off of me then
+		vec3_t puff_angle = { 0 };
+		float own_len = 0;
+
 		if (G_IsEmplacedChair(self))
 		{
-			G_EmplacedChairDetach(self); // an SP chair: back where he got on
-			self->nextthink = level.time + 50;
+			self->s.origin2[1] = self->flags & FL_INACTIVE ? 2.0f : 1.0f;
+			if (self->genericValue4 == 1 && self->s.time < level.time && G_EmplacedChairAsSP(self))
+			{
+				G_EmplacedChairBlow(self);
+			}
+		}
+
+		if (self->health < 1 && !self->genericValue5)
+		{
+			//we are dead, set our respawn delay if we have one
+			if (self->spawnflags & EMPLACED_CANRESPAWN)
+			{
+				self->genericValue5 = level.time + 4000 + self->count;
+			}
+		}
+		else if (self->health < 1 && self->genericValue5 < level.time)
+		{
+			//we are dead, see if it's time to respawn
+			self->s.time = 0;
+			self->genericValue4 = 0;
+			self->genericValue3 = 0;
+			self->health = EMPLACED_GUN_HEALTH * 0.4;
+			self->s.health = self->health;
+		}
+
+		if (self->genericValue4 && self->genericValue4 < 2 && self->s.time < level.time)
+		{
+			//we have finished our warning (red flashing) effect, it's time to finish dying
+			vec3_t expl_org = { 0 };
+
+			VectorSet(puff_angle, 0, 0, 1);
+
+			VectorCopy(self->r.currentOrigin, expl_org);
+			expl_org[2] += 16;
+
+			//just use the detpack explosion effect
+			G_PlayEffect(EFFECT_EXPLOSION_DETPACK, expl_org, puff_angle);
+
+			self->genericValue3 = level.time + Q_irand(2500, 3500);
+
+			G_RadiusDamage(self->r.currentOrigin, self, self->splashDamage, self->splashRadius, self, NULL, MOD_UNKNOWN);
+
+			self->s.time = -1;
+
+			self->genericValue4 = 2;
+		}
+
+		if (self->genericValue3 > level.time)
+		{
+			//see if we are freshly dead and should be smoking
+			if (self->genericValue2 < level.time)
+			{
+				vec3_t smoke_org = { 0 };
+				//is it time yet to spawn another smoke puff?
+				VectorSet(puff_angle, 0, 0, 1);
+				VectorCopy(self->r.currentOrigin, smoke_org);
+
+				smoke_org[2] += 60;
+
+				G_PlayEffect(EFFECT_SMOKE, smoke_org, puff_angle);
+				self->genericValue2 = level.time + Q_irand(250, 400);
+			}
+		}
+
+		if (self->activator && self->activator->client && self->activator->inuse)
+		{
+			//handle updating current user
+			vec3_t v_len = { 0 };
+			VectorSubtract(self->s.origin, self->activator->client->ps.origin, v_len);
+			own_len = VectorLength(v_len);
+
+			if (!(self->activator->client->pers.cmd.buttons & BUTTON_USE) && self->genericValue1)
+			{
+				self->genericValue1 = 0;
+			}
+
+			if (self->activator->client->pers.cmd.buttons & BUTTON_USE && !self->genericValue1)
+			{
+				self->activator->client->ps.emplacedIndex = 0;
+				self->activator->client->ps.saberHolstered = 0;
+				self->nextthink = level.time + 50;
+				return;
+			}
+		}
+
+		if (self->activator && self->activator->client &&
+			(!self->activator->inuse || self->activator->client->ps.emplacedIndex != self->s.number
+				|| self->genericValue4 && !G_EmplacedChairAsSP(self)
+				|| own_len > (G_IsEmplacedChair(self) ? 160.0f : 64.0f)))
+		{
+			//get the user off of me then
+			if (G_IsEmplacedChair(self))
+			{
+				G_EmplacedChairDetach(self); // an SP chair: back where he got on
+				self->nextthink = level.time + 50;
+				return;
+			}
+			BG_TakeWeapon(self->activator->client->ps.stats, WP_EMPLACED_GUN);
+			self->activator->client->ps.ammo[weaponData[WP_EMPLACED_GUN].ammoIndex] = 0;
+
+			const int old_weap = self->activator->client->ps.weapon;
+			self->activator->client->ps.weapon = self->s.weapon;
+			self->s.weapon = old_weap;
+			self->activator->r.ownerNum = ENTITYNUM_NONE;
+			self->activator->client->ps.emplacedTime = level.time + 1000;
+			self->activator->client->ps.emplacedIndex = 0;
+			self->activator->client->ps.saberHolstered = 0;
+			self->activator = NULL;
+
+			self->s.activeForcePass = 0;
+		}
+		else if (self->activator && self->activator->client)
+		{
+			//make sure the user is using the emplaced gun weapon
+			self->activator->client->ps.weapon = WP_EMPLACED_GUN;
+			self->activator->client->ps.weaponstate = WEAPON_READY;
+			if (self->genericValue4 < 2 && // (not in a wreck)
+				self->activator->client->ps.ammo[weaponData[WP_EMPLACED_GUN].ammoIndex] < ammoData[weaponData[
+					WP_EMPLACED_GUN].ammoIndex].max)
+			{
+				self->activator->client->ps.ammo[weaponData[WP_EMPLACED_GUN].ammoIndex]++;
+			}
+		}
+		self->nextthink = level.time + 50;
+	}
+
+	//----------------------------------------------------------
+	static void emplaced_gun_die(gentity_t * self, gentity_t * inflictor, gentity_t * attacker, int damage, int mod)
+	{
+		if (G_EmplacedChairAsSP(self))
+		{
+			extern int g_deathScriptEnt; // (NPC_utils.c)
+
+			self->takedamage = qfalse;
+			self->lastEnemy = attacker;
+			if (self->genericValue4 < 2)
+			{
+				// (again with every hit the player takes in it: g_combat.c)
+				self->genericValue4 = 1;
+				self->s.time = level.time + 3000;
+			}
+			g_deathScriptEnt = self->s.number; // (G_Damage: its death script runs when it blows up, not now)
 			return;
 		}
-		BG_TakeWeapon(self->activator->client->ps.stats, WP_EMPLACED_GUN);
-		self->activator->client->ps.ammo[weaponData[WP_EMPLACED_GUN].ammoIndex] = 0;
 
-		const int old_weap = self->activator->client->ps.weapon;
-		self->activator->client->ps.weapon = self->s.weapon;
-		self->s.weapon = old_weap;
-		self->activator->r.ownerNum = ENTITYNUM_NONE;
-		self->activator->client->ps.emplacedTime = level.time + 1000;
-		self->activator->client->ps.emplacedIndex = 0;
-		self->activator->client->ps.saberHolstered = 0;
-		self->activator = NULL;
-
-		self->s.activeForcePass = 0;
-	}
-	else if (self->activator && self->activator->client)
-	{
-		//make sure the user is using the emplaced gun weapon
-		self->activator->client->ps.weapon = WP_EMPLACED_GUN;
-		self->activator->client->ps.weaponstate = WEAPON_READY;
-		if (self->genericValue4 < 2 && // (not in a wreck)
-			self->activator->client->ps.ammo[weaponData[WP_EMPLACED_GUN].ammoIndex] < ammoData[weaponData[
-			WP_EMPLACED_GUN].ammoIndex].max)
+		//set us up to flash and then explode
+		if (self->genericValue4)
 		{
-			self->activator->client->ps.ammo[weaponData[WP_EMPLACED_GUN].ammoIndex]++;
+			return;
 		}
+
+		self->genericValue4 = 1;
+
+		self->s.time = level.time + 3000;
+
+		self->genericValue5 = 0;
 	}
-	self->nextthink = level.time + 50;
-}
 
-//----------------------------------------------------------
-static void emplaced_gun_die(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, int damage, int mod)
-{
-	if (G_EmplacedChairAsSP(self))
+	// emplaced_gun on an SP map: SP's chair (see G_EmplacedChairMap)
+	static void SP_emplaced_gun_chair(gentity_t * ent)
 	{
-		extern int g_deathScriptEnt; // (NPC_utils.c)
+		const qboolean vulnerable = ent->spawnflags & 4 ? qtrue : qfalse; // (SP's VULNERABLE)
 
-		self->takedamage = qfalse;
-		self->lastEnemy = attacker;
-		if (self->genericValue4 < 2)
+		RegisterItem(BG_FindItemForWeapon(WP_EMPLACED_GUN));
+
+		ent->r.contents = CONTENTS_SOLID;
+		ent->s.solid = SOLID_BBOX;
+		VectorSet(ent->r.mins, -30, -30, -5);
+		VectorSet(ent->r.maxs, 30, 30, 60);
+
+		if (ent->spawnflags & 1)
 		{
-			// (again with every hit the player takes in it: g_combat.c)
-			self->genericValue4 = 1;
-			self->s.time = level.time + 3000;
+			ent->flags |= FL_INACTIVE; // SP's INACTIVE: can't be used until a target_activate
 		}
-		g_deathScriptEnt = self->s.number; // (G_Damage: its death script runs when it blows up, not now)
-		return;
+		ent->spawnflags = 4; // deadsolid (SP's flags are not MP's: 1 would be CANRESPAWN)
+
+		ent->genericValue5 = 0;
+		ent->genericValue4 = 0;
+		G_SpawnInt("health", "250", &ent->health);
+		if (ent->health <= 0)
+		{
+			ent->health = 250;
+		}
+		ent->maxHealth = ent->health;
+		G_ScaleNetHealth(ent);
+		ent->takedamage = vulnerable;
+		ent->genericValue14 = vulnerable;
+		ent->pain = emplaced_gun_pain;
+		ent->die = emplaced_gun_die;
+		G_SpawnInt("splashDamage", "80", &ent->splashDamage);
+		G_SpawnInt("splashRadius", "128", &ent->splashRadius);
+		G_SpawnInt("count", "999", &ent->count);
+
+		ent->s.origin2[0] = 360.0f; // no turning limit (BG_EmplacedView)
+		ent->s.origin2[1] = 1.0f; // a chair (bg_pmove.c / cgame)
+		ent->s.modelIndex = G_ModelIndex(EMPLACED_CHAIR_MODEL);
+		ent->s.modelGhoul2 = 1;
+		ent->s.g2radius = 110;
+		ent->s.weapon = WP_EMPLACED_GUN;
+
+		// the server's copy of the model, for its seat and muzzle tags
+		trap->G2API_InitGhoul2Model(&ent->ghoul2, EMPLACED_CHAIR_MODEL, 0, 0, 0, 0, 0);
+		if (ent->ghoul2)
+		{
+			ent->genericValue11 = trap->G2API_AddBolt(ent->ghoul2, 0, "*seat");
+			ent->genericValue12 = trap->G2API_AddBolt(ent->ghoul2, 0, "*flash01");
+			ent->genericValue13 = trap->G2API_AddBolt(ent->ghoul2, 0, "*flash02");
+		}
+		else
+		{
+			Com_Printf(S_COLOR_YELLOW "emplaced_gun: can't load %s, using the MP gun\n", EMPLACED_CHAIR_MODEL);
+			ent->s.origin2[1] = 0.0f;
+		}
+		G_SoundIndex("sound/weapons/emplaced/emplaced_mount.mp3");
+		G_SoundIndex("sound/weapons/emplaced/emplaced_dismount.mp3");
+		if (vulnerable && level.gametype == GT_SINGLE_PLAYER)
+		{
+			G_EffectIndex("emplaced/explode");
+			G_EffectIndex("emplaced/dead_smoke");
+		}
+
+		G_SetOrigin(ent, ent->s.origin);
+		VectorCopy(ent->s.angles, ent->pos1);
+		VectorCopy(ent->s.angles, ent->r.currentAngles);
+		VectorCopy(ent->s.angles, ent->s.apos.trBase);
+
+		ent->think = emplaced_gun_update;
+		ent->nextthink = level.time + 50;
+		ent->use = emplaced_gun_realuse;
+		ent->r.svFlags |= SVF_PLAYER_USABLE;
+		ent->s.pos.trType = TR_STATIONARY;
+		ent->s.owner = MAX_CLIENTS + 1;
+		ent->s.shouldtarget = qtrue;
+
+		trap->LinkEntity((sharedEntity_t*)ent);
 	}
 
-	//set us up to flash and then explode
-	if (self->genericValue4)
+	void SP_emplaced_gun(gentity_t * ent)
 	{
-		return;
+		const char* name = "models/map_objects/mp/turret_chair.glm";
+		vec3_t down = { 0 };
+		trace_t tr = { 0 };
+		int mpturret = 0;
+
+		G_SpawnInt("mpturret", "0", &mpturret);
+		if (!mpturret && G_EmplacedChairMap())
+		{
+			SP_emplaced_gun_chair(ent); // an SP map: SP's chair (2026-11-18)
+			return;
+		}
+
+		//make sure our assets are precached
+		RegisterItem(BG_FindItemForWeapon(WP_EMPLACED_GUN));
+
+		ent->r.contents = CONTENTS_SOLID;
+		ent->s.solid = SOLID_BBOX;
+
+		ent->genericValue5 = 0;
+
+		VectorSet(ent->r.mins, -30, -20, 8);
+		VectorSet(ent->r.maxs, 30, 20, 60);
+
+		VectorCopy(ent->s.origin, down);
+
+		down[2] -= 1024;
+
+		trap->Trace(&tr, ent->s.origin, ent->r.mins, ent->r.maxs, down, ent->s.number, MASK_SOLID, qfalse, 0, 0);
+
+		if (tr.fraction != 1 && !tr.allsolid && !tr.startsolid)
+		{
+			VectorCopy(tr.endpos, ent->s.origin);
+		}
+
+		ent->spawnflags |= 4; // deadsolid
+
+		ent->health = EMPLACED_GUN_HEALTH;
+
+		if (ent->spawnflags & EMPLACED_CANRESPAWN)
+		{
+			//make it somewhat easier to kill if it can respawn
+			ent->health *= 0.4;
+		}
+
+		ent->maxHealth = ent->health;
+		G_ScaleNetHealth(ent);
+
+		ent->genericValue4 = 0;
+
+		ent->takedamage = qtrue;
+		ent->pain = emplaced_gun_pain;
+		ent->die = emplaced_gun_die;
+
+		// being caught in this thing when it blows would be really bad.
+		ent->splashDamage = 80;
+		ent->splashRadius = 128;
+
+		// amount of ammo that this little poochie has
+		G_SpawnInt("count", "600", &ent->count);
+
+		G_SpawnFloat("constraint", "60", &ent->s.origin2[0]);
+
+		ent->s.modelIndex = G_ModelIndex((char*)name);
+		ent->s.modelGhoul2 = 1;
+		ent->s.g2radius = 110;
+
+		//so the cgame knows for sure that we're an emplaced weapon
+		ent->s.weapon = WP_EMPLACED_GUN;
+
+		G_SetOrigin(ent, ent->s.origin);
+
+		// store base angles for later
+		VectorCopy(ent->s.angles, ent->pos1);
+		VectorCopy(ent->s.angles, ent->r.currentAngles);
+		VectorCopy(ent->s.angles, ent->s.apos.trBase);
+
+		ent->think = emplaced_gun_update;
+		ent->nextthink = level.time + 50;
+
+		ent->use = emplaced_gun_realuse;
+
+		ent->r.svFlags |= SVF_PLAYER_USABLE;
+
+		ent->s.pos.trType = TR_STATIONARY;
+
+		ent->s.owner = MAX_CLIENTS + 1;
+		ent->s.shouldtarget = qtrue;
+
+		trap->LinkEntity((sharedEntity_t*)ent);
 	}
 
-	self->genericValue4 = 1;
+	extern void G_SpawnMapEWeb(gentity_t * ent); // g_items.c: a standing E-Web on the portable one's code (2026-11-30)
 
-	self->s.time = level.time + 3000;
-
-	self->genericValue5 = 0;
-}
-
-// emplaced_gun on an SP map: SP's chair (see G_EmplacedChairMap)
-static void SP_emplaced_gun_chair(gentity_t* ent)
-{
-	const qboolean vulnerable = ent->spawnflags & 4 ? qtrue : qfalse; // (SP's VULNERABLE)
-
-	RegisterItem(BG_FindItemForWeapon(WP_EMPLACED_GUN));
-
-	ent->r.contents = CONTENTS_SOLID;
-	ent->s.solid = SOLID_BBOX;
-	VectorSet(ent->r.mins, -30, -30, -5);
-	VectorSet(ent->r.maxs, 30, 30, 60);
-
-	if (ent->spawnflags & 1)
+	void SP_emplaced_eweb(gentity_t * ent)
 	{
-		ent->flags |= FL_INACTIVE; // SP's INACTIVE: can't be used until a target_activate
-	}
-	ent->spawnflags = 4; // deadsolid (SP's flags are not MP's: 1 would be CANRESPAWN)
-
-	ent->genericValue5 = 0;
-	ent->genericValue4 = 0;
-	G_SpawnInt("health", "250", &ent->health);
-	if (ent->health <= 0)
-	{
-		ent->health = 250;
-	}
-	ent->maxHealth = ent->health;
-	G_ScaleNetHealth(ent);
-	ent->takedamage = vulnerable;
-	ent->genericValue14 = vulnerable;
-	ent->pain = emplaced_gun_pain;
-	ent->die = emplaced_gun_die;
-	G_SpawnInt("splashDamage", "80", &ent->splashDamage);
-	G_SpawnInt("splashRadius", "128", &ent->splashRadius);
-	G_SpawnInt("count", "999", &ent->count);
-
-	ent->s.origin2[0] = 360.0f; // no turning limit (BG_EmplacedView)
-	ent->s.origin2[1] = 1.0f; // a chair (bg_pmove.c / cgame)
-	ent->s.modelIndex = G_ModelIndex(EMPLACED_CHAIR_MODEL);
-	ent->s.modelGhoul2 = 1;
-	ent->s.g2radius = 110;
-	ent->s.weapon = WP_EMPLACED_GUN;
-
-	// the server's copy of the model, for its seat and muzzle tags
-	trap->G2API_InitGhoul2Model(&ent->ghoul2, EMPLACED_CHAIR_MODEL, 0, 0, 0, 0, 0);
-	if (ent->ghoul2)
-	{
-		ent->genericValue11 = trap->G2API_AddBolt(ent->ghoul2, 0, "*seat");
-		ent->genericValue12 = trap->G2API_AddBolt(ent->ghoul2, 0, "*flash01");
-		ent->genericValue13 = trap->G2API_AddBolt(ent->ghoul2, 0, "*flash02");
-	}
-	else
-	{
-		Com_Printf(S_COLOR_YELLOW "emplaced_gun: can't load %s, using the MP gun\n", EMPLACED_CHAIR_MODEL);
-		ent->s.origin2[1] = 0.0f;
-	}
-	G_SoundIndex("sound/weapons/emplaced/emplaced_mount.mp3");
-	G_SoundIndex("sound/weapons/emplaced/emplaced_dismount.mp3");
-	if (vulnerable && level.gametype == GT_SINGLE_PLAYER)
-	{
-		G_EffectIndex("emplaced/explode");
-		G_EffectIndex("emplaced/dead_smoke");
+		G_SpawnMapEWeb(ent);
 	}
 
-	G_SetOrigin(ent, ent->s.origin);
-	VectorCopy(ent->s.angles, ent->pos1);
-	VectorCopy(ent->s.angles, ent->r.currentAngles);
-	VectorCopy(ent->s.angles, ent->s.apos.trBase);
-
-	ent->think = emplaced_gun_update;
-	ent->nextthink = level.time + 50;
-	ent->use = emplaced_gun_realuse;
-	ent->r.svFlags |= SVF_PLAYER_USABLE;
-	ent->s.pos.trType = TR_STATIONARY;
-	ent->s.owner = MAX_CLIENTS + 1;
-	ent->s.shouldtarget = qtrue;
-
-	trap->LinkEntity((sharedEntity_t*)ent);
-}
-
-void SP_emplaced_gun(gentity_t* ent)
-{
-	const char* name = "models/map_objects/mp/turret_chair.glm";
-	vec3_t down = { 0 };
-	trace_t tr = { 0 };
-	int mpturret = 0;
-
-	G_SpawnInt("mpturret", "0", &mpturret);
-	if (!mpturret && G_EmplacedChairMap())
+	static qboolean G_SaberBlasterIsEnemy(const gentity_t * self, const gentity_t * other)
 	{
-		SP_emplaced_gun_chair(ent); // an SP map: SP's chair (2026-11-18)
-		return;
+		if (other == self || !other->inuse || !other->client || other->health <= 0)
+		{
+			return qfalse;
+		}
+		if (other->client->ps.pm_type == PM_DEAD
+			|| other->client->sess.sessionTeam == TEAM_SPECTATOR
+			|| other->client->ps.pm_flags & PMF_FOLLOW
+			|| other->s.NPC_class == CLASS_VEHICLE)
+		{
+			return qfalse;
+		}
+		if (self->NPC && self->enemy == other) // (a player's enemy can be a bystander he only looks at, w_saber.c)
+		{
+			return qtrue;
+		}
+		if (self->s.number < MAX_CLIENTS && other->s.number < MAX_CLIENTS)
+		{
+			// player vs player: anyone not on my team
+			return OnSameTeam(self, other) ? qfalse : qtrue;
+		}
+		return G_ValidEnemy(self, other);
 	}
 
-	//make sure our assets are precached
-	RegisterItem(BG_FindItemForWeapon(WP_EMPLACED_GUN));
-
-	ent->r.contents = CONTENTS_SOLID;
-	ent->s.solid = SOLID_BBOX;
-
-	ent->genericValue5 = 0;
-
-	VectorSet(ent->r.mins, -30, -20, 8);
-	VectorSet(ent->r.maxs, 30, 20, 60);
-
-	VectorCopy(ent->s.origin, down);
-
-	down[2] -= 1024;
-
-	trap->Trace(&tr, ent->s.origin, ent->r.mins, ent->r.maxs, down, ent->s.number, MASK_SOLID, qfalse, 0, 0);
-
-	if (tr.fraction != 1 && !tr.allsolid && !tr.startsolid)
+	// auto aim: the enemy whose chest is nearest the crosshair within the arc (g_saberBlasterAimArc half angle,
+	// g_saberBlasterAimRange), with a clear line of sight
+	static gentity_t* G_SaberBlasterFindTarget(const gentity_t * ent, const vec3_t eye, const vec3_t fwd)
 	{
-		VectorCopy(tr.endpos, ent->s.origin);
+		const float arc = Com_Clamp(0.0f, 180.0f, g_saberBlasterAimArc.value);
+		const float range = g_saberBlasterAimRange.value;
+		float best_dot = cosf(DEG2RAD(arc));
+		gentity_t* best = NULL;
+
+		for (int i = 0; i < level.num_entities; i++)
+		{
+			gentity_t* other = &g_entities[i];
+			vec3_t spot = { 0 }, dir = { 0 };
+			trace_t tr = { 0 };
+
+			if (!G_SaberBlasterIsEnemy(ent, other))
+			{
+				continue;
+			}
+			CalcEntitySpot(other, SPOT_CHEST, spot);
+			VectorSubtract(spot, eye, dir);
+			if (VectorNormalize(dir) > range)
+			{
+				continue;
+			}
+			const float dot = DotProduct(dir, fwd);
+			if (dot < best_dot)
+			{
+				continue;
+			}
+			trap->Trace(&tr, eye, NULL, NULL, spot, ent->s.number, MASK_SHOT, qfalse, 0, 0);
+			if (tr.fraction < 1.0f && tr.entityNum != other->s.number)
+			{
+				continue;
+			}
+			best_dot = dot;
+			best = other;
+		}
+		return best;
 	}
 
-	ent->spawnflags |= 4; // deadsolid
+	// Kyle bot / NPC pistol AI (2026-11-15, item 371): who the AI's burst is aimed at (entity number + 1, 0 = nobody).
+	// The auto aim arc is made for a player's crosshair; a bot / NPC whose burst was aimed at an enemy shoots him when he
+	// is roughly in front of him (60 degrees) with a clear line of fire
+	static int g_saberBlasterAITarget[MAX_GENTITIES];
 
-	ent->health = EMPLACED_GUN_HEALTH;
-
-	if (ent->spawnflags & EMPLACED_CANRESPAWN)
+	static gentity_t* G_SaberBlasterAITargetFallback(const gentity_t * ent, const vec3_t eye, const vec3_t fwd)
 	{
-		//make it somewhat easier to kill if it can respawn
-		ent->health *= 0.4;
-	}
-
-	ent->maxHealth = ent->health;
-	G_ScaleNetHealth(ent);
-
-	ent->genericValue4 = 0;
-
-	ent->takedamage = qtrue;
-	ent->pain = emplaced_gun_pain;
-	ent->die = emplaced_gun_die;
-
-	// being caught in this thing when it blows would be really bad.
-	ent->splashDamage = 80;
-	ent->splashRadius = 128;
-
-	// amount of ammo that this little poochie has
-	G_SpawnInt("count", "600", &ent->count);
-
-	G_SpawnFloat("constraint", "60", &ent->s.origin2[0]);
-
-	ent->s.modelIndex = G_ModelIndex((char*)name);
-	ent->s.modelGhoul2 = 1;
-	ent->s.g2radius = 110;
-
-	//so the cgame knows for sure that we're an emplaced weapon
-	ent->s.weapon = WP_EMPLACED_GUN;
-
-	G_SetOrigin(ent, ent->s.origin);
-
-	// store base angles for later
-	VectorCopy(ent->s.angles, ent->pos1);
-	VectorCopy(ent->s.angles, ent->r.currentAngles);
-	VectorCopy(ent->s.angles, ent->s.apos.trBase);
-
-	ent->think = emplaced_gun_update;
-	ent->nextthink = level.time + 50;
-
-	ent->use = emplaced_gun_realuse;
-
-	ent->r.svFlags |= SVF_PLAYER_USABLE;
-
-	ent->s.pos.trType = TR_STATIONARY;
-
-	ent->s.owner = MAX_CLIENTS + 1;
-	ent->s.shouldtarget = qtrue;
-
-	trap->LinkEntity((sharedEntity_t*)ent);
-}
-
-extern void G_SpawnMapEWeb(gentity_t* ent); // g_items.c: a standing E-Web on the portable one's code (2026-11-30)
-
-void SP_emplaced_eweb(gentity_t* ent)
-{
-	G_SpawnMapEWeb(ent);
-}
-
-static qboolean G_SaberBlasterIsEnemy(const gentity_t* self, const gentity_t* other)
-{
-	if (other == self || !other->inuse || !other->client || other->health <= 0)
-	{
-		return qfalse;
-	}
-	if (other->client->ps.pm_type == PM_DEAD
-		|| other->client->sess.sessionTeam == TEAM_SPECTATOR
-		|| other->client->ps.pm_flags & PMF_FOLLOW
-		|| other->s.NPC_class == CLASS_VEHICLE)
-	{
-		return qfalse;
-	}
-	if (self->NPC && self->enemy == other) // (a player's enemy can be a bystander he only looks at, w_saber.c)
-	{
-		return qtrue;
-	}
-	if (self->s.number < MAX_CLIENTS && other->s.number < MAX_CLIENTS)
-	{
-		// player vs player: anyone not on my team
-		return OnSameTeam(self, other) ? qfalse : qtrue;
-	}
-	return G_ValidEnemy(self, other);
-}
-
-// auto aim: the enemy whose chest is nearest the crosshair within the arc (g_saberBlasterAimArc half angle,
-// g_saberBlasterAimRange), with a clear line of sight
-static gentity_t* G_SaberBlasterFindTarget(const gentity_t* ent, const vec3_t eye, const vec3_t fwd)
-{
-	const float arc = Com_Clamp(0.0f, 180.0f, g_saberBlasterAimArc.value);
-	const float range = g_saberBlasterAimRange.value;
-	float best_dot = cosf(DEG2RAD(arc));
-	gentity_t* best = NULL;
-
-	for (int i = 0; i < level.num_entities; i++)
-	{
-		gentity_t* other = &g_entities[i];
+		const int target_num = g_saberBlasterAITarget[ent->s.number] - 1;
+		gentity_t* other = NULL;
 		vec3_t spot = { 0 }, dir = { 0 };
 		trace_t tr = { 0 };
 
+		if (target_num < 0 || target_num >= ENTITYNUM_WORLD)
+		{
+			return NULL;
+		}
+		other = &g_entities[target_num];
 		if (!G_SaberBlasterIsEnemy(ent, other))
 		{
-			continue;
+			return NULL;
 		}
 		CalcEntitySpot(other, SPOT_CHEST, spot);
 		VectorSubtract(spot, eye, dir);
-		if (VectorNormalize(dir) > range)
+		if (VectorNormalize(dir) > g_saberBlasterAimRange.value || DotProduct(dir, fwd) < 0.5f)
 		{
-			continue;
-		}
-		const float dot = DotProduct(dir, fwd);
-		if (dot < best_dot)
-		{
-			continue;
+			return NULL;
 		}
 		trap->Trace(&tr, eye, NULL, NULL, spot, ent->s.number, MASK_SHOT, qfalse, 0, 0);
 		if (tr.fraction < 1.0f && tr.entityNum != other->s.number)
 		{
-			continue;
+			return NULL;
 		}
-		best_dot = dot;
-		best = other;
+		return other;
 	}
-	return best;
-}
 
-// Kyle bot / NPC pistol AI (2026-11-15, item 371): who the AI's burst is aimed at (entity number + 1, 0 = nobody).
-// The auto aim arc is made for a player's crosshair; a bot / NPC whose burst was aimed at an enemy shoots him when he
-// is roughly in front of him (60 degrees) with a clear line of fire
-static int g_saberBlasterAITarget[MAX_GENTITIES];
-
-static gentity_t* G_SaberBlasterAITargetFallback(const gentity_t* ent, const vec3_t eye, const vec3_t fwd)
-{
-	const int target_num = g_saberBlasterAITarget[ent->s.number] - 1;
-	gentity_t* other = NULL;
-	vec3_t spot = { 0 }, dir = { 0 };
-	trace_t tr = { 0 };
-
-	if (target_num < 0 || target_num >= ENTITYNUM_WORLD)
+	// charge: 0 = a normal shot, 1 .. SABERBLASTER_CHARGE_LEVELS = a charged one (2026-10-31: walk + dash held, then let
+	// go; the saberlock shot is the full charge). The bolt grows with it and hits harder: CONC_DAMAGE x (2 + charge) / 2
+	void G_SaberBlasterFire(gentity_t * ent, const int charge, gentity_t * target)
 	{
-		return NULL;
-	}
-	other = &g_entities[target_num];
-	if (!G_SaberBlasterIsEnemy(ent, other))
-	{
-		return NULL;
-	}
-	CalcEntitySpot(other, SPOT_CHEST, spot);
-	VectorSubtract(spot, eye, dir);
-	if (VectorNormalize(dir) > g_saberBlasterAimRange.value || DotProduct(dir, fwd) < 0.5f)
-	{
-		return NULL;
-	}
-	trap->Trace(&tr, eye, NULL, NULL, spot, ent->s.number, MASK_SHOT, qfalse, 0, 0);
-	if (tr.fraction < 1.0f && tr.entityNum != other->s.number)
-	{
-		return NULL;
-	}
-	return other;
-}
+		const qboolean charged = charge > 0 ? qtrue : qfalse;
 
-// charge: 0 = a normal shot, 1 .. SABERBLASTER_CHARGE_LEVELS = a charged one (2026-10-31: walk + dash held, then let
-// go; the saberlock shot is the full charge). The bolt grows with it and hits harder: CONC_DAMAGE x (2 + charge) / 2
-void G_SaberBlasterFire(gentity_t* ent, const int charge, gentity_t* target)
-{
-	const qboolean charged = charge > 0 ? qtrue : qfalse;
+		vec3_t eye = { 0 }, fwd = { 0 }, right = { 0 }, start = { 0 }, dir = { 0 };
 
-	vec3_t eye = { 0 }, fwd = { 0 }, right = { 0 }, start = { 0 }, dir = { 0 };
+		if (!ent || !ent->client || ent->health <= 0)
+		{
+			return;
+		}
 
-	if (!ent || !ent->client || ent->health <= 0)
-	{
-		return;
+		VectorCopy(ent->client->ps.origin, eye);
+		eye[2] += ent->client->ps.viewheight;
+		AngleVectors(ent->client->ps.viewangles, fwd, right, NULL);
+
+		// the pistol muzzle of the gun arm held out (item 404; the server has no pistol model and no arm pose)
+		VectorCopy(eye, start);
+		start[2] -= 10.0f;
+		VectorMA(start, 28.0f, fwd, start);
+		VectorMA(start, -8.0f, right, start);
+		WP_TraceSetStart(ent, start, vec3_origin, vec3_origin);
+
+		if (!target)
+		{
+			target = G_SaberBlasterFindTarget(ent, eye, fwd);
+		}
+		if (!target)
+		{
+			target = G_SaberBlasterAITargetFallback(ent, eye, fwd); // Kyle bot / NPC pistol AI (item 371)
+		}
+		if (target && target->inuse)
+		{
+			vec3_t spot = { 0 };
+			CalcEntitySpot(target, SPOT_CHEST, spot);
+			VectorSubtract(spot, start, dir);
+		}
+		else
+		{
+			// no enemy in the arc: where the crosshair points
+			trace_t tr = { 0 };
+			vec3_t end = { 0 };
+			VectorMA(eye, 8192.0f, fwd, end);
+			trap->Trace(&tr, eye, NULL, NULL, end, ent->s.number, MASK_SHOT, qfalse, 0, 0);
+			VectorSubtract(tr.endpos, start, dir);
+		}
+		if (VectorNormalize(dir) < 1.0f)
+		{
+			VectorCopy(fwd, dir);
+		}
+
+		gentity_t* missile = CreateMissile(start, dir, BRYAR_PISTOL_VEL, 10000, ent, charged);
+
+		missile->classname = "bryar_proj";
+		missile->s.weapon = WP_BRYAR_PISTOL;
+
+		if (charged)
+		{
+			const int level = charge > SABERBLASTER_CHARGE_LEVELS ? SABERBLASTER_CHARGE_LEVELS : charge;
+			const int count = BRYAR_MAX_CHARGE * level / SABERBLASTER_CHARGE_LEVELS; // full charge = BRYAR_MAX_CHARGE
+			const float box_size = BRYAR_ALT_SIZE * (count * 0.5f);
+
+			missile->s.generic1 = count;
+			missile->damage = CONC_DAMAGE * (2 + level) / 2;
+			missile->methodOfDeath = MOD_BRYAR_PISTOL_ALT;
+			VectorSet(missile->r.maxs, box_size, box_size, box_size);
+			VectorSet(missile->r.mins, -box_size, -box_size, -box_size);
+		}
+		else
+		{
+			missile->damage = CONC_DAMAGE;
+			missile->methodOfDeath = MOD_BRYAR_PISTOL;
+		}
+		missile->dflags = DAMAGE_DEATH_KNOCKBACK | DAMAGE_EXTRA_KNOCKBACK;
+		missile->clipmask = MASK_SHOT;
+		missile->bounceCount = 8;
+
+		ent->client->accuracy_shots++;
 	}
-
-	VectorCopy(ent->client->ps.origin, eye);
-	eye[2] += ent->client->ps.viewheight;
-	AngleVectors(ent->client->ps.viewangles, fwd, right, NULL);
-
-	// the pistol muzzle of the gun arm held out (item 404; the server has no pistol model and no arm pose)
-	VectorCopy(eye, start);
-	start[2] -= 10.0f;
-	VectorMA(start, 28.0f, fwd, start);
-	VectorMA(start, -8.0f, right, start);
-	WP_TraceSetStart(ent, start, vec3_origin, vec3_origin);
-
-	if (!target)
-	{
-		target = G_SaberBlasterFindTarget(ent, eye, fwd);
-	}
-	if (!target)
-	{
-		target = G_SaberBlasterAITargetFallback(ent, eye, fwd); // Kyle bot / NPC pistol AI (item 371)
-	}
-	if (target && target->inuse)
-	{
-		vec3_t spot = { 0 };
-		CalcEntitySpot(target, SPOT_CHEST, spot);
-		VectorSubtract(spot, start, dir);
-	}
-	else
-	{
-		// no enemy in the arc: where the crosshair points
-		trace_t tr = { 0 };
-		vec3_t end = { 0 };
-		VectorMA(eye, 8192.0f, fwd, end);
-		trap->Trace(&tr, eye, NULL, NULL, end, ent->s.number, MASK_SHOT, qfalse, 0, 0);
-		VectorSubtract(tr.endpos, start, dir);
-	}
-	if (VectorNormalize(dir) < 1.0f)
-	{
-		VectorCopy(fwd, dir);
-	}
-
-	gentity_t* missile = CreateMissile(start, dir, BRYAR_PISTOL_VEL, 10000, ent, charged);
-
-	missile->classname = "bryar_proj";
-	missile->s.weapon = WP_BRYAR_PISTOL;
-
-	if (charged)
-	{
-		const int level = charge > SABERBLASTER_CHARGE_LEVELS ? SABERBLASTER_CHARGE_LEVELS : charge;
-		const int count = BRYAR_MAX_CHARGE * level / SABERBLASTER_CHARGE_LEVELS; // full charge = BRYAR_MAX_CHARGE
-		const float box_size = BRYAR_ALT_SIZE * (count * 0.5f);
-
-		missile->s.generic1 = count;
-		missile->damage = CONC_DAMAGE * (2 + level) / 2;
-		missile->methodOfDeath = MOD_BRYAR_PISTOL_ALT;
-		VectorSet(missile->r.maxs, box_size, box_size, box_size);
-		VectorSet(missile->r.mins, -box_size, -box_size, -box_size);
-	}
-	else
-	{
-		missile->damage = CONC_DAMAGE;
-		missile->methodOfDeath = MOD_BRYAR_PISTOL;
-	}
-	missile->dflags = DAMAGE_DEATH_KNOCKBACK | DAMAGE_EXTRA_KNOCKBACK;
-	missile->clipmask = MASK_SHOT;
-	missile->bounceCount = 8;
-
-	ent->client->accuracy_shots++;
-}
 
 #define SABERBLASTER_AI_GUN_DIST	224.0f	// farther than this (edge to edge): out of saber reach, the pistol
 #define SABERBLASTER_AI_SABER_DIST	144.0f	// nearer than this: back to the saber
@@ -9542,257 +9342,257 @@ void G_SaberBlasterFire(gentity_t* ent, const int charge, gentity_t* target)
 #define SABERBLASTER_AI_LOST_SIGHT	1000	// ms the pistol waits for a lost enemy to show again
 #define SABERBLASTER_AI_TAP			150		// ms walk + dash are held for a normal shot
 
-static qboolean g_saberBlasterAIGun[MAX_GENTITIES];	// qtrue = pistol mode, qfalse = saber mode
-static int g_saberBlasterAIModeTime[MAX_GENTITIES];	// when the mode last changed
-static int g_saberBlasterAIWantSince[MAX_GENTITIES];	// since when the other mode has been wanted (0 = it isn't)
-static int g_saberBlasterAISeenTime[MAX_GENTITIES];	// when he last had a clear line to the enemy
-static int g_saberBlasterAIBurstEnd[MAX_GENTITIES];	// walk + dash held until then
-static int g_saberBlasterAINextBurst[MAX_GENTITIES];	// no new burst before then
+	static qboolean g_saberBlasterAIGun[MAX_GENTITIES];	// qtrue = pistol mode, qfalse = saber mode
+	static int g_saberBlasterAIModeTime[MAX_GENTITIES];	// when the mode last changed
+	static int g_saberBlasterAIWantSince[MAX_GENTITIES];	// since when the other mode has been wanted (0 = it isn't)
+	static int g_saberBlasterAISeenTime[MAX_GENTITIES];	// when he last had a clear line to the enemy
+	static int g_saberBlasterAIBurstEnd[MAX_GENTITIES];	// walk + dash held until then
+	static int g_saberBlasterAINextBurst[MAX_GENTITIES];	// no new burst before then
 
-// every frame before Pmove (g_active.c): an AI Kyle is put on SS_BLASTER once he is free, and the random style
-// switches of the bot / NPC AI don't stick
-void G_SaberBlasterAIStyle(gentity_t* ent)
-{
-	gclient_t* client = NULL;
-	playerState_t* ps = NULL;
+	// every frame before Pmove (g_active.c): an AI Kyle is put on SS_BLASTER once he is free, and the random style
+	// switches of the bot / NPC AI don't stick
+	void G_SaberBlasterAIStyle(gentity_t * ent)
+	{
+		gclient_t* client = NULL;
+		playerState_t* ps = NULL;
 
-	if (!WP_SaberBlasterAIKeep(ent))
-	{
-		return;
-	}
-	client = ent->client;
-	ps = &client->ps;
-	if (client->saberStylesKnown)
-	{
-		client->saberStylesKnown |= 1 << SS_BLASTER;
-	}
-	if (ps->fd.saberAnimLevel == SS_BLASTER && ps->fd.saber_anim_levelBase == SS_BLASTER)
-	{
-		return;
-	}
-	if (ps->weaponTime > 0
-		|| ps->saberLockTime >= level.time
-		|| PM_SaberInAttack(ps->saberMove)
-		|| PM_SaberInStart(ps->saberMove)
-		|| PM_SaberInTransition(ps->saberMove))
-	{
-		return;
-	}
-	ps->fd.saber_anim_levelBase = ps->fd.saberAnimLevel = SS_BLASTER;
-	ps->fd.saberDrawAnimLevel = SS_BLASTER;
-	client->saberCycleQueue = SS_BLASTER;
-}
-
-static void G_SaberBlasterAIReset(const int ent_num)
-{
-	g_saberBlasterAIGun[ent_num] = qfalse;
-	g_saberBlasterAIWantSince[ent_num] = 0;
-	g_saberBlasterAIBurstEnd[ent_num] = 0;
-	g_saberBlasterAITarget[ent_num] = 0;
-}
-
-static void G_SaberBlasterAIDebug(const gentity_t* ent, const char* what, const float dist)
-{
-	if (d_JediAI.integer || g_DebugSaberCombat.integer)
-	{
-		Com_Printf(S_COLOR_CYAN"%s: %s (%.0f away)\n", ent->NPC_type ? ent->NPC_type : ent->client->pers.netname, what, dist);
-	}
-}
-
-// picks pistol or saber for an AI Kyle and holds walk + dash for his bursts; skill 0 (easy) .. 3 (hard)
-void G_SaberBlasterAI(gentity_t* ent, gentity_t* enemy, int skill, usercmd_t* ucmd)
-{
-	const int ent_num = ent ? ent->s.number : 0;
-	playerState_t* ps = NULL;
-	vec3_t eye = { 0 }, spot = { 0 }, to_enemy = { 0 };
-	trace_t tr = { 0 };
-	qboolean high = qfalse, visible = qfalse, want_gun = qfalse;
-	float edge_dist = 0;
-
-	if (!ent || !ucmd || !WP_SaberBlasterAIKeep(ent))
-	{
-		if (ent && (g_saberBlasterAIGun[ent_num] || g_saberBlasterAIBurstEnd[ent_num] || g_saberBlasterAITarget[ent_num]))
+		if (!WP_SaberBlasterAIKeep(ent))
 		{
-			G_SaberBlasterAIReset(ent_num);
+			return;
 		}
-		return;
-	}
-	ps = &ent->client->ps;
-	skill = skill < 0 ? 0 : skill > 3 ? 3 : skill;
-
-	if (ps->fd.saberAnimLevel != SS_BLASTER
-		|| ps->saberHolstered == 2
-		|| g_saberBlasterAIFire.integer <= 0
-		|| !enemy || !enemy->inuse || !enemy->client || enemy->health <= 0
-		|| ps->saberLockTime >= level.time
-		|| ps->saberInFlight
-		|| PM_InKnockDown(ps)
-		|| (ent->NPC && (ent->NPC->scriptFlags & SCF_DONT_FIRE))
-		|| (ent->flags & FL_LOCK_PLAYER_WEAPONS))
-	{
-		G_SaberBlasterAIReset(ent_num);
-		return;
-	}
-
-	VectorCopy(ps->origin, eye);
-	eye[2] += ps->viewheight;
-	CalcEntitySpot(enemy, SPOT_CHEST, spot);
-	VectorSubtract(enemy->r.currentOrigin, ent->r.currentOrigin, to_enemy);
-	high = fabs(to_enemy[2]) > SABERBLASTER_AI_HEIGHT ? qtrue : qfalse;
-	to_enemy[2] = 0;
-	edge_dist = VectorLength(to_enemy) - (ent->r.maxs[0] + enemy->r.maxs[0]);
-
-	trap->Trace(&tr, eye, NULL, NULL, spot, ent_num, MASK_SHOT, qfalse, 0, 0);
-	visible = tr.fraction >= 1.0f || tr.entityNum == enemy->s.number ? qtrue : qfalse;
-	if (visible)
-	{
-		g_saberBlasterAISeenTime[ent_num] = level.time;
-	}
-
-	if (edge_dist < SABERBLASTER_AI_DANGER_DIST && !high)
-	{//he rushed in: the saber, now
-		if (g_saberBlasterAIGun[ent_num])
+		client = ent->client;
+		ps = &client->ps;
+		if (client->saberStylesKnown)
 		{
-			G_SaberBlasterAIReset(ent_num);
-			g_saberBlasterAIModeTime[ent_num] = level.time;
-			G_SaberBlasterAIDebug(ent, "saber, enemy rushed in", edge_dist);
+			client->saberStylesKnown |= 1 << SS_BLASTER;
 		}
-		g_saberBlasterAIWantSince[ent_num] = 0;
-		return;
-	}
-
-	if (g_saberBlasterAIGun[ent_num])
-	{//keep shooting until he is close, or gone from sight a while
-		want_gun = (edge_dist >= SABERBLASTER_AI_SABER_DIST || high)
-			&& edge_dist <= g_saberBlasterAimRange.value
-			&& level.time - g_saberBlasterAISeenTime[ent_num] < SABERBLASTER_AI_LOST_SIGHT
-			? qtrue : qfalse;
-	}
-	else
-	{//start shooting once he is out of saber reach and in sight
-		want_gun = visible
-			&& edge_dist <= g_saberBlasterAimRange.value
-			&& (edge_dist > SABERBLASTER_AI_GUN_DIST || high)
-			? qtrue : qfalse;
-	}
-
-	if (want_gun != g_saberBlasterAIGun[ent_num])
-	{
-		static const int react_time[4] = { 700, 500, 350, 250 };
-		if (!g_saberBlasterAIWantSince[ent_num])
+		if (ps->fd.saberAnimLevel == SS_BLASTER && ps->fd.saber_anim_levelBase == SS_BLASTER)
 		{
-			g_saberBlasterAIWantSince[ent_num] = level.time;
+			return;
 		}
-		if (level.time - g_saberBlasterAIWantSince[ent_num] >= react_time[skill]
-			&& level.time - g_saberBlasterAIModeTime[ent_num] >= SABERBLASTER_AI_MODE_TIME)
-		{
-			if (want_gun)
-			{
-				g_saberBlasterAIGun[ent_num] = qtrue;
-				g_saberBlasterAIWantSince[ent_num] = 0;
-				g_saberBlasterAINextBurst[ent_num] = level.time + Q_irand(0, 300);
-				G_SaberBlasterAIDebug(ent, "pistol", edge_dist);
-			}
-			else
-			{
-				G_SaberBlasterAIReset(ent_num); // a charge being held goes as walk + dash go up
-				G_SaberBlasterAIDebug(ent, "saber", edge_dist);
-			}
-			g_saberBlasterAIModeTime[ent_num] = level.time;
-		}
-	}
-	else
-	{
-		g_saberBlasterAIWantSince[ent_num] = 0;
-	}
-
-	if (!g_saberBlasterAIGun[ent_num])
-	{
-		return;
-	}
-
-	if (ps->ammo[SABERBLASTER_CLIP_SLOT] >= SABERBLASTER_CLIP_SIZE)
-	{//empty clip: reload (nobody is near in pistol mode)
-		g_saberBlasterAIBurstEnd[ent_num] = 0;
-		if (ps->weaponTime <= 0)
-		{
-			ucmd->buttons |= BUTTON_WALKING | BUTTON_DASH | BUTTON_ATTACK;
-		}
-		return;
-	}
-
-	if (level.time >= g_saberBlasterAIBurstEnd[ent_num] && level.time >= g_saberBlasterAINextBurst[ent_num])
-	{
-		static const int pause_pct[4] = { 150, 115, 85, 60 };
-		static const int charge_pct[4] = { 10, 20, 30, 40 };
-		vec3_t fwd = { 0 }, dir = { 0 };
-		int pause = 0, chance = 0, burst = 0;
-
-		if (!visible
-			|| ps->weaponTime > 0
-			|| ps->groundEntityNum == ENTITYNUM_NONE
+		if (ps->weaponTime > 0
+			|| ps->saberLockTime >= level.time
 			|| PM_SaberInAttack(ps->saberMove)
-			|| PM_SaberInStart(ps->saberMove))
+			|| PM_SaberInStart(ps->saberMove)
+			|| PM_SaberInTransition(ps->saberMove))
 		{
 			return;
 		}
-		AngleVectors(ps->viewangles, fwd, NULL, NULL);
-		VectorSubtract(spot, eye, dir);
-		VectorNormalize(dir);
-		if (DotProduct(fwd, dir) < 0.9f)
-		{//not facing him yet
+		ps->fd.saber_anim_levelBase = ps->fd.saberAnimLevel = SS_BLASTER;
+		ps->fd.saberDrawAnimLevel = SS_BLASTER;
+		client->saberCycleQueue = SS_BLASTER;
+	}
+
+	static void G_SaberBlasterAIReset(const int ent_num)
+	{
+		g_saberBlasterAIGun[ent_num] = qfalse;
+		g_saberBlasterAIWantSince[ent_num] = 0;
+		g_saberBlasterAIBurstEnd[ent_num] = 0;
+		g_saberBlasterAITarget[ent_num] = 0;
+	}
+
+	static void G_SaberBlasterAIDebug(const gentity_t * ent, const char* what, const float dist)
+	{
+		if (d_JediAI.integer || g_DebugSaberCombat.integer)
+		{
+			Com_Printf(S_COLOR_CYAN"%s: %s (%.0f away)\n", ent->NPC_type ? ent->NPC_type : ent->client->pers.netname, what, dist);
+		}
+	}
+
+	// picks pistol or saber for an AI Kyle and holds walk + dash for his bursts; skill 0 (easy) .. 3 (hard)
+	void G_SaberBlasterAI(gentity_t * ent, gentity_t * enemy, int skill, usercmd_t * ucmd)
+	{
+		const int ent_num = ent ? ent->s.number : 0;
+		playerState_t* ps = NULL;
+		vec3_t eye = { 0 }, spot = { 0 }, to_enemy = { 0 };
+		trace_t tr = { 0 };
+		qboolean high = qfalse, visible = qfalse, want_gun = qfalse;
+		float edge_dist = 0;
+
+		if (!ent || !ucmd || !WP_SaberBlasterAIKeep(ent))
+		{
+			if (ent && (g_saberBlasterAIGun[ent_num] || g_saberBlasterAIBurstEnd[ent_num] || g_saberBlasterAITarget[ent_num]))
+			{
+				G_SaberBlasterAIReset(ent_num);
+			}
 			return;
 		}
-		pause = g_saberBlasterAIFire.integer * pause_pct[skill] / 100;
-		chance = charge_pct[skill];
-		if (ent->NPC && ent->NPC->rank >= RANK_CAPTAIN)
+		ps = &ent->client->ps;
+		skill = skill < 0 ? 0 : skill > 3 ? 3 : skill;
+
+		if (ps->fd.saberAnimLevel != SS_BLASTER
+			|| ps->saberHolstered == 2
+			|| g_saberBlasterAIFire.integer <= 0
+			|| !enemy || !enemy->inuse || !enemy->client || enemy->health <= 0
+			|| ps->saberLockTime >= level.time
+			|| ps->saberInFlight
+			|| PM_InKnockDown(ps)
+			|| (ent->NPC && (ent->NPC->scriptFlags & SCF_DONT_FIRE))
+			|| (ent->flags & FL_LOCK_PLAYER_WEAPONS))
 		{
-			chance = chance * 3 / 2;
+			G_SaberBlasterAIReset(ent_num);
+			return;
 		}
-		else if (ent->NPC && ent->NPC->rank >= RANK_COMMANDER)
+
+		VectorCopy(ps->origin, eye);
+		eye[2] += ps->viewheight;
+		CalcEntitySpot(enemy, SPOT_CHEST, spot);
+		VectorSubtract(enemy->r.currentOrigin, ent->r.currentOrigin, to_enemy);
+		high = fabs(to_enemy[2]) > SABERBLASTER_AI_HEIGHT ? qtrue : qfalse;
+		to_enemy[2] = 0;
+		edge_dist = VectorLength(to_enemy) - (ent->r.maxs[0] + enemy->r.maxs[0]);
+
+		trap->Trace(&tr, eye, NULL, NULL, spot, ent_num, MASK_SHOT, qfalse, 0, 0);
+		visible = tr.fraction >= 1.0f || tr.entityNum == enemy->s.number ? qtrue : qfalse;
+		if (visible)
 		{
-			chance = chance * 5 / 4;
+			g_saberBlasterAISeenTime[ent_num] = level.time;
 		}
-		burst = SABERBLASTER_AI_TAP;
-		if (SABERBLASTER_CLIP_SIZE - ps->ammo[SABERBLASTER_CLIP_SLOT] > SABERBLASTER_CHARGE_LEVELS
-			&& edge_dist >= SABERBLASTER_AI_CHARGE_DIST
-			&& Q_irand(1, 100) <= chance)
+
+		if (edge_dist < SABERBLASTER_AI_DANGER_DIST && !high)
+		{//he rushed in: the saber, now
+			if (g_saberBlasterAIGun[ent_num])
+			{
+				G_SaberBlasterAIReset(ent_num);
+				g_saberBlasterAIModeTime[ent_num] = level.time;
+				G_SaberBlasterAIDebug(ent, "saber, enemy rushed in", edge_dist);
+			}
+			g_saberBlasterAIWantSince[ent_num] = 0;
+			return;
+		}
+
+		if (g_saberBlasterAIGun[ent_num])
+		{//keep shooting until he is close, or gone from sight a while
+			want_gun = (edge_dist >= SABERBLASTER_AI_SABER_DIST || high)
+				&& edge_dist <= g_saberBlasterAimRange.value
+				&& level.time - g_saberBlasterAISeenTime[ent_num] < SABERBLASTER_AI_LOST_SIGHT
+				? qtrue : qfalse;
+		}
+		else
+		{//start shooting once he is out of saber reach and in sight
+			want_gun = visible
+				&& edge_dist <= g_saberBlasterAimRange.value
+				&& (edge_dist > SABERBLASTER_AI_GUN_DIST || high)
+				? qtrue : qfalse;
+		}
+
+		if (want_gun != g_saberBlasterAIGun[ent_num])
 		{
-			burst = SABERBLASTER_CHARGE_FULL + 100; // a charged shot
+			static const int react_time[4] = { 700, 500, 350, 250 };
+			if (!g_saberBlasterAIWantSince[ent_num])
+			{
+				g_saberBlasterAIWantSince[ent_num] = level.time;
+			}
+			if (level.time - g_saberBlasterAIWantSince[ent_num] >= react_time[skill]
+				&& level.time - g_saberBlasterAIModeTime[ent_num] >= SABERBLASTER_AI_MODE_TIME)
+			{
+				if (want_gun)
+				{
+					g_saberBlasterAIGun[ent_num] = qtrue;
+					g_saberBlasterAIWantSince[ent_num] = 0;
+					g_saberBlasterAINextBurst[ent_num] = level.time + Q_irand(0, 300);
+					G_SaberBlasterAIDebug(ent, "pistol", edge_dist);
+				}
+				else
+				{
+					G_SaberBlasterAIReset(ent_num); // a charge being held goes as walk + dash go up
+					G_SaberBlasterAIDebug(ent, "saber", edge_dist);
+				}
+				g_saberBlasterAIModeTime[ent_num] = level.time;
+			}
 		}
-		g_saberBlasterAIBurstEnd[ent_num] = level.time + burst;
-		g_saberBlasterAINextBurst[ent_num] = g_saberBlasterAIBurstEnd[ent_num] + Q_irand(pause / 2, pause * 3 / 2);
-		g_saberBlasterAITarget[ent_num] = enemy->s.number + 1;
+		else
+		{
+			g_saberBlasterAIWantSince[ent_num] = 0;
+		}
+
+		if (!g_saberBlasterAIGun[ent_num])
+		{
+			return;
+		}
+
+		if (ps->ammo[SABERBLASTER_CLIP_SLOT] >= SABERBLASTER_CLIP_SIZE)
+		{//empty clip: reload (nobody is near in pistol mode)
+			g_saberBlasterAIBurstEnd[ent_num] = 0;
+			if (ps->weaponTime <= 0)
+			{
+				ucmd->buttons |= BUTTON_WALKING | BUTTON_DASH | BUTTON_ATTACK;
+			}
+			return;
+		}
+
+		if (level.time >= g_saberBlasterAIBurstEnd[ent_num] && level.time >= g_saberBlasterAINextBurst[ent_num])
+		{
+			static const int pause_pct[4] = { 150, 115, 85, 60 };
+			static const int charge_pct[4] = { 10, 20, 30, 40 };
+			vec3_t fwd = { 0 }, dir = { 0 };
+			int pause = 0, chance = 0, burst = 0;
+
+			if (!visible
+				|| ps->weaponTime > 0
+				|| ps->groundEntityNum == ENTITYNUM_NONE
+				|| PM_SaberInAttack(ps->saberMove)
+				|| PM_SaberInStart(ps->saberMove))
+			{
+				return;
+			}
+			AngleVectors(ps->viewangles, fwd, NULL, NULL);
+			VectorSubtract(spot, eye, dir);
+			VectorNormalize(dir);
+			if (DotProduct(fwd, dir) < 0.9f)
+			{//not facing him yet
+				return;
+			}
+			pause = g_saberBlasterAIFire.integer * pause_pct[skill] / 100;
+			chance = charge_pct[skill];
+			if (ent->NPC && ent->NPC->rank >= RANK_CAPTAIN)
+			{
+				chance = chance * 3 / 2;
+			}
+			else if (ent->NPC && ent->NPC->rank >= RANK_COMMANDER)
+			{
+				chance = chance * 5 / 4;
+			}
+			burst = SABERBLASTER_AI_TAP;
+			if (SABERBLASTER_CLIP_SIZE - ps->ammo[SABERBLASTER_CLIP_SLOT] > SABERBLASTER_CHARGE_LEVELS
+				&& edge_dist >= SABERBLASTER_AI_CHARGE_DIST
+				&& Q_irand(1, 100) <= chance)
+			{
+				burst = SABERBLASTER_CHARGE_FULL + 100; // a charged shot
+			}
+			g_saberBlasterAIBurstEnd[ent_num] = level.time + burst;
+			g_saberBlasterAINextBurst[ent_num] = g_saberBlasterAIBurstEnd[ent_num] + Q_irand(pause / 2, pause * 3 / 2);
+			g_saberBlasterAITarget[ent_num] = enemy->s.number + 1;
+		}
+
+		if (level.time < g_saberBlasterAIBurstEnd[ent_num])
+		{
+			ucmd->buttons |= BUTTON_WALKING | BUTTON_DASH;
+			ucmd->buttons &= ~(BUTTON_ATTACK | BUTTON_ALT_ATTACK); // attack held too would reload instead
+		}
 	}
 
-	if (level.time < g_saberBlasterAIBurstEnd[ent_num])
+	static gclient_t* G_ClientForShooter(void)
 	{
-		ucmd->buttons |= BUTTON_WALKING | BUTTON_DASH;
-		ucmd->buttons &= ~(BUTTON_ATTACK | BUTTON_ALT_ATTACK); // attack held too would reload instead
-	}
-}
+		int i = 0;
 
-static gclient_t* G_ClientForShooter(void)
-{
-	int i = 0;
-
-	if (!g_shooterClientInit)
-	{
-		//in theory it should be initialized to 0 on the stack, but just in case.
-		memset(g_shooterClients, 0, sizeof(shooterClient_t) * MAX_SHOOTERS);
-		g_shooterClientInit = qtrue;
-	}
-
-	while (i < MAX_SHOOTERS)
-	{
-		if (!g_shooterClients[i].inuse)
+		if (!g_shooterClientInit)
 		{
-			return &g_shooterClients[i].cl;
+			//in theory it should be initialized to 0 on the stack, but just in case.
+			memset(g_shooterClients, 0, sizeof(shooterClient_t) * MAX_SHOOTERS);
+			g_shooterClientInit = qtrue;
 		}
-		i++;
-	}
 
-	Com_Error(ERR_DROP, "No free shooter clients - hit MAX_SHOOTERS");
-	return NULL;
-}
+		while (i < MAX_SHOOTERS)
+		{
+			if (!g_shooterClients[i].inuse)
+			{
+				return &g_shooterClients[i].cl;
+			}
+			i++;
+		}
+
+		Com_Error(ERR_DROP, "No free shooter clients - hit MAX_SHOOTERS");
+		return NULL;
+	}
 #endif

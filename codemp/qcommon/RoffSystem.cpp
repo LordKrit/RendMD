@@ -481,7 +481,6 @@ qboolean CROFFSystem::Unload(const int id)
 //---------------------------------------------------------------------------
 qboolean CROFFSystem::Clean(qboolean isClient)
 {
-
 	auto itr = mROFFList.begin();
 
 	while (itr != mROFFList.end())
@@ -698,7 +697,6 @@ qboolean CROFFSystem::PurgeEnt(const int entID, const qboolean isClient)
 //---------------------------------------------------------------------------
 qboolean CROFFSystem::PurgeEnt(char* name)
 {
-
 	return qfalse;
 }
 

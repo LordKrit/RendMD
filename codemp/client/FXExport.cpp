@@ -30,13 +30,11 @@ int FX_RegisterEffect(const char* file)
 
 void FX_PlayEffect(const char* file, vec3_t org, vec3_t fwd, const int vol, const int rad)
 {
-
 	theFxScheduler.PlayEffect(file, org, fwd, vol, rad);
 }
 
 void FX_PlayEffectID(const int id, vec3_t org, vec3_t fwd, const int vol, const int rad, const qboolean isPortal)
 {
-
 	theFxScheduler.PlayEffect(id, org, fwd, vol, rad, !!isPortal);
 }
 
@@ -49,7 +47,6 @@ void FX_PlayBoltedEffectID(const int id, vec3_t org,
 void FX_PlayEntityEffectID(const int id, vec3_t org,
 	matrix3_t axis, const int boltInfo, const int entNum, const int vol, const int rad)
 {
-
 	theFxScheduler.PlayEffect(id, org, axis, boltInfo, nullptr, -1, vol, rad);
 }
 

@@ -185,7 +185,7 @@ not have future snapshot_t executed before it is executed
 ======================
 */
 #ifdef SP_GAME
-void SV_AddServerCommand(client_t* client, const char* cmd)
+void SV_AddServerCommand(client_t * client, const char* cmd)
 {
 	// if we would be losing an old command that hasn't been acknowledged,
 	// we must drop the connection
@@ -211,7 +211,7 @@ the client game module: "cp", "print", "chat", etc.
 A NULL client will broadcast to all clients.
 =================
 */
-void SV_SendServerCommand(client_t* cl, const char* fmt, ...)
+void SV_SendServerCommand(client_t * cl, const char* fmt, ...)
 {
 	va_list argptr;
 	client_t* client = nullptr;
@@ -333,7 +333,7 @@ static void SVC_Status(const netadr_t from)
 
 			memcpy(status + statusLength, player, playerLength);
 #else
-void SV_AddServerCommand(client_t* client, const char* cmd)
+void SV_AddServerCommand(client_t * client, const char* cmd)
 {
 	// do not send commands until the gamestate has been sent
 	if (client->state < CS_PRIMED)
@@ -384,7 +384,7 @@ the client game module: "cp", "print", "chat", etc
 A NULL client will broadcast to all clients
 =================
 */
-void QDECL SV_SendServerCommand(client_t* cl, const char* fmt, ...)
+void QDECL SV_SendServerCommand(client_t * cl, const char* fmt, ...)
 {
 	va_list argptr;
 	char* message = NULL;
@@ -722,7 +722,7 @@ static leakyBucket_t* SVC_BucketForAddress(const netadr_t address, const int bur
 SVC_RateLimit
 ================
 */
-qboolean SVC_RateLimit(leakyBucket_t* bucket, const int burst, const int period)
+qboolean SVC_RateLimit(leakyBucket_t * bucket, const int burst, const int period)
 {
 	if (bucket != nullptr)
 	{
@@ -892,7 +892,7 @@ static void SVC_Status(const netadr_t from)
 	free(player);
 }
 #else
-}
+		}
 #endif
 
 /*
@@ -1019,7 +1019,7 @@ void SVC_Info(const netadr_t from)
 #endif
 
 	NET_OutOfBandPrint(NS_SERVER, from, "infoResponse\n%s", infostring);
-}
+	}
 
 #ifdef SP_GAME
 /*
@@ -1032,7 +1032,7 @@ Clients that are in the game can still send
 connectionless packets.
 =================
 */
-static void SV_ConnectionlessPacket(const netadr_t from, msg_t* msg)
+static void SV_ConnectionlessPacket(const netadr_t from, msg_t * msg)
 {
 	MSG_BeginReading(msg);
 	MSG_ReadLong(msg); // skip the -1 marker
@@ -1089,7 +1089,7 @@ Shift down the remaining args
 Redirect all printfs
 ===============
 */
-void SVC_RemoteCommand(const netadr_t from, msg_t* msg)
+void SVC_RemoteCommand(const netadr_t from, msg_t * msg)
 {
 	qboolean valid;
 	// TTimo - scaled down to accumulate, but not overflow anything network wise, print wise etc.
@@ -1177,7 +1177,7 @@ Clients that are in the game can still send
 connectionless packets.
 =================
 */
-void SV_ConnectionlessPacket(const netadr_t from, msg_t* msg)
+void SV_ConnectionlessPacket(const netadr_t from, msg_t * msg)
 {
 	MSG_BeginReadingOOB(msg);
 	MSG_ReadLong(msg); // skip the -1 marker
@@ -1244,7 +1244,7 @@ void SV_ConnectionlessPacket(const netadr_t from, msg_t* msg)
 SV_ReadPackets
 =================
 */
-void SV_PacketEvent(const netadr_t from, msg_t* msg)
+void SV_PacketEvent(const netadr_t from, msg_t * msg)
 {
 	int i = 0;
 	client_t* cl = nullptr;
@@ -1325,12 +1325,12 @@ void SV_PacketEvent(const netadr_t from, msg_t* msg)
 			}
 		}
 		return;
-	}
+			}
 
 	// if we received a sequenced packet from an address we don't reckognize,
 	// send an out of band disconnect packet to it
 	NET_OutOfBandPrint(NS_SERVER, from, "disconnect");
-}
+		}
 
 #ifdef SP_GAME
 // If a packet has not been received from a client for timeout->integer seconds, drop the conneciton.
@@ -1437,31 +1437,31 @@ void SV_CheckTimeouts(void)
 		}
 #endif
 
-	if (cl->state == CS_ZOMBIE && cl->lastPacketTime < zombiepoint)
-	{
+		if (cl->state == CS_ZOMBIE && cl->lastPacketTime < zombiepoint)
+		{
 #ifndef SP_GAME
 			Com_DPrintf("Going from CS_ZOMBIE to CS_FREE for %s\n", cl->name);
 #endif
-		cl->state = CS_FREE; // can now be reused
+			cl->state = CS_FREE; // can now be reused
 #ifdef SP_GAME
-		return;
+			return;
 #else
 			continue;
 #endif
-	}
-
-	if (cl->state >= CS_CONNECTED && cl->lastPacketTime < droppoint)
-	{
-		// wait several frames so a debugger session doesn't cause a timeout
-		if (++cl->timeoutCount > 5)
-		{
-			SV_DropClient(cl, "timed out");
-			cl->state = CS_FREE; // don't bother with zombie state
 		}
-	}
+
+		if (cl->state >= CS_CONNECTED && cl->lastPacketTime < droppoint)
+		{
+			// wait several frames so a debugger session doesn't cause a timeout
+			if (++cl->timeoutCount > 5)
+			{
+				SV_DropClient(cl, "timed out");
+				cl->state = CS_FREE; // don't bother with zombie state
+			}
+		}
 #ifdef SP_GAME
-	else
-		cl->timeoutCount = 0;
+		else
+			cl->timeoutCount = 0;
 #else
 		else
 		{
@@ -1864,189 +1864,188 @@ void SV_Frame(const int msec)
 #else
 #ifdef DEDICATED
 	// allow pause if only the local client is connected
-	{
-		// g2_fastBones counters (poses reused, verify checks / differences) once a minute while verifying
-		static int g2FastNextReport = 0;
-		const int now = Sys_Milliseconds();
-		if (now - g2FastNextReport >= 0)
 		{
-			if (g2FastNextReport && Cvar_VariableIntegerValue("g2_fastBonesVerify"))
+			// g2_fastBones counters (poses reused, verify checks / differences) once a minute while verifying
+			static int g2FastNextReport = 0;
+			const int now = Sys_Milliseconds();
+			if (now - g2FastNextReport >= 0)
 			{
-				G2_FastBonesReport("periodic");
+				if (g2FastNextReport && Cvar_VariableIntegerValue("g2_fastBonesVerify"))
+				{
+					G2_FastBonesReport("periodic");
+				}
+				g2FastNextReport = now + 60000;
 			}
-			g2FastNextReport = now + 60000;
 		}
-	}
 #endif
 
-	if (SV_CheckPaused())
-	{
-		return;
-#endif
-	}
-
-	// if it isn't time for the next frame, do nothing
-	if (sv_fps->integer < 1)
-	{
-		Cvar_Set("sv_fps", "10");
-	}
-#ifdef SP_GAME
-	const int frame_msec = 1000 / sv_fps->integer;
-
-	sv.timeResidual += msec;
-	sv.timeResidualFraction += fraction_msec;
-	if (sv.timeResidualFraction >= 1.0f)
-	{
-		sv.timeResidualFraction -= 1.0f;
-		if (cl_newClock && cl_newClock->integer)
+		if (SV_CheckPaused())
 		{
-			sv.timeResidual++;
+			return;
+#endif
 		}
-	}
-	if (sv.timeResidual < frame_msec)
-	{
-		return;
-	}
 
-	// if time is about to hit the 32nd bit, restart the
-	// level, which will force the time back to zero, rather
-	// than checking for negative time wraparound everywhere.
-	// 2giga-milliseconds = 23 days, so it won't be too often
-	if (sv.time > 0x70000000)
-	{
-#else
-	int frame_msec = static_cast<float>(1000) / sv_fps->integer * com_timescale->value;
-	// don't let it scale below 1ms
-	if (frame_msec < 1)
-	{
-		Cvar_Set("timescale", va("%f", sv_fps->integer / 1000.0f));
-		frame_msec = 1;
-	}
-
-	sv.timeResidual += msec;
-
-	if (!com_dedicated->integer) SV_BotFrame(sv.time + sv.timeResidual);
-
-	// if time is about to hit the 32nd bit, kick all clients
-	// and clear sv.time, rather
-	// than checking for negative time wraparound everywhere.
-	// 2giga-milliseconds = 23 days, so it won't be too often
-	if (svs.time > 0x70000000)
-	{
-#endif
-		SV_Shutdown("Restarting server due to time wrapping");
+		// if it isn't time for the next frame, do nothing
+		if (sv_fps->integer < 1)
+		{
+			Cvar_Set("sv_fps", "10");
+		}
 #ifdef SP_GAME
-		Com_Printf("You win.  if you can play this long and not die, you deserve to win.\n");
-		return;
-	}
+		const int frame_msec = 1000 / sv_fps->integer;
+
+		sv.timeResidual += msec;
+		sv.timeResidualFraction += fraction_msec;
+		if (sv.timeResidualFraction >= 1.0f)
+		{
+			sv.timeResidualFraction -= 1.0f;
+			if (cl_newClock && cl_newClock->integer)
+			{
+				sv.timeResidual++;
+			}
+		}
+		if (sv.timeResidual < frame_msec)
+		{
+			return;
+		}
+
+		// if time is about to hit the 32nd bit, restart the
+		// level, which will force the time back to zero, rather
+		// than checking for negative time wraparound everywhere.
+		// 2giga-milliseconds = 23 days, so it won't be too often
+		if (sv.time > 0x70000000)
+		{
 #else
-		Cbuf_AddText(va("map %s\n", Cvar_VariableString("mapname")));
-		return;
-	}
-	// this can happen considerably earlier when lots of clients play and the map doesn't change
-	if (svs.nextSnapshotEntities >= 0x7FFFFFFE - svs.numSnapshotEntities)
-	{
-		SV_Shutdown("Restarting server due to numSnapshotEntities wrapping");
-		Cbuf_AddText(va("map %s\n", Cvar_VariableString("mapname")));
-		return;
-	}
+		int frame_msec = static_cast<float>(1000) / sv_fps->integer * com_timescale->value;
+		// don't let it scale below 1ms
+		if (frame_msec < 1)
+		{
+			Cvar_Set("timescale", va("%f", sv_fps->integer / 1000.0f));
+			frame_msec = 1;
+		}
 
-	if (sv.restartTime && sv.time >= sv.restartTime)
-	{
-		sv.restartTime = 0;
-		Cbuf_AddText("map_restart 0\n");
-		return;
-	}
+		sv.timeResidual += msec;
 
-	// (DH 2026-12-07) voice chat switched on / off or its rules changed: tell the clients (systeminfo below)
-	SV_VoipFrame();
+		if (!com_dedicated->integer) SV_BotFrame(sv.time + sv.timeResidual);
+
+		// if time is about to hit the 32nd bit, kick all clients
+		// and clear sv.time, rather
+		// than checking for negative time wraparound everywhere.
+		// 2giga-milliseconds = 23 days, so it won't be too often
+		if (svs.time > 0x70000000)
+		{
 #endif
-
-	// update infostrings if anything has been changed
-	if (cvar_modifiedFlags & CVAR_SERVERINFO)
-	{
-		SV_SetConfigstring(CS_SERVERINFO, Cvar_InfoString(CVAR_SERVERINFO));
-		cvar_modifiedFlags &= ~CVAR_SERVERINFO;
-	}
-	if (cvar_modifiedFlags & CVAR_SYSTEMINFO)
-	{
+			SV_Shutdown("Restarting server due to time wrapping");
 #ifdef SP_GAME
-		SV_SetConfigstring(CS_SYSTEMINFO, Cvar_InfoString(CVAR_SYSTEMINFO));
+			Com_Printf("You win.  if you can play this long and not die, you deserve to win.\n");
+			return;
+		}
 #else
-		SV_SetConfigstring(CS_SYSTEMINFO, Cvar_InfoString_Big(CVAR_SYSTEMINFO));
-#endif
-		cvar_modifiedFlags &= ~CVAR_SYSTEMINFO;
-	}
+			Cbuf_AddText(va("map %s\n", Cvar_VariableString("mapname")));
+			return;
+		}
+		// this can happen considerably earlier when lots of clients play and the map doesn't change
+		if (svs.nextSnapshotEntities >= 0x7FFFFFFE - svs.numSnapshotEntities)
+		{
+			SV_Shutdown("Restarting server due to numSnapshotEntities wrapping");
+			Cbuf_AddText(va("map %s\n", Cvar_VariableString("mapname")));
+			return;
+		}
 
-	if (com_speeds->integer)
-	{
-		start_time = Sys_Milliseconds();
+		if (sv.restartTime && sv.time >= sv.restartTime)
+		{
+			sv.restartTime = 0;
+			Cbuf_AddText("map_restart 0\n");
+			return;
+		}
+
+		// (DH 2026-12-07) voice chat switched on / off or its rules changed: tell the clients (systeminfo below)
+		SV_VoipFrame();
+#endif
+
+		// update infostrings if anything has been changed
+		if (cvar_modifiedFlags & CVAR_SERVERINFO)
+		{
+			SV_SetConfigstring(CS_SERVERINFO, Cvar_InfoString(CVAR_SERVERINFO));
+			cvar_modifiedFlags &= ~CVAR_SERVERINFO;
+		}
+		if (cvar_modifiedFlags & CVAR_SYSTEMINFO)
+		{
+#ifdef SP_GAME
+			SV_SetConfigstring(CS_SYSTEMINFO, Cvar_InfoString(CVAR_SYSTEMINFO));
+#else
+			SV_SetConfigstring(CS_SYSTEMINFO, Cvar_InfoString_Big(CVAR_SYSTEMINFO));
+#endif
+			cvar_modifiedFlags &= ~CVAR_SYSTEMINFO;
+		}
+
+		if (com_speeds->integer)
+		{
+			start_time = Sys_Milliseconds();
 #ifndef SP_GAME
-	}
-	else
-	{
-		start_time = 0; // quite a compiler warning
-	}
+		}
+		else
+		{
+			start_time = 0; // quite a compiler warning
+		}
 
-	// update ping based on the all received frames
-	SV_CalcPings();
+		// update ping based on the all received frames
+		SV_CalcPings();
 
-	if (com_dedicated->integer) SV_BotFrame(sv.time);
+		if (com_dedicated->integer) SV_BotFrame(sv.time);
 
-	if (sv_sceneSkip->integer)
-	{
-		SV_SceneSkipFrames(msec); // (Missions: a scene is being skipped)
+		if (sv_sceneSkip->integer)
+		{
+			SV_SceneSkipFrames(msec); // (Missions: a scene is being skipped)
 #endif
-	}
+		}
 
-	// run the game simulation in chunks
-	while (sv.timeResidual >= frame_msec)
-	{
-		sv.timeResidual -= frame_msec;
+		// run the game simulation in chunks
+		while (sv.timeResidual >= frame_msec)
+		{
+			sv.timeResidual -= frame_msec;
 #ifdef SP_GAME
-		sv.time += frame_msec;
-		re.G2API_SetTime(sv.time, G2T_SV_TIME);
+			sv.time += frame_msec;
+			re.G2API_SetTime(sv.time, G2T_SV_TIME);
 
-		// let everything in the world think and move. No catch here (item 355): Com_Error leaves by a C++ throw that
-		// Com_Frame must catch to drop back to the menu; a catch-all here swallowed it and the next error hard-quit.
-		ge->RunFrame(sv.time);
-	}
+			// let everything in the world think and move. No catch here (item 355): Com_Error leaves by a C++ throw that
+			// Com_Frame must catch to drop back to the menu; a catch-all here swallowed it and the next error hard-quit.
+			ge->RunFrame(sv.time);
+		}
 #else
-		svs.time += frame_msec;
-		sv.time += frame_msec;
+			svs.time += frame_msec;
+			sv.time += frame_msec;
 
-		// let everything in the world think and move
-		GVM_RunFrame(sv.time);
+			// let everything in the world think and move
+			GVM_RunFrame(sv.time);
 	}
 
-	//rww - RAGDOLL_BEGIN
-	re->G2API_SetTime(sv.time, 0);
+		//rww - RAGDOLL_BEGIN
+		re->G2API_SetTime(sv.time, 0);
 #endif
-	//rww - RAGDOLL_END
+		//rww - RAGDOLL_END
 
-	if (com_speeds->integer)
-	{
-		time_game = Sys_Milliseconds() - start_time;
-	}
+		if (com_speeds->integer)
+		{
+			time_game = Sys_Milliseconds() - start_time;
+		}
 
 #ifdef SP_GAME
-	SG_TestSave();
+		SG_TestSave();
 #endif
-	// returns immediately if not active, used for fake-save-every-cycle to test (mainly) Icarus disk code
+		// returns immediately if not active, used for fake-save-every-cycle to test (mainly) Icarus disk code
 
-	// check timeouts
-	SV_CheckTimeouts();
+		// check timeouts
+		SV_CheckTimeouts();
 
-	// send messages back to the clients
-	SV_SendClientMessages();
+		// send messages back to the clients
+		SV_SendClientMessages();
 
 #ifndef SP_GAME
-	SV_CheckCvars();
+		SV_CheckCvars();
 
-	// send a heartbeat to the master if needed
-	SV_MasterHeartbeat();
+		// send a heartbeat to the master if needed
+		SV_MasterHeartbeat();
 #endif
-
 }
 
 //============================================================================

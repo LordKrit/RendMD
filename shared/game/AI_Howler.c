@@ -454,7 +454,7 @@ static void Howler_Howl(void)
 		}
 #endif
 	}
-}
+	}
 
 //------------------------------
 static void Howler_Attack(const float enemy_dist, const qboolean howl)

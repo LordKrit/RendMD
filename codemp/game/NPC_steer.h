@@ -45,6 +45,9 @@ qboolean NAV_NetUses(const gentity_t* actor);
 qboolean NAV_NetSafeToGoTo(const gentity_t* actor, const gentity_t* target, const vec3_t pos);
 qboolean NAV_NetGoTo(const gentity_t* actor, const gentity_t* target, const vec3_t pos, vec3_t point, float* slowing);
 void NAV_NetClearPath(const gentity_t* actor);
+qboolean NAV_FliesByNet(const gentity_t* actor); // who wears a jetpack: the links through the air
+void NAV_NetFlyToNext(gentity_t* actor);
+void NAV_NetFlyStop(gentity_t* actor);
 void NAV_NetRegisterDanger(const gentity_t* actor, const vec3_t pos, float radius);
 
 // waypoint graph helpers (SP NAV::), on MP's navigator (trap->Nav_*); WAYPOINT_NONE when there is no nav

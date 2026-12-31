@@ -495,7 +495,7 @@ static void CorpsePhysics(gentity_t* self)
 			self->SHR_contents |= CONTENTS_TRIGGER;
 		}
 	}
-}
+	}
 
 /*
 ----------------------------------------
@@ -507,10 +507,10 @@ Determines when it's ok to ditch the corpse
 #ifdef SP_GAME
 constexpr auto REMOVE_DISTANCE = 128;
 #define REMOVE_DISTANCE_SQR (REMOVE_DISTANCE * REMOVE_DISTANCE)
-extern qboolean InFOVFromPlayerView(const gentity_t* ent, int hFOV, int vFOV);
+extern qboolean InFOVFromPlayerView(const gentity_t * ent, int hFOV, int vFOV);
 
 // corpse removal: true while the player could see this body (or body part), so it is only removed out of view
-qboolean G_CorpseSeenByPlayer(const gentity_t* ent)
+qboolean G_CorpseSeenByPlayer(const gentity_t * ent)
 {
 	gentity_t* player = &g_entities[0];
 	if (!ent || !player->inuse || !player->client)
@@ -536,7 +536,7 @@ extern qboolean InPlayersFOV(vec3_t position, int enemy_team, int h_fov, int v_f
 
 // (2026-12-16) SP's G_CorpseSeenByPlayer: true while a player could see this body (closer than 128, or in his view with
 // a clear line), so it is only removed out of view - any team's body, as SP
-static qboolean G_CorpseSeenByPlayer(gentity_t* ent)
+static qboolean G_CorpseSeenByPlayer(gentity_t * ent)
 {
 	if (!ent)
 	{
@@ -550,7 +550,7 @@ static qboolean G_CorpseSeenByPlayer(gentity_t* ent)
 }
 #endif
 
-qboolean G_OkayToRemoveCorpse(gentity_t* self)
+qboolean G_OkayToRemoveCorpse(gentity_t * self)
 {
 	//if we're still on a vehicle, we won't remove ourselves until we get ejected
 	if (self->client && self->client->NPC_class != CLASS_VEHICLE && self->s.m_iVehicleNum != 0)
@@ -655,9 +655,9 @@ qboolean G_OkayToRemoveCorpse(gentity_t* self)
 
 	//okay, well okay to remove us...?
 	return qtrue;
-}
+	}
 
-void NPC_RemoveBody(gentity_t* ent)
+void NPC_RemoveBody(gentity_t * ent)
 {
 	ent->nextthink = level.time + FRAMETIME / 2;
 
@@ -747,22 +747,22 @@ void NPC_RemoveBody(gentity_t* ent)
 			if (ent->enemy)
 			{
 #else
-			{
-#endif
-				if (ent->client && ent->client->ps.saberEntityNum > 0 && ent->client->ps.saberEntityNum <
-					ENTITYNUM_WORLD)
 				{
-					gentity_t* saberent = &g_entities[ent->client->ps.saberEntityNum];
-					if (saberent)
+#endif
+					if (ent->client && ent->client->ps.saberEntityNum > 0 && ent->client->ps.saberEntityNum <
+						ENTITYNUM_WORLD)
 					{
-						G_FreeEntity(saberent);
+						gentity_t* saberent = &g_entities[ent->client->ps.saberEntityNum];
+						if (saberent)
+						{
+							G_FreeEntity(saberent);
+						}
 					}
+					G_FreeEntity(ent);
 				}
-				G_FreeEntity(ent);
 			}
 		}
 	}
-}
 
 #ifdef SP_GAME
 /*
@@ -775,7 +775,7 @@ Determines when it's ok to ditch the corpse
 
 // DH 2026-12-02: a droid that was cut apart by a saber stays lying like any cut body (g_droidCutStays 1; 0 = it
 // disintegrates / goes at once, as before). A droid that died whole is not meant.
-static qboolean G_DroidCutStays(const gentity_t* ent)
+static qboolean G_DroidCutStays(const gentity_t * ent)
 {
 	static cvar_t* droid_cut_stays = nullptr;
 	if (!droid_cut_stays)
@@ -794,7 +794,7 @@ Determines when it's ok to ditch the corpse
 ----------------------------------------
 */
 
-static int BodyRemovalPadTime(const gentity_t* ent)
+static int BodyRemovalPadTime(const gentity_t * ent)
 {
 #ifdef SP_GAME
 	const char* info = CG_ConfigString(CS_SERVERINFO);
@@ -872,7 +872,7 @@ static int BodyRemovalPadTime(const gentity_t* ent)
 	}
 
 	return time;
-}
+	}
 
 /*
 ----------------------------------------
@@ -925,7 +925,7 @@ and returns.
 ====================================================================
 */
 
-void pitch_roll_for_slope(gentity_t* forwhom, vec3_t pass_slope, vec3_t store_angles, const qboolean keep_pitch)
+void pitch_roll_for_slope(gentity_t * forwhom, vec3_t pass_slope, vec3_t store_angles, const qboolean keep_pitch)
 {
 #else
 /*
@@ -942,7 +942,7 @@ and returns.
 ====================================================================
 */
 
-void pitch_roll_for_slope(gentity_t* forwhom, vec3_t pass_slope)
+void pitch_roll_for_slope(gentity_t * forwhom, vec3_t pass_slope)
 {
 #endif
 	vec3_t slope = { 0 };
@@ -1048,7 +1048,7 @@ void pitch_roll_for_slope(gentity_t* forwhom, vec3_t pass_slope)
 		forwhom->SHR_currentAngles[PITCH] = dot * pitch;
 		forwhom->SHR_currentAngles[ROLL] = (1 - Q_fabs(dot)) * pitch * mod;
 	}
-}
+	}
 
 /*
 ----------------------------------------
@@ -1084,7 +1084,7 @@ qboolean G_IsDroidClass(const int npc_class)
 }
 
 #ifdef SP_GAME
-static void G_FreeDroidCorpse(gentity_t* ent)
+static void G_FreeDroidCorpse(gentity_t * ent)
 {
 	if (ent->client)
 	{
@@ -1101,7 +1101,7 @@ static void G_FreeDroidCorpse(gentity_t* ent)
 }
 
 // true when the body is being removed (skip the rest of DeadThink)
-static qboolean G_DroidCorpseDisintegrate(gentity_t* ent)
+static qboolean G_DroidCorpseDisintegrate(gentity_t * ent)
 {
 	if (!ent->client || !ent->NPC || !G_IsDroidClass(ent->client->NPC_class) || ent->client->ps.eFlags & EF_NODRAW)
 	{
@@ -1151,7 +1151,7 @@ static qboolean G_DroidCorpseDisintegrate(gentity_t* ent)
 #define DROID_CORPSE_GONE 1 // being removed: skip the rest of DeadThink
 #define DROID_CORPSE_HOLD 2 // keep the body for now: skip DeadThink's own removal
 
-static qboolean G_DroidCorpseDisintegrate(gentity_t* ent)
+static qboolean G_DroidCorpseDisintegrate(gentity_t * ent)
 {
 	int* deadSince = droidDeadSince;
 	int* deadLast = droidDeadLast;
@@ -1325,9 +1325,9 @@ static void DeadThink(void)
 			else
 				NPCS.NPCInfo->timeOfDeath = level.time + FRAMETIME * 4;
 #endif
-		}
+			}
 		return;
-	}
+		}
 
 	// If the player is on the ground and the resting position contents haven't been set yet...(BounceCount tracks the contents)
 	if (SHR_NPC->bounceCount < 0 && SHR_NPC->s.groundEntityNum >= 0)
@@ -1342,7 +1342,7 @@ static void DeadThink(void)
 	}
 
 	CorpsePhysics(SHR_NPC);
-}
+	}
 
 /*
 ===============
@@ -1351,7 +1351,7 @@ SetNPCGlobals
 local function to set globals used throughout the AI code
 ===============
 */
-void SetNPCGlobals(gentity_t* ent)
+void SetNPCGlobals(gentity_t * ent)
 {
 	NPCS.NPC = ent;
 	NPCS.NPCInfo = ent->NPC;
@@ -1532,7 +1532,7 @@ static void NPC_ApplyScriptFlags(void)
 			SHR_NPC->nextthink = level.time + FRAMETIME;
 		} //FIXME: else allow for out of FOV???
 #ifndef SP_GAME
-	}
+		}
 
 	// npcs with thermals must calculate distance to enemy and hold fire properly
 	if (NPCS.NPC->client->ps.weapon == WP_THERMAL && NPCS.NPC->enemy)
@@ -1543,7 +1543,11 @@ static void NPC_ApplyScriptFlags(void)
 			: (int)Distance(NPCS.NPC->r.currentOrigin, NPCS.NPC->enemy->r.currentOrigin) * 2;
 #endif
 	}
-}
+	}
+
+#ifndef SP_GAME
+extern qboolean NAV_FliesByNet(const gentity_t* actor); // NPC_nav.c
+#endif
 
 static void NPC_HandleAIFlags(void)
 {
@@ -1606,6 +1610,14 @@ static void NPC_HandleAIFlags(void)
 			jet_fly_stop(SHR_NPC); // EVENTUALLY, Remove All Other Calls
 		}
 	}
+
+#ifndef SP_GAME
+	// The Fetts and Mandalorians, as SP: their way over the net leads through the air (NAV_NetFlyToNext, 2026-12-29)
+	if (NPCS.NPCInfo->aiFlags & NPCAI_FLY && NAV_FliesByNet(NPCS.NPC) && !JET_Flying(NPCS.NPC))
+	{
+		JET_FlyStart(NPCS.NPC);
+	}
+#endif
 
 	//FIXME: make these flags checks a function call like NPC_CheckAIFlagsAndTimers
 	if (SHR_NPCInfo->aiFlags & NPCAI_LOST)
@@ -2172,7 +2184,7 @@ static void NPC_BehaviorSet_Grogu(const int b_state)
 }
 
 #ifdef SP_GAME
-qboolean G_JediInNormalAI(const gentity_t* ent)
+qboolean G_JediInNormalAI(const gentity_t * ent)
 {
 	//NOTE: should match above func's switch!
 	//check our b_state
@@ -2473,6 +2485,7 @@ extern void NPC_BSCivilian_Default(int b_state);
 extern void NPC_BSSD_Default();
 extern void NPC_BehaviorSet_Trooper(int b_state);
 extern bool Pilot_MasterUpdate();
+extern qboolean G_KeepsOffVehicles(const gentity_t* ent);
 extern qboolean NPC_FighterAI();
 
 static void NPC_RunBehavior(const int team, const int b_state)
@@ -2488,6 +2501,7 @@ static void NPC_RunBehavior(const int team, const int b_state)
 #else
 extern qboolean NPC_FighterAI(void);
 extern qboolean Pilot_MasterUpdate(void); // AI_Vehicle.c
+extern qboolean G_KeepsOffVehicles(const gentity_t* ent);
 
 static void NPC_RunBehavior(const npcteam_t team, const int b_state)
 {
@@ -2514,7 +2528,7 @@ static void NPC_RunBehavior(const npcteam_t team, const int b_state)
 	{
 		NPC_BSCinematic();
 	}
-	else if ((SHR_NPCInfo->scriptFlags & SCF_PILOT) && Pilot_MasterUpdate())
+	else if ((SHR_NPCInfo->scriptFlags & SCF_PILOT) && (G_IsRidingVehicle(NPCS.NPC) || !G_KeepsOffVehicles(NPCS.NPC)) && Pilot_MasterUpdate())
 	{
 		// on a swoop or on the way to one (AI_Vehicle.c, as SP)
 		return;
@@ -2643,21 +2657,21 @@ static void NPC_RunBehavior(const npcteam_t team, const int b_state)
 		else if (!Boba_TacticsLocked())
 		{
 #endif
-				if (Boba_Flying(SHR_NPC))
-				{
-					NPC_BehaviorSet_Seeker(b_state);
-				}
-				else
-				{
-					NPC_BehaviorSet_Jedi(b_state);
-				}
+			if (Boba_Flying(SHR_NPC))
+			{
+				NPC_BehaviorSet_Seeker(b_state);
 			}
-#ifdef SP_GAME
+			else
+			{
+				NPC_BehaviorSet_Jedi(b_state);
+			}
 		}
+#ifdef SP_GAME
+			}
 #else
 		dontSetAim = qtrue;
 #endif
-	}
+		}
 	else if (SHR_NPC->client->NPC_class == CLASS_ROCKETTROOPER)
 	{
 		//bounty hunter
@@ -2716,11 +2730,11 @@ static void NPC_RunBehavior(const npcteam_t team, const int b_state)
 			return;
 		}
 #else
-		}
+	}
 		else
 		{
 #endif
-		NPC_BehaviorSet_Tusken(b_state);
+			NPC_BehaviorSet_Tusken(b_state);
 #ifndef SP_GAME
 		}
 #endif
@@ -2814,9 +2828,9 @@ static void NPC_RunBehavior(const npcteam_t team, const int b_state)
 				NPC_BehaviorSet_SandCreature(b_state);
 				return;
 #ifndef SP_GAME
-			// (2026-12-26) saboteurs, hazard troopers, Reelo, commandos, imperials, rodians, trandoshans and tusken went from
-			// here straight to the stormtrooper AI. As SP: they go on below, so hazard troopers fight in their squads, somebody
-			// with thermals or bare hands fights like a grenadier, and who has no weapon runs away or gives up
+				// (2026-12-26) saboteurs, hazard troopers, Reelo, commandos, imperials, rodians, trandoshans and tusken went from
+				// here straight to the stormtrooper AI. As SP: they go on below, so hazard troopers fight in their squads, somebody
+				// with thermals or bare hands fights like a grenadier, and who has no weapon runs away or gives up
 #endif
 			case CLASS_MARK1:
 				NPC_BehaviorSet_Mark1(b_state);
@@ -2936,7 +2950,7 @@ static void NPC_RunBehavior(const npcteam_t team, const int b_state)
 						NPC_BehaviorSet_Animal(b_state);
 					}
 				}
-			}
+				}
 
 			// Default behaviour for TEAM_NEUTRAL so they aren't treated as droids
 			else if (SHR_NPC->client->ps.weapon != WP_NONE)
@@ -2974,11 +2988,11 @@ static void NPC_RunBehavior(const npcteam_t team, const int b_state)
 #endif
 			}
 			break;
+			}
+			}
 		}
-	}
-}
 
-static bState_t G_CurrentBState(gNPC_t* g_npc)
+static bState_t G_CurrentBState(gNPC_t * g_npc)
 {
 	if (g_npc->tempBehavior != BS_DEFAULT)
 	{
@@ -3178,7 +3192,7 @@ static void NPC_ChatterLoad(void)
 }
 
 // the voice set an NPC talks with, -1 = none (cached in chatSet: 0 = not looked up, else set + 1, -1 = none)
-static int NPC_ChatterSet(gentity_t* ent)
+static int NPC_ChatterSet(gentity_t * ent)
 {
 	int i = 0, j = 0;
 
@@ -3214,14 +3228,14 @@ static int NPC_ChatterSet(gentity_t* ent)
 
 // can this NPC talk now (idle, alive, no enemy, standing, not scripted)
 #ifdef SP_GAME
-static qboolean NPC_ChatterFree(const gentity_t* ent)
+static qboolean NPC_ChatterFree(const gentity_t * ent)
 {
 	return ent && ent->inuse && ent->client && ent->NPC && ent->health > 0 && !ent->enemy
 		&& ent->NPC->behaviorState != BS_CINEMATIC && VectorLength(ent->client->ps.velocity) <= 16.0f
 		&& ent->painDebounceTime < level.time && !G_ControlledByPlayer(ent) ? qtrue : qfalse;
 }
 #else
-static qboolean NPC_ChatterFree(const gentity_t* ent)
+static qboolean NPC_ChatterFree(const gentity_t * ent)
 {
 	return ent && ent->inuse && ent->client && ent->NPC && ent->health > 0 && !ent->enemy
 		&& ent->NPC->behaviorState != BS_CINEMATIC && VectorLength(ent->client->ps.velocity) <= 16.0f
@@ -3229,7 +3243,7 @@ static qboolean NPC_ChatterFree(const gentity_t* ent)
 }
 #endif
 
-static void NPC_ChatterEnd(gentity_t* ent)
+static void NPC_ChatterEnd(gentity_t * ent)
 {
 	gentity_t* other = ent->chatPartner > 0 ? &g_entities[ent->chatPartner - 1] : NULL;
 	int i = 0;
@@ -3250,7 +3264,7 @@ static void NPC_ChatterEnd(gentity_t* ent)
 	ent->chatNext = level.time + CHAT_COOLDOWN + Q_irand(0, 15000);
 }
 
-static void NPC_ChatterFace(gentity_t* ent, const gentity_t* other)
+static void NPC_ChatterFace(gentity_t * ent, const gentity_t * other)
 {
 	vec3_t dir = { 0 }, angles = { 0 };
 
@@ -3259,7 +3273,7 @@ static void NPC_ChatterFace(gentity_t* ent, const gentity_t* other)
 	ent->NPC->desiredYaw = AngleNormalize360(angles[YAW]);
 }
 
-static void NPC_ChatterSay(gentity_t* speaker, const char* sound)
+static void NPC_ChatterSay(gentity_t * speaker, const char* sound)
 {
 	G_SoundOnEnt(speaker, CHAN_VOICE_ATTEN, sound);
 	if (SHR_CVAR(g_npcChatter).integer > 1)
@@ -3270,7 +3284,7 @@ static void NPC_ChatterSay(gentity_t* speaker, const char* sound)
 }
 
 // every NPC think (after its behaviour state)
-void NPC_ChatterThink(gentity_t* ent)
+void NPC_ChatterThink(gentity_t * ent)
 {
 	gentity_t* other = NULL;
 	int set = 0, i = 0;
@@ -3411,13 +3425,13 @@ void NPC_ChatterThink(gentity_t* ent)
 			return;
 		}
 	}
-}
+	}
 
 extern void G_CivilianReset(void);
 
 #ifndef SP_GAME
 // Bots (ai_main.c bot_social_think, 2026-11-16): a random line of the voice set this bot / NPC has, qfalse = none
-qboolean NPC_ChatterRandomLine(gentity_t* ent, char* out, const int out_size)
+qboolean NPC_ChatterRandomLine(gentity_t * ent, char* out, const int out_size)
 {
 	int set = 0;
 	const chatSet_t* cs = NULL;
@@ -3453,13 +3467,13 @@ void NPC_ChatterReset(void)
 }
 
 #ifndef SP_GAME
-extern void NPC_WPPatrol_Think(gentity_t* self); // codemp/game/NPC_AI_Path.c
-extern void NPC_WPAfterBehavior(gentity_t* self, usercmd_t* cmd); // codemp/game/NPC_AI_Path.c
+extern void NPC_WPPatrol_Think(gentity_t * self); // codemp/game/NPC_AI_Path.c
+extern void NPC_WPAfterBehavior(gentity_t * self, usercmd_t * cmd); // codemp/game/NPC_AI_Path.c
 extern void NPC_MissionCloserEnemy(void); // NPC_utils.c
 
 // SP's tusken rifle shoots with the alt fire and hits with the butt with the main one, MP's the other way round
 // (FireWeapon). The AI is SP's: its sniper swung the butt at an enemy across the map and never shot (2026-12-23)
-static void NPC_TuskenRifleButtons(usercmd_t* cmd)
+static void NPC_TuskenRifleButtons(usercmd_t * cmd)
 {
 	const int fire = cmd->buttons & (BUTTON_ATTACK | BUTTON_ALT_ATTACK);
 
@@ -3472,7 +3486,7 @@ static void NPC_TuskenRifleButtons(usercmd_t* cmd)
 }
 #endif
 
-static void NPC_ExecuteBState(const gentity_t* self) //, int msec )
+static void NPC_ExecuteBState(const gentity_t * self) //, int msec )
 {
 #ifndef SP_GAME
 	if (self->enemy && self->enemy->client && self->enemy->client->ps.duelInProgress)
@@ -3685,7 +3699,7 @@ Main NPC AI - called once per frame
 static constexpr float NPC_BLASTER_SABER_REACH = 128.0f;
 static constexpr int NPC_BLASTER_BURST = 300;
 
-static void NPC_SaberBlaster(usercmd_t* cmd)
+static void NPC_SaberBlaster(usercmd_t * cmd)
 {
 	const gclient_t* client = NPC->client;
 
@@ -3732,7 +3746,7 @@ static void NPC_SaberBlaster(usercmd_t* cmd)
 	}
 }
 
-static int NPC_ThinkLodDelay(const gentity_t* npc)
+static int NPC_ThinkLodDelay(const gentity_t * npc)
 {
 	static cvar_t* lod = nullptr;
 	if (!lod)
@@ -3752,11 +3766,11 @@ static int NPC_ThinkLodDelay(const gentity_t* npc)
 	return FRAMETIME / 2 + ((frame + npc->s.number) & 1 ? FRAMETIME / 2 : 0);
 }
 
-extern qboolean G_NPCDownThink(gentity_t* npc); // g_combat.cpp (2026-12-17)
+extern qboolean G_NPCDownThink(gentity_t * npc); // g_combat.cpp (2026-12-17)
 
 #define SHR_NEXT_THINK (level.time + FRAMETIME / 2) // SP's next frame
 
-void NPC_Think(gentity_t* ent) //, int msec )
+void NPC_Think(gentity_t * ent) //, int msec )
 {
 	PROFILE_ZONE("NPC_Think");
 	vec3_t old_move_dir = { 0 };
@@ -3812,7 +3826,7 @@ void NPC_Think(gentity_t* ent) //, int msec )
 		ClientThink(ent->s.number, &ucmd);
 #else
 // as SP: whoever is far from every player (there: the player) decides only every 100 or 150 ms, his body goes on as it was
-static int NPC_ThinkLodDelay(const gentity_t* npc)
+static int NPC_ThinkLodDelay(const gentity_t * npc)
 {
 	const float range = g_npcThinkLod.value;
 
@@ -3846,6 +3860,10 @@ static void NPC_JetJumpThink(void)
 	vec3_t ground = { 0 };
 	trace_t trace = { 0 };
 
+	if (NPCS.NPCInfo->aiFlags & NPCAI_FLY && !NPCS.NPC->enemy && !NPCS.NPCInfo->goalEntity && NAV_FliesByNet(NPCS.NPC))
+	{
+		NPCS.NPCInfo->aiFlags &= ~NPCAI_FLY; // (nobody to fight and nowhere to go: he comes down)
+	}
 	if (!NPCS.NPCInfo->jetJump || NPCS.NPCInfo->aiFlags & NPCAI_FLY)
 	{
 		return; // (NPCAI_FLY: a rocket trooper flies on)
@@ -3865,6 +3883,11 @@ static void NPC_JetJumpThink(void)
 		NPCS.NPCInfo->jetJump = qfalse;
 		jet_fly_stop(NPCS.NPC);
 	}
+	else if (!NPCS.NPC->enemy && !NPCS.NPCInfo->goalEntity && NPCS.NPCInfo->behaviorState != BS_CINEMATIC && NAV_FliesByNet(NPCS.NPC))
+	{
+		// (he has no weight with his jets on and would hang there)
+		NPCS.NPC->client->ps.velocity[2] = Com_Clamp(-200.0f, 200.0f, NPCS.NPC->client->ps.velocity[2] * 0.7f - 40.0f);
+	}
 }
 
 /*
@@ -3874,13 +3897,13 @@ NPC_Think
 Main NPC AI - called once per frame
 ===============
 */
-extern void G_ScriptHeldAnimThink(gentity_t* ent);
+extern void G_ScriptHeldAnimThink(gentity_t * ent);
 
 // When this NPC thinks next. SP's game has 20 frames a second and he thinks in each of them: what the AI does per turn
 // (turning, single shots, chances) counts on 50 ms. A server's frames are shorter and 50 ms need not be a whole number of
 // them: with sv_fps 50 he thought every 60 or 80 ms, so he turned, walked and shot slower than in SP. Now he thinks in the
 // first frame after every full 50 ms of the level's time: turns of 40 and 60 ms there, 20 a second everywhere.
-static int NPC_NextThink(const gentity_t* ent, const qboolean spread)
+static int NPC_NextThink(const gentity_t * ent, const qboolean spread)
 {
 	const int phase = spread && ent->s.number & 1 ? FRAMETIME / 4 : 0;
 
@@ -3889,7 +3912,7 @@ static int NPC_NextThink(const gentity_t* ent, const qboolean spread)
 
 #define SHR_NEXT_THINK nextThink
 
-void NPC_Think(gentity_t* ent)
+void NPC_Think(gentity_t * ent)
 {
 	vec3_t old_move_dir = { 0 };
 	static qboolean spreadRegistered = qfalse;
@@ -3970,7 +3993,7 @@ void NPC_Think(gentity_t* ent)
 #endif
 		}
 		return;
-	}
+		}
 
 	// TODO! Tauntaun's (and other creature vehicles?) think, we'll need to make an exception here to allow that.
 
@@ -4017,13 +4040,13 @@ void NPC_Think(gentity_t* ent)
 				ent->owner = old_owner;
 			}
 		}
-	}
+		}
 	if (player->client->ps.viewEntity == ent->s.number)
 	{
 #else
 				ent->s.owner = old_owner->s.number;
-			}
-		}
+	}
+	}
 	}
 	if (G_ViewEntityController(ent)) // (SP: the one player; here whichever player looks through it, g_active.c)
 	{
@@ -4165,13 +4188,13 @@ void NPC_Think(gentity_t* ent)
 			NPC_ApplyRoff();
 		}
 		VectorCopy(ent->s.origin, ent->s.origin2);
-	}
+		}
 	//must update icarus *every* frame because of certain animation completions in the pmove stuff that can leave a 50ms gap between ICARUS animation commands
 	if (ent->m_iIcarusID != IIcarusInterface::ICARUS_INVALID && !stop_icarus)
 	{
 		IIcarusInterface::GetIcarus()->Update(ent->m_iIcarusID);
 	}
-}
+	}
 
 static void NPC_InitAI()
 {
@@ -4229,7 +4252,7 @@ static void NPC_InitAnimTable()
 #else
 			memcpy(&NPCS.ucmd, &NPCS.NPCInfo->last_ucmd, sizeof(usercmd_t));
 			ClientThink(NPCS.NPC->s.number, &NPCS.ucmd);
-		}
+}
 		else
 		{
 			NPC_ApplyRoff();
@@ -4254,7 +4277,7 @@ void NPC_InitGame(void)
 	G_ParseAnimFileSet("_humanoid"); //GET THIS CACHED NOW BEFORE CGAME STARTS
 }
 
-void NPC_SetAnim(gentity_t* ent, int set_anim_parts, const int anim, const int set_anim_flags, const int i_blend)
+void NPC_SetAnim(gentity_t * ent, int set_anim_parts, const int anim, const int set_anim_flags, const int i_blend)
 {
 	// FIXME : once torsoAnim and legsAnim are in the same structure for NCP and Players
 	// rename PM_SETAnimFinal to PM_SetAnim and have both NCP and Players call PM_SetAnim
@@ -4349,7 +4372,7 @@ void NPC_SetAnim(gentity_t* ent, int set_anim_parts, const int anim, const int s
 	}
 }
 
-qboolean NPC_IsMando(const gentity_t* self)
+qboolean NPC_IsMando(const gentity_t * self)
 {
 	switch (self->client->NPC_class)
 	{
@@ -4371,14 +4394,14 @@ qboolean NPC_IsMando(const gentity_t* self)
 	NPC_LoadParms();
 }
 
-void NPC_SetAnim(gentity_t* ent, const int set_anim_parts, const int anim, const int setAnimFlags)
+void NPC_SetAnim(gentity_t * ent, const int set_anim_parts, const int anim, const int setAnimFlags)
 {
 	G_SetAnim(ent, NULL, set_anim_parts, anim, setAnimFlags, 0);
 }
 #endif
 
 // SP NPC.cpp: the big classes (their parries use the K1 poses in SP's WP_SaberBlockNonRandom_MD)
-qboolean NPC_IsOversized(const gentity_t* self)
+qboolean NPC_IsOversized(const gentity_t * self)
 {
 	switch (self->client->NPC_class)
 	{
@@ -4400,7 +4423,7 @@ qboolean NPC_IsOversized(const gentity_t* self)
 }
 
 #ifndef SP_GAME
-qboolean NPC_EntityIsBreakable(const gentity_t* ent)
+qboolean NPC_EntityIsBreakable(const gentity_t * ent)
 {
 	if (ent
 		&& ent->inuse
@@ -4422,7 +4445,7 @@ qboolean NPC_EntityIsBreakable(const gentity_t* ent)
 	return qfalse;
 }
 
-qboolean NPC_IsAlive(const gentity_t* self, const gentity_t* npc)
+qboolean NPC_IsAlive(const gentity_t * self, const gentity_t * npc)
 {
 	if (!NPCS.NPC)
 	{

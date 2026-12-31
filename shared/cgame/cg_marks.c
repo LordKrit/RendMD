@@ -525,7 +525,7 @@ qboolean CG_ThingBladeTrace(trace_t* tr, const vec3_t start, const vec3_t end, c
 	const float most = behind.fraction;
 	*stop = tr->fraction < 1.0f && tr->contents & (CONTENTS_SOLID | CONTENTS_TERRAIN | CONTENTS_SHOTCLIP) ? tr->fraction : 1.0f;
 #else
-qboolean CG_ThingBladeTrace(trace_t* tr, const vec3_t start, const vec3_t end, float* stop)
+qboolean CG_ThingBladeTrace(trace_t * tr, const vec3_t start, const vec3_t end, float* stop)
 {
 	const float most = tr->fraction;
 	*stop = tr->fraction;
@@ -598,7 +598,7 @@ qboolean CG_ThingBladeTrace(trace_t* tr, const vec3_t start, const vec3_t end, f
 			hit = number;
 		}
 		own = own > short_of ? own - short_of : 0.0f;
-		if (own < *stop && CG_ThingWasMap(cent))
+		if (own < *stop&& CG_ThingWasMap(cent))
 		{
 			*stop = own;
 		}
@@ -625,7 +625,7 @@ qboolean CG_IsMarkThing(const int number)
 }
 
 // The volume of a mark whose four corners are 'points', thrown along 'projection'. qfalse: they are none
-static qboolean CG_MarkVolume(vec3_t points[4], const vec3_t projection, const float before, const float behind, markVolume_t* volume)
+static qboolean CG_MarkVolume(vec3_t points[4], const vec3_t projection, const float before, const float behind, markVolume_t * volume)
 {
 	vec3_t middle = { 0 };
 	memset(volume, 0, sizeof * volume);
@@ -668,7 +668,7 @@ static qboolean CG_MarkVolume(vec3_t points[4], const vec3_t projection, const f
 }
 
 // what of 'in' is before the plane goes to 'out'
-static int CG_ThingClip(vec3_t* in, const int count, const vec3_t normal, const float dist, vec3_t* out)
+static int CG_ThingClip(vec3_t * in, const int count, const vec3_t normal, const float dist, vec3_t * out)
 {
 	int n = 0;
 	for (int i = 0; i < count; i++)
@@ -696,9 +696,9 @@ static int CG_ThingClip(vec3_t* in, const int count, const vec3_t normal, const 
 }
 
 // Adds what is in the volume of a model drawn there to the 'num_fragments' of a mark; returns how many it has then
-static int CG_MeshMarkFragments(const thingMesh_t* mesh, const vec3_t origin, vec3_t axis[3], const vec3_t scale,
-	const markVolume_t* volume, int num_fragments, const int max_points, vec3_t* point_buffer, const int max_fragments,
-	markFragment_t* fragments)
+static int CG_MeshMarkFragments(const thingMesh_t * mesh, const vec3_t origin, vec3_t axis[3], const vec3_t scale,
+	const markVolume_t * volume, int num_fragments, const int max_points, vec3_t * point_buffer, const int max_fragments,
+	markFragment_t * fragments)
 {
 	const float reach = CG_ThingRadius(mesh, scale);
 	int num_points = 0;
@@ -754,8 +754,8 @@ static int CG_MeshMarkFragments(const thingMesh_t* mesh, const vec3_t origin, ve
 }
 
 // ... of the map's crates that are drawn so now ('state', CG_CrateState), where they stand
-static int CG_CratesMarkFragments(const int state, const markVolume_t* volume, int num_fragments, const int max_points,
-	vec3_t* point_buffer, const int max_fragments, markFragment_t* fragments)
+static int CG_CratesMarkFragments(const int state, const markVolume_t * volume, int num_fragments, const int max_points,
+	vec3_t * point_buffer, const int max_fragments, markFragment_t * fragments)
 {
 	const int count = MDC_Count();
 	for (int c = 0; c < count && num_fragments < max_fragments; c++)
@@ -787,8 +787,8 @@ static int CG_CratesMarkFragments(const int state, const markVolume_t* volume, i
 
 // As the renderer's MarkFragments, the four corners 'points' thrown along 'projection': what they meet of the map
 // ('thing' ENTITYNUM_WORLD), also of its crates that are drawn as models, or of the model of the thing with that number
-int CG_MarkFragments(const int thing, vec3_t points[4], const vec3_t projection, const int max_points, vec3_t* point_buffer,
-	const int max_fragments, markFragment_t* fragments)
+int CG_MarkFragments(const int thing, vec3_t points[4], const vec3_t projection, const int max_points, vec3_t * point_buffer,
+	const int max_fragments, markFragment_t * fragments)
 {
 	markVolume_t volume;
 	int count = 0;
@@ -820,7 +820,7 @@ int CG_MarkFragments(const int thing, vec3_t points[4], const vec3_t projection,
 }
 
 // a mark made in the world stays on entity 'number' from now on, where that is now; nothing if it is no thing (a mark on the map)
-void CG_MarkOnThing(markPoly_t* mark, const int number)
+void CG_MarkOnThing(markPoly_t * mark, const int number)
 {
 	vec3_t axis[3] = { { 0 } }, scale = { 0 };
 	if (!mark || !CG_IsMarkThing(number))
@@ -841,7 +841,7 @@ void CG_MarkOnThing(markPoly_t* mark, const int number)
 
 // A mark's polygon and a plane across 'k' (0 to 2), 'limit' out to 'side' (1 or -1): what is on this side of it stays in 'poly',
 // what is over it goes to 'over'. Returns how many corners that has
-static int CG_MarkCut(polyVert_t* poly, int* count, const int k, const float side, const float limit, polyVert_t* over)
+static int CG_MarkCut(polyVert_t * poly, int* count, const int k, const float side, const float limit, polyVert_t * over)
 {
 	polyVert_t in[THING_CLIP_MOST];
 	int num_in = 0, num_over = 0;
@@ -882,7 +882,7 @@ static int CG_MarkCut(polyVert_t* poly, int* count, const int k, const float sid
 }
 
 // the way a mark's polygon looks, as long as it is big (twice its area)
-static float CG_MarkNormal(const polyVert_t* poly, const int count, vec3_t normal)
+static float CG_MarkNormal(const polyVert_t * poly, const int count, vec3_t normal)
 {
 	VectorClear(normal);
 	for (int i = 1; i + 1 < count; i++)
@@ -994,7 +994,7 @@ void CG_MarksOntoThing(const int number, const vec3_t origin, const float yaw, c
 }
 
 // the corners of a thing's mark where it is now. qfalse: it is not to be seen this frame; 'gone': nor ever again
-static qboolean CG_ThingMarkVerts(const markPoly_t* mark, polyVert_t* verts, qboolean* gone)
+static qboolean CG_ThingMarkVerts(const markPoly_t * mark, polyVert_t * verts, qboolean * gone)
 {
 	const centity_t* cent = &cg_entities[mark->thing - 1];
 	vec3_t axis[3] = { { 0 } }, scale = { 0 };
@@ -1268,7 +1268,7 @@ void CG_ImpactMark(const qhandle_t mark_shader, const vec3_t origin, const vec3_
 	{
 		CG_ImpactOnThings(mark_shader, origin, dir, orientation, r, g, b, a, alpha_fade, radius);
 	}
-}
+	}
 
 #ifndef SP_GAME
 // The mark of an effect - a shot's, an explosion's ... -, before the engine puts it on the map (FxSystem.h AddDecalToScene;
@@ -1397,4 +1397,4 @@ void CG_AddMarks(void)
 		trap->R_AddPolysToScene(mp->markShader, mp->poly.numVerts, drawn, 1);
 #endif
 	}
-}
+	}

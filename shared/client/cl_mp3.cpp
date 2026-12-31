@@ -268,7 +268,7 @@ qboolean MP3_ReadSpecialTagInfo(byte* pbLoadedFile, const int iLoadedFileLen,
 				*piUncompressedSize = atoi(pTAG->album + strlen(sKEY_UNCOMP));
 			}
 		}
-	}
+		}
 	else
 	{
 		pTAG = nullptr;
@@ -280,7 +280,7 @@ qboolean MP3_ReadSpecialTagInfo(byte* pbLoadedFile, const int iLoadedFileLen,
 	}
 
 	return static_cast<qboolean>(pTAG && !qbError);
-}
+	}
 
 constexpr auto FUZZY_AMOUNT = (5 * 1024); // so it has to be significantly over, not just break even, because of;
 // the xtra CPU time versus memory saving
@@ -298,7 +298,7 @@ void MP3_InitCvars()
 //
 // (note: the reason I pass in the unpacked size rather than working it out here is simply because I already have it)
 //
-qboolean MP3Stream_InitFromFile(sfx_t* sfx, byte* pbSrcData, const int iSrcDatalen, const char* psSrcDataFilename,
+qboolean MP3Stream_InitFromFile(sfx_t * sfx, byte * pbSrcData, const int iSrcDatalen, const char* psSrcDataFilename,
 	const int iMP3UnPackedSize, const qboolean bStereoDesired /* = qfalse */
 )
 {
@@ -413,7 +413,7 @@ qboolean MP3Stream_InitFromFile(sfx_t* sfx, byte* pbSrcData, const int iSrcDatal
 	}
 
 	return qfalse;
-}
+	}
 
 // decode one packet of MP3 data only (typical output size is 2304, or 2304*2 for stereo, so input size is less
 //
@@ -430,7 +430,7 @@ int MP3Stream_Decode(const LP_MP3STREAM lpMP3Stream, qboolean bDoingMusic)
 	}
 }
 
-qboolean MP3Stream_SeekTo(channel_t* ch, float fTimeToSeekTo)
+qboolean MP3Stream_SeekTo(channel_t * ch, float fTimeToSeekTo)
 {
 	MP3Stream_Rewind(ch);
 	//
@@ -467,7 +467,7 @@ qboolean MP3Stream_SeekTo(channel_t* ch, float fTimeToSeekTo)
 
 // returns qtrue for all ok
 //
-qboolean MP3Stream_Rewind(channel_t* ch)
+qboolean MP3Stream_Rewind(channel_t * ch)
 {
 	ch->iMP3SlidingDecodeWritePos = 0;
 	ch->iMP3SlidingDecodeWindowPos = 0;
@@ -480,7 +480,7 @@ qboolean MP3Stream_Rewind(channel_t* ch)
 
 // returns qtrue while still playing normally, else qfalse for either finished or request-offset-error
 //
-qboolean MP3Stream_GetSamples(channel_t* ch, int startingSampleNum, int count, short* buf, const qboolean bStereo)
+qboolean MP3Stream_GetSamples(channel_t * ch, int startingSampleNum, int count, short* buf, const qboolean bStereo)
 {
 	qboolean qbStreamStillGoing = qtrue;
 
@@ -508,7 +508,6 @@ qboolean MP3Stream_GetSamples(channel_t* ch, int startingSampleNum, int count, s
 			)
 		)
 	{
-
 		const int _iBytesDecoded = MP3Stream_Decode(&ch->MP3StreamHeader, bStereo);
 		// stereo only for music, so this is safe
 		//		OutputDebugString(va("%d bytes decoded\n",_iBytesDecoded));

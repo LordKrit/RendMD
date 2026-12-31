@@ -331,7 +331,7 @@ static qboolean Music_ParseMusic(const gsl::czstring filename, const CGenericPar
 		bool bEntryFound = false;
 		bool bExitFound = false;
 #else
-static qboolean Music_ParseMusic(CGenericParser2& Parser, MusicData_t* MusicData, CGPGroup* pgMusicFiles,
+static qboolean Music_ParseMusic(CGenericParser2 & Parser, MusicData_t * MusicData, CGPGroup * pgMusicFiles,
 	const char* psMusicName, const char* psMusicNameKey, const MusicState_e eMusicState)
 {
 	qboolean bReturn = qfalse;
@@ -387,7 +387,7 @@ static qboolean Music_ParseMusic(CGenericParser2& Parser, MusicData_t* MusicData
 					bEntryFound = qtrue; // harmless to keep setting
 				}
 			}
-		}
+			}
 
 		for (const CGPGroup* pGroup = pgMusicFile->GetSubGroups(); pGroup; pGroup = pGroup->GetNext())
 		{
@@ -477,8 +477,8 @@ static qboolean Music_ParseMusic(CGenericParser2& Parser, MusicData_t* MusicData
 						{
 							MusicFile.MusicExitTimes.push_back(MusicExitTime);
 						}
+						}
 					}
-				}
 
 				MusicFile.MusicExitPoints.push_back(MusicExitPoint);
 				const int iNumExitPoints = MusicFile.MusicExitPoints.size();
@@ -529,8 +529,8 @@ static qboolean Music_ParseMusic(CGenericParser2& Parser, MusicData_t* MusicData
 				default:
 					break;
 				}
-			}
-		}
+					}
+				}
 
 		// for now, assume everything was ok unless some obvious things are missing...
 		//
@@ -542,9 +542,9 @@ static qboolean Music_ParseMusic(CGenericParser2& Parser, MusicData_t* MusicData
 
 				default:
 					break;
+					}
 				}
 			}
-		}
 
 		// for now, assume everything was ok unless some obvious things are missing...
 		//
@@ -569,14 +569,14 @@ static qboolean Music_ParseMusic(CGenericParser2& Parser, MusicData_t* MusicData
 				bReturn = false;
 			}
 		}
-	}
+		}
 	else
 	{
 		Music_Parse_Error(filename, build_string("Unable to find musicfiles entry \"", psMusicName, "\"\n"));
 #else
 				MUSIC_PARSE_ERROR(va("Unable to find subgroup \"%s\" in group \"%s\"\n", sKEY_ENTRY, psMusicName));
 				bReturn = qfalse;
-			}
+	}
 			if (!bExitFound)
 			{
 				MUSIC_PARSE_ERROR(va("Unable to find subgroup \"%s\" in group \"%s\"\n", sKEY_EXIT, psMusicName));
@@ -756,88 +756,88 @@ static qboolean Music_ParseLeveldata(const char* psLevelName)
 					if (pgLevelMusic)
 					{
 #endif
-				const CGPGroup* pgThisLevelMusic = nullptr;
-				//
-				// check for new USE keyword...
-				//
-				int steps = 0;
+						const CGPGroup* pgThisLevelMusic = nullptr;
+						//
+						// check for new USE keyword...
+						//
+						int steps = 0;
 #ifdef SP_GAME
-				gsl::cstring_view searchName{ &sLevelName[0], &sLevelName[strlen(&sLevelName[0])] };
+						gsl::cstring_view searchName{ &sLevelName[0], &sLevelName[strlen(&sLevelName[0])] };
 
-				constexpr int sanityLimit = 10;
-				while (!searchName.empty() && steps < sanityLimit)
-				{
-					gsLevelNameForLoad = searchName;
-					gsLevelNameForBossLoad = gsLevelNameForLoad;
-					pgThisLevelMusic = pgLevelMusic->FindSubGroup(searchName);
-
-					if (pgThisLevelMusic)
-					{
-						const CGPProperty* pValue = pgThisLevelMusic->FindProperty(sKEY_USES);
-						if (pValue)
+						constexpr int sanityLimit = 10;
+						while (!searchName.empty() && steps < sanityLimit)
 						{
-							// re-search using the USE param...
-							//
-							searchName = pValue->GetTopValue();
-							steps++;
+							gsLevelNameForLoad = searchName;
+							gsLevelNameForBossLoad = gsLevelNameForLoad;
+							pgThisLevelMusic = pgLevelMusic->FindSubGroup(searchName);
+
+							if (pgThisLevelMusic)
+							{
+								const CGPProperty* pValue = pgThisLevelMusic->FindProperty(sKEY_USES);
+								if (pValue)
+								{
+									// re-search using the USE param...
+									//
+									searchName = pValue->GetTopValue();
+									steps++;
+								}
+								else
+								{
+									// no new USE keyword found...
+									//
+									searchName = {};
+								}
+							}
+							else
+							{
+								// level entry not found...
+								//
+								break;
+							}
+						}
+
+						// now go ahead and use the final music set we've decided on...
+						//
+						if (!pgThisLevelMusic || steps >= sanityLimit)
+						{
+							Music_Parse_Warning(build_string("Unable to find entry for \"", sLevelName, "\" in \"", filename,
+								"\"\n"));
 						}
 						else
 						{
-							// no new USE keyword found...
+							// these are optional fields, so see which ones we find...
 							//
-							searchName = {};
-						}
-					}
-					else
-					{
-						// level entry not found...
-						//
-						break;
-					}
-				}
+							gsl::cstring_view psName_Explore;
+							gsl::cstring_view psName_Action;
+							gsl::cstring_view psName_Boss;
+							gsl::cstring_view psName_UseBoss;
 
-				// now go ahead and use the final music set we've decided on...
-				//
-				if (!pgThisLevelMusic || steps >= sanityLimit)
-				{
-					Music_Parse_Warning(build_string("Unable to find entry for \"", sLevelName, "\" in \"", filename,
-						"\"\n"));
-				}
-				else
-				{
-					// these are optional fields, so see which ones we find...
-					//
-					gsl::cstring_view psName_Explore;
-					gsl::cstring_view psName_Action;
-					gsl::cstring_view psName_Boss;
-					gsl::cstring_view psName_UseBoss;
+							for (auto& prop : pgThisLevelMusic->GetProperties())
+							{
+								auto& key = prop.GetName();
+								auto& value = prop.GetTopValue();
 
-					for (auto& prop : pgThisLevelMusic->GetProperties())
-					{
-						auto& key = prop.GetName();
-						auto& value = prop.GetTopValue();
+								if (Q::stricmp(value, sKEY_PLACEHOLDER) == Q::Ordering::EQ)
+								{
+									// ignore "placeholder" items
+									continue;
+								}
 
-						if (Q::stricmp(value, sKEY_PLACEHOLDER) == Q::Ordering::EQ)
-						{
-							// ignore "placeholder" items
-							continue;
-						}
-
-						if (Q::stricmp(key, sKEY_EXPLORE) == Q::Ordering::EQ)
-						{
-							psName_Explore = value;
-						}
-						else if (Q::stricmp(key, sKEY_ACTION) == Q::Ordering::EQ)
-						{
-							psName_Action = value;
-						}
-						else if (Q::stricmp(key, sKEY_USEBOSS) == Q::Ordering::EQ)
-						{
-							psName_UseBoss = value;
-						}
-						else if (Q::stricmp(key, sKEY_BOSS) == Q::Ordering::EQ)
-						{
-							psName_Boss = value;
+								if (Q::stricmp(key, sKEY_EXPLORE) == Q::Ordering::EQ)
+								{
+									psName_Explore = value;
+								}
+								else if (Q::stricmp(key, sKEY_ACTION) == Q::Ordering::EQ)
+								{
+									psName_Action = value;
+								}
+								else if (Q::stricmp(key, sKEY_USEBOSS) == Q::Ordering::EQ)
+								{
+									psName_UseBoss = value;
+								}
+								else if (Q::stricmp(key, sKEY_BOSS) == Q::Ordering::EQ)
+								{
+									psName_Boss = value;
 #else
 						sstring_t sSearchName(sLevelName);
 
@@ -908,38 +908,38 @@ static qboolean Music_ParseLeveldata(const char* psLevelName)
 										psName_Boss = value;
 									}
 #endif
-						}
-					}
+								}
+							}
 
-					bReturn = qtrue; // defualt to ON now, so I can turn it off if "useboss" fails
+							bReturn = qtrue; // defualt to ON now, so I can turn it off if "useboss" fails
 
 #ifdef SP_GAME
-					if (!psName_UseBoss.empty())
-					{
+							if (!psName_UseBoss.empty())
+							{
 #else
 							if (psName_UseBoss)
 							{
 #endif
-						const CGPGroup* pgLevelMusicOfBoss = pgLevelMusic->FindSubGroup(psName_UseBoss);
+								const CGPGroup* pgLevelMusicOfBoss = pgLevelMusic->FindSubGroup(psName_UseBoss);
 #ifdef SP_GAME
-						if (!pgLevelMusicOfBoss)
-						{
-							Music_Parse_Error(filename, build_string("Unable to find 'useboss' entry \"",
-								psName_UseBoss, "\"\n", psName_UseBoss));
-							bReturn = qfalse;
-						}
-						else
-						{
-							const CGPProperty* pValueBoss = pgLevelMusicOfBoss->FindProperty(sKEY_BOSS);
-							if (!pValueBoss)
-							{
-								Music_Parse_Error(
-									filename, build_string("'useboss' \"", psName_UseBoss,
-										"\" has no \"boss\" entry!\n"));
-								bReturn = qfalse;
-							}
-							else
-							{
+								if (!pgLevelMusicOfBoss)
+								{
+									Music_Parse_Error(filename, build_string("Unable to find 'useboss' entry \"",
+										psName_UseBoss, "\"\n", psName_UseBoss));
+									bReturn = qfalse;
+								}
+								else
+								{
+									const CGPProperty* pValueBoss = pgLevelMusicOfBoss->FindProperty(sKEY_BOSS);
+									if (!pValueBoss)
+									{
+										Music_Parse_Error(
+											filename, build_string("'useboss' \"", psName_UseBoss,
+												"\" has no \"boss\" entry!\n"));
+										bReturn = qfalse;
+									}
+									else
+									{
 #else
 								if (pgLevelMusicOfBoss)
 								{
@@ -947,29 +947,29 @@ static qboolean Music_ParseLeveldata(const char* psLevelName)
 									if (pValueBoss)
 									{
 #endif
-								psName_Boss = pValueBoss->GetTopValue();
-								gsLevelNameForBossLoad = psName_UseBoss;
-							}
+										psName_Boss = pValueBoss->GetTopValue();
+										gsLevelNameForBossLoad = psName_UseBoss;
+									}
 #ifdef SP_GAME
-						}
-					}
+								}
+									}
 
-					// done this way in case I want to conditionally pass any bools depending on music type...
-					//
-					if (bReturn && psName_Explore)
-					{
-						bReturn = Music_ParseMusic(filename, Parser, MusicData, *pgMusicFiles, psName_Explore,
-							sKEY_EXPLORE, eBGRNDTRACK_EXPLORE);
-					}
-					if (bReturn && psName_Action)
-					{
-						bReturn = Music_ParseMusic(filename, Parser, MusicData, *pgMusicFiles, psName_Action,
-							sKEY_ACTION, eBGRNDTRACK_ACTION);
-					}
-					if (bReturn && psName_Boss)
-					{
-						bReturn = Music_ParseMusic(filename, Parser, MusicData, *pgMusicFiles, psName_Boss, sKEY_BOSS,
-							eBGRNDTRACK_BOSS);
+							// done this way in case I want to conditionally pass any bools depending on music type...
+							//
+							if (bReturn && psName_Explore)
+							{
+								bReturn = Music_ParseMusic(filename, Parser, MusicData, *pgMusicFiles, psName_Explore,
+									sKEY_EXPLORE, eBGRNDTRACK_EXPLORE);
+							}
+							if (bReturn && psName_Action)
+							{
+								bReturn = Music_ParseMusic(filename, Parser, MusicData, *pgMusicFiles, psName_Action,
+									sKEY_ACTION, eBGRNDTRACK_ACTION);
+							}
+							if (bReturn && psName_Boss)
+							{
+								bReturn = Music_ParseMusic(filename, Parser, MusicData, *pgMusicFiles, psName_Boss, sKEY_BOSS,
+									eBGRNDTRACK_BOSS);
 #else
 									else
 									{
@@ -977,13 +977,13 @@ static qboolean Music_ParseLeveldata(const char* psLevelName)
 											va("'useboss' \"%s\" has no \"boss\" entry!\n", psName_UseBoss));
 										bReturn = qfalse;
 									}
-								}
+							}
 								else
 								{
 									MUSIC_PARSE_ERROR(va("Unable to find 'useboss' entry \"%s\"\n", psName_UseBoss));
 									bReturn = qfalse;
 								}
-							}
+								}
 
 							// done this way in case I want to conditionally pass any bools depending on music type...
 							//
@@ -1002,40 +1002,39 @@ static qboolean Music_ParseLeveldata(const char* psLevelName)
 								bReturn = Music_ParseMusic(Parser, MusicData, pgMusicFiles, psName_Boss, sKEY_BOSS,
 									eBGRNDTRACK_BOSS);
 #endif
-					}
-					if (bReturn /*&& psName_Death*/) // LAST MINUTE HACK!!, always force in some death music!!!!
-					{
-
-						MusicFile_t m;
-						m.sFileNameBase = "death_music";
-						(*MusicData)[sKEY_DEATH] = m;
-					}
-				}
+							}
+							if (bReturn /*&& psName_Death*/) // LAST MINUTE HACK!!, always force in some death music!!!!
+							{
+								MusicFile_t m;
+								m.sFileNameBase = "death_music";
+								(*MusicData)[sKEY_DEATH] = m;
+							}
+							}
 #ifdef SP_GAME
-			}
-		}
+							}
+						}
 #else
 						else
 						{
 							MUSIC_PARSE_WARNING(
 								va("Unable to find entry for \"%s\" in \"%s\"\n", sLevelName, sFILENAME_DMS));
 						}
-					}
+								}
 					else
 					{
 						MUSIC_PARSE_ERROR(va("Unable to find subgroup \"%s\"\n", sKEY_LEVELMUSIC));
 					}
-				}
+							}
 				else
 				{
 					MUSIC_PARSE_ERROR(va("Unable to find subgroup \"%s\"\n", sKEY_MUSICFILES));
 				}
-			}
+						}
 			else
 			{
 				MUSIC_PARSE_ERROR("Error calling GP2.GetBaseParseGroup()\n");
 			}
-		}
+					}
 		else
 		{
 			MUSIC_PARSE_ERROR("Error using GP to parse file\n");
@@ -1043,7 +1042,7 @@ static qboolean Music_ParseLeveldata(const char* psLevelName)
 
 		Z_Free(psStrippedText);
 		FS_FreeFile(pText);
-	}
+				}
 	else
 	{
 		MUSIC_PARSE_ERROR("Unable to even read main file\n"); // file name specified in error message
@@ -1202,7 +1201,7 @@ static qboolean Music_ParseLeveldata(const char* psLevelName)
 #endif
 
 	return bReturn;
-}
+			}
 
 // returns ptr to music file, or NULL for error/missing...
 //
@@ -1399,7 +1398,7 @@ qboolean Music_StateCanBeInterrupted(const MusicState_e eMusicState, const Music
 qboolean Music_AllowedToTransition(const float fPlayingTimeElapsed,
 	MusicState_e eMusicState,
 	//
-	MusicState_e* peTransition /* = NULL */,
+	MusicState_e * peTransition /* = NULL */,
 	float* pfNewTrackEntryTime /* = NULL */
 )
 {
@@ -1548,12 +1547,12 @@ qboolean Music_AllowedToTransition(const float fPlayingTimeElapsed,
 				}
 
 				return qtrue;
+				}
 			}
 		}
-	}
 
 	return qfalse;
-}
+	}
 
 // typically used to get a (predefined) random entry point for the action music, but will work on any defined type with entry points,
 //	defaults safely to 0.0f if no info available...

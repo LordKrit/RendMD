@@ -4,7 +4,7 @@ they came with (rmd_allMaps). Documentation: rendmd/README.md
 
   materials   rendmd/<map>/<texture>_n + _rmo override what the map's textures have (R_AAA_Material)
   lighting    linear light; baked light from light.rmd; reflections traced on screen in lightall.glsl against last frame's picture,
-              reflection probes fill in what the screen does not show; contact shadows
+			  reflection probes fill in what the screen does not show; contact shadows
   view        jittered every frame, resolved with motion vectors (temporal AA)
   post        haze and light scattering, TAA, motion blur, depth of field, bloom, filmic tone map
 
@@ -55,13 +55,13 @@ static struct { const char* name; const char* def; cvar_t* cv; } s_v[V_COUNT] = 
 	{ "rmd_materials", "1", nullptr },			// map load
 	{ "rmd_msaa", "0", nullptr },				// map load: keep MSAA next to the temporal AA
 	{ "rmd_allMaps", "1", nullptr },			// map load: maps without data of their own as well, with the light they were made with
-	{ "rmd_3dSabers", "1", nullptr },			// blades as solid rods, 0 = the game's pictures
+	{ "rmd_3dSabers", "0", nullptr },			// blades as solid rods, 0 = the game's pictures
 	{ "rmd_saberStyle", "0", nullptr },		// 0 = the film chosen in the saber menu, 1 TPM .. 9 TROS, 10 BetterSabers, 11 TCW, 12 Shadow Lord, 13 TCW rough (Zinney), 14 Rebels
 	{ "rmd_saberWidth", "1", nullptr },
 	{ "rmd_saberGlow", "1", nullptr },
 	{ "rmd_saberBlur", "1", nullptr },			// 1 = blurred along the swing like film
-	{ "rmd_saberTrail", "0", nullptr },		// the streak a swing leaves behind a solid blade, on top of the film blur: strength, 0 = none, 1 = normal, up to 2 = twice as strong
-	{ "rmd_saberStroke", "0", nullptr },		// 0 = the blade blurs like film (Zinney's blades have his strokes), 1 Zinney's Clone Wars stroke behind every blade, 2 his Shadow Lord stroke
+	{ "rmd_saberTrail", "1", nullptr },		// the streak a swing leaves behind a solid blade: strength, 0 = none, 1 = normal, up to 2 = twice as strong
+	{ "rmd_saberStroke", "0", nullptr },		// 0 = as the blade was made (Zinney's blades have his strokes), 1 Zinney's Clone Wars stroke behind every blade, 2 his Shadow Lord stroke
 	{ "rmd_saberReach", "260", nullptr },		// how far a blade lights the room
 	{ "rmd_saberShadows", "0", nullptr },		// blades that throw real shadows, nearest first
 	{ "rmd_clash", "1", nullptr },				// flash where blades meet
@@ -123,13 +123,13 @@ rendmd/<map>/scene.cfg: what this map has. The file switches the path on for the
   wind <strength>    how hard it blows for plants with "deformVertexes wind", 1 if left out
   storm <sky> <stops> r g b                                  lightning: how much brighter the sky and, out of doors, the picture get, and its colour
   bolt <seconds> <seconds>                                   a flash every so many seconds, how far ahead; up to 6. A shader flashes with it by
-                                                             rgbGen wave inversesawtooth -19 20 <ahead / seconds> <1 / seconds>
+															 rgbGen wave inversesawtooth -19 20 <ahead / seconds> <1 / seconds>
   shaft cx cy cz  ux uy uz  vx vy vz  dx dy dz  r g b [round]
                      a beam of light in the air, up to 24: middle of the opening it comes through, the two half sides of the opening, where the
                      light goes to (as long as the beam is), its colour, 2 = round opening, 4 = with corners (4 if left out)
   drop <image>                                               painted reflection stages to leave out (part of the image name)
   retex <shader> <new shader> [units]  [minx miny minz maxx maxy maxz]   other pictures on the map's surfaces, only in this look.
-                     new shader "none" hides them. units: size of one repeat, laid straight over the world; 0 or missing keeps the map's own layout
+					 new shader "none" hides them. units: size of one repeat, laid straight over the world; 0 or missing keeps the map's own layout
   materials <folder>                                         rendmd/<folder> is looked through for _n and _rmo after rendmd/<map>
 ========================================================================
 */
@@ -229,7 +229,7 @@ static bool LoadScene(const char* map)
 		}
 		else if (!Q_stricmp(key, "shaft") && n >= 15 && s_shafts.size() < 24)
 		{
-			vec3_t m[3], x; shaft_t s = {}; const vec3_t c = { f(0), f(1), f(2) };
+			vec3_t m[3] = {}, x = {}; shaft_t s = {}; const vec3_t c = { f(0), f(1), f(2) };
 			for (int k = 0; k < 3; k++) VectorSet(m[k], f(3 + k * 3), f(4 + k * 3), f(5 + k * 3));
 			CrossProduct(m[1], m[2], x); const float det = DotProduct(m[0], x);
 			if (fabsf(det) > 1.0f)
@@ -372,16 +372,6 @@ static void LeaveFilm()
 	ri.Printf(PRINT_ALL, REND_LOOK_NAME ": the look Film is gone, now High\n");
 }
 
-// The solid blades and their swing blur were on before RendMD9 and went off with it. On again, once: whoever wants the game's pictures
-// switches them off in the menu and they stay off.
-static void SabersBack()
-{
-	const cvar_t* done = RMD_Cvar("rmd_sabersBack", "0", CVAR_ARCHIVE);
-	if (done->integer) return;
-	ri.Cvar_Set("rmd_sabersBack", "1");
-	ri.Cvar_Set("rmd_3dSabers", "1");
-}
-
 // A new version of a look: the file sets rmd_looks to a higher number than the saved settings have. Whoever plays with that look gets
 // its new values, once when the game starts. Custom keeps everything. (Version 2, 2026-12-25: sabers light the room.)
 static void NewLooks()
@@ -455,7 +445,7 @@ void R_AAA_Register()
 	const char* self = ri.Cvar_VariableString("cl_renderer");
 	const bool plain = self && self[0] && !Q_stristr(self, REND_LOOK_NAME) && s_v[V_ON].cv->integer < 2;
 	s_lookMine = !plain;
-	if (s_lookMine) { LeaveFilm(); NewLooks(); SabersBack(); }
+	if (s_lookMine) { LeaveFilm(); NewLooks(); }
 	s_active = !plain && s_v[V_ON].cv->integer && s_map[0] && r_hdr->integer && r_depthPrepass->integer && (own || s_v[V_ALLMAPS].cv->integer);
 	s_history = 0;
 	s_vpFrame = s_jitterFrame = -1;
@@ -509,11 +499,11 @@ materials
 struct matRule_t { const char* key; float rough, metal; };
 // textures without files in aaa/<map>/: the first key found in the name wins
 static const matRule_t matRules[] = {
-	{ "glass", 0.08f, 0.0f }, { "floor", 0.34f, 0.0f }, { "marble", 0.22f, 0.0f }, { "statue", 0.45f, 0.0f },
-	{ "brick", 0.82f, 0.0f }, { "stone", 0.75f, 0.0f }, { "grass", 1.0f, 0.0f }, { "crate", 0.55f, 0.0f },
-	{ "basemetal", 0.52f, 0.25f }, { "doomgiver/basic", 0.62f, 0.05f }, { "factory/basic", 0.58f, 0.2f }, { "chute", 0.45f, 0.6f },
-	{ "pitwall", 0.42f, 0.3f }, { "t_wall", 0.40f, 0.2f }, { "elevat", 0.40f, 0.6f }, { "console", 0.35f, 0.3f }, { "barrel", 0.45f, 0.5f },
-	{ "pipe", 0.38f, 0.8f }, { "light", 0.30f, 0.0f }, { "powertube", 0.25f, 0.3f }, { "door", 0.40f, 0.4f },
+	{ "glass", 0.08f, 0.0f },{ "floor", 0.34f, 0.0f },{ "marble", 0.22f, 0.0f },{ "statue", 0.45f, 0.0f },
+	{ "brick", 0.82f, 0.0f },{ "stone", 0.75f, 0.0f },{ "grass", 1.0f, 0.0f },{ "crate", 0.55f, 0.0f },
+	{ "basemetal", 0.52f, 0.25f },{ "doomgiver/basic", 0.62f, 0.05f },{ "factory/basic", 0.58f, 0.2f },{ "chute", 0.45f, 0.6f },
+	{ "pitwall", 0.42f, 0.3f },{ "t_wall", 0.40f, 0.2f },{ "elevat", 0.40f, 0.6f },{ "console", 0.35f, 0.3f },{ "barrel", 0.45f, 0.5f },
+	{ "pipe", 0.38f, 0.8f },{ "light", 0.30f, 0.0f },{ "powertube", 0.25f, 0.3f },{ "door", 0.40f, 0.4f },
 };
 
 // characters that came without material maps. skin, cloth, leather and metal shared one shine: that is the plastic look
@@ -656,15 +646,14 @@ bool R_AAA_Material(shaderStage_t* stage, const char* diffuseName, const int fla
 	COM_StripExtension(diffuseName, base, sizeof(base));
 	const int dataFlags = (flags & ~(IMGFLAG_GENNORMALMAP | IMGFLAG_SRGB)) | IMGFLAG_NOLIGHTSCALE;
 
+	// (2026-12-29) a name that does not fit can have no picture: not looked for, and no "text too long" lines in the console
+	const auto own = [&](const char* folder, const char* end) { const char* full = va("rendmd/%s/%s%s", folder, base, end); Q_strncpyz(name, full, sizeof(name)); return strlen(full) < sizeof(name); };
+
 	if (s_own && r_normalMapping->integer && !stage->bundle[TB_NORMALMAP].image[0])	// only maps with data of their own have pictures there
 	{
-		Com_sprintf(name, sizeof(name), "rendmd/%s/%s_n", s_map, base);
-		image_t* img = R_FindImageFile(name, IMGTYPE_NORMAL, dataFlags);
-		if (!img && s_scene.materials[0])
-		{
-			Com_sprintf(name, sizeof(name), "rendmd/%s/%s_n", s_scene.materials, base);
+		image_t* img = own(s_map, "_n") ? R_FindImageFile(name, IMGTYPE_NORMAL, dataFlags) : nullptr;
+		if (!img && s_scene.materials[0] && own(s_scene.materials, "_n"))
 			img = R_FindImageFile(name, IMGTYPE_NORMAL, dataFlags);
-		}
 		if (img)
 		{
 			stage->bundle[TB_NORMALMAP] = stage->bundle[0];
@@ -678,13 +667,10 @@ bool R_AAA_Material(shaderStage_t* stage, const char* diffuseName, const int fla
 		stage->specularType = SPEC_RMO;
 		if (s_own)
 		{
-			Com_sprintf(name, sizeof(name), "rendmd/%s/%s_rmo", s_map, base);
-			R_LoadPackedMaterialImage(stage, name, dataFlags);
-			if (!stage->bundle[TB_ORMSMAP].image[0] && s_scene.materials[0])
-			{
-				Com_sprintf(name, sizeof(name), "rendmd/%s/%s_rmo", s_scene.materials, base);
+			if (own(s_map, "_rmo"))
 				R_LoadPackedMaterialImage(stage, name, dataFlags);
-			}
+			if (!stage->bundle[TB_ORMSMAP].image[0] && s_scene.materials[0] && own(s_scene.materials, "_rmo"))
+				R_LoadPackedMaterialImage(stage, name, dataFlags);
 		}
 		if (!stage->bundle[TB_ORMSMAP].image[0])
 		{
@@ -726,7 +712,7 @@ rendmd/<map>/light.rmd (made by rendmd/bake.cpp): light traced offline
 static std::vector<int> s_sorted;
 static struct { bool on; int vol[3]; vec3_t org, step; uint32_t* cells; int verts; int* vertId; uint32_t* vertCol; } s_bake;
 // more light volumes, for maps with several places far from each other (light_vol.rmd)
-struct bakeVol_t { int n[3]; vec3_t org, step; std::vector<uint32_t> cells; };
+struct bakeVol_t { int n[3]{}; vec3_t org{}, step{}; std::vector<uint32_t> cells; };
 static std::vector<bakeVol_t> s_bakeVols;
 static void LoadBakeVolumes();
 // does the map have a mirror or a portal? What is seen in one lies outside the camera's own view
@@ -757,7 +743,7 @@ names of the shaders whose glow belongs to those lamps. rmd_roomLights goes from
 */
 static struct dim_t
 {
-	bool on; int S, D, perX; image_t* light, * dir;
+	bool on = false; int S = 0, D = 0, perX = 0; image_t* light = nullptr, * dir = nullptr;
 	std::vector<int> tile, cellId;				// page, x, y in blocks; cell numbers
 	std::vector<uint32_t> lit, dark, cellLit, cellDark;
 	std::vector<byte> dirLit, dirDark;
@@ -767,8 +753,8 @@ static struct dim_t
 	struct corner_t { GLuint vbo; size_t at; float lit[3], dark[3]; };
 	std::vector<corner_t> corners;
 	std::vector<image_t*> probeLit, probeDark;
-	char glow[64]; vec3_t lo, hi;
-	float now, from, to; int start; bool cornersDone, probesDark;
+	char glow[64]{}; vec3_t lo{}, hi{};
+	float now = 0.0f, from = 0.0f, to = 0.0f; int start = 0; bool cornersDone = false, probesDark = false;
 } s_dim;
 static std::vector<float> s_room;
 static constexpr int DIM_TILE = 32;
@@ -785,7 +771,7 @@ static uint32_t Pack(const float* c)
 {
 	const float m = Q_max(c[0], Q_max(c[1], c[2]));
 	if (m <= 1e-7f) return 0;
-	int e; frexpf(m * 1.001f, &e);	// m < 2^e
+	int e = 0; (void)frexpf(m * 1.001f, &e);	// m < 2^e
 	e = Q_max(e, -15);
 	const float k = ldexpf(1.0f, 9 - e);
 	const auto q = [k](const float x) { return static_cast<uint32_t>(Q_min(511.0f, Q_max(0.0f, x) * k + 0.5f)); };
@@ -828,7 +814,7 @@ static void LoadDim(const byte* px, const byte* dp, const int pages, const int S
 	for (int i = 0; ok && i < nc; i++) ok = reinterpret_cast<const int*>(qc)[i] >= 0 && reinterpret_cast<const int*>(qc)[i] < cells;
 	if (!ok)
 	{
-		ri.Printf(PRINT_WARNING, "RendMD: light_off.rmd does not fit this map\n");
+		ri.Printf(PRINT_WARNING, REND_LOOK_NAME ": light_off.rmd does not fit this map\n");
 		ri.FS_FreeFile(buf);
 		return;
 	}
@@ -854,7 +840,7 @@ static void LoadDim(const byte* px, const byte* dp, const int pages, const int S
 	memcpy(s_dim.glow, b + 56, 64); s_dim.glow[63] = '\0';
 	s_dim.now = s_dim.from = s_dim.to = 1.0f;
 	s_dim.on = true;
-	ri.Printf(PRINT_ALL, "RendMD: rmd_roomLights works here, %d blocks, %d corners, %d cells\n", nt, nv, nc);
+	ri.Printf(PRINT_ALL, REND_LOOK_NAME ": rmd_roomLights works here, %d blocks, %d corners, %d cells\n", nt, nv, nc);
 	ri.FS_FreeFile(buf);
 }
 
@@ -986,7 +972,7 @@ void R_AAA_RoomProbes(void (*render)(int cubemap, bool bounce))
 	for (const int i : mine) { s_dim.probeDark[i] = tr.cubemaps[i].image; }
 	s_dim.probesDark = true;
 	SetRoomLights(1.0f);
-	ri.Printf(PRINT_ALL, "RendMD: %d reflection pictures of the dark room\n", static_cast<int>(mine.size()));
+	ri.Printf(PRINT_ALL, REND_LOOK_NAME ": %d reflection pictures of the dark room\n", static_cast<int>(mine.size()));
 }
 
 // once a frame
@@ -1009,7 +995,7 @@ static void FreeBake()
 	s_bakeVols.clear();
 }
 
-void R_AAA_LoadOutdoor() { R_OUT_LoadWorld(s_dataMap); }
+void R_AAA_LoadOutdoor() { if (s_active || R_OUT_Map()) R_OUT_LoadWorld(s_dataMap); }
 void R_AAA_LoadBake()
 {
 	FreeBake();
@@ -1043,45 +1029,45 @@ void R_AAA_LoadBake()
 	const byte* px = b + 72, * dp = px + static_cast<size_t>(pages) * S * S * 4;
 	if (pages)
 	{	// maps lit by their vertices alone have none
-	const int flags = IMGFLAG_NOLIGHTSCALE | IMGFLAG_NO_COMPRESSION | IMGFLAG_CLAMPTOEDGE;
-	image_t* light = R_CreateImage("_rendmdLight", nullptr, 4, 4, IMGTYPE_COLORALPHA, flags, GL_RGBA8);
-	image_t* dir = R_CreateImage("_rendmdLightDir", nullptr, 4, 4, IMGTYPE_COLORALPHA, flags, GL_RGBA8);
-	qglPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-	GL_SelectTexture(TB_LIGHTMAP);
-	qglDeleteTextures(1, &light->texnum);	// the engine made it with fixed storage
-	qglGenTextures(1, &light->texnum);
-	qglBindTexture(GL_TEXTURE_2D, light->texnum);
-	glState.currenttextures[TB_LIGHTMAP] = light->texnum;
-	qglTexImage2D(GL_TEXTURE_2D, 0, 0x8C3D, perX * S, perY * S, 0, GL_RGB, 0x8C3E, nullptr);
-	qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0);
-	qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
-	qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-	qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-	light->width = perX * S; light->height = perY * S;
-	for (int i = 0; i < pages; i++)
-		qglTexSubImage2D(GL_TEXTURE_2D, 0, i % perX * S, i / perX * S, S, S, GL_RGB, 0x8C3E, px + static_cast<size_t>(i) * S * S * 4);	// GL_UNSIGNED_INT_5_9_9_9_REV
-	GL_SelectTexture(TB_LIGHTMAP);
-	qglDeleteTextures(1, &dir->texnum);	// the engine made it with fixed storage
-	qglGenTextures(1, &dir->texnum);
-	qglBindTexture(GL_TEXTURE_2D, dir->texnum);
-	glState.currenttextures[TB_LIGHTMAP] = dir->texnum;
-	qglTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, perX * D, perY * D, 0, GL_RGB, GL_UNSIGNED_BYTE, nullptr);
-	qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0);
-	qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
-	qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-	qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-	dir->width = perX * D; dir->height = perY * D;
-	for (int i = 0; i < pages; i++)
-		qglTexSubImage2D(GL_TEXTURE_2D, 0, i % perX * D, i / perX * D, D, D, GL_RGB, GL_UNSIGNED_BYTE, dp + static_cast<size_t>(i) * D * D * 3);
-	qglPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-	ri.Printf(PRINT_ALL, REND_LOOK_NAME ": light upload, GL error %x, texture %d replaces %d\n", qglGetError(), light->texnum, tr.lightmaps[0]->texnum);
-	GL_SelectTexture(0);
-	tr.lightmaps[0] = light;
-	if (!tr.deluxemaps)
-		tr.deluxemaps = static_cast<image_t**>(Hunk_Alloc(tr.numLightmaps * sizeof(image_t*), h_low));
-	tr.deluxemaps[0] = dir;
-	tr.worldDeluxeMapping = qtrue;
-	s_dim.light = light; s_dim.dir = dir;
+		const int flags = IMGFLAG_NOLIGHTSCALE | IMGFLAG_NO_COMPRESSION | IMGFLAG_CLAMPTOEDGE;
+		image_t* light = R_CreateImage("_rendmdLight", nullptr, 4, 4, IMGTYPE_COLORALPHA, flags, GL_RGBA8);
+		image_t* dir = R_CreateImage("_rendmdLightDir", nullptr, 4, 4, IMGTYPE_COLORALPHA, flags, GL_RGBA8);
+		qglPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+		GL_SelectTexture(TB_LIGHTMAP);
+		qglDeleteTextures(1, &light->texnum);	// the engine made it with fixed storage
+		qglGenTextures(1, &light->texnum);
+		qglBindTexture(GL_TEXTURE_2D, light->texnum);
+		glState.currenttextures[TB_LIGHTMAP] = light->texnum;
+		qglTexImage2D(GL_TEXTURE_2D, 0, 0x8C3D, perX * S, perY * S, 0, GL_RGB, 0x8C3E, nullptr);
+		qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0);
+		qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
+		qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+		qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+		light->width = perX * S; light->height = perY * S;
+		for (int i = 0; i < pages; i++)
+			qglTexSubImage2D(GL_TEXTURE_2D, 0, i % perX * S, i / perX * S, S, S, GL_RGB, 0x8C3E, px + static_cast<size_t>(i) * S * S * 4);	// GL_UNSIGNED_INT_5_9_9_9_REV
+		GL_SelectTexture(TB_LIGHTMAP);
+		qglDeleteTextures(1, &dir->texnum);	// the engine made it with fixed storage
+		qglGenTextures(1, &dir->texnum);
+		qglBindTexture(GL_TEXTURE_2D, dir->texnum);
+		glState.currenttextures[TB_LIGHTMAP] = dir->texnum;
+		qglTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, perX * D, perY * D, 0, GL_RGB, GL_UNSIGNED_BYTE, nullptr);
+		qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0);
+		qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
+		qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+		qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+		dir->width = perX * D; dir->height = perY * D;
+		for (int i = 0; i < pages; i++)
+			qglTexSubImage2D(GL_TEXTURE_2D, 0, i % perX * D, i / perX * D, D, D, GL_RGB, GL_UNSIGNED_BYTE, dp + static_cast<size_t>(i) * D * D * 3);
+		qglPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+		ri.Printf(PRINT_ALL, REND_LOOK_NAME ": light upload, GL error %x, texture %d replaces %d\n", qglGetError(), light->texnum, tr.lightmaps[0]->texnum);
+		GL_SelectTexture(0);
+		tr.lightmaps[0] = light;
+		if (!tr.deluxemaps)
+			tr.deluxemaps = static_cast<image_t**>(Hunk_Alloc(tr.numLightmaps * sizeof(image_t*), h_low));
+		tr.deluxemaps[0] = dir;
+		tr.worldDeluxeMapping = qtrue;
+		s_dim.light = light; s_dim.dir = dir;
 	}
 
 	const byte* v = dp + static_cast<size_t>(pages) * D * D * 3;
@@ -1142,8 +1128,8 @@ static void LoadBakeVolumes()
 		s_bakeVols.push_back(std::move(v));
 	}
 	ri.FS_FreeFile(buf);
-	if (!ok) { s_bakeVols.clear(); ri.Printf(PRINT_WARNING, "RendMD: light_vol.rmd is damaged\n"); return; }
-	ri.Printf(PRINT_ALL, "RendMD: %d more light volumes\n", static_cast<int>(s_bakeVols.size()));
+	if (!ok) { s_bakeVols.clear(); ri.Printf(PRINT_WARNING, REND_LOOK_NAME ": light_vol.rmd is damaged\n"); return; }
+	ri.Printf(PRINT_ALL, REND_LOOK_NAME ": %d more light volumes\n", static_cast<int>(s_bakeVols.size()));
 }
 
 // light of a vertex lit surface; the ids are sorted by surface, so the next one asked for is usually the next one
@@ -1172,7 +1158,8 @@ void R_AAA_FindLava(const world_t* w)
 		const msurface_t& f = w->surfaces[i];
 		if (!f.shader || f.shader->aaaKind != 5) continue;
 		vec3_t lo, hi;
-		if (f.cullinfo.type & CULLINFO_BOX) { VectorCopy(f.cullinfo.bounds[0], lo); VectorCopy(f.cullinfo.bounds[1], hi); } else continue;
+		if (f.cullinfo.type & CULLINFO_BOX) { VectorCopy(f.cullinfo.bounds[0], lo); VectorCopy(f.cullinfo.bounds[1], hi); }
+		else continue;
 		const float x = hi[0] - lo[0], y = hi[1] - lo[1], z = hi[2] - lo[2];
 		if (x * y < 4096.0f || z > 0.35f * Q_min(x, y)) continue;	// lying, not falling
 		all.push_back({ { lo[0], lo[1], hi[0], hi[1] }, 0.5f * (lo[2] + hi[2]), x * y });
@@ -1204,11 +1191,11 @@ bool R_AAA_BakeEntity(const vec3_t point, trRefEntity_t* ent)
 	if (!s_bakeVols.empty())
 	{
 		auto away = [&point](const int* vn, const float* vo, const float* vs)
-		{
-			float d = 0.0f;
-			for (int i = 0; i < 3; i++) { const float o = Q_max(0.0f, Q_max(vo[i] - point[i], point[i] - vo[i] - (vn[i] - 1) * vs[i])); d += o * o; }
-			return d;
-		};
+			{
+				float d = 0.0f;
+				for (int i = 0; i < 3; i++) { const float o = Q_max(0.0f, Q_max(vo[i] - point[i], point[i] - vo[i] - (vn[i] - 1) * vs[i])); d += o * o; }
+				return d;
+			};
 		float best = away(n, org, step);
 		for (const bakeVol_t& v : s_bakeVols)
 		{
@@ -1228,7 +1215,7 @@ bool R_AAA_BakeEntity(const vec3_t point, trRefEntity_t* ent)
 		const int x = at[0] + (c & 1), y = at[1] + (c >> 1 & 1), z = at[2] + (c >> 2);
 		if (x >= n[0] || y >= n[1] || z >= n[2]) continue;
 		const uint32_t* q = cells + (static_cast<size_t>(z * n[1] + y) * n[0] + x) * 8;
-		if (!(q[7] >> 24)) continue;	// inside a wall
+		if ((q[7] >> 24) < 2) continue;	// 0 inside a wall; 1 only for the haze: on this map people keep the light the game itself gives them
 		const float w = (c & 1 ? fr[0] : 1 - fr[0]) * (c & 2 ? fr[1] : 1 - fr[1]) * (c & 4 ? fr[2] : 1 - fr[2]) + 1e-5f;
 		float t[3];
 		for (int k = 0; k < 6; k++) { Unpack(q[k], t); VectorMA(cube[k], w, t, cube[k]); }
@@ -2283,9 +2270,9 @@ static const char* const fsShowMotion = "void main() { o = vec4(abs(texture(t0, 
 struct prog_t { const char* name; const char* const* text; GLuint id; GLint p[11], m0, lp, lc, lb, ms; };
 enum { P_TAA, P_DOWN, P_UP, P_FOG, P_TILE, P_BLUR, P_DOF, P_FINAL, P_COPY, P_MOTION, P_SABER, P_CLASH, P_SPARK, P_AIR, P_DARK, P_OPEN, P_ROOM, P_DUST, P_BLADE, P_COUNT };
 static prog_t s_prog[P_COUNT] = {
-	{ "taa", &fsTaa }, { "down", &fsDown }, { "up", &fsUp }, { "fog", &fsFog }, { "tile", &fsTile },
-	{ "blur", &fsBlur }, { "dof", &fsDof }, { "final", &fsFinal }, { "copy", &fsCopy }, { "motion", &fsShowMotion },
-	{ "saber", &fsSaber }, { "clash", &fsClash }, { "spark", &fsSpark }, { "air", &fsAir }, { "dark", &fsDark }, { "open", &fsOpen }, { "room", &fsRoom }, { "dust", &fsDust }, { "blade", &fsBlade }
+	{ "taa", &fsTaa },{ "down", &fsDown },{ "up", &fsUp },{ "fog", &fsFog },{ "tile", &fsTile },
+	{ "blur", &fsBlur },{ "dof", &fsDof },{ "final", &fsFinal },{ "copy", &fsCopy },{ "motion", &fsShowMotion },
+	{ "saber", &fsSaber },{ "clash", &fsClash },{ "spark", &fsSpark },{ "air", &fsAir },{ "dark", &fsDark },{ "open", &fsOpen },{ "room", &fsRoom },{ "dust", &fsDust },{ "blade", &fsBlade }
 };
 
 // the GL context goes away: its names mean nothing in the next one
@@ -2315,9 +2302,9 @@ void R_AAA_FillBody(trRefEntity_t* ent, vec3_t lightDir)
 	const float have = lum(a) + 0.6f * lum(d), least = 255.0f * 0.42f * want * Q_min(R_AAA_PaintedScale(), 1.2f);
 	const float add = least * expf(-1.4f * have / Q_max(0.01f, least));
 	if (add < 0.05f) return;
-	vec3_t tint;	// colour of the light that is there, half of it
+	vec3_t tint = {};	// colour of the light that is there, half of it
 	for (int i = 0; i < 3; i++) tint[i] = have > 0.5f ? 0.5f + 0.5f * Com_Clamp(0.3f, 2.0f, (a[i] + 0.6f * d[i]) / have) : 1.0f;
-	vec3_t key, dir;
+	vec3_t key = {}, dir = {};
 	VectorScale(tr.refdef.viewaxis[0], -0.55f, key);
 	VectorMA(key, 0.62f, tr.refdef.viewaxis[1], key);
 	key[2] += 0.60f;
@@ -2362,24 +2349,34 @@ static void FollowLitBody(const bool snap)
 
 static float AdaptMin() { return 0.7f; }
 
+static float HalfToFloat(const uint16_t h)
+{
+	const int e = h >> 10 & 31, m = h & 1023;
+	const float v = e == 0 ? ldexpf(static_cast<float>(m), -24) : e == 31 ? (m ? 0.0f : 65504.0f) : ldexpf(static_cast<float>(m + 1024), e - 25);
+	return h & 0x8000 ? -v : v;
+}
+
 static void ReadAdaptation(const bool autoExp)
 {
 	if (!autoExp) { s_adaptNow = 2.0f; return; }
-	float px[4] = {};
 	if (!s_levelPbo[0])
 	{
 		qglGenBuffers(3, s_levelPbo);
-		for (const GLuint b : s_levelPbo) { qglBindBuffer(GL_PIXEL_PACK_BUFFER, b); qglBufferData(GL_PIXEL_PACK_BUFFER, sizeof(px), nullptr, GL_STREAM_READ); }
+		for (const GLuint b : s_levelPbo) { qglBindBuffer(GL_PIXEL_PACK_BUFFER, b); qglBufferData(GL_PIXEL_PACK_BUFFER, 4 * sizeof(float), nullptr, GL_STREAM_READ); }
 		s_levelFrame = 0;
 	}
 	FBO_Bind(tr.calcLevelsFbo);
 	qglBindBuffer(GL_PIXEL_PACK_BUFFER, s_levelPbo[s_levelFrame % 3]);
-	qglReadPixels(0, 0, 1, 1, GL_RGBA, GL_FLOAT, nullptr);
+	// in the image's own format: a read as GL_FLOAT is converted by the driver on the CPU, which then waits here until the GPU
+	// has drawn the whole frame, buffer object or not (measured: 4.1 ms, 0.05 ms without the conversion)
+	const bool half = tr.calcLevelsImage->internalFormat == GL_RGBA16F;
+	qglReadPixels(0, 0, 1, 1, GL_RGBA, half ? GL_HALF_FLOAT : GL_UNSIGNED_BYTE, nullptr);
 	if (++s_levelFrame >= 3)
 	{
 		qglBindBuffer(GL_PIXEL_PACK_BUFFER, s_levelPbo[s_levelFrame % 3]);
-		qglGetBufferSubData(GL_PIXEL_PACK_BUFFER, 0, sizeof(px), px);
-		s_levelNow = px[1] * 20.0f - 10.0f;
+		uint16_t raw[4] = {};
+		qglGetBufferSubData(GL_PIXEL_PACK_BUFFER, 0, half ? sizeof(raw) : 4, raw);
+		s_levelNow = (half ? HalfToFloat(raw[1]) : reinterpret_cast<const byte*>(raw)[1] / 255.0f) * 20.0f - 10.0f;
 		const float avg = powf(2.0f, s_levelNow);
 		s_adaptNow = Com_Clamp(AdaptMin(), AdaptMax(), powf(0.105f / Q_max(avg, 1e-5f), 0.58f));
 	}
@@ -2564,14 +2561,14 @@ static void DrawHaze(FBO_t* srcFbo)
 			std::vector<std::pair<float, const shaft_t*>> beams;
 			for (const shaft_t& s : s_shafts)
 			{
-				vec3_t to; VectorSubtract(s.mid, eye, to);
+				vec3_t to = {}; VectorSubtract(s.mid, eye, to);
 				const float d = VectorLength(to);
 				if (d > s.reach && DotProduct(to, backEnd.viewParms.ori.axis[0]) < -s.reach) continue;
 				beams.push_back({ d - s.reach, &s });
 			}
 			std::sort(beams.begin(), beams.end(), [](const auto& x, const auto& y) { return x.first < y.first; });
 			if (beams.size() > 12) beams.resize(12);
-			vec4_t rows[48];
+			vec4_t rows[48] = {};
 			for (size_t i = 0; i < beams.size(); i++) { memcpy(rows[i * 4], beams[i].second->a, sizeof(vec4_t)); memcpy(rows[i * 4 + 1], beams[i].second->b, sizeof(vec4_t)); memcpy(rows[i * 4 + 2], beams[i].second->t, sizeof(vec4_t)); memcpy(rows[i * 4 + 3], beams[i].second->col, sizeof(vec4_t)); }
 			if (!beams.empty()) qglUniform4fv(Loc(a, "sh"), static_cast<int>(beams.size()) * 4, rows[0]);
 			U(Loc(a, "sq"), static_cast<float>(beams.size()), Q_min(1.0f, 0.5f + 0.5f * fog), (tr.refdef.time % 600000) * 0.001f);
@@ -2664,7 +2661,7 @@ static bool s_darkDrawn;	// a solid Darksaber is in the picture, its black is in
 static void DrawBlades(const GLuint target, const float focus)
 {
 	const int embers = V(V_HEAT) > 0.0f ? Q_min(s_scene.embers, 96) : 0;
-	if (!s_blades && !s_sparksAlive && !embers)
+	if (!s_blades && !embers)
 		return;
 	Target(target, 0, s_width, s_height);
 	const float* eye = backEnd.viewParms.ori.origin;
@@ -2755,17 +2752,6 @@ static void DrawBlades(const GLuint target, const float focus)
 		Draw();
 	}
 	p = nullptr;
-	for (const auto& k : s_spark)
-	{
-		vec3_t pts[2]; float heat; int bx[4];
-		if (!SparkAt(k, now, pts, &heat) || !ScreenBox(pts, 2, 1.2f, bx)) continue;
-		if (!p) { p = Use(P_SPARK); if (!p) break; qglUniformMatrix4fv(p->m0, 1, GL_FALSE, s_curInvVP); U(p->p[0], eye[0], eye[1], eye[2], px); }
-		GL_SetViewportAndScissor(0, 0, s_width, s_height);
-		qglScissor(bx[0], bx[1], bx[2], bx[3]);
-		U(p->p[1], pts[0][0], pts[0][1], pts[0][2], 0.11f);
-		U(p->p[2], pts[1][0], pts[1][1], pts[1][2], heat);
-		Draw();
-	}
 	for (int i = 0; i < embers; i++)
 	{	// glowing ash on the hot wind: a box of it goes with the eye
 		auto rnd = [&](const int k) { const float f = sinf(i * 12.9898f + k * 78.233f) * 43758.547f; return f - floorf(f); };
@@ -2926,20 +2912,20 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 	const prog_t* p;
 	DrawBlades(s_texDown, 0.0f);
 	const auto smaller = [&]()
-	{
-	p = Use(P_DOWN);
-	Tex(0, s_texDown);
-	for (int i = 1; i < MIPS; i++)
-	{
-		qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, i - 1);
-		qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, i - 1);
-		Target(s_texDown, i, s_width >> i, s_height >> i);
-		U(p->p[0], 1.0f / Q_max(1, s_width >> (i - 1)), 1.0f / Q_max(1, s_height >> (i - 1)), 0.0f, i == 1 ? 1.0f : 0.0f);
-		Draw();
-	}
-	qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0);
-	qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, MIPS - 1);
-	};
+		{
+			p = Use(P_DOWN);
+			Tex(0, s_texDown);
+			for (int i = 1; i < MIPS; i++)
+			{
+				qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, i - 1);
+				qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, i - 1);
+				Target(s_texDown, i, s_width >> i, s_height >> i);
+				U(p->p[0], 1.0f / Q_max(1, s_width >> (i - 1)), 1.0f / Q_max(1, s_height >> (i - 1)), 0.0f, i == 1 ? 1.0f : 0.0f);
+				Draw();
+			}
+			qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0);
+			qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, MIPS - 1);
+		};
 	smaller();
 
 	p = Use(P_UP);
@@ -3016,7 +3002,7 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 	}
 
 	s_darkDrawn = false;
-	if (s_blades || s_sparksAlive || (s_scene.embers && V(V_HEAT) > 0.0f))
+	if (s_blades || (s_scene.embers && V(V_HEAT) > 0.0f))
 	{	// after the lens and the blur of the scene: a blade has its own. the history stays clean
 		if (shown == cur)
 		{

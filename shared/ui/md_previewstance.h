@@ -36,7 +36,7 @@ static inline int MD_PreviewOwnAnim(const int anim, const int style, const anima
 		return anim;
 	}
 	len = strlen(table[anim].name);
-	for (i = 0; i < MAX_ANIMATIONS && table[i].name; i++)
+	for (i = 0; i < MAX_ANIMATIONS&& table[i].name; i++)
 	{
 		if (!Q_stricmpn(table[i].name, table[anim].name, (int)len) && table[i].name[len] == '_'
 			&& !Q_stricmp(table[i].name + len + 1, md_previewStyleSuffix[style]))

@@ -310,7 +310,6 @@ qboolean Grievious_Classes(const gentity_t* self)
 	return qfalse;
 }
 
-
 qboolean jedi_jedi_master_high(const gentity_t* self)
 {
 	if (!self || !self->client)

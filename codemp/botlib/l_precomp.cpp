@@ -176,8 +176,7 @@ void PC_PushScript(source_t* source, script_t* script)
 // Changes Globals:		-
 //============================================================================
 void PC_InitTokenHeap(void)
-{
-} //end of the function PC_InitTokenHeap
+{} //end of the function PC_InitTokenHeap
 //============================================================================
 //
 // Parameter:			-
@@ -680,7 +679,6 @@ static int PC_ExpandDefine(source_t* source, token_t* deftoken, define_t* define
 		{
 			return qfalse;
 		}
-
 	}
 
 	// empty list at first

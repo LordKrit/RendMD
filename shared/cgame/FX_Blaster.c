@@ -130,222 +130,222 @@ void FX_BlasterProjectileThink(centity_t* cent, const struct weaponInfo_s* weapo
 	else
 	{
 #else
-	FX_ShotTailScale(cent, forward);
+			FX_ShotTailScale(cent, forward);
 #endif
-		SHR_FX_Play(cgs.effects.blasterShotEffect, cent->lerpOrigin, forward);
+			SHR_FX_Play(cgs.effects.blasterShotEffect, cent->lerpOrigin, forward);
 #ifdef SP_GAME
 	}
 #endif
 }
 
-/*
--------------------------
-FX_BlasterAltFireThink
--------------------------
-*/
-void FX_BlasterAltFireThink(centity_t* cent, const struct weaponInfo_s* weapon)
-{
-#ifdef SP_GAME
-	FX_BlasterProjectileThink(cent, weapon);
-#else
-	vec3_t forward = { 0 };
-
-	if (VectorNormalize2(cent->currentState.pos.trDelta, forward) == 0.0f)
+	/*
+	-------------------------
+	FX_BlasterAltFireThink
+	-------------------------
+	*/
+	void FX_BlasterAltFireThink(centity_t* cent, const struct weaponInfo_s* weapon)
 	{
-		forward[2] = 1.0f;
-	}
-	FX_ShotTailScale(cent, forward);
+#ifdef SP_GAME
+		FX_BlasterProjectileThink(cent, weapon);
+#else
+		vec3_t forward = { 0 };
 
-	trap->FX_PlayEffectID(cgs.effects.blasterShotEffect, cent->lerpOrigin, forward, -1, -1, qfalse);
+		if (VectorNormalize2(cent->currentState.pos.trDelta, forward) == 0.0f)
+		{
+			forward[2] = 1.0f;
+		}
+		FX_ShotTailScale(cent, forward);
+
+		trap->FX_PlayEffectID(cgs.effects.blasterShotEffect, cent->lerpOrigin, forward, -1, -1, qfalse);
 #endif
-}
+	}
 
 #ifndef SP_GAME
-/*
--------------------------
-FX_DroidekaProjectileThink
+	/*
+	-------------------------
+	FX_DroidekaProjectileThink
 
-the droideka's bolts (WP_DROIDEKA, from MovieDuels SP)
--------------------------
-*/
-void FX_DroidekaProjectileThink(centity_t* cent, const struct weaponInfo_s* weapon)
-{
-	vec3_t forward = { 0 };
-
-	if (VectorNormalize2(cent->currentState.pos.trDelta, forward) == 0.0f)
+	the droideka's bolts (WP_DROIDEKA, from MovieDuels SP)
+	-------------------------
+	*/
+	void FX_DroidekaProjectileThink(centity_t* cent, const struct weaponInfo_s* weapon)
 	{
-		forward[2] = 1.0f;
-	}
-	FX_ShotTailScale(cent, forward);
+		vec3_t forward = { 0 };
 
-	trap->FX_PlayEffectID(cgs.effects.droidekaShotEffect, cent->lerpOrigin, forward, -1, -1, qfalse);
-}
+		if (VectorNormalize2(cent->currentState.pos.trDelta, forward) == 0.0f)
+		{
+			forward[2] = 1.0f;
+		}
+		FX_ShotTailScale(cent, forward);
+
+		trap->FX_PlayEffectID(cgs.effects.droidekaShotEffect, cent->lerpOrigin, forward, -1, -1, qfalse);
+	}
 #endif
 
-/*
--------------------------
-FX_BlasterWeaponHitWall
--------------------------
-*/
-void FX_BlasterWeaponHitWall(vec3_t origin, vec3_t normal)
-{
-	SHR_FX_Play(cgs.effects.blasterWallImpactEffect, origin, normal);
-}
+	/*
+	-------------------------
+	FX_BlasterWeaponHitWall
+	-------------------------
+	*/
+	void FX_BlasterWeaponHitWall(vec3_t origin, vec3_t normal)
+	{
+		SHR_FX_Play(cgs.effects.blasterWallImpactEffect, origin, normal);
+	}
 
-/*
--------------------------
-FX_BlasterWeaponHitPlayer
--------------------------
-*/
+	/*
+	-------------------------
+	FX_BlasterWeaponHitPlayer
+	-------------------------
+	*/
 #ifdef SP_GAME
-void FX_BlasterWeaponHitPlayer(gentity_t* hit, vec3_t origin, vec3_t normal, const qboolean humanoid)
-{
-	if (humanoid)
+	void FX_BlasterWeaponHitPlayer(gentity_t* hit, vec3_t origin, vec3_t normal, const qboolean humanoid)
 	{
-		if (hit && hit->client && hit->ghoul2.size())
+		if (humanoid)
 		{
-			CG_AddGhoul2Mark(cgs.media.bdecal_bodyburn1, flrand(3.5, 4.0), origin, normal, hit->s.number,
-				hit->client->ps.origin, hit->client->renderInfo.legsYaw, hit->ghoul2, hit->s.modelScale,
-				Q_irand(10000, 13000));
-		}
-	}
-	else
-	{
-		if (hit && hit->client && hit->ghoul2.size())
-		{
-			CG_AddGhoul2Mark(cgs.media.bdecal_burnmark1, flrand(3.5, 4.0), origin, normal, hit->s.number,
-				hit->client->ps.origin, hit->client->renderInfo.legsYaw, hit->ghoul2, hit->s.modelScale,
-				Q_irand(10000, 13000));
-		}
-	}
-
-	theFxScheduler.PlayEffect(cgs.effects.blasterFleshImpactEffect, origin, normal);
-}
-
-//////////////// Droideka ////////////////
-
-void FX_DroidekaProjectileThink(centity_t* cent, const struct weaponInfo_s* weapon)
-{
-	vec3_t forward = {};
-
-	if (cent->currentState.eFlags & EF_USE_ANGLEDELTA)
-	{
-		AngleVectors(cent->currentState.angles, forward, nullptr, nullptr);
-	}
-	else
-	{
-		if (VectorNormalize2(cent->gent->s.pos.trDelta, forward) == 0.0f)
-		{
-			if (VectorNormalize2(cent->currentState.pos.trDelta, forward) == 0.0f)
+			if (hit && hit->client && hit->ghoul2.size())
 			{
-				forward[2] = 1.0f;
+				CG_AddGhoul2Mark(cgs.media.bdecal_bodyburn1, flrand(3.5, 4.0), origin, normal, hit->s.number,
+					hit->client->ps.origin, hit->client->renderInfo.legsYaw, hit->ghoul2, hit->s.modelScale,
+					Q_irand(10000, 13000));
 			}
 		}
-	}
-
-	// hack the scale of the forward vector if we were just fired or bounced...this will shorten up the tail for a split second so tails don't clip so harshly
-	int dif = cg.time - cent->gent->s.pos.trTime;
-
-	if (dif < 75)
-	{
-		if (dif < 0)
+		else
 		{
-			dif = 0;
+			if (hit && hit->client && hit->ghoul2.size())
+			{
+				CG_AddGhoul2Mark(cgs.media.bdecal_burnmark1, flrand(3.5, 4.0), origin, normal, hit->s.number,
+					hit->client->ps.origin, hit->client->renderInfo.legsYaw, hit->ghoul2, hit->s.modelScale,
+					Q_irand(10000, 13000));
+			}
 		}
 
-		const float scale = dif / 75.0f * 0.95f + 0.05f;
-
-		VectorScale(forward, scale, forward);
+		theFxScheduler.PlayEffect(cgs.effects.blasterFleshImpactEffect, origin, normal);
 	}
 
-	if (cent->gent && cent->gent->owner && cent->gent->owner->s.number > 0)
+	//////////////// Droideka ////////////////
+
+	void FX_DroidekaProjectileThink(centity_t* cent, const struct weaponInfo_s* weapon)
 	{
-		theFxScheduler.PlayEffect("droideka/shotnpc", cent->lerpOrigin, forward);
+		vec3_t forward = {};
+
+		if (cent->currentState.eFlags & EF_USE_ANGLEDELTA)
+		{
+			AngleVectors(cent->currentState.angles, forward, nullptr, nullptr);
+		}
+		else
+		{
+			if (VectorNormalize2(cent->gent->s.pos.trDelta, forward) == 0.0f)
+			{
+				if (VectorNormalize2(cent->currentState.pos.trDelta, forward) == 0.0f)
+				{
+					forward[2] = 1.0f;
+				}
+			}
+		}
+
+		// hack the scale of the forward vector if we were just fired or bounced...this will shorten up the tail for a split second so tails don't clip so harshly
+		int dif = cg.time - cent->gent->s.pos.trTime;
+
+		if (dif < 75)
+		{
+			if (dif < 0)
+			{
+				dif = 0;
+			}
+
+			const float scale = dif / 75.0f * 0.95f + 0.05f;
+
+			VectorScale(forward, scale, forward);
+		}
+
+		if (cent->gent && cent->gent->owner && cent->gent->owner->s.number > 0)
+		{
+			theFxScheduler.PlayEffect("droideka/shotnpc", cent->lerpOrigin, forward);
+		}
+		else
+		{
+			theFxScheduler.PlayEffect(cgs.effects.DroidekaShotEffect, cent->lerpOrigin, forward);
+		}
 	}
-	else
-	{
-		theFxScheduler.PlayEffect(cgs.effects.DroidekaShotEffect, cent->lerpOrigin, forward);
-	}
-}
 #else
-void FX_BlasterWeaponHitPlayer(vec3_t origin, vec3_t normal, const qboolean humanoid)
-{
-	if (humanoid)
+	void FX_BlasterWeaponHitPlayer(vec3_t origin, vec3_t normal, const qboolean humanoid)
 	{
-		trap->FX_PlayEffectID(cgs.effects.blasterFleshImpactEffect, origin, normal, -1, -1, qfalse);
+		if (humanoid)
+		{
+			trap->FX_PlayEffectID(cgs.effects.blasterFleshImpactEffect, origin, normal, -1, -1, qfalse);
+		}
+		else
+		{
+			trap->FX_PlayEffectID(cgs.effects.blasterDroidImpactEffect, origin, normal, -1, -1, qfalse);
+		}
 	}
-	else
+
+	/////////////// eweb
+
+	/*
+	-------------------------
+	FX_ewebProjectileThink
+	-------------------------
+	*/
+
+	void FX_EwebProjectileThink(centity_t* cent, const struct weaponInfo_s* weapon)
 	{
-		trap->FX_PlayEffectID(cgs.effects.blasterDroidImpactEffect, origin, normal, -1, -1, qfalse);
+		vec3_t forward = { 0 };
+		if (VectorNormalize2(cent->currentState.pos.trDelta, forward) == 0.0f)
+		{
+			forward[2] = 1.0f;
+		}
+		FX_ShotTailScale(cent, forward);
+
+		trap->FX_PlayEffectID(cgs.effects.ewebShotEffect, cent->lerpOrigin, forward, -1, -1, qfalse);
 	}
-}
 
-/////////////// eweb
-
-/*
--------------------------
-FX_ewebProjectileThink
--------------------------
-*/
-
-void FX_EwebProjectileThink(centity_t* cent, const struct weaponInfo_s* weapon)
-{
-	vec3_t forward = { 0 };
-			if (VectorNormalize2(cent->currentState.pos.trDelta, forward) == 0.0f)
-			{
-				forward[2] = 1.0f;
-			}
-	FX_ShotTailScale(cent, forward);
-
-	trap->FX_PlayEffectID(cgs.effects.ewebShotEffect, cent->lerpOrigin, forward, -1, -1, qfalse);
-}
-
-/*
--------------------------
-FX_ewebWeaponHitWall
--------------------------
-*/
-void FX_EwebWeaponHitWall(vec3_t origin, vec3_t normal)
-{
-	trap->FX_PlayEffectID(cgs.effects.ewebWallImpactEffect, origin, normal, -1, -1, qfalse);
-}
-
-/*
--------------------------
-FX_ewebWeaponHitPlayer
--------------------------
-*/
-void FX_EwebWeaponHitPlayer(vec3_t origin, vec3_t normal, const qboolean humanoid)
-{
-	if (humanoid)
+	/*
+	-------------------------
+	FX_ewebWeaponHitWall
+	-------------------------
+	*/
+	void FX_EwebWeaponHitWall(vec3_t origin, vec3_t normal)
 	{
-		trap->FX_PlayEffectID(cgs.effects.ewebFleshImpactEffect, origin, normal, -1, -1, qfalse);
+		trap->FX_PlayEffectID(cgs.effects.ewebWallImpactEffect, origin, normal, -1, -1, qfalse);
 	}
-	else
-	{
-		trap->FX_PlayEffectID(cgs.effects.ewebDroidImpactEffect, origin, normal, -1, -1, qfalse);
-	}
-}
 
-void FX_NoghriShotWeaponHitPlayer(vec3_t origin, vec3_t normal)
-{
-	trap->FX_PlayEffectID(cgs.effects.noghriImpactEffect, origin, normal, -1, -1, qfalse);
-}
-
-void FX_TuskenShotWeaponHitPlayer(vec3_t origin, vec3_t normal)
-{
-	trap->FX_PlayEffectID(cgs.effects.tuskenHitEffect, origin, normal, -1, -1, qfalse);
-}
-
-void FX_CloneWeaponHitPlayer(vec3_t origin, vec3_t normal, qboolean humanoid)
-{
-	if (humanoid)
+	/*
+	-------------------------
+	FX_ewebWeaponHitPlayer
+	-------------------------
+	*/
+	void FX_EwebWeaponHitPlayer(vec3_t origin, vec3_t normal, const qboolean humanoid)
 	{
-		trap->FX_PlayEffectID(cgs.effects.cloneFleshImpactEffect, origin, normal, -1, -1, qfalse);
+		if (humanoid)
+		{
+			trap->FX_PlayEffectID(cgs.effects.ewebFleshImpactEffect, origin, normal, -1, -1, qfalse);
+		}
+		else
+		{
+			trap->FX_PlayEffectID(cgs.effects.ewebDroidImpactEffect, origin, normal, -1, -1, qfalse);
+		}
 	}
-	else
+
+	void FX_NoghriShotWeaponHitPlayer(vec3_t origin, vec3_t normal)
 	{
-		trap->FX_PlayEffectID(cgs.effects.cloneFleshImpactEffect, origin, normal, -1, -1, qfalse);
+		trap->FX_PlayEffectID(cgs.effects.noghriImpactEffect, origin, normal, -1, -1, qfalse);
 	}
-}
+
+	void FX_TuskenShotWeaponHitPlayer(vec3_t origin, vec3_t normal)
+	{
+		trap->FX_PlayEffectID(cgs.effects.tuskenHitEffect, origin, normal, -1, -1, qfalse);
+	}
+
+	void FX_CloneWeaponHitPlayer(vec3_t origin, vec3_t normal, qboolean humanoid)
+	{
+		if (humanoid)
+		{
+			trap->FX_PlayEffectID(cgs.effects.cloneFleshImpactEffect, origin, normal, -1, -1, qfalse);
+		}
+		else
+		{
+			trap->FX_PlayEffectID(cgs.effects.cloneFleshImpactEffect, origin, normal, -1, -1, qfalse);
+		}
+	}
 #endif

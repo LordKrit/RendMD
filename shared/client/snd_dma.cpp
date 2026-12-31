@@ -111,7 +111,7 @@ constexpr int iMP3MusicStream_DiskBytesToRead = 10000; //4096;
 constexpr int iMP3MusicStream_DiskBufferSize = iMP3MusicStream_DiskBytesToRead * 2; //*10;
 
 #ifdef SP_GAME
-using MusicInfo_t = struct
+struct MusicInfo_t
 {
 #else
 using MusicInfo_t = struct MusicInfo_s
@@ -451,7 +451,6 @@ const GUID EAX_REVERB_EFFECT = { 0xcf95c8f, 0xa3cc, 0x4849,{ 0xb0, 0xb6, 0x83, 0
 #endif
 static inline void Channel_Clear(channel_t* ch)
 {
-
 	memset(ch, 0, offsetof(channel_t, MP3SlidingDecodeBuffer));
 
 	byte* const p = reinterpret_cast<byte*>(ch) + offsetof(channel_t, MP3SlidingDecodeBuffer) + sizeof(ch->MP3SlidingDecodeBuffer);
@@ -797,9 +796,9 @@ void S_Init(void)
 #endif
 #else
 			S_SoundInfo_f();
-		}
+}
 #ifdef USE_OPENAL
-	}
+}
 #endif
 
 	Com_Printf("------------------------------------\n");
@@ -831,9 +830,9 @@ void S_ReloadAllUsedSounds()
 #endif
 				S_memoryLoad(sfx);
 			}
+			}
 		}
 	}
-}
 
 // =======================================================================
 // Shutdown sound engine
@@ -1099,7 +1098,7 @@ sfx_t* S_FindName(const char* name)
 #endif
 				break;
 			}
-		}
+			}
 
 		if (i == s_numSfx)
 		{
@@ -1145,7 +1144,7 @@ sfx_t* S_FindName(const char* name)
 				break;
 			}
 		}
-	}
+		}
 	else
 	{
 		s_numSfx++;
@@ -1165,7 +1164,7 @@ sfx_t* S_FindName(const char* name)
 	sfxHash[hash] = sfx;
 
 	return sfx;
-}
+	}
 
 /*
 =================
@@ -1174,7 +1173,7 @@ S_DefaultSound
 */
 #ifdef SP_GAME
 #ifdef _DEBUG
-static void S_DefaultSound(sfx_t* sfx)
+static void S_DefaultSound(sfx_t * sfx)
 {
 	sfx->iSoundLengthInSamples = 512; // #samples, ie shorts
 	sfx->pSoundData = (short*)SND_malloc(512 * 2, sfx); // ... so *2 for alloc bytes
@@ -1187,7 +1186,7 @@ static void S_DefaultSound(sfx_t* sfx)
 }
 #endif
 #else
-void S_DefaultSound(sfx_t* sfx)
+void S_DefaultSound(sfx_t * sfx)
 {
 	sfx->iSoundLengthInSamples = 512; // #samples, ie shorts
 	sfx->pSoundData = (short*)SND_malloc(512 * 2, sfx); // ... so *2 for alloc bytes
@@ -1421,7 +1420,7 @@ sfxHandle_t S_RegisterSound(const char* name)
 	return sfx - s_knownSfx;
 }
 
-void S_memoryLoad(sfx_t* sfx)
+void S_memoryLoad(sfx_t * sfx)
 {
 	// load the sound file...
 	//
@@ -1433,7 +1432,7 @@ void S_memoryLoad(sfx_t* sfx)
 	sfx->bInMemory = true;
 #else
 		sfx->bDefaultSound = qtrue;
-	}
+}
 	sfx->bInMemory = qtrue;
 #endif
 }
@@ -1461,7 +1460,7 @@ static qboolean S_CheckChannelStomp(const int chan1, const int chan2)
 }
 
 // a script's line that still plays: only the speaker's next line, his death or S_MuteSound takes its channel
-static qboolean S_ChannelHasPriority(const channel_t* ch)
+static qboolean S_ChannelHasPriority(const channel_t * ch)
 {
 	return ch->thesfx && ch->priority ? qtrue : qfalse;
 }
@@ -1766,8 +1765,8 @@ channel_t* S_OpenALPickChannel(const int entnum, const int entchannel)
 			{
 				longest_dist = dist;
 #else
-				}
 			}
+		}
 
 			if (dist > longestDist)
 			{
@@ -1775,8 +1774,8 @@ channel_t* S_OpenALPickChannel(const int entnum, const int entchannel)
 #endif
 				ch_firstToDie = ch;
 			}
-		}
 	}
+}
 
 	if (ch_firstToDie->bPlaying)
 	{
@@ -1798,7 +1797,7 @@ channel_t* S_OpenALPickChannel(const int entnum, const int entchannel)
 	ch_firstToDie->bStreaming = false;
 
 	return ch_firstToDie;
-}
+		}
 #endif
 
 /*
@@ -1894,7 +1893,7 @@ void S_SpatializeOrigin(const vec3_t origin, const float master_vol, int* left_v
 #else
 	float scale = (1.0f - dist) * rscale;
 #endif
-	*right_vol = static_cast<int>(master_vol * scale);
+	* right_vol = static_cast<int>(master_vol * scale);
 	if (*right_vol < 0)
 	{
 		*right_vol = 0;
@@ -2470,7 +2469,7 @@ void S_StopSounds()
 #else
 		memset(s_channels, 0, sizeof s_channels);
 #ifdef USE_OPENAL
-	}
+}
 #endif
 
 	// clear out the lip synching override array
@@ -2657,7 +2656,7 @@ void S_AddLoopingSound(const int entityNum, const vec3_t origin, const vec3_t ve
 	}
 #endif
 	numLoopSounds++;
-}
+	}
 
 /*
 ==================
@@ -2815,7 +2814,7 @@ If raw data has been loaded in little endien binary form, this must be done.
 If raw data was calculated, as with ADPCM, this should not be called.
 =================
 */
-static void S_ByteSwapRawSamples(int samples, const int width, int s_channels, const byte* data)
+static void S_ByteSwapRawSamples(int samples, const int width, int s_channels, const byte * data)
 {
 	if (width != 2)
 	{
@@ -2836,7 +2835,7 @@ If raw data has been loaded in little endian binary form, this must be done.
 If raw data was calculated, as with ADPCM, this should not be called.
 =================
 */
-void S_ByteSwapRawSamples(int samples, const int width, int s_channels, const byte* data)
+void S_ByteSwapRawSamples(int samples, const int width, int s_channels, const byte * data)
 {
 	if (width != 2)
 	{
@@ -2856,11 +2855,11 @@ Music streaming
 ============
 */
 #ifdef SP_GAME
-void S_RawSamples(const int samples, const int rate, const int width, const int channels, const byte* data, const float volume,
+void S_RawSamples(const int samples, const int rate, const int width, const int channels, const byte * data, const float volume,
 	const qboolean b_first_or_only_update_this_frame)
 {
 #else
-void S_RawSamples(const int samples, const int rate, const int width, const int channels, const byte* data,
+void S_RawSamples(const int samples, const int rate, const int width, const int channels, const byte * data,
 	const float volume,
 	const int b_first_or_only_update_this_frame)
 {
@@ -3123,7 +3122,6 @@ void S_UpdateEntityPosition(const int entityNum, const vec3_t origin)
 
 					UpdateEAXBuffer(ch);
 				}
-
 			}
 		}
 	}
@@ -3139,7 +3137,7 @@ void S_UpdateEntityPosition(const int entityNum, const vec3_t origin)
 static int next_amplitude = 0;
 
 #ifdef SP_GAME
-static int S_CheckAmplitude(channel_t* ch, const int s_oldpaintedtime)
+static int S_CheckAmplitude(channel_t * ch, const int s_oldpaintedtime)
 {
 	if (!ch->thesfx || !ch->thesfx->pSoundData || ch->thesfx->iSoundLengthInSamples <= 0)
 	{
@@ -3148,7 +3146,7 @@ static int S_CheckAmplitude(channel_t* ch, const int s_oldpaintedtime)
 		return 0;
 	}
 #else
-static int S_CheckAmplitude(channel_t* ch, const unsigned int s_oldpaintedtime)
+static int S_CheckAmplitude(channel_t * ch, const unsigned int s_oldpaintedtime)
 {
 #endif
 	// now, is this a cycle - or have we just started a new sample - where we should update the backup table, and write this value
@@ -3505,10 +3503,10 @@ qboolean S_ScanChannelStarts(void)
 #endif
 			ch->thesfx = nullptr;
 		}
-	}
+		}
 
 	return newSamples;
-}
+	}
 
 // this is now called AFTER the DMA painting, since it's only the painter calls that cause the MP3s to be unpacked,
 //	and therefore to have data readable by the lip-sync volume calc code.
@@ -3668,14 +3666,13 @@ void S_Update(void)
 				{
 					totalMeg += sizeof * ch->thesfx->pMP3StreamHeader;
 				}
-			}
-		}
+	}
+}
 
 		if (total)
 			Com_Printf("----(%i)---- painted: %i, SND %.2fMB\n", total, s_paintedtime, totalMeg / 1024.0f / 1024.0f);
 #endif
-
-	}
+}
 
 	// The Open AL code, handles background music in the S_UpdateRawSamples function
 #ifdef USE_OPENAL
@@ -3747,7 +3744,7 @@ void S_GetSoundtime(void)
 // video recording (cl_avi.cpp): SP's mixer repaints the mix-ahead window every frame, so the audio is taken from
 // the DMA buffer once it has been played (s_soundtime passed it), not where it is mixed
 qboolean CL_VideoRecording(void);
-void CL_WriteAVIAudioFrame(const byte* pcmBuffer, int size);
+void CL_WriteAVIAudioFrame(const byte * pcmBuffer, int size);
 
 static void S_CaptureVideoAudio()
 {
@@ -4364,11 +4361,11 @@ void UpdateLoopingSounds()
 						ch->bProcessed = true;
 						loop->bProcessed = qtrue;
 #else
-						}
+					}
 
 						ch->bProcessed = true;
 						loop->bProcessed = true;
-					}
+				}
 					else if (loop->bProcessed == false && ch->thesfx == loop->sfx && memcmp(
 						ch->origin, loop->origin, sizeof ch->origin) == 0)
 					{
@@ -4387,10 +4384,10 @@ void UpdateLoopingSounds()
 
 						break;
 					}
-				}
 			}
 		}
 	}
+}
 
 	// Next check if the correct looping sound is playing, but at the wrong position
 	ch = s_channels + 1;
@@ -4543,8 +4540,8 @@ void UpdateLoopingSounds()
 			if (alGetError() == AL_NO_ERROR)
 				s_channels[source].bPlaying = true;
 		}
+		}
 	}
-}
 
 void AL_UpdateRawSamples()
 {
@@ -4682,7 +4679,7 @@ void AL_UpdateRawSamples()
 }
 #endif
 
-int S_MP3PreProcessLipSync(const channel_t* ch, const short* data)
+int S_MP3PreProcessLipSync(const channel_t * ch, const short* data)
 {
 	int sample = 0;
 	int sampleTotal = 0;
@@ -4772,7 +4769,7 @@ void S_SetLipSyncs()
 							s_entityWavVol[ch->entnum]);
 					}
 				}
-			}
+				}
 			else
 			{
 				// MP3
@@ -4807,9 +4804,9 @@ void S_SetLipSyncs()
 					}
 				}
 			}
+			}
 		}
 	}
-}
 
 /*
 ===============================================================================
@@ -5059,7 +5056,7 @@ void S_SoundList_f()
 				iVariantCap = 3;
 			}
 		}
-	}
+			}
 	else
 	{
 		Com_Printf(
@@ -5152,7 +5149,7 @@ void S_SoundList_f()
 	Com_Printf("%.2fMB bytes used when counting sfx_t->pSoundData + MP3 headers (if any)\n",
 		static_cast<float>(iTotalBytes) / 1024.0f / 1024.0f);
 	S_DisplayFreeMemory();
-}
+		}
 
 /*
 ===============================================================================
@@ -5223,7 +5220,7 @@ int S_FindWavChunk(const fileHandle_t f, const char* chunk)
 #else
 		len = 0;
 		return 0;
-	}
+}
 #endif
 	len = (len + 1) & ~1; // pad to word boundary
 
@@ -5296,7 +5293,7 @@ qboolean S_LanguageFileName(const char* file_name, char* language_name, const in
 
 // some stuff for streaming MP3 files from disk (not pleasant, but nothing about MP3 is, other than compression ratios...)
 //
-static void MP3MusicStream_Reset(MusicInfo_t* pMusicInfo)
+static void MP3MusicStream_Reset(MusicInfo_t * pMusicInfo)
 {
 	pMusicInfo->iMP3MusicStream_DiskReadPos = 0;
 	pMusicInfo->iMP3MusicStream_DiskWindowPos = 0;
@@ -5305,7 +5302,7 @@ static void MP3MusicStream_Reset(MusicInfo_t* pMusicInfo)
 //
 // return is where the decoder should read from...
 //
-static byte* MP3MusicStream_ReadFromDisk(MusicInfo_t* pMusicInfo, const int iReadOffset, const int iReadBytesNeeded)
+static byte* MP3MusicStream_ReadFromDisk(MusicInfo_t * pMusicInfo, const int iReadOffset, const int iReadBytesNeeded)
 {
 	if (iReadOffset < pMusicInfo->iMP3MusicStream_DiskWindowPos)
 	{
@@ -5346,7 +5343,7 @@ static byte* MP3MusicStream_ReadFromDisk(MusicInfo_t* pMusicInfo, const int iRea
 
 // does NOT set s_rawend!...
 //
-static void S_StopBackgroundTrack_Actual(MusicInfo_t* pMusicInfo)
+static void S_StopBackgroundTrack_Actual(MusicInfo_t * pMusicInfo)
 {
 	if (pMusicInfo->s_backgroundFile)
 	{
@@ -5358,7 +5355,7 @@ static void S_StopBackgroundTrack_Actual(MusicInfo_t* pMusicInfo)
 	}
 }
 
-static void FreeMusic(MusicInfo_t* pMusicInfo)
+static void FreeMusic(MusicInfo_t * pMusicInfo)
 {
 	if (pMusicInfo->pLoadedData)
 	{
@@ -5377,9 +5374,51 @@ void S_UnCacheDynamicMusic()
 	{
 		FreeMusic(&tMusic_Info[i]);
 	}
+
+	// (2026-12-29, Jace's crash from doom_comm to duel_dotf) ... and nothing plays from it any more. The dynamic music still counted
+	// as running after a change of game (S_BeginRegistration): the next map's music state then went to a place in the freed track
+	for (auto& i : tMusic_Info)
+	{
+		S_StopBackgroundTrack_Actual(&i);
+		i.bActive = qfalse;
+		i.bExists = qfalse;
+		i.bTrackSwitchPending = qfalse;
+	}
+	bMusic_IsDynamic = qfalse; // S_StartBackgroundTrack sets it again
 }
 
-static qboolean S_StartBackgroundTrack_Actual(MusicInfo_t* pMusicInfo, const qboolean qbDynamic, const char* intro,
+// Opens a music MP3 at the start of the music itself and returns how long that is. Some files begin with an info tag (ID3v2: title,
+// artist, cover picture). With one of 4 KB or more the decoder didn't get to see any music in the first 8 KB of the file and
+// refused it: "Bad or unsupported file" (t3_bounty, 2026-12-30)
+static int S_OpenMusicMP3(const char* name, fileHandle_t* file)
+{
+	const int len = FS_FOpenFileRead(name, file, qtrue);
+
+	byte head[10] = {};
+	if (!*file || len <= static_cast<int>(sizeof head))
+	{
+		return len;
+	}
+	FS_Read(head, sizeof head, *file);
+
+	int tag = 0;
+	if (head[0] == 'I' && head[1] == 'D' && head[2] == '3' && !((head[6] | head[7] | head[8] | head[9]) & 0x80))
+	{
+		tag = static_cast<int>(sizeof head) + (head[6] << 21 | head[7] << 14 | head[8] << 7 | head[9]);
+		if (head[5] & 0x10) // the tag has a footer too
+		{
+			tag += static_cast<int>(sizeof head);
+		}
+		if (tag >= len)
+		{
+			tag = 0; // broken tag: leave it to the decoder
+		}
+	}
+	FS_Seek(*file, tag, FS_SEEK_SET);
+	return len - tag;
+}
+
+static qboolean S_StartBackgroundTrack_Actual(MusicInfo_t * pMusicInfo, const qboolean qbDynamic, const char* intro,
 	const char* loop)
 {
 	int len = 0;
@@ -5432,7 +5471,7 @@ static qboolean S_StartBackgroundTrack_Actual(MusicInfo_t* pMusicInfo, const qbo
 		}
 		else
 		{
-			pMusicInfo->iLoadedDataLen = FS_FOpenFileRead(name, &pMusicInfo->s_backgroundFile, qtrue);
+			pMusicInfo->iLoadedDataLen = S_OpenMusicMP3(name, &pMusicInfo->s_backgroundFile);
 		}
 
 		if (!pMusicInfo->s_backgroundFile)
@@ -5962,7 +6001,6 @@ void S_StartBackgroundTrack(const char* intro, const char* loop, const qboolean 
 				pMusicInfo->iXFadeVolumeSeekTime = Sys_Milliseconds();
 				pMusicInfo->iXFadeVolumeSeekTo = 255;
 				pMusicInfo->iXFadeVolume = 0;
-
 			}
 			else
 			{
@@ -6001,7 +6039,7 @@ void S_StopBackgroundTrack()
 // qboolean return is true only if we're changing from a streamed intro to a dynamic loop...
 //
 static qboolean S_UpdateBackgroundTrack_Actual(
-	MusicInfo_t* pMusicInfo,
+	MusicInfo_t * pMusicInfo,
 	const qboolean bFirstOrOnlyMusicTrack,
 	const float fDefaultVolume)
 {
@@ -6059,10 +6097,10 @@ static qboolean S_UpdateBackgroundTrack_Actual(
 					pMusicInfo->iXFadeVolume = 255 - pMusicInfo->iXFadeVolume;
 				}
 			}
-		}
+			}
 
 		fMasterVol *= static_cast<float>(pMusicInfo->iXFadeVolume) / 255.0f;
-	}
+		}
 
 	// ------------------------------------------------------------
 	// Streaming buffer sizing
@@ -6342,7 +6380,7 @@ static qboolean S_UpdateBackgroundTrack_Actual(
 				return qfalse;
 			}
 		}
-	} /* end while */
+		} /* end while */
 
 #undef SIZEOF_RAW_BUFFER_FOR_MP3
 #ifdef SP_GAME
@@ -6353,7 +6391,7 @@ static qboolean S_UpdateBackgroundTrack_Actual(
 
 	/* Nothing more to push this frame */
 	return qfalse;
-}
+		}
 
 // used to be just for dynamic, but now even non-dynamic music has to know whether it should be silent or not...
 //
@@ -6564,10 +6602,10 @@ cvar_t* s_soundpoolmegs = nullptr;
 // currently passing in sfx as a param in case I want to do something with it later.
 //
 #ifdef SP_GAME
-byte* SND_malloc(const int iSize, sfx_t* sfx)
+byte* SND_malloc(const int iSize, sfx_t * sfx)
 {
 #else
-byte* SND_malloc(const int iSize, const sfx_t* sfx)
+byte* SND_malloc(const int iSize, const sfx_t * sfx)
 {
 #endif
 	const auto p_data = static_cast<byte*>(Z_Malloc(iSize, TAG_SND_RAWDATA, qfalse)); // don't bother asking for zeroed mem
@@ -6601,12 +6639,11 @@ void SND_setup()
 #ifndef SP_GAME
 	Com_Printf("Sound memory manager started\n");
 #endif
-
 }
 
 // ask how much mem an sfx has allocated...
 //
-static int SND_MemUsed(const sfx_t* sfx)
+static int SND_MemUsed(const sfx_t * sfx)
 {
 	int iSize = 0;
 	if (sfx->pSoundData)
@@ -6626,7 +6663,7 @@ static int SND_MemUsed(const sfx_t* sfx)
 //
 // now returns # bytes freed to help with z_malloc()-fail recovery
 //
-static int SND_FreeSFXMem(sfx_t* sfx)
+static int SND_FreeSFXMem(sfx_t * sfx)
 {
 	int iBytesFreed = 0;
 
@@ -6737,14 +6774,14 @@ void S_DisplayFreeMemory()
 #endif
 				iSoundDataSize += SND_MemUsed(sfx);
 			}
-		}
+			}
 
 		Com_Printf("%.2fMB in sfx_t alloc data (WAV/MP3) loaded this level\n",
 			static_cast<float>(iSoundDataSize) / 1024.0f / 1024.0f);
+		}
 	}
-}
 
-void SND_TouchSFX(sfx_t* sfx)
+void SND_TouchSFX(sfx_t * sfx)
 {
 	sfx->iLastTimeUsed = Com_Milliseconds() + 1;
 #ifdef SP_GAME
@@ -6768,7 +6805,7 @@ void S_FreeAllSFXMem()
 //
 // new param is so we can be usre of not freeing ourselves (without having to rely on possible uninitialised timers etc)
 //
-int SND_FreeOldestSound(const sfx_t* p_but_not_this_one /* = NULL */)
+int SND_FreeOldestSound(const sfx_t * p_but_not_this_one /* = NULL */)
 {
 	int iBytesFreed = 0;
 	sfx_t* sfx = nullptr;
@@ -8088,7 +8125,7 @@ void UpdateEAXListener()
 				}
 				s_FXSlotInfo[i].lEnvID = -1;
 			}
-		}
+			}
 
 		// Make sure all the reverbs we want are being rendered, if not, find an empty slot
 		// and apply appropriate reverb settings
@@ -8185,7 +8222,7 @@ void UpdateEAXListener()
 
 									ch->lSlotID = i;
 								}
-							}
+									}
 
 							assert(ReverbData[j].lEnvID < s_lNumEnvironments && ReverbData[j].lEnvID >= 0);
 							if (ReverbData[j].lEnvID < s_lNumEnvironments && ReverbData[j].lEnvID >= 0)
@@ -8195,11 +8232,11 @@ void UpdateEAXListener()
 							}
 
 							break;
+								}
+							}
 						}
 					}
 				}
-			}
-		}
 
 		// Make sure Primary FX Slot ID is set correctly
 		if (s_EnvironmentID != ReverbData[2].lEnvID)
@@ -8397,17 +8434,17 @@ void UpdateEAXListener()
 				Com_OPrintf("Failed to set FX Slot Volume to 0\n");
 #endif
 		}
-	}
-}
+			}
+		}
 
 /*
 	Updates the EAX Buffer related effects on the given Source
 */
 #ifdef SP_GAME
-static void UpdateEAXBuffer(channel_t* ch)
+static void UpdateEAXBuffer(channel_t * ch)
 {
 #else
-void UpdateEAXBuffer(channel_t* ch)
+void UpdateEAXBuffer(channel_t * ch)
 {
 #endif
 	EMPOINT EMSourcePoint{};
@@ -8496,12 +8533,12 @@ void UpdateEAXBuffer(channel_t* ch)
 						Com_OPrintf("UpdateEAXBuffer = failed to set ActiveFXSlotID\n");
 
 					ch->lSlotID = i;
-				}
+	}
 
 				break;
-			}
+}
+}
 		}
-	}
 	else
 	{
 		Com_OPrintf("UpdateEAXBuffer::Failed to get Source environment zone\n");
@@ -8575,7 +8612,7 @@ void UpdateEAXBuffer(channel_t* ch)
 				ch->alSource, &eaxOCProp, sizeof(EAXOCCLUSIONPROPERTIES));
 		}
 	}
-}
+	}
 
 float CalcDistance(const EMPOINT A, const EMPOINT B)
 {

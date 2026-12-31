@@ -212,7 +212,7 @@ void LoadJPG(const char* filename, unsigned char** pic, int* width, int* height)
 	out = static_cast<byte*>(Z_Malloc(memcount, TAG_TEMP_WORKSPACE, qfalse));
 #endif
 
-	*width = cinfo.output_width;
+	* width = cinfo.output_width;
 	*height = cinfo.output_height;
 
 	/* Step 6: while (scan lines remain to be read) */
@@ -656,7 +656,7 @@ size_t RE_SaveJPGToBuffer(byte* buffer, size_t bufSize, int quality,
 	int image_width, int image_height, byte* image_buffer, int padding, bool flip_vertical)
 {
 #else
-size_t RE_SaveJPGToBuffer(byte* buffer, size_t bufSize, int quality, int image_width, int image_height, byte* image_buffer, int padding)
+size_t RE_SaveJPGToBuffer(byte * buffer, size_t bufSize, int quality, int image_width, int image_height, byte * image_buffer, int padding)
 {
 #endif
 	jpeg_compress_struct cinfo{};
@@ -746,8 +746,8 @@ RE_SaveJPGToBuffer for recorded video frames (tr_video_encoder.cpp): the fast DC
 at any quality - per frame much quicker and smaller, and in moving video no visible difference. Rows bottom up.
 =================
 */
-size_t RE_SaveVideoJPGToBuffer(byte* buffer, size_t bufSize, int quality,
-	int image_width, int image_height, byte* image_buffer, int padding)
+size_t RE_SaveVideoJPGToBuffer(byte * buffer, size_t bufSize, int quality,
+	int image_width, int image_height, byte * image_buffer, int padding)
 {
 	jpeg_compress_struct cinfo{};
 	jpeg_error_mgr jerr;
@@ -783,7 +783,7 @@ size_t RE_SaveVideoJPGToBuffer(byte* buffer, size_t bufSize, int quality,
 }
 #endif
 
-void RE_SaveJPG(const char* filename, const int quality, const int image_width, const int image_height, byte* image_buffer, const int padding)
+void RE_SaveJPG(const char* filename, const int quality, const int image_width, const int image_height, byte * image_buffer, const int padding)
 {
 	size_t bufSize = static_cast<size_t>(image_width) * image_height * 3;
 #ifdef SP_GAME

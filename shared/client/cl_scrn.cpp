@@ -439,7 +439,7 @@ void SCR_DrawSmallStringExt(const int x, const int y, const char* string,
 			{
 #else
 		return;
-	}
+			}
 
 	vec4_t color;
 
@@ -475,7 +475,7 @@ void SCR_DrawSmallStringExt(const int x, const int y, const char* string,
 #else
 	re->SetColor(nullptr);
 #endif
-}
+		}
 
 #ifdef SP_GAME
 //===============================================================================
@@ -729,41 +729,41 @@ void SCR_DrawScreenField(const stereoFrame_t stereoFrame)
 			break;
 		case CA_ACTIVE:
 #endif
-				CL_CGameRendering(stereoFrame);
+			CL_CGameRendering(stereoFrame);
 #ifdef SP_GAME
 			}
-			break;
+		break;
 		}
 	}
 
-	re.ProcessDissolve();
+re.ProcessDissolve();
 
-	// draw downloading progress bar
+// draw downloading progress bar
 
-	// the menu draws next
-	_UI_Refresh(cls.realtime);
+// the menu draws next
+_UI_Refresh(cls.realtime);
 
-	// video recording: capture the frame here, without the console and the recording status
-	if (stereoFrame != STEREO_RIGHT)
-	{
-		CL_VideoRecordingFrame();
-	}
+// video recording: capture the frame here, without the console and the recording status
+if (stereoFrame != STEREO_RIGHT)
+{
+	CL_VideoRecordingFrame();
+}
 
-	// console draws next
-	Con_DrawConsole();
+// console draws next
+Con_DrawConsole();
 
-	// debug graph can be drawn on top of anything
-	if (cl_debuggraph->integer || cl_timegraph->integer)
-	{
-		SCR_DrawDebugGraph();
-	}
+// debug graph can be drawn on top of anything
+if (cl_debuggraph->integer || cl_timegraph->integer)
+{
+	SCR_DrawDebugGraph();
+}
 
-	// recording timer / where the video was saved
-	CL_DrawVideoRecordingStatus();
+// recording timer / where the video was saved
+CL_DrawVideoRecordingStatus();
 #else
 			SCR_DrawDemoRecording();
 			break;
-		}
+}
 	}
 
 	// the menu draws next
@@ -855,7 +855,7 @@ void SCR_UpdateScreen()
 	}
 
 	recursive = 0;
-}
+	}
 
 #ifdef SP_GAME
 // this stuff is only used by the savegame (SG) code for screenshots...
@@ -891,7 +891,7 @@ void SCR_PrecacheScreenshot()
 
 // Returns a SG_SCR_WIDTH x SG_SCR_HEIGHT screenshot buffer
 // Must match color components with DrawStretchRaw: 4
-byte* SCR_GetScreenshot(qboolean* qValid)
+byte* SCR_GetScreenshot(qboolean * qValid)
 {
 	if (!screenDataValid)
 	{
@@ -906,7 +906,7 @@ byte* SCR_GetScreenshot(qboolean* qValid)
 
 // called from save-game code to set the lo-res loading screen to be the one from the save file...
 //
-void SCR_SetScreenshot(const byte* pbData, const int w, const int h)
+void SCR_SetScreenshot(const byte * pbData, const int w, const int h)
 {
 	if (w == SG_SCR_WIDTH && h == SG_SCR_HEIGHT)
 	{
@@ -924,7 +924,7 @@ void SCR_SetScreenshot(const byte* pbData, const int w, const int h)
 // This is just a client-side wrapper for the function RE_TempRawImage_ReadFromFile() in the renderer code...
 //
 
-byte* SCR_TempRawImage_ReadFromFile(const char* psLocalFilename, int* piWidth, int* piHeight, byte* pbReSampleBuffer, qboolean qbVertFlip)
+byte* SCR_TempRawImage_ReadFromFile(const char* psLocalFilename, int* piWidth, int* piHeight, byte * pbReSampleBuffer, qboolean qbVertFlip)
 {
 	return re.TempRawImage_ReadFromFile(psLocalFilename, piWidth, piHeight, pbReSampleBuffer, qbVertFlip);
 }

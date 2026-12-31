@@ -196,14 +196,14 @@ static void misc_lightstyle_set(const gentity_t* ent)
 			SHR_SetConfigstring(CS_LIGHT_STYLES + m_light_style * 3 + 2, "z");
 		}
 	}
-}
+	}
 
 #ifndef SP_GAME
-static void misc_dlight_toggle(gentity_t* ent);
-static void misc_dlight_use(gentity_t* ent, gentity_t* other, gentity_t* activator);
+static void misc_dlight_toggle(gentity_t * ent);
+static void misc_dlight_use(gentity_t * ent, gentity_t * other, gentity_t * activator);
 #endif
 
-void SP_light(gentity_t* self)
+void SP_light(gentity_t * self)
 {
 	if (!self->targetname)
 	{
@@ -244,10 +244,10 @@ void SP_light(gentity_t* self)
 }
 
 #ifdef SP_GAME
-static void misc_dlight_toggle(gentity_t* ent);
+static void misc_dlight_toggle(gentity_t * ent);
 #endif
 
-void misc_dlight_use(gentity_t* ent, gentity_t* other, gentity_t* activator)
+void misc_dlight_use(gentity_t * ent, gentity_t * other, gentity_t * activator)
 {
 	G_ActivateBehavior(ent, BSET_USE);
 
@@ -273,7 +273,7 @@ TELEPORTERS
 =================================================================================
 */
 
-void TeleportPlayer(gentity_t* player, vec3_t origin, vec3_t angles)
+void TeleportPlayer(gentity_t * player, vec3_t origin, vec3_t angles)
 {
 #ifdef SP_GAME
 	if (player->NPC && player->NPC->aiFlags & NPCAI_FORM_TELE_NAV)
@@ -327,10 +327,10 @@ void TeleportPlayer(gentity_t* player, vec3_t origin, vec3_t angles)
 	{
 #endif
 
-	// spit the player out
-	AngleVectors(angles, player->client->ps.velocity, NULL, NULL);
+		// spit the player out
+		AngleVectors(angles, player->client->ps.velocity, NULL, NULL);
 #ifdef SP_GAME
-	VectorScale(player->client->ps.velocity, 0, player->client->ps.velocity);
+		VectorScale(player->client->ps.velocity, 0, player->client->ps.velocity);
 #else
 		VectorScale(player->client->ps.velocity, 400, player->client->ps.velocity);
 		player->client->ps.pm_time = 160; // hold time
@@ -377,10 +377,10 @@ void TeleportPlayer(gentity_t* player, vec3_t origin, vec3_t angles)
 		SHR_LinkEntity(player);
 	}
 #endif
-}
+	}
 
 #ifdef SP_GAME
-void TeleportMover(gentity_t* mover, vec3_t origin, vec3_t diff_angles, const qboolean snap_angle)
+void TeleportMover(gentity_t * mover, vec3_t origin, vec3_t diff_angles, const qboolean snap_angle)
 {
 	//FIXME: need an effect
 	vec3_t new_angle = {};
@@ -445,7 +445,7 @@ void TeleportMover(gentity_t* mover, vec3_t origin, vec3_t diff_angles, const qb
 	gi.linkentity(mover);
 }
 
-void teleporter_touch(const gentity_t* self, gentity_t* other, trace_t* trace)
+void teleporter_touch(const gentity_t * self, gentity_t * other, trace_t * trace)
 {
 	if (!other->client)
 		return;
@@ -462,7 +462,7 @@ void teleporter_touch(const gentity_t* self, gentity_t* other, trace_t* trace)
 /*QUAK-D misc_teleporter (1 0 0) (-32 -32 -24) (32 32 -16)
 Stepping onto this disc will teleport players to the targeted misc_teleporter_dest object.
 */
-void SP_misc_teleporter(gentity_t* ent)
+void SP_misc_teleporter(gentity_t * ent)
 {
 	if (!ent->target)
 	{
@@ -496,7 +496,7 @@ void SP_misc_teleporter(gentity_t* ent)
 /*QUAK-D misc_teleporter_dest (1 0 0) (-32 -32 -24) (32 32 -16) - - NODRAW
 Point teleporters at these.
 */
-void SP_misc_teleporter_dest(gentity_t* ent)
+void SP_misc_teleporter_dest(gentity_t * ent)
 {
 	if (ent->spawnflags & 4)
 	{
@@ -518,7 +518,7 @@ void SP_misc_teleporter_dest(gentity_t* ent)
 "_remap"	"from to" remap a shader in this model
 turns into BSP triangles - not solid by default (click SOLID or use _clipmodel shader)
 */
-void SP_misc_model(gentity_t* ent)
+void SP_misc_model(gentity_t * ent)
 {
 	G_FreeEntity(ent);
 }
@@ -537,8 +537,8 @@ void SP_misc_model(gentity_t* ent)
 
 loaded as a model in the renderer - does not take up precious bsp space!
 */
-extern int CG_CreateMiscEntFromGent(const gentity_t* ent, const vec3_t scale, float zOff); //cg_main.cpp
-extern void G_ThingStaticAdd(const gentity_t* ent, const vec3_t scale, int misc); // g_things.cpp
+extern int CG_CreateMiscEntFromGent(const gentity_t * ent, const vec3_t scale, float zOff); //cg_main.cpp
+extern void G_ThingStaticAdd(const gentity_t * ent, const vec3_t scale, int misc); // g_things.cpp
 #else
 /*QUAKED misc_model_static (1 0 0) (-16 -16 0) (16 16 16)
 "model"		arbitrary .md3 file to display
@@ -571,7 +571,7 @@ static cgMiscEntData_t MiscEnts[MAX_MISC_ENTS]; //statically allocated for now.
 extern int g_mapStaticNumber; // g_spawn.c: its number in the clients' list (-1: none of the map's own)
 static int NumMiscEnts = 0;
 
-static void CG_CreateMiscEntFromGent(const gentity_t* ent, const vec3_t scale, const float zOff)
+static void CG_CreateMiscEntFromGent(const gentity_t * ent, const vec3_t scale, const float zOff)
 {
 	//store the model data
 	if (NumMiscEnts == MAX_MISC_ENTS)
@@ -608,7 +608,7 @@ SP_misc_model_static
 - Fixed MSVC C6031 by checking sscanf return value.
 ===========================
 */
-void SP_misc_model_static(gentity_t* ent)
+void SP_misc_model_static(gentity_t * ent)
 {
 	char* value = NULL;
 	float temp = 0.0f;
@@ -640,13 +640,13 @@ void SP_misc_model_static(gentity_t* ent)
 	{
 #endif
 
-	/* ⭐ FIX: check sscanf return value */
-	const int parsed = sscanf(value, "%f %f %f", &scale[0], &scale[1], &scale[2]);
+		/* ⭐ FIX: check sscanf return value */
+		const int parsed = sscanf(value, "%f %f %f", &scale[0], &scale[1], &scale[2]);
 #ifdef SP_GAME
-	if (parsed != 3)
-	{
-		/* fallback to uniform scale */
-		scale[0] = scale[1] = scale[2] = 1.0f;
+		if (parsed != 3)
+		{
+			/* fallback to uniform scale */
+			scale[0] = scale[1] = scale[2] = 1.0f;
 #else
 		if (parsed == 3)
 		{
@@ -657,7 +657,7 @@ void SP_misc_model_static(gentity_t* ent)
 			Com_Printf("SP_misc_model_static: invalid modelscale_vec '%s'\n", value);
 		}
 #endif
-	}
+		}
 
 	/* Read modelscale (uniform override) */
 	G_SpawnFloat("modelscale", "0", &temp);
@@ -709,7 +709,7 @@ void SP_misc_model_static(gentity_t* ent)
 #ifdef SP_GAME
 //===========================================================
 
-static void setCamera(gentity_t* ent)
+static void setCamera(gentity_t * ent)
 {
 	vec3_t dir = {};
 	const gentity_t* target = nullptr;
@@ -747,7 +747,7 @@ static void setCamera(gentity_t* ent)
 	ent->s.eventParm = DirToByte(dir);
 }
 
-void cycleCamera(gentity_t* self)
+void cycleCamera(gentity_t * self)
 {
 	self->owner = G_Find(self->owner, FOFS(targetname), self->target);
 	if (self->owner == nullptr)
@@ -782,7 +782,7 @@ void cycleCamera(gentity_t* self)
 // with several portal surfaces close together the wrong one could be picked. A switched-off portal surface is
 // not sent to clients (SVF_NOCLIENT), so the renderer never picks it and the server does not add its camera view.
 // Using one (trigger_once / trigger_multiple / script "use") switches it on and every other one off.
-static void G_PortalSurfaceSwitchOn(gentity_t* self)
+static void G_PortalSurfaceSwitchOn(gentity_t * self)
 {
 	gentity_t* portal = nullptr;
 
@@ -801,7 +801,7 @@ static void G_PortalSurfaceSwitchOn(gentity_t* self)
 // with several portal surfaces close together the wrong one could be picked. A switched-off portal surface is
 // not sent to clients (SVF_NOCLIENT), so the renderer never picks it and the server does not add its camera view.
 // Using one (trigger_once / trigger_multiple / script "use") switches it on and every other one off.
-void misc_portal_use(gentity_t* self, gentity_t* other, gentity_t* activator)
+void misc_portal_use(gentity_t * self, gentity_t * other, gentity_t * activator)
 {
 #ifdef SP_GAME
 	const bool was_off = (self->svFlags & SVF_NOCLIENT) != 0;
@@ -828,7 +828,7 @@ void misc_portal_use(gentity_t* self, gentity_t* other, gentity_t* activator)
 }
 
 #ifdef SP_GAME
-void locateCamera(gentity_t* ent)
+void locateCamera(gentity_t * ent)
 {
 	//FIXME: make this fadeout with distance from misc_camera_portal
 	ent->owner = G_Find(nullptr, FOFS(targetname), ent->target);
@@ -860,20 +860,20 @@ void locateCamera(gentity_t* ent)
 	}
 }
 #else
-extern void misc_model_breakable_die(gentity_t* self, const gentity_t* inflictor, gentity_t* attacker, int damage,
+extern void misc_model_breakable_die(gentity_t * self, const gentity_t * inflictor, gentity_t * attacker, int damage,
 	int meansOfDeath);
 
 /*QUAKED misc_G2model (1 0 0) (-16 -16 -16) (16 16 16)
 "model"		arbitrary .glm file to display
 */
-void SP_misc_G2model(gentity_t* ent)
+void SP_misc_G2model(gentity_t * ent)
 {
 	G_FreeEntity(ent);
 }
 
 //===========================================================
 
-void locateCamera(gentity_t* ent)
+void locateCamera(gentity_t * ent)
 {
 	vec3_t dir = { 0 };
 
@@ -941,7 +941,7 @@ START_OFF (spawnflag 1) - starts switched off; a trigger or script "use" switche
   cameras will be cycled through in the order they were created on the map.
   With several portal surfaces on one plane the one closest to the player is drawn (MD 9).
 */
-void SP_misc_portal_surface(gentity_t* ent)
+void SP_misc_portal_surface(gentity_t * ent)
 {
 	VectorClear(ent->SHR_mins);
 	VectorClear(ent->SHR_maxs);
@@ -976,7 +976,7 @@ void SP_misc_portal_surface(gentity_t* ent)
 The target for a misc_portal_surface.  You can set either angles or target another entity (NOT an info_null) to determine the direction of view.
 "roll" an angle modifier to orient the camera around the target vector;
 */
-void SP_misc_portal_camera(gentity_t* ent)
+void SP_misc_portal_camera(gentity_t * ent)
 {
 	float roll = 0.0f;
 
@@ -999,7 +999,7 @@ void G_SubBSPSpawnEntitiesFromString(const char* entityString, vec3_t posOffset,
 /*QUAKED misc_bsp (1 0 0) (-16 -16 -16) (16 16 16)
 "bspmodel"		arbitrary .bsp file to display
 */
-void SP_misc_bsp(gentity_t* ent)
+void SP_misc_bsp(gentity_t * ent)
 {
 	char temp[MAX_QPATH] = { 0 };
 	char* out = NULL;
@@ -1072,7 +1072,6 @@ constexpr auto MAX_INSTANCE_TYPES = 16;
 
 	level.mBSPInstanceDepth--;
 	level.mTeamFilter[0] = 0;
-
 }
 #endif
 
@@ -1148,9 +1147,9 @@ void G_PortalifyEntities(gentity_t* ent)
 				{
 #endif
 					//making a client a portal entity would be bad.
-				scan->s.isPortalEnt = qtrue; //he's flagged now
+					scan->s.isPortalEnt = qtrue; //he's flagged now
 #ifndef SP_GAME
-			}
+				}
 #endif
 			}
 		}
@@ -1331,7 +1330,7 @@ void camera_use(gentity_t* self, gentity_t* other, gentity_t* activator)
 				//make sure it's another camera
 				camera_use(next, other, activator);
 			}
-		}
+			}
 		else //if ( self->health > 0 )
 		{
 			//I was the last (only?) one, clear out the viewentity
@@ -1343,7 +1342,7 @@ void camera_use(gentity_t* self, gentity_t* other, gentity_t* activator)
 			camera_leave(self, activator);
 #endif
 		}
-	}
+		}
 	else
 	{
 		//set me as view entity
@@ -1361,9 +1360,9 @@ void camera_use(gentity_t* self, gentity_t* other, gentity_t* activator)
 		camera_sound(activator, self->soundPos1);
 #endif
 	}
-}
+	}
 
-void camera_aim(gentity_t* self)
+void camera_aim(gentity_t * self)
 {
 	self->nextthink = level.time + FRAMETIME;
 #ifdef SP_GAME
@@ -1449,11 +1448,11 @@ void camera_aim(gentity_t* self)
 #else
 			VectorCopy(self->r.currentAngles, self->pos1);
 #endif
+			}
 		}
 	}
-}
 #ifndef SP_GAME
-static void camera_die(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, int damage, int mod);
+static void camera_die(gentity_t * self, gentity_t * inflictor, gentity_t * attacker, int damage, int mod);
 #endif
 
 /*QUAKED misc_camera (0 0 1) (-8 -8 -12) (8 8 16) VULNERABLE
@@ -1470,7 +1469,7 @@ VULNERABLE - allow camera to be destroyed
 "closetarget" - (sigh...) yet another target, fired this when it's destroyed
 "wait"    - how long to wait between being used (default 0.5)
 */
-void SP_misc_camera(gentity_t* self)
+void SP_misc_camera(gentity_t * self)
 {
 #ifndef SP_GAME
 	gentity_t* base = G_Spawn();
@@ -1530,7 +1529,7 @@ void SP_misc_camera(gentity_t* self)
 
 	SHR_SET_THINK(self, camera_aim);
 	self->nextthink = level.time + START_TIME_LINK_ENTS;
-}
+	}
 
 #ifndef SP_GAME
 //HOLOCRON STUFF
@@ -1543,7 +1542,7 @@ Restore the holocron’s visible model after being picked up.
 Vanilla JKA stores holocron modelIndex as (count - 128).
 ================
 */
-static void HolocronRespawn(gentity_t* self)
+static void HolocronRespawn(gentity_t * self)
 {
 	if (!self)
 	{
@@ -1563,7 +1562,7 @@ Apply a random velocity burst when a holocron pops out of a player.
 This is vanilla behavior, preserved exactly.
 ================
 */
-static void HolocronPopOut(gentity_t* self)
+static void HolocronPopOut(gentity_t * self)
 {
 	if (!self)
 	{
@@ -1606,7 +1605,7 @@ Supports:
 - Admin holocron system
 ================
 */
-static void HolocronTouch(gentity_t* self, gentity_t* other, const trace_t* trace)
+static void HolocronTouch(gentity_t * self, gentity_t * other, const trace_t * trace)
 {
 	int i = 0;
 	int othercarrying = 0;
@@ -1796,7 +1795,7 @@ Per-frame holocron logic.
 	* Preserves full vanilla behavior (death, drop, respawn)
 ================
 */
-void HolocronThink(gentity_t* ent)
+void HolocronThink(gentity_t * ent)
 {
 	if (!ent)
 	{
@@ -2021,7 +2020,7 @@ Rules:
 - Initializes physics, bounding box, modelIndex, origin2, think/touch.
 ================
 */
-void SP_misc_holocron(gentity_t* ent)
+void SP_misc_holocron(gentity_t * ent)
 {
 	vec3_t dest = { 0 };
 	trace_t tr = { 0 };
@@ -2211,7 +2210,7 @@ HolocronInit
 Canonical initializer for all holocron entities.
 ================
 */
-static void HolocronInit(gentity_t* ent)
+static void HolocronInit(gentity_t * ent)
 {
 	if (!ent)
 	{
@@ -2234,7 +2233,7 @@ Spawn function for mapper-placed holocrons.
 Simply forwards to HolocronInit().
 ================
 */
-void SP_Holocron(gentity_t* ent)
+void SP_Holocron(gentity_t * ent)
 {
 	if (!ent)
 	{
@@ -2278,9 +2277,9 @@ Rules:
 - Maximum holocron positions enforced.
 ================
 */
-extern void NPC_SetAnim(gentity_t* ent, int setAnimParts, int anim, int setAnimFlags);
+extern void NPC_SetAnim(gentity_t * ent, int setAnimParts, int anim, int setAnimFlags);
 
-void Holocron_Add(gentity_t* ent, const char* typeName)
+void Holocron_Add(gentity_t * ent, const char* typeName)
 {
 	if (!ent)
 	{
@@ -2619,7 +2618,7 @@ This function sets basic fields and then delegates
 to SP_misc_holocron(), which performs full initialization.
 ================
 */
-gentity_t* Create_Holocron(gentity_t* owner, int type, const vec3_t origin)
+gentity_t* Create_Holocron(gentity_t * owner, int type, const vec3_t origin)
 {
 	gentity_t* ent = G_Spawn();
 
@@ -2747,7 +2746,7 @@ void Create_Holocrons(void)
 ======================================================================
 */
 
-void Use_Shooter(gentity_t* ent, gentity_t* other, gentity_t* activator)
+void Use_Shooter(gentity_t * ent, gentity_t * other, gentity_t * activator)
 {
 #ifndef SP_GAME
 	vec3_t dir = { 0 };
@@ -2756,7 +2755,7 @@ void Use_Shooter(gentity_t* ent, gentity_t* other, gentity_t* activator)
 	if (ent->s.weapon != WP_BLASTER)
 	{	// shooter_plasma: as SP, whose shooters fire nothing - using one runs its script
 #endif
-	G_ActivateBehavior(ent, BSET_USE);
+		G_ActivateBehavior(ent, BSET_USE);
 #ifndef SP_GAME
 		return;
 	}
@@ -2797,7 +2796,7 @@ void Use_Shooter(gentity_t* ent, gentity_t* other, gentity_t* activator)
 }
 
 #ifndef SP_GAME
-static void InitShooter_Finish(gentity_t* ent)
+static void InitShooter_Finish(gentity_t * ent)
 {
 	ent->enemy = G_PickTarget(ent->target);
 	ent->think = 0;
@@ -2805,7 +2804,7 @@ static void InitShooter_Finish(gentity_t* ent)
 }
 #endif
 
-static void InitShooter(gentity_t* ent, int weapon)
+static void InitShooter(gentity_t * ent, int weapon)
 {
 	SHR_SET_USE(ent, Use_Shooter);
 	ent->s.weapon = weapon;
@@ -2840,15 +2839,14 @@ static void InitShooter(gentity_t* ent, int weapon)
 Fires at either the target or the current direction.
 "random" the number of degrees of deviance from the taget. (1.0 default)
 */
-void SP_shooter_rocket(gentity_t* ent)
-{
-}
+void SP_shooter_rocket(gentity_t * ent)
+{}
 
 /*QUAK-ED shooter_plasma (1 0 0) (-16 -16 -16) (16 16 16)
 Fires at either the target or the current direction.
 "random" is the number of degrees of deviance from the taget. (1.0 default)
 */
-void SP_shooter_plasma(gentity_t* ent)
+void SP_shooter_plasma(gentity_t * ent)
 {
 	InitShooter(ent, WP_BRYAR_PISTOL);
 }
@@ -2857,11 +2855,10 @@ void SP_shooter_plasma(gentity_t* ent)
 Fires at either the target or the current direction.
 "random" is the number of degrees of deviance from the taget. (1.0 default)
 */
-void SP_shooter_grenade(gentity_t* ent)
-{
-}
+void SP_shooter_grenade(gentity_t * ent)
+{}
 #ifndef SP_GAME
-extern void GoExplodeDeath(gentity_t* self, gentity_t* other, gentity_t* activator);
+extern void GoExplodeDeath(gentity_t * self, gentity_t * other, gentity_t * activator);
 #endif
 
 /*QUAKED object_cargo_barrel1 (1 0 0) (-16 -16 -16) (16 16 29) SMALLER KLINGON NO_SMOKE POWDERKEG
@@ -2877,7 +2874,7 @@ health		 default = 20
 splashDamage default = 100
 splashRadius default = 200
 */
-void SP_object_cargo_barrel1(gentity_t* ent)
+void SP_object_cargo_barrel1(gentity_t * ent)
 {
 	if (ent->spawnflags & 8)
 	{
@@ -2978,7 +2975,7 @@ enum
 };
 
 // pos1 / random: the start's color and radius, pos2 / mass: the final's
-static void misc_dlight_show(gentity_t* ent)
+static void misc_dlight_show(gentity_t * ent)
 {
 	const float length = ent->speed > 1.0f ? ent->speed : 1.0f;
 	const float gone = (float)(level.time - ent->painDebounceTime);
@@ -3049,7 +3046,7 @@ static void misc_dlight_show(gentity_t* ent)
 	}
 }
 
-void misc_dlight_think(gentity_t* ent)
+void misc_dlight_think(gentity_t * ent)
 {
 	//Stay Attached to owner
 	if (ent->ownername)
@@ -3069,7 +3066,7 @@ void misc_dlight_think(gentity_t* ent)
 	ent->nextthink = level.time + DLIGHT_FRAME;
 }
 
-static void misc_dlight_toggle(gentity_t* ent)
+static void misc_dlight_toggle(gentity_t * ent)
 {
 	if (DLIGHT_ON(ent) && DLIGHT_PHASE(ent) != DLIGHT_FADE_OFF)
 	{
@@ -3112,7 +3109,7 @@ static void misc_dlight_color(const char* key, vec3_t rgb, float* radius)
 }
 
 #ifdef SP_GAME
-void SP_misc_dlight(gentity_t* ent)
+void SP_misc_dlight(gentity_t * ent)
 {
 	float hold_final = 0.0f, hold_start = 0.0f;
 
@@ -3141,17 +3138,17 @@ void SP_misc_dlight(gentity_t* ent)
 	}
 }
 
-void station_pain(gentity_t* self, gentity_t* inflictor, gentity_t* other, const vec3_t point, int damage, int mod, int hit_loc)
+void station_pain(gentity_t * self, gentity_t * inflictor, gentity_t * other, const vec3_t point, int damage, int mod, int hit_loc)
 {
 	self->s.modelindex = self->s.modelindex2;
 	gi.linkentity(self);
 }
 
-int ITM_AddArmor(const gentity_t* ent, int count);
-int ITM_AddHealth(gentity_t* ent, int count);
+int ITM_AddArmor(const gentity_t * ent, int count);
+int ITM_AddHealth(gentity_t * ent, int count);
 #endif
 
-static void health_shutdown(gentity_t* self)
+static void health_shutdown(gentity_t * self)
 {
 	if (!(self->s.eFlags & EF_ANIM_ONCE))
 	{
@@ -3196,7 +3193,7 @@ static void health_shutdown(gentity_t* self)
 	}
 }
 
-void health_think(gentity_t* ent)
+void health_think(gentity_t * ent)
 {
 	// He's dead, Jim. Don't give him health
 	if (ent->enemy->health < 1)
@@ -3273,7 +3270,7 @@ void health_think(gentity_t* ent)
 }
 
 #ifdef SP_GAME
-void misc_model_useup(gentity_t* self, gentity_t* other, gentity_t* activator)
+void misc_model_useup(gentity_t * self, gentity_t * other, gentity_t * activator)
 {
 	G_ActivateBehavior(self, BSET_USE);
 
@@ -3297,7 +3294,7 @@ void misc_model_useup(gentity_t* self, gentity_t* other, gentity_t* activator)
 }
 #endif
 
-void health_use(gentity_t* self, gentity_t* other, gentity_t* activator)
+void health_use(gentity_t * self, gentity_t * other, gentity_t * activator)
 {
 	//FIXME: Heal entire team?  Or only those that are undying...?
 
@@ -3354,7 +3351,6 @@ void health_use(gentity_t* self, gentity_t* other, gentity_t* activator)
 		// Does player already have full health and full armor?
 		if (dif > 0)
 		{
-
 			if (dif >= self->count || self->count < 1) // use it all up?
 			{
 				health_shutdown(self);
@@ -3374,13 +3370,13 @@ void health_use(gentity_t* self, gentity_t* other, gentity_t* activator)
 		{
 		}
 	}
-}
+	}
 
 #ifdef SP_GAME
-int Add_Ammo2(const gentity_t* ent, int ammoType, int count);
+int Add_Ammo2(const gentity_t * ent, int ammoType, int count);
 #endif
 
-static void ammo_shutdown(gentity_t* self)
+static void ammo_shutdown(gentity_t * self)
 {
 	if (!(self->s.eFlags & EF_ANIM_ONCE))
 	{
@@ -3391,7 +3387,7 @@ static void ammo_shutdown(gentity_t* self)
 	}
 }
 
-void ammo_think(gentity_t* ent)
+void ammo_think(gentity_t * ent)
 {
 	// Still has ammo to give
 	if (ent->count > 0 && ent->enemy)
@@ -3432,7 +3428,7 @@ void ammo_think(gentity_t* ent)
 }
 
 //------------------------------------------------------------
-void ammo_use(gentity_t* self, gentity_t* other, gentity_t* activator)
+void ammo_use(gentity_t * self, gentity_t * other, gentity_t * activator)
 {
 	G_ActivateBehavior(self, BSET_USE);
 
@@ -3467,7 +3463,6 @@ void ammo_use(gentity_t* self, gentity_t* other, gentity_t* activator)
 		// Does player already have full ammo?
 		if (dif > 0)
 		{
-
 			if (dif >= self->count || self->count < 1) // use it all up?
 			{
 				ammo_shutdown(self);
@@ -3487,11 +3482,11 @@ void ammo_use(gentity_t* self, gentity_t* other, gentity_t* activator)
 		SHR_SET_THINK(self, ammo_think);
 		self->nextthink = level.time + 50;
 	}
-}
+		}
 
 #ifdef SP_GAME
 //------------------------------------------------------------
-void mega_ammo_use(gentity_t* self, gentity_t* other, gentity_t* activator)
+void mega_ammo_use(gentity_t * self, gentity_t * other, gentity_t * activator)
 {
 	G_ActivateBehavior(self, BSET_USE);
 
@@ -3519,7 +3514,7 @@ void mega_ammo_use(gentity_t* self, gentity_t* other, gentity_t* activator)
 }
 
 //------------------------------------------------------------
-void mega_ammo_think(gentity_t* self)
+void mega_ammo_think(gentity_t * self)
 {
 	// If the middle model is done animating, and we haven't switched to the last model yet...
 	//		chuck up the last model.
@@ -3561,7 +3556,7 @@ void mega_ammo_think(gentity_t* self)
 }
 
 //------------------------------------------------------------
-void switch_models(gentity_t* self, gentity_t* other, gentity_t* activator)
+void switch_models(gentity_t * self, gentity_t * other, gentity_t * activator)
 {
 	// FIXME: need a sound here!!
 	if (self->s.modelindex2)
@@ -3569,7 +3564,7 @@ void switch_models(gentity_t* self, gentity_t* other, gentity_t* activator)
 }
 
 //------------------------------------------------------------
-void touch_ammo_crystal_tigger(gentity_t* self, gentity_t* other, trace_t* trace)
+void touch_ammo_crystal_tigger(gentity_t * self, gentity_t * other, trace_t * trace)
 {
 	if (!other->client)
 		return;
@@ -3611,7 +3606,7 @@ void touch_ammo_crystal_tigger(gentity_t* self, gentity_t* other, trace_t* trace
 }
 
 //------------------------------------------------------------
-void spawn_ammo_crystal_trigger(gentity_t* ent)
+void spawn_ammo_crystal_trigger(gentity_t * ent)
 {
 	vec3_t mins = {}, maxs = {};
 
@@ -3640,10 +3635,10 @@ void spawn_ammo_crystal_trigger(gentity_t* ent)
 	gi.linkentity(other);
 }
 #else
-void misc_replicator_item_spawn(gentity_t* self, gentity_t* other, gentity_t* activator);
+void misc_replicator_item_spawn(gentity_t * self, gentity_t * other, gentity_t * activator);
 #endif
 
-void misc_replicator_item_remove(gentity_t* self, gentity_t* other, gentity_t* activator)
+void misc_replicator_item_remove(gentity_t * self, gentity_t * other, gentity_t * activator)
 {
 	self->s.eFlags |= EF_NODRAW;
 #ifdef SP_GAME
@@ -3666,20 +3661,20 @@ void misc_replicator_item_remove(gentity_t* self, gentity_t* other, gentity_t* a
 			activator->health = activator->client->ps.stats[STAT_MAX_HEALTH];
 		}
 	}
-}
+	}
 
-void misc_replicator_item_finish_spawn(gentity_t* self)
+void misc_replicator_item_finish_spawn(gentity_t * self)
 {
 	//self->contents = CONTENTS_ITEM;
 	//FIXME: blinks out for a couple frames when transporter effect is done?
 	SHR_SET_USE(self, misc_replicator_item_remove);
 }
 #ifndef SP_GAME
-void misc_replicator_item_spawn(gentity_t* self, gentity_t* other, gentity_t* activator);
-static int* misc_replicator_model(gentity_t* self, const int n);
+void misc_replicator_item_spawn(gentity_t * self, gentity_t * other, gentity_t * activator);
+static int* misc_replicator_model(gentity_t * self, const int n);
 #endif
 
-void misc_replicator_item_spawn(gentity_t* self, gentity_t* other, gentity_t* activator)
+void misc_replicator_item_spawn(gentity_t * self, gentity_t * other, gentity_t * activator)
 {
 #ifdef SP_GAME
 	switch (Q_irand(1, self->count))
@@ -3741,7 +3736,7 @@ NOTE: if you use an invalid model, it will still try to use it and show the NULL
 
 targetname - how you refer to it for using it
 */
-void SP_misc_replicator_item(gentity_t* self)
+void SP_misc_replicator_item(gentity_t * self)
 {
 	if (self->model)
 	{
@@ -3798,9 +3793,9 @@ targetname - starts off, when used, turns on (toggles)
 
 FIXME: sometimes we want these to not be shootable... maybe just put them behind a force field?
 */
-extern void CreateLaserTrap(gentity_t* laser_trap, vec3_t start, gentity_t* owner);
+extern void CreateLaserTrap(gentity_t * laser_trap, vec3_t start, gentity_t * owner);
 
-void misc_trip_mine_activate(gentity_t* self, gentity_t* other, gentity_t* activator)
+void misc_trip_mine_activate(gentity_t * self, gentity_t * other, gentity_t * activator)
 {
 	if (self->e_ThinkFunc == thinkF_laserTrapThink)
 	{
@@ -3820,7 +3815,7 @@ void misc_trip_mine_activate(gentity_t* self, gentity_t* other, gentity_t* activ
 	}
 }
 
-void SP_misc_trip_mine(gentity_t* self)
+void SP_misc_trip_mine(gentity_t * self)
 {
 	vec3_t forward = {}, end = {};
 	trace_t trace;
@@ -3888,7 +3883,7 @@ NOTE: place these half-way in the door to make it flush with the door's surface.
 "target"	thing to use when destoryed (not doors - it automatically unlocks the door it was angled at)
 "health"	default is 10
 */
-void maglock_die(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, int damage, int mod, int dflags,
+void maglock_die(gentity_t * self, gentity_t * inflictor, gentity_t * attacker, int damage, int mod, int dflags,
 	int hit_loc)
 {
 #else
@@ -3900,7 +3895,7 @@ NOTE: place these half-way in the door to make it flush with the door's surface.
 "target"	thing to use when destoryed (not doors - it automatically unlocks the door it was angled at)
 "health"	default is 10
 */
-static void maglock_die(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, int damage, int mod)
+static void maglock_die(gentity_t * self, gentity_t * inflictor, gentity_t * attacker, int damage, int mod)
 {
 #endif
 	//unlock our door if we're the last lock pointed at the door
@@ -3924,10 +3919,10 @@ static void maglock_die(gentity_t* self, gentity_t* inflictor, gentity_t* attack
 	//	WP_Explode( self );
 }
 #ifndef SP_GAME
-void maglock_link(gentity_t* self);
+void maglock_link(gentity_t * self);
 #endif
 
-void SP_misc_maglock(gentity_t* self)
+void SP_misc_maglock(gentity_t * self)
 {
 	//NOTE: May have to make these only work on doors that are either untargeted
 	//		or are targeted by a trigger, not doors fired off by scripts, counters
@@ -3948,11 +3943,11 @@ void SP_misc_maglock(gentity_t* self)
 	//START_TIME_FIND_LINKS;//because we need to let the doors link up and spawn their triggers first!
 }
 #ifndef SP_GAME
-void maglock_link(gentity_t* self);
-static void maglock_break(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, int damage, int mod);
+void maglock_link(gentity_t * self);
+static void maglock_break(gentity_t * self, gentity_t * inflictor, gentity_t * attacker, int damage, int mod);
 #endif
 
-void maglock_link(gentity_t* self)
+void maglock_link(gentity_t * self)
 {
 	//find what we're supposed to be attached to
 	vec3_t forward = { 0 }, start = { 0 }, end = { 0 };
@@ -4023,7 +4018,7 @@ void maglock_link(gentity_t* self)
 EnergyShieldStationSettings
 ================
 */
-static void EnergyShieldStationSettings(gentity_t* ent)
+static void EnergyShieldStationSettings(gentity_t * ent)
 {
 	G_SpawnInt("count", "0", &ent->count);
 
@@ -4050,7 +4045,7 @@ static void EnergyShieldStationSettings(gentity_t* ent)
 shield_power_converter_use
 ================
 */
-void shield_power_converter_use(gentity_t* self, gentity_t* other, const gentity_t* activator)
+void shield_power_converter_use(gentity_t * self, gentity_t * other, const gentity_t * activator)
 {
 	if (!activator || activator->s.number != 0)
 	{
@@ -4144,7 +4139,7 @@ USETARGET - when used it fires off target
 "count" - the amount of ammo given when used (default 100)
 */
 //------------------------------------------------------------
-void SP_misc_model_shield_power_converter(gentity_t* ent)
+void SP_misc_model_shield_power_converter(gentity_t * ent)
 {
 	char* s = nullptr;
 
@@ -4191,12 +4186,12 @@ void SP_misc_model_shield_power_converter(gentity_t* ent)
 Fires at either the target or the current direction.
 "random" is the number of degrees of deviance from the taget. (1.0 default)
 */
-void SP_shooter_blaster(gentity_t* ent)
+void SP_shooter_blaster(gentity_t * ent)
 {
 	InitShooter(ent, WP_BLASTER);
 }
 
-static void check_recharge(gentity_t* ent)
+static void check_recharge(gentity_t * ent)
 {
 	if (ent->fly_sound_debounce_time < level.time ||
 		!ent->activator ||
@@ -4234,7 +4229,7 @@ static void check_recharge(gentity_t* ent)
 EnergyShieldStationSettings
 ================
 */
-static void EnergyShieldStationSettings(gentity_t* ent)
+static void EnergyShieldStationSettings(gentity_t * ent)
 {
 	G_SpawnInt("count", "200", &ent->count);
 
@@ -4253,7 +4248,7 @@ static void EnergyShieldStationSettings(gentity_t* ent)
 static int s_stationUserTime[MAX_GENTITIES];
 static int s_stationUserLevel = -1;
 
-static qboolean G_StationUserDue(const gentity_t* user)
+static qboolean G_StationUserDue(const gentity_t * user)
 {
 	if (s_stationUserLevel != level.startTime)
 	{
@@ -4264,14 +4259,14 @@ static qboolean G_StationUserDue(const gentity_t* user)
 	return s_stationUserTime[user->s.number] < level.time ? qtrue : qfalse;
 }
 
-static void G_StationUserWait(const gentity_t* user, const int msec)
+static void G_StationUserWait(const gentity_t * user, const int msec)
 {
 	s_stationUserTime[user->s.number] = level.time + msec;
 }
 
 // someone else is drawing from this station right now (his last portion is less than half a second old): its sound
 // and its clock are his
-static qboolean G_StationBusyWithAnother(const gentity_t* self, const gentity_t* user)
+static qboolean G_StationBusyWithAnother(const gentity_t * self, const gentity_t * user)
 {
 	return self->activator && self->activator != user && self->fly_sound_debounce_time >= level.time ? qtrue : qfalse;
 }
@@ -4281,7 +4276,7 @@ static qboolean G_StationBusyWithAnother(const gentity_t* self, const gentity_t*
 shield_power_converter_use
 ================
 */
-static void shield_power_converter_use(gentity_t* self, const gentity_t* other, gentity_t* activator)
+static void shield_power_converter_use(gentity_t * self, const gentity_t * other, gentity_t * activator)
 {
 	int stop = 1;
 	qboolean ranDry = qfalse;
@@ -4402,7 +4397,7 @@ Gives shield energy when used.
 "count" - the amount of ammo given when used (default 200)
 */
 //------------------------------------------------------------
-void SP_misc_model_shield_power_converter(gentity_t* ent)
+void SP_misc_model_shield_power_converter(gentity_t * ent)
 {
 	if (!ent->health)
 	{
@@ -4444,7 +4439,7 @@ void SP_misc_model_shield_power_converter(gentity_t* ent)
 }
 #endif
 
-void bomb_planted_use(gentity_t* self, gentity_t* other, gentity_t* activator)
+void bomb_planted_use(gentity_t * self, gentity_t * other, gentity_t * activator)
 {
 	if (self->count == 2)
 	{
@@ -4484,7 +4479,7 @@ Planted by evil men for evil purposes.
 "forcevisible" - When you turn on force sight (any level), you can see these draw through the entire level...
 */
 //------------------------------------------------------------
-void SP_misc_model_bomb_planted(gentity_t* ent)
+void SP_misc_model_bomb_planted(gentity_t * ent)
 {
 #ifndef SP_GAME
 	int forceVisible = 0;
@@ -4560,10 +4555,10 @@ void SP_misc_model_bomb_planted(gentity_t* ent)
 	}
 }
 #ifndef SP_GAME
-extern void beacon_think(gentity_t* ent);
+extern void beacon_think(gentity_t * ent);
 #endif
 
-static void beacon_deploy(gentity_t* ent)
+static void beacon_deploy(gentity_t * ent)
 {
 	SHR_SET_THINK(ent, beacon_think);
 	ent->nextthink = level.time + FRAMETIME * 0.5f;
@@ -4574,10 +4569,10 @@ static void beacon_deploy(gentity_t* ent)
 	ent->loopAnim = qfalse;
 }
 #ifndef SP_GAME
-extern void beacon_think(gentity_t* ent);
+extern void beacon_think(gentity_t * ent);
 #endif
 
-void beacon_think(gentity_t* ent)
+void beacon_think(gentity_t * ent)
 {
 	ent->nextthink = level.time + FRAMETIME * 0.5f;
 
@@ -4595,7 +4590,7 @@ void beacon_think(gentity_t* ent)
 	}
 }
 
-void beacon_use(gentity_t* self, gentity_t* other, gentity_t* activator)
+void beacon_use(gentity_t * self, gentity_t * other, gentity_t * activator)
 {
 	// Every time it's used it will be toggled on or off.
 	if (self->count == 0)
@@ -4629,7 +4624,7 @@ An animating beacon model.
 "forcevisible" - When you turn on force sight (any level), you can see these draw through the entire level...
 */
 //------------------------------------------------------------
-void SP_misc_model_beacon(gentity_t* ent)
+void SP_misc_model_beacon(gentity_t * ent)
 {
 #ifndef SP_GAME
 	int forceVisible = 0;
@@ -4717,7 +4712,7 @@ USETARGET - when used it fires off target
 "count" - the amount of ammo given when used (default 100)
 */
 //------------------------------------------------------------
-void SP_misc_shield_floor_unit(gentity_t* ent)
+void SP_misc_shield_floor_unit(gentity_t * ent)
 {
 	char* s = nullptr;
 
@@ -4749,7 +4744,7 @@ void SP_misc_shield_floor_unit(gentity_t* ent)
 	ent->s.genericenemyindex = G_IconIndex("gfx/mp/siegeicons/desert/shield_recharge");
 }
 #else
-static qboolean HasValidWeaponThatUsesAmmo(const gentity_t* ent, const int ammotype)
+static qboolean HasValidWeaponThatUsesAmmo(const gentity_t * ent, const int ammotype)
 {
 	switch (ammotype)
 	{
@@ -4813,10 +4808,10 @@ static qboolean HasValidWeaponThatUsesAmmo(const gentity_t* ent, const int ammot
 }
 
 //dispense generic ammo
-extern void Add_Ammo3(const gentity_t* ent, int weapon, int count, int* stop, qboolean* gaveSome);
+extern void Add_Ammo3(const gentity_t * ent, int weapon, int count, int* stop, qboolean * gaveSome);
 
 //dispense generic ammo
-static void ammo_generic_power_converter_use(gentity_t* self, gentity_t* other, gentity_t* activator)
+static void ammo_generic_power_converter_use(gentity_t * self, gentity_t * other, gentity_t * activator)
 {
 	int stop = 1;
 	qboolean tried = qfalse;
@@ -4936,7 +4931,7 @@ Gives generic ammo when used
 "chargerate" - rechage 1 point every this many milliseconds (default 2000)
 "nodrain" - don't drain power from station if 1
 */
-void SP_misc_ammo_floor_unit(gentity_t* ent)
+void SP_misc_ammo_floor_unit(gentity_t * ent)
 {
 	vec3_t dest = { 0 };
 	trace_t tr = { 0 };
@@ -5021,7 +5016,7 @@ Gives shield energy when used.
 "chargerate" - rechage 1 point every this many milliseconds (default 3000)
 "nodrain" - don't drain power from me
 */
-void SP_misc_shield_floor_unit(gentity_t* ent)
+void SP_misc_shield_floor_unit(gentity_t * ent)
 {
 	vec3_t dest = { 0 };
 	trace_t tr = { 0 };
@@ -5112,7 +5107,7 @@ void SP_misc_shield_floor_unit(gentity_t* ent)
 EnergyAmmoShieldStationSettings
 ================
 */
-static void EnergyAmmoStationSettings(gentity_t* ent)
+static void EnergyAmmoStationSettings(gentity_t * ent)
 {
 #ifdef SP_GAME
 	G_SpawnInt("count", "0", &ent->count);
@@ -5138,7 +5133,7 @@ static void EnergyAmmoStationSettings(gentity_t* ent)
 // There has to be an easier way to turn off the looping sound...but
 //	it's the night before beta and my brain is fried
 //------------------------------------------------------------------
-void poll_converter(gentity_t* self)
+void poll_converter(gentity_t * self)
 {
 	self->s.loopSound = 0;
 	self->nextthink = 0;
@@ -5150,7 +5145,7 @@ void poll_converter(gentity_t* self)
 ammo_power_converter_use
 ================
 */
-void ammo_power_converter_use(gentity_t* self, gentity_t* other, const gentity_t* activator)
+void ammo_power_converter_use(gentity_t * self, gentity_t * other, const gentity_t * activator)
 {
 	if (!activator || activator->s.number != 0)
 	{
@@ -5265,7 +5260,7 @@ USETARGET - when used it fires off target
 "count" - the amount of ammo given when used (default 100)
 */
 //------------------------------------------------------------
-void SP_misc_model_ammo_power_converter(gentity_t* ent)
+void SP_misc_model_ammo_power_converter(gentity_t * ent)
 {
 	char* s = nullptr;
 
@@ -5307,7 +5302,7 @@ USETARGET - when used it fires off target
 "count" - the amount of ammo given when used (default 100)
 */
 //------------------------------------------------------------
-void SP_misc_ammo_floor_unit(gentity_t* ent)
+void SP_misc_ammo_floor_unit(gentity_t * ent)
 {
 	char* s = nullptr;
 
@@ -5337,7 +5332,6 @@ void SP_misc_ammo_floor_unit(gentity_t* ent)
 	ent->SHR_svFlags |= SVF_BROADCAST;
 	ent->s.eFlags2 |= EF2_RADAROBJECT;
 	ent->s.genericenemyindex = G_IconIndex("gfx/mp/siegeicons/desert/weapon_recharge");
-
 }
 
 /*
@@ -5345,7 +5339,7 @@ void SP_misc_ammo_floor_unit(gentity_t* ent)
 welder_think
 ================
 */
-void welder_think(gentity_t* self)
+void welder_think(gentity_t * self)
 {
 	self->nextthink = level.time + 200;
 	mdxaBone_t boltMatrix = {};
@@ -5386,7 +5380,7 @@ void welder_think(gentity_t* self)
 ammo_power_converter_use
 ================
 */
-static void ammo_power_converter_use(gentity_t* self, gentity_t* other, gentity_t* activator)
+static void ammo_power_converter_use(gentity_t * self, gentity_t * other, gentity_t * activator)
 {
 	//	qboolean	overcharge; // ensiform - not used
 	//	int			difBlaster,difPowerCell,difMetalBolts;
@@ -5461,7 +5455,7 @@ Gives ammo energy when used.
 "nodrain" - don't drain power from me
 */
 //------------------------------------------------------------
-void SP_misc_model_ammo_power_converter(gentity_t* ent)
+void SP_misc_model_ammo_power_converter(gentity_t * ent)
 {
 	if (!ent->health)
 	{
@@ -5499,7 +5493,6 @@ void SP_misc_model_ammo_power_converter(gentity_t* ent)
 	G_SetOrigin(ent, ent->s.origin);
 	VectorCopy(ent->s.angles, ent->s.apos.trBase);
 	trap->LinkEntity((sharedEntity_t*)ent);
-
 }
 
 /*
@@ -5507,7 +5500,7 @@ void SP_misc_model_ammo_power_converter(gentity_t* ent)
 EnergyHealthStationSettings
 ================
 */
-static void EnergyHealthStationSettings(gentity_t* ent)
+static void EnergyHealthStationSettings(gentity_t * ent)
 {
 	G_SpawnInt("count", "200", &ent->count);
 }
@@ -5517,7 +5510,7 @@ static void EnergyHealthStationSettings(gentity_t* ent)
 health_power_converter_use
 ================
 */
-static void health_power_converter_use(gentity_t* self, gentity_t* other, gentity_t* activator)
+static void health_power_converter_use(gentity_t * self, gentity_t * other, gentity_t * activator)
 {
 	int stop = 1;
 
@@ -5581,7 +5574,7 @@ Gives ammo energy when used.
 "count" - the amount of ammo given when used (default 200)
 */
 //------------------------------------------------------------
-void SP_misc_model_health_power_converter(gentity_t* ent)
+void SP_misc_model_health_power_converter(gentity_t * ent)
 {
 	if (!ent->health)
 	{
@@ -5652,7 +5645,7 @@ brush's box only - cloth, weather particles and the wind brace feel it where the
 "angles" the direction for constant wind
 "speed"  the speed for constant wind
 */
-void SP_CreateWindZone(gentity_t* ent)
+void SP_CreateWindZone(gentity_t * ent)
 {
 	trap->SetBrushModel((sharedEntity_t*)ent, ent->model);
 
@@ -5674,7 +5667,7 @@ This world effect will spawn space dust globally into the level.
 "count" the number of snow particles (default of 1000)
 */
 //----------------------------------------------------------
-void SP_CreateSpaceDust(gentity_t* ent)
+void SP_CreateSpaceDust(gentity_t * ent)
 {
 	G_EffectIndex(va("*spacedust %i", ent->count));
 }
@@ -5685,14 +5678,14 @@ This world effect will spawn snow globally into the level.
 "count" the number of snow particles (default of 1000)
 */
 //----------------------------------------------------------
-void SP_CreateSnow(gentity_t* ent)
+void SP_CreateSnow(gentity_t * ent)
 {
 	G_EffectIndex("*snow");
 	G_EffectIndex("*fog");
 	G_EffectIndex("*constantwind ( 100 100 -100 )");
 }
 
-void SP_CreateLava(gentity_t* ent)
+void SP_CreateLava(gentity_t * ent)
 {
 	G_EffectIndex("*lava");
 	G_EffectIndex("*fog");
@@ -5700,7 +5693,7 @@ void SP_CreateLava(gentity_t* ent)
 }
 
 //----------------------------------------------------------
-void SP_CreateWeather(gentity_t* ent)
+void SP_CreateWeather(gentity_t * ent)
 {
 	if (Q_stricmp(ent->message, "rain") == 0)
 		G_EffectIndex(va("*rain init 500"));
@@ -5713,7 +5706,7 @@ void SP_CreateWeather(gentity_t* ent)
 qboolean gEscaping = qfalse;
 int gEscapeTime = 0;
 
-static void Use_Target_Screenshake(gentity_t* ent, gentity_t* other, gentity_t* activator)
+static void Use_Target_Screenshake(gentity_t * ent, gentity_t * other, gentity_t * activator)
 {
 	qboolean bGlobal = qfalse;
 
@@ -5725,7 +5718,7 @@ static void Use_Target_Screenshake(gentity_t* ent, gentity_t* other, gentity_t* 
 	G_ScreenShake(ent->s.origin, NULL, ent->speed, ent->genericValue5, bGlobal);
 }
 
-void SP_target_screenshake(gentity_t* ent)
+void SP_target_screenshake(gentity_t * ent)
 {
 	G_SpawnFloat("intensity", "10", &ent->speed);
 	//intensity of the shake
@@ -5737,7 +5730,7 @@ void SP_target_screenshake(gentity_t* ent)
 	ent->use = Use_Target_Screenshake;
 }
 
-static void Use_Target_Escapetrig(const gentity_t* ent, gentity_t* other, const gentity_t* activator)
+static void Use_Target_Escapetrig(const gentity_t * ent, gentity_t * other, const gentity_t * activator)
 {
 	if (!ent->genericValue6)
 	{
@@ -5769,7 +5762,7 @@ static void Use_Target_Escapetrig(const gentity_t* ent, gentity_t* other, const 
 	}
 }
 
-void SP_target_escapetrig(gentity_t* ent)
+void SP_target_escapetrig(gentity_t * ent)
 {
 	if (level.gametype != GT_SINGLE_PLAYER)
 	{
@@ -5787,7 +5780,7 @@ void SP_target_escapetrig(gentity_t* ent)
 
 // A lock the saber breaks (2026-12-12, DH: on ns_hideout the lock could not be destroyed): as SP's (g_misc.cpp
 // maglock_die -> WP_Explode) it unlocks its door, explodes and is gone. maglock_die alone left it on the opened door.
-static void maglock_break(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, int damage, int mod)
+static void maglock_break(gentity_t * self, gentity_t * inflictor, gentity_t * attacker, int damage, int mod)
 {
 	vec3_t dir = { 0 };
 
@@ -5799,9 +5792,9 @@ static void maglock_break(gentity_t* self, gentity_t* inflictor, gentity_t* atta
 	self->nextthink = level.time + 50;
 }
 
-void maglock_link(gentity_t* self);
+void maglock_link(gentity_t * self);
 
-static void faller_touch(gentity_t* self, gentity_t* other, trace_t* trace)
+static void faller_touch(gentity_t * self, gentity_t * other, trace_t * trace)
 {
 	if (self->epVelocity[2] < -100 && self->genericValue7 < level.time)
 	{
@@ -5829,7 +5822,7 @@ static void faller_touch(gentity_t* self, gentity_t* other, trace_t* trace)
 	}
 }
 
-static void faller_think(gentity_t* ent)
+static void faller_think(gentity_t * ent)
 {
 	const float gravity = 3.0f;
 	const float mass = 0.09f;
@@ -5860,7 +5853,7 @@ static void faller_think(gentity_t* ent)
 	ent->nextthink = level.time + 25;
 }
 
-static void misc_faller_create(gentity_t* ent, gentity_t* other, gentity_t* activator)
+static void misc_faller_create(gentity_t * ent, gentity_t * other, gentity_t * activator)
 {
 	gentity_t* faller = G_Spawn();
 
@@ -5901,7 +5894,7 @@ static void misc_faller_create(gentity_t* ent, gentity_t* other, gentity_t* acti
 	trap->LinkEntity((sharedEntity_t*)faller);
 }
 
-static void misc_faller_think(gentity_t* ent)
+static void misc_faller_think(gentity_t * ent)
 {
 	misc_faller_create(ent, ent, ent);
 	ent->nextthink = level.time + ent->genericValue1 + Q_irand(0, ent->genericValue2);
@@ -5915,7 +5908,7 @@ targetname	- if specified, will only spawn when used
 interval	- spawn every so often (milliseconds)
 fudgefactor	- milliseconds between 0 and this number randomly added to interval
 */
-void SP_misc_faller(gentity_t* ent)
+void SP_misc_faller(gentity_t * ent)
 {
 	G_ModelIndex("models/players/stormtrooper/model.glm");
 	G_SoundIndex("sound/chars/stofficer1/misc/pain25");
@@ -5976,7 +5969,7 @@ static tagOwner_t* FirstFreeTagOwner(void)
 	return NULL;
 }
 
-static reference_tag_t* FirstFreeRefTag(tagOwner_t* tagOwner)
+static reference_tag_t* FirstFreeRefTag(tagOwner_t * tagOwner)
 {
 	int i = 0;
 
@@ -6178,7 +6171,7 @@ reference_tag_t* TAG_Add(const char* name, const char* owner, vec3_t origin, vec
 /*QUAKED misc_weather_zone (0 .5 .8) ?
 Determines a region to check for weather contents - will significantly reduce load time
 */
-void SP_misc_weather_zone(gentity_t* ent)
+void SP_misc_weather_zone(gentity_t * ent)
 {
 	G_FreeEntity(ent);
 }
@@ -6197,9 +6190,9 @@ targetname - starts off, when used, turns on (toggles)
 FIXME: sometimes we want these to not be shootable... maybe just put them behind a force field?
 */
 
-extern void G_MapTripMineSpawn(gentity_t* ent);
+extern void G_MapTripMineSpawn(gentity_t * ent);
 
-void SP_misc_trip_mine(gentity_t* self)
+void SP_misc_trip_mine(gentity_t * self)
 {
 	//pre load the tripmine effects.
 	RegisterItem(BG_FindItemForWeapon(WP_TRIP_MINE));
@@ -6225,7 +6218,7 @@ his commands (G_MiscCameraPlayerCmd; SP's camera_aim asked the one player's keys
 
 // The camera's click for the one player who goes into or out of its view. (SP: G_Sound on the player, who hears himself
 // at full volume. Here his ears are at the camera meanwhile, so it is played to him alone and from nowhere.)
-static void camera_sound(const gentity_t* player, const int soundIndex)
+static void camera_sound(const gentity_t * player, const int soundIndex)
 {
 	vec3_t org;
 	VectorCopy(player->r.currentOrigin, org); // (G_TempEntity takes a non-const origin, C4090)
@@ -6237,14 +6230,14 @@ static void camera_sound(const gentity_t* player, const int soundIndex)
 }
 
 // he gets his own view back
-static void camera_leave(gentity_t* self, gentity_t* player)
+static void camera_leave(gentity_t * self, gentity_t * player)
 {
 	G_UseTargets2(self, player, self->target4);
 	G_ClearViewEntity(player);
 	camera_sound(player, self->soundPos2);
 }
 
-static void camera_die(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, int damage, int mod)
+static void camera_die(gentity_t * self, gentity_t * inflictor, gentity_t * attacker, int damage, int mod)
 {
 	vec3_t ang = { 0 };
 	gentity_t* user = NULL;
@@ -6283,7 +6276,7 @@ static void camera_die(gentity_t* self, gentity_t* inflictor, gentity_t* attacke
 }
 
 // A player's command while he looks through this camera (g_active.c G_ViewEntityThink), as SP's camera_aim
-void G_MiscCameraPlayerCmd(gentity_t* self, gentity_t* player, const usercmd_t* cmd)
+void G_MiscCameraPlayerCmd(gentity_t * self, gentity_t * player, const usercmd_t * cmd)
 {
 	gclient_t* client = player->client;
 
@@ -6307,7 +6300,7 @@ void G_MiscCameraPlayerCmd(gentity_t* self, gentity_t* player, const usercmd_t* 
 	}
 }
 
-void SP_misc_spotlight(gentity_t* self)
+void SP_misc_spotlight(gentity_t * self)
 {
 	if (!self->target)
 	{
@@ -6342,7 +6335,7 @@ void SP_misc_spotlight(gentity_t* self)
 SP's (2026-11-19: artus_mine's comlink on the table had no spawn function in MP): a ghoul2 model that sits there.
 "model" - the .glm model
 */
-void SP_misc_model_ghoul(gentity_t* ent)
+void SP_misc_model_ghoul(gentity_t * ent)
 {
 	if (!ent->model || !ent->model[0])
 	{
@@ -6382,7 +6375,7 @@ make it harmless to his team mates).
 */
 #define TARGET_BEAM_MARK	1
 
-static void fx_target_beam_link(gentity_t* self)
+static void fx_target_beam_link(gentity_t * self)
 {
 	gentity_t* target = self->target && self->target[0] ? G_Find(NULL, FOFS(targetname), self->target) : NULL;
 	vec3_t dir = { 0 };
@@ -6419,7 +6412,7 @@ static void fx_target_beam_link(gentity_t* self)
 	trap->LinkEntity((sharedEntity_t*)self);
 }
 
-void SP_fx_target_beam(gentity_t* ent)
+void SP_fx_target_beam(gentity_t * ent)
 {
 	char* fx2 = NULL;
 
@@ -6461,7 +6454,7 @@ point is found on the server's copy of the model.
 */
 #define WELDER_START_OFF	1
 
-void welder_think(gentity_t* self)
+void welder_think(gentity_t * self)
 {
 	mdxaBone_t boltMatrix = { 0 };
 	vec3_t org = { 0 }, dir = { 0 }, ang = { 0 };
@@ -6493,7 +6486,7 @@ void welder_think(gentity_t* self)
 welder_use
 ================
 */
-void welder_use(gentity_t* self, gentity_t* other, gentity_t* activator)
+void welder_use(gentity_t * self, gentity_t * other, gentity_t * activator)
 {
 #ifdef SP_GAME
 	// Toggle on and off
@@ -6516,7 +6509,7 @@ START_OFF  - welder starts off, using it toggles it on/off
 
 */
 //------------------------------------------------------------
-void SP_misc_model_welder(gentity_t* ent)
+void SP_misc_model_welder(gentity_t * ent)
 {
 	VectorSet(ent->mins, 336, -16, 0);
 	VectorSet(ent->maxs, 368, 16, 32);
@@ -6553,9 +6546,9 @@ void SP_misc_model_welder(gentity_t* ent)
 	{
 		self->nextthink = level.time + FRAMETIME;
 	}
-}
+	}
 
-void SP_misc_model_welder(gentity_t* ent)
+void SP_misc_model_welder(gentity_t * ent)
 {
 	G_SetOrigin(ent, ent->s.origin);
 	G_SetAngles(ent, ent->s.angles);
@@ -6599,7 +6592,7 @@ EXTENDED - starts out
 "targetname" - toggles it out / in
 SP plays its glm's pop out animation; here it shows (out) or hides (in).
 */
-void jabba_cam_use(gentity_t* self, gentity_t* other, gentity_t* activator)
+void jabba_cam_use(gentity_t * self, gentity_t * other, gentity_t * activator)
 {
 #ifdef SP_GAME
 	if (self->spawnflags & 1)
@@ -6625,7 +6618,7 @@ void jabba_cam_use(gentity_t* self, gentity_t* other, gentity_t* activator)
 		self->s.eFlags |= EF_NODRAW;
 #endif
 	}
-}
+	}
 
 /*QUAKED misc_model_jabba_cam (1 0 0) ( 0 -8 0) (60 8 16) EXTENDED
 model="models/map_objects/nar_shaddar/jabacam.md3"
@@ -6638,7 +6631,7 @@ The eye camera that popped out of Jabba's front door
 
 */
 //-----------------------------------------------------
-void SP_misc_model_jabba_cam(gentity_t* ent)
+void SP_misc_model_jabba_cam(gentity_t * ent)
 //-----------------------------------------------------
 {
 #ifndef SP_GAME
@@ -6698,7 +6691,7 @@ void SP_misc_model_jabba_cam(gentity_t* ent)
 }
 
 //------------------------------------------------------------------------
-void misc_use(gentity_t* self, const gentity_t* other, gentity_t* activator)
+void misc_use(gentity_t * self, const gentity_t * other, gentity_t * activator)
 {
 	misc_model_breakable_die(self, other, activator, 100, MOD_UNKNOWN);
 }
@@ -6717,7 +6710,7 @@ Basic exploding crate
 
 */
 //------------------------------------------------------------
-void SP_misc_exploding_crate(gentity_t* ent)
+void SP_misc_exploding_crate(gentity_t * ent)
 {
 	G_SpawnInt("health", "40", &ent->health);
 	G_SpawnInt("splashRadius", "128", &ent->splashRadius);
@@ -6752,7 +6745,7 @@ void SP_misc_exploding_crate(gentity_t* ent)
 	ent->e_DieFunc = dieF_misc_model_breakable_die; //ExplodeDeath;
 #else
 		ent->use = misc_use;
-	}
+}
 
 	ent->material = MAT_CRATE1;
 	ent->die = misc_model_breakable_die; //ExplodeDeath;
@@ -6773,7 +6766,7 @@ Basic exploding oxygen tank
 
 */
 
-void gas_random_jet(gentity_t* self)
+void gas_random_jet(gentity_t * self)
 {
 	vec3_t pt = { 0 };
 
@@ -6818,7 +6811,7 @@ void GasBurst(SHR_PAIN_PARAMS)
 }
 
 //------------------------------------------------------------
-void SP_misc_gas_tank(gentity_t* ent)
+void SP_misc_gas_tank(gentity_t * ent)
 {
 	G_SpawnInt("health", "20", &ent->health);
 	G_SpawnInt("splashRadius", "48", &ent->splashRadius);
@@ -6860,7 +6853,7 @@ void SP_misc_gas_tank(gentity_t* ent)
 	ent->nextthink = level.time + Q_flrand(0.0f, 1.0f) * 12000 + 6000; // do this rarely
 #else
 		ent->use = misc_use;
-	}
+}
 
 	ent->material = MAT_METAL3;
 
@@ -6896,7 +6889,7 @@ void CrystalCratePain(SHR_PAIN_PARAMS)
 }
 
 //------------------------------------------------------------
-void SP_misc_crystal_crate(gentity_t* ent)
+void SP_misc_crystal_crate(gentity_t * ent)
 {
 	G_SpawnInt("health", "80", &ent->health);
 	G_SpawnInt("splashRadius", "80", &ent->splashRadius);
@@ -6954,7 +6947,7 @@ Drivable ATST, when used by player, they become the ATST.  When the player hits 
 
 "target" - what to use when it dies
 */
-static void misc_atst_setanim(gentity_t* self, const int bone, const int anim)
+static void misc_atst_setanim(gentity_t * self, const int bone, const int anim)
 {
 	if (bone < 0 || anim < 0)
 	{
@@ -6987,7 +6980,7 @@ static void misc_atst_setanim(gentity_t* self, const int bone, const int anim)
 	}
 }
 
-void misc_atst_die(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, int damage, int mod, int dflags,
+void misc_atst_die(gentity_t * self, gentity_t * inflictor, gentity_t * attacker, int damage, int mod, int dflags,
 	int hit_loc)
 {
 	//ATST was destroyed while you weren't in it
@@ -7009,7 +7002,7 @@ void misc_atst_die(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, i
 	misc_atst_setanim(self, self->rootBone, BOTH_DEATH1);
 }
 
-void misc_atst_use(gentity_t* self, gentity_t* other, gentity_t* activator)
+void misc_atst_use(gentity_t * self, gentity_t * other, gentity_t * activator)
 {
 	if (!activator || activator->s.number)
 	{
@@ -7119,7 +7112,7 @@ void misc_atst_use(gentity_t* self, gentity_t* other, gentity_t* activator)
 	}
 }
 
-void SP_misc_atst_drivable(gentity_t* ent)
+void SP_misc_atst_drivable(gentity_t * ent)
 {
 	ent->s.modelindex = G_ModelIndex("models/players/atst/model.glm");
 	ent->playerModel = gi.G2API_InitGhoul2Model(ent->ghoul2, "models/players/atst/model.glm", ent->s.modelindex,
@@ -7143,7 +7136,7 @@ void SP_misc_atst_drivable(gentity_t* ent)
 	G_SoundIndex("sound/chars/atst/atst_hatch_close");
 
 	NPC_ATST_Precache();
-	ent->NPC_type = static_cast<char*>("atst");
+	ent->NPC_type = const_cast<char*>("atst");
 	NPC_PrecacheAnimationCFG(ent->NPC_type);
 	//open the hatch
 	misc_atst_setanim(ent, ent->rootBone, BOTH_STAND2);
@@ -7183,7 +7176,7 @@ void SP_misc_atst_drivable(gentity_t* ent)
 Determines a region to check for weather contents - (optional, used to reduce load times)
 Place surrounding your inside/outside brushes.  It will not check for weather contents outside of these zones.
 */
-void SP_misc_weather_zone(gentity_t* ent)
+void SP_misc_weather_zone(gentity_t * ent)
 {
 	gi.SetBrushModel(ent, ent->model);
 
@@ -7198,7 +7191,7 @@ void SP_misc_weather_zone(gentity_t* ent)
 }
 #else
 		ent->use = misc_use;
-	}
+}
 
 	ent->material = MAT_CRATE2;
 
@@ -7229,7 +7222,7 @@ void INV_KeysPrint(void)
 }
 
 // (not a Mission: the panel as it was here - it opens when a player with the key walks into it)
-static void panel_touch(gentity_t* self, gentity_t* other, trace_t* trace)
+static void panel_touch(gentity_t * self, gentity_t * other, trace_t * trace)
 {
 	if (self->genericValue1 < level.time)
 	{
@@ -7250,7 +7243,7 @@ static void panel_touch(gentity_t* self, gentity_t* other, trace_t* trace)
 	}
 }
 
-void SP_misc_security_panel(gentity_t* self)
+void SP_misc_security_panel(gentity_t * self)
 {
 	if (self->spawnflags & 128)
 	{
@@ -7297,7 +7290,7 @@ void Precashe_Key(void)
 	G_SoundIndex("sound/weapons/key_pkup.wav");
 }
 
-static void key_touch(gentity_t* self, gentity_t* other, trace_t* trace)
+static void key_touch(gentity_t * self, gentity_t * other, trace_t * trace)
 {
 	//touch code for keys
 	if (!other || !other->client || other->s.number >= MAX_CLIENTS || other->health <= 0)
@@ -7329,7 +7322,7 @@ static void key_touch(gentity_t* self, gentity_t* other, trace_t* trace)
 	G_FreeEntity(self); //remove key from game.
 }
 
-void SP_item_security_key(gentity_t* self)
+void SP_item_security_key(gentity_t * self)
 {
 	//make sure all the nessicary key object data is precashed.
 	Precashe_Key();
@@ -7346,7 +7339,7 @@ void SP_item_security_key(gentity_t* self)
 	trap->LinkEntity((sharedEntity_t*)self);
 }
 
-extern void beacon_think(gentity_t* ent);
+extern void beacon_think(gentity_t * ent);
 /*
 ============================================================================
 Missions (co-op SP campaigns): SP-only entities the JA / JO maps use (Claude 2026-11-11)
@@ -7358,7 +7351,7 @@ JO force training (yavin_trial). Picked up by any player: every player in the ga
 "count" (default 1) if he has less, then the holocron fires its target(s) (yavin_trial opens the next area with
 them) and is gone. Also holocron_force_pull, holocron_force_speed, holocron_force_levitation.
 */
-static void holocron_force_touch(gentity_t* self, gentity_t* other, trace_t* trace)
+static void holocron_force_touch(gentity_t * self, gentity_t * other, trace_t * trace)
 {
 	if (!other || !other->client || other->s.number >= MAX_CLIENTS || other->health <= 0
 		|| other->client->sess.sessionTeam == TEAM_SPECTATOR)
@@ -7395,7 +7388,7 @@ static void holocron_force_touch(gentity_t* self, gentity_t* other, trace_t* tra
 	G_FreeEntity(self);
 }
 
-static void holocron_force_spawn(gentity_t* self, const int power)
+static void holocron_force_spawn(gentity_t * self, const int power)
 {
 	self->genericValue2 = power;
 	self->genericValue3 = self->count > 0 ? self->count : 1;
@@ -7421,16 +7414,16 @@ static void holocron_force_spawn(gentity_t* self, const int power)
 	trap->LinkEntity((sharedEntity_t*)self);
 }
 
-void SP_holocron_force_push(gentity_t* self) { holocron_force_spawn(self, FP_PUSH); }
-void SP_holocron_force_pull(gentity_t* self) { holocron_force_spawn(self, FP_PULL); }
-void SP_holocron_force_speed(gentity_t* self) { holocron_force_spawn(self, FP_SPEED); }
-void SP_holocron_force_levitation(gentity_t* self) { holocron_force_spawn(self, FP_LEVITATION); }
+void SP_holocron_force_push(gentity_t * self) { holocron_force_spawn(self, FP_PUSH); }
+void SP_holocron_force_pull(gentity_t * self) { holocron_force_spawn(self, FP_PULL); }
+void SP_holocron_force_speed(gentity_t * self) { holocron_force_spawn(self, FP_SPEED); }
+void SP_holocron_force_levitation(gentity_t * self) { holocron_force_spawn(self, FP_LEVITATION); }
 
 /*QUAKED misc_atst_drivable (1 0 0) (-40 -40 -24) (40 40 248)
 SP's drivable AT-ST (JA t2_dpred, JO yavin_canyon / yavin_swamp), for Missions: MP's atst_vehicle (ext_data/vehicles)
 stands there, for any player to climb into.
 */
-void SP_misc_atst_drivable(gentity_t* ent)
+void SP_misc_atst_drivable(gentity_t * ent)
 {
 	ent->classname = "NPC_Vehicle";
 	ent->NPC_type = "atst_vehicle";
@@ -7438,7 +7431,7 @@ void SP_misc_atst_drivable(gentity_t* ent)
 }
 #endif
 
-void SP_misc_cubemap(gentity_t* ent)
+void SP_misc_cubemap(gentity_t * ent)
 {
 	G_FreeEntity(ent);
 }
@@ -7446,7 +7439,7 @@ void SP_misc_cubemap(gentity_t* ent)
 #ifndef SP_GAME
 // SP's map entities MP had no spawn function for (2026-12-23)
 
-void teleporter_touch(const gentity_t* self, gentity_t* other, trace_t* trace)
+void teleporter_touch(const gentity_t * self, gentity_t * other, trace_t * trace)
 {
 	if (!other->client)
 		return;
@@ -7465,7 +7458,7 @@ void teleporter_touch(const gentity_t* self, gentity_t* other, trace_t* trace)
 /*QUAK-D misc_teleporter (1 0 0) (-32 -32 -24) (32 32 -16)
 Stepping onto this disc will teleport players to the targeted misc_teleporter_dest object.
 */
-void SP_misc_teleporter(gentity_t* ent)
+void SP_misc_teleporter(gentity_t * ent)
 {
 	if (!ent->target)
 	{
@@ -7531,7 +7524,7 @@ enum
 };
 
 // pos1 / random: the start's color and radius, pos2 / mass: the final's
-static void misc_dlight_show(gentity_t* ent)
+static void misc_dlight_show(gentity_t * ent)
 {
 	const float length = ent->speed > 1.0f ? ent->speed : 1.0f;
 	const float gone = (float)(level.time - ent->painDebounceTime);
@@ -7602,7 +7595,7 @@ static void misc_dlight_show(gentity_t* ent)
 	}
 }
 
-void misc_dlight_think(gentity_t* ent)
+void misc_dlight_think(gentity_t * ent)
 {
 	//Stay Attached to owner
 	if (ent->ownername)
@@ -7622,7 +7615,7 @@ void misc_dlight_think(gentity_t* ent)
 	ent->nextthink = level.time + DLIGHT_FRAME;
 }
 
-static void misc_dlight_toggle(gentity_t* ent)
+static void misc_dlight_toggle(gentity_t * ent)
 {
 	if (DLIGHT_ON(ent) && DLIGHT_PHASE(ent) != DLIGHT_FADE_OFF)
 	{
@@ -7645,7 +7638,7 @@ static void misc_dlight_toggle(gentity_t* ent)
 	misc_dlight_show(ent);
 }
 
-void SP_misc_dlight(gentity_t* ent)
+void SP_misc_dlight(gentity_t * ent)
 {
 	float hold_final = 0.0f, hold_start = 0.0f;
 
@@ -7674,12 +7667,12 @@ void SP_misc_dlight(gentity_t* ent)
 	}
 }
 
-void misc_replicator_item_spawn(gentity_t* self, gentity_t* other, gentity_t* activator);
+void misc_replicator_item_spawn(gentity_t * self, gentity_t * other, gentity_t * activator);
 
 #define REPLICATOR_ITEMS	6
 
 // where the model of its item 'n' is kept
-static int* misc_replicator_model(gentity_t* self, const int n)
+static int* misc_replicator_model(gentity_t * self, const int n)
 {
 	switch (n)
 	{
@@ -7716,7 +7709,7 @@ NOTE: if you use an invalid model, it will still try to use it and show the NULL
 
 targetname - how you refer to it for using it
 */
-void SP_misc_replicator_item(gentity_t* self)
+void SP_misc_replicator_item(gentity_t * self)
 {
 	self->count = 0;
 	for (int i = 0; i < REPLICATOR_ITEMS; i++)
@@ -7763,7 +7756,7 @@ icon - which icon to display
 toggles on and off when targeted
 */
 
-void radar_icon_use(gentity_t* ent, gentity_t* other, gentity_t* activator)
+void radar_icon_use(gentity_t * ent, gentity_t * other, gentity_t * activator)
 {
 	G_ActivateBehavior(ent, BSET_USE);
 
@@ -7791,9 +7784,9 @@ void radar_icon_use(gentity_t* ent, gentity_t* other, gentity_t* activator)
 		RADAR_FLAGS(ent) &= ~RADAR_OBJECT;
 #endif
 	}
-}
+	}
 
-void SP_misc_radar_icon(gentity_t* self)
+void SP_misc_radar_icon(gentity_t * self)
 {
 #ifndef SP_GAME
 	char* icon = NULL;
@@ -7826,11 +7819,11 @@ void SP_misc_radar_icon(gentity_t* self)
 #endif
 	}
 	SHR_LinkEntity(self);
-}
+	}
 
 #ifndef SP_GAME
 // The scripts' cameras find these two by their script name.
-void misc_camera_marker(gentity_t* self)
+void misc_camera_marker(gentity_t * self)
 {
 	if (!self->targetname || !self->targetname[0])
 	{
@@ -7841,14 +7834,14 @@ void misc_camera_marker(gentity_t* self)
 	self->script_targetname = G_NewString(self->targetname);
 }
 
-void SP_misc_camera_focus(gentity_t* self)
+void SP_misc_camera_focus(gentity_t * self)
 {
 	self->speed = 0;
 	misc_camera_marker(self);
 }
 
 // fx_puff: no renderer has the puffs SP asks for, in either game
-void SP_CreatePuffSystem(gentity_t* ent)
+void SP_CreatePuffSystem(gentity_t * ent)
 {
 	G_FreeEntity(ent);
 }

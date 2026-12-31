@@ -21,6 +21,7 @@ void G_Pazaak_RunFrame(void);
 void G_Pazaak_ClientDisconnect(int clientNum);
 #endif
 qboolean G_Pazaak_ClientCommand(gentity_t* ent, const char* cmd);
+void G_Pazaak_Revived(const gentity_t* reviver, const gentity_t* revived); // a revive is done: no shop or pazaak for either for 10 s
 #ifdef SP_GAME
 qboolean G_Pazaak_StartVsNPC(gentity_t* player, gentity_t* npc, int wager);
 void G_Pazaak_RunFrame();

@@ -961,6 +961,9 @@ int FS_FOpenFileByMode(const char* qpath, fileHandle_t* f, fsMode_t mode);
 // opens a file for reading, writing, or appending depending on the value of mode
 
 int FS_Seek(fileHandle_t f, long offset, int origin);
+
+qboolean FS_Rewind(fileHandle_t f, const char* filename);
+// back to the start of a file of a pk3 opened with uniqueFILE; qfalse if f is not that file (any more)
 // seek on a file
 
 qboolean FS_FilenameCompare(const char* s1, const char* s2);

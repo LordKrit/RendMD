@@ -238,7 +238,7 @@ SV_UnlinkEntity
 ===============
 */
 #ifdef SP_GAME
-void SV_UnlinkEntity(gentity_t* g_ent)
+void SV_UnlinkEntity(gentity_t * g_ent)
 {
 	// this should never be called with a freed entity
 	if (!g_ent->inuse)
@@ -246,7 +246,7 @@ void SV_UnlinkEntity(gentity_t* g_ent)
 		return;
 	}
 #else
-void SV_UnlinkEntity(sharedEntity_t* g_ent)
+void SV_UnlinkEntity(sharedEntity_t * g_ent)
 {
 #endif
 
@@ -346,12 +346,12 @@ SV_LinkEntity
 #ifdef SP_GAME
 constexpr auto MAX_TOTAL_ENT_LEAFS = 128;
 
-void SV_LinkEntity(gentity_t* g_ent)
+void SV_LinkEntity(gentity_t * g_ent)
 {
 #else
 #define MAX_TOTAL_ENT_LEAFS		128
 
-void SV_LinkEntity(sharedEntity_t* g_ent)
+void SV_LinkEntity(sharedEntity_t * g_ent)
 {
 #endif
 	int leafs[MAX_TOTAL_ENT_LEAFS];
@@ -634,7 +634,7 @@ void SV_LinkEntity(sharedEntity_t* g_ent)
 #else
 	g_ent->r.linked = qtrue;
 #endif
-}
+	}
 
 /*
 ============================================================================
@@ -676,7 +676,7 @@ static void SV_AreaEntities_r(const worldSector_t* node, areaParms_t* ap)
 	for (const svEntity_t* check = node->entities; check; check = next)
 	{
 #else
-void SV_AreaEntities_r(const worldSector_t* node, areaParms_t* ap)
+void SV_AreaEntities_r(const worldSector_t * node, areaParms_t * ap)
 {
 	svEntity_t* next = nullptr;
 
@@ -749,7 +749,7 @@ SV_AreaEntities
 ================
 */
 #ifdef SP_GAME
-int SV_AreaEntities(const vec3_t mins, const vec3_t maxs, gentity_t** elist, const int maxcount)
+int SV_AreaEntities(const vec3_t mins, const vec3_t maxs, gentity_t * *elist, const int maxcount)
 {
 #else
 int SV_AreaEntities(const vec3_t mins, const vec3_t maxs, int* elist, const int maxcount)
@@ -790,7 +790,7 @@ void SV_SectorList_f()
 
 //===========================================================================
 #ifdef SP_GAME
-using moveclip_t = struct
+struct moveclip_t
 {
 	vec3_t boxmins = { 0, 0, 0 }, boxmaxs = { 0, 0, 0 }; // enclose the test object along entire move
 	const float* mins = NULL;
@@ -873,7 +873,7 @@ static void SV_ClipMoveToEntities(moveclip_t* clip)
 // The mask an entity's box is traced with. Its box counts as CONTENTS_BODY; a trace that asks for CONTENTS_THINGBOX meets the
 // box of a solid thing that is no figure as solid (DH 2026-12-11: a body lies on a crate - the client's ragdolls, cg_predict.c
 // CG_ClipMoveToEntities, which goes by the same eType).
-static int SV_BoxMask(const sharedEntity_t* touch, const int contentmask)
+static int SV_BoxMask(const sharedEntity_t * touch, const int contentmask)
 {
 	return contentmask & CONTENTS_THINGBOX && !touch->r.bmodel && touch->s.eType == ET_GENERAL ? contentmask | CONTENTS_BODY
 		: contentmask;
@@ -885,7 +885,7 @@ SV_ClipToEntity
 
 ====================
 */
-void SV_ClipToEntity(trace_t* trace, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end,
+void SV_ClipToEntity(trace_t * trace, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end,
 	const int entityNum, const int contentmask, const int capsule)
 {
 	const sharedEntity_t* touch = SV_GentityNum(entityNum);
@@ -938,7 +938,7 @@ SV_ClipMoveToEntities
 
 ====================
 */
-static void SV_ClipMoveToEntities(moveclip_t* clip)
+static void SV_ClipMoveToEntities(moveclip_t * clip)
 {
 	static int touchlist[MAX_GENTITIES];
 	int passEnt = 0;
@@ -1320,7 +1320,7 @@ static void SV_ClipMoveToEntities(moveclip_t* clip)
 			}
 		}
 	}
-}
+		}
 
 /*
 ==================
@@ -1333,7 +1333,7 @@ passEntityNum and entities owned by passEntityNum are explicitly not checked.
 /*
 Ghoul2 Insert Start
 */
-void SV_Trace(trace_t* results, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end,
+void SV_Trace(trace_t * results, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end,
 	const int passEntityNum, const int contentmask, const EG2_Collision eG2TraceType, const int useLod)
 {
 	/*
@@ -1358,7 +1358,7 @@ void SV_Trace(trace_t* results, const vec3_t start, const vec3_t mins, const vec
 			CM_TransformedBoxTrace(&trace, clip->start, clip->end,
 				clip->mins, clip->maxs, clip_handle, box_mask,
 				origin, angles, clip->capsule);
-		}
+}
 
 		if (clip->traceFlags & G2TRFLAG_DOGHOULTRACE)
 		{
@@ -1519,7 +1519,7 @@ pass_entity_num and entities owned by pass_entity_num are explicitly not checked
 /*
 Ghoul2 Insert Start
 */
-void SV_Trace(trace_t* results, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end,
+void SV_Trace(trace_t * results, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end,
 	const int passEntityNum, const int contentmask, const int capsule, const int traceFlags, const int useLod)
 {
 #endif
@@ -1627,7 +1627,7 @@ void SV_Trace(trace_t* results, const vec3_t start, const vec3_t mins, const vec
 	//scale the trace back down by the previous fraction
 	clip.trace.fraction *= world_frac;
 #endif
-	*results = clip.trace;
+	* results = clip.trace;
 
 	/*
 	addtime:
@@ -1714,7 +1714,7 @@ int SV_PointContents(const vec3_t p, const int passEntityNum)
 #endif
 
 		contents |= c2;
-	}
+		}
 
 	return contents;
-}
+	}

@@ -243,7 +243,6 @@ float NPC_MaxClimb(const gentity_t* ent); // NPC_move.c: the highest wall he get
 int NPC_TrailDirection(gentity_t* self, gentity_t* target, vec3_t dir);
 #endif
 
-
 //NPC_move
 qboolean NPC_Jumping(void);
 qboolean NPC_JumpBackingUp(void);

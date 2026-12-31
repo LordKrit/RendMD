@@ -465,7 +465,7 @@ void Field_VariableSizeDraw(field_t* edit, const int x, const int y, int width, 
 	const qboolean noColorEscape)
 {
 #else
-static void Field_VariableSizeDraw(field_t* edit, const int x, const int y, int width, const int size,
+static void Field_VariableSizeDraw(field_t * edit, const int x, const int y, int width, const int size,
 	const qboolean showCursor, const qboolean noColorEscape)
 {
 #endif
@@ -563,12 +563,12 @@ static void Field_VariableSizeDraw(field_t* edit, const int x, const int y, int 
 	}
 }
 
-void Field_Draw(field_t* edit, const int x, const int y, const int width, const qboolean showCursor, const qboolean noColorEscape)
+void Field_Draw(field_t * edit, const int x, const int y, const int width, const qboolean showCursor, const qboolean noColorEscape)
 {
 	Field_VariableSizeDraw(edit, x, y, width, SMALLCHAR_WIDTH, showCursor, noColorEscape);
 }
 
-void Field_BigDraw(field_t* edit, const int x, const int y, const int width, const qboolean showCursor, const qboolean noColorEscape)
+void Field_BigDraw(field_t * edit, const int x, const int y, const int width, const qboolean showCursor, const qboolean noColorEscape)
 {
 	Field_VariableSizeDraw(edit, x, y, width, BIGCHAR_WIDTH, showCursor, noColorEscape);
 }
@@ -579,12 +579,12 @@ Field_Paste
 ================
 */
 #ifdef SP_GAME
-void Field_CharEvent(field_t* edit, int ch);
+void Field_CharEvent(field_t * edit, int ch);
 
-void Field_Paste(field_t* edit)
+void Field_Paste(field_t * edit)
 {
 #else
-static void Field_Paste(field_t* edit)
+static void Field_Paste(field_t * edit)
 {
 #endif
 	char* cbd = nullptr, * c = nullptr;
@@ -617,7 +617,7 @@ Key events are used for non-printable characters, others are gotten from char ev
 =================
 */
 #ifdef SP_GAME
-void Field_KeyDownEvent(field_t* edit, const int key)
+void Field_KeyDownEvent(field_t * edit, const int key)
 {
 	// shift-insert is paste
 	if ((key == A_INSERT) && kg.keys[A_SHIFT].down)
@@ -631,7 +631,7 @@ void Field_KeyDownEvent(field_t* edit, const int key)
 	if (key == A_DELETE)
 	{
 #else
-void Field_KeyDownEvent(field_t* edit, int key)
+void Field_KeyDownEvent(field_t * edit, int key)
 {
 	// shift-insert is paste
 	if ((key == A_INSERT || key == A_KP_0) && kg.keys[A_SHIFT].down)
@@ -748,7 +748,7 @@ void Field_KeyDownEvent(field_t* edit, int key)
 Field_CharEvent
 ==================
 */
-void Field_CharEvent(field_t* edit, const int ch)
+void Field_CharEvent(field_t * edit, const int ch)
 {
 	if (ch == 'v' - 'a' + 1)
 	{
@@ -889,8 +889,8 @@ static void Console_Key(const int key)
 			{
 #endif
 				// valid command
-		Cbuf_AddText(g_consoleField.buffer); // valid command
-		Cbuf_AddText("\n");
+				Cbuf_AddText(g_consoleField.buffer); // valid command
+				Cbuf_AddText("\n");
 #ifndef SP_GAME
 			}
 			else if (icc->conCommand[0])
@@ -1688,319 +1688,319 @@ static void CL_ParseBinding(const int key, const qboolean down, const unsigned t
 				{
 #endif
 					//otherwise just add it
-				Cbuf_AddText(p);
-				Cbuf_AddText("\n");
+					Cbuf_AddText(p);
+					Cbuf_AddText("\n");
+				}
+			}
+#ifdef SP_GAME
+			else if (allowUpCmds && CL_IsMDWheelBind(p) && time != 0)
+			{
+				// really let go (Key_ClearStates' made-up key-ups have time 0, a real one the event's time)
+				Cbuf_AddText("-md_wheel\n");
+#endif
+			}
+			if (!end)
+				break;
+			p = end + 1;
 			}
 		}
-#ifdef SP_GAME
-		else if (allowUpCmds && CL_IsMDWheelBind(p) && time != 0)
-		{
-			// really let go (Key_ClearStates' made-up key-ups have time 0, a real one the event's time)
-			Cbuf_AddText("-md_wheel\n");
-#endif
-		}
-		if (!end)
-			break;
-		p = end + 1;
-	}
-}
 
-/*
-===================
-CL_KeyDownEvent
+	/*
+	===================
+	CL_KeyDownEvent
 
-Called by CL_KeyEvent to handle a keypress
-===================
-*/
+	Called by CL_KeyEvent to handle a keypress
+	===================
+	*/
 #ifdef SP_GAME
-void CL_KeyDownEvent(const int key, const unsigned time)
-{
+	void CL_KeyDownEvent(const int key, const unsigned time)
+	{
 #else
-static void CL_KeyDownEvent(int key, const unsigned time)
-{
+	static void CL_KeyDownEvent(int key, const unsigned time)
+	{
 #endif
-	kg.keys[keynames[key].upper].down = qtrue;
-	kg.keys[keynames[key].upper].repeats++;
-	if (kg.keys[keynames[key].upper].repeats == 1)
-	{
-		kg.keyDownCount++;
-		kg.anykeydown = qtrue;
-	}
-
-	if (cl_allowAltEnter->integer && kg.keys[A_ALT].down && key == A_ENTER)
-	{
-		Cvar_SetValue("r_fullscreen", !Cvar_VariableIntegerValue("r_fullscreen"));
-		return;
-	}
-
-	// console key is hardcoded, so the user can never unbind it
-	if (key == A_CONSOLE || (kg.keys[A_SHIFT].down && key == A_ESCAPE))
-	{
-		Con_ToggleConsole_f();
-		Key_ClearStates();
-		return;
-	}
-
-	// keys can still be used for bound actions
-#ifdef SP_GAME
-	if ((cls.state == CA_CINEMATIC || CL_IsRunningInGameCinematic()) && !Key_GetCatcher())
-	{
-		SCR_StopCinematic(qtrue);
-		return;
-#else
-	// a video in the game ends on any key, as in SP, and the key does nothing else. The cgame plays the video: it sets
-	// cl_gameVideo to 1 while one is up and ends it on 2 (cg_view.c CG_DrawActiveFrame; dennis 2026-12-24)
-	if (cls.state == CA_ACTIVE && !Key_GetCatcher() && Cvar_VariableIntegerValue("cl_gameVideo"))
-	{
-		Cvar_Set("cl_gameVideo", "2");
-		return;
-	}
-	if (cls.state == CA_CINEMATIC && !Key_GetCatcher())
-	{
-		if (!com_cameraMode->integer)
+		kg.keys[keynames[key].upper].down = qtrue;
+		kg.keys[keynames[key].upper].repeats++;
+		if (kg.keys[keynames[key].upper].repeats == 1)
 		{
-			Cvar_Set("nextdemo", "");
-			key = A_ESCAPE;
+			kg.keyDownCount++;
+			kg.anykeydown = qtrue;
 		}
-#endif
-	}
 
-	// escape is always handled special
-	if (key == A_ESCAPE || key == A_PAD0_GUIDE)
-	{
-		if (!kg.keys[A_SHIFT].down && (Key_GetCatcher() & KEYCATCH_CONSOLE))
+		if (cl_allowAltEnter->integer && kg.keys[A_ALT].down && key == A_ENTER)
+		{
+			Cvar_SetValue("r_fullscreen", !Cvar_VariableIntegerValue("r_fullscreen"));
+			return;
+		}
+
+		// console key is hardcoded, so the user can never unbind it
+		if (key == A_CONSOLE || (kg.keys[A_SHIFT].down && key == A_ESCAPE))
 		{
 			Con_ToggleConsole_f();
 			Key_ClearStates();
+			return;
+		}
+
+		// keys can still be used for bound actions
+#ifdef SP_GAME
+		if ((cls.state == CA_CINEMATIC || CL_IsRunningInGameCinematic()) && !Key_GetCatcher())
+		{
+			SCR_StopCinematic(qtrue);
+			return;
+#else
+	// a video in the game ends on any key, as in SP, and the key does nothing else. The cgame plays the video: it sets
+	// cl_gameVideo to 1 while one is up and ends it on 2 (cg_view.c CG_DrawActiveFrame; dennis 2026-12-24)
+		if (cls.state == CA_ACTIVE && !Key_GetCatcher() && Cvar_VariableIntegerValue("cl_gameVideo"))
+		{
+			Cvar_Set("cl_gameVideo", "2");
+			return;
+		}
+		if (cls.state == CA_CINEMATIC && !Key_GetCatcher())
+		{
+			if (!com_cameraMode->integer)
+			{
+				Cvar_Set("nextdemo", "");
+				key = A_ESCAPE;
+			}
+#endif
+		}
+
+		// escape is always handled special
+		if (key == A_ESCAPE || key == A_PAD0_GUIDE)
+		{
+			if (!kg.keys[A_SHIFT].down && (Key_GetCatcher() & KEYCATCH_CONSOLE))
+			{
+				Con_ToggleConsole_f();
+				Key_ClearStates();
 #ifndef SP_GAME
-			return;
-		}
-
-		if (Key_GetCatcher() & KEYCATCH_MESSAGE)
-		{
-			// clear message mode
-			Message_Key(key);
-			return;
-		}
-
-		// escape always gets out of CGAME stuff
-		if (Key_GetCatcher() & KEYCATCH_CGAME)
-		{
-			Key_SetCatcher(Key_GetCatcher() & ~KEYCATCH_CGAME);
-			CGVM_EventHandling(CGAME_EVENT_NONE);
-#endif
-			return;
-		}
-
-		if (!(Key_GetCatcher() & KEYCATCH_UI))
-		{
-#ifdef SP_GAME
-			if (cls.state == CA_ACTIVE)
-				UI_SetActiveMenu("ingame", nullptr);
-			else
-			{
-				CL_Disconnect_f();
-				UI_SetActiveMenu("mainMenu", nullptr);
+				return;
 			}
-			return;
-		}
 
-		_UI_KeyEvent(key, qtrue);
-#else
-			if (cls.state == CA_ACTIVE && !clc.demoplaying)
-				UIVM_SetActiveMenu(UIMENU_INGAME);
-			else
+			if (Key_GetCatcher() & KEYCATCH_MESSAGE)
 			{
-				CL_Disconnect_f();
-				S_StopAllSounds();
-				UIVM_SetActiveMenu(UIMENU_MAIN);
+				// clear message mode
+				Message_Key(key);
+				return;
 			}
-			return;
+
+			// escape always gets out of CGAME stuff
+			if (Key_GetCatcher() & KEYCATCH_CGAME)
+			{
+				Key_SetCatcher(Key_GetCatcher() & ~KEYCATCH_CGAME);
+				CGVM_EventHandling(CGAME_EVENT_NONE);
+#endif
+				return;
+			}
+
+			if (!(Key_GetCatcher() & KEYCATCH_UI))
+			{
+#ifdef SP_GAME
+				if (cls.state == CA_ACTIVE)
+					UI_SetActiveMenu("ingame", nullptr);
+				else
+				{
+					CL_Disconnect_f();
+					UI_SetActiveMenu("mainMenu", nullptr);
+				}
+				return;
+			}
+
+			_UI_KeyEvent(key, qtrue);
+#else
+				if (cls.state == CA_ACTIVE && !clc.demoplaying)
+					UIVM_SetActiveMenu(UIMENU_INGAME);
+				else
+				{
+					CL_Disconnect_f();
+					S_StopAllSounds();
+					UIVM_SetActiveMenu(UIMENU_MAIN);
+				}
+				return;
 		}
 
-		UIVM_KeyEvent(key, qtrue);
-#endif
-		return;
-	}
-
-	// send the bound action
-	CL_ParseBinding(key, qtrue, time);
-
-#ifdef SP_GAME
-	// distribute the key down event to the apropriate handler
-	if (Key_GetCatcher() & KEYCATCH_CONSOLE)
-	{
-		Console_Key(key);
-	}
-#else
-	// distribute the key down event to the appropriate handler
-	// console
-	if (Key_GetCatcher() & KEYCATCH_CONSOLE)
-		Console_Key(key);
-#endif
-	// ui
-	else if (Key_GetCatcher() & KEYCATCH_UI)
-	{
-#ifdef SP_GAME
-		_UI_KeyEvent(key, qtrue);
-	}
-	else if (cls.state == CA_DISCONNECTED)
-	{
-		Console_Key(key);
-	}
-#else
-		if (cls.uiStarted)
 			UIVM_KeyEvent(key, qtrue);
-	}
-	// cgame
-	else if (Key_GetCatcher() & KEYCATCH_CGAME)
-	{
-		if (cls.cgameStarted)
-			CGVM_KeyEvent(key, qtrue);
-	}
-	// chatbox
-	else if (Key_GetCatcher() & KEYCATCH_MESSAGE)
-		Message_Key(key);
-	// console
-	else if (cls.state == CA_DISCONNECTED)
-		Console_Key(key);
 #endif
-}
+			return;
+		}
 
-/*
-===================
-CL_KeyUpEvent
+		// send the bound action
+		CL_ParseBinding(key, qtrue, time);
 
-Called by CL_KeyEvent to handle a keyrelease
-===================
-*/
 #ifdef SP_GAME
-void CL_KeyUpEvent(const int key, const unsigned time)
-{
+		// distribute the key down event to the apropriate handler
+		if (Key_GetCatcher() & KEYCATCH_CONSOLE)
+		{
+			Console_Key(key);
+		}
 #else
-static void CL_KeyUpEvent(const int key, const unsigned time)
-{
+		// distribute the key down event to the appropriate handler
+		// console
+		if (Key_GetCatcher() & KEYCATCH_CONSOLE)
+			Console_Key(key);
 #endif
-	kg.keys[keynames[key].upper].repeats = 0;
-	kg.keys[keynames[key].upper].down = qfalse;
-	kg.keyDownCount--;
+		// ui
+		else if (Key_GetCatcher() & KEYCATCH_UI)
+		{
+#ifdef SP_GAME
+			_UI_KeyEvent(key, qtrue);
+		}
+		else if (cls.state == CA_DISCONNECTED)
+		{
+			Console_Key(key);
+		}
+#else
+			if (cls.uiStarted)
+				UIVM_KeyEvent(key, qtrue);
+	}
+		// cgame
+		else if (Key_GetCatcher() & KEYCATCH_CGAME)
+		{
+			if (cls.cgameStarted)
+				CGVM_KeyEvent(key, qtrue);
+		}
+		// chatbox
+		else if (Key_GetCatcher() & KEYCATCH_MESSAGE)
+			Message_Key(key);
+		// console
+		else if (cls.state == CA_DISCONNECTED)
+			Console_Key(key);
+#endif
+	}
 
-	if (kg.keyDownCount <= 0)
+	/*
+	===================
+	CL_KeyUpEvent
+
+	Called by CL_KeyEvent to handle a keyrelease
+	===================
+	*/
+#ifdef SP_GAME
+	void CL_KeyUpEvent(const int key, const unsigned time)
+	{
+#else
+	static void CL_KeyUpEvent(const int key, const unsigned time)
+	{
+#endif
+		kg.keys[keynames[key].upper].repeats = 0;
+		kg.keys[keynames[key].upper].down = qfalse;
+		kg.keyDownCount--;
+
+		if (kg.keyDownCount <= 0)
+		{
+			kg.anykeydown = qfalse;
+			kg.keyDownCount = 0;
+		}
+
+		// don't process key-up events for the console key
+		if (key == A_CONSOLE || (key == A_ESCAPE && kg.keys[A_SHIFT].down))
+			return;
+
+		//
+		// key up events only perform actions if the game key binding is
+		// a button command (leading + sign).  These will be processed even in
+		// console mode and menu mode, to keep the character from continuing
+		// an action started before a mode switch.
+		//
+		CL_ParseBinding(key, qfalse, time);
+
+#ifdef SP_GAME
+		if (Key_GetCatcher() & KEYCATCH_UI)
+			_UI_KeyEvent(key, qfalse);
+#else
+		if (Key_GetCatcher() & KEYCATCH_UI && cls.uiStarted)
+			UIVM_KeyEvent(key, qfalse);
+		else if (Key_GetCatcher() & KEYCATCH_CGAME && cls.cgameStarted)
+			CGVM_KeyEvent(key, qfalse);
+#endif
+	}
+
+	/*
+	===================
+	CL_KeyEvent
+
+	Called by the system for both key up and key down events
+	===================
+	*/
+	void CL_KeyEvent(const int key, const qboolean down, const unsigned time)
+	{
+		if (down)
+			CL_KeyDownEvent(key, time);
+		else
+			CL_KeyUpEvent(key, time);
+	}
+
+	/*
+	===================
+	CL_CharEvent
+
+	Normal keyboard characters, already shifted / capslocked / etc
+	===================
+	*/
+	void CL_CharEvent(const int key)
+	{
+		// delete is not a printable character and is otherwise handled by Field_KeyDownEvent
+		if (key == 127)
+			return;
+
+		// distribute the key down event to the apropriate handler
+		if (Key_GetCatcher() & KEYCATCH_CONSOLE) Field_CharEvent(&g_consoleField, key);
+#ifdef SP_GAME
+		else if (Key_GetCatcher() & KEYCATCH_UI) _UI_KeyEvent(key | K_CHAR_FLAG, qtrue);
+#else
+		else if (Key_GetCatcher() & KEYCATCH_UI) UIVM_KeyEvent(key | K_CHAR_FLAG, qtrue);
+		else if (Key_GetCatcher() & KEYCATCH_CGAME) CGVM_KeyEvent(key | K_CHAR_FLAG, qtrue);
+		else if (Key_GetCatcher() & KEYCATCH_MESSAGE) Message_Char(key);
+#endif
+		else if (cls.state == CA_DISCONNECTED) Field_CharEvent(&g_consoleField, key);
+	}
+
+	/*
+	===================
+	Key_ClearStates
+	===================
+	*/
+#ifdef SP_GAME
+	void Key_ClearStates()
 	{
 		kg.anykeydown = qfalse;
 		kg.keyDownCount = 0;
-	}
-
-	// don't process key-up events for the console key
-	if (key == A_CONSOLE || (key == A_ESCAPE && kg.keys[A_SHIFT].down))
-		return;
-
-	//
-	// key up events only perform actions if the game key binding is
-	// a button command (leading + sign).  These will be processed even in
-	// console mode and menu mode, to keep the character from continuing
-	// an action started before a mode switch.
-	//
-	CL_ParseBinding(key, qfalse, time);
-
-#ifdef SP_GAME
-	if (Key_GetCatcher() & KEYCATCH_UI)
-		_UI_KeyEvent(key, qfalse);
 #else
-	if (Key_GetCatcher() & KEYCATCH_UI && cls.uiStarted)
-		UIVM_KeyEvent(key, qfalse);
-	else if (Key_GetCatcher() & KEYCATCH_CGAME && cls.cgameStarted)
-		CGVM_KeyEvent(key, qfalse);
-#endif
-}
-
-/*
-===================
-CL_KeyEvent
-
-Called by the system for both key up and key down events
-===================
-*/
-void CL_KeyEvent(const int key, const qboolean down, const unsigned time)
-{
-	if (down)
-		CL_KeyDownEvent(key, time);
-	else
-		CL_KeyUpEvent(key, time);
-}
-
-/*
-===================
-CL_CharEvent
-
-Normal keyboard characters, already shifted / capslocked / etc
-===================
-*/
-void CL_CharEvent(const int key)
-{
-	// delete is not a printable character and is otherwise handled by Field_KeyDownEvent
-	if (key == 127)
-		return;
-
-	// distribute the key down event to the apropriate handler
-	if (Key_GetCatcher() & KEYCATCH_CONSOLE) Field_CharEvent(&g_consoleField, key);
-#ifdef SP_GAME
-	else if (Key_GetCatcher() & KEYCATCH_UI) _UI_KeyEvent(key | K_CHAR_FLAG, qtrue);
-#else
-	else if (Key_GetCatcher() & KEYCATCH_UI) UIVM_KeyEvent(key | K_CHAR_FLAG, qtrue);
-	else if (Key_GetCatcher() & KEYCATCH_CGAME) CGVM_KeyEvent(key | K_CHAR_FLAG, qtrue);
-	else if (Key_GetCatcher() & KEYCATCH_MESSAGE) Message_Char(key);
-#endif
-	else if (cls.state == CA_DISCONNECTED) Field_CharEvent(&g_consoleField, key);
-}
-
-/*
-===================
-Key_ClearStates
-===================
-*/
-#ifdef SP_GAME
-void Key_ClearStates()
-{
-	kg.anykeydown = qfalse;
-	kg.keyDownCount = 0;
-#else
-void Key_ClearStates(void)
-{
-	kg.anykeydown = qfalse;
-#endif
-
-	for (int i = 0; i < MAX_KEYS; i++)
+	void Key_ClearStates(void)
 	{
-		if (kg.keys[i].down)
-			CL_KeyEvent(i, qfalse, 0);
-		kg.keys[i].down = qfalse;
-		kg.keys[i].repeats = 0;
+		kg.anykeydown = qfalse;
+#endif
+
+		for (int i = 0; i < MAX_KEYS; i++)
+		{
+			if (kg.keys[i].down)
+				CL_KeyEvent(i, qfalse, 0);
+			kg.keys[i].down = qfalse;
+			kg.keys[i].repeats = 0;
+		}
 	}
-}
 
-static int keyCatchers = 0;
+	static int keyCatchers = 0;
 
-/*
-====================
-Key_GetCatcher
-====================
-*/
-int Key_GetCatcher()
-{
-	return keyCatchers;
-}
+	/*
+	====================
+	Key_GetCatcher
+	====================
+	*/
+	int Key_GetCatcher()
+	{
+		return keyCatchers;
+	}
 
-/*
-====================
-Key_SetCatcher
-====================
-*/
-void Key_SetCatcher(const int catcher)
-{
-	// If the catcher state is changing, clear all key states
-	if (catcher != keyCatchers)
-		Key_ClearStates();
+	/*
+	====================
+	Key_SetCatcher
+	====================
+	*/
+	void Key_SetCatcher(const int catcher)
+	{
+		// If the catcher state is changing, clear all key states
+		if (catcher != keyCatchers)
+			Key_ClearStates();
 
-	keyCatchers = catcher;
-}
+		keyCatchers = catcher;
+	}

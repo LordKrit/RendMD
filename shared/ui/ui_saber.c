@@ -437,6 +437,37 @@ static qboolean UI_ParseLiteral(const char** data, const char* string)
 	return qfalse;
 }
 
+// where a saber stands in the text of all .sab files. The menus ask for the same one many times in every frame
+static struct
+{
+	char		name[MAX_QPATH];
+	const char*	p;			// behind its name
+} saberPlaces[8];
+static int nextSaberPlace;
+
+static const char* SaberPlace(const char* saber_name)
+{
+	int i;
+	for (i = 0; i < 8; i++)
+	{
+		if (saberPlaces[i].p && !Q_stricmp(saberPlaces[i].name, saber_name))
+		{
+			return saberPlaces[i].p;
+		}
+	}
+	return NULL;
+}
+
+static void SetSaberPlace(const char* saber_name, const char* p)
+{
+	if (strlen(saber_name) < sizeof saberPlaces[0].name)
+	{
+		Q_strncpyz(saberPlaces[nextSaberPlace].name, saber_name, sizeof saberPlaces[0].name);
+		saberPlaces[nextSaberPlace].p = p;
+		nextSaberPlace = (nextSaberPlace + 1) & 7;
+	}
+}
+
 static qboolean UI_SaberParseParm(const char* saber_name, const char* parmname, char* saber_data)
 {
 	const char* token = nullptr;
@@ -449,11 +480,12 @@ static qboolean UI_SaberParseParm(const char* saber_name, const char* parmname, 
 	}
 
 	//try to parse it out
-	p = SaberParms;
+	const char* known = SaberPlace(saber_name);
+	p = known ? known : SaberParms;
 	COM_BeginParseSession();
 
 	// look for the right saber
-	while (p)
+	while (p && !known)
 	{
 		token = COM_ParseExt(&p, qtrue);
 		if (token[0] == 0)
@@ -464,6 +496,7 @@ static qboolean UI_SaberParseParm(const char* saber_name, const char* parmname, 
 
 		if (!Q_stricmp(token, saber_name))
 		{
+			SetSaberPlace(saber_name, p);
 			break;
 		}
 
@@ -850,6 +883,7 @@ void UI_SaberLoadParms()
 	int totallen = 0;
 	char* marker = SaberParms;
 	marker[0] = '\0';
+	memset(saberPlaces, 0, sizeof saberPlaces);
 
 	//now load in the sabers
 	const int file_cnt = ui.FS_GetFileList("ext_data/sabers", ".sab", saber_extension_list_buf,
@@ -1172,7 +1206,7 @@ static void UI_DoSFXSaber(vec3_t blade_muz, vec3_t blade_dir, float blade_len, f
 		DC->addRefEntityToScene(&saber);
 		DC->addRefEntityToScene(&saber);
 	}
-}
+		}
 
 static void UI_DoEp1Saber(vec3_t blade_muz, vec3_t blade_dir, const float length_max, const float radius, const saber_colors_t color, const int which_saber)
 {
@@ -1187,8 +1221,8 @@ static void UI_DoEp1Saber(vec3_t blade_muz, vec3_t blade_dir, const float length
 #else
 		trap->R_AddRefEntityToScene(&saber);
 		trap->R_AddRefEntityToScene(&saber);
-	}
 }
+	}
 
 static void UI_DoEp1Saber(vec3_t blade_muz, vec3_t blade_dir, float blade_len, float length_max, float radius, saber_colors_t color, int which_saber)
 {
@@ -1351,7 +1385,7 @@ static void UI_DoEp1Saber(vec3_t blade_muz, vec3_t blade_dir, float blade_len, f
 		DC->addRefEntityToScene(&saber);
 		DC->addRefEntityToScene(&saber);
 	}
-}
+		}
 
 static void UI_DoEp2Saber(vec3_t blade_muz, vec3_t blade_dir, const float lengthMax, const float radius, const saber_colors_t color,
 	const int which_saber)
@@ -1367,8 +1401,8 @@ static void UI_DoEp2Saber(vec3_t blade_muz, vec3_t blade_dir, const float length
 #else
 		trap->R_AddRefEntityToScene(&saber);
 		trap->R_AddRefEntityToScene(&saber);
-	}
 }
+	}
 
 static void UI_DoEp2Saber(vec3_t blade_muz, vec3_t blade_dir, float blade_len, float lengthMax, float radius, saber_colors_t color, int which_saber)
 {
@@ -1530,7 +1564,7 @@ static void UI_DoEp2Saber(vec3_t blade_muz, vec3_t blade_dir, float blade_len, f
 		DC->addRefEntityToScene(&saber);
 		DC->addRefEntityToScene(&saber);
 	}
-}
+		}
 
 static void UI_DoEp3Saber(vec3_t blade_muz, vec3_t blade_dir, const float length_max, const float radius,
 	const saber_colors_t color, const int which_saber)
@@ -1551,8 +1585,8 @@ static void UI_DoEp3Saber(vec3_t blade_muz, vec3_t blade_dir, const float length
 #else
 		trap->R_AddRefEntityToScene(&saber);
 		trap->R_AddRefEntityToScene(&saber);
-	}
 }
+	}
 
 static void UI_DoEp3Saber(vec3_t blade_muz, vec3_t blade_dir, float blade_len, float length_max, float radius, saber_colors_t color, int which_saber)
 {
@@ -1732,7 +1766,7 @@ static void UI_DoOTSaber(vec3_t blade_muz, vec3_t blade_dir, const float length_
 #else
 		trap->R_AddRefEntityToScene(&saber);
 		trap->R_AddRefEntityToScene(&saber);
-	}
+}
 }
 
 static void UI_DoOTSaber(vec3_t blade_muz, vec3_t blade_dir, float blade_len, float length_max, float radius, saber_colors_t color, int which_saber)
@@ -1891,7 +1925,7 @@ static void UI_DoOTSaber(vec3_t blade_muz, vec3_t blade_dir, float blade_len, fl
 		DC->addRefEntityToScene(&saber);
 		DC->addRefEntityToScene(&saber);
 	}
-}
+		}
 
 static void UI_DoRotJSaber(vec3_t blade_muz, vec3_t blade_dir, const float length_max, const float radius,
 	const saber_colors_t color, const int which_saber)
@@ -1906,8 +1940,8 @@ static void UI_DoRotJSaber(vec3_t blade_muz, vec3_t blade_dir, const float lengt
 #else
 		trap->R_AddRefEntityToScene(&saber);
 		trap->R_AddRefEntityToScene(&saber);
-	}
 }
+	}
 
 static void UI_DoRotJSaber(vec3_t blade_muz, vec3_t blade_dir, float blade_len, float length_max, float radius, saber_colors_t color, int which_saber)
 {
@@ -2060,7 +2094,7 @@ static void UI_DoRotJSaber(vec3_t blade_muz, vec3_t blade_dir, float blade_len, 
 		DC->addRefEntityToScene(&saber);
 		DC->addRefEntityToScene(&saber);
 	}
-}
+		}
 
 static void UI_DoTFASaber(vec3_t blade_muz, vec3_t blade_dir, const float length_max, const float radius, const saber_colors_t color, const int which_saber)
 {
@@ -2074,8 +2108,8 @@ static void UI_DoTFASaber(vec3_t blade_muz, vec3_t blade_dir, const float length
 #else
 		trap->R_AddRefEntityToScene(&saber);
 		trap->R_AddRefEntityToScene(&saber);
-	}
 }
+	}
 
 static void UI_DoTFASaber(vec3_t blade_muz, vec3_t blade_dir, float blade_len, float length_max, float radius, saber_colors_t color, int which_saber)
 {
@@ -2226,7 +2260,7 @@ static void UI_DoTFASaber(vec3_t blade_muz, vec3_t blade_dir, float blade_len, f
 		DC->addRefEntityToScene(&saber);
 		DC->addRefEntityToScene(&saber);
 	}
-}
+		}
 
 static void UI_DoUnstableSaber(vec3_t blade_muz, vec3_t blade_dir, const float length_max, const float radius,
 	const saber_colors_t color, const int which_saber)
@@ -2241,8 +2275,8 @@ static void UI_DoUnstableSaber(vec3_t blade_muz, vec3_t blade_dir, const float l
 #else
 		trap->R_AddRefEntityToScene(&saber);
 		trap->R_AddRefEntityToScene(&saber);
-	}
 }
+	}
 
 static void UI_DoUnstableSaber(vec3_t blade_muz, vec3_t blade_dir, float blade_len, float length_max, float radius, saber_colors_t color, int which_saber)
 {
@@ -2466,7 +2500,7 @@ static void UI_DoUnstableSaber(vec3_t blade_muz, vec3_t blade_dir, float blade_l
 #endif
 		}
 		break;
-	}
+		}
 
 	// Find the midpoint of the saber for lighting purposes
 	VectorMA(blade_muz, blade_len * 0.5f, blade_dir, mid);
@@ -2553,7 +2587,7 @@ static void UI_DoUnstableSaber(vec3_t blade_muz, vec3_t blade_dir, float blade_l
 		DC->addRefEntityToScene(&saber);
 		DC->addRefEntityToScene(&saber);
 	}
-}
+		}
 
 static void UI_DoSaberUnstable(vec3_t blade_muz, vec3_t blade_dir, const float length_max, const float radius,
 	const saber_colors_t color, const int which_saber)
@@ -2568,8 +2602,8 @@ static void UI_DoSaberUnstable(vec3_t blade_muz, vec3_t blade_dir, const float l
 #else
 		trap->R_AddRefEntityToScene(&saber);
 		trap->R_AddRefEntityToScene(&saber);
-	}
 }
+		}
 
 static void UI_DoSaberUnstable(vec3_t blade_muz, vec3_t blade_dir, float blade_len, float length_max, float radius, saber_colors_t color, int which_saber)
 {
@@ -2748,2262 +2782,2262 @@ static void UI_DoSaberUnstable(vec3_t blade_muz, vec3_t blade_dir, float blade_l
 #ifdef SP_GAME
 		constexpr float angle_scale = 1.0f;
 #else
-	{
-		float angle_scale = 1.0f;
+		{
+			float angle_scale = 1.0f;
 #endif
-		if (blade_len - effectradius * angle_scale / 2 > 0)
+			if (blade_len - effectradius * angle_scale / 2 > 0)
+			{
+#ifdef SP_GAME
+				constexpr float effectalpha = 0.8f;
+#else
+				float effectalpha = 0.8f;
+#endif
+				saber.radius = effectradius * angle_scale;
+				saber.saberLength = blade_len - saber.radius / 2;
+				VectorCopy(blade_muz, saber.origin);
+				VectorCopy(blade_dir, saber.axis[0]);
+				saber.reType = RT_SABER_GLOW;
+				saber.customShader = glow;
+				saber.shaderRGBA[0] = 0xff * effectalpha;
+				saber.shaderRGBA[1] = 0xff * effectalpha;
+				saber.shaderRGBA[2] = 0xff * effectalpha;
+				saber.shaderRGBA[3] = 0xff * effectalpha;
+
+				if (color >= SABER_RGB)
+				{
+					if (which_saber == 0)
+					{
+						saber.shaderRGBA[0] = ui_rgb_saber_red.integer * effectalpha;
+						saber.shaderRGBA[1] = ui_rgb_saber_green.integer * effectalpha;
+						saber.shaderRGBA[2] = ui_rgb_saber_blue.integer * effectalpha;
+					}
+					else
+					{
+						saber.shaderRGBA[0] = ui_rgb_saber2_red.integer * effectalpha;
+						saber.shaderRGBA[1] = ui_rgb_saber2_green.integer * effectalpha;
+						saber.shaderRGBA[2] = ui_rgb_saber2_blue.integer * effectalpha;
+					}
+				}
+
+#ifdef SP_GAME
+				DC->addRefEntityToScene(&saber);
+#else
+				trap->R_AddRefEntityToScene(&saber);
+#endif
+			}
+
+			// Do the hot core
+			VectorMA(blade_muz, blade_len, blade_dir, saber.origin);
+			VectorMA(blade_muz, -1, blade_dir, saber.oldorigin);
+
+			saber.customShader = blade;
+
+			saber.reType = RT_LINE;
+
+			saber.radius = coreradius;
+
+			saber.shaderTexCoord[0] = saber.shaderTexCoord[1] = 1.0f;
+			saber.shaderRGBA[0] = saber.shaderRGBA[1] = saber.shaderRGBA[2] = saber.shaderRGBA[3] = 0xff;
+
+#ifdef SP_GAME
+			DC->addRefEntityToScene(&saber);
+			DC->addRefEntityToScene(&saber);
+		}
+	}
+
+	static void UI_DoSaber(vec3_t origin, vec3_t dir, const float length, const float length_max, const float radius,
+		const saber_colors_t color, const int which_saber)
+	{
+		vec3_t mid, rgb = { 1, 1, 1 };
+		qhandle_t blade = 0, glow = 0;
+		refEntity_t saber;
+#else
+			trap->R_AddRefEntityToScene(&saber);
+			trap->R_AddRefEntityToScene(&saber);
+	}
+}
+
+	static void UI_DoSaber(vec3_t origin, vec3_t dir, float length, float length_max, float radius, saber_colors_t color, int which_saber)
+	{
+		vec3_t		mid = { 0 }, rgb = { 1,1,1 };
+		qhandle_t	blade = 0, glow = 0;
+		refEntity_t saber = { 0 };
+#endif
+		float radiusmult = 0.0f;
+
+		if (length < 0.5f)
+		{
+			// if the thing is so short, just forget even adding me.
+			return;
+		}
+
+		// Find the midpoint of the saber for lighting purposes
+		VectorMA(origin, length * 0.5f, dir, mid);
+
+		switch (color)
+		{
+		case SABER_RED:
+			glow = redSaberGlowShader;
+			blade = redSaberCoreShader;
+			VectorSet(rgb, 1.0f, 0.2f, 0.2f);
+			break;
+		case SABER_ORANGE:
+			glow = orangeSaberGlowShader;
+			blade = orangeSaberCoreShader;
+			VectorSet(rgb, 1.0f, 0.5f, 0.1f);
+			break;
+		case SABER_YELLOW:
+			glow = yellowSaberGlowShader;
+			blade = yellowSaberCoreShader;
+			VectorSet(rgb, 1.0f, 1.0f, 0.2f);
+			break;
+		case SABER_GREEN:
+			glow = greenSaberGlowShader;
+			blade = greenSaberCoreShader;
+			VectorSet(rgb, 0.2f, 1.0f, 0.2f);
+			break;
+		case SABER_BLUE:
+			glow = blueSaberGlowShader;
+			blade = blueSaberCoreShader;
+			VectorSet(rgb, 0.2f, 0.4f, 1.0f);
+			break;
+		case SABER_PURPLE:
+			glow = purpleSaberGlowShader;
+			blade = purpleSaberCoreShader;
+			VectorSet(rgb, 0.9f, 0.2f, 1.0f);
+			break;
+		case SABER_RGB:
+			glow = rgbSaberGlowShader;
+			blade = rgbSaberCoreShader;
+			break;
+		case SABER_WHITE:
+			glow = rgbSaberGlowShader;
+			blade = rgbSaberCoreShader;
+			VectorSet(rgb, 1.0f, 1.0f, 1.0f);
+			break;
+		case SABER_BLACK:
+			glow = blackSaberGlowShader;
+			blade = blackSaberCoreShader;
+			VectorSet(rgb, .0f, .0f, .0f);
+			break;
+		case SABER_UNSTABLE_RED:
+			glow = redSaberGlowShader;
+			blade = unstableRedSaberCoreShader;
+			break;
+		default:
+			glow = rgbSaberGlowShader;
+			blade = rgbSaberCoreShader;
+			break;
+		}
+
+		memset(&saber, 0, sizeof(refEntity_t));
+
+		// Saber glow is it's own ref type because it uses a ton of sprites, otherwise it would eat up too many
+		//	refEnts to do each glow blob individually
+		saber.saberLength = length;
+
+		// Jeff, I did this because I foolishly wished to have a bright halo as the saber is unleashed.
+		// It's not quite what I'd hoped tho.  If you have any ideas, go for it!  --Pat
+		if (length < length_max)
+		{
+			radiusmult = 1.0 + 2.0 / length; // Note this creates a curve, and length cannot be < 0.5.
+		}
+		else
+		{
+			radiusmult = 1.0;
+		}
+
+#ifdef SP_GAME
+		float effectradius = (radius * 1.6f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * ui_SFXSabersGlowSize.value;
+
+		float coreradius = (radius * 0.4f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * ui_SFXSabersCoreSize.value;
+
+		effectradius *= 0.75f;
+
+		// Main glow
+		{
+			constexpr float effectalpha = 0.8f;
+#else
+		float effectradius = (radius * 1.6f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * cg_SFXSabersGlowSize.value;
+
+		float coreradius = (radius * 0.4f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * cg_SFXSabersCoreSize.value;
+
+		// Main glow
+		{
+			float effectalpha = 0.8f;
+#endif
+
+			if (length - effectradius / 2.0f > 0.0f)
+			{
+				saber.radius = effectradius;
+				saber.saberLength = length - saber.radius / 2.0f;
+				VectorCopy(origin, saber.origin);
+				VectorCopy(dir, saber.axis[0]);
+				saber.reType = RT_SABER_GLOW;
+				saber.customShader = glow;
+				saber.shaderRGBA[0] = 0xff * effectalpha;
+				saber.shaderRGBA[1] = 0xff * effectalpha;
+				saber.shaderRGBA[2] = 0xff * effectalpha;
+				saber.shaderRGBA[3] = 0xff * effectalpha;
+
+				if (color >= SABER_RGB)
+				{
+					if (which_saber == 0)
+					{
+						saber.shaderRGBA[0] = ui_rgb_saber_red.integer * effectalpha;
+						saber.shaderRGBA[1] = ui_rgb_saber_green.integer * effectalpha;
+						saber.shaderRGBA[2] = ui_rgb_saber_blue.integer * effectalpha;
+					}
+					else
+					{
+						saber.shaderRGBA[0] = ui_rgb_saber2_red.integer * effectalpha;
+						saber.shaderRGBA[1] = ui_rgb_saber2_green.integer * effectalpha;
+						saber.shaderRGBA[2] = ui_rgb_saber2_blue.integer * effectalpha;
+					}
+				}
+
+#ifdef SP_GAME
+				DC->addRefEntityToScene(&saber);
+#else
+				trap->R_AddRefEntityToScene(&saber);
+#endif
+			}
+		}
+
+		// Hot core
+		VectorMA(origin, length, dir, saber.origin);
+		VectorMA(origin, -1.0f, dir, saber.oldorigin);
+
+		saber.customShader = blade;
+		saber.reType = RT_LINE;
+		saber.radius = coreradius;
+		saber.shaderTexCoord[0] = saber.shaderTexCoord[1] = 1.0f;
+		saber.shaderRGBA[0] = saber.shaderRGBA[1] = saber.shaderRGBA[2] = saber.shaderRGBA[3] = 0xff;
+
+#ifdef SP_GAME
+		DC->addRefEntityToScene(&saber);
+#else
+		trap->R_AddRefEntityToScene(&saber);
+#endif
+
+		if (color != SABER_RGB)
+		{
+			return;
+		}
+
+		saber.customShader = rgbSaberCoreShader;
+		saber.reType = RT_LINE;
+		saber.radius = coreradius;
+		saber.shaderTexCoord[0] = saber.shaderTexCoord[1] = 1.0f;
+		saber.shaderRGBA[0] = saber.shaderRGBA[1] = saber.shaderRGBA[2] = saber.shaderRGBA[3] = 0xff;
+
+#ifdef SP_GAME
+		DC->addRefEntityToScene(&saber);
+		}
+
+	static void UI_DoRebelsSaber(vec3_t origin, vec3_t dir, const float length, const float length_max, const float radius,
+		const saber_colors_t color, const int which_saber)
+	{
+		vec3_t mid, rgb = { 1, 1, 1 };
+		qhandle_t blade = 0, glow = 0;
+		refEntity_t saber;
+#else
+		trap->R_AddRefEntityToScene(&saber);
+	}
+
+	static void UI_DoRebelsSaber(vec3_t origin, vec3_t dir, float length, float length_max, float radius, saber_colors_t color, int which_saber)
+	{
+		vec3_t	    mid = { 0 }, rgb = { 1,1,1 };
+		qhandle_t	glow = 0, blade = 0;
+		refEntity_t saber = { 0 };
+#endif
+		float radiusmult = 0.0f;
+
+		if (length < 0.5f)
+		{
+			// if the thing is so short, just forget even adding me.
+			return;
+		}
+
+		// Find the midpoint of the saber for lighting purposes
+		VectorMA(origin, length * 0.5f, dir, mid);
+
+		switch (color)
+		{
+		case SABER_RED:
+			glow = redRebelsGlowShader;
+			blade = rebelsredSaberCoreShader;
+			VectorSet(rgb, 1.0f, 0.2f, 0.2f);
+			break;
+		case SABER_ORANGE:
+			glow = orangeRebelsGlowShader;
+			blade = rebelsorangeSaberCoreShader;
+			VectorSet(rgb, 1.0f, 0.5f, 0.1f);
+			break;
+		case SABER_YELLOW:
+			glow = yellowRebelsGlowShader;
+			blade = rebelsyellowSaberCoreShader;
+			VectorSet(rgb, 1.0f, 1.0f, 0.2f);
+			break;
+		case SABER_GREEN:
+			glow = greenRebelsGlowShader;
+			blade = rebelsgreenSaberCoreShader;
+			VectorSet(rgb, 0.2f, 1.0f, 0.2f);
+			break;
+		case SABER_BLUE:
+			glow = blueRebelsGlowShader;
+			blade = rebelsblueSaberCoreShader;
+			VectorSet(rgb, 0.2f, 0.4f, 1.0f);
+			break;
+		case SABER_PURPLE:
+			glow = purpleRebelsGlowShader;
+			blade = rebelspurpleSaberCoreShader;
+			VectorSet(rgb, 0.9f, 0.2f, 1.0f);
+			break;
+		case SABER_RGB:
+			glow = rgbRebelsGlowShader;
+			blade = rebelsSaberCoreShader;
+			break;
+		case SABER_WHITE:
+			glow = rgbRebelsGlowShader;
+			blade = rebelsSaberCoreShader;
+			VectorSet(rgb, 1.0f, 1.0f, 1.0f);
+			break;
+		case SABER_BLACK:
+			glow = blackSaberGlowShader;
+			blade = rebelsblackSaberCoreShader;
+			VectorSet(rgb, .0f, .0f, .0f);
+			break;
+		case SABER_UNSTABLE_RED:
+			glow = redSaberGlowShader;
+			blade = unstableRedSaberCoreShader;
+			break;
+		default:
+			glow = rgbSaberGlowShader;
+			blade = rgbSaberCoreShader;
+			break;
+		}
+
+		memset(&saber, 0, sizeof(refEntity_t));
+
+		// Saber glow is it's own ref type because it uses a ton of sprites, otherwise it would eat up too many
+		//	refEnts to do each glow blob individually
+		saber.saberLength = length;
+
+		if (length < length_max)
+		{
+			radiusmult = 0.5 + length / length_max / 2;
+		}
+		else
+		{
+			radiusmult = 1.0;
+		}
+
+#ifdef SP_GAME
+		float effectradius = (radius * 1.6f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * ui_SFXSabersGlowSizeRebels.value;
+
+		float coreradius = (radius * 0.4f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * ui_SFXSabersCoreSizeRebels.value;
+#else
+		float effectradius = (radius * 1.6f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * cg_SFXSabersGlowSizeRebels.value;
+
+		float coreradius = (radius * 0.4f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * cg_SFXSabersCoreSizeRebels.value;
+#endif
+
+		effectradius *= 0.50f;
+		coreradius *= 0.85f;
+
+		// Main glow
 		{
 #ifdef SP_GAME
 			constexpr float effectalpha = 0.8f;
 #else
 			float effectalpha = 0.8f;
 #endif
-			saber.radius = effectradius * angle_scale;
-			saber.saberLength = blade_len - saber.radius / 2;
-			VectorCopy(blade_muz, saber.origin);
-			VectorCopy(blade_dir, saber.axis[0]);
-			saber.reType = RT_SABER_GLOW;
-			saber.customShader = glow;
-			saber.shaderRGBA[0] = 0xff * effectalpha;
-			saber.shaderRGBA[1] = 0xff * effectalpha;
-			saber.shaderRGBA[2] = 0xff * effectalpha;
-			saber.shaderRGBA[3] = 0xff * effectalpha;
 
-			if (color >= SABER_RGB)
+			const float glowLength = length - effectradius * 0.5f;
+
+			if (glowLength > 0.0f)
 			{
-				if (which_saber == 0)
+				saber.radius = effectradius;
+				saber.saberLength = glowLength;
+
+				// Move glow slightly so its closer to the core
+				VectorMA(origin, effectradius * 0.25f, dir, saber.origin);
+				VectorCopy(dir, saber.axis[0]);
+
+				saber.reType = RT_SABER_GLOW;
+				saber.customShader = glow;
+
+				saber.shaderRGBA[0] = 0xff * effectalpha;
+				saber.shaderRGBA[1] = 0xff * effectalpha;
+				saber.shaderRGBA[2] = 0xff * effectalpha;
+				saber.shaderRGBA[3] = 0xff * effectalpha;
+
+				if (color >= SABER_RGB)
 				{
-					saber.shaderRGBA[0] = ui_rgb_saber_red.integer * effectalpha;
-					saber.shaderRGBA[1] = ui_rgb_saber_green.integer * effectalpha;
-					saber.shaderRGBA[2] = ui_rgb_saber_blue.integer * effectalpha;
+					if (which_saber == 0)
+					{
+						saber.shaderRGBA[0] = ui_rgb_saber_red.integer * effectalpha;
+						saber.shaderRGBA[1] = ui_rgb_saber_green.integer * effectalpha;
+						saber.shaderRGBA[2] = ui_rgb_saber_blue.integer * effectalpha;
+					}
+					else
+					{
+						saber.shaderRGBA[0] = ui_rgb_saber2_red.integer * effectalpha;
+						saber.shaderRGBA[1] = ui_rgb_saber2_green.integer * effectalpha;
+						saber.shaderRGBA[2] = ui_rgb_saber2_blue.integer * effectalpha;
+					}
 				}
-				else
-				{
-					saber.shaderRGBA[0] = ui_rgb_saber2_red.integer * effectalpha;
-					saber.shaderRGBA[1] = ui_rgb_saber2_green.integer * effectalpha;
-					saber.shaderRGBA[2] = ui_rgb_saber2_blue.integer * effectalpha;
-				}
-			}
 
 #ifdef SP_GAME
-			DC->addRefEntityToScene(&saber);
+				DC->addRefEntityToScene(&saber);
 #else
-			trap->R_AddRefEntityToScene(&saber);
+				trap->R_AddRefEntityToScene(&saber);
 #endif
+			}
 		}
 
-		// Do the hot core
-		VectorMA(blade_muz, blade_len, blade_dir, saber.origin);
-		VectorMA(blade_muz, -1, blade_dir, saber.oldorigin);
+		// Hot core
+		VectorMA(origin, length, dir, saber.origin);
+		VectorMA(origin, -1.0f, dir, saber.oldorigin);
 
 		saber.customShader = blade;
-
 		saber.reType = RT_LINE;
-
 		saber.radius = coreradius;
-
 		saber.shaderTexCoord[0] = saber.shaderTexCoord[1] = 1.0f;
 		saber.shaderRGBA[0] = saber.shaderRGBA[1] = saber.shaderRGBA[2] = saber.shaderRGBA[3] = 0xff;
 
 #ifdef SP_GAME
 		DC->addRefEntityToScene(&saber);
-		DC->addRefEntityToScene(&saber);
-	}
-}
-
-static void UI_DoSaber(vec3_t origin, vec3_t dir, const float length, const float length_max, const float radius,
-	const saber_colors_t color, const int which_saber)
-{
-	vec3_t mid, rgb = { 1, 1, 1 };
-	qhandle_t blade = 0, glow = 0;
-	refEntity_t saber;
 #else
 		trap->R_AddRefEntityToScene(&saber);
-		trap->R_AddRefEntityToScene(&saber);
-	}
-}
-
-static void UI_DoSaber(vec3_t origin, vec3_t dir, float length, float length_max, float radius, saber_colors_t color, int which_saber)
-{
-	vec3_t		mid = { 0 }, rgb = { 1,1,1 };
-	qhandle_t	blade = 0, glow = 0;
-	refEntity_t saber = { 0 };
-#endif
-	float radiusmult = 0.0f;
-
-	if (length < 0.5f)
-	{
-		// if the thing is so short, just forget even adding me.
-		return;
-	}
-
-	// Find the midpoint of the saber for lighting purposes
-	VectorMA(origin, length * 0.5f, dir, mid);
-
-	switch (color)
-	{
-	case SABER_RED:
-		glow = redSaberGlowShader;
-		blade = redSaberCoreShader;
-		VectorSet(rgb, 1.0f, 0.2f, 0.2f);
-		break;
-	case SABER_ORANGE:
-		glow = orangeSaberGlowShader;
-		blade = orangeSaberCoreShader;
-		VectorSet(rgb, 1.0f, 0.5f, 0.1f);
-		break;
-	case SABER_YELLOW:
-		glow = yellowSaberGlowShader;
-		blade = yellowSaberCoreShader;
-		VectorSet(rgb, 1.0f, 1.0f, 0.2f);
-		break;
-	case SABER_GREEN:
-		glow = greenSaberGlowShader;
-		blade = greenSaberCoreShader;
-		VectorSet(rgb, 0.2f, 1.0f, 0.2f);
-		break;
-	case SABER_BLUE:
-		glow = blueSaberGlowShader;
-		blade = blueSaberCoreShader;
-		VectorSet(rgb, 0.2f, 0.4f, 1.0f);
-		break;
-	case SABER_PURPLE:
-		glow = purpleSaberGlowShader;
-		blade = purpleSaberCoreShader;
-		VectorSet(rgb, 0.9f, 0.2f, 1.0f);
-		break;
-	case SABER_RGB:
-		glow = rgbSaberGlowShader;
-		blade = rgbSaberCoreShader;
-		break;
-	case SABER_WHITE:
-		glow = rgbSaberGlowShader;
-		blade = rgbSaberCoreShader;
-		VectorSet(rgb, 1.0f, 1.0f, 1.0f);
-		break;
-	case SABER_BLACK:
-		glow = blackSaberGlowShader;
-		blade = blackSaberCoreShader;
-		VectorSet(rgb, .0f, .0f, .0f);
-		break;
-	case SABER_UNSTABLE_RED:
-		glow = redSaberGlowShader;
-		blade = unstableRedSaberCoreShader;
-		break;
-	default:
-		glow = rgbSaberGlowShader;
-		blade = rgbSaberCoreShader;
-		break;
-	}
-
-	memset(&saber, 0, sizeof(refEntity_t));
-
-	// Saber glow is it's own ref type because it uses a ton of sprites, otherwise it would eat up too many
-	//	refEnts to do each glow blob individually
-	saber.saberLength = length;
-
-	// Jeff, I did this because I foolishly wished to have a bright halo as the saber is unleashed.
-	// It's not quite what I'd hoped tho.  If you have any ideas, go for it!  --Pat
-	if (length < length_max)
-	{
-		radiusmult = 1.0 + 2.0 / length; // Note this creates a curve, and length cannot be < 0.5.
-	}
-	else
-	{
-		radiusmult = 1.0;
-	}
-
-#ifdef SP_GAME
-	float effectradius = (radius * 1.6f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * ui_SFXSabersGlowSize.value;
-
-	float coreradius = (radius * 0.4f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * ui_SFXSabersCoreSize.value;
-
-	effectradius *= 0.75f;
-
-	// Main glow
-	{
-		constexpr float effectalpha = 0.8f;
-#else
-	float effectradius = (radius * 1.6f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * cg_SFXSabersGlowSize.value;
-
-	float coreradius = (radius * 0.4f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * cg_SFXSabersCoreSize.value;
-
-	// Main glow
-	{
-		float effectalpha = 0.8f;
 #endif
 
-		if (length - effectradius / 2.0f > 0.0f)
-		{
-			saber.radius = effectradius;
-			saber.saberLength = length - saber.radius / 2.0f;
-			VectorCopy(origin, saber.origin);
-			VectorCopy(dir, saber.axis[0]);
-			saber.reType = RT_SABER_GLOW;
-			saber.customShader = glow;
-			saber.shaderRGBA[0] = 0xff * effectalpha;
-			saber.shaderRGBA[1] = 0xff * effectalpha;
-			saber.shaderRGBA[2] = 0xff * effectalpha;
-			saber.shaderRGBA[3] = 0xff * effectalpha;
-
-			if (color >= SABER_RGB)
-			{
-				if (which_saber == 0)
-				{
-					saber.shaderRGBA[0] = ui_rgb_saber_red.integer * effectalpha;
-					saber.shaderRGBA[1] = ui_rgb_saber_green.integer * effectalpha;
-					saber.shaderRGBA[2] = ui_rgb_saber_blue.integer * effectalpha;
-				}
-				else
-				{
-					saber.shaderRGBA[0] = ui_rgb_saber2_red.integer * effectalpha;
-					saber.shaderRGBA[1] = ui_rgb_saber2_green.integer * effectalpha;
-					saber.shaderRGBA[2] = ui_rgb_saber2_blue.integer * effectalpha;
-				}
-			}
-
-#ifdef SP_GAME
-			DC->addRefEntityToScene(&saber);
-#else
-			trap->R_AddRefEntityToScene(&saber);
-#endif
-		}
-	}
-
-	// Hot core
-	VectorMA(origin, length, dir, saber.origin);
-	VectorMA(origin, -1.0f, dir, saber.oldorigin);
-
-	saber.customShader = blade;
-	saber.reType = RT_LINE;
-	saber.radius = coreradius;
-	saber.shaderTexCoord[0] = saber.shaderTexCoord[1] = 1.0f;
-	saber.shaderRGBA[0] = saber.shaderRGBA[1] = saber.shaderRGBA[2] = saber.shaderRGBA[3] = 0xff;
-
-#ifdef SP_GAME
-	DC->addRefEntityToScene(&saber);
-#else
-	trap->R_AddRefEntityToScene(&saber);
-#endif
-
-	if (color != SABER_RGB)
-	{
-		return;
-	}
-
-	saber.customShader = rgbSaberCoreShader;
-	saber.reType = RT_LINE;
-	saber.radius = coreradius;
-	saber.shaderTexCoord[0] = saber.shaderTexCoord[1] = 1.0f;
-	saber.shaderRGBA[0] = saber.shaderRGBA[1] = saber.shaderRGBA[2] = saber.shaderRGBA[3] = 0xff;
-
-#ifdef SP_GAME
-	DC->addRefEntityToScene(&saber);
-}
-
-static void UI_DoRebelsSaber(vec3_t origin, vec3_t dir, const float length, const float length_max, const float radius,
-	const saber_colors_t color, const int which_saber)
-{
-	vec3_t mid, rgb = { 1, 1, 1 };
-	qhandle_t blade = 0, glow = 0;
-	refEntity_t saber;
-#else
-	trap->R_AddRefEntityToScene(&saber);
-}
-
-static void UI_DoRebelsSaber(vec3_t origin, vec3_t dir, float length, float length_max, float radius, saber_colors_t color, int which_saber)
-{
-	vec3_t	    mid = { 0 }, rgb = { 1,1,1 };
-	qhandle_t	glow = 0, blade = 0;
-	refEntity_t saber = { 0 };
-#endif
-	float radiusmult = 0.0f;
-
-	if (length < 0.5f)
-	{
-		// if the thing is so short, just forget even adding me.
-		return;
-	}
-
-	// Find the midpoint of the saber for lighting purposes
-	VectorMA(origin, length * 0.5f, dir, mid);
-
-	switch (color)
-	{
-	case SABER_RED:
-		glow = redRebelsGlowShader;
-		blade = rebelsredSaberCoreShader;
-		VectorSet(rgb, 1.0f, 0.2f, 0.2f);
-		break;
-	case SABER_ORANGE:
-		glow = orangeRebelsGlowShader;
-		blade = rebelsorangeSaberCoreShader;
-		VectorSet(rgb, 1.0f, 0.5f, 0.1f);
-		break;
-	case SABER_YELLOW:
-		glow = yellowRebelsGlowShader;
-		blade = rebelsyellowSaberCoreShader;
-		VectorSet(rgb, 1.0f, 1.0f, 0.2f);
-		break;
-	case SABER_GREEN:
-		glow = greenRebelsGlowShader;
-		blade = rebelsgreenSaberCoreShader;
-		VectorSet(rgb, 0.2f, 1.0f, 0.2f);
-		break;
-	case SABER_BLUE:
-		glow = blueRebelsGlowShader;
-		blade = rebelsblueSaberCoreShader;
-		VectorSet(rgb, 0.2f, 0.4f, 1.0f);
-		break;
-	case SABER_PURPLE:
-		glow = purpleRebelsGlowShader;
-		blade = rebelspurpleSaberCoreShader;
-		VectorSet(rgb, 0.9f, 0.2f, 1.0f);
-		break;
-	case SABER_RGB:
-		glow = rgbRebelsGlowShader;
-		blade = rebelsSaberCoreShader;
-		break;
-	case SABER_WHITE:
-		glow = rgbRebelsGlowShader;
-		blade = rebelsSaberCoreShader;
-		VectorSet(rgb, 1.0f, 1.0f, 1.0f);
-		break;
-	case SABER_BLACK:
-		glow = blackSaberGlowShader;
-		blade = rebelsblackSaberCoreShader;
-		VectorSet(rgb, .0f, .0f, .0f);
-		break;
-	case SABER_UNSTABLE_RED:
-		glow = redSaberGlowShader;
-		blade = unstableRedSaberCoreShader;
-		break;
-	default:
-		glow = rgbSaberGlowShader;
-		blade = rgbSaberCoreShader;
-		break;
-	}
-
-	memset(&saber, 0, sizeof(refEntity_t));
-
-	// Saber glow is it's own ref type because it uses a ton of sprites, otherwise it would eat up too many
-	//	refEnts to do each glow blob individually
-	saber.saberLength = length;
-
-	if (length < length_max)
-	{
-		radiusmult = 0.5 + length / length_max / 2;
-	}
-	else
-	{
-		radiusmult = 1.0;
-	}
-
-#ifdef SP_GAME
-	float effectradius = (radius * 1.6f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * ui_SFXSabersGlowSizeRebels.value;
-
-	float coreradius = (radius * 0.4f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * ui_SFXSabersCoreSizeRebels.value;
-#else
-	float effectradius = (radius * 1.6f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * cg_SFXSabersGlowSizeRebels.value;
-
-	float coreradius = (radius * 0.4f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * cg_SFXSabersCoreSizeRebels.value;
-#endif
-
-	effectradius *= 0.50f;
-	coreradius *= 0.85f;
-
-	// Main glow
-	{
-#ifdef SP_GAME
-		constexpr float effectalpha = 0.8f;
-#else
-		float effectalpha = 0.8f;
-#endif
-
-		const float glowLength = length - effectradius * 0.5f;
-
-		if (glowLength > 0.0f)
-		{
-			saber.radius = effectradius;
-			saber.saberLength = glowLength;
-
-			// Move glow slightly so its closer to the core
-			VectorMA(origin, effectradius * 0.25f, dir, saber.origin);
-			VectorCopy(dir, saber.axis[0]);
-
-			saber.reType = RT_SABER_GLOW;
-			saber.customShader = glow;
-
-			saber.shaderRGBA[0] = 0xff * effectalpha;
-			saber.shaderRGBA[1] = 0xff * effectalpha;
-			saber.shaderRGBA[2] = 0xff * effectalpha;
-			saber.shaderRGBA[3] = 0xff * effectalpha;
-
-			if (color >= SABER_RGB)
-			{
-				if (which_saber == 0)
-				{
-					saber.shaderRGBA[0] = ui_rgb_saber_red.integer * effectalpha;
-					saber.shaderRGBA[1] = ui_rgb_saber_green.integer * effectalpha;
-					saber.shaderRGBA[2] = ui_rgb_saber_blue.integer * effectalpha;
-				}
-				else
-				{
-					saber.shaderRGBA[0] = ui_rgb_saber2_red.integer * effectalpha;
-					saber.shaderRGBA[1] = ui_rgb_saber2_green.integer * effectalpha;
-					saber.shaderRGBA[2] = ui_rgb_saber2_blue.integer * effectalpha;
-				}
-			}
-
-#ifdef SP_GAME
-			DC->addRefEntityToScene(&saber);
-#else
-			trap->R_AddRefEntityToScene(&saber);
-#endif
-		}
-	}
-
-	// Hot core
-	VectorMA(origin, length, dir, saber.origin);
-	VectorMA(origin, -1.0f, dir, saber.oldorigin);
-
-	saber.customShader = blade;
-	saber.reType = RT_LINE;
-	saber.radius = coreradius;
-	saber.shaderTexCoord[0] = saber.shaderTexCoord[1] = 1.0f;
-	saber.shaderRGBA[0] = saber.shaderRGBA[1] = saber.shaderRGBA[2] = saber.shaderRGBA[3] = 0xff;
-
-#ifdef SP_GAME
-	DC->addRefEntityToScene(&saber);
-#else
-	trap->R_AddRefEntityToScene(&saber);
-#endif
-
-	if (color != SABER_RGB)
-	{
-		return;
-	}
-
-	saber.customShader = rebelsSaberCoreShader;
-	saber.reType = RT_LINE;
-	saber.radius = coreradius;
-	saber.shaderTexCoord[0] = saber.shaderTexCoord[1] = 1.0f;
-	saber.shaderRGBA[0] = saber.shaderRGBA[1] = saber.shaderRGBA[2] = saber.shaderRGBA[3] = 0xff;
-
-#ifdef SP_GAME
-	DC->addRefEntityToScene(&saber);
-}
-
-static void UI_DoCWSaber(vec3_t origin, vec3_t dir, const float length, const float length_max, const float radius,
-	const saber_colors_t color, const int which_saber)
-{
-	vec3_t mid, rgb = { 1, 1, 1 };
-	qhandle_t blade = 0, glow = 0;
-	refEntity_t saber;
-#else
-	trap->R_AddRefEntityToScene(&saber);
-}
-
-static void UI_DoCWSaber(vec3_t origin, vec3_t dir, float length, float length_max, float radius, saber_colors_t color, int which_saber)
-{
-	vec3_t		mid = { 0 }, rgb = { 1,1,1 };
-	qhandle_t	blade = 0, glow = 0;
-	refEntity_t saber = { 0 };
-#endif
-	float radiusmult = 0.0f;
-
-	if (length < 0.5f)
-	{
-		// if the thing is so short, just forget even adding me.
-		return;
-	}
-
-	// Find the midpoint of the saber for lighting purposes
-	VectorMA(origin, length * 0.5f, dir, mid);
-
-	switch (color)
-	{
-	case SABER_RED:
-		glow = redCWGlowShader;
-		blade = cwredSaberCoreShader;
-		VectorSet(rgb, 1.0f, 0.2f, 0.2f);
-		break;
-	case SABER_ORANGE:
-		glow = orangeCWGlowShader;
-		blade = cworangeSaberCoreShader;
-		VectorSet(rgb, 1.0f, 0.5f, 0.1f);
-		break;
-	case SABER_YELLOW:
-		glow = yellowCWGlowShader;
-		blade = cwyellowSaberCoreShader;
-		VectorSet(rgb, 1.0f, 1.0f, 0.2f);
-		break;
-	case SABER_GREEN:
-		glow = greenCWGlowShader;
-		blade = cwgreenSaberCoreShader;
-		VectorSet(rgb, 0.2f, 1.0f, 0.2f);
-		break;
-	case SABER_BLUE:
-		glow = blueCWGlowShader;
-		blade = cwblueSaberCoreShader;
-		VectorSet(rgb, 0.2f, 0.4f, 1.0f);
-		break;
-	case SABER_PURPLE:
-		glow = purpleCWGlowShader;
-		blade = cwpurpleSaberCoreShader;
-		VectorSet(rgb, 0.9f, 0.2f, 1.0f);
-		break;
-	case SABER_RGB:
-		glow = rgbCWGlowShader;
-		blade = cwSaberCoreShader;
-		break;
-	case SABER_WHITE:
-		glow = rgbCWGlowShader;
-		blade = cwSaberCoreShader;
-		VectorSet(rgb, 1.0f, 1.0f, 1.0f);
-		break;
-	case SABER_BLACK:
-		glow = blackSaberGlowShader;
-		blade = cwblackSaberCoreShader;
-		VectorSet(rgb, .0f, .0f, .0f);
-		break;
-	case SABER_UNSTABLE_RED:
-		glow = redSaberGlowShader;
-		blade = unstableRedSaberCoreShader;
-		break;
-	default:
-		glow = rgbSaberGlowShader;
-		blade = rgbSaberCoreShader;
-		break;
-	}
-
-	memset(&saber, 0, sizeof(refEntity_t));
-
-	// Saber glow is it's own ref type because it uses a ton of sprites, otherwise it would eat up too many
-	//	refEnts to do each glow blob individually
-	saber.saberLength = length;
-
-	if (length < length_max)
-	{
-#ifdef SP_GAME
-		radiusmult = 0.5 + length / length_max / 2;
-	}
-	else
-	{
-		radiusmult = 1.0;
-	}
-
-	float effectradius = (radius * 1.6f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * ui_SFXSabersGlowSizeCW.value;
-
-	float coreradius = (radius * 0.4f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * ui_SFXSabersCoreSizeCW.value;
-#else
-		radiusmult = 1.0 + 2.0 / length;		// Note this creates a curve, and length cannot be < 0.5.
-	}
-	else
-	{
-		radiusmult = 1.0;
-	}
-
-	float effectradius = (radius * 1.6f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * cg_SFXSabersGlowSizeCW.value;
-
-	float coreradius = (radius * 0.4f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * cg_SFXSabersCoreSizeCW.value;
-#endif
-
-	effectradius *= 0.42f;
-	coreradius *= 0.85f;
-
-	// Main glow
-	{
-#ifdef SP_GAME
-		constexpr float effectalpha = 0.8f;
-#else
-		float effectalpha = 0.8f;
-#endif
-
-		const float glowLength = length - effectradius * 0.5f;
-
-		if (glowLength > 0.0f)
-		{
-			saber.radius = effectradius;
-			saber.saberLength = glowLength;
-
-			// Move glow slightly so its closer to the core
-			VectorMA(origin, effectradius * 0.25f, dir, saber.origin);
-			VectorCopy(dir, saber.axis[0]);
-
-			saber.reType = RT_SABER_GLOW;
-			saber.customShader = glow;
-
-			saber.shaderRGBA[0] = 0xff * effectalpha;
-			saber.shaderRGBA[1] = 0xff * effectalpha;
-			saber.shaderRGBA[2] = 0xff * effectalpha;
-			saber.shaderRGBA[3] = 0xff * effectalpha;
-
-			if (color >= SABER_RGB)
-			{
-				if (which_saber == 0)
-				{
-					saber.shaderRGBA[0] = ui_rgb_saber_red.integer * effectalpha;
-					saber.shaderRGBA[1] = ui_rgb_saber_green.integer * effectalpha;
-					saber.shaderRGBA[2] = ui_rgb_saber_blue.integer * effectalpha;
-				}
-				else
-				{
-					saber.shaderRGBA[0] = ui_rgb_saber2_red.integer * effectalpha;
-					saber.shaderRGBA[1] = ui_rgb_saber2_green.integer * effectalpha;
-					saber.shaderRGBA[2] = ui_rgb_saber2_blue.integer * effectalpha;
-				}
-			}
-
-#ifdef SP_GAME
-			DC->addRefEntityToScene(&saber);
-#else
-			trap->R_AddRefEntityToScene(&saber);
-#endif
-		}
-	}
-
-	// Hot core
-	VectorMA(origin, length, dir, saber.origin);
-	VectorMA(origin, -1.0f, dir, saber.oldorigin);
-
-	saber.customShader = blade;
-	saber.reType = RT_LINE;
-	saber.radius = coreradius;
-	saber.shaderTexCoord[0] = saber.shaderTexCoord[1] = 1.0f;
-	saber.shaderRGBA[0] = saber.shaderRGBA[1] = saber.shaderRGBA[2] = saber.shaderRGBA[3] = 0xff;
-
-#ifdef SP_GAME
-	DC->addRefEntityToScene(&saber);
-#else
-	trap->R_AddRefEntityToScene(&saber);
-#endif
-
-	if (color != SABER_RGB)
-	{
-		return;
-	}
-
-	saber.customShader = cwSaberCoreShader;
-	saber.reType = RT_LINE;
-	saber.radius = coreradius;
-	saber.shaderTexCoord[0] = saber.shaderTexCoord[1] = 1.0f;
-	saber.shaderRGBA[0] = saber.shaderRGBA[1] = saber.shaderRGBA[2] = saber.shaderRGBA[3] = 0xff;
-
-#ifdef SP_GAME
-	DC->addRefEntityToScene(&saber);
-}
-
-static void UI_DoMaulSaber(vec3_t origin, vec3_t dir, const float length, const float length_max, const float radius,
-	const saber_colors_t color, const int which_saber)
-{
-	vec3_t mid, rgb = { 1, 1, 1 };
-	qhandle_t blade = 0, glow = 0;
-	refEntity_t saber;
-#else
-	trap->R_AddRefEntityToScene(&saber);
-}
-
-static void UI_DoMaulSaber(vec3_t origin, vec3_t dir, float length, float length_max, float radius, saber_colors_t color, int which_saber)
-{
-	vec3_t		mid = { 0 }, rgb = { 1,1,1 };
-	qhandle_t	blade = 0, glow = 0;
-	refEntity_t saber = { 0 };
-#endif
-	float radiusmult = 0.0f;
-
-	if (length < 0.5f)
-	{
-		// if the thing is so short, just forget even adding me.
-		return;
-	}
-
-	// Find the midpoint of the saber for lighting purposes
-	VectorMA(origin, length * 0.5f, dir, mid);
-
-	switch (color)
-	{
-	case SABER_RED:
-		glow = redMaulGlowShader;
-		blade = maulredSaberCoreShader;
-		VectorSet(rgb, 1.0f, 0.2f, 0.2f);
-		break;
-	case SABER_ORANGE:
-		glow = orangeMaulGlowShader;
-		blade = maulorangeSaberCoreShader;
-		VectorSet(rgb, 1.0f, 0.5f, 0.1f);
-		break;
-	case SABER_YELLOW:
-		glow = yellowMaulGlowShader;
-		blade = maulyellowSaberCoreShader;
-		VectorSet(rgb, 1.0f, 1.0f, 0.2f);
-		break;
-	case SABER_GREEN:
-		glow = greenMaulGlowShader;
-		blade = maulgreenSaberCoreShader;
-		VectorSet(rgb, 0.2f, 1.0f, 0.2f);
-		break;
-	case SABER_BLUE:
-		glow = blueMaulGlowShader;
-		blade = maulblueSaberCoreShader;
-		VectorSet(rgb, 0.2f, 0.4f, 1.0f);
-		break;
-	case SABER_PURPLE:
-		glow = purpleMaulGlowShader;
-		blade = maulpurpleSaberCoreShader;
-		VectorSet(rgb, 0.9f, 0.2f, 1.0f);
-		break;
-	case SABER_RGB:
-		glow = rgbMaulGlowShader;
-		blade = maulSaberCoreShader;
-		break;
-	case SABER_WHITE:
-		glow = rgbMaulGlowShader;
-		blade = maulSaberCoreShader;
-		VectorSet(rgb, 1.0f, 1.0f, 1.0f);
-		break;
-	case SABER_BLACK:
-		glow = blackSaberGlowShader;
-		blade = maulblackSaberCoreShader;
-		VectorSet(rgb, .0f, .0f, .0f);
-		break;
-	case SABER_UNSTABLE_RED:
-		glow = redSaberGlowShader;
-		blade = unstableRedSaberCoreShader;
-		break;
-	default:
-		glow = rgbSaberGlowShader;
-		blade = rgbSaberCoreShader;
-		break;
-	}
-
-	memset(&saber, 0, sizeof(refEntity_t));
-
-	// Saber glow is it's own ref type because it uses a ton of sprites, otherwise it would eat up too many
-	//	refEnts to do each glow blob individually
-	saber.saberLength = length;
-
-	if (length < length_max)
-	{
-#ifdef SP_GAME
-		radiusmult = 0.5 + length / length_max / 2;
-	}
-	else
-	{
-		radiusmult = 1.0;
-	}
-
-	float effectradius = (radius * 1.6f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * ui_SFXSabersGlowSizeMaul.value;
-
-	float coreradius = (radius * 0.4f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * ui_SFXSabersCoreSizeMaul.value;
-#else
-		radiusmult = 1.0 + 2.0 / length;		// Note this creates a curve, and length cannot be < 0.5.
-	}
-	else
-	{
-		radiusmult = 1.0;
-	}
-
-	float effectradius = (radius * 1.6f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * cg_SFXSabersGlowSizeMaul.value;
-
-	float coreradius = (radius * 0.4f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * cg_SFXSabersCoreSizeMaul.value;
-#endif
-
-	effectradius *= 0.42f;
-	coreradius *= 0.85f;
-
-	// Main glow
-	{
-#ifdef SP_GAME
-		constexpr float effectalpha = 0.8f;
-#else
-		float effectalpha = 0.8f;
-#endif
-
-		const float glowLength = length - effectradius * 0.5f;
-
-		if (glowLength > 0.0f)
-		{
-			saber.radius = effectradius;
-			saber.saberLength = glowLength;
-
-			// Move glow slightly so its closer to the core
-			VectorMA(origin, effectradius * 0.25f, dir, saber.origin);
-			VectorCopy(dir, saber.axis[0]);
-
-			saber.reType = RT_SABER_GLOW;
-			saber.customShader = glow;
-
-			saber.shaderRGBA[0] = 0xff * effectalpha;
-			saber.shaderRGBA[1] = 0xff * effectalpha;
-			saber.shaderRGBA[2] = 0xff * effectalpha;
-			saber.shaderRGBA[3] = 0xff * effectalpha;
-
-			if (color >= SABER_RGB)
-			{
-				if (which_saber == 0)
-				{
-					saber.shaderRGBA[0] = ui_rgb_saber_red.integer * effectalpha;
-					saber.shaderRGBA[1] = ui_rgb_saber_green.integer * effectalpha;
-					saber.shaderRGBA[2] = ui_rgb_saber_blue.integer * effectalpha;
-				}
-				else
-				{
-					saber.shaderRGBA[0] = ui_rgb_saber2_red.integer * effectalpha;
-					saber.shaderRGBA[1] = ui_rgb_saber2_green.integer * effectalpha;
-					saber.shaderRGBA[2] = ui_rgb_saber2_blue.integer * effectalpha;
-				}
-			}
-
-#ifdef SP_GAME
-			DC->addRefEntityToScene(&saber);
-#else
-			trap->R_AddRefEntityToScene(&saber);
-#endif
-		}
-	}
-
-	// Hot core
-	VectorMA(origin, length, dir, saber.origin);
-	VectorMA(origin, -1.0f, dir, saber.oldorigin);
-
-	saber.customShader = blade;
-	saber.reType = RT_LINE;
-	saber.radius = coreradius;
-	saber.shaderTexCoord[0] = saber.shaderTexCoord[1] = 1.0f;
-	saber.shaderRGBA[0] = saber.shaderRGBA[1] = saber.shaderRGBA[2] = saber.shaderRGBA[3] = 0xff;
-
-#ifdef SP_GAME
-	DC->addRefEntityToScene(&saber);
-#else
-	trap->R_AddRefEntityToScene(&saber);
-#endif
-
-	if (color != SABER_RGB)
-	{
-		return;
-	}
-
-	saber.customShader = maulSaberCoreShader;
-	saber.reType = RT_LINE;
-	saber.radius = coreradius;
-	saber.shaderTexCoord[0] = saber.shaderTexCoord[1] = 1.0f;
-	saber.shaderRGBA[0] = saber.shaderRGBA[1] = saber.shaderRGBA[2] = saber.shaderRGBA[3] = 0xff;
-
-#ifdef SP_GAME
-	DC->addRefEntityToScene(&saber);
-}
-
-saber_colors_t TranslateSaberColor(const char* name)
-{
-	if (!Q_stricmp(name, "red"))
-	{
-		return SABER_RED;
-	}
-	if (!Q_stricmp(name, "orange"))
-	{
-		return SABER_ORANGE;
-	}
-	if (!Q_stricmp(name, "yellow"))
-	{
-		return SABER_YELLOW;
-	}
-	if (!Q_stricmp(name, "green"))
-	{
-		return SABER_GREEN;
-	}
-	if (!Q_stricmp(name, "blue"))
-	{
-		return SABER_BLUE;
-	}
-	if (!Q_stricmp(name, "purple"))
-	{
-		return SABER_PURPLE;
-	}
-	if (!Q_stricmp(name, "rgb"))
-	{
-		return SABER_RGB;
-	}
-	if (!Q_stricmp(name, "white"))
-	{
-		return SABER_WHITE;
-	}
-	if (!Q_stricmp(name, "black"))
-	{
-		return SABER_BLACK;
-	}
-	if (!Q_stricmp(name, "custom"))
-	{
-		return SABER_CUSTOM;
-	}
-	if (!Q_stricmp(name, "unstable_red"))
-	{
-		return SABER_UNSTABLE_RED;
-	}
-	if (!Q_stricmp(name, "random"))
-	{
-		return static_cast<saber_colors_t>(Q_irand(SABER_ORANGE, SABER_PURPLE));
-	}
-	float colors[3];
-	Q_parseSaberColor(name, colors);
-	int colour_array[3]{};
-	for (int i = 0; i < 3; i++)
-	{
-		colour_array[i] = static_cast<int>(colors[i] * 255);
-	}
-	return static_cast<saber_colors_t>(colour_array[0] + (colour_array[1] << 8) + (colour_array[2] << 16) + (1 << 24));
-}
-
-static saberType_t TranslateSaberType(const char* name)
-{
-	if (!Q_stricmp(name, "SABER_SINGLE"))//Base Jka
-	{
-		return SABER_SINGLE;
-	}
-	if (!Q_stricmp(name, "SABER_STAFF"))//Base Jka
-	{
-		return SABER_STAFF;
-	}
-	//Custom Jka Sabers
-	if (!Q_stricmp(name, "SABER_DAGGER"))
-	{
-		return SABER_DAGGER;
-	}
-	if (!Q_stricmp(name, "SABER_BROAD"))
-	{
-		return SABER_BROAD;
-	}
-	if (!Q_stricmp(name, "SABER_PRONG"))
-	{
-		return SABER_PRONG;
-	}
-	if (!Q_stricmp(name, "SABER_ARC"))
-	{
-		return SABER_ARC;
-	}
-	if (!Q_stricmp(name, "SABER_SAI"))
-	{
-		return SABER_SAI;
-	}
-	if (!Q_stricmp(name, "SABER_CLAW"))
-	{
-		return SABER_CLAW;
-	}
-	if (!Q_stricmp(name, "SABER_LANCE"))
-	{
-		return SABER_LANCE;
-	}
-	if (!Q_stricmp(name, "SABER_STAR"))
-	{
-		return SABER_STAR;
-	}
-	if (!Q_stricmp(name, "SABER_TRIDENT"))
-	{
-		return SABER_TRIDENT;
-	}
-	if (!Q_stricmp(name, "SABER_SITH_SWORD"))// Tavion sword
-	{
-		return SABER_SITH_SWORD;
-	}
-	// custom Added sabers for specific animations
-	if (!Q_stricmp(name, "SABER_SINGLE_ANAKIN"))
-	{
-		return SABER_SINGLE_ANAKIN;
-	}
-	if (!Q_stricmp(name, "SABER_SINGLE_KENOBI"))
-	{
-		return SABER_SINGLE_KENOBI;
-	}
-	if (!Q_stricmp(name, "SABER_SINGLE_KESTIS"))
-	{
-		return SABER_SINGLE_KESTIS;
-	}
-	if (!Q_stricmp(name, "SABER_SINGLE_DARKFORCES"))
-	{
-		return SABER_SINGLE_DARKFORCES;
-	}
-	if (!Q_stricmp(name, "SABER_SINGLE_DOOKU"))
-	{
-		return SABER_SINGLE_DOOKU;
-	}
-	if (!Q_stricmp(name, "SABER_SINGLE_GALEN"))
-	{
-		return SABER_SINGLE_GALEN;
-	}
-	if (!Q_stricmp(name, "SABER_SINGLE_QUIGON"))
-	{
-		return SABER_SINGLE_QUIGON;
-	}
-	if (!Q_stricmp(name, "SABER_DUAL_GRIE"))
-	{
-		return SABER_DUAL_GRIE;
-	}
-	if (!Q_stricmp(name, "SABER_DUAL_GRIE4"))
-	{
-		return SABER_DUAL_GRIE4;
-	}
-	if (!Q_stricmp(name, "SABER_SINGLE_KOTOR"))
-	{
-		return SABER_SINGLE_KOTOR;
-	}
-	if (!Q_stricmp(name, "SABER_SINGLE_LUKE"))
-	{
-		return SABER_SINGLE_LUKE;
-	}
-	if (!Q_stricmp(name, "SABER_SINGLE_WINDU"))
-	{
-		return SABER_SINGLE_WINDU;
-	}
-	if (!Q_stricmp(name, "SABER_SINGLE_MAUL"))
-	{
-		return SABER_SINGLE_MAUL;
-	}
-	if (!Q_stricmp(name, "SABER_STAFF_MAUL"))
-	{
-		return SABER_STAFF_MAUL;
-	}
-	if (!Q_stricmp(name, "SABER_SINGLE_MOVIEDUELS"))
-	{
-		return SABER_SINGLE_MOVIEDUELS;
-	}
-	if (!Q_stricmp(name, "SABER_SINGLE_OBIWAN"))
-	{
-		return SABER_SINGLE_OBIWAN;
-	}
-	if (!Q_stricmp(name, "SABER_SINGLE_PALP"))
-	{
-		return SABER_SINGLE_PALP;
-	}
-	if (!Q_stricmp(name, "SABER_SINGLE_KYLO_REN"))
-	{
-		return SABER_SINGLE_KYLO_REN;
-	}
-	if (!Q_stricmp(name, "SABER_SINGLE_REY"))
-	{
-		return SABER_SINGLE_REY;
-	}
-	if (!Q_stricmp(name, "SABER_SINGLE_VADER"))
-	{
-		return SABER_SINGLE_VADER;
-	}
-	if (!Q_stricmp(name, "SABER_SINGLE_YODA"))
-	{
-		return SABER_SINGLE_YODA;
-	}
-	// custom added sabers for specific models
-	if (!Q_stricmp(name, "SABER_SINGLE_BACKHAND"))
-	{
-		return SABER_SINGLE_BACKHAND;
-	}
-	if (!Q_stricmp(name, "SABER_SINGLE_ASBACKHAND"))
-	{
-		return SABER_SINGLE_ASBACKHAND;
-	}
-	if (!Q_stricmp(name, "SABER_STAFF_ELECTROSTAFF"))
-	{
-		return SABER_STAFF_ELECTROSTAFF;
-	}
-	//Misc added sabers
-	if (!Q_stricmp(name, "SABER_SINGLE_CLASSIC"))
-	{
-		return SABER_SINGLE_CLASSIC;
-	}
-	if (!Q_stricmp(name, "SABER_UNSTABLE"))
-	{
-		return SABER_UNSTABLE;
-	}
-	if (!Q_stricmp(name, "SABER_STAFF_UNSTABLE"))
-	{
-		return SABER_STAFF_UNSTABLE;
-	}
-	if (!Q_stricmp(name, "SABER_THIN"))
-	{
-		return SABER_THIN;
-	}
-	if (!Q_stricmp(name, "SABER_STAFF_THIN"))
-	{
-		return SABER_STAFF_THIN;
-	}
-	if (!Q_stricmp(name, "SABER_SFX"))
-	{
-		return SABER_SFX;
-	}
-	if (!Q_stricmp(name, "SABER_CUSTOMSFX"))
-	{
-		return SABER_CUSTOMSFX;
-	}
-	//Old saber names for compatibility with old saves
-	if (!Q_stricmp(name, "SABER_BACKHAND"))
-	{
-		return SABER_BACKHAND;
-	}
-	if (!Q_stricmp(name, "SABER_YODA"))
-	{
-		return SABER_YODA;
-	}
-	if (!Q_stricmp(name, "SABER_DOOKU"))
-	{
-		return SABER_DOOKU;
-	}
-	if (!Q_stricmp(name, "SABER_PALP"))
-	{
-		return SABER_PALP;
-	}
-	if (!Q_stricmp(name, "SABER_ANAKIN"))
-	{
-		return SABER_ANAKIN;
-	}
-	if (!Q_stricmp(name, "SABER_GRIE"))
-	{
-		return SABER_GRIE;
-	}
-	if (!Q_stricmp(name, "SABER_GRIE4"))
-	{
-		return SABER_GRIE4;
-	}
-	if (!Q_stricmp(name, "SABER_OBIWAN"))
-	{
-		return SABER_OBIWAN;
-	}
-	if (!Q_stricmp(name, "SABER_ASBACKHAND"))
-	{
-		return SABER_ASBACKHAND;
-	}
-	if (!Q_stricmp(name, "SABER_ELECTROSTAFF"))
-	{
-		return SABER_ELECTROSTAFF;
-	}
-	if (!Q_stricmp(name, "SABER_WINDU"))
-	{
-		return SABER_WINDU;
-	}
-	if (!Q_stricmp(name, "SABER_VADER"))
-	{
-		return SABER_VADER;
-	}
-	if (!Q_stricmp(name, "SABER_KENOBI"))
-	{
-		return SABER_KENOBI;
-	}
-	if (!Q_stricmp(name, "SABER_REY"))
-	{
-		return SABER_REY;
-	}
-	return SABER_SINGLE;
-}
-
-static void UI_SaberDrawBlade(itemDef_t* item, const char* saber_name, const int saber_model, const saberType_t saber_type, vec3_t origin, const float cur_yaw, const int bladeNum)
-{
-	char blade_color_string[MAX_QPATH];
-	vec3_t angles = { 0 };
-	int which_saber = 0;
-
-	if (item->flags & (ITF_ISANYSABER) && item->flags & ITF_ISCHARACTER)
-	{
-		//it's bolted to a dude!
-		angles[YAW] = cur_yaw;
-	}
-	else
-	{
-		angles[PITCH] = cur_yaw;
-		angles[ROLL] = 90;
-	}
-
-	if (saber_model >= item->ghoul2.size())
-	{
-		//uhh... invalid index!
-		return;
-	}
-
-	if (item->flags & ITF_ISSABER && saber_model < 2)
-	{
-		which_saber = 0;
-	}
-	else
-	{
-		which_saber = 1;
-	}
-
-	if (which_saber == 0)
-	{
-		DC->getCVarString("ui_saber_color", blade_color_string, sizeof blade_color_string);
-	}
-	else //if ( whichSaber == 1 ) - presumed
-	{
-		DC->getCVarString("ui_saber2_color", blade_color_string, sizeof blade_color_string);
-	}
-	const saber_colors_t blade_color = TranslateSaberColor(blade_color_string);
-#else
-	trap->R_AddRefEntityToScene(&saber);
-}
-
-// MovieDuels character menu ("ingamecharacter"): the sabers and blade colours of the character on show, set by
-// ui_main.c from the character table. Its preview model uses them instead of the ui_saber cvars and the moves menu.
-char uiMDPreviewSaber[2][MAX_QPATH];
-char uiMDPreviewColor[2][MAX_QPATH];
-char uiMDPreviewWeaponModel[MAX_QPATH]; // a gunner's weapon (world model) for the preview's right hand
-
-static qboolean UI_IsMDCharacterPreview(const itemDef_t* item)
-{
-	const menuDef_t* menu = (const menuDef_t*)item->parent;
-	return (item->flags & ITF_ISCHARACTER) && menu && menu->window.name && !Q_stricmp(menu->window.name, "ingamecharacter")
-		? qtrue : qfalse;
-}
-
-static void UI_SaberDrawBlade(itemDef_t* item, const char* saber_name, int saber_model, saberType_t saber_type, vec3_t origin, vec3_t angles, int bladeNum)
-{
-	char blade_color_string[MAX_QPATH] = { 0 };
-	vec3_t	blade_origin = { 0 };
-	matrix3_t	axis = { 0 };
-	mdxaBone_t	boltMatrix = { 0 };
-	qboolean tag_hack = qfalse;
-	int which_saber = 0;
-
-	memset(axis, 0, sizeof axis);
-
-	if (item->flags& ITF_ISSABER&& saber_model < 2)
-	{
-		which_saber = 0;
-		trap->Cvar_VariableStringBuffer("ui_saber_color", blade_color_string, sizeof blade_color_string);
-	}
-	else
-	{
-		which_saber = 1;
-		trap->Cvar_VariableStringBuffer("ui_saber2_color", blade_color_string, sizeof blade_color_string);
-	}
-	if (UI_IsMDCharacterPreview(item))
-	{
-		// the character menu shows the character's own blade colours (saberModel 1 = first saber, 2 = second)
-		which_saber = saber_model > 1 ? 1 : 0;
-		Q_strncpyz(blade_color_string, uiMDPreviewColor[which_saber], sizeof blade_color_string);
-	}
-
-	if (!trap->G2API_HasGhoul2ModelOnIndex(&item->ghoul2, saber_model))
-	{//invalid index!
-		return;
-	}
-
-	const saber_colors_t bladeColor = TranslateSaberColor(blade_color_string);
-#endif
-
-	const float blade_length = UI_SaberBladeLengthForSaber(saber_name, bladeNum);
-#ifdef SP_GAME
-	const float blade_radius = UI_SaberBladeRadiusForSaber(saber_name, bladeNum);
-	vec3_t blade_origin = { 0 };
-	vec3_t axis[3] = {};
-	mdxaBone_t boltMatrix;
-	qboolean tag_hack = qfalse;
-
-	const char* tag_name = va("*blade%d", bladeNum + 1);
-	int bolt = DC->g2_AddBolt(&item->ghoul2[saber_model], tag_name);
-
-	if (bolt == -1)
-	{
-		tag_hack = qtrue;
-		//hmm, just fall back to the most basic tag (this will also make it work with pre-JKA saber models
-		bolt = DC->g2_AddBolt(&item->ghoul2[saber_model], "*flash");
-		if (bolt == -1)
-		{
-			//no tag_flash either?!!
-			bolt = 0;
-		}
-	}
-
-	DC->g2_GetBoltMatrix(item->ghoul2, saber_model, bolt, &boltMatrix, angles, origin, uiInfo.uiDC.realTime, nullptr,
-		vec3_origin); //NULL was cgs.model_draw
-
-	// work the matrix axis stuff into the original axis and origins used.
-	DC->g2_GiveMeVectorFromMatrix(boltMatrix, ORIGIN, blade_origin);
-	DC->g2_GiveMeVectorFromMatrix(boltMatrix, NEGATIVE_X, axis[0]);
-	//front (was NEGATIVE_Y, but the md3->glm exporter screws up this tag somethin' awful)
-	DC->g2_GiveMeVectorFromMatrix(boltMatrix, NEGATIVE_Y, axis[1]); //right
-	DC->g2_GiveMeVectorFromMatrix(boltMatrix, POSITIVE_Z, axis[2]); //up
-
-	const float scale = DC->xscale;
-
-	if (tag_hack)
-	{
-		switch (saber_type)
-		{
-		case SABER_SINGLE:
-		case SABER_DAGGER:
-		case SABER_LANCE:
-#else
-	const float blade_color = UI_SaberBladeRadiusForSaber(saber_name, bladeNum);
-
-	const char* tag_name = va("*blade%d", bladeNum + 1);
-	int bolt = trap->G2API_AddBolt(item->ghoul2, saber_model, tag_name);
-
-	if (bolt == -1)
-	{
-		tag_hack = qtrue;
-		//hmm, just fall back to the most basic tag (this will also make it work with pre-JKA saber models
-		bolt = trap->G2API_AddBolt(item->ghoul2, saber_model, "*flash");
-		if (bolt == -1)
-		{//no tag_flash either?!!
-			bolt = 0;
-		}
-	}
-
-	trap->G2API_GetBoltMatrix(item->ghoul2, saber_model, bolt, &boltMatrix, angles, origin, uiInfo.uiDC.realTime, NULL, vec3_origin);//NULL was cgs.model_draw
-
-	// work the matrix axis stuff into the original axis and origins used.
-	BG_GiveMeVectorFromMatrix(&boltMatrix, ORIGIN, blade_origin);
-	BG_GiveMeVectorFromMatrix(&boltMatrix, NEGATIVE_Y, axis[0]);//front (was NEGATIVE_Y, but the md3->glm exporter screws up this tag somethin' awful)
-	//		...changed this back to NEGATIVE_Y
-	BG_GiveMeVectorFromMatrix(&boltMatrix, NEGATIVE_X, axis[1]);//right ... and changed this to NEGATIVE_X
-	BG_GiveMeVectorFromMatrix(&boltMatrix, POSITIVE_Z, axis[2]);//up
-
-	// Where do I get scale from?
-
-	if (tag_hack)
-	{
-		const float scale = 1.0f;
-		switch (saber_type)
-		{
-		case SABER_SINGLE:
-#endif
-			// custom Added sabers for specific animations
-		case SABER_SINGLE_ANAKIN:
-		case SABER_SINGLE_KENOBI:
-		case SABER_SINGLE_KESTIS:
-		case SABER_SINGLE_DARKFORCES:
-		case SABER_SINGLE_DOOKU:
-		case SABER_SINGLE_GALEN:
-		case SABER_SINGLE_QUIGON:
-		case SABER_DUAL_GRIE:
-		case SABER_DUAL_GRIE4:
-		case SABER_SINGLE_KOTOR:
-		case SABER_SINGLE_LUKE:
-		case SABER_SINGLE_WINDU:
-		case SABER_SINGLE_MAUL:
-		case SABER_SINGLE_MOVIEDUELS:
-		case SABER_SINGLE_OBIWAN:
-		case SABER_SINGLE_PALP:
-		case SABER_SINGLE_KYLO_REN:
-		case SABER_SINGLE_REY:
-		case SABER_SINGLE_VADER:
-		case SABER_SINGLE_YODA:
-			// custom added sabers for specific models
-		case SABER_SINGLE_BACKHAND:
-		case SABER_SINGLE_ASBACKHAND:
-			//Misc added sabers
-		case SABER_SINGLE_CLASSIC:
-		case SABER_UNSTABLE:
-		case SABER_THIN:
-		case SABER_SFX:
-		case SABER_CUSTOMSFX:
-			//Old saber names for compatibility with old saves
-		case SABER_GRIE:
-		case SABER_GRIE4:
-		case SABER_BACKHAND:
-		case SABER_YODA:
-		case SABER_DOOKU:
-		case SABER_PALP:
-		case SABER_ANAKIN:
-		case SABER_OBIWAN:
-		case SABER_ASBACKHAND:
-#ifndef SP_GAME
-			VectorMA(blade_origin, scale, axis[0], blade_origin);
-			break;
-		case SABER_DAGGER:
-		case SABER_LANCE:
-#endif
-			break;
-		case SABER_STAFF:
-			// custom added sabers for specific models
-		case SABER_STAFF_MAUL:
-		case SABER_STAFF_ELECTROSTAFF:
-#ifdef SP_GAME
-		case SABER_ELECTROSTAFF:
-#endif
-			//Misc added sabers
-		case SABER_STAFF_UNSTABLE:
-		case SABER_STAFF_THIN:
-		case SABER_STAFF_SFX:
-#ifndef SP_GAME
-			if (bladeNum == 0)
-			{
-				VectorMA(blade_origin, 12 * scale, axis[0], blade_origin);
-			}
-#endif
-			if (bladeNum == 1)
-			{
-				VectorScale(axis[0], -1, axis[0]);
-#ifdef SP_GAME
-				VectorMA(blade_origin, 16 * scale, axis[0], blade_origin);
-#else
-				VectorMA(blade_origin, 12 * scale, axis[0], blade_origin);
-#endif
-			}
-			break;
-		case SABER_BROAD:
-			if (bladeNum == 0)
-			{
-				VectorMA(blade_origin, -1 * scale, axis[1], blade_origin);
-			}
-			else if (bladeNum == 1)
-			{
-				VectorMA(blade_origin, 1 * scale, axis[1], blade_origin);
-			}
-			break;
-		case SABER_PRONG:
-			if (bladeNum == 0)
-			{
-				VectorMA(blade_origin, -3 * scale, axis[1], blade_origin);
-			}
-			else if (bladeNum == 1)
-			{
-				VectorMA(blade_origin, 3 * scale, axis[1], blade_origin);
-			}
-			break;
-		case SABER_ARC:
-			VectorSubtract(axis[1], axis[2], axis[1]);
-			VectorNormalize(axis[1]);
-			switch (bladeNum)
-			{
-			case 0:
-				VectorMA(blade_origin, 8 * scale, axis[0], blade_origin);
-				VectorScale(axis[0], 0.75f, axis[0]);
-				VectorScale(axis[1], 0.25f, axis[1]);
-				VectorAdd(axis[0], axis[1], axis[0]);
-				break;
-			case 1:
-				VectorScale(axis[0], 0.25f, axis[0]);
-				VectorScale(axis[1], 0.75f, axis[1]);
-				VectorAdd(axis[0], axis[1], axis[0]);
-				break;
-			case 2:
-				VectorMA(blade_origin, -8 * scale, axis[0], blade_origin);
-				VectorScale(axis[0], -0.25f, axis[0]);
-				VectorScale(axis[1], 0.75f, axis[1]);
-				VectorAdd(axis[0], axis[1], axis[0]);
-				break;
-			case 3:
-				VectorMA(blade_origin, -16 * scale, axis[0], blade_origin);
-				VectorScale(axis[0], -0.75f, axis[0]);
-				VectorScale(axis[1], 0.25f, axis[1]);
-				VectorAdd(axis[0], axis[1], axis[0]);
-				break;
-			default:;
-			}
-			break;
-		case SABER_SAI:
-			if (bladeNum == 1)
-			{
-				VectorMA(blade_origin, -3 * scale, axis[1], blade_origin);
-			}
-			else if (bladeNum == 2)
-			{
-				VectorMA(blade_origin, 3 * scale, axis[1], blade_origin);
-			}
-			break;
-		case SABER_CLAW:
-			switch (bladeNum)
-			{
-			case 0:
-				VectorMA(blade_origin, 2 * scale, axis[0], blade_origin);
-				VectorMA(blade_origin, 2 * scale, axis[2], blade_origin);
-				break;
-			case 1:
-				VectorMA(blade_origin, 2 * scale, axis[0], blade_origin);
-				VectorMA(blade_origin, 2 * scale, axis[2], blade_origin);
-				VectorMA(blade_origin, 2 * scale, axis[1], blade_origin);
-				break;
-			case 2:
-				VectorMA(blade_origin, 2 * scale, axis[0], blade_origin);
-				VectorMA(blade_origin, 2 * scale, axis[2], blade_origin);
-				VectorMA(blade_origin, -2 * scale, axis[1], blade_origin);
-				break;
-			default:;
-			}
-			break;
-		case SABER_STAR:
-			switch (bladeNum)
-			{
-			case 0:
-				VectorMA(blade_origin, 8 * scale, axis[0], blade_origin);
-				break;
-			case 1:
-				VectorScale(axis[0], 0.33f, axis[0]);
-				VectorScale(axis[2], 0.67f, axis[2]);
-				VectorAdd(axis[0], axis[2], axis[0]);
-				VectorMA(blade_origin, 8 * scale, axis[0], blade_origin);
-				break;
-			case 2:
-				VectorScale(axis[0], -0.33f, axis[0]);
-				VectorScale(axis[2], 0.67f, axis[2]);
-				VectorAdd(axis[0], axis[2], axis[0]);
-				VectorMA(blade_origin, 8 * scale, axis[0], blade_origin);
-				break;
-			case 3:
-				VectorScale(axis[0], -1, axis[0]);
-				VectorMA(blade_origin, 8 * scale, axis[0], blade_origin);
-				break;
-			case 4:
-				VectorScale(axis[0], -0.33f, axis[0]);
-				VectorScale(axis[2], -0.67f, axis[2]);
-				VectorAdd(axis[0], axis[2], axis[0]);
-				VectorMA(blade_origin, 8 * scale, axis[0], blade_origin);
-				break;
-			case 5:
-				VectorScale(axis[0], 0.33f, axis[0]);
-				VectorScale(axis[2], -0.67f, axis[2]);
-				VectorAdd(axis[0], axis[2], axis[0]);
-				VectorMA(blade_origin, 8 * scale, axis[0], blade_origin);
-				break;
-			default:;
-			}
-			break;
-		case SABER_TRIDENT:
-			switch (bladeNum)
-			{
-			case 0:
-				VectorMA(blade_origin, 24 * scale, axis[0], blade_origin);
-				break;
-			case 1:
-				VectorMA(blade_origin, -6 * scale, axis[1], blade_origin);
-				VectorMA(blade_origin, 24 * scale, axis[0], blade_origin);
-				break;
-			case 2:
-				VectorMA(blade_origin, 6 * scale, axis[1], blade_origin);
-				VectorMA(blade_origin, 24 * scale, axis[0], blade_origin);
-				break;
-			case 3:
-				VectorMA(blade_origin, -32 * scale, axis[0], blade_origin);
-				VectorScale(axis[0], -1, axis[0]);
-				break;
-			default:;
-			}
-			break;
-		case SABER_SITH_SWORD:
-			//no blade
-			break;
-		default:
-			break;
-		}
-	}
-	if (saber_type == SABER_SITH_SWORD)
-	{//draw no blade
-		//draw no blade
-		return;
-	}
-
-#ifdef SP_GAME
-	if (ui_SFXSabers.integer < 1)
-	{
-		// Draw the Raven blade.
-		if (saber_type == SABER_UNSTABLE ||
-			saber_type == SABER_STAFF_UNSTABLE ||
-			saber_type == SABER_STAFF_ELECTROSTAFF ||
-			saber_type == SABER_SINGLE_KYLO_REN ||
-			saber_type == SABER_ELECTROSTAFF)
-		{
-			UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
-		}
-		else
-		{
-			UI_DoSaber(blade_origin, axis[0], blade_length, blade_length, blade_radius, blade_color, which_saber);
-		}
-	}
-	else if (saber_type != SABER_SITH_SWORD)
-	{
-		switch (ui_SFXSabers.integer)
-		{
-		case 1:
-			if (saber_type == SABER_UNSTABLE ||
-				saber_type == SABER_STAFF_UNSTABLE ||
-				saber_type == SABER_STAFF_ELECTROSTAFF ||
-				saber_type == SABER_SINGLE_KYLO_REN ||
-				saber_type == SABER_ELECTROSTAFF)
-			{
-				UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
-			}
-			else
-			{
-				UI_DoEp1Saber(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
-			}
-			break;
-		case 2:
-			if (saber_type == SABER_UNSTABLE ||
-				saber_type == SABER_STAFF_UNSTABLE ||
-				saber_type == SABER_STAFF_ELECTROSTAFF ||
-				saber_type == SABER_SINGLE_KYLO_REN ||
-				saber_type == SABER_ELECTROSTAFF)
-			{
-				UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
-			}
-			else
-			{
-				UI_DoEp2Saber(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
-			}
-			break;
-		case 3:
-			if (saber_type == SABER_UNSTABLE ||
-				saber_type == SABER_STAFF_UNSTABLE ||
-				saber_type == SABER_STAFF_ELECTROSTAFF ||
-				saber_type == SABER_SINGLE_KYLO_REN ||
-				saber_type == SABER_ELECTROSTAFF)
-			{
-				UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
-			}
-			else
-			{
-				UI_DoEp3Saber(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
-			}
-			break;
-		case 4:
-			if (saber_type == SABER_UNSTABLE ||
-				saber_type == SABER_STAFF_UNSTABLE ||
-				saber_type == SABER_STAFF_ELECTROSTAFF ||
-				saber_type == SABER_SINGLE_KYLO_REN ||
-				saber_type == SABER_ELECTROSTAFF)
-			{
-				UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
-			}
-			else
-			{
-				UI_DoSFXSaber(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
-			}
-			break;
-		case 5:
-			if (saber_type == SABER_UNSTABLE ||
-				saber_type == SABER_STAFF_UNSTABLE ||
-				saber_type == SABER_STAFF_ELECTROSTAFF ||
-				saber_type == SABER_SINGLE_KYLO_REN ||
-				saber_type == SABER_ELECTROSTAFF)
-			{
-				UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
-			}
-			else
-			{
-				UI_DoOTSaber(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
-			}
-			break;
-		case 6:
-			if (saber_type == SABER_UNSTABLE ||
-				saber_type == SABER_STAFF_UNSTABLE ||
-				saber_type == SABER_STAFF_ELECTROSTAFF ||
-				saber_type == SABER_SINGLE_KYLO_REN ||
-				saber_type == SABER_ELECTROSTAFF)
-			{
-				UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
-			}
-			else
-			{
-				UI_DoRotJSaber(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
-			}
-			break;
-		case 7:
-			if (saber_type == SABER_UNSTABLE ||
-				saber_type == SABER_STAFF_UNSTABLE ||
-				saber_type == SABER_STAFF_ELECTROSTAFF ||
-				saber_type == SABER_SINGLE_KYLO_REN ||
-				saber_type == SABER_ELECTROSTAFF)
-			{
-				UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
-			}
-			else
-			{
-				UI_DoTFASaber(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
-			}
-			break;
-		case 8:
-			if (saber_type == SABER_UNSTABLE ||
-				saber_type == SABER_STAFF_UNSTABLE ||
-				saber_type == SABER_STAFF_ELECTROSTAFF ||
-				saber_type == SABER_SINGLE_KYLO_REN ||
-				saber_type == SABER_ELECTROSTAFF)
-			{
-				UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
-			}
-			else
-			{
-				UI_DoUnstableSaber(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
-			}
-			break;
-		case 9:
-			if (saber_type == SABER_UNSTABLE ||
-				saber_type == SABER_STAFF_UNSTABLE ||
-				saber_type == SABER_STAFF_ELECTROSTAFF ||
-				saber_type == SABER_SINGLE_KYLO_REN ||
-				saber_type == SABER_ELECTROSTAFF)
-			{
-				UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
-			}
-			else
-			{
-				UI_DoRebelsSaber(blade_origin, axis[0], blade_length, blade_length, blade_radius, blade_color, which_saber);
-			}
-			break;
-		case 10:
-			if (saber_type == SABER_UNSTABLE ||
-				saber_type == SABER_STAFF_UNSTABLE ||
-				saber_type == SABER_STAFF_ELECTROSTAFF ||
-				saber_type == SABER_SINGLE_KYLO_REN ||
-				saber_type == SABER_ELECTROSTAFF)
-			{
-				UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
-			}
-			else
-			{
-				UI_DoCWSaber(blade_origin, axis[0], blade_length, blade_length, blade_radius, blade_color, which_saber);
-			}
-			break;
-		case 11:
-			if (saber_type == SABER_UNSTABLE ||
-				saber_type == SABER_STAFF_UNSTABLE ||
-				saber_type == SABER_STAFF_ELECTROSTAFF ||
-				saber_type == SABER_SINGLE_KYLO_REN ||
-				saber_type == SABER_ELECTROSTAFF)
-			{
-				UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
-			}
-			else
-			{
-				UI_DoMaulSaber(blade_origin, axis[0], blade_length, blade_length, blade_radius, blade_color, which_saber);
-			}
-			break;
-		default:;
-		}
-	}
-}
-
-static void UI_GetSaberForMenu(char* saber, const int saberNum)
-{
-#else
-	if (cg_SFXSabers.integer < 1)
-	{// Draw the Raven blade.
-		if (saber_type == SABER_UNSTABLE ||
-			saber_type == SABER_STAFF_UNSTABLE ||
-			saber_type == SABER_STAFF_ELECTROSTAFF)
-		{
-			UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
-		}
-		else
-		{
-			UI_DoSaber(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
-		}
-	}
-	else if (saber_type != SABER_SITH_SWORD)
-	{
-		switch (cg_SFXSabers.integer)
-		{
-		case 1:
-			if (saber_type == SABER_UNSTABLE ||
-				saber_type == SABER_STAFF_UNSTABLE ||
-				saber_type == SABER_STAFF_ELECTROSTAFF)
-			{
-				UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
-			}
-			else
-			{
-				UI_DoEp1Saber(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
-			}
-			break;
-		case 2:
-			if (saber_type == SABER_UNSTABLE ||
-				saber_type == SABER_STAFF_UNSTABLE ||
-				saber_type == SABER_STAFF_ELECTROSTAFF)
-			{
-				UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
-			}
-			else
-			{
-				UI_DoEp2Saber(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
-			}
-			break;
-		case 3:
-			if (saber_type == SABER_UNSTABLE ||
-				saber_type == SABER_STAFF_UNSTABLE ||
-				saber_type == SABER_STAFF_ELECTROSTAFF)
-			{
-				UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
-			}
-			else
-			{
-				UI_DoEp3Saber(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
-			}
-			break;
-		case 4:
-			if (saber_type == SABER_UNSTABLE ||
-				saber_type == SABER_STAFF_UNSTABLE ||
-				saber_type == SABER_STAFF_ELECTROSTAFF)
-			{
-				UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
-			}
-			else
-			{
-				UI_DoSFXSaber(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
-			}
-			break;
-		case 5:
-			if (saber_type == SABER_UNSTABLE ||
-				saber_type == SABER_STAFF_UNSTABLE ||
-				saber_type == SABER_STAFF_ELECTROSTAFF)
-			{
-				UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
-			}
-			else
-			{
-				UI_DoOTSaber(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
-			}
-			break;
-		case 6:
-			if (saber_type == SABER_UNSTABLE ||
-				saber_type == SABER_STAFF_UNSTABLE ||
-				saber_type == SABER_STAFF_ELECTROSTAFF)
-			{
-				UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
-			}
-			else
-			{
-				UI_DoRotJSaber(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
-			}
-			break;
-		case 7:
-			if (saber_type == SABER_UNSTABLE ||
-				saber_type == SABER_STAFF_UNSTABLE ||
-				saber_type == SABER_STAFF_ELECTROSTAFF)
-			{
-				UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
-			}
-			else
-			{
-				UI_DoTFASaber(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
-			}
-			break;
-		case 8:
-			if (saber_type == SABER_UNSTABLE ||
-				saber_type == SABER_STAFF_UNSTABLE ||
-				saber_type == SABER_STAFF_ELECTROSTAFF)
-			{
-				UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
-			}
-			else
-			{
-				UI_DoUnstableSaber(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
-			}
-			break;
-		case 9:
-			if (saber_type == SABER_UNSTABLE ||
-				saber_type == SABER_STAFF_UNSTABLE ||
-				saber_type == SABER_STAFF_ELECTROSTAFF)
-			{
-				UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
-			}
-			else
-			{
-				UI_DoRebelsSaber(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
-			}
-			break;
-		case 10:
-			if (saber_type == SABER_UNSTABLE ||
-				saber_type == SABER_STAFF_UNSTABLE ||
-				saber_type == SABER_STAFF_ELECTROSTAFF)
-			{
-				UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
-			}
-			else
-			{
-				UI_DoCWSaber(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
-			}
-			break;
-		case 11:
-			if (saber_type == SABER_UNSTABLE ||
-				saber_type == SABER_STAFF_UNSTABLE ||
-				saber_type == SABER_STAFF_ELECTROSTAFF)
-			{
-				UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
-			}
-			else
-			{
-				UI_DoMaulSaber(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
-			}
-			break;
-		default:;
-		}
-	}
-}
-
-static void UI_GetSaberForMenu(char* saber, int saberNum)
-{
-#endif
-	char saber_type_string[MAX_QPATH] = { 0 };
-	saberType_t saber_type = SABER_NONE;
-
-	if (saberNum == 0)
-	{
-#ifdef SP_GAME
-		DC->getCVarString("g_saber", saber, MAX_QPATH);
-	}
-	else
-	{
-		DC->getCVarString("g_saber2", saber, MAX_QPATH);
-#else
-		trap->Cvar_VariableStringBuffer("ui_saber", saber, MAX_QPATH);
-		if (!UI_SaberValidForPlayerInMP(saber))
-		{
-			trap->Cvar_Set("ui_saber", DEFAULT_SABER);
-			trap->Cvar_VariableStringBuffer("ui_saber", saber, MAX_QPATH);
-		}
-	}
-	else
-	{
-		trap->Cvar_VariableStringBuffer("ui_saber2", saber, MAX_QPATH);
-		if (!UI_SaberValidForPlayerInMP(saber))
-		{
-			trap->Cvar_Set("ui_saber2", DEFAULT_SABER);
-			trap->Cvar_VariableStringBuffer("ui_saber2", saber, MAX_QPATH);
-		}
-#endif
-	}
-	//read this from the sabers.cfg
-	UI_SaberTypeForSaber(saber, saber_type_string);
-	if (saber_type_string[0])
-	{
-		saber_type = TranslateSaberType(saber_type_string);
-	}
-
-	switch (uiInfo.movesTitleIndex)
-	{
-	case 0: //MD_ACROBATICS:
-		break;
-	case 1: //MD_SINGLE_FAST:
-	case 2: //MD_SINGLE_MEDIUM:
-	case 3: //MD_SINGLE_STRONG:
-		if (saber_type != SABER_SINGLE)
-		{
-#ifdef SP_GAME
-			Q_strncpyz(saber, "single_1", MAX_QPATH);
-#else
-			Q_strncpyz(saber, "saber_1", MAX_QPATH);
-#endif
-		}
-		break;
-	case 4: //MD_DUAL_SABERS:
-		if (saber_type != SABER_SINGLE)
-		{
-#ifdef SP_GAME
-			Q_strncpyz(saber, "single_1", MAX_QPATH);
-#else
-			Q_strncpyz(saber, "saber_1", MAX_QPATH);
-#endif
-		}
-		break;
-	case 5: //MD_SABER_STAFF:
-		if (saber_type == SABER_SINGLE || saber_type == SABER_NONE)
-		{
-#ifdef SP_GAME
-			Q_strncpyz(saber, "dual_1", MAX_QPATH);
-#else
-			Q_strncpyz(saber, "staff_1", MAX_QPATH);
-#endif
-		}
-		break;
-	default:;
-	}
-}
-
-#ifdef SP_GAME
-#ifdef NEW_FEEDER_V10
-static void UI_GetSaberForMD(char* saber, const int saberNum) {
-	if (saberNum == 0)
-		DC->getCVarString("ui_saber", saber, MAX_QPATH);
-	else
-		DC->getCVarString("ui_saber2", saber, MAX_QPATH);
-}
-#endif
-
-void UI_SaberDrawBlades(itemDef_t* item, vec3_t origin, const float cur_yaw)
-{
-#else
-void UI_SaberDrawBlades(itemDef_t* item, vec3_t origin, vec3_t cur_yaw)
-{
-#endif
-	//NOTE: only allows one saber type in view at a time
-	int saber_model = 0;
-	int num_sabers = 1;
-
-#ifdef SP_GAME
-#ifdef NEW_FEEDER
-	if (item->flags & ITF_ISCHARACTER //hacked saber moves sabers in character's hand
-		&& ((uiInfo.movesTitleIndex == 4 /*MD_DUAL_SABERS*/) || (item->flags & ITF_ISSABER2)))
-#else
-	if (item->flags & ITF_ISCHARACTER //hacked saber moves sabers in character's hand
-		&& uiInfo.movesTitleIndex == 4 /*MD_DUAL_SABERS*/)
-#endif
-	{
-		num_sabers = 2;
-#else
-	if (item->flags & ITF_ISCHARACTER//hacked sabermoves sabers in character's hand
-		&& uiInfo.movesTitleIndex == 4 /*MD_DUAL_SABERS*/)
-	{
-		num_sabers = 2;
-	}
-
-	if (UI_IsMDCharacterPreview(item))
-	{
-		// the character menu: the character's own sabers (none, one or two)
-		num_sabers = uiMDPreviewSaber[1][0] ? 2 : uiMDPreviewSaber[0][0] ? 1 : 0;
-#endif
-	}
-
-	for (int saberNum = 0; saberNum < num_sabers; saberNum++)
-	{
-#ifdef SP_GAME
-		char saber[MAX_QPATH];
-		if (item->flags & ITF_ISCHARACTER)
-		{
-#ifdef NEW_FEEDER_V10
-			qboolean isMD = qfalse;
-			if (item->parent)
-			{
-				menuDef_t* parent = (menuDef_t*)item->parent;
-				if (!Q_stricmp(parent->window.name, "ingamecharacter"))
-					isMD = qtrue;
-			}
-
-			if (isMD)
-				UI_GetSaberForMD(saber, saberNum);
-			else
-#endif
-#else
-		char saber[MAX_QPATH] = { 0 };
-		if (UI_IsMDCharacterPreview(item))
-		{
-			Q_strncpyz(saber, uiMDPreviewSaber[saberNum], sizeof saber);
-			saber_model = saberNum + 1;
-		}
-		else if (item->flags & ITF_ISCHARACTER)//hacked sabermoves sabers in character's hand
-		{
-#endif
-				UI_GetSaberForMenu(saber, saberNum);
-			saber_model = saberNum + 1;
-		}
-		else if (item->flags & ITF_ISSABER)
-		{
-#ifdef SP_GAME
-			DC->getCVarString("ui_saber", saber, sizeof saber);
-#else
-			trap->Cvar_VariableStringBuffer("ui_saber", saber, sizeof saber);
-			if (!UI_SaberValidForPlayerInMP(saber))
-			{
-				trap->Cvar_Set("ui_saber", DEFAULT_SABER);
-				trap->Cvar_VariableStringBuffer("ui_saber", saber, sizeof saber);
-			}
-#endif
-			saber_model = 0;
-		}
-		else if (item->flags & ITF_ISSABER2)
-		{
-#ifdef SP_GAME
-			DC->getCVarString("ui_saber2", saber, sizeof saber);
-#else
-			trap->Cvar_VariableStringBuffer("ui_saber2", saber, sizeof saber);
-			if (!saber[0] || !Q_stricmp(saber, "none"))
-			{
-				// MovieDuels: no second saber, draw no blade (as SP); never turn "none" into a saber, that went
-				// into the saber2 userinfo through updatesabercvars (2026-10-27)
-				return;
-			}
-			if (!UI_SaberValidForPlayerInMP(saber))
-			{
-				trap->Cvar_Set("ui_saber2", DEFAULT_SABER);
-				trap->Cvar_VariableStringBuffer("ui_saber2", saber, sizeof saber);
-			}
-#endif
-			saber_model = 0;
-		}
-		else
+		if (color != SABER_RGB)
 		{
 			return;
 		}
-		if (saber[0])
+
+		saber.customShader = rebelsSaberCoreShader;
+		saber.reType = RT_LINE;
+		saber.radius = coreradius;
+		saber.shaderTexCoord[0] = saber.shaderTexCoord[1] = 1.0f;
+		saber.shaderRGBA[0] = saber.shaderRGBA[1] = saber.shaderRGBA[2] = saber.shaderRGBA[3] = 0xff;
+
+#ifdef SP_GAME
+		DC->addRefEntityToScene(&saber);
+	}
+
+	static void UI_DoCWSaber(vec3_t origin, vec3_t dir, const float length, const float length_max, const float radius,
+		const saber_colors_t color, const int which_saber)
+	{
+		vec3_t mid, rgb = { 1, 1, 1 };
+		qhandle_t blade = 0, glow = 0;
+		refEntity_t saber;
+#else
+		trap->R_AddRefEntityToScene(&saber);
+	}
+
+	static void UI_DoCWSaber(vec3_t origin, vec3_t dir, float length, float length_max, float radius, saber_colors_t color, int which_saber)
+	{
+		vec3_t		mid = { 0 }, rgb = { 1,1,1 };
+		qhandle_t	blade = 0, glow = 0;
+		refEntity_t saber = { 0 };
+#endif
+		float radiusmult = 0.0f;
+
+		if (length < 0.5f)
 		{
-			const int num_blades = UI_saber_numBladesForSaber(saber);
-			if (num_blades)
-			{//okay, here we go, time to draw each blade...
-				//okay, here we go, time to draw each blade...
-				char saber_type_string[MAX_QPATH] = { 0 };
-				UI_SaberTypeForSaber(saber, saber_type_string);
-				const saberType_t saber_type = TranslateSaberType(saber_type_string);
-				for (int cur_blade = 0; cur_blade < num_blades; cur_blade++)
+			// if the thing is so short, just forget even adding me.
+			return;
+		}
+
+		// Find the midpoint of the saber for lighting purposes
+		VectorMA(origin, length * 0.5f, dir, mid);
+
+		switch (color)
+		{
+		case SABER_RED:
+			glow = redCWGlowShader;
+			blade = cwredSaberCoreShader;
+			VectorSet(rgb, 1.0f, 0.2f, 0.2f);
+			break;
+		case SABER_ORANGE:
+			glow = orangeCWGlowShader;
+			blade = cworangeSaberCoreShader;
+			VectorSet(rgb, 1.0f, 0.5f, 0.1f);
+			break;
+		case SABER_YELLOW:
+			glow = yellowCWGlowShader;
+			blade = cwyellowSaberCoreShader;
+			VectorSet(rgb, 1.0f, 1.0f, 0.2f);
+			break;
+		case SABER_GREEN:
+			glow = greenCWGlowShader;
+			blade = cwgreenSaberCoreShader;
+			VectorSet(rgb, 0.2f, 1.0f, 0.2f);
+			break;
+		case SABER_BLUE:
+			glow = blueCWGlowShader;
+			blade = cwblueSaberCoreShader;
+			VectorSet(rgb, 0.2f, 0.4f, 1.0f);
+			break;
+		case SABER_PURPLE:
+			glow = purpleCWGlowShader;
+			blade = cwpurpleSaberCoreShader;
+			VectorSet(rgb, 0.9f, 0.2f, 1.0f);
+			break;
+		case SABER_RGB:
+			glow = rgbCWGlowShader;
+			blade = cwSaberCoreShader;
+			break;
+		case SABER_WHITE:
+			glow = rgbCWGlowShader;
+			blade = cwSaberCoreShader;
+			VectorSet(rgb, 1.0f, 1.0f, 1.0f);
+			break;
+		case SABER_BLACK:
+			glow = blackSaberGlowShader;
+			blade = cwblackSaberCoreShader;
+			VectorSet(rgb, .0f, .0f, .0f);
+			break;
+		case SABER_UNSTABLE_RED:
+			glow = redSaberGlowShader;
+			blade = unstableRedSaberCoreShader;
+			break;
+		default:
+			glow = rgbSaberGlowShader;
+			blade = rgbSaberCoreShader;
+			break;
+		}
+
+		memset(&saber, 0, sizeof(refEntity_t));
+
+		// Saber glow is it's own ref type because it uses a ton of sprites, otherwise it would eat up too many
+		//	refEnts to do each glow blob individually
+		saber.saberLength = length;
+
+		if (length < length_max)
+		{
+#ifdef SP_GAME
+			radiusmult = 0.5 + length / length_max / 2;
+		}
+		else
+		{
+			radiusmult = 1.0;
+		}
+
+		float effectradius = (radius * 1.6f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * ui_SFXSabersGlowSizeCW.value;
+
+		float coreradius = (radius * 0.4f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * ui_SFXSabersCoreSizeCW.value;
+#else
+			radiusmult = 1.0 + 2.0 / length;		// Note this creates a curve, and length cannot be < 0.5.
+	}
+		else
+		{
+			radiusmult = 1.0;
+		}
+
+		float effectradius = (radius * 1.6f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * cg_SFXSabersGlowSizeCW.value;
+
+		float coreradius = (radius * 0.4f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * cg_SFXSabersCoreSizeCW.value;
+#endif
+
+		effectradius *= 0.42f;
+		coreradius *= 0.85f;
+
+		// Main glow
+		{
+#ifdef SP_GAME
+			constexpr float effectalpha = 0.8f;
+#else
+			float effectalpha = 0.8f;
+#endif
+
+			const float glowLength = length - effectradius * 0.5f;
+
+			if (glowLength > 0.0f)
+			{
+				saber.radius = effectradius;
+				saber.saberLength = glowLength;
+
+				// Move glow slightly so its closer to the core
+				VectorMA(origin, effectradius * 0.25f, dir, saber.origin);
+				VectorCopy(dir, saber.axis[0]);
+
+				saber.reType = RT_SABER_GLOW;
+				saber.customShader = glow;
+
+				saber.shaderRGBA[0] = 0xff * effectalpha;
+				saber.shaderRGBA[1] = 0xff * effectalpha;
+				saber.shaderRGBA[2] = 0xff * effectalpha;
+				saber.shaderRGBA[3] = 0xff * effectalpha;
+
+				if (color >= SABER_RGB)
 				{
-					if (UI_SaberShouldDrawBlade(saber, cur_blade))
+					if (which_saber == 0)
 					{
-						UI_SaberDrawBlade(item, saber, saber_model, saber_type, origin, cur_yaw, cur_blade);
+						saber.shaderRGBA[0] = ui_rgb_saber_red.integer * effectalpha;
+						saber.shaderRGBA[1] = ui_rgb_saber_green.integer * effectalpha;
+						saber.shaderRGBA[2] = ui_rgb_saber_blue.integer * effectalpha;
+					}
+					else
+					{
+						saber.shaderRGBA[0] = ui_rgb_saber2_red.integer * effectalpha;
+						saber.shaderRGBA[1] = ui_rgb_saber2_green.integer * effectalpha;
+						saber.shaderRGBA[2] = ui_rgb_saber2_blue.integer * effectalpha;
+					}
+				}
+
+#ifdef SP_GAME
+				DC->addRefEntityToScene(&saber);
+#else
+				trap->R_AddRefEntityToScene(&saber);
+#endif
+			}
+		}
+
+		// Hot core
+		VectorMA(origin, length, dir, saber.origin);
+		VectorMA(origin, -1.0f, dir, saber.oldorigin);
+
+		saber.customShader = blade;
+		saber.reType = RT_LINE;
+		saber.radius = coreradius;
+		saber.shaderTexCoord[0] = saber.shaderTexCoord[1] = 1.0f;
+		saber.shaderRGBA[0] = saber.shaderRGBA[1] = saber.shaderRGBA[2] = saber.shaderRGBA[3] = 0xff;
+
+#ifdef SP_GAME
+		DC->addRefEntityToScene(&saber);
+#else
+		trap->R_AddRefEntityToScene(&saber);
+#endif
+
+		if (color != SABER_RGB)
+		{
+			return;
+		}
+
+		saber.customShader = cwSaberCoreShader;
+		saber.reType = RT_LINE;
+		saber.radius = coreradius;
+		saber.shaderTexCoord[0] = saber.shaderTexCoord[1] = 1.0f;
+		saber.shaderRGBA[0] = saber.shaderRGBA[1] = saber.shaderRGBA[2] = saber.shaderRGBA[3] = 0xff;
+
+#ifdef SP_GAME
+		DC->addRefEntityToScene(&saber);
+	}
+
+	static void UI_DoMaulSaber(vec3_t origin, vec3_t dir, const float length, const float length_max, const float radius,
+		const saber_colors_t color, const int which_saber)
+	{
+		vec3_t mid, rgb = { 1, 1, 1 };
+		qhandle_t blade = 0, glow = 0;
+		refEntity_t saber;
+#else
+		trap->R_AddRefEntityToScene(&saber);
+	}
+
+	static void UI_DoMaulSaber(vec3_t origin, vec3_t dir, float length, float length_max, float radius, saber_colors_t color, int which_saber)
+	{
+		vec3_t		mid = { 0 }, rgb = { 1,1,1 };
+		qhandle_t	blade = 0, glow = 0;
+		refEntity_t saber = { 0 };
+#endif
+		float radiusmult = 0.0f;
+
+		if (length < 0.5f)
+		{
+			// if the thing is so short, just forget even adding me.
+			return;
+		}
+
+		// Find the midpoint of the saber for lighting purposes
+		VectorMA(origin, length * 0.5f, dir, mid);
+
+		switch (color)
+		{
+		case SABER_RED:
+			glow = redMaulGlowShader;
+			blade = maulredSaberCoreShader;
+			VectorSet(rgb, 1.0f, 0.2f, 0.2f);
+			break;
+		case SABER_ORANGE:
+			glow = orangeMaulGlowShader;
+			blade = maulorangeSaberCoreShader;
+			VectorSet(rgb, 1.0f, 0.5f, 0.1f);
+			break;
+		case SABER_YELLOW:
+			glow = yellowMaulGlowShader;
+			blade = maulyellowSaberCoreShader;
+			VectorSet(rgb, 1.0f, 1.0f, 0.2f);
+			break;
+		case SABER_GREEN:
+			glow = greenMaulGlowShader;
+			blade = maulgreenSaberCoreShader;
+			VectorSet(rgb, 0.2f, 1.0f, 0.2f);
+			break;
+		case SABER_BLUE:
+			glow = blueMaulGlowShader;
+			blade = maulblueSaberCoreShader;
+			VectorSet(rgb, 0.2f, 0.4f, 1.0f);
+			break;
+		case SABER_PURPLE:
+			glow = purpleMaulGlowShader;
+			blade = maulpurpleSaberCoreShader;
+			VectorSet(rgb, 0.9f, 0.2f, 1.0f);
+			break;
+		case SABER_RGB:
+			glow = rgbMaulGlowShader;
+			blade = maulSaberCoreShader;
+			break;
+		case SABER_WHITE:
+			glow = rgbMaulGlowShader;
+			blade = maulSaberCoreShader;
+			VectorSet(rgb, 1.0f, 1.0f, 1.0f);
+			break;
+		case SABER_BLACK:
+			glow = blackSaberGlowShader;
+			blade = maulblackSaberCoreShader;
+			VectorSet(rgb, .0f, .0f, .0f);
+			break;
+		case SABER_UNSTABLE_RED:
+			glow = redSaberGlowShader;
+			blade = unstableRedSaberCoreShader;
+			break;
+		default:
+			glow = rgbSaberGlowShader;
+			blade = rgbSaberCoreShader;
+			break;
+		}
+
+		memset(&saber, 0, sizeof(refEntity_t));
+
+		// Saber glow is it's own ref type because it uses a ton of sprites, otherwise it would eat up too many
+		//	refEnts to do each glow blob individually
+		saber.saberLength = length;
+
+		if (length < length_max)
+		{
+#ifdef SP_GAME
+			radiusmult = 0.5 + length / length_max / 2;
+		}
+		else
+		{
+			radiusmult = 1.0;
+		}
+
+		float effectradius = (radius * 1.6f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * ui_SFXSabersGlowSizeMaul.value;
+
+		float coreradius = (radius * 0.4f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * ui_SFXSabersCoreSizeMaul.value;
+#else
+			radiusmult = 1.0 + 2.0 / length;		// Note this creates a curve, and length cannot be < 0.5.
+	}
+		else
+		{
+			radiusmult = 1.0;
+		}
+
+		float effectradius = (radius * 1.6f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * cg_SFXSabersGlowSizeMaul.value;
+
+		float coreradius = (radius * 0.4f + Q_flrand(-1.0f, 1.0f) * 0.1f) * radiusmult * cg_SFXSabersCoreSizeMaul.value;
+#endif
+
+		effectradius *= 0.42f;
+		coreradius *= 0.85f;
+
+		// Main glow
+		{
+#ifdef SP_GAME
+			constexpr float effectalpha = 0.8f;
+#else
+			float effectalpha = 0.8f;
+#endif
+
+			const float glowLength = length - effectradius * 0.5f;
+
+			if (glowLength > 0.0f)
+			{
+				saber.radius = effectradius;
+				saber.saberLength = glowLength;
+
+				// Move glow slightly so its closer to the core
+				VectorMA(origin, effectradius * 0.25f, dir, saber.origin);
+				VectorCopy(dir, saber.axis[0]);
+
+				saber.reType = RT_SABER_GLOW;
+				saber.customShader = glow;
+
+				saber.shaderRGBA[0] = 0xff * effectalpha;
+				saber.shaderRGBA[1] = 0xff * effectalpha;
+				saber.shaderRGBA[2] = 0xff * effectalpha;
+				saber.shaderRGBA[3] = 0xff * effectalpha;
+
+				if (color >= SABER_RGB)
+				{
+					if (which_saber == 0)
+					{
+						saber.shaderRGBA[0] = ui_rgb_saber_red.integer * effectalpha;
+						saber.shaderRGBA[1] = ui_rgb_saber_green.integer * effectalpha;
+						saber.shaderRGBA[2] = ui_rgb_saber_blue.integer * effectalpha;
+					}
+					else
+					{
+						saber.shaderRGBA[0] = ui_rgb_saber2_red.integer * effectalpha;
+						saber.shaderRGBA[1] = ui_rgb_saber2_green.integer * effectalpha;
+						saber.shaderRGBA[2] = ui_rgb_saber2_blue.integer * effectalpha;
+					}
+				}
+
+#ifdef SP_GAME
+				DC->addRefEntityToScene(&saber);
+#else
+				trap->R_AddRefEntityToScene(&saber);
+#endif
+			}
+		}
+
+		// Hot core
+		VectorMA(origin, length, dir, saber.origin);
+		VectorMA(origin, -1.0f, dir, saber.oldorigin);
+
+		saber.customShader = blade;
+		saber.reType = RT_LINE;
+		saber.radius = coreradius;
+		saber.shaderTexCoord[0] = saber.shaderTexCoord[1] = 1.0f;
+		saber.shaderRGBA[0] = saber.shaderRGBA[1] = saber.shaderRGBA[2] = saber.shaderRGBA[3] = 0xff;
+
+#ifdef SP_GAME
+		DC->addRefEntityToScene(&saber);
+#else
+		trap->R_AddRefEntityToScene(&saber);
+#endif
+
+		if (color != SABER_RGB)
+		{
+			return;
+		}
+
+		saber.customShader = maulSaberCoreShader;
+		saber.reType = RT_LINE;
+		saber.radius = coreradius;
+		saber.shaderTexCoord[0] = saber.shaderTexCoord[1] = 1.0f;
+		saber.shaderRGBA[0] = saber.shaderRGBA[1] = saber.shaderRGBA[2] = saber.shaderRGBA[3] = 0xff;
+
+#ifdef SP_GAME
+		DC->addRefEntityToScene(&saber);
+		}
+
+	saber_colors_t TranslateSaberColor(const char* name)
+	{
+		if (!Q_stricmp(name, "red"))
+		{
+			return SABER_RED;
+		}
+		if (!Q_stricmp(name, "orange"))
+		{
+			return SABER_ORANGE;
+		}
+		if (!Q_stricmp(name, "yellow"))
+		{
+			return SABER_YELLOW;
+		}
+		if (!Q_stricmp(name, "green"))
+		{
+			return SABER_GREEN;
+		}
+		if (!Q_stricmp(name, "blue"))
+		{
+			return SABER_BLUE;
+		}
+		if (!Q_stricmp(name, "purple"))
+		{
+			return SABER_PURPLE;
+		}
+		if (!Q_stricmp(name, "rgb"))
+		{
+			return SABER_RGB;
+		}
+		if (!Q_stricmp(name, "white"))
+		{
+			return SABER_WHITE;
+		}
+		if (!Q_stricmp(name, "black"))
+		{
+			return SABER_BLACK;
+		}
+		if (!Q_stricmp(name, "custom"))
+		{
+			return SABER_CUSTOM;
+		}
+		if (!Q_stricmp(name, "unstable_red"))
+		{
+			return SABER_UNSTABLE_RED;
+		}
+		if (!Q_stricmp(name, "random"))
+		{
+			return static_cast<saber_colors_t>(Q_irand(SABER_ORANGE, SABER_PURPLE));
+		}
+		float colors[3];
+		Q_parseSaberColor(name, colors);
+		int colour_array[3]{};
+		for (int i = 0; i < 3; i++)
+		{
+			colour_array[i] = static_cast<int>(colors[i] * 255);
+		}
+		return static_cast<saber_colors_t>(colour_array[0] + (colour_array[1] << 8) + (colour_array[2] << 16) + (1 << 24));
+	}
+
+	static saberType_t TranslateSaberType(const char* name)
+	{
+		if (!Q_stricmp(name, "SABER_SINGLE"))//Base Jka
+		{
+			return SABER_SINGLE;
+		}
+		if (!Q_stricmp(name, "SABER_STAFF"))//Base Jka
+		{
+			return SABER_STAFF;
+		}
+		//Custom Jka Sabers
+		if (!Q_stricmp(name, "SABER_DAGGER"))
+		{
+			return SABER_DAGGER;
+		}
+		if (!Q_stricmp(name, "SABER_BROAD"))
+		{
+			return SABER_BROAD;
+		}
+		if (!Q_stricmp(name, "SABER_PRONG"))
+		{
+			return SABER_PRONG;
+		}
+		if (!Q_stricmp(name, "SABER_ARC"))
+		{
+			return SABER_ARC;
+		}
+		if (!Q_stricmp(name, "SABER_SAI"))
+		{
+			return SABER_SAI;
+		}
+		if (!Q_stricmp(name, "SABER_CLAW"))
+		{
+			return SABER_CLAW;
+		}
+		if (!Q_stricmp(name, "SABER_LANCE"))
+		{
+			return SABER_LANCE;
+		}
+		if (!Q_stricmp(name, "SABER_STAR"))
+		{
+			return SABER_STAR;
+		}
+		if (!Q_stricmp(name, "SABER_TRIDENT"))
+		{
+			return SABER_TRIDENT;
+		}
+		if (!Q_stricmp(name, "SABER_SITH_SWORD"))// Tavion sword
+		{
+			return SABER_SITH_SWORD;
+		}
+		// custom Added sabers for specific animations
+		if (!Q_stricmp(name, "SABER_SINGLE_ANAKIN"))
+		{
+			return SABER_SINGLE_ANAKIN;
+		}
+		if (!Q_stricmp(name, "SABER_SINGLE_KENOBI"))
+		{
+			return SABER_SINGLE_KENOBI;
+		}
+		if (!Q_stricmp(name, "SABER_SINGLE_KESTIS"))
+		{
+			return SABER_SINGLE_KESTIS;
+		}
+		if (!Q_stricmp(name, "SABER_SINGLE_DARKFORCES"))
+		{
+			return SABER_SINGLE_DARKFORCES;
+		}
+		if (!Q_stricmp(name, "SABER_SINGLE_DOOKU"))
+		{
+			return SABER_SINGLE_DOOKU;
+		}
+		if (!Q_stricmp(name, "SABER_SINGLE_GALEN"))
+		{
+			return SABER_SINGLE_GALEN;
+		}
+		if (!Q_stricmp(name, "SABER_SINGLE_QUIGON"))
+		{
+			return SABER_SINGLE_QUIGON;
+		}
+		if (!Q_stricmp(name, "SABER_DUAL_GRIE"))
+		{
+			return SABER_DUAL_GRIE;
+		}
+		if (!Q_stricmp(name, "SABER_DUAL_GRIE4"))
+		{
+			return SABER_DUAL_GRIE4;
+		}
+		if (!Q_stricmp(name, "SABER_SINGLE_KOTOR"))
+		{
+			return SABER_SINGLE_KOTOR;
+		}
+		if (!Q_stricmp(name, "SABER_SINGLE_LUKE"))
+		{
+			return SABER_SINGLE_LUKE;
+		}
+		if (!Q_stricmp(name, "SABER_SINGLE_WINDU"))
+		{
+			return SABER_SINGLE_WINDU;
+		}
+		if (!Q_stricmp(name, "SABER_SINGLE_MAUL"))
+		{
+			return SABER_SINGLE_MAUL;
+		}
+		if (!Q_stricmp(name, "SABER_STAFF_MAUL"))
+		{
+			return SABER_STAFF_MAUL;
+		}
+		if (!Q_stricmp(name, "SABER_SINGLE_MOVIEDUELS"))
+		{
+			return SABER_SINGLE_MOVIEDUELS;
+		}
+		if (!Q_stricmp(name, "SABER_SINGLE_OBIWAN"))
+		{
+			return SABER_SINGLE_OBIWAN;
+		}
+		if (!Q_stricmp(name, "SABER_SINGLE_PALP"))
+		{
+			return SABER_SINGLE_PALP;
+		}
+		if (!Q_stricmp(name, "SABER_SINGLE_KYLO_REN"))
+		{
+			return SABER_SINGLE_KYLO_REN;
+		}
+		if (!Q_stricmp(name, "SABER_SINGLE_REY"))
+		{
+			return SABER_SINGLE_REY;
+		}
+		if (!Q_stricmp(name, "SABER_SINGLE_VADER"))
+		{
+			return SABER_SINGLE_VADER;
+		}
+		if (!Q_stricmp(name, "SABER_SINGLE_YODA"))
+		{
+			return SABER_SINGLE_YODA;
+		}
+		// custom added sabers for specific models
+		if (!Q_stricmp(name, "SABER_SINGLE_BACKHAND"))
+		{
+			return SABER_SINGLE_BACKHAND;
+		}
+		if (!Q_stricmp(name, "SABER_SINGLE_ASBACKHAND"))
+		{
+			return SABER_SINGLE_ASBACKHAND;
+		}
+		if (!Q_stricmp(name, "SABER_STAFF_ELECTROSTAFF"))
+		{
+			return SABER_STAFF_ELECTROSTAFF;
+		}
+		//Misc added sabers
+		if (!Q_stricmp(name, "SABER_SINGLE_CLASSIC"))
+		{
+			return SABER_SINGLE_CLASSIC;
+		}
+		if (!Q_stricmp(name, "SABER_UNSTABLE"))
+		{
+			return SABER_UNSTABLE;
+		}
+		if (!Q_stricmp(name, "SABER_STAFF_UNSTABLE"))
+		{
+			return SABER_STAFF_UNSTABLE;
+		}
+		if (!Q_stricmp(name, "SABER_THIN"))
+		{
+			return SABER_THIN;
+		}
+		if (!Q_stricmp(name, "SABER_STAFF_THIN"))
+		{
+			return SABER_STAFF_THIN;
+		}
+		if (!Q_stricmp(name, "SABER_SFX"))
+		{
+			return SABER_SFX;
+		}
+		if (!Q_stricmp(name, "SABER_CUSTOMSFX"))
+		{
+			return SABER_CUSTOMSFX;
+		}
+		//Old saber names for compatibility with old saves
+		if (!Q_stricmp(name, "SABER_BACKHAND"))
+		{
+			return SABER_BACKHAND;
+		}
+		if (!Q_stricmp(name, "SABER_YODA"))
+		{
+			return SABER_YODA;
+		}
+		if (!Q_stricmp(name, "SABER_DOOKU"))
+		{
+			return SABER_DOOKU;
+		}
+		if (!Q_stricmp(name, "SABER_PALP"))
+		{
+			return SABER_PALP;
+		}
+		if (!Q_stricmp(name, "SABER_ANAKIN"))
+		{
+			return SABER_ANAKIN;
+		}
+		if (!Q_stricmp(name, "SABER_GRIE"))
+		{
+			return SABER_GRIE;
+		}
+		if (!Q_stricmp(name, "SABER_GRIE4"))
+		{
+			return SABER_GRIE4;
+		}
+		if (!Q_stricmp(name, "SABER_OBIWAN"))
+		{
+			return SABER_OBIWAN;
+		}
+		if (!Q_stricmp(name, "SABER_ASBACKHAND"))
+		{
+			return SABER_ASBACKHAND;
+		}
+		if (!Q_stricmp(name, "SABER_ELECTROSTAFF"))
+		{
+			return SABER_ELECTROSTAFF;
+		}
+		if (!Q_stricmp(name, "SABER_WINDU"))
+		{
+			return SABER_WINDU;
+		}
+		if (!Q_stricmp(name, "SABER_VADER"))
+		{
+			return SABER_VADER;
+		}
+		if (!Q_stricmp(name, "SABER_KENOBI"))
+		{
+			return SABER_KENOBI;
+		}
+		if (!Q_stricmp(name, "SABER_REY"))
+		{
+			return SABER_REY;
+		}
+		return SABER_SINGLE;
+	}
+
+	static void UI_SaberDrawBlade(itemDef_t * item, const char* saber_name, const int saber_model, const saberType_t saber_type, vec3_t origin, const float cur_yaw, const int bladeNum)
+	{
+		char blade_color_string[MAX_QPATH];
+		vec3_t angles = { 0 };
+		int which_saber = 0;
+
+		if (item->flags & (ITF_ISANYSABER) && item->flags & ITF_ISCHARACTER)
+		{
+			//it's bolted to a dude!
+			angles[YAW] = cur_yaw;
+		}
+		else
+		{
+			angles[PITCH] = cur_yaw;
+			angles[ROLL] = 90;
+		}
+
+		if (saber_model >= item->ghoul2.size())
+		{
+			//uhh... invalid index!
+			return;
+		}
+
+		if (item->flags & ITF_ISSABER && saber_model < 2)
+		{
+			which_saber = 0;
+		}
+		else
+		{
+			which_saber = 1;
+		}
+
+		if (which_saber == 0)
+		{
+			DC->getCVarString("ui_saber_color", blade_color_string, sizeof blade_color_string);
+		}
+		else //if ( whichSaber == 1 ) - presumed
+		{
+			DC->getCVarString("ui_saber2_color", blade_color_string, sizeof blade_color_string);
+		}
+		const saber_colors_t blade_color = TranslateSaberColor(blade_color_string);
+#else
+		trap->R_AddRefEntityToScene(&saber);
+	}
+
+	// MovieDuels character menu ("ingamecharacter"): the sabers and blade colours of the character on show, set by
+	// ui_main.c from the character table. Its preview model uses them instead of the ui_saber cvars and the moves menu.
+	char uiMDPreviewSaber[2][MAX_QPATH];
+	char uiMDPreviewColor[2][MAX_QPATH];
+	char uiMDPreviewWeaponModel[MAX_QPATH]; // a gunner's weapon (world model) for the preview's right hand
+
+	static qboolean UI_IsMDCharacterPreview(const itemDef_t * item)
+	{
+		const menuDef_t* menu = (const menuDef_t*)item->parent;
+		return (item->flags & ITF_ISCHARACTER) && menu && menu->window.name && !Q_stricmp(menu->window.name, "ingamecharacter")
+			? qtrue : qfalse;
+	}
+
+	static void UI_SaberDrawBlade(itemDef_t * item, const char* saber_name, int saber_model, saberType_t saber_type, vec3_t origin, vec3_t angles, int bladeNum)
+	{
+		char blade_color_string[MAX_QPATH] = { 0 };
+		vec3_t	blade_origin = { 0 };
+		matrix3_t	axis = { 0 };
+		mdxaBone_t	boltMatrix = { 0 };
+		qboolean tag_hack = qfalse;
+		int which_saber = 0;
+
+		memset(axis, 0, sizeof axis);
+
+		if (item->flags& ITF_ISSABER&& saber_model < 2)
+		{
+			which_saber = 0;
+			trap->Cvar_VariableStringBuffer("ui_saber_color", blade_color_string, sizeof blade_color_string);
+		}
+		else
+		{
+			which_saber = 1;
+			trap->Cvar_VariableStringBuffer("ui_saber2_color", blade_color_string, sizeof blade_color_string);
+		}
+		if (UI_IsMDCharacterPreview(item))
+		{
+			// the character menu shows the character's own blade colours (saberModel 1 = first saber, 2 = second)
+			which_saber = saber_model > 1 ? 1 : 0;
+			Q_strncpyz(blade_color_string, uiMDPreviewColor[which_saber], sizeof blade_color_string);
+		}
+
+		if (!trap->G2API_HasGhoul2ModelOnIndex(&item->ghoul2, saber_model))
+		{//invalid index!
+			return;
+		}
+
+		const saber_colors_t bladeColor = TranslateSaberColor(blade_color_string);
+#endif
+
+		const float blade_length = UI_SaberBladeLengthForSaber(saber_name, bladeNum);
+#ifdef SP_GAME
+		const float blade_radius = UI_SaberBladeRadiusForSaber(saber_name, bladeNum);
+		vec3_t blade_origin = { 0 };
+		vec3_t axis[3] = {};
+		mdxaBone_t boltMatrix;
+		qboolean tag_hack = qfalse;
+
+		const char* tag_name = va("*blade%d", bladeNum + 1);
+		int bolt = DC->g2_AddBolt(&item->ghoul2[saber_model], tag_name);
+
+		if (bolt == -1)
+		{
+			tag_hack = qtrue;
+			//hmm, just fall back to the most basic tag (this will also make it work with pre-JKA saber models
+			bolt = DC->g2_AddBolt(&item->ghoul2[saber_model], "*flash");
+			if (bolt == -1)
+			{
+				//no tag_flash either?!!
+				bolt = 0;
+			}
+		}
+
+		DC->g2_GetBoltMatrix(item->ghoul2, saber_model, bolt, &boltMatrix, angles, origin, uiInfo.uiDC.realTime, nullptr,
+			vec3_origin); //NULL was cgs.model_draw
+
+		// work the matrix axis stuff into the original axis and origins used.
+		DC->g2_GiveMeVectorFromMatrix(boltMatrix, ORIGIN, blade_origin);
+		DC->g2_GiveMeVectorFromMatrix(boltMatrix, NEGATIVE_X, axis[0]);
+		//front (was NEGATIVE_Y, but the md3->glm exporter screws up this tag somethin' awful)
+		DC->g2_GiveMeVectorFromMatrix(boltMatrix, NEGATIVE_Y, axis[1]); //right
+		DC->g2_GiveMeVectorFromMatrix(boltMatrix, POSITIVE_Z, axis[2]); //up
+
+		const float scale = DC->xscale;
+
+		if (tag_hack)
+		{
+			switch (saber_type)
+			{
+			case SABER_SINGLE:
+			case SABER_DAGGER:
+			case SABER_LANCE:
+#else
+		const float blade_color = UI_SaberBladeRadiusForSaber(saber_name, bladeNum);
+
+		const char* tag_name = va("*blade%d", bladeNum + 1);
+		int bolt = trap->G2API_AddBolt(item->ghoul2, saber_model, tag_name);
+
+		if (bolt == -1)
+		{
+			tag_hack = qtrue;
+			//hmm, just fall back to the most basic tag (this will also make it work with pre-JKA saber models
+			bolt = trap->G2API_AddBolt(item->ghoul2, saber_model, "*flash");
+			if (bolt == -1)
+			{//no tag_flash either?!!
+				bolt = 0;
+			}
+		}
+
+		trap->G2API_GetBoltMatrix(item->ghoul2, saber_model, bolt, &boltMatrix, angles, origin, uiInfo.uiDC.realTime, NULL, vec3_origin);//NULL was cgs.model_draw
+
+		// work the matrix axis stuff into the original axis and origins used.
+		BG_GiveMeVectorFromMatrix(&boltMatrix, ORIGIN, blade_origin);
+		BG_GiveMeVectorFromMatrix(&boltMatrix, NEGATIVE_Y, axis[0]);//front (was NEGATIVE_Y, but the md3->glm exporter screws up this tag somethin' awful)
+		//		...changed this back to NEGATIVE_Y
+		BG_GiveMeVectorFromMatrix(&boltMatrix, NEGATIVE_X, axis[1]);//right ... and changed this to NEGATIVE_X
+		BG_GiveMeVectorFromMatrix(&boltMatrix, POSITIVE_Z, axis[2]);//up
+
+		// Where do I get scale from?
+
+		if (tag_hack)
+		{
+			const float scale = 1.0f;
+			switch (saber_type)
+			{
+			case SABER_SINGLE:
+#endif
+				// custom Added sabers for specific animations
+			case SABER_SINGLE_ANAKIN:
+			case SABER_SINGLE_KENOBI:
+			case SABER_SINGLE_KESTIS:
+			case SABER_SINGLE_DARKFORCES:
+			case SABER_SINGLE_DOOKU:
+			case SABER_SINGLE_GALEN:
+			case SABER_SINGLE_QUIGON:
+			case SABER_DUAL_GRIE:
+			case SABER_DUAL_GRIE4:
+			case SABER_SINGLE_KOTOR:
+			case SABER_SINGLE_LUKE:
+			case SABER_SINGLE_WINDU:
+			case SABER_SINGLE_MAUL:
+			case SABER_SINGLE_MOVIEDUELS:
+			case SABER_SINGLE_OBIWAN:
+			case SABER_SINGLE_PALP:
+			case SABER_SINGLE_KYLO_REN:
+			case SABER_SINGLE_REY:
+			case SABER_SINGLE_VADER:
+			case SABER_SINGLE_YODA:
+				// custom added sabers for specific models
+			case SABER_SINGLE_BACKHAND:
+			case SABER_SINGLE_ASBACKHAND:
+				//Misc added sabers
+			case SABER_SINGLE_CLASSIC:
+			case SABER_UNSTABLE:
+			case SABER_THIN:
+			case SABER_SFX:
+			case SABER_CUSTOMSFX:
+				//Old saber names for compatibility with old saves
+			case SABER_GRIE:
+			case SABER_GRIE4:
+			case SABER_BACKHAND:
+			case SABER_YODA:
+			case SABER_DOOKU:
+			case SABER_PALP:
+			case SABER_ANAKIN:
+			case SABER_OBIWAN:
+			case SABER_ASBACKHAND:
+#ifndef SP_GAME
+				VectorMA(blade_origin, scale, axis[0], blade_origin);
+				break;
+			case SABER_DAGGER:
+			case SABER_LANCE:
+#endif
+				break;
+			case SABER_STAFF:
+				// custom added sabers for specific models
+			case SABER_STAFF_MAUL:
+			case SABER_STAFF_ELECTROSTAFF:
+#ifdef SP_GAME
+			case SABER_ELECTROSTAFF:
+#endif
+				//Misc added sabers
+			case SABER_STAFF_UNSTABLE:
+			case SABER_STAFF_THIN:
+			case SABER_STAFF_SFX:
+#ifndef SP_GAME
+				if (bladeNum == 0)
+				{
+					VectorMA(blade_origin, 12 * scale, axis[0], blade_origin);
+				}
+#endif
+				if (bladeNum == 1)
+				{
+					VectorScale(axis[0], -1, axis[0]);
+#ifdef SP_GAME
+					VectorMA(blade_origin, 16 * scale, axis[0], blade_origin);
+#else
+					VectorMA(blade_origin, 12 * scale, axis[0], blade_origin);
+#endif
+				}
+				break;
+			case SABER_BROAD:
+				if (bladeNum == 0)
+				{
+					VectorMA(blade_origin, -1 * scale, axis[1], blade_origin);
+				}
+				else if (bladeNum == 1)
+				{
+					VectorMA(blade_origin, 1 * scale, axis[1], blade_origin);
+				}
+				break;
+			case SABER_PRONG:
+				if (bladeNum == 0)
+				{
+					VectorMA(blade_origin, -3 * scale, axis[1], blade_origin);
+				}
+				else if (bladeNum == 1)
+				{
+					VectorMA(blade_origin, 3 * scale, axis[1], blade_origin);
+				}
+				break;
+			case SABER_ARC:
+				VectorSubtract(axis[1], axis[2], axis[1]);
+				VectorNormalize(axis[1]);
+				switch (bladeNum)
+				{
+				case 0:
+					VectorMA(blade_origin, 8 * scale, axis[0], blade_origin);
+					VectorScale(axis[0], 0.75f, axis[0]);
+					VectorScale(axis[1], 0.25f, axis[1]);
+					VectorAdd(axis[0], axis[1], axis[0]);
+					break;
+				case 1:
+					VectorScale(axis[0], 0.25f, axis[0]);
+					VectorScale(axis[1], 0.75f, axis[1]);
+					VectorAdd(axis[0], axis[1], axis[0]);
+					break;
+				case 2:
+					VectorMA(blade_origin, -8 * scale, axis[0], blade_origin);
+					VectorScale(axis[0], -0.25f, axis[0]);
+					VectorScale(axis[1], 0.75f, axis[1]);
+					VectorAdd(axis[0], axis[1], axis[0]);
+					break;
+				case 3:
+					VectorMA(blade_origin, -16 * scale, axis[0], blade_origin);
+					VectorScale(axis[0], -0.75f, axis[0]);
+					VectorScale(axis[1], 0.25f, axis[1]);
+					VectorAdd(axis[0], axis[1], axis[0]);
+					break;
+				default:;
+				}
+				break;
+			case SABER_SAI:
+				if (bladeNum == 1)
+				{
+					VectorMA(blade_origin, -3 * scale, axis[1], blade_origin);
+				}
+				else if (bladeNum == 2)
+				{
+					VectorMA(blade_origin, 3 * scale, axis[1], blade_origin);
+				}
+				break;
+			case SABER_CLAW:
+				switch (bladeNum)
+				{
+				case 0:
+					VectorMA(blade_origin, 2 * scale, axis[0], blade_origin);
+					VectorMA(blade_origin, 2 * scale, axis[2], blade_origin);
+					break;
+				case 1:
+					VectorMA(blade_origin, 2 * scale, axis[0], blade_origin);
+					VectorMA(blade_origin, 2 * scale, axis[2], blade_origin);
+					VectorMA(blade_origin, 2 * scale, axis[1], blade_origin);
+					break;
+				case 2:
+					VectorMA(blade_origin, 2 * scale, axis[0], blade_origin);
+					VectorMA(blade_origin, 2 * scale, axis[2], blade_origin);
+					VectorMA(blade_origin, -2 * scale, axis[1], blade_origin);
+					break;
+				default:;
+				}
+				break;
+			case SABER_STAR:
+				switch (bladeNum)
+				{
+				case 0:
+					VectorMA(blade_origin, 8 * scale, axis[0], blade_origin);
+					break;
+				case 1:
+					VectorScale(axis[0], 0.33f, axis[0]);
+					VectorScale(axis[2], 0.67f, axis[2]);
+					VectorAdd(axis[0], axis[2], axis[0]);
+					VectorMA(blade_origin, 8 * scale, axis[0], blade_origin);
+					break;
+				case 2:
+					VectorScale(axis[0], -0.33f, axis[0]);
+					VectorScale(axis[2], 0.67f, axis[2]);
+					VectorAdd(axis[0], axis[2], axis[0]);
+					VectorMA(blade_origin, 8 * scale, axis[0], blade_origin);
+					break;
+				case 3:
+					VectorScale(axis[0], -1, axis[0]);
+					VectorMA(blade_origin, 8 * scale, axis[0], blade_origin);
+					break;
+				case 4:
+					VectorScale(axis[0], -0.33f, axis[0]);
+					VectorScale(axis[2], -0.67f, axis[2]);
+					VectorAdd(axis[0], axis[2], axis[0]);
+					VectorMA(blade_origin, 8 * scale, axis[0], blade_origin);
+					break;
+				case 5:
+					VectorScale(axis[0], 0.33f, axis[0]);
+					VectorScale(axis[2], -0.67f, axis[2]);
+					VectorAdd(axis[0], axis[2], axis[0]);
+					VectorMA(blade_origin, 8 * scale, axis[0], blade_origin);
+					break;
+				default:;
+				}
+				break;
+			case SABER_TRIDENT:
+				switch (bladeNum)
+				{
+				case 0:
+					VectorMA(blade_origin, 24 * scale, axis[0], blade_origin);
+					break;
+				case 1:
+					VectorMA(blade_origin, -6 * scale, axis[1], blade_origin);
+					VectorMA(blade_origin, 24 * scale, axis[0], blade_origin);
+					break;
+				case 2:
+					VectorMA(blade_origin, 6 * scale, axis[1], blade_origin);
+					VectorMA(blade_origin, 24 * scale, axis[0], blade_origin);
+					break;
+				case 3:
+					VectorMA(blade_origin, -32 * scale, axis[0], blade_origin);
+					VectorScale(axis[0], -1, axis[0]);
+					break;
+				default:;
+				}
+				break;
+			case SABER_SITH_SWORD:
+				//no blade
+				break;
+			default:
+				break;
+			}
+		}
+		if (saber_type == SABER_SITH_SWORD)
+		{//draw no blade
+			//draw no blade
+			return;
+		}
+
+#ifdef SP_GAME
+		if (ui_SFXSabers.integer < 1)
+		{
+			// Draw the Raven blade.
+			if (saber_type == SABER_UNSTABLE ||
+				saber_type == SABER_STAFF_UNSTABLE ||
+				saber_type == SABER_STAFF_ELECTROSTAFF ||
+				saber_type == SABER_SINGLE_KYLO_REN ||
+				saber_type == SABER_ELECTROSTAFF)
+			{
+				UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
+			}
+			else
+			{
+				UI_DoSaber(blade_origin, axis[0], blade_length, blade_length, blade_radius, blade_color, which_saber);
+			}
+		}
+		else if (saber_type != SABER_SITH_SWORD)
+		{
+			switch (ui_SFXSabers.integer)
+			{
+			case 1:
+				if (saber_type == SABER_UNSTABLE ||
+					saber_type == SABER_STAFF_UNSTABLE ||
+					saber_type == SABER_STAFF_ELECTROSTAFF ||
+					saber_type == SABER_SINGLE_KYLO_REN ||
+					saber_type == SABER_ELECTROSTAFF)
+				{
+					UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
+				}
+				else
+				{
+					UI_DoEp1Saber(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
+				}
+				break;
+			case 2:
+				if (saber_type == SABER_UNSTABLE ||
+					saber_type == SABER_STAFF_UNSTABLE ||
+					saber_type == SABER_STAFF_ELECTROSTAFF ||
+					saber_type == SABER_SINGLE_KYLO_REN ||
+					saber_type == SABER_ELECTROSTAFF)
+				{
+					UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
+				}
+				else
+				{
+					UI_DoEp2Saber(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
+				}
+				break;
+			case 3:
+				if (saber_type == SABER_UNSTABLE ||
+					saber_type == SABER_STAFF_UNSTABLE ||
+					saber_type == SABER_STAFF_ELECTROSTAFF ||
+					saber_type == SABER_SINGLE_KYLO_REN ||
+					saber_type == SABER_ELECTROSTAFF)
+				{
+					UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
+				}
+				else
+				{
+					UI_DoEp3Saber(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
+				}
+				break;
+			case 4:
+				if (saber_type == SABER_UNSTABLE ||
+					saber_type == SABER_STAFF_UNSTABLE ||
+					saber_type == SABER_STAFF_ELECTROSTAFF ||
+					saber_type == SABER_SINGLE_KYLO_REN ||
+					saber_type == SABER_ELECTROSTAFF)
+				{
+					UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
+				}
+				else
+				{
+					UI_DoSFXSaber(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
+				}
+				break;
+			case 5:
+				if (saber_type == SABER_UNSTABLE ||
+					saber_type == SABER_STAFF_UNSTABLE ||
+					saber_type == SABER_STAFF_ELECTROSTAFF ||
+					saber_type == SABER_SINGLE_KYLO_REN ||
+					saber_type == SABER_ELECTROSTAFF)
+				{
+					UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
+				}
+				else
+				{
+					UI_DoOTSaber(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
+				}
+				break;
+			case 6:
+				if (saber_type == SABER_UNSTABLE ||
+					saber_type == SABER_STAFF_UNSTABLE ||
+					saber_type == SABER_STAFF_ELECTROSTAFF ||
+					saber_type == SABER_SINGLE_KYLO_REN ||
+					saber_type == SABER_ELECTROSTAFF)
+				{
+					UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
+				}
+				else
+				{
+					UI_DoRotJSaber(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
+				}
+				break;
+			case 7:
+				if (saber_type == SABER_UNSTABLE ||
+					saber_type == SABER_STAFF_UNSTABLE ||
+					saber_type == SABER_STAFF_ELECTROSTAFF ||
+					saber_type == SABER_SINGLE_KYLO_REN ||
+					saber_type == SABER_ELECTROSTAFF)
+				{
+					UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
+				}
+				else
+				{
+					UI_DoTFASaber(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
+				}
+				break;
+			case 8:
+				if (saber_type == SABER_UNSTABLE ||
+					saber_type == SABER_STAFF_UNSTABLE ||
+					saber_type == SABER_STAFF_ELECTROSTAFF ||
+					saber_type == SABER_SINGLE_KYLO_REN ||
+					saber_type == SABER_ELECTROSTAFF)
+				{
+					UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
+				}
+				else
+				{
+					UI_DoUnstableSaber(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
+				}
+				break;
+			case 9:
+				if (saber_type == SABER_UNSTABLE ||
+					saber_type == SABER_STAFF_UNSTABLE ||
+					saber_type == SABER_STAFF_ELECTROSTAFF ||
+					saber_type == SABER_SINGLE_KYLO_REN ||
+					saber_type == SABER_ELECTROSTAFF)
+				{
+					UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
+				}
+				else
+				{
+					UI_DoRebelsSaber(blade_origin, axis[0], blade_length, blade_length, blade_radius, blade_color, which_saber);
+				}
+				break;
+			case 10:
+				if (saber_type == SABER_UNSTABLE ||
+					saber_type == SABER_STAFF_UNSTABLE ||
+					saber_type == SABER_STAFF_ELECTROSTAFF ||
+					saber_type == SABER_SINGLE_KYLO_REN ||
+					saber_type == SABER_ELECTROSTAFF)
+				{
+					UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
+				}
+				else
+				{
+					UI_DoCWSaber(blade_origin, axis[0], blade_length, blade_length, blade_radius, blade_color, which_saber);
+				}
+				break;
+			case 11:
+				if (saber_type == SABER_UNSTABLE ||
+					saber_type == SABER_STAFF_UNSTABLE ||
+					saber_type == SABER_STAFF_ELECTROSTAFF ||
+					saber_type == SABER_SINGLE_KYLO_REN ||
+					saber_type == SABER_ELECTROSTAFF)
+				{
+					UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_radius, blade_color, which_saber);
+				}
+				else
+				{
+					UI_DoMaulSaber(blade_origin, axis[0], blade_length, blade_length, blade_radius, blade_color, which_saber);
+				}
+				break;
+			default:;
+			}
+		}
+			}
+
+	static void UI_GetSaberForMenu(char* saber, const int saberNum)
+	{
+#else
+		if (cg_SFXSabers.integer < 1)
+		{// Draw the Raven blade.
+			if (saber_type == SABER_UNSTABLE ||
+				saber_type == SABER_STAFF_UNSTABLE ||
+				saber_type == SABER_STAFF_ELECTROSTAFF)
+			{
+				UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
+			}
+			else
+			{
+				UI_DoSaber(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
+			}
+		}
+		else if (saber_type != SABER_SITH_SWORD)
+		{
+			switch (cg_SFXSabers.integer)
+			{
+			case 1:
+				if (saber_type == SABER_UNSTABLE ||
+					saber_type == SABER_STAFF_UNSTABLE ||
+					saber_type == SABER_STAFF_ELECTROSTAFF)
+				{
+					UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
+				}
+				else
+				{
+					UI_DoEp1Saber(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
+				}
+				break;
+			case 2:
+				if (saber_type == SABER_UNSTABLE ||
+					saber_type == SABER_STAFF_UNSTABLE ||
+					saber_type == SABER_STAFF_ELECTROSTAFF)
+				{
+					UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
+				}
+				else
+				{
+					UI_DoEp2Saber(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
+				}
+				break;
+			case 3:
+				if (saber_type == SABER_UNSTABLE ||
+					saber_type == SABER_STAFF_UNSTABLE ||
+					saber_type == SABER_STAFF_ELECTROSTAFF)
+				{
+					UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
+				}
+				else
+				{
+					UI_DoEp3Saber(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
+				}
+				break;
+			case 4:
+				if (saber_type == SABER_UNSTABLE ||
+					saber_type == SABER_STAFF_UNSTABLE ||
+					saber_type == SABER_STAFF_ELECTROSTAFF)
+				{
+					UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
+				}
+				else
+				{
+					UI_DoSFXSaber(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
+				}
+				break;
+			case 5:
+				if (saber_type == SABER_UNSTABLE ||
+					saber_type == SABER_STAFF_UNSTABLE ||
+					saber_type == SABER_STAFF_ELECTROSTAFF)
+				{
+					UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
+				}
+				else
+				{
+					UI_DoOTSaber(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
+				}
+				break;
+			case 6:
+				if (saber_type == SABER_UNSTABLE ||
+					saber_type == SABER_STAFF_UNSTABLE ||
+					saber_type == SABER_STAFF_ELECTROSTAFF)
+				{
+					UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
+				}
+				else
+				{
+					UI_DoRotJSaber(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
+				}
+				break;
+			case 7:
+				if (saber_type == SABER_UNSTABLE ||
+					saber_type == SABER_STAFF_UNSTABLE ||
+					saber_type == SABER_STAFF_ELECTROSTAFF)
+				{
+					UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
+				}
+				else
+				{
+					UI_DoTFASaber(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
+				}
+				break;
+			case 8:
+				if (saber_type == SABER_UNSTABLE ||
+					saber_type == SABER_STAFF_UNSTABLE ||
+					saber_type == SABER_STAFF_ELECTROSTAFF)
+				{
+					UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
+				}
+				else
+				{
+					UI_DoUnstableSaber(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
+				}
+				break;
+			case 9:
+				if (saber_type == SABER_UNSTABLE ||
+					saber_type == SABER_STAFF_UNSTABLE ||
+					saber_type == SABER_STAFF_ELECTROSTAFF)
+				{
+					UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
+				}
+				else
+				{
+					UI_DoRebelsSaber(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
+				}
+				break;
+			case 10:
+				if (saber_type == SABER_UNSTABLE ||
+					saber_type == SABER_STAFF_UNSTABLE ||
+					saber_type == SABER_STAFF_ELECTROSTAFF)
+				{
+					UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
+				}
+				else
+				{
+					UI_DoCWSaber(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
+				}
+				break;
+			case 11:
+				if (saber_type == SABER_UNSTABLE ||
+					saber_type == SABER_STAFF_UNSTABLE ||
+					saber_type == SABER_STAFF_ELECTROSTAFF)
+				{
+					UI_DoSaberUnstable(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
+				}
+				else
+				{
+					UI_DoMaulSaber(blade_origin, axis[0], blade_length, blade_length, blade_color, bladeColor, which_saber);
+				}
+				break;
+			default:;
+			}
+		}
+	}
+
+	static void UI_GetSaberForMenu(char* saber, int saberNum)
+	{
+#endif
+		char saber_type_string[MAX_QPATH] = { 0 };
+		saberType_t saber_type = SABER_NONE;
+
+		if (saberNum == 0)
+		{
+#ifdef SP_GAME
+			DC->getCVarString("g_saber", saber, MAX_QPATH);
+		}
+		else
+		{
+			DC->getCVarString("g_saber2", saber, MAX_QPATH);
+#else
+			trap->Cvar_VariableStringBuffer("ui_saber", saber, MAX_QPATH);
+			if (!UI_SaberValidForPlayerInMP(saber))
+			{
+				trap->Cvar_Set("ui_saber", DEFAULT_SABER);
+				trap->Cvar_VariableStringBuffer("ui_saber", saber, MAX_QPATH);
+			}
+		}
+		else
+		{
+			trap->Cvar_VariableStringBuffer("ui_saber2", saber, MAX_QPATH);
+			if (!UI_SaberValidForPlayerInMP(saber))
+			{
+				trap->Cvar_Set("ui_saber2", DEFAULT_SABER);
+				trap->Cvar_VariableStringBuffer("ui_saber2", saber, MAX_QPATH);
+			}
+#endif
+		}
+		//read this from the sabers.cfg
+		UI_SaberTypeForSaber(saber, saber_type_string);
+		if (saber_type_string[0])
+		{
+			saber_type = TranslateSaberType(saber_type_string);
+		}
+
+		switch (uiInfo.movesTitleIndex)
+		{
+		case 0: //MD_ACROBATICS:
+			break;
+		case 1: //MD_SINGLE_FAST:
+		case 2: //MD_SINGLE_MEDIUM:
+		case 3: //MD_SINGLE_STRONG:
+			if (saber_type != SABER_SINGLE)
+			{
+#ifdef SP_GAME
+				Q_strncpyz(saber, "single_1", MAX_QPATH);
+#else
+				Q_strncpyz(saber, "saber_1", MAX_QPATH);
+#endif
+			}
+			break;
+		case 4: //MD_DUAL_SABERS:
+			if (saber_type != SABER_SINGLE)
+			{
+#ifdef SP_GAME
+				Q_strncpyz(saber, "single_1", MAX_QPATH);
+#else
+				Q_strncpyz(saber, "saber_1", MAX_QPATH);
+#endif
+			}
+			break;
+		case 5: //MD_SABER_STAFF:
+			if (saber_type == SABER_SINGLE || saber_type == SABER_NONE)
+			{
+#ifdef SP_GAME
+				Q_strncpyz(saber, "dual_1", MAX_QPATH);
+#else
+				Q_strncpyz(saber, "staff_1", MAX_QPATH);
+#endif
+			}
+			break;
+		default:;
+		}
+	}
+
+#ifdef SP_GAME
+#ifdef NEW_FEEDER_V10
+	static void UI_GetSaberForMD(char* saber, const int saberNum) {
+		if (saberNum == 0)
+			DC->getCVarString("ui_saber", saber, MAX_QPATH);
+		else
+			DC->getCVarString("ui_saber2", saber, MAX_QPATH);
+	}
+#endif
+
+	void UI_SaberDrawBlades(itemDef_t * item, vec3_t origin, const float cur_yaw)
+	{
+#else
+	void UI_SaberDrawBlades(itemDef_t * item, vec3_t origin, vec3_t cur_yaw)
+	{
+#endif
+		//NOTE: only allows one saber type in view at a time
+		int saber_model = 0;
+		int num_sabers = 1;
+
+#ifdef SP_GAME
+#ifdef NEW_FEEDER
+		if (item->flags & ITF_ISCHARACTER //hacked saber moves sabers in character's hand
+			&& ((uiInfo.movesTitleIndex == 4 /*MD_DUAL_SABERS*/) || (item->flags & ITF_ISSABER2)))
+#else
+		if (item->flags & ITF_ISCHARACTER //hacked saber moves sabers in character's hand
+			&& uiInfo.movesTitleIndex == 4 /*MD_DUAL_SABERS*/)
+#endif
+		{
+			num_sabers = 2;
+#else
+		if (item->flags & ITF_ISCHARACTER//hacked sabermoves sabers in character's hand
+			&& uiInfo.movesTitleIndex == 4 /*MD_DUAL_SABERS*/)
+		{
+			num_sabers = 2;
+		}
+
+		if (UI_IsMDCharacterPreview(item))
+		{
+			// the character menu: the character's own sabers (none, one or two)
+			num_sabers = uiMDPreviewSaber[1][0] ? 2 : uiMDPreviewSaber[0][0] ? 1 : 0;
+#endif
+		}
+
+		for (int saberNum = 0; saberNum < num_sabers; saberNum++)
+		{
+#ifdef SP_GAME
+			char saber[MAX_QPATH];
+			if (item->flags & ITF_ISCHARACTER)
+			{
+#ifdef NEW_FEEDER_V10
+				qboolean isMD = qfalse;
+				if (item->parent)
+				{
+					menuDef_t* parent = (menuDef_t*)item->parent;
+					if (!Q_stricmp(parent->window.name, "ingamecharacter"))
+						isMD = qtrue;
+				}
+
+				if (isMD)
+					UI_GetSaberForMD(saber, saberNum);
+				else
+#endif
+#else
+			char saber[MAX_QPATH] = { 0 };
+			if (UI_IsMDCharacterPreview(item))
+			{
+				Q_strncpyz(saber, uiMDPreviewSaber[saberNum], sizeof saber);
+				saber_model = saberNum + 1;
+			}
+			else if (item->flags & ITF_ISCHARACTER)//hacked sabermoves sabers in character's hand
+			{
+#endif
+				UI_GetSaberForMenu(saber, saberNum);
+				saber_model = saberNum + 1;
+			}
+			else if (item->flags & ITF_ISSABER)
+			{
+#ifdef SP_GAME
+				DC->getCVarString("ui_saber", saber, sizeof saber);
+#else
+				trap->Cvar_VariableStringBuffer("ui_saber", saber, sizeof saber);
+				if (!UI_SaberValidForPlayerInMP(saber))
+				{
+					trap->Cvar_Set("ui_saber", DEFAULT_SABER);
+					trap->Cvar_VariableStringBuffer("ui_saber", saber, sizeof saber);
+				}
+#endif
+				saber_model = 0;
+			}
+			else if (item->flags & ITF_ISSABER2)
+			{
+#ifdef SP_GAME
+				DC->getCVarString("ui_saber2", saber, sizeof saber);
+#else
+				trap->Cvar_VariableStringBuffer("ui_saber2", saber, sizeof saber);
+				if (!saber[0] || !Q_stricmp(saber, "none"))
+				{
+					// MovieDuels: no second saber, draw no blade (as SP); never turn "none" into a saber, that went
+					// into the saber2 userinfo through updatesabercvars (2026-10-27)
+					return;
+				}
+				if (!UI_SaberValidForPlayerInMP(saber))
+				{
+					trap->Cvar_Set("ui_saber2", DEFAULT_SABER);
+					trap->Cvar_VariableStringBuffer("ui_saber2", saber, sizeof saber);
+				}
+#endif
+				saber_model = 0;
+			}
+			else
+			{
+				return;
+			}
+			if (saber[0])
+			{
+				const int num_blades = UI_saber_numBladesForSaber(saber);
+				if (num_blades)
+				{//okay, here we go, time to draw each blade...
+					//okay, here we go, time to draw each blade...
+					char saber_type_string[MAX_QPATH] = { 0 };
+					UI_SaberTypeForSaber(saber, saber_type_string);
+					const saberType_t saber_type = TranslateSaberType(saber_type_string);
+					for (int cur_blade = 0; cur_blade < num_blades; cur_blade++)
+					{
+						if (UI_SaberShouldDrawBlade(saber, cur_blade))
+						{
+							UI_SaberDrawBlade(item, saber, saber_model, saber_type, origin, cur_yaw, cur_blade);
+						}
 					}
 				}
 			}
+			}
 		}
-	}
-}
 
 #ifdef SP_GAME
-void UI_SaberAttachToChar(itemDef_t* item)
-{
-	int num_sabers = 1;
+	void UI_SaberAttachToChar(itemDef_t * item)
+	{
+		int num_sabers = 1;
 
-	if (item->ghoul2.size() > 2 && item->ghoul2[2].mModelindex >= 0)
-	{
-		//remove any extra models
-		DC->g2_RemoveGhoul2Model(item->ghoul2, 2);
-	}
-	if (item->ghoul2.size() > 1 && item->ghoul2[1].mModelindex >= 0)
-	{
-		//remove any extra models
-		DC->g2_RemoveGhoul2Model(item->ghoul2, 1);
+		if (item->ghoul2.size() > 2 && item->ghoul2[2].mModelindex >= 0)
+		{
+			//remove any extra models
+			DC->g2_RemoveGhoul2Model(item->ghoul2, 2);
+		}
+		if (item->ghoul2.size() > 1 && item->ghoul2[1].mModelindex >= 0)
+		{
+			//remove any extra models
+			DC->g2_RemoveGhoul2Model(item->ghoul2, 1);
 #else
-// The character menu preview: put the character's own sabers (uiMDPreviewSaber) in its hands, like SP.
-void UI_MDSaberAttachToChar(itemDef_t* item)
-{
-	if (trap->G2API_HasGhoul2ModelOnIndex(&item->ghoul2, 2))
-	{//remove any extra models
-		trap->G2API_RemoveGhoul2Model(&item->ghoul2, 2);
-	}
-	if (trap->G2API_HasGhoul2ModelOnIndex(&item->ghoul2, 1))
-	{//remove any extra models
-		trap->G2API_RemoveGhoul2Model(&item->ghoul2, 1);
-	}
-
-	if (!uiMDPreviewSaber[0][0] && uiMDPreviewWeaponModel[0])
+	// The character menu preview: put the character's own sabers (uiMDPreviewSaber) in its hands, like SP.
+	void UI_MDSaberAttachToChar(itemDef_t * item)
 	{
-		// a gunner: his weapon in his right hand
-		const int g2Weapon = trap->G2API_InitGhoul2Model(&item->ghoul2, uiMDPreviewWeaponModel, 0, 0, 0, 0, 0);
-		if (g2Weapon)
-		{
-			trap->G2API_SetSkin(item->ghoul2, g2Weapon, 0, 0);
-			trap->G2API_AttachG2Model(item->ghoul2, g2Weapon, item->ghoul2,
-				trap->G2API_AddBolt(item->ghoul2, 0, "*r_hand"), 0);
+		if (trap->G2API_HasGhoul2ModelOnIndex(&item->ghoul2, 2))
+		{//remove any extra models
+			trap->G2API_RemoveGhoul2Model(&item->ghoul2, 2);
 		}
-		return;
-	}
-
-	for (int saberNum = 0; saberNum < 2; saberNum++)
-	{
-		char modelPath[MAX_QPATH] = { 0 };
-		const char* saber = uiMDPreviewSaber[saberNum];
-
-		if (!saber[0])
-		{
-			break;
+		if (trap->G2API_HasGhoul2ModelOnIndex(&item->ghoul2, 1))
+		{//remove any extra models
+			trap->G2API_RemoveGhoul2Model(&item->ghoul2, 1);
 		}
-		if (UI_SaberModelForSaber(saber, modelPath))
-		{//successfully found a model
-			const int g2Saber = trap->G2API_InitGhoul2Model(&item->ghoul2, modelPath, 0, 0, 0, 0, 0); //add the model
-			if (g2Saber)
+
+		if (!uiMDPreviewSaber[0][0] && uiMDPreviewWeaponModel[0])
+		{
+			// a gunner: his weapon in his right hand
+			const int g2Weapon = trap->G2API_InitGhoul2Model(&item->ghoul2, uiMDPreviewWeaponModel, 0, 0, 0, 0, 0);
+			if (g2Weapon)
 			{
-				char skin_path[MAX_QPATH] = { 0 };
-				//get the customSkin, if any
-				if (UI_SaberSkinForSaber(saber, skin_path))
+				trap->G2API_SetSkin(item->ghoul2, g2Weapon, 0, 0);
+				trap->G2API_AttachG2Model(item->ghoul2, g2Weapon, item->ghoul2,
+					trap->G2API_AddBolt(item->ghoul2, 0, "*r_hand"), 0);
+			}
+			return;
+		}
+
+		for (int saberNum = 0; saberNum < 2; saberNum++)
+		{
+			char modelPath[MAX_QPATH] = { 0 };
+			const char* saber = uiMDPreviewSaber[saberNum];
+
+			if (!saber[0])
+			{
+				break;
+			}
+			if (UI_SaberModelForSaber(saber, modelPath))
+			{//successfully found a model
+				const int g2Saber = trap->G2API_InitGhoul2Model(&item->ghoul2, modelPath, 0, 0, 0, 0, 0); //add the model
+				if (g2Saber)
 				{
-					const int g2skin = trap->R_RegisterSkin(skin_path);
-					trap->G2API_SetSkin(item->ghoul2, g2Saber, 0, g2skin);
+					char skin_path[MAX_QPATH] = { 0 };
+					//get the customSkin, if any
+					if (UI_SaberSkinForSaber(saber, skin_path))
+					{
+						const int g2skin = trap->R_RegisterSkin(skin_path);
+						trap->G2API_SetSkin(item->ghoul2, g2Saber, 0, g2skin);
+					}
+					else
+					{
+						trap->G2API_SetSkin(item->ghoul2, g2Saber, 0, 0);//turn off custom skin
+					}
+					const int boltNum = trap->G2API_AddBolt(item->ghoul2, 0, saberNum ? "*l_hand" : "*r_hand");
+					trap->G2API_AttachG2Model(item->ghoul2, g2Saber, item->ghoul2, boltNum, 0);
 				}
-				else
-				{
-					trap->G2API_SetSkin(item->ghoul2, g2Saber, 0, 0);//turn off custom skin
-				}
-				const int boltNum = trap->G2API_AddBolt(item->ghoul2, 0, saberNum ? "*l_hand" : "*r_hand");
-				trap->G2API_AttachG2Model(item->ghoul2, g2Saber, item->ghoul2, boltNum, 0);
 			}
 		}
 	}
-}
 
-void UI_SaberAttachToChar(itemDef_t* item)
-{
-	int	num_sabers = 1;
+	void UI_SaberAttachToChar(itemDef_t * item)
+	{
+		int	num_sabers = 1;
 
-	if (trap->G2API_HasGhoul2ModelOnIndex(&item->ghoul2, 2))
-	{//remove any extra models
-		trap->G2API_RemoveGhoul2Model(&item->ghoul2, 2);
-	}
-	if (trap->G2API_HasGhoul2ModelOnIndex(&item->ghoul2, 1))
-	{//remove any extra models
-		trap->G2API_RemoveGhoul2Model(&item->ghoul2, 1);
+		if (trap->G2API_HasGhoul2ModelOnIndex(&item->ghoul2, 2))
+		{//remove any extra models
+			trap->G2API_RemoveGhoul2Model(&item->ghoul2, 2);
+		}
+		if (trap->G2API_HasGhoul2ModelOnIndex(&item->ghoul2, 1))
+		{//remove any extra models
+			trap->G2API_RemoveGhoul2Model(&item->ghoul2, 1);
 #endif
-	}
+		}
 
-	if (uiInfo.movesTitleIndex == 4 /*MD_DUAL_SABERS*/)
-	{
-		num_sabers = 2;
-	}
+		if (uiInfo.movesTitleIndex == 4 /*MD_DUAL_SABERS*/)
+		{
+			num_sabers = 2;
+		}
 
-	for (int saberNum = 0; saberNum < num_sabers; saberNum++)
-	{
-		//bolt sabers
+		for (int saberNum = 0; saberNum < num_sabers; saberNum++)
+		{
+			//bolt sabers
 #ifdef SP_GAME
-		char model_path[MAX_QPATH];
-		char saber[MAX_QPATH];
+			char model_path[MAX_QPATH];
+			char saber[MAX_QPATH];
 #else
-		char model_path[MAX_QPATH] = { 0 };
-		char saber[MAX_QPATH] = { 0 };
+			char model_path[MAX_QPATH] = { 0 };
+			char saber[MAX_QPATH] = { 0 };
 #endif
 
-		UI_GetSaberForMenu(saber, saberNum);
+			UI_GetSaberForMenu(saber, saberNum);
 
-		if (UI_SaberModelForSaber(saber, model_path))
-		{//successfully found a model
+			if (UI_SaberModelForSaber(saber, model_path))
+			{//successfully found a model
 #ifdef SP_GAME
 			//successfully found a model
-			const int g2_saber = DC->g2_InitGhoul2Model(item->ghoul2, model_path, 0, 0, 0, 0, 0); //add the model
-			if (g2_saber)
-			{
-				char skin_path[MAX_QPATH];
-				//get the customSkin, if any
-				if (UI_SaberSkinForSaber(saber, skin_path))
+				const int g2_saber = DC->g2_InitGhoul2Model(item->ghoul2, model_path, 0, 0, 0, 0, 0); //add the model
+				if (g2_saber)
 				{
-					const int g2skin = DC->registerSkin(skin_path);
-					DC->g2_SetSkin(&item->ghoul2[g2_saber], 0, g2skin);
-					//this is going to set the surfs on/off matching the skin file
+					char skin_path[MAX_QPATH];
+					//get the customSkin, if any
+					if (UI_SaberSkinForSaber(saber, skin_path))
+					{
+						const int g2skin = DC->registerSkin(skin_path);
+						DC->g2_SetSkin(&item->ghoul2[g2_saber], 0, g2skin);
+						//this is going to set the surfs on/off matching the skin file
+					}
+					else
+					{
+						DC->g2_SetSkin(&item->ghoul2[g2_saber], -1, 0); //turn off custom skin
+					}
+					int bolt_num = 0;
+					if (saberNum == 0)
+					{
+						bolt_num = DC->g2_AddBolt(&item->ghoul2[0], "*r_hand");
+					}
+					else
+					{
+						bolt_num = DC->g2_AddBolt(&item->ghoul2[0], "*l_hand");
+					}
+					re.G2API_AttachG2Model(&item->ghoul2[g2_saber], &item->ghoul2[0], bolt_num, 0);
 				}
-				else
-				{
-					DC->g2_SetSkin(&item->ghoul2[g2_saber], -1, 0); //turn off custom skin
-				}
-				int bolt_num = 0;
-				if (saberNum == 0)
-				{
-					bolt_num = DC->g2_AddBolt(&item->ghoul2[0], "*r_hand");
-				}
-				else
-				{
-					bolt_num = DC->g2_AddBolt(&item->ghoul2[0], "*l_hand");
-				}
-				re.G2API_AttachG2Model(&item->ghoul2[g2_saber], &item->ghoul2[0], bolt_num, 0);
 			}
 		}
 	}
-}
 #else
-			const int g2_saber = trap->G2API_InitGhoul2Model(&item->ghoul2, model_path, 0, 0, 0, 0, 0); //add the model
-			if (g2_saber)
-			{
-				char skin_path[MAX_QPATH] = { 0 };
-				int bolt_num = 0;
-				//get the customSkin, if any
-				if (UI_SaberSkinForSaber(saber, skin_path))
+				const int g2_saber = trap->G2API_InitGhoul2Model(&item->ghoul2, model_path, 0, 0, 0, 0, 0); //add the model
+				if (g2_saber)
 				{
-					const int g2skin = trap->R_RegisterSkin(skin_path);
-					trap->G2API_SetSkin(item->ghoul2, g2_saber, 0, g2skin);//this is going to set the surfs on/off matching the skin file
+					char skin_path[MAX_QPATH] = { 0 };
+					int bolt_num = 0;
+					//get the customSkin, if any
+					if (UI_SaberSkinForSaber(saber, skin_path))
+					{
+						const int g2skin = trap->R_RegisterSkin(skin_path);
+						trap->G2API_SetSkin(item->ghoul2, g2_saber, 0, g2skin);//this is going to set the surfs on/off matching the skin file
+					}
+					else
+					{
+						trap->G2API_SetSkin(item->ghoul2, g2_saber, 0, 0);//turn off custom skin
+					}
+					if (saberNum == 0)
+					{
+						bolt_num = trap->G2API_AddBolt(item->ghoul2, 0, "*r_hand");
+					}
+					else
+					{
+						bolt_num = trap->G2API_AddBolt(item->ghoul2, 0, "*l_hand");
+					}
+					trap->G2API_AttachG2Model(item->ghoul2, g2_saber, item->ghoul2, bolt_num, 0);
 				}
-				else
-				{
-					trap->G2API_SetSkin(item->ghoul2, g2_saber, 0, 0);//turn off custom skin
-				}
-				if (saberNum == 0)
-				{
-					bolt_num = trap->G2API_AddBolt(item->ghoul2, 0, "*r_hand");
-				}
-				else
-				{
-					bolt_num = trap->G2API_AddBolt(item->ghoul2, 0, "*l_hand");
-				}
-				trap->G2API_AttachG2Model(item->ghoul2, g2_saber, item->ghoul2, bolt_num, 0);
-			}
 		}
 	}
-}
+		}
 #endif

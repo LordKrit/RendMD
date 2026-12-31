@@ -2727,7 +2727,7 @@ static int Shop_Bit(const unsigned int* bits, const int v)
 	return v > 0 && v < 256 && bits[v >> 5] & 1u << (v & 31) ? 1 : 0;
 }
 
-static int Shop_ItemPrice(const shopItem_t* it)
+static int Shop_ItemPrice(const shopItem_t * it)
 {
 	if (it->id == SHOP_ITEM_AMMO_ID)
 	{

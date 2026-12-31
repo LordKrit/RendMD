@@ -965,15 +965,15 @@ void Rail_Update(void)
 	VectorCopy(ent->pos1, ent->s.pos.trBase);
 
 	trap->LinkEntity((sharedEntity_t*)ent);
-}
+						}
 
-static qboolean Rail_MoverActive(const railMover_t* mover)
+static qboolean Rail_MoverActive(const railMover_t * mover)
 {
 	return level.time < mover->ent->s.pos.trDuration + mover->ent->s.pos.trTime ? qtrue : qfalse;
 }
 
 // hooks the mover up with its track (and lane)
-static void Rail_MoverInitialize(railMover_t* mover)
+static void Rail_MoverInitialize(railMover_t * mover)
 {
 	const char* target = mover->ent->target ? mover->ent->target : "";
 	railTrack_t* track = NULL;
@@ -1042,7 +1042,7 @@ void Rail_Reset(void)
 	memset(&wooshTun, 0, sizeof wooshTun);
 }
 
-static void Rail_AddWoosh(wooshList_t* list, const char* name)
+static void Rail_AddWoosh(wooshList_t * list, const char* name)
 {
 	if (list->num < WOOSH_MAX)
 	{
@@ -1098,7 +1098,7 @@ void Rail_Initialize(void)
 	}
 }
 
-static qboolean Rail_TestMoverInCells(const railTrack_t* track, const railMover_t* mover, const int atCol)
+static qboolean Rail_TestMoverInCells(const railTrack_t * track, const railMover_t * mover, const int atCol)
 {
 	for (int moverCol = 0; moverCol < mover->cols; moverCol++)
 	{
@@ -1111,7 +1111,7 @@ static qboolean Rail_TestMoverInCells(const railTrack_t* track, const railMover_
 	return qtrue;
 }
 
-static void Rail_InsertMoverInCells(railTrack_t* track, railMover_t* mover, const int atCol)
+static void Rail_InsertMoverInCells(railTrack_t * track, railMover_t * mover, const int atCol)
 {
 	for (int moverCol = 0; moverCol < mover->cols; moverCol++)
 	{
@@ -1135,7 +1135,7 @@ static void Rail_InsertMoverInCells(railTrack_t* track, railMover_t* mover, cons
 	}
 }
 
-static void Rail_TrackUpdate(railTrack_t* track)
+static void Rail_TrackUpdate(railTrack_t * track)
 {
 	track->nextUpdateTime = level.time + track->nextUpdateDelay;
 
@@ -1265,7 +1265,7 @@ static void Rail_TrackUpdate(railTrack_t* track)
 }
 
 // a player under the open sky (SP: gi.WE_IsOutside; MP's game has no weather zones, so a trace up to the sky)
-static qboolean Rail_PlayerOutside(const gentity_t* player)
+static qboolean Rail_PlayerOutside(const gentity_t * player)
 {
 	trace_t tr;
 	vec3_t end;
@@ -1276,7 +1276,7 @@ static qboolean Rail_PlayerOutside(const gentity_t* player)
 	return tr.fraction >= 1.0f || tr.surfaceFlags & SURF_SKY ? qtrue : qfalse;
 }
 
-static int Rail_PickWoosh(const wooshList_t* list)
+static int Rail_PickWoosh(const wooshList_t * list)
 {
 	return list->num ? list->sounds[Q_irand(0, list->num - 1)] : 0;
 }
@@ -1364,306 +1364,306 @@ void Rail_Update(void)
 			wooshSoundPos[2] += 50;
 			wooshSound = mover->rows > 10 ? Rail_PickWoosh(&wooshTun) : Rail_PickWoosh(&wooshSup);
 #endif
-						}
-
-						// All Other Entities Play At A Fraction Of Their Normal Range
-						//-------------------------------------------------------------
-						else
-						{
-							// Scale The Play Pos By The Square Of The Distance
-							//--------------------------------------------------
-							float playerToMoverDistanceFraction = playerToMoverDistance / WOOSH_ALL_RANGE;
-							playerToMoverDistanceFraction *= playerToMoverDistanceFraction;
-							playerToMoverDistanceFraction *= 0.6f;
-#ifdef SP_GAME
-							playerToMoverDistance *= playerToMoverDistanceFraction;
-							VectorMA(player->currentOrigin, playerToMoverDistance, playerToMover, wooshSoundPos);
-
-							// Large Building
-							//----------------
-							if (mover.mRows > 4)
-							{
-								wooshSound = mWooshLar[Q_irand(0, mWooshLar.size() - 1)];
-							}
-
-							// Medium Building
-							//-----------------
-							else if (mover.mRows > 2)
-							{
-								wooshSound = mWooshMed[Q_irand(0, mWooshMed.size() - 1)];
-							}
-
-							// Small Building
-							//----------------
-							else
-							{
-								wooshSound = mWooshSml[Q_irand(0, mWooshSml.size() - 1)];
-							}
-						}
-
-						// If A Woosh Sound Was Selected, Play It Now
-						//--------------------------------------------
-						if (wooshSound)
-						{
-							G_SoundAtSpot(wooshSoundPos, wooshSound, qfalse);
-						}
-					}
-				}
-			}
-		}
-	}
-}
-
-////////////////////////////////////////////////////////////////////////////////////////
-//
-////////////////////////////////////////////////////////////////////////////////////////
-void Rail_LockCenterOfTrack(const char* trackName)
-{
-	const hstring name = trackName;
-	for (int track = 0; track < mRailTracks.size(); track++)
-	{
-		if (mRailTracks[track].mName == name)
-		{
-			mRailTracks[track].mCenterLocked = true;
-			return;
-		}
-	}
-	assert(0);
-}
-
-////////////////////////////////////////////////////////////////////////////////////////
-//
-////////////////////////////////////////////////////////////////////////////////////////
-void Rail_UnLockCenterOfTrack(const char* trackName)
-{
-	const hstring name = trackName;
-	for (int track = 0; track < mRailTracks.size(); track++)
-	{
-		if (mRailTracks[track].mName == name)
-		{
-			mRailTracks[track].mCenterLocked = false;
-			return;
-		}
-	}
-	assert(0);
-}
-
-////////////////////////////////////////////////////////////////////////////////////////
-//
-////////////////////////////////////////////////////////////////////////////////////////
-void CRailTrack::Update()
-{
-	mNextUpdateTime = level.time + mNextUpdateDelay;
-
-	int startCol = 0;
-	int stopCol = 0;
-
-	for (int attempt = 0; attempt < mNumMoversPerRow; attempt++)
-	{
-		// Randomly Select A Mover And Test To See If It Is Active
-		//---------------------------------------------------------
-		CRailMover* mover = mMovers[Q_irand(0, mMovers.size() - 1)];
-		if (mover->Active())
-		{
-			continue;
 		}
 
-		// Don't Spawn Until Start Time Has Expired
-		//------------------------------------------
-		if (level.time < (mover->mLane ? mover->mLane->mStartTime : mStartTime))
-		{
-			continue;
-		}
-
-		// If Center Locked, Stop Spawning Center Track Movers
-		//-----------------------------------------------------
-		if (mover->mCenter && mCenterLocked)
-		{
-			continue;
-		}
-
-		// Restrict It To A Lane
-		//-----------------------
-		if (mover->mLane)
-		{
-			startCol = mover->mLane->mMinCol;
-			stopCol = mover->mLane->mMaxCol + 1;
-		}
-
-		// Or Let It Go Anywhere On The Track
-		//------------------------------------
+		// All Other Entities Play At A Fraction Of Their Normal Range
+		//-------------------------------------------------------------
 		else
 		{
-			startCol = 0;
-			stopCol = mCols;
-		}
-		stopCol -= mover->mCols - 1;
+			// Scale The Play Pos By The Square Of The Distance
+			//--------------------------------------------------
+			float playerToMoverDistanceFraction = playerToMoverDistance / WOOSH_ALL_RANGE;
+			playerToMoverDistanceFraction *= playerToMoverDistanceFraction;
+			playerToMoverDistanceFraction *= 0.6f;
+#ifdef SP_GAME
+			playerToMoverDistance *= playerToMoverDistanceFraction;
+			VectorMA(player->currentOrigin, playerToMoverDistance, playerToMover, wooshSoundPos);
 
-		// If The Mover Is Too Big To Fit In The Lane, Go On To Next Attempt
-		//-------------------------------------------------------------------
-		if (stopCol <= startCol)
-		{
-			assert(0); // Should Not Happen
-			continue;
-		}
-
-		// Force It To Center
-		//--------------------
-		if (mover->mCenter && stopCol != startCol + 1)
-		{
-			startCol = mCols / 2 - mover->mCols / 2;
-			stopCol = startCol + 1;
-		}
-
-		// Construct A List Of Columns To Test For Insertion
-		//---------------------------------------------------
-		mTestCols.clear();
-		for (int i = startCol; i < stopCol; i++)
-		{
-			mTestCols.push_back(i);
-		}
-
-		// Now Try All The Cols To See If The Building Can Fit
-		//-----------------------------------------------------
-		while (!mTestCols.empty())
-		{
-			// Randomly Pick A Column, Then Remove It From The Vector
-			//--------------------------------------------------------
-			const int testColIndex = Q_irand(0, mTestCols.size() - 1);
-			const int atCol = mTestCols[testColIndex];
-			mTestCols.erase_swap(testColIndex);
-
-			if (TestMoverInCells(mover, atCol))
+			// Large Building
+			//----------------
+			if (mover.mRows > 4)
 			{
-				// Ok, We've Found A Safe Column To Insert This Mover
-				//----------------------------------------------------
-				InsertMoverInCells(mover, atCol);
+				wooshSound = mWooshLar[Q_irand(0, mWooshLar.size() - 1)];
+			}
 
-				// Now Transport The Actual Mover Entity Into Position, Link It & Send It Off
-				//----------------------------------------------------------------------------
-				CVec3 StartPos(mGridBottomLeftCorner);
-				StartPos[mWAxis] += atCol * mGridCellSize + mover->mCols / 2.0f * mGridCellSize;
-				StartPos[mHAxis] += mover->mRows / 2.0f * mGridCellSize * (mNegative ? 1 : -1);
-				StartPos[2] = 0;
+			// Medium Building
+			//-----------------
+			else if (mover.mRows > 2)
+			{
+				wooshSound = mWooshMed[Q_irand(0, mWooshMed.size() - 1)];
+			}
 
-				// If Centered, Actually Put It At EXACTLY The Right Position On The Width Axis
-				//------------------------------------------------------------------------------
-				if (mover->mCenter)
-				{
-					StartPos[mWAxis] = mGridCenter[mWAxis];
-					const float deltaOffset = mGridCenter[mWAxis] - mover->mOriginOffset[mWAxis];
-					if (deltaOffset < mGridCellSize * 0.5f)
-					{
-						StartPos[mWAxis] -= deltaOffset;
+			// Small Building
+			//----------------
+			else
+			{
+				wooshSound = mWooshSml[Q_irand(0, mWooshSml.size() - 1)];
+			}
+		}
+
+		// If A Woosh Sound Was Selected, Play It Now
+		//--------------------------------------------
+		if (wooshSound)
+		{
+			G_SoundAtSpot(wooshSoundPos, wooshSound, qfalse);
+		}
+	}
+}
 					}
 				}
-
-				StartPos -= mover->mOriginOffset;
-				G_SetOrigin(mover->mEnt, StartPos.v);
-
-				// Start It Moving
-				//-----------------
-				VectorCopy(StartPos.v, mover->mEnt->s.pos.trBase);
-				VectorCopy(mVelocity.v, mover->mEnt->s.pos.trDelta);
-				mover->mEnt->s.pos.trTime = level.time;
-				mover->mEnt->s.pos.trDuration = mTravelTimeMilliseconds + mNextUpdateDelay * mover->mRows;
-				mover->mEnt->s.pos.trType = TR_LINEAR_STOP;
-				mover->mEnt->s.eFlags &= ~EF_NODRAW;
-
-				mover->mSoundPlayed = false;
-
-				// Successfully Inserted This Mover.  Now Move On To The Next Mover
-				//------------------------------------------------------------------
-				break;
 			}
 		}
-	}
 
-	// Incriment The Current Row
-	//---------------------------
-	mRow++;
-	if (mRow >= mRows)
-	{
-		mRow = 0;
-	}
-
-	// Erase The Erase Row
-	//---------------------
-	int EraseRow = mRow - MAX_ROW_HISTORY;
-	if (EraseRow < 0)
-	{
-		EraseRow += mRows;
-	}
-	for (int col = 0; col < mCols; col++)
-	{
-		mCells.get(col, EraseRow) = nullptr;
-	}
-}
-
-////////////////////////////////////////////////////////////////////////////////////////
-//
-////////////////////////////////////////////////////////////////////////////////////////
-void CRailTrack::RandomizeTestCols(const int startCol, const int stopCol)
-{
-	const int numCols = stopCol - startCol;
-
-	for (int swapNum = 0; swapNum < numCols; swapNum++)
-	{
-		const int swapA = Q_irand(0, numCols - 1);
-		const int swapB = Q_irand(0, numCols - 1);
-		if (swapA != swapB)
+		////////////////////////////////////////////////////////////////////////////////////////
+		//
+		////////////////////////////////////////////////////////////////////////////////////////
+		void Rail_LockCenterOfTrack(const char* trackName)
 		{
-			mTestCols.swap(swapA, swapB);
-		}
-	}
-}
-
-////////////////////////////////////////////////////////////////////////////////////////
-//
-////////////////////////////////////////////////////////////////////////////////////////
-bool CRailTrack::TestMoverInCells(const CRailMover* mover, const int atCol)
-{
-	for (int moverCol = 0; moverCol < mover->mCols; moverCol++)
-	{
-		if (mCells.get(atCol + moverCol, mRow/*+moverRow*/) != nullptr)
-		{
-			return false;
-		}
-	}
-	//}
-	return true;
-}
-
-////////////////////////////////////////////////////////////////////////////////////////
-//
-////////////////////////////////////////////////////////////////////////////////////////
-void CRailTrack::InsertMoverInCells(CRailMover* mover, const int atCol)
-{
-	for (int moverCol = 0; moverCol < mover->mCols; moverCol++)
-	{
-		const int col = atCol + moverCol;
-		for (int moverRow = 0; moverRow < mover->mRows; moverRow++)
-		{
-			int row = mRow + moverRow;
-			if (row >= mRows)
+			const hstring name = trackName;
+			for (int track = 0; track < mRailTracks.size(); track++)
 			{
-				row -= mRows;
+				if (mRailTracks[track].mName == name)
+				{
+					mRailTracks[track].mCenterLocked = true;
+					return;
+				}
 			}
-			assert(mCells.get(col, row) == nullptr);
-			mCells.get(col, row) = mover;
+			assert(0);
 		}
-	}
-}
+
+		////////////////////////////////////////////////////////////////////////////////////////
+		//
+		////////////////////////////////////////////////////////////////////////////////////////
+		void Rail_UnLockCenterOfTrack(const char* trackName)
+		{
+			const hstring name = trackName;
+			for (int track = 0; track < mRailTracks.size(); track++)
+			{
+				if (mRailTracks[track].mName == name)
+				{
+					mRailTracks[track].mCenterLocked = false;
+					return;
+				}
+			}
+			assert(0);
+		}
+
+		////////////////////////////////////////////////////////////////////////////////////////
+		//
+		////////////////////////////////////////////////////////////////////////////////////////
+		void CRailTrack::Update()
+		{
+			mNextUpdateTime = level.time + mNextUpdateDelay;
+
+			int startCol = 0;
+			int stopCol = 0;
+
+			for (int attempt = 0; attempt < mNumMoversPerRow; attempt++)
+			{
+				// Randomly Select A Mover And Test To See If It Is Active
+				//---------------------------------------------------------
+				CRailMover* mover = mMovers[Q_irand(0, mMovers.size() - 1)];
+				if (mover->Active())
+				{
+					continue;
+				}
+
+				// Don't Spawn Until Start Time Has Expired
+				//------------------------------------------
+				if (level.time < (mover->mLane ? mover->mLane->mStartTime : mStartTime))
+				{
+					continue;
+				}
+
+				// If Center Locked, Stop Spawning Center Track Movers
+				//-----------------------------------------------------
+				if (mover->mCenter && mCenterLocked)
+				{
+					continue;
+				}
+
+				// Restrict It To A Lane
+				//-----------------------
+				if (mover->mLane)
+				{
+					startCol = mover->mLane->mMinCol;
+					stopCol = mover->mLane->mMaxCol + 1;
+				}
+
+				// Or Let It Go Anywhere On The Track
+				//------------------------------------
+				else
+				{
+					startCol = 0;
+					stopCol = mCols;
+				}
+				stopCol -= mover->mCols - 1;
+
+				// If The Mover Is Too Big To Fit In The Lane, Go On To Next Attempt
+				//-------------------------------------------------------------------
+				if (stopCol <= startCol)
+				{
+					assert(0); // Should Not Happen
+					continue;
+				}
+
+				// Force It To Center
+				//--------------------
+				if (mover->mCenter && stopCol != startCol + 1)
+				{
+					startCol = mCols / 2 - mover->mCols / 2;
+					stopCol = startCol + 1;
+				}
+
+				// Construct A List Of Columns To Test For Insertion
+				//---------------------------------------------------
+				mTestCols.clear();
+				for (int i = startCol; i < stopCol; i++)
+				{
+					mTestCols.push_back(i);
+				}
+
+				// Now Try All The Cols To See If The Building Can Fit
+				//-----------------------------------------------------
+				while (!mTestCols.empty())
+				{
+					// Randomly Pick A Column, Then Remove It From The Vector
+					//--------------------------------------------------------
+					const int testColIndex = Q_irand(0, mTestCols.size() - 1);
+					const int atCol = mTestCols[testColIndex];
+					mTestCols.erase_swap(testColIndex);
+
+					if (TestMoverInCells(mover, atCol))
+					{
+						// Ok, We've Found A Safe Column To Insert This Mover
+						//----------------------------------------------------
+						InsertMoverInCells(mover, atCol);
+
+						// Now Transport The Actual Mover Entity Into Position, Link It & Send It Off
+						//----------------------------------------------------------------------------
+						CVec3 StartPos(mGridBottomLeftCorner);
+						StartPos[mWAxis] += atCol * mGridCellSize + mover->mCols / 2.0f * mGridCellSize;
+						StartPos[mHAxis] += mover->mRows / 2.0f * mGridCellSize * (mNegative ? 1 : -1);
+						StartPos[2] = 0;
+
+						// If Centered, Actually Put It At EXACTLY The Right Position On The Width Axis
+						//------------------------------------------------------------------------------
+						if (mover->mCenter)
+						{
+							StartPos[mWAxis] = mGridCenter[mWAxis];
+							const float deltaOffset = mGridCenter[mWAxis] - mover->mOriginOffset[mWAxis];
+							if (deltaOffset < mGridCellSize * 0.5f)
+							{
+								StartPos[mWAxis] -= deltaOffset;
+							}
+						}
+
+						StartPos -= mover->mOriginOffset;
+						G_SetOrigin(mover->mEnt, StartPos.v);
+
+						// Start It Moving
+						//-----------------
+						VectorCopy(StartPos.v, mover->mEnt->s.pos.trBase);
+						VectorCopy(mVelocity.v, mover->mEnt->s.pos.trDelta);
+						mover->mEnt->s.pos.trTime = level.time;
+						mover->mEnt->s.pos.trDuration = mTravelTimeMilliseconds + mNextUpdateDelay * mover->mRows;
+						mover->mEnt->s.pos.trType = TR_LINEAR_STOP;
+						mover->mEnt->s.eFlags &= ~EF_NODRAW;
+
+						mover->mSoundPlayed = false;
+
+						// Successfully Inserted This Mover.  Now Move On To The Next Mover
+						//------------------------------------------------------------------
+						break;
+					}
+				}
+			}
+
+			// Incriment The Current Row
+			//---------------------------
+			mRow++;
+			if (mRow >= mRows)
+			{
+				mRow = 0;
+			}
+
+			// Erase The Erase Row
+			//---------------------
+			int EraseRow = mRow - MAX_ROW_HISTORY;
+			if (EraseRow < 0)
+			{
+				EraseRow += mRows;
+			}
+			for (int col = 0; col < mCols; col++)
+			{
+				mCells.get(col, EraseRow) = nullptr;
+			}
+		}
+
+		////////////////////////////////////////////////////////////////////////////////////////
+		//
+		////////////////////////////////////////////////////////////////////////////////////////
+		void CRailTrack::RandomizeTestCols(const int startCol, const int stopCol)
+		{
+			const int numCols = stopCol - startCol;
+
+			for (int swapNum = 0; swapNum < numCols; swapNum++)
+			{
+				const int swapA = Q_irand(0, numCols - 1);
+				const int swapB = Q_irand(0, numCols - 1);
+				if (swapA != swapB)
+				{
+					mTestCols.swap(swapA, swapB);
+				}
+			}
+		}
+
+		////////////////////////////////////////////////////////////////////////////////////////
+		//
+		////////////////////////////////////////////////////////////////////////////////////////
+		bool CRailTrack::TestMoverInCells(const CRailMover * mover, const int atCol)
+		{
+			for (int moverCol = 0; moverCol < mover->mCols; moverCol++)
+			{
+				if (mCells.get(atCol + moverCol, mRow/*+moverRow*/) != nullptr)
+				{
+					return false;
+				}
+			}
+			//}
+			return true;
+		}
+
+		////////////////////////////////////////////////////////////////////////////////////////
+		//
+		////////////////////////////////////////////////////////////////////////////////////////
+		void CRailTrack::InsertMoverInCells(CRailMover * mover, const int atCol)
+		{
+			for (int moverCol = 0; moverCol < mover->mCols; moverCol++)
+			{
+				const int col = atCol + moverCol;
+				for (int moverRow = 0; moverRow < mover->mRows; moverRow++)
+				{
+					int row = mRow + moverRow;
+					if (row >= mRows)
+					{
+						row -= mRows;
+					}
+					assert(mCells.get(col, row) == nullptr);
+					mCells.get(col, row) = mover;
+				}
+			}
+		}
 #else
 			VectorMA(player->r.currentOrigin, playerToMoverDistance * playerToMoverDistanceFraction, playerToMover, wooshSoundPos);
 			wooshSound = mover->rows > 4 ? Rail_PickWoosh(&wooshLar)
 				: mover->rows > 2 ? Rail_PickWoosh(&wooshMed) : Rail_PickWoosh(&wooshSml);
-		}
+	}
 		if (wooshSound)
 		{
 			G_SoundAtLoc(wooshSoundPos, CHAN_AUTO, wooshSound);
 		}
-	}
+}
 }
 
 // SET_RAILCENTERTRACKLOCKED / UNLOCKED

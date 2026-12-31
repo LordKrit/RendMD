@@ -136,11 +136,11 @@ void fx_runner_think(gentity_t* self)
 			self->s.loopSound = BMS_MID;
 #endif
 		}
+		}
 	}
-}
 
 //----------------------------------------------------------
-void fx_runner_use(gentity_t* self, gentity_t* other, gentity_t* activator)
+void fx_runner_use(gentity_t * self, gentity_t * other, gentity_t * activator)
 {
 	if (self->s.isPortalEnt)
 	{
@@ -185,7 +185,7 @@ void fx_runner_use(gentity_t* self, gentity_t* other, gentity_t* activator)
 			G_AddEvent(self, EV_BMODEL_SOUND, BMS_START);
 #endif
 		}
-	}
+		}
 	else
 	{
 		// ensure we are working with the right think function
@@ -227,7 +227,7 @@ void fx_runner_use(gentity_t* self, gentity_t* other, gentity_t* activator)
 				self->s.loopSound = BMS_MID;
 				self->s.loopIsSoundset = qtrue;
 			}
-		}
+			}
 		else
 		{
 			// turn off for now
@@ -245,11 +245,11 @@ void fx_runner_use(gentity_t* self, gentity_t* other, gentity_t* activator)
 #endif
 			}
 		}
+		}
 	}
-}
 
 //----------------------------------------------------------
-void fx_runner_link(gentity_t* self)
+void fx_runner_link(gentity_t * self)
 {
 #ifdef SP_GAME
 	if (self->target)
@@ -328,7 +328,7 @@ void fx_runner_link(gentity_t* self)
 		// Let's get to work right now!
 		SHR_SET_THINK(self, fx_runner_think);
 		self->nextthink = level.time + 200; // wait a small bit, then start working
-	}
+		}
 
 	// make us useable if we can be targeted
 #ifdef SP_GAME
@@ -340,10 +340,10 @@ void fx_runner_link(gentity_t* self)
 #endif
 		SHR_SET_USE(self, fx_runner_use);
 	}
-}
+	}
 
 //----------------------------------------------------------
-void SP_fx_runner(gentity_t* ent)
+void SP_fx_runner(gentity_t * ent)
 {
 #ifndef SP_GAME
 	char* fxFile = NULL;
@@ -409,13 +409,13 @@ void SP_fx_runner(gentity_t* ent)
 	VectorScale(ent->SHR_maxs, -1, ent->SHR_mins);
 
 	SHR_LinkEntity(ent);
-}
+	}
 
 #ifdef SP_GAME
 /*QUAKED fx_snow (1 0 0) (-16 -16 -16) (16 16 16) LIGHT MEDIUM HEAVY MISTY_FOG
 This world effect will spawn snow globally into the level.
 */
-void SP_CreateSnow(gentity_t* ent)
+void SP_CreateSnow(gentity_t * ent)
 {
 	const cvar_t* r_weather_scale = gi.cvar("r_weatherScale", "1", CVAR_ARCHIVE);
 	if (r_weather_scale->value == 0.0f)
@@ -451,7 +451,7 @@ void SP_CreateSnow(gentity_t* ent)
 	}
 }
 
-void SP_CreateLava(gentity_t* ent)
+void SP_CreateLava(gentity_t * ent)
 {
 	const cvar_t* r_weather_scale = gi.cvar("r_weatherScale", "1", CVAR_ARCHIVE);
 	if (r_weather_scale->value == 0.0f)
@@ -499,7 +499,7 @@ SWIRLING  causes random swirls of wind
 "angles" the direction for constant wind
 "speed"  the speed for constant wind
 */
-void SP_CreateWind(gentity_t* ent)
+void SP_CreateWind(gentity_t * ent)
 {
 #ifdef SP_GAME
 	const cvar_t* r_weather_scale = gi.cvar("r_weatherScale", "1", CVAR_ARCHIVE);
@@ -596,7 +596,7 @@ void SP_CreateWind(gentity_t* ent)
 		G_EffectIndex("*light_fog");
 #endif
 	}
-}
+	}
 
 #ifdef SP_GAME
 /*QUAKED fx_wind_zone (0 .5 .8) ?  Creates a constant wind in a local area
@@ -605,7 +605,7 @@ Generates local wind forces
 "angles" the direction for constant wind
 "speed"  the speed for constant wind
 */
-void SP_CreateWindZone(gentity_t* ent)
+void SP_CreateWindZone(gentity_t * ent)
 {
 	const cvar_t* r_weather_scale = gi.cvar("r_weatherScale", "1", CVAR_ARCHIVE);
 	if (r_weather_scale->value <= 0.0f)
@@ -650,7 +650,7 @@ The following fields are for lightning:
 */
 //----------------------------------------------------------
 
-void fx_rain_think(gentity_t* ent)
+void fx_rain_think(gentity_t * ent)
 {
 	if (player)
 	{
@@ -760,7 +760,7 @@ fx_rain_think: every 1 s - "flashdelay" near a player who is outside, maybe dist
 in the sky with close thunder ("chanceeffect", "chancesound", "chanceflicker": one in so many). SP also flashes the
 sky's fog with "flashcolor" - MP's renderers cannot do that; a flicker still brings its thunder.
 */
-void fx_rain_think(gentity_t* ent)
+void fx_rain_think(gentity_t * ent)
 {
 	gentity_t* outside[MAX_CLIENTS] = { 0 };
 	vec3_t effect_dir = { 0 }, pos = { 0 };
@@ -814,7 +814,7 @@ void fx_rain_think(gentity_t* ent)
 #endif
 
 //----------------------------------------------------------
-void SP_CreateRain(gentity_t* ent)
+void SP_CreateRain(gentity_t * ent)
 {
 #ifdef SP_GAME
 	// Different Types Of Rain
@@ -970,7 +970,7 @@ void SP_CreateRain(gentity_t* ent)
 		ent->nextthink = level.time + Q_irand(4000, 8000);
 #endif
 	}
-}
+	}
 
 #ifdef SP_GAME
 // Added by Aurelio Reis on 10/20/02.
@@ -1040,7 +1040,7 @@ blowing size ( minX minY minZ )
 		default: ( 1000 300 300 )
 */
 //----------------------------------------------------------
-void SP_CreatePuffSystem(gentity_t* ent)
+void SP_CreatePuffSystem(gentity_t * ent)
 {
 	char temp[128] = {};
 
@@ -1123,7 +1123,7 @@ and hurting what it passes, until it hits something.
   "splashDamage" - the damage where it hits ( default 0 )
   "splashRadius" - that damage's radius ( default 0 )
 */
-void fx_explosion_trail_think(gentity_t* ent)
+void fx_explosion_trail_think(gentity_t * ent)
 {
 	vec3_t origin = { 0 };
 	trace_t tr;
@@ -1185,7 +1185,7 @@ void fx_explosion_trail_think(gentity_t* ent)
 	G_PlayEffect(ent->fxID, origin, ent->currentAngles);
 #else
 				G_RadiusDamage(tr.endpos, ent, ent->splashDamage, ent->splashRadius, ent, ent, MOD_UNKNOWN);
-			}
+}
 			if (ent->genericValue6)
 			{
 				vec3_t ang = { 0 };
@@ -1193,10 +1193,10 @@ void fx_explosion_trail_think(gentity_t* ent)
 				vectoangles(tr.plane.normal, ang);
 				G_PlayEffectID(ent->genericValue6, tr.endpos, ang);
 			}
-		}
+}
 		G_FreeEntity(ent);
 		return;
-	}
+}
 
 	if (ent->damage && ent->radius > 0)
 	{
@@ -1209,10 +1209,10 @@ void fx_explosion_trail_think(gentity_t* ent)
 
 	ent->nextthink = level.time + 50;
 	SHR_LinkEntity(ent);
-}
+	}
 
 //----------------------------------------------------------
-void fx_explosion_trail_use(gentity_t* ent, gentity_t* other, gentity_t* activator)
+void fx_explosion_trail_use(gentity_t * ent, gentity_t * other, gentity_t * activator)
 {
 	gentity_t* missile = G_Spawn();
 
@@ -1263,29 +1263,29 @@ void fx_explosion_trail_use(gentity_t* ent, gentity_t* other, gentity_t* activat
 	VectorCopy(missile->r.currentAngles, missile->s.angles);
 	VectorCopy(missile->r.currentAngles, missile->s.apos.trBase);
 #endif
-		missile->radius = ent->radius;
-		missile->damage = ent->damage;
-		missile->splashDamage = ent->splashDamage;
-		missile->splashRadius = ent->splashRadius;
+	missile->radius = ent->radius;
+	missile->damage = ent->damage;
+	missile->splashDamage = ent->splashDamage;
+	missile->splashRadius = ent->splashRadius;
 #ifdef SP_GAME
-		missile->fxID = ent->fxID;
-		missile->cameraGroup = ent->cameraGroup; //fxfile2
+	missile->fxID = ent->fxID;
+	missile->cameraGroup = ent->cameraGroup; //fxfile2
 
-		missile->clipmask = MASK_SHOT;
+	missile->clipmask = MASK_SHOT;
 
-		SHR_LinkEntity(missile);
+	SHR_LinkEntity(missile);
 
-		if (VALIDSTRING(ent->soundSet) == true)
+	if (VALIDSTRING(ent->soundSet) == true)
+	{
+		G_AddEvent(ent, EV_BMODEL_SOUND, CAS_GetBModelSound(ent->soundSet, BMS_START));
+		missile->s.loopSound = CAS_GetBModelSound(ent->soundSet, BMS_MID);
+		missile->soundSet = G_NewString(ent->soundSet); //get my own copy so i can free it when i die
+
+		if (missile->s.loopSound < 0)
 		{
-			G_AddEvent(ent, EV_BMODEL_SOUND, CAS_GetBModelSound(ent->soundSet, BMS_START));
-			missile->s.loopSound = CAS_GetBModelSound(ent->soundSet, BMS_MID);
-			missile->soundSet = G_NewString(ent->soundSet); //get my own copy so i can free it when i die
-
-			if (missile->s.loopSound < 0)
-			{
-				missile->s.loopSound = 0;
-			}
+			missile->s.loopSound = 0;
 		}
+	}
 	}
 }
 #else
@@ -1311,7 +1311,7 @@ void fx_explosion_trail_use(gentity_t* ent, gentity_t* other, gentity_t* activat
 #endif
 
 //----------------------------------------------------------
-void fx_explosion_trail_link(gentity_t* ent)
+void fx_explosion_trail_link(gentity_t * ent)
 {
 #ifdef SP_GAME
 	vec3_t dir = {};
@@ -1355,13 +1355,13 @@ void fx_explosion_trail_link(gentity_t* ent)
 #else
 		VectorSubtract(target->s.origin, ent->s.origin, ent->movedir);
 		VectorNormalize(ent->movedir);
-	}
+}
 	else
 	{
 		AngleVectors(ent->s.angles, ent->movedir, NULL, NULL);
 	}
 #endif
-}
+	}
 
 /*QUAKED fx_explosion_trail (0 0 1) (-8 -8 -8) (8 8 8) GRAVITY
 Creates an explosion type trail using the specified effect file, damaging things as it moves through the environment
@@ -1386,7 +1386,7 @@ Can also be used for something like a meteor, just add an impact effect ( fxFile
 
 */
 //----------------------------------------------------------
-void SP_fx_explosion_trail(gentity_t* ent)
+void SP_fx_explosion_trail(gentity_t * ent)
 {
 #ifndef SP_GAME
 	char* fx_file = NULL;
@@ -1450,7 +1450,7 @@ void SP_fx_explosion_trail(gentity_t* ent)
 //
 
 //------------------------------------------
-static void fx_target_beam_set_debounce(gentity_t* self)
+static void fx_target_beam_set_debounce(gentity_t * self)
 {
 #ifdef SP_GAME
 	if (self->wait >= FRAMETIME)
@@ -1476,10 +1476,10 @@ static void fx_target_beam_set_debounce(gentity_t* self)
 		self->attackDebounceTime = level.time + FRAMETIME + Q_irand(-rnd, rnd);
 #endif
 	}
-}
+	}
 
 //------------------------------------------
-static void fx_target_beam_fire(gentity_t* ent)
+static void fx_target_beam_fire(gentity_t * ent)
 {
 	trace_t trace;
 	vec3_t dir = { 0 }, org = { 0 }, end = { 0 };
@@ -1602,7 +1602,7 @@ static void fx_target_beam_fire(gentity_t* ent)
 
 #ifdef SP_GAME
 //------------------------------------------
-static void fx_target_beam_fire_start(gentity_t* self)
+static void fx_target_beam_fire_start(gentity_t * self)
 {
 	fx_target_beam_set_debounce(self);
 	self->e_ThinkFunc = thinkF_fx_target_beam_think;
@@ -1613,7 +1613,7 @@ static void fx_target_beam_fire_start(gentity_t* self)
 #endif
 
 //------------------------------------------
-void fx_target_beam_use(gentity_t* self, gentity_t* other, gentity_t* activator)
+void fx_target_beam_use(gentity_t * self, gentity_t * other, gentity_t * activator)
 {
 	if (self->spawnflags & 8) // one shot
 	{
@@ -1645,7 +1645,7 @@ void fx_target_beam_use(gentity_t* self, gentity_t* other, gentity_t* activator)
 }
 
 //------------------------------------------
-void fx_target_beam_think(gentity_t* ent)
+void fx_target_beam_think(gentity_t * ent)
 {
 	if (ent->attackDebounceTime > level.time)
 	{
@@ -1663,7 +1663,7 @@ void fx_target_beam_think(gentity_t* ent)
 
 #ifdef SP_GAME
 //------------------------------------------
-void fx_target_beam_link(gentity_t* ent)
+void fx_target_beam_link(gentity_t * ent)
 {
 	gentity_t* target = nullptr;
 	vec3_t dir = {};
@@ -1727,7 +1727,7 @@ NO_KNOCKBACK - beam damage does no knockback
  "target" - ent to point at- you MUST have this.  This can be anything you want, including a moving ent - for static beams, just use info_null
 */
 //------------------------------------------
-void SP_fx_target_beam(gentity_t* ent)
+void SP_fx_target_beam(gentity_t * ent)
 {
 	G_SetOrigin(ent, ent->s.origin);
 
@@ -1791,7 +1791,7 @@ ALT - a slightly different shader, good for two layers sort of close together
 An ET_BEAM entity with s.generic1 2 the client draws (cg_ents.c CG_Clouds, the renderer's RT_CLOUDS): s.angles2 holds
 radius, inner radius and curvature, s.time2 the TUBE / ALT flags. Sent to everyone (it is huge and well below them).
 */
-void SP_fx_cloudlayer(gentity_t* ent)
+void SP_fx_cloudlayer(gentity_t * ent)
 {
 	// HACK: this effect is never played, rather it just caches the shader I need cgame side
 	G_EffectIndex("world/haze_cache");

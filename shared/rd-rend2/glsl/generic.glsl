@@ -1110,7 +1110,7 @@ void main()
 {
 	vec4 color  = texture(u_DiffuseMap, var_DiffuseTex);
 #ifdef REND2_RENDMD
-	if (u_EnableTextures.x < -101.5 && u_EnableTextures.x != -110.0)	// a saber picture is added up as it was painted, not in linear light
+	if ((u_EnableTextures.x < -101.5 && u_EnableTextures.x != -110.0) || (u_EnableTextures.y > 0.5 && u_EnableTextures.y < 1.5))	// a saber picture is added up as it was painted, not in linear light
 		color.rgb = mix(12.92 * color.rgb, 1.055 * pow(max(color.rgb, vec3(0.0)), vec3(0.4166666)) - 0.055, greaterThanEqual(color.rgb, vec3(0.0031308)));
 #endif /* REND2_RENDMD */
 	color *= var_Color;
@@ -1216,7 +1216,7 @@ void main()
 		else
 			color.rgb *= (u_EnableTextures.x > 0.0 && u_AAA3.x > 0.0 ? AAALampTint(var_AAAWorld) : vec3(1.0)) * (1.0 + (u_AAA0.w - 1.0) * clamp(u_EnableTextures.x, 0.0, 1.0) * smoothstep(0.12, 0.75, max(color.r, max(color.g, color.b))));
 	}
-	if (u_AAA0.x < -0.5 && u_EnableTextures.x < 8.5 && u_EnableTextures.x > -9.5)	// a menu: straight to the screen
+	if (u_AAA0.x < -0.5 && u_EnableTextures.x < 8.5 && u_EnableTextures.x > -9.5 && u_EnableTextures.y < 0.5)	// a menu: straight to the screen (its saber glows are that already: lifted, their faint ends became a wide band with hard edges)
 		color.rgb = pow(max(color.rgb, vec3(0.0)), vec3(1.0 / 2.2));
 	if (u_AAA0.x > 0.5 && (any(isnan(color)) || any(isinf(color))))
 		color = vec4(0.0);

@@ -163,7 +163,6 @@ CL_Netchan_Process
 */
 qboolean CL_Netchan_Process(netchan_t* chan, msg_t* msg)
 {
-
 	const int ret = Netchan_Process(chan, msg);
 	if (!ret)
 		return qfalse;

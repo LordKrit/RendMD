@@ -403,7 +403,7 @@ namespace {
 		std::vector<float>	toolOver;	// 2026-12-22 per holstered thing and surface: key, how far out from it the sheet lies in the pose (negative: between it and the body)
 		std::vector<float>	toolRows;	// ... per holstered thing: its middle, the largest of those
 		std::vector<float>	capeHoldP, capeHoldV;	// ... its points while the other cloth of the group does its step
-		const unsigned char*	skipP = nullptr;	// ... and per point, 1 = left out of that step (set by Step only)
+		const unsigned char* skipP = nullptr;	// ... and per point, 1 = left out of that step (set by Step only)
 		float				tailSide = 0.0f;		// SJE r_meshClothTailSide: the lee side of the last side wind (-1 .. +1; 0 = none yet)
 		float				capeArm = 0.0f;			// SJE r_meshClothFree: this step's arm gap for a group with free cloth (MC_CAPE_ARM; 0 = the lines')
 		float				tailUse = 0.0f;			// ... the side the cape is pushed to now (-1 / +1; 0 = none)

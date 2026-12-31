@@ -582,7 +582,7 @@ static void CG_VehCamUpdate(void)
 		vehCamRoll = roll;
 		vehCamSpeedRate = vehCamBoostRate = vehCamRollRate = 0.0f;
 	}
-}
+		}
 
 // the kick: from the springs' rate, so a jump of speed (a boost) pulls the camera out a little further at first
 static float CG_VehCamPunch(void)
@@ -597,12 +597,12 @@ static float CG_VehCamFxScale(void)
 
 // how far the player's preset moves a vehicle's camera: by its range against a normal 80 (x 1 .. 3)
 #ifdef SP_GAME
-static float CG_VehCamSizeScale(const Vehicle_t* p_veh)
+static float CG_VehCamSizeScale(const Vehicle_t * p_veh)
 {
 	return Com_Clamp(1.0f, 3.0f, p_veh->m_pVehicleInfo->cameraRange / 80.0f);
 }
 #else
-static float CG_VehCamSizeScale(const centity_t* p_veh)
+static float CG_VehCamSizeScale(const centity_t * p_veh)
 {
 	return Com_Clamp(1.0f, 3.0f, p_veh->m_pVehicle->m_pVehicleInfo->cameraRange / 80.0f);
 }
@@ -790,7 +790,7 @@ void CG_VehicleCam_f(void)
 			}
 		}
 		value = steps[(nearest + 1) % 4];
-	}
+		}
 #ifdef SP_GAME
 	const char* name = "custom";
 #endif
@@ -806,7 +806,7 @@ void CG_VehicleCam_f(void)
 #ifdef SP_GAME
 	CG_Printf("Vehicle camera: %s (x%.2f)\n", name, value);
 	CG_CenterPrint(va("Vehicle camera: %s", name), static_cast<int>(SCREEN_HEIGHT * 0.3f));
-}
+	}
 
 /*
 =============================================================================
@@ -1080,10 +1080,15 @@ void CG_CalcVrect()
 	constexpr int size = 100;
 
 	cg.refdef.width = static_cast<double>(cgs.glconfig.vidWidth) * size * 0.01;
-	cg.refdef.width &= ~1;
-
 	cg.refdef.height = static_cast<double>(cgs.glconfig.vidHeight) * size * 0.01;
-	cg.refdef.height &= ~1;
+
+	// the whole screen stays whole, also with an odd size (Windows at 150%: 1707 x 1067): RendMD took one pixel less
+	// for a view in a window and left out the blades, the dust, the heat and SMAA
+	if (size < 100)
+	{
+		cg.refdef.width &= ~1;
+		cg.refdef.height &= ~1;
+	}
 
 	cg.refdef.x = (static_cast<double>(cgs.glconfig.vidWidth) - cg.refdef.width) * 0.5;
 	cg.refdef.y = (static_cast<double>(cgs.glconfig.vidHeight) - cg.refdef.height) * 0.5;
@@ -1174,10 +1179,14 @@ void CG_CalcVrect(void)
 		}
 	}
 	cg.refdef.width = cgs.glconfig.vidWidth * size / 100;
-	cg.refdef.width &= ~1;
-
 	cg.refdef.height = cgs.glconfig.vidHeight * size / 100;
-	cg.refdef.height &= ~1;
+
+	// the whole screen stays whole, also with an odd size, see above
+	if (size < 100)
+	{
+		cg.refdef.width &= ~1;
+		cg.refdef.height &= ~1;
+	}
 
 	cg.refdef.x = (cgs.glconfig.vidWidth - cg.refdef.width) / 2;
 	cg.refdef.y = (cgs.glconfig.vidHeight - cg.refdef.height) / 2;
@@ -1314,14 +1323,14 @@ static float CG_ThirdPersonStepHold(void)
 		Com_Printf("KAMSTUFE t %d z %.1f rise %.1f hold %.1f on %d\n", cg.time, ps->origin[2], rise, hold, cg_thirdPersonStepSmooth.integer & 1);
 	}
 	return cg_thirdPersonStepSmooth.integer & 1 ? hold : 0.0f;
-}
+	}
 
 #ifdef SP_GAME
 // The camera at the player's own dead body, when the physics moves it (a Jolt ragdoll): over its hips. The body's origin
 // is no measure there: it is where the model has to be drawn for its pelvis to lie on the hips, which can be under the
 // floor, and the dead's view height is 12 (MP 16) below it. The camera started inside the floor and came out under the map.
 // qfalse: no such body, 'focus' stays.
-extern qboolean G_JoltRagHips(const gentity_t* ent, int time, vec3_t hips); // g_ragphys
+extern qboolean G_JoltRagHips(const gentity_t * ent, int time, vec3_t hips); // g_ragphys
 #define CAMERA_BODY_RISE	12.0f
 #endif
 
@@ -1345,7 +1354,7 @@ static qboolean CG_BodyFocus(vec3_t focus)
 	VectorCopy(trace.startsolid ? up : trace.endpos, focus);
 	focus[2] -= CAMERA_SIZE;
 	return qtrue;
-}
+	}
 
 #ifdef SP_GAME
 static void CG_CalcIdealThirdPersonViewTarget(void)
@@ -1713,7 +1722,7 @@ static void CG_CalcIdealThirdPersonViewTarget(void)
 // (2026-10-13) cg_fighterCamTight: the pilot of a fighter gets a closer chase camera (x this of the vehicle's
 // cameraRange) that does not swing out sideways and back when strafing
 #define FIGHTER_CAM_TIGHT_RANGE	0.8f
-static qboolean CG_FighterCamTight(const centity_t* veh)
+static qboolean CG_FighterCamTight(const centity_t * veh)
 {
 	return (qboolean)(cg_fighterCamTight.integer
 		&& veh && veh->m_pVehicle && veh->m_pVehicle->m_pVehicleInfo
@@ -1745,7 +1754,7 @@ typedef struct
 	float angle, pitch, range;
 } cgMatrixCam_t;
 
-void CG_MatrixEffectEvent(const entityState_t* es)
+void CG_MatrixEffectEvent(const entityState_t * es)
 {
 	if (es->time2 <= 0)
 	{
@@ -1763,7 +1772,7 @@ void CG_MatrixEffectEvent(const entityState_t* es)
 }
 
 // this frame's camera changes (SP's cg.overrides): none while no slow motion runs
-static qboolean CG_MatrixCamera(cgMatrixCam_t* cam)
+static qboolean CG_MatrixCamera(cgMatrixCam_t * cam)
 {
 	memset(cam, 0, sizeof * cam);
 	if (!cg_matrixEffect.active)
@@ -2119,7 +2128,7 @@ static void CG_UpdateThirdPersonTargetDamp(void)
 	// for the sake of camera collision, since it wasn't calced per frame.  Now it is calculated every frame.
 	// This has the benefit that the camera is a lot smoother now (before it lerped between tested points),
 	// however two full volume traces each frame is a bit scary to think about.
-}
+	}
 
 #ifdef SP_GAME
 // This can be called every interval, at the user's discretion.
@@ -2190,17 +2199,17 @@ static void CG_UpdateThirdPersonCameraDamp(void)
 			dFactor = 1.0f;
 		}
 #endif
-			// Note that the camera pitch has already been capped off to 89.
-			float pitch = Q_fabs(cameraFocusAngles[PITCH]);
+		// Note that the camera pitch has already been capped off to 89.
+		float pitch = Q_fabs(cameraFocusAngles[PITCH]);
 
-			// The higher the pitch, the larger the factor, so as you look up, it damps a lot less.
-			pitch /= 115.0f;
+		// The higher the pitch, the larger the factor, so as you look up, it damps a lot less.
+		pitch /= 115.0f;
 #ifdef SP_GAME
-			dampfactor = (1.0 - cg.overrides.thirdPersonCameraDamp) * (pitch * pitch);
+		dampfactor = (1.0 - cg.overrides.thirdPersonCameraDamp) * (pitch * pitch);
 
-			dampfactor += cg.overrides.thirdPersonCameraDamp;
-		}
+		dampfactor += cg.overrides.thirdPersonCameraDamp;
 	}
+		}
 	else if (cg_thirdPersonCameraDamp.value != 0.0f)
 	{
 		// Note that the camera pitch has already been capped off to 89.
@@ -2223,7 +2232,7 @@ static void CG_UpdateThirdPersonCameraDamp(void)
 			// The cameraStiffFactor is how much of the remaining damp below 1 should be shaved off, i.e. approach 1 as stiffening increases.
 			dampfactor += (1.0 - dampfactor) * cameraStiffFactor;
 		}
-	}
+		}
 
 #ifdef SP_GAME
 	if (dampfactor >= 1.0) //||cg.thisFrameTeleport)
@@ -2339,11 +2348,11 @@ static void CG_UpdateThirdPersonCameraDamp(void)
 				mover->currentState.pos.trType = (trType_t)curTr;
 				VectorCopy(curTrB, mover->currentState.pos.trBase);
 #endif
-	}
-	if (trace.fraction < 1.0f)
-	{
+			}
+			if (trace.fraction < 1.0f)
+			{
 				//still hit it, so take the proper trace endpos and use that.
-		VectorCopy(trace.endpos, cameraCurLoc);
+				VectorCopy(trace.endpos, cameraCurLoc);
 #ifndef SP_GAME
 			}
 		}
@@ -2358,7 +2367,7 @@ static void CG_UpdateThirdPersonCameraDamp(void)
 	// for the sake of camera collision, since it wasn't calced per frame.  Now it is calculated every frame.
 	// This has the benefit that the camera is a lot smoother now (before it lerped between tested points),
 	// however two full volume traces each frame is a bit scary to think about.
-}
+	}
 
 #ifdef SP_GAME
 // Cinematic camera blends (from MovieDuels): the gunner aim camera (CF_AIMINGGUN) and the saber lock camera
@@ -2450,7 +2459,7 @@ static float CG_StepCameraBlend(float blend, const SHR_bool wanted, const float 
 		else if (blend <= 0.0f)
 		{
 #endif
-		blend = 0.001f; // start blending on the first frame
+			blend = 0.001f; // start blending on the first frame
 #ifndef SP_GAME
 		}
 	}
@@ -2464,7 +2473,7 @@ static float CG_StepCameraBlend(float blend, const SHR_bool wanted, const float 
 #endif
 	}
 	return blend;
-}
+	}
 
 static float CG_CameraBlendEase(const float blend)
 {
@@ -2751,7 +2760,7 @@ CG_OffsetThirdPersonView
 
 ===============
 */
-extern qboolean BG_UnrestrainedPitchRoll(const playerState_t* ps, Vehicle_t* p_veh);
+extern qboolean BG_UnrestrainedPitchRoll(const playerState_t * ps, Vehicle_t * p_veh);
 
 static void CG_OffsetThirdPersonView(void)
 {
@@ -3088,99 +3097,99 @@ static void CG_OffsetThirdPersonView(void)
 	if (fabs(horz) > 0.0001f)
 	{
 #else
-	{
-		const float dist = VectorNormalize(diff);
-		//under normal circumstances, should never be 0.00000 and so on.
-		if (!dist || (diff[0] == 0 || diff[1] == 0))
 		{
-			//must be hitting something, need some value to calc angles, so use cam forward
-			VectorCopy(camerafwd, diff);
+			const float dist = VectorNormalize(diff);
+			//under normal circumstances, should never be 0.00000 and so on.
+			if (!dist || (diff[0] == 0 || diff[1] == 0))
+			{
+				//must be hitting something, need some value to calc angles, so use cam forward
+				VectorCopy(camerafwd, diff);
+			}
 		}
-	}
-	vectoangles(diff, cg.SHR_refdefViewAngles);
+		vectoangles(diff, cg.SHR_refdefViewAngles);
 
-	// Temp: just move the camera to the side a bit
-	// (2026-12-23) the side shift is for the picture only: the damping of the next frame goes on from behind him. It started from
-	// the shifted place, shifted it again, and with cg_thirdPersonCameraDamp below 1 the camera ran round and round him.
-	vec3_t behindLoc = { 0 };
-	VectorCopy(cameraCurLoc, behindLoc);
+		// Temp: just move the camera to the side a bit
+		// (2026-12-23) the side shift is for the picture only: the damping of the next frame goes on from behind him. It started from
+		// the shifted place, shifted it again, and with cg_thirdPersonCameraDamp below 1 the camera ran round and round him.
+		vec3_t behindLoc = { 0 };
+		VectorCopy(cameraCurLoc, behindLoc);
 
-	if (CG_CameraBlending())
-	{
-		//saber lock / aiming camera (first, so the shoulder shift works for every model: the oversized / undersized
-		//gunner and undersized Jedi branches that came before it only applied cg_thirdPersonHorzOffset, as below)
-		//the aiming camera's side offset from cg_aimCamHorzOffset, not the preset's cg_thirdPersonHorzOffset: the same on every
-		//camera preset (DH 2026-11-04)
-		horz = CG_GraspBlendValue(CG_SaberLockBlendValue(CG_AimBlendValue(horz,
-			CG_AimShoulderOffset(cg_aimCamHorzOffset.value)), SABERLOCK_CAMERA_HORZ), GRASP_CAMERA_HORZ);
-	}
-	if (horz != 0.0f)
-	{
+		if (CG_CameraBlending())
+		{
+			//saber lock / aiming camera (first, so the shoulder shift works for every model: the oversized / undersized
+			//gunner and undersized Jedi branches that came before it only applied cg_thirdPersonHorzOffset, as below)
+			//the aiming camera's side offset from cg_aimCamHorzOffset, not the preset's cg_thirdPersonHorzOffset: the same on every
+			//camera preset (DH 2026-11-04)
+			horz = CG_GraspBlendValue(CG_SaberLockBlendValue(CG_AimBlendValue(horz,
+				CG_AimShoulderOffset(cg_aimCamHorzOffset.value)), SABERLOCK_CAMERA_HORZ), GRASP_CAMERA_HORZ);
+		}
+		if (horz != 0.0f)
+		{
 #endif
-		// build view axis from final view angles
-		// (2026-12-23) the preset's side offset too stops at a wall: the Battlefront camera went up to 20 units into it
-		AnglesToAxis(cg.SHR_refdefViewAngles, cg.refdef.viewaxis);
+			// build view axis from final view angles
+			// (2026-12-23) the preset's side offset too stops at a wall: the Battlefront camera went up to 20 units into it
+			AnglesToAxis(cg.SHR_refdefViewAngles, cg.refdef.viewaxis);
 
-		// (2026-12-23) as far as the wall beside it, as in multiplayer: it was pulled up to the player's back there
-		CameraWall_SideStep(CG_Trace, cameraCurTarget, cameraCurLoc, cg.refdef.viewaxis[1], horz,
-			cg.predictedPlayerState.clientNum, MASK_CAMERACLIP);
-	}
+			// (2026-12-23) as far as the wall beside it, as in multiplayer: it was pulled up to the player's back there
+			CameraWall_SideStep(CG_Trace, cameraCurTarget, cameraCurLoc, cg.refdef.viewaxis[1], horz,
+				cg.predictedPlayerState.clientNum, MASK_CAMERACLIP);
+		}
 
 #ifdef SP_GAME
-	// (DH 2026-12-11) A map can have empty space that its compiler sealed off as "outside the level" although no
-	// wall is there (duel_tfu_tie_hangar: behind the west wall of the broken ship). The camera trace finds nothing
-	// to stop at and goes in, but seen from such a spot the server sends no entities (crates, bodies, NPCs, the TIE
-	// fighters all vanish) and the walls show black holes. Pull the camera back along its line to the aim point
-	// until it is in the level again.
-	if (!gi.inPVS(cameraCurLoc, cameraCurTarget) && gi.inPVS(cameraCurTarget, cameraCurTarget))
-	{
-		vec3_t in_level = {}, cut_off = {}, mid = {}, back = {};
-		VectorCopy(cameraCurTarget, in_level);
-		VectorCopy(cameraCurLoc, cut_off);
-		for (int i = 0; i < 10; i++)
+		// (DH 2026-12-11) A map can have empty space that its compiler sealed off as "outside the level" although no
+		// wall is there (duel_tfu_tie_hangar: behind the west wall of the broken ship). The camera trace finds nothing
+		// to stop at and goes in, but seen from such a spot the server sends no entities (crates, bodies, NPCs, the TIE
+		// fighters all vanish) and the walls show black holes. Pull the camera back along its line to the aim point
+		// until it is in the level again.
+		if (!gi.inPVS(cameraCurLoc, cameraCurTarget) && gi.inPVS(cameraCurTarget, cameraCurTarget))
 		{
-			VectorAdd(in_level, cut_off, mid);
-			VectorScale(mid, 0.5f, mid);
-			if (gi.inPVS(mid, cameraCurTarget))
+			vec3_t in_level = {}, cut_off = {}, mid = {}, back = {};
+			VectorCopy(cameraCurTarget, in_level);
+			VectorCopy(cameraCurLoc, cut_off);
+			for (int i = 0; i < 10; i++)
 			{
-				VectorCopy(mid, in_level);
+				VectorAdd(in_level, cut_off, mid);
+				VectorScale(mid, 0.5f, mid);
+				if (gi.inPVS(mid, cameraCurTarget))
+				{
+					VectorCopy(mid, in_level);
+				}
+				else
+				{
+					VectorCopy(mid, cut_off);
+				}
 			}
-			else
-			{
-				VectorCopy(mid, cut_off);
-			}
+			// and the size of the camera box further in, so it does not look through the edge of that space
+			VectorSubtract(cameraCurTarget, in_level, back);
+			const float room = VectorNormalize(back);
+			VectorMA(in_level, room < CAMERA_SIZE ? room : static_cast<float>(CAMERA_SIZE), back, cameraCurLoc);
 		}
-		// and the size of the camera box further in, so it does not look through the edge of that space
-		VectorSubtract(cameraCurTarget, in_level, back);
-		const float room = VectorNormalize(back);
-		VectorMA(in_level, room < CAMERA_SIZE ? room : static_cast<float>(CAMERA_SIZE), back, cameraCurLoc);
-	}
 
-	// Copy final camera position
-	VectorCopy(cameraCurLoc, cg.refdef.vieworg);
-	if (fabs(horz) > 0.0001f)
-	{
-		VectorCopy(behindLoc, cameraCurLoc);
-	}
+		// Copy final camera position
+		VectorCopy(cameraCurLoc, cg.refdef.vieworg);
+		if (fabs(horz) > 0.0001f)
+		{
+			VectorCopy(behindLoc, cameraCurLoc);
+		}
 
-	// Water adjustment
-	if (camWaterAdjust)
-	{
-		cg.refdef.vieworg[2] += camWaterAdjust;
-	}
+		// Water adjustment
+		if (camWaterAdjust)
+		{
+			cg.refdef.vieworg[2] += camWaterAdjust;
+		}
 
-	cameraLastFrame = cg.time;
-}
+		cameraLastFrame = cg.time;
+	}
 #else
-	// ...and of course we should copy the new view location to the proper spot too.
-	VectorCopy(cameraCurLoc, cg.refdef.vieworg);
-	if (!cg.predictedPlayerState.m_iVehicleNum)
-	{
-		VectorCopy(behindLoc, cameraCurLoc); // (no damping in a vehicle, and its crosshair needs the place of the picture)
-	}
+		// ...and of course we should copy the new view location to the proper spot too.
+		VectorCopy(cameraCurLoc, cg.refdef.vieworg);
+		if (!cg.predictedPlayerState.m_iVehicleNum)
+		{
+			VectorCopy(behindLoc, cameraCurLoc); // (no damping in a vehicle, and its crosshair needs the place of the picture)
+		}
 
-	cameraLastFrame = cg.time;
-}
+		cameraLastFrame = cg.time;
+	}
 #endif
 
 //==============================================================================
@@ -3445,7 +3454,7 @@ static void CG_OffsetFirstPersonView(void)
 	//===================================
 
 	// add view height
-			origin[2] += cg.predictedPlayerState.viewheight;
+	origin[2] += cg.predictedPlayerState.viewheight;
 #ifdef SP_GAME
 		}
 	}
@@ -3465,7 +3474,7 @@ static void CG_OffsetFirstPersonView(void)
 #else
 		cg.refdef.vieworg[2] -= cg.duckChange
 			* (DUCK_TIME - time_delta) / DUCK_TIME;
-	}
+		}
 
 	// add bob height
 	bob = cg.bobfracsin * cg.xyspeed * cg_bobUp.value;
@@ -3510,7 +3519,7 @@ static void CG_OffsetFirstPersonView(void)
 	}
 
 	// Neck pivot (disabled).
-}
+	}
 #else
 	// add kick offset
 
@@ -3641,7 +3650,7 @@ qboolean CG_CalcFOVFromX(float fov_x)
 	{
 #endif
 
-	// as SP: a camera in water, slime or lava sees it sway (cg_draw.c draws the colour by viewContents)
+		// as SP: a camera in water, slime or lava sees it sway (cg_draw.c draws the colour by viewContents)
 		cg.refdef.viewContents = CG_PointContents(cg.refdef.vieworg, -1);
 #ifdef SP_GAME
 	}
@@ -3782,7 +3791,7 @@ static float CG_SprintFovAdd(void)
 	}
 	// smoothstep, so it eases in and out
 	return cg_sprintFov.value * cgSprintBlend * cgSprintBlend * (3.0f - 2.0f * cgSprintBlend);
-}
+	}
 
 #ifdef SP_GAME
 /*
@@ -4269,10 +4278,10 @@ static void CG_DamageBlendBlob(void)
 		//pure health
 		ent.customShader = cgs.media.viewPainShader;
 #endif
-	ent.shaderRGBA[0] = 180 * (1.0 - (float)(t) / max_time);
-	ent.shaderRGBA[1] = 50 * (1.0 - (float)(t) / max_time);
-	ent.shaderRGBA[2] = 50 * (1.0 - (float)(t) / max_time);
-	ent.shaderRGBA[3] = 255;
+		ent.shaderRGBA[0] = 180 * (1.0 - (float)(t) / max_time);
+		ent.shaderRGBA[1] = 50 * (1.0 - (float)(t) / max_time);
+		ent.shaderRGBA[2] = 50 * (1.0 - (float)(t) / max_time);
+		ent.shaderRGBA[3] = 255;
 #ifndef SP_GAME
 	}
 	else if (cg.snap->ps.damageType == 1)
@@ -4430,7 +4439,7 @@ constexpr auto WALKER_VIEW_SMOOTH_MSEC = 1200.0f;
 constexpr auto WALKER_STEP_SMOOTH_MSEC = 140.0f;
 constexpr auto WALKER_STEP_MAX = 48.0f; // a change in height beyond this is no step (a fall, a lift): follow at once
 
-static void CG_WalkerViewOrigin(const centity_t* walker, const qboolean boarding, const vec3_t pilot_org, vec3_t view_org)
+static void CG_WalkerViewOrigin(const centity_t * walker, const qboolean boarding, const vec3_t pilot_org, vec3_t view_org)
 {
 #else
 int cg_actionCamLastTime = 0;
@@ -4757,11 +4766,47 @@ BOTH_CONSOLE1 is held on him (g_combat.c G_NPCReviveThink, g_target.c G_MissionD
 #ifdef SP_GAME
 extern qboolean G_PlayerReviving(); // g_combat.c
 #endif
+// (2026-12-30) He hangs on a ledge, or flies in a force jump dash or a long leap: his body keeps its direction there, but he may look
+// around. This also keeps the camera where it was when the ledge turns him to the wall.
+static qboolean CG_LooksAround(void)
+{
+	const playerState_t* ps = &cg.predictedPlayerState;
+
+	if (!cg.snap || in_camera || ps->stats[STAT_HEALTH] <= 0 || ps->pm_type != PM_NORMAL
+#ifndef SP_GAME
+		|| cg.snap->ps.pm_flags & PMF_FOLLOW || cg.demoPlayback || ps->m_iVehicleNum
+#endif
+		)
+	{
+		return qfalse;
+	}
+#ifdef SP_GAME
+	switch (ps->legsAnim)
+#else
+	switch (BG_UnstyleAnim(ps->legsAnim))
+#endif
+	{
+	case BOTH_FORCEJUMPDASH_START:
+	case BOTH_FORCEJUMPDASH_ATTACK:
+	case BOTH_FORCEJUMPDASH_LAND:
+	case BOTH_FORCELONGLEAP_START:
+	case BOTH_FORCELONGLEAP_ATTACK:
+	case BOTH_FORCELONGLEAP_ATTACK2:
+	case BOTH_FORCELONGLEAP_LAND:
+	case BOTH_FORCELONGLEAP_LAND2:
+		return qtrue;
+	default:
+		return PM_InLedgeMove(ps->legsAnim);
+	}
+}
+
 static void CG_DownedLook(void)
 {
 	static qboolean wasDown = qfalse;
 	static float look[2] = { 0.0f, 0.0f }; // PITCH, YAW: the camera's offset from his held view angles
 	static int lastAngles[2] = { 0, 0 };
+	static float lastView[2] = { 0.0f, 0.0f }; // his view angles a frame ago
+	static int lastTime = 0;
 	usercmd_t cmd = { 0 };
 #ifdef SP_GAME
 	float* angles = cg.refdefViewAngles;
@@ -4780,9 +4825,25 @@ static void CG_DownedLook(void)
 #endif
 
 	cgi_GetUserCmd(cgi_GetCurrentCmdNumber(), &cmd);
-	if (isDown)
+	const float view[2] = { angles[PITCH], angles[YAW] };
+	const qboolean isFree = !isDown && cg.time - lastTime >= 0 && cg.time - lastTime < 500 && CG_LooksAround() ? qtrue : qfalse;
+	if (isFree)
 	{
-		if (wasDown)
+		// the camera goes with the mouse or the stick: what his held body did not follow of it is the offset
+		look[PITCH] += SHORT2ANGLE((short)(cmd.angles[PITCH] - lastAngles[PITCH])) - AngleSubtract(view[PITCH], lastView[PITCH]);
+		look[YAW] = AngleNormalize180(look[YAW] + SHORT2ANGLE((short)(cmd.angles[YAW] - lastAngles[YAW]))
+			- AngleSubtract(view[YAW], lastView[YAW]));
+	}
+	lastView[PITCH] = view[PITCH];
+	lastView[YAW] = view[YAW];
+	lastTime = cg.time;
+	if (isDown || isFree)
+	{
+		if (isFree)
+		{
+			// (above)
+		}
+		else if (wasDown)
 		{
 			look[PITCH] += SHORT2ANGLE((short)(cmd.angles[PITCH] - lastAngles[PITCH]));
 			look[YAW] = AngleNormalize180(look[YAW] + SHORT2ANGLE((short)(cmd.angles[YAW] - lastAngles[YAW])));
@@ -4921,18 +4982,18 @@ static qboolean CG_CalcViewValues(void)
 	{
 #endif
 		//not manning a turret on a vehicle
-			VectorCopy(ps->origin, cg.refdef.vieworg);
+		VectorCopy(ps->origin, cg.refdef.vieworg);
 #ifdef SP_GAME
-		}
-		VectorCopy(cg_entities[g_entities[0].owner->s.number].lerpAngles, cg.refdefViewAngles);
-		if (!(ps->eFlags & EF_NODRAW))
-		{
-			//riding it, not *inside* it
-			//let us look up & down
-			// (2026-12-14) fully, as MP (was * 0.2f: SP's camera followed the look up / down only by a fifth)
-			cg.refdefViewAngles[PITCH] = cg_entities[ps->clientNum].lerpAngles[PITCH];
-		}
 	}
+	VectorCopy(cg_entities[g_entities[0].owner->s.number].lerpAngles, cg.refdefViewAngles);
+	if (!(ps->eFlags & EF_NODRAW))
+	{
+		//riding it, not *inside* it
+		//let us look up & down
+		// (2026-12-14) fully, as MP (was * 0.2f: SP's camera followed the look up / down only by a fifth)
+		cg.refdefViewAngles[PITCH] = cg_entities[ps->clientNum].lerpAngles[PITCH];
+	}
+		}
 	else if (cg.snap->ps.viewEntity > 0 && cg.snap->ps.viewEntity < ENTITYNUM_WORLD)
 	{
 		//in an entity camera view
@@ -4945,13 +5006,13 @@ static qboolean CG_CalcViewValues(void)
 		{
 			view_ent_is_cam = qtrue;
 		}
-	}
+		}
 	else if (cg.renderingThirdPerson && !cg.zoomMode && cg.overrides.active & CG_OVERRIDE_3RD_PERSON_ENT)
 	{
 		//different center, same angle
 		VectorCopy(cg_entities[cg.overrides.thirdPersonEntity].lerpOrigin, cg.refdef.vieworg);
 		VectorCopy(ps->viewangles, cg.refdefViewAngles);
-	}
+		}
 	else
 	{
 		//player's center and angles
@@ -4982,7 +5043,7 @@ static qboolean CG_CalcViewValues(void)
 		{
 			VectorCopy(ps->viewangles, cg.refdef.viewangles);
 		}
-	}
+		}
 	VectorCopy(cg.refdef.viewangles, cg_lastTurretViewAngles);
 	CG_DownedLook();
 
@@ -5193,7 +5254,7 @@ static qboolean CG_CalcViewValues(void)
 	const qboolean in_water = CG_CalcFov();
 	CG_KeepPictureOutOfWalls();
 	return in_water;
-}
+		}
 
 /*
 =====================
@@ -5224,7 +5285,7 @@ static void CG_PowerupTimerSounds(void)
 CG_DrawSkyBoxPortal
 ==============
 */
-extern void cgi_CM_SnapPVS(vec3_t origin, byte* buffer);
+extern void cgi_CM_SnapPVS(vec3_t origin, byte * buffer);
 
 static void CG_DrawSkyBoxPortal()
 {
@@ -5572,7 +5633,7 @@ static void CG_DrawSkyBoxPortal(const char* cstr)
 	cgi_R_RenderScene(&cg.refdef);
 
 	cg.refdef = backuprefdef;
-}
+	}
 
 #ifdef SP_GAME
 //----------------------------
@@ -5815,7 +5876,7 @@ void CG_EmplacedView(vec3_t angles)
 }
 
 //specially add cent's for automap
-static void CG_AddRefentForAutoMap(const centity_t* cent)
+static void CG_AddRefentForAutoMap(const centity_t * cent)
 {
 	refEntity_t ent = { 0 };
 	vec3_t flat = { 0 };
@@ -6104,7 +6165,7 @@ qboolean CG_CullPointAndRadius(const vec3_t pt, const float radius)
 
 //=========================================================================
 #ifdef SP_GAME
-static qboolean Holding_Gun_And_Walking(const gentity_t* self)
+static qboolean Holding_Gun_And_Walking(const gentity_t * self)
 {
 #else
 static qboolean Holding_Gun_And_Walking(void)
@@ -6197,10 +6258,10 @@ static qboolean Holding_Gun_And_Walking(void)
 	}
 
 	return qfalse;
-}
+		}
 
 #ifdef SP_GAME
-static qboolean Holding_Gun_And_Walking_And_Blocking(const gentity_t* self)
+static qboolean Holding_Gun_And_Walking_And_Blocking(const gentity_t * self)
 {
 #else
 static qboolean Holding_Gun_And_Walking_And_Blocking(void)
@@ -6288,13 +6349,13 @@ static qboolean Holding_Gun_And_Walking_And_Blocking(void)
 			// NOT Gunner...
 			break;
 		}
-	}
+		}
 
 	return qfalse;
-}
+	}
 
 #ifdef SP_GAME
-static qboolean Holding_Saber_And_Its_Turned_Off(const gentity_t* self)
+static qboolean Holding_Saber_And_Its_Turned_Off(const gentity_t * self)
 {
 #else
 static qboolean Holding_Saber_And_Its_Turned_Off(void)
@@ -6313,13 +6374,13 @@ static qboolean Holding_Saber_And_Its_Turned_Off(void)
 #endif
 			return qtrue;
 		}
-	}
+		}
 
 	return qfalse;
-}
+	}
 
 #ifdef SP_GAME
-static qboolean Holding_Saber_And_Its_Turned_On(const gentity_t* self)
+static qboolean Holding_Saber_And_Its_Turned_On(const gentity_t * self)
 {
 #else
 static qboolean Holding_Saber_And_Its_Turned_On(void)
@@ -6338,10 +6399,10 @@ static qboolean Holding_Saber_And_Its_Turned_On(void)
 #endif
 			return qtrue;
 		}
-	}
+		}
 
 	return qfalse;
-}
+	}
 
 #ifdef SP_GAME
 /*
@@ -6762,7 +6823,7 @@ void CG_CinematicCrawlEnd(void)
 
 void CG_ClearHeadBarEnts(void);
 
-extern float BG_VehicleModernTurnRate(const Vehicle_t* p_veh, float speed);
+extern float BG_VehicleModernTurnRate(const Vehicle_t * p_veh, float speed);
 
 // (2026-12-21) g_aimConverge: the server rebuilds my camera to aim my guns at the middle of my screen (g_weapon.c
 // G_PlayerAimRay). It gets my view with a gun in hand (third or first person: with a saber or the fists it is always
@@ -6895,6 +6956,9 @@ void CG_DrawActiveFrame(const int server_time, const stereoFrame_t stereo_view, 
 		CG_DrawInformation();
 		return;
 	}
+
+	void CG_BryarFrame(void); // cg_weapons.c
+	CG_BryarFrame(); // Kyle Katarn's gun is the bryar: its icons and first person model
 
 	// the MD wheel (cg_weapons.c): its pointer from this frame's turn, its buttons; while it is open the turn is slow
 	// and the moves carry its state (the weapon byte's top bits)
@@ -7031,7 +7095,7 @@ void CG_DrawActiveFrame(const int server_time, const stereoFrame_t stereo_view, 
 			cgi_Cvar_Set("cl_vehiclePilot", vehiclePilot);
 			Q_strncpyz(lastVehiclePilot, vehiclePilot, sizeof lastVehiclePilot);
 		}
-	}
+			}
 
 #ifdef SP_GAME
 	// the radial wheel: the mouse turn moves its pointer (a slower turn while it is open)
@@ -7486,6 +7550,8 @@ void CG_DrawActiveFrame(const int server_time, const stereoFrame_t stereo_view, 
 
 	// This is done from the vieworg to get origin for non‑attenuated sounds.
 	cgi_S_UpdateAmbientSet(CG_ConfigString(CS_AMBIENT_SET), cg.refdef.vieworg);
+	CG_WeatherSounds(); // rain, wind ... (cg_weathersound.c)
+	CG_SaberContactSounds(); // blades that touch (cg_sabercontact.c)
 #else
 	// warning sounds when powerup is wearing off
 	CG_PowerupTimerSounds();
@@ -7512,6 +7578,8 @@ void CG_DrawActiveFrame(const int server_time, const stereoFrame_t stereo_view, 
 	{
 		trap->S_UpdateAmbientSet(cstr, cg.refdef.vieworg);
 	}
+	CG_WeatherSounds(); // rain, wind ... (cg_weathersound.c)
+	CG_SaberContactSounds(); // blades that touch (cg_sabercontact.c)
 #endif
 
 	// update audio positions
@@ -7541,7 +7609,7 @@ void CG_DrawActiveFrame(const int server_time, const stereoFrame_t stereo_view, 
 		// Actually issue the rendering calls.
 		CG_DrawActive(stereo_view);
 	}
-}
+	}
 #else
 	// make sure the lagometerSample and frame timing isn't done twice when in stereo
 	if (stereo_view != STEREO_RIGHT)
@@ -7583,7 +7651,7 @@ void CG_DrawActiveFrame(const int server_time, const stereoFrame_t stereo_view, 
 	{
 		trap->Print("cg.clientFrame:%i\n", cg.clientFrame);
 	}
-}
+		}
 #endif
 
 //Checks to see if the current camera position is valid based on the last known safe location.  If it's not safe, place

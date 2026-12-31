@@ -3587,7 +3587,7 @@ qboolean ConsoleCommand(void)
 #else
 		Svcmd_Weather_f(NULL); // g_weather.c
 		return qtrue;
-	}
+}
 
 	const svcmd_t* command = (svcmd_t*)Q_LinearSearch(cmd, svcmds, numsvcmds, sizeof svcmds[0], svcmdcmp);
 

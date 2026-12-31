@@ -312,7 +312,6 @@ void AAS_FloodAreas(vec3_t origin);
 
 int BotExportTest(int parm0, char* parm1, vec3_t parm2, vec3_t parm3)
 {
-
 #ifdef DEBUG
 	static int area = -1;
 	static int line[2];

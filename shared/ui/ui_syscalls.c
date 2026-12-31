@@ -54,7 +54,6 @@ void trap_R_SetColor(const float* rgba)
 void trap_R_DrawStretchPic(const float x, const float y, const float w, const float h, const float s1, const float t1, const float s2, const float t2,
 	const qhandle_t hShader)
 {
-
 	ui.R_DrawStretchPic(x, y, w, h, s1, t1, s2, t2, hShader);
 }
 

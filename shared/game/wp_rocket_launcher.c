@@ -268,11 +268,11 @@ void rocketThink(gentity_t* ent)
 	}
 
 	ent->nextthink = level.time + ROCKET_ALT_THINK_TIME; // Nothing at all spectacular happened, continue.
-}
+		}
 
 #ifdef SP_GAME
 //---------------------------------------------------------
-void WP_FireRocket(gentity_t* ent, const qboolean alt_fire)
+void WP_FireRocket(gentity_t * ent, const qboolean alt_fire)
 //---------------------------------------------------------
 {
 	vec3_t start = {};

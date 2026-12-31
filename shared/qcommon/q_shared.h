@@ -3773,7 +3773,6 @@ typedef struct playerState_s {
 		saved_game.write<int32_t>(SaberSmashStartTime);
 		saved_game.write<int32_t>(SaberSmashLastStartTime);
 		saved_game.write<int32_t>(Smash_Count);
-
 	}
 
 	void sg_import(
@@ -4036,7 +4035,6 @@ typedef struct playerState_s {
 		saved_game.read<int32_t>(SaberSmashStartTime);
 		saved_game.read<int32_t>(SaberSmashLastStartTime);
 		saved_game.read<int32_t>(Smash_Count);
-
 	}
 }; // PlayerStateBase
 
@@ -5629,6 +5627,7 @@ using PlayerEffectFlags_e = enum PlayerEffectFlags_e2
 	CF_UNDERSIZEDJEDI,
 	CF_AIMINGGUN,
 	CF_SABERSMASHING,
+	CF_LEFTGUN, // two pistols: the left one fired the last shot (PM_Weapon), so the right one is next
 } communicatingflags_e;
 
 typedef enum
@@ -5647,6 +5646,7 @@ typedef enum
 	PEF_NORANK, // an NPC whose file gives him no rank: his swings are slower
 	PEF_BLENDTORSO, // three bits each: how long his clips blend in (bg_panimate.c BG_ClipBlend)
 	PEF_BLENDLEGS = PEF_BLENDTORSO + 3,
+	PEF_VSPLAYER = PEF_BLENDLEGS + 3, // an NPC or bot who fights a player: his swings are a little slower (16 bits are sent: one is left)
 } PlayerEffectFlags_e;
 
 enum {

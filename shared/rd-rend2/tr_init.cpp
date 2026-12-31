@@ -804,7 +804,7 @@ Return value must be freed with ri.Hunk_FreeTempMemory()
 ==================
 */
 
-static byte* RB_ReadPixels(int x, int y, int width, int height, size_t* offset, int* padlen)
+static byte* RB_ReadPixels(int x, int y, int width, int height, size_t * offset, int* padlen)
 {
 #endif
 	byte* buffer = nullptr, * bufstart = nullptr;
@@ -833,7 +833,7 @@ static byte* RB_ReadPixels(int x, int y, int width, int height, size_t* offset, 
 }
 
 static void ConvertRGBtoBGR(
-	byte* dst, const byte* src, int stride, int width, int height)
+	byte * dst, const byte * src, int stride, int width, int height)
 {
 	const byte* row = src;
 	for (int y = 0; y < height; ++y)
@@ -856,7 +856,7 @@ static void ConvertRGBtoBGR(
 
 static void R_SaveTGA(
 	const char* filename,
-	const byte* pixels,
+	const byte * pixels,
 	int width,
 	int height,
 	int stride)
@@ -896,7 +896,7 @@ R_SaveScreenshotTGA
 ==================
 */
 static void R_SaveScreenshotTGA(
-	const screenshotReadback_t* screenshotReadback, byte* pixels)
+	const screenshotReadback_t * screenshotReadback, byte * pixels)
 {
 	R_SaveTGA(
 		screenshotReadback->filename,
@@ -912,14 +912,15 @@ R_SaveScreenshotPNG
 ==================
 */
 static void R_SaveScreenshotPNG(
-	const screenshotReadback_t* screenshotReadback, byte* pixels)
+	const screenshotReadback_t * screenshotReadback, byte * pixels)
 {
 	RE_SavePNG(
 		screenshotReadback->filename,
 		pixels,
 		screenshotReadback->width,
 		screenshotReadback->height,
-		3);
+		3,
+		screenshotReadback->strideInBytes);
 }
 
 /*
@@ -928,7 +929,7 @@ R_SaveScreenshotJPG
 ==================
 */
 static void R_SaveScreenshotJPG(
-	const screenshotReadback_t* screenshotReadback, byte* pixels)
+	const screenshotReadback_t * screenshotReadback, byte * pixels)
 {
 	RE_SaveJPG(
 		screenshotReadback->filename,
@@ -939,7 +940,7 @@ static void R_SaveScreenshotJPG(
 		screenshotReadback->strideInBytes - screenshotReadback->rowInBytes);
 }
 
-void R_SaveScreenshot(screenshotReadback_t* screenshotReadback)
+void R_SaveScreenshot(screenshotReadback_t * screenshotReadback)
 {
 	qglBindBuffer(GL_PIXEL_PACK_BUFFER, screenshotReadback->pbo);
 
@@ -2419,7 +2420,7 @@ static void R_ShutDownQueries(void)
 void RE_SetLightStyle(int style, int color);
 
 #ifdef _G2_GORE
-static void R_InitGoreVertexData(gpuFrame_t* currentFrame)
+static void R_InitGoreVertexData(gpuFrame_t * currentFrame)
 {
 	static int numGoreArrays = 0;
 	currentFrame->goreVBO = R_CreateVBO(
@@ -2772,7 +2773,7 @@ void R_Init(void)
 	// only known in tr, so delete them before R_ClearTr, or they leak every level load.
 	if (r_glContextKept && (tr.images || tr.numVBOs || tr.numIBOs))
 	{
-		R_DeleteTextures();
+		R_DeleteTextures(qtrue);
 		R_DestroyGPUBuffers();
 	}
 	r_glContextKept = false;
@@ -3023,7 +3024,7 @@ void RE_Shutdown(qboolean destroyWindow, qboolean restarting)
 #ifdef SP_GAME
 		R_ShutdownDissolve(); // its images go with the ones below (2026-12-16, see tr_draw.cpp)
 #endif
-		R_DeleteTextures();
+		R_DeleteTextures(!destroyWindow && !restarting ? qtrue : qfalse);
 		R_DestroyGPUBuffers();
 
 		if (!destroyWindow && !restarting)
@@ -3079,6 +3080,7 @@ extern void RB_WarmCutsAndMarks(); // tr_backend.cpp
 static void RE_EndRegistration(void)
 {
 	R_ImagePrefetch_End(qtrue);	// map loaded: save its JPG list for the next load, free what is left
+	R_DropKeptImages();
 	R_IssuePendingRenderCommands();
 	RB_WarmCutsAndMarks();
 #ifndef SP_GAME
@@ -3132,7 +3134,7 @@ void RE_SetLightStyle(int style, int color)
 	}
 }
 
-void RE_GetBModelVerts(int bmodelIndex, vec3_t* verts, vec3_t normal);
+void RE_GetBModelVerts(int bmodelIndex, vec3_t * verts, vec3_t normal);
 #ifndef SP_GAME
 void RE_WorldEffectCommand(const char* command);
 #endif
@@ -3197,17 +3199,17 @@ static void C_LevelLoadEnd(void)
 	*(ri.gbAlreadyDoingLoad()) = qfalse;
 }
 
-extern void RE_GetModelBounds(const refEntity_t* refEnt, vec3_t bounds1, vec3_t bounds2);
-extern void G2API_AnimateG2ModelsRag(CGhoul2Info_v& ghoul2, const int acurrent_time, CRagDollUpdateParams* params);
-extern qboolean G2API_GetRagBonePos(CGhoul2Info_v& ghoul2, const char* boneName, vec3_t pos, vec3_t entAngles, vec3_t ent_pos, vec3_t entScale);
-extern qboolean G2API_RagEffectorKick(CGhoul2Info_v& ghoul2, const char* boneName, vec3_t velocity);
-extern qboolean G2API_RagForceSolve(CGhoul2Info_v& ghoul2, const qboolean force);
-extern qboolean G2API_SetBoneIKState(CGhoul2Info_v& ghoul2, int time, const char* boneName, int ikState, sharedSetBoneIKStateParams_t* params);
-extern qboolean G2API_IKMove(CGhoul2Info_v& ghoul2, int time, sharedIKMoveParams_t* params);
-extern qboolean G2API_RagEffectorGoal(CGhoul2Info_v& ghoul2, const char* boneName, vec3_t pos);
-extern qboolean G2API_RagPCJGradientSpeed(CGhoul2Info_v& ghoul2, const char* boneName, const float speed);
-extern qboolean G2API_RagPCJConstraint(CGhoul2Info_v& ghoul2, const char* boneName, vec3_t min, vec3_t max);
-extern void G2API_SetRagDoll(CGhoul2Info_v& ghoul2, CRagDollParams* parms);
+extern void RE_GetModelBounds(const refEntity_t * refEnt, vec3_t bounds1, vec3_t bounds2);
+extern void G2API_AnimateG2ModelsRag(CGhoul2Info_v & ghoul2, const int acurrent_time, CRagDollUpdateParams * params);
+extern qboolean G2API_GetRagBonePos(CGhoul2Info_v & ghoul2, const char* boneName, vec3_t pos, vec3_t entAngles, vec3_t ent_pos, vec3_t entScale);
+extern qboolean G2API_RagEffectorKick(CGhoul2Info_v & ghoul2, const char* boneName, vec3_t velocity);
+extern qboolean G2API_RagForceSolve(CGhoul2Info_v & ghoul2, const qboolean force);
+extern qboolean G2API_SetBoneIKState(CGhoul2Info_v & ghoul2, int time, const char* boneName, int ikState, sharedSetBoneIKStateParams_t * params);
+extern qboolean G2API_IKMove(CGhoul2Info_v & ghoul2, int time, sharedIKMoveParams_t * params);
+extern qboolean G2API_RagEffectorGoal(CGhoul2Info_v & ghoul2, const char* boneName, vec3_t pos);
+extern qboolean G2API_RagPCJGradientSpeed(CGhoul2Info_v & ghoul2, const char* boneName, const float speed);
+extern qboolean G2API_RagPCJConstraint(CGhoul2Info_v & ghoul2, const char* boneName, vec3_t min, vec3_t max);
+extern void G2API_SetRagDoll(CGhoul2Info_v & ghoul2, CRagDollParams * parms);
 #ifdef G2_PERFORMANCE_ANALYSIS
 extern void G2Time_ResetTimers(void);
 extern void G2Time_ReportTimers(void);
@@ -3219,7 +3221,7 @@ GetRefAPI
 
 @@@@@@@@@@@@@@@@@@@@@
 */
-extern "C" Q_EXPORT refexport_t* QDECL GetRefAPI(const int api_version, const refimport_t* refimp)
+extern "C" Q_EXPORT refexport_t* QDECL GetRefAPI(const int api_version, const refimport_t * refimp)
 {
 	static refexport_t	re;
 
@@ -3232,7 +3234,7 @@ extern "C" Q_EXPORT refexport_t* QDECL GetRefAPI(const int api_version, const re
 		ri.Printf(PRINT_ALL, "Mismatched REF_API_VERSION: expected %i, got %i\n", REF_API_VERSION, api_version);
 #else
 	ri.S_RestartMusic();
-}
+	}
 
 void RE_WorldSurfacesApart(const int* surfaces, int count); // tr_world.cpp: the map's crates of brushes (C++ names: not in
 void RE_HideWorldSurface(int surface, qboolean hide); // the extern "C" block below)
@@ -3257,45 +3259,45 @@ extern "C" {
 			ri.Printf(PRINT_ALL, "Mismatched REF_API_VERSION: expected %i, got %i\n",
 				REF_API_VERSION, apiVersion);
 #endif
-		return nullptr;
-	}
+			return nullptr;
+		}
 
-	// the RE_ functions are Renderer Entry points
+		// the RE_ functions are Renderer Entry points
 
-	re.Shutdown = RE_Shutdown;
+		re.Shutdown = RE_Shutdown;
 
-	re.BeginRegistration = RE_BeginRegistration;
-	re.RegisterModel = RE_RegisterModel;
+		re.BeginRegistration = RE_BeginRegistration;
+		re.RegisterModel = RE_RegisterModel;
 #ifdef SP_GAME
-	re.RegisterSkin = RE_RegisterSkin;
-	re.GetAnimationCFG = RE_GetAnimationCFG;
+		re.RegisterSkin = RE_RegisterSkin;
+		re.GetAnimationCFG = RE_GetAnimationCFG;
 #else
 		re.RegisterServerModel = RE_RegisterServerModel;
 		re.RegisterSkin = RE_RegisterSkin;
 		re.RegisterServerSkin = RE_RegisterServerSkin;
 #endif
-	re.RegisterShader = RE_RegisterShader;
-	re.RegisterShaderNoMip = RE_RegisterShaderNoMip;
+		re.RegisterShader = RE_RegisterShader;
+		re.RegisterShaderNoMip = RE_RegisterShaderNoMip;
 #ifdef SP_GAME
-	re.LoadWorld = RE_LoadWorldMap;
-	re.R_LoadImage = R_LoadImage;
+		re.LoadWorld = RE_LoadWorldMap;
+		re.R_LoadImage = R_LoadImage;
 
-	re.RegisterMedia_LevelLoadBegin = C_LevelLoadBegin;
-	re.RegisterMedia_LevelLoadEnd = C_LevelLoadEnd;
-	re.RegisterMedia_GetLevel = C_GetLevel;
-	re.RegisterImages_LevelLoadEnd = C_Images_LevelLoadEnd;
-	re.RegisterModels_LevelLoadEnd = C_Models_LevelLoadEnd;
+		re.RegisterMedia_LevelLoadBegin = C_LevelLoadBegin;
+		re.RegisterMedia_LevelLoadEnd = C_LevelLoadEnd;
+		re.RegisterMedia_GetLevel = C_GetLevel;
+		re.RegisterImages_LevelLoadEnd = C_Images_LevelLoadEnd;
+		re.RegisterModels_LevelLoadEnd = C_Models_LevelLoadEnd;
 #else
 		re.ShaderNameFromIndex = RE_ShaderNameFromIndex;
 		re.LoadWorld = RE_LoadWorldMap;
 #endif
 
-	re.SetWorldVisData = RE_SetWorldVisData;
+		re.SetWorldVisData = RE_SetWorldVisData;
 
-	re.EndRegistration = RE_EndRegistration;
+		re.EndRegistration = RE_EndRegistration;
 
 #ifdef SP_GAME
-	re.ClearScene = RE_ClearScene;
+		re.ClearScene = RE_ClearScene;
 #else
 		re.BeginFrame = RE_BeginFrame;
 		re.EndFrame = RE_EndFrame;
@@ -3310,89 +3312,89 @@ extern "C" {
 		re.ClearScene = RE_ClearScene;
 		re.ClearDecals = RE_ClearDecals;
 #endif
-	re.AddRefEntityToScene = RE_AddRefEntityToScene;
-	re.AddMiniRefEntityToScene = RE_AddMiniRefEntityToScene;
-	re.AddPolyToScene = RE_AddPolyToScene;
+		re.AddRefEntityToScene = RE_AddRefEntityToScene;
+		re.AddMiniRefEntityToScene = RE_AddMiniRefEntityToScene;
+		re.AddPolyToScene = RE_AddPolyToScene;
 #ifndef SP_GAME
 		re.AddDecalToScene = RE_AddDecalToScene;
 		re.LightForPoint = R_LightForPoint;
 #endif
-	re.AddLightToScene = RE_AddLightToScene;
+		re.AddLightToScene = RE_AddLightToScene;
 #ifdef SP_GAME
-	re.RenderScene = RE_RenderScene;
-	re.GetLighting = RE_GetLighting;
+		re.RenderScene = RE_RenderScene;
+		re.GetLighting = RE_GetLighting;
 #else
 		re.AddAdditiveLightToScene = RE_AddAdditiveLightToScene;
 		re.RenderScene = RE_RenderScene;
 #endif
 
-	re.SetColor = RE_SetColor;
-	re.DrawStretchPic = RE_StretchPic;
+		re.SetColor = RE_SetColor;
+		re.DrawStretchPic = RE_StretchPic;
 #ifdef SP_GAME
-	re.DrawRotatePic = RE_RotatePic;
-	re.DrawRotatePic2 = RE_RotatePic2;
-	re.LAGoggles = RE_LAGoggles;
-	re.Scissor = RE_Scissor;
+		re.DrawRotatePic = RE_RotatePic;
+		re.DrawRotatePic2 = RE_RotatePic2;
+		re.LAGoggles = RE_LAGoggles;
+		re.Scissor = RE_Scissor;
 #endif
 
-	re.DrawStretchRaw = RE_StretchRaw;
-	re.UploadCinematic = RE_UploadCinematic;
+		re.DrawStretchRaw = RE_StretchRaw;
+		re.UploadCinematic = RE_UploadCinematic;
 
 #ifdef SP_GAME
-	re.BeginFrame = RE_BeginFrame;
-	re.EndFrame = RE_EndFrame;
+		re.BeginFrame = RE_BeginFrame;
+		re.EndFrame = RE_EndFrame;
 
-	re.ProcessDissolve = RE_ProcessDissolve;
-	re.InitDissolve = RE_InitDissolve;
-	re.GetScreenShot = RE_GetScreenShot;
-	re.TakeVideoFrame = RE_TakeVideoFrame;
-	re.FlushVideoFrames = RE_FlushVideoFrames;
-	re.WorldSurfacesApart = RE_WorldSurfacesApart; // (tr_world.cpp: the map's crates of brushes)
-	re.HideWorldSurface = RE_HideWorldSurface;
+		re.ProcessDissolve = RE_ProcessDissolve;
+		re.InitDissolve = RE_InitDissolve;
+		re.GetScreenShot = RE_GetScreenShot;
+		re.TakeVideoFrame = RE_TakeVideoFrame;
+		re.FlushVideoFrames = RE_FlushVideoFrames;
+		re.WorldSurfacesApart = RE_WorldSurfacesApart; // (tr_world.cpp: the map's crates of brushes)
+		re.HideWorldSurface = RE_HideWorldSurface;
 
-	re.SaveJPGToBuffer = RE_SaveJPGToBuffer; // save game screenshots (JKO)
-	re.LoadJPGFromBuffer = LoadJPGFromBuffer;
-	re.TempRawImage_ReadFromFile = RE_TempRawImage_ReadFromFile;
-	re.TempRawImage_CleanUp = RE_TempRawImage_CleanUp;
+		re.SaveJPGToBuffer = RE_SaveJPGToBuffer; // save game screenshots (JKO)
+		re.LoadJPGFromBuffer = LoadJPGFromBuffer;
+		re.TempRawImage_ReadFromFile = RE_TempRawImage_ReadFromFile;
+		re.TempRawImage_CleanUp = RE_TempRawImage_CleanUp;
 
-	re.MarkFragments = R_MarkFragments;
-	re.LerpTag = R_LerpTag;
-	re.ModelBounds = R_ModelBounds;
-	re.GetLightStyle = RE_GetLightStyle;
-	re.SetLightStyle = RE_SetLightStyle;
-	re.GetBModelVerts = RE_GetBModelVerts;
-	re.WorldEffectCommand = RE_WorldEffectCommand;
-	re.GetModelBounds = RE_GetModelBounds;
+		re.MarkFragments = R_MarkFragments;
+		re.LerpTag = R_LerpTag;
+		re.ModelBounds = R_ModelBounds;
+		re.GetLightStyle = RE_GetLightStyle;
+		re.SetLightStyle = RE_SetLightStyle;
+		re.GetBModelVerts = RE_GetBModelVerts;
+		re.WorldEffectCommand = RE_WorldEffectCommand;
+		re.GetModelBounds = RE_GetModelBounds;
 
-	re.SVModelInit = R_SVModelInit;
+		re.SVModelInit = R_SVModelInit;
 #endif
 
-	re.RegisterFont = RE_RegisterFont;
+		re.RegisterFont = RE_RegisterFont;
 #ifdef SP_GAME
-	re.Font_HeightPixels = RE_Font_HeightPixels;
+		re.Font_HeightPixels = RE_Font_HeightPixels;
 #endif
-	re.Font_StrLenPixels = RE_Font_StrLenPixels;
+		re.Font_StrLenPixels = RE_Font_StrLenPixels;
 #ifdef SP_GAME
-	re.Font_DrawString = RE_Font_DrawString;
+		re.Font_DrawString = RE_Font_DrawString;
 #endif
-	re.Font_StrLenChars = RE_Font_StrLenChars;
+		re.Font_StrLenChars = RE_Font_StrLenChars;
 #ifndef SP_GAME
 		re.Font_HeightPixels = RE_Font_HeightPixels;
 		re.Font_DrawString = RE_Font_DrawString;
 #endif
-	re.Language_IsAsian = Language_IsAsian;
-	re.Language_UsesSpaces = Language_UsesSpaces;
-	re.AnyLanguage_ReadCharFromString = AnyLanguage_ReadCharFromString;
+		re.Language_IsAsian = Language_IsAsian;
+		re.Language_UsesSpaces = Language_UsesSpaces;
+		re.AnyLanguage_ReadCharFromString = AnyLanguage_ReadCharFromString;
 
 #ifdef SP_GAME
-	re.R_InitWorldEffects = stub_R_InitWorldEffects;
-	re.R_ClearStuffToStopGhoul2CrashingThings = R_ClearTr;
-	re.inPVS = R_inPVS;
+		re.R_InitWorldEffects = stub_R_InitWorldEffects;
+		re.R_ClearStuffToStopGhoul2CrashingThings = R_ClearTr;
+		re.inPVS = R_inPVS;
 
-	re.tr_distortionAlpha = stub_get_tr_distortionAlpha;
-	re.tr_distortionStretch = stub_get_tr_distortionStretch;
-	re.tr_distortionPrePost = stub_get_tr_distortionPrePost;
-	re.tr_distortionNegate = stub_get_tr_distortionNegate;
+		re.tr_distortionAlpha = stub_get_tr_distortionAlpha;
+		re.tr_distortionStretch = stub_get_tr_distortionStretch;
+		re.tr_distortionPrePost = stub_get_tr_distortionPrePost;
+		re.tr_distortionNegate = stub_get_tr_distortionNegate;
 #else
 		re.RemapShader = R_RemapShader;
 		re.GetEntityToken = R_GetEntityToken;
@@ -3411,23 +3413,23 @@ extern "C" {
 #endif
 
 		re.GetWindVector = R_GetWindVector;	// BOTH_WIND in MP (bg_pmove.c PM_TorsoAgainstWind)
-	re.GetWindGusting = R_GetWindGusting;
-	re.IsOutside = R_IsOutside;
+		re.GetWindGusting = R_GetWindGusting;
+		re.IsOutside = R_IsOutside;
 #ifdef SP_GAME
-	re.IsOutsideCausingPain = R_IsOutsideCausingPain;
-	re.GetChanceOfSaberFizz = R_GetChanceOfSaberFizz;
-	re.IsShaking = R_IsShaking;
+		re.IsOutsideCausingPain = R_IsOutsideCausingPain;
+		re.GetChanceOfSaberFizz = R_GetChanceOfSaberFizz;
+		re.IsShaking = R_IsShaking;
 #else
 		re.WorldSurfacesApart = RE_WorldSurfacesApart;
 		re.HideWorldSurface = RE_HideWorldSurface;
 #endif
-	re.AddWeatherZone = stub_RE_AddWeatherZone;
+		re.AddWeatherZone = stub_RE_AddWeatherZone;
 #ifdef SP_GAME
-	re.SetTempGlobalFogColor = stub_R_SetTempGlobalFogColor;
+		re.SetTempGlobalFogColor = stub_R_SetTempGlobalFogColor;
 
-	re.SetRangedFog = RE_SetRangedFog;
+		re.SetRangedFog = RE_SetRangedFog;
 
-	re.TheGhoul2InfoArray = TheGhoul2InfoArray;
+		re.TheGhoul2InfoArray = TheGhoul2InfoArray;
 #else
 		re.WorldEffectCommand = RE_WorldEffectCommand;
 		re.RegisterMedia_LevelLoadBegin = C_LevelLoadBegin;
@@ -3443,20 +3445,20 @@ extern "C" {
 		re.SVModelInit = R_SVModelInit;
 		re.HunkClearCrap = RE_HunkClearCrap;
 #endif
-	//re.GetEntityToken = R_GetEntityToken;  //MP only, but need this for cubemaps...
+		//re.GetEntityToken = R_GetEntityToken;  //MP only, but need this for cubemaps...
 
-	re.G2API_AddBolt = G2API_AddBolt;
-	re.G2API_AddBoltSurfNum = G2API_AddBoltSurfNum;
-	re.G2API_AddSurface = G2API_AddSurface;
+		re.G2API_AddBolt = G2API_AddBolt;
+		re.G2API_AddBoltSurfNum = G2API_AddBoltSurfNum;
+		re.G2API_AddSurface = G2API_AddSurface;
 #ifdef SP_GAME
-	re.G2API_AnimateG2Models = G2API_AnimateG2ModelsRag;
+		re.G2API_AnimateG2Models = G2API_AnimateG2ModelsRag;
 #else
 		re.G2API_AnimateG2ModelsRag = G2API_AnimateG2ModelsRag;
 #endif
-	re.G2API_AttachEnt = G2API_AttachEnt;
-	re.G2API_AttachG2Model = G2API_AttachG2Model;
+		re.G2API_AttachEnt = G2API_AttachEnt;
+		re.G2API_AttachG2Model = G2API_AttachG2Model;
 #ifdef SP_GAME
-	re.G2API_CollisionDetect = G2API_CollisionDetect;
+		re.G2API_CollisionDetect = G2API_CollisionDetect;
 #else
 		re.G2API_AttachInstanceToEntNum = G2API_AttachInstanceToEntNum;
 		re.G2API_AbsurdSmoothing = G2API_AbsurdSmoothing;
@@ -3465,142 +3467,142 @@ extern "C" {
 		re.G2API_BoltMatrixSPMethod = G2API_BoltMatrixSPMethod;
 		re.G2API_CleanEntAttachments = G2API_CleanEntAttachments;
 #endif
-	re.G2API_CleanGhoul2Models = G2API_CleanGhoul2Models;
+		re.G2API_CleanGhoul2Models = G2API_CleanGhoul2Models;
 #ifndef SP_GAME
 		re.G2API_ClearAttachedInstance = G2API_ClearAttachedInstance;
 		re.G2API_CollisionDetect = G2API_CollisionDetect;
 		re.G2API_CollisionDetectCache = G2API_CollisionDetectCache;
 #endif
-	re.G2API_CopyGhoul2Instance = G2API_CopyGhoul2Instance;
+		re.G2API_CopyGhoul2Instance = G2API_CopyGhoul2Instance;
 #ifdef SP_GAME
-	re.G2API_DetachEnt = G2API_DetachEnt;
+		re.G2API_DetachEnt = G2API_DetachEnt;
 #else
 		re.G2API_CopySpecificG2Model = G2API_CopySpecificG2Model;
 #endif
-	re.G2API_DetachG2Model = G2API_DetachG2Model;
+		re.G2API_DetachG2Model = G2API_DetachG2Model;
 #ifndef SP_GAME
 		re.G2API_DoesBoneExist = G2API_DoesBoneExist;
 		re.G2API_DuplicateGhoul2Instance = G2API_DuplicateGhoul2Instance;
 		re.G2API_FreeSaveBuffer = G2API_FreeSaveBuffer;
 #endif
-	re.G2API_GetAnimFileName = G2API_GetAnimFileName;
-	re.G2API_GetAnimFileNameIndex = G2API_GetAnimFileNameIndex;
+		re.G2API_GetAnimFileName = G2API_GetAnimFileName;
+		re.G2API_GetAnimFileNameIndex = G2API_GetAnimFileNameIndex;
 #ifdef SP_GAME
-	re.G2API_GetAnimFileInternalNameIndex = G2API_GetAnimFileInternalNameIndex;
-	re.G2API_GetAnimIndex = G2API_GetAnimIndex;
+		re.G2API_GetAnimFileInternalNameIndex = G2API_GetAnimFileInternalNameIndex;
+		re.G2API_GetAnimIndex = G2API_GetAnimIndex;
 #endif
-	re.G2API_GetAnimRange = G2API_GetAnimRange;
+		re.G2API_GetAnimRange = G2API_GetAnimRange;
 #ifdef SP_GAME
-	re.G2API_GetAnimRangeIndex = G2API_GetAnimRangeIndex;
+		re.G2API_GetAnimRangeIndex = G2API_GetAnimRangeIndex;
 #else
 		re.G2API_GetBoltMatrix = G2API_GetBoltMatrix;
 #endif
-	re.G2API_GetBoneAnim = G2API_GetBoneAnim;
+		re.G2API_GetBoneAnim = G2API_GetBoneAnim;
 #ifdef SP_GAME
-	re.G2API_GetBoneAnimIndex = G2API_GetBoneAnimIndex;
+		re.G2API_GetBoneAnimIndex = G2API_GetBoneAnimIndex;
 #endif
-	re.G2API_GetBoneIndex = G2API_GetBoneIndex;
+		re.G2API_GetBoneIndex = G2API_GetBoneIndex;
 #ifdef SP_GAME
-	re.G2API_GetBoltMatrix = G2API_GetBoltMatrix;
+		re.G2API_GetBoltMatrix = G2API_GetBoltMatrix;
 #endif
-	re.G2API_GetGhoul2ModelFlags = G2API_GetGhoul2ModelFlags;
-	re.G2API_GetGLAName = G2API_GetGLAName;
+		re.G2API_GetGhoul2ModelFlags = G2API_GetGhoul2ModelFlags;
+		re.G2API_GetGLAName = G2API_GetGLAName;
 #ifndef SP_GAME
 		re.G2API_GetModelName = G2API_GetModelName;
 #endif
-	re.G2API_GetParentSurface = G2API_GetParentSurface;
-	re.G2API_GetRagBonePos = G2API_GetRagBonePos;
-	re.G2API_GetSurfaceIndex = G2API_GetSurfaceIndex;
-	re.G2API_GetSurfaceName = G2API_GetSurfaceName;
+		re.G2API_GetParentSurface = G2API_GetParentSurface;
+		re.G2API_GetRagBonePos = G2API_GetRagBonePos;
+		re.G2API_GetSurfaceIndex = G2API_GetSurfaceIndex;
+		re.G2API_GetSurfaceName = G2API_GetSurfaceName;
 #ifndef SP_GAME
 		re.G2API_GetSurfaceOnOff = G2API_GetSurfaceOnOff;
 #endif
-	re.G2API_GetSurfaceRenderStatus = G2API_GetSurfaceRenderStatus;
-	re.G2API_GetTime = G2API_GetTime;
+		re.G2API_GetSurfaceRenderStatus = G2API_GetSurfaceRenderStatus;
+		re.G2API_GetTime = G2API_GetTime;
 #ifndef SP_GAME
 		re.G2API_Ghoul2Size = G2API_Ghoul2Size;
 #endif
-	re.G2API_GiveMeVectorFromMatrix = G2API_GiveMeVectorFromMatrix;
+		re.G2API_GiveMeVectorFromMatrix = G2API_GiveMeVectorFromMatrix;
 #ifndef SP_GAME
 		re.G2API_HasGhoul2ModelOnIndex = G2API_HasGhoul2ModelOnIndex;
 #endif
-	re.G2API_HaveWeGhoul2Models = G2API_HaveWeGhoul2Models;
-	re.G2API_IKMove = G2API_IKMove;
-	re.G2API_InitGhoul2Model = G2API_InitGhoul2Model;
+		re.G2API_HaveWeGhoul2Models = G2API_HaveWeGhoul2Models;
+		re.G2API_IKMove = G2API_IKMove;
+		re.G2API_InitGhoul2Model = G2API_InitGhoul2Model;
 #ifndef SP_GAME
 		re.G2API_IsGhoul2InfovValid = G2API_IsGhoul2InfovValid;
 #endif
-	re.G2API_IsPaused = G2API_IsPaused;
-	re.G2API_ListBones = G2API_ListBones;
-	re.G2API_ListSurfaces = G2API_ListSurfaces;
-	re.G2API_LoadGhoul2Models = G2API_LoadGhoul2Models;
-	re.G2API_LoadSaveCodeDestructGhoul2Info = G2API_LoadSaveCodeDestructGhoul2Info;
+		re.G2API_IsPaused = G2API_IsPaused;
+		re.G2API_ListBones = G2API_ListBones;
+		re.G2API_ListSurfaces = G2API_ListSurfaces;
+		re.G2API_LoadGhoul2Models = G2API_LoadGhoul2Models;
+		re.G2API_LoadSaveCodeDestructGhoul2Info = G2API_LoadSaveCodeDestructGhoul2Info;
 #ifndef SP_GAME
 		re.G2API_OverrideServerWithClientData = G2API_OverrideServerWithClientData;
 #endif
-	re.G2API_PauseBoneAnim = G2API_PauseBoneAnim;
+		re.G2API_PauseBoneAnim = G2API_PauseBoneAnim;
 #ifdef SP_GAME
-	re.G2API_PauseBoneAnimIndex = G2API_PauseBoneAnimIndex;
+		re.G2API_PauseBoneAnimIndex = G2API_PauseBoneAnimIndex;
 #endif
-	re.G2API_PrecacheGhoul2Model = G2API_PrecacheGhoul2Model;
-	re.G2API_RagEffectorGoal = G2API_RagEffectorGoal;
-	re.G2API_RagEffectorKick = G2API_RagEffectorKick;
-	re.G2API_RagForceSolve = G2API_RagForceSolve;
-	re.G2API_RagPCJConstraint = G2API_RagPCJConstraint;
-	re.G2API_RagPCJGradientSpeed = G2API_RagPCJGradientSpeed;
-	re.G2API_RemoveBolt = G2API_RemoveBolt;
-	re.G2API_RemoveBone = G2API_RemoveBone;
-	re.G2API_RemoveGhoul2Model = G2API_RemoveGhoul2Model;
+		re.G2API_PrecacheGhoul2Model = G2API_PrecacheGhoul2Model;
+		re.G2API_RagEffectorGoal = G2API_RagEffectorGoal;
+		re.G2API_RagEffectorKick = G2API_RagEffectorKick;
+		re.G2API_RagForceSolve = G2API_RagForceSolve;
+		re.G2API_RagPCJConstraint = G2API_RagPCJConstraint;
+		re.G2API_RagPCJGradientSpeed = G2API_RagPCJGradientSpeed;
+		re.G2API_RemoveBolt = G2API_RemoveBolt;
+		re.G2API_RemoveBone = G2API_RemoveBone;
+		re.G2API_RemoveGhoul2Model = G2API_RemoveGhoul2Model;
 #ifndef SP_GAME
 		re.G2API_RemoveGhoul2Models = G2API_RemoveGhoul2Models;
 #endif
-	re.G2API_RemoveSurface = G2API_RemoveSurface;
+		re.G2API_RemoveSurface = G2API_RemoveSurface;
 #ifndef SP_GAME
 		re.G2API_ResetRagDoll = G2API_ResetRagDoll;
 #endif
-	re.G2API_SaveGhoul2Models = G2API_SaveGhoul2Models;
+		re.G2API_SaveGhoul2Models = G2API_SaveGhoul2Models;
 #ifdef SP_GAME
-	re.G2API_SetAnimIndex = G2API_SetAnimIndex;
-	re.G2API_SetBoneAnim = G2API_SetBoneAnim;
-	re.G2API_SetBoneAnimIndex = G2API_SetBoneAnimIndex;
+		re.G2API_SetAnimIndex = G2API_SetAnimIndex;
+		re.G2API_SetBoneAnim = G2API_SetBoneAnim;
+		re.G2API_SetBoneAnimIndex = G2API_SetBoneAnimIndex;
 #else
 		re.G2API_SetBoltInfo = G2API_SetBoltInfo;
 #endif
-	re.G2API_SetBoneAngles = G2API_SetBoneAngles;
-	re.G2API_SetBoneAnglesIndex = G2API_SetBoneAnglesIndex;
+		re.G2API_SetBoneAngles = G2API_SetBoneAngles;
+		re.G2API_SetBoneAnglesIndex = G2API_SetBoneAnglesIndex;
 #ifdef SP_GAME
-	re.G2API_SetBoneAnglesOffset = G2API_SetBoneAnglesOffset; // (2026-12-15) was missing: holster models kept no angles/offset
+		re.G2API_SetBoneAnglesOffset = G2API_SetBoneAnglesOffset; // (2026-12-15) was missing: holster models kept no angles/offset
 #endif
-	re.G2API_SetBoneAnglesMatrix = G2API_SetBoneAnglesMatrix;
-	re.G2API_SetBoneAnglesMatrixIndex = G2API_SetBoneAnglesMatrixIndex;
+		re.G2API_SetBoneAnglesMatrix = G2API_SetBoneAnglesMatrix;
+		re.G2API_SetBoneAnglesMatrixIndex = G2API_SetBoneAnglesMatrixIndex;
 #ifndef SP_GAME
 		re.G2API_SetBoneAnim = G2API_SetBoneAnim;
 		re.G2API_SetBoneAnimIndex = G2API_SetBoneAnimIndex;
 #endif
-	re.G2API_SetBoneIKState = G2API_SetBoneIKState;
+		re.G2API_SetBoneIKState = G2API_SetBoneIKState;
 #ifndef SP_GAME
 		re.G2API_SetGhoul2model_indexes = G2API_SetGhoul2model_indexes;
 #endif
-	re.G2API_SetGhoul2ModelFlags = G2API_SetGhoul2ModelFlags;
+		re.G2API_SetGhoul2ModelFlags = G2API_SetGhoul2ModelFlags;
 #ifdef SP_GAME
-	re.G2API_SetGhoul2ModelIndexes = G2API_SetGhoul2ModelIndexes;
+		re.G2API_SetGhoul2ModelIndexes = G2API_SetGhoul2ModelIndexes;
 #endif
-	re.G2API_SetLodBias = G2API_SetLodBias;
-	re.G2API_SetNewOrigin = G2API_SetNewOrigin;
-	re.G2API_SetRagDoll = G2API_SetRagDoll;
-	re.G2API_SetRootSurface = G2API_SetRootSurface;
-	re.G2API_SetShader = G2API_SetShader;
-	re.G2API_SetSkin = G2API_SetSkin;
-	re.G2API_SetSurfaceOnOff = G2API_SetSurfaceOnOff;
-	re.G2API_SetTime = G2API_SetTime;
+		re.G2API_SetLodBias = G2API_SetLodBias;
+		re.G2API_SetNewOrigin = G2API_SetNewOrigin;
+		re.G2API_SetRagDoll = G2API_SetRagDoll;
+		re.G2API_SetRootSurface = G2API_SetRootSurface;
+		re.G2API_SetShader = G2API_SetShader;
+		re.G2API_SetSkin = G2API_SetSkin;
+		re.G2API_SetSurfaceOnOff = G2API_SetSurfaceOnOff;
+		re.G2API_SetTime = G2API_SetTime;
 #ifdef SP_GAME
-	re.G2API_StopBoneAnim = G2API_StopBoneAnim;
-	re.G2API_StopBoneAnimIndex = G2API_StopBoneAnimIndex;
+		re.G2API_StopBoneAnim = G2API_StopBoneAnim;
+		re.G2API_StopBoneAnimIndex = G2API_StopBoneAnimIndex;
 #else
 		re.G2API_SkinlessModel = G2API_SkinlessModel;
 #endif
-	re.G2API_StopBoneAngles = G2API_StopBoneAngles;
-	re.G2API_StopBoneAnglesIndex = G2API_StopBoneAnglesIndex;
+		re.G2API_StopBoneAngles = G2API_StopBoneAngles;
+		re.G2API_StopBoneAnglesIndex = G2API_StopBoneAnglesIndex;
 #ifndef SP_GAME
 		re.G2API_StopBoneAnim = G2API_StopBoneAnim;
 		re.G2API_StopBoneAnimIndex = G2API_StopBoneAnimIndex;
@@ -3609,17 +3611,17 @@ extern "C" {
 #ifndef SP_GAME
 		re.G2API_GetNumGoreMarks = G2API_GetNumGoreMarks;
 #endif
-	re.G2API_AddSkinGore = G2API_AddSkinGore;
-	re.G2API_ClearSkinGore = G2API_ClearSkinGore;
+		re.G2API_AddSkinGore = G2API_AddSkinGore;
+		re.G2API_ClearSkinGore = G2API_ClearSkinGore;
 #endif
 
 #ifdef SP_GAME
 #ifdef G2_PERFORMANCE_ANALYSIS
-	re.G2Time_ReportTimers = G2Time_ReportTimers;
-	re.G2Time_ResetTimers = G2Time_ResetTimers;
+		re.G2Time_ReportTimers = G2Time_ReportTimers;
+		re.G2Time_ResetTimers = G2Time_ResetTimers;
 #endif
 
-	return &re;
+		return &re;
 #else
 		/*
 		Ghoul2 Insert End

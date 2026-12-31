@@ -199,4 +199,5 @@ XCVAR_DEF(g_missionSoloSkipIntro, "0", NULL, CVAR_ARCHIVE)
 XCVAR_DEF(g_npcspskill, "3", NULL, CVAR_ARCHIVE | CVAR_INTERNAL) // (the NPC difficulty row of the setup menus, as above; g_xcvar.h)
 XCVAR_DEF(cg_subtitles, "0", NULL, CVAR_ARCHIVE) // (the subtitles row; cg_xcvar.h)
 XCVAR_DEF(ui_npcSkillDefault, "0", NULL, CVAR_ARCHIVE) // 2 = the old defaults of g_npcspskill are out of this profile (ui_main.c UI_NPCSkillDefault)
+XCVAR_DEF(ui_menuSlide, "0", NULL, CVAR_SYSTEMINFO) // internal, in no menu: 1 = the text of a menu page moves into position (ui_shared.c). On a server its value counts (g_xcvar.h)
 #undef XCVAR_DEF

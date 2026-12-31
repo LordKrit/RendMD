@@ -575,7 +575,7 @@ static char* CopeWithDumbStringData(const char* psSentence, const char* psThisLa
 	}
 
 	return psNewString;
-}
+	}
 
 // return is either NULL for good else error message to display...
 //
@@ -886,7 +886,6 @@ static const char* SE_Load_Actual(const char* psFileName, SE_BOOL bLoadDebug, SE
 		{
 			if (strlen(sLineBuffer))
 			{
-
 				psErrorMessage = TheStringPackage.ParseLine(sLineBuffer);
 			}
 		}
@@ -913,12 +912,12 @@ static const char* SE_Load_Actual(const char* psFileName, SE_BOOL bLoadDebug, SE
 #endif
 			psErrorMessage = va("Unable to load \"%s\"!", psFileName);
 		}
-	}
+		}
 
 	return psErrorMessage;
-}
+	}
 
-static const char* SE_GetFoundFile(std::string& strResult)
+static const char* SE_GetFoundFile(std::string & strResult)
 {
 	static char sTemp[1024/*MAX_PATH*/];
 

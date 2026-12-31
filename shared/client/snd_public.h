@@ -84,7 +84,7 @@ void S_RawSamples(int samples, int rate, int width, int channels, const byte* da
 	qboolean b_first_or_only_update_this_frame);
 // stop all sounds
 #else
-	int bFirstOrOnlyUpdateThisFrame);
+int bFirstOrOnlyUpdateThisFrame);
 // stop all sounds
 #endif
 void S_StopSounds(void); // from snd_dma.cpp

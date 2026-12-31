@@ -366,7 +366,7 @@ static qboolean Pzk_EnemyNear(const gentity_t* ent)
 		}
 	}
 	return qfalse;
-}
+		}
 
 #ifdef SP_GAME
 static const char pzkNoGround[] = "You need solid ground to sit down."; // Pzk_BusyReason; a jump doesn't close the shop
@@ -453,8 +453,31 @@ static void Shop_OpeningFrame(void)
 	}
 }
 
+// (2026-12-29, Jace) A revive is done: for 10 s neither the one who revived nor the one who was revived gets the shop, the
+// talk question or a pazaak match. (USE, held for the revive, opened the menu at once.) SP and MP
+#define PZK_REVIVE_WAIT	10000
+static int pzkReviveUntil[MAX_GENTITIES];
+
+void G_Pazaak_Revived(const gentity_t* reviver, const gentity_t* revived)
+{
+	if (reviver)
+	{
+		pzkReviveUntil[reviver->s.number] = level.time + PZK_REVIVE_WAIT;
+	}
+	if (revived)
+	{
+		pzkReviveUntil[revived->s.number] = level.time + PZK_REVIVE_WAIT;
+	}
+}
+
+static qboolean Pzk_JustRevived(const gentity_t* ent)
+{
+	const int left = pzkReviveUntil[ent->s.number] - level.time;
+	return left > 0 && left <= PZK_REVIVE_WAIT ? qtrue : qfalse; // (more than that: from before a loaded game)
+}
+
 // Why the player can't start a match now (nullptr: he can)
-static const char* Pzk_BusyReason(const gentity_t* ent)
+static const char* Pzk_BusyReason(const gentity_t * ent)
 {
 	const playerState_t* ps = &ent->client->ps;
 #ifdef SP_GAME
@@ -464,6 +487,10 @@ static const char* Pzk_BusyReason(const gentity_t* ent)
 	if (Pzk_InCutscene())
 	{
 		return "A cutscene is playing.";
+	}
+	if (Pzk_JustRevived(ent))
+	{
+		return "Someone has only just been revived.";
 	}
 #ifdef SP_GAME
 	if (ent->s.m_iVehicleNum || ps->m_iVehicleNum)
@@ -511,16 +538,16 @@ static const char* Pzk_BusyReason(const gentity_t* ent)
 		return "Enemies are nearby.";
 	}
 	return NULL;
-}
+	}
 
 #ifdef SP_GAME
 // On screen, also during a cutscene camera (cgame "pzkcp")
-static void Pzk_Unavailable(const gentity_t* ent, const char* reason)
+static void Pzk_Unavailable(const gentity_t * ent, const char* reason)
 {
 	gi.SendServerCommand(ent->s.number, va("pzkcp \"Pazaak is unavailable at this time.\n%s\"", reason ? reason : ""));
 }
 
-static qboolean Pzk_CanPlay(const gentity_t* ent)
+static qboolean Pzk_CanPlay(const gentity_t * ent)
 {
 	if (!ent || !ent->client || ent->health <= 0 || ent->client->ps.pm_type == PM_DEAD)
 	{
@@ -531,14 +558,14 @@ static qboolean Pzk_CanPlay(const gentity_t* ent)
 #else
 // Why a bot can't sit in for the AI now (NULL: he can). Bots hop about a lot: one in the air still
 // accepts, he sits down once he lands.
-static const char* Pzk_BotBusy(const gentity_t* bot)
+static const char* Pzk_BotBusy(const gentity_t * bot)
 {
 	const char* busy = Pzk_BusyReason(bot);
 	return busy == pzkNoGround && bot->waterlevel < 2 ? NULL : busy;
 }
 
 // A bot who is fighting someone other than the challenger turns the challenge down
-static qboolean Pzk_BotFighting(const gentity_t* bot, const gentity_t* challenger)
+static qboolean Pzk_BotFighting(const gentity_t * bot, const gentity_t * challenger)
 {
 	const int enemy = Bot_CurrentEnemy(bot->s.number);
 	const gentity_t* e = NULL;
@@ -557,7 +584,7 @@ static void Pzk_Unavailable(const int clientNum, const char* reason)
 	trap->SendServerCommand(clientNum, va("cp \"Pazaak is unavailable at this time.\n%s\"", reason ? reason : ""));
 }
 
-static qboolean Pzk_CanPlay(gentity_t* ent, const qboolean tell)
+static qboolean Pzk_CanPlay(gentity_t * ent, const qboolean tell)
 {
 	if (!ent || !ent->inuse || !ent->client || ent->client->pers.connected != CON_CONNECTED)
 	{
@@ -578,7 +605,7 @@ static qboolean Pzk_CanPlay(gentity_t* ent, const qboolean tell)
 #endif
 
 // Turns to face the other one (yaw only), before sitting down: the meditate pose then holds the view
-static void Pzk_Face(gentity_t* ent, const gentity_t* other)
+static void Pzk_Face(gentity_t * ent, const gentity_t * other)
 {
 	vec3_t dir = { 0 }, angles = { 0 };
 
@@ -606,7 +633,7 @@ static void Pzk_Face(gentity_t* ent, const gentity_t* other)
 
 // Saber off, sit down to meditate (g_active.cpp holds the pose while there is no input), invulnerable.
 // Returns whether he had god mode before.
-static qboolean Pzk_SitDown(gentity_t* ent, const gentity_t* opponent)
+static qboolean Pzk_SitDown(gentity_t * ent, const gentity_t * opponent)
 {
 	Pzk_Face(ent, opponent);
 	if (ent->client->ps.SaberActive())
@@ -614,11 +641,11 @@ static qboolean Pzk_SitDown(gentity_t* ent, const gentity_t* opponent)
 		G_Sound(ent, ent->client->ps.saber[0].soundOff);
 #else
 	SetClientViewAngle(ent, angles);
-}
+	}
 
 // Saber off, sit down to meditate (the meditate code of bg_pmove.c holds the pose while there is no input,
 // which g_active.c makes sure of), invulnerable while playing
-static void Pzk_SitDown(gentity_t* ent, const gentity_t* opponent)
+static void Pzk_SitDown(gentity_t * ent, const gentity_t * opponent)
 {
 	Pzk_Face(ent, opponent);
 	if (ent->client->ps.weapon == WP_SABER && ent->client->ps.saberHolstered != 2)
@@ -636,7 +663,7 @@ static void Pzk_SitDown(gentity_t* ent, const gentity_t* opponent)
 }
 
 // Stand up again, no longer invulnerable
-static void Pzk_StandUp(gentity_t* ent, const qboolean hadGod)
+static void Pzk_StandUp(gentity_t * ent, const qboolean hadGod)
 {
 	if (!hadGod)
 	{
@@ -647,10 +674,10 @@ static void Pzk_StandUp(gentity_t* ent, const qboolean hadGod)
 #else
 	pzkClientHadGod[ent->s.number] = ent->flags & FL_GODMODE ? 1 : 0;
 	ent->flags |= FL_GODMODE;
-}
+	}
 
 // Stand up again, no longer invulnerable
-static void Pzk_StandUp(gentity_t* ent)
+static void Pzk_StandUp(gentity_t * ent)
 {
 	if (!pzkClientHadGod[ent->s.number])
 	{
@@ -665,7 +692,7 @@ static void Pzk_StandUp(gentity_t* ent)
 }
 
 // How long the sitting down takes (the length of BOTH_MEDITATE, which then holds its last frame)
-static int Pzk_SitTime(const gentity_t* ent)
+static int Pzk_SitTime(const gentity_t * ent)
 {
 	const int t = ent->client->ps.legsAnim == BOTH_MEDITATE ? ent->client->ps.SHR_legsAnimTimer : 0;
 	return t >= 300 && t <= 4000 ? t : PZK_SIT_TIME;
@@ -673,19 +700,19 @@ static int Pzk_SitTime(const gentity_t* ent)
 
 #ifdef SP_GAME
 // Whether this NPC can sit at the board: a humanoid with the meditate anim
-static qboolean Pzk_NPCCanSit(const gentity_t* npc)
+static qboolean Pzk_NPCCanSit(const gentity_t * npc)
 {
 	return npc && npc->client && npc->NPC && npc->health > 0 && PM_HasAnimation(npc, BOTH_MEDITATE) ? qtrue : qfalse;
 }
 
 // The opponent NPC of the match is sitting there (NPC.cpp lets his AI rest)
-qboolean G_Pazaak_IsNPCPlaying(const gentity_t* ent)
+qboolean G_Pazaak_IsNPCPlaying(const gentity_t * ent)
 {
 	return pzkRunning && (pzkNPCSits || pzkBarMode) && ent && ent->s.number == pzkOpponent ? qtrue : qfalse;
 }
 
 // npc: the opponent (his name is used; npcSits: he sits down too), or nullptr: the AI as name
-static void Pzk_Start(gentity_t* player, gentity_t* npc, const int wager, const qboolean npcSits, const char* name)
+static void Pzk_Start(gentity_t * player, gentity_t * npc, const int wager, const qboolean npcSits, const char* name)
 {
 	Q_strncpyz(pzkName, npc ? Pzk_NPCName(npc) : name && name[0] ? name : "AI", sizeof(pzkName));
 	IIcarusInterface* icarus = IIcarusInterface::GetIcarus();
@@ -749,7 +776,7 @@ static void Pzk_ReleaseHeldRun()
 }
 
 // The match is over (winner: 1 = player, 2 = opponent, 0 = called off): stand up, settle the wager
-static void Pzk_Result(gentity_t* ent, const int winner)
+static void Pzk_Result(gentity_t * ent, const int winner)
 {
 	pzkRunning = qfalse;
 	pzkStartAt = 0;
@@ -851,7 +878,7 @@ void G_Pazaak_RunFrame(void)
 }
 
 // A wager (credits taken now) and the match; qfalse if he can't pay
-static qboolean Pzk_TakeWager(gentity_t* player, const int wager)
+static qboolean Pzk_TakeWager(gentity_t * player, const int wager)
 {
 	if (wager <= 0)
 	{
@@ -867,7 +894,7 @@ static qboolean Pzk_TakeWager(gentity_t* player, const int wager)
 	return qtrue;
 }
 
-qboolean G_Pazaak_StartVsNPC(gentity_t* player, gentity_t* npc, const int wager)
+qboolean G_Pazaak_StartVsNPC(gentity_t * player, gentity_t * npc, const int wager)
 {
 	if (!Pzk_CanPlay(player) || pzkRunning)
 	{
@@ -1038,7 +1065,7 @@ static void Pzk_LoadChallenges()
 
 // The opponent of a challenge: the named NPC, or ("*") the script's own NPC, else the living NPC nearest the
 // player (not after him) within PZK_BAR_RANGE
-static gentity_t* Pzk_ChallengeOpponent(const pzkChallenge_t* c, const gentity_t* owner, const gentity_t* player)
+static gentity_t* Pzk_ChallengeOpponent(const pzkChallenge_t * c, const gentity_t * owner, const gentity_t * player)
 {
 	if (c->opponent[0] && Q_stricmp(c->opponent, "*"))
 	{
@@ -1082,7 +1109,7 @@ static void Pzk_RunHeldScript(const int entNum, const char* script)
 
 // A listed script is about to start: ask the question (qtrue: hold it). bySignal: it is an ICARUS run( ),
 // answered with the signal; else a RunScript, run again after the answer
-static qboolean Pzk_TryChallenge(const gentity_t* ent, const char* script, const qboolean bySignal)
+static qboolean Pzk_TryChallenge(const gentity_t * ent, const char* script, const qboolean bySignal)
 {
 	char name[MAX_QPATH] = {};
 
@@ -1104,7 +1131,7 @@ static qboolean Pzk_TryChallenge(const gentity_t* ent, const char* script, const
 	for (int i = 0; i < pzkNumChallenges; i++)
 	{
 		pzkChallenge_t* c = &pzkChallenges[i];
-		if (c->asked || Q_stricmp(c->script, name))
+		if (c->asked || Q_stricmp(c->script, name) || Pzk_JustRevived(&g_entities[0]))
 		{
 			continue;
 		}
@@ -1153,7 +1180,7 @@ static qboolean Pzk_TryChallenge(const gentity_t* ent, const char* script, const
 }
 
 // Q3_Interface.cpp RunScript: qtrue = held back for the challenge question (it runs after the answer)
-qboolean G_Pazaak_InterceptScript(const gentity_t* ent, const char* script)
+qboolean G_Pazaak_InterceptScript(const gentity_t * ent, const char* script)
 {
 	return Pzk_TryChallenge(ent, script, qfalse);
 }
@@ -1170,7 +1197,7 @@ bool G_Pazaak_HoldRun(const int entNum, const char* script)
 }
 
 // A bar match: standing, the opponent stays as he is, sound on (the UI); qfalse if it can't start
-static qboolean Pzk_StartBar(gentity_t* player, gentity_t* npc, const int wager)
+static qboolean Pzk_StartBar(gentity_t * player, gentity_t * npc, const int wager)
 {
 	if (!Pzk_CanPlay(player) || pzkRunning || Pzk_InCutscene())
 	{
@@ -1207,7 +1234,7 @@ static qboolean Pzk_StartBar(gentity_t* player, gentity_t* npc, const int wager)
 }
 
 // "pazaak_challenge 1/0": the answer to the question (ui_pazaak.cpp)
-static void Pzk_ChallengeAnswer(gentity_t* player, const qboolean yes)
+static void Pzk_ChallengeAnswer(gentity_t * player, const qboolean yes)
 {
 	char script[MAX_QPATH] = {};
 
@@ -1258,11 +1285,11 @@ static void Pzk_ChallengeAnswer(gentity_t* player, const qboolean yes)
 }
 
 // The entity in the player's crosshair (up to PZK_LOOK_RANGE away)
-static gentity_t* Pzk_LookTarget(const gentity_t* ent)
+static gentity_t* Pzk_LookTarget(const gentity_t * ent)
 {
 #else
 // p2: the other player, or NULL for the AI (with aiName; bot: the bot who sits in for it)
-static void Pzk_StartMatch(gentity_t* p1, gentity_t* p2, const char* aiName, gentity_t* bot)
+static void Pzk_StartMatch(gentity_t * p1, gentity_t * p2, const char* aiName, gentity_t * bot)
 {
 	int cards[PZK_NUM_SIDECARDS] = { 0 };
 	int aiDeck[PZK_SIDEDECK_SIZE] = { 0 };
@@ -1340,10 +1367,10 @@ static qboolean Pzk_HasChallenge(const int clientNum)
 	return pzkChallenger[clientNum] && level.time - pzkChallengeTime[clientNum] < PZK_CHALLENGE_TIME ? qtrue : qfalse;
 }
 
-static void Pzk_Answer(gentity_t* ent, const qboolean accept);
-static gentity_t* Pzk_LookTarget(gentity_t* ent);
+static void Pzk_Answer(gentity_t * ent, const qboolean accept);
+static gentity_t* Pzk_LookTarget(gentity_t * ent);
 
-static void Pzk_Challenge(gentity_t* ent)
+static void Pzk_Challenge(gentity_t * ent)
 {
 	gentity_t* target = NULL;
 	const char* busy = NULL;
@@ -1378,6 +1405,11 @@ static void Pzk_Challenge(gentity_t* ent)
 		const char* name = target->s.number < MAX_CLIENTS ? target->client->pers.netname
 			: target->fullName && target->fullName[0] ? target->fullName : "He";
 		trap->SendServerCommand(ent->s.number, va("cp \"%s^7 is too far away.\nYou must be closer to challenge someone to Pazaak.\"", name));
+		return;
+	}
+	if (target && target->client && Pzk_JustRevived(target))
+	{
+		Pzk_Print(ent->s.number, "^5Pazaak:^7 he has only just been revived. Try later.");
 		return;
 	}
 	if (target && target->client && target->s.number < MAX_CLIENTS && !(target->r.svFlags & SVF_BOT))
@@ -1431,7 +1463,7 @@ static void Pzk_Challenge(gentity_t* ent)
 	Pzk_StartMatch(ent, NULL, aiName, NULL);
 }
 
-static void Pzk_Answer(gentity_t* ent, const qboolean accept)
+static void Pzk_Answer(gentity_t * ent, const qboolean accept)
 {
 	const int challenger = pzkChallenger[ent->s.number] - 1;
 	gentity_t* other = NULL;
@@ -1483,7 +1515,7 @@ static void Pzk_Answer(gentity_t* ent, const qboolean accept)
 }
 
 // Returns qtrue if the command was ours
-qboolean G_Pazaak_ClientCommand(gentity_t* ent, const char* cmd)
+qboolean G_Pazaak_ClientCommand(gentity_t * ent, const char* cmd)
 {
 	if (Shop_ClientCommand(ent, cmd))
 	{
@@ -1693,7 +1725,7 @@ void G_Pazaak_RunFrame(void)
 }
 
 // The entity in the player's crosshair (up to PZK_LOOK_RANGE away)
-static gentity_t* Pzk_LookTarget(gentity_t* ent)
+static gentity_t* Pzk_LookTarget(gentity_t * ent)
 {
 #endif
 	vec3_t start = { 0 }, end = { 0 }, fwd = { 0 };
@@ -1713,7 +1745,7 @@ static gentity_t* Pzk_LookTarget(gentity_t* ent)
 }
 
 // Why this NPC won't sit down with the player now (nullptr: he will)
-static const char* Pzk_NPCBusy(const gentity_t* npc, const gentity_t* player)
+static const char* Pzk_NPCBusy(const gentity_t * npc, const gentity_t * player)
 {
 	if (npc->enemy == player || npc->client->playerTeam == TEAM_ENEMY)
 	{
@@ -1724,14 +1756,14 @@ static const char* Pzk_NPCBusy(const gentity_t* npc, const gentity_t* player)
 		return "is busy fighting and cannot respond.";
 	}
 	if (npc->client->ps.groundEntityNum == ENTITYNUM_NONE || npc->waterlevel >= 2 || npc->client->ps.m_iVehicleNum
-		|| npc->svFlags & SVF_ICARUS_FREEZE || player->client->ps.viewEntity == npc->s.number)
+		|| npc->svFlags & SVF_ICARUS_FREEZE || player->client->ps.viewEntity == npc->s.number || Pzk_JustRevived(npc))
 	{
 		return "is busy and cannot respond.";
 	}
 	return nullptr;
 }
 
-qboolean G_Pazaak_ClientCommand(gentity_t* ent, const char* cmd)
+qboolean G_Pazaak_ClientCommand(gentity_t * ent, const char* cmd)
 {
 	if (Shop_ClientCommand(ent, cmd))
 	{
@@ -1968,7 +2000,7 @@ static int Shop_HoldPrice(const int i)
 }
 
 // "price:count:max,..." for the UI's Items tab
-static const char* Shop_HoldList(const gentity_t* ent)
+static const char* Shop_HoldList(const gentity_t * ent)
 {
 	static char list[256];
 	list[0] = 0;
@@ -1982,16 +2014,16 @@ static const char* Shop_HoldList(const gentity_t* ent)
 	return list;
 }
 #else
-	{ "g_shopPriceSeeker", "400", HI_SEEKER, "seeker drone" },
-	{ "g_shopPriceShield", "300", HI_SHIELD, "portable shield" },
-	{ "g_shopPriceBigBacta", "350", HI_MEDPAC_BIG, "big bacta" },
-	{ "g_shopPriceBinoculars", "100", HI_BINOCULARS, "binoculars" },
-	{ "g_shopPriceSentry", "500", HI_SENTRY_GUN, "sentry gun" },
-	{ "g_shopPriceJetpack", "800", HI_JETPACK, "jetpack" },
-	{ "g_shopPriceHealthDisp", "400", HI_HEALTHDISP, "health dispenser" },
-	{ "g_shopPriceAmmoDisp", "400", HI_AMMODISP, "ammo dispenser" },
-	{ "g_shopPriceEweb", "700", HI_EWEB, "E-Web" },
-	{ "g_shopPriceCloak", "600", HI_CLOAK, "cloak" },
+{ "g_shopPriceSeeker", "400", HI_SEEKER, "seeker drone" },
+{ "g_shopPriceShield", "300", HI_SHIELD, "portable shield" },
+{ "g_shopPriceBigBacta", "350", HI_MEDPAC_BIG, "big bacta" },
+{ "g_shopPriceBinoculars", "100", HI_BINOCULARS, "binoculars" },
+{ "g_shopPriceSentry", "500", HI_SENTRY_GUN, "sentry gun" },
+{ "g_shopPriceJetpack", "800", HI_JETPACK, "jetpack" },
+{ "g_shopPriceHealthDisp", "400", HI_HEALTHDISP, "health dispenser" },
+{ "g_shopPriceAmmoDisp", "400", HI_AMMODISP, "ammo dispenser" },
+{ "g_shopPriceEweb", "700", HI_EWEB, "E-Web" },
+{ "g_shopPriceCloak", "600", HI_CLOAK, "cloak" },
 };
 #define SHOP_NUM_HOLDABLES	((int)(sizeof(shopHoldables) / sizeof(shopHoldables[0])))
 #endif
@@ -2022,22 +2054,22 @@ static void G_Shop_Init(void)
 	Shop_OpeningInit();
 }
 #else
+{
+	int i = 0;
+	for (i = 0; i < SHOP_NUM_HOLDABLES; i++)
 	{
-		int i = 0;
-		for (i = 0; i < SHOP_NUM_HOLDABLES; i++)
-		{
-			trap->Cvar_Register(&shopHoldables[i].price, shopHoldables[i].cvarName, shopHoldables[i].defPrice, CVAR_ARCHIVE);
-		}
+		trap->Cvar_Register(&shopHoldables[i].price, shopHoldables[i].cvarName, shopHoldables[i].defPrice, CVAR_ARCHIVE);
 	}
-	SHR_CVAR_REGISTER(g_npcTalk, "g_npcTalk", "1", CVAR_ARCHIVE);
-	memset(shopTalkNPC, 0, sizeof(shopTalkNPC));
-	memset(shopIsOpen, 0, sizeof(shopIsOpen));
-	memset(shopOpenDamage, 0, sizeof(shopOpenDamage));
-	memset(shopNextCheck, 0, sizeof(shopNextCheck));
-	memset(shopTalkTime, 0, sizeof(shopTalkTime));
-	memset(shopPartner, 0, sizeof(shopPartner));
-	Shop_OpeningInit();
-	shopNumItems = -1; // read again on this map (the file may have changed)
+}
+SHR_CVAR_REGISTER(g_npcTalk, "g_npcTalk", "1", CVAR_ARCHIVE);
+memset(shopTalkNPC, 0, sizeof(shopTalkNPC));
+memset(shopIsOpen, 0, sizeof(shopIsOpen));
+memset(shopOpenDamage, 0, sizeof(shopOpenDamage));
+memset(shopNextCheck, 0, sizeof(shopNextCheck));
+memset(shopTalkTime, 0, sizeof(shopTalkTime));
+memset(shopPartner, 0, sizeof(shopPartner));
+Shop_OpeningInit();
+shopNumItems = -1; // read again on this map (the file may have changed)
 }
 
 // A client left: his open menu and talk question are forgotten (a bot may get this slot)
@@ -2052,7 +2084,7 @@ static void Shop_ClientGone(const int clientNum)
 	shopPartner[clientNum] = 0;
 }
 
-static int Shop_Cvar(vmCvar_t* cv)
+static int Shop_Cvar(vmCvar_t * cv)
 {
 	trap->Cvar_Update(cv);
 	return cv->integer;
@@ -2065,7 +2097,7 @@ static int Shop_HoldPrice(const int i)
 }
 
 // "price:count:max,..." for the UI's Items tab
-static const char* Shop_HoldList(const gentity_t* ent)
+static const char* Shop_HoldList(const gentity_t * ent)
 {
 	static char list[256];
 	int i = 0;
@@ -2081,7 +2113,7 @@ static const char* Shop_HoldList(const gentity_t* ent)
 	return list;
 }
 
-static qboolean Shop_IsHuman(const gentity_t* ent)
+static qboolean Shop_IsHuman(const gentity_t * ent)
 {
 	return ent && ent->client && ent->s.number < MAX_CLIENTS && !(ent->r.svFlags & SVF_BOT) ? qtrue : qfalse;
 }
@@ -2127,7 +2159,7 @@ static int Shop_WeaponByName(const char* name)
 		}
 	}
 	return WP_NONE;
-}
+		}
 
 // The tab of a md_shop.dat "cat" (the UI has the same list)
 static int Shop_CatByName(const char* name)
@@ -2333,11 +2365,11 @@ static void Shop_LoadItems(void)
 #ifdef SP_GAME
 	gi.FS_FreeFile(buf);
 #endif
-}
+		}
 
 #ifdef SP_GAME
 // The shop menu of a bar challenge closed: the held script goes on now
-static void Shop_ReleaseBar(gentity_t* ent)
+static void Shop_ReleaseBar(gentity_t * ent)
 {
 	if (shopBarHeld)
 	{
@@ -2352,20 +2384,20 @@ int G_Shop_StartCredits()
 	return g_shopStartCredits && g_shopStartCredits->integer > 0 ? g_shopStartCredits->integer : 0;
 }
 
-static void Shop_Print(const gentity_t* ent, const char* text)
+static void Shop_Print(const gentity_t * ent, const char* text)
 {
 	gi.SendServerCommand(ent->s.number, va("print \"%s\n\"", text));
 }
 #endif
 
-static void Shop_AddCredits(const gentity_t* ent, const int n)
+static void Shop_AddCredits(const gentity_t * ent, const int n)
 {
 #ifdef SP_GAME
 	int* c = &ent->client->ps.persistant[PERS_CREDITS];
 #else
 	int* c = &ent->client->pers.shopCredits;
 #endif
-	*c += n;
+	* c += n;
 	if (*c < 0)
 	{
 		*c = 0;
@@ -2378,7 +2410,7 @@ static void Shop_AddCredits(const gentity_t* ent, const int n)
 
 #ifdef SP_GAME
 // The level change keeps the credits in md_playersave_shop (read by G_Shop_RestoreFromPrevLevel)
-static void Shop_KeepForNextLevel(const gentity_t* ent)
+static void Shop_KeepForNextLevel(const gentity_t * ent)
 {
 	static int lastKept = -1;
 	const int credits = ent->client->ps.persistant[PERS_CREDITS];
@@ -2391,7 +2423,7 @@ static void Shop_KeepForNextLevel(const gentity_t* ent)
 }
 
 // g_client.cpp Player_RestoreFromPrevLevel: a level change, the credits of the last level
-void G_Shop_RestoreFromPrevLevel(gentity_t* ent)
+void G_Shop_RestoreFromPrevLevel(gentity_t * ent)
 {
 	char s[64] = {};
 
@@ -2410,7 +2442,7 @@ void G_Shop_RestoreFromPrevLevel(gentity_t* ent)
 }
 
 // g_active.cpp ClientEndFrame, every frame of the player
-void G_Shop_PlayerThink(gentity_t* ent)
+void G_Shop_PlayerThink(gentity_t * ent)
 {
 	gclient_t* cl = ent->client;
 
@@ -2447,7 +2479,7 @@ void G_Shop_PlayerThink(gentity_t* ent)
 }
 
 // g_combat.cpp player_die: credits for the player's kills, the loss when he dies
-void G_Shop_Died(gentity_t* victim, gentity_t* attacker)
+void G_Shop_Died(gentity_t * victim, gentity_t * attacker)
 {
 	if (!g_shop || !g_shop->integer || !victim || !victim->client)
 	{
@@ -2489,12 +2521,12 @@ void G_Shop_Died(gentity_t* victim, gentity_t* attacker)
 		&& level.time >= cl->pers.shopStreakTime)
 	{
 #else
-static const char* Shop_BusyReason(gentity_t* ent);
-static void Shop_TalkHint(gentity_t* ent);
+static const char* Shop_BusyReason(gentity_t * ent);
+static void Shop_TalkHint(gentity_t * ent);
 
 // g_active.c ClientEndFrame, every frame of a human player: the starting credits, the open menu's attack check, the
 // use icon for someone to talk to
-void G_Shop_PlayerThink(gentity_t* ent)
+void G_Shop_PlayerThink(gentity_t * ent)
 {
 	gclient_t* cl = NULL;
 	int n = 0;
@@ -2537,7 +2569,7 @@ void G_Shop_PlayerThink(gentity_t* ent)
 }
 
 // g_target.c: he has revived a downed player, bot or mission NPC (2026-12-23, Jace: 100 credits, g_shopReviveCredits)
-void G_Shop_Revived(gentity_t* reviver)
+void G_Shop_Revived(gentity_t * reviver)
 {
 	if (!Shop_Cvar(&g_shop) || !Shop_IsHuman(reviver) || Shop_Cvar(&g_shopReviveCredits) <= 0)
 	{
@@ -2548,7 +2580,7 @@ void G_Shop_Revived(gentity_t* reviver)
 }
 
 // g_combat.c player_die: credits for a player's kills, the loss when a player dies
-void G_Shop_Died(gentity_t* victim, gentity_t* attacker)
+void G_Shop_Died(gentity_t * victim, gentity_t * attacker)
 {
 	gclient_t* cl = NULL;
 	int max = 0, streak = 0, reward = 0;
@@ -2615,7 +2647,7 @@ void G_Shop_Died(gentity_t* victim, gentity_t* attacker)
 }
 
 // Why the player can't shop now (nullptr: he can): the pazaak rules (DH 2026-11-02: the shop's are the same)
-static const char* Shop_BusyReason(const gentity_t* ent)
+static const char* Shop_BusyReason(const gentity_t * ent)
 {
 	if (!Pzk_CanPlay(ent))
 	{
@@ -2643,10 +2675,10 @@ static const char* Shop_BusyReason(const gentity_t* ent)
 	{
 		Pzk_Print(attacker->s.number, va("^3+%i credits", reward));
 	}
-}
+	}
 
 // Why this player can't shop now (NULL: he can)
-static const char* Shop_BusyReason(gentity_t* ent)
+static const char* Shop_BusyReason(gentity_t * ent)
 {
 	const char* busy = NULL;
 
@@ -2663,7 +2695,7 @@ static const char* Shop_BusyReason(gentity_t* ent)
 }
 #endif
 
-static qboolean Shop_HasWeapon(const gentity_t* ent, const int weapon)
+static qboolean Shop_HasWeapon(const gentity_t * ent, const int weapon)
 {
 #ifdef SP_GAME
 	return weapon > WP_NONE && weapon < WP_NUM_WEAPONS && ent->client->ps.weapons[weapon] ? qtrue : qfalse;
@@ -2674,7 +2706,7 @@ static qboolean Shop_HasWeapon(const gentity_t* ent, const int weapon)
 
 // What the UI shows: "uishop <what> <credits> <owned bits> <in hand bits> <ammo price> <bacta price> "<message>""
 // (64 hex digits each: bit n = item n of md_shop.dat)
-static void Shop_Send(const gentity_t* ent, const char* what, const char* message)
+static void Shop_Send(const gentity_t * ent, const char* what, const char* message)
 {
 #ifndef SP_GAME
 	const gclient_t* cl = ent->client;
@@ -2713,8 +2745,8 @@ static void Shop_Send(const gentity_t* ent, const char* what, const char* messag
 #endif
 				inHand[i >> 5] |= 1u << (i & 31);
 			}
+			}
 		}
-	}
 	ownedHex[0] = handHex[0] = 0;
 	for (int i = 0; i < 8; i++)
 	{
@@ -2743,10 +2775,10 @@ static void Shop_Send(const gentity_t* ent, const char* what, const char* messag
 	trap->SendServerCommand(ent->s.number, va("pzk shop %s %i %s %s %i %i \"%s\" \"%s\"", what, cl->pers.shopCredits, ownedHex, handHex,
 		Shop_Cvar(&g_shopAmmoPrice) > 0 ? g_shopAmmoPrice.integer : 0, Shop_Cvar(&g_shopBactaPrice) > 0 ? g_shopBactaPrice.integer : 0, msg, Shop_HoldList(ent)));
 #endif
-}
+	}
 
 #ifdef SP_GAME
-static void Shop_Open(gentity_t* ent, const char* message)
+static void Shop_Open(gentity_t * ent, const char* message)
 {
 	if (!g_shop->integer)
 	{
@@ -2765,7 +2797,7 @@ static void Shop_Open(gentity_t* ent, const char* message)
 	shopNextCheck = level.time + 500;
 }
 #else
-static void Shop_Open(gentity_t* ent, const char* message)
+static void Shop_Open(gentity_t * ent, const char* message)
 {
 	const char* busy = NULL;
 
@@ -2789,7 +2821,7 @@ static void Shop_Open(gentity_t* ent, const char* message)
 #endif
 
 // The ammo of every gun he carries, to the full (qfalse: nothing to fill)
-static qboolean Shop_FillAmmo(const gentity_t* ent)
+static qboolean Shop_FillAmmo(const gentity_t * ent)
 {
 	qboolean filled = qfalse;
 	playerState_t* ps = &ent->client->ps;
@@ -2840,7 +2872,7 @@ static void Shop_RegisterWeapon(const int weapon)
 #endif
 
 // A holdable item from the Items tab (index into shopHoldables)
-static void Shop_BuyHoldable(gentity_t* ent, const int i)
+static void Shop_BuyHoldable(gentity_t * ent, const int i)
 {
 	gclient_t* cl = ent->client;
 	const shopHoldable_t* h = &shopHoldables[i];
@@ -2878,9 +2910,9 @@ static void Shop_BuyHoldable(gentity_t* ent, const int i)
 #endif
 	Shop_AddCredits(ent, -price);
 	Shop_Send(ent, "state", va("Bought the %s.", h->name));
-}
+	}
 
-static void Shop_Buy(gentity_t* ent, const int item)
+static void Shop_Buy(gentity_t * ent, const int item)
 {
 	gclient_t* cl = ent->client;
 #ifdef SP_GAME
@@ -2924,7 +2956,7 @@ static void Shop_Buy(gentity_t* ent, const int item)
 		Shop_AddCredits(ent, -price);
 		Shop_Send(ent, "state", "Ammo refilled.");
 		return;
-	}
+		}
 	if (item == SHOP_ITEM_BACTA)
 	{
 #ifdef SP_GAME
@@ -3022,7 +3054,7 @@ static void Shop_Buy(gentity_t* ent, const int item)
 #endif
 		Shop_Send(ent, "state", va("Bought %i x %s.", SHOP_PACK, it->name));
 		return;
-	}
+		}
 	if (Shop_HasWeapon(ent, weapon))
 	{
 #ifdef SP_GAME
@@ -3068,7 +3100,7 @@ static void Shop_Buy(gentity_t* ent, const int item)
 #endif
 	}
 	Shop_Send(ent, "state", va("Bought the %s.", it->name));
-}
+	}
 
 // Classes that don't talk (droids, animals, monsters, vehicles)
 static qboolean Shop_SilentClass(const int c)
@@ -3104,7 +3136,7 @@ static qboolean Shop_SilentClass(const int c)
 // g_utils.cpp CanUseInfrontOf (the use icon) and TryUse: this friendly NPC can be talked to now. The one check for both,
 // so the icon only shows when the talk would open: the NPC's own (team, alive, not fighting, not busy, the pazaak
 // challenge rules: Pzk_NPCBusy) and the player's pazaak rules (no fight, no enemy close, solid ground...: Shop_BusyReason)
-qboolean G_Shop_CanTalk(const gentity_t* player, const gentity_t* npc)
+qboolean G_Shop_CanTalk(const gentity_t * player, const gentity_t * npc)
 {
 	if (!pzkCampaignMap || !g_npcTalk || !g_npcTalk->integer || !player || player->s.number != 0 || !player->client || !npc || !npc->NPC
 		|| !npc->client || npc->health <= 0 || npc->client->ps.pm_type >= PM_DEAD || Pzk_InCutscene()
@@ -3129,7 +3161,7 @@ qboolean G_Shop_CanTalk(const gentity_t* player, const gentity_t* npc)
 }
 
 // g_utils.cpp TryUse: the talk question (qtrue: asked)
-qboolean G_Shop_TryTalk(gentity_t* player, const gentity_t* npc)
+qboolean G_Shop_TryTalk(gentity_t * player, const gentity_t * npc)
 {
 	if (!G_Shop_CanTalk(player, npc) || shopTalkNPC >= 0 || pzkRunning || pzkPendingEnt >= 0)
 	{
@@ -3152,7 +3184,7 @@ qboolean G_Shop_TryTalk(gentity_t* player, const gentity_t* npc)
 
 // Pzk_TryChallenge (a bar challenge, e.g. ns_streets): the talk question instead of the yes / no one (qtrue: asked).
 // The held script goes on after the match, straight away (leave), or when the shop menu closes (buy items).
-static qboolean Shop_AskBarChallenge(const gentity_t* npc, const int wager)
+static qboolean Shop_AskBarChallenge(const gentity_t * npc, const int wager)
 {
 	if (!g_shop || !g_shop->integer || !g_npcTalk || !g_npcTalk->integer || shopTalkNPC >= 0 || shopIsOpen)
 	{
@@ -3177,7 +3209,7 @@ static qboolean Shop_AskBarChallenge(const gentity_t* npc, const int wager)
 }
 
 // "shoptalk <1 = pazaak, 2 = shop, 0 = leave>"
-static void Shop_TalkAnswer(gentity_t* ent, const int answer)
+static void Shop_TalkAnswer(gentity_t * ent, const int answer)
 {
 	if (shopTalkBar)
 	{
@@ -3251,7 +3283,7 @@ static void Shop_TalkAnswer(gentity_t* ent, const int answer)
 // enemy close, solid ground...: Shop_BusyReason) and the other one's pazaak challenge rules: an NPC on the player's team
 // (or neutral) who is alive, not fighting and not busy (SP Pzk_NPCBusy); a bot on the player's team, or in a game
 // without teams any bot the pazaak challenge takes (not playing, not busy, not fighting someone else, not after him).
-static qboolean Shop_CanTalk(gentity_t* player, gentity_t* other)
+static qboolean Shop_CanTalk(gentity_t * player, gentity_t * other)
 {
 	if (!Shop_Cvar(&g_npcTalk) || !Shop_IsHuman(player) || !other || other == player || !other->inuse || !other->client
 		|| other->health <= 0 || other->client->ps.pm_type == PM_DEAD || Shop_BusyReason(player))
@@ -3260,7 +3292,7 @@ static qboolean Shop_CanTalk(gentity_t* player, gentity_t* other)
 	}
 	// (2026-12-21) Missions: not with someone who is down, nor next to one, nor while USE is still held after a revive -
 	// USE revives then (held; the talk menu took the key: next to t2_rancor's downed prisoners "buy / pazaak" came up)
-	if (G_MissionIsDowned(other->s.number) || G_MissionUseIsRevive(player))
+	if (G_MissionIsDowned(other->s.number) || G_MissionUseIsRevive(player) || Pzk_JustRevived(other))
 	{
 		return qfalse;
 	}
@@ -3302,7 +3334,7 @@ static qboolean Shop_CanTalk(gentity_t* player, gentity_t* other)
 }
 
 // Who the player would use: TryUse's trace (g_utils.c, USE_DISTANCE 64 from the eyes)
-static gentity_t* Shop_UseTarget(const gentity_t* ent)
+static gentity_t* Shop_UseTarget(const gentity_t * ent)
 {
 	trace_t tr = { 0 };
 	vec3_t src = { 0 }, dest = { 0 }, fwd = { 0 };
@@ -3325,7 +3357,7 @@ static gentity_t* Shop_UseTarget(const gentity_t* ent)
 static qboolean shopTalkHeld[MAX_CLIENTS];
 
 // The use icon (cgame CG_DrawTalkHint): FLAG_TALKHINT in ps.userInt3 while the one he faces can be talked to
-static void Shop_TalkHint(gentity_t* ent)
+static void Shop_TalkHint(gentity_t * ent)
 {
 	if (!(ent->client->pers.cmd.buttons & (BUTTON_USE | BUTTON_BOTUSE)))
 	{
@@ -3343,7 +3375,7 @@ static void Shop_TalkHint(gentity_t* ent)
 }
 
 // what an NPC or bot is called in the menus: the Jedi Outcast types without their ending ("RodianJK2")
-static const char* Shop_TalkName(const gentity_t* other)
+static const char* Shop_TalkName(const gentity_t * other)
 {
 	static char name[64];
 	size_t len = 0;
@@ -3366,7 +3398,7 @@ static const char* Shop_TalkName(const gentity_t* other)
 }
 
 // opens the talk question for the player ("challenge to pazaak / buy items / leave")
-static void Shop_SendTalk(const gentity_t* player, const gentity_t* other)
+static void Shop_SendTalk(const gentity_t * player, const gentity_t * other)
 {
 	char who[64] = { 0 };
 	char* q = NULL;
@@ -3385,7 +3417,7 @@ static void Shop_SendTalk(const gentity_t* player, const gentity_t* other)
 }
 
 // g_utils.c TryUse: a friendly NPC or bot asks "challenge to pazaak / buy items / leave" (qtrue: asked)
-qboolean G_Shop_TryTalk(gentity_t* player, const gentity_t* npc)
+qboolean G_Shop_TryTalk(gentity_t * player, const gentity_t * npc)
 {
 	gentity_t* other = npc ? &g_entities[npc->s.number] : NULL;
 
@@ -3446,7 +3478,7 @@ int G_Shop_BotTalkingTo(const int botNum)
 }
 
 // "shoptalk <1 = pazaak, 2 = shop, 0 = leave>"
-static void Shop_TalkAnswer(gentity_t* ent, const int answer)
+static void Shop_TalkAnswer(gentity_t * ent, const int answer)
 {
 	const int n = shopTalkNPC[ent->s.number] - 1;
 	gentity_t* npc = NULL;
@@ -3480,7 +3512,7 @@ static void Shop_TalkAnswer(gentity_t* ent, const int answer)
 		{
 			return;
 		}
-	const char* busy = Pzk_BusyReason(ent);
+		const char* busy = Pzk_BusyReason(ent);
 		if (busy)
 		{
 			Pzk_Unavailable(ent->s.number, busy);
@@ -3522,7 +3554,7 @@ static void Shop_TalkAnswer(gentity_t* ent, const int answer)
 #endif
 
 // The shop's commands (G_Pazaak_ClientCommand passes them on): shop, shopbuy, shoptalk, shopclosed, shopcredits (cheat)
-static qboolean Shop_ClientCommand(gentity_t* ent, const char* cmd)
+static qboolean Shop_ClientCommand(gentity_t * ent, const char* cmd)
 {
 #ifdef SP_GAME
 	if (!ent || !ent->client || ent->s.number != 0)
@@ -3609,7 +3641,7 @@ static qboolean Shop_ClientCommand(gentity_t* ent, const char* cmd)
 		return qtrue;
 	}
 	return qfalse;
-}
+	}
 
 #ifndef SP_GAME
 // ---------------------------------------------------------------------------------------------------------------
@@ -3810,7 +3842,7 @@ static int Pzk_AskFind(const char* script)
 
 // g_trigger.c multi_trigger_run: a trigger is about to run its script. The players in it are asked (not its activator
 // alone: the trigger then waits for all, and the first one in it would be its activator each time).
-void G_Pazaak_TriggerRan(const gentity_t* trigger)
+void G_Pazaak_TriggerRan(const gentity_t * trigger)
 {
 	int i = 0, ask = 0;
 
@@ -3847,7 +3879,7 @@ void G_Pazaak_TriggerRan(const gentity_t* trigger)
 }
 
 // may this one be asked for a match, or for his goods, now? (the map makes the patrons enemies who do nothing, and not solid)
-static qboolean Pzk_AskOpponentOK(const gentity_t* npc, const gentity_t* player)
+static qboolean Pzk_AskOpponentOK(const gentity_t * npc, const gentity_t * player)
 {
 	return npc && npc->inuse && npc->client && npc->NPC && npc->health > 0 && !(npc->s.eFlags & EF_NODRAW)
 		&& !(npc->r.svFlags & SVF_NOCLIENT) && !(npc->enemy && npc->enemy->health > 0) && !Shop_SilentClass(npc->client->NPC_class)
@@ -3855,7 +3887,7 @@ static qboolean Pzk_AskOpponentOK(const gentity_t* npc, const gentity_t* player)
 }
 
 // the opponent of a line: the named NPC, or ("*") the nearest one
-static gentity_t* Pzk_AskOpponent(const pzkAsk_t* ask, const gentity_t* player)
+static gentity_t* Pzk_AskOpponent(const pzkAsk_t * ask, const gentity_t * player)
 {
 	const qboolean any = !Q_stricmp(ask->opponent, "*") ? qtrue : qfalse;
 	gentity_t* best = NULL;

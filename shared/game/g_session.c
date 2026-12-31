@@ -160,7 +160,7 @@ Called on a reconnect
 void G_ReadSessionData(gclient_t* client)
 {
 #else
-void G_ReadSessionData(gclient_t* client)
+void G_ReadSessionData(gclient_t * client)
 {
 	char s[MAX_CVAR_VALUE_STRING] = { 0 };
 	int i = 0;
@@ -368,7 +368,7 @@ Called on a first-time connect
 void G_InitSessionData(gclient_t* client, char* userinfo)
 {
 #else
-void G_InitSessionData(gclient_t* client, const char* userinfo, const qboolean isBot)
+void G_InitSessionData(gclient_t * client, const char* userinfo, const qboolean isBot)
 {
 	const char* value = NULL;
 #endif

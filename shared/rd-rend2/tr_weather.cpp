@@ -34,6 +34,10 @@ int CurrentWeatherBrushIndex;
 
 extern	cvar_t* g_Weather;
 
+#ifdef REND2_SP
+#include "rd-common/tr_weathernote.h"	// the cgame's weather sounds
+#endif
+
 #ifndef REND2_SP
 // MP: the server time of the last scene with the world (the cgame's view: cg.time) for the changing winds; menu scenes
 // (a model drawn in the UI, RDF_NOWORLDMODEL) have a time of their own
@@ -606,6 +610,9 @@ void R_InitWeatherSystem()
 	tr.weatherSystem->constWindDirection[1] = .0f;
 
 	CurrentWeatherBrushIndex = -1;
+#ifdef REND2_SP
+	WE_NoteClear();
+#endif
 
 	for (int i = 0; i < NUM_WEATHER_TYPES; i++)
 		tr.weatherSystem->weatherSlots[i].active = false;
@@ -707,6 +714,9 @@ void RE_WorldEffectCommand(const char* command)
 	{
 		return;
 	}
+#ifdef REND2_SP
+	WE_NoteCommand(command);
+#endif
 #ifndef REND2_SP
 	COM_BeginParseSession("RE_WorldEffectCommand");
 #else

@@ -420,8 +420,7 @@ void RB_DoShadowTessEnd(vec3_t light_pos)
 
 	// reenable writing to the color buffer
 	qglColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-
-}
+	}
 
 /*
 =================

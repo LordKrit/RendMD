@@ -504,8 +504,7 @@ CNavigator
 
 CNavigator::CNavigator(void)
 	: pathsCalculated(qfalse)   // Explicit initialization (fixes C26495)
-{
-}
+{}
 
 CNavigator::~CNavigator(void) = default;
 
@@ -913,7 +912,6 @@ CalculatePaths
 */
 void CNavigator::CalculatePaths(const qboolean recalc)
 {
-
 	for (const auto& node : m_nodes)
 	{
 		//Allocate the needed memory

@@ -54,7 +54,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #define UNDECIDEDFUZZY
 #endif //RANDOMIZE
 #define DROPPEDWEIGHT
-//minimum avoid goal time
+ //minimum avoid goal time
 constexpr auto AVOID_MINIMUM_TIME = 10;
 //default avoid goal time
 constexpr auto AVOID_DEFAULT_TIME = 30;
@@ -220,7 +220,6 @@ void BotInterbreedGoalFuzzyLogic(const int parent1, const int parent2, const int
 //===========================================================================
 void BotSaveGoalFuzzyLogic(int goalstate, char* filename)
 {
-
 } //end of the function BotSaveGoalFuzzyLogic
 //===========================================================================
 //

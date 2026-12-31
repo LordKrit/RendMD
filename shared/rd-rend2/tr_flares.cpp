@@ -301,7 +301,7 @@ void RB_RenderFlares(void) {
 	backEnd.currentEntity = &tr.worldEntity;
 	backEnd.ori = backEnd.viewParms.world;
 
-		// perform z buffer readback on each flare in this view
+	// perform z buffer readback on each flare in this view
 	draw = qfalse;
 	prev = &r_activeFlares;
 	while ((f = *prev) != NULL) {

@@ -127,7 +127,7 @@ void R_OUT_Surface(const int index, const int count, const float* lodbounds)
 // the eye gets used to a dim room more than the camera does
 static float DimRoom(const float* c) { return 1.0f + 1.6f * expf(-(c[0] + c[1] + c[2]) * 4.0f); }
 
-bool R_OUT_Vertex(const byte (*color)[4], float* out, uint32_t* night)
+bool R_OUT_Vertex(const byte(*color)[4], float* out, uint32_t* night)
 {
 	if (!R_OUT()) return false;	// plain rend2: the finished colour in slot 0
 	uint32_t v; memcpy(&v, color[1], 4);
@@ -589,11 +589,13 @@ void R_OUT_LoadPlaces(const char* map)
   walk  <name> start n  x y z  x y z ...                   goes round and round over n points
   speed <name> <units a second>                            of the walk
   glm   <name> <model.glm> <skin> <legs animation> <body animation or -> <weapon.glm or -> <size> <seen from> [stand-in <name>]
-        a character of the game itself (its own skeleton and animations); the stand-in is used when the game has no such model
+		a character of the game itself (its own skeleton and animations); the stand-in is used when the game has no such model
 They are pictures only: nothing for the game to think about, so there can be many */
 static void RestOfLine(const char** p) { if (*p) SkipRestOfLine(p); }	// the last word of a file leaves nothing to skip
-struct cast_t { char name[32]; char md3[MAX_QPATH]; qhandle_t h; float fps, size, far_, speed; int frames;
-	bool glm; char weapon[MAX_QPATH]; qhandle_t skin; struct { int first, count, fps; } legs, body; };
+struct cast_t {
+	char name[32]; char md3[MAX_QPATH]; qhandle_t h; float fps, size, far_, speed; int frames;
+	bool glm; char weapon[MAX_QPATH]; qhandle_t skin; struct { int first, count, fps; } legs, body;
+};
 struct actor_t { int cast; vec3_t at; float yaw, start, size; std::vector<float> way; float len; CGhoul2Info_v* g2; };
 static std::vector<cast_t> s_cast; static std::vector<actor_t> s_actors;
 static cvar_t* rmd_actors;
@@ -776,7 +778,7 @@ static void OnWay(const actor_t& a, float s, vec3_t o)
 
 void R_OUT_Actors(const refdef_t* fd)
 {
-	if ((s_actors.empty() && s_rides.empty()) || (fd->rdflags & (RDF_NOWORLDMODEL | RDF_SKYBOXPORTAL)) || rmd_actors->value <= 0.0f) return;
+	if ((!R_AAA() && !R_OUT_Map()) || (s_actors.empty() && s_rides.empty()) || (fd->rdflags & (RDF_NOWORLDMODEL | RDF_SKYBOXPORTAL)) || rmd_actors->value <= 0.0f) return;
 	const float see = Com_Clamp(0.1f, 4.0f, rmd_actors->value), t = fd->time * 0.001f;
 	AddRides(fd, see);
 	for (actor_t& a : s_actors)

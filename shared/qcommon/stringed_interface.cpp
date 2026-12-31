@@ -171,7 +171,6 @@ int giFilesFound;
 
 static void SE_R_ListFiles(const char* psExtension, const char* psDir, std::string& strResults)
 {
-
 	int numSysFiles = 0, i = 0, numdirs = 0;
 
 	char** dirFiles = FS_ListFiles(psDir, "/", &numdirs);

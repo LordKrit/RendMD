@@ -1445,6 +1445,11 @@ int ForcePowerUsableOn(const gentity_t* attacker, const gentity_t* other, const 
 	if (WP_NPCNoForce(other, forcePower))
 		return 0; // (2026-12-16) immune to the Force, as SP
 
+	if ((forcePower == FP_GRIP || forcePower == FP_GRASP) && !g_friendlyFire.integer && attacker && attacker->client
+		&& attacker != other && attacker->s.number < MAX_CLIENTS && other->client && other->s.number < MAX_CLIENTS
+		&& OnSameTeam(attacker, other))
+		return 0; // (2026-12-30) without friendly fire nobody picks up a team mate (one in the air could be, below)
+
 	if (other->client && other->client->NPC_class == CLASS_ASSASSIN_DROID && forcePower == FP_DRAIN)
 		return 0; // (2026-12-23) as SP: he cannot be drained
 
@@ -2986,7 +2991,8 @@ static qboolean WP_WardsOffHoldSP(const gentity_t* self, gentity_t* held, const 
 	const int lvl = self->client->ps.fd.forcePowerLevel[power];
 	const gentity_t* foe = WP_EnemyOf(self);
 
-	if (OnSameTeam(self, held) && (held->NPC ? foe && held != foe : !g_friendlyFire.integer) || WP_NotLiftedSP(self, held, power))
+	if (OnSameTeam(self, held) && (held->NPC ? foe && held != foe : !g_friendlyFire.integer)
+		|| WP_NotLiftedSP(self, held, power) && !G_BeastMayBeHeld(held, lvl)) // (a rancor is not lifted, but held: g_forcebeast.c)
 	{
 		return qtrue;
 	}
@@ -3004,7 +3010,17 @@ static qboolean WP_WardsOffHoldSP(const gentity_t* self, gentity_t* held, const 
 qboolean WP_ForceArcHoldsSP(const gentity_t* self, const gentity_t* ent, const forcePowers_t power)
 {
 	return !ent->NPC || !WP_GreatOneSP(ent) && !WP_NotLiftedSP(self, ent, power) && !OnSameTeam(self, ent) && !ent->message
+		&& !(ent->client->playerTeam == self->client->playerTeam && ent->client->playerTeam == NPCTEAM_PLAYER) // (his side in the Missions)
 		&& !(ent->flags & FL_NO_KNOCKBACK) ? qtrue : qfalse;
+}
+
+// (2026-12-30) how far away the arc catches the others: in Team FFA and the Missions only half as far as the one he aims at, there
+// he had half a fight in the air with one grip
+float WP_ForceArcReach(void)
+{
+	const float reach = MAX_GRIP_DISTANCE;
+
+	return level.gametype == GT_TEAM || level.gametype == GT_SINGLE_PLAYER ? (reach > 384.0f ? reach * 0.5f : 192.0f) : reach;
 }
 
 // SP: who grips or grasps puts out his hand, whether somebody is there or not, and can do nothing else for the next moments. Where
@@ -4784,6 +4800,9 @@ static void WP_LosesGun(gentity_t* target, const vec3_t vec)
 	}
 	switch (target->client->NPC_class)
 	{
+	case CLASS_ATST:
+	case CLASS_RANCOR:
+	case CLASS_WAMPA:
 	case CLASS_ROCKETTROOPER:
 	case CLASS_VEHICLE:
 	case CLASS_BOBAFETT:
@@ -5489,7 +5508,7 @@ void ForceThrow(gentity_t* self, qboolean pull)
 	{
 		vision_arc = 180;
 	}
-	if (bg_spForce && cone < 1.0f)
+	if (bg_spForce&& cone < 1.0f)
 	{
 		vision_arc = cone > 0.7f ? 74 : 107; // as wide as SP's cone (ForceThrow_ReachesSP)
 	}
@@ -5596,6 +5615,10 @@ void ForceThrow(gentity_t* self, qboolean pull)
 			static_eye[2] += self->client->ps.viewheight;
 			G_ThingStaticsCone(self, static_eye, center, forward, static_reach[static_level],
 				pull ? static_pull_cone[static_level] : static_push_cone[static_level]);
+			if (!pull)
+			{
+				G_ForcePushBeasts(self, static_eye, forward, static_reach[static_level], static_push_cone[static_level], power_level);
+			}
 		}
 		num_listed_entities = trap->EntitiesInBox(mins, maxs, entity_list, MAX_GENTITIES);
 
@@ -8242,7 +8265,7 @@ static void ForceGrasp(gentity_t* self)
 	}
 	if (!target || !target->client || !SJE_ValidEnemy(self, target, FP_GRASP) || (WP_HeldAsSP(target)
 		? WP_WardsOffHoldSP(self, target, FP_GRASP)
-		: SJE_MindImmune(target) || SJE_Absorbed(target, FP_GRASP, lvl)))
+		: SJE_MindImmune(target) && !G_BeastMayBeHeld(target, lvl) || SJE_Absorbed(target, FP_GRASP, lvl)))
 	{
 		return;
 	}
@@ -8518,6 +8541,15 @@ static void SJE_GraspRun(gentity_t* self, const usercmd_t* cmd)
 	}
 	WP_HoldKeepsBusy(self, cmd, lvl);
 
+	if (G_ForceBeast(target))
+	{// (2026-12-30) as the grip: held where he stands (g_forcebeast.c)
+		if (!G_BeastHeld(self, target, lvl, qfalse))
+		{
+			WP_ForcePowerStop(self, FP_GRASP);
+		}
+		return;
+	}
+
 	Jetpack_Off(target);
 	WP_LooksAtHolder(target, self, lvl);
 	WP_ForceArcHold(self, FP_GRASP); // the level 3 arc's others
@@ -8723,6 +8755,7 @@ static void SJE_RepulseThrow(gentity_t* self, const int chargeTime)
 	}
 	SJE_EyePoint(self, eye, fwd);
 	G_ThingStaticsCone(self, eye, self->client->ps.origin, fwd, radius, -1.0f); // (as SP: the map's crates it reaches are entities first)
+	G_ForcePushBeasts(self, eye, fwd, radius, -1.0f, FORCE_LEVEL_3);
 	const int num = trap->EntitiesInBox(mins, maxs, list, MAX_GENTITIES);
 	for (int e = 0; e < num; e++)
 	{
@@ -9314,6 +9347,23 @@ static void DoGripAction(gentity_t* self, const forcePowers_t forcePower)
 		return;
 	}
 
+	if (G_ForceBeast(gripEnt))
+	{// (2026-12-30) a rancor, a wampa, an AT-ST: too heavy to be lifted or choked, but he is held where he stands (g_forcebeast.c)
+		const int held = G_BeastHeld(self, gripEnt, grip_level, qtrue);
+
+		if (!held)
+		{
+			WP_ForcePowerStop(self, forcePower);
+			return;
+		}
+		self->client->ps.forceHandExtendTime = level.time + 1000;
+		if (held > 1)
+		{
+			WP_Squeezed(self, FP_GRIP, gripEnt->s.number);
+		}
+		return;
+	}
+
 	const qboolean crush = G_ForceCrushing(gripEnt); // (2026-12-23) a droid is not choked, its limbs give way
 
 	if (!bg_spForce && self->client->ps.fd.forcePowerDebounce[FP_GRIP] < level.time)
@@ -9844,7 +9894,6 @@ void WP_LightningBegins(gentity_t* self)
 
 static void wp_force_power_run(gentity_t* self, const forcePowers_t forcePower, const usercmd_t* cmd)
 {
-
 	switch ((int)forcePower)
 	{
 	case FP_HEAL:

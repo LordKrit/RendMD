@@ -427,7 +427,7 @@ void CM_FloodArea_r(const int area_num, const int floodnum, clipMap_t& cm)
 			CM_FloodArea_r(i, floodnum, cm);
 		}
 	}
-}
+	}
 
 /*
 ====================
@@ -435,7 +435,7 @@ CM_FloodAreaConnections
 
 ====================
 */
-void CM_FloodAreaConnections(clipMap_t& cm)
+void CM_FloodAreaConnections(clipMap_t & cm)
 {
 	// all current floods are now invalid
 #ifdef SP_GAME
@@ -462,7 +462,7 @@ void CM_FloodAreaConnections(clipMap_t& cm)
 		floodnum++;
 		CM_FloodArea_r(i, floodnum, cm);
 	}
-}
+		}
 
 /*
 ====================
@@ -552,7 +552,7 @@ viewpoints and get the union of all visible areas.
 This is used to cull non-visible entities from snapshots
 =================
 */
-int CM_WriteAreaBits(byte* buffer, int area)
+int CM_WriteAreaBits(byte * buffer, int area)
 {
 	const int bytes = (cmg.numAreas + 7) >> 3;
 
@@ -579,7 +579,7 @@ int CM_WriteAreaBits(byte* buffer, int area)
 }
 
 #ifdef SP_GAME
-void CM_SnapPVS(vec3_t origin, byte* buffer)
+void CM_SnapPVS(vec3_t origin, byte * buffer)
 {
 	const int leafnum = CM_PointLeafnum(origin);
 	const int clientarea = CM_LeafArea(leafnum);

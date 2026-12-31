@@ -271,7 +271,7 @@ void CG_CleanJetpackGhoul2(void);
 
 void CG_Init(int serverMessageNum, int serverCommandSequence, int clientNum);
 void CG_Shutdown(void);
-void CG_ROFF_NotetrackCallback(const centity_t* cent, const char* notetrack);
+void CG_ROFF_NotetrackCallback(const centity_t * cent, const char* notetrack);
 
 void UI_CleanupGhoul2(void);
 
@@ -513,7 +513,7 @@ static int CG_RagCallback(const int callType)
 	case RAG_CALLBACK_BONEIMPACT:
 		break;
 	case RAG_CALLBACK_BONEINSOLID:
-	break;
+		break;
 	case RAG_CALLBACK_TRACELINE:
 	{
 		ragCallbackTraceLine_t* callData = &cg.sharedBuffer.rcbTraceLine;
@@ -744,27 +744,27 @@ static void CG_Set2DRatio()
 Ghoul2 Insert Start
 */
 
-void CG_ResizeG2Bolt(boltInfo_v* bolt, const int newCount)
+void CG_ResizeG2Bolt(boltInfo_v * bolt, const int newCount)
 {
 	bolt->resize(newCount);
 }
 
-void CG_ResizeG2Surface(surfaceInfo_v* surface, const int newCount)
+void CG_ResizeG2Surface(surfaceInfo_v * surface, const int newCount)
 {
 	surface->resize(newCount);
 }
 
-void CG_ResizeG2Bone(boneInfo_v* bone, const int newCount)
+void CG_ResizeG2Bone(boneInfo_v * bone, const int newCount)
 {
 	bone->resize(newCount);
 }
 
-void CG_ResizeG2(CGhoul2Info_v* ghoul2, const int newCount)
+void CG_ResizeG2(CGhoul2Info_v * ghoul2, const int newCount)
 {
 	ghoul2->resize(newCount);
 }
 
-void CG_ResizeG2TempBone(mdxaBone_v* tempBone, const int newCount)
+void CG_ResizeG2TempBone(mdxaBone_v * tempBone, const int newCount)
 {
 	tempBone->resize(newCount);
 }
@@ -1022,6 +1022,9 @@ vmCvar_t cg_SpinningBarrels;
 vmCvar_t cg_Bloodmist;
 
 vmCvar_t cg_Weather;
+vmCvar_t cg_weatherSounds;
+vmCvar_t cg_saberContactSound;
+vmCvar_t cg_immersiveForce;
 
 vmCvar_t cg_jkoeffects;
 
@@ -1304,6 +1307,9 @@ static cvarTable_t cvarTable[] = {
 	{ &cg_Bloodmist, "g_Bloodmist", "1", CVAR_ARCHIVE },
 
 	{ &cg_Weather, "r_weather", "0", CVAR_ARCHIVE },
+	{ &cg_weatherSounds, "cg_weatherSounds", "1", CVAR_ARCHIVE }, // the weather's sounds: volume, 0 = off (cg_weathersound.c)
+	{ &cg_saberContactSound, "cg_saberContactSound", "1", CVAR_ARCHIVE }, // the hiss of blades that touch: volume, 0 = off (cg_sabercontact.c)
+	{ &cg_immersiveForce, "cg_immersiveForce", "0", CVAR_ARCHIVE }, // 1: Force powers show no effects, but lightning, drain, destruction, blast, projection and judgement (cg_effects.c)
 
 	{ &cg_jkoeffects, "cg_outcastpusheffect", "1", CVAR_ARCHIVE },
 
@@ -1807,7 +1813,7 @@ static void CG_RegisterItemSounds(const int itemNum)
 			cgi_S_RegisterSound(data);
 #else
 		cgi_S_RegisterSound(data);
-	}
+		}
 
 	// parse the space seperated precache string for other media
 	s = item->precaches;
@@ -1842,7 +1848,7 @@ static void CG_RegisterItemSounds(const int itemNum)
 #endif
 		}
 	}
-}
+	}
 
 /*
 ======================
@@ -1901,7 +1907,7 @@ static void CG_AS_Register(void)
 	}
 
 	cgi_AS_ParseSets();
-}
+	}
 
 #ifndef SP_GAME
 /*
@@ -1943,6 +1949,9 @@ static void CG_WeatherSend(const char* command)
 
 	// the gameplay copy of the shown weather (saber rain fizz)
 	BG_WeatherParseCommand(&cgs.weather, command);
+
+	// its sounds (cg_weathersound.c)
+	CG_WeatherSoundCommand(command);
 }
 
 // sends the renderer the whole weather this client shows
@@ -2611,9142 +2620,9148 @@ static void CG_RegisterSounds(void)
 		cgs.media.lavaUnSound = cgi_S_RegisterSound("sound/player/muckexit.wav");
 	}
 #else
-	cgs.media.lavaUnSound = trap->S_RegisterSound("sound/player/watr_un.wav");
+		cgs.media.lavaUnSound = trap->S_RegisterSound("sound/player/watr_un.wav");
 
-	cgs.media.explosionModel = trap->R_RegisterModel("models/map_objects/mp/sphere.md3");
-	cgs.media.surfaceExplosionShader = trap->R_RegisterShader("surfaceExplosion");
+		cgs.media.explosionModel = trap->R_RegisterModel("models/map_objects/mp/sphere.md3");
+		cgs.media.surfaceExplosionShader = trap->R_RegisterShader("surfaceExplosion");
 
-	cgs.media.disruptorShader = trap->R_RegisterShader("gfx/effects/burn");
+		cgs.media.disruptorShader = trap->R_RegisterShader("gfx/effects/burn");
 
-	if (com_buildScript.integer)
-	{
-		trap->R_RegisterShader("gfx/effects/turretflashdie");
-	}
+		if (com_buildScript.integer)
+		{
+			trap->R_RegisterShader("gfx/effects/turretflashdie");
+		}
 
-	cgs.media.solidWhite = trap->R_RegisterShader("gfx/effects/solidWhite_cull");
+		cgs.media.solidWhite = trap->R_RegisterShader("gfx/effects/solidWhite_cull");
 
-	trap->R_RegisterShader("gfx/misc/mp_light_enlight_disable");
-	trap->R_RegisterShader("gfx/misc/mp_dark_enlight_disable");
+		trap->R_RegisterShader("gfx/misc/mp_light_enlight_disable");
+		trap->R_RegisterShader("gfx/misc/mp_dark_enlight_disable");
 
-	trap->R_RegisterModel("models/map_objects/mp/sphere.md3");
-	trap->R_RegisterModel("models/items/remote.md3");
+		trap->R_RegisterModel("models/map_objects/mp/sphere.md3");
+		trap->R_RegisterModel("models/items/remote.md3");
 
-	cgs.media.holocronPickup = trap->S_RegisterSound("sound/player/holocron.wav");
+		cgs.media.holocronPickup = trap->S_RegisterSound("sound/player/holocron.wav");
 #endif
-	// Zoom
-	cgs.media.zoomStart = cgi_S_RegisterSound("sound/interface/zoomstart.wav");
-	cgs.media.zoomLoop = cgi_S_RegisterSound("sound/interface/zoomloop.wav");
-	cgs.media.zoomEnd = cgi_S_RegisterSound("sound/interface/zoomend.wav");
+		// Zoom
+		cgs.media.zoomStart = cgi_S_RegisterSound("sound/interface/zoomstart.wav");
+		cgs.media.zoomLoop = cgi_S_RegisterSound("sound/interface/zoomloop.wav");
+		cgs.media.zoomEnd = cgi_S_RegisterSound("sound/interface/zoomend.wav");
 
 #ifdef SP_GAME
-	cgi_S_RegisterSound("sound/chars/turret/startup.wav");
-	cgi_S_RegisterSound("sound/chars/turret/shutdown.wav");
-	cgi_S_RegisterSound("sound/chars/turret/ping.wav");
-	cgi_S_RegisterSound("sound/chars/turret/move.wav");
-	cgi_S_RegisterSound("sound/player/use_sentry");
-	cgi_R_RegisterModel("models/items/psgun.glm");
-	theFxScheduler.RegisterEffect("turret/explode");
-	theFxScheduler.RegisterEffect("sparks/spark_exp_nosnd");
+		cgi_S_RegisterSound("sound/chars/turret/startup.wav");
+		cgi_S_RegisterSound("sound/chars/turret/shutdown.wav");
+		cgi_S_RegisterSound("sound/chars/turret/ping.wav");
+		cgi_S_RegisterSound("sound/chars/turret/move.wav");
+		cgi_S_RegisterSound("sound/player/use_sentry");
+		cgi_R_RegisterModel("models/items/psgun.glm");
+		theFxScheduler.RegisterEffect("turret/explode");
+		theFxScheduler.RegisterEffect("sparks/spark_exp_nosnd");
 #endif
 
-	for (i = 0; i < 4; i++)
-	{
-		char name[MAX_QPATH] = { 0 };
-		Com_sprintf(name, sizeof name, "sound/player/footsteps/stone_step%i.wav", i + 1);
-		cgs.media.footsteps[FOOTSTEP_STONEWALK][i] = cgi_S_RegisterSound(name);
-		Com_sprintf(name, sizeof name, "sound/player/footsteps/stone_run%i.wav", i + 1);
-		cgs.media.footsteps[FOOTSTEP_STONERUN][i] = cgi_S_RegisterSound(name);
+		for (i = 0; i < 4; i++)
+		{
+			char name[MAX_QPATH] = { 0 };
+			Com_sprintf(name, sizeof name, "sound/player/footsteps/stone_step%i.wav", i + 1);
+			cgs.media.footsteps[FOOTSTEP_STONEWALK][i] = cgi_S_RegisterSound(name);
+			Com_sprintf(name, sizeof name, "sound/player/footsteps/stone_run%i.wav", i + 1);
+			cgs.media.footsteps[FOOTSTEP_STONERUN][i] = cgi_S_RegisterSound(name);
 
-		Com_sprintf(name, sizeof name, "sound/player/footsteps/metal_step%i.wav", i + 1);
-		cgs.media.footsteps[FOOTSTEP_METALWALK][i] = cgi_S_RegisterSound(name);
-		Com_sprintf(name, sizeof name, "sound/player/footsteps/metal_run%i.wav", i + 1);
-		cgs.media.footsteps[FOOTSTEP_METALRUN][i] = cgi_S_RegisterSound(name);
+			Com_sprintf(name, sizeof name, "sound/player/footsteps/metal_step%i.wav", i + 1);
+			cgs.media.footsteps[FOOTSTEP_METALWALK][i] = cgi_S_RegisterSound(name);
+			Com_sprintf(name, sizeof name, "sound/player/footsteps/metal_run%i.wav", i + 1);
+			cgs.media.footsteps[FOOTSTEP_METALRUN][i] = cgi_S_RegisterSound(name);
 
-		Com_sprintf(name, sizeof name, "sound/player/footsteps/pipe_step%i.wav", i + 1);
-		cgs.media.footsteps[FOOTSTEP_PIPEWALK][i] = cgi_S_RegisterSound(name);
-		Com_sprintf(name, sizeof name, "sound/player/footsteps/pipe_run%i.wav", i + 1);
-		cgs.media.footsteps[FOOTSTEP_PIPERUN][i] = cgi_S_RegisterSound(name);
+			Com_sprintf(name, sizeof name, "sound/player/footsteps/pipe_step%i.wav", i + 1);
+			cgs.media.footsteps[FOOTSTEP_PIPEWALK][i] = cgi_S_RegisterSound(name);
+			Com_sprintf(name, sizeof name, "sound/player/footsteps/pipe_run%i.wav", i + 1);
+			cgs.media.footsteps[FOOTSTEP_PIPERUN][i] = cgi_S_RegisterSound(name);
 
-		Com_sprintf(name, sizeof name, "sound/player/footsteps/water_run%i.wav", i + 1);
-		cgs.media.footsteps[FOOTSTEP_SPLASH][i] = cgi_S_RegisterSound(name);
+			Com_sprintf(name, sizeof name, "sound/player/footsteps/water_run%i.wav", i + 1);
+			cgs.media.footsteps[FOOTSTEP_SPLASH][i] = cgi_S_RegisterSound(name);
 
-		Com_sprintf(name, sizeof name, "sound/player/footsteps/water_walk%i.wav", i + 1);
-		cgs.media.footsteps[FOOTSTEP_WADE][i] = cgi_S_RegisterSound(name);
+			Com_sprintf(name, sizeof name, "sound/player/footsteps/water_walk%i.wav", i + 1);
+			cgs.media.footsteps[FOOTSTEP_WADE][i] = cgi_S_RegisterSound(name);
 
-		Com_sprintf(name, sizeof name, "sound/player/footsteps/water_wade_0%i.wav", i + 1);
-		cgs.media.footsteps[FOOTSTEP_SWIM][i] = cgi_S_RegisterSound(name);
+			Com_sprintf(name, sizeof name, "sound/player/footsteps/water_wade_0%i.wav", i + 1);
+			cgs.media.footsteps[FOOTSTEP_SWIM][i] = cgi_S_RegisterSound(name);
 
-		Com_sprintf(name, sizeof name, "sound/player/footsteps/snow_step%i.wav", i + 1);
-		cgs.media.footsteps[FOOTSTEP_SNOWWALK][i] = cgi_S_RegisterSound(name);
-		Com_sprintf(name, sizeof name, "sound/player/footsteps/snow_run%i.wav", i + 1);
-		cgs.media.footsteps[FOOTSTEP_SNOWRUN][i] = cgi_S_RegisterSound(name);
+			Com_sprintf(name, sizeof name, "sound/player/footsteps/snow_step%i.wav", i + 1);
+			cgs.media.footsteps[FOOTSTEP_SNOWWALK][i] = cgi_S_RegisterSound(name);
+			Com_sprintf(name, sizeof name, "sound/player/footsteps/snow_run%i.wav", i + 1);
+			cgs.media.footsteps[FOOTSTEP_SNOWRUN][i] = cgi_S_RegisterSound(name);
 
-		Com_sprintf(name, sizeof name, "sound/player/footsteps/sand_walk%i.wav", i + 1);
-		cgs.media.footsteps[FOOTSTEP_SANDWALK][i] = cgi_S_RegisterSound(name);
-		Com_sprintf(name, sizeof name, "sound/player/footsteps/sand_run%i.wav", i + 1);
-		cgs.media.footsteps[FOOTSTEP_SANDRUN][i] = cgi_S_RegisterSound(name);
+			Com_sprintf(name, sizeof name, "sound/player/footsteps/sand_walk%i.wav", i + 1);
+			cgs.media.footsteps[FOOTSTEP_SANDWALK][i] = cgi_S_RegisterSound(name);
+			Com_sprintf(name, sizeof name, "sound/player/footsteps/sand_run%i.wav", i + 1);
+			cgs.media.footsteps[FOOTSTEP_SANDRUN][i] = cgi_S_RegisterSound(name);
 
-		Com_sprintf(name, sizeof name, "sound/player/footsteps/grass_step%i.wav", i + 1);
-		cgs.media.footsteps[FOOTSTEP_GRASSWALK][i] = cgi_S_RegisterSound(name);
-		Com_sprintf(name, sizeof name, "sound/player/footsteps/grass_run%i.wav", i + 1);
-		cgs.media.footsteps[FOOTSTEP_GRASSRUN][i] = cgi_S_RegisterSound(name);
+			Com_sprintf(name, sizeof name, "sound/player/footsteps/grass_step%i.wav", i + 1);
+			cgs.media.footsteps[FOOTSTEP_GRASSWALK][i] = cgi_S_RegisterSound(name);
+			Com_sprintf(name, sizeof name, "sound/player/footsteps/grass_run%i.wav", i + 1);
+			cgs.media.footsteps[FOOTSTEP_GRASSRUN][i] = cgi_S_RegisterSound(name);
 
-		Com_sprintf(name, sizeof name, "sound/player/footsteps/dirt_step%i.wav", i + 1);
-		cgs.media.footsteps[FOOTSTEP_DIRTWALK][i] = cgi_S_RegisterSound(name);
-		Com_sprintf(name, sizeof name, "sound/player/footsteps/dirt_run%i.wav", i + 1);
-		cgs.media.footsteps[FOOTSTEP_DIRTRUN][i] = cgi_S_RegisterSound(name);
+			Com_sprintf(name, sizeof name, "sound/player/footsteps/dirt_step%i.wav", i + 1);
+			cgs.media.footsteps[FOOTSTEP_DIRTWALK][i] = cgi_S_RegisterSound(name);
+			Com_sprintf(name, sizeof name, "sound/player/footsteps/dirt_run%i.wav", i + 1);
+			cgs.media.footsteps[FOOTSTEP_DIRTRUN][i] = cgi_S_RegisterSound(name);
 
-		Com_sprintf(name, sizeof name, "sound/player/footsteps/mud_walk%i.wav", i + 1);
-		cgs.media.footsteps[FOOTSTEP_MUDWALK][i] = cgi_S_RegisterSound(name);
-		Com_sprintf(name, sizeof name, "sound/player/footsteps/mud_run%i.wav", i + 1);
-		cgs.media.footsteps[FOOTSTEP_MUDRUN][i] = cgi_S_RegisterSound(name);
+			Com_sprintf(name, sizeof name, "sound/player/footsteps/mud_walk%i.wav", i + 1);
+			cgs.media.footsteps[FOOTSTEP_MUDWALK][i] = cgi_S_RegisterSound(name);
+			Com_sprintf(name, sizeof name, "sound/player/footsteps/mud_run%i.wav", i + 1);
+			cgs.media.footsteps[FOOTSTEP_MUDRUN][i] = cgi_S_RegisterSound(name);
 
-		Com_sprintf(name, sizeof name, "sound/player/footsteps/gravel_walk%i.wav", i + 1);
-		cgs.media.footsteps[FOOTSTEP_GRAVELWALK][i] = cgi_S_RegisterSound(name);
-		Com_sprintf(name, sizeof name, "sound/player/footsteps/gravel_run%i.wav", i + 1);
-		cgs.media.footsteps[FOOTSTEP_GRAVELRUN][i] = cgi_S_RegisterSound(name);
+			Com_sprintf(name, sizeof name, "sound/player/footsteps/gravel_walk%i.wav", i + 1);
+			cgs.media.footsteps[FOOTSTEP_GRAVELWALK][i] = cgi_S_RegisterSound(name);
+			Com_sprintf(name, sizeof name, "sound/player/footsteps/gravel_run%i.wav", i + 1);
+			cgs.media.footsteps[FOOTSTEP_GRAVELRUN][i] = cgi_S_RegisterSound(name);
 
-		Com_sprintf(name, sizeof name, "sound/player/footsteps/rug_step%i.wav", i + 1);
-		cgs.media.footsteps[FOOTSTEP_RUGWALK][i] = cgi_S_RegisterSound(name);
-		Com_sprintf(name, sizeof name, "sound/player/footsteps/rug_run%i.wav", i + 1);
-		cgs.media.footsteps[FOOTSTEP_RUGRUN][i] = cgi_S_RegisterSound(name);
+			Com_sprintf(name, sizeof name, "sound/player/footsteps/rug_step%i.wav", i + 1);
+			cgs.media.footsteps[FOOTSTEP_RUGWALK][i] = cgi_S_RegisterSound(name);
+			Com_sprintf(name, sizeof name, "sound/player/footsteps/rug_run%i.wav", i + 1);
+			cgs.media.footsteps[FOOTSTEP_RUGRUN][i] = cgi_S_RegisterSound(name);
 
-		Com_sprintf(name, sizeof name, "sound/player/footsteps/wood_walk%i.wav", i + 1);
-		cgs.media.footsteps[FOOTSTEP_WOODWALK][i] = cgi_S_RegisterSound(name);
-		Com_sprintf(name, sizeof name, "sound/player/footsteps/wood_run%i.wav", i + 1);
-		cgs.media.footsteps[FOOTSTEP_WOODRUN][i] = cgi_S_RegisterSound(name);
+			Com_sprintf(name, sizeof name, "sound/player/footsteps/wood_walk%i.wav", i + 1);
+			cgs.media.footsteps[FOOTSTEP_WOODWALK][i] = cgi_S_RegisterSound(name);
+			Com_sprintf(name, sizeof name, "sound/player/footsteps/wood_run%i.wav", i + 1);
+			cgs.media.footsteps[FOOTSTEP_WOODRUN][i] = cgi_S_RegisterSound(name);
 
 #ifdef SP_GAME
-	}
+		}
 
-	cg.loadLCARSStage = 1;
-	CG_LoadingString("item sounds");
+		cg.loadLCARSStage = 1;
+		CG_LoadingString("item sounds");
 
-	// only register the items that the server says we need
-	char items[MAX_ITEMS + 1] = {};
+		// only register the items that the server says we need
+		char items[MAX_ITEMS + 1] = {};
 #else
-		Com_sprintf(name, sizeof name, "sound/SBD/SBDStep%i.mp3", i % 3 + 1); // SBDStep1-3 (MD_Assets.pk3)
-		cgs.media.footsteps[FOOTSTEP_SBDWALK][i] = trap->S_RegisterSound(name);
-		Com_sprintf(name, sizeof name, "sound/SBD/SBDStep%i.mp3", i % 3 + 1); // SBDStep1-3 (MD_Assets.pk3)
-		cgs.media.footsteps[FOOTSTEP_SBDRUN][i] = trap->S_RegisterSound(name);
-	}
+			Com_sprintf(name, sizeof name, "sound/SBD/SBDStep%i.mp3", i % 3 + 1); // SBDStep1-3 (MD_Assets.pk3)
+			cgs.media.footsteps[FOOTSTEP_SBDWALK][i] = trap->S_RegisterSound(name);
+			Com_sprintf(name, sizeof name, "sound/SBD/SBDStep%i.mp3", i % 3 + 1); // SBDStep1-3 (MD_Assets.pk3)
+			cgs.media.footsteps[FOOTSTEP_SBDRUN][i] = trap->S_RegisterSound(name);
+}
 #endif
-	//Raz: Fixed buffer overflow
-	Q_strncpyz(items, CG_ConfigString(CS_ITEMS), sizeof items);
+		//Raz: Fixed buffer overflow
+		Q_strncpyz(items, CG_ConfigString(CS_ITEMS), sizeof items);
 
-	for (i = 1; i < bg_numItems; i++)
-	{
-#ifdef SP_GAME
-		if (items[i] == '1') //even with sound pooling, don't clutter it for low end machines
-		{
-			CG_RegisterItemSounds(i);
-		}
-	}
-
-	cg.loadLCARSStage = 2;
-	CG_LoadingString("preregistered sounds");
-#else
-		if (items[i] == '1' || com_buildScript.integer)
-		{
-			CG_RegisterItemSounds(i);
-		}
-	}
-#endif
-
-	for (i = 1; i < MAX_SOUNDS; i++)
-	{
-		const char* soundName = CG_ConfigString(CS_SOUNDS + i);
-		if (!soundName[0])
-		{
-			break;
-		}
-		if (soundName[0] == '*')
+		for (i = 1; i < bg_numItems; i++)
 		{
 #ifdef SP_GAME
-			continue; // custom sound
-		}
-		if (!(i & 7))
-		{
-			CG_LoadingString(soundName);
-#else
-			if (soundName[1] == '$')
+			if (items[i] == '1') //even with sound pooling, don't clutter it for low end machines
 			{
-				//an NPC soundset
-				CG_PrecacheNPCSounds(soundName);
+				CG_RegisterItemSounds(i);
 			}
-			continue; // custom sound
-#endif
 		}
-		cgs.sound_precache[i] = cgi_S_RegisterSound(soundName);
-	}
+
+		cg.loadLCARSStage = 2;
+		CG_LoadingString("preregistered sounds");
+#else
+			if (items[i] == '1' || com_buildScript.integer)
+			{
+				CG_RegisterItemSounds(i);
+			}
+}
+#endif
+
+		for (i = 1; i < MAX_SOUNDS; i++)
+		{
+			const char* soundName = CG_ConfigString(CS_SOUNDS + i);
+			if (!soundName[0])
+			{
+				break;
+			}
+			if (soundName[0] == '*')
+			{
+#ifdef SP_GAME
+				continue; // custom sound
+			}
+			if (!(i & 7))
+			{
+				CG_LoadingString(soundName);
+#else
+				if (soundName[1] == '$')
+				{
+					//an NPC soundset
+					CG_PrecacheNPCSounds(soundName);
+				}
+				continue; // custom sound
+#endif
+			}
+			cgs.sound_precache[i] = cgi_S_RegisterSound(soundName);
+		}
 
 #ifndef SP_GAME
-	for (i = 1; i < MAX_FX; i++)
-	{
-		soundName = CG_ConfigString(CS_EFFECTS + i);
-		if (!soundName[0])
+		for (i = 1; i < MAX_FX; i++)
 		{
-			// the server blanks old weather strings, so there can be effects after an empty slot
-			cgs.gameEffects[i] = 0;
-			continue;
+			soundName = CG_ConfigString(CS_EFFECTS + i);
+			if (!soundName[0])
+			{
+				// the server blanks old weather strings, so there can be effects after an empty slot
+				cgs.gameEffects[i] = 0;
+				continue;
+			}
+
+			if (soundName[0] == '*')
+			{
+				//it's a special global weather effect: CG_ApplyWeather sends them once the map is loaded
+				cgs.gameEffects[i] = 0;
+			}
+			else
+			{
+				cgs.gameEffects[i] = trap->FX_RegisterEffect(soundName);
+			}
 		}
 
-		if (soundName[0] == '*')
+		// register all the server specified icons
+		for (i = 1; i < MAX_ICONS; i++)
 		{
-			//it's a special global weather effect: CG_ApplyWeather sends them once the map is loaded
-			cgs.gameEffects[i] = 0;
-		}
-		else
-		{
-			cgs.gameEffects[i] = trap->FX_RegisterEffect(soundName);
-		}
-	}
+			const char* iconName = CG_ConfigString(CS_ICONS + i);
+			if (!iconName[0])
+			{
+				break;
+			}
 
-	// register all the server specified icons
-	for (i = 1; i < MAX_ICONS; i++)
-	{
-		const char* iconName = CG_ConfigString(CS_ICONS + i);
-		if (!iconName[0])
-		{
-			break;
+			cgs.gameIcons[i] = trap->R_RegisterShaderNoMip(iconName);
 		}
 
-		cgs.gameIcons[i] = trap->R_RegisterShaderNoMip(iconName);
-	}
+		soundName = CG_ConfigString(CS_SIEGE_STATE);
 
-	soundName = CG_ConfigString(CS_SIEGE_STATE);
-
-	if (soundName[0])
-	{
-		CG_ParseSiegeState(soundName);
-	}
-
-	soundName = CG_ConfigString(CS_SIEGE_WINTEAM);
-
-	if (soundName[0])
-	{
-		cg_siegeWinTeam = atoi(soundName);
-	}
-
-	if (cgs.gametype == GT_SIEGE || CG_SiegeMissionsTFFA()) // SJE (2026-10-16): also siege missions in Team FFA
-	{
-		CG_ParseSiegeObjectiveStatus(CG_ConfigString(CS_SIEGE_OBJECTIVES));
-		cg_beatingSiegeTime = atoi(CG_ConfigString(CS_SIEGE_TIMEOVERRIDE));
-		if (cg_beatingSiegeTime)
+		if (soundName[0])
 		{
-			CG_SetSiegeTimerCvar(cg_beatingSiegeTime);
+			CG_ParseSiegeState(soundName);
 		}
-	}
 
-	cg.loadLCARSStage = 2;
+		soundName = CG_ConfigString(CS_SIEGE_WINTEAM);
 
-	// FIXME: only needed with item
-	cgs.media.deploySeeker = trap->S_RegisterSound("sound/chars/seeker/misc/hiss");
-	cgs.media.medkitSound = trap->S_RegisterSound("sound/items/use_bacta.wav");
-	cgs.media.medkitSound2 = trap->S_RegisterSound("sound/items/use_bacta2.wav");
+		if (soundName[0])
+		{
+			cg_siegeWinTeam = atoi(soundName);
+		}
 
-	cgs.media.winnerSound = trap->S_RegisterSound("sound/chars/protocol/misc/40MOM006");
-	cgs.media.loserSound = trap->S_RegisterSound("sound/chars/protocol/misc/40MOM010");
+		if (cgs.gametype == GT_SIEGE || CG_SiegeMissionsTFFA()) // SJE (2026-10-16): also siege missions in Team FFA
+		{
+			CG_ParseSiegeObjectiveStatus(CG_ConfigString(CS_SIEGE_OBJECTIVES));
+			cg_beatingSiegeTime = atoi(CG_ConfigString(CS_SIEGE_TIMEOVERRIDE));
+			if (cg_beatingSiegeTime)
+			{
+				CG_SetSiegeTimerCvar(cg_beatingSiegeTime);
+			}
+		}
+
+		cg.loadLCARSStage = 2;
+
+		// FIXME: only needed with item
+		cgs.media.deploySeeker = trap->S_RegisterSound("sound/chars/seeker/misc/hiss");
+		cgs.media.medkitSound = trap->S_RegisterSound("sound/items/use_bacta.wav");
+		cgs.media.medkitSound2 = trap->S_RegisterSound("sound/items/use_bacta2.wav");
+
+		cgs.media.winnerSound = trap->S_RegisterSound("sound/chars/protocol/misc/40MOM006");
+		cgs.media.loserSound = trap->S_RegisterSound("sound/chars/protocol/misc/40MOM010");
 #endif
-
 }
 
 #ifdef SP_GAME
-/*
-=============================================================================
-
-CLIENT INFO
-
-=============================================================================
-*/
-
-/*
-==========================
-CG_RegisterClientSkin
-==========================
-*/
-static qboolean CG_RegisterClientSkin(clientInfo_t* ci,
-	const char* headModelName, const char* headSkinName,
-	const char* torsoModelName, const char* torsoSkinName,
-	const char* legsModelName, const char* legsSkinName)
-{
-	char lfilename[MAX_QPATH] = {};
-
-	Com_sprintf(lfilename, sizeof lfilename, "models/players/%s/lower_%s.skin", legsModelName, legsSkinName);
-	ci->legsSkin = cgi_R_RegisterSkin(lfilename);
-
-	if (!ci->legsSkin)
-	{
-	}
-
-	if (torsoModelName && torsoSkinName && torsoModelName[0] && torsoSkinName[0])
-	{
-		char tfilename[MAX_QPATH] = {};
-		Com_sprintf(tfilename, sizeof tfilename, "models/players/%s/upper_%s.skin", torsoModelName, torsoSkinName);
-		ci->torsoSkin = cgi_R_RegisterSkin(tfilename);
-
-		if (!ci->torsoSkin)
-		{
-			Com_Printf("Failed to load skin file: %s : %s\n", torsoModelName, torsoSkinName);
-			return qfalse;
-		}
-	}
-
-	if (headModelName && headSkinName && headModelName[0] && headSkinName[0])
-	{
-		char hfilename[MAX_QPATH] = {};
-		Com_sprintf(hfilename, sizeof hfilename, "models/players/%s/head_%s.skin", headModelName, headSkinName);
-		ci->headSkin = cgi_R_RegisterSkin(hfilename);
-
-		if (!ci->headSkin)
-		{
-			Com_Printf("Failed to load skin file: %s : %s\n", headModelName, headSkinName);
-			return qfalse;
-		}
-	}
-
-	return qtrue;
-}
-
-/*
-==========================
-CG_RegisterClientModelname
-==========================
-*/
-qboolean CG_RegisterClientModelname(clientInfo_t* ci,
-	const char* headModelName, const char* headSkinName,
-	const char* torsoModelName, const char* torsoSkinName,
-	const char* legsModelName, const char* legsSkinName)
-{
 	/*
-	Ghoul2 Insert Start
-	*/
-	char filename[MAX_QPATH] = {};
+	=============================================================================
 
-	if (!legsModelName || !legsModelName[0])
+	CLIENT INFO
+
+	=============================================================================
+	*/
+
+	/*
+	==========================
+	CG_RegisterClientSkin
+	==========================
+	*/
+	static qboolean CG_RegisterClientSkin(clientInfo_t * ci,
+		const char* headModelName, const char* headSkinName,
+		const char* torsoModelName, const char* torsoSkinName,
+		const char* legsModelName, const char* legsSkinName)
 	{
+		char lfilename[MAX_QPATH] = {};
+
+		Com_sprintf(lfilename, sizeof lfilename, "models/players/%s/lower_%s.skin", legsModelName, legsSkinName);
+		ci->legsSkin = cgi_R_RegisterSkin(lfilename);
+
+		if (!ci->legsSkin)
+		{
+		}
+
+		if (torsoModelName && torsoSkinName && torsoModelName[0] && torsoSkinName[0])
+		{
+			char tfilename[MAX_QPATH] = {};
+			Com_sprintf(tfilename, sizeof tfilename, "models/players/%s/upper_%s.skin", torsoModelName, torsoSkinName);
+			ci->torsoSkin = cgi_R_RegisterSkin(tfilename);
+
+			if (!ci->torsoSkin)
+			{
+				Com_Printf("Failed to load skin file: %s : %s\n", torsoModelName, torsoSkinName);
+				return qfalse;
+			}
+		}
+
+		if (headModelName && headSkinName && headModelName[0] && headSkinName[0])
+		{
+			char hfilename[MAX_QPATH] = {};
+			Com_sprintf(hfilename, sizeof hfilename, "models/players/%s/head_%s.skin", headModelName, headSkinName);
+			ci->headSkin = cgi_R_RegisterSkin(hfilename);
+
+			if (!ci->headSkin)
+			{
+				Com_Printf("Failed to load skin file: %s : %s\n", headModelName, headSkinName);
+				return qfalse;
+			}
+		}
+
 		return qtrue;
 	}
-	Com_sprintf(filename, sizeof filename, "models/players/%s/lower.mdr", legsModelName);
-	ci->legsModel = cgi_R_RegisterModel(filename);
-	if (!ci->legsModel)
+
+	/*
+	==========================
+	CG_RegisterClientModelname
+	==========================
+	*/
+	qboolean CG_RegisterClientModelname(clientInfo_t * ci,
+		const char* headModelName, const char* headSkinName,
+		const char* torsoModelName, const char* torsoSkinName,
+		const char* legsModelName, const char* legsSkinName)
 	{
-		//he's not skeletal, try the old way
-		Com_sprintf(filename, sizeof filename, "models/players/%s/lower.md3", legsModelName);
+		/*
+		Ghoul2 Insert Start
+		*/
+		char filename[MAX_QPATH] = {};
+
+		if (!legsModelName || !legsModelName[0])
+		{
+			return qtrue;
+		}
+		Com_sprintf(filename, sizeof filename, "models/players/%s/lower.mdr", legsModelName);
 		ci->legsModel = cgi_R_RegisterModel(filename);
 		if (!ci->legsModel)
 		{
-			Com_Printf(S_COLOR_RED"Failed to load model file %s\n", filename);
-			return qfalse;
-		}
-	}
-
-	if (torsoModelName && torsoModelName[0])
-	{
-		//You are trying to set one
-		Com_sprintf(filename, sizeof filename, "models/players/%s/upper.mdr", torsoModelName);
-		ci->torsoModel = cgi_R_RegisterModel(filename);
-		if (!ci->torsoModel)
-		{
 			//he's not skeletal, try the old way
-			Com_sprintf(filename, sizeof filename, "models/players/%s/upper.md3", torsoModelName);
-			ci->torsoModel = cgi_R_RegisterModel(filename);
-			if (!ci->torsoModel)
+			Com_sprintf(filename, sizeof filename, "models/players/%s/lower.md3", legsModelName);
+			ci->legsModel = cgi_R_RegisterModel(filename);
+			if (!ci->legsModel)
 			{
 				Com_Printf(S_COLOR_RED"Failed to load model file %s\n", filename);
 				return qfalse;
 			}
 		}
-	}
-	else
-	{
-		ci->torsoModel = 0;
-	}
 
-	if (headModelName && headModelName[0])
-	{
-		//You are trying to set one
-		Com_sprintf(filename, sizeof filename, "models/players/%s/head.md3", headModelName);
-		ci->headModel = cgi_R_RegisterModel(filename);
-		if (!ci->headModel)
+		if (torsoModelName && torsoModelName[0])
 		{
-			Com_Printf(S_COLOR_RED"Failed to load model file %s\n", filename);
-			return qfalse;
-		}
-	}
-	else
-	{
-		ci->headModel = 0;
-	}
-
-	// if any skins failed to load, return failure
-	if (!CG_RegisterClientSkin(ci, headModelName, headSkinName, torsoModelName, torsoSkinName, legsModelName,
-		legsSkinName))
-	{
-		return qfalse;
-	}
-
-	//FIXME: for now, uses the legs model dir for anim cfg, but should we set this in some sort of NPCs.cfg?
-	// load the animation file set
-	ci->animFileIndex = G_ParseAnimFileSet(legsModelName);
-	if (ci->animFileIndex < 0)
-	{
-		Com_Printf(S_COLOR_RED"Failed to load animation file set models/players/%s\n", legsModelName);
-		return qfalse;
-	}
-	/*
-	Ghoul2 Insert End
-	*/
-	return qtrue;
-}
-
-void CG_RegisterClientRenderInfo(clientInfo_t* ci, const renderInfo_t* ri)
-{
-	char headModelName[MAX_QPATH] = {};
-	char torsoModelName[MAX_QPATH] = {};
-	char legsModelName[MAX_QPATH] = {};
-	char headSkinName[MAX_QPATH] = {};
-	char torsoSkinName[MAX_QPATH] = {};
-	char legsSkinName[MAX_QPATH] = {};
-
-	if (!ri->legsModelName[0])
-	{
-		//Must have at LEAST a legs model
-		return;
-	}
-
-	Q_strncpyz(legsModelName, ri->legsModelName, sizeof legsModelName);
-	//Legs skin
-	char* slash = strchr(legsModelName, '/');
-	if (!slash)
-	{
-		// modelName didn not include a skin name
-		Q_strncpyz(legsSkinName, "default", sizeof legsSkinName);
-	}
-	else
-	{
-		Q_strncpyz(legsSkinName, slash + 1, sizeof legsSkinName);
-		// truncate modelName
-		*slash = 0;
-	}
-
-	if (ri->torsoModelName[0])
-	{
-		Q_strncpyz(torsoModelName, ri->torsoModelName, sizeof torsoModelName);
-		//Torso skin
-		slash = strchr(torsoModelName, '/');
-		if (!slash)
-		{
-			// modelName didn't include a skin name
-			Q_strncpyz(torsoSkinName, "default", sizeof torsoSkinName);
+			//You are trying to set one
+			Com_sprintf(filename, sizeof filename, "models/players/%s/upper.mdr", torsoModelName);
+			ci->torsoModel = cgi_R_RegisterModel(filename);
+			if (!ci->torsoModel)
+			{
+				//he's not skeletal, try the old way
+				Com_sprintf(filename, sizeof filename, "models/players/%s/upper.md3", torsoModelName);
+				ci->torsoModel = cgi_R_RegisterModel(filename);
+				if (!ci->torsoModel)
+				{
+					Com_Printf(S_COLOR_RED"Failed to load model file %s\n", filename);
+					return qfalse;
+				}
+			}
 		}
 		else
 		{
-			Q_strncpyz(torsoSkinName, slash + 1, sizeof torsoSkinName);
-			// truncate modelName
-			*slash = 0;
+			ci->torsoModel = 0;
 		}
-	}
-	else
-	{
-		torsoModelName[0] = 0;
+
+		if (headModelName && headModelName[0])
+		{
+			//You are trying to set one
+			Com_sprintf(filename, sizeof filename, "models/players/%s/head.md3", headModelName);
+			ci->headModel = cgi_R_RegisterModel(filename);
+			if (!ci->headModel)
+			{
+				Com_Printf(S_COLOR_RED"Failed to load model file %s\n", filename);
+				return qfalse;
+			}
+		}
+		else
+		{
+			ci->headModel = 0;
+		}
+
+		// if any skins failed to load, return failure
+		if (!CG_RegisterClientSkin(ci, headModelName, headSkinName, torsoModelName, torsoSkinName, legsModelName,
+			legsSkinName))
+		{
+			return qfalse;
+		}
+
+		//FIXME: for now, uses the legs model dir for anim cfg, but should we set this in some sort of NPCs.cfg?
+		// load the animation file set
+		ci->animFileIndex = G_ParseAnimFileSet(legsModelName);
+		if (ci->animFileIndex < 0)
+		{
+			Com_Printf(S_COLOR_RED"Failed to load animation file set models/players/%s\n", legsModelName);
+			return qfalse;
+		}
+		/*
+		Ghoul2 Insert End
+		*/
+		return qtrue;
 	}
 
-	//Head
-	if (ri->headModelName[0])
+	void CG_RegisterClientRenderInfo(clientInfo_t * ci, const renderInfo_t * ri)
 	{
-		Q_strncpyz(headModelName, ri->headModelName, sizeof headModelName);
-		//Head skin
-		slash = strchr(headModelName, '/');
+		char headModelName[MAX_QPATH] = {};
+		char torsoModelName[MAX_QPATH] = {};
+		char legsModelName[MAX_QPATH] = {};
+		char headSkinName[MAX_QPATH] = {};
+		char torsoSkinName[MAX_QPATH] = {};
+		char legsSkinName[MAX_QPATH] = {};
+
+		if (!ri->legsModelName[0])
+		{
+			//Must have at LEAST a legs model
+			return;
+		}
+
+		Q_strncpyz(legsModelName, ri->legsModelName, sizeof legsModelName);
+		//Legs skin
+		char* slash = strchr(legsModelName, '/');
 		if (!slash)
 		{
 			// modelName didn not include a skin name
-			Q_strncpyz(headSkinName, "default", sizeof headSkinName);
+			Q_strncpyz(legsSkinName, "default", sizeof legsSkinName);
 		}
 		else
 		{
-			Q_strncpyz(headSkinName, slash + 1, sizeof headSkinName);
+			Q_strncpyz(legsSkinName, slash + 1, sizeof legsSkinName);
 			// truncate modelName
 			*slash = 0;
 		}
-	}
-	else
-	{
-		headModelName[0] = 0;
-	}
 
-	if (!CG_RegisterClientModelname(ci, headModelName, headSkinName, torsoModelName, torsoSkinName, legsModelName,
-		legsSkinName))
-	{
-		if (!CG_RegisterClientModelname(ci, DEFAULT_HEADMODEL, "default", DEFAULT_TORSOMODEL, "default",
-			DEFAULT_LEGSMODEL, "default"))
+		if (ri->torsoModelName[0])
 		{
-			CG_Error("DEFAULT_MODELS failed to register");
-		}
-	}
-}
-
-//-------------------------------------
-// CG_RegisterEffects
-//
-// Handles precaching all effect files
-//	and any shader, model, or sound
-//	files an effect may use.
-//-------------------------------------
-extern void CG_InitGlass();
-
-#include "cgame/cg_firstuse.h"
-
-static void CG_RegisterEffects(void)
-{
-	char* effectName = nullptr;
-	int i = 0, numFailed = 0;
-
-	// Register external effects
-	for (i = 1; i < MAX_FX; i++)
-	{
-		effectName = const_cast<char*>(CG_ConfigString(CS_EFFECTS + i));
-
-		if (!effectName[0])
-		{
-			break;
-		}
-
-		if (!theFxScheduler.RegisterEffect(effectName))
-		{
-			numFailed++;
-		}
-	}
-	if (numFailed && g_delayedShutdown->integer)
-	{
-	}
-
-	// Start world effects
-	for (i = 1; i < MAX_WORLD_FX; i++)
-	{
-		effectName = const_cast<char*>(CG_ConfigString(CS_WORLD_FX + i));
-
-		if (!effectName[0])
-		{
-			break;
-		}
-
-		cgi_R_WorldEffectCommand(effectName);
-	}
-
-	// Set up the glass effects mini-system.
-	CG_InitGlass();
-
-	cgs.effects.mHyperspaceStars = theFxScheduler.RegisterEffect("ships/hyperspace_stars");
-	cgs.effects.mShipDestBurning = theFxScheduler.RegisterEffect("ships/dest_burning");
-
-	//footstep effects
-	cgs.effects.footstepMud = theFxScheduler.RegisterEffect("materials/mud");
-	cgs.effects.footstepSand = theFxScheduler.RegisterEffect("materials/sand");
-	cgs.effects.footstepSnow = theFxScheduler.RegisterEffect("materials/snow");
-	cgs.effects.footstepGravel = theFxScheduler.RegisterEffect("materials/gravel");
-	//landing effects
-	cgs.effects.landingMud = theFxScheduler.RegisterEffect("materials/mud_large");
-	cgs.effects.landingSand = theFxScheduler.RegisterEffect("materials/sand_large");
-	cgs.effects.landingDirt = theFxScheduler.RegisterEffect("materials/dirt_large");
-	cgs.effects.landingSnow = theFxScheduler.RegisterEffect("materials/snow_large");
-	cgs.effects.landingGravel = theFxScheduler.RegisterEffect("materials/gravel_large");
-	cgs.effects.landingLava = theFxScheduler.RegisterEffect("materials/dirt_large");
-	cgs.effects.mSaberFriction = theFxScheduler.RegisterEffect("saber/saber_friction");
-
-	cgs.effects.mSaberLock = theFxScheduler.RegisterEffect("saber/saber_lock");
-
-	//splashes
-	if (gi.totalMapContents() & CONTENTS_WATER)
-	{
-		theFxScheduler.RegisterEffect("env/water_impact");
-		theFxScheduler.RegisterEffect("misc/waterbreath");
-	}
-	if (gi.totalMapContents() & CONTENTS_LAVA)
-	{
-		theFxScheduler.RegisterEffect("env/lava_splash");
-	}
-	if (gi.totalMapContents() & CONTENTS_SLIME)
-	{
-		theFxScheduler.RegisterEffect("env/acid_splash");
-	}
-	theFxScheduler.RegisterEffect("misc/breath");
-
-	theFxScheduler.RegisterEffect("force/strike_flare");
-
-	theFxScheduler.RegisterEffect("force/yellowstrike");
-
-	theFxScheduler.RegisterEffect("env/yellow_lightning");
-}
-
-/*
-void CG_RegisterClientModels (int entityNum)
-
-Only call if clientInfo->infoValid is not true
-
-For players and NPCs to register their models
-*/
-void CG_RegisterClientModels(const int entityNum)
-{
-	if (entityNum < 0 || entityNum > ENTITYNUM_WORLD)
-	{
-		return;
-	}
-
-	const gentity_t* ent = &g_entities[entityNum];
-
-	if (!ent->client)
-	{
-		return;
-	}
-
-	ent->client->clientInfo.infoValid = qtrue;
-
-	if (ent->playerModel != -1 && ent->ghoul2.size())
-	{
-		return;
-	}
-
-	CG_RegisterClientRenderInfo(&ent->client->clientInfo, &ent->client->renderInfo);
-
-	if (entityNum < MAX_CLIENTS)
-	{
-		memcpy(&cgs.clientinfo[entityNum], &ent->client->clientInfo, sizeof(clientInfo_t));
-	}
-}
-
-//===================================================================================
-
-forceTicPos_t forceTicPos[] =
-{
-	{ 11, 41, 20, 10, "gfx/hud/DataPadforce_tick1", NULL_HANDLE }, // Left Top
-	{ 12, 45, 20, 10, "gfx/hud/DataPadforce_tick2", NULL_HANDLE },
-	{ 14, 49, 20, 10, "gfx/hud/DataPadforce_tick3", NULL_HANDLE },
-	{ 17, 52, 20, 10, "gfx/hud/DataPadforce_tick4", NULL_HANDLE },
-	{ 22, 55, 10, 10, "gfx/hud/DataPadforce_tick5", NULL_HANDLE },
-	{ 28, 57, 10, 20, "gfx/hud/DataPadforce_tick6", NULL_HANDLE },
-	{ 34, 59, 10, 10, "gfx/hud/DataPadforce_tick7", NULL_HANDLE }, // Left bottom
-
-	{ 46, 59, -10, 10, "gfx/hud/DataPadforce_tick7", NULL_HANDLE }, // Right bottom
-	{ 52, 57, -10, 20, "gfx/hud/DataPadforce_tick6", NULL_HANDLE },
-	{ 58, 55, -10, 10, "gfx/hud/DataPadforce_tick5", NULL_HANDLE },
-	{ 63, 52, -20, 10, "gfx/hud/DataPadforce_tick4", NULL_HANDLE },
-	{ 66, 49, -20, 10, "gfx/hud/DataPadforce_tick3", NULL_HANDLE },
-	{ 68, 45, -20, 10, "gfx/hud/DataPadforce_tick2", NULL_HANDLE },
-	{ 69, 41, -20, 10, "gfx/hud/DataPadforce_tick1", NULL_HANDLE }, // Right top
-};
-
-forceTicPos_t JK2forceTicPos[] =
-{
-	{ 11, 41, 20, 10, "gfx/hud/JK2force_tick1", NULL_HANDLE }, // Left Top
-	{ 12, 45, 20, 10, "gfx/hud/JK2force_tick2", NULL_HANDLE },
-	{ 14, 49, 20, 10, "gfx/hud/JK2force_tick3", NULL_HANDLE },
-	{ 17, 52, 20, 10, "gfx/hud/JK2force_tick4", NULL_HANDLE },
-	{ 22, 55, 10, 10, "gfx/hud/JK2force_tick5", NULL_HANDLE },
-	{ 28, 57, 10, 20, "gfx/hud/JK2force_tick6", NULL_HANDLE },
-	{ 34, 59, 10, 10, "gfx/hud/JK2force_tick7", NULL_HANDLE }, // Left bottom
-
-	{ 46, 59, -10, 10, "gfx/hud/JK2force_tick7", NULL_HANDLE }, // Right bottom
-	{ 52, 57, -10, 20, "gfx/hud/JK2force_tick6", NULL_HANDLE },
-	{ 58, 55, -10, 10, "gfx/hud/JK2force_tick5", NULL_HANDLE },
-	{ 63, 52, -20, 10, "gfx/hud/JK2force_tick4", NULL_HANDLE },
-	{ 66, 49, -20, 10, "gfx/hud/JK2force_tick3", NULL_HANDLE },
-	{ 68, 45, -20, 10, "gfx/hud/JK2force_tick2", NULL_HANDLE },
-	{ 69, 41, -20, 10, "gfx/hud/JK2force_tick1", NULL_HANDLE }, // Right top
-};
-
-forceTicPos_t ammoTicPos[] =
-{
-	{ 12, 34, 10, 10, "gfx/hud/DataPadammo_tick7-l", NULL_HANDLE }, // Bottom
-	{ 13, 28, 10, 10, "gfx/hud/DataPadammo_tick6-l", NULL_HANDLE },
-	{ 15, 23, 10, 10, "gfx/hud/DataPadammo_tick5-l", NULL_HANDLE },
-	{ 19, 19, 10, 10, "gfx/hud/DataPadammo_tick4-l", NULL_HANDLE },
-	{ 23, 15, 10, 10, "gfx/hud/DataPadammo_tick3-l", NULL_HANDLE },
-	{ 29, 12, 10, 10, "gfx/hud/DataPadammo_tick2-l", NULL_HANDLE },
-	{ 34, 11, 10, 10, "gfx/hud/DataPadammo_tick1-l", NULL_HANDLE },
-
-	{ 47, 11, -10, 10, "gfx/hud/DataPadammo_tick1-r", NULL_HANDLE },
-	{ 52, 12, -10, 10, "gfx/hud/DataPadammo_tick2-r", NULL_HANDLE },
-	{ 58, 15, -10, 10, "gfx/hud/DataPadammo_tick3-r", NULL_HANDLE },
-	{ 62, 19, -10, 10, "gfx/hud/DataPadammo_tick4-r", NULL_HANDLE },
-	{ 66, 23, -10, 10, "gfx/hud/DataPadammo_tick5-r", NULL_HANDLE },
-	{ 68, 28, -10, 10, "gfx/hud/DataPadammo_tick6-r", NULL_HANDLE },
-	{ 69, 34, -10, 10, "gfx/hud/DataPadammo_tick7-r", NULL_HANDLE },
-};
-
-forceTicPos_t JK2ammoTicPos[] =
-{
-	{ 12, 34, 10, 10, "gfx/hud/JK2ammo_tick7-l", NULL_HANDLE }, // Bottom
-	{ 13, 28, 10, 10, "gfx/hud/JK2ammo_tick6-l", NULL_HANDLE },
-	{ 15, 23, 10, 10, "gfx/hud/JK2ammo_tick5-l", NULL_HANDLE },
-	{ 19, 19, 10, 10, "gfx/hud/JK2ammo_tick4-l", NULL_HANDLE },
-	{ 23, 15, 10, 10, "gfx/hud/JK2ammo_tick3-l", NULL_HANDLE },
-	{ 29, 12, 10, 10, "gfx/hud/JK2ammo_tick2-l", NULL_HANDLE },
-	{ 34, 11, 10, 10, "gfx/hud/JK2ammo_tick1-l", NULL_HANDLE },
-
-	{ 47, 11, -10, 10, "gfx/hud/JK2ammo_tick1-r", NULL_HANDLE },
-	{ 52, 12, -10, 10, "gfx/hud/JK2ammo_tick2-r", NULL_HANDLE },
-	{ 58, 15, -10, 10, "gfx/hud/JK2ammo_tick3-r", NULL_HANDLE },
-	{ 62, 19, -10, 10, "gfx/hud/JK2ammo_tick4-r", NULL_HANDLE },
-	{ 66, 23, -10, 10, "gfx/hud/JK2ammo_tick5-r", NULL_HANDLE },
-	{ 68, 28, -10, 10, "gfx/hud/JK2ammo_tick6-r", NULL_HANDLE },
-	{ 69, 34, -10, 10, "gfx/hud/JK2ammo_tick7-r", NULL_HANDLE },
-};
-
-HUDMenuItem_t forceTics[] =
-{
-	{ "rightHUD", "force_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "force_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "force_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "force_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-};
-
-HUDMenuItem_t forceTics_md[] =
-{
-	{ "rightHUD", "force_tic1SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "force_tic2SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "force_tic3SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "force_tic4SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-};
-
-HUDMenuItem_t blockpoint_tics[] =
-{
-	{ "leftHUD", "block_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "leftHUD", "block_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
-	{ "leftHUD", "block_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
-	{ "leftHUD", "block_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Bottom
-};
-
-HUDMenuItem_t ammoTics[] =
-{
-	{ "rightHUD", "ammo_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "ammo_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "ammo_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "ammo_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-};
-
-HUDMenuItem_t ammoTics_md[] =
-{
-	{ "rightHUD", "ammo_tic1SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "ammo_tic2SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "ammo_tic3SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "ammo_tic4SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-};
-
-HUDMenuItem_t armorTics[] =
-{
-	{ "leftHUD", "armor_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "leftHUD", "armor_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "armor_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "armor_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-};
-
-HUDMenuItem_t armorTics_md[] =
-{
-	{ "leftHUD", "armor_tic1SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "leftHUD", "armor_tic2SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "armor_tic3SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "armor_tic4SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-};
-
-HUDMenuItem_t healthTics[] =
-{
-	{ "leftHUD", "health_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "leftHUD", "health_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
-	{ "leftHUD", "health_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
-	{ "leftHUD", "health_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Bottom
-};
-// new df hud
-HUDMenuItem_t df_health_tics[] =
-{
-	{ "leftHUD", "DF-Health-Tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "leftHUD", "DF-Health-Tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
-	{ "leftHUD", "DF-Health-Tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
-	{ "leftHUD", "DF-Health-Tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Bottom
-	{ "leftHUD", "DF-Health-Tic5", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
-	{ "leftHUD", "DF-Health-Tic6", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
-	{ "leftHUD", "DF-Health-Tic7", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Bottom
-	{ "leftHUD", "DF-Health-Tic8", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
-	{ "leftHUD", "DF-Health-Tic9", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
-	{ "leftHUD", "DF-Health-Tic10", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Bottom
-	{ "leftHUD", "DF-Health-Tic11", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
-	{ "leftHUD", "DF-Health-Tic12", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
-	{ "leftHUD", "DF-Health-Tic13", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Bottom
-	{ "leftHUD", "DF-Health-Tic14", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
-	{ "leftHUD", "DF-Health-Tic15", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
-	{ "leftHUD", "DF-Health-Tic16", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Bottom
-};
-
-HUDMenuItem_t df_armorTics[] =
-{
-	{ "leftHUD", "DF-armor_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "leftHUD", "DF-armor_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-armor_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-armor_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-armor_tic5", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "leftHUD", "DF-armor_tic6", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-armor_tic7", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-armor_tic8", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-armor_tic9", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "leftHUD", "DF-armor_tic10", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-armor_tic11", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-armor_tic12", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-armor_tic13", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "leftHUD", "DF-armor_tic14", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-armor_tic15", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-armor_tic16", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-};
-
-HUDMenuItem_t df_staminaTics[] =
-{
-	{ "leftHUD", "DF-stamina_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "leftHUD", "DF-stamina_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-stamina_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-stamina_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-stamina_tic5", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "leftHUD", "DF-stamina_tic6", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-stamina_tic7", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-stamina_tic8", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-stamina_tic9", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "leftHUD", "DF-stamina_tic10", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-stamina_tic11", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-stamina_tic12", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-stamina_tic13", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "leftHUD", "DF-stamina_tic14", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-stamina_tic15", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-stamina_tic16", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-};
-
-HUDMenuItem_t df_fuelTics[] =
-{
-	{ "leftHUD", "DF-fuel_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "leftHUD", "DF-fuel_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-fuel_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-fuel_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-fuel_tic5", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "leftHUD", "DF-fuel_tic6", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-fuel_tic7", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-fuel_tic8", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-fuel_tic9", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "leftHUD", "DF-fuel_tic10", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-fuel_tic11", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-fuel_tic12", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-fuel_tic13", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "leftHUD", "DF-fuel_tic14", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-fuel_tic15", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-fuel_tic16", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-};
-
-HUDMenuItem_t df_cloakTics[] =
-{
-	{ "leftHUD", "DF-cloak_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "leftHUD", "DF-cloak_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-cloak_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-cloak_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-cloak_tic5", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "leftHUD", "DF-cloak_tic6", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-cloak_tic7", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-cloak_tic8", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-cloak_tic9", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "leftHUD", "DF-cloak_tic10", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-cloak_tic11", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-cloak_tic12", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-cloak_tic13", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "leftHUD", "DF-cloak_tic14", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-cloak_tic15", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-cloak_tic16", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-};
-
-HUDMenuItem_t df_barrierTics[] =
-{
-	{ "leftHUD", "DF-barrier_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "leftHUD", "DF-barrier_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-barrier_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-barrier_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-barrier_tic5", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "leftHUD", "DF-barrier_tic6", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-barrier_tic7", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-barrier_tic8", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-barrier_tic9", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "leftHUD", "DF-barrier_tic10", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-barrier_tic11", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-barrier_tic12", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-barrier_tic13", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "leftHUD", "DF-barrier_tic14", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-barrier_tic15", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "leftHUD", "DF-barrier_tic16", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-};
-
-HUDMenuItem_t df_forceTics[] =
-{
-	{ "rightHUD", "DF-force_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "DF-force_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-force_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-force_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-force_tic5", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "DF-force_tic6", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-force_tic7", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-force_tic8", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-force_tic9", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "DF-force_tic10", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-force_tic11", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-force_tic12", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-force_tic13", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "DF-force_tic14", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-force_tic15", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-force_tic16", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-};
-
-HUDMenuItem_t df_blockTics[] =
-{
-	{ "rightHUD", "DF-block_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "DF-block_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-block_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-block_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-block_tic5", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "DF-block_tic6", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-block_tic7", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-block_tic8", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-block_tic9", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "DF-block_tic10", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-block_tic11", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-block_tic12", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-block_tic13", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "DF-block_tic14", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-block_tic15", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-block_tic16", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-};
-
-HUDMenuItem_t df_ammoTics[] =
-{
-	{ "rightHUD", "DF-ammo_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "DF-ammo_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-ammo_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-ammo_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-ammo_tic5", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "DF-ammo_tic6", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-ammo_tic7", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-ammo_tic8", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-ammo_tic9", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "DF-ammo_tic10", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-ammo_tic11", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-ammo_tic12", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-ammo_tic13", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "DF-ammo_tic14", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-ammo_tic15", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "rightHUD", "DF-ammo_tic16", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-};
-
-HUDMenuItem_t healthTics_md[] =
-{
-	{ "leftHUD", "health_tic1SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "leftHUD", "health_tic2SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
-	{ "leftHUD", "health_tic3SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
-	{ "leftHUD", "health_tic4SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Bottom
-};
-
-HUDMenuItem_t mishapTics[] =
-{
-	{ "rightHUD", "mishap_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "mishap_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "mishap_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "mishap_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-};
-
-HUDMenuItem_t classicmishapTics[] =
-{
-	{ "rightHUD", "classicsabfat_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "classicsabfat_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "classicsabfat_tic8", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "classicsabfat_tic14", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-};
-
-HUDMenuItem_t sabfatticS[] =
-{
-	{ "rightHUD", "sabfat_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "sabfat_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "sabfat_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "sabfat_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "sabfat_tic5", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "sabfat_tic6", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "sabfat_tic7", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "sabfat_tic8", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "sabfat_tic9", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "sabfat_tic10", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "sabfat_tic11", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "sabfat_tic12", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "sabfat_tic13", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "sabfat_tic14", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "sabfat_tic15", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-};
-
-HUDMenuItem_t classicsabfatticS[] =
-{
-	{ "rightHUD", "classicsabfat_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "classicsabfat_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "classicsabfat_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "classicsabfat_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "classicsabfat_tic5", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "classicsabfat_tic6", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "classicsabfat_tic7", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "classicsabfat_tic8", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "classicsabfat_tic9", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "classicsabfat_tic10", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "classicsabfat_tic11", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "classicsabfat_tic12", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "classicsabfat_tic13", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "classicsabfat_tic14", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "classicsabfat_tic15", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-};
-
-HUDMenuItem_t newsabfatticS[] =
-{
-	{ "rightHUD", "newsabfat_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "newsabfat_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "newsabfat_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "newsabfat_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "newsabfat_tic5", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "newsabfat_tic6", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "newsabfat_tic7", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "newsabfat_tic8", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "newsabfat_tic9", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "newsabfat_tic10", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "newsabfat_tic11", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "newsabfat_tic12", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "newsabfat_tic13", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "newsabfat_tic14", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-	{ "rightHUD", "newsabfat_tic15", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
-};
-
-HUDMenuItem_t otherHUDBits[] =
-{
-	{ "lefthud", "healthamount", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_HEALTHAMOUNT
-	{ "lefthud", "healthamount_md", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_HEALTHAMOUNT_MD
-	{ "lefthud", "healthamount_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_HEALTHAMOUNT_DF
-	{ "lefthud", "healthamountalt", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_HEALTHAMOUNTALT
-	{ "lefthud", "blockpointamount", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_BLOCKAMOUNT
-	{ "righthud", "blockpointamount_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_BLOCKAMOUNT_DF
-	{ "lefthud", "JK2blockpointamount", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_JK2BLOCKAMOUNT
-	{ "lefthud", "Classicblockpointamount", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	// OHB_CLASSICBLOCKAMOUNT
-	{ "lefthud", "armoramount", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_ARMORAMOUNT
-	{ "lefthud", "armoramount_md", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_ARMORAMOUNT_MD
-	{ "lefthud", "armoramount_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_ARMORAMOUNT_DF
-	{ "righthud", "forceamount", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_FORCEAMOUNT
-	{ "righthud", "forceamount_md", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_FORCEAMOUNT_MD
-	{ "righthud", "forceamount_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_FORCEAMOUNT_DF
-	{ "righthud", "JK2forceamount", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_JK2FORCEAMOUNT
-	{ "righthud", "ammoamount", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_AMMOAMOUNT
-	{ "righthud", "ammoamount_md", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_AMMOAMOUNT_MD
-	{ "righthud", "ammoamount_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_AMMOAMOUNT_DF
-
-	{ "righthud", "saberstyle_strong", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_SABERSTYLE_STRONG
-	{ "righthud", "saberstyle_strongSP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	// OHB_SABERSTYLE_STRONG_MD
-	{ "righthud", "saberstyle_strongDF", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	// OHB_SABERSTYLE_STRONG_DF
-
-	{ "righthud", "saberstyle_medium", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_SABERSTYLE_MEDIUM
-	{ "righthud", "saberstyle_mediumSP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	// OHB_SABERSTYLE_MEDIUM_MD
-	{ "righthud", "saberstyle_mediumDF", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	// OHB_SABERSTYLE_MEDIUM_DF
-
-	{ "righthud", "saberstyle_fast", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_SABERSTYLE_FAST
-	{ "righthud", "saberstyle_fastSP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_SABERSTYLE_FAST_MD
-	{ "righthud", "saberstyle_fastDF", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_SABERSTYLE_FAST_DF
-
-	{ "righthud", "saberstyle_tavion", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_SABERSTYLE_TAVION
-	{ "righthud", "saberstyle_tavionSP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	// OHB_SABERSTYLE_TAVION_MD
-	{ "righthud", "saberstyle_tavionDF", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	// OHB_SABERSTYLE_TAVION_DF
-
-	{ "righthud", "saberstyle_desann", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_SABERSTYLE_DESANN
-	{ "righthud", "saberstyle_desannSP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	// OHB_SABERSTYLE_DESANN_MD
-	{ "righthud", "saberstyle_desannDF", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	// OHB_SABERSTYLE_DESANN_DF
-
-	{ "righthud", "saberstyle_staff", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_SABERSTYLE_STAFF
-	{ "righthud", "saberstyle_staffSP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	// OHB_SABERSTYLE_STAFF_MD
-	{ "righthud", "saberstyle_staffDF", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	// OHB_SABERSTYLE_STAFF_DF
-
-	{ "righthud", "saberstyle_dual", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_SABERSTYLE_DUAL
-	{ "righthud", "saberstyle_dualSP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_SABERSTYLE_DUAL_MD
-	{ "righthud", "saberstyle_dualDF", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_SABERSTYLE_DUAL_DF
-
-	{ "righthud", "blasterstyle_DF", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_BLASTERSTYLE_DF
-
-	{ "righthud", "weapontype_stun_baton", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_STUN_BATON
-	{ "righthud", "weapontype_briar_pistol", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_BRIAR_PISTOL
-	{ "righthud", "weapontype_blaster_pistol", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	// OHB_BLASTER_PISTOL
-	{ "righthud", "weapontype_blaster", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_BLASTER
-	{ "righthud", "weapontype_disruptor", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_DISRUPTOR
-	{ "righthud", "weapontype_bowcaster", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_BOWCASTER
-	{ "righthud", "weapontype_repeater", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_REPEATER
-	{ "righthud", "weapontype_demp2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_DEMP2
-	{ "righthud", "weapontype_flachette", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_FLACHETTE
-	{ "righthud", "weapontype_rocket", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_ROCKET
-	{ "righthud", "weapontype_thermal", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_THERMAL
-	{ "righthud", "weapontype_tripmine", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_TRIPMINE
-	{ "righthud", "weapontype_detpack", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_DETPACK
-	{ "righthud", "weapontype_concussion", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_CONCUSSION
-	{ "righthud", "weapontype_melee", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_MELEE
-	{ "righthud", "weapontype_battledroid", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_BATTLEDROID
-	{ "righthud", "weapontype_thefirstorder", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	// OHB_THEFIRSTORDER
-	{ "righthud", "weapontype_clonecarbine", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_CLONECARBINE
-	{ "righthud", "weapontype_rebelblaster", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_REBELBLASTER
-	{ "righthud", "weapontype_clonerifle", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_CLONERIFLE
-	{ "righthud", "weapontype_clonecommando", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
-	{ "righthud", "weapontype_z6rotarycannon", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_Z6_ROTARY_CANNON
-	// OHB_CLONECOMMANDO
-	{ "righthud", "weapontype_rebelrifle", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_REBELRIFLE
-	{ "righthud", "weapontype_rey", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_REY
-	{ "righthud", "weapontype_jango", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_JANGO
-	{ "righthud", "weapontype_boba", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_BOBA
-	{ "righthud", "weapontype_clonepistol", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_CLONEPISTOL
-	{ "righthud", "weapontype_wrist", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_WRIST
-	{ "righthud", "weapontype_jangodual", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_DUAL
-	{ "righthud", "weapontype_droideka", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_DEKA
-	{ "righthud", "weapontype_nogri", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_NOGRI
-	{ "righthud", "weapontype_tusken", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_TUSKEN
-	// OHB_KOTOR
-	{ "righthud", "weapontype_kotor_bowcaster2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_KOTOR_BOWCASTER
-	{ "righthud", "weapontype_kotor_bpistol2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_KOTOR_BPISTOL2
-	{ "righthud", "weapontype_kotor_bpistol3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_KOTOR_BPISTOL3
-	{ "righthud", "weapontype_kotor_brifle1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_KOTOR_BRIFLE1
-	{ "righthud", "weapontype_kotor_brifle2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_KOTOR_BRIFLE2
-	{ "righthud", "weapontype_kotor_brifle3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_KOTOR_BRIFLE3
-	{ "righthud", "weapontype_kotor_carbine", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_KOTOR_CARBINE
-	{ "righthud", "weapontype_kotor_drifle", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_KOTOR_DRIFLE
-	{ "righthud", "weapontype_kotor_hobpistol", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_KOTOR_HOBPISTOL
-	{ "righthud", "weapontype_kotor_hpistol", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_KOTOR_HPISTOL
-	{ "righthud", "weapontype_kotor_ionrifle", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_KOTOR_IONRIFLE
-	{ "righthud", "weapontype_kotor_pistol1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_KOTOR_PISTOL1
-	{ "righthud", "weapontype_kotor_repeater", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_KOTOR_REPEATER
-	{ "righthud", "weapontype_kotor_reprifle", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_KOTOR_REPRIFLE
-	/////////////
-	{ "lefthud", "scanline", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_SCANLINE_LEFT
-	{ "righthud", "scanline", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_SCANLINE_RIGHT
-	{ "lefthud", "frame", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_FRAME_LEFT
-	{ "righthud", "frame", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_FRAME_RIGHT
-	{ "lefthud", "frame_classic", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_CLASSIC_FRAME_LEFT
-	{ "righthud", "frame_classic", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_CLASSIC_FRAME_RIGHT
-	{ "lefthud", "frame_md", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_FRAME_LEFT_MD
-	{ "righthud", "frame_md", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_FRAME_RIGHT_MD
-	{ "righthud", "MBlockingMode", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_MBLOCKINGMODE
-	{ "righthud", "BlockingMode", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_BLOCKINGMODE
-	{ "righthud", "NotBlocking", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_NOTBLOCKING
-	{ "righthud", "JK2MBlockingMode", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_JK2MBLOCKINGMODE
-	{ "righthud", "JK2BlockingMode", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_JK2BLOCKINGMODE
-	{ "righthud", "JK2NotBlocking", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_JK2NOTBLOCKING
-
-	{ "lefthud", "left_frame_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_LEFT_FRAME_DF
-	{ "lefthud", "left_frame_df2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_LEFT_FRAME_DF2
-	{ "lefthud", "left_center_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_LEFT_CENTER_DF
-	{ "lefthud", "left_ring_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_LEFT_RING_DF
-	{ "righthud", "right_frame_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_RIGHT_FRAME_DF
-	{ "righthud", "right_frame_df2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_RIGHT_FRAME_DF2
-	{ "righthud", "right_center_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_RIGHT_CENTER_DF
-	{ "righthud", "right_ring_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_RIGHT_RING_DF
-	{ "righthud", "hilt_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_HILT_DF
-	{ "righthud", "block_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_BLOCK_DF
-	{ "righthud", "mblock_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_MBLOCK_DF
-	{ "lefthud", "health_icon_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_HEALTH_ICON_DF
-	{ "lefthud", "armor_icon_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_ARMOR_ICON_DF
-	{ "lefthud", "stamina_icon_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_STAMINA_ICON_DF
-	{ "lefthud", "fuel_icon_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_FUEL_ICON_DF
-	{ "lefthud", "cloak_icon_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_CLOAK_ICON_DF
-	{ "lefthud", "barrier_icon_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_BARRIER_ICON_DF
-	{ "righthud", "force_icon_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_FORCE_ICON_DF
-	{ "righthud", "block_icon_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_BLOCK_ICON_DF
-	{ "righthud", "ammo_icon_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_AMMO_ICON_DF
-	{ "righthud", "weapontype_clonepistoldual", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_CLONEPISTOL_DUAL
-};
-
-extern void CG_NPC_Precache(gentity_t* spawner);
-qboolean NPCsPrecached = qfalse;
-#else
-//-------------------------------------
-// CG_RegisterEffects
-//
-// Handles precaching all effect files
-//	and any shader, model, or sound
-//	files an effect may use.
-//-------------------------------------
-#include "cgame/cg_firstuse.h"
-
-static void CG_RegisterEffects(void)
-{
-	/*
-	const char	*effectName;
-	int			i;
-
-	for ( i = 1 ; i < MAX_FX ; i++ )
-	{
-		effectName = CG_ConfigString( CS_EFFECTS + i );
-
-		if ( !effectName[0] )
-		{
-			break;
-		}
-
-		trap->FX_RegisterEffect( effectName );
-	}
-	*/
-	//the above was redundant as it's being done in CG_RegisterSounds
-
-	// Set up the glass effects mini-system.
-	CG_InitGlass();
-
-	//footstep effects
-	cgs.effects.footstepMud = trap->FX_RegisterEffect("materials/mud");
-	cgs.effects.footstepSand = trap->FX_RegisterEffect("materials/sand");
-	cgs.effects.footstepSnow = trap->FX_RegisterEffect("materials/snow");
-	cgs.effects.footstepGravel = trap->FX_RegisterEffect("materials/gravel");
-	//landing effects
-	cgs.effects.landingMud = trap->FX_RegisterEffect("materials/mud_large");
-	cgs.effects.landingSand = trap->FX_RegisterEffect("materials/sand_large");
-	cgs.effects.landingDirt = trap->FX_RegisterEffect("materials/dirt_large");
-	cgs.effects.landingSnow = trap->FX_RegisterEffect("materials/snow_large");
-	cgs.effects.landingGravel = trap->FX_RegisterEffect("materials/gravel_large");
-	//splashes
-	cgs.effects.waterSplash = trap->FX_RegisterEffect("env/water_impact");
-	cgs.effects.lavaSplash = trap->FX_RegisterEffect("env/lava_splash");
-	cgs.effects.acidSplash = trap->FX_RegisterEffect("env/acid_splash");
-	cgs.effects.breath = trap->FX_RegisterEffect("misc/breath");
-	cgs.effects.mapBreath = trap->FX_RegisterEffect("misc/breath");
-	cgs.effects.mapWaterBreath = trap->FX_RegisterEffect("misc/waterbreath");
-}
-#endif
-
-/*
-=================
-CG_IsWeaponUsablePlayer
-
-These weapons are not really used by the player, so let's not preregister them.
-Some weapons like the noghri stick can be used by the player
-but those are in special circumstances.
-=================
-*/
-static qboolean CG_IsWeaponUsablePlayer(const int weaponNum)
-{
-#ifdef SP_GAME
-	if (weaponNum == WP_ATST_MAIN || weaponNum == WP_ATST_SIDE || weaponNum == WP_EMPLACED_GUN
-		|| weaponNum == WP_BOT_LASER || weaponNum == WP_TURRET || weaponNum == WP_TIE_FIGHTER
-		|| weaponNum == WP_RAPID_FIRE_CONC || weaponNum == WP_JAWA || weaponNum == WP_TUSKEN_RIFLE
-		|| weaponNum == WP_TUSKEN_STAFF || weaponNum == WP_SCEPTER || weaponNum == WP_NOGHRI_STICK)
-	{
-		return qfalse;
-	}
-
-	return qtrue;
-}
-
-/*
-=================
-CG_PrepRefresh
-
-Call before entering a new level, or after changing renderers
-This function may execute for a couple of minutes with a slow disk.
-=================
-*/
-void CG_CreateMiscEnts();
-static void CG_CratesBeforeWorld(); // (the map's big crates of brushes, below)
-static void CG_CratesAfterWorld();
-
-static void CG_RegisterGraphics(void)
-{
-	int i = 0;
-	char items[MAX_ITEMS + 1] = {};
-	const char* sb_nums[11] = {
-#else
-	if (weaponNum == WP_EMPLACED_GUN || weaponNum == WP_TURRET)
-	{
-		return qfalse;
-	}
-
-	return qtrue;
-}
-
-/*
-=================
-CG_RegisterGraphics
-
-This function may execute for a couple of minutes with a slow disk.
-=================
-*/
-static void CG_RegisterGraphics(void)
-{
-	int i = 0;
-	char items[MAX_ITEMS + 1] = { 0 };
-
-	static char* sb_nums[11] = {
-#endif
-		"gfx/2d/numbers/zero",
-		"gfx/2d/numbers/one",
-		"gfx/2d/numbers/two",
-		"gfx/2d/numbers/three",
-		"gfx/2d/numbers/four",
-		"gfx/2d/numbers/five",
-		"gfx/2d/numbers/six",
-		"gfx/2d/numbers/seven",
-		"gfx/2d/numbers/eight",
-		"gfx/2d/numbers/nine",
-		"gfx/2d/numbers/minus",
-	};
-
-#ifdef SP_GAME
-	const char* sb_t_nums[11] = {
-#else
-	static char* sb_t_nums[11] = {
-#endif
-		"gfx/2d/numbers/t_zero",
-		"gfx/2d/numbers/t_one",
-		"gfx/2d/numbers/t_two",
-		"gfx/2d/numbers/t_three",
-		"gfx/2d/numbers/t_four",
-		"gfx/2d/numbers/t_five",
-		"gfx/2d/numbers/t_six",
-		"gfx/2d/numbers/t_seven",
-		"gfx/2d/numbers/t_eight",
-		"gfx/2d/numbers/t_nine",
-		"gfx/2d/numbers/t_minus",
-	};
-
-#ifdef SP_GAME
-	const char* sb_c_nums[11] = {
-#else
-	static char* sb_c_nums[11] = {
-#endif
-		"gfx/2d/numbers/c_zero",
-		"gfx/2d/numbers/c_one",
-		"gfx/2d/numbers/c_two",
-		"gfx/2d/numbers/c_three",
-		"gfx/2d/numbers/c_four",
-		"gfx/2d/numbers/c_five",
-		"gfx/2d/numbers/c_six",
-		"gfx/2d/numbers/c_seven",
-		"gfx/2d/numbers/c_eight",
-		"gfx/2d/numbers/c_nine",
-		"gfx/2d/numbers/t_minus", //?????
-	};
-
-#ifdef SP_GAME
-	// Clean, then register...rinse...repeat...
-	CG_LoadingString("effects");
-	FX_Init();
-	CG_RegisterEffects();
-	CG_RegisterFirstUse(); // what used to be loaded in the middle of a fight
-
-	// clear any references to old media
-	memset(&cg.refdef, 0, sizeof cg.refdef);
-	cgi_R_ClearScene();
-
-	cg.loadLCARSStage = 3;
-#else
-	// clear any references to old media
-	memset(&cg.refdef, 0, sizeof cg.refdef);
-	cgi_R_ClearScene();
-#endif
-	CG_LoadingString(cgs.mapname);
-
-	CG_CratesBeforeWorld(); // (the map's big crates of brushes: cg_mapcrates.c)
-	cgi_R_LoadWorldMap(cgs.mapname);
-	CG_CratesAfterWorld();
-
-#ifdef SP_GAME
-	cg.loadLCARSStage = 4;
-	CG_LoadingString("game media shaders");
-#else
-	// precache status bar pics
-	//	CG_LoadingString( "game media" );
-
-	for (i = 0; i < 11; i++)
-	{
-		cgs.media.numberShaders[i] = trap->R_RegisterShader(sb_nums[i]);
-	}
-
-	cg.loadLCARSStage = 3;
-#endif
-
-	for (i = 0; i < 11; i++)
-	{
-		cgs.media.numberShaders[i] = cgi_R_RegisterShaderNoMip(sb_nums[i]);
-		cgs.media.smallnumberShaders[i] = cgi_R_RegisterShaderNoMip(sb_t_nums[i]);
-		cgs.media.chunkyNumberShaders[i] = cgi_R_RegisterShaderNoMip(sb_c_nums[i]);
-	}
-
-#ifndef SP_GAME
-	trap->R_RegisterShaderNoMip("gfx/mp/pduel_icon_lone");
-	trap->R_RegisterShaderNoMip("gfx/mp/pduel_icon_double");
-	trap->R_RegisterShaderNoMip("gfx/effects/irid_shield");
-
-	cgs.media.balloonShader = trap->R_RegisterShader("gfx/mp/chat_icon");
-	cgs.media.vchatShader = trap->R_RegisterShader("gfx/mp/vchat_icon");
-
-	cgs.media.deferShader = trap->R_RegisterShaderNoMip("gfx/2d/defer.tga");
-#endif
-
-	cgs.media.radarShader = cgi_R_RegisterShaderNoMip("gfx/menus/radar/radar.png");
-	cgs.media.radarScanShader = cgi_R_RegisterShaderNoMip("gfx/hud/Radarscanline");
-	cgs.media.siegeItemShader = cgi_R_RegisterShaderNoMip("gfx/menus/radar/goalitem");
-#ifdef SP_GAME
-	cgs.media.mAutomapPlayerIcon = cgi_R_RegisterShaderNoMip("gfx/menus/radar/arrow_w");
-	cgs.media.mAutomapRocketIcon = cgi_R_RegisterShaderNoMip("gfx/menus/radar/rocket");
-
-	// FIXME: conditionally do this??  Something must be wrong with inventory item caching..?
-	cgi_R_RegisterModel("models/items/remote.md3");
-
-	cgs.media.explosionModel = cgi_R_RegisterModel("models/weaphits/explosion.md3");
-	cgs.media.surfaceExplosionShader = cgi_R_RegisterShader("surfaceExplosion");
-
-	cgs.media.halfShieldModel = cgi_R_RegisterModel("models/weaphits/testboom.md3");
-	cgs.media.halfShieldShader = cgi_R_RegisterModel("halfShieldShell");
-
-	cgs.media.solidWhiteShader = cgi_R_RegisterShader("gfx/effects/solidWhite");
-	cgs.media.refractShader = cgi_R_RegisterShader("effects/refraction");
-
-	//on players
-	cgs.media.personalShieldShader = cgi_R_RegisterShader("gfx/misc/personalshield");
-	cgs.media.cloakedShader = cgi_R_RegisterShader("gfx/effects/cloakedShader");
-	cgi_R_RegisterShader("gfx/misc/ion_shield");
-
-	cgs.media.boltShader = cgi_R_RegisterShader("gfx/misc/blueLine");
-
-	cgs.media.shockShader = cgi_R_RegisterShader("gfx/misc/shockLine");
-
-	// FIXME: do these conditionally
-	cgi_R_RegisterShader("gfx/2d/workingCamera");
-	cgi_R_RegisterShader("gfx/2d/brokenCamera");
-	cgi_R_RegisterShader("gfx/effects/irid_shield");
-	// for galak, but he doesn't have his own weapon so I can't register the shader there.
-	cgi_R_RegisterShader("gfx/effects/barrier_shield");
-
-	cgi_R_RegisterShader("gfx/effects/yellowflash");
-	cgi_R_RegisterShader("gfx/effects/yellowline");
-#else
-	cgs.media.mAutomapPlayerIcon = trap->R_RegisterShader("gfx/menus/radar/arrow_w");
-	cgs.media.mAutomapRocketIcon = trap->R_RegisterShader("gfx/menus/radar/rocket");
-
-	cgs.media.wireframeAutomapFrame_left = trap->R_RegisterShader("gfx/mp_automap/mpauto_frame_left");
-	cgs.media.wireframeAutomapFrame_right = trap->R_RegisterShader("gfx/mp_automap/mpauto_frame_right");
-	cgs.media.wireframeAutomapFrame_top = trap->R_RegisterShader("gfx/mp_automap/mpauto_frame_top");
-	cgs.media.wireframeAutomapFrame_bottom = trap->R_RegisterShader("gfx/mp_automap/mpauto_frame_bottom");
-
-	cgs.media.lagometerShader = trap->R_RegisterShaderNoMip("gfx/2d/lag");
-	cgs.media.connectionShader = trap->R_RegisterShaderNoMip("gfx/2d/net");
-
-	trap->FX_InitSystem(&cg.refdef);
-	CG_RegisterEffects();
-	CG_RegisterFirstUse(); // what used to be loaded in the middle of a fight
-
-	cgs.media.boltShader = cgi_R_RegisterShader("gfx/misc/blueLine");
-
-	cgs.effects.turretShotEffect = trap->FX_RegisterEffect("turret/shot");
-	cgs.effects.mEmplacedDeadSmoke = trap->FX_RegisterEffect("emplaced/dead_smoke.efx");
-	cgs.effects.mEmplacedExplode = trap->FX_RegisterEffect("emplaced/explode.efx");
-	cgs.effects.mTurretExplode = trap->FX_RegisterEffect("turret/explode.efx");
-	cgs.effects.mSparkExplosion = trap->FX_RegisterEffect("sparks/spark_explosion.efx");
-	cgs.effects.mTripmineExplosion = trap->FX_RegisterEffect("tripMine/explosion.efx");
-	cgs.effects.mDetpackExplosion = trap->FX_RegisterEffect("detpack/explosion.efx");
-	cgs.effects.mFlechetteAltBlow = trap->FX_RegisterEffect("flechette/alt_blow.efx");
-	cgs.effects.mStunBatonFleshImpact = trap->FX_RegisterEffect("stunBaton/flesh_impact.efx");
-	cgs.effects.mAltDetonate = trap->FX_RegisterEffect("demp2/altDetonate.efx");
-	cgs.effects.mSparksExplodeNoSound = trap->FX_RegisterEffect("sparks/spark_exp_nosnd");
-	cgs.effects.mTripMineLaser = trap->FX_RegisterEffect("tripMine/laser.efx");
-	cgs.effects.mEmplacedMuzzleFlash = trap->FX_RegisterEffect("effects/emplaced/muzzle_flash");
-	cgs.effects.mConcussionAltRing = trap->FX_RegisterEffect("concussion/alt_ring");
-
-	cgs.effects.mHyperspaceStars = trap->FX_RegisterEffect("ships/hyperspace_stars");
-	cgs.effects.mBlackSmoke = trap->FX_RegisterEffect("volumetric/black_smoke");
-	cgs.effects.mShipDestDestroyed = trap->FX_RegisterEffect("effects/ships/dest_destroyed.efx");
-	cgs.effects.mShipDestBurning = trap->FX_RegisterEffect("effects/ships/dest_burning.efx");
-	cgs.effects.mBobaJet = trap->FX_RegisterEffect("effects/boba/jetSP.efx"); // SP's: made for a new puff every 50 ms
-	cgs.effects.mBlueJet = trap->FX_RegisterEffect("effects/rockettrooper/flamenew.efx");
-
-	cgs.effects.itemCone = trap->FX_RegisterEffect("mp/itemcone.efx");
-	cgs.effects.mTurretMuzzleFlash = trap->FX_RegisterEffect("effects/turret/muzzle_flash.efx");
-
-	cgs.effects.mSparks = trap->FX_RegisterEffect("sparks/spark_nosnd.efx"); //sparks/spark.efx
-	cgs.effects.mboil = trap->FX_RegisterEffect("saber/boil.efx");
-	cgs.effects.saberFizz = trap->FX_RegisterEffect("saber/fizz.efx"); // MD SP: G_PlayEffect("saber/fizz") in the rain
-	cgs.effects.mSaberCut = trap->FX_RegisterEffect("saber/saber_cut_AMD.efx");
-	cgs.effects.mSaberCutMD = trap->FX_RegisterEffect("saber/saber_cut_MD.efx");
-	cgs.effects.mSaberCutPlain = trap->FX_RegisterEffect("saber/saber_cut.efx");
-	cgs.effects.mDroidCut = trap->FX_RegisterEffect("saber/saber_cut_droid.efx");
-	cgs.effects.mDroidtouch = trap->FX_RegisterEffect("saber/saber_touch_droid.efx");
-	// block / cut effects as MD SP WP_SaberBlockEffect (plain, _MD, _AMD); MP plays the _AMD ones (CG_SaberBlockEffectForMode)
-	cgs.effects.mSaberBlock = trap->FX_RegisterEffect("saber/saber_block_AMD.efx");
-	cgs.effects.mSaberBlockMD = trap->FX_RegisterEffect("saber/saber_block_MD.efx");
-	cgs.effects.mSaberBlockPlain = trap->FX_RegisterEffect("saber/saber_block.efx");
-	cgs.effects.mSaberprfectBlock = trap->FX_RegisterEffect("saber/saber_goodparry.efx");
-	cgs.effects.mSaberBodyHit = trap->FX_RegisterEffect("saber/saber_bodyhit.efx");
-	cgs.effects.mSaberlimb_Bolton = trap->FX_RegisterEffect("saber/limb_bolton.efx");
-
-	// a blade hitting a body: SP's effects (wp_saber.cpp hit_blood_sparks*; 2026-12-14, the team: MP played Raven's
-	// MP effect saber/blood_sparks_mp, a bright yellow flare)
-	cgs.effects.mSaberBloodSparks = trap->FX_RegisterEffect("sparks/blood_sparks.efx");
-	cgs.effects.mSaberBloodSparksMD = trap->FX_RegisterEffect("sparks/blood_sparks_MD.efx");
-	cgs.effects.mSaberBloodSparksAMD = trap->FX_RegisterEffect("sparks/blood_sparks_AMD.efx");
-
-	cgs.effects.mSpawn = trap->FX_RegisterEffect("mp/spawn.efx");
-	cgs.effects.mJediSpawn = trap->FX_RegisterEffect("mp/jedispawn.efx");
-	cgs.effects.mBlasterDeflect = trap->FX_RegisterEffect("blaster/deflect.efx");
-	cgs.effects.mBlasterDeflectpassthrough = trap->FX_RegisterEffect("blaster/deflect_passthrough.efx");
-	if (!cgs.effects.mBlasterDeflectpassthrough)
-	{
-		// (2026-12-23) no pak has this effect: every other bolt a saber turned away went without sparks, SP always shows them
-		cgs.effects.mBlasterDeflectpassthrough = trap->FX_RegisterEffect("blaster/deflect.efx");
-	}
-	cgs.effects.mBlasterSmoke = trap->FX_RegisterEffect("blaster/smoke_bolton");
-	trap->FX_RegisterEffect("env/small_fire"); // a droid's cut limb (cg_ents.c CG_LimbCutFx)
-	cgs.effects.mForceConfustionOld = trap->FX_RegisterEffect("force/confusion_old.efx");
-	cgs.effects.mSaberFriction = trap->FX_RegisterEffect("saber/saber_friction.efx");
-	cgs.effects.mSaberLock = trap->FX_RegisterEffect("saber/saber_lock.efx"); // as SP (was saber_lock2)
-	cgs.effects.ForceConfustionNew = trap->FX_RegisterEffect("force/confusion.efx");
-
-	cgs.effects.forceLightning = trap->FX_RegisterEffect("effects/force/lightning.efx");
-	cgs.effects.forceLightningWide = trap->FX_RegisterEffect("effects/force/lightningwide.efx");
-	cgs.effects.forceLightningWide_md = trap->FX_RegisterEffect("effects/force/lightningwide_md.efx");
-	cgs.effects.forceLightning_md = trap->FX_RegisterEffect("effects/force/lightning_md.efx");
-	cgs.effects.forceDrain = trap->FX_RegisterEffect("effects/mp/drain.efx");
-	cgs.effects.forceDrainWide = trap->FX_RegisterEffect("effects/mp/drainwide.efx");
-	cgs.effects.forceDrained = trap->FX_RegisterEffect("effects/mp/drainhit.efx");
-
-	cgs.effects.forceInvincibility = trap->FX_RegisterEffect("force/invin.efx");
-
-	cgs.effects.Bobaflamethrower = trap->FX_RegisterEffect("effects/boba/fthrw.efx");
-	cgs.effects.flamethrower = trap->FX_RegisterEffect("effects/flamethrower/flamethrower_mp.efx");
-	cgs.effects.flame_impact = trap->FX_RegisterEffect("effects/flamethrower/flame_impact.efx");
-
-	cgs.effects.redlightningwide = trap->FX_RegisterEffect("force/redlightningwide");
-	cgs.effects.redlightning = trap->FX_RegisterEffect("force/redlightning");
-	cgs.effects.greenlightningwide = trap->FX_RegisterEffect("force/greenlightningwide");
-	cgs.effects.greenlightning = trap->FX_RegisterEffect("force/greenlightning");
-	cgs.effects.purplelightningwide = trap->FX_RegisterEffect("force/purplelightningwide");
-	cgs.effects.purplelightning = trap->FX_RegisterEffect("force/purplelightning");
-
-	cgs.effects.yellowlightningwide = trap->FX_RegisterEffect("force/yellowlightningwide");
-	cgs.effects.yellowlightning = trap->FX_RegisterEffect("force/yellowlightning");
-
-	cgs.effects.mDisruptorDeathSmoke = trap->FX_RegisterEffect("emitter/tiny_smoke_trailer");
-#endif
-
-	//interface
-	for (i = 0; i < NUM_CROSSHAIRS; i++)
-	{
-		cgs.media.crosshairShader[i] = cgi_R_RegisterShaderNoMip(va("gfx/2d/crosshair%c", 'a' + i));
-	}
-#ifdef SP_GAME
-	cgs.media.backTileShader = cgi_R_RegisterShader("gfx/2d/backtile");
-
-	cgs.media.weaponIconBackground = cgi_R_RegisterShaderNoMip("gfx/hud/background");
-	cgs.media.weaponProngsOn = cgi_R_RegisterShaderNoMip("gfx/hud/prong_on_w");
-	cgs.media.weaponProngsOff = cgi_R_RegisterShaderNoMip("gfx/hud/prong_off");
-	cgs.media.forceProngsOn = cgi_R_RegisterShaderNoMip("gfx/hud/prong_on_f");
-	cgs.media.forceIconBackground = cgi_R_RegisterShaderNoMip("gfx/hud/background_f");
-	cgs.media.inventoryIconBackground = cgi_R_RegisterShaderNoMip("gfx/hud/background_i");
-	cgs.media.inventoryProngsOn = cgi_R_RegisterShaderNoMip("gfx/hud/prong_on_i");
-	cgs.media.dataPadFrame = cgi_R_RegisterShaderNoMip("gfx/hud/datapad2");
-
-	//gore decal shaders -rww
-	cgs.media.bdecal_bodyburn1 = cgi_R_RegisterShader("gfx/damage/bodyburnmark1");
-	cgs.media.bdecal_burnmark1 = cgi_R_RegisterShader("gfx/damage/burnmark1");
-	// force lightning burn marks (JKG burn line images, shaders/zz_lightningburn.shader; 2026-11-04)
-	cgs.media.lightningBurnShader = cgi_R_RegisterShader("gfx/burnmarks/lightningburn");
-	cgs.media.lightningBurnAshShader = cgi_R_RegisterShader("gfx/burnmarks/lightningburn_ash");
-	cgs.media.lightningBurnGlowShader = cgi_R_RegisterShader("gfx/burnmarks/lightningburn_glow");
-	cgs.media.lightningBurnBodyShader = cgi_R_RegisterShader("gfx/burnmarks/lightningburn_body");
-	cgs.media.bdecal_saberglowmark = cgi_R_RegisterShader("gfx/damage/saberglowmark");
-	cgs.media.bdecal_saberglow = cgi_R_RegisterShader("gfx/effects/saberDamageGlow");
-	cgs.media.saberSliceCapShader = cgi_R_RegisterShader("gfx/effects/saberslice_cap");
-
-	cg.loadLCARSStage = 5;
-	CG_LoadingString("game media models");
-#else
-	// the force hint round the crosshair (a mover that can be pushed / pulled, CG_DrawCrosshair) - it was never
-	// registered in MP: handle 0, the renderer's default image, an empty grey box with a white frame (2026-12-12)
-	cgs.media.forceCoronaShader = trap->R_RegisterShaderNoMip("gfx/hud/force_swirl");
-
-	cg.loadLCARSStage = 4;
-
-	cgs.media.backTileShader = cgi_R_RegisterShader("gfx/2d/backtile");
-
-	cgs.effects.saberSlamEffect = trap->FX_RegisterEffect("saber/sabersmash.efx");
-
-	cgs.media.itemRespawningPlaceholder = trap->R_RegisterShader("powerups/placeholder");
-	cgs.media.itemRespawningRezOut = trap->R_RegisterShader("powerups/rezout");
-
-	cgs.media.playerShieldDamage = trap->R_RegisterShader("gfx/misc/personalshield");
-	cgs.media.protectShader = trap->R_RegisterShader("gfx/misc/forceprotect");
-	cgs.media.forceSightBubble = trap->R_RegisterShader("gfx/misc/sightbubble");
-	cgs.media.forceShell = trap->R_RegisterShader("powerups/forceshell");
-	cgs.media.sightShell = trap->R_RegisterShader("powerups/sightshell");
-
-	cgs.media.itemHoloModel = trap->R_RegisterModel("models/map_objects/mp/holo.md3");
-
-	//
-	// Register holocron models.
-	// Reason:
-	// - GT_HOLOCRON requires them (vanilla behavior)
-	// - Admin can spawn holocrons in any gametype
-	// - Registration is cheap and renderer‑safe
-	// - Prevents missing-model bugs outside GT_HOLOCRON
-	//
-	for (i = 0; i < NUM_FORCE_POWERS; i++)
-	{
-		if (forceHolocronModels[i] != NULL &&
-			forceHolocronModels[i][0] != '\0')
-		{
-			trap->R_RegisterModel(forceHolocronModels[i]);
-		}
-	}
-
-	if (cgs.gametype == GT_CTF || cgs.gametype == GT_CTY || com_buildScript.integer)
-	{
-		if (com_buildScript.integer)
-		{
-			trap->R_RegisterModel("models/flags/r_flag.md3");
-			trap->R_RegisterModel("models/flags/b_flag.md3");
-			trap->R_RegisterModel("models/flags/r_flag_ysal.md3");
-			trap->R_RegisterModel("models/flags/b_flag_ysal.md3");
-		}
-
-		if (cgs.gametype == GT_CTF)
-		{
-			cgs.media.redFlagModel = trap->R_RegisterModel("models/flags/r_flag.md3");
-			cgs.media.blueFlagModel = trap->R_RegisterModel("models/flags/b_flag.md3");
-		}
-		else if (cgs.gametype == GT_CTY)
-		{
-			cgs.media.redFlagModel = trap->R_RegisterModel("models/flags/r_flag_ysal.md3");
-			cgs.media.blueFlagModel = trap->R_RegisterModel("models/flags/b_flag_ysal.md3");
-		}
-
-		trap->R_RegisterShaderNoMip("gfx/hud/mpi_rflag_x");
-		trap->R_RegisterShaderNoMip("gfx/hud/mpi_bflag_x");
-
-		trap->R_RegisterShaderNoMip("gfx/hud/mpi_rflag_ys");
-		trap->R_RegisterShaderNoMip("gfx/hud/mpi_bflag_ys");
-
-		trap->R_RegisterShaderNoMip("gfx/hud/mpi_rflag");
-		trap->R_RegisterShaderNoMip("gfx/hud/mpi_bflag");
-
-		trap->R_RegisterShaderNoMip("gfx/2d/net.tga");
-
-		trap->R_RegisterShaderNoMip("gfx/2d/jsense");
-		trap->R_RegisterShaderNoMip("gfx/2d/dmgsense");
-		trap->R_RegisterShaderNoMip("gfx/2d/cloaksense");
-		trap->R_RegisterShaderNoMip("gfx/2d/firesense");
-		trap->R_RegisterShaderNoMip("gfx/2d/stasissense");
-		trap->R_RegisterShaderNoMip("gfx/2d/droid_view");
-	}
-
-	if (cgs.gametype >= GT_TEAM || com_buildScript.integer)
-	{
-		cgs.media.teamRedShader = trap->R_RegisterShader("sprites/team_red");
-		cgs.media.teamBlueShader = trap->R_RegisterShader("sprites/team_blue");
-		cgs.media.teamStatusBar = trap->R_RegisterShader("gfx/2d/colorbar.tga");
-	}
-	else if (cgs.gametype == GT_JEDIMASTER)
-	{
-		cgs.media.teamRedShader = trap->R_RegisterShader("sprites/team_red");
-	}
-
-	if (cgs.gametype == GT_POWERDUEL || com_buildScript.integer)
-	{
-		cgs.media.powerDuelAllyShader = trap->R_RegisterShader("gfx/mp/pduel_icon_double");
-	}
-
-	cgs.media.heartShader = trap->R_RegisterShaderNoMip("ui/assets/statusbar/selectedhealth.tga");
-
-	cgs.media.ysaliredShader = trap->R_RegisterShader("powerups/ysaliredshell");
-	cgs.media.ysaliblueShader = trap->R_RegisterShader("powerups/ysaliblueshell");
-	cgs.media.ysalimariShader = trap->R_RegisterShader("powerups/ysalimarishell");
-	cgs.media.boonShader = trap->R_RegisterShader("powerups/boonshell");
-	cgs.media.endarkenmentShader = trap->R_RegisterShader("powerups/endarkenmentshell");
-	cgs.media.enlightenmentShader = trap->R_RegisterShader("powerups/enlightenmentshell");
-	cgs.media.invulnerabilityShader = trap->R_RegisterShader("powerups/invulnerabilityshell");
-	cgs.media.galakShader = trap->R_RegisterShader("gfx/effects/irid_shield");
-	cgs.media.ShieldShader = trap->R_RegisterShader("gfx/effects/barrier_shield");
-
-	cgs.media.medalImpressive = trap->R_RegisterShaderNoMip("medal_impressive");
-	cgs.media.medalExcellent = trap->R_RegisterShaderNoMip("medal_excellent");
-	cgs.media.medalGauntlet = trap->R_RegisterShaderNoMip("medal_gauntlet");
-	cgs.media.medalDefend = trap->R_RegisterShaderNoMip("medal_defend");
-	cgs.media.medalAssist = trap->R_RegisterShaderNoMip("medal_assist");
-	cgs.media.medalCapture = trap->R_RegisterShaderNoMip("medal_capture");
-
-	// Binocular interface
-	cgs.media.binocularCircle = trap->R_RegisterShader("gfx/2d/binCircle");
-	cgs.media.binocularMask = trap->R_RegisterShader("gfx/2d/binMask");
-	cgs.media.binocularArrow = trap->R_RegisterShader("gfx/2d/binSideArrow");
-	cgs.media.binocularTri = trap->R_RegisterShader("gfx/2d/binTopTri");
-	cgs.media.binocularStatic = trap->R_RegisterShader("gfx/2d/binocularWindow");
-	cgs.media.binocularOverlay = trap->R_RegisterShader("gfx/2d/binocularNumOverlay");
-	cgs.media.useableHint = trap->R_RegisterShader("gfx/hud/useableHint");
-	cgs.media.npcBarBack = trap->R_RegisterShaderNoMip("gfx/2d/npcbar_back");
-	cgs.media.npcBarFill = trap->R_RegisterShaderNoMip("gfx/2d/npcbar_fill");
-	cgs.media.npcBarFrame = trap->R_RegisterShaderNoMip("gfx/2d/npcbar_frame");
-
-	cg.loadLCARSStage = 5;
-#endif
-
-	// Chunk models
-	//FIXME: jfm:? bother to conditionally load these if an ent has this material type?
-	for (i = 0; i < NUM_CHUNK_MODELS; i++)
-	{
-		cgs.media.chunkModels[CHUNK_METAL2][i] =
-			cgi_R_RegisterModel(va("models/chunks/metal/metal1_%i.md3", i + 1));
-		//_ /switched\ _
-		cgs.media.chunkModels[CHUNK_METAL1][i] =
-			cgi_R_RegisterModel(va("models/chunks/metal/metal2_%i.md3", i + 1));
-		//  \switched/
-		cgs.media.chunkModels[CHUNK_ROCK1][i] = cgi_R_RegisterModel(va("models/chunks/rock/rock1_%i.md3", i + 1));
-		cgs.media.chunkModels[CHUNK_ROCK2][i] = cgi_R_RegisterModel(va("models/chunks/rock/rock2_%i.md3", i + 1));
-		cgs.media.chunkModels[CHUNK_ROCK3][i] = cgi_R_RegisterModel(va("models/chunks/rock/rock3_%i.md3", i + 1));
-		cgs.media.chunkModels[CHUNK_CRATE1][i] =
-			cgi_R_RegisterModel(va("models/chunks/crate/crate1_%i.md3", i + 1));
-		cgs.media.chunkModels[CHUNK_CRATE2][i] =
-			cgi_R_RegisterModel(va("models/chunks/crate/crate2_%i.md3", i + 1));
-		cgs.media.chunkModels[CHUNK_WHITE_METAL][i] = cgi_R_RegisterModel(
-			va("models/chunks/metal/wmetal1_%i.md3", i + 1));
-	}
-
-#ifndef SP_GAME
-	cgs.media.hitmarkerSound = trap->S_RegisterSound("sound/player/hitmarker");
-#endif
-
-	cgs.media.chunkSound = cgi_S_RegisterSound("sound/weapons/explosions/glasslcar");
-	cgs.media.grateSound = cgi_S_RegisterSound("sound/effects/grate_destroy");
-	cgs.media.rockBreakSound = cgi_S_RegisterSound("sound/effects/wall_smash");
-	cgs.media.rockBounceSound[0] = cgi_S_RegisterSound("sound/effects/stone_bounce");
-	cgs.media.rockBounceSound[1] = cgi_S_RegisterSound("sound/effects/stone_bounce2");
-	cgs.media.metalBounceSound[0] = cgi_S_RegisterSound("sound/effects/metal_bounce");
-	cgs.media.metalBounceSound[1] = cgi_S_RegisterSound("sound/effects/metal_bounce2");
-	cgs.media.glassChunkSound = cgi_S_RegisterSound("sound/weapons/explosions/glassbreak1");
-	cgs.media.crateBreakSound[0] = cgi_S_RegisterSound("sound/weapons/explosions/crateBust1");
-	cgs.media.crateBreakSound[1] = cgi_S_RegisterSound("sound/weapons/explosions/crateBust2");
-
-#ifdef SP_GAME
-	cgs.media.weaponbox = cgi_R_RegisterShaderNoMip("gfx/interface/weapon_box");
-
-	//Models & Shaders
-	cgs.media.damageBlendBlobShader = cgi_R_RegisterShader("gfx/misc/borgeyeflare");
-
-	cgs.media.HUDblockpoint1 = cgi_R_RegisterShaderNoMip("gfx/hud/blockpoint1");
-	cgs.media.HUDblockpoint2 = cgi_R_RegisterShaderNoMip("gfx/hud/blockpoint2");
-
-	cgs.media.HUDblockpointMB1 = cgi_R_RegisterShaderNoMip("gfx/hud/blockpointMB1");
-	cgs.media.HUDblockpointMB2 = cgi_R_RegisterShaderNoMip("gfx/hud/blockpointMB2");
-
-	// Datapad stuff from JKO
-	cgs.media.HUDRightFrame = cgi_R_RegisterShaderNoMip("gfx/hud/hudrightframe");
-	cgs.media.HUDInnerRight = cgi_R_RegisterShaderNoMip("gfx/hud/hudright_innerframe");
-	cgs.media.HUDLeftFrame = cgi_R_RegisterShaderNoMip("gfx/hud/hudleftframe");
-	cgs.media.HUDInnerLeft = cgi_R_RegisterShaderNoMip("gfx/hud/hudleft_innerframe");
-	cgs.media.HUDHealth = cgi_R_RegisterShaderNoMip("gfx/hud/Datapadhealth");
-	cgs.media.HUDHealthTic = cgi_R_RegisterShaderNoMip("gfx/hud/DataPadhealth_tic");
-	cgs.media.HUDArmor1 = cgi_R_RegisterShaderNoMip("gfx/hud/Datapadarmor1");
-	cgs.media.HUDArmor2 = cgi_R_RegisterShaderNoMip("gfx/hud/Datapadarmor2");
-	cgs.media.HUDSaberStyleFast = cgi_R_RegisterShader("gfx/hud/DataPadsaber_stylesfast");
-	cgs.media.HUDSaberStyleMed = cgi_R_RegisterShader("gfx/hud/DataPadsaber_stylesmed");
-	cgs.media.HUDSaberStyleStrong = cgi_R_RegisterShader("gfx/hud/DataPadsaber_stylesstrong");
-	cgs.media.HUDSaberStyleDesann = cgi_R_RegisterShader("gfx/hud/DataPadsaber_stylesDesann");
-	cgs.media.HUDSaberStyleTavion = cgi_R_RegisterShader("gfx/hud/DataPadsaber_styletavion");
-	cgs.media.HUDSaberStyleStaff = cgi_R_RegisterShader("gfx/hud/DataPadsaber_stylesStaff");
-	cgs.media.HUDSaberStyleDuels = cgi_R_RegisterShader("gfx/hud/DataPadsaber_stylesDuels");
-
-	//JK2 HUD ONLY
-
-	cgs.media.JK2HUDArmor1 = cgi_R_RegisterShaderNoMip("gfx/hud/JK2armor1");
-	cgs.media.JK2HUDArmor2 = cgi_R_RegisterShaderNoMip("gfx/hud/JK2armor2");
-
-	cgs.media.JK2HUDHealth = cgi_R_RegisterShaderNoMip("gfx/hud/JK2health");
-	cgs.media.JK2HUDHealthTic = cgi_R_RegisterShaderNoMip("gfx/hud/JK2health_tic");
-	cgs.media.JK2HUDInnerLeft = cgi_R_RegisterShaderNoMip("gfx/hud/JK2hudleft_innerframe");
-	cgs.media.JK2HUDLeftFrame = cgi_R_RegisterShaderNoMip("gfx/hud/JK2static_test");
-
-	cgs.media.JK2HUDSaberStyleFast = cgi_R_RegisterShader("gfx/hud/JK2saber_stylesFast");
-	cgs.media.JK2HUDSaberStyleMed = cgi_R_RegisterShader("gfx/hud/JK2saber_stylesMed");
-	cgs.media.JK2HUDSaberStyleStrong = cgi_R_RegisterShader("gfx/hud/JK2saber_stylesStrong");
-	cgs.media.JK2HUDSaberStyleDesann = cgi_R_RegisterShader("gfx/hud/JK2saber_stylesDesann");
-	cgs.media.JK2HUDSaberStyleTavion = cgi_R_RegisterShader("gfx/hud/JK2saber_stylesTavion");
-	cgs.media.JK2HUDSaberStyleStaff = cgi_R_RegisterShader("gfx/hud/JK2saber_stylesStaff");
-	cgs.media.JK2HUDSaberStyleDuels = cgi_R_RegisterShader("gfx/hud/JK2saber_stylesDuals");
-
-	cgs.media.JK2HUDRightFrame = cgi_R_RegisterShaderNoMip("gfx/hud/JK2hudrightframe");
-	cgs.media.JK2HUDInnerRight = cgi_R_RegisterShaderNoMip("gfx/hud/JK2hudright_innerframe");
-
-	cgs.media.SJEHUDRightFrame = cgi_R_RegisterShaderNoMip("gfx/hud/SJEHUDRightFrame");
-	cgs.media.SJEHUDLeftFrame = cgi_R_RegisterShaderNoMip("gfx/hud/SJEHUDLeftFrame");
-
-	for (i = 0; i < MAX_DATAPADTICS; i++)
-	{
-		forceTicPos[i].tic = cgi_R_RegisterShaderNoMip(forceTicPos[i].file);
-		ammoTicPos[i].tic = cgi_R_RegisterShaderNoMip(ammoTicPos[i].file);
-		JK2forceTicPos[i].tic = cgi_R_RegisterShaderNoMip(JK2forceTicPos[i].file);
-		JK2ammoTicPos[i].tic = cgi_R_RegisterShaderNoMip(JK2ammoTicPos[i].file);
-	}
-
-	cg.loadLCARSStage = 6;
-
-	cgs.media.messageLitOn = cgi_R_RegisterShaderNoMip("gfx/hud/message_on");
-	cgs.media.messageLitOff = cgi_R_RegisterShaderNoMip("gfx/hud/message_off");
-	cgs.media.messageObjCircle = cgi_R_RegisterShaderNoMip("gfx/hud/objective_circle");
-
-	cgs.media.DPForcePowerOverlay = cgi_R_RegisterShader("gfx/hud/force_swirl");
-
-	//NOTE: we should only cache this if there is a vehicle or emplaced gun somewhere on the map
-	cgs.media.emplacedHealthBarShader = cgi_R_RegisterShaderNoMip("gfx/hud/health_frame");
-
-	// battery charge shader when using a gonk
-	cgs.media.batteryChargeShader = cgi_R_RegisterShader("gfx/2d/battery");
-	cgi_R_RegisterShader("gfx/2d/droid_view");
-	cgs.media.useableHint = cgi_R_RegisterShader("gfx/hud/useableHint");
-	cgs.media.npcBarBack = cgi_R_RegisterShaderNoMip("gfx/2d/npcbar_back");
-	cgs.media.npcBarFill = cgi_R_RegisterShaderNoMip("gfx/2d/npcbar_fill");
-	cgs.media.npcBarFrame = cgi_R_RegisterShaderNoMip("gfx/2d/npcbar_frame");
-
-	cgs.media.hackerIconShader = cgi_R_RegisterShader("gfx/mp/c_icon_tech");
-
-	// Load up other HUD bits
-	for (i = 0; i < OHB_MAX; i++)
-	{
-		cgi_UI_GetMenuItemInfo(
-			otherHUDBits[i].menuName,
-			otherHUDBits[i].itemName,
-			&otherHUDBits[i].xPos,
-			&otherHUDBits[i].yPos,
-			&otherHUDBits[i].width,
-			&otherHUDBits[i].height,
-			otherHUDBits[i].color,
-			&otherHUDBits[i].background);
-	}
-
-	// Get all the info for each HUD piece
-	for (i = 0; i < MAX_HUD_TICS; i++)
-	{
-		cgi_UI_GetMenuItemInfo(
-			healthTics[i].menuName,
-			healthTics[i].itemName,
-			&healthTics[i].xPos,
-			&healthTics[i].yPos,
-			&healthTics[i].width,
-			&healthTics[i].height,
-			healthTics[i].color,
-			&healthTics[i].background);
-
-		cgi_UI_GetMenuItemInfo(
-			healthTics_md[i].menuName,
-			healthTics_md[i].itemName,
-			&healthTics_md[i].xPos,
-			&healthTics_md[i].yPos,
-			&healthTics_md[i].width,
-			&healthTics_md[i].height,
-			healthTics_md[i].color,
-			&healthTics_md[i].background);
-
-		cgi_UI_GetMenuItemInfo(
-			armorTics[i].menuName,
-			armorTics[i].itemName,
-			&armorTics[i].xPos,
-			&armorTics[i].yPos,
-			&armorTics[i].width,
-			&armorTics[i].height,
-			armorTics[i].color,
-			&armorTics[i].background);
-
-		cgi_UI_GetMenuItemInfo(
-			armorTics_md[i].menuName,
-			armorTics_md[i].itemName,
-			&armorTics_md[i].xPos,
-			&armorTics_md[i].yPos,
-			&armorTics_md[i].width,
-			&armorTics_md[i].height,
-			armorTics_md[i].color,
-			&armorTics_md[i].background);
-
-		cgi_UI_GetMenuItemInfo(
-			forceTics[i].menuName,
-			forceTics[i].itemName,
-			&forceTics[i].xPos,
-			&forceTics[i].yPos,
-			&forceTics[i].width,
-			&forceTics[i].height,
-			forceTics[i].color,
-			&forceTics[i].background);
-
-		cgi_UI_GetMenuItemInfo(
-			forceTics_md[i].menuName,
-			forceTics_md[i].itemName,
-			&forceTics_md[i].xPos,
-			&forceTics_md[i].yPos,
-			&forceTics_md[i].width,
-			&forceTics_md[i].height,
-			forceTics_md[i].color,
-			&forceTics_md[i].background);
-
-		cgi_UI_GetMenuItemInfo(
-			blockpoint_tics[i].menuName,
-			blockpoint_tics[i].itemName,
-			&blockpoint_tics[i].xPos,
-			&blockpoint_tics[i].yPos,
-			&blockpoint_tics[i].width,
-			&blockpoint_tics[i].height,
-			blockpoint_tics[i].color,
-			&blockpoint_tics[i].background);
-
-		cgi_UI_GetMenuItemInfo(
-			ammoTics[i].menuName,
-			ammoTics[i].itemName,
-			&ammoTics[i].xPos,
-			&ammoTics[i].yPos,
-			&ammoTics[i].width,
-			&ammoTics[i].height,
-			ammoTics[i].color,
-			&ammoTics[i].background);
-
-		cgi_UI_GetMenuItemInfo(
-			ammoTics_md[i].menuName,
-			ammoTics_md[i].itemName,
-			&ammoTics_md[i].xPos,
-			&ammoTics_md[i].yPos,
-			&ammoTics_md[i].width,
-			&ammoTics_md[i].height,
-			ammoTics_md[i].color,
-			&ammoTics_md[i].background);
-
-		cgi_UI_GetMenuItemInfo(
-			mishapTics[i].menuName,
-			mishapTics[i].itemName,
-			&mishapTics[i].xPos,
-			&mishapTics[i].yPos,
-			&mishapTics[i].width,
-			&mishapTics[i].height,
-			mishapTics[i].color,
-			&mishapTics[i].background);
-
-		cgi_UI_GetMenuItemInfo(
-			classicmishapTics[i].menuName,
-			classicmishapTics[i].itemName,
-			&classicmishapTics[i].xPos,
-			&classicmishapTics[i].yPos,
-			&classicmishapTics[i].width,
-			&classicmishapTics[i].height,
-			classicmishapTics[i].color,
-			&classicmishapTics[i].background);
-	}
-
-	for (i = 0; i < MAX_DFHUDTICS; i++)
-	{
-		// new df hud
-		cgi_UI_GetMenuItemInfo(
-			df_health_tics[i].menuName,
-			df_health_tics[i].itemName,
-			&df_health_tics[i].xPos,
-			&df_health_tics[i].yPos,
-			&df_health_tics[i].width,
-			&df_health_tics[i].height,
-			df_health_tics[i].color,
-			&df_health_tics[i].background);
-
-		// new df hud
-		cgi_UI_GetMenuItemInfo(
-			df_armorTics[i].menuName,
-			df_armorTics[i].itemName,
-			&df_armorTics[i].xPos,
-			&df_armorTics[i].yPos,
-			&df_armorTics[i].width,
-			&df_armorTics[i].height,
-			df_armorTics[i].color,
-			&df_armorTics[i].background);
-
-		// new df hud
-		cgi_UI_GetMenuItemInfo(
-			df_forceTics[i].menuName,
-			df_forceTics[i].itemName,
-			&df_forceTics[i].xPos,
-			&df_forceTics[i].yPos,
-			&df_forceTics[i].width,
-			&df_forceTics[i].height,
-			df_forceTics[i].color,
-			&df_forceTics[i].background);
-
-		// new df hud
-		cgi_UI_GetMenuItemInfo(
-			df_blockTics[i].menuName,
-			df_blockTics[i].itemName,
-			&df_blockTics[i].xPos,
-			&df_blockTics[i].yPos,
-			&df_blockTics[i].width,
-			&df_blockTics[i].height,
-			df_blockTics[i].color,
-			&df_blockTics[i].background);
-
-		// new df hud
-		cgi_UI_GetMenuItemInfo(
-			df_staminaTics[i].menuName,
-			df_staminaTics[i].itemName,
-			&df_staminaTics[i].xPos,
-			&df_staminaTics[i].yPos,
-			&df_staminaTics[i].width,
-			&df_staminaTics[i].height,
-			df_staminaTics[i].color,
-			&df_staminaTics[i].background);
-
-		cgi_UI_GetMenuItemInfo(
-			df_fuelTics[i].menuName,
-			df_fuelTics[i].itemName,
-			&df_fuelTics[i].xPos,
-			&df_fuelTics[i].yPos,
-			&df_fuelTics[i].width,
-			&df_fuelTics[i].height,
-			df_fuelTics[i].color,
-			&df_fuelTics[i].background);
-
-		cgi_UI_GetMenuItemInfo(
-			df_cloakTics[i].menuName,
-			df_cloakTics[i].itemName,
-			&df_cloakTics[i].xPos,
-			&df_cloakTics[i].yPos,
-			&df_cloakTics[i].width,
-			&df_cloakTics[i].height,
-			df_cloakTics[i].color,
-			&df_cloakTics[i].background);
-
-		cgi_UI_GetMenuItemInfo(
-			df_barrierTics[i].menuName,
-			df_barrierTics[i].itemName,
-			&df_barrierTics[i].xPos,
-			&df_barrierTics[i].yPos,
-			&df_barrierTics[i].width,
-			&df_barrierTics[i].height,
-			df_barrierTics[i].color,
-			&df_barrierTics[i].background);
-
-		// new df hud
-		cgi_UI_GetMenuItemInfo(
-			df_ammoTics[i].menuName,
-			df_ammoTics[i].itemName,
-			&df_ammoTics[i].xPos,
-			&df_ammoTics[i].yPos,
-			&df_ammoTics[i].width,
-			&df_ammoTics[i].height,
-			df_ammoTics[i].color,
-			&df_ammoTics[i].background);
-	}
-
-	for (i = 0; i < MAX_SJEHUD_TICS; i++)
-	{
-		cgi_UI_GetMenuItemInfo(
-			sabfatticS[i].menuName,
-			sabfatticS[i].itemName,
-			&sabfatticS[i].xPos,
-			&sabfatticS[i].yPos,
-			&sabfatticS[i].width,
-			&sabfatticS[i].height,
-			sabfatticS[i].color,
-			&sabfatticS[i].background);
-
-		cgi_UI_GetMenuItemInfo(
-			classicsabfatticS[i].menuName,
-			classicsabfatticS[i].itemName,
-			&classicsabfatticS[i].xPos,
-			&classicsabfatticS[i].yPos,
-			&classicsabfatticS[i].width,
-			&classicsabfatticS[i].height,
-			classicsabfatticS[i].color,
-			&classicsabfatticS[i].background);
-
-		cgi_UI_GetMenuItemInfo(
-			newsabfatticS[i].menuName,
-			newsabfatticS[i].itemName,
-			&newsabfatticS[i].xPos,
-			&newsabfatticS[i].yPos,
-			&newsabfatticS[i].width,
-			&newsabfatticS[i].height,
-			newsabfatticS[i].color,
-			&newsabfatticS[i].background);
-	}
-
-	memset(cg_items, 0, sizeof cg_items);
-#else
-	/*
-	Ghoul2 Insert Start
-	*/
-	CG_InitItems();
-#endif
-	/*
-	Ghoul2 Insert End
-	*/
-	memset(cg_weapons, 0, sizeof cg_weapons);
-
-	// only register the items that the server says we need
-	Q_strncpyz(items, CG_ConfigString(CS_ITEMS), sizeof items);
-
-	for (i = 1; i < bg_numItems; i++)
-	{
-#ifdef SP_GAME
-		if (items[i] == '1')
-		{
-			if (bg_itemlist[i].classname)
+			Q_strncpyz(torsoModelName, ri->torsoModelName, sizeof torsoModelName);
+			//Torso skin
+			slash = strchr(torsoModelName, '/');
+			if (!slash)
 			{
-				CG_LoadingString(bg_itemlist[i].classname);
-				CG_RegisterItemVisuals(i);
+				// modelName didn't include a skin name
+				Q_strncpyz(torsoSkinName, "default", sizeof torsoSkinName);
 			}
-		}
-		if (bg_itemlist[i].giType == IT_HOLDABLE)
-		{
-			if (bg_itemlist[i].giTag < INV_MAX)
+			else
 			{
-				inv_icons[bg_itemlist[i].giTag] = cgi_R_RegisterShaderNoMip(bg_itemlist[i].icon);
+				Q_strncpyz(torsoSkinName, slash + 1, sizeof torsoSkinName);
+				// truncate modelName
+				*slash = 0;
 			}
-		}
-	}
-
-	// the MP portable shield (item_shield, 2026-12-03) has no items.dat entry
-	inv_icons[INV_SHIELDWALL] = cgi_R_RegisterShaderNoMip("gfx/hud/i_icon_shieldwall");
-	// the MP powerup shells (MP map powerups in SP, 2026-12-03)
-	cgs.media.ysalimariShader = cgi_R_RegisterShader("powerups/ysalimarishell");
-	cgs.media.boonShader = cgi_R_RegisterShader("powerups/boonshell");
-	cgs.media.endarkenmentShader = cgi_R_RegisterShader("powerups/endarkenmentshell");
-	cgs.media.enlightenmentShader = cgi_R_RegisterShader("powerups/enlightenmentshell");
-
-	cgs.media.rageRecShader = cgi_R_RegisterShaderNoMip("gfx/mp/f_icon_ragerec");
-	//etc.
-	cgi_R_RegisterShader("gfx/misc/test_crackle"); //CG_DoGlassQuad
-
-	// wall marks
-	cgs.media.scavMarkShader = cgi_R_RegisterShader("gfx/damage/burnmark4");
-	cgs.media.rivetMarkShader = cgi_R_RegisterShader("gfx/damage/rivetmark");
-#else
-		if (items[i] == '1' || com_buildScript.integer)
-		{
-			CG_LoadingItem(i);
-			CG_RegisterItemVisuals(i);
-		}
-	}
-
-	cg.loadLCARSStage = 6;
-
-	cgs.media.glassShardShader = trap->R_RegisterShader("gfx/misc/test_crackle");
-#endif
-
-	// doing one shader just makes it look like a shell.  By using two shaders with different bulge offsets and different texture scales, it has a much more chaotic look
-	cgs.media.electricBodyShader = cgi_R_RegisterShader("gfx/misc/electric");
-	cgs.media.electricBody2Shader = cgi_R_RegisterShader("gfx/misc/fullbodyelectric2");
-
-#ifdef SP_GAME
-	cgs.media.shockBodyShader = cgi_R_RegisterShader("gfx/misc/shockbody");
-	cgs.media.shockBody2Shader = cgi_R_RegisterShader("gfx/misc/fullshockbody");
-
-	cgs.media.shadowMarkShader = cgi_R_RegisterShader("markShadow");
-	cgs.media.wakeMarkShader = cgi_R_RegisterShader("wake");
-#endif
-	cgs.media.fsrMarkShader = cgi_R_RegisterShader("footstep_r");
-	cgs.media.fslMarkShader = cgi_R_RegisterShader("footstep_l");
-	cgs.media.fshrMarkShader = cgi_R_RegisterShader("footstep_heavy_r");
-	cgs.media.fshlMarkShader = cgi_R_RegisterShader("footstep_heavy_l");
-
-#ifdef SP_GAME
-	cgi_S_RegisterSound("sound/effects/energy_crackle.wav");
-
-	CG_LoadingString("map brushes");
-	// register the inline models
-	int breakPoint = cgs.numInlineModels = cgi_CM_NumInlineModels();
-
-	assert(static_cast<size_t>(cgs.numInlineModels) < sizeof cgs.inlineDrawModel / sizeof cgs.inlineDrawModel[0]);
-#else
-	cgs.media.refractionShader = trap->R_RegisterShader("effects/refraction");
-
-	cgs.media.cloakedShader = trap->R_RegisterShader("gfx/effects/cloakedShader");
-
-	// wall marks
-	cgs.media.shadowMarkShader = trap->R_RegisterShader("markShadow");
-	cgs.media.wakeMarkShader = trap->R_RegisterShader("wake");
-
-	cgs.media.HUDblockpoint1 = trap->R_RegisterShader("gfx/hud/blockpoint1");
-	cgs.media.HUDblockpoint2 = trap->R_RegisterShader("gfx/hud/blockpoint2");
-
-	cgs.media.HUDblockpointMB1 = trap->R_RegisterShader("gfx/hud/blockpointMB1");
-	cgs.media.HUDblockpointMB2 = trap->R_RegisterShader("gfx/hud/blockpointMB2");
-
-	cgs.media.viewPainShader = trap->R_RegisterShader("gfx/misc/borgeyeflare");
-	cgs.media.viewPainShader_Shields = trap->R_RegisterShader("gfx/mp/dmgshader_shields");
-	cgs.media.viewPainShader_ShieldsAndHealth = trap->R_RegisterShader("gfx/mp/dmgshader_shieldsandhealth");
-
-	// register the inline models
-	int breakPoint = cgs.numInlineModels = cgi_CM_NumInlineModels();
-#endif
-
-	for (i = 1; i < cgs.numInlineModels; i++)
-	{
-		char name[10] = { 0 };
-		vec3_t mins = { 0 }, maxs = { 0 };
-
-		Com_sprintf(name, sizeof name, "*%i", i);
-		cgs.inlineDrawModel[i] = cgi_R_RegisterModel(name);
-
-		if (!cgs.inlineDrawModel[i])
-		{
-			breakPoint = i;
-			break;
-		}
-
-		cgi_R_ModelBounds(cgs.inlineDrawModel[i], mins, maxs);
-		for (int j = 0; j < 3; j++)
-		{
-#ifdef SP_GAME
-			cgs.inlineModelMidpoints[i][j] = mins[j] + 0.5 * (maxs[j] - mins[j]);
-		}
-	}
-
-	cg.loadLCARSStage = 7;
-	CG_LoadingString("map models");
-	// register all the server specified models
-	for (i = 1; i < MAX_MODELS; i++)
-	{
-		const char* modelName = CG_ConfigString(CS_MODELS + i);
-		if (!modelName[0])
-		{
-			break;
-		}
-		CG_ClosedModelMake(modelName); // (one the game draws closed: made first)
-		cgs.model_draw[i] = cgi_R_RegisterModel(modelName);
-	}
-
-	cg.loadLCARSStage = 8;
-
-	/*
-	Ghoul2 Insert Start
-	*/
-	CG_LoadingString("skins");
-	// register all the server specified models
-	for (i = 1; i < MAX_CHARSKINS; i++)
-	{
-		const char* modelName = CG_ConfigString(CS_CHARSKINS + i);
-		if (!modelName[0])
-		{
-			break;
-		}
-		cgs.skins[i] = cgi_R_RegisterSkin(modelName);
-		if (!cgs.skins[i] && strchr(modelName, '|'))
-		{
-			// a skin of several parts that lacks one is turned down at the first call and comes with the parts it has at
-			// the next. At the map start the game has asked before us; after a video restart (and in a saved game) nobody
-			// has, and a figure that lived on the second answer stood there without a skin
-			cgs.skins[i] = cgi_R_RegisterSkin(modelName);
-		}
-	}
-
-	/*
-	Ghoul2 Insert End
-	*/
-
-	for (i = 0; i < MAX_CLIENTS; i++)
-	{
-		CG_NewClientinfo(i);
-	}
-
-	for (i = 0; i < ENTITYNUM_WORLD; i++)
-	{
-		if (g_entities[i].inuse)
-		{
-			if (g_entities[i].client)
-			{
-				//if(!g_entities[i].client->clientInfo.infoValid)
-				//We presume this
-				{
-					CG_LoadingString(va("client %s", g_entities[i].client->clientInfo.name));
-					CG_RegisterClientModels(i);
-					if (i != 0)
-					{
-						//Client weapons already precached
-						CG_RegisterWeapon(g_entities[i].client->ps.weapon);
-						if (g_entities[i].client->ps.saber[0].g2MarksShader[0])
-						{
-							cgi_R_RegisterShader(g_entities[i].client->ps.saber[0].g2MarksShader);
-						}
-						if (g_entities[i].client->ps.saber[0].g2MarksShader2[0])
-						{
-							cgi_R_RegisterShader(g_entities[i].client->ps.saber[0].g2MarksShader2);
-						}
-						if (g_entities[i].client->ps.saber[0].g2WeaponMarkShader[0])
-						{
-							cgi_R_RegisterShader(g_entities[i].client->ps.saber[0].g2WeaponMarkShader);
-						}
-						if (g_entities[i].client->ps.saber[0].g2WeaponMarkShader2[0])
-						{
-							cgi_R_RegisterShader(g_entities[i].client->ps.saber[0].g2WeaponMarkShader2);
-						}
-						if (g_entities[i].client->ps.saber[1].g2MarksShader[0])
-						{
-							cgi_R_RegisterShader(g_entities[i].client->ps.saber[1].g2MarksShader);
-						}
-						if (g_entities[i].client->ps.saber[1].g2MarksShader2[0])
-						{
-							cgi_R_RegisterShader(g_entities[i].client->ps.saber[1].g2MarksShader2);
-						}
-						if (g_entities[i].client->ps.saber[1].g2WeaponMarkShader[0])
-						{
-							cgi_R_RegisterShader(g_entities[i].client->ps.saber[1].g2WeaponMarkShader);
-						}
-						if (g_entities[i].client->ps.saber[1].g2WeaponMarkShader2[0])
-						{
-							cgi_R_RegisterShader(g_entities[i].client->ps.saber[1].g2WeaponMarkShader2);
-						}
-						CG_RegisterNPCCustomSounds(&g_entities[i].client->clientInfo);
-					}
-				}
-			}
-			else if (g_entities[i].svFlags & SVF_NPC_PRECACHE && g_entities[i].NPC_type && g_entities[i].NPC_type[
-				0])
-			{
-				//Precache the NPC_type
-				//FIXME: make sure we didn't precache this NPC_type already
-				CG_LoadingString(va("NPC %s", g_entities[i].NPC_type));
-				/*
-				if (g_entities[i].classname && g_entities[i].classname[0] && Q_stricmp( g_entities[i].classname, "NPC_Vehicle" ) == 0)
-				{
-					// Get The Index, And Make Sure To Register All The Skins
-					int iVehIndex = BG_VehicleGetIndex( g_entities[i].NPC_type );
-				}
-				else
-				*/
-				{
-					CG_NPC_Precache(&g_entities[i]);
-				}
-			}
-		}
-	}
-#else
-			cgs.inlineModelMidpoints[i][j] = mins[j] + 0.5f * (maxs[j] - mins[j]);
-		}
-	}
-
-	cg.loadLCARSStage = 7;
-
-	// register all the server specified models
-	for (i = 1; i < MAX_MODELS; i++)
-	{
-		char modelName[MAX_QPATH] = { 0 };
-
-		const char* cModelName = CG_ConfigString(CS_MODELS + i);
-		if (!cModelName[0])
-		{
-			break;
-		}
-
-		strcpy(modelName, cModelName);
-		if (strstr(modelName, ".glm") || modelName[0] == '$')
-		{
-			//Check to see if it has a custom skin attached.
-			CG_HandleAppendedSkin(modelName);
-			CG_CacheG2AnimInfo(modelName);
-		}
-
-		if (modelName[0] != '$' && modelName[0] != '@')
-		{
-			//don't register vehicle names and saber names as models.
-			CG_ClosedModelMake(modelName); // (one the server draws closed: made first)
-			cgs.game_models[i] = trap->R_RegisterModel(modelName);
 		}
 		else
 		{
-			extern void CG_RegisterNPCSaber(const char* cs); // cg_servercmds.c
+			torsoModelName[0] = 0;
+		}
 
-			CG_RegisterNPCSaber(modelName);
-			//FIXME: register here so that stuff gets precached!!!
-			cgs.game_models[i] = 0;
+		//Head
+		if (ri->headModelName[0])
+		{
+			Q_strncpyz(headModelName, ri->headModelName, sizeof headModelName);
+			//Head skin
+			slash = strchr(headModelName, '/');
+			if (!slash)
+			{
+				// modelName didn not include a skin name
+				Q_strncpyz(headSkinName, "default", sizeof headSkinName);
+			}
+			else
+			{
+				Q_strncpyz(headSkinName, slash + 1, sizeof headSkinName);
+				// truncate modelName
+				*slash = 0;
+			}
+		}
+		else
+		{
+			headModelName[0] = 0;
+		}
+
+		if (!CG_RegisterClientModelname(ci, headModelName, headSkinName, torsoModelName, torsoSkinName, legsModelName,
+			legsSkinName))
+		{
+			if (!CG_RegisterClientModelname(ci, DEFAULT_HEADMODEL, "default", DEFAULT_TORSOMODEL, "default",
+				DEFAULT_LEGSMODEL, "default"))
+			{
+				CG_Error("DEFAULT_MODELS failed to register");
+			}
 		}
 	}
-	cg.loadLCARSStage = 8;
-#endif
 
-	// Preregister all of the weapons that were not already
-	// registered to avoid lag when using cheats like "give all".
-	for (i = 0; i < WP_NUM_WEAPONS; i++)
+	//-------------------------------------
+	// CG_RegisterEffects
+	//
+	// Handles precaching all effect files
+	//	and any shader, model, or sound
+	//	files an effect may use.
+	//-------------------------------------
+	extern void CG_InitGlass();
+
+#include "cgame/cg_firstuse.h"
+
+	static void CG_RegisterEffects(void)
 	{
-		if (CG_IsWeaponUsablePlayer(i))
+		char* effectName = nullptr;
+		int i = 0, numFailed = 0;
+
+		// Register external effects
+		for (i = 1; i < MAX_FX; i++)
 		{
-			CG_RegisterWeapon(i);
-		}
-#ifdef SP_GAME
-	}
+			effectName = const_cast<char*>(CG_ConfigString(CS_EFFECTS + i));
 
-	CG_LoadingString("static models");
-	CG_CreateMiscEnts();
-
-	cg.loadLCARSStage = 9;
-
-	NPCsPrecached = qtrue;
-
-	extern cvar_t* com_buildScript;
-
-	if (com_buildScript->integer)
-	{
-		cgi_R_RegisterShader("gfx/misc/nav_cpoint");
-		cgi_R_RegisterShader("gfx/misc/nav_line");
-		cgi_R_RegisterShader("gfx/misc/nav_arrow");
-		cgi_R_RegisterShader("gfx/misc/nav_node");
-#endif
-	}
-
-	for (i = 1; i < MAX_SUB_BSP; i++)
-	{
-		vec3_t mins = { 0 }, maxs = { 0 };
-		int j = 0;
-
-		const char* bspName = CG_ConfigString(CS_BSP_MODELS + i);
-		if (!bspName[0])
-		{
-			break;
-		}
-#ifdef SP_GAME
-		CG_LoadingString("BSP instances");
-#endif
-
-		cgi_CM_LoadMap(bspName, qtrue);
-		cgs.inlineDrawModel[breakPoint] = cgi_R_RegisterModel(bspName);
-		cgi_R_ModelBounds(cgs.inlineDrawModel[breakPoint], mins, maxs);
-		for (j = 0; j < 3; j++)
-		{
-#ifdef SP_GAME
-			cgs.inlineModelMidpoints[breakPoint][j] = mins[j] + 0.5 * (maxs[j] - mins[j]);
-#else
-			cgs.inlineModelMidpoints[breakPoint][j] = mins[j] + 0.5f * (maxs[j] - mins[j]);
-#endif
-		}
-		breakPoint++;
-		for (int sub = 1; sub < MAX_MODELS; sub++)
-		{
-			char temp[MAX_QPATH] = { 0 };
-			Com_sprintf(temp, MAX_QPATH, "*%d-%d", i, sub);
-			cgs.inlineDrawModel[breakPoint] = cgi_R_RegisterModel(temp);
-			if (!cgs.inlineDrawModel[breakPoint])
+			if (!effectName[0])
 			{
 				break;
 			}
+
+			if (!theFxScheduler.RegisterEffect(effectName))
+			{
+				numFailed++;
+			}
+		}
+		if (numFailed && g_delayedShutdown->integer)
+		{
+		}
+
+		// Start world effects
+		for (i = 1; i < MAX_WORLD_FX; i++)
+		{
+			effectName = const_cast<char*>(CG_ConfigString(CS_WORLD_FX + i));
+
+			if (!effectName[0])
+			{
+				break;
+			}
+
+			cgi_R_WorldEffectCommand(effectName);
+		}
+
+		// Set up the glass effects mini-system.
+		CG_InitGlass();
+
+		cgs.effects.mHyperspaceStars = theFxScheduler.RegisterEffect("ships/hyperspace_stars");
+		cgs.effects.mShipDestBurning = theFxScheduler.RegisterEffect("ships/dest_burning");
+
+		//footstep effects
+		cgs.effects.footstepMud = theFxScheduler.RegisterEffect("materials/mud");
+		cgs.effects.footstepSand = theFxScheduler.RegisterEffect("materials/sand");
+		cgs.effects.footstepSnow = theFxScheduler.RegisterEffect("materials/snow");
+		cgs.effects.footstepGravel = theFxScheduler.RegisterEffect("materials/gravel");
+		//landing effects
+		cgs.effects.landingMud = theFxScheduler.RegisterEffect("materials/mud_large");
+		cgs.effects.landingSand = theFxScheduler.RegisterEffect("materials/sand_large");
+		cgs.effects.landingDirt = theFxScheduler.RegisterEffect("materials/dirt_large");
+		cgs.effects.landingSnow = theFxScheduler.RegisterEffect("materials/snow_large");
+		cgs.effects.landingGravel = theFxScheduler.RegisterEffect("materials/gravel_large");
+		cgs.effects.landingLava = theFxScheduler.RegisterEffect("materials/dirt_large");
+		cgs.effects.mSaberFriction = theFxScheduler.RegisterEffect("saber/saber_friction");
+
+		cgs.effects.mSaberLock = theFxScheduler.RegisterEffect("saber/saber_lock");
+
+		//splashes
+		if (gi.totalMapContents() & CONTENTS_WATER)
+		{
+			theFxScheduler.RegisterEffect("env/water_impact");
+			theFxScheduler.RegisterEffect("misc/waterbreath");
+		}
+		if (gi.totalMapContents() & CONTENTS_LAVA)
+		{
+			theFxScheduler.RegisterEffect("env/lava_splash");
+		}
+		if (gi.totalMapContents() & CONTENTS_SLIME)
+		{
+			theFxScheduler.RegisterEffect("env/acid_splash");
+		}
+		theFxScheduler.RegisterEffect("misc/breath");
+
+		theFxScheduler.RegisterEffect("force/strike_flare");
+
+		theFxScheduler.RegisterEffect("force/yellowstrike");
+
+		theFxScheduler.RegisterEffect("env/yellow_lightning");
+	}
+
+	/*
+	void CG_RegisterClientModels (int entityNum)
+
+	Only call if clientInfo->infoValid is not true
+
+	For players and NPCs to register their models
+	*/
+	void CG_RegisterClientModels(const int entityNum)
+	{
+		if (entityNum < 0 || entityNum > ENTITYNUM_WORLD)
+		{
+			return;
+		}
+
+		const gentity_t* ent = &g_entities[entityNum];
+
+		if (!ent->client)
+		{
+			return;
+		}
+
+		ent->client->clientInfo.infoValid = qtrue;
+
+		if (ent->playerModel != -1 && ent->ghoul2.size())
+		{
+			return;
+		}
+
+		CG_RegisterClientRenderInfo(&ent->client->clientInfo, &ent->client->renderInfo);
+
+		if (entityNum < MAX_CLIENTS)
+		{
+			memcpy(&cgs.clientinfo[entityNum], &ent->client->clientInfo, sizeof(clientInfo_t));
+		}
+	}
+
+	//===================================================================================
+
+	forceTicPos_t forceTicPos[] =
+	{
+		{ 11, 41, 20, 10, "gfx/hud/DataPadforce_tick1", NULL_HANDLE }, // Left Top
+		{ 12, 45, 20, 10, "gfx/hud/DataPadforce_tick2", NULL_HANDLE },
+		{ 14, 49, 20, 10, "gfx/hud/DataPadforce_tick3", NULL_HANDLE },
+		{ 17, 52, 20, 10, "gfx/hud/DataPadforce_tick4", NULL_HANDLE },
+		{ 22, 55, 10, 10, "gfx/hud/DataPadforce_tick5", NULL_HANDLE },
+		{ 28, 57, 10, 20, "gfx/hud/DataPadforce_tick6", NULL_HANDLE },
+		{ 34, 59, 10, 10, "gfx/hud/DataPadforce_tick7", NULL_HANDLE }, // Left bottom
+
+		{ 46, 59, -10, 10, "gfx/hud/DataPadforce_tick7", NULL_HANDLE }, // Right bottom
+		{ 52, 57, -10, 20, "gfx/hud/DataPadforce_tick6", NULL_HANDLE },
+		{ 58, 55, -10, 10, "gfx/hud/DataPadforce_tick5", NULL_HANDLE },
+		{ 63, 52, -20, 10, "gfx/hud/DataPadforce_tick4", NULL_HANDLE },
+		{ 66, 49, -20, 10, "gfx/hud/DataPadforce_tick3", NULL_HANDLE },
+		{ 68, 45, -20, 10, "gfx/hud/DataPadforce_tick2", NULL_HANDLE },
+		{ 69, 41, -20, 10, "gfx/hud/DataPadforce_tick1", NULL_HANDLE }, // Right top
+	};
+
+	forceTicPos_t JK2forceTicPos[] =
+	{
+		{ 11, 41, 20, 10, "gfx/hud/JK2force_tick1", NULL_HANDLE }, // Left Top
+		{ 12, 45, 20, 10, "gfx/hud/JK2force_tick2", NULL_HANDLE },
+		{ 14, 49, 20, 10, "gfx/hud/JK2force_tick3", NULL_HANDLE },
+		{ 17, 52, 20, 10, "gfx/hud/JK2force_tick4", NULL_HANDLE },
+		{ 22, 55, 10, 10, "gfx/hud/JK2force_tick5", NULL_HANDLE },
+		{ 28, 57, 10, 20, "gfx/hud/JK2force_tick6", NULL_HANDLE },
+		{ 34, 59, 10, 10, "gfx/hud/JK2force_tick7", NULL_HANDLE }, // Left bottom
+
+		{ 46, 59, -10, 10, "gfx/hud/JK2force_tick7", NULL_HANDLE }, // Right bottom
+		{ 52, 57, -10, 20, "gfx/hud/JK2force_tick6", NULL_HANDLE },
+		{ 58, 55, -10, 10, "gfx/hud/JK2force_tick5", NULL_HANDLE },
+		{ 63, 52, -20, 10, "gfx/hud/JK2force_tick4", NULL_HANDLE },
+		{ 66, 49, -20, 10, "gfx/hud/JK2force_tick3", NULL_HANDLE },
+		{ 68, 45, -20, 10, "gfx/hud/JK2force_tick2", NULL_HANDLE },
+		{ 69, 41, -20, 10, "gfx/hud/JK2force_tick1", NULL_HANDLE }, // Right top
+	};
+
+	forceTicPos_t ammoTicPos[] =
+	{
+		{ 12, 34, 10, 10, "gfx/hud/DataPadammo_tick7-l", NULL_HANDLE }, // Bottom
+		{ 13, 28, 10, 10, "gfx/hud/DataPadammo_tick6-l", NULL_HANDLE },
+		{ 15, 23, 10, 10, "gfx/hud/DataPadammo_tick5-l", NULL_HANDLE },
+		{ 19, 19, 10, 10, "gfx/hud/DataPadammo_tick4-l", NULL_HANDLE },
+		{ 23, 15, 10, 10, "gfx/hud/DataPadammo_tick3-l", NULL_HANDLE },
+		{ 29, 12, 10, 10, "gfx/hud/DataPadammo_tick2-l", NULL_HANDLE },
+		{ 34, 11, 10, 10, "gfx/hud/DataPadammo_tick1-l", NULL_HANDLE },
+
+		{ 47, 11, -10, 10, "gfx/hud/DataPadammo_tick1-r", NULL_HANDLE },
+		{ 52, 12, -10, 10, "gfx/hud/DataPadammo_tick2-r", NULL_HANDLE },
+		{ 58, 15, -10, 10, "gfx/hud/DataPadammo_tick3-r", NULL_HANDLE },
+		{ 62, 19, -10, 10, "gfx/hud/DataPadammo_tick4-r", NULL_HANDLE },
+		{ 66, 23, -10, 10, "gfx/hud/DataPadammo_tick5-r", NULL_HANDLE },
+		{ 68, 28, -10, 10, "gfx/hud/DataPadammo_tick6-r", NULL_HANDLE },
+		{ 69, 34, -10, 10, "gfx/hud/DataPadammo_tick7-r", NULL_HANDLE },
+	};
+
+	forceTicPos_t JK2ammoTicPos[] =
+	{
+		{ 12, 34, 10, 10, "gfx/hud/JK2ammo_tick7-l", NULL_HANDLE }, // Bottom
+		{ 13, 28, 10, 10, "gfx/hud/JK2ammo_tick6-l", NULL_HANDLE },
+		{ 15, 23, 10, 10, "gfx/hud/JK2ammo_tick5-l", NULL_HANDLE },
+		{ 19, 19, 10, 10, "gfx/hud/JK2ammo_tick4-l", NULL_HANDLE },
+		{ 23, 15, 10, 10, "gfx/hud/JK2ammo_tick3-l", NULL_HANDLE },
+		{ 29, 12, 10, 10, "gfx/hud/JK2ammo_tick2-l", NULL_HANDLE },
+		{ 34, 11, 10, 10, "gfx/hud/JK2ammo_tick1-l", NULL_HANDLE },
+
+		{ 47, 11, -10, 10, "gfx/hud/JK2ammo_tick1-r", NULL_HANDLE },
+		{ 52, 12, -10, 10, "gfx/hud/JK2ammo_tick2-r", NULL_HANDLE },
+		{ 58, 15, -10, 10, "gfx/hud/JK2ammo_tick3-r", NULL_HANDLE },
+		{ 62, 19, -10, 10, "gfx/hud/JK2ammo_tick4-r", NULL_HANDLE },
+		{ 66, 23, -10, 10, "gfx/hud/JK2ammo_tick5-r", NULL_HANDLE },
+		{ 68, 28, -10, 10, "gfx/hud/JK2ammo_tick6-r", NULL_HANDLE },
+		{ 69, 34, -10, 10, "gfx/hud/JK2ammo_tick7-r", NULL_HANDLE },
+	};
+
+	HUDMenuItem_t forceTics[] =
+	{
+		{ "rightHUD", "force_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "force_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "force_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "force_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+	};
+
+	HUDMenuItem_t forceTics_md[] =
+	{
+		{ "rightHUD", "force_tic1SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "force_tic2SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "force_tic3SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "force_tic4SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+	};
+
+	HUDMenuItem_t blockpoint_tics[] =
+	{
+		{ "leftHUD", "block_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "leftHUD", "block_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
+		{ "leftHUD", "block_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
+		{ "leftHUD", "block_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Bottom
+	};
+
+	HUDMenuItem_t ammoTics[] =
+	{
+		{ "rightHUD", "ammo_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "ammo_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "ammo_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "ammo_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+	};
+
+	HUDMenuItem_t ammoTics_md[] =
+	{
+		{ "rightHUD", "ammo_tic1SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "ammo_tic2SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "ammo_tic3SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "ammo_tic4SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+	};
+
+	HUDMenuItem_t armorTics[] =
+	{
+		{ "leftHUD", "armor_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "leftHUD", "armor_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "armor_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "armor_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+	};
+
+	HUDMenuItem_t armorTics_md[] =
+	{
+		{ "leftHUD", "armor_tic1SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "leftHUD", "armor_tic2SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "armor_tic3SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "armor_tic4SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+	};
+
+	HUDMenuItem_t healthTics[] =
+	{
+		{ "leftHUD", "health_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "leftHUD", "health_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
+		{ "leftHUD", "health_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
+		{ "leftHUD", "health_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Bottom
+	};
+	// new df hud
+	HUDMenuItem_t df_health_tics[] =
+	{
+		{ "leftHUD", "DF-Health-Tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "leftHUD", "DF-Health-Tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
+		{ "leftHUD", "DF-Health-Tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
+		{ "leftHUD", "DF-Health-Tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Bottom
+		{ "leftHUD", "DF-Health-Tic5", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
+		{ "leftHUD", "DF-Health-Tic6", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
+		{ "leftHUD", "DF-Health-Tic7", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Bottom
+		{ "leftHUD", "DF-Health-Tic8", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
+		{ "leftHUD", "DF-Health-Tic9", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
+		{ "leftHUD", "DF-Health-Tic10", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Bottom
+		{ "leftHUD", "DF-Health-Tic11", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
+		{ "leftHUD", "DF-Health-Tic12", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
+		{ "leftHUD", "DF-Health-Tic13", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Bottom
+		{ "leftHUD", "DF-Health-Tic14", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
+		{ "leftHUD", "DF-Health-Tic15", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
+		{ "leftHUD", "DF-Health-Tic16", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Bottom
+	};
+
+	HUDMenuItem_t df_armorTics[] =
+	{
+		{ "leftHUD", "DF-armor_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "leftHUD", "DF-armor_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-armor_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-armor_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-armor_tic5", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "leftHUD", "DF-armor_tic6", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-armor_tic7", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-armor_tic8", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-armor_tic9", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "leftHUD", "DF-armor_tic10", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-armor_tic11", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-armor_tic12", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-armor_tic13", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "leftHUD", "DF-armor_tic14", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-armor_tic15", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-armor_tic16", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+	};
+
+	HUDMenuItem_t df_staminaTics[] =
+	{
+		{ "leftHUD", "DF-stamina_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "leftHUD", "DF-stamina_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-stamina_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-stamina_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-stamina_tic5", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "leftHUD", "DF-stamina_tic6", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-stamina_tic7", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-stamina_tic8", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-stamina_tic9", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "leftHUD", "DF-stamina_tic10", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-stamina_tic11", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-stamina_tic12", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-stamina_tic13", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "leftHUD", "DF-stamina_tic14", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-stamina_tic15", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-stamina_tic16", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+	};
+
+	HUDMenuItem_t df_fuelTics[] =
+	{
+		{ "leftHUD", "DF-fuel_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "leftHUD", "DF-fuel_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-fuel_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-fuel_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-fuel_tic5", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "leftHUD", "DF-fuel_tic6", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-fuel_tic7", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-fuel_tic8", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-fuel_tic9", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "leftHUD", "DF-fuel_tic10", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-fuel_tic11", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-fuel_tic12", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-fuel_tic13", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "leftHUD", "DF-fuel_tic14", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-fuel_tic15", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-fuel_tic16", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+	};
+
+	HUDMenuItem_t df_cloakTics[] =
+	{
+		{ "leftHUD", "DF-cloak_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "leftHUD", "DF-cloak_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-cloak_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-cloak_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-cloak_tic5", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "leftHUD", "DF-cloak_tic6", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-cloak_tic7", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-cloak_tic8", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-cloak_tic9", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "leftHUD", "DF-cloak_tic10", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-cloak_tic11", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-cloak_tic12", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-cloak_tic13", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "leftHUD", "DF-cloak_tic14", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-cloak_tic15", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-cloak_tic16", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+	};
+
+	HUDMenuItem_t df_barrierTics[] =
+	{
+		{ "leftHUD", "DF-barrier_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "leftHUD", "DF-barrier_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-barrier_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-barrier_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-barrier_tic5", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "leftHUD", "DF-barrier_tic6", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-barrier_tic7", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-barrier_tic8", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-barrier_tic9", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "leftHUD", "DF-barrier_tic10", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-barrier_tic11", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-barrier_tic12", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-barrier_tic13", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "leftHUD", "DF-barrier_tic14", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-barrier_tic15", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "leftHUD", "DF-barrier_tic16", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+	};
+
+	HUDMenuItem_t df_forceTics[] =
+	{
+		{ "rightHUD", "DF-force_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "DF-force_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-force_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-force_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-force_tic5", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "DF-force_tic6", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-force_tic7", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-force_tic8", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-force_tic9", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "DF-force_tic10", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-force_tic11", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-force_tic12", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-force_tic13", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "DF-force_tic14", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-force_tic15", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-force_tic16", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+	};
+
+	HUDMenuItem_t df_blockTics[] =
+	{
+		{ "rightHUD", "DF-block_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "DF-block_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-block_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-block_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-block_tic5", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "DF-block_tic6", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-block_tic7", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-block_tic8", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-block_tic9", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "DF-block_tic10", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-block_tic11", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-block_tic12", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-block_tic13", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "DF-block_tic14", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-block_tic15", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-block_tic16", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+	};
+
+	HUDMenuItem_t df_ammoTics[] =
+	{
+		{ "rightHUD", "DF-ammo_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "DF-ammo_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-ammo_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-ammo_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-ammo_tic5", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "DF-ammo_tic6", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-ammo_tic7", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-ammo_tic8", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-ammo_tic9", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "DF-ammo_tic10", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-ammo_tic11", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-ammo_tic12", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-ammo_tic13", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "DF-ammo_tic14", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-ammo_tic15", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "rightHUD", "DF-ammo_tic16", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+	};
+
+	HUDMenuItem_t healthTics_md[] =
+	{
+		{ "leftHUD", "health_tic1SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "leftHUD", "health_tic2SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
+		{ "leftHUD", "health_tic3SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, //
+		{ "leftHUD", "health_tic4SP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Bottom
+	};
+
+	HUDMenuItem_t mishapTics[] =
+	{
+		{ "rightHUD", "mishap_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "mishap_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "mishap_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "mishap_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+	};
+
+	HUDMenuItem_t classicmishapTics[] =
+	{
+		{ "rightHUD", "classicsabfat_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "classicsabfat_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "classicsabfat_tic8", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "classicsabfat_tic14", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+	};
+
+	HUDMenuItem_t sabfatticS[] =
+	{
+		{ "rightHUD", "sabfat_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "sabfat_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "sabfat_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "sabfat_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "sabfat_tic5", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "sabfat_tic6", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "sabfat_tic7", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "sabfat_tic8", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "sabfat_tic9", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "sabfat_tic10", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "sabfat_tic11", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "sabfat_tic12", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "sabfat_tic13", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "sabfat_tic14", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "sabfat_tic15", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+	};
+
+	HUDMenuItem_t classicsabfatticS[] =
+	{
+		{ "rightHUD", "classicsabfat_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "classicsabfat_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "classicsabfat_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "classicsabfat_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "classicsabfat_tic5", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "classicsabfat_tic6", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "classicsabfat_tic7", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "classicsabfat_tic8", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "classicsabfat_tic9", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "classicsabfat_tic10", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "classicsabfat_tic11", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "classicsabfat_tic12", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "classicsabfat_tic13", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "classicsabfat_tic14", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "classicsabfat_tic15", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+	};
+
+	HUDMenuItem_t newsabfatticS[] =
+	{
+		{ "rightHUD", "newsabfat_tic1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "newsabfat_tic2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "newsabfat_tic3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "newsabfat_tic4", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "newsabfat_tic5", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "newsabfat_tic6", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "newsabfat_tic7", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "newsabfat_tic8", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "newsabfat_tic9", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "newsabfat_tic10", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "newsabfat_tic11", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "newsabfat_tic12", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "newsabfat_tic13", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "newsabfat_tic14", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+		{ "rightHUD", "newsabfat_tic15", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // Top
+	};
+
+	HUDMenuItem_t otherHUDBits[] =
+	{
+		{ "lefthud", "healthamount", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_HEALTHAMOUNT
+		{ "lefthud", "healthamount_md", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_HEALTHAMOUNT_MD
+		{ "lefthud", "healthamount_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_HEALTHAMOUNT_DF
+		{ "lefthud", "healthamountalt", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_HEALTHAMOUNTALT
+		{ "lefthud", "blockpointamount", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_BLOCKAMOUNT
+		{ "righthud", "blockpointamount_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_BLOCKAMOUNT_DF
+		{ "lefthud", "JK2blockpointamount", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_JK2BLOCKAMOUNT
+		{ "lefthud", "Classicblockpointamount", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		// OHB_CLASSICBLOCKAMOUNT
+		{ "lefthud", "armoramount", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_ARMORAMOUNT
+		{ "lefthud", "armoramount_md", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_ARMORAMOUNT_MD
+		{ "lefthud", "armoramount_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_ARMORAMOUNT_DF
+		{ "righthud", "forceamount", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_FORCEAMOUNT
+		{ "righthud", "forceamount_md", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_FORCEAMOUNT_MD
+		{ "righthud", "forceamount_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_FORCEAMOUNT_DF
+		{ "righthud", "JK2forceamount", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_JK2FORCEAMOUNT
+		{ "righthud", "ammoamount", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_AMMOAMOUNT
+		{ "righthud", "ammoamount_md", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_AMMOAMOUNT_MD
+		{ "righthud", "ammoamount_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_AMMOAMOUNT_DF
+
+		{ "righthud", "saberstyle_strong", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_SABERSTYLE_STRONG
+		{ "righthud", "saberstyle_strongSP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		// OHB_SABERSTYLE_STRONG_MD
+		{ "righthud", "saberstyle_strongDF", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		// OHB_SABERSTYLE_STRONG_DF
+
+		{ "righthud", "saberstyle_medium", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_SABERSTYLE_MEDIUM
+		{ "righthud", "saberstyle_mediumSP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		// OHB_SABERSTYLE_MEDIUM_MD
+		{ "righthud", "saberstyle_mediumDF", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		// OHB_SABERSTYLE_MEDIUM_DF
+
+		{ "righthud", "saberstyle_fast", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_SABERSTYLE_FAST
+		{ "righthud", "saberstyle_fastSP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_SABERSTYLE_FAST_MD
+		{ "righthud", "saberstyle_fastDF", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_SABERSTYLE_FAST_DF
+
+		{ "righthud", "saberstyle_tavion", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_SABERSTYLE_TAVION
+		{ "righthud", "saberstyle_tavionSP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		// OHB_SABERSTYLE_TAVION_MD
+		{ "righthud", "saberstyle_tavionDF", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		// OHB_SABERSTYLE_TAVION_DF
+
+		{ "righthud", "saberstyle_desann", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_SABERSTYLE_DESANN
+		{ "righthud", "saberstyle_desannSP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		// OHB_SABERSTYLE_DESANN_MD
+		{ "righthud", "saberstyle_desannDF", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		// OHB_SABERSTYLE_DESANN_DF
+
+		{ "righthud", "saberstyle_staff", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_SABERSTYLE_STAFF
+		{ "righthud", "saberstyle_staffSP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		// OHB_SABERSTYLE_STAFF_MD
+		{ "righthud", "saberstyle_staffDF", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		// OHB_SABERSTYLE_STAFF_DF
+
+		{ "righthud", "saberstyle_dual", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_SABERSTYLE_DUAL
+		{ "righthud", "saberstyle_dualSP", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_SABERSTYLE_DUAL_MD
+		{ "righthud", "saberstyle_dualDF", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_SABERSTYLE_DUAL_DF
+
+		{ "righthud", "blasterstyle_DF", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_BLASTERSTYLE_DF
+
+		{ "righthud", "weapontype_stun_baton", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_STUN_BATON
+		{ "righthud", "weapontype_briar_pistol", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_BRIAR_PISTOL
+		{ "righthud", "weapontype_blaster_pistol", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		// OHB_BLASTER_PISTOL
+		{ "righthud", "weapontype_blaster", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_BLASTER
+		{ "righthud", "weapontype_disruptor", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_DISRUPTOR
+		{ "righthud", "weapontype_bowcaster", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_BOWCASTER
+		{ "righthud", "weapontype_repeater", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_REPEATER
+		{ "righthud", "weapontype_demp2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_DEMP2
+		{ "righthud", "weapontype_flachette", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_FLACHETTE
+		{ "righthud", "weapontype_rocket", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_ROCKET
+		{ "righthud", "weapontype_thermal", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_THERMAL
+		{ "righthud", "weapontype_tripmine", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_TRIPMINE
+		{ "righthud", "weapontype_detpack", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_DETPACK
+		{ "righthud", "weapontype_concussion", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_CONCUSSION
+		{ "righthud", "weapontype_melee", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_MELEE
+		{ "righthud", "weapontype_battledroid", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_BATTLEDROID
+		{ "righthud", "weapontype_thefirstorder", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		// OHB_THEFIRSTORDER
+		{ "righthud", "weapontype_clonecarbine", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_CLONECARBINE
+		{ "righthud", "weapontype_rebelblaster", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_REBELBLASTER
+		{ "righthud", "weapontype_clonerifle", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_CLONERIFLE
+		{ "righthud", "weapontype_clonecommando", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE },
+		{ "righthud", "weapontype_z6rotarycannon", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_Z6_ROTARY_CANNON
+		// OHB_CLONECOMMANDO
+		{ "righthud", "weapontype_rebelrifle", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_REBELRIFLE
+		{ "righthud", "weapontype_rey", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_REY
+		{ "righthud", "weapontype_jango", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_JANGO
+		{ "righthud", "weapontype_boba", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_BOBA
+		{ "righthud", "weapontype_clonepistol", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_CLONEPISTOL
+		{ "righthud", "weapontype_wrist", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_WRIST
+		{ "righthud", "weapontype_jangodual", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_DUAL
+		{ "righthud", "weapontype_droideka", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_DEKA
+		{ "righthud", "weapontype_nogri", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_NOGRI
+		{ "righthud", "weapontype_tusken", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_TUSKEN
+		// OHB_KOTOR
+		{ "righthud", "weapontype_kotor_bowcaster2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_KOTOR_BOWCASTER
+		{ "righthud", "weapontype_kotor_bpistol2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_KOTOR_BPISTOL2
+		{ "righthud", "weapontype_kotor_bpistol3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_KOTOR_BPISTOL3
+		{ "righthud", "weapontype_kotor_brifle1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_KOTOR_BRIFLE1
+		{ "righthud", "weapontype_kotor_brifle2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_KOTOR_BRIFLE2
+		{ "righthud", "weapontype_kotor_brifle3", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_KOTOR_BRIFLE3
+		{ "righthud", "weapontype_kotor_carbine", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_KOTOR_CARBINE
+		{ "righthud", "weapontype_kotor_drifle", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_KOTOR_DRIFLE
+		{ "righthud", "weapontype_kotor_hobpistol", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_KOTOR_HOBPISTOL
+		{ "righthud", "weapontype_kotor_hpistol", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_KOTOR_HPISTOL
+		{ "righthud", "weapontype_kotor_ionrifle", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_KOTOR_IONRIFLE
+		{ "righthud", "weapontype_kotor_pistol1", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_KOTOR_PISTOL1
+		{ "righthud", "weapontype_kotor_repeater", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_KOTOR_REPEATER
+		{ "righthud", "weapontype_kotor_reprifle", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_KOTOR_REPRIFLE
+		/////////////
+		{ "lefthud", "scanline", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_SCANLINE_LEFT
+		{ "righthud", "scanline", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_SCANLINE_RIGHT
+		{ "lefthud", "frame", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_FRAME_LEFT
+		{ "righthud", "frame", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_FRAME_RIGHT
+		{ "lefthud", "frame_classic", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_CLASSIC_FRAME_LEFT
+		{ "righthud", "frame_classic", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_CLASSIC_FRAME_RIGHT
+		{ "lefthud", "frame_md", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_FRAME_LEFT_MD
+		{ "righthud", "frame_md", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_FRAME_RIGHT_MD
+		{ "righthud", "MBlockingMode", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_MBLOCKINGMODE
+		{ "righthud", "BlockingMode", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_BLOCKINGMODE
+		{ "righthud", "NotBlocking", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_NOTBLOCKING
+		{ "righthud", "JK2MBlockingMode", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_JK2MBLOCKINGMODE
+		{ "righthud", "JK2BlockingMode", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_JK2BLOCKINGMODE
+		{ "righthud", "JK2NotBlocking", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_JK2NOTBLOCKING
+
+		{ "lefthud", "left_frame_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_LEFT_FRAME_DF
+		{ "lefthud", "left_frame_df2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_LEFT_FRAME_DF2
+		{ "lefthud", "left_center_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_LEFT_CENTER_DF
+		{ "lefthud", "left_ring_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_LEFT_RING_DF
+		{ "righthud", "right_frame_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_RIGHT_FRAME_DF
+		{ "righthud", "right_frame_df2", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_RIGHT_FRAME_DF2
+		{ "righthud", "right_center_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_RIGHT_CENTER_DF
+		{ "righthud", "right_ring_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_RIGHT_RING_DF
+		{ "righthud", "hilt_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_HILT_DF
+		{ "righthud", "block_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_BLOCK_DF
+		{ "righthud", "mblock_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_MBLOCK_DF
+		{ "lefthud", "health_icon_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_HEALTH_ICON_DF
+		{ "lefthud", "armor_icon_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_ARMOR_ICON_DF
+		{ "lefthud", "stamina_icon_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_STAMINA_ICON_DF
+		{ "lefthud", "fuel_icon_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_FUEL_ICON_DF
+		{ "lefthud", "cloak_icon_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_CLOAK_ICON_DF
+		{ "lefthud", "barrier_icon_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_BARRIER_ICON_DF
+		{ "righthud", "force_icon_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_FORCE_ICON_DF
+		{ "righthud", "block_icon_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_BLOCK_ICON_DF
+		{ "righthud", "ammo_icon_df", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_AMMO_ICON_DF
+		{ "righthud", "weapontype_clonepistoldual", 0, 0, 0, 0,{ 0.0f, 0.0f, 0.0f, 0.0f }, NULL_HANDLE }, // OHB_CLONEPISTOL_DUAL
+	};
+
+	extern void CG_NPC_Precache(gentity_t * spawner);
+	qboolean NPCsPrecached = qfalse;
+#else
+	//-------------------------------------
+	// CG_RegisterEffects
+	//
+	// Handles precaching all effect files
+	//	and any shader, model, or sound
+	//	files an effect may use.
+	//-------------------------------------
+#include "cgame/cg_firstuse.h"
+
+	static void CG_RegisterEffects(void)
+	{
+		/*
+		const char	*effectName;
+		int			i;
+
+		for ( i = 1 ; i < MAX_FX ; i++ )
+		{
+			effectName = CG_ConfigString( CS_EFFECTS + i );
+
+			if ( !effectName[0] )
+			{
+				break;
+			}
+
+			trap->FX_RegisterEffect( effectName );
+		}
+		*/
+		//the above was redundant as it's being done in CG_RegisterSounds
+
+		// Set up the glass effects mini-system.
+		CG_InitGlass();
+
+		//footstep effects
+		cgs.effects.footstepMud = trap->FX_RegisterEffect("materials/mud");
+		cgs.effects.footstepSand = trap->FX_RegisterEffect("materials/sand");
+		cgs.effects.footstepSnow = trap->FX_RegisterEffect("materials/snow");
+		cgs.effects.footstepGravel = trap->FX_RegisterEffect("materials/gravel");
+		//landing effects
+		cgs.effects.landingMud = trap->FX_RegisterEffect("materials/mud_large");
+		cgs.effects.landingSand = trap->FX_RegisterEffect("materials/sand_large");
+		cgs.effects.landingDirt = trap->FX_RegisterEffect("materials/dirt_large");
+		cgs.effects.landingSnow = trap->FX_RegisterEffect("materials/snow_large");
+		cgs.effects.landingGravel = trap->FX_RegisterEffect("materials/gravel_large");
+		//splashes
+		cgs.effects.waterSplash = trap->FX_RegisterEffect("env/water_impact");
+		cgs.effects.lavaSplash = trap->FX_RegisterEffect("env/lava_splash");
+		cgs.effects.acidSplash = trap->FX_RegisterEffect("env/acid_splash");
+		cgs.effects.breath = trap->FX_RegisterEffect("misc/breath");
+		cgs.effects.mapBreath = trap->FX_RegisterEffect("misc/breath");
+		cgs.effects.mapWaterBreath = trap->FX_RegisterEffect("misc/waterbreath");
+	}
+#endif
+
+	/*
+	=================
+	CG_IsWeaponUsablePlayer
+
+	These weapons are not really used by the player, so let's not preregister them.
+	Some weapons like the noghri stick can be used by the player
+	but those are in special circumstances.
+	=================
+	*/
+	static qboolean CG_IsWeaponUsablePlayer(const int weaponNum)
+	{
+#ifdef SP_GAME
+		if (weaponNum == WP_ATST_MAIN || weaponNum == WP_ATST_SIDE || weaponNum == WP_EMPLACED_GUN
+			|| weaponNum == WP_BOT_LASER || weaponNum == WP_TURRET || weaponNum == WP_TIE_FIGHTER
+			|| weaponNum == WP_RAPID_FIRE_CONC || weaponNum == WP_JAWA || weaponNum == WP_TUSKEN_RIFLE
+			|| weaponNum == WP_TUSKEN_STAFF || weaponNum == WP_SCEPTER || weaponNum == WP_NOGHRI_STICK)
+		{
+			return qfalse;
+		}
+
+		return qtrue;
+	}
+
+	/*
+	=================
+	CG_PrepRefresh
+
+	Call before entering a new level, or after changing renderers
+	This function may execute for a couple of minutes with a slow disk.
+	=================
+	*/
+	void CG_CreateMiscEnts();
+	static void CG_CratesBeforeWorld(); // (the map's big crates of brushes, below)
+	static void CG_CratesAfterWorld();
+
+	static void CG_RegisterGraphics(void)
+	{
+		int i = 0;
+		char items[MAX_ITEMS + 1] = {};
+		const char* sb_nums[11] = {
+	#else
+		if (weaponNum == WP_EMPLACED_GUN || weaponNum == WP_TURRET)
+		{
+			return qfalse;
+		}
+
+		return qtrue;
+		}
+
+	/*
+	=================
+	CG_RegisterGraphics
+
+	This function may execute for a couple of minutes with a slow disk.
+	=================
+	*/
+	static void CG_RegisterGraphics(void)
+	{
+		int i = 0;
+		char items[MAX_ITEMS + 1] = { 0 };
+
+		static char* sb_nums[11] = {
+	#endif
+			"gfx/2d/numbers/zero",
+			"gfx/2d/numbers/one",
+			"gfx/2d/numbers/two",
+			"gfx/2d/numbers/three",
+			"gfx/2d/numbers/four",
+			"gfx/2d/numbers/five",
+			"gfx/2d/numbers/six",
+			"gfx/2d/numbers/seven",
+			"gfx/2d/numbers/eight",
+			"gfx/2d/numbers/nine",
+			"gfx/2d/numbers/minus",
+		};
+
+#ifdef SP_GAME
+		const char* sb_t_nums[11] = {
+	#else
+		static char* sb_t_nums[11] = {
+	#endif
+			"gfx/2d/numbers/t_zero",
+			"gfx/2d/numbers/t_one",
+			"gfx/2d/numbers/t_two",
+			"gfx/2d/numbers/t_three",
+			"gfx/2d/numbers/t_four",
+			"gfx/2d/numbers/t_five",
+			"gfx/2d/numbers/t_six",
+			"gfx/2d/numbers/t_seven",
+			"gfx/2d/numbers/t_eight",
+			"gfx/2d/numbers/t_nine",
+			"gfx/2d/numbers/t_minus",
+		};
+
+	#ifdef SP_GAME
+		const char* sb_c_nums[11] = {
+	#else
+		static char* sb_c_nums[11] = {
+	#endif
+			"gfx/2d/numbers/c_zero",
+			"gfx/2d/numbers/c_one",
+			"gfx/2d/numbers/c_two",
+			"gfx/2d/numbers/c_three",
+			"gfx/2d/numbers/c_four",
+			"gfx/2d/numbers/c_five",
+			"gfx/2d/numbers/c_six",
+			"gfx/2d/numbers/c_seven",
+			"gfx/2d/numbers/c_eight",
+			"gfx/2d/numbers/c_nine",
+			"gfx/2d/numbers/t_minus", //?????
+		};
+
+	#ifdef SP_GAME
+		// Clean, then register...rinse...repeat...
+		CG_LoadingString("effects");
+		FX_Init();
+		CG_RegisterEffects();
+		CG_RegisterFirstUse(); // what used to be loaded in the middle of a fight
+
+		// clear any references to old media
+		memset(&cg.refdef, 0, sizeof cg.refdef);
+		cgi_R_ClearScene();
+
+		cg.loadLCARSStage = 3;
+	#else
+		// clear any references to old media
+		memset(&cg.refdef, 0, sizeof cg.refdef);
+		cgi_R_ClearScene();
+	#endif
+		CG_LoadingString(cgs.mapname);
+
+		CG_CratesBeforeWorld(); // (the map's big crates of brushes: cg_mapcrates.c)
+		cgi_R_LoadWorldMap(cgs.mapname);
+		CG_CratesAfterWorld();
+
+	#ifdef SP_GAME
+		cg.loadLCARSStage = 4;
+		CG_LoadingString("game media shaders");
+	#else
+		// precache status bar pics
+		//	CG_LoadingString( "game media" );
+
+		for (i = 0; i < 11; i++)
+		{
+			cgs.media.numberShaders[i] = trap->R_RegisterShader(sb_nums[i]);
+		}
+
+		cg.loadLCARSStage = 3;
+	#endif
+
+		for (i = 0; i < 11; i++)
+		{
+			cgs.media.numberShaders[i] = cgi_R_RegisterShaderNoMip(sb_nums[i]);
+			cgs.media.smallnumberShaders[i] = cgi_R_RegisterShaderNoMip(sb_t_nums[i]);
+			cgs.media.chunkyNumberShaders[i] = cgi_R_RegisterShaderNoMip(sb_c_nums[i]);
+		}
+
+	#ifndef SP_GAME
+		trap->R_RegisterShaderNoMip("gfx/mp/pduel_icon_lone");
+		trap->R_RegisterShaderNoMip("gfx/mp/pduel_icon_double");
+		trap->R_RegisterShaderNoMip("gfx/effects/irid_shield");
+
+		cgs.media.balloonShader = trap->R_RegisterShader("gfx/mp/chat_icon");
+		cgs.media.vchatShader = trap->R_RegisterShader("gfx/mp/vchat_icon");
+
+		cgs.media.deferShader = trap->R_RegisterShaderNoMip("gfx/2d/defer.tga");
+	#endif
+
+		cgs.media.radarShader = cgi_R_RegisterShaderNoMip("gfx/menus/radar/radar.png");
+		cgs.media.radarScanShader = cgi_R_RegisterShaderNoMip("gfx/hud/Radarscanline");
+		cgs.media.siegeItemShader = cgi_R_RegisterShaderNoMip("gfx/menus/radar/goalitem");
+	#ifdef SP_GAME
+		cgs.media.mAutomapPlayerIcon = cgi_R_RegisterShaderNoMip("gfx/menus/radar/arrow_w");
+		cgs.media.mAutomapRocketIcon = cgi_R_RegisterShaderNoMip("gfx/menus/radar/rocket");
+
+		// FIXME: conditionally do this??  Something must be wrong with inventory item caching..?
+		cgi_R_RegisterModel("models/items/remote.md3");
+
+		cgs.media.explosionModel = cgi_R_RegisterModel("models/weaphits/explosion.md3");
+		cgs.media.surfaceExplosionShader = cgi_R_RegisterShader("surfaceExplosion");
+
+		cgs.media.halfShieldModel = cgi_R_RegisterModel("models/weaphits/testboom.md3");
+		cgs.media.halfShieldShader = cgi_R_RegisterModel("halfShieldShell");
+
+		cgs.media.solidWhiteShader = cgi_R_RegisterShader("gfx/effects/solidWhite");
+		cgs.media.refractShader = cgi_R_RegisterShader("effects/refraction");
+
+		//on players
+		cgs.media.personalShieldShader = cgi_R_RegisterShader("gfx/misc/personalshield");
+		cgs.media.cloakedShader = cgi_R_RegisterShader("gfx/effects/cloakedShader");
+		cgi_R_RegisterShader("gfx/misc/ion_shield");
+
+		cgs.media.boltShader = cgi_R_RegisterShader("gfx/misc/blueLine");
+
+		cgs.media.shockShader = cgi_R_RegisterShader("gfx/misc/shockLine");
+
+		// FIXME: do these conditionally
+		cgi_R_RegisterShader("gfx/2d/workingCamera");
+		cgi_R_RegisterShader("gfx/2d/brokenCamera");
+		cgi_R_RegisterShader("gfx/effects/irid_shield");
+		// for galak, but he doesn't have his own weapon so I can't register the shader there.
+		cgi_R_RegisterShader("gfx/effects/barrier_shield");
+
+		cgi_R_RegisterShader("gfx/effects/yellowflash");
+		cgi_R_RegisterShader("gfx/effects/yellowline");
+	#else
+		cgs.media.mAutomapPlayerIcon = trap->R_RegisterShader("gfx/menus/radar/arrow_w");
+		cgs.media.mAutomapRocketIcon = trap->R_RegisterShader("gfx/menus/radar/rocket");
+
+		cgs.media.wireframeAutomapFrame_left = trap->R_RegisterShader("gfx/mp_automap/mpauto_frame_left");
+		cgs.media.wireframeAutomapFrame_right = trap->R_RegisterShader("gfx/mp_automap/mpauto_frame_right");
+		cgs.media.wireframeAutomapFrame_top = trap->R_RegisterShader("gfx/mp_automap/mpauto_frame_top");
+		cgs.media.wireframeAutomapFrame_bottom = trap->R_RegisterShader("gfx/mp_automap/mpauto_frame_bottom");
+
+		cgs.media.lagometerShader = trap->R_RegisterShaderNoMip("gfx/2d/lag");
+		cgs.media.connectionShader = trap->R_RegisterShaderNoMip("gfx/2d/net");
+
+		trap->FX_InitSystem(&cg.refdef);
+		CG_RegisterEffects();
+		CG_RegisterFirstUse(); // what used to be loaded in the middle of a fight
+
+		cgs.media.boltShader = cgi_R_RegisterShader("gfx/misc/blueLine");
+
+		cgs.effects.turretShotEffect = trap->FX_RegisterEffect("turret/shot");
+		cgs.effects.mEmplacedDeadSmoke = trap->FX_RegisterEffect("emplaced/dead_smoke.efx");
+		cgs.effects.mEmplacedExplode = trap->FX_RegisterEffect("emplaced/explode.efx");
+		cgs.effects.mTurretExplode = trap->FX_RegisterEffect("turret/explode.efx");
+		cgs.effects.mSparkExplosion = trap->FX_RegisterEffect("sparks/spark_explosion.efx");
+		cgs.effects.mTripmineExplosion = trap->FX_RegisterEffect("tripMine/explosion.efx");
+		cgs.effects.mDetpackExplosion = trap->FX_RegisterEffect("detpack/explosion.efx");
+		cgs.effects.mFlechetteAltBlow = trap->FX_RegisterEffect("flechette/alt_blow.efx");
+		cgs.effects.mStunBatonFleshImpact = trap->FX_RegisterEffect("stunBaton/flesh_impact.efx");
+		cgs.effects.mAltDetonate = trap->FX_RegisterEffect("demp2/altDetonate.efx");
+		cgs.effects.mSparksExplodeNoSound = trap->FX_RegisterEffect("sparks/spark_exp_nosnd");
+		cgs.effects.mTripMineLaser = trap->FX_RegisterEffect("tripMine/laser.efx");
+		cgs.effects.mEmplacedMuzzleFlash = trap->FX_RegisterEffect("effects/emplaced/muzzle_flash");
+		cgs.effects.mConcussionAltRing = trap->FX_RegisterEffect("concussion/alt_ring");
+
+		cgs.effects.mHyperspaceStars = trap->FX_RegisterEffect("ships/hyperspace_stars");
+		cgs.effects.mBlackSmoke = trap->FX_RegisterEffect("volumetric/black_smoke");
+		cgs.effects.mShipDestDestroyed = trap->FX_RegisterEffect("effects/ships/dest_destroyed.efx");
+		cgs.effects.mShipDestBurning = trap->FX_RegisterEffect("effects/ships/dest_burning.efx");
+		cgs.effects.mBobaJet = trap->FX_RegisterEffect("effects/boba/jetSP.efx"); // SP's: made for a new puff every 50 ms
+		cgs.effects.mBlueJet = trap->FX_RegisterEffect("effects/rockettrooper/flamenew.efx");
+
+		cgs.effects.itemCone = trap->FX_RegisterEffect("mp/itemcone.efx");
+		cgs.effects.mTurretMuzzleFlash = trap->FX_RegisterEffect("effects/turret/muzzle_flash.efx");
+
+		cgs.effects.mSparks = trap->FX_RegisterEffect("sparks/spark_nosnd.efx"); //sparks/spark.efx
+		cgs.effects.mboil = trap->FX_RegisterEffect("saber/boil.efx");
+		cgs.effects.saberFizz = trap->FX_RegisterEffect("saber/fizz.efx"); // MD SP: G_PlayEffect("saber/fizz") in the rain
+		cgs.effects.mSaberCut = trap->FX_RegisterEffect("saber/saber_cut_AMD.efx");
+		cgs.effects.mSaberCutMD = trap->FX_RegisterEffect("saber/saber_cut_MD.efx");
+		cgs.effects.mSaberCutPlain = trap->FX_RegisterEffect("saber/saber_cut.efx");
+		cgs.effects.mDroidCut = trap->FX_RegisterEffect("saber/saber_cut_droid.efx");
+		cgs.effects.mDroidtouch = trap->FX_RegisterEffect("saber/saber_touch_droid.efx");
+		// block / cut effects as MD SP WP_SaberBlockEffect (plain, _MD, _AMD); MP plays the _AMD ones (CG_SaberBlockEffectForMode)
+		cgs.effects.mSaberBlock = trap->FX_RegisterEffect("saber/saber_block_AMD.efx");
+		cgs.effects.mSaberBlockMD = trap->FX_RegisterEffect("saber/saber_block_MD.efx");
+		cgs.effects.mSaberBlockPlain = trap->FX_RegisterEffect("saber/saber_block.efx");
+		cgs.effects.mSaberprfectBlock = trap->FX_RegisterEffect("saber/saber_goodparry.efx");
+		cgs.effects.mSaberBodyHit = trap->FX_RegisterEffect("saber/saber_bodyhit.efx");
+		cgs.effects.mSaberlimb_Bolton = trap->FX_RegisterEffect("saber/limb_bolton.efx");
+
+		// a blade hitting a body: SP's effects (wp_saber.cpp hit_blood_sparks*; 2026-12-14, the team: MP played Raven's
+		// MP effect saber/blood_sparks_mp, a bright yellow flare)
+		cgs.effects.mSaberBloodSparks = trap->FX_RegisterEffect("sparks/blood_sparks.efx");
+		cgs.effects.mSaberBloodSparksMD = trap->FX_RegisterEffect("sparks/blood_sparks_MD.efx");
+		cgs.effects.mSaberBloodSparksAMD = trap->FX_RegisterEffect("sparks/blood_sparks_AMD.efx");
+
+		cgs.effects.mSpawn = trap->FX_RegisterEffect("mp/spawn.efx");
+		cgs.effects.mJediSpawn = trap->FX_RegisterEffect("mp/jedispawn.efx");
+		cgs.effects.mBlasterDeflect = trap->FX_RegisterEffect("blaster/deflect.efx");
+		cgs.effects.mBlasterDeflectpassthrough = trap->FX_RegisterEffect("blaster/deflect_passthrough.efx");
+		if (!cgs.effects.mBlasterDeflectpassthrough)
+		{
+			// (2026-12-23) no pak has this effect: every other bolt a saber turned away went without sparks, SP always shows them
+			cgs.effects.mBlasterDeflectpassthrough = trap->FX_RegisterEffect("blaster/deflect.efx");
+		}
+		cgs.effects.mBlasterSmoke = trap->FX_RegisterEffect("blaster/smoke_bolton");
+		trap->FX_RegisterEffect("env/small_fire"); // a droid's cut limb (cg_ents.c CG_LimbCutFx)
+		cgs.effects.mForceConfustionOld = trap->FX_RegisterEffect("force/confusion_old.efx");
+		cgs.effects.mSaberFriction = trap->FX_RegisterEffect("saber/saber_friction.efx");
+		cgs.effects.mSaberLock = trap->FX_RegisterEffect("saber/saber_lock.efx"); // as SP (was saber_lock2)
+		cgs.effects.ForceConfustionNew = trap->FX_RegisterEffect("force/confusion.efx");
+
+		cgs.effects.forceLightning = trap->FX_RegisterEffect("effects/force/lightning.efx");
+		cgs.effects.forceLightningWide = trap->FX_RegisterEffect("effects/force/lightningwide.efx");
+		cgs.effects.forceLightningWide_md = trap->FX_RegisterEffect("effects/force/lightningwide_md.efx");
+		cgs.effects.forceLightning_md = trap->FX_RegisterEffect("effects/force/lightning_md.efx");
+		cgs.effects.forceDrain = trap->FX_RegisterEffect("effects/mp/drain.efx");
+		cgs.effects.forceDrainWide = trap->FX_RegisterEffect("effects/mp/drainwide.efx");
+		cgs.effects.forceDrained = trap->FX_RegisterEffect("effects/mp/drainhit.efx");
+
+		cgs.effects.forceInvincibility = trap->FX_RegisterEffect("force/invin.efx");
+
+		cgs.effects.Bobaflamethrower = trap->FX_RegisterEffect("effects/boba/fthrw.efx");
+		cgs.effects.flamethrower = trap->FX_RegisterEffect("effects/flamethrower/flamethrower_mp.efx");
+		cgs.effects.flame_impact = trap->FX_RegisterEffect("effects/flamethrower/flame_impact.efx");
+
+		cgs.effects.redlightningwide = trap->FX_RegisterEffect("force/redlightningwide");
+		cgs.effects.redlightning = trap->FX_RegisterEffect("force/redlightning");
+		cgs.effects.greenlightningwide = trap->FX_RegisterEffect("force/greenlightningwide");
+		cgs.effects.greenlightning = trap->FX_RegisterEffect("force/greenlightning");
+		cgs.effects.purplelightningwide = trap->FX_RegisterEffect("force/purplelightningwide");
+		cgs.effects.purplelightning = trap->FX_RegisterEffect("force/purplelightning");
+
+		cgs.effects.yellowlightningwide = trap->FX_RegisterEffect("force/yellowlightningwide");
+		cgs.effects.yellowlightning = trap->FX_RegisterEffect("force/yellowlightning");
+
+		cgs.effects.mDisruptorDeathSmoke = trap->FX_RegisterEffect("emitter/tiny_smoke_trailer");
+	#endif
+
+		//interface
+		for (i = 0; i < NUM_CROSSHAIRS; i++)
+		{
+			cgs.media.crosshairShader[i] = cgi_R_RegisterShaderNoMip(va("gfx/2d/crosshair%c", 'a' + i));
+		}
+	#ifdef SP_GAME
+		cgs.media.backTileShader = cgi_R_RegisterShader("gfx/2d/backtile");
+
+		cgs.media.weaponIconBackground = cgi_R_RegisterShaderNoMip("gfx/hud/background");
+		cgs.media.weaponProngsOn = cgi_R_RegisterShaderNoMip("gfx/hud/prong_on_w");
+		cgs.media.weaponProngsOff = cgi_R_RegisterShaderNoMip("gfx/hud/prong_off");
+		cgs.media.forceProngsOn = cgi_R_RegisterShaderNoMip("gfx/hud/prong_on_f");
+		cgs.media.forceIconBackground = cgi_R_RegisterShaderNoMip("gfx/hud/background_f");
+		cgs.media.inventoryIconBackground = cgi_R_RegisterShaderNoMip("gfx/hud/background_i");
+		cgs.media.inventoryProngsOn = cgi_R_RegisterShaderNoMip("gfx/hud/prong_on_i");
+		cgs.media.dataPadFrame = cgi_R_RegisterShaderNoMip("gfx/hud/datapad2");
+
+		//gore decal shaders -rww
+		cgs.media.bdecal_bodyburn1 = cgi_R_RegisterShader("gfx/damage/bodyburnmark1");
+		cgs.media.bdecal_burnmark1 = cgi_R_RegisterShader("gfx/damage/burnmark1");
+		// force lightning burn marks (JKG burn line images, shaders/zz_lightningburn.shader; 2026-11-04)
+		cgs.media.lightningBurnShader = cgi_R_RegisterShader("gfx/burnmarks/lightningburn");
+		cgs.media.lightningBurnAshShader = cgi_R_RegisterShader("gfx/burnmarks/lightningburn_ash");
+		cgs.media.lightningBurnGlowShader = cgi_R_RegisterShader("gfx/burnmarks/lightningburn_glow");
+		cgs.media.lightningBurnBodyShader = cgi_R_RegisterShader("gfx/burnmarks/lightningburn_body");
+		cgs.media.bdecal_saberglowmark = cgi_R_RegisterShader("gfx/damage/saberglowmark");
+		cgs.media.bdecal_saberglow = cgi_R_RegisterShader("gfx/effects/saberDamageGlow");
+		cgs.media.saberSliceCapShader = cgi_R_RegisterShader("gfx/effects/saberslice_cap");
+
+		cg.loadLCARSStage = 5;
+		CG_LoadingString("game media models");
+	#else
+		// the force hint round the crosshair (a mover that can be pushed / pulled, CG_DrawCrosshair) - it was never
+		// registered in MP: handle 0, the renderer's default image, an empty grey box with a white frame (2026-12-12)
+		cgs.media.forceCoronaShader = trap->R_RegisterShaderNoMip("gfx/hud/force_swirl");
+
+		cg.loadLCARSStage = 4;
+
+		cgs.media.backTileShader = cgi_R_RegisterShader("gfx/2d/backtile");
+
+		cgs.effects.saberSlamEffect = trap->FX_RegisterEffect("saber/sabersmash.efx");
+
+		cgs.media.itemRespawningPlaceholder = trap->R_RegisterShader("powerups/placeholder");
+		cgs.media.itemRespawningRezOut = trap->R_RegisterShader("powerups/rezout");
+
+		cgs.media.playerShieldDamage = trap->R_RegisterShader("gfx/misc/personalshield");
+		cgs.media.protectShader = trap->R_RegisterShader("gfx/misc/forceprotect");
+		cgs.media.forceSightBubble = trap->R_RegisterShader("gfx/misc/sightbubble");
+		cgs.media.forceShell = trap->R_RegisterShader("powerups/forceshell");
+		cgs.media.sightShell = trap->R_RegisterShader("powerups/sightshell");
+
+		cgs.media.itemHoloModel = trap->R_RegisterModel("models/map_objects/mp/holo.md3");
+
+		//
+		// Register holocron models.
+		// Reason:
+		// - GT_HOLOCRON requires them (vanilla behavior)
+		// - Admin can spawn holocrons in any gametype
+		// - Registration is cheap and renderer‑safe
+		// - Prevents missing-model bugs outside GT_HOLOCRON
+		//
+		for (i = 0; i < NUM_FORCE_POWERS; i++)
+		{
+			if (forceHolocronModels[i] != NULL &&
+				forceHolocronModels[i][0] != '\0')
+			{
+				trap->R_RegisterModel(forceHolocronModels[i]);
+			}
+		}
+
+		if (cgs.gametype == GT_CTF || cgs.gametype == GT_CTY || com_buildScript.integer)
+		{
+			if (com_buildScript.integer)
+			{
+				trap->R_RegisterModel("models/flags/r_flag.md3");
+				trap->R_RegisterModel("models/flags/b_flag.md3");
+				trap->R_RegisterModel("models/flags/r_flag_ysal.md3");
+				trap->R_RegisterModel("models/flags/b_flag_ysal.md3");
+			}
+
+			if (cgs.gametype == GT_CTF)
+			{
+				cgs.media.redFlagModel = trap->R_RegisterModel("models/flags/r_flag.md3");
+				cgs.media.blueFlagModel = trap->R_RegisterModel("models/flags/b_flag.md3");
+			}
+			else if (cgs.gametype == GT_CTY)
+			{
+				cgs.media.redFlagModel = trap->R_RegisterModel("models/flags/r_flag_ysal.md3");
+				cgs.media.blueFlagModel = trap->R_RegisterModel("models/flags/b_flag_ysal.md3");
+			}
+
+			trap->R_RegisterShaderNoMip("gfx/hud/mpi_rflag_x");
+			trap->R_RegisterShaderNoMip("gfx/hud/mpi_bflag_x");
+
+			trap->R_RegisterShaderNoMip("gfx/hud/mpi_rflag_ys");
+			trap->R_RegisterShaderNoMip("gfx/hud/mpi_bflag_ys");
+
+			trap->R_RegisterShaderNoMip("gfx/hud/mpi_rflag");
+			trap->R_RegisterShaderNoMip("gfx/hud/mpi_bflag");
+
+			trap->R_RegisterShaderNoMip("gfx/2d/net.tga");
+
+			trap->R_RegisterShaderNoMip("gfx/2d/jsense");
+			trap->R_RegisterShaderNoMip("gfx/2d/dmgsense");
+			trap->R_RegisterShaderNoMip("gfx/2d/cloaksense");
+			trap->R_RegisterShaderNoMip("gfx/2d/firesense");
+			trap->R_RegisterShaderNoMip("gfx/2d/stasissense");
+			trap->R_RegisterShaderNoMip("gfx/2d/droid_view");
+		}
+
+		if (cgs.gametype >= GT_TEAM || com_buildScript.integer)
+		{
+			cgs.media.teamRedShader = trap->R_RegisterShader("sprites/team_red");
+			cgs.media.teamBlueShader = trap->R_RegisterShader("sprites/team_blue");
+			cgs.media.teamStatusBar = trap->R_RegisterShader("gfx/2d/colorbar.tga");
+		}
+		else if (cgs.gametype == GT_JEDIMASTER)
+		{
+			cgs.media.teamRedShader = trap->R_RegisterShader("sprites/team_red");
+		}
+
+		if (cgs.gametype == GT_POWERDUEL || com_buildScript.integer)
+		{
+			cgs.media.powerDuelAllyShader = trap->R_RegisterShader("gfx/mp/pduel_icon_double");
+		}
+
+		cgs.media.heartShader = trap->R_RegisterShaderNoMip("ui/assets/statusbar/selectedhealth.tga");
+
+		cgs.media.ysaliredShader = trap->R_RegisterShader("powerups/ysaliredshell");
+		cgs.media.ysaliblueShader = trap->R_RegisterShader("powerups/ysaliblueshell");
+		cgs.media.ysalimariShader = trap->R_RegisterShader("powerups/ysalimarishell");
+		cgs.media.boonShader = trap->R_RegisterShader("powerups/boonshell");
+		cgs.media.endarkenmentShader = trap->R_RegisterShader("powerups/endarkenmentshell");
+		cgs.media.enlightenmentShader = trap->R_RegisterShader("powerups/enlightenmentshell");
+		cgs.media.invulnerabilityShader = trap->R_RegisterShader("powerups/invulnerabilityshell");
+		cgs.media.galakShader = trap->R_RegisterShader("gfx/effects/irid_shield");
+		cgs.media.ShieldShader = trap->R_RegisterShader("gfx/effects/barrier_shield");
+
+		cgs.media.medalImpressive = trap->R_RegisterShaderNoMip("medal_impressive");
+		cgs.media.medalExcellent = trap->R_RegisterShaderNoMip("medal_excellent");
+		cgs.media.medalGauntlet = trap->R_RegisterShaderNoMip("medal_gauntlet");
+		cgs.media.medalDefend = trap->R_RegisterShaderNoMip("medal_defend");
+		cgs.media.medalAssist = trap->R_RegisterShaderNoMip("medal_assist");
+		cgs.media.medalCapture = trap->R_RegisterShaderNoMip("medal_capture");
+
+		// Binocular interface
+		cgs.media.binocularCircle = trap->R_RegisterShader("gfx/2d/binCircle");
+		cgs.media.binocularMask = trap->R_RegisterShader("gfx/2d/binMask");
+		cgs.media.binocularArrow = trap->R_RegisterShader("gfx/2d/binSideArrow");
+		cgs.media.binocularTri = trap->R_RegisterShader("gfx/2d/binTopTri");
+		cgs.media.binocularStatic = trap->R_RegisterShader("gfx/2d/binocularWindow");
+		cgs.media.binocularOverlay = trap->R_RegisterShader("gfx/2d/binocularNumOverlay");
+		cgs.media.useableHint = trap->R_RegisterShader("gfx/hud/useableHint");
+		cgs.media.npcBarBack = trap->R_RegisterShaderNoMip("gfx/2d/npcbar_back");
+		cgs.media.npcBarFill = trap->R_RegisterShaderNoMip("gfx/2d/npcbar_fill");
+		cgs.media.npcBarFrame = trap->R_RegisterShaderNoMip("gfx/2d/npcbar_frame");
+
+		cg.loadLCARSStage = 5;
+	#endif
+
+		// Chunk models
+		//FIXME: jfm:? bother to conditionally load these if an ent has this material type?
+		for (i = 0; i < NUM_CHUNK_MODELS; i++)
+		{
+			cgs.media.chunkModels[CHUNK_METAL2][i] =
+				cgi_R_RegisterModel(va("models/chunks/metal/metal1_%i.md3", i + 1));
+			//_ /switched\ _
+			cgs.media.chunkModels[CHUNK_METAL1][i] =
+				cgi_R_RegisterModel(va("models/chunks/metal/metal2_%i.md3", i + 1));
+			//  \switched/
+			cgs.media.chunkModels[CHUNK_ROCK1][i] = cgi_R_RegisterModel(va("models/chunks/rock/rock1_%i.md3", i + 1));
+			cgs.media.chunkModels[CHUNK_ROCK2][i] = cgi_R_RegisterModel(va("models/chunks/rock/rock2_%i.md3", i + 1));
+			cgs.media.chunkModels[CHUNK_ROCK3][i] = cgi_R_RegisterModel(va("models/chunks/rock/rock3_%i.md3", i + 1));
+			cgs.media.chunkModels[CHUNK_CRATE1][i] =
+				cgi_R_RegisterModel(va("models/chunks/crate/crate1_%i.md3", i + 1));
+			cgs.media.chunkModels[CHUNK_CRATE2][i] =
+				cgi_R_RegisterModel(va("models/chunks/crate/crate2_%i.md3", i + 1));
+			cgs.media.chunkModels[CHUNK_WHITE_METAL][i] = cgi_R_RegisterModel(
+				va("models/chunks/metal/wmetal1_%i.md3", i + 1));
+		}
+
+	#ifndef SP_GAME
+		cgs.media.hitmarkerSound = trap->S_RegisterSound("sound/player/hitmarker");
+	#endif
+
+		cgs.media.chunkSound = cgi_S_RegisterSound("sound/weapons/explosions/glasslcar");
+		cgs.media.grateSound = cgi_S_RegisterSound("sound/effects/grate_destroy");
+		cgs.media.rockBreakSound = cgi_S_RegisterSound("sound/effects/wall_smash");
+		cgs.media.rockBounceSound[0] = cgi_S_RegisterSound("sound/effects/stone_bounce");
+		cgs.media.rockBounceSound[1] = cgi_S_RegisterSound("sound/effects/stone_bounce2");
+		cgs.media.metalBounceSound[0] = cgi_S_RegisterSound("sound/effects/metal_bounce");
+		cgs.media.metalBounceSound[1] = cgi_S_RegisterSound("sound/effects/metal_bounce2");
+		cgs.media.glassChunkSound = cgi_S_RegisterSound("sound/weapons/explosions/glassbreak1");
+		cgs.media.crateBreakSound[0] = cgi_S_RegisterSound("sound/weapons/explosions/crateBust1");
+		cgs.media.crateBreakSound[1] = cgi_S_RegisterSound("sound/weapons/explosions/crateBust2");
+
+	#ifdef SP_GAME
+		cgs.media.weaponbox = cgi_R_RegisterShaderNoMip("gfx/interface/weapon_box");
+
+		//Models & Shaders
+		cgs.media.damageBlendBlobShader = cgi_R_RegisterShader("gfx/misc/borgeyeflare");
+
+		cgs.media.HUDblockpoint1 = cgi_R_RegisterShaderNoMip("gfx/hud/blockpoint1");
+		cgs.media.HUDblockpoint2 = cgi_R_RegisterShaderNoMip("gfx/hud/blockpoint2");
+
+		cgs.media.HUDblockpointMB1 = cgi_R_RegisterShaderNoMip("gfx/hud/blockpointMB1");
+		cgs.media.HUDblockpointMB2 = cgi_R_RegisterShaderNoMip("gfx/hud/blockpointMB2");
+
+		// Datapad stuff from JKO
+		cgs.media.HUDRightFrame = cgi_R_RegisterShaderNoMip("gfx/hud/hudrightframe");
+		cgs.media.HUDInnerRight = cgi_R_RegisterShaderNoMip("gfx/hud/hudright_innerframe");
+		cgs.media.HUDLeftFrame = cgi_R_RegisterShaderNoMip("gfx/hud/hudleftframe");
+		cgs.media.HUDInnerLeft = cgi_R_RegisterShaderNoMip("gfx/hud/hudleft_innerframe");
+		cgs.media.HUDHealth = cgi_R_RegisterShaderNoMip("gfx/hud/Datapadhealth");
+		cgs.media.HUDHealthTic = cgi_R_RegisterShaderNoMip("gfx/hud/DataPadhealth_tic");
+		cgs.media.HUDArmor1 = cgi_R_RegisterShaderNoMip("gfx/hud/Datapadarmor1");
+		cgs.media.HUDArmor2 = cgi_R_RegisterShaderNoMip("gfx/hud/Datapadarmor2");
+		cgs.media.HUDSaberStyleFast = cgi_R_RegisterShader("gfx/hud/DataPadsaber_stylesfast");
+		cgs.media.HUDSaberStyleMed = cgi_R_RegisterShader("gfx/hud/DataPadsaber_stylesmed");
+		cgs.media.HUDSaberStyleStrong = cgi_R_RegisterShader("gfx/hud/DataPadsaber_stylesstrong");
+		cgs.media.HUDSaberStyleDesann = cgi_R_RegisterShader("gfx/hud/DataPadsaber_stylesDesann");
+		cgs.media.HUDSaberStyleTavion = cgi_R_RegisterShader("gfx/hud/DataPadsaber_styletavion");
+		cgs.media.HUDSaberStyleStaff = cgi_R_RegisterShader("gfx/hud/DataPadsaber_stylesStaff");
+		cgs.media.HUDSaberStyleDuels = cgi_R_RegisterShader("gfx/hud/DataPadsaber_stylesDuels");
+
+		//JK2 HUD ONLY
+
+		cgs.media.JK2HUDArmor1 = cgi_R_RegisterShaderNoMip("gfx/hud/JK2armor1");
+		cgs.media.JK2HUDArmor2 = cgi_R_RegisterShaderNoMip("gfx/hud/JK2armor2");
+
+		cgs.media.JK2HUDHealth = cgi_R_RegisterShaderNoMip("gfx/hud/JK2health");
+		cgs.media.JK2HUDHealthTic = cgi_R_RegisterShaderNoMip("gfx/hud/JK2health_tic");
+		cgs.media.JK2HUDInnerLeft = cgi_R_RegisterShaderNoMip("gfx/hud/JK2hudleft_innerframe");
+		cgs.media.JK2HUDLeftFrame = cgi_R_RegisterShaderNoMip("gfx/hud/JK2static_test");
+
+		cgs.media.JK2HUDSaberStyleFast = cgi_R_RegisterShader("gfx/hud/JK2saber_stylesFast");
+		cgs.media.JK2HUDSaberStyleMed = cgi_R_RegisterShader("gfx/hud/JK2saber_stylesMed");
+		cgs.media.JK2HUDSaberStyleStrong = cgi_R_RegisterShader("gfx/hud/JK2saber_stylesStrong");
+		cgs.media.JK2HUDSaberStyleDesann = cgi_R_RegisterShader("gfx/hud/JK2saber_stylesDesann");
+		cgs.media.JK2HUDSaberStyleTavion = cgi_R_RegisterShader("gfx/hud/JK2saber_stylesTavion");
+		cgs.media.JK2HUDSaberStyleStaff = cgi_R_RegisterShader("gfx/hud/JK2saber_stylesStaff");
+		cgs.media.JK2HUDSaberStyleDuels = cgi_R_RegisterShader("gfx/hud/JK2saber_stylesDuals");
+
+		cgs.media.JK2HUDRightFrame = cgi_R_RegisterShaderNoMip("gfx/hud/JK2hudrightframe");
+		cgs.media.JK2HUDInnerRight = cgi_R_RegisterShaderNoMip("gfx/hud/JK2hudright_innerframe");
+
+		cgs.media.SJEHUDRightFrame = cgi_R_RegisterShaderNoMip("gfx/hud/SJEHUDRightFrame");
+		cgs.media.SJEHUDLeftFrame = cgi_R_RegisterShaderNoMip("gfx/hud/SJEHUDLeftFrame");
+
+		for (i = 0; i < MAX_DATAPADTICS; i++)
+		{
+			forceTicPos[i].tic = cgi_R_RegisterShaderNoMip(forceTicPos[i].file);
+			ammoTicPos[i].tic = cgi_R_RegisterShaderNoMip(ammoTicPos[i].file);
+			JK2forceTicPos[i].tic = cgi_R_RegisterShaderNoMip(JK2forceTicPos[i].file);
+			JK2ammoTicPos[i].tic = cgi_R_RegisterShaderNoMip(JK2ammoTicPos[i].file);
+		}
+
+		cg.loadLCARSStage = 6;
+
+		cgs.media.messageLitOn = cgi_R_RegisterShaderNoMip("gfx/hud/message_on");
+		cgs.media.messageLitOff = cgi_R_RegisterShaderNoMip("gfx/hud/message_off");
+		cgs.media.messageObjCircle = cgi_R_RegisterShaderNoMip("gfx/hud/objective_circle");
+
+		cgs.media.DPForcePowerOverlay = cgi_R_RegisterShader("gfx/hud/force_swirl");
+
+		//NOTE: we should only cache this if there is a vehicle or emplaced gun somewhere on the map
+		cgs.media.emplacedHealthBarShader = cgi_R_RegisterShaderNoMip("gfx/hud/health_frame");
+
+		// battery charge shader when using a gonk
+		cgs.media.batteryChargeShader = cgi_R_RegisterShader("gfx/2d/battery");
+		cgi_R_RegisterShader("gfx/2d/droid_view");
+		cgs.media.useableHint = cgi_R_RegisterShader("gfx/hud/useableHint");
+		cgs.media.npcBarBack = cgi_R_RegisterShaderNoMip("gfx/2d/npcbar_back");
+		cgs.media.npcBarFill = cgi_R_RegisterShaderNoMip("gfx/2d/npcbar_fill");
+		cgs.media.npcBarFrame = cgi_R_RegisterShaderNoMip("gfx/2d/npcbar_frame");
+
+		cgs.media.hackerIconShader = cgi_R_RegisterShader("gfx/mp/c_icon_tech");
+
+		// Load up other HUD bits
+		for (i = 0; i < OHB_MAX; i++)
+		{
+			cgi_UI_GetMenuItemInfo(
+				otherHUDBits[i].menuName,
+				otherHUDBits[i].itemName,
+				&otherHUDBits[i].xPos,
+				&otherHUDBits[i].yPos,
+				&otherHUDBits[i].width,
+				&otherHUDBits[i].height,
+				otherHUDBits[i].color,
+				&otherHUDBits[i].background);
+		}
+
+		// Get all the info for each HUD piece
+		for (i = 0; i < MAX_HUD_TICS; i++)
+		{
+			cgi_UI_GetMenuItemInfo(
+				healthTics[i].menuName,
+				healthTics[i].itemName,
+				&healthTics[i].xPos,
+				&healthTics[i].yPos,
+				&healthTics[i].width,
+				&healthTics[i].height,
+				healthTics[i].color,
+				&healthTics[i].background);
+
+			cgi_UI_GetMenuItemInfo(
+				healthTics_md[i].menuName,
+				healthTics_md[i].itemName,
+				&healthTics_md[i].xPos,
+				&healthTics_md[i].yPos,
+				&healthTics_md[i].width,
+				&healthTics_md[i].height,
+				healthTics_md[i].color,
+				&healthTics_md[i].background);
+
+			cgi_UI_GetMenuItemInfo(
+				armorTics[i].menuName,
+				armorTics[i].itemName,
+				&armorTics[i].xPos,
+				&armorTics[i].yPos,
+				&armorTics[i].width,
+				&armorTics[i].height,
+				armorTics[i].color,
+				&armorTics[i].background);
+
+			cgi_UI_GetMenuItemInfo(
+				armorTics_md[i].menuName,
+				armorTics_md[i].itemName,
+				&armorTics_md[i].xPos,
+				&armorTics_md[i].yPos,
+				&armorTics_md[i].width,
+				&armorTics_md[i].height,
+				armorTics_md[i].color,
+				&armorTics_md[i].background);
+
+			cgi_UI_GetMenuItemInfo(
+				forceTics[i].menuName,
+				forceTics[i].itemName,
+				&forceTics[i].xPos,
+				&forceTics[i].yPos,
+				&forceTics[i].width,
+				&forceTics[i].height,
+				forceTics[i].color,
+				&forceTics[i].background);
+
+			cgi_UI_GetMenuItemInfo(
+				forceTics_md[i].menuName,
+				forceTics_md[i].itemName,
+				&forceTics_md[i].xPos,
+				&forceTics_md[i].yPos,
+				&forceTics_md[i].width,
+				&forceTics_md[i].height,
+				forceTics_md[i].color,
+				&forceTics_md[i].background);
+
+			cgi_UI_GetMenuItemInfo(
+				blockpoint_tics[i].menuName,
+				blockpoint_tics[i].itemName,
+				&blockpoint_tics[i].xPos,
+				&blockpoint_tics[i].yPos,
+				&blockpoint_tics[i].width,
+				&blockpoint_tics[i].height,
+				blockpoint_tics[i].color,
+				&blockpoint_tics[i].background);
+
+			cgi_UI_GetMenuItemInfo(
+				ammoTics[i].menuName,
+				ammoTics[i].itemName,
+				&ammoTics[i].xPos,
+				&ammoTics[i].yPos,
+				&ammoTics[i].width,
+				&ammoTics[i].height,
+				ammoTics[i].color,
+				&ammoTics[i].background);
+
+			cgi_UI_GetMenuItemInfo(
+				ammoTics_md[i].menuName,
+				ammoTics_md[i].itemName,
+				&ammoTics_md[i].xPos,
+				&ammoTics_md[i].yPos,
+				&ammoTics_md[i].width,
+				&ammoTics_md[i].height,
+				ammoTics_md[i].color,
+				&ammoTics_md[i].background);
+
+			cgi_UI_GetMenuItemInfo(
+				mishapTics[i].menuName,
+				mishapTics[i].itemName,
+				&mishapTics[i].xPos,
+				&mishapTics[i].yPos,
+				&mishapTics[i].width,
+				&mishapTics[i].height,
+				mishapTics[i].color,
+				&mishapTics[i].background);
+
+			cgi_UI_GetMenuItemInfo(
+				classicmishapTics[i].menuName,
+				classicmishapTics[i].itemName,
+				&classicmishapTics[i].xPos,
+				&classicmishapTics[i].yPos,
+				&classicmishapTics[i].width,
+				&classicmishapTics[i].height,
+				classicmishapTics[i].color,
+				&classicmishapTics[i].background);
+		}
+
+		for (i = 0; i < MAX_DFHUDTICS; i++)
+		{
+			// new df hud
+			cgi_UI_GetMenuItemInfo(
+				df_health_tics[i].menuName,
+				df_health_tics[i].itemName,
+				&df_health_tics[i].xPos,
+				&df_health_tics[i].yPos,
+				&df_health_tics[i].width,
+				&df_health_tics[i].height,
+				df_health_tics[i].color,
+				&df_health_tics[i].background);
+
+			// new df hud
+			cgi_UI_GetMenuItemInfo(
+				df_armorTics[i].menuName,
+				df_armorTics[i].itemName,
+				&df_armorTics[i].xPos,
+				&df_armorTics[i].yPos,
+				&df_armorTics[i].width,
+				&df_armorTics[i].height,
+				df_armorTics[i].color,
+				&df_armorTics[i].background);
+
+			// new df hud
+			cgi_UI_GetMenuItemInfo(
+				df_forceTics[i].menuName,
+				df_forceTics[i].itemName,
+				&df_forceTics[i].xPos,
+				&df_forceTics[i].yPos,
+				&df_forceTics[i].width,
+				&df_forceTics[i].height,
+				df_forceTics[i].color,
+				&df_forceTics[i].background);
+
+			// new df hud
+			cgi_UI_GetMenuItemInfo(
+				df_blockTics[i].menuName,
+				df_blockTics[i].itemName,
+				&df_blockTics[i].xPos,
+				&df_blockTics[i].yPos,
+				&df_blockTics[i].width,
+				&df_blockTics[i].height,
+				df_blockTics[i].color,
+				&df_blockTics[i].background);
+
+			// new df hud
+			cgi_UI_GetMenuItemInfo(
+				df_staminaTics[i].menuName,
+				df_staminaTics[i].itemName,
+				&df_staminaTics[i].xPos,
+				&df_staminaTics[i].yPos,
+				&df_staminaTics[i].width,
+				&df_staminaTics[i].height,
+				df_staminaTics[i].color,
+				&df_staminaTics[i].background);
+
+			cgi_UI_GetMenuItemInfo(
+				df_fuelTics[i].menuName,
+				df_fuelTics[i].itemName,
+				&df_fuelTics[i].xPos,
+				&df_fuelTics[i].yPos,
+				&df_fuelTics[i].width,
+				&df_fuelTics[i].height,
+				df_fuelTics[i].color,
+				&df_fuelTics[i].background);
+
+			cgi_UI_GetMenuItemInfo(
+				df_cloakTics[i].menuName,
+				df_cloakTics[i].itemName,
+				&df_cloakTics[i].xPos,
+				&df_cloakTics[i].yPos,
+				&df_cloakTics[i].width,
+				&df_cloakTics[i].height,
+				df_cloakTics[i].color,
+				&df_cloakTics[i].background);
+
+			cgi_UI_GetMenuItemInfo(
+				df_barrierTics[i].menuName,
+				df_barrierTics[i].itemName,
+				&df_barrierTics[i].xPos,
+				&df_barrierTics[i].yPos,
+				&df_barrierTics[i].width,
+				&df_barrierTics[i].height,
+				df_barrierTics[i].color,
+				&df_barrierTics[i].background);
+
+			// new df hud
+			cgi_UI_GetMenuItemInfo(
+				df_ammoTics[i].menuName,
+				df_ammoTics[i].itemName,
+				&df_ammoTics[i].xPos,
+				&df_ammoTics[i].yPos,
+				&df_ammoTics[i].width,
+				&df_ammoTics[i].height,
+				df_ammoTics[i].color,
+				&df_ammoTics[i].background);
+		}
+
+		for (i = 0; i < MAX_SJEHUD_TICS; i++)
+		{
+			cgi_UI_GetMenuItemInfo(
+				sabfatticS[i].menuName,
+				sabfatticS[i].itemName,
+				&sabfatticS[i].xPos,
+				&sabfatticS[i].yPos,
+				&sabfatticS[i].width,
+				&sabfatticS[i].height,
+				sabfatticS[i].color,
+				&sabfatticS[i].background);
+
+			cgi_UI_GetMenuItemInfo(
+				classicsabfatticS[i].menuName,
+				classicsabfatticS[i].itemName,
+				&classicsabfatticS[i].xPos,
+				&classicsabfatticS[i].yPos,
+				&classicsabfatticS[i].width,
+				&classicsabfatticS[i].height,
+				classicsabfatticS[i].color,
+				&classicsabfatticS[i].background);
+
+			cgi_UI_GetMenuItemInfo(
+				newsabfatticS[i].menuName,
+				newsabfatticS[i].itemName,
+				&newsabfatticS[i].xPos,
+				&newsabfatticS[i].yPos,
+				&newsabfatticS[i].width,
+				&newsabfatticS[i].height,
+				newsabfatticS[i].color,
+				&newsabfatticS[i].background);
+		}
+
+		memset(cg_items, 0, sizeof cg_items);
+	#else
+		/*
+		Ghoul2 Insert Start
+		*/
+		CG_InitItems();
+	#endif
+		/*
+		Ghoul2 Insert End
+		*/
+		memset(cg_weapons, 0, sizeof cg_weapons);
+
+		// only register the items that the server says we need
+		Q_strncpyz(items, CG_ConfigString(CS_ITEMS), sizeof items);
+
+		for (i = 1; i < bg_numItems; i++)
+		{
+	#ifdef SP_GAME
+			if (items[i] == '1')
+			{
+				if (bg_itemlist[i].classname)
+				{
+					CG_LoadingString(bg_itemlist[i].classname);
+					CG_RegisterItemVisuals(i);
+				}
+			}
+			if (bg_itemlist[i].giType == IT_HOLDABLE)
+			{
+				if (bg_itemlist[i].giTag < INV_MAX)
+				{
+					inv_icons[bg_itemlist[i].giTag] = cgi_R_RegisterShaderNoMip(bg_itemlist[i].icon);
+				}
+			}
+		}
+
+		// the MP portable shield (item_shield, 2026-12-03) has no items.dat entry
+		inv_icons[INV_SHIELDWALL] = cgi_R_RegisterShaderNoMip("gfx/hud/i_icon_shieldwall");
+		// the MP powerup shells (MP map powerups in SP, 2026-12-03)
+		cgs.media.ysalimariShader = cgi_R_RegisterShader("powerups/ysalimarishell");
+		cgs.media.boonShader = cgi_R_RegisterShader("powerups/boonshell");
+		cgs.media.endarkenmentShader = cgi_R_RegisterShader("powerups/endarkenmentshell");
+		cgs.media.enlightenmentShader = cgi_R_RegisterShader("powerups/enlightenmentshell");
+
+		cgs.media.rageRecShader = cgi_R_RegisterShaderNoMip("gfx/mp/f_icon_ragerec");
+		//etc.
+		cgi_R_RegisterShader("gfx/misc/test_crackle"); //CG_DoGlassQuad
+
+		// wall marks
+		cgs.media.scavMarkShader = cgi_R_RegisterShader("gfx/damage/burnmark4");
+		cgs.media.rivetMarkShader = cgi_R_RegisterShader("gfx/damage/rivetmark");
+	#else
+			if (items[i] == '1' || com_buildScript.integer)
+			{
+				CG_LoadingItem(i);
+				CG_RegisterItemVisuals(i);
+			}
+		}
+
+		cg.loadLCARSStage = 6;
+
+		cgs.media.glassShardShader = trap->R_RegisterShader("gfx/misc/test_crackle");
+	#endif
+
+		// doing one shader just makes it look like a shell.  By using two shaders with different bulge offsets and different texture scales, it has a much more chaotic look
+		cgs.media.electricBodyShader = cgi_R_RegisterShader("gfx/misc/electric");
+		cgs.media.electricBody2Shader = cgi_R_RegisterShader("gfx/misc/fullbodyelectric2");
+
+	#ifdef SP_GAME
+		cgs.media.shockBodyShader = cgi_R_RegisterShader("gfx/misc/shockbody");
+		cgs.media.shockBody2Shader = cgi_R_RegisterShader("gfx/misc/fullshockbody");
+
+		cgs.media.shadowMarkShader = cgi_R_RegisterShader("markShadow");
+		cgs.media.wakeMarkShader = cgi_R_RegisterShader("wake");
+	#endif
+		cgs.media.fsrMarkShader = cgi_R_RegisterShader("footstep_r");
+		cgs.media.fslMarkShader = cgi_R_RegisterShader("footstep_l");
+		cgs.media.fshrMarkShader = cgi_R_RegisterShader("footstep_heavy_r");
+		cgs.media.fshlMarkShader = cgi_R_RegisterShader("footstep_heavy_l");
+
+	#ifdef SP_GAME
+		cgi_S_RegisterSound("sound/effects/energy_crackle.wav");
+
+		CG_LoadingString("map brushes");
+		// register the inline models
+		int breakPoint = cgs.numInlineModels = cgi_CM_NumInlineModels();
+
+		assert(static_cast<size_t>(cgs.numInlineModels) < sizeof cgs.inlineDrawModel / sizeof cgs.inlineDrawModel[0]);
+	#else
+		cgs.media.refractionShader = trap->R_RegisterShader("effects/refraction");
+
+		cgs.media.cloakedShader = trap->R_RegisterShader("gfx/effects/cloakedShader");
+
+		// wall marks
+		cgs.media.shadowMarkShader = trap->R_RegisterShader("markShadow");
+		cgs.media.wakeMarkShader = trap->R_RegisterShader("wake");
+
+		cgs.media.HUDblockpoint1 = trap->R_RegisterShader("gfx/hud/blockpoint1");
+		cgs.media.HUDblockpoint2 = trap->R_RegisterShader("gfx/hud/blockpoint2");
+
+		cgs.media.HUDblockpointMB1 = trap->R_RegisterShader("gfx/hud/blockpointMB1");
+		cgs.media.HUDblockpointMB2 = trap->R_RegisterShader("gfx/hud/blockpointMB2");
+
+		cgs.media.viewPainShader = trap->R_RegisterShader("gfx/misc/borgeyeflare");
+		cgs.media.viewPainShader_Shields = trap->R_RegisterShader("gfx/mp/dmgshader_shields");
+		cgs.media.viewPainShader_ShieldsAndHealth = trap->R_RegisterShader("gfx/mp/dmgshader_shieldsandhealth");
+
+		// register the inline models
+		int breakPoint = cgs.numInlineModels = cgi_CM_NumInlineModels();
+	#endif
+
+		for (i = 1; i < cgs.numInlineModels; i++)
+		{
+			char name[10] = { 0 };
+			vec3_t mins = { 0 }, maxs = { 0 };
+
+			Com_sprintf(name, sizeof name, "*%i", i);
+			cgs.inlineDrawModel[i] = cgi_R_RegisterModel(name);
+
+			if (!cgs.inlineDrawModel[i])
+			{
+				breakPoint = i;
+				break;
+			}
+
+			cgi_R_ModelBounds(cgs.inlineDrawModel[i], mins, maxs);
+			for (int j = 0; j < 3; j++)
+			{
+	#ifdef SP_GAME
+				cgs.inlineModelMidpoints[i][j] = mins[j] + 0.5 * (maxs[j] - mins[j]);
+			}
+		}
+
+		cg.loadLCARSStage = 7;
+		CG_LoadingString("map models");
+		// register all the server specified models
+		for (i = 1; i < MAX_MODELS; i++)
+		{
+			const char* modelName = CG_ConfigString(CS_MODELS + i);
+			if (!modelName[0])
+			{
+				break;
+			}
+			CG_ClosedModelMake(modelName); // (one the game draws closed: made first)
+			cgs.model_draw[i] = cgi_R_RegisterModel(modelName);
+		}
+
+		cg.loadLCARSStage = 8;
+
+		/*
+		Ghoul2 Insert Start
+		*/
+		CG_LoadingString("skins");
+		// register all the server specified models
+		for (i = 1; i < MAX_CHARSKINS; i++)
+		{
+			const char* modelName = CG_ConfigString(CS_CHARSKINS + i);
+			if (!modelName[0])
+			{
+				break;
+			}
+			cgs.skins[i] = cgi_R_RegisterSkin(modelName);
+			if (!cgs.skins[i] && strchr(modelName, '|'))
+			{
+				// a skin of several parts that lacks one is turned down at the first call and comes with the parts it has at
+				// the next. At the map start the game has asked before us; after a video restart (and in a saved game) nobody
+				// has, and a figure that lived on the second answer stood there without a skin
+				cgs.skins[i] = cgi_R_RegisterSkin(modelName);
+			}
+		}
+
+		/*
+		Ghoul2 Insert End
+		*/
+
+		for (i = 0; i < MAX_CLIENTS; i++)
+		{
+			CG_NewClientinfo(i);
+		}
+
+		for (i = 0; i < ENTITYNUM_WORLD; i++)
+		{
+			if (g_entities[i].inuse)
+			{
+				if (g_entities[i].client)
+				{
+					//if(!g_entities[i].client->clientInfo.infoValid)
+					//We presume this
+					{
+						CG_LoadingString(va("client %s", g_entities[i].client->clientInfo.name));
+						CG_RegisterClientModels(i);
+						if (i != 0)
+						{
+							//Client weapons already precached
+							CG_RegisterWeapon(g_entities[i].client->ps.weapon);
+							if (g_entities[i].client->ps.saber[0].g2MarksShader[0])
+							{
+								cgi_R_RegisterShader(g_entities[i].client->ps.saber[0].g2MarksShader);
+							}
+							if (g_entities[i].client->ps.saber[0].g2MarksShader2[0])
+							{
+								cgi_R_RegisterShader(g_entities[i].client->ps.saber[0].g2MarksShader2);
+							}
+							if (g_entities[i].client->ps.saber[0].g2WeaponMarkShader[0])
+							{
+								cgi_R_RegisterShader(g_entities[i].client->ps.saber[0].g2WeaponMarkShader);
+							}
+							if (g_entities[i].client->ps.saber[0].g2WeaponMarkShader2[0])
+							{
+								cgi_R_RegisterShader(g_entities[i].client->ps.saber[0].g2WeaponMarkShader2);
+							}
+							if (g_entities[i].client->ps.saber[1].g2MarksShader[0])
+							{
+								cgi_R_RegisterShader(g_entities[i].client->ps.saber[1].g2MarksShader);
+							}
+							if (g_entities[i].client->ps.saber[1].g2MarksShader2[0])
+							{
+								cgi_R_RegisterShader(g_entities[i].client->ps.saber[1].g2MarksShader2);
+							}
+							if (g_entities[i].client->ps.saber[1].g2WeaponMarkShader[0])
+							{
+								cgi_R_RegisterShader(g_entities[i].client->ps.saber[1].g2WeaponMarkShader);
+							}
+							if (g_entities[i].client->ps.saber[1].g2WeaponMarkShader2[0])
+							{
+								cgi_R_RegisterShader(g_entities[i].client->ps.saber[1].g2WeaponMarkShader2);
+							}
+							CG_RegisterNPCCustomSounds(&g_entities[i].client->clientInfo);
+						}
+					}
+				}
+				else if (g_entities[i].svFlags & SVF_NPC_PRECACHE && g_entities[i].NPC_type && g_entities[i].NPC_type[
+					0])
+				{
+					//Precache the NPC_type
+					//FIXME: make sure we didn't precache this NPC_type already
+					CG_LoadingString(va("NPC %s", g_entities[i].NPC_type));
+					/*
+					if (g_entities[i].classname && g_entities[i].classname[0] && Q_stricmp( g_entities[i].classname, "NPC_Vehicle" ) == 0)
+					{
+						// Get The Index, And Make Sure To Register All The Skins
+						int iVehIndex = BG_VehicleGetIndex( g_entities[i].NPC_type );
+					}
+					else
+					*/
+					{
+						CG_NPC_Precache(&g_entities[i]);
+					}
+				}
+			}
+		}
+	#else
+				cgs.inlineModelMidpoints[i][j] = mins[j] + 0.5f * (maxs[j] - mins[j]);
+		}
+	}
+
+		cg.loadLCARSStage = 7;
+
+		// register all the server specified models
+		for (i = 1; i < MAX_MODELS; i++)
+		{
+			char modelName[MAX_QPATH] = { 0 };
+
+			const char* cModelName = CG_ConfigString(CS_MODELS + i);
+			if (!cModelName[0])
+			{
+				break;
+			}
+
+			strcpy(modelName, cModelName);
+			if (strstr(modelName, ".glm") || modelName[0] == '$')
+			{
+				//Check to see if it has a custom skin attached.
+				CG_HandleAppendedSkin(modelName);
+				CG_CacheG2AnimInfo(modelName);
+			}
+
+			if (modelName[0] != '$' && modelName[0] != '@')
+			{
+				//don't register vehicle names and saber names as models.
+				CG_ClosedModelMake(modelName); // (one the server draws closed: made first)
+				cgs.game_models[i] = trap->R_RegisterModel(modelName);
+			}
+			else
+			{
+				extern void CG_RegisterNPCSaber(const char* cs); // cg_servercmds.c
+
+				CG_RegisterNPCSaber(modelName);
+				//FIXME: register here so that stuff gets precached!!!
+				cgs.game_models[i] = 0;
+			}
+		}
+		cg.loadLCARSStage = 8;
+#endif
+
+		// Preregister all of the weapons that were not already
+		// registered to avoid lag when using cheats like "give all".
+		for (i = 0; i < WP_NUM_WEAPONS; i++)
+		{
+			if (CG_IsWeaponUsablePlayer(i))
+			{
+				CG_RegisterWeapon(i);
+			}
+#ifdef SP_GAME
+		}
+
+		CG_LoadingString("static models");
+		CG_CreateMiscEnts();
+
+		cg.loadLCARSStage = 9;
+
+		NPCsPrecached = qtrue;
+
+		extern cvar_t* com_buildScript;
+
+		if (com_buildScript->integer)
+		{
+			cgi_R_RegisterShader("gfx/misc/nav_cpoint");
+			cgi_R_RegisterShader("gfx/misc/nav_line");
+			cgi_R_RegisterShader("gfx/misc/nav_arrow");
+			cgi_R_RegisterShader("gfx/misc/nav_node");
+#endif
+		}
+
+		for (i = 1; i < MAX_SUB_BSP; i++)
+		{
+			vec3_t mins = { 0 }, maxs = { 0 };
+			int j = 0;
+
+			const char* bspName = CG_ConfigString(CS_BSP_MODELS + i);
+			if (!bspName[0])
+			{
+				break;
+			}
+#ifdef SP_GAME
+			CG_LoadingString("BSP instances");
+#endif
+
+			cgi_CM_LoadMap(bspName, qtrue);
+			cgs.inlineDrawModel[breakPoint] = cgi_R_RegisterModel(bspName);
 			cgi_R_ModelBounds(cgs.inlineDrawModel[breakPoint], mins, maxs);
 			for (j = 0; j < 3; j++)
 			{
 #ifdef SP_GAME
 				cgs.inlineModelMidpoints[breakPoint][j] = mins[j] + 0.5 * (maxs[j] - mins[j]);
-			}
-			breakPoint++;
-		}
-	}
-
-	int max_terrains = MAX_TERRAINS; // a variable: MAX_TERRAINS is 1 now, so the loop does not run (C6294)
-	for (i = 1; i < max_terrains; i++)
-	{
-		const char* terrainInfo = CG_ConfigString(CS_TERRAINS + i);
-		if (!terrainInfo[0])
-		{
-			break;
-		}
-		CG_LoadingString("Creating terrain");
-
-		const int terrainID = cgi_CM_RegisterTerrain(terrainInfo);
-
-		cgi_RMG_Init(terrainID, terrainInfo);
-
-		// Send off the terrainInfo to the renderer
-		cgi_RE_InitRendererTerrain(terrainInfo);
-	}
-
-	for (i = 1; i < MAX_ICONS; i++)
-	{
-		const char* iconName = const_cast<char*>(CG_ConfigString(CS_ICONS + i));
-
-		if (!iconName[0])
-		{
-			break;
-		}
-
-		cgs.media.radarIcons[i] = cgi_R_RegisterShaderNoMip(iconName);
-	}
-}
 #else
 				cgs.inlineModelMidpoints[breakPoint][j] = mins[j] + 0.5f * (maxs[j] - mins[j]);
+#endif
 			}
 			breakPoint++;
+			for (int sub = 1; sub < MAX_MODELS; sub++)
+			{
+				char temp[MAX_QPATH] = { 0 };
+				Com_sprintf(temp, MAX_QPATH, "*%d-%d", i, sub);
+				cgs.inlineDrawModel[breakPoint] = cgi_R_RegisterModel(temp);
+				if (!cgs.inlineDrawModel[breakPoint])
+				{
+					break;
+				}
+				cgi_R_ModelBounds(cgs.inlineDrawModel[breakPoint], mins, maxs);
+				for (j = 0; j < 3; j++)
+				{
+#ifdef SP_GAME
+					cgs.inlineModelMidpoints[breakPoint][j] = mins[j] + 0.5 * (maxs[j] - mins[j]);
+				}
+				breakPoint++;
+			}
 		}
-	}
 
-	CG_InitG2Weapons();
-
-	cg.loadLCARSStage = 9;
-
-	// new stuff
-	cgs.media.patrolShader = trap->R_RegisterShaderNoMip("ui/assets/statusbar/patrol.tga");
-	cgs.media.assaultShader = trap->R_RegisterShaderNoMip("ui/assets/statusbar/assault.tga");
-	cgs.media.campShader = trap->R_RegisterShaderNoMip("ui/assets/statusbar/camp.tga");
-	cgs.media.followShader = trap->R_RegisterShaderNoMip("ui/assets/statusbar/follow.tga");
-	cgs.media.defendShader = trap->R_RegisterShaderNoMip("ui/assets/statusbar/defend.tga");
-	cgs.media.retrieveShader = trap->R_RegisterShaderNoMip("ui/assets/statusbar/retrieve.tga");
-	cgs.media.escortShader = trap->R_RegisterShaderNoMip("ui/assets/statusbar/escort.tga");
-
-	cgs.media.cursor = trap->R_RegisterShaderNoMip("menu/art/3_cursor2");
-
-	cgs.media.cursor_anakin = trap->R_RegisterShaderNoMip("gfx/menus/cursor_anakin");
-	cgs.media.cursor_jk = trap->R_RegisterShaderNoMip("gfx/menus/cursor_jk");
-	cgs.media.cursor_katarn = trap->R_RegisterShaderNoMip("gfx/menus/cursor_katarn");
-	cgs.media.cursor_kylo = trap->R_RegisterShaderNoMip("gfx/menus/cursor_kylo");
-	cgs.media.cursor_luke = trap->R_RegisterShaderNoMip("gfx/menus/cursor_luke");
-	cgs.media.cursor_obiwan = trap->R_RegisterShaderNoMip("gfx/menus/cursor_obiwan");
-	cgs.media.cursor_oldrepublic = trap->R_RegisterShaderNoMip("gfx/menus/cursor_oldrepublic");
-	cgs.media.cursor_quigon = trap->R_RegisterShaderNoMip("gfx/menus/cursor_quigon");
-	cgs.media.cursor_rey = trap->R_RegisterShaderNoMip("gfx/menus/cursor_rey");
-	cgs.media.cursor_vader = trap->R_RegisterShaderNoMip("gfx/menus/cursor_vader");
-	cgs.media.cursor_windu = trap->R_RegisterShaderNoMip("gfx/menus/cursor_windu");
-
-	cgs.media.sizeCursor = trap->R_RegisterShaderNoMip("ui/assets/sizecursor.tga");
-	cgs.media.selectCursor = trap->R_RegisterShaderNoMip("ui/assets/selectcursor.tga");
-
-	cgs.media.halfShieldModel = trap->R_RegisterModel("models/weaphits/testboom.md3");
-	cgs.media.halfShieldShader = trap->R_RegisterShader("halfShieldShell");
-
-	trap->FX_RegisterEffect("force/force_touch");
-}
-
-const char* CG_GetStringEdString(char* refSection, char* refName)
-{
-	static char text[2][1024];	//just incase it's nested
-	static int		index = 0;
-
-	index ^= 1;
-	if (!trap->SE_GetStringTextString(va("%s_%s", refSection, refName), text[index], sizeof(text[0])))
-	{
-		// a reference from a package of its own (DARKSTASIS_NAME: strings/English/darkstasis.str), as it is
-		trap->SE_GetStringTextString(refName, text[index], sizeof(text[0]));
-	}
-	return text[index];
-}
-
-int CG_GetClassCount(team_t team, int siegeClass);
-int CG_GetTeamNonScoreCount(team_t team);
-
-static void CG_SiegeCountCvars(void)
-{
-	int classGfx[6] = { 0 };
-
-	trap->Cvar_Set("ui_tm1_cnt", va("%d", CG_GetTeamNonScoreCount(TEAM_RED)));
-	trap->Cvar_Set("ui_tm2_cnt", va("%d", CG_GetTeamNonScoreCount(TEAM_BLUE)));
-	trap->Cvar_Set("ui_tm3_cnt", va("%d", CG_GetTeamNonScoreCount(TEAM_SPECTATOR)));
-
-	// This is because the only way we can match up classes is by the gfx handle.
-	classGfx[0] = trap->R_RegisterShaderNoMip("gfx/mp/c_icon_infantry");
-	classGfx[1] = trap->R_RegisterShaderNoMip("gfx/mp/c_icon_heavy_weapons");
-	classGfx[2] = trap->R_RegisterShaderNoMip("gfx/mp/c_icon_demolitionist");
-	classGfx[3] = trap->R_RegisterShaderNoMip("gfx/mp/c_icon_vanguard");
-	classGfx[4] = trap->R_RegisterShaderNoMip("gfx/mp/c_icon_support");
-	classGfx[5] = trap->R_RegisterShaderNoMip("gfx/mp/c_icon_jedi_general");
-
-	trap->Cvar_Set("ui_tm1_c0_cnt", va("%d", CG_GetClassCount(TEAM_RED, classGfx[0])));
-	trap->Cvar_Set("ui_tm1_c1_cnt", va("%d", CG_GetClassCount(TEAM_RED, classGfx[1])));
-	trap->Cvar_Set("ui_tm1_c2_cnt", va("%d", CG_GetClassCount(TEAM_RED, classGfx[2])));
-	trap->Cvar_Set("ui_tm1_c3_cnt", va("%d", CG_GetClassCount(TEAM_RED, classGfx[3])));
-	trap->Cvar_Set("ui_tm1_c4_cnt", va("%d", CG_GetClassCount(TEAM_RED, classGfx[4])));
-	trap->Cvar_Set("ui_tm1_c5_cnt", va("%d", CG_GetClassCount(TEAM_RED, classGfx[5])));
-
-	trap->Cvar_Set("ui_tm2_c0_cnt", va("%d", CG_GetClassCount(TEAM_BLUE, classGfx[0])));
-	trap->Cvar_Set("ui_tm2_c1_cnt", va("%d", CG_GetClassCount(TEAM_BLUE, classGfx[1])));
-	trap->Cvar_Set("ui_tm2_c2_cnt", va("%d", CG_GetClassCount(TEAM_BLUE, classGfx[2])));
-	trap->Cvar_Set("ui_tm2_c3_cnt", va("%d", CG_GetClassCount(TEAM_BLUE, classGfx[3])));
-	trap->Cvar_Set("ui_tm2_c4_cnt", va("%d", CG_GetClassCount(TEAM_BLUE, classGfx[4])));
-	trap->Cvar_Set("ui_tm2_c5_cnt", va("%d", CG_GetClassCount(TEAM_BLUE, classGfx[5])));
-}
-
-/*
-=======================
-CG_BuildSpectatorString
-
-=======================
-*/
-void CG_BuildSpectatorString(void)
-{
-	int i = 0;
-	cg.spectatorList[0] = 0;
-
-	// Count up the number of players per team and per class
-	CG_SiegeCountCvars();
-
-	for (i = 0; i < MAX_CLIENTS; i++)
-	{
-		if (cgs.clientinfo[i].infoValid && cgs.clientinfo[i].team == TEAM_SPECTATOR)
+		int max_terrains = MAX_TERRAINS; // a variable: MAX_TERRAINS is 1 now, so the loop does not run (C6294)
+		for (i = 1; i < max_terrains; i++)
 		{
-			Q_strcat(cg.spectatorList, sizeof cg.spectatorList, va("%s     ", cgs.clientinfo[i].name));
+			const char* terrainInfo = CG_ConfigString(CS_TERRAINS + i);
+			if (!terrainInfo[0])
+			{
+				break;
+			}
+			CG_LoadingString("Creating terrain");
+
+			const int terrainID = cgi_CM_RegisterTerrain(terrainInfo);
+
+			cgi_RMG_Init(terrainID, terrainInfo);
+
+			// Send off the terrainInfo to the renderer
+			cgi_RE_InitRendererTerrain(terrainInfo);
+		}
+
+		for (i = 1; i < MAX_ICONS; i++)
+		{
+			const char* iconName = const_cast<char*>(CG_ConfigString(CS_ICONS + i));
+
+			if (!iconName[0])
+			{
+				break;
+			}
+
+			cgs.media.radarIcons[i] = cgi_R_RegisterShaderNoMip(iconName);
 		}
 	}
-	i = strlen(cg.spectatorList);
-	if (i != cg.spectatorLen)
-	{
-		cg.spectatorLen = i;
-		cg.spectatorWidth = -1;
+#else
+					cgs.inlineModelMidpoints[breakPoint][j] = mins[j] + 0.5f * (maxs[j] - mins[j]);
+		}
+				breakPoint++;
 	}
 }
 
-/*
-===================
-CG_RegisterClients
-===================
-*/
-static void CG_RegisterClients(void)
-{
-	CG_LoadingClient(cg.clientNum);
-	CG_NewClientinfo(cg.clientNum, qfalse);
+		CG_InitG2Weapons();
 
-	for (int i = 0; i < MAX_CLIENTS; i++)
-	{
-		if (cg.clientNum == i)
-		{
-			continue;
-		}
+		cg.loadLCARSStage = 9;
 
-		const char* clientInfo = CG_ConfigString(CS_PLAYERS + i);
-		if (!clientInfo[0])
-		{
-			continue;
-		}
-		CG_LoadingClient(i);
-		CG_NewClientinfo(i, qfalse);
-	}
-	CG_BuildSpectatorString();
+		// new stuff
+		cgs.media.patrolShader = trap->R_RegisterShaderNoMip("ui/assets/statusbar/patrol.tga");
+		cgs.media.assaultShader = trap->R_RegisterShaderNoMip("ui/assets/statusbar/assault.tga");
+		cgs.media.campShader = trap->R_RegisterShaderNoMip("ui/assets/statusbar/camp.tga");
+		cgs.media.followShader = trap->R_RegisterShaderNoMip("ui/assets/statusbar/follow.tga");
+		cgs.media.defendShader = trap->R_RegisterShaderNoMip("ui/assets/statusbar/defend.tga");
+		cgs.media.retrieveShader = trap->R_RegisterShaderNoMip("ui/assets/statusbar/retrieve.tga");
+		cgs.media.escortShader = trap->R_RegisterShaderNoMip("ui/assets/statusbar/escort.tga");
+
+		cgs.media.cursor = trap->R_RegisterShaderNoMip("menu/art/3_cursor2");
+
+		cgs.media.cursor_anakin = trap->R_RegisterShaderNoMip("gfx/menus/cursor_anakin");
+		cgs.media.cursor_jk = trap->R_RegisterShaderNoMip("gfx/menus/cursor_jk");
+		cgs.media.cursor_katarn = trap->R_RegisterShaderNoMip("gfx/menus/cursor_katarn");
+		cgs.media.cursor_kylo = trap->R_RegisterShaderNoMip("gfx/menus/cursor_kylo");
+		cgs.media.cursor_luke = trap->R_RegisterShaderNoMip("gfx/menus/cursor_luke");
+		cgs.media.cursor_obiwan = trap->R_RegisterShaderNoMip("gfx/menus/cursor_obiwan");
+		cgs.media.cursor_oldrepublic = trap->R_RegisterShaderNoMip("gfx/menus/cursor_oldrepublic");
+		cgs.media.cursor_quigon = trap->R_RegisterShaderNoMip("gfx/menus/cursor_quigon");
+		cgs.media.cursor_rey = trap->R_RegisterShaderNoMip("gfx/menus/cursor_rey");
+		cgs.media.cursor_vader = trap->R_RegisterShaderNoMip("gfx/menus/cursor_vader");
+		cgs.media.cursor_windu = trap->R_RegisterShaderNoMip("gfx/menus/cursor_windu");
+
+		cgs.media.sizeCursor = trap->R_RegisterShaderNoMip("ui/assets/sizecursor.tga");
+		cgs.media.selectCursor = trap->R_RegisterShaderNoMip("ui/assets/selectcursor.tga");
+
+		cgs.media.halfShieldModel = trap->R_RegisterModel("models/weaphits/testboom.md3");
+		cgs.media.halfShieldShader = trap->R_RegisterShader("halfShieldShell");
+
+		trap->FX_RegisterEffect("force/force_touch");
 }
+
+	const char* CG_GetStringEdString(char* refSection, char* refName)
+	{
+		static char text[2][1024];	//just incase it's nested
+		static int		index = 0;
+
+		index ^= 1;
+		if (!trap->SE_GetStringTextString(va("%s_%s", refSection, refName), text[index], sizeof(text[0])))
+		{
+			// a reference from a package of its own (DARKSTASIS_NAME: strings/English/darkstasis.str), as it is
+			trap->SE_GetStringTextString(refName, text[index], sizeof(text[0]));
+		}
+		return text[index];
+	}
+
+	int CG_GetClassCount(team_t team, int siegeClass);
+	int CG_GetTeamNonScoreCount(team_t team);
+
+	static void CG_SiegeCountCvars(void)
+	{
+		int classGfx[6] = { 0 };
+
+		trap->Cvar_Set("ui_tm1_cnt", va("%d", CG_GetTeamNonScoreCount(TEAM_RED)));
+		trap->Cvar_Set("ui_tm2_cnt", va("%d", CG_GetTeamNonScoreCount(TEAM_BLUE)));
+		trap->Cvar_Set("ui_tm3_cnt", va("%d", CG_GetTeamNonScoreCount(TEAM_SPECTATOR)));
+
+		// This is because the only way we can match up classes is by the gfx handle.
+		classGfx[0] = trap->R_RegisterShaderNoMip("gfx/mp/c_icon_infantry");
+		classGfx[1] = trap->R_RegisterShaderNoMip("gfx/mp/c_icon_heavy_weapons");
+		classGfx[2] = trap->R_RegisterShaderNoMip("gfx/mp/c_icon_demolitionist");
+		classGfx[3] = trap->R_RegisterShaderNoMip("gfx/mp/c_icon_vanguard");
+		classGfx[4] = trap->R_RegisterShaderNoMip("gfx/mp/c_icon_support");
+		classGfx[5] = trap->R_RegisterShaderNoMip("gfx/mp/c_icon_jedi_general");
+
+		trap->Cvar_Set("ui_tm1_c0_cnt", va("%d", CG_GetClassCount(TEAM_RED, classGfx[0])));
+		trap->Cvar_Set("ui_tm1_c1_cnt", va("%d", CG_GetClassCount(TEAM_RED, classGfx[1])));
+		trap->Cvar_Set("ui_tm1_c2_cnt", va("%d", CG_GetClassCount(TEAM_RED, classGfx[2])));
+		trap->Cvar_Set("ui_tm1_c3_cnt", va("%d", CG_GetClassCount(TEAM_RED, classGfx[3])));
+		trap->Cvar_Set("ui_tm1_c4_cnt", va("%d", CG_GetClassCount(TEAM_RED, classGfx[4])));
+		trap->Cvar_Set("ui_tm1_c5_cnt", va("%d", CG_GetClassCount(TEAM_RED, classGfx[5])));
+
+		trap->Cvar_Set("ui_tm2_c0_cnt", va("%d", CG_GetClassCount(TEAM_BLUE, classGfx[0])));
+		trap->Cvar_Set("ui_tm2_c1_cnt", va("%d", CG_GetClassCount(TEAM_BLUE, classGfx[1])));
+		trap->Cvar_Set("ui_tm2_c2_cnt", va("%d", CG_GetClassCount(TEAM_BLUE, classGfx[2])));
+		trap->Cvar_Set("ui_tm2_c3_cnt", va("%d", CG_GetClassCount(TEAM_BLUE, classGfx[3])));
+		trap->Cvar_Set("ui_tm2_c4_cnt", va("%d", CG_GetClassCount(TEAM_BLUE, classGfx[4])));
+		trap->Cvar_Set("ui_tm2_c5_cnt", va("%d", CG_GetClassCount(TEAM_BLUE, classGfx[5])));
+	}
+
+	/*
+	=======================
+	CG_BuildSpectatorString
+
+	=======================
+	*/
+	void CG_BuildSpectatorString(void)
+	{
+		int i = 0;
+		cg.spectatorList[0] = 0;
+
+		// Count up the number of players per team and per class
+		CG_SiegeCountCvars();
+
+		for (i = 0; i < MAX_CLIENTS; i++)
+		{
+			if (cgs.clientinfo[i].infoValid && cgs.clientinfo[i].team == TEAM_SPECTATOR)
+			{
+				Q_strcat(cg.spectatorList, sizeof cg.spectatorList, va("%s     ", cgs.clientinfo[i].name));
+			}
+		}
+		i = strlen(cg.spectatorList);
+		if (i != cg.spectatorLen)
+		{
+			cg.spectatorLen = i;
+			cg.spectatorWidth = -1;
+		}
+	}
+
+	/*
+	===================
+	CG_RegisterClients
+	===================
+	*/
+	static void CG_RegisterClients(void)
+	{
+		CG_LoadingClient(cg.clientNum);
+		CG_NewClientinfo(cg.clientNum, qfalse);
+
+		for (int i = 0; i < MAX_CLIENTS; i++)
+		{
+			if (cg.clientNum == i)
+			{
+				continue;
+			}
+
+			const char* clientInfo = CG_ConfigString(CS_PLAYERS + i);
+			if (!clientInfo[0])
+			{
+				continue;
+			}
+			CG_LoadingClient(i);
+			CG_NewClientinfo(i, qfalse);
+		}
+		CG_BuildSpectatorString();
+	}
 #endif
 
-//===========================================================================
+	//===========================================================================
 
-/*
-=================
-CG_ConfigString
-=================
-*/
-const char* CG_ConfigString(const int index)
-{
-	/* Validate index */
-	if (index < 0 || index >= MAX_CONFIGSTRINGS)
+	/*
+	=================
+	CG_ConfigString
+	=================
+	*/
+	const char* CG_ConfigString(const int index)
 	{
-		SHR_CG_Error("CG_ConfigString: bad index: %i", index);
+		/* Validate index */
+		if (index < 0 || index >= MAX_CONFIGSTRINGS)
+		{
+			SHR_CG_Error("CG_ConfigString: bad index: %i", index);
 
 #ifndef SP_GAME
-		/* Static analysis safety: execution never reaches here,
-		   but MSVC cannot see that Error() is noreturn. */
-		return "";
-	}
+			/* Static analysis safety: execution never reaches here,
+			   but MSVC cannot see that Error() is noreturn. */
+			return "";
+		}
 
-	/* Validate offset table */
-	if (cgs.gameState.stringOffsets[index] < 0)
-	{
-		trap->Error(ERR_DROP,
-			"CG_ConfigString: negative offset for index %i", index);
-		return "";
-	}
+		/* Validate offset table */
+		if (cgs.gameState.stringOffsets[index] < 0)
+		{
+			trap->Error(ERR_DROP,
+				"CG_ConfigString: negative offset for index %i", index);
+			return "";
+		}
 
-	/* Validate stringData pointer */
-	if (cgs.gameState.stringData == NULL)
-	{
-		trap->Error(ERR_DROP,
-			"CG_ConfigString: stringData is NULL");
-		return "";
+		/* Validate stringData pointer */
+		if (cgs.gameState.stringData == NULL)
+		{
+			trap->Error(ERR_DROP,
+				"CG_ConfigString: stringData is NULL");
+			return "";
 #endif
+		}
 
+		/* Safe to index */
+		return cgs.gameState.stringData + cgs.gameState.stringOffsets[index];
 	}
-
-	/* Safe to index */
-	return cgs.gameState.stringData + cgs.gameState.stringOffsets[index];
-}
 
 #ifdef SP_GAME
-//==================================================================
+	//==================================================================
 
-void CG_LinkCentsToGents()
-{
-	for (int i = 0; i < MAX_GENTITIES; i++)
+	void CG_LinkCentsToGents()
 	{
-		cg_entities[i].gent = &g_entities[i];
+		for (int i = 0; i < MAX_GENTITIES; i++)
+		{
+			cg_entities[i].gent = &g_entities[i];
+		}
 	}
-}
 #endif
 
-/*
-======================
-CG_StartMusic
+	/*
+	======================
+	CG_StartMusic
 
-======================
-*/
-void CG_StartMusic(const qboolean bForceStart)
-{
-	const char* s = NULL;
-	char parm1[MAX_QPATH] = { 0 }, parm2[MAX_QPATH] = { 0 };
+	======================
+	*/
+	void CG_StartMusic(const qboolean bForceStart)
+	{
+		const char* s = NULL;
+		char parm1[MAX_QPATH] = { 0 }, parm2[MAX_QPATH] = { 0 };
 
-	// start the background music
-	s = (char*)(CG_ConfigString(CS_MUSIC));
+		// start the background music
+		s = (char*)(CG_ConfigString(CS_MUSIC));
 #ifdef SP_GAME
-	COM_BeginParseSession();
+		COM_BeginParseSession();
 #endif
-	Q_strncpyz(parm1, COM_Parse(&s), sizeof parm1);
-	Q_strncpyz(parm2, COM_Parse(&s), sizeof parm2);
+		Q_strncpyz(parm1, COM_Parse(&s), sizeof parm1);
+		Q_strncpyz(parm2, COM_Parse(&s), sizeof parm2);
 
 #ifdef SP_GAME
-	COM_EndParseSession();
+		COM_EndParseSession();
 #else
-	if (strcmp(parm1, "") == 0 && strcmp(parm2, "") == 0)
-	{
-		//no music file given, turn off the music
-		trap->S_StopBackgroundTrack();
-	}
-	else
-	{
+		if (strcmp(parm1, "") == 0 && strcmp(parm2, "") == 0)
+		{
+			//no music file given, turn off the music
+			trap->S_StopBackgroundTrack();
+		}
+		else
+		{
 #endif
 
-	cgi_S_StartBackgroundTrack(parm1, parm2, (qboolean)(!bForceStart));
+			cgi_S_StartBackgroundTrack(parm1, parm2, (qboolean)(!bForceStart));
 #ifndef SP_GAME
-	}
+		}
 #endif
-}
+	}
 
 #ifdef SP_GAME
-/*
-======================
-CG_GameStateReceived
+	/*
+	======================
+	CG_GameStateReceived
 
-Displays the info screen while loading media
-======================
-*/
+	Displays the info screen while loading media
+	======================
+	*/
 
-int iCGResetCount = 0;
-qboolean qbVidRestartOccured = qfalse;
+	int iCGResetCount = 0;
+	qboolean qbVidRestartOccured = qfalse;
 
-//===================
-qboolean gbUseTheseValuesFromLoadSave = qfalse; // MUST default to this
-int gi_cg_forcepowerSelect;
-int gi_cg_inventorySelect;
-extern void CG_ClearAnimEvtCache();
-//===================
+	//===================
+	qboolean gbUseTheseValuesFromLoadSave = qfalse; // MUST default to this
+	int gi_cg_forcepowerSelect;
+	int gi_cg_inventorySelect;
+	extern void CG_ClearAnimEvtCache();
+	//===================
 
-static void CG_GameStateReceived()
-{
-	// clear everything
-	CG_ClearAnimEvtCache(); // else sound handles wrong after vid_restart
-
-	qbVidRestartOccured = qtrue;
-	iCGResetCount++;
-	if (iCGResetCount == 1) // this will only equal 1 first time, after each vid_restart it just gets higher.
+	static void CG_GameStateReceived()
 	{
-		//	This non-clear is so the user can vid_restart during scrolling text without losing it.
-		qbVidRestartOccured = qfalse;
+		// clear everything
+		CG_ClearAnimEvtCache(); // else sound handles wrong after vid_restart
+
+		qbVidRestartOccured = qtrue;
+		iCGResetCount++;
+		if (iCGResetCount == 1) // this will only equal 1 first time, after each vid_restart it just gets higher.
+		{
+			//	This non-clear is so the user can vid_restart during scrolling text without losing it.
+			qbVidRestartOccured = qfalse;
+		}
+
+		if (!qbVidRestartOccured)
+		{
+			CG_Init_CG();
+			cg.weaponSelect = WP_NONE;
+			cg.forcepowerSelect = FP_HEAL;
+		}
+
+		memset(cg_weapons, 0, sizeof cg_weapons);
+		memset(cg_items, 0, sizeof cg_items);
+
+		CG_LinkCentsToGents();
+
+		if (gbUseTheseValuesFromLoadSave)
+		{
+			gbUseTheseValuesFromLoadSave = qfalse; // ack
+			cg.forcepowerSelect = gi_cg_forcepowerSelect;
+			cg.inventorySelect = gi_cg_inventorySelect;
+		}
+
+		// get the rendering configuration from the client system
+		cgi_GetGlconfig(&cgs.glconfig);
+
+		// get the gamestate from the client system
+		cgi_GetGameState(&cgs.gameState);
+
+		CG_ParseServerinfo();
+
+		// load the new map
+		cgs.media.levelLoad = cgi_R_RegisterShaderNoMip("gfx/hud/mp_levelload");
+		CG_LoadingString("collision map");
+
+		cgi_CM_LoadMap(cgs.mapname, qfalse);
+
+		CG_RegisterSounds();
+
+		CG_RegisterGraphics();
+
+		//jfm: moved down to preinit
+		//	CG_InitLocalEntities();
+		//	CG_InitMarkPolys();
+
+		CG_LoadingString("music");
+		CG_StartMusic(qfalse);
+
+		// remove the last loading update
+		cg.infoScreenText[0] = 0;
+
+		CGCam_Init();
+
+		CG_ClearLightStyles();
+
+		// Okay so this doesn't exactly belong here
+		cg.messageLitActive = qfalse;
+		cg.forceHUDActive = qtrue;
+		cg.forceHUDTotalFlashTime = 0;
+		cg.forceHUDNextFlashTime = 0;
+
+		cg.mishapHUDActive = qtrue;
+		cg.mishapHUDTotalFlashTime = 0;
+		cg.mishapHUDNextFlashTime = 0;
+
+		cg.blockHUDActive = qtrue;
+		cg.blockHUDTotalFlashTime = 0;
+		cg.blockHUDNextFlashTime = 0;
 	}
 
-	if (!qbVidRestartOccured)
+	void CG_WriteTheEvilCGHackStuff()
 	{
-		CG_Init_CG();
-		cg.weaponSelect = WP_NONE;
-		cg.forcepowerSelect = FP_HEAL;
+		ojk::SavedGameHelper saved_game(
+			gi.saved_game);
+
+		saved_game.write_chunk<int32_t>(
+			INT_ID('F', 'P', 'S', 'L'),
+			cg.forcepowerSelect);
+
+		saved_game.write_chunk<int32_t>(
+			INT_ID('I', 'V', 'S', 'L'),
+			cg.inventorySelect);
 	}
 
-	memset(cg_weapons, 0, sizeof cg_weapons);
-	memset(cg_items, 0, sizeof cg_items);
-
-	CG_LinkCentsToGents();
-
-	if (gbUseTheseValuesFromLoadSave)
+	void CG_ReadTheEvilCGHackStuff()
 	{
-		gbUseTheseValuesFromLoadSave = qfalse; // ack
-		cg.forcepowerSelect = gi_cg_forcepowerSelect;
-		cg.inventorySelect = gi_cg_inventorySelect;
+		ojk::SavedGameHelper saved_game(
+			gi.saved_game);
+
+		saved_game.read_chunk<int32_t>(
+			INT_ID('F', 'P', 'S', 'L'),
+			gi_cg_forcepowerSelect);
+
+		saved_game.read_chunk<int32_t>(
+			INT_ID('I', 'V', 'S', 'L'),
+			gi_cg_inventorySelect);
+
+		gbUseTheseValuesFromLoadSave = qtrue;
 	}
-
-	// get the rendering configuration from the client system
-	cgi_GetGlconfig(&cgs.glconfig);
-
-	// get the gamestate from the client system
-	cgi_GetGameState(&cgs.gameState);
-
-	CG_ParseServerinfo();
-
-	// load the new map
-	cgs.media.levelLoad = cgi_R_RegisterShaderNoMip("gfx/hud/mp_levelload");
-	CG_LoadingString("collision map");
-
-	cgi_CM_LoadMap(cgs.mapname, qfalse);
-
-	CG_RegisterSounds();
-
-	CG_RegisterGraphics();
-
-	//jfm: moved down to preinit
-	//	CG_InitLocalEntities();
-	//	CG_InitMarkPolys();
-
-	CG_LoadingString("music");
-	CG_StartMusic(qfalse);
-
-	// remove the last loading update
-	cg.infoScreenText[0] = 0;
-
-	CGCam_Init();
-
-	CG_ClearLightStyles();
-
-	// Okay so this doesn't exactly belong here
-	cg.messageLitActive = qfalse;
-	cg.forceHUDActive = qtrue;
-	cg.forceHUDTotalFlashTime = 0;
-	cg.forceHUDNextFlashTime = 0;
-
-	cg.mishapHUDActive = qtrue;
-	cg.mishapHUDTotalFlashTime = 0;
-	cg.mishapHUDNextFlashTime = 0;
-
-	cg.blockHUDActive = qtrue;
-	cg.blockHUDTotalFlashTime = 0;
-	cg.blockHUDNextFlashTime = 0;
-}
-
-void CG_WriteTheEvilCGHackStuff()
-{
-	ojk::SavedGameHelper saved_game(
-		gi.saved_game);
-
-	saved_game.write_chunk<int32_t>(
-		INT_ID('F', 'P', 'S', 'L'),
-		cg.forcepowerSelect);
-
-	saved_game.write_chunk<int32_t>(
-		INT_ID('I', 'V', 'S', 'L'),
-		cg.inventorySelect);
-}
-
-void CG_ReadTheEvilCGHackStuff()
-{
-	ojk::SavedGameHelper saved_game(
-		gi.saved_game);
-
-	saved_game.read_chunk<int32_t>(
-		INT_ID('F', 'P', 'S', 'L'),
-		gi_cg_forcepowerSelect);
-
-	saved_game.read_chunk<int32_t>(
-		INT_ID('I', 'V', 'S', 'L'),
-		gi_cg_inventorySelect);
-
-	gbUseTheseValuesFromLoadSave = qtrue;
-}
 #else
-typedef struct {
-	const char* tokenName;      // keyword in .cfg
-	char** stringTarget;   // pointer to the char* storing the path
-	qhandle_t* shaderTarget;   // pointer to the qhandle_t storing the shader
-} cgCursorAssetDef_t;
+	typedef struct {
+		const char* tokenName;      // keyword in .cfg
+		char** stringTarget;   // pointer to the char* storing the path
+		qhandle_t* shaderTarget;   // pointer to the qhandle_t storing the shader
+	} cgCursorAssetDef_t;
 
-static cgCursorAssetDef_t cgCursorAssets[] = {
-	{ "cursor",            &cgDC.Assets.cursorStr,            &cgDC.Assets.cursor },
-	{ "cursor_anakin",     &cgDC.Assets.cursor_anakinStr,     &cgDC.Assets.cursor_anakin },
-	{ "cursor_jk",         &cgDC.Assets.cursor_jkStr,         &cgDC.Assets.cursor_jk },
-	{ "cursor_katarn",     &cgDC.Assets.cursor_katarnStr,     &cgDC.Assets.cursor_katarn },
-	{ "cursor_kylo",       &cgDC.Assets.cursor_kyloStr,       &cgDC.Assets.cursor_kylo },
-	{ "cursor_luke",       &cgDC.Assets.cursor_lukeStr,       &cgDC.Assets.cursor_luke },
-	{ "cursor_obiwan",     &cgDC.Assets.cursor_obiwanStr,     &cgDC.Assets.cursor_obiwan },
-	{ "cursor_oldrepublic",&cgDC.Assets.cursor_oldrepublicStr,&cgDC.Assets.cursor_oldrepublic },
-	{ "cursor_quigon",     &cgDC.Assets.cursor_quigonStr,     &cgDC.Assets.cursor_quigon },
-	{ "cursor_rey",        &cgDC.Assets.cursor_reyStr,        &cgDC.Assets.cursor_rey },
-	{ "cursor_vader",      &cgDC.Assets.cursor_vaderStr,      &cgDC.Assets.cursor_vader },
-	{ "cursor_windu",      &cgDC.Assets.cursor_winduStr,      &cgDC.Assets.cursor_windu }
-};
+	static cgCursorAssetDef_t cgCursorAssets[] = {
+		{ "cursor",            &cgDC.Assets.cursorStr,            &cgDC.Assets.cursor },
+		{ "cursor_anakin",     &cgDC.Assets.cursor_anakinStr,     &cgDC.Assets.cursor_anakin },
+		{ "cursor_jk",         &cgDC.Assets.cursor_jkStr,         &cgDC.Assets.cursor_jk },
+		{ "cursor_katarn",     &cgDC.Assets.cursor_katarnStr,     &cgDC.Assets.cursor_katarn },
+		{ "cursor_kylo",       &cgDC.Assets.cursor_kyloStr,       &cgDC.Assets.cursor_kylo },
+		{ "cursor_luke",       &cgDC.Assets.cursor_lukeStr,       &cgDC.Assets.cursor_luke },
+		{ "cursor_obiwan",     &cgDC.Assets.cursor_obiwanStr,     &cgDC.Assets.cursor_obiwan },
+		{ "cursor_oldrepublic",&cgDC.Assets.cursor_oldrepublicStr,&cgDC.Assets.cursor_oldrepublic },
+		{ "cursor_quigon",     &cgDC.Assets.cursor_quigonStr,     &cgDC.Assets.cursor_quigon },
+		{ "cursor_rey",        &cgDC.Assets.cursor_reyStr,        &cgDC.Assets.cursor_rey },
+		{ "cursor_vader",      &cgDC.Assets.cursor_vaderStr,      &cgDC.Assets.cursor_vader },
+		{ "cursor_windu",      &cgDC.Assets.cursor_winduStr,      &cgDC.Assets.cursor_windu }
+	};
 
-static qboolean CG_OwnerDrawHandleKey(int ownerDraw, int flags, float* special, int key)
-{
-	return qfalse;
-}
-
-static int CG_FeederCount(const float feederID)
-{
-	int i = 0;
-	int count = 0;
-	if (feederID == FEEDER_REDTEAM_LIST)
+	static qboolean CG_OwnerDrawHandleKey(int ownerDraw, int flags, float* special, int key)
 	{
+		return qfalse;
+	}
+
+	static int CG_FeederCount(const float feederID)
+	{
+		int i = 0;
+		int count = 0;
+		if (feederID == FEEDER_REDTEAM_LIST)
+		{
+			for (i = 0; i < cg.numScores; i++)
+			{
+				if (cg.scores[i].team == TEAM_RED)
+				{
+					count++;
+				}
+			}
+		}
+		else if (feederID == FEEDER_BLUETEAM_LIST)
+		{
+			for (i = 0; i < cg.numScores; i++)
+			{
+				if (cg.scores[i].team == TEAM_BLUE)
+				{
+					count++;
+				}
+			}
+		}
+		else if (feederID == FEEDER_SCOREBOARD)
+		{
+			return cg.numScores;
+		}
+		return count;
+	}
+
+	void CG_SetScoreSelection(void* p)
+	{
+		menuDef_t* menu = p;
+		const playerState_t* ps = &cg.snap->ps;
+		int i = 0, blue = 0;
+		int red = blue = 0;
 		for (i = 0; i < cg.numScores; i++)
 		{
 			if (cg.scores[i].team == TEAM_RED)
 			{
-				count++;
+				red++;
+			}
+			else if (cg.scores[i].team == TEAM_BLUE)
+			{
+				blue++;
+			}
+			if (ps->clientNum == cg.scores[i].client)
+			{
+				cg.selectedScore = i;
 			}
 		}
-	}
-	else if (feederID == FEEDER_BLUETEAM_LIST)
-	{
-		for (i = 0; i < cg.numScores; i++)
+
+		if (menu == NULL)
 		{
-			if (cg.scores[i].team == TEAM_BLUE)
+			// just interested in setting the selected score
+			return;
+		}
+
+		if (cgs.gametype >= GT_TEAM)
+		{
+			int feeder = FEEDER_REDTEAM_LIST;
+			i = red;
+			if (cg.scores[cg.selectedScore].team == TEAM_BLUE)
 			{
-				count++;
+				feeder = FEEDER_BLUETEAM_LIST;
+				i = blue;
 			}
+			Menu_SetFeederSelection(menu, feeder, i, NULL);
 		}
-	}
-	else if (feederID == FEEDER_SCOREBOARD)
-	{
-		return cg.numScores;
-	}
-	return count;
-}
-
-void CG_SetScoreSelection(void* p)
-{
-	menuDef_t* menu = p;
-	const playerState_t* ps = &cg.snap->ps;
-	int i = 0, blue = 0;
-	int red = blue = 0;
-	for (i = 0; i < cg.numScores; i++)
-	{
-		if (cg.scores[i].team == TEAM_RED)
+		else
 		{
-			red++;
-		}
-		else if (cg.scores[i].team == TEAM_BLUE)
-		{
-			blue++;
-		}
-		if (ps->clientNum == cg.scores[i].client)
-		{
-			cg.selectedScore = i;
+			Menu_SetFeederSelection(menu, FEEDER_SCOREBOARD, cg.selectedScore, NULL);
 		}
 	}
 
-	if (menu == NULL)
+	// FIXME: might need to cache this info
+	static clientInfo_t* CG_InfoFromScoreIndex(const int index, const int team, int* scoreIndex)
 	{
-		// just interested in setting the selected score
-		return;
-	}
-
-	if (cgs.gametype >= GT_TEAM)
-	{
-		int feeder = FEEDER_REDTEAM_LIST;
-		i = red;
-		if (cg.scores[cg.selectedScore].team == TEAM_BLUE)
+		if (cgs.gametype >= GT_TEAM)
 		{
-			feeder = FEEDER_BLUETEAM_LIST;
-			i = blue;
-		}
-		Menu_SetFeederSelection(menu, feeder, i, NULL);
-	}
-	else
-	{
-		Menu_SetFeederSelection(menu, FEEDER_SCOREBOARD, cg.selectedScore, NULL);
-	}
-}
-
-// FIXME: might need to cache this info
-static clientInfo_t* CG_InfoFromScoreIndex(const int index, const int team, int* scoreIndex)
-{
-	if (cgs.gametype >= GT_TEAM)
-	{
-		int count = 0;
-		for (int i = 0; i < cg.numScores; i++)
-		{
-			if (cg.scores[i].team == team)
+			int count = 0;
+			for (int i = 0; i < cg.numScores; i++)
 			{
-				if (count == index)
+				if (cg.scores[i].team == team)
 				{
-					*scoreIndex = i;
-					return &cgs.clientinfo[cg.scores[i].client];
+					if (count == index)
+					{
+						*scoreIndex = i;
+						return &cgs.clientinfo[cg.scores[i].client];
+					}
+					count++;
 				}
-				count++;
 			}
 		}
-	}
-	*scoreIndex = index;
-	return &cgs.clientinfo[cg.scores[index].client];
-}
-
-static const char* CG_FeederItemText(const float feederID, const int index, const int column,
-	qhandle_t* handle1, qhandle_t* handle2, qhandle_t* handle3)
-{
-	int scoreIndex = 0;
-	int team = -1;
-
-	*handle1 = *handle2 = *handle3 = -1;
-
-	if (feederID == FEEDER_REDTEAM_LIST)
-	{
-		team = TEAM_RED;
-	}
-	else if (feederID == FEEDER_BLUETEAM_LIST)
-	{
-		team = TEAM_BLUE;
+		*scoreIndex = index;
+		return &cgs.clientinfo[cg.scores[index].client];
 	}
 
-	const clientInfo_t* info = CG_InfoFromScoreIndex(index, team, &scoreIndex);
-	const score_t* sp = &cg.scores[scoreIndex];
-
-	if (info && info->infoValid)
+	static const char* CG_FeederItemText(const float feederID, const int index, const int column,
+		qhandle_t* handle1, qhandle_t* handle2, qhandle_t* handle3)
 	{
-		gitem_t* item = NULL;
-		switch (column)
+		int scoreIndex = 0;
+		int team = -1;
+
+		*handle1 = *handle2 = *handle3 = -1;
+
+		if (feederID == FEEDER_REDTEAM_LIST)
 		{
-		case 0:
-			if (info->powerups & 1 << PW_NEUTRALFLAG)
+			team = TEAM_RED;
+		}
+		else if (feederID == FEEDER_BLUETEAM_LIST)
+		{
+			team = TEAM_BLUE;
+		}
+
+		const clientInfo_t* info = CG_InfoFromScoreIndex(index, team, &scoreIndex);
+		const score_t* sp = &cg.scores[scoreIndex];
+
+		if (info && info->infoValid)
+		{
+			gitem_t* item = NULL;
+			switch (column)
 			{
-				item = BG_FindItemForPowerup(PW_NEUTRALFLAG);
-				*handle1 = cg_items[ITEM_INDEX(item)].icon;
-			}
-			else if (info->powerups & 1 << PW_REDFLAG)
+			case 0:
+				if (info->powerups & 1 << PW_NEUTRALFLAG)
+				{
+					item = BG_FindItemForPowerup(PW_NEUTRALFLAG);
+					*handle1 = cg_items[ITEM_INDEX(item)].icon;
+				}
+				else if (info->powerups & 1 << PW_REDFLAG)
+				{
+					item = BG_FindItemForPowerup(PW_REDFLAG);
+					*handle1 = cg_items[ITEM_INDEX(item)].icon;
+				}
+				else if (info->powerups & 1 << PW_BLUEFLAG)
+				{
+					item = BG_FindItemForPowerup(PW_BLUEFLAG);
+					*handle1 = cg_items[ITEM_INDEX(item)].icon;
+				}
+				else
+				{
+				}
+				break;
+			case 1:
 			{
-				item = BG_FindItemForPowerup(PW_REDFLAG);
-				*handle1 = cg_items[ITEM_INDEX(item)].icon;
-			}
-			else if (info->powerups & 1 << PW_BLUEFLAG)
-			{
-				item = BG_FindItemForPowerup(PW_BLUEFLAG);
-				*handle1 = cg_items[ITEM_INDEX(item)].icon;
-			}
-			else
-			{
+				if (team == -1)
+				{
+					return "";
+				}
+				*handle1 = CG_StatusHandle(info->teamTask);
 			}
 			break;
-		case 1:
-		{
-			if (team == -1)
-			{
-				return "";
+			case 2:
+				if (cg.snap->ps.stats[STAT_CLIENTS_READY] & 1 << sp->client)
+				{
+					return "Ready";
+				}
+				if (team == -1)
+				{
+					if (cgs.gametype == GT_DUEL || cgs.gametype == GT_POWERDUEL)
+					{
+						return va("%i/%i", info->wins, info->losses);
+					}
+					if (info->infoValid && info->team == TEAM_SPECTATOR)
+					{
+						return "Spectator";
+					}
+					return "";
+				}
+				if (info->teamLeader)
+				{
+					return "Leader";
+				}
+				break;
+			case 3:
+				return info->name;
+			case 4:
+				return va("%i", info->score);
+			case 5:
+				return va("%4i", sp->time);
+			case 6:
+				if (sp->ping == -1)
+				{
+					return "connecting";
+				}
+				return va("%4i", sp->ping);
+			default:;
 			}
-			*handle1 = CG_StatusHandle(info->teamTask);
 		}
-		break;
-		case 2:
-			if (cg.snap->ps.stats[STAT_CLIENTS_READY] & 1 << sp->client)
+
+		return "";
+	}
+
+	static qhandle_t CG_FeederItemImage(float feederID, int index)
+	{
+		return 0;
+	}
+
+	static qboolean CG_FeederSelection(const float feederID, const int index, itemDef_t* item)
+	{
+		if (cgs.gametype >= GT_TEAM)
+		{
+			const int team = feederID == FEEDER_REDTEAM_LIST ? TEAM_RED : TEAM_BLUE;
+			int count = 0;
+			for (int i = 0; i < cg.numScores; i++)
 			{
-				return "Ready";
-			}
-			if (team == -1)
-			{
-				if (cgs.gametype == GT_DUEL || cgs.gametype == GT_POWERDUEL)
+				if (cg.scores[i].team == team)
 				{
-					return va("%i/%i", info->wins, info->losses);
+					if (index == count)
+					{
+						cg.selectedScore = i;
+					}
+					count++;
 				}
-				if (info->infoValid && info->team == TEAM_SPECTATOR)
-				{
-					return "Spectator";
-				}
-				return "";
 			}
-			if (info->teamLeader)
+		}
+		else
+		{
+			cg.selectedScore = index;
+		}
+
+		return qtrue;
+	}
+
+	static float CG_Cvar_Get(const char* cvar)
+	{
+		char buff[128] = { 0 };
+		trap->Cvar_VariableStringBuffer(cvar, buff, sizeof buff);
+		return atof(buff);
+	}
+
+	static void CG_Text_PaintWithCursor(const float x, const float y, const float scale, vec4_t color, const char* text, int cursorPos, char cursor,
+		const int limit, const int style, const int i_menu_font)
+	{
+		CG_Text_Paint(x, y, scale, color, text, 0, limit, style, i_menu_font);
+	}
+
+	static int CG_OwnerDrawWidth(const int ownerDraw, const float scale)
+	{
+		switch (ownerDraw)
+		{
+		case CG_GAME_TYPE:
+			return CG_Text_Width(BG_GetGametypeString(cgs.gametype), scale, FONT_MEDIUM);
+		case CG_GAME_STATUS:
+			return CG_Text_Width(CG_GetGameStatusText(), scale, FONT_MEDIUM);
+		case CG_KILLER:
+			return CG_Text_Width(CG_GetKillerText(), scale, FONT_MEDIUM);
+		case CG_RED_NAME:
+			return CG_Text_Width(DEFAULT_REDTEAM_NAME/*cg_redTeamName.string*/, scale, FONT_MEDIUM);
+		case CG_BLUE_NAME:
+			return CG_Text_Width(DEFAULT_BLUETEAM_NAME/*cg_blueTeamName.string*/, scale, FONT_MEDIUM);
+		default:;
+		}
+		return 0;
+	}
+
+	static int CG_PlayCinematic(const char* name, const float x, const float y, const float w, const float h)
+	{
+		return trap->CIN_PlayCinematic(name, x, y, w, h, CIN_loop);
+	}
+
+	static void CG_StopCinematic(const int handle)
+	{
+		trap->CIN_StopCinematic(handle);
+	}
+
+	static void CG_DrawCinematic(const int handle, const float x, const float y, const float w, const float h)
+	{
+		trap->CIN_SetExtents(handle, x, y, w, h);
+		trap->CIN_DrawCinematic(handle);
+	}
+
+	static void CG_RunCinematicFrame(const int handle)
+	{
+		trap->CIN_RunCinematic(handle);
+	}
+
+	/*
+	=================
+	CG_LoadHudMenu();
+
+	=================
+	*/
+	void CG_LoadHudMenu(void)
+	{
+		cgDC.registerShaderNoMip = trap->R_RegisterShaderNoMip;
+		cgDC.setColor = trap->R_SetColor;
+		cgDC.drawHandlePic = &CG_DrawPic;
+		cgDC.drawStretchPic = trap->R_DrawStretchPic;
+		cgDC.drawText = &CG_Text_Paint;
+		cgDC.textWidth = &CG_Text_Width;
+		cgDC.textHeight = &CG_Text_Height;
+		cgDC.registerModel = trap->R_RegisterModel;
+		cgDC.modelBounds = trap->R_ModelBounds;
+		cgDC.fillRect = &CG_FillRect;
+		cgDC.drawRect = &CG_DrawRect;
+		cgDC.drawSides = &CG_DrawSides;
+		cgDC.drawTopBottom = &CG_DrawTopBottom;
+		cgDC.clearScene = trap->R_ClearScene;
+		cgDC.addRefEntityToScene = trap->R_AddRefEntityToScene;
+		cgDC.renderScene = trap->R_RenderScene;
+		cgDC.RegisterFont = trap->R_RegisterFont;
+		cgDC.Font_StrLenPixels = trap->R_Font_StrLenPixels;
+		cgDC.Font_StrLenChars = trap->R_Font_StrLenChars;
+		cgDC.Font_HeightPixels = trap->R_Font_HeightPixels;
+		cgDC.Font_DrawString = trap->R_Font_DrawString;
+		cgDC.Language_IsAsian = trap->R_Language_IsAsian;
+		cgDC.Language_UsesSpaces = trap->R_Language_UsesSpaces;
+		cgDC.AnyLanguage_ReadCharFromString = trap->R_AnyLanguage_ReadCharFromString;
+		cgDC.ownerDrawItem = &CG_OwnerDraw;
+		cgDC.getValue = &CG_GetValue;
+		cgDC.ownerDrawVisible = &CG_OwnerDrawVisible;
+		cgDC.runScript = &CG_RunMenuScript;
+		cgDC.deferScript = &CG_DeferMenuScript;
+		cgDC.getTeamColor = &CG_GetTeamColor;
+		cgDC.setCVar = trap->Cvar_Set;
+		cgDC.getCVarString = trap->Cvar_VariableStringBuffer;
+		cgDC.getCVarValue = CG_Cvar_Get;
+		cgDC.drawTextWithCursor = &CG_Text_PaintWithCursor;
+		cgDC.startLocalSound = trap->S_StartLocalSound;
+		cgDC.ownerDrawHandleKey = &CG_OwnerDrawHandleKey;
+		cgDC.feederCount = &CG_FeederCount;
+		cgDC.feederItemImage = &CG_FeederItemImage;
+		cgDC.feederItemText = &CG_FeederItemText;
+		cgDC.feederSelection = &CG_FeederSelection;
+		cgDC.Error = Com_Error;
+		cgDC.Print = Com_Printf;
+		cgDC.ownerDrawWidth = &CG_OwnerDrawWidth;
+		cgDC.registerSound = trap->S_RegisterSound;
+		cgDC.startBackgroundTrack = trap->S_StartBackgroundTrack;
+		cgDC.stopBackgroundTrack = trap->S_StopBackgroundTrack;
+		cgDC.playCinematic = &CG_PlayCinematic;
+		cgDC.stopCinematic = &CG_StopCinematic;
+		cgDC.drawCinematic = &CG_DrawCinematic;
+		cgDC.runCinematicFrame = &CG_RunCinematicFrame;
+		cgDC.ext.Font_StrLenPixels = trap->ext.R_Font_StrLenPixels;
+
+		Init_Display(&cgDC);
+
+		Menu_Reset();
+
+		const char* hudSet = cg_hudFiles.string;
+		if (hudSet[0] == '\0')
+		{
+			hudSet = "ui/MovieDuels-MP-Hud.txt";
+		}
+
+		CG_LoadMenus(hudSet);
+	}
+
+	static void CG_AssetCache(void)
+	{
+		cgDC.Assets.gradientBar = trap->R_RegisterShaderNoMip(ASSET_GRADIENTBAR);
+		cgDC.Assets.fxBasePic = trap->R_RegisterShaderNoMip(ART_FX_BASE);
+		cgDC.Assets.fxPic[0] = trap->R_RegisterShaderNoMip(ART_FX_RED);
+		cgDC.Assets.fxPic[1] = trap->R_RegisterShaderNoMip(ART_FX_YELLOW);
+		cgDC.Assets.fxPic[2] = trap->R_RegisterShaderNoMip(ART_FX_GREEN);
+		cgDC.Assets.fxPic[3] = trap->R_RegisterShaderNoMip(ART_FX_TEAL);
+		cgDC.Assets.fxPic[4] = trap->R_RegisterShaderNoMip(ART_FX_BLUE);
+		cgDC.Assets.fxPic[5] = trap->R_RegisterShaderNoMip(ART_FX_CYAN);
+		cgDC.Assets.fxPic[6] = trap->R_RegisterShaderNoMip(ART_FX_WHITE);
+		cgDC.Assets.scrollBar = trap->R_RegisterShaderNoMip(ASSET_SCROLLBAR);
+		cgDC.Assets.scrollBarArrowDown = trap->R_RegisterShaderNoMip(ASSET_SCROLLBAR_ARROWDOWN);
+		cgDC.Assets.scrollBarArrowUp = trap->R_RegisterShaderNoMip(ASSET_SCROLLBAR_ARROWUP);
+		cgDC.Assets.scrollBarArrowLeft = trap->R_RegisterShaderNoMip(ASSET_SCROLLBAR_ARROWLEFT);
+		cgDC.Assets.scrollBarArrowRight = trap->R_RegisterShaderNoMip(ASSET_SCROLLBAR_ARROWRIGHT);
+		cgDC.Assets.scrollBarThumb = trap->R_RegisterShaderNoMip(ASSET_SCROLL_THUMB);
+		cgDC.Assets.sliderBar = trap->R_RegisterShaderNoMip(ASSET_SLIDER_BAR);
+		cgDC.Assets.sliderThumb = trap->R_RegisterShaderNoMip(ASSET_SLIDER_THUMB);
+	}
+#endif
+
+	/*
+	Ghoul2 Insert Start
+	*/
+
+	// initialise the cg_entities structure
+	void CG_Init_CG(void)
+	{
+		memset(&cg, 0, sizeof cg);
+	}
+
+#ifdef SP_GAME
+	constexpr auto MAX_MISC_ENTS = 2000;
+
+	using cgMiscEntData_t = struct cgMiscEntData_s
+	{
+		char model[MAX_QPATH];
+		qhandle_t hModel;
+		vec3_t origin;
+		vec3_t angles;
+		vec3_t scale;
+		float radius;
+		float zOffset; //some models need a z offset for culling, because of stupid wrong model origins
+		qboolean hidden; // taken by the game: an entity of its own now (g_things.cpp, a crate one lifts - DH 2026-12-12)
+		int hideFor; // ... from when that entity (its number + 1; 0: none) is drawn - hidden at once, none of the two was drawn
+		int hideBy; // ... till it came in the next snapshot, the crate blinked out as it was taken; or by this time at the latest
+		qboolean boundsRead; // its model's box, read once (CG_MiscEntBounds)
+		vec3_t modelLo, modelHi;
+	};
+
+	static cgMiscEntData_t MiscEnts[MAX_MISC_ENTS]; //statically allocated for now.
+	static int NumMiscEnts = 0;
+
+	int CG_CreateMiscEntFromGent(const gentity_t* ent, const vec3_t scale, const float zOff)
+	{
+		//store the model data
+		if (NumMiscEnts == MAX_MISC_ENTS)
+		{
+			Com_Error(ERR_DROP, "Maximum misc_model_static reached (%d)\n", MAX_MISC_ENTS);
+		}
+
+		if (!ent || !ent->model || !ent->model[0])
+		{
+			Com_Error(ERR_DROP, "misc_model_static with no model.");
+		}
+		const size_t len = strlen(ent->model);
+		if (len < 4 || Q_stricmp(&ent->model[len - 4], ".md3") != 0)
+		{
+			Com_Error(ERR_DROP, "misc_model_static model(%s) is not an md3.", ent->model);
+		}
+		cgMiscEntData_t* MiscEnt = &MiscEnts[NumMiscEnts++];
+		memset(MiscEnt, 0, sizeof * MiscEnt);
+
+		strcpy(MiscEnt->model, ent->model);
+		VectorCopy(ent->s.angles, MiscEnt->angles);
+		VectorCopy(scale, MiscEnt->scale);
+		VectorCopy(ent->s.origin, MiscEnt->origin);
+		MiscEnt->zOffset = zOff;
+		return NumMiscEnts - 1;
+	}
+
+	// the game took it: drawn no more (or again)
+	void CG_MiscEntHide(const int index, const qboolean hide)
+	{
+		if (index >= 0 && index < NumMiscEnts)
+		{
+			MiscEnts[index].hidden = hide;
+			MiscEnts[index].hideFor = 0;
+		}
+	}
+
+	// the game took it as entity 'entnum': drawn no more once that is
+	constexpr int MISC_HIDE_LATEST = 500; // ms
+
+	void CG_MiscEntHideFor(const int index, const int entnum)
+	{
+		if (index >= 0 && index < NumMiscEnts && entnum >= 0 && entnum < MAX_GENTITIES)
+		{
+			MiscEnts[index].hidden = qfalse;
+			MiscEnts[index].hideFor = entnum + 1;
+			MiscEnts[index].hideBy = cg.time + MISC_HIDE_LATEST;
+		}
+	}
+
+	// the box of an md3's own vertices in its first frame. (Some models carry a frame box of -512 .. 512 - Movie Duels' own of
+	// models/map_objects/imperial/crate_01, cairn/cargo_big and more -; the renderer's box of them is that one.)
+	static qboolean CG_MD3VertexBounds(const char* name, vec3_t lo, vec3_t hi)
+	{
+		unsigned char* buf = nullptr;
+		const long len = gi.FS_ReadFile(name, reinterpret_cast<void**>(&buf));
+		if (len <= 0 || !buf)
+		{
+			return qfalse;
+		}
+		const auto read_int = [&](const long at) -> int
 			{
-				return "Leader";
+				int v = 0;
+				if (at >= 0 && at + 4 <= len)
+				{
+					memcpy(&v, buf + at, 4);
+				}
+				return v;
+			};
+		qboolean any = qfalse;
+		if (len >= 108 && memcmp(buf, "IDP3", 4) == 0)
+		{
+			const int num_surfaces = read_int(84);
+			long surface = read_int(100);
+			for (int i = 0; i < num_surfaces && surface > 0 && surface + 108 <= len; i++)
+			{
+				const int num_verts = read_int(surface + 80);
+				const long xyz = surface + read_int(surface + 100);
+				if (num_verts > 0 && xyz > surface && xyz + num_verts * 8L <= len)
+				{
+					for (int v = 0; v < num_verts; v++)
+					{
+						short c[3];
+						memcpy(c, buf + xyz + v * 8L, sizeof c);
+						for (int k = 0; k < 3; k++)
+						{
+							const float at = c[k] * (1.0f / 64.0f);
+							if (!any)
+							{
+								lo[k] = hi[k] = at;
+							}
+							else
+							{
+								lo[k] = at < lo[k] ? at : lo[k];
+								hi[k] = at > hi[k] ? at : hi[k];
+							}
+						}
+						any = qtrue;
+					}
+				}
+				const int next = read_int(surface + 104);
+				if (next <= 0)
+				{
+					break;
+				}
+				surface += next;
 			}
+		}
+		gi.FS_FreeFile(buf);
+		return any;
+	}
+
+	// the box round its model as the map put it down (scaled, turned; in the world). qfalse: its model is not loaded (yet)
+	qboolean CG_MiscEntBounds(const int index, vec3_t mins, vec3_t maxs)
+	{
+		if (index < 0 || index >= NumMiscEnts || !MiscEnts[index].hModel)
+		{
+			return qfalse;
+		}
+		cgMiscEntData_t* misc = &MiscEnts[index];
+		if (!misc->boundsRead)
+		{
+			cgi_R_ModelBounds(misc->hModel, misc->modelLo, misc->modelHi);
+			qboolean wrong = qfalse; // (the frame box of -512 .. 512: its vertices' instead)
+			for (int k = 0; k < 3; k++)
+			{
+				wrong = wrong || misc->modelHi[k] - misc->modelLo[k] >= 1000.0f ? qtrue : qfalse;
+			}
+			if (wrong)
+			{
+				CG_MD3VertexBounds(misc->model, misc->modelLo, misc->modelHi);
+			}
+			misc->boundsRead = qtrue;
+		}
+		vec3_t lo = {}, hi = {}, axis[3] = {};
+		VectorCopy(misc->modelLo, lo);
+		VectorCopy(misc->modelHi, hi);
+		AnglesToAxis(misc->angles, axis);
+		VectorCopy(misc->origin, mins);
+		VectorCopy(misc->origin, maxs);
+		for (int corner = 0; corner < 8; corner++)
+		{
+			const float local[3] = { (corner & 1 ? hi[0] : lo[0]) * misc->scale[0], (corner & 2 ? hi[1] : lo[1]) * misc->scale[1],
+				(corner & 4 ? hi[2] : lo[2]) * misc->scale[2] };
+			for (int i = 0; i < 3; i++)
+			{
+				const float at = misc->origin[i] + local[0] * axis[0][i] + local[1] * axis[1][i] + local[2] * axis[2][i];
+				if (!corner)
+				{
+					mins[i] = maxs[i] = at;
+				}
+				else
+				{
+					mins[i] = at < mins[i] ? at : mins[i];
+					maxs[i] = at > maxs[i] ? at : maxs[i];
+				}
+			}
+		}
+		return qtrue;
+	}
+
+#define VectorScaleVector(a,b,c)		(((c)[0]=(a)[0]*(b)[0]),((c)[1]=(a)[1]*(b)[1]),((c)[2]=(a)[2]*(b)[2]))
+	//call on standard model load to spawn the queued stuff
+	void CG_CreateMiscEnts()
+	{
+		for (int i = 0; i < NumMiscEnts; i++)
+		{
+			vec3_t maxs = {};
+			vec3_t mins = {};
+			cgMiscEntData_t* MiscEnt = &MiscEnts[i];
+
+			MiscEnt->hModel = cgi_R_RegisterModel(MiscEnt->model);
+			if (MiscEnt->hModel == 0)
+			{
+				// 2026-12-23: the map is played without it. Leaving the game here made a map unplayable over a missing nut or
+				// crate (mp/hoth1, mp/ffa_rog1). CG_DrawMiscEnts does not draw it.
+				Com_Printf(S_COLOR_YELLOW "WARNING: misc_model_static: there is no model '%s', the map is played without it\n", MiscEnt->model);
+				continue;
+			}
+
+			cgi_R_ModelBounds(MiscEnt->hModel, mins, maxs);
+
+			VectorScaleVector(mins, MiscEnt->scale, mins);
+			VectorScaleVector(maxs, MiscEnt->scale, maxs);
+			MiscEnt->radius = DistanceSquared(mins, maxs);
+		}
+	}
+
+	extern void CG_DrawCrates();
+
+	void CG_DrawMiscEnts()
+	{
+		cgMiscEntData_t* MiscEnt = MiscEnts;
+		refEntity_t refEnt = {};
+		vec3_t cullOrigin = {};
+
+		memset(&refEnt, 0, sizeof refEnt);
+		refEnt.reType = RT_MODEL;
+		refEnt.frame = 0;
+		refEnt.renderfx = RF_LIGHTING_ORIGIN;
+		for (int i = 0; i < NumMiscEnts; i++)
+		{
+			if (MiscEnt->hideFor && (cg_entities[MiscEnt->hideFor - 1].currentValid || cg.time >= MiscEnt->hideBy))
+			{
+				MiscEnt->hidden = qtrue; // (the game's entity of it is drawn now)
+				MiscEnt->hideFor = 0;
+			}
+			if (MiscEnt->hidden || !MiscEnt->hModel)
+			{
+				MiscEnt++;
+				continue;
+			}
+			VectorCopy(MiscEnt->origin, cullOrigin);
+			cullOrigin[2] += MiscEnt->zOffset + 1.0f;
+
+			if (gi.inPVS(cg.refdef.vieworg, cullOrigin))
+			{
+				vec3_t difference = {};
+				VectorSubtract(MiscEnt->origin, cg.refdef.vieworg, difference);
+				if (VectorLengthSquared(difference) - MiscEnt->radius <= 8192 * 8192/*RMG_distancecull.value*/)
+				{
+					//fixme: need access to the real cull dist here
+					refEnt.hModel = MiscEnt->hModel;
+					AnglesToAxis(MiscEnt->angles, refEnt.axis);
+					VectorCopy(MiscEnt->scale, refEnt.modelScale);
+					VectorCopy(MiscEnt->origin, refEnt.origin);
+					VectorCopy(cullOrigin, refEnt.lightingOrigin);
+					ScaleModelAxis(&refEnt);
+					cgi_R_AddRefEntityToScene(&refEnt);
+				}
+			}
+			MiscEnt++;
+		}
+		CG_DrawCrates();
+	}
+
+	// ===========================================================================
+	// The map's big crates of brushes (g_things.cpp, shared/game/md_brushcrates.h - DH 2026-12-12: "das auch bei uns die
+	// grossen kisten gehen / kann man was machen das die eine Unterseite haben? so das es nicht leer ist? und durchsichtig?").
+	// They are surfaces of the world, as the map compiler left them: no side under them, none against the next crate. One the
+	// game makes a thing is drawn as its entity, with a model made here of the crate - a closed box, its textures on all six
+	// sides -, and its surfaces of the world are hidden (the renderer's HideWorldSurface). So are those of the crates that
+	// share a surface with it (the map compiler joined their sides into one) and of those it touches (their side against it
+	// has no surface): those are drawn here as such models, where they stand. A crate is so:
+	//   WORLD - drawn by the renderer as the world's surfaces (as the map is)
+	//   MODEL - drawn here as its model, where it stands (its brush is still the world's)
+	//   THING - an entity of the game, drawn as one (CG_CrateHideFor: from when that entity is drawn)
+	// ===========================================================================
+	enum cgCrateState_t : byte
+	{
+		CRATE_WORLD,
+		CRATE_MODEL,
+		CRATE_THING
+	};
+
+	struct cgCrate_t
+	{
+		byte state;
+		int hideFor; // a thing from when that entity (its number + 1; 0: none) is drawn ...
+		int hideBy; // ... or by this time at the latest
+		qhandle_t hModel; // (CRATE_MODEL: registered when it becomes one)
+	};
+
+	static cgCrate_t s_cgCrates[MDC_MOST];
+	static qboolean s_cratesWorld = qfalse; // the renderer has the world they are of: its surfaces can be hidden
+
+	static long CG_CrateReadFile(const char* path, void** buffer)
+	{
+		return static_cast<long>(gi.FS_ReadFile(path, buffer));
+	}
+#endif
+
+	static void CG_CrateFreeFile(void* buffer)
+	{
+#ifdef SP_GAME
+		gi.FS_FreeFile(buffer);
+#else
+		free(buffer);
+#endif
+	}
+
+	// A model the game draws closed - one of the map's it made a thing of (g_things.cpp Thing_StaticWake; DH 2026-12-12: "die
+	// anderen map objekte sind unten auch ohne texturen"): made from the map's model, a file in memory under its own name,
+	// before the renderer reads it. (Again for each name the game gives: the same bytes.)
+	void CG_ClosedModelMake(const char* name)
+	{
+		char model[MAX_QPATH];
+#ifndef SP_GAME
+		void* buffer = NULL;
+		const unsigned char* closed = NULL;
+		int caps = 0, closed_len = 0;
+		long len = 0;
+#endif
+		if (!name || !MDM_OpenName(name, model, sizeof model))
+		{
+			return;
+		}
+#ifdef SP_GAME
+		void* buffer = nullptr;
+		const long len = CG_CrateReadFile(model, &buffer);
+		if (len <= 0 || !buffer)
+		{
+			return;
+		}
+		const unsigned char* closed = nullptr;
+		int caps = 0;
+		const int closed_len = MDM_Close(static_cast<const unsigned char*>(buffer), static_cast<int>(len), &closed, &caps);
+#else
+		len = CG_CrateReadFile(model, &buffer);
+		if (len <= 0 || !buffer)
+		{
+			return;
+		}
+		closed_len = MDM_Close((const unsigned char*)buffer, (int)len, &closed, &caps);
+#endif
+		if (closed_len > 0 && closed)
+		{
+			cgi_FS_VirtualFile(name, closed, closed_len);
+		}
+		CG_CrateFreeFile(buffer);
+	}
+
+	// The bytes of the md3 a thing is drawn with (its model's 'name') go to 'take' - for the marks on it (cg_marks.c). A crate of
+	// brushes and a closed model are made in memory here, the others are files.
+	void CG_ThingModelRead(const char* name, void (*take)(const unsigned char* md3, int len))
+	{
+		char model[MAX_QPATH];
+		void* buffer = NULL;
+		long len = 0;
+		if (!Q_stricmpn(name, "models/md_crates/", 17))
+		{
+			static unsigned char md3[MDC_MODEL_MOST];
+			const char* slash = strrchr(name, '/');
+			const int crate = slash ? atoi(slash + 1) : -1;
+			if (crate >= 0 && crate < MDC_Count())
+			{
+				MDC_ModelName(crate, model, sizeof model);
+				if (!Q_stricmp(model, name))
+				{
+					take(md3, MDC_Model(crate, md3, sizeof md3));
+				}
+			}
+			return;
+		}
+		const qboolean closed = MDM_OpenName(name, model, sizeof model) ? qtrue : qfalse;
+		len = CG_CrateReadFile(closed ? model : name, &buffer);
+		if (len <= 0 || !buffer)
+		{
+			return;
+		}
+		const unsigned char* bytes = (const unsigned char*)buffer;
+		if (closed)
+		{
+			const unsigned char* made = NULL;
+			int caps = 0;
+			const int made_len = MDM_Close(bytes, (int)len, &made, &caps);
+			if (made_len > 0 && made)
+			{
+				take(made, made_len);
+			}
+		}
+		else
+		{
+			take(bytes, (int)len);
+		}
+		CG_CrateFreeFile(buffer);
+	}
+
+	// how a crate of the map is drawn now (for the marks on it, cg_marks.c), -1: there is no such crate
+	int CG_CrateState(const int crate)
+	{
+#ifdef SP_GAME
+		return s_cratesWorld && crate >= 0 && crate < MDC_Count() ? s_cgCrates[crate].state : -1;
+#else
+		return cg_cratesWorld && crate >= 0 && crate < MDC_Count() ? cg_crates[crate].state : -1;
+#endif
+	}
+
+#ifdef SP_GAME
+	// a new map, a loaded game (G_ThingsReset): all are the world's again (the renderer reads the world anew)
+	void CG_CratesReset()
+	{
+		memset(s_cgCrates, 0, sizeof s_cgCrates);
+		s_cratesWorld = qfalse;
+	}
+
+	// can the game make it a thing now (the world is read here with it, and its surfaces can be hidden)?
+	qboolean CG_CrateReady(const int crate)
+	{
+		return s_cratesWorld && crate >= 0 && crate < MDC_Count() ? qtrue : qfalse;
+	}
+
+	// its surfaces of the world as its state has them
+	static void CG_CrateSurfaces(const int crate)
+	{
+		if (!s_cratesWorld)
+		{
+			return; // (CG_CratesAfterWorld)
+		}
+		const mdCrate_t* c = MDC_Crate(crate);
+		for (int s = 0; s < c->numSurfaces; s++)
+		{
+			cgi_R_HideWorldSurface(c->surfaces[s], s_cgCrates[crate].state != CRATE_WORLD ? qtrue : qfalse);
+		}
+	}
+#else
+	// its surfaces of the world as its state has them
+	void CG_CrateSurfaces(const int crate)
+	{
+		const mdCrate_t* c = MDC_Crate(crate);
+		int s = 0;
+		if (!cg_cratesWorld || !c)
+		{
+			return; // (CG_CratesAfterWorld)
+		}
+		for (int s = 0; s < c->numSurfaces; s++)
+		{
+			trap->R_HideWorldSurface(c->surfaces[s], cg_crates[crate].state != CRATE_WORLD ? qtrue : qfalse);
+		}
+	}
+#endif
+
+	// drawn as its model from now on (the world's crate no more), and so are those that share a surface with it
+	static void CG_CrateModel(const int crate)
+	{
+		const int count = MDC_Count();
+		const int group = MDC_Crate(crate)->group;
+#ifdef SP_GAME
+		for (int o = 0; o < count; o++)
+		{
+			if (s_cgCrates[o].state != CRATE_WORLD || MDC_Crate(o)->group != group)
+			{
+				continue;
+			}
+			char name[MAX_QPATH];
+#else
+		int o = 0;
+		for (int o = 0; o < count; o++)
+		{
+			char name[MAX_QPATH];
+			if (cg_crates[o].state != CRATE_WORLD || MDC_Crate(o)->group != group)
+			{
+				continue;
+			}
+#endif
+			MDC_ModelName(o, name, sizeof name);
+#ifdef SP_GAME
+			s_cgCrates[o].hModel = cgi_R_RegisterModel(name);
+			s_cgCrates[o].state = CRATE_MODEL;
+#else
+			cg_crates[o].hModel = trap->R_RegisterModel(name);
+			cg_crates[o].state = CRATE_MODEL;
+#endif
+			CG_CrateSurfaces(o);
+		}
+		}
+
+	// it is a thing: the entity of the game draws it; those it touches, and those that share a surface with it, are models now
+#ifdef SP_GAME
+	static void CG_CrateThing(const int crate)
+	{
+		CG_CrateModel(crate);
+		s_cgCrates[crate].state = CRATE_THING;
+		s_cgCrates[crate].hideFor = 0;
+		const int count = MDC_Count();
+		for (int o = 0; o < count; o++)
+		{
+			if (o != crate && s_cgCrates[o].state == CRATE_WORLD && MDC_Touch(crate, o))
+			{
+				CG_CrateModel(o);
+			}
+		}
+	}
+
+	// the game made it a thing (a loaded game's): at once
+	void CG_CrateHide(const int crate)
+	{
+		if (crate >= 0 && crate < MDC_Count())
+		{
+			CG_CrateThing(crate);
+		}
+	}
+
+	// the game made it the thing 'entnum': once that entity is drawn (at once, the crate blinked out till the next snapshot
+	// brought it)
+	void CG_CrateHideFor(const int crate, const int entnum)
+	{
+		if (crate >= 0 && crate < MDC_Count() && entnum >= 0 && entnum < MAX_GENTITIES && s_cgCrates[crate].state != CRATE_THING)
+		{
+			s_cgCrates[crate].hideFor = entnum + 1;
+			s_cgCrates[crate].hideBy = cg.time + MISC_HIDE_LATEST;
+		}
+	}
+
+	extern qboolean G_ThingCratesOn(); // g_things.cpp
+
+	// CG_RegisterGraphics, before the renderer reads the world: its surfaces of crates are to be kept apart (rend2 joins
+	// surfaces of one leaf into one - a crate's could be hidden no more)
+	static void CG_CratesBeforeWorld()
+	{
+		s_cratesWorld = qfalse;
+		if (!G_ThingCratesOn() || !cgi_R_HideWorldSurface(-1, qfalse))
+		{
+#else
+	void CG_CrateThing(const int crate)
+	{
+		const int count = MDC_Count();
+		int o = 0;
+		CG_CrateModel(crate);
+		cg_crates[crate].state = CRATE_THING;
+		cg_crates[crate].hideFor = 0;
+		for (int o = 0; o < count; o++)
+		{
+			if (o != crate && cg_crates[o].state == CRATE_WORLD && MDC_Touch(crate, o))
+			{
+				CG_CrateModel(o);
+			}
+		}
+	}
+
+	// CG_RegisterGraphics, before the renderer reads the world: its surfaces of crates are to be kept apart (rend2 joins
+	// surfaces of one leaf into one - a crate's could be hidden no more)
+	void CG_CratesBeforeWorld(void)
+	{
+		static int surfaces[MDC_MOST * MDC_MOST_SURFACES];
+		int count = 0, c = 0, s = 0, n = 0;
+		memset(cg_crates, 0, sizeof cg_crates);
+		cg_cratesWorld = qfalse;
+		cg_cratesOn = CG_ConfigString(CS_MAP_CRATES)[0] == '+' && trap->R_HideWorldSurface && trap->R_HideWorldSurface(-1, qfalse)
+			? qtrue : qfalse;
+		if (!cg_cratesOn)
+		{
+#endif
+			return; // (off, or a renderer that cannot hide them: none becomes a thing - CG_CrateReady)
+		}
+#ifdef SP_GAME
+		const int count = MDC_Load(Info_ValueForKey(CG_ConfigString(CS_SERVERINFO), "mapname"), CG_CrateReadFile, CG_CrateFreeFile);
+		static int surfaces[MDC_MOST * MDC_MOST_SURFACES];
+		int n = 0;
+		for (int c = 0; c < count; c++)
+		{
+#else
+		count = MDC_Load(CG_CratesMap(), CG_CrateReadFile, CG_CrateFreeFile);
+		for (c = 0; c < count; c++)
+		{
+#endif
+			const mdCrate_t* crate = MDC_Crate(c);
+			for (int s = 0; s < crate->numSurfaces; s++)
+			{
+				surfaces[n++] = crate->surfaces[s];
+			}
+		}
+		if (n)
+		{
+			cgi_R_WorldSurfacesApart(surfaces, n);
+		}
+		}
+
+#ifdef SP_GAME
+	// ... and after it: their models to be read as files (for the entities, for here), and what the game made things already
+	// (a loaded game's) hidden
+	static void CG_CratesAfterWorld()
+	{
+		const char* map = Info_ValueForKey(CG_ConfigString(CS_SERVERINFO), "mapname");
+		if (!G_ThingCratesOn() || !cgi_R_HideWorldSurface(-1, qfalse) || Q_stricmp(MDC_Map(), map) != 0)
+		{
+			return;
+		}
+#else
+	// ... and after it: their models to be read as files (for the entities, for here)
+	void CG_CratesAfterWorld(void)
+	{
+#endif
+		static unsigned char md3[MDC_MODEL_MOST];
+#ifdef SP_GAME
+		const int count = MDC_Count();
+#else
+		int count = 0, c = 0;
+		if (!cg_cratesOn || Q_stricmp(MDC_Map(), CG_CratesMap()) != 0)
+		{
+			return;
+		}
+		count = MDC_Count();
+#endif
+		for (int c = 0; c < count; c++)
+		{
+			char name[MAX_QPATH];
+#ifdef SP_GAME
+			MDC_ModelName(c, name, sizeof name);
+#endif
+			const int len = MDC_Model(c, md3, sizeof md3);
+#ifndef SP_GAME
+			MDC_ModelName(c, name, sizeof name);
+#endif
+			if (len > 0)
+			{
+				cgi_FS_VirtualFile(name, md3, len);
+			}
+		}
+#ifdef SP_GAME
+		s_cratesWorld = qtrue;
+		for (int c = 0; c < count; c++)
+		{
+			if (s_cgCrates[c].state != CRATE_WORLD)
+			{
+				char name[MAX_QPATH];
+				MDC_ModelName(c, name, sizeof name);
+				s_cgCrates[c].hModel = cgi_R_RegisterModel(name);
+				CG_CrateSurfaces(c);
+			}
+		}
+#else
+		cg_cratesWorld = qtrue;
+#endif
+	}
+
+	// each frame: those to be things once their entity is drawn; those drawn as models here
+	void CG_DrawCrates(void)
+	{
+#ifdef SP_GAME
+		if (!s_cratesWorld)
+		{
+			return;
+		}
+		const int count = MDC_Count();
+		refEntity_t ref = {};
+#else
+		refEntity_t ref;
+		const int count = MDC_Count();
+		int c = 0;
+		if (!cg_cratesWorld)
+		{
+			return;
+		}
+		memset(&ref, 0, sizeof ref);
+#endif
+		ref.reType = RT_MODEL;
+		ref.renderfx = RF_LIGHTING_ORIGIN;
+		for (int c = 0; c < count; c++)
+		{
+#ifdef SP_GAME
+			cgCrate_t* crate = &s_cgCrates[c];
+#else
+			cgCrate_t* crate = &cg_crates[c];
+			const mdCrate_t* box = NULL;
+			vec3_t angles = { 0 };
+#endif
+			if (crate->hideFor && (cg_entities[crate->hideFor - 1].currentValid || cg.time >= crate->hideBy))
+			{
+				const mdCrate_t* stood = MDC_Crate(c);
+				CG_MarksOntoThing(crate->hideFor - 1, stood->origin, stood->yaw, stood->half);
+				CG_CrateThing(c); // (the game's entity of it is drawn now)
+			}
+			if (crate->state != CRATE_MODEL || !crate->hModel)
+			{
+				continue;
+			}
+#ifdef SP_GAME
+			const mdCrate_t* box = MDC_Crate(c);
+			const vec3_t angles = { 0.0f, box->yaw, 0.0f };
+#else
+			box = MDC_Crate(c);
+			angles[YAW] = box->yaw;
+#endif
+			ref.hModel = crate->hModel;
+			AnglesToAxis(angles, ref.axis);
+			VectorCopy(box->origin, ref.origin);
+			VectorCopy(box->origin, ref.lightingOrigin);
+			cgi_R_AddRefEntityToScene(&ref);
+		}
+	}
+
+#ifndef SP_GAME
+	// initialise the cg_entities structure - take into account the ghoul2 stl stuff
+	void CG_Init_CGents(void)
+	{
+		memset(&cg_entities, 0, sizeof cg_entities);
+	}
+
+	void CG_InitItems(void)
+	{
+		memset(cg_items, 0, sizeof cg_items);
+	}
+#endif
+
+	//jk2 hud
+
+	static void CG_TransitionPermanent(void)
+	{
+		centity_t* cent = cg_entities;
+
+		cg_numpermanents = 0;
+		for (int i = 0; i < MAX_GENTITIES; i++, cent++)
+		{
+			if (cgi_GetDefaultState(i, &cent->currentState))
+			{
+#ifdef SP_GAME
+				cent->nextState = &cent->currentState;
+#else
+				cent->nextState = cent->currentState;
+#endif
+				VectorCopy(cent->currentState.origin, cent->lerpOrigin);
+				VectorCopy(cent->currentState.angles, cent->lerpAngles);
+				cent->currentValid = qtrue;
+
+				cg_permanents[cg_numpermanents++] = cent;
+			}
+		}
+	}
+
+#ifdef SP_GAME
+	/*
+	Ghoul2 Insert End
+	*/
+
+	/*
+	=================
+	CG_PreInit
+
+	Called when DLL loads (after subsystem restart, but before gamestate is received)
+	=================
+	*/
+	void CG_PreInit()
+	{
+		CG_Init_CG();
+
+		memset(&cgs, 0, sizeof cgs);
+		iCGResetCount = 0;
+
+		CG_RegisterCvars();
+		CG_FaceInit();
+
+		//moved from CG_GameStateReceived because it's loaded sooner now
+		CG_InitLocalEntities();
+
+		CG_InitMarkPolys();
+	}
+	/*
+	=================
+	CG_Init
+
+	Called after every level change or subsystem restart
+	=================
+	*/
+	int cg_mediaEpoch = 0; // (cg_local.h)
+
+	void CG_Init(const int serverCommandSequence)
+	{
+		cgs.serverCommandSequence = serverCommandSequence;
+		cg_mediaEpoch++; // the renderer's handles are new from here on: statics that keep one register again
+		CG_MDWheel_Reset();
+		CG_ClothWindZonesReset();	// a new map or renderer: the pushers' wind zones are sent again (cg_clothFans)
+		CG_ClothMapBlastUp(qtrue);	// the map's explosions may blow mesh cloth now (cg_clothMapExplosion)
+
+		// Wall marks and local entities keep the renderer's shader handles. This also runs after vid_restart (the SP cgame is
+		// not unloaded), where the new renderer - e.g. vanilla -> rend2 - numbers its shaders differently: marks made before
+		// the switch were drawn with the old handles ("R_GetShaderByHandle: out of range hShader" every frame, or a wrong
+		// shader). A level restart already clears them (CG_RestartLevel); start empty here too.
+		CG_InitLocalEntities();
+		CG_InitMarkPolys();
+
+		cgi_Cvar_Set("cg_drawHUD", "1");
+
+		cgi_Cvar_Set("cg_setVaderBreath", "0");
+		cgi_Cvar_Set("cg_setVaderBreathdamaged", "0");
+
+		// fonts...
+		//
+		cgs.media.charsetShader = cgi_R_RegisterShaderNoMip("gfx/2d/charsgrid_med");
+
+		cgs.media.qhFontSmall = cgi_R_RegisterFont("ocr_a");
+		cgs.media.qhFontMedium = cgi_R_RegisterFont("ergoec");
+		cgs.media.qhFontMenu = cgi_R_RegisterFont("albertus_bold");
+
+		cgs.media.whiteShader = cgi_R_RegisterShader("white");
+		cgs.media.loadTick = cgi_R_RegisterShaderNoMip("gfx/hud/load_tick");
+		cgs.media.loadTickCap = cgi_R_RegisterShaderNoMip("gfx/hud/load_tick_cap");
+
+		const char* force_icon_files[NUM_FORCE_POWERS] =
+		{
+			//icons matching enums forcePowers_t
+			"gfx/mp/f_icon_lt_heal", //FP_HEAL,
+			"gfx/mp/f_icon_levitation", //FP_LEVITATION,
+			"gfx/mp/f_icon_speed", //FP_SPEED,
+			"gfx/mp/f_icon_push", //FP_PUSH,
+			"gfx/mp/f_icon_pull", //FP_PULL,
+			"gfx/mp/f_icon_lt_telepathy", //FP_TELEPATHY,
+			"gfx/mp/f_icon_dk_grip", //FP_GRIP,
+			"gfx/mp/f_icon_dk_l1", //FP_LIGHTNING,
+			"gfx/mp/f_icon_saber_throw", //FP_SABERTHROW
+			"gfx/mp/f_icon_saber_defend", //FP_SABERDEFEND,
+			"gfx/mp/f_icon_saber_attack", //FP_SABERATTACK,
+			"gfx/mp/f_icon_dk_rage", //FP_RAGE,
+			"gfx/mp/f_icon_lt_protect", //FP_PROTECT,
+			"gfx/mp/f_icon_lt_absorb", //FP_ABSORB,
+			"gfx/mp/f_icon_dk_drain", //FP_DRAIN,
+			"gfx/mp/f_icon_sight", //FP_SEE,
+			"gfx/mp/f_icon_dk_destruction", //FP_DESTRUCTION,
+			"gfx/mp/f_icon_dk_stasis", //FP_STASIS,
+			"gfx/mp/f_icon_lt_grasp", //FP_GRASP
+			"gfx/mp/f_icon_lt_repulse", //FP_REPULSE
+			"gfx/mp/f_icon_dk_lightning_strike", //FP_LIGHTNING_STRIKE
+			"gfx/mp/f_icon_dk_fear", //FP_FEAR
+			"gfx/mp/f_icon_dk_deadlysight", //FP_DEADLYSIGHT
+			"gfx/mp/f_icon_lt_projection", //FP_PROJECTION
+			"gfx/mp/f_icon_lt_blast", //FP_BLAST
+			"gfx/mp/new_f_icon_dk_stasis", //FP_DARK_STASIS (own icon now that Stasis uses f_icon_dk_stasis)
+		};
+
+		// Precache inventory icons
+		for (int i = 0; i < NUM_FORCE_POWERS; i++)
+		{
+			if (force_icon_files[i])
+			{
+				force_icons[i] = cgi_R_RegisterShaderNoMip(force_icon_files[i]);
+				// the weapon wheel's dimmed copy (0 when shaders/md_wheelicons.shader is not installed)
+				const char* base = strrchr(force_icon_files[i], '/');
+				force_icons_off[i] = cgi_R_RegisterShaderNoMip(va("gfx/menus/weaponwheel/off/%s", base ? base + 1 : force_icon_files[i]));
+			}
+		}
+		flame_force_icon = cgi_R_RegisterShaderNoMip("gfx/hud/i_icon_flame");
+
+		CG_LoadHudMenu(); // load new hud stuff
+
+		cgi_UI_Menu_OpenByName("loadscreen");
+
+		//rww - Moved from CG_GameStateReceived (we don't want to clear perm ents)
+		memset(cg_entities, 0, sizeof cg_entities);
+
+		CG_TransitionPermanent();
+
+		cg.loadLCARSStage = 0;
+
+		CG_GameStateReceived();
+
+		CG_InitConsoleCommands();
+
+		CG_TrueViewInit();
+
+		IT_LoadWeatherParms();
+
+		cg.weaponPickupTextTime = 0;
+
+		cg.missionInfoFlashTime = 0;
+
+		cg.missionStatusShow = qfalse;
+
+		cg.missionFailedScreen = qfalse; // Screen hasn't been opened.
+		cgi_UI_MenuCloseAll(); // So the loadscreen menu will turn off just after the opening snapshot
+	}
+
+	/*
+	=================
+	CG_Shutdown
+
+	Called before every level change or subsystem restart
+	=================
+	*/
+	void CG_Shutdown(void)
+	{
+		CG_ClothMapBlastUp(qfalse);	// the cgame stops: the game's explosions no longer blow mesh cloth through it
+		in_camera = false;
+		CG_MDWheel_Reset();
+		FX_Free();
+		CG_HolsterShutdown();
+	}
+
+	//// DEBUG STUFF
+	/*
+	-------------------------
+	CG_DrawNode
+	-------------------------
+	*/
+	void CG_DrawNode(vec3_t origin, const int type)
+	{
+		localEntity_t* ex = CG_AllocLocalEntity();
+
+		ex->leType = LE_SPRITE;
+		ex->startTime = cg.time;
+		ex->endTime = ex->startTime + 51;
+		VectorCopy(origin, ex->refEntity.origin);
+
+		ex->refEntity.customShader = cgi_R_RegisterShader("gfx/misc/nav_node");
+
+		float scale = 16.0f;
+
+		switch (type)
+		{
+		case NODE_NORMAL:
+			ex->color[0] = 255;
+			ex->color[1] = 255;
+			ex->color[2] = 0;
 			break;
-		case 3:
-			return info->name;
-		case 4:
-			return va("%i", info->score);
-		case 5:
-			return va("%4i", sp->time);
-		case 6:
-			if (sp->ping == -1)
-			{
-				return "connecting";
-			}
-			return va("%4i", sp->ping);
+
+		case NODE_FLOATING:
+			ex->color[0] = 0;
+			ex->color[1] = 255;
+			ex->color[2] = 255;
+			scale += 16.0f;
+			break;
+
+		case NODE_GOAL:
+			ex->color[0] = 255;
+			ex->color[1] = 0;
+			ex->color[2] = 0;
+			scale += 16.0f;
+			break;
+
+		case NODE_NAVGOAL:
+			ex->color[0] = 0;
+			ex->color[1] = 255;
+			ex->color[2] = 0;
+			break;
+		default:;
+		}
+
+		ex->radius = scale;
+	}
+
+	/*
+	-------------------------
+	CG_DrawRadius
+	-------------------------
+	*/
+
+	void CG_DrawRadius(vec3_t origin, const unsigned int radius, const int type)
+	{
+		localEntity_t* ex = CG_AllocLocalEntity();
+
+		ex->leType = LE_QUAD;
+		ex->radius = radius;
+		ex->startTime = cg.time;
+		ex->endTime = ex->startTime + 51;
+		VectorCopy(origin, ex->refEntity.origin);
+
+		ex->refEntity.customShader = cgi_R_RegisterShader("gfx/misc/nav_radius");
+
+		switch (type)
+		{
+		case NODE_NORMAL:
+			ex->color[0] = 255;
+			ex->color[1] = 255;
+			ex->color[2] = 0;
+			break;
+
+		case NODE_FLOATING:
+			ex->color[0] = 0;
+			ex->color[1] = 255;
+			ex->color[2] = 255;
+			break;
+
+		case NODE_GOAL:
+			ex->color[0] = 255;
+			ex->color[1] = 0;
+			ex->color[2] = 0;
+			break;
+
+		case NODE_NAVGOAL:
+			ex->color[0] = 0;
+			ex->color[1] = 255;
+			ex->color[2] = 0;
+			break;
 		default:;
 		}
 	}
 
-	return "";
-}
+	/*
+	-------------------------
+	CG_DrawEdge
+	-------------------------
+	*/
 
-static qhandle_t CG_FeederItemImage(float feederID, int index)
-{
-	return 0;
-}
-
-static qboolean CG_FeederSelection(const float feederID, const int index, itemDef_t* item)
-{
-	if (cgs.gametype >= GT_TEAM)
+	void CG_DrawEdge(vec3_t start, vec3_t end, const int type)
 	{
-		const int team = feederID == FEEDER_REDTEAM_LIST ? TEAM_RED : TEAM_BLUE;
-		int count = 0;
-		for (int i = 0; i < cg.numScores; i++)
+		switch (type)
 		{
-			if (cg.scores[i].team == team)
-			{
-				if (index == count)
-				{
-					cg.selectedScore = i;
-				}
-				count++;
-			}
+			// NAVIGATION EDGES BETWEEN POINTS
+			//=====================================
+		case EDGE_NORMAL:
+		{
+			FX_AddLine(start, end, 4.0f, 0.5f, 0.5f, 51, cgi_R_RegisterShader("gfx/misc/nav_line"));
+		}
+		break;
+		case EDGE_LARGE:
+		{
+			FX_AddLine(start, end, 15.0f, 0.5f, 0.5f, 51, cgi_R_RegisterShader("gfx/misc/nav_line"));
+		}
+		break;
+		case EDGE_BLOCKED:
+		{
+			vec3_t color = { 255, 0, 0 }; // RED
+			FX_AddLine(start, end, 4.0f, 0.5f, 0.5f, color, color, 51, cgi_R_RegisterShader("gfx/misc/nav_line"), 0);
+		}
+		break;
+		case EDGE_FLY:
+		{
+			vec3_t color = { 0, 255, 255 }; // GREEN
+			FX_AddLine(start, end, 4.0f, 0.5f, 0.5f, color, color, 51, cgi_R_RegisterShader("gfx/misc/nav_line"), 0);
+		}
+		break;
+		case EDGE_JUMP:
+		{
+			vec3_t color = { 0, 0, 255 }; // BLUE
+			FX_AddLine(start, end, 4.0f, 0.5f, 0.5f, color, color, 51, cgi_R_RegisterShader("gfx/misc/nav_line"), 0);
+		}
+		break;
+
+		// EDGE NODES
+		//=====================================
+		case EDGE_NODE_NORMAL:
+		{
+			vec3_t color = { 155, 155, 155 };
+			FX_AddLine(start, end, 1.0f, 1.0f, 1.0f, color, color, 151, cgi_R_RegisterShader("gfx/misc/whiteline2"), 0);
+		}
+		break;
+		case EDGE_NODE_FLOATING:
+		{
+			vec3_t color = { 155, 155, 0 };
+			FX_AddLine(start, end, 1.0f, 1.0f, 1.0f, color, color, 151, cgi_R_RegisterShader("gfx/misc/whiteline2"), 0);
+		}
+		break;
+		case EDGE_NODE_GOAL:
+		{
+			vec3_t color = { 0, 0, 155 };
+			FX_AddLine(start, end, 1.0f, 1.0f, 1.0f, color, color, 151, cgi_R_RegisterShader("gfx/misc/whiteline2"), 0);
+		}
+		break;
+		case EDGE_NODE_COMBAT:
+		{
+			vec3_t color = { 155, 0, 0 };
+			FX_AddLine(start, end, 1.0f, 1.0f, 1.0f, color, color, 151, cgi_R_RegisterShader("gfx/misc/whiteline2"), 0);
+		}
+		break;
+
+		// NEAREST NAV
+		//=====================================
+		case EDGE_NEARESTVALID:
+		{
+			vec3_t color = { 155, 155, 155 }; // WHITE
+			FX_AddLine(-1, start, end, 1.0f, 1.0f, 0, 1.0f, 1.0f, FX_ALPHA_LINEAR, color, color, 0, 51,
+				cgi_R_RegisterShader("gfx/misc/whiteline2"), 0, 0);
+		}
+		break;
+
+		case EDGE_NEARESTINVALID:
+		{
+			vec3_t color = { 155, 0, 0 }; // WHITE
+			FX_AddLine(-1, start, end, 1.0f, 1.0f, 0, 1.0f, 1.0f, FX_ALPHA_LINEAR, color, color, 0, 51,
+				cgi_R_RegisterShader("gfx/misc/whiteline2"), 0, 0);
+		}
+		break;
+
+		// NEAREST NAV CELLS
+		//=====================================
+		case EDGE_CELL:
+		{
+			vec3_t color = { 155, 155, 155 }; // WHITE
+			FX_AddLine(-1, start, end, 1.0f, 1.0f, 0, 1.0f, 1.0f, FX_ALPHA_LINEAR, color, color, 0, 51,
+				cgi_R_RegisterShader("gfx/misc/whiteline2"), 0, 0);
+		}
+		break;
+		case EDGE_CELL_EMPTY:
+		{
+			vec3_t color = { 255, 0, 0 }; // RED
+			FX_AddLine(-1, start, end, 1.0f, 1.0f, 0, 1.0f, 1.0f, FX_ALPHA_LINEAR, color, color, 0, 51,
+				cgi_R_RegisterShader("gfx/misc/whiteline2"), 0, 0);
+		}
+		break;
+
+		// ACTOR PATHS
+		//=============
+		case EDGE_PATH:
+		{
+			vec3_t color = { 0, 0, 155 }; // WHITE
+			FX_AddLine(start, end, 5.0f, 0.5f, 0.5f, color, color, 151, cgi_R_RegisterShader("gfx/misc/nav_arrow_new"), 0);
+		}
+		break;
+
+		case EDGE_PATHBLOCKED:
+		{
+			vec3_t color = { 255, 0, 0 }; // RED
+			FX_AddLine(start, end, 5.0f, 0.5f, 0.5f, color, color, 151, cgi_R_RegisterShader("gfx/misc/nav_arrow_new"), 0);
+			break;
+		}
+
+		case EDGE_FOLLOWPOS:
+		{
+			vec3_t color = { 0, 255, 0 }; // GREEN
+			FX_AddLine(start, end, 5.0f, 0.5f, 0.5f, color, color, 151, cgi_R_RegisterShader("gfx/misc/nav_arrow_new"), 0);
+			break;
+		}
+
+		// STEERING
+		//=====================================
+		case EDGE_IMPACT_SAFE:
+		{
+			vec3_t color = { 155, 155, 155 }; // WHITE
+			FX_AddLine(start, end, 1.0f, 1.0f, 1.0f, color, color, 151, cgi_R_RegisterShader("gfx/misc/whiteline2"), 0);
+		}
+		break;
+		case EDGE_IMPACT_POSSIBLE:
+		{
+			vec3_t color = { 255, 0, 0 }; // RED
+			FX_AddLine(start, end, 1.0f, 1.0f, 1.0f, color, color, 151, cgi_R_RegisterShader("gfx/misc/whiteline2"), 0);
+		}
+		break;
+		case EDGE_VELOCITY:
+		{
+			vec3_t color = { 0, 255, 0 }; // GREEN
+			FX_AddLine(start, end, 1.0f, 1.0f, 1.0f, color, color, 151, cgi_R_RegisterShader("gfx/misc/whiteline2"), 0);
+		}
+		break;
+		case EDGE_THRUST:
+		{
+			vec3_t color = { 0, 0, 255 }; // BLUE
+			FX_AddLine(start, end, 1.0f, 1.0f, 1.0f, color, color, 151, cgi_R_RegisterShader("gfx/misc/whiteline2"), 0);
+		}
+		break;
+
+		// MISC Colored Lines
+		//=====================================
+		case EDGE_WHITE_ONESECOND:
+		{
+			vec3_t color = { 155, 155, 155 }; // WHITE
+			FX_AddLine(start, end, 1.0f, 1.0f, 1.0f, color, color, 1051, cgi_R_RegisterShader("gfx/misc/whiteline2"), 0);
+		}
+		break;
+		case EDGE_WHITE_TWOSECOND:
+		{
+			vec3_t color = { 155, 155, 155 }; // WHITE
+			FX_AddLine(start, end, 1.0f, 1.0f, 1.0f, color, color, 1051, cgi_R_RegisterShader("gfx/misc/whiteline2"), 0);
+		}
+		break;
+		case EDGE_RED_ONESECOND:
+		{
+			vec3_t color = { 255, 0, 0 }; // RED
+			FX_AddLine(start, end, 1.0f, 1.0f, 1.0f, color, color, 2051, cgi_R_RegisterShader("gfx/misc/whiteline2"), 0);
+		}
+		break;
+		case EDGE_RED_TWOSECOND:
+		{
+			vec3_t color = { 255, 0, 0 }; // RED
+			FX_AddLine(start, end, 1.0f, 1.0f, 1.0f, color, color, 2051, cgi_R_RegisterShader("gfx/misc/whiteline2"), 0);
+		}
+		break;
+
+		default:
+			break;
 		}
 	}
-	else
+
+	/*
+	-------------------------
+	CG_DrawCombatPoint
+	-------------------------
+	*/
+
+	void CG_DrawCombatPoint(vec3_t origin, int type)
 	{
-		cg.selectedScore = index;
-	}
+		localEntity_t* ex = CG_AllocLocalEntity();
 
-	return qtrue;
-}
+		ex->leType = LE_SPRITE;
+		ex->startTime = cg.time;
+		ex->radius = 8;
+		ex->endTime = ex->startTime + 51;
+		VectorCopy(origin, ex->refEntity.origin);
 
-static float CG_Cvar_Get(const char* cvar)
-{
-	char buff[128] = { 0 };
-	trap->Cvar_VariableStringBuffer(cvar, buff, sizeof buff);
-	return atof(buff);
-}
+		ex->refEntity.customShader = cgi_R_RegisterShader("gfx/misc/nav_cpoint");
 
-static void CG_Text_PaintWithCursor(const float x, const float y, const float scale, vec4_t color, const char* text, int cursorPos, char cursor,
-	const int limit, const int style, const int i_menu_font)
-{
-	CG_Text_Paint(x, y, scale, color, text, 0, limit, style, i_menu_font);
-}
+		ex->color[0] = 255;
+		ex->color[1] = 0;
+		ex->color[2] = 255;
 
-static int CG_OwnerDrawWidth(const int ownerDraw, const float scale)
-{
-	switch (ownerDraw)
-	{
-	case CG_GAME_TYPE:
-		return CG_Text_Width(BG_GetGametypeString(cgs.gametype), scale, FONT_MEDIUM);
-	case CG_GAME_STATUS:
-		return CG_Text_Width(CG_GetGameStatusText(), scale, FONT_MEDIUM);
-	case CG_KILLER:
-		return CG_Text_Width(CG_GetKillerText(), scale, FONT_MEDIUM);
-	case CG_RED_NAME:
-		return CG_Text_Width(DEFAULT_REDTEAM_NAME/*cg_redTeamName.string*/, scale, FONT_MEDIUM);
-	case CG_BLUE_NAME:
-		return CG_Text_Width(DEFAULT_BLUETEAM_NAME/*cg_blueTeamName.string*/, scale, FONT_MEDIUM);
-	default:;
-	}
-	return 0;
-}
-
-static int CG_PlayCinematic(const char* name, const float x, const float y, const float w, const float h)
-{
-	return trap->CIN_PlayCinematic(name, x, y, w, h, CIN_loop);
-}
-
-static void CG_StopCinematic(const int handle)
-{
-	trap->CIN_StopCinematic(handle);
-}
-
-static void CG_DrawCinematic(const int handle, const float x, const float y, const float w, const float h)
-{
-	trap->CIN_SetExtents(handle, x, y, w, h);
-	trap->CIN_DrawCinematic(handle);
-}
-
-static void CG_RunCinematicFrame(const int handle)
-{
-	trap->CIN_RunCinematic(handle);
-}
-
-/*
-=================
-CG_LoadHudMenu();
-
-=================
-*/
-void CG_LoadHudMenu(void)
-{
-	cgDC.registerShaderNoMip = trap->R_RegisterShaderNoMip;
-	cgDC.setColor = trap->R_SetColor;
-	cgDC.drawHandlePic = &CG_DrawPic;
-	cgDC.drawStretchPic = trap->R_DrawStretchPic;
-	cgDC.drawText = &CG_Text_Paint;
-	cgDC.textWidth = &CG_Text_Width;
-	cgDC.textHeight = &CG_Text_Height;
-	cgDC.registerModel = trap->R_RegisterModel;
-	cgDC.modelBounds = trap->R_ModelBounds;
-	cgDC.fillRect = &CG_FillRect;
-	cgDC.drawRect = &CG_DrawRect;
-	cgDC.drawSides = &CG_DrawSides;
-	cgDC.drawTopBottom = &CG_DrawTopBottom;
-	cgDC.clearScene = trap->R_ClearScene;
-	cgDC.addRefEntityToScene = trap->R_AddRefEntityToScene;
-	cgDC.renderScene = trap->R_RenderScene;
-	cgDC.RegisterFont = trap->R_RegisterFont;
-	cgDC.Font_StrLenPixels = trap->R_Font_StrLenPixels;
-	cgDC.Font_StrLenChars = trap->R_Font_StrLenChars;
-	cgDC.Font_HeightPixels = trap->R_Font_HeightPixels;
-	cgDC.Font_DrawString = trap->R_Font_DrawString;
-	cgDC.Language_IsAsian = trap->R_Language_IsAsian;
-	cgDC.Language_UsesSpaces = trap->R_Language_UsesSpaces;
-	cgDC.AnyLanguage_ReadCharFromString = trap->R_AnyLanguage_ReadCharFromString;
-	cgDC.ownerDrawItem = &CG_OwnerDraw;
-	cgDC.getValue = &CG_GetValue;
-	cgDC.ownerDrawVisible = &CG_OwnerDrawVisible;
-	cgDC.runScript = &CG_RunMenuScript;
-	cgDC.deferScript = &CG_DeferMenuScript;
-	cgDC.getTeamColor = &CG_GetTeamColor;
-	cgDC.setCVar = trap->Cvar_Set;
-	cgDC.getCVarString = trap->Cvar_VariableStringBuffer;
-	cgDC.getCVarValue = CG_Cvar_Get;
-	cgDC.drawTextWithCursor = &CG_Text_PaintWithCursor;
-	cgDC.startLocalSound = trap->S_StartLocalSound;
-	cgDC.ownerDrawHandleKey = &CG_OwnerDrawHandleKey;
-	cgDC.feederCount = &CG_FeederCount;
-	cgDC.feederItemImage = &CG_FeederItemImage;
-	cgDC.feederItemText = &CG_FeederItemText;
-	cgDC.feederSelection = &CG_FeederSelection;
-	cgDC.Error = Com_Error;
-	cgDC.Print = Com_Printf;
-	cgDC.ownerDrawWidth = &CG_OwnerDrawWidth;
-	cgDC.registerSound = trap->S_RegisterSound;
-	cgDC.startBackgroundTrack = trap->S_StartBackgroundTrack;
-	cgDC.stopBackgroundTrack = trap->S_StopBackgroundTrack;
-	cgDC.playCinematic = &CG_PlayCinematic;
-	cgDC.stopCinematic = &CG_StopCinematic;
-	cgDC.drawCinematic = &CG_DrawCinematic;
-	cgDC.runCinematicFrame = &CG_RunCinematicFrame;
-	cgDC.ext.Font_StrLenPixels = trap->ext.R_Font_StrLenPixels;
-
-	Init_Display(&cgDC);
-
-	Menu_Reset();
-
-	const char* hudSet = cg_hudFiles.string;
-	if (hudSet[0] == '\0')
-	{
-		hudSet = "ui/MovieDuels-MP-Hud.txt";
-	}
-
-	CG_LoadMenus(hudSet);
-}
-
-static void CG_AssetCache(void)
-{
-	cgDC.Assets.gradientBar = trap->R_RegisterShaderNoMip(ASSET_GRADIENTBAR);
-	cgDC.Assets.fxBasePic = trap->R_RegisterShaderNoMip(ART_FX_BASE);
-	cgDC.Assets.fxPic[0] = trap->R_RegisterShaderNoMip(ART_FX_RED);
-	cgDC.Assets.fxPic[1] = trap->R_RegisterShaderNoMip(ART_FX_YELLOW);
-	cgDC.Assets.fxPic[2] = trap->R_RegisterShaderNoMip(ART_FX_GREEN);
-	cgDC.Assets.fxPic[3] = trap->R_RegisterShaderNoMip(ART_FX_TEAL);
-	cgDC.Assets.fxPic[4] = trap->R_RegisterShaderNoMip(ART_FX_BLUE);
-	cgDC.Assets.fxPic[5] = trap->R_RegisterShaderNoMip(ART_FX_CYAN);
-	cgDC.Assets.fxPic[6] = trap->R_RegisterShaderNoMip(ART_FX_WHITE);
-	cgDC.Assets.scrollBar = trap->R_RegisterShaderNoMip(ASSET_SCROLLBAR);
-	cgDC.Assets.scrollBarArrowDown = trap->R_RegisterShaderNoMip(ASSET_SCROLLBAR_ARROWDOWN);
-	cgDC.Assets.scrollBarArrowUp = trap->R_RegisterShaderNoMip(ASSET_SCROLLBAR_ARROWUP);
-	cgDC.Assets.scrollBarArrowLeft = trap->R_RegisterShaderNoMip(ASSET_SCROLLBAR_ARROWLEFT);
-	cgDC.Assets.scrollBarArrowRight = trap->R_RegisterShaderNoMip(ASSET_SCROLLBAR_ARROWRIGHT);
-	cgDC.Assets.scrollBarThumb = trap->R_RegisterShaderNoMip(ASSET_SCROLL_THUMB);
-	cgDC.Assets.sliderBar = trap->R_RegisterShaderNoMip(ASSET_SLIDER_BAR);
-	cgDC.Assets.sliderThumb = trap->R_RegisterShaderNoMip(ASSET_SLIDER_THUMB);
-}
-#endif
-
-/*
-Ghoul2 Insert Start
-*/
-
-// initialise the cg_entities structure
-void CG_Init_CG(void)
-{
-	memset(&cg, 0, sizeof cg);
-}
-
-#ifdef SP_GAME
-constexpr auto MAX_MISC_ENTS = 2000;
-
-using cgMiscEntData_t = struct cgMiscEntData_s
-{
-	char model[MAX_QPATH];
-	qhandle_t hModel;
-	vec3_t origin;
-	vec3_t angles;
-	vec3_t scale;
-	float radius;
-	float zOffset; //some models need a z offset for culling, because of stupid wrong model origins
-	qboolean hidden; // taken by the game: an entity of its own now (g_things.cpp, a crate one lifts - DH 2026-12-12)
-	int hideFor; // ... from when that entity (its number + 1; 0: none) is drawn - hidden at once, none of the two was drawn
-	int hideBy; // ... till it came in the next snapshot, the crate blinked out as it was taken; or by this time at the latest
-	qboolean boundsRead; // its model's box, read once (CG_MiscEntBounds)
-	vec3_t modelLo, modelHi;
-};
-
-static cgMiscEntData_t MiscEnts[MAX_MISC_ENTS]; //statically allocated for now.
-static int NumMiscEnts = 0;
-
-int CG_CreateMiscEntFromGent(const gentity_t* ent, const vec3_t scale, const float zOff)
-{
-	//store the model data
-	if (NumMiscEnts == MAX_MISC_ENTS)
-	{
-		Com_Error(ERR_DROP, "Maximum misc_model_static reached (%d)\n", MAX_MISC_ENTS);
-	}
-
-	if (!ent || !ent->model || !ent->model[0])
-	{
-		Com_Error(ERR_DROP, "misc_model_static with no model.");
-	}
-	const size_t len = strlen(ent->model);
-	if (len < 4 || Q_stricmp(&ent->model[len - 4], ".md3") != 0)
-	{
-		Com_Error(ERR_DROP, "misc_model_static model(%s) is not an md3.", ent->model);
-	}
-	cgMiscEntData_t* MiscEnt = &MiscEnts[NumMiscEnts++];
-	memset(MiscEnt, 0, sizeof * MiscEnt);
-
-	strcpy(MiscEnt->model, ent->model);
-	VectorCopy(ent->s.angles, MiscEnt->angles);
-	VectorCopy(scale, MiscEnt->scale);
-	VectorCopy(ent->s.origin, MiscEnt->origin);
-	MiscEnt->zOffset = zOff;
-	return NumMiscEnts - 1;
-}
-
-// the game took it: drawn no more (or again)
-void CG_MiscEntHide(const int index, const qboolean hide)
-{
-	if (index >= 0 && index < NumMiscEnts)
-	{
-		MiscEnts[index].hidden = hide;
-		MiscEnts[index].hideFor = 0;
-	}
-}
-
-// the game took it as entity 'entnum': drawn no more once that is
-constexpr int MISC_HIDE_LATEST = 500; // ms
-
-void CG_MiscEntHideFor(const int index, const int entnum)
-{
-	if (index >= 0 && index < NumMiscEnts && entnum >= 0 && entnum < MAX_GENTITIES)
-	{
-		MiscEnts[index].hidden = qfalse;
-		MiscEnts[index].hideFor = entnum + 1;
-		MiscEnts[index].hideBy = cg.time + MISC_HIDE_LATEST;
-	}
-}
-
-// the box of an md3's own vertices in its first frame. (Some models carry a frame box of -512 .. 512 - Movie Duels' own of
-// models/map_objects/imperial/crate_01, cairn/cargo_big and more -; the renderer's box of them is that one.)
-static qboolean CG_MD3VertexBounds(const char* name, vec3_t lo, vec3_t hi)
-{
-	unsigned char* buf = nullptr;
-	const long len = gi.FS_ReadFile(name, reinterpret_cast<void**>(&buf));
-	if (len <= 0 || !buf)
-	{
-		return qfalse;
-	}
-	const auto read_int = [&](const long at) -> int
-		{
-			int v = 0;
-			if (at >= 0 && at + 4 <= len)
+		/*
+			switch( type )
 			{
-				memcpy(&v, buf + at, 4);
+			case 0:	//FIXME: To shut up the compiler warning (more will be added here later of course)
+			default:
+				FX_AddSprite( origin, NULL, NULL, 8.0f, 0.0f, 1.0f, 1.0f, color, color, 0.0f, 0.0f, 51, cgi_R_RegisterShader( "gfx/misc/nav_cpoint" ) );
+				break;
 			}
-			return v;
-		};
-	qboolean any = qfalse;
-	if (len >= 108 && memcmp(buf, "IDP3", 4) == 0)
+		*/
+	}
+
+	constexpr auto MAX_MENUDEFFILE = 4096;
+
+	void cgi_UI_EndParseSession(char* buf);
+
+	/*
+	=================
+	CG_ParseMenu();
+	=================
+	*/
+	static void CG_ParseMenu(const char* menuFile)
 	{
-		const int num_surfaces = read_int(84);
-		long surface = read_int(100);
-		for (int i = 0; i < num_surfaces && surface > 0 && surface + 108 <= len; i++)
+		char* token = nullptr;
+		char* buf = nullptr;
+
+		int result = cgi_UI_StartParseSession(const_cast<char*>(menuFile), &buf);
+
+		if (!result)
 		{
-			const int num_verts = read_int(surface + 80);
-			const long xyz = surface + read_int(surface + 100);
-			if (num_verts > 0 && xyz > surface && xyz + num_verts * 8L <= len)
+			Com_Printf("Unable to load hud menu file:%s. Using default ui/testhud.menu.\n", menuFile);
+			result = cgi_UI_StartParseSession("ui/testhud.menu", &buf);
+			if (!result)
 			{
-				for (int v = 0; v < num_verts; v++)
-				{
-					short c[3];
-					memcpy(c, buf + xyz + v * 8L, sizeof c);
-					for (int k = 0; k < 3; k++)
-					{
-						const float at = c[k] * (1.0f / 64.0f);
-						if (!any)
-						{
-							lo[k] = hi[k] = at;
-						}
-						else
-						{
-							lo[k] = at < lo[k] ? at : lo[k];
-							hi[k] = at > hi[k] ? at : hi[k];
-						}
-					}
-					any = qtrue;
-				}
+				Com_Printf("Unable to load default ui/testhud.menu.\n");
+				cgi_UI_EndParseSession(buf);
+				return;
 			}
-			const int next = read_int(surface + 104);
-			if (next <= 0)
+		}
+
+		char* p = buf;
+		while (true)
+		{
+			cgi_UI_ParseExt(&token);
+
+			if (!*token) // All done?
 			{
 				break;
 			}
-			surface += next;
-		}
-	}
-	gi.FS_FreeFile(buf);
-	return any;
-}
 
-// the box round its model as the map put it down (scaled, turned; in the world). qfalse: its model is not loaded (yet)
-qboolean CG_MiscEntBounds(const int index, vec3_t mins, vec3_t maxs)
-{
-	if (index < 0 || index >= NumMiscEnts || !MiscEnts[index].hModel)
-	{
-		return qfalse;
-	}
-	cgMiscEntData_t* misc = &MiscEnts[index];
-	if (!misc->boundsRead)
-	{
-		cgi_R_ModelBounds(misc->hModel, misc->modelLo, misc->modelHi);
-		qboolean wrong = qfalse; // (the frame box of -512 .. 512: its vertices' instead)
-		for (int k = 0; k < 3; k++)
-		{
-			wrong = wrong || misc->modelHi[k] - misc->modelLo[k] >= 1000.0f ? qtrue : qfalse;
-		}
-		if (wrong)
-		{
-			CG_MD3VertexBounds(misc->model, misc->modelLo, misc->modelHi);
-		}
-		misc->boundsRead = qtrue;
-	}
-	vec3_t lo = {}, hi = {}, axis[3] = {};
-	VectorCopy(misc->modelLo, lo);
-	VectorCopy(misc->modelHi, hi);
-	AnglesToAxis(misc->angles, axis);
-	VectorCopy(misc->origin, mins);
-	VectorCopy(misc->origin, maxs);
-	for (int corner = 0; corner < 8; corner++)
-	{
-		const float local[3] = { (corner & 1 ? hi[0] : lo[0]) * misc->scale[0], (corner & 2 ? hi[1] : lo[1]) * misc->scale[1],
-			(corner & 4 ? hi[2] : lo[2]) * misc->scale[2] };
-		for (int i = 0; i < 3; i++)
-		{
-			const float at = misc->origin[i] + local[0] * axis[0][i] + local[1] * axis[1][i] + local[2] * axis[2][i];
-			if (!corner)
+			if (Q_stricmp(token, "assetGlobalDef") == 0)
 			{
-				mins[i] = maxs[i] = at;
 			}
-			else
+
+			if (Q_stricmp(token, "menudef") == 0)
 			{
-				mins[i] = at < mins[i] ? at : mins[i];
-				maxs[i] = at > maxs[i] ? at : maxs[i];
+				// start a new menu
+				cgi_UI_Menu_New(p);
 			}
 		}
-	}
-	return qtrue;
-}
 
-#define VectorScaleVector(a,b,c)		(((c)[0]=(a)[0]*(b)[0]),((c)[1]=(a)[1]*(b)[1]),((c)[2]=(a)[2]*(b)[2]))
-//call on standard model load to spawn the queued stuff
-void CG_CreateMiscEnts()
-{
-	for (int i = 0; i < NumMiscEnts; i++)
-	{
-		vec3_t maxs = {};
-		vec3_t mins = {};
-		cgMiscEntData_t* MiscEnt = &MiscEnts[i];
-
-		MiscEnt->hModel = cgi_R_RegisterModel(MiscEnt->model);
-		if (MiscEnt->hModel == 0)
-		{
-			// 2026-12-23: the map is played without it. Leaving the game here made a map unplayable over a missing nut or
-			// crate (mp/hoth1, mp/ffa_rog1). CG_DrawMiscEnts does not draw it.
-			Com_Printf(S_COLOR_YELLOW "WARNING: misc_model_static: there is no model '%s', the map is played without it\n", MiscEnt->model);
-			continue;
-		}
-
-		cgi_R_ModelBounds(MiscEnt->hModel, mins, maxs);
-
-		VectorScaleVector(mins, MiscEnt->scale, mins);
-		VectorScaleVector(maxs, MiscEnt->scale, maxs);
-		MiscEnt->radius = DistanceSquared(mins, maxs);
-	}
-}
-
-extern void CG_DrawCrates();
-
-void CG_DrawMiscEnts()
-{
-	cgMiscEntData_t* MiscEnt = MiscEnts;
-	refEntity_t refEnt = {};
-	vec3_t cullOrigin = {};
-
-	memset(&refEnt, 0, sizeof refEnt);
-	refEnt.reType = RT_MODEL;
-	refEnt.frame = 0;
-	refEnt.renderfx = RF_LIGHTING_ORIGIN;
-	for (int i = 0; i < NumMiscEnts; i++)
-	{
-		if (MiscEnt->hideFor && (cg_entities[MiscEnt->hideFor - 1].currentValid || cg.time >= MiscEnt->hideBy))
-		{
-			MiscEnt->hidden = qtrue; // (the game's entity of it is drawn now)
-			MiscEnt->hideFor = 0;
-		}
-		if (MiscEnt->hidden || !MiscEnt->hModel)
-		{
-			MiscEnt++;
-			continue;
-		}
-		VectorCopy(MiscEnt->origin, cullOrigin);
-		cullOrigin[2] += MiscEnt->zOffset + 1.0f;
-
-		if (gi.inPVS(cg.refdef.vieworg, cullOrigin))
-		{
-			vec3_t difference = {};
-			VectorSubtract(MiscEnt->origin, cg.refdef.vieworg, difference);
-			if (VectorLengthSquared(difference) - MiscEnt->radius <= 8192 * 8192/*RMG_distancecull.value*/)
-			{
-				//fixme: need access to the real cull dist here
-				refEnt.hModel = MiscEnt->hModel;
-				AnglesToAxis(MiscEnt->angles, refEnt.axis);
-				VectorCopy(MiscEnt->scale, refEnt.modelScale);
-				VectorCopy(MiscEnt->origin, refEnt.origin);
-				VectorCopy(cullOrigin, refEnt.lightingOrigin);
-				ScaleModelAxis(&refEnt);
-				cgi_R_AddRefEntityToScene(&refEnt);
-			}
-		}
-		MiscEnt++;
-	}
-	CG_DrawCrates();
-}
-
-// ===========================================================================
-// The map's big crates of brushes (g_things.cpp, shared/game/md_brushcrates.h - DH 2026-12-12: "das auch bei uns die
-// grossen kisten gehen / kann man was machen das die eine Unterseite haben? so das es nicht leer ist? und durchsichtig?").
-// They are surfaces of the world, as the map compiler left them: no side under them, none against the next crate. One the
-// game makes a thing is drawn as its entity, with a model made here of the crate - a closed box, its textures on all six
-// sides -, and its surfaces of the world are hidden (the renderer's HideWorldSurface). So are those of the crates that
-// share a surface with it (the map compiler joined their sides into one) and of those it touches (their side against it
-// has no surface): those are drawn here as such models, where they stand. A crate is so:
-//   WORLD - drawn by the renderer as the world's surfaces (as the map is)
-//   MODEL - drawn here as its model, where it stands (its brush is still the world's)
-//   THING - an entity of the game, drawn as one (CG_CrateHideFor: from when that entity is drawn)
-// ===========================================================================
-enum cgCrateState_t : byte
-{
-	CRATE_WORLD,
-	CRATE_MODEL,
-	CRATE_THING
-};
-
-struct cgCrate_t
-{
-	byte state;
-	int hideFor; // a thing from when that entity (its number + 1; 0: none) is drawn ...
-	int hideBy; // ... or by this time at the latest
-	qhandle_t hModel; // (CRATE_MODEL: registered when it becomes one)
-};
-
-static cgCrate_t s_cgCrates[MDC_MOST];
-static qboolean s_cratesWorld = qfalse; // the renderer has the world they are of: its surfaces can be hidden
-
-static long CG_CrateReadFile(const char* path, void** buffer)
-{
-	return static_cast<long>(gi.FS_ReadFile(path, buffer));
-}
-#endif
-
-static void CG_CrateFreeFile(void* buffer)
-{
-#ifdef SP_GAME
-	gi.FS_FreeFile(buffer);
-#else
-	free(buffer);
-#endif
-}
-
-// A model the game draws closed - one of the map's it made a thing of (g_things.cpp Thing_StaticWake; DH 2026-12-12: "die
-// anderen map objekte sind unten auch ohne texturen"): made from the map's model, a file in memory under its own name,
-// before the renderer reads it. (Again for each name the game gives: the same bytes.)
-void CG_ClosedModelMake(const char* name)
-{
-	char model[MAX_QPATH];
-#ifndef SP_GAME
-	void* buffer = NULL;
-	const unsigned char* closed = NULL;
-	int caps = 0, closed_len = 0;
-	long len = 0;
-#endif
-	if (!name || !MDM_OpenName(name, model, sizeof model))
-	{
-		return;
-	}
-#ifdef SP_GAME
-	void* buffer = nullptr;
-	const long len = CG_CrateReadFile(model, &buffer);
-	if (len <= 0 || !buffer)
-	{
-		return;
-	}
-	const unsigned char* closed = nullptr;
-	int caps = 0;
-	const int closed_len = MDM_Close(static_cast<const unsigned char*>(buffer), static_cast<int>(len), &closed, &caps);
-#else
-	len = CG_CrateReadFile(model, &buffer);
-	if (len <= 0 || !buffer)
-	{
-		return;
-	}
-	closed_len = MDM_Close((const unsigned char*)buffer, (int)len, &closed, &caps);
-#endif
-	if (closed_len > 0 && closed)
-	{
-		cgi_FS_VirtualFile(name, closed, closed_len);
-	}
-	CG_CrateFreeFile(buffer);
-}
-
-// The bytes of the md3 a thing is drawn with (its model's 'name') go to 'take' - for the marks on it (cg_marks.c). A crate of
-// brushes and a closed model are made in memory here, the others are files.
-void CG_ThingModelRead(const char* name, void (*take)(const unsigned char* md3, int len))
-{
-	char model[MAX_QPATH];
-	void* buffer = NULL;
-	long len = 0;
-	if (!Q_stricmpn(name, "models/md_crates/", 17))
-	{
-		static unsigned char md3[MDC_MODEL_MOST];
-		const char* slash = strrchr(name, '/');
-		const int crate = slash ? atoi(slash + 1) : -1;
-		if (crate >= 0 && crate < MDC_Count())
-		{
-			MDC_ModelName(crate, model, sizeof model);
-			if (!Q_stricmp(model, name))
-			{
-				take(md3, MDC_Model(crate, md3, sizeof md3));
-			}
-		}
-		return;
-	}
-	const qboolean closed = MDM_OpenName(name, model, sizeof model) ? qtrue : qfalse;
-	len = CG_CrateReadFile(closed ? model : name, &buffer);
-	if (len <= 0 || !buffer)
-	{
-		return;
-	}
-	const unsigned char* bytes = (const unsigned char*)buffer;
-	if (closed)
-	{
-		const unsigned char* made = NULL;
-		int caps = 0;
-		const int made_len = MDM_Close(bytes, (int)len, &made, &caps);
-		if (made_len > 0 && made)
-		{
-			take(made, made_len);
-		}
-	}
-	else
-	{
-		take(bytes, (int)len);
-	}
-	CG_CrateFreeFile(buffer);
-}
-
-// how a crate of the map is drawn now (for the marks on it, cg_marks.c), -1: there is no such crate
-int CG_CrateState(const int crate)
-{
-#ifdef SP_GAME
-	return s_cratesWorld && crate >= 0 && crate < MDC_Count() ? s_cgCrates[crate].state : -1;
-#else
-	return cg_cratesWorld && crate >= 0 && crate < MDC_Count() ? cg_crates[crate].state : -1;
-#endif
-}
-
-#ifdef SP_GAME
-// a new map, a loaded game (G_ThingsReset): all are the world's again (the renderer reads the world anew)
-void CG_CratesReset()
-{
-	memset(s_cgCrates, 0, sizeof s_cgCrates);
-	s_cratesWorld = qfalse;
-}
-
-// can the game make it a thing now (the world is read here with it, and its surfaces can be hidden)?
-qboolean CG_CrateReady(const int crate)
-{
-	return s_cratesWorld && crate >= 0 && crate < MDC_Count() ? qtrue : qfalse;
-}
-
-// its surfaces of the world as its state has them
-static void CG_CrateSurfaces(const int crate)
-{
-	if (!s_cratesWorld)
-	{
-		return; // (CG_CratesAfterWorld)
-	}
-	const mdCrate_t* c = MDC_Crate(crate);
-	for (int s = 0; s < c->numSurfaces; s++)
-	{
-		cgi_R_HideWorldSurface(c->surfaces[s], s_cgCrates[crate].state != CRATE_WORLD ? qtrue : qfalse);
-	}
-}
-#else
-// its surfaces of the world as its state has them
-void CG_CrateSurfaces(const int crate)
-{
-	const mdCrate_t* c = MDC_Crate(crate);
-	int s = 0;
-	if (!cg_cratesWorld || !c)
-	{
-		return; // (CG_CratesAfterWorld)
-	}
-	for (int s = 0; s < c->numSurfaces; s++)
-	{
-		trap->R_HideWorldSurface(c->surfaces[s], cg_crates[crate].state != CRATE_WORLD ? qtrue : qfalse);
-	}
-}
-#endif
-
-// drawn as its model from now on (the world's crate no more), and so are those that share a surface with it
-static void CG_CrateModel(const int crate)
-{
-	const int count = MDC_Count();
-	const int group = MDC_Crate(crate)->group;
-#ifdef SP_GAME
-	for (int o = 0; o < count; o++)
-	{
-		if (s_cgCrates[o].state != CRATE_WORLD || MDC_Crate(o)->group != group)
-		{
-			continue;
-		}
-		char name[MAX_QPATH];
-#else
-	int o = 0;
-	for (int o = 0; o < count; o++)
-	{
-		char name[MAX_QPATH];
-		if (cg_crates[o].state != CRATE_WORLD || MDC_Crate(o)->group != group)
-		{
-			continue;
-		}
-#endif
-		MDC_ModelName(o, name, sizeof name);
-#ifdef SP_GAME
-		s_cgCrates[o].hModel = cgi_R_RegisterModel(name);
-		s_cgCrates[o].state = CRATE_MODEL;
-#else
-		cg_crates[o].hModel = trap->R_RegisterModel(name);
-		cg_crates[o].state = CRATE_MODEL;
-#endif
-		CG_CrateSurfaces(o);
-	}
-}
-
-// it is a thing: the entity of the game draws it; those it touches, and those that share a surface with it, are models now
-#ifdef SP_GAME
-static void CG_CrateThing(const int crate)
-{
-	CG_CrateModel(crate);
-	s_cgCrates[crate].state = CRATE_THING;
-	s_cgCrates[crate].hideFor = 0;
-	const int count = MDC_Count();
-	for (int o = 0; o < count; o++)
-	{
-		if (o != crate && s_cgCrates[o].state == CRATE_WORLD && MDC_Touch(crate, o))
-		{
-			CG_CrateModel(o);
-		}
-	}
-}
-
-// the game made it a thing (a loaded game's): at once
-void CG_CrateHide(const int crate)
-{
-	if (crate >= 0 && crate < MDC_Count())
-	{
-		CG_CrateThing(crate);
-	}
-}
-
-// the game made it the thing 'entnum': once that entity is drawn (at once, the crate blinked out till the next snapshot
-// brought it)
-void CG_CrateHideFor(const int crate, const int entnum)
-{
-	if (crate >= 0 && crate < MDC_Count() && entnum >= 0 && entnum < MAX_GENTITIES && s_cgCrates[crate].state != CRATE_THING)
-	{
-		s_cgCrates[crate].hideFor = entnum + 1;
-		s_cgCrates[crate].hideBy = cg.time + MISC_HIDE_LATEST;
-	}
-}
-
-extern qboolean G_ThingCratesOn(); // g_things.cpp
-
-// CG_RegisterGraphics, before the renderer reads the world: its surfaces of crates are to be kept apart (rend2 joins
-// surfaces of one leaf into one - a crate's could be hidden no more)
-static void CG_CratesBeforeWorld()
-{
-	s_cratesWorld = qfalse;
-	if (!G_ThingCratesOn() || !cgi_R_HideWorldSurface(-1, qfalse))
-	{
-#else
-void CG_CrateThing(const int crate)
-{
-	const int count = MDC_Count();
-	int o = 0;
-	CG_CrateModel(crate);
-	cg_crates[crate].state = CRATE_THING;
-	cg_crates[crate].hideFor = 0;
-	for (int o = 0; o < count; o++)
-	{
-		if (o != crate && cg_crates[o].state == CRATE_WORLD && MDC_Touch(crate, o))
-		{
-			CG_CrateModel(o);
-		}
-	}
-}
-
-// CG_RegisterGraphics, before the renderer reads the world: its surfaces of crates are to be kept apart (rend2 joins
-// surfaces of one leaf into one - a crate's could be hidden no more)
-void CG_CratesBeforeWorld(void)
-{
-	static int surfaces[MDC_MOST * MDC_MOST_SURFACES];
-	int count = 0, c = 0, s = 0, n = 0;
-	memset(cg_crates, 0, sizeof cg_crates);
-	cg_cratesWorld = qfalse;
-	cg_cratesOn = CG_ConfigString(CS_MAP_CRATES)[0] == '+' && trap->R_HideWorldSurface && trap->R_HideWorldSurface(-1, qfalse)
-		? qtrue : qfalse;
-	if (!cg_cratesOn)
-	{
-#endif
-		return; // (off, or a renderer that cannot hide them: none becomes a thing - CG_CrateReady)
-	}
-#ifdef SP_GAME
-	const int count = MDC_Load(Info_ValueForKey(CG_ConfigString(CS_SERVERINFO), "mapname"), CG_CrateReadFile, CG_CrateFreeFile);
-	static int surfaces[MDC_MOST * MDC_MOST_SURFACES];
-	int n = 0;
-	for (int c = 0; c < count; c++)
-	{
-#else
-	count = MDC_Load(CG_CratesMap(), CG_CrateReadFile, CG_CrateFreeFile);
-	for (c = 0; c < count; c++)
-	{
-#endif
-		const mdCrate_t* crate = MDC_Crate(c);
-		for (int s = 0; s < crate->numSurfaces; s++)
-		{
-			surfaces[n++] = crate->surfaces[s];
-		}
-	}
-	if (n)
-	{
-		cgi_R_WorldSurfacesApart(surfaces, n);
-	}
-}
-
-#ifdef SP_GAME
-// ... and after it: their models to be read as files (for the entities, for here), and what the game made things already
-// (a loaded game's) hidden
-static void CG_CratesAfterWorld()
-{
-	const char* map = Info_ValueForKey(CG_ConfigString(CS_SERVERINFO), "mapname");
-	if (!G_ThingCratesOn() || !cgi_R_HideWorldSurface(-1, qfalse) || Q_stricmp(MDC_Map(), map) != 0)
-	{
-		return;
+		cgi_UI_EndParseSession(buf);
 	}
 #else
-// ... and after it: their models to be read as files (for the entities, for here)
-void CG_CratesAfterWorld(void)
-{
-#endif
-	static unsigned char md3[MDC_MODEL_MOST];
-#ifdef SP_GAME
-	const int count = MDC_Count();
-#else
-	int count = 0, c = 0;
-	if (!cg_cratesOn || Q_stricmp(MDC_Map(), CG_CratesMap()) != 0)
-	{
-		return;
-	}
-	count = MDC_Count();
-#endif
-	for (int c = 0; c < count; c++)
-	{
-		char name[MAX_QPATH];
-#ifdef SP_GAME
-		MDC_ModelName(c, name, sizeof name);
-#endif
-		const int len = MDC_Model(c, md3, sizeof md3);
-#ifndef SP_GAME
-		MDC_ModelName(c, name, sizeof name);
-#endif
-		if (len > 0)
-		{
-			cgi_FS_VirtualFile(name, md3, len);
-		}
-	}
-#ifdef SP_GAME
-	s_cratesWorld = qtrue;
-	for (int c = 0; c < count; c++)
-	{
-		if (s_cgCrates[c].state != CRATE_WORLD)
-		{
-			char name[MAX_QPATH];
-			MDC_ModelName(c, name, sizeof name);
-			s_cgCrates[c].hModel = cgi_R_RegisterModel(name);
-			CG_CrateSurfaces(c);
-		}
-	}
-#else
-	cg_cratesWorld = qtrue;
-#endif
-}
-
-// each frame: those to be things once their entity is drawn; those drawn as models here
-void CG_DrawCrates(void)
-{
-#ifdef SP_GAME
-	if (!s_cratesWorld)
-	{
-		return;
-	}
-	const int count = MDC_Count();
-	refEntity_t ref = {};
-#else
-	refEntity_t ref;
-	const int count = MDC_Count();
-	int c = 0;
-	if (!cg_cratesWorld)
-	{
-		return;
-	}
-	memset(&ref, 0, sizeof ref);
-#endif
-	ref.reType = RT_MODEL;
-	ref.renderfx = RF_LIGHTING_ORIGIN;
-	for (int c = 0; c < count; c++)
-	{
-#ifdef SP_GAME
-		cgCrate_t* crate = &s_cgCrates[c];
-#else
-		cgCrate_t* crate = &cg_crates[c];
-		const mdCrate_t* box = NULL;
-		vec3_t angles = { 0 };
-#endif
-		if (crate->hideFor && (cg_entities[crate->hideFor - 1].currentValid || cg.time >= crate->hideBy))
-		{
-			const mdCrate_t* stood = MDC_Crate(c);
-			CG_MarksOntoThing(crate->hideFor - 1, stood->origin, stood->yaw, stood->half);
-			CG_CrateThing(c); // (the game's entity of it is drawn now)
-		}
-		if (crate->state != CRATE_MODEL || !crate->hModel)
-		{
-			continue;
-		}
-#ifdef SP_GAME
-		const mdCrate_t* box = MDC_Crate(c);
-		const vec3_t angles = { 0.0f, box->yaw, 0.0f };
-#else
-		box = MDC_Crate(c);
-		angles[YAW] = box->yaw;
-#endif
-		ref.hModel = crate->hModel;
-		AnglesToAxis(angles, ref.axis);
-		VectorCopy(box->origin, ref.origin);
-		VectorCopy(box->origin, ref.lightingOrigin);
-		cgi_R_AddRefEntityToScene(&ref);
-	}
-}
-
-#ifndef SP_GAME
-// initialise the cg_entities structure - take into account the ghoul2 stl stuff
-void CG_Init_CGents(void)
-{
-	memset(&cg_entities, 0, sizeof cg_entities);
-}
-
-void CG_InitItems(void)
-{
-	memset(cg_items, 0, sizeof cg_items);
-}
-#endif
-
-//jk2 hud
-
-static void CG_TransitionPermanent(void)
-{
-	centity_t* cent = cg_entities;
-
-	cg_numpermanents = 0;
-	for (int i = 0; i < MAX_GENTITIES; i++, cent++)
-	{
-		if (cgi_GetDefaultState(i, &cent->currentState))
-		{
-#ifdef SP_GAME
-			cent->nextState = &cent->currentState;
-#else
-			cent->nextState = cent->currentState;
-#endif
-			VectorCopy(cent->currentState.origin, cent->lerpOrigin);
-			VectorCopy(cent->currentState.angles, cent->lerpAngles);
-			cent->currentValid = qtrue;
-
-			cg_permanents[cg_numpermanents++] = cent;
-		}
-	}
-}
-
-#ifdef SP_GAME
-/*
-Ghoul2 Insert End
-*/
-
-/*
-=================
-CG_PreInit
-
-Called when DLL loads (after subsystem restart, but before gamestate is received)
-=================
-*/
-void CG_PreInit()
-{
-	CG_Init_CG();
-
-	memset(&cgs, 0, sizeof cgs);
-	iCGResetCount = 0;
-
-	CG_RegisterCvars();
-	CG_FaceInit();
-
-	//moved from CG_GameStateReceived because it's loaded sooner now
-	CG_InitLocalEntities();
-
-	CG_InitMarkPolys();
-}
-/*
-=================
-CG_Init
-
-Called after every level change or subsystem restart
-=================
-*/
-int cg_mediaEpoch = 0; // (cg_local.h)
-
-void CG_Init(const int serverCommandSequence)
-{
-	cgs.serverCommandSequence = serverCommandSequence;
-	cg_mediaEpoch++; // the renderer's handles are new from here on: statics that keep one register again
-	CG_MDWheel_Reset();
-	CG_ClothWindZonesReset();	// a new map or renderer: the pushers' wind zones are sent again (cg_clothFans)
-	CG_ClothMapBlastUp(qtrue);	// the map's explosions may blow mesh cloth now (cg_clothMapExplosion)
-
-	// Wall marks and local entities keep the renderer's shader handles. This also runs after vid_restart (the SP cgame is
-	// not unloaded), where the new renderer - e.g. vanilla -> rend2 - numbers its shaders differently: marks made before
-	// the switch were drawn with the old handles ("R_GetShaderByHandle: out of range hShader" every frame, or a wrong
-	// shader). A level restart already clears them (CG_RestartLevel); start empty here too.
-	CG_InitLocalEntities();
-	CG_InitMarkPolys();
-
-	cgi_Cvar_Set("cg_drawHUD", "1");
-
-	cgi_Cvar_Set("cg_setVaderBreath", "0");
-	cgi_Cvar_Set("cg_setVaderBreathdamaged", "0");
-
-	// fonts...
-	//
-	cgs.media.charsetShader = cgi_R_RegisterShaderNoMip("gfx/2d/charsgrid_med");
-
-	cgs.media.qhFontSmall = cgi_R_RegisterFont("ocr_a");
-	cgs.media.qhFontMedium = cgi_R_RegisterFont("ergoec");
-	cgs.media.qhFontMenu = cgi_R_RegisterFont("albertus_bold");
-
-	cgs.media.whiteShader = cgi_R_RegisterShader("white");
-	cgs.media.loadTick = cgi_R_RegisterShaderNoMip("gfx/hud/load_tick");
-	cgs.media.loadTickCap = cgi_R_RegisterShaderNoMip("gfx/hud/load_tick_cap");
-
-	const char* force_icon_files[NUM_FORCE_POWERS] =
-	{
-		//icons matching enums forcePowers_t
-		"gfx/mp/f_icon_lt_heal", //FP_HEAL,
-		"gfx/mp/f_icon_levitation", //FP_LEVITATION,
-		"gfx/mp/f_icon_speed", //FP_SPEED,
-		"gfx/mp/f_icon_push", //FP_PUSH,
-		"gfx/mp/f_icon_pull", //FP_PULL,
-		"gfx/mp/f_icon_lt_telepathy", //FP_TELEPATHY,
-		"gfx/mp/f_icon_dk_grip", //FP_GRIP,
-		"gfx/mp/f_icon_dk_l1", //FP_LIGHTNING,
-		"gfx/mp/f_icon_saber_throw", //FP_SABERTHROW
-		"gfx/mp/f_icon_saber_defend", //FP_SABERDEFEND,
-		"gfx/mp/f_icon_saber_attack", //FP_SABERATTACK,
-		"gfx/mp/f_icon_dk_rage", //FP_RAGE,
-		"gfx/mp/f_icon_lt_protect", //FP_PROTECT,
-		"gfx/mp/f_icon_lt_absorb", //FP_ABSORB,
-		"gfx/mp/f_icon_dk_drain", //FP_DRAIN,
-		"gfx/mp/f_icon_sight", //FP_SEE,
-		"gfx/mp/f_icon_dk_destruction", //FP_DESTRUCTION,
-		"gfx/mp/f_icon_dk_stasis", //FP_STASIS,
-		"gfx/mp/f_icon_lt_grasp", //FP_GRASP
-		"gfx/mp/f_icon_lt_repulse", //FP_REPULSE
-		"gfx/mp/f_icon_dk_lightning_strike", //FP_LIGHTNING_STRIKE
-		"gfx/mp/f_icon_dk_fear", //FP_FEAR
-		"gfx/mp/f_icon_dk_deadlysight", //FP_DEADLYSIGHT
-		"gfx/mp/f_icon_lt_projection", //FP_PROJECTION
-		"gfx/mp/f_icon_lt_blast", //FP_BLAST
-		"gfx/mp/new_f_icon_dk_stasis", //FP_DARK_STASIS (own icon now that Stasis uses f_icon_dk_stasis)
-	};
-
-	// Precache inventory icons
-	for (int i = 0; i < NUM_FORCE_POWERS; i++)
-	{
-		if (force_icon_files[i])
-		{
-			force_icons[i] = cgi_R_RegisterShaderNoMip(force_icon_files[i]);
-			// the weapon wheel's dimmed copy (0 when shaders/md_wheelicons.shader is not installed)
-			const char* base = strrchr(force_icon_files[i], '/');
-			force_icons_off[i] = cgi_R_RegisterShaderNoMip(va("gfx/menus/weaponwheel/off/%s", base ? base + 1 : force_icon_files[i]));
-		}
-	}
-	flame_force_icon = cgi_R_RegisterShaderNoMip("gfx/hud/i_icon_flame");
-
-	CG_LoadHudMenu(); // load new hud stuff
-
-	cgi_UI_Menu_OpenByName("loadscreen");
-
-	//rww - Moved from CG_GameStateReceived (we don't want to clear perm ents)
-	memset(cg_entities, 0, sizeof cg_entities);
-
-	CG_TransitionPermanent();
-
-	cg.loadLCARSStage = 0;
-
-	CG_GameStateReceived();
-
-	CG_InitConsoleCommands();
-
-	CG_TrueViewInit();
-
-	IT_LoadWeatherParms();
-
-	cg.weaponPickupTextTime = 0;
-
-	cg.missionInfoFlashTime = 0;
-
-	cg.missionStatusShow = qfalse;
-
-	cg.missionFailedScreen = qfalse; // Screen hasn't been opened.
-	cgi_UI_MenuCloseAll(); // So the loadscreen menu will turn off just after the opening snapshot
-}
-
-/*
-=================
-CG_Shutdown
-
-Called before every level change or subsystem restart
-=================
-*/
-void CG_Shutdown(void)
-{
-	CG_ClothMapBlastUp(qfalse);	// the cgame stops: the game's explosions no longer blow mesh cloth through it
-	in_camera = false;
-	CG_MDWheel_Reset();
-	FX_Free();
-	CG_HolsterShutdown();
-}
-
-//// DEBUG STUFF
-/*
--------------------------
-CG_DrawNode
--------------------------
-*/
-void CG_DrawNode(vec3_t origin, const int type)
-{
-	localEntity_t* ex = CG_AllocLocalEntity();
-
-	ex->leType = LE_SPRITE;
-	ex->startTime = cg.time;
-	ex->endTime = ex->startTime + 51;
-	VectorCopy(origin, ex->refEntity.origin);
-
-	ex->refEntity.customShader = cgi_R_RegisterShader("gfx/misc/nav_node");
-
-	float scale = 16.0f;
-
-	switch (type)
-	{
-	case NODE_NORMAL:
-		ex->color[0] = 255;
-		ex->color[1] = 255;
-		ex->color[2] = 0;
-		break;
-
-	case NODE_FLOATING:
-		ex->color[0] = 0;
-		ex->color[1] = 255;
-		ex->color[2] = 255;
-		scale += 16.0f;
-		break;
-
-	case NODE_GOAL:
-		ex->color[0] = 255;
-		ex->color[1] = 0;
-		ex->color[2] = 0;
-		scale += 16.0f;
-		break;
-
-	case NODE_NAVGOAL:
-		ex->color[0] = 0;
-		ex->color[1] = 255;
-		ex->color[2] = 0;
-		break;
-	default:;
-	}
-
-	ex->radius = scale;
-}
-
-/*
--------------------------
-CG_DrawRadius
--------------------------
-*/
-
-void CG_DrawRadius(vec3_t origin, const unsigned int radius, const int type)
-{
-	localEntity_t* ex = CG_AllocLocalEntity();
-
-	ex->leType = LE_QUAD;
-	ex->radius = radius;
-	ex->startTime = cg.time;
-	ex->endTime = ex->startTime + 51;
-	VectorCopy(origin, ex->refEntity.origin);
-
-	ex->refEntity.customShader = cgi_R_RegisterShader("gfx/misc/nav_radius");
-
-	switch (type)
-	{
-	case NODE_NORMAL:
-		ex->color[0] = 255;
-		ex->color[1] = 255;
-		ex->color[2] = 0;
-		break;
-
-	case NODE_FLOATING:
-		ex->color[0] = 0;
-		ex->color[1] = 255;
-		ex->color[2] = 255;
-		break;
-
-	case NODE_GOAL:
-		ex->color[0] = 255;
-		ex->color[1] = 0;
-		ex->color[2] = 0;
-		break;
-
-	case NODE_NAVGOAL:
-		ex->color[0] = 0;
-		ex->color[1] = 255;
-		ex->color[2] = 0;
-		break;
-	default:;
-	}
-}
-
-/*
--------------------------
-CG_DrawEdge
--------------------------
-*/
-
-void CG_DrawEdge(vec3_t start, vec3_t end, const int type)
-{
-	switch (type)
-	{
-		// NAVIGATION EDGES BETWEEN POINTS
-		//=====================================
-	case EDGE_NORMAL:
-	{
-		FX_AddLine(start, end, 4.0f, 0.5f, 0.5f, 51, cgi_R_RegisterShader("gfx/misc/nav_line"));
-	}
-	break;
-	case EDGE_LARGE:
-	{
-		FX_AddLine(start, end, 15.0f, 0.5f, 0.5f, 51, cgi_R_RegisterShader("gfx/misc/nav_line"));
-	}
-	break;
-	case EDGE_BLOCKED:
-	{
-		vec3_t color = { 255, 0, 0 }; // RED
-		FX_AddLine(start, end, 4.0f, 0.5f, 0.5f, color, color, 51, cgi_R_RegisterShader("gfx/misc/nav_line"), 0);
-	}
-	break;
-	case EDGE_FLY:
-	{
-		vec3_t color = { 0, 255, 255 }; // GREEN
-		FX_AddLine(start, end, 4.0f, 0.5f, 0.5f, color, color, 51, cgi_R_RegisterShader("gfx/misc/nav_line"), 0);
-	}
-	break;
-	case EDGE_JUMP:
-	{
-		vec3_t color = { 0, 0, 255 }; // BLUE
-		FX_AddLine(start, end, 4.0f, 0.5f, 0.5f, color, color, 51, cgi_R_RegisterShader("gfx/misc/nav_line"), 0);
-	}
-	break;
-
-	// EDGE NODES
-	//=====================================
-	case EDGE_NODE_NORMAL:
-	{
-		vec3_t color = { 155, 155, 155 };
-		FX_AddLine(start, end, 1.0f, 1.0f, 1.0f, color, color, 151, cgi_R_RegisterShader("gfx/misc/whiteline2"), 0);
-	}
-	break;
-	case EDGE_NODE_FLOATING:
-	{
-		vec3_t color = { 155, 155, 0 };
-		FX_AddLine(start, end, 1.0f, 1.0f, 1.0f, color, color, 151, cgi_R_RegisterShader("gfx/misc/whiteline2"), 0);
-	}
-	break;
-	case EDGE_NODE_GOAL:
-	{
-		vec3_t color = { 0, 0, 155 };
-		FX_AddLine(start, end, 1.0f, 1.0f, 1.0f, color, color, 151, cgi_R_RegisterShader("gfx/misc/whiteline2"), 0);
-	}
-	break;
-	case EDGE_NODE_COMBAT:
-	{
-		vec3_t color = { 155, 0, 0 };
-		FX_AddLine(start, end, 1.0f, 1.0f, 1.0f, color, color, 151, cgi_R_RegisterShader("gfx/misc/whiteline2"), 0);
-	}
-	break;
-
-	// NEAREST NAV
-	//=====================================
-	case EDGE_NEARESTVALID:
-	{
-		vec3_t color = { 155, 155, 155 }; // WHITE
-		FX_AddLine(-1, start, end, 1.0f, 1.0f, 0, 1.0f, 1.0f, FX_ALPHA_LINEAR, color, color, 0, 51,
-			cgi_R_RegisterShader("gfx/misc/whiteline2"), 0, 0);
-	}
-	break;
-
-	case EDGE_NEARESTINVALID:
-	{
-		vec3_t color = { 155, 0, 0 }; // WHITE
-		FX_AddLine(-1, start, end, 1.0f, 1.0f, 0, 1.0f, 1.0f, FX_ALPHA_LINEAR, color, color, 0, 51,
-			cgi_R_RegisterShader("gfx/misc/whiteline2"), 0, 0);
-	}
-	break;
-
-	// NEAREST NAV CELLS
-	//=====================================
-	case EDGE_CELL:
-	{
-		vec3_t color = { 155, 155, 155 }; // WHITE
-		FX_AddLine(-1, start, end, 1.0f, 1.0f, 0, 1.0f, 1.0f, FX_ALPHA_LINEAR, color, color, 0, 51,
-			cgi_R_RegisterShader("gfx/misc/whiteline2"), 0, 0);
-	}
-	break;
-	case EDGE_CELL_EMPTY:
-	{
-		vec3_t color = { 255, 0, 0 }; // RED
-		FX_AddLine(-1, start, end, 1.0f, 1.0f, 0, 1.0f, 1.0f, FX_ALPHA_LINEAR, color, color, 0, 51,
-			cgi_R_RegisterShader("gfx/misc/whiteline2"), 0, 0);
-	}
-	break;
-
-	// ACTOR PATHS
-	//=============
-	case EDGE_PATH:
-	{
-		vec3_t color = { 0, 0, 155 }; // WHITE
-		FX_AddLine(start, end, 5.0f, 0.5f, 0.5f, color, color, 151, cgi_R_RegisterShader("gfx/misc/nav_arrow_new"), 0);
-	}
-	break;
-
-	case EDGE_PATHBLOCKED:
-	{
-		vec3_t color = { 255, 0, 0 }; // RED
-		FX_AddLine(start, end, 5.0f, 0.5f, 0.5f, color, color, 151, cgi_R_RegisterShader("gfx/misc/nav_arrow_new"), 0);
-		break;
-	}
-
-	case EDGE_FOLLOWPOS:
-	{
-		vec3_t color = { 0, 255, 0 }; // GREEN
-		FX_AddLine(start, end, 5.0f, 0.5f, 0.5f, color, color, 151, cgi_R_RegisterShader("gfx/misc/nav_arrow_new"), 0);
-		break;
-	}
-
-	// STEERING
-	//=====================================
-	case EDGE_IMPACT_SAFE:
-	{
-		vec3_t color = { 155, 155, 155 }; // WHITE
-		FX_AddLine(start, end, 1.0f, 1.0f, 1.0f, color, color, 151, cgi_R_RegisterShader("gfx/misc/whiteline2"), 0);
-	}
-	break;
-	case EDGE_IMPACT_POSSIBLE:
-	{
-		vec3_t color = { 255, 0, 0 }; // RED
-		FX_AddLine(start, end, 1.0f, 1.0f, 1.0f, color, color, 151, cgi_R_RegisterShader("gfx/misc/whiteline2"), 0);
-	}
-	break;
-	case EDGE_VELOCITY:
-	{
-		vec3_t color = { 0, 255, 0 }; // GREEN
-		FX_AddLine(start, end, 1.0f, 1.0f, 1.0f, color, color, 151, cgi_R_RegisterShader("gfx/misc/whiteline2"), 0);
-	}
-	break;
-	case EDGE_THRUST:
-	{
-		vec3_t color = { 0, 0, 255 }; // BLUE
-		FX_AddLine(start, end, 1.0f, 1.0f, 1.0f, color, color, 151, cgi_R_RegisterShader("gfx/misc/whiteline2"), 0);
-	}
-	break;
-
-	// MISC Colored Lines
-	//=====================================
-	case EDGE_WHITE_ONESECOND:
-	{
-		vec3_t color = { 155, 155, 155 }; // WHITE
-		FX_AddLine(start, end, 1.0f, 1.0f, 1.0f, color, color, 1051, cgi_R_RegisterShader("gfx/misc/whiteline2"), 0);
-	}
-	break;
-	case EDGE_WHITE_TWOSECOND:
-	{
-		vec3_t color = { 155, 155, 155 }; // WHITE
-		FX_AddLine(start, end, 1.0f, 1.0f, 1.0f, color, color, 1051, cgi_R_RegisterShader("gfx/misc/whiteline2"), 0);
-	}
-	break;
-	case EDGE_RED_ONESECOND:
-	{
-		vec3_t color = { 255, 0, 0 }; // RED
-		FX_AddLine(start, end, 1.0f, 1.0f, 1.0f, color, color, 2051, cgi_R_RegisterShader("gfx/misc/whiteline2"), 0);
-	}
-	break;
-	case EDGE_RED_TWOSECOND:
-	{
-		vec3_t color = { 255, 0, 0 }; // RED
-		FX_AddLine(start, end, 1.0f, 1.0f, 1.0f, color, color, 2051, cgi_R_RegisterShader("gfx/misc/whiteline2"), 0);
-	}
-	break;
-
-	default:
-		break;
-	}
-}
-
-/*
--------------------------
-CG_DrawCombatPoint
--------------------------
-*/
-
-void CG_DrawCombatPoint(vec3_t origin, int type)
-{
-	localEntity_t* ex = CG_AllocLocalEntity();
-
-	ex->leType = LE_SPRITE;
-	ex->startTime = cg.time;
-	ex->radius = 8;
-	ex->endTime = ex->startTime + 51;
-	VectorCopy(origin, ex->refEntity.origin);
-
-	ex->refEntity.customShader = cgi_R_RegisterShader("gfx/misc/nav_cpoint");
-
-	ex->color[0] = 255;
-	ex->color[1] = 0;
-	ex->color[2] = 255;
+	/*
+	Ghoul2 Insert End
+	*/
+
+	void CG_PmoveClientPointerUpdate();
 
 	/*
-		switch( type )
-		{
-		case 0:	//FIXME: To shut up the compiler warning (more will be added here later of course)
-		default:
-			FX_AddSprite( origin, NULL, NULL, 8.0f, 0.0f, 1.0f, 1.0f, color, color, 0.0f, 0.0f, 51, cgi_R_RegisterShader( "gfx/misc/nav_cpoint" ) );
-			break;
-		}
+	=================
+	CG_Init
+
+	Called after every level change or subsystem restart
+	Will perform callbacks to make the loading info screen update.
+	=================
 	*/
-}
-
-constexpr auto MAX_MENUDEFFILE = 4096;
-
-void cgi_UI_EndParseSession(char* buf);
-
-/*
-=================
-CG_ParseMenu();
-=================
-*/
-static void CG_ParseMenu(const char* menuFile)
-{
-	char* token = nullptr;
-	char* buf = nullptr;
-
-	int result = cgi_UI_StartParseSession(const_cast<char*>(menuFile), &buf);
-
-	if (!result)
+	void CG_Init(const int serverMessageNum, const int serverCommandSequence, const int clientNum)
 	{
-		Com_Printf("Unable to load hud menu file:%s. Using default ui/testhud.menu.\n", menuFile);
-		result = cgi_UI_StartParseSession("ui/testhud.menu", &buf);
-		if (!result)
+		static gitem_t* item;
+		char buf[64] = { 0 };
+
+		BG_InitAnimsets(); //clear it out
+
+		trap->RegisterSharedMemory(cg.sharedBuffer.raw);
+
+		//Load external vehicle data
+		BG_VehicleLoadParms();
+
+		CG_Init_CGents();
+		CG_Init_CG();
+		CG_InitItems();
+
+		//create the global jetpack instance
+		CG_InitJetpackGhoul2();
+
+		CG_PmoveClientPointerUpdate();
+
+		//Load sabers.cfg data
+		WP_SaberLoadParms();
+
+		// this is kinda dumb as well, but I need to pre-load some fonts in order to have the text available
+		//	to say I'm loading the assets.... which includes loading the fonts. So I'll set these up as reasonable
+		//	defaults, then let the menu asset parser (which actually specifies the ingame fonts) load over them
+		//	if desired during parse.  Dunno how legal it is to store in these cgDC things, but it causes no harm
+		//	and even if/when they get overwritten they'll be legalised by the menu asset parser :-)
+		//	CG_LoadFonts();
+		cgDC.Assets.qhSmallFont = trap->R_RegisterFont("ocr_a");
+		cgDC.Assets.qhMediumFont = trap->R_RegisterFont("ergoec");
+		cgDC.Assets.qhBigFont = cgDC.Assets.qhMediumFont;
+
+		memset(&cgs, 0, sizeof cgs);
+		memset(cg_weapons, 0, sizeof cg_weapons);
+
+		// menu font: overhead names and the weapon / force wheel (as MD8 / SP). After the memset: set before it, it was
+		// always 0 and both fell back to the small fonts
+		cgs.media.qhFontMenu = trap->R_RegisterFont("albertus_bold");
+
+		cg.clientNum = clientNum;
+
+		cgs.processedSnapshotNum = serverMessageNum;
+		cgs.serverCommandSequence = serverCommandSequence;
+
+		cg.loadLCARSStage = 0;
+
+		cg.itemSelect = -1;
+		cg.forceSelect = -1;
+
+		// load a few needed things before we do any screen updates
+		cgs.media.charsetShader = trap->R_RegisterShaderNoMip("gfx/2d/charsgrid_med");
+		cgs.media.whiteShader = trap->R_RegisterShader("white");
+
+		cgs.media.loadBarLED = trap->R_RegisterShaderNoMip("gfx/hud/load_tick");
+		cgs.media.loadTickCap = trap->R_RegisterShaderNoMip("gfx/hud/load_tick_cap");
+		cgs.media.loadBarLEDSurround = trap->R_RegisterShaderNoMip("gfx/hud/mp_levelload");
+
+		// Force HUD set up
+		cg.forceHUDActive = qtrue;
+		cg.forceHUDTotalFlashTime = 0;
+		cg.forceHUDNextFlashTime = 0;
+
+		cg.mishapHUDActive = qtrue;
+		cg.mishapHUDTotalFlashTime = 0;
+		cg.mishapHUDNextFlashTime = 0;
+
+		cg.blockHUDActive = qtrue;
+		cg.blockHUDTotalFlashTime = 0;
+		cg.blockHUDNextFlashTime = 0;
+
+		cg.messageLitActive = qfalse;
+
+		int i = WP_NONE + 1;
+		while (i <= LAST_SELECTABLE_WEAPON)
 		{
-			Com_Printf("Unable to load default ui/testhud.menu.\n");
-			cgi_UI_EndParseSession(buf);
-			return;
-		}
-	}
+			item = BG_FindItemForWeapon(i);
 
-	char* p = buf;
-	while (true)
-	{
-		cgi_UI_ParseExt(&token);
-
-		if (!*token) // All done?
-		{
-			break;
-		}
-
-		if (Q_stricmp(token, "assetGlobalDef") == 0)
-		{
-		}
-
-		if (Q_stricmp(token, "menudef") == 0)
-		{
-			// start a new menu
-			cgi_UI_Menu_New(p);
-		}
-	}
-
-	cgi_UI_EndParseSession(buf);
-}
-#else
-/*
-Ghoul2 Insert End
-*/
-
-void CG_PmoveClientPointerUpdate();
-
-/*
-=================
-CG_Init
-
-Called after every level change or subsystem restart
-Will perform callbacks to make the loading info screen update.
-=================
-*/
-void CG_Init(const int serverMessageNum, const int serverCommandSequence, const int clientNum)
-{
-	static gitem_t* item;
-	char buf[64] = { 0 };
-
-	BG_InitAnimsets(); //clear it out
-
-	trap->RegisterSharedMemory(cg.sharedBuffer.raw);
-
-	//Load external vehicle data
-	BG_VehicleLoadParms();
-
-	CG_Init_CGents();
-	CG_Init_CG();
-	CG_InitItems();
-
-	//create the global jetpack instance
-	CG_InitJetpackGhoul2();
-
-	CG_PmoveClientPointerUpdate();
-
-	//Load sabers.cfg data
-	WP_SaberLoadParms();
-
-	// this is kinda dumb as well, but I need to pre-load some fonts in order to have the text available
-	//	to say I'm loading the assets.... which includes loading the fonts. So I'll set these up as reasonable
-	//	defaults, then let the menu asset parser (which actually specifies the ingame fonts) load over them
-	//	if desired during parse.  Dunno how legal it is to store in these cgDC things, but it causes no harm
-	//	and even if/when they get overwritten they'll be legalised by the menu asset parser :-)
-	//	CG_LoadFonts();
-	cgDC.Assets.qhSmallFont = trap->R_RegisterFont("ocr_a");
-	cgDC.Assets.qhMediumFont = trap->R_RegisterFont("ergoec");
-	cgDC.Assets.qhBigFont = cgDC.Assets.qhMediumFont;
-
-	memset(&cgs, 0, sizeof cgs);
-	memset(cg_weapons, 0, sizeof cg_weapons);
-
-	// menu font: overhead names and the weapon / force wheel (as MD8 / SP). After the memset: set before it, it was
-	// always 0 and both fell back to the small fonts
-	cgs.media.qhFontMenu = trap->R_RegisterFont("albertus_bold");
-
-	cg.clientNum = clientNum;
-
-	cgs.processedSnapshotNum = serverMessageNum;
-	cgs.serverCommandSequence = serverCommandSequence;
-
-	cg.loadLCARSStage = 0;
-
-	cg.itemSelect = -1;
-	cg.forceSelect = -1;
-
-	// load a few needed things before we do any screen updates
-	cgs.media.charsetShader = trap->R_RegisterShaderNoMip("gfx/2d/charsgrid_med");
-	cgs.media.whiteShader = trap->R_RegisterShader("white");
-
-	cgs.media.loadBarLED = trap->R_RegisterShaderNoMip("gfx/hud/load_tick");
-	cgs.media.loadTickCap = trap->R_RegisterShaderNoMip("gfx/hud/load_tick_cap");
-	cgs.media.loadBarLEDSurround = trap->R_RegisterShaderNoMip("gfx/hud/mp_levelload");
-
-	// Force HUD set up
-	cg.forceHUDActive = qtrue;
-	cg.forceHUDTotalFlashTime = 0;
-	cg.forceHUDNextFlashTime = 0;
-
-	cg.mishapHUDActive = qtrue;
-	cg.mishapHUDTotalFlashTime = 0;
-	cg.mishapHUDNextFlashTime = 0;
-
-	cg.blockHUDActive = qtrue;
-	cg.blockHUDTotalFlashTime = 0;
-	cg.blockHUDNextFlashTime = 0;
-
-	cg.messageLitActive = qfalse;
-
-	int i = WP_NONE + 1;
-	while (i <= LAST_SELECTABLE_WEAPON)
-	{
-		item = BG_FindItemForWeapon(i);
-
-		if (item && item->icon && item->icon[0])
-		{
-			cgs.media.weaponIcons[i] = trap->R_RegisterShaderNoMip(item->icon);
-			cgs.media.weaponIcons_NA[i] = trap->R_RegisterShaderNoMip(va("%s_na", item->icon));
-		}
-		else
-		{
-			//make sure it is zero'd (default shader)
-			cgs.media.weaponIcons[i] = 0;
-			cgs.media.weaponIcons_NA[i] = 0;
-		}
-		i++;
-	}
-	trap->Cvar_VariableStringBuffer("com_buildscript", buf, sizeof buf);
-	if (atoi(buf))
-	{
-		trap->R_RegisterShaderNoMip("gfx/hud/w_icon_saberstaff");
-		trap->R_RegisterShaderNoMip("gfx/hud/w_icon_duallightsaber");
-	}
-	i = 0;
-
-	// HUD artwork for cycling inventory,weapons and force powers
-	cgs.media.weaponIconBackground = trap->R_RegisterShaderNoMip("gfx/hud/background");
-	cgs.media.weaponProngsOn = trap->R_RegisterShaderNoMip("gfx/hud/prong_on_w");
-	cgs.media.weaponProngsOff = trap->R_RegisterShaderNoMip("gfx/hud/prong_off");
-	cgs.media.forceProngsOn = trap->R_RegisterShaderNoMip("gfx/hud/prong_on_f");
-	cgs.media.forceIconBackground = trap->R_RegisterShaderNoMip("gfx/hud/background_f");
-	cgs.media.inventoryIconBackground = trap->R_RegisterShaderNoMip("gfx/hud/background_i");
-	cgs.media.inventoryProngsOn = trap->R_RegisterShaderNoMip("gfx/hud/prong_on_i");
-
-	//rww - precache holdable item icons here
-	while (i < bg_numItems)
-	{
-		if (bg_itemlist[i].giType == IT_HOLDABLE)
-		{
-			if (bg_itemlist[i].icon)
+			if (item && item->icon && item->icon[0])
 			{
-				// (the binoculars are the light amp goggles in a mission on a Jedi Outcast map, item 750)
-				cgs.media.invenIcons[bg_itemlist[i].giTag] = trap->R_RegisterShaderNoMip(
-					cgs.laGogglesMap && bg_itemlist[i].giTag == HI_BINOCULARS ? "gfx/hud/i_icon_goggles" : bg_itemlist[i].icon);
+				cgs.media.weaponIcons[i] = trap->R_RegisterShaderNoMip(item->icon);
+				cgs.media.weaponIcons_NA[i] = trap->R_RegisterShaderNoMip(va("%s_na", item->icon));
 			}
 			else
 			{
-				cgs.media.invenIcons[bg_itemlist[i].giTag] = 0;
+				//make sure it is zero'd (default shader)
+				cgs.media.weaponIcons[i] = 0;
+				cgs.media.weaponIcons_NA[i] = 0;
 			}
+			i++;
 		}
-
-		i++;
-	}
-
-	//rww - precache force power icons here
-	i = 0;
-
-	while (i < NUM_FORCE_POWERS)
-	{
-		cgs.media.forcePowerIcons[i] = trap->R_RegisterShaderNoMip(HolocronIcons[i]);
-		// the weapon wheel's dimmed copy (0 when shaders/md_wheelicons.shader is not installed)
+		trap->Cvar_VariableStringBuffer("com_buildscript", buf, sizeof buf);
+		if (atoi(buf))
 		{
-			const char* base = HolocronIcons[i] ? strrchr(HolocronIcons[i], '/') : NULL;
-			cg_forceIconsOff[i] = HolocronIcons[i]
-				? trap->R_RegisterShaderNoMip(va("gfx/menus/weaponwheel/off/%s", base ? base + 1 : HolocronIcons[i])) : 0;
+			trap->R_RegisterShaderNoMip("gfx/hud/w_icon_saberstaff");
+			trap->R_RegisterShaderNoMip("gfx/hud/w_icon_duallightsaber");
 		}
+		i = 0;
 
-		i++;
-	}
-	cgs.media.rageRecShader = trap->R_RegisterShaderNoMip("gfx/mp/f_icon_ragerec");
+		// HUD artwork for cycling inventory,weapons and force powers
+		cgs.media.weaponIconBackground = trap->R_RegisterShaderNoMip("gfx/hud/background");
+		cgs.media.weaponProngsOn = trap->R_RegisterShaderNoMip("gfx/hud/prong_on_w");
+		cgs.media.weaponProngsOff = trap->R_RegisterShaderNoMip("gfx/hud/prong_off");
+		cgs.media.forceProngsOn = trap->R_RegisterShaderNoMip("gfx/hud/prong_on_f");
+		cgs.media.forceIconBackground = trap->R_RegisterShaderNoMip("gfx/hud/background_f");
+		cgs.media.inventoryIconBackground = trap->R_RegisterShaderNoMip("gfx/hud/background_i");
+		cgs.media.inventoryProngsOn = trap->R_RegisterShaderNoMip("gfx/hud/prong_on_i");
 
-	//body decal shaders -rww
-	cgs.media.bdecal_bodyburn1 = trap->R_RegisterShader("gfx/damage/bodyburnmark1");
-	cgs.media.bdecal_saberglow = trap->R_RegisterShader("gfx/damage/saberglowmark");
-	cgs.media.bdecal_burn1 = trap->R_RegisterShader("gfx/damage/bodybigburnmark1");
-	cgs.media.mSaberDamageGlow = trap->R_RegisterShader("gfx/effects/saberDamageGlow");
-	// force lightning burn marks (JKG burn line images, shaders/zz_lightningburn.shader; 2026-11-04)
-	cgs.media.lightningBurnShader = trap->R_RegisterShader("gfx/burnmarks/lightningburn");
-	cgs.media.lightningBurnAshShader = trap->R_RegisterShader("gfx/burnmarks/lightningburn_ash");
-	cgs.media.lightningBurnGlowShader = trap->R_RegisterShader("gfx/burnmarks/lightningburn_glow");
-	cgs.media.lightningBurnBodyShader = trap->R_RegisterShader("gfx/burnmarks/lightningburn_body");
-	cgs.media.saberSliceCapShader = trap->R_RegisterShader("gfx/effects/saberslice_cap");
-
-	//jk2 hud
-	cgs.media.JK2HUDLeftFrame = trap->R_RegisterShaderNoMip("gfx/hud/JK2static_test");
-	cgs.media.JK2HUDInnerLeft = trap->R_RegisterShaderNoMip("gfx/hud/JK2hudleft_innerframe");
-
-	cgs.media.JK2HUDRightFrame = trap->R_RegisterShaderNoMip("gfx/hud/JK2hudrightframe");
-	cgs.media.JK2HUDInnerRight = trap->R_RegisterShaderNoMip("gfx/hud/JK2hudright_innerframe");
-
-	cgs.media.JK2HUDArmor1 = trap->R_RegisterShaderNoMip("gfx/hud/JK2armor1");
-	cgs.media.JK2HUDArmor2 = trap->R_RegisterShaderNoMip("gfx/hud/JK2armor2");
-	cgs.media.JK2HUDArmorTic = trap->R_RegisterShaderNoMip("gfx/hud/JK2armor_tic");
-
-	cgs.media.JK2HUDHealth = trap->R_RegisterShaderNoMip("gfx/hud/JK2health");
-	cgs.media.JK2HUDHealthTic = trap->R_RegisterShaderNoMip("gfx/hud/JK2health_tic");
-
-	cgs.media.JK2HUDSaberStyleFast = trap->R_RegisterShaderNoMip("gfx/hud/JK2saber_stylesFast");
-	cgs.media.JK2HUDSaberStyleMed = trap->R_RegisterShaderNoMip("gfx/hud/JK2saber_stylesMed");
-	cgs.media.JK2HUDSaberStyleStrong = trap->R_RegisterShaderNoMip("gfx/hud/JK2saber_stylesStrong");
-	cgs.media.JK2HUDSaberStyleDesann = trap->R_RegisterShaderNoMip("gfx/hud/JK2saber_stylesDesann");
-	cgs.media.JK2HUDSaberStyleTavion = trap->R_RegisterShaderNoMip("gfx/hud/JK2saber_stylesTavion");
-	cgs.media.JK2HUDSaberStyleStaff = trap->R_RegisterShaderNoMip("gfx/hud/JK2saber_stylesStaff");
-	cgs.media.JK2HUDSaberStyleDuels = trap->R_RegisterShaderNoMip("gfx/hud/JK2saber_stylesDuals");
-
-	cgs.media.messageLitOn = trap->R_RegisterShaderNoMip("gfx/hud/message_on");
-	cgs.media.messageLitOff = trap->R_RegisterShaderNoMip("gfx/hud/message_off");
-	cgs.media.messageObjCircle = trap->R_RegisterShaderNoMip("gfx/hud/objective_circle");
-
-	//movieduels hud
-	cgs.media.MDHUDLeftFrame = trap->R_RegisterShaderNoMip("gfx/hud/DF2-Left-Hud"); //horizontal
-	cgs.media.MDHUDLeftFramerotate = trap->R_RegisterShaderNoMip("gfx/hud/DF-Left-Hud");  //vertical
-	cgs.media.MDHUDLeftInnerRing = trap->R_RegisterShaderNoMip("gfx/hud/DF-Inner-Ring");
-	cgs.media.MDHUDLeftOuterRing = trap->R_RegisterShaderNoMip("gfx/hud/DF-Outer-Ring");
-
-	cgs.media.MDHUDRightFrame = trap->R_RegisterShaderNoMip("gfx/hud/DF2-Right-Hud");
-	cgs.media.MDHUDRightFramerotate = trap->R_RegisterShaderNoMip("gfx/hud/DF-Right-Hud"); //vertical
-	cgs.media.MDHUDRightInnerRing = trap->R_RegisterShaderNoMip("gfx/hud/DF-Inner-Ring");
-	cgs.media.MDHUDRightOuterRing = trap->R_RegisterShaderNoMip("gfx/hud/DF-Outer-Ring");
-
-	// weapons hud
-	cgs.media.weapontype_melee = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_melee.tga");
-	cgs.media.weapontype_stun_baton = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_stunbaton.tga");
-	cgs.media.weapontype_briar_pistol = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_briar.tga");
-	cgs.media.weapontype_sbd_blaster = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_sbdarm.tga");
-	cgs.media.weapontype_blaster_pistol = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_blaster_pistol.tga");
-	cgs.media.weapontype_blaster = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_blaster.tga");
-	cgs.media.weapontype_bowcaster = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_bowcaster.tga");
-	cgs.media.weapontype_concussion = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_c_rifle.tga");
-	cgs.media.weapontype_demp2 = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_demp2.tga");
-	cgs.media.weapontype_detpack = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_detpack.tga");
-	cgs.media.weapontype_disruptor = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_disruptor.tga");
-	cgs.media.weapontype_flachette = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_flechette.tga");
-	cgs.media.weapontype_repeater = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_repeater.tga");
-	cgs.media.weapontype_thermal = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_thermal.tga");
-	cgs.media.weapontype_rocket = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_merrsonn.tga");
-	cgs.media.weapontype_tripmine = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_tripmine.tga");
-
-	cgs.media.weapontype_battledroid = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_droidblaster.tga");
-	cgs.media.weapontype_thefirstorder = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_f11d.tga");
-	cgs.media.weapontype_clonecarbine = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_dc-15s.tga");
-	cgs.media.weapontype_rebelblaster = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_dh-17.tga");
-	cgs.media.weapontype_clonerifle = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_clonerifle.tga");
-	cgs.media.weapontype_clonecommando = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_dc-17m.tga");
-	cgs.media.weapontype_wrist = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_wrist.tga"); // SP's wrist blaster (2026-12-15)
-	cgs.media.weapontype_z6rotarycannon = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_z6_rotary_cannon.tga");
-	cgs.media.weapontype_rebelrifle = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_A280.tga");
-	cgs.media.weapontype_rey = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_lpa_nn-14.tga");
-	cgs.media.weapontype_jango = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_westar.tga");
-	cgs.media.weapontype_boba = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_ee-3.tga");
-	cgs.media.weapontype_clonepistol = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_clonepistol.tga");
-	cgs.media.weapontype_clonepistol_dual = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_clonepistol_dual.tga");
-
-	// Load tics
-	for (i = 0; i < MAX_TICS; i++)
-	{
-		JK2forceTicPos[i].tic = trap->R_RegisterShaderNoMip(JK2forceTicPos[i].file);
-		JK2ammoTicPos[i].tic = trap->R_RegisterShaderNoMip(JK2ammoTicPos[i].file);
-	}
-
-	CG_RegisterCvars();
-	CG_FaceInit();
-
-	CG_InitConsoleCommands();
-	CG_MDWheel_Reset();
-
-	cg.renderingThirdPerson = cg_thirdPerson.integer;
-
-	cg.weaponSelect = WP_BRYAR_PISTOL;
-
-	cgs.redflag = cgs.blueflag = -1; // For compatibily, default to unset for
-	cgs.flagStatus = -1;
-	// old servers
-
-	// get the rendering configuration from the client system
-	trap->GetGlconfig(&cgs.glconfig);
-	cgs.screenXScale = cgs.glconfig.vidWidth / 640.0;
-	cgs.screenYScale = cgs.glconfig.vidHeight / 480.0;
-
-	// get the gamestate from the client system
-	trap->GetGameState(&cgs.gameState);
-
-	CG_TransitionPermanent(); //rwwRMG - added
-
-	// check version
-	const char* s = CG_ConfigString(CS_GAME_VERSION);
-	if (strcmp(s, GAME_VERSION) != 0)
-	{
-		trap->Error(ERR_DROP, "Client/Server game mismatch: %s/%s", GAME_VERSION, s);
-	}
-
-	s = CG_ConfigString(CS_LEVEL_START_TIME);
-	cgs.levelStartTime = atoi(s);
-
-	CG_ParseServerinfo();
-
-	trap->CM_LoadMap(cgs.mapname, qfalse);
-
-	String_Init();
-
-	cg.loading = qtrue; // force players to load instead of defer
-
-	//make sure saber data is loaded before this! (so we can precache the appropriate hilts)
-	CG_InitSiegeMode();
-
-	// no weather until the map is loaded (CG_ApplyWeather below)
-	cgWeatherReady = qfalse;
-	BG_WeatherReset(&cgs.weather);
-	CG_ServerWeatherRescan(); // (the gameplay copy of the server's weather: all of it now, new strings as they come)
-
-	CG_RegisterSounds();
-
-	CG_TrueViewInit();
-
-	CG_RegisterGraphics();
-
-	// the world is loaded: the weather this client shows (the server's, the player's r_weather choice, or none)
-	cgWeatherReady = qtrue;
-	CG_ApplyWeather();
-	CG_ClothWindZonesUp();	// the map's pushers as wind for mesh cloth (cg_clothFans); a new renderer has none
-
-	CG_RegisterClients(); // if low on memory, some clients will be deferred
-
-	CG_AssetCache();
-	CG_LoadHudMenu(); // load new hud stuff
-
-	cg.loading = qfalse; // future players will be deferred
-
-	CG_InitLocalEntities();
-
-	CG_InitMarkPolys();
-
-	// remove the last loading update
-	cg.infoScreenText[0] = 0;
-
-	// Make sure we have update values (scores)
-	CG_SetConfigValues();
-
-	CG_StartMusic(qfalse);
-
-	CG_ClearLightStyles();
-
-	trap->R_InitializeWireframeAutomap();
-
-	CG_LoadingString("");
-
-	CG_ShaderStateChanged();
-
-	trap->S_ClearLoopingSounds();
-
-	cg.distanceCull = trap->R_GetDistanceCull();
-
-	CG_ParseEntitiesFromString();
-	CG_MapStaticsUpdate(); // (those the server made things of before this client came)
-	CG_MapCratesUpdate(); // (... and its big crates of brushes)
-}
-
-//makes sure returned string is in localized format
-const char* CG_GetLocationString(const char* loc)
-{
-	static char text[1024] = { 0 };
-
-	if (!loc || loc[0] != '@')
-	{
-		//just a raw string
-		return loc;
-	}
-
-	trap->SE_GetStringTextString(loc + 1, text, sizeof text);
-	return text;
-}
-
-//clean up all the ghoul2 allocations, the nice and non-hackly way -rww
-void CG_KillCEntityG2(int entNum);
-
-static void CG_DestroyAllGhoul2(void)
-{
-	int i = 0;
-
-	while (i < MAX_GENTITIES)
-	{
-		//free all dynamically allocated npc client info structs and ghoul2 instances
-		CG_KillCEntityG2(i);
-		i++;
-	}
-
-	//Clean the weapon instances
-	CG_ShutDownG2Weapons();
-
-	i = 0;
-	while (i < MAX_ITEMS)
-	{
-		//and now for items
-		int j = 0;
-		while (j < MAX_ITEM_MODELS)
+		//rww - precache holdable item icons here
+		while (i < bg_numItems)
 		{
-			if (cg_items[i].g2Models[j] && trap->G2_HaveWeGhoul2Models(cg_items[i].g2Models[j]))
+			if (bg_itemlist[i].giType == IT_HOLDABLE)
 			{
-				trap->G2API_CleanGhoul2Models(&cg_items[i].g2Models[j]);
-				cg_items[i].g2Models[j] = NULL;
+				if (bg_itemlist[i].icon)
+				{
+					// (the binoculars are the light amp goggles in a mission on a Jedi Outcast map, item 750)
+					cgs.media.invenIcons[bg_itemlist[i].giTag] = trap->R_RegisterShaderNoMip(
+						cgs.laGogglesMap && bg_itemlist[i].giTag == HI_BINOCULARS ? "gfx/hud/i_icon_goggles" : bg_itemlist[i].icon);
+				}
+				else
+				{
+					cgs.media.invenIcons[bg_itemlist[i].giTag] = 0;
+				}
 			}
-			j++;
+
+			i++;
 		}
-		i++;
+
+		//rww - precache force power icons here
+		i = 0;
+
+		while (i < NUM_FORCE_POWERS)
+		{
+			cgs.media.forcePowerIcons[i] = trap->R_RegisterShaderNoMip(HolocronIcons[i]);
+			// the weapon wheel's dimmed copy (0 when shaders/md_wheelicons.shader is not installed)
+			{
+				const char* base = HolocronIcons[i] ? strrchr(HolocronIcons[i], '/') : NULL;
+				cg_forceIconsOff[i] = HolocronIcons[i]
+					? trap->R_RegisterShaderNoMip(va("gfx/menus/weaponwheel/off/%s", base ? base + 1 : HolocronIcons[i])) : 0;
+			}
+
+			i++;
+		}
+		cgs.media.rageRecShader = trap->R_RegisterShaderNoMip("gfx/mp/f_icon_ragerec");
+
+		//body decal shaders -rww
+		cgs.media.bdecal_bodyburn1 = trap->R_RegisterShader("gfx/damage/bodyburnmark1");
+		cgs.media.bdecal_saberglow = trap->R_RegisterShader("gfx/damage/saberglowmark");
+		cgs.media.bdecal_burn1 = trap->R_RegisterShader("gfx/damage/bodybigburnmark1");
+		cgs.media.mSaberDamageGlow = trap->R_RegisterShader("gfx/effects/saberDamageGlow");
+		// force lightning burn marks (JKG burn line images, shaders/zz_lightningburn.shader; 2026-11-04)
+		cgs.media.lightningBurnShader = trap->R_RegisterShader("gfx/burnmarks/lightningburn");
+		cgs.media.lightningBurnAshShader = trap->R_RegisterShader("gfx/burnmarks/lightningburn_ash");
+		cgs.media.lightningBurnGlowShader = trap->R_RegisterShader("gfx/burnmarks/lightningburn_glow");
+		cgs.media.lightningBurnBodyShader = trap->R_RegisterShader("gfx/burnmarks/lightningburn_body");
+		cgs.media.saberSliceCapShader = trap->R_RegisterShader("gfx/effects/saberslice_cap");
+
+		//jk2 hud
+		cgs.media.JK2HUDLeftFrame = trap->R_RegisterShaderNoMip("gfx/hud/JK2static_test");
+		cgs.media.JK2HUDInnerLeft = trap->R_RegisterShaderNoMip("gfx/hud/JK2hudleft_innerframe");
+
+		cgs.media.JK2HUDRightFrame = trap->R_RegisterShaderNoMip("gfx/hud/JK2hudrightframe");
+		cgs.media.JK2HUDInnerRight = trap->R_RegisterShaderNoMip("gfx/hud/JK2hudright_innerframe");
+
+		cgs.media.JK2HUDArmor1 = trap->R_RegisterShaderNoMip("gfx/hud/JK2armor1");
+		cgs.media.JK2HUDArmor2 = trap->R_RegisterShaderNoMip("gfx/hud/JK2armor2");
+		cgs.media.JK2HUDArmorTic = trap->R_RegisterShaderNoMip("gfx/hud/JK2armor_tic");
+
+		cgs.media.JK2HUDHealth = trap->R_RegisterShaderNoMip("gfx/hud/JK2health");
+		cgs.media.JK2HUDHealthTic = trap->R_RegisterShaderNoMip("gfx/hud/JK2health_tic");
+
+		cgs.media.JK2HUDSaberStyleFast = trap->R_RegisterShaderNoMip("gfx/hud/JK2saber_stylesFast");
+		cgs.media.JK2HUDSaberStyleMed = trap->R_RegisterShaderNoMip("gfx/hud/JK2saber_stylesMed");
+		cgs.media.JK2HUDSaberStyleStrong = trap->R_RegisterShaderNoMip("gfx/hud/JK2saber_stylesStrong");
+		cgs.media.JK2HUDSaberStyleDesann = trap->R_RegisterShaderNoMip("gfx/hud/JK2saber_stylesDesann");
+		cgs.media.JK2HUDSaberStyleTavion = trap->R_RegisterShaderNoMip("gfx/hud/JK2saber_stylesTavion");
+		cgs.media.JK2HUDSaberStyleStaff = trap->R_RegisterShaderNoMip("gfx/hud/JK2saber_stylesStaff");
+		cgs.media.JK2HUDSaberStyleDuels = trap->R_RegisterShaderNoMip("gfx/hud/JK2saber_stylesDuals");
+
+		cgs.media.messageLitOn = trap->R_RegisterShaderNoMip("gfx/hud/message_on");
+		cgs.media.messageLitOff = trap->R_RegisterShaderNoMip("gfx/hud/message_off");
+		cgs.media.messageObjCircle = trap->R_RegisterShaderNoMip("gfx/hud/objective_circle");
+
+		//movieduels hud
+		cgs.media.MDHUDLeftFrame = trap->R_RegisterShaderNoMip("gfx/hud/DF2-Left-Hud"); //horizontal
+		cgs.media.MDHUDLeftFramerotate = trap->R_RegisterShaderNoMip("gfx/hud/DF-Left-Hud");  //vertical
+		cgs.media.MDHUDLeftInnerRing = trap->R_RegisterShaderNoMip("gfx/hud/DF-Inner-Ring");
+		cgs.media.MDHUDLeftOuterRing = trap->R_RegisterShaderNoMip("gfx/hud/DF-Outer-Ring");
+
+		cgs.media.MDHUDRightFrame = trap->R_RegisterShaderNoMip("gfx/hud/DF2-Right-Hud");
+		cgs.media.MDHUDRightFramerotate = trap->R_RegisterShaderNoMip("gfx/hud/DF-Right-Hud"); //vertical
+		cgs.media.MDHUDRightInnerRing = trap->R_RegisterShaderNoMip("gfx/hud/DF-Inner-Ring");
+		cgs.media.MDHUDRightOuterRing = trap->R_RegisterShaderNoMip("gfx/hud/DF-Outer-Ring");
+
+		// weapons hud
+		cgs.media.weapontype_melee = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_melee.tga");
+		cgs.media.weapontype_stun_baton = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_stunbaton.tga");
+		cgs.media.weapontype_briar_pistol = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_briar.tga");
+		cgs.media.weapontype_sbd_blaster = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_sbdarm.tga");
+		cgs.media.weapontype_blaster_pistol = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_blaster_pistol.tga");
+		cgs.media.weapontype_blaster = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_blaster.tga");
+		cgs.media.weapontype_bowcaster = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_bowcaster.tga");
+		cgs.media.weapontype_concussion = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_c_rifle.tga");
+		cgs.media.weapontype_demp2 = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_demp2.tga");
+		cgs.media.weapontype_detpack = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_detpack.tga");
+		cgs.media.weapontype_disruptor = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_disruptor.tga");
+		cgs.media.weapontype_flachette = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_flechette.tga");
+		cgs.media.weapontype_repeater = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_repeater.tga");
+		cgs.media.weapontype_thermal = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_thermal.tga");
+		cgs.media.weapontype_rocket = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_merrsonn.tga");
+		cgs.media.weapontype_tripmine = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_tripmine.tga");
+
+		cgs.media.weapontype_battledroid = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_droidblaster.tga");
+		cgs.media.weapontype_thefirstorder = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_f11d.tga");
+		cgs.media.weapontype_clonecarbine = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_dc-15s.tga");
+		cgs.media.weapontype_rebelblaster = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_dh-17.tga");
+		cgs.media.weapontype_clonerifle = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_clonerifle.tga");
+		cgs.media.weapontype_clonecommando = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_dc-17m.tga");
+		cgs.media.weapontype_wrist = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_wrist.tga"); // SP's wrist blaster (2026-12-15)
+		cgs.media.weapontype_z6rotarycannon = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_z6_rotary_cannon.tga");
+		cgs.media.weapontype_rebelrifle = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_A280.tga");
+		cgs.media.weapontype_rey = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_lpa_nn-14.tga");
+		cgs.media.weapontype_jango = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_westar.tga");
+		cgs.media.weapontype_boba = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_ee-3.tga");
+		cgs.media.weapontype_clonepistol = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_clonepistol.tga");
+		cgs.media.weapontype_clonepistol_dual = trap->R_RegisterShaderNoMip("gfx/hud/w_icon_clonepistol_dual.tga");
+
+		// Load tics
+		for (i = 0; i < MAX_TICS; i++)
+		{
+			JK2forceTicPos[i].tic = trap->R_RegisterShaderNoMip(JK2forceTicPos[i].file);
+			JK2ammoTicPos[i].tic = trap->R_RegisterShaderNoMip(JK2ammoTicPos[i].file);
+		}
+
+		CG_RegisterCvars();
+		CG_FaceInit();
+
+		CG_InitConsoleCommands();
+		CG_MDWheel_Reset();
+
+		cg.renderingThirdPerson = cg_thirdPerson.integer;
+
+		cg.weaponSelect = WP_BRYAR_PISTOL;
+
+		cgs.redflag = cgs.blueflag = -1; // For compatibily, default to unset for
+		cgs.flagStatus = -1;
+		// old servers
+
+		// get the rendering configuration from the client system
+		trap->GetGlconfig(&cgs.glconfig);
+		cgs.screenXScale = cgs.glconfig.vidWidth / 640.0;
+		cgs.screenYScale = cgs.glconfig.vidHeight / 480.0;
+
+		// get the gamestate from the client system
+		trap->GetGameState(&cgs.gameState);
+
+		CG_TransitionPermanent(); //rwwRMG - added
+
+		// check version
+		const char* s = CG_ConfigString(CS_GAME_VERSION);
+		if (strcmp(s, GAME_VERSION) != 0)
+		{
+			trap->Error(ERR_DROP, "Client/Server game mismatch: %s/%s", GAME_VERSION, s);
+		}
+
+		s = CG_ConfigString(CS_LEVEL_START_TIME);
+		cgs.levelStartTime = atoi(s);
+
+		CG_ParseServerinfo();
+
+		trap->CM_LoadMap(cgs.mapname, qfalse);
+
+		String_Init();
+
+		cg.loading = qtrue; // force players to load instead of defer
+
+		//make sure saber data is loaded before this! (so we can precache the appropriate hilts)
+		CG_InitSiegeMode();
+
+		// no weather until the map is loaded (CG_ApplyWeather below)
+		cgWeatherReady = qfalse;
+		BG_WeatherReset(&cgs.weather);
+		CG_ServerWeatherRescan(); // (the gameplay copy of the server's weather: all of it now, new strings as they come)
+
+		CG_RegisterSounds();
+
+		CG_TrueViewInit();
+
+		CG_RegisterGraphics();
+
+		// the world is loaded: the weather this client shows (the server's, the player's r_weather choice, or none)
+		cgWeatherReady = qtrue;
+		CG_ApplyWeather();
+		CG_ClothWindZonesUp();	// the map's pushers as wind for mesh cloth (cg_clothFans); a new renderer has none
+
+		CG_RegisterClients(); // if low on memory, some clients will be deferred
+
+		CG_AssetCache();
+		CG_LoadHudMenu(); // load new hud stuff
+
+		cg.loading = qfalse; // future players will be deferred
+
+		CG_InitLocalEntities();
+
+		CG_InitMarkPolys();
+
+		// remove the last loading update
+		cg.infoScreenText[0] = 0;
+
+		// Make sure we have update values (scores)
+		CG_SetConfigValues();
+
+		CG_StartMusic(qfalse);
+
+		CG_ClearLightStyles();
+
+		trap->R_InitializeWireframeAutomap();
+
+		CG_LoadingString("");
+
+		CG_ShaderStateChanged();
+
+		trap->S_ClearLoopingSounds();
+
+		cg.distanceCull = trap->R_GetDistanceCull();
+
+		CG_ParseEntitiesFromString();
+		CG_MapStaticsUpdate(); // (those the server made things of before this client came)
+		CG_MapCratesUpdate(); // (... and its big crates of brushes)
 	}
 
-	//Clean the global jetpack instance
-	CG_CleanJetpackGhoul2();
-}
-
-/*
-=================
-CG_Shutdown
-
-Called before every level change or subsystem restart
-=================
-*/
-void CG_Shutdown(void)
-{
-	CG_MDWheel_Reset();
-	CG_MapStaticsRestore(); // (the brushes of the map's crates this client took out come back)
-	CG_MapCratesRestore(); // (... and of its big crates of brushes)
-	BG_ClearAnimsets(); //free all dynamic allocations made through the engine
-
-	CG_DestroyAllGhoul2();
-
-	trap->FX_FreeSystem();
-	trap->ROFF_Clean();
-
-	//reset weather
-	trap->RE_WorldEffectCommand("die");
-
-	UI_CleanupGhoul2();
-	//If there was any ghoul2 stuff in our side of the shared ui code, then remove it now.
-
-	// some mods may need to do cleanup work here,
-	// like closing files or archiving session data
-}
-
-//
-// ==============================
-// new hud stuff ( mission pack )
-// ==============================
-//
-static qboolean CG_Asset_Parse(const int p)
-{
-	pc_token_t token = { 0 };
-
-	if (!trap->PC_ReadToken(p, &token))
-		return qfalse;
-	if (Q_stricmp(token.string, "{") != 0)
+	//makes sure returned string is in localized format
+	const char* CG_GetLocationString(const char* loc)
 	{
-		return qfalse;
+		static char text[1024] = { 0 };
+
+		if (!loc || loc[0] != '@')
+		{
+			//just a raw string
+			return loc;
+		}
+
+		trap->SE_GetStringTextString(loc + 1, text, sizeof text);
+		return text;
 	}
 
-	while (qtrue)
+	//clean up all the ghoul2 allocations, the nice and non-hackly way -rww
+	void CG_KillCEntityG2(int entNum);
+
+	static void CG_DestroyAllGhoul2(void)
 	{
+		int i = 0;
+
+		while (i < MAX_GENTITIES)
+		{
+			//free all dynamically allocated npc client info structs and ghoul2 instances
+			CG_KillCEntityG2(i);
+			i++;
+		}
+
+		//Clean the weapon instances
+		CG_ShutDownG2Weapons();
+
+		i = 0;
+		while (i < MAX_ITEMS)
+		{
+			//and now for items
+			int j = 0;
+			while (j < MAX_ITEM_MODELS)
+			{
+				if (cg_items[i].g2Models[j] && trap->G2_HaveWeGhoul2Models(cg_items[i].g2Models[j]))
+				{
+					trap->G2API_CleanGhoul2Models(&cg_items[i].g2Models[j]);
+					cg_items[i].g2Models[j] = NULL;
+				}
+				j++;
+			}
+			i++;
+		}
+
+		//Clean the global jetpack instance
+		CG_CleanJetpackGhoul2();
+	}
+
+	/*
+	=================
+	CG_Shutdown
+
+	Called before every level change or subsystem restart
+	=================
+	*/
+	void CG_Shutdown(void)
+	{
+		CG_MDWheel_Reset();
+		CG_MapStaticsRestore(); // (the brushes of the map's crates this client took out come back)
+		CG_MapCratesRestore(); // (... and of its big crates of brushes)
+		BG_ClearAnimsets(); //free all dynamic allocations made through the engine
+
+		CG_DestroyAllGhoul2();
+
+		trap->FX_FreeSystem();
+		trap->ROFF_Clean();
+
+		//reset weather
+		trap->RE_WorldEffectCommand("die");
+
+		UI_CleanupGhoul2();
+		//If there was any ghoul2 stuff in our side of the shared ui code, then remove it now.
+
+		// some mods may need to do cleanup work here,
+		// like closing files or archiving session data
+	}
+
+	//
+	// ==============================
+	// new hud stuff ( mission pack )
+	// ==============================
+	//
+	static qboolean CG_Asset_Parse(const int p)
+	{
+		pc_token_t token = { 0 };
+
 		if (!trap->PC_ReadToken(p, &token))
 			return qfalse;
-
-		if (Q_stricmp(token.string, "}") == 0)
+		if (Q_stricmp(token.string, "{") != 0)
 		{
-			return qtrue;
+			return qfalse;
 		}
 
-		// font
-		if (Q_stricmp(token.string, "font") == 0)
-		{
-			int pointSize = 0;
-			if (!trap->PC_ReadToken(p, &token) || !PC_Int_Parse(p, &pointSize))
-			{
-				return qfalse;
-			}
-
-			cgDC.Assets.qhMediumFont = cgDC.RegisterFont(token.string);
-			continue;
-		}
-
-		// smallFont
-		if (Q_stricmp(token.string, "smallFont") == 0)
-		{
-			int pointSize = 0;
-			if (!trap->PC_ReadToken(p, &token) || !PC_Int_Parse(p, &pointSize))
-			{
-				return qfalse;
-			}
-			cgDC.Assets.qhSmallFont = cgDC.RegisterFont(token.string);
-			continue;
-		}
-
-		// smallFont
-		if (Q_stricmp(token.string, "small2Font") == 0)
-		{
-			int pointSize = 0;
-			if (!trap->PC_ReadToken(p, &token) || !PC_Int_Parse(p, &pointSize))
-			{
-				return qfalse;
-			}
-			cgDC.Assets.qhSmall2Font = cgDC.RegisterFont(token.string);
-			continue;
-		}
-
-		// font
-		if (Q_stricmp(token.string, "bigfont") == 0)
-		{
-			int pointSize = 0;
-			if (!trap->PC_ReadToken(p, &token) || !PC_Int_Parse(p, &pointSize))
-			{
-				return qfalse;
-			}
-			cgDC.Assets.qhBigFont = cgDC.RegisterFont(token.string);
-			continue;
-		}
-
-		// gradientbar
-		if (Q_stricmp(token.string, "gradientbar") == 0)
+		while (qtrue)
 		{
 			if (!trap->PC_ReadToken(p, &token))
-			{
 				return qfalse;
-			}
-			cgDC.Assets.gradientBar = trap->R_RegisterShaderNoMip(token.string);
-			continue;
-		}
 
-		// enterMenuSound
-		if (Q_stricmp(token.string, "menuEnterSound") == 0)
-		{
-			if (!trap->PC_ReadToken(p, &token))
+			if (Q_stricmp(token.string, "}") == 0)
 			{
-				return qfalse;
+				return qtrue;
 			}
-			cgDC.Assets.menuEnterSound = trap->S_RegisterSound(token.string);
-			continue;
-		}
 
-		// exitMenuSound
-		if (Q_stricmp(token.string, "menuExitSound") == 0)
-		{
-			if (!trap->PC_ReadToken(p, &token))
+			// font
+			if (Q_stricmp(token.string, "font") == 0)
 			{
-				return qfalse;
-			}
-			cgDC.Assets.menuExitSound = trap->S_RegisterSound(token.string);
-			continue;
-		}
-
-		// itemFocusSound
-		if (Q_stricmp(token.string, "itemFocusSound") == 0)
-		{
-			if (!trap->PC_ReadToken(p, &token))
-			{
-				return qfalse;
-			}
-			cgDC.Assets.itemFocusSound = trap->S_RegisterSound(token.string);
-			continue;
-		}
-
-		// menuBuzzSound
-		if (Q_stricmp(token.string, "menuBuzzSound") == 0)
-		{
-			if (!trap->PC_ReadToken(p, &token))
-			{
-				return qfalse;
-			}
-			cgDC.Assets.menuBuzzSound = trap->S_RegisterSound(token.string);
-			continue;
-		}
-
-		// Cursor asset parsing
-		for (int c = 0; c < ARRAY_LEN(cgCursorAssets); c++)
-		{
-			if (Q_stricmp(token.string, cgCursorAssets[c].tokenName) == 0)
-			{
-				if (!PC_String_Parse(p, cgCursorAssets[c].stringTarget))
+				int pointSize = 0;
+				if (!trap->PC_ReadToken(p, &token) || !PC_Int_Parse(p, &pointSize))
 				{
 					return qfalse;
 				}
 
-				*cgCursorAssets[c].shaderTarget =
-					trap->R_RegisterShaderNoMip(*cgCursorAssets[c].stringTarget);
-
+				cgDC.Assets.qhMediumFont = cgDC.RegisterFont(token.string);
 				continue;
 			}
-		}
 
-		if (Q_stricmp(token.string, "fadeClamp") == 0)
-		{
-			if (!PC_Float_Parse(p, &cgDC.Assets.fadeClamp))
+			// smallFont
+			if (Q_stricmp(token.string, "smallFont") == 0)
 			{
-				return qfalse;
+				int pointSize = 0;
+				if (!trap->PC_ReadToken(p, &token) || !PC_Int_Parse(p, &pointSize))
+				{
+					return qfalse;
+				}
+				cgDC.Assets.qhSmallFont = cgDC.RegisterFont(token.string);
+				continue;
 			}
-			continue;
-		}
 
-		if (Q_stricmp(token.string, "fadeCycle") == 0)
-		{
-			if (!PC_Int_Parse(p, &cgDC.Assets.fadeCycle))
+			// smallFont
+			if (Q_stricmp(token.string, "small2Font") == 0)
 			{
-				return qfalse;
+				int pointSize = 0;
+				if (!trap->PC_ReadToken(p, &token) || !PC_Int_Parse(p, &pointSize))
+				{
+					return qfalse;
+				}
+				cgDC.Assets.qhSmall2Font = cgDC.RegisterFont(token.string);
+				continue;
 			}
-			continue;
-		}
 
-		if (Q_stricmp(token.string, "fadeAmount") == 0)
-		{
-			if (!PC_Float_Parse(p, &cgDC.Assets.fadeAmount))
+			// font
+			if (Q_stricmp(token.string, "bigfont") == 0)
 			{
-				return qfalse;
+				int pointSize = 0;
+				if (!trap->PC_ReadToken(p, &token) || !PC_Int_Parse(p, &pointSize))
+				{
+					return qfalse;
+				}
+				cgDC.Assets.qhBigFont = cgDC.RegisterFont(token.string);
+				continue;
 			}
-			continue;
-		}
 
-		if (Q_stricmp(token.string, "shadowX") == 0)
-		{
-			if (!PC_Float_Parse(p, &cgDC.Assets.shadowX))
+			// gradientbar
+			if (Q_stricmp(token.string, "gradientbar") == 0)
 			{
-				return qfalse;
+				if (!trap->PC_ReadToken(p, &token))
+				{
+					return qfalse;
+				}
+				cgDC.Assets.gradientBar = trap->R_RegisterShaderNoMip(token.string);
+				continue;
 			}
-			continue;
-		}
 
-		if (Q_stricmp(token.string, "shadowY") == 0)
-		{
-			if (!PC_Float_Parse(p, &cgDC.Assets.shadowY))
+			// enterMenuSound
+			if (Q_stricmp(token.string, "menuEnterSound") == 0)
 			{
-				return qfalse;
+				if (!trap->PC_ReadToken(p, &token))
+				{
+					return qfalse;
+				}
+				cgDC.Assets.menuEnterSound = trap->S_RegisterSound(token.string);
+				continue;
 			}
-			continue;
-		}
 
-		if (Q_stricmp(token.string, "shadowColor") == 0)
-		{
-			if (!PC_Color_Parse(p, &cgDC.Assets.shadowColor))
+			// exitMenuSound
+			if (Q_stricmp(token.string, "menuExitSound") == 0)
 			{
-				return qfalse;
+				if (!trap->PC_ReadToken(p, &token))
+				{
+					return qfalse;
+				}
+				cgDC.Assets.menuExitSound = trap->S_RegisterSound(token.string);
+				continue;
 			}
-			cgDC.Assets.shadowFadeClamp = cgDC.Assets.shadowColor[3];
+
+			// itemFocusSound
+			if (Q_stricmp(token.string, "itemFocusSound") == 0)
+			{
+				if (!trap->PC_ReadToken(p, &token))
+				{
+					return qfalse;
+				}
+				cgDC.Assets.itemFocusSound = trap->S_RegisterSound(token.string);
+				continue;
+			}
+
+			// menuBuzzSound
+			if (Q_stricmp(token.string, "menuBuzzSound") == 0)
+			{
+				if (!trap->PC_ReadToken(p, &token))
+				{
+					return qfalse;
+				}
+				cgDC.Assets.menuBuzzSound = trap->S_RegisterSound(token.string);
+				continue;
+			}
+
+			// Cursor asset parsing
+			for (int c = 0; c < ARRAY_LEN(cgCursorAssets); c++)
+			{
+				if (Q_stricmp(token.string, cgCursorAssets[c].tokenName) == 0)
+				{
+					if (!PC_String_Parse(p, cgCursorAssets[c].stringTarget))
+					{
+						return qfalse;
+					}
+
+					*cgCursorAssets[c].shaderTarget =
+						trap->R_RegisterShaderNoMip(*cgCursorAssets[c].stringTarget);
+
+					continue;
+				}
+			}
+
+			if (Q_stricmp(token.string, "fadeClamp") == 0)
+			{
+				if (!PC_Float_Parse(p, &cgDC.Assets.fadeClamp))
+				{
+					return qfalse;
+				}
+				continue;
+			}
+
+			if (Q_stricmp(token.string, "fadeCycle") == 0)
+			{
+				if (!PC_Int_Parse(p, &cgDC.Assets.fadeCycle))
+				{
+					return qfalse;
+				}
+				continue;
+			}
+
+			if (Q_stricmp(token.string, "fadeAmount") == 0)
+			{
+				if (!PC_Float_Parse(p, &cgDC.Assets.fadeAmount))
+				{
+					return qfalse;
+				}
+				continue;
+			}
+
+			if (Q_stricmp(token.string, "shadowX") == 0)
+			{
+				if (!PC_Float_Parse(p, &cgDC.Assets.shadowX))
+				{
+					return qfalse;
+				}
+				continue;
+			}
+
+			if (Q_stricmp(token.string, "shadowY") == 0)
+			{
+				if (!PC_Float_Parse(p, &cgDC.Assets.shadowY))
+				{
+					return qfalse;
+				}
+				continue;
+			}
+
+			if (Q_stricmp(token.string, "shadowColor") == 0)
+			{
+				if (!PC_Color_Parse(p, &cgDC.Assets.shadowColor))
+				{
+					return qfalse;
+				}
+				cgDC.Assets.shadowFadeClamp = cgDC.Assets.shadowColor[3];
+			}
 		}
 	}
-}
 
-static void CG_ParseMenu(const char* menuFile)
-{
-	pc_token_t token = { 0 };
-
-	int result = trap->PC_LoadSource(menuFile);
-	if (!result)
-		result = trap->PC_LoadSource("ui/testhud.menu");
-	if (!result)
-		return;
-
-	while (1)
+	static void CG_ParseMenu(const char* menuFile)
 	{
-		if (!trap->PC_ReadToken(result, &token))
-		{
-			break;
-		}
+		pc_token_t token = { 0 };
 
-		if (token.string[0] == '}')
-		{
-			break;
-		}
+		int result = trap->PC_LoadSource(menuFile);
+		if (!result)
+			result = trap->PC_LoadSource("ui/testhud.menu");
+		if (!result)
+			return;
 
-		if (Q_stricmp(token.string, "assetGlobalDef") == 0)
+		while (1)
 		{
-			if (CG_Asset_Parse(result))
+			if (!trap->PC_ReadToken(result, &token))
 			{
-				continue;
+				break;
 			}
-			break;
-		}
 
-		if (Q_stricmp(token.string, "menudef") == 0)
-		{
-			// start a new menu
-			Menu_New(result);
+			if (token.string[0] == '}')
+			{
+				break;
+			}
+
+			if (Q_stricmp(token.string, "assetGlobalDef") == 0)
+			{
+				if (CG_Asset_Parse(result))
+				{
+					continue;
+				}
+				break;
+			}
+
+			if (Q_stricmp(token.string, "menudef") == 0)
+			{
+				// start a new menu
+				Menu_New(result);
+			}
 		}
+		trap->PC_FreeSource(result);
 	}
-	trap->PC_FreeSource(result);
-}
 #endif
 
-/*
-=================
-CG_Load_Menu();
+	/*
+	=================
+	CG_Load_Menu();
 
-=================
-*/
-static qboolean CG_Load_Menu(const char** p)
-{
-	const char* token = COM_ParseExt(p, qtrue);
-
-	if (token[0] != '{')
+	=================
+	*/
+	static qboolean CG_Load_Menu(const char** p)
 	{
-		return qfalse;
-	}
+		const char* token = COM_ParseExt(p, qtrue);
 
-	while (qtrue)
-	{
-		token = COM_ParseExt(p, qtrue);
-
-		if (Q_stricmp(token, "}") == 0)
-		{
-			return qtrue;
-		}
-
-		if (!token || token[0] == 0)
+		if (token[0] != '{')
 		{
 			return qfalse;
 		}
 
-		CG_ParseMenu(token);
+		while (qtrue)
+		{
+			token = COM_ParseExt(p, qtrue);
+
+			if (Q_stricmp(token, "}") == 0)
+			{
+				return qtrue;
+			}
+
+			if (!token || token[0] == 0)
+			{
+				return qfalse;
+			}
+
+			CG_ParseMenu(token);
+		}
 	}
-}
 
-/*
-=================
-CG_LoadMenus();
+	/*
+	=================
+	CG_LoadMenus();
 
-=================
-*/
-void CG_LoadMenus(const char* menuFile)
-{
-	const char* p = NULL;
-	fileHandle_t f = 0;
+	=================
+	*/
+	void CG_LoadMenus(const char* menuFile)
+	{
+		const char* p = NULL;
+		fileHandle_t f = 0;
 #ifdef SP_GAME
-	char buf[MAX_MENUDEFFILE] = {};
+		char buf[MAX_MENUDEFFILE] = {};
 #else
-	static char buf[MAX_MENUDEFFILE];
+		static char buf[MAX_MENUDEFFILE];
 #endif
 
-	int len = cgi_FS_FOpenFile(menuFile, &f, FS_READ);
-	if (!f)
-	{
+		int len = cgi_FS_FOpenFile(menuFile, &f, FS_READ);
+		if (!f)
+		{
 #ifdef SP_GAME
-		if (Q_isanumber(menuFile)) // cg_hudFiles 1
-			CG_Printf(S_COLOR_GREEN "hud menu file skipped, using default\n");
-		else
-			CG_Printf(S_COLOR_YELLOW "hud menu file not found: %s, using default\n", menuFile);
+			if (Q_isanumber(menuFile)) // cg_hudFiles 1
+				CG_Printf(S_COLOR_GREEN "hud menu file skipped, using default\n");
+			else
+				CG_Printf(S_COLOR_YELLOW "hud menu file not found: %s, using default\n", menuFile);
 
-		len = cgi_FS_FOpenFile("ui/jahud.txt", &f, FS_READ);
-		if (!f)
-		{
-			cgi_Error(S_COLOR_RED "default menu file not found: ui/hud.txt, unable to continue!\n");
+			len = cgi_FS_FOpenFile("ui/jahud.txt", &f, FS_READ);
+			if (!f)
+			{
+				cgi_Error(S_COLOR_RED "default menu file not found: ui/hud.txt, unable to continue!\n");
+			}
 		}
-	}
 
-	if (len >= MAX_MENUDEFFILE)
-	{
+		if (len >= MAX_MENUDEFFILE)
+		{
+			cgi_FS_FCloseFile(f);
+			cgi_Error(
+				va(S_COLOR_RED "menu file too large: %s is %i, max allowed is %i", menuFile, len, MAX_MENUDEFFILE));
+		}
+
+		cgi_FS_Read(buf, len, f);
+		buf[len] = 0;
 		cgi_FS_FCloseFile(f);
-		cgi_Error(
-			va(S_COLOR_RED "menu file too large: %s is %i, max allowed is %i", menuFile, len, MAX_MENUDEFFILE));
-	}
 
-	cgi_FS_Read(buf, len, f);
-	buf[len] = 0;
-	cgi_FS_FCloseFile(f);
+		p = buf;
 
-	p = buf;
-
-	COM_BeginParseSession();
+		COM_BeginParseSession();
 #else
-		if (Q_isanumber(menuFile))
+			if (Q_isanumber(menuFile))
+			{
+				trap->Print(S_COLOR_GREEN "hud menu file skipped, using default\n");
+			}
+			else
+			{
+				trap->Print(S_COLOR_YELLOW "hud menu file not found: %s, using default\n", menuFile);
+			}
+
+			len = trap->FS_Open("ui/MovieDuels-MP-Hud.txt", &f, FS_READ);
+			if (!f)
+			{
+				trap->Error(ERR_DROP, S_COLOR_RED "default hud menu file not found: ui/MovieDuels-MP-Hud.txt, unable to continue!");
+			}
+	}
+
+		// FIX: ensure len is valid
+		if (len <= 0 || len >= MAX_MENUDEFFILE - 1)
 		{
-			trap->Print(S_COLOR_GREEN "hud menu file skipped, using default\n");
+			cgi_FS_FCloseFile(f);
+			trap->Error(ERR_DROP, S_COLOR_RED "menu file too large or invalid: %s is %i, max allowed is %i",
+				menuFile, len, MAX_MENUDEFFILE);
+		}
+
+		// FIX: ensure FS_Read actually reads len bytes
+		int readBytes = trap->FS_Read(buf, len, f);
+		if (readBytes != len)
+		{
+			trap->FS_Close(f);
+			trap->Error(ERR_DROP, S_COLOR_RED "menu file read error: %s", menuFile);
+		}
+
+		buf[len] = '\0';   // FIX: safe null‑termination
+		cgi_FS_FCloseFile(f);
+
+		p = buf;
+
+		COM_BeginParseSession("CG_LoadMenus");
+#endif
+		while (qtrue)
+		{
+			const char* token = COM_ParseExt(&p, qtrue);
+			if (!token || token[0] == 0 || token[0] == '}')
+			{
+				break;
+			}
+
+			if (Q_stricmp(token, "}") == 0)
+			{
+				break;
+			}
+
+			if (Q_stricmp(token, "loadmenu") == 0)
+			{
+				if (CG_Load_Menu(&p))
+				{
+					continue;
+				}
+				break;
+			}
+		}
+
+#ifdef SP_GAME
+		COM_EndParseSession();
+	}
+
+	/*
+	=================
+	CG_LoadHudMenu();
+
+	=================
+	*/
+	void CG_LoadHudMenu(void)
+	{
+		const char* hudSet = cg_hudFiles.string;
+
+		if (hudSet[0] == '\0')
+		{
+			hudSet = "ui/jahud.txt";
+		}
+
+		CG_LoadMenus(hudSet);
+	}
+
+	/*
+	==============================================================================
+
+	INVENTORY SELECTION
+
+	==============================================================================
+	*/
+
+	/*
+	===============
+	CG_InventorySelectable
+	===============
+	*/
+	static qboolean CG_InventorySelectable(const int index)
+	{
+		if (cg.snap->ps.inventory[index]) // Is there any in the inventory?
+		{
+			return qtrue;
+		}
+
+		return qfalse;
+	}
+
+	/*
+	===============
+	SetInventoryTime
+	===============
+	*/
+	static void SetInventoryTime()
+	{
+		if (cg.weaponSelectTime + WEAPON_SELECT_TIME > cg.time ||
+			// The Weapon HUD was currently active to just swap it out with Force HUD
+			cg.forcepowerSelectTime + WEAPON_SELECT_TIME > cg.time)
+			// The Force HUD was currently active to just swap it out with Force HUD
+		{
+			cg.weaponSelectTime = 0;
+			cg.forcepowerSelectTime = 0;
+			cg.inventorySelectTime = cg.time + 130.0f;
 		}
 		else
 		{
-			trap->Print(S_COLOR_YELLOW "hud menu file not found: %s, using default\n", menuFile);
+			cg.inventorySelectTime = cg.time;
 		}
+	}
 
-		len = trap->FS_Open("ui/MovieDuels-MP-Hud.txt", &f, FS_READ);
-		if (!f)
+	/*
+	===============
+	CG_DPPrevInventory_f
+	===============
+	*/
+	void CG_DPPrevInventory_f()
+	{
+		if (!cg.snap)
 		{
-			trap->Error(ERR_DROP, S_COLOR_RED "default hud menu file not found: ui/MovieDuels-MP-Hud.txt, unable to continue!");
+			return;
+		}
+
+		const int original = cg.DataPadInventorySelect;
+
+		for (int i = 0; i < INV_MAX; i++)
+		{
+			cg.DataPadInventorySelect--;
+
+			if (cg.DataPadInventorySelect < INV_ELECTROBINOCULARS || cg.DataPadInventorySelect >= INV_MAX)
+			{
+				cg.DataPadInventorySelect = INV_MAX - 1;
+			}
+
+			if (CG_InventorySelectable(cg.DataPadInventorySelect))
+			{
+				return;
+			}
+		}
+
+		cg.DataPadInventorySelect = original;
+	}
+
+	/*
+	===============
+	CG_DPNextInventory_f
+	===============
+	*/
+	void CG_DPNextInventory_f()
+	{
+		if (!cg.snap)
+		{
+			return;
+		}
+
+		const int original = cg.DataPadInventorySelect;
+
+		for (int i = 0; i < INV_MAX; i++)
+		{
+			cg.DataPadInventorySelect++;
+
+			if (cg.DataPadInventorySelect < INV_ELECTROBINOCULARS || cg.DataPadInventorySelect >= INV_MAX)
+			{
+				cg.DataPadInventorySelect = INV_ELECTROBINOCULARS;
+			}
+
+			if (CG_InventorySelectable(cg.DataPadInventorySelect) && inv_icons[cg.DataPadInventorySelect])
+			{
+				return;
+			}
+		}
+
+		cg.DataPadInventorySelect = original;
+	}
+
+	/*
+	===============
+	CG_NextInventory_f
+	===============
+	*/
+	void CG_NextInventory_f(void)
+	{
+		if (!cg.snap)
+		{
+			return;
+		}
+
+		// The first time it's been hit so just show inventory but don't advance in inventory.
+		const float* color = CG_FadeColor(cg.inventorySelectTime, WEAPON_SELECT_TIME);
+		if (!color)
+		{
+			SetInventoryTime();
+			return;
+		}
+
+		const int original = cg.inventorySelect;
+
+		for (int i = 0; i < INV_MAX; i++)
+		{
+			cg.inventorySelect++;
+
+			if (cg.inventorySelect < INV_ELECTROBINOCULARS || cg.inventorySelect >= INV_GRAPPLEHOOK)
+			{
+				if (cg_entities[0].gent->s.weapon == WP_DROIDEKA)
+				{
+					cg.inventorySelect = INV_BARRIER;
+				}
+				else
+				{
+					cg.inventorySelect = INV_ELECTROBINOCULARS;
+				}
+			}
+
+			if (CG_InventorySelectable(cg.inventorySelect) && inv_icons[cg.inventorySelect])
+			{
+				G_StartNextItemEffect(cg_entities[0].gent, MEF_NO_SPIN, 700, 0.3f, 0);
+				cgi_S_StartSound(nullptr, 0, CHAN_AUTO, cgs.media.selectSound2);
+				SetInventoryTime();
+				return;
+			}
+		}
+
+		cg.inventorySelect = original;
+	}
+
+	/*
+	===============
+	CG_UseInventory_f
+	===============
+	*/
+	/*
+	this func was moved to Cmd_UseInventory_f in g_cmds.cpp
+	*/
+
+	/*
+	===============
+	CG_PrevInventory_f
+	===============
+	*/
+	void CG_PrevInventory_f(void)
+	{
+		if (!cg.snap)
+		{
+			return;
+		}
+
+		// The first time it's been hit so just show inventory but don't advance in inventory.
+		const float* color = CG_FadeColor(cg.inventorySelectTime, WEAPON_SELECT_TIME);
+		if (!color)
+		{
+			SetInventoryTime();
+			return;
+		}
+
+		const int original = cg.inventorySelect;
+
+		for (int i = 0; i < INV_MAX; i++)
+		{
+			cg.inventorySelect--;
+
+			if (cg.inventorySelect < INV_ELECTROBINOCULARS || cg.inventorySelect >= INV_GRAPPLEHOOK)
+			{
+				if (cg_entities[0].gent->s.weapon == WP_DROIDEKA)
+				{
+					cg.inventorySelect = INV_BARRIER;
+				}
+				else
+				{
+					cg.inventorySelect = INV_MAX - 1;
+				}
+			}
+
+			if (CG_InventorySelectable(cg.inventorySelect) && inv_icons[cg.inventorySelect])
+			{
+				G_StartNextItemEffect(cg_entities[0].gent, MEF_NO_SPIN, 700, 0.3f, 0);
+				cgi_S_StartSound(nullptr, 0, CHAN_AUTO, cgs.media.selectSound2);
+				SetInventoryTime();
+				return;
+			}
+		}
+
+		cg.inventorySelect = original;
+	}
+
+	/*
+	===================
+	FindInventoryItemTag
+	===================
+	*/
+	static gitem_t* FindInventoryItemTag(const int tag)
+	{
+		for (int i = 1; i < bg_numItems; i++)
+		{
+			if (bg_itemlist[i].giTag == tag && bg_itemlist[i].giType == IT_HOLDABLE)
+				// I guess giTag's aren't unique amongst items..must also make sure it's a holdable
+			{
+				return &bg_itemlist[i];
+			}
+		}
+
+		return nullptr;
+	}
+#else
+	}
+
+	void CG_NextInventory_f(void)
+	{
+		if (!cg.snap)
+		{
+			return;
+		}
+
+		if (cg.snap->ps.pm_flags & PMF_FOLLOW)
+		{
+			return;
+		}
+
+		if (cg.predictedPlayerState.pm_type == PM_SPECTATOR)
+		{
+			return;
+		}
+
+		if (cg.snap->ps.stats[STAT_HEALTH] <= 0)
+		{
+			return;
+		}
+
+		if (cg.itemSelect != -1)
+		{
+			cg.snap->ps.stats[STAT_HOLDABLE_ITEM] = BG_GetItemIndexByTag(cg.itemSelect, IT_HOLDABLE);
+		}
+		BG_CycleInven(&cg.snap->ps, 1);
+
+		if (cg.snap->ps.stats[STAT_HOLDABLE_ITEM])
+		{
+			cg.itemSelect = bg_itemlist[cg.snap->ps.stats[STAT_HOLDABLE_ITEM]].giTag;
+			cg.inventorySelectTime = cg.time;
 		}
 	}
 
-	// FIX: ensure len is valid
-	if (len <= 0 || len >= MAX_MENUDEFFILE - 1)
+	void CG_PrevInventory_f(void)
 	{
-		cgi_FS_FCloseFile(f);
-		trap->Error(ERR_DROP, S_COLOR_RED "menu file too large or invalid: %s is %i, max allowed is %i",
-			menuFile, len, MAX_MENUDEFFILE);
+		if (!cg.snap)
+		{
+			return;
+		}
+
+		if (cg.snap->ps.pm_flags & PMF_FOLLOW)
+		{
+			return;
+		}
+
+		if (cg.predictedPlayerState.pm_type == PM_SPECTATOR)
+		{
+			return;
+		}
+
+		if (cg.snap->ps.stats[STAT_HEALTH] <= 0)
+		{
+			return;
+		}
+
+		if (cg.itemSelect != -1)
+		{
+			cg.snap->ps.stats[STAT_HOLDABLE_ITEM] = BG_GetItemIndexByTag(cg.itemSelect, IT_HOLDABLE);
+		}
+		BG_CycleInven(&cg.snap->ps, -1);
+
+		if (cg.snap->ps.stats[STAT_HOLDABLE_ITEM])
+		{
+			cg.itemSelect = bg_itemlist[cg.snap->ps.stats[STAT_HOLDABLE_ITEM]].giTag;
+			cg.inventorySelectTime = cg.time;
+		}
 	}
-
-	// FIX: ensure FS_Read actually reads len bytes
-	int readBytes = trap->FS_Read(buf, len, f);
-	if (readBytes != len)
-	{
-		trap->FS_Close(f);
-		trap->Error(ERR_DROP, S_COLOR_RED "menu file read error: %s", menuFile);
-	}
-
-	buf[len] = '\0';   // FIX: safe null‑termination
-	cgi_FS_FCloseFile(f);
-
-	p = buf;
-
-	COM_BeginParseSession("CG_LoadMenus");
 #endif
-	while (qtrue)
+
+	/*
+	===================
+	CG_DrawInventorySelect
+	===================
+	*/
+	void CG_DrawInventorySelect(void)
 	{
-		const char* token = COM_ParseExt(&p, qtrue);
-		if (!token || token[0] == 0 || token[0] == '}')
+		int i = 0;
+		int iconCnt = 0;
+		int sideLeftIconCnt = 0, sideRightIconCnt = 0;
+
+#ifdef SP_GAME
+		constexpr vec4_t textColor = { .312f, .75f, .621f, 1.0f };
+		char text[1024] = { 0 };
+
+		// don't display if dead
+		if (cg.predictedPlayerState.stats[STAT_HEALTH] <= 0 || cg.snap->ps.viewEntity > 0 && cg.snap->ps.viewEntity <
+			ENTITYNUM_WORLD)
 		{
-			break;
+			return;
+		}
+#else
+		// don't display if dead
+		if (cg.snap->ps.stats[STAT_HEALTH] <= 0)
+		{
+			return;
+		}
+#endif
+		if (cg.inventorySelectTime + WEAPON_SELECT_TIME < cg.time) // Time is up for the HUD to display
+		{
+			return;
+		}
+#ifdef SP_GAME
+		if (cg.predictedPlayerState.communicatingflags & (1 << CF_SABERLOCKING) && cg_saberLockCinematicCamera.integer)
+		{
+			return;
 		}
 
-		if (Q_stricmp(token, "}") == 0)
+		if ((cg_SerenityJediEngineHudMode.integer == 4 || cg_SerenityJediEngineHudMode.integer == 5) && !
+			cg_drawSelectionScrollBar.integer)
 		{
-			break;
+			return;
 		}
 
-		if (Q_stricmp(token, "loadmenu") == 0)
+		const bool isOnVeh = G_IsRidingVehicle(cg_entities[0].gent) != nullptr;
+
+		if (isOnVeh) //PM_WeaponOkOnVehicle
 		{
-			if (CG_Load_Menu(&p))
+			return;
+		}
+
+		int x2 = 0, y2 = 0, w2 = 0, h2 = 0;
+		if (!cgi_UI_GetMenuInfo("inventoryselecthud", &x2, &y2, &w2, &h2))
+		{
+			return;
+		}
+
+		cg.iconSelectTime = cg.inventorySelectTime;
+
+		// showing weapon select clears pickup item display, but not the blend blob
+		cg.itemPickupTime = 0;
+
+		// count the number of items owned
+		int count = 0;
+		for (i = 0; i < INV_MAX; i++)
+		{
+			if (CG_InventorySelectable(i) && inv_icons[i])
+			{
+				count++;
+			}
+		}
+
+		if (!count)
+		{
+			cgi_SP_GetStringTextString("SP_INGAME_EMPTY_INV", text, sizeof text);
+			const int w = cgi_R_Font_StrLenPixels(text, cgs.media.qhFontSmall, 1.0f);
+			const int x = (SCREEN_WIDTH - w) / 2;
+			CG_DrawProportionalString(x, y2 + 22, text, CG_CENTER | CG_SMALLFONT, colorTable[CT_ICON_BLUE]);
+			return;
+		}
+
+		constexpr int sideMax = 3; // Max number of icons on the side
+#else
+		if (!cg.snap->ps.stats[STAT_HOLDABLE_ITEM] || !cg.snap->ps.stats[STAT_HOLDABLE_ITEMS])
+		{
+			return;
+		}
+
+		if (cg.predictedPlayerState.communicatingflags & (1 << CF_SABERLOCKING) && g_saberLockCinematicCamera.integer)
+		{
+			return;
+		}
+
+		if ((g_SerenityJediEngineHudMode.integer == 2 || g_SerenityJediEngineHudMode.integer == 3) && !cg_drawSelectionScrollBar.integer)
+		{
+			return;
+		}
+
+		if (cg.itemSelect == -1)
+		{
+			/* Defensive: ensure the STAT_HOLDABLE_ITEM stat is within bounds before indexing bg_itemlist */
+			const int x2 = cg.snap->ps.stats[STAT_HOLDABLE_ITEM];
+			if (x2 >= 0 && x2 < HI_NUM_HOLDABLE)
+			{
+				cg.itemSelect = bg_itemlist[x2].giTag;
+			}
+			else
+			{
+				cg.itemSelect = 0; /* fallback to a safe default */
+			}
+		}
+
+		// count the number of items owned
+		int count = 0;
+		for (i = 0; i < HI_NUM_HOLDABLE; i++)
+		{
+			if (cg.snap->ps.stats[STAT_HOLDABLE_ITEMS] & 1 << i)
+			{
+				count++;
+			}
+		}
+
+		if (!count)
+		{
+			const int y2 = 0; //err?
+			CG_DrawProportionalString(320, y2 + 22, "EMPTY INVENTORY", UI_CENTER | UI_SMALLFONT, colorTable[CT_ICON_BLUE]);
+			return;
+		}
+
+		const int sideMax = 3; // Max number of icons on the side
+#endif
+
+		// Calculate how many icons will appear to either side of the center one
+		const int holdCount = count - 1; // -1 for the center icon
+		if (holdCount == 0) // No icons to either side
+		{
+			sideLeftIconCnt = 0;
+			sideRightIconCnt = 0;
+		}
+		else if (count > 2 * sideMax) // Go to the max on each side
+		{
+			sideLeftIconCnt = sideMax;
+			sideRightIconCnt = sideMax;
+		}
+		else // Less than max, so do the calc
+		{
+			sideLeftIconCnt = holdCount / 2;
+			sideRightIconCnt = holdCount - sideLeftIconCnt;
+		}
+
+#ifdef SP_GAME
+		i = cg.inventorySelect - 1;
+		if (i < 0)
+		{
+			i = INV_MAX - 1;
+		}
+
+		constexpr int smallIconSize = 22;
+		constexpr int bigIconSize = 45;
+		constexpr int pad = 16;
+
+		constexpr int x = 320;
+		constexpr int y = 410;
+
+		// Left side ICONS
+		// Work backwards from current icon
+		int holdX = x - (bigIconSize / 2 + pad + smallIconSize);
+		float addX = static_cast<float>(smallIconSize) * .75;
+
+		for (iconCnt = 0; iconCnt < sideLeftIconCnt; i--)
+		{
+			if (i < 0)
+			{
+				i = INV_MAX - 1;
+			}
+
+			if (!CG_InventorySelectable(i) || !inv_icons[i])
 			{
 				continue;
 			}
-			break;
-		}
-	}
 
-#ifdef SP_GAME
-	COM_EndParseSession();
+			++iconCnt; // Good icon
 
-}
-
-/*
-=================
-CG_LoadHudMenu();
-
-=================
-*/
-void CG_LoadHudMenu(void)
-{
-	const char* hudSet = cg_hudFiles.string;
-
-	if (hudSet[0] == '\0')
-	{
-		hudSet = "ui/jahud.txt";
-	}
-
-	CG_LoadMenus(hudSet);
-}
-
-/*
-==============================================================================
-
-INVENTORY SELECTION
-
-==============================================================================
-*/
-
-/*
-===============
-CG_InventorySelectable
-===============
-*/
-static qboolean CG_InventorySelectable(const int index)
-{
-	if (cg.snap->ps.inventory[index]) // Is there any in the inventory?
-	{
-		return qtrue;
-	}
-
-	return qfalse;
-}
-
-/*
-===============
-SetInventoryTime
-===============
-*/
-static void SetInventoryTime()
-{
-	if (cg.weaponSelectTime + WEAPON_SELECT_TIME > cg.time ||
-		// The Weapon HUD was currently active to just swap it out with Force HUD
-		cg.forcepowerSelectTime + WEAPON_SELECT_TIME > cg.time)
-		// The Force HUD was currently active to just swap it out with Force HUD
-	{
-		cg.weaponSelectTime = 0;
-		cg.forcepowerSelectTime = 0;
-		cg.inventorySelectTime = cg.time + 130.0f;
-	}
-	else
-	{
-		cg.inventorySelectTime = cg.time;
-	}
-}
-
-/*
-===============
-CG_DPPrevInventory_f
-===============
-*/
-void CG_DPPrevInventory_f()
-{
-	if (!cg.snap)
-	{
-		return;
-	}
-
-	const int original = cg.DataPadInventorySelect;
-
-	for (int i = 0; i < INV_MAX; i++)
-	{
-		cg.DataPadInventorySelect--;
-
-		if (cg.DataPadInventorySelect < INV_ELECTROBINOCULARS || cg.DataPadInventorySelect >= INV_MAX)
-		{
-			cg.DataPadInventorySelect = INV_MAX - 1;
-		}
-
-		if (CG_InventorySelectable(cg.DataPadInventorySelect))
-		{
-			return;
-		}
-	}
-
-	cg.DataPadInventorySelect = original;
-}
-
-/*
-===============
-CG_DPNextInventory_f
-===============
-*/
-void CG_DPNextInventory_f()
-{
-	if (!cg.snap)
-	{
-		return;
-	}
-
-	const int original = cg.DataPadInventorySelect;
-
-	for (int i = 0; i < INV_MAX; i++)
-	{
-		cg.DataPadInventorySelect++;
-
-		if (cg.DataPadInventorySelect < INV_ELECTROBINOCULARS || cg.DataPadInventorySelect >= INV_MAX)
-		{
-			cg.DataPadInventorySelect = INV_ELECTROBINOCULARS;
-		}
-
-		if (CG_InventorySelectable(cg.DataPadInventorySelect) && inv_icons[cg.DataPadInventorySelect])
-		{
-			return;
-		}
-	}
-
-	cg.DataPadInventorySelect = original;
-}
-
-/*
-===============
-CG_NextInventory_f
-===============
-*/
-void CG_NextInventory_f(void)
-{
-	if (!cg.snap)
-	{
-		return;
-	}
-
-	// The first time it's been hit so just show inventory but don't advance in inventory.
-	const float* color = CG_FadeColor(cg.inventorySelectTime, WEAPON_SELECT_TIME);
-	if (!color)
-	{
-		SetInventoryTime();
-		return;
-	}
-
-	const int original = cg.inventorySelect;
-
-	for (int i = 0; i < INV_MAX; i++)
-	{
-		cg.inventorySelect++;
-
-		if (cg.inventorySelect < INV_ELECTROBINOCULARS || cg.inventorySelect >= INV_GRAPPLEHOOK)
-		{
-			if (cg_entities[0].gent->s.weapon == WP_DROIDEKA)
+			if (inv_icons[i])
 			{
-				cg.inventorySelect = INV_BARRIER;
-			}
-			else
-			{
-				cg.inventorySelect = INV_ELECTROBINOCULARS;
+				cgi_R_SetColor(NULL);
+				CG_DrawPic(holdX, y + 10, smallIconSize, smallIconSize, inv_icons[i]);
+
+				cgi_R_SetColor(colorTable[CT_ICON_BLUE]);
+				CG_DrawNumField(holdX + addX, y + smallIconSize, 2, cg.snap->ps.inventory[i], 6, 12,
+					NUM_FONT_SMALL, qfalse);
+
+				holdX -= smallIconSize + pad;
 			}
 		}
 
-		if (CG_InventorySelectable(cg.inventorySelect) && inv_icons[cg.inventorySelect])
+		// Current Center Icon
+		//height = bigIconSize * cg.iconHUDPercent;
+		if (inv_icons[cg.inventorySelect])
 		{
-			G_StartNextItemEffect(cg_entities[0].gent, MEF_NO_SPIN, 700, 0.3f, 0);
-			cgi_S_StartSound(nullptr, 0, CHAN_AUTO, cgs.media.selectSound2);
-			SetInventoryTime();
-			return;
-		}
-	}
+			cgi_R_SetColor(NULL);
+			CG_DrawPic(x - bigIconSize / 2, y - (bigIconSize - smallIconSize) / 2 + 10, bigIconSize, bigIconSize,
+				inv_icons[cg.inventorySelect]);
+			addX = static_cast<float>(bigIconSize) * .75;
+			cgi_R_SetColor(colorTable[CT_ICON_BLUE]);
+			CG_DrawNumField(x - bigIconSize / 2 + addX, y, 2, cg.snap->ps.inventory[cg.inventorySelect], 6, 12,
+				NUM_FONT_SMALL, qfalse);
 
-	cg.inventorySelect = original;
-}
-
-/*
-===============
-CG_UseInventory_f
-===============
-*/
-/*
-this func was moved to Cmd_UseInventory_f in g_cmds.cpp
-*/
-
-/*
-===============
-CG_PrevInventory_f
-===============
-*/
-void CG_PrevInventory_f(void)
-{
-	if (!cg.snap)
-	{
-		return;
-	}
-
-	// The first time it's been hit so just show inventory but don't advance in inventory.
-	const float* color = CG_FadeColor(cg.inventorySelectTime, WEAPON_SELECT_TIME);
-	if (!color)
-	{
-		SetInventoryTime();
-		return;
-	}
-
-	const int original = cg.inventorySelect;
-
-	for (int i = 0; i < INV_MAX; i++)
-	{
-		cg.inventorySelect--;
-
-		if (cg.inventorySelect < INV_ELECTROBINOCULARS || cg.inventorySelect >= INV_GRAPPLEHOOK)
-		{
-			if (cg_entities[0].gent->s.weapon == WP_DROIDEKA)
+			if (inv_names[cg.inventorySelect])
 			{
-				cg.inventorySelect = INV_BARRIER;
-			}
-			else
-			{
-				cg.inventorySelect = INV_MAX - 1;
+				// FIXME: This is ONLY a temp solution, the icon stuff, etc, should all just use items.dat for everything
+				const gitem_t* item = FindInventoryItemTag(cg.inventorySelect);
+
+				if (item && item->classname && item->classname[0])
+				{
+					char itemName[256] = {}, data[1024] = {}; // FIXME: do these really need to be this large??  does it matter?
+
+					Com_sprintf(itemName, sizeof itemName, "SP_INGAME_%s", item->classname);
+
+					if (cgi_SP_GetStringTextString(itemName, data, sizeof data))
+					{
+						const int w = cgi_R_Font_StrLenPixels(data, cgs.media.qhFontSmall, 1.0f);
+						const int ox = (SCREEN_WIDTH - w) / 2;
+
+						cgi_R_Font_DrawString(ox, SCREEN_HEIGHT - 24, data, textColor, cgs.media.qhFontSmall, -1,
+							1.0f);
+					}
+				}
 			}
 		}
 
-		if (CG_InventorySelectable(cg.inventorySelect) && inv_icons[cg.inventorySelect])
+		i = cg.inventorySelect + 1;
+		if (i > INV_MAX - 1)
 		{
-			G_StartNextItemEffect(cg_entities[0].gent, MEF_NO_SPIN, 700, 0.3f, 0);
-			cgi_S_StartSound(nullptr, 0, CHAN_AUTO, cgs.media.selectSound2);
-			SetInventoryTime();
+			i = 0;
+		}
+
+		// Right side ICONS
+		// Work forwards from current icon
+		holdX = x + bigIconSize / 2 + pad;
+		addX = static_cast<float>(smallIconSize) * .75;
+		for (iconCnt = 0; iconCnt < sideRightIconCnt; i++)
+		{
+			if (i > INV_MAX - 1)
+			{
+				i = 0;
+			}
+
+			if (!CG_InventorySelectable(i) || !inv_icons[i])
+			{
+				continue;
+			}
+
+			++iconCnt; // Good icon
+
+			if (inv_icons[i])
+			{
+				cgi_R_SetColor(NULL);
+				CG_DrawPic(holdX, y + 10, smallIconSize, smallIconSize, inv_icons[i]);
+
+				cgi_R_SetColor(colorTable[CT_ICON_BLUE]);
+				CG_DrawNumField(holdX + addX, y + smallIconSize, 2, cg.snap->ps.inventory[i], 6, 12,
+					NUM_FONT_SMALL, qfalse);
+
+				holdX += smallIconSize + pad;
+			}
+		}
+	}
+
+	void cg_draw_inventory_select_side()
+	{
+		// don't display if dead
+		if (cg.predictedPlayerState.stats[STAT_HEALTH] <= 0
+			|| cg.snap->ps.viewEntity > 0 && cg.snap->ps.viewEntity < ENTITYNUM_WORLD)
+		{
 			return;
 		}
-	}
 
-	cg.inventorySelect = original;
-}
-
-/*
-===================
-FindInventoryItemTag
-===================
-*/
-static gitem_t* FindInventoryItemTag(const int tag)
-{
-	for (int i = 1; i < bg_numItems; i++)
-	{
-		if (bg_itemlist[i].giTag == tag && bg_itemlist[i].giType == IT_HOLDABLE)
-			// I guess giTag's aren't unique amongst items..must also make sure it's a holdable
+		int x2 = 0, y2 = 0, w2 = 0, h2 = 0;
+		if (!cgi_UI_GetMenuInfo("inventoryselecthud", &x2, &y2, &w2, &h2))
 		{
-			return &bg_itemlist[i];
+			return;
+		}
+
+		cg.iconSelectTime = cg.inventorySelectTime;
+
+		// showing weapon select clears pickup item display, but not the blend blob
+		cg.itemPickupTime = 0;
+
+		// count the number of items owned
+		int count = 0;
+		for (int i = 0; i < INV_MAX; i++)
+		{
+			if (CG_InventorySelectable(i) && inv_icons[i])
+			{
+				count++;
+			}
+		}
+
+		if (!count)
+		{
+			return;
+		}
+
+		// Current Center Icon
+		if (inv_icons[cg.inventorySelect])
+		{
+			constexpr int big_icon_size = 10;
+			cgi_R_SetColor(nullptr);
+			if (cg_SerenityJediEngineHudMode.integer == 4) // vertial
+			{
+				CG_DrawPic(27, 447, big_icon_size, big_icon_size, inv_icons[cg.inventorySelect]);
+			}
+			else // horizontal
+			{
+				CG_DrawPic(13, 439, big_icon_size, big_icon_size, inv_icons[cg.inventorySelect]);
+			}
+			cgi_R_SetColor(colorTable[CT_ICON_BLUE]);
 		}
 	}
 
-	return nullptr;
-}
-#else
-}
-
-void CG_NextInventory_f(void)
-{
-	if (!cg.snap)
+	void CG_DrawInventorySelect_text()
 	{
-		return;
-	}
+		constexpr vec4_t text_color = { .312f, .75f, .621f, 1.0f };
+		char text[1024] = { 0 };
 
-	if (cg.snap->ps.pm_flags & PMF_FOLLOW)
-	{
-		return;
-	}
-
-	if (cg.predictedPlayerState.pm_type == PM_SPECTATOR)
-	{
-		return;
-	}
-
-	if (cg.snap->ps.stats[STAT_HEALTH] <= 0)
-	{
-		return;
-	}
-
-	if (cg.itemSelect != -1)
-	{
-		cg.snap->ps.stats[STAT_HOLDABLE_ITEM] = BG_GetItemIndexByTag(cg.itemSelect, IT_HOLDABLE);
-	}
-	BG_CycleInven(&cg.snap->ps, 1);
-
-	if (cg.snap->ps.stats[STAT_HOLDABLE_ITEM])
-	{
-		cg.itemSelect = bg_itemlist[cg.snap->ps.stats[STAT_HOLDABLE_ITEM]].giTag;
-		cg.inventorySelectTime = cg.time;
-	}
-}
-
-void CG_PrevInventory_f(void)
-{
-	if (!cg.snap)
-	{
-		return;
-	}
-
-	if (cg.snap->ps.pm_flags & PMF_FOLLOW)
-	{
-		return;
-	}
-
-	if (cg.predictedPlayerState.pm_type == PM_SPECTATOR)
-	{
-		return;
-	}
-
-	if (cg.snap->ps.stats[STAT_HEALTH] <= 0)
-	{
-		return;
-	}
-
-	if (cg.itemSelect != -1)
-	{
-		cg.snap->ps.stats[STAT_HOLDABLE_ITEM] = BG_GetItemIndexByTag(cg.itemSelect, IT_HOLDABLE);
-	}
-	BG_CycleInven(&cg.snap->ps, -1);
-
-	if (cg.snap->ps.stats[STAT_HOLDABLE_ITEM])
-	{
-		cg.itemSelect = bg_itemlist[cg.snap->ps.stats[STAT_HOLDABLE_ITEM]].giTag;
-		cg.inventorySelectTime = cg.time;
-	}
-}
-#endif
-
-/*
-===================
-CG_DrawInventorySelect
-===================
-*/
-void CG_DrawInventorySelect(void)
-{
-	int i = 0;
-	int iconCnt = 0;
-	int sideLeftIconCnt = 0, sideRightIconCnt = 0;
-
-#ifdef SP_GAME
-	constexpr vec4_t textColor = { .312f, .75f, .621f, 1.0f };
-	char text[1024] = { 0 };
-
-	// don't display if dead
-	if (cg.predictedPlayerState.stats[STAT_HEALTH] <= 0 || cg.snap->ps.viewEntity > 0 && cg.snap->ps.viewEntity <
-		ENTITYNUM_WORLD)
-	{
-		return;
-	}
-#else
-	// don't display if dead
-	if (cg.snap->ps.stats[STAT_HEALTH] <= 0)
-	{
-		return;
-	}
-#endif
-	if (cg.inventorySelectTime + WEAPON_SELECT_TIME < cg.time) // Time is up for the HUD to display
-	{
-		return;
-	}
-#ifdef SP_GAME
-	if (cg.predictedPlayerState.communicatingflags & (1 << CF_SABERLOCKING) && cg_saberLockCinematicCamera.integer)
-	{
-		return;
-	}
-
-	if ((cg_SerenityJediEngineHudMode.integer == 4 || cg_SerenityJediEngineHudMode.integer == 5) && !
-		cg_drawSelectionScrollBar.integer)
-	{
-		return;
-	}
-
-	const bool isOnVeh = G_IsRidingVehicle(cg_entities[0].gent) != nullptr;
-
-	if (isOnVeh) //PM_WeaponOkOnVehicle
-	{
-		return;
-	}
-
-	int x2 = 0, y2 = 0, w2 = 0, h2 = 0;
-	if (!cgi_UI_GetMenuInfo("inventoryselecthud", &x2, &y2, &w2, &h2))
-	{
-		return;
-	}
-
-	cg.iconSelectTime = cg.inventorySelectTime;
-
-	// showing weapon select clears pickup item display, but not the blend blob
-	cg.itemPickupTime = 0;
-
-	// count the number of items owned
-	int count = 0;
-	for (i = 0; i < INV_MAX; i++)
-	{
-		if (CG_InventorySelectable(i) && inv_icons[i])
+		// don't display if dead
+		if (cg.predictedPlayerState.stats[STAT_HEALTH] <= 0
+			|| cg.snap->ps.viewEntity > 0 && cg.snap->ps.viewEntity <
+			ENTITYNUM_WORLD)
 		{
-			count++;
+			return;
+		}
+
+		if (cg.inventorySelectTime + WEAPON_SELECT_TIME < cg.time) // Time is up for the HUD to display
+		{
+			return;
+		}
+
+		int x2 = 0, y2 = 0, w2 = 0, h2 = 0;
+		if (!cgi_UI_GetMenuInfo("inventoryselecthud", &x2, &y2, &w2, &h2))
+		{
+			return;
+		}
+
+		cg.iconSelectTime = cg.inventorySelectTime;
+
+		// showing weapon select clears pickup item display, but not the blend blob
+		cg.itemPickupTime = 0;
+
+		// count the number of items owned
+		int count = 0;
+
+		for (int i = 0; i < INV_MAX; i++)
+		{
+			if (CG_InventorySelectable(i) && inv_icons[i])
+			{
+				count++;
+			}
+		}
+
+		if (!count)
+		{
+			cgi_SP_GetStringTextString("SP_INGAME_EMPTY_INV", text, sizeof text);
+			if (cg_SerenityJediEngineHudMode.integer == 4) // vertial
+			{
+				cgi_R_Font_DrawString(9, SCREEN_HEIGHT - 21, text, text_color, cgs.media.qhFontSmall, -1, 0.5f);
+			}
+			else // horizontal
+			{
+				cgi_R_Font_DrawString(59, SCREEN_HEIGHT - 21, text, text_color, cgs.media.qhFontSmall, -1, 0.5f);
+			}
+			return;
+		}
+
+		// Current Center Icon
+		if (inv_icons[cg.inventorySelect])
+		{
+			cgi_R_SetColor(text_color);
+			if (cg_SerenityJediEngineHudMode.integer == 4) // vertial
+			{
+				CG_DrawNumField(31, 449, 2, cg.snap->ps.inventory[cg.inventorySelect], 3, 6, NUM_FONT_SMALL, qfalse);
+			}
+			else // horizontal
+			{
+				CG_DrawNumField(16, 441, 2, cg.snap->ps.inventory[cg.inventorySelect], 3, 6, NUM_FONT_SMALL, qfalse);
+			}
+
+			if (inv_names[cg.inventorySelect])
+			{
+				const gitem_t* item = FindInventoryItemTag(cg.inventorySelect);
+
+				if (item && item->classname && item->classname[0])
+				{
+					char item_name[256] = {}, data[1024] = {};
+
+					Com_sprintf(item_name, sizeof item_name, "SP_INGAME_%s", item->classname);
+
+					if (cgi_SP_GetStringTextString(item_name, data, sizeof data) && !cg_drawSelectionScrollBar.integer)
+					{
+						if (cg_SerenityJediEngineHudMode.integer == 4) // vertial
+						{
+							cgi_R_Font_DrawString(9, SCREEN_HEIGHT - 21, data, text_color, cgs.media.qhFontSmall, -1,
+								0.5f);
+						}
+						else // horizontal
+						{
+							cgi_R_Font_DrawString(59, SCREEN_HEIGHT - 21, data, text_color, cgs.media.qhFontSmall, -1,
+								0.5f);
+						}
+					}
+				}
+			}
 		}
 	}
 
-	if (!count)
+	const char* inventoryDesc[15] =
 	{
-		cgi_SP_GetStringTextString("SP_INGAME_EMPTY_INV", text, sizeof text);
-		const int w = cgi_R_Font_StrLenPixels(text, cgs.media.qhFontSmall, 1.0f);
-		const int x = (SCREEN_WIDTH - w) / 2;
-		CG_DrawProportionalString(x, y2 + 22, text, CG_CENTER | CG_SMALLFONT, colorTable[CT_ICON_BLUE]);
-		return;
-	}
+		"NEURO_SAAV_DESC",
+		"BACTA_DESC",
+		"INQUISITOR_DESC",
+		"LA_GOGGLES_DESC",
+		"PORTABLE_SENTRY_DESC",
+		"GOODIE_KEY_DESC",
+		"SECURITY_KEY_DP_DESC",
+		"CLOAK_DESC",
+		"BARRIER_DESC",
+		"GRAPPLE_DESC",
+	};
 
-	constexpr int sideMax = 3; // Max number of icons on the side
-#else
-	if (!cg.snap->ps.stats[STAT_HOLDABLE_ITEM] || !cg.snap->ps.stats[STAT_HOLDABLE_ITEMS])
+	/*
+	===================
+	CG_DrawDataPadInventorySelect
+	===================
+	*/
+	void CG_DrawDataPadInventorySelect()
 	{
-		return;
-	}
+		int i = 0;
+		int iconCnt = 0;
+		int sideLeftIconCnt = 0, sideRightIconCnt = 0;
+		char text[1024] = { 0 };
+		constexpr vec4_t textColor = { .312f, .75f, .621f, 1.0f };
 
-	if (cg.predictedPlayerState.communicatingflags & (1 << CF_SABERLOCKING) && g_saberLockCinematicCamera.integer)
-	{
-		return;
-	}
-
-	if ((g_SerenityJediEngineHudMode.integer == 2 || g_SerenityJediEngineHudMode.integer == 3) && !cg_drawSelectionScrollBar.integer)
-	{
-		return;
-	}
-
-	if (cg.itemSelect == -1)
-	{
-		/* Defensive: ensure the STAT_HOLDABLE_ITEM stat is within bounds before indexing bg_itemlist */
-		const int x2 = cg.snap->ps.stats[STAT_HOLDABLE_ITEM];
-		if (x2 >= 0 && x2 < HI_NUM_HOLDABLE)
+		// count the number of items owned
+		int count = 0;
+		for (i = 0; i < INV_MAX; i++)
 		{
-			cg.itemSelect = bg_itemlist[x2].giTag;
+			if (CG_InventorySelectable(i) && inv_icons[i])
+			{
+				count++;
+			}
+		}
+
+		if (!count)
+		{
+			cgi_SP_GetStringTextString("SP_INGAME_EMPTY_INV", text, sizeof text);
+			const int w = cgi_R_Font_StrLenPixels(text, cgs.media.qhFontSmall, 1.0f);
+			const int x = (SCREEN_WIDTH - w) / 2;
+			CG_DrawProportionalString(x, 300 + 22, text, CG_CENTER | CG_SMALLFONT, colorTable[CT_ICON_BLUE]);
+			return;
+		}
+
+		constexpr int sideMax = 1; // Max number of icons on the side
+
+		// Calculate how many icons will appear to either side of the center one
+		const int holdCount = count - 1; // -1 for the center icon
+		if (holdCount == 0) // No icons to either side
+		{
+			sideLeftIconCnt = 0;
+			sideRightIconCnt = 0;
+		}
+		else if (count > 2 * sideMax) // Go to the max on each side
+		{
+			sideLeftIconCnt = sideMax;
+			sideRightIconCnt = sideMax;
+		}
+		else // Less than max, so do the calc
+		{
+			sideLeftIconCnt = holdCount / 2;
+			sideRightIconCnt = holdCount - sideLeftIconCnt;
+		}
+
+		i = cg.DataPadInventorySelect - 1;
+		if (i < 0)
+		{
+			i = INV_MAX - 1;
+		}
+
+		constexpr int smallIconSize = 22;
+		constexpr int bigIconSize = 45;
+		constexpr int bigPad = 64;
+		constexpr int pad = 32;
+
+		constexpr int centerXPos = 320;
+		constexpr int graphicYPos = 300;
+
+		// Left side ICONS
+		// Work backwards from current icon
+		int holdX = centerXPos - (bigIconSize / 2 + bigPad + smallIconSize);
+		float addX = static_cast<float>(smallIconSize) * .75;
+
+		for (iconCnt = 0; iconCnt < sideLeftIconCnt; i--)
+		{
+			if (i < 0)
+			{
+				i = INV_MAX - 1;
+			}
+
+			if (!CG_InventorySelectable(i) || !inv_icons[i])
+			{
+				continue;
+			}
+
+			++iconCnt; // Good icon
+
+			if (inv_icons[i])
+			{
+				cgi_R_SetColor(colorTable[CT_WHITE]);
+				CG_DrawPic(holdX, graphicYPos + 10, smallIconSize, smallIconSize, inv_icons[i]);
+
+				cgi_R_SetColor(colorTable[CT_ICON_BLUE]);
+				CG_DrawNumField(holdX + addX, graphicYPos + smallIconSize, 2, cg.snap->ps.inventory[i], 6, 12,
+					NUM_FONT_SMALL, qfalse);
+
+				holdX -= smallIconSize + pad;
+			}
+		}
+
+		// Current Center Icon
+		if (inv_icons[cg.DataPadInventorySelect])
+		{
+			cgi_R_SetColor(colorTable[CT_WHITE]);
+			CG_DrawPic(centerXPos - bigIconSize / 2, graphicYPos - (bigIconSize - smallIconSize) / 2 + 10,
+				bigIconSize, bigIconSize, inv_icons[cg.DataPadInventorySelect]);
+			addX = static_cast<float>(bigIconSize) * .75;
+			cgi_R_SetColor(colorTable[CT_ICON_BLUE]);
+			CG_DrawNumField(centerXPos - bigIconSize / 2 + addX, graphicYPos, 2,
+				cg.snap->ps.inventory[cg.DataPadInventorySelect], 6, 12,
+				NUM_FONT_SMALL, qfalse);
+		}
+
+		i = cg.DataPadInventorySelect + 1;
+		if (i > INV_MAX - 1)
+		{
+			i = 0;
+		}
+
+		// Right side ICONS
+		// Work forwards from current icon
+		holdX = centerXPos + bigIconSize / 2 + bigPad;
+		addX = static_cast<float>(smallIconSize) * .75;
+		for (iconCnt = 0; iconCnt < sideRightIconCnt; i++)
+		{
+			if (i > INV_MAX - 1)
+			{
+				i = 0;
+			}
+
+			if (!CG_InventorySelectable(i) || !inv_icons[i])
+			{
+				continue;
+			}
+
+			++iconCnt; // Good icon
+
+			if (inv_icons[i])
+			{
+				cgi_R_SetColor(colorTable[CT_WHITE]);
+				CG_DrawPic(holdX, graphicYPos + 10, smallIconSize, smallIconSize, inv_icons[i]);
+
+				cgi_R_SetColor(colorTable[CT_ICON_BLUE]);
+				CG_DrawNumField(holdX + addX, graphicYPos + smallIconSize, 2, cg.snap->ps.inventory[i], 6, 12,
+					NUM_FONT_SMALL, qfalse);
+
+				holdX += smallIconSize + pad;
+			}
+		}
+
+		// draw the weapon description
+		if (cg.DataPadInventorySelect >= 0 && cg.DataPadInventorySelect < 13)
+		{
+			if (!cgi_SP_GetStringTextString(va("SP_INGAME_%s", inventoryDesc[cg.DataPadInventorySelect]), text,
+				sizeof text))
+			{
+				cgi_SP_GetStringTextString(va("MD_%s", inventoryDesc[cg.DataPadInventorySelect]), text, sizeof text);
+			}
+
+			if (text[0])
+			{
+				CG_DisplayBoxedText(70, 50, 500, 300, text,
+					cgs.media.qhFontSmall,
+					0.7f,
+					textColor
+				);
+			}
+		}
+	}
+
+	/*
+	===============
+	SetForcePowerTime
+	===============
+	*/
+	static void SetForcePowerTime()
+	{
+		if (cg.weaponSelectTime + WEAPON_SELECT_TIME > cg.time ||
+			// The Weapon HUD was currently active to just swap it out with Force HUD
+			cg.inventorySelectTime + WEAPON_SELECT_TIME > cg.time)
+			// The Inventory HUD was currently active to just swap it out with Force HUD
+		{
+			cg.weaponSelectTime = 0;
+			cg.inventorySelectTime = 0;
+			cg.forcepowerSelectTime = cg.time + 130.0f;
 		}
 		else
 		{
-			cg.itemSelect = 0; /* fallback to a safe default */
+			cg.forcepowerSelectTime = cg.time;
 		}
 	}
 
-	// count the number of items owned
-	int count = 0;
-	for (i = 0; i < HI_NUM_HOLDABLE; i++)
+	int showPowers[MAX_SHOWPOWERS] =
 	{
-		if (cg.snap->ps.stats[STAT_HOLDABLE_ITEMS] & 1 << i)
+		FP_ABSORB,
+		FP_HEAL,
+		FP_PROTECT,
+		FP_TELEPATHY,
+		FP_LIGHTNING_STRIKE,
+		FP_BLAST,
+		FP_PROJECTION,
+		FP_REPULSE,
+
+		FP_SPEED,
+		FP_PUSH,
+		FP_PULL,
+		FP_SEE,
+		FP_GRASP,
+
+		FP_DRAIN,
+		FP_LIGHTNING,
+		FP_RAGE,
+		FP_GRIP,
+		FP_DESTRUCTION,
+		FP_STASIS,
+		FP_FEAR,
+		FP_DEADLYSIGHT,
+		FP_DARK_STASIS,
+	};
+
+	const char* showPowersName[MAX_SHOWPOWERS] =
+	{
+		"SP_INGAME_ABSORB2",
+		"SP_INGAME_HEAL2",
+		"SP_INGAME_PROTECT2",
+		"SP_INGAME_MINDTRICK2",
+		"SP_INGAME_LIGHTNING_STRIKE2",
+		"SP_INGAME_BLAST2",
+		"SP_INGAME_PROJECTION2",
+		"SP_INGAME_REPULSE2",
+
+		"SP_INGAME_SPEED2",
+		"SP_INGAME_PUSH2",
+		"SP_INGAME_PULL2",
+		"SP_INGAME_SEEING2",
+		"SP_INGAME_GRASP2",
+
+		"SP_INGAME_DRAIN2",
+		"SP_INGAME_LIGHTNING2",
+		"SP_INGAME_DARK_RAGE2",
+		"SP_INGAME_GRIP2",
+		"SP_INGAME_DESTRUCTION2",
+		"SP_INGAME_STASIS2",
+		"SP_INGAME_FEAR2",
+		"SP_INGAME_DEADLYSIGHT2",
+		"DARKSTASIS_NAME",
+	};
+
+	// Keep these with groups light side, core, and dark side
+	int showDataPadPowers[MAX_DPSHOWPOWERS] =
+	{
+		// Light side
+		FP_ABSORB,
+		FP_HEAL,
+		FP_PROTECT,
+		FP_TELEPATHY,
+		FP_LIGHTNING_STRIKE,
+		FP_BLAST,
+		FP_PROJECTION,
+		FP_REPULSE,
+
+		// Core Powers
+		FP_LEVITATION,
+		FP_SPEED,
+		FP_PUSH,
+		FP_PULL,
+		FP_SABERTHROW,
+		FP_SABER_DEFENSE,
+		FP_SABER_OFFENSE,
+		FP_SEE,
+		FP_GRASP,
+
+		//Dark Side
+		FP_DRAIN,
+		FP_LIGHTNING,
+		FP_RAGE,
+		FP_GRIP,
+		FP_DESTRUCTION,
+		FP_STASIS,
+		FP_FEAR,
+		FP_DEADLYSIGHT,
+		FP_DARK_STASIS,
+	};
+
+	/*
+	===============
+	CG_ForcePowerIcon
+
+	The force select icon. The flamethrower users (BUTTON_FORCE_LIGHTNING -> Mando_DoFlameThrower, wp_saber.cpp) see the
+	flame icon in the Force Lightning slot.
+	===============
+	*/
+	static qboolean CG_PlayerUsesFlamethrower()
+	{
+		const gentity_t* player = &g_entities[0];
+
+		return player->client && (player->client->NPC_class == CLASS_BOBAFETT
+			|| player->client->NPC_class == CLASS_MANDALORIAN
+			|| player->client->NPC_class == CLASS_JANGO
+			|| player->client->NPC_class == CLASS_JANGODUAL) ? qtrue : qfalse;
+	}
+
+	static int CG_ForcePowerIcon(const int power)
+	{
+		if (power == FP_LIGHTNING && flame_force_icon && CG_PlayerUsesFlamethrower())
 		{
-			count++;
+			return flame_force_icon;
 		}
+		return force_icons[power];
 	}
 
-	if (!count)
+	// the force select name: "Flamethrower" (sp_ingame.str FLAMETHROWER2) in the Force Lightning slot for the flamethrower
+	// users; a language without the string keeps "Lightning"
+	static const char* CG_ForcePowerName(const int index)
 	{
-		const int y2 = 0; //err?
-		CG_DrawProportionalString(320, y2 + 22, "EMPTY INVENTORY", UI_CENTER | UI_SMALLFONT, colorTable[CT_ICON_BLUE]);
-		return;
-	}
-
-	const int sideMax = 3; // Max number of icons on the side
-#endif
-
-	// Calculate how many icons will appear to either side of the center one
-	const int holdCount = count - 1; // -1 for the center icon
-	if (holdCount == 0) // No icons to either side
-	{
-		sideLeftIconCnt = 0;
-		sideRightIconCnt = 0;
-	}
-	else if (count > 2 * sideMax) // Go to the max on each side
-	{
-		sideLeftIconCnt = sideMax;
-		sideRightIconCnt = sideMax;
-	}
-	else // Less than max, so do the calc
-	{
-		sideLeftIconCnt = holdCount / 2;
-		sideRightIconCnt = holdCount - sideLeftIconCnt;
-	}
-
-#ifdef SP_GAME
-	i = cg.inventorySelect - 1;
-	if (i < 0)
-	{
-		i = INV_MAX - 1;
-	}
-
-	constexpr int smallIconSize = 22;
-	constexpr int bigIconSize = 45;
-	constexpr int pad = 16;
-
-	constexpr int x = 320;
-	constexpr int y = 410;
-
-	// Left side ICONS
-	// Work backwards from current icon
-	int holdX = x - (bigIconSize / 2 + pad + smallIconSize);
-	float addX = static_cast<float>(smallIconSize) * .75;
-
-	for (iconCnt = 0; iconCnt < sideLeftIconCnt; i--)
-	{
-		if (i < 0)
+		if (showPowers[index] == FP_LIGHTNING && CG_PlayerUsesFlamethrower())
 		{
-			i = INV_MAX - 1;
-		}
+			char test[64] = {};
 
-		if (!CG_InventorySelectable(i) || !inv_icons[i])
-		{
-			continue;
-		}
-
-		++iconCnt; // Good icon
-
-		if (inv_icons[i])
-		{
-			cgi_R_SetColor(NULL);
-			CG_DrawPic(holdX, y + 10, smallIconSize, smallIconSize, inv_icons[i]);
-
-			cgi_R_SetColor(colorTable[CT_ICON_BLUE]);
-			CG_DrawNumField(holdX + addX, y + smallIconSize, 2, cg.snap->ps.inventory[i], 6, 12,
-				NUM_FONT_SMALL, qfalse);
-
-			holdX -= smallIconSize + pad;
-		}
-	}
-
-	// Current Center Icon
-	//height = bigIconSize * cg.iconHUDPercent;
-	if (inv_icons[cg.inventorySelect])
-	{
-		cgi_R_SetColor(NULL);
-		CG_DrawPic(x - bigIconSize / 2, y - (bigIconSize - smallIconSize) / 2 + 10, bigIconSize, bigIconSize,
-			inv_icons[cg.inventorySelect]);
-		addX = static_cast<float>(bigIconSize) * .75;
-		cgi_R_SetColor(colorTable[CT_ICON_BLUE]);
-		CG_DrawNumField(x - bigIconSize / 2 + addX, y, 2, cg.snap->ps.inventory[cg.inventorySelect], 6, 12,
-			NUM_FONT_SMALL, qfalse);
-
-		if (inv_names[cg.inventorySelect])
-		{
-			// FIXME: This is ONLY a temp solution, the icon stuff, etc, should all just use items.dat for everything
-			const gitem_t* item = FindInventoryItemTag(cg.inventorySelect);
-
-			if (item && item->classname && item->classname[0])
+			if (cgi_SP_GetStringTextString("SP_INGAME_FLAMETHROWER2", test, sizeof test))
 			{
-				char itemName[256] = {}, data[1024] = {}; // FIXME: do these really need to be this large??  does it matter?
-
-				Com_sprintf(itemName, sizeof itemName, "SP_INGAME_%s", item->classname);
-
-				if (cgi_SP_GetStringTextString(itemName, data, sizeof data))
-				{
-					const int w = cgi_R_Font_StrLenPixels(data, cgs.media.qhFontSmall, 1.0f);
-					const int ox = (SCREEN_WIDTH - w) / 2;
-
-					cgi_R_Font_DrawString(ox, SCREEN_HEIGHT - 24, data, textColor, cgs.media.qhFontSmall, -1,
-						1.0f);
-				}
+				return "SP_INGAME_FLAMETHROWER2";
 			}
 		}
+		return showPowersName[index];
 	}
 
-	i = cg.inventorySelect + 1;
-	if (i > INV_MAX - 1)
+	/*
+	===============
+	ForcePower_Valid
+	===============
+	*/
+	static qboolean ForcePower_Valid(const int index)
 	{
-		i = 0;
-	}
+		const gentity_t* player = &g_entities[0];
 
-	// Right side ICONS
-	// Work forwards from current icon
-	holdX = x + bigIconSize / 2 + pad;
-	addX = static_cast<float>(smallIconSize) * .75;
-	for (iconCnt = 0; iconCnt < sideRightIconCnt; i++)
-	{
-		if (i > INV_MAX - 1)
+		assert(MAX_SHOWPOWERS == sizeof showPowers / sizeof showPowers[0]);
+		assert(index < MAX_SHOWPOWERS); //is this a valid index?
+		if (player->client->ps.forcePowersKnown & 1 << showPowers[index] &&
+			player->client->ps.forcePowerLevel[showPowers[index]]) // Does he have the force power?
 		{
-			i = 0;
+			return qtrue;
 		}
 
-		if (!CG_InventorySelectable(i) || !inv_icons[i])
+		return qfalse;
+	}
+
+	/*
+	================
+	CG_SelectForcePower_f
+
+	Selects a specific force power based on the given index.
+	================
+	*/
+	void CG_SelectForcePower_f()
+	{
+		if (!cg.snap || in_camera)
 		{
-			continue;
+			return;
 		}
 
-		++iconCnt; // Good icon
+		int index = atoi(CG_Argv(1));
 
-		if (inv_icons[i])
+		if (index < 0 || index >= MAX_SHOWPOWERS)
 		{
-			cgi_R_SetColor(NULL);
-			CG_DrawPic(holdX, y + 10, smallIconSize, smallIconSize, inv_icons[i]);
-
-			cgi_R_SetColor(colorTable[CT_ICON_BLUE]);
-			CG_DrawNumField(holdX + addX, y + smallIconSize, 2, cg.snap->ps.inventory[i], 6, 12,
-				NUM_FONT_SMALL, qfalse);
-
-			holdX += smallIconSize + pad;
+			CG_Printf("Invalid force power index: %d\n", index);
+			return;
 		}
-	}
-}
 
-void cg_draw_inventory_select_side()
-{
-	// don't display if dead
-	if (cg.predictedPlayerState.stats[STAT_HEALTH] <= 0
-		|| cg.snap->ps.viewEntity > 0 && cg.snap->ps.viewEntity < ENTITYNUM_WORLD)
-	{
-		return;
-	}
-
-	int x2 = 0, y2 = 0, w2 = 0, h2 = 0;
-	if (!cgi_UI_GetMenuInfo("inventoryselecthud", &x2, &y2, &w2, &h2))
-	{
-		return;
-	}
-
-	cg.iconSelectTime = cg.inventorySelectTime;
-
-	// showing weapon select clears pickup item display, but not the blend blob
-	cg.itemPickupTime = 0;
-
-	// count the number of items owned
-	int count = 0;
-	for (int i = 0; i < INV_MAX; i++)
-	{
-		if (CG_InventorySelectable(i) && inv_icons[i])
+		if (ForcePower_Valid(index)) // Does he have the force power?
 		{
-			count++;
+			cg.forcepowerSelect = index;
 		}
 	}
 
-	if (!count)
+	/*
+	===============
+	CG_NextForcePower_f
+	===============
+	*/
+	void CG_NextForcePower_f(void)
 	{
-		return;
-	}
+		const gentity_t* player = &g_entities[0];
 
-	// Current Center Icon
-	if (inv_icons[cg.inventorySelect])
-	{
-		constexpr int big_icon_size = 10;
-		cgi_R_SetColor(nullptr);
-		if (cg_SerenityJediEngineHudMode.integer == 4) // vertial
+		if (!cg.snap || in_camera)
 		{
-			CG_DrawPic(27, 447, big_icon_size, big_icon_size, inv_icons[cg.inventorySelect]);
-		}
-		else // horizontal
-		{
-			CG_DrawPic(13, 439, big_icon_size, big_icon_size, inv_icons[cg.inventorySelect]);
-		}
-		cgi_R_SetColor(colorTable[CT_ICON_BLUE]);
-	}
-}
-
-void CG_DrawInventorySelect_text()
-{
-	constexpr vec4_t text_color = { .312f, .75f, .621f, 1.0f };
-	char text[1024] = { 0 };
-
-	// don't display if dead
-	if (cg.predictedPlayerState.stats[STAT_HEALTH] <= 0
-		|| cg.snap->ps.viewEntity > 0 && cg.snap->ps.viewEntity <
-		ENTITYNUM_WORLD)
-	{
-		return;
-	}
-
-	if (cg.inventorySelectTime + WEAPON_SELECT_TIME < cg.time) // Time is up for the HUD to display
-	{
-		return;
-	}
-
-	int x2 = 0, y2 = 0, w2 = 0, h2 = 0;
-	if (!cgi_UI_GetMenuInfo("inventoryselecthud", &x2, &y2, &w2, &h2))
-	{
-		return;
-	}
-
-	cg.iconSelectTime = cg.inventorySelectTime;
-
-	// showing weapon select clears pickup item display, but not the blend blob
-	cg.itemPickupTime = 0;
-
-	// count the number of items owned
-	int count = 0;
-
-	for (int i = 0; i < INV_MAX; i++)
-	{
-		if (CG_InventorySelectable(i) && inv_icons[i])
-		{
-			count++;
-		}
-	}
-
-	if (!count)
-	{
-		cgi_SP_GetStringTextString("SP_INGAME_EMPTY_INV", text, sizeof text);
-		if (cg_SerenityJediEngineHudMode.integer == 4) // vertial
-		{
-			cgi_R_Font_DrawString(9, SCREEN_HEIGHT - 21, text, text_color, cgs.media.qhFontSmall, -1, 0.5f);
-		}
-		else // horizontal
-		{
-			cgi_R_Font_DrawString(59, SCREEN_HEIGHT - 21, text, text_color, cgs.media.qhFontSmall, -1, 0.5f);
-		}
-		return;
-	}
-
-	// Current Center Icon
-	if (inv_icons[cg.inventorySelect])
-	{
-		cgi_R_SetColor(text_color);
-		if (cg_SerenityJediEngineHudMode.integer == 4) // vertial
-		{
-			CG_DrawNumField(31, 449, 2, cg.snap->ps.inventory[cg.inventorySelect], 3, 6, NUM_FONT_SMALL, qfalse);
-		}
-		else // horizontal
-		{
-			CG_DrawNumField(16, 441, 2, cg.snap->ps.inventory[cg.inventorySelect], 3, 6, NUM_FONT_SMALL, qfalse);
+			return;
 		}
 
-		if (inv_names[cg.inventorySelect])
+		if (!player->client->ps.forcePowersKnown)
 		{
-			const gitem_t* item = FindInventoryItemTag(cg.inventorySelect);
+			CG_NextInventory_f();
+			return;
+		}
 
-			if (item && item->classname && item->classname[0])
+		SetForcePowerTime();
+
+		if (cg.forcepowerSelectTime + WEAPON_SELECT_TIME < cg.time)
+		{
+			return;
+		}
+
+		const int original = cg.forcepowerSelect;
+
+		for (int i = 0; i < MAX_SHOWPOWERS; i++)
+		{
+			cg.forcepowerSelect++;
+
+			if (cg.forcepowerSelect >= MAX_SHOWPOWERS)
 			{
-				char item_name[256] = {}, data[1024] = {};
+				cg.forcepowerSelect = 0;
+			}
 
-				Com_sprintf(item_name, sizeof item_name, "SP_INGAME_%s", item->classname);
-
-				if (cgi_SP_GetStringTextString(item_name, data, sizeof data) && !cg_drawSelectionScrollBar.integer)
-				{
-					if (cg_SerenityJediEngineHudMode.integer == 4) // vertial
-					{
-						cgi_R_Font_DrawString(9, SCREEN_HEIGHT - 21, data, text_color, cgs.media.qhFontSmall, -1,
-							0.5f);
-					}
-					else // horizontal
-					{
-						cgi_R_Font_DrawString(59, SCREEN_HEIGHT - 21, data, text_color, cgs.media.qhFontSmall, -1,
-							0.5f);
-					}
-				}
+			if (ForcePower_Valid(cg.forcepowerSelect)) // Does he have the force power?
+			{
+				G_StartNextItemEffect(cg_entities[0].gent, MEF_NO_SPIN, 700, 0.3f, 0);
+				cgi_S_StartSound(nullptr, 0, CHAN_AUTO, cgs.media.selectSound2);
+				return;
 			}
 		}
+
+		cg.forcepowerSelect = original;
 	}
-}
 
-const char* inventoryDesc[15] =
-{
-	"NEURO_SAAV_DESC",
-	"BACTA_DESC",
-	"INQUISITOR_DESC",
-	"LA_GOGGLES_DESC",
-	"PORTABLE_SENTRY_DESC",
-	"GOODIE_KEY_DESC",
-	"SECURITY_KEY_DP_DESC",
-	"CLOAK_DESC",
-	"BARRIER_DESC",
-	"GRAPPLE_DESC",
-};
-
-/*
-===================
-CG_DrawDataPadInventorySelect
-===================
-*/
-void CG_DrawDataPadInventorySelect()
-{
-	int i = 0;
-	int iconCnt = 0;
-	int sideLeftIconCnt = 0, sideRightIconCnt = 0;
-	char text[1024] = { 0 };
-	constexpr vec4_t textColor = { .312f, .75f, .621f, 1.0f };
-
-	// count the number of items owned
-	int count = 0;
-	for (i = 0; i < INV_MAX; i++)
+	/*
+	===============
+	CG_PrevForcePower_f
+	===============
+	*/
+	void CG_PrevForcePower_f(void)
 	{
-		if (CG_InventorySelectable(i) && inv_icons[i])
+		const gentity_t* player = &g_entities[0];
+
+		if (!cg.snap || in_camera)
 		{
-			count++;
-		}
-	}
-
-	if (!count)
-	{
-		cgi_SP_GetStringTextString("SP_INGAME_EMPTY_INV", text, sizeof text);
-		const int w = cgi_R_Font_StrLenPixels(text, cgs.media.qhFontSmall, 1.0f);
-		const int x = (SCREEN_WIDTH - w) / 2;
-		CG_DrawProportionalString(x, 300 + 22, text, CG_CENTER | CG_SMALLFONT, colorTable[CT_ICON_BLUE]);
-		return;
-	}
-
-	constexpr int sideMax = 1; // Max number of icons on the side
-
-	// Calculate how many icons will appear to either side of the center one
-	const int holdCount = count - 1; // -1 for the center icon
-	if (holdCount == 0) // No icons to either side
-	{
-		sideLeftIconCnt = 0;
-		sideRightIconCnt = 0;
-	}
-	else if (count > 2 * sideMax) // Go to the max on each side
-	{
-		sideLeftIconCnt = sideMax;
-		sideRightIconCnt = sideMax;
-	}
-	else // Less than max, so do the calc
-	{
-		sideLeftIconCnt = holdCount / 2;
-		sideRightIconCnt = holdCount - sideLeftIconCnt;
-	}
-
-	i = cg.DataPadInventorySelect - 1;
-	if (i < 0)
-	{
-		i = INV_MAX - 1;
-	}
-
-	constexpr int smallIconSize = 22;
-	constexpr int bigIconSize = 45;
-	constexpr int bigPad = 64;
-	constexpr int pad = 32;
-
-	constexpr int centerXPos = 320;
-	constexpr int graphicYPos = 300;
-
-	// Left side ICONS
-	// Work backwards from current icon
-	int holdX = centerXPos - (bigIconSize / 2 + bigPad + smallIconSize);
-	float addX = static_cast<float>(smallIconSize) * .75;
-
-	for (iconCnt = 0; iconCnt < sideLeftIconCnt; i--)
-	{
-		if (i < 0)
-		{
-			i = INV_MAX - 1;
-		}
-
-		if (!CG_InventorySelectable(i) || !inv_icons[i])
-		{
-			continue;
-		}
-
-		++iconCnt; // Good icon
-
-		if (inv_icons[i])
-		{
-			cgi_R_SetColor(colorTable[CT_WHITE]);
-			CG_DrawPic(holdX, graphicYPos + 10, smallIconSize, smallIconSize, inv_icons[i]);
-
-			cgi_R_SetColor(colorTable[CT_ICON_BLUE]);
-			CG_DrawNumField(holdX + addX, graphicYPos + smallIconSize, 2, cg.snap->ps.inventory[i], 6, 12,
-				NUM_FONT_SMALL, qfalse);
-
-			holdX -= smallIconSize + pad;
-		}
-	}
-
-	// Current Center Icon
-	if (inv_icons[cg.DataPadInventorySelect])
-	{
-		cgi_R_SetColor(colorTable[CT_WHITE]);
-		CG_DrawPic(centerXPos - bigIconSize / 2, graphicYPos - (bigIconSize - smallIconSize) / 2 + 10,
-			bigIconSize, bigIconSize, inv_icons[cg.DataPadInventorySelect]);
-		addX = static_cast<float>(bigIconSize) * .75;
-		cgi_R_SetColor(colorTable[CT_ICON_BLUE]);
-		CG_DrawNumField(centerXPos - bigIconSize / 2 + addX, graphicYPos, 2,
-			cg.snap->ps.inventory[cg.DataPadInventorySelect], 6, 12,
-			NUM_FONT_SMALL, qfalse);
-	}
-
-	i = cg.DataPadInventorySelect + 1;
-	if (i > INV_MAX - 1)
-	{
-		i = 0;
-	}
-
-	// Right side ICONS
-	// Work forwards from current icon
-	holdX = centerXPos + bigIconSize / 2 + bigPad;
-	addX = static_cast<float>(smallIconSize) * .75;
-	for (iconCnt = 0; iconCnt < sideRightIconCnt; i++)
-	{
-		if (i > INV_MAX - 1)
-		{
-			i = 0;
-		}
-
-		if (!CG_InventorySelectable(i) || !inv_icons[i])
-		{
-			continue;
-		}
-
-		++iconCnt; // Good icon
-
-		if (inv_icons[i])
-		{
-			cgi_R_SetColor(colorTable[CT_WHITE]);
-			CG_DrawPic(holdX, graphicYPos + 10, smallIconSize, smallIconSize, inv_icons[i]);
-
-			cgi_R_SetColor(colorTable[CT_ICON_BLUE]);
-			CG_DrawNumField(holdX + addX, graphicYPos + smallIconSize, 2, cg.snap->ps.inventory[i], 6, 12,
-				NUM_FONT_SMALL, qfalse);
-
-			holdX += smallIconSize + pad;
-		}
-	}
-
-	// draw the weapon description
-	if (cg.DataPadInventorySelect >= 0 && cg.DataPadInventorySelect < 13)
-	{
-		if (!cgi_SP_GetStringTextString(va("SP_INGAME_%s", inventoryDesc[cg.DataPadInventorySelect]), text,
-			sizeof text))
-		{
-			cgi_SP_GetStringTextString(va("MD_%s", inventoryDesc[cg.DataPadInventorySelect]), text, sizeof text);
-		}
-
-		if (text[0])
-		{
-			CG_DisplayBoxedText(70, 50, 500, 300, text,
-				cgs.media.qhFontSmall,
-				0.7f,
-				textColor
-			);
-		}
-	}
-}
-
-/*
-===============
-SetForcePowerTime
-===============
-*/
-static void SetForcePowerTime()
-{
-	if (cg.weaponSelectTime + WEAPON_SELECT_TIME > cg.time ||
-		// The Weapon HUD was currently active to just swap it out with Force HUD
-		cg.inventorySelectTime + WEAPON_SELECT_TIME > cg.time)
-		// The Inventory HUD was currently active to just swap it out with Force HUD
-	{
-		cg.weaponSelectTime = 0;
-		cg.inventorySelectTime = 0;
-		cg.forcepowerSelectTime = cg.time + 130.0f;
-	}
-	else
-	{
-		cg.forcepowerSelectTime = cg.time;
-	}
-}
-
-int showPowers[MAX_SHOWPOWERS] =
-{
-	FP_ABSORB,
-	FP_HEAL,
-	FP_PROTECT,
-	FP_TELEPATHY,
-	FP_LIGHTNING_STRIKE,
-	FP_BLAST,
-	FP_PROJECTION,
-	FP_REPULSE,
-
-	FP_SPEED,
-	FP_PUSH,
-	FP_PULL,
-	FP_SEE,
-	FP_GRASP,
-
-	FP_DRAIN,
-	FP_LIGHTNING,
-	FP_RAGE,
-	FP_GRIP,
-	FP_DESTRUCTION,
-	FP_STASIS,
-	FP_FEAR,
-	FP_DEADLYSIGHT,
-	FP_DARK_STASIS,
-};
-
-const char* showPowersName[MAX_SHOWPOWERS] =
-{
-	"SP_INGAME_ABSORB2",
-	"SP_INGAME_HEAL2",
-	"SP_INGAME_PROTECT2",
-	"SP_INGAME_MINDTRICK2",
-	"SP_INGAME_LIGHTNING_STRIKE2",
-	"SP_INGAME_BLAST2",
-	"SP_INGAME_PROJECTION2",
-	"SP_INGAME_REPULSE2",
-
-	"SP_INGAME_SPEED2",
-	"SP_INGAME_PUSH2",
-	"SP_INGAME_PULL2",
-	"SP_INGAME_SEEING2",
-	"SP_INGAME_GRASP2",
-
-	"SP_INGAME_DRAIN2",
-	"SP_INGAME_LIGHTNING2",
-	"SP_INGAME_DARK_RAGE2",
-	"SP_INGAME_GRIP2",
-	"SP_INGAME_DESTRUCTION2",
-	"SP_INGAME_STASIS2",
-	"SP_INGAME_FEAR2",
-	"SP_INGAME_DEADLYSIGHT2",
-	"DARKSTASIS_NAME",
-};
-
-// Keep these with groups light side, core, and dark side
-int showDataPadPowers[MAX_DPSHOWPOWERS] =
-{
-	// Light side
-	FP_ABSORB,
-	FP_HEAL,
-	FP_PROTECT,
-	FP_TELEPATHY,
-	FP_LIGHTNING_STRIKE,
-	FP_BLAST,
-	FP_PROJECTION,
-	FP_REPULSE,
-
-	// Core Powers
-	FP_LEVITATION,
-	FP_SPEED,
-	FP_PUSH,
-	FP_PULL,
-	FP_SABERTHROW,
-	FP_SABER_DEFENSE,
-	FP_SABER_OFFENSE,
-	FP_SEE,
-	FP_GRASP,
-
-	//Dark Side
-	FP_DRAIN,
-	FP_LIGHTNING,
-	FP_RAGE,
-	FP_GRIP,
-	FP_DESTRUCTION,
-	FP_STASIS,
-	FP_FEAR,
-	FP_DEADLYSIGHT,
-	FP_DARK_STASIS,
-};
-
-/*
-===============
-CG_ForcePowerIcon
-
-The force select icon. The flamethrower users (BUTTON_FORCE_LIGHTNING -> Mando_DoFlameThrower, wp_saber.cpp) see the
-flame icon in the Force Lightning slot.
-===============
-*/
-static qboolean CG_PlayerUsesFlamethrower()
-{
-	const gentity_t* player = &g_entities[0];
-
-	return player->client && (player->client->NPC_class == CLASS_BOBAFETT
-		|| player->client->NPC_class == CLASS_MANDALORIAN
-		|| player->client->NPC_class == CLASS_JANGO
-		|| player->client->NPC_class == CLASS_JANGODUAL) ? qtrue : qfalse;
-}
-
-static int CG_ForcePowerIcon(const int power)
-{
-	if (power == FP_LIGHTNING && flame_force_icon && CG_PlayerUsesFlamethrower())
-	{
-		return flame_force_icon;
-	}
-	return force_icons[power];
-}
-
-// the force select name: "Flamethrower" (sp_ingame.str FLAMETHROWER2) in the Force Lightning slot for the flamethrower
-// users; a language without the string keeps "Lightning"
-static const char* CG_ForcePowerName(const int index)
-{
-	if (showPowers[index] == FP_LIGHTNING && CG_PlayerUsesFlamethrower())
-	{
-		char test[64] = {};
-
-		if (cgi_SP_GetStringTextString("SP_INGAME_FLAMETHROWER2", test, sizeof test))
-		{
-			return "SP_INGAME_FLAMETHROWER2";
-		}
-	}
-	return showPowersName[index];
-}
-
-/*
-===============
-ForcePower_Valid
-===============
-*/
-static qboolean ForcePower_Valid(const int index)
-{
-	const gentity_t* player = &g_entities[0];
-
-	assert(MAX_SHOWPOWERS == sizeof showPowers / sizeof showPowers[0]);
-	assert(index < MAX_SHOWPOWERS); //is this a valid index?
-	if (player->client->ps.forcePowersKnown & 1 << showPowers[index] &&
-		player->client->ps.forcePowerLevel[showPowers[index]]) // Does he have the force power?
-	{
-		return qtrue;
-	}
-
-	return qfalse;
-}
-
-/*
-================
-CG_SelectForcePower_f
-
-Selects a specific force power based on the given index.
-================
-*/
-void CG_SelectForcePower_f()
-{
-	if (!cg.snap || in_camera)
-	{
-		return;
-	}
-
-	int index = atoi(CG_Argv(1));
-
-	if (index < 0 || index >= MAX_SHOWPOWERS)
-	{
-		CG_Printf("Invalid force power index: %d\n", index);
-		return;
-	}
-
-	if (ForcePower_Valid(index)) // Does he have the force power?
-	{
-		cg.forcepowerSelect = index;
-	}
-}
-
-/*
-===============
-CG_NextForcePower_f
-===============
-*/
-void CG_NextForcePower_f(void)
-{
-	const gentity_t* player = &g_entities[0];
-
-	if (!cg.snap || in_camera)
-	{
-		return;
-	}
-
-	if (!player->client->ps.forcePowersKnown)
-	{
-		CG_NextInventory_f();
-		return;
-	}
-
-	SetForcePowerTime();
-
-	if (cg.forcepowerSelectTime + WEAPON_SELECT_TIME < cg.time)
-	{
-		return;
-	}
-
-	const int original = cg.forcepowerSelect;
-
-	for (int i = 0; i < MAX_SHOWPOWERS; i++)
-	{
-		cg.forcepowerSelect++;
-
-		if (cg.forcepowerSelect >= MAX_SHOWPOWERS)
-		{
-			cg.forcepowerSelect = 0;
-		}
-
-		if (ForcePower_Valid(cg.forcepowerSelect)) // Does he have the force power?
-		{
-			G_StartNextItemEffect(cg_entities[0].gent, MEF_NO_SPIN, 700, 0.3f, 0);
-			cgi_S_StartSound(nullptr, 0, CHAN_AUTO, cgs.media.selectSound2);
 			return;
 		}
-	}
 
-	cg.forcepowerSelect = original;
-}
-
-/*
-===============
-CG_PrevForcePower_f
-===============
-*/
-void CG_PrevForcePower_f(void)
-{
-	const gentity_t* player = &g_entities[0];
-
-	if (!cg.snap || in_camera)
-	{
-		return;
-	}
-
-	if (!player->client->ps.forcePowersKnown)
-	{
-		CG_PrevInventory_f();
-		return;
-	}
-
-	SetForcePowerTime();
-
-	if (cg.forcepowerSelectTime + WEAPON_SELECT_TIME < cg.time)
-	{
-		return;
-	}
-
-	const int original = cg.forcepowerSelect;
-
-	for (int i = 0; i < MAX_SHOWPOWERS; i++)
-	{
-		cg.forcepowerSelect--;
-
-		if (cg.forcepowerSelect < 0)
+		if (!player->client->ps.forcePowersKnown)
 		{
-			cg.forcepowerSelect = MAX_SHOWPOWERS - 1;
-		}
-
-		if (ForcePower_Valid(cg.forcepowerSelect)) // Does he have the force power?
-		{
-			G_StartNextItemEffect(cg_entities[0].gent, MEF_NO_SPIN, 700, 0.3f, 0);
-			cgi_S_StartSound(nullptr, 0, CHAN_AUTO, cgs.media.selectSound2);
+			CG_PrevInventory_f();
 			return;
 		}
-	}
 
-	cg.forcepowerSelect = original;
-}
+		SetForcePowerTime();
 
-/*
-===================
-CG_DrawForceSelect
-===================
-*/
-void CG_DrawForceSelect()
-{
-	int i = 0;
-	int sideLeftIconCnt = 0, sideRightIconCnt = 0;
-	int iconCnt = 0;
-	char text[1024] = { 0 };
-	constexpr int yOffset = 0;
-	int sideMax = 0;
-	int smallIconSize = 0, bigIconSize = 0;
-
-	// don't display if dead
-	if (cg.predictedPlayerState.stats[STAT_HEALTH] <= 0 || cg.snap->ps.viewEntity > 0 && cg.snap->ps.viewEntity <
-		ENTITYNUM_WORLD)
-	{
-		return;
-	}
-
-	if (cg.predictedPlayerState.communicatingflags & (1 << CF_SABERLOCKING) && cg_saberLockCinematicCamera.integer)
-	{
-		return;
-	}
-
-	if (cg.forcepowerSelectTime + WEAPON_SELECT_TIME < cg.time) // Time is up for the HUD to display
-	{
-		return;
-	}
-
-	// count the number of powers owned
-	int count = 0;
-
-	for (i = 0; i < MAX_SHOWPOWERS; ++i)
-	{
-		if (ForcePower_Valid(i))
+		if (cg.forcepowerSelectTime + WEAPON_SELECT_TIME < cg.time)
 		{
-			count++;
+			return;
 		}
+
+		const int original = cg.forcepowerSelect;
+
+		for (int i = 0; i < MAX_SHOWPOWERS; i++)
+		{
+			cg.forcepowerSelect--;
+
+			if (cg.forcepowerSelect < 0)
+			{
+				cg.forcepowerSelect = MAX_SHOWPOWERS - 1;
+			}
+
+			if (ForcePower_Valid(cg.forcepowerSelect)) // Does he have the force power?
+			{
+				G_StartNextItemEffect(cg_entities[0].gent, MEF_NO_SPIN, 700, 0.3f, 0);
+				cgi_S_StartSound(nullptr, 0, CHAN_AUTO, cgs.media.selectSound2);
+				return;
+			}
+		}
+
+		cg.forcepowerSelect = original;
 	}
 
-	if (count == 0) // If no force powers, don't display
+	/*
+	===================
+	CG_DrawForceSelect
+	===================
+	*/
+	void CG_DrawForceSelect()
 	{
-		return;
-	}
-	const bool isOnVeh = G_IsRidingVehicle(cg_entities[0].gent) != nullptr;
+		int i = 0;
+		int sideLeftIconCnt = 0, sideRightIconCnt = 0;
+		int iconCnt = 0;
+		char text[1024] = { 0 };
+		constexpr int yOffset = 0;
+		int sideMax = 0;
+		int smallIconSize = 0, bigIconSize = 0;
 
-	cg.iconSelectTime = cg.forcepowerSelectTime;
+		// don't display if dead
+		if (cg.predictedPlayerState.stats[STAT_HEALTH] <= 0 || cg.snap->ps.viewEntity > 0 && cg.snap->ps.viewEntity <
+			ENTITYNUM_WORLD)
+		{
+			return;
+		}
 
-	// showing weapon select clears pickup item display, but not the blend blob
-	cg.itemPickupTime = 0;
+		if (cg.predictedPlayerState.communicatingflags & (1 << CF_SABERLOCKING) && cg_saberLockCinematicCamera.integer)
+		{
+			return;
+		}
 
-	if (isOnVeh) //PM_WeaponOkOnVehicle
-	{
-		sideMax = 1; // Max number of icons on the side
-	}
-	else
-	{
-		sideMax = 3; // Max number of icons on the side
-	}
+		if (cg.forcepowerSelectTime + WEAPON_SELECT_TIME < cg.time) // Time is up for the HUD to display
+		{
+			return;
+		}
 
-	// Calculate how many icons will appear to either side of the center one
-	const int holdCount = count - 1; // -1 for the center icon
-	if (holdCount == 0) // No icons to either side
-	{
-		sideLeftIconCnt = 0;
-		sideRightIconCnt = 0;
-	}
-	else if (count > 2 * sideMax) // Go to the max on each side
-	{
-		sideLeftIconCnt = sideMax;
-		sideRightIconCnt = sideMax;
-	}
-	else // Less than max, so do the calc
-	{
-		sideLeftIconCnt = holdCount / 2;
-		sideRightIconCnt = holdCount - sideLeftIconCnt;
-	}
+		// count the number of powers owned
+		int count = 0;
 
-	if (isOnVeh) //PM_WeaponOkOnVehicle
-	{
-		smallIconSize = 11;
-		bigIconSize = 22.5;
-	}
-	else
-	{
-		smallIconSize = 22;
-		bigIconSize = 45;
-	}
+		for (i = 0; i < MAX_SHOWPOWERS; ++i)
+		{
+			if (ForcePower_Valid(i))
+			{
+				count++;
+			}
+		}
 
-	constexpr int pad = 12;
+		if (count == 0) // If no force powers, don't display
+		{
+			return;
+		}
+		const bool isOnVeh = G_IsRidingVehicle(cg_entities[0].gent) != nullptr;
 
-	constexpr int x = 320;
-	constexpr int y = 425;
+		cg.iconSelectTime = cg.forcepowerSelectTime;
 
-	i = cg.forcepowerSelect - 1;
-	if (i < 0)
-	{
-		i = MAX_SHOWPOWERS - 1;
-	}
+		// showing weapon select clears pickup item display, but not the blend blob
+		cg.itemPickupTime = 0;
 
-	cgi_R_SetColor(nullptr);
-	// Work backwards from current icon
-	int holdX = x - (bigIconSize / 2 + pad + smallIconSize);
-	for (iconCnt = 1; iconCnt < sideLeftIconCnt + 1; i--)
-	{
+		if (isOnVeh) //PM_WeaponOkOnVehicle
+		{
+			sideMax = 1; // Max number of icons on the side
+		}
+		else
+		{
+			sideMax = 3; // Max number of icons on the side
+		}
+
+		// Calculate how many icons will appear to either side of the center one
+		const int holdCount = count - 1; // -1 for the center icon
+		if (holdCount == 0) // No icons to either side
+		{
+			sideLeftIconCnt = 0;
+			sideRightIconCnt = 0;
+		}
+		else if (count > 2 * sideMax) // Go to the max on each side
+		{
+			sideLeftIconCnt = sideMax;
+			sideRightIconCnt = sideMax;
+		}
+		else // Less than max, so do the calc
+		{
+			sideLeftIconCnt = holdCount / 2;
+			sideRightIconCnt = holdCount - sideLeftIconCnt;
+		}
+
+		if (isOnVeh) //PM_WeaponOkOnVehicle
+		{
+			smallIconSize = 11;
+			bigIconSize = 22.5;
+		}
+		else
+		{
+			smallIconSize = 22;
+			bigIconSize = 45;
+		}
+
+		constexpr int pad = 12;
+
+		constexpr int x = 320;
+		constexpr int y = 425;
+
+		i = cg.forcepowerSelect - 1;
 		if (i < 0)
 		{
 			i = MAX_SHOWPOWERS - 1;
 		}
 
-		if (!ForcePower_Valid(i)) // Does he have this power?
+		cgi_R_SetColor(nullptr);
+		// Work backwards from current icon
+		int holdX = x - (bigIconSize / 2 + pad + smallIconSize);
+		for (iconCnt = 1; iconCnt < sideLeftIconCnt + 1; i--)
 		{
-			continue;
+			if (i < 0)
+			{
+				i = MAX_SHOWPOWERS - 1;
+			}
+
+			if (!ForcePower_Valid(i)) // Does he have this power?
+			{
+				continue;
+			}
+
+			++iconCnt; // Good icon
+
+			if (CG_ForcePowerIcon(showPowers[i]))
+			{
+				if (isOnVeh) //PM_WeaponOkOnVehicle
+				{
+					CG_DrawPic(holdX, y - 10 + yOffset, smallIconSize, smallIconSize, CG_ForcePowerIcon(showPowers[i]));
+					holdX -= smallIconSize + pad;
+				}
+				else
+				{
+					CG_DrawPic(holdX, y + yOffset, smallIconSize, smallIconSize, CG_ForcePowerIcon(showPowers[i]));
+					holdX -= smallIconSize + pad;
+				}
+			}
 		}
 
-		++iconCnt; // Good icon
-
-		if (CG_ForcePowerIcon(showPowers[i]))
+		// Current Center Icon
+		if (CG_ForcePowerIcon(showPowers[cg.forcepowerSelect]))
 		{
 			if (isOnVeh) //PM_WeaponOkOnVehicle
 			{
-				CG_DrawPic(holdX, y - 10 + yOffset, smallIconSize, smallIconSize, CG_ForcePowerIcon(showPowers[i]));
-				holdX -= smallIconSize + pad;
+				CG_DrawPic(x - bigIconSize / static_cast<float>(2), y - (static_cast<float>(bigIconSize) - smallIconSize) / 2 - 10 + yOffset, bigIconSize,
+					bigIconSize, CG_ForcePowerIcon(showPowers[cg.forcepowerSelect]));
 			}
 			else
 			{
-				CG_DrawPic(holdX, y + yOffset, smallIconSize, smallIconSize, CG_ForcePowerIcon(showPowers[i]));
-				holdX -= smallIconSize + pad;
+				CG_DrawPic(x - bigIconSize / static_cast<float>(2), y - (static_cast<float>(bigIconSize) - smallIconSize) / 2 + yOffset, bigIconSize,
+					bigIconSize, CG_ForcePowerIcon(showPowers[cg.forcepowerSelect]));
 			}
 		}
-	}
 
-	// Current Center Icon
-	if (CG_ForcePowerIcon(showPowers[cg.forcepowerSelect]))
-	{
-		if (isOnVeh) //PM_WeaponOkOnVehicle
-		{
-			CG_DrawPic(x - bigIconSize / static_cast<float>(2), y - (static_cast<float>(bigIconSize) - smallIconSize) / 2 - 10 + yOffset, bigIconSize,
-				bigIconSize, CG_ForcePowerIcon(showPowers[cg.forcepowerSelect]));
-		}
-		else
-		{
-			CG_DrawPic(x - bigIconSize / static_cast<float>(2), y - (static_cast<float>(bigIconSize) - smallIconSize) / 2 + yOffset, bigIconSize,
-				bigIconSize, CG_ForcePowerIcon(showPowers[cg.forcepowerSelect]));
-		}
-	}
-
-	i = cg.forcepowerSelect + 1;
-	if (i >= MAX_SHOWPOWERS)
-	{
-		i = 0;
-	}
-
-	// Work forwards from current icon
-	holdX = x + bigIconSize / 2 + pad;
-	for (iconCnt = 1; iconCnt < sideRightIconCnt + 1; i++)
-	{
+		i = cg.forcepowerSelect + 1;
 		if (i >= MAX_SHOWPOWERS)
 		{
 			i = 0;
 		}
 
-		if (!ForcePower_Valid(i)) // Does he have this power?
+		// Work forwards from current icon
+		holdX = x + bigIconSize / 2 + pad;
+		for (iconCnt = 1; iconCnt < sideRightIconCnt + 1; i++)
 		{
-			continue;
+			if (i >= MAX_SHOWPOWERS)
+			{
+				i = 0;
+			}
+
+			if (!ForcePower_Valid(i)) // Does he have this power?
+			{
+				continue;
+			}
+
+			++iconCnt; // Good icon
+
+			if (CG_ForcePowerIcon(showPowers[i]))
+			{
+				if (isOnVeh) //PM_WeaponOkOnVehicle
+				{
+					CG_DrawPic(holdX, y - 10 + yOffset, smallIconSize, smallIconSize, CG_ForcePowerIcon(showPowers[i]));
+					holdX += smallIconSize + pad;
+				}
+				else
+				{
+					CG_DrawPic(holdX, y + yOffset, smallIconSize, smallIconSize, CG_ForcePowerIcon(showPowers[i]));
+					holdX += smallIconSize + pad;
+				}
+			}
 		}
 
-		++iconCnt; // Good icon
-
-		if (CG_ForcePowerIcon(showPowers[i]))
+		if (isOnVeh) //PM_WeaponOkOnVehicle
 		{
-			if (isOnVeh) //PM_WeaponOkOnVehicle
+			//
+		}
+		else
+		{
+			// This only a temp solution.
+			if (cgi_SP_GetStringTextString(CG_ForcePowerName(cg.forcepowerSelect), text, sizeof text))
 			{
-				CG_DrawPic(holdX, y - 10 + yOffset, smallIconSize, smallIconSize, CG_ForcePowerIcon(showPowers[i]));
-				holdX += smallIconSize + pad;
-			}
-			else
-			{
-				CG_DrawPic(holdX, y + yOffset, smallIconSize, smallIconSize, CG_ForcePowerIcon(showPowers[i]));
-				holdX += smallIconSize + pad;
+				const int w = cgi_R_Font_StrLenPixels(text, cgs.media.qhFontSmall, 1.0f);
+				const int ox = (SCREEN_WIDTH - w) / 2;
+				cgi_R_Font_DrawString(ox, SCREEN_HEIGHT - 24 + yOffset, text, colorTable[CT_ICON_BLUE],
+					cgs.media.qhFontSmall, -1, 1.0f);
 			}
 		}
 	}
 
-	if (isOnVeh) //PM_WeaponOkOnVehicle
+	void CG_DrawForceSelect_text()
 	{
-		//
-	}
-	else
-	{
+		char text[1024] = { 0 };
+
+		// don't display if dead
+		if (cg.predictedPlayerState.stats[STAT_HEALTH] <= 0
+			|| cg.snap->ps.viewEntity > 0 && cg.snap->ps.viewEntity < ENTITYNUM_WORLD)
+		{
+			return;
+		}
+
+		if (cg.forcepowerSelectTime + WEAPON_SELECT_TIME < cg.time) // Time is up for the HUD to display
+		{
+			return;
+		}
+
+		// count the number of powers owned
+		int count = 0;
+
+		for (int i = 0; i < MAX_SHOWPOWERS; ++i)
+		{
+			if (ForcePower_Valid(i))
+			{
+				count++;
+			}
+		}
+
+		if (count == 0) // If no force powers, don't display
+		{
+			return;
+		}
+
+		cg.iconSelectTime = cg.forcepowerSelectTime;
+
+		// showing weapon select clears pickup item display, but not the blend blob
+		cg.itemPickupTime = 0;
+
 		// This only a temp solution.
-		if (cgi_SP_GetStringTextString(CG_ForcePowerName(cg.forcepowerSelect), text, sizeof text))
+		if (cgi_SP_GetStringTextString(CG_ForcePowerName(cg.forcepowerSelect), text, sizeof text) && !
+			cg_drawSelectionScrollBar
+			.integer)
 		{
-			const int w = cgi_R_Font_StrLenPixels(text, cgs.media.qhFontSmall, 1.0f);
-			const int ox = (SCREEN_WIDTH - w) / 2;
-			cgi_R_Font_DrawString(ox, SCREEN_HEIGHT - 24 + yOffset, text, colorTable[CT_ICON_BLUE],
-				cgs.media.qhFontSmall, -1, 1.0f);
-		}
-	}
-}
-
-void CG_DrawForceSelect_text()
-{
-	char text[1024] = { 0 };
-
-	// don't display if dead
-	if (cg.predictedPlayerState.stats[STAT_HEALTH] <= 0
-		|| cg.snap->ps.viewEntity > 0 && cg.snap->ps.viewEntity < ENTITYNUM_WORLD)
-	{
-		return;
-	}
-
-	if (cg.forcepowerSelectTime + WEAPON_SELECT_TIME < cg.time) // Time is up for the HUD to display
-	{
-		return;
-	}
-
-	// count the number of powers owned
-	int count = 0;
-
-	for (int i = 0; i < MAX_SHOWPOWERS; ++i)
-	{
-		if (ForcePower_Valid(i))
-		{
-			count++;
+			constexpr int yOffset = 0;
+			if (cg_SerenityJediEngineHudMode.integer == 4) // vertial
+			{
+				cgi_R_Font_DrawString(9, SCREEN_HEIGHT - 21 + yOffset, text, colorTable[CT_ICON_BLUE],
+					cgs.media.qhFontSmall, -1, 0.5f);
+			}
+			else // horizontal
+			{
+				cgi_R_Font_DrawString(59, SCREEN_HEIGHT - 21 + yOffset, text, colorTable[CT_ICON_BLUE],
+					cgs.media.qhFontSmall, -1, 0.5f);
+			}
 		}
 	}
 
-	if (count == 0) // If no force powers, don't display
+	void CG_DrawForceSelect_side()
 	{
-		return;
-	}
-
-	cg.iconSelectTime = cg.forcepowerSelectTime;
-
-	// showing weapon select clears pickup item display, but not the blend blob
-	cg.itemPickupTime = 0;
-
-	// This only a temp solution.
-	if (cgi_SP_GetStringTextString(CG_ForcePowerName(cg.forcepowerSelect), text, sizeof text) && !
-		cg_drawSelectionScrollBar
-		.integer)
-	{
-		constexpr int yOffset = 0;
-		if (cg_SerenityJediEngineHudMode.integer == 4) // vertial
-		{
-			cgi_R_Font_DrawString(9, SCREEN_HEIGHT - 21 + yOffset, text, colorTable[CT_ICON_BLUE],
-				cgs.media.qhFontSmall, -1, 0.5f);
-		}
-		else // horizontal
-		{
-			cgi_R_Font_DrawString(59, SCREEN_HEIGHT - 21 + yOffset, text, colorTable[CT_ICON_BLUE],
-				cgs.media.qhFontSmall, -1, 0.5f);
-		}
-	}
-}
-
-void CG_DrawForceSelect_side()
-{
-	// don't display if dead
-	if (cg.predictedPlayerState.stats[STAT_HEALTH] <= 0 || cg.snap->ps.viewEntity > 0 && cg.snap->ps.viewEntity <
-		ENTITYNUM_WORLD)
-	{
-		return;
-	}
-
-	// count the number of powers owned
-	int count = 0;
-
-	for (int i = 0; i < MAX_SHOWPOWERS; ++i)
-	{
-		if (ForcePower_Valid(i))
-		{
-			count++;
-		}
-	}
-
-	if (count == 0) // If no force powers, don't display
-	{
-		return;
-	}
-
-	cg.iconSelectTime = cg.forcepowerSelectTime;
-
-	// showing weapon select clears pickup item display, but not the blend blob
-	cg.itemPickupTime = 0;
-
-	cgi_R_SetColor(nullptr);
-
-	// Current Center Icon
-	if (CG_ForcePowerIcon(showPowers[cg.forcepowerSelect]))
-	{
-		constexpr int big_icon_size = 24;
-		constexpr int small_icon_size = 12;
-		constexpr int y_offset = 0;
-
-		if (cg_SerenityJediEngineHudMode.integer == 4) // vertical
-		{
-			CG_DrawPic(32 - big_icon_size / 2, 420 - (big_icon_size - small_icon_size) / 2 + y_offset,
-				big_icon_size,
-				big_icon_size, CG_ForcePowerIcon(showPowers[cg.forcepowerSelect]));
-		}
-		else // horizonal
-		{
-			CG_DrawPic(45 - big_icon_size / 2, 438 - (big_icon_size - small_icon_size) / 2 + y_offset,
-				big_icon_size,
-				big_icon_size, CG_ForcePowerIcon(showPowers[cg.forcepowerSelect]));
-		}
-	}
-}
-
-/*
-===============
-ForcePowerDataPad_Valid
-===============
-*/
-static qboolean ForcePowerDataPad_Valid(const int index)
-{
-	const gentity_t* player = &g_entities[0];
-
-	assert(index < MAX_DPSHOWPOWERS);
-	if (player->client->ps.forcePowersKnown & 1 << showDataPadPowers[index] &&
-		player->client->ps.forcePowerLevel[showDataPadPowers[index]]) // Does he have the force power?
-	{
-		return qtrue;
-	}
-
-	return qfalse;
-}
-
-/*
-===============
-CG_DPNextForcePower_f
-===============
-*/
-void CG_DPNextForcePower_f()
-{
-	if (!cg.snap)
-	{
-		return;
-	}
-
-	const int original = cg.DataPadforcepowerSelect;
-
-	for (int i = 0; i < MAX_DPSHOWPOWERS; i++)
-	{
-		cg.DataPadforcepowerSelect++;
-
-		if (cg.DataPadforcepowerSelect >= MAX_DPSHOWPOWERS)
-		{
-			cg.DataPadforcepowerSelect = 0;
-		}
-
-		if (ForcePowerDataPad_Valid(cg.DataPadforcepowerSelect)) // Does he have the force power?
+		// don't display if dead
+		if (cg.predictedPlayerState.stats[STAT_HEALTH] <= 0 || cg.snap->ps.viewEntity > 0 && cg.snap->ps.viewEntity <
+			ENTITYNUM_WORLD)
 		{
 			return;
 		}
-	}
 
-	cg.DataPadforcepowerSelect = original;
-}
+		// count the number of powers owned
+		int count = 0;
 
-/*
-===============
-CG_DPPrevForcePower_f
-===============
-*/
-void CG_DPPrevForcePower_f()
-{
-	if (!cg.snap)
-	{
-		return;
-	}
-
-	const int original = cg.DataPadforcepowerSelect;
-
-	for (int i = 0; i < MAX_DPSHOWPOWERS; i++)
-	{
-		cg.DataPadforcepowerSelect--;
-
-		if (cg.DataPadforcepowerSelect < 0)
+		for (int i = 0; i < MAX_SHOWPOWERS; ++i)
 		{
-			cg.DataPadforcepowerSelect = MAX_DPSHOWPOWERS - 1;
+			if (ForcePower_Valid(i))
+			{
+				count++;
+			}
 		}
 
-		if (ForcePowerDataPad_Valid(cg.DataPadforcepowerSelect)) // Does he have the force power?
+		if (count == 0) // If no force powers, don't display
 		{
 			return;
 		}
-	}
 
-	cg.DataPadforcepowerSelect = original;
-}
+		cg.iconSelectTime = cg.forcepowerSelectTime;
 
-// a force power text: SP_INGAME, then SPMOD_INGAME; the Dark Stasis texts are in their own package (darkstasis.str)
-static int CG_ForceDescText(const char* reference, char* text, const int text_size)
-{
-	if (!Q_stricmpn(reference, "DARKSTASIS_", 11))
-	{
-		return cgi_SP_GetStringTextString(reference, text, text_size);
-	}
-	if (!cgi_SP_GetStringTextString(va("SP_INGAME_%s", reference), text, text_size))
-	{
-		return cgi_SP_GetStringTextString(va("SPMOD_INGAME_%s", reference), text, text_size);
-	}
-	return 1;
-}
+		// showing weapon select clears pickup item display, but not the blend blob
+		cg.itemPickupTime = 0;
 
-const char* forcepowerDesc[NUM_FORCE_POWERS] =
-{
-	"FORCE_ABSORB_DESC",
-	"FORCE_HEAL_DESC",
-	"FORCE_PROTECT_DESC",
-	"FORCE_MIND_TRICK_DESC",
-	"FORCE_LIGHTNINGSTRIKE_DESC",
-	"FORCE_BLAST_DESC",
-	"FORCE_PROJECTION_DESC",
-	"FORCE_REPULSE_DESC",
+		cgi_R_SetColor(nullptr);
 
-	"FORCE_JUMP_DESC",
-	"FORCE_SPEED_DESC",
-	"FORCE_PUSH_DESC",
-	"FORCE_PULL_DESC",
-	"FORCE_SABER_THROW_DESC",
-	"FORCE_SABER_DEFENSE_DESC",
-	"FORCE_SABER_OFFENSE_DESC",
-	"FORCE_SENSE_DESC",
-	"FORCE_GRASP_DESC",
-
-	"FORCE_DRAIN_DESC",
-	"FORCE_LIGHTNING_DESC",
-	"FORCE_RAGE_DESC",
-	"FORCE_GRIP_DESC",
-	"FORCE_DESTRUCTION_DESC",
-	"FORCE_STASIS_DESC",
-	"FORCE_FEAR_DESC",
-	"FORCE_DEADLYSIGHT_DESC",
-	"DARKSTASIS_DESC",
-};
-
-const char* forcepowerLvl1Desc[NUM_FORCE_POWERS] =
-{
-	"FORCE_ABSORB_LVL1_DESC",
-	"FORCE_HEAL_LVL1_DESC",
-	"FORCE_PROTECT_LVL1_DESC",
-	"FORCE_MIND_TRICK_LVL1_DESC",
-	"FORCE_LIGHTNING_STRIKE_LVL1_DESC",
-	"FORCE_BLAST_LVL1_DESC",
-	"FORCE_PROJECTION_LVL1_DESC",
-	"FORCE_REPULSE_LVL1_DESC",
-
-	"FORCE_JUMP_LVL1_DESC",
-	"FORCE_SPEED_LVL1_DESC",
-	"FORCE_PUSH_LVL1_DESC",
-	"FORCE_PULL_LVL1_DESC",
-	"FORCE_SABER_THROW_LVL1_DESC",
-	"FORCE_SABER_DEFENSE_LVL1_DESC",
-	"FORCE_SABER_OFFENSE_LVL1_DESC",
-	"FORCE_SENSE_LVL1_DESC",
-	"FORCE_GRASP_LVL1_DESC",
-
-	"FORCE_DRAIN_LVL1_DESC",
-	"FORCE_LIGHTNING_LVL1_DESC",
-	"FORCE_RAGE_LVL1_DESC",
-	"FORCE_GRIP_LVL1_DESC",
-	"FORCE_DESTRUCTION_LVL1_DESC",
-	"FORCE_STASIS_LVL1_DESC",
-	"FORCE_FEAR_LVL1_DESC",
-	"FORCE_DEADLYSIGHT_LVL1_DESC",
-	"DARKSTASIS_LVL1_DESC",
-};
-
-const char* forcepowerLvl2Desc[NUM_FORCE_POWERS] =
-{
-	"FORCE_ABSORB_LVL2_DESC",
-	"FORCE_HEAL_LVL2_DESC",
-	"FORCE_PROTECT_LVL2_DESC",
-	"FORCE_MIND_TRICK_LVL2_DESC",
-	"FORCE_LIGHTNING_STRIKE_LVL2_DESC",
-	"FORCE_BLAST_LVL2_DESC",
-	"FORCE_PROJECTION_LVL2_DESC",
-	"FORCE_REPULSE_LVL2_DESC",
-
-	"FORCE_JUMP_LVL2_DESC",
-	"FORCE_SPEED_LVL2_DESC",
-	"FORCE_PUSH_LVL2_DESC",
-	"FORCE_PULL_LVL2_DESC",
-	"FORCE_SABER_THROW_LVL2_DESC",
-	"FORCE_SABER_DEFENSE_LVL2_DESC",
-	"FORCE_SABER_OFFENSE_LVL2_DESC",
-	"FORCE_SENSE_LVL2_DESC",
-	"FORCE_GRASP_LVL2_DESC",
-
-	"FORCE_DRAIN_LVL2_DESC",
-	"FORCE_LIGHTNING_LVL2_DESC",
-	"FORCE_RAGE_LVL2_DESC",
-	"FORCE_GRIP_LVL2_DESC",
-	"FORCE_DESTRUCTION_LVL2_DESC",
-	"FORCE_STASIS_LVL2_DESC",
-	"FORCE_FEAR_LVL2_DESC",
-	"FORCE_DEADLYSIGHT_LVL2_DESC",
-	"DARKSTASIS_LVL2_DESC",
-};
-
-const char* forcepowerLvl3Desc[NUM_FORCE_POWERS] =
-{
-	"FORCE_ABSORB_LVL3_DESC",
-	"FORCE_HEAL_LVL3_DESC",
-	"FORCE_PROTECT_LVL3_DESC",
-	"FORCE_MIND_TRICK_LVL3_DESC",
-	"FORCE_LIGHTNING_STRIKE_LVL3_DESC",
-	"FORCE_BLAST_LVL3_DESC",
-	"FORCE_PROJECTION_LVL3_DESC",
-	"FORCE_REPULSE_LVL3_DESC",
-
-	"FORCE_JUMP_LVL3_DESC",
-	"FORCE_SPEED_LVL3_DESC",
-	"FORCE_PUSH_LVL3_DESC",
-	"FORCE_PULL_LVL3_DESC",
-	"FORCE_SABER_THROW_LVL3_DESC",
-	"FORCE_SABER_DEFENSE_LVL3_DESC",
-	"FORCE_SABER_OFFENSE_LVL3_DESC",
-	"FORCE_SENSE_LVL3_DESC",
-	"FORCE_GRASP_LVL3_DESC",
-
-	"FORCE_DRAIN_LVL3_DESC",
-	"FORCE_LIGHTNING_LVL3_DESC",
-	"FORCE_RAGE_LVL3_DESC",
-	"FORCE_GRIP_LVL3_DESC",
-	"FORCE_DESTRUCTION_LVL3_DESC",
-	"FORCE_STASIS_LVL3_DESC",
-	"FORCE_FEAR_LVL3_DESC",
-	"FORCE_DEADLYSIGHT_LVL3_DESC",
-	"DARKSTASIS_LVL3_DESC",
-};
-
-/*
-===================
-CG_DrawDataPadForceSelect
-===================
-*/
-void CG_DrawDataPadForceSelect()
-{
-	int i = 0;
-	int sideLeftIconCnt = 0, sideRightIconCnt = 0;
-	int iconCnt = 0;
-	char text[1024] = { 0 };
-	char text2[1024] = { 0 };
-
-	// count the number of powers known
-	int count = 0;
-	for (i = 0; i < MAX_DPSHOWPOWERS; i++)
-	{
-		if (ForcePowerDataPad_Valid(i))
+		// Current Center Icon
+		if (CG_ForcePowerIcon(showPowers[cg.forcepowerSelect]))
 		{
-			count++;
+			constexpr int big_icon_size = 24;
+			constexpr int small_icon_size = 12;
+			constexpr int y_offset = 0;
+
+			if (cg_SerenityJediEngineHudMode.integer == 4) // vertical
+			{
+				CG_DrawPic(32 - big_icon_size / 2, 420 - (big_icon_size - small_icon_size) / 2 + y_offset,
+					big_icon_size,
+					big_icon_size, CG_ForcePowerIcon(showPowers[cg.forcepowerSelect]));
+			}
+			else // horizonal
+			{
+				CG_DrawPic(45 - big_icon_size / 2, 438 - (big_icon_size - small_icon_size) / 2 + y_offset,
+					big_icon_size,
+					big_icon_size, CG_ForcePowerIcon(showPowers[cg.forcepowerSelect]));
+			}
 		}
 	}
 
-	if (count < 1) // If no force powers, don't display
+	/*
+	===============
+	ForcePowerDataPad_Valid
+	===============
+	*/
+	static qboolean ForcePowerDataPad_Valid(const int index)
 	{
-		return;
+		const gentity_t* player = &g_entities[0];
+
+		assert(index < MAX_DPSHOWPOWERS);
+		if (player->client->ps.forcePowersKnown & 1 << showDataPadPowers[index] &&
+			player->client->ps.forcePowerLevel[showDataPadPowers[index]]) // Does he have the force power?
+		{
+			return qtrue;
+		}
+
+		return qfalse;
 	}
 
-	// Time to switch new icon colors
-	cg.iconSelectTime = cg.forcepowerSelectTime;
-
-	constexpr int sideMax = 1; // Max number of icons on the side
-
-	// Calculate how many icons will appear to either side of the center one
-	const int holdCount = count - 1; // -1 for the center icon
-	if (holdCount == 0) // No icons to either side
+	/*
+	===============
+	CG_DPNextForcePower_f
+	===============
+	*/
+	void CG_DPNextForcePower_f()
 	{
-		sideLeftIconCnt = 0;
-		sideRightIconCnt = 0;
-	}
-	else if (count > 2 * sideMax) // Go to the max on each side
-	{
-		sideLeftIconCnt = sideMax;
-		sideRightIconCnt = sideMax;
-	}
-	else // Less than max, so do the calc
-	{
-		sideLeftIconCnt = holdCount / 2;
-		sideRightIconCnt = holdCount - sideLeftIconCnt;
-	}
+		if (!cg.snap)
+		{
+			return;
+		}
 
-	constexpr int smallIconSize = 22;
-	constexpr int bigIconSize = 45;
-	constexpr int bigPad = 64;
-	constexpr int pad = 32;
+		const int original = cg.DataPadforcepowerSelect;
 
-	constexpr int centerXPos = 320;
-	constexpr int graphicYPos = 310;
+		for (int i = 0; i < MAX_DPSHOWPOWERS; i++)
+		{
+			cg.DataPadforcepowerSelect++;
 
-	i = cg.DataPadforcepowerSelect - 1;
-	if (i < 0)
-	{
-		i = MAX_DPSHOWPOWERS - 1;
+			if (cg.DataPadforcepowerSelect >= MAX_DPSHOWPOWERS)
+			{
+				cg.DataPadforcepowerSelect = 0;
+			}
+
+			if (ForcePowerDataPad_Valid(cg.DataPadforcepowerSelect)) // Does he have the force power?
+			{
+				return;
+			}
+		}
+
+		cg.DataPadforcepowerSelect = original;
 	}
 
-	// Print icons to the left of the center
-	cgi_R_SetColor(colorTable[CT_WHITE]);
-
-	// Work backwards from current icon
-	int holdX = centerXPos - (bigIconSize / 2 + bigPad + smallIconSize);
-	for (iconCnt = 1; iconCnt < sideLeftIconCnt + 1; i--)
+	/*
+	===============
+	CG_DPPrevForcePower_f
+	===============
+	*/
+	void CG_DPPrevForcePower_f()
 	{
+		if (!cg.snap)
+		{
+			return;
+		}
+
+		const int original = cg.DataPadforcepowerSelect;
+
+		for (int i = 0; i < MAX_DPSHOWPOWERS; i++)
+		{
+			cg.DataPadforcepowerSelect--;
+
+			if (cg.DataPadforcepowerSelect < 0)
+			{
+				cg.DataPadforcepowerSelect = MAX_DPSHOWPOWERS - 1;
+			}
+
+			if (ForcePowerDataPad_Valid(cg.DataPadforcepowerSelect)) // Does he have the force power?
+			{
+				return;
+			}
+		}
+
+		cg.DataPadforcepowerSelect = original;
+	}
+
+	// a force power text: SP_INGAME, then SPMOD_INGAME; the Dark Stasis texts are in their own package (darkstasis.str)
+	static int CG_ForceDescText(const char* reference, char* text, const int text_size)
+	{
+		if (!Q_stricmpn(reference, "DARKSTASIS_", 11))
+		{
+			return cgi_SP_GetStringTextString(reference, text, text_size);
+		}
+		if (!cgi_SP_GetStringTextString(va("SP_INGAME_%s", reference), text, text_size))
+		{
+			return cgi_SP_GetStringTextString(va("SPMOD_INGAME_%s", reference), text, text_size);
+		}
+		return 1;
+	}
+
+	const char* forcepowerDesc[NUM_FORCE_POWERS] =
+	{
+		"FORCE_ABSORB_DESC",
+		"FORCE_HEAL_DESC",
+		"FORCE_PROTECT_DESC",
+		"FORCE_MIND_TRICK_DESC",
+		"FORCE_LIGHTNINGSTRIKE_DESC",
+		"FORCE_BLAST_DESC",
+		"FORCE_PROJECTION_DESC",
+		"FORCE_REPULSE_DESC",
+
+		"FORCE_JUMP_DESC",
+		"FORCE_SPEED_DESC",
+		"FORCE_PUSH_DESC",
+		"FORCE_PULL_DESC",
+		"FORCE_SABER_THROW_DESC",
+		"FORCE_SABER_DEFENSE_DESC",
+		"FORCE_SABER_OFFENSE_DESC",
+		"FORCE_SENSE_DESC",
+		"FORCE_GRASP_DESC",
+
+		"FORCE_DRAIN_DESC",
+		"FORCE_LIGHTNING_DESC",
+		"FORCE_RAGE_DESC",
+		"FORCE_GRIP_DESC",
+		"FORCE_DESTRUCTION_DESC",
+		"FORCE_STASIS_DESC",
+		"FORCE_FEAR_DESC",
+		"FORCE_DEADLYSIGHT_DESC",
+		"DARKSTASIS_DESC",
+	};
+
+	const char* forcepowerLvl1Desc[NUM_FORCE_POWERS] =
+	{
+		"FORCE_ABSORB_LVL1_DESC",
+		"FORCE_HEAL_LVL1_DESC",
+		"FORCE_PROTECT_LVL1_DESC",
+		"FORCE_MIND_TRICK_LVL1_DESC",
+		"FORCE_LIGHTNING_STRIKE_LVL1_DESC",
+		"FORCE_BLAST_LVL1_DESC",
+		"FORCE_PROJECTION_LVL1_DESC",
+		"FORCE_REPULSE_LVL1_DESC",
+
+		"FORCE_JUMP_LVL1_DESC",
+		"FORCE_SPEED_LVL1_DESC",
+		"FORCE_PUSH_LVL1_DESC",
+		"FORCE_PULL_LVL1_DESC",
+		"FORCE_SABER_THROW_LVL1_DESC",
+		"FORCE_SABER_DEFENSE_LVL1_DESC",
+		"FORCE_SABER_OFFENSE_LVL1_DESC",
+		"FORCE_SENSE_LVL1_DESC",
+		"FORCE_GRASP_LVL1_DESC",
+
+		"FORCE_DRAIN_LVL1_DESC",
+		"FORCE_LIGHTNING_LVL1_DESC",
+		"FORCE_RAGE_LVL1_DESC",
+		"FORCE_GRIP_LVL1_DESC",
+		"FORCE_DESTRUCTION_LVL1_DESC",
+		"FORCE_STASIS_LVL1_DESC",
+		"FORCE_FEAR_LVL1_DESC",
+		"FORCE_DEADLYSIGHT_LVL1_DESC",
+		"DARKSTASIS_LVL1_DESC",
+	};
+
+	const char* forcepowerLvl2Desc[NUM_FORCE_POWERS] =
+	{
+		"FORCE_ABSORB_LVL2_DESC",
+		"FORCE_HEAL_LVL2_DESC",
+		"FORCE_PROTECT_LVL2_DESC",
+		"FORCE_MIND_TRICK_LVL2_DESC",
+		"FORCE_LIGHTNING_STRIKE_LVL2_DESC",
+		"FORCE_BLAST_LVL2_DESC",
+		"FORCE_PROJECTION_LVL2_DESC",
+		"FORCE_REPULSE_LVL2_DESC",
+
+		"FORCE_JUMP_LVL2_DESC",
+		"FORCE_SPEED_LVL2_DESC",
+		"FORCE_PUSH_LVL2_DESC",
+		"FORCE_PULL_LVL2_DESC",
+		"FORCE_SABER_THROW_LVL2_DESC",
+		"FORCE_SABER_DEFENSE_LVL2_DESC",
+		"FORCE_SABER_OFFENSE_LVL2_DESC",
+		"FORCE_SENSE_LVL2_DESC",
+		"FORCE_GRASP_LVL2_DESC",
+
+		"FORCE_DRAIN_LVL2_DESC",
+		"FORCE_LIGHTNING_LVL2_DESC",
+		"FORCE_RAGE_LVL2_DESC",
+		"FORCE_GRIP_LVL2_DESC",
+		"FORCE_DESTRUCTION_LVL2_DESC",
+		"FORCE_STASIS_LVL2_DESC",
+		"FORCE_FEAR_LVL2_DESC",
+		"FORCE_DEADLYSIGHT_LVL2_DESC",
+		"DARKSTASIS_LVL2_DESC",
+	};
+
+	const char* forcepowerLvl3Desc[NUM_FORCE_POWERS] =
+	{
+		"FORCE_ABSORB_LVL3_DESC",
+		"FORCE_HEAL_LVL3_DESC",
+		"FORCE_PROTECT_LVL3_DESC",
+		"FORCE_MIND_TRICK_LVL3_DESC",
+		"FORCE_LIGHTNING_STRIKE_LVL3_DESC",
+		"FORCE_BLAST_LVL3_DESC",
+		"FORCE_PROJECTION_LVL3_DESC",
+		"FORCE_REPULSE_LVL3_DESC",
+
+		"FORCE_JUMP_LVL3_DESC",
+		"FORCE_SPEED_LVL3_DESC",
+		"FORCE_PUSH_LVL3_DESC",
+		"FORCE_PULL_LVL3_DESC",
+		"FORCE_SABER_THROW_LVL3_DESC",
+		"FORCE_SABER_DEFENSE_LVL3_DESC",
+		"FORCE_SABER_OFFENSE_LVL3_DESC",
+		"FORCE_SENSE_LVL3_DESC",
+		"FORCE_GRASP_LVL3_DESC",
+
+		"FORCE_DRAIN_LVL3_DESC",
+		"FORCE_LIGHTNING_LVL3_DESC",
+		"FORCE_RAGE_LVL3_DESC",
+		"FORCE_GRIP_LVL3_DESC",
+		"FORCE_DESTRUCTION_LVL3_DESC",
+		"FORCE_STASIS_LVL3_DESC",
+		"FORCE_FEAR_LVL3_DESC",
+		"FORCE_DEADLYSIGHT_LVL3_DESC",
+		"DARKSTASIS_LVL3_DESC",
+	};
+
+	/*
+	===================
+	CG_DrawDataPadForceSelect
+	===================
+	*/
+	void CG_DrawDataPadForceSelect()
+	{
+		int i = 0;
+		int sideLeftIconCnt = 0, sideRightIconCnt = 0;
+		int iconCnt = 0;
+		char text[1024] = { 0 };
+		char text2[1024] = { 0 };
+
+		// count the number of powers known
+		int count = 0;
+		for (i = 0; i < MAX_DPSHOWPOWERS; i++)
+		{
+			if (ForcePowerDataPad_Valid(i))
+			{
+				count++;
+			}
+		}
+
+		if (count < 1) // If no force powers, don't display
+		{
+			return;
+		}
+
+		// Time to switch new icon colors
+		cg.iconSelectTime = cg.forcepowerSelectTime;
+
+		constexpr int sideMax = 1; // Max number of icons on the side
+
+		// Calculate how many icons will appear to either side of the center one
+		const int holdCount = count - 1; // -1 for the center icon
+		if (holdCount == 0) // No icons to either side
+		{
+			sideLeftIconCnt = 0;
+			sideRightIconCnt = 0;
+		}
+		else if (count > 2 * sideMax) // Go to the max on each side
+		{
+			sideLeftIconCnt = sideMax;
+			sideRightIconCnt = sideMax;
+		}
+		else // Less than max, so do the calc
+		{
+			sideLeftIconCnt = holdCount / 2;
+			sideRightIconCnt = holdCount - sideLeftIconCnt;
+		}
+
+		constexpr int smallIconSize = 22;
+		constexpr int bigIconSize = 45;
+		constexpr int bigPad = 64;
+		constexpr int pad = 32;
+
+		constexpr int centerXPos = 320;
+		constexpr int graphicYPos = 310;
+
+		i = cg.DataPadforcepowerSelect - 1;
 		if (i < 0)
 		{
 			i = MAX_DPSHOWPOWERS - 1;
 		}
 
-		if (!ForcePowerDataPad_Valid(i)) // Does he have this power?
-		{
-			continue;
-		}
-
-		++iconCnt; // Good icon
-
-		if (force_icons[showDataPadPowers[i]])
-		{
-			CG_DrawPic(holdX, graphicYPos, smallIconSize, smallIconSize, force_icons[showDataPadPowers[i]]);
-		}
-
-		// A new force power
-		if (cg_updatedDataPadForcePower1.integer - 1 == showDataPadPowers[i] ||
-			cg_updatedDataPadForcePower2.integer - 1 == showDataPadPowers[i] ||
-			cg_updatedDataPadForcePower3.integer - 1 == showDataPadPowers[i])
-		{
-			CG_DrawPic(holdX, graphicYPos, smallIconSize, smallIconSize, cgs.media.DPForcePowerOverlay);
-		}
-
-		if (force_icons[showDataPadPowers[i]])
-		{
-			holdX -= smallIconSize + pad;
-		}
-	}
-
-	// Current Center Icon
-	if (force_icons[showDataPadPowers[cg.DataPadforcepowerSelect]])
-	{
+		// Print icons to the left of the center
 		cgi_R_SetColor(colorTable[CT_WHITE]);
-		CG_DrawPic(centerXPos - bigIconSize / 2, graphicYPos - (bigIconSize - smallIconSize) / 2, bigIconSize,
-			bigIconSize, force_icons[showDataPadPowers[cg.DataPadforcepowerSelect]]);
 
-		// New force power
-		if (cg_updatedDataPadForcePower1.integer - 1 == showDataPadPowers[cg.DataPadforcepowerSelect] ||
-			cg_updatedDataPadForcePower2.integer - 1 == showDataPadPowers[cg.DataPadforcepowerSelect] ||
-			cg_updatedDataPadForcePower3.integer - 1 == showDataPadPowers[cg.DataPadforcepowerSelect])
+		// Work backwards from current icon
+		int holdX = centerXPos - (bigIconSize / 2 + bigPad + smallIconSize);
+		for (iconCnt = 1; iconCnt < sideLeftIconCnt + 1; i--)
 		{
-			CG_DrawPic(centerXPos - bigIconSize / 2, graphicYPos - (bigIconSize - smallIconSize) / 2,
-				bigIconSize,
-				bigIconSize, cgs.media.DPForcePowerOverlay);
+			if (i < 0)
+			{
+				i = MAX_DPSHOWPOWERS - 1;
+			}
+
+			if (!ForcePowerDataPad_Valid(i)) // Does he have this power?
+			{
+				continue;
+			}
+
+			++iconCnt; // Good icon
+
+			if (force_icons[showDataPadPowers[i]])
+			{
+				CG_DrawPic(holdX, graphicYPos, smallIconSize, smallIconSize, force_icons[showDataPadPowers[i]]);
+			}
+
+			// A new force power
+			if (cg_updatedDataPadForcePower1.integer - 1 == showDataPadPowers[i] ||
+				cg_updatedDataPadForcePower2.integer - 1 == showDataPadPowers[i] ||
+				cg_updatedDataPadForcePower3.integer - 1 == showDataPadPowers[i])
+			{
+				CG_DrawPic(holdX, graphicYPos, smallIconSize, smallIconSize, cgs.media.DPForcePowerOverlay);
+			}
+
+			if (force_icons[showDataPadPowers[i]])
+			{
+				holdX -= smallIconSize + pad;
+			}
 		}
-	}
 
-	i = cg.DataPadforcepowerSelect + 1;
-	if (i >= MAX_DPSHOWPOWERS)
-	{
-		i = 0;
-	}
+		// Current Center Icon
+		if (force_icons[showDataPadPowers[cg.DataPadforcepowerSelect]])
+		{
+			cgi_R_SetColor(colorTable[CT_WHITE]);
+			CG_DrawPic(centerXPos - bigIconSize / 2, graphicYPos - (bigIconSize - smallIconSize) / 2, bigIconSize,
+				bigIconSize, force_icons[showDataPadPowers[cg.DataPadforcepowerSelect]]);
 
-	cgi_R_SetColor(colorTable[CT_WHITE]);
+			// New force power
+			if (cg_updatedDataPadForcePower1.integer - 1 == showDataPadPowers[cg.DataPadforcepowerSelect] ||
+				cg_updatedDataPadForcePower2.integer - 1 == showDataPadPowers[cg.DataPadforcepowerSelect] ||
+				cg_updatedDataPadForcePower3.integer - 1 == showDataPadPowers[cg.DataPadforcepowerSelect])
+			{
+				CG_DrawPic(centerXPos - bigIconSize / 2, graphicYPos - (bigIconSize - smallIconSize) / 2,
+					bigIconSize,
+					bigIconSize, cgs.media.DPForcePowerOverlay);
+			}
+		}
 
-	// Work forwards from current icon
-	holdX = centerXPos + bigIconSize / 2 + bigPad;
-	for (iconCnt = 1; iconCnt < sideRightIconCnt + 1; i++)
-	{
+		i = cg.DataPadforcepowerSelect + 1;
 		if (i >= MAX_DPSHOWPOWERS)
 		{
 			i = 0;
 		}
 
-		if (!ForcePowerDataPad_Valid(i)) // Does he have this power?
+		cgi_R_SetColor(colorTable[CT_WHITE]);
+
+		// Work forwards from current icon
+		holdX = centerXPos + bigIconSize / 2 + bigPad;
+		for (iconCnt = 1; iconCnt < sideRightIconCnt + 1; i++)
 		{
-			continue;
+			if (i >= MAX_DPSHOWPOWERS)
+			{
+				i = 0;
+			}
+
+			if (!ForcePowerDataPad_Valid(i)) // Does he have this power?
+			{
+				continue;
+			}
+
+			++iconCnt; // Good icon
+
+			if (force_icons[showDataPadPowers[i]])
+			{
+				CG_DrawPic(holdX, graphicYPos, smallIconSize, smallIconSize, force_icons[showDataPadPowers[i]]);
+			}
+
+			// A new force power
+			if (cg_updatedDataPadForcePower1.integer - 1 == showDataPadPowers[i] ||
+				cg_updatedDataPadForcePower2.integer - 1 == showDataPadPowers[i] ||
+				cg_updatedDataPadForcePower3.integer - 1 == showDataPadPowers[i])
+			{
+				CG_DrawPic(holdX, graphicYPos, smallIconSize, smallIconSize, cgs.media.DPForcePowerOverlay);
+			}
+
+			if (force_icons[showDataPadPowers[i]])
+			{
+				holdX += smallIconSize + pad;
+			}
 		}
 
-		++iconCnt; // Good icon
+		CG_ForceDescText(forcepowerDesc[cg.DataPadforcepowerSelect], text, sizeof text);
 
-		if (force_icons[showDataPadPowers[i]])
+		if (player->client->ps.forcePowerLevel[showDataPadPowers[cg.DataPadforcepowerSelect]] == 1)
 		{
-			CG_DrawPic(holdX, graphicYPos, smallIconSize, smallIconSize, force_icons[showDataPadPowers[i]]);
+			CG_ForceDescText(forcepowerLvl1Desc[cg.DataPadforcepowerSelect], text2, sizeof text2);
+		}
+		else if (player->client->ps.forcePowerLevel[showDataPadPowers[cg.DataPadforcepowerSelect]] == 2)
+		{
+			CG_ForceDescText(forcepowerLvl2Desc[cg.DataPadforcepowerSelect], text2, sizeof text2);
+		}
+		else
+		{
+			CG_ForceDescText(forcepowerLvl3Desc[cg.DataPadforcepowerSelect], text2, sizeof text2);
 		}
 
-		// A new force power
-		if (cg_updatedDataPadForcePower1.integer - 1 == showDataPadPowers[i] ||
-			cg_updatedDataPadForcePower2.integer - 1 == showDataPadPowers[i] ||
-			cg_updatedDataPadForcePower3.integer - 1 == showDataPadPowers[i])
+		if (text[0])
 		{
-			CG_DrawPic(holdX, graphicYPos, smallIconSize, smallIconSize, cgs.media.DPForcePowerOverlay);
+			constexpr short textboxXPos = 40;
+			constexpr short textboxYPos = 60;
+			constexpr int textboxWidth = 560;
+			constexpr int textboxHeight = 300;
+			constexpr float textScale = 1.0f;
+
+			CG_DisplayBoxedText(textboxXPos, textboxYPos, textboxWidth, textboxHeight, va("%s%s", text, text2),
+				4,
+				textScale,
+				colorTable[CT_ICON_BLUE]
+			);
 		}
-
-		if (force_icons[showDataPadPowers[i]])
-		{
-			holdX += smallIconSize + pad;
-		}
 	}
+	/*
+	===============================================================================
+	MovieDuels weapon / force wheel (MD team request)
 
-	CG_ForceDescText(forcepowerDesc[cg.DataPadforcepowerSelect], text, sizeof text);
+	Hold the key bound to +md_wheel: a radial overlay of the weapons the player carries, or (mouse wheel) the force powers
+	he knows. Point with the mouse, let go of the key or press attack to take it; alt attack toggles a gun's "On Person"
+	(cg_holsterHide, as the old menu wheel; red = not on the body). While the wheel is open the game runs at a quarter
+	speed and the mouse turns the view only a little (the turn moves the pointer; the view is given back on close).
+	===============================================================================
+	*/
+	constexpr int MDW_MAX_ITEMS = 64;
+	constexpr float MDW_PANEL = 240.0f; // half size of the slice scene (virtual 480-high units, kept round on wide screens)
+	// the panel: a round, square crop of the MD team's art (WeaponWheelPanel.tga, 2048x1024, made for a stretched 16:9
+	// screen), glow and all: gfx/menus/weaponwheel/WeaponWheelPanelRound.tga (1024x1024, Claude_Edits pk3). Its gold rim's
+	// inner edge is 0.789 of its half size (284 / 360); that edge goes at MDW_ART_RIM, as the old art's rim
+	constexpr float MDW_ART_RIM = 181.0f;
+	constexpr float MDW_ART_HALF = MDW_ART_RIM * 360.0f / 284.0f;
+	constexpr float MDW_RIM = 180.0f; // the slices reach the gold rim
+	constexpr float MDW_INNER = 106.0f; // the slices start here (inside it: the names)
+	constexpr float MDW_RADIUS = 146.0f; // the icon ring
+	constexpr float MDW_ICON = 28.0f;
+	constexpr float MDW_ICON_HOVER = 38.0f;
+	constexpr float MDW_SCENE_DIST = 100.0f; // the slice polygons: a small 3D scene in front of a 90 degree camera
+	constexpr float MDW_DEADZONE = 30.0f; // pointer this close to the centre = nothing picked
+	constexpr float MDW_POINTER_MAX = 175.0f;
+	constexpr float MDW_SENSITIVITY = 0.15f; // the mouse sensitivity while the wheel is open
+	constexpr float MDW_POINTER_SCALE = 20.0f; // pointer units per degree of that (reduced) turn
+	constexpr float MDW_TIMESCALE = 0.25f; // the game speed while the wheel is open
 
-	if (player->client->ps.forcePowerLevel[showDataPadPowers[cg.DataPadforcepowerSelect]] == 1)
+	static struct
 	{
-		CG_ForceDescText(forcepowerLvl1Desc[cg.DataPadforcepowerSelect], text2, sizeof text2);
-	}
-	else if (player->client->ps.forcePowerLevel[showDataPadPowers[cg.DataPadforcepowerSelect]] == 2)
-	{
-		CG_ForceDescText(forcepowerLvl2Desc[cg.DataPadforcepowerSelect], text2, sizeof text2);
-	}
-	else
-	{
-		CG_ForceDescText(forcepowerLvl3Desc[cg.DataPadforcepowerSelect], text2, sizeof text2);
-	}
-
-	if (text[0])
-	{
-		constexpr short textboxXPos = 40;
-		constexpr short textboxYPos = 60;
-		constexpr int textboxWidth = 560;
-		constexpr int textboxHeight = 300;
-		constexpr float textScale = 1.0f;
-
-		CG_DisplayBoxedText(textboxXPos, textboxYPos, textboxWidth, textboxHeight, va("%s%s", text, text2),
-			4,
-			textScale,
-			colorTable[CT_ICON_BLUE]
-		);
-	}
-}
-/*
-===============================================================================
-MovieDuels weapon / force wheel (MD team request)
-
-Hold the key bound to +md_wheel: a radial overlay of the weapons the player carries, or (mouse wheel) the force powers
-he knows. Point with the mouse, let go of the key or press attack to take it; alt attack toggles a gun's "On Person"
-(cg_holsterHide, as the old menu wheel; red = not on the body). While the wheel is open the game runs at a quarter
-speed and the mouse turns the view only a little (the turn moves the pointer; the view is given back on close).
-===============================================================================
-*/
-constexpr int MDW_MAX_ITEMS = 64;
-constexpr float MDW_PANEL = 240.0f; // half size of the slice scene (virtual 480-high units, kept round on wide screens)
-// the panel: a round, square crop of the MD team's art (WeaponWheelPanel.tga, 2048x1024, made for a stretched 16:9
-// screen), glow and all: gfx/menus/weaponwheel/WeaponWheelPanelRound.tga (1024x1024, Claude_Edits pk3). Its gold rim's
-// inner edge is 0.789 of its half size (284 / 360); that edge goes at MDW_ART_RIM, as the old art's rim
-constexpr float MDW_ART_RIM = 181.0f;
-constexpr float MDW_ART_HALF = MDW_ART_RIM * 360.0f / 284.0f;
-constexpr float MDW_RIM = 180.0f; // the slices reach the gold rim
-constexpr float MDW_INNER = 106.0f; // the slices start here (inside it: the names)
-constexpr float MDW_RADIUS = 146.0f; // the icon ring
-constexpr float MDW_ICON = 28.0f;
-constexpr float MDW_ICON_HOVER = 38.0f;
-constexpr float MDW_SCENE_DIST = 100.0f; // the slice polygons: a small 3D scene in front of a 90 degree camera
-constexpr float MDW_DEADZONE = 30.0f; // pointer this close to the centre = nothing picked
-constexpr float MDW_POINTER_MAX = 175.0f;
-constexpr float MDW_SENSITIVITY = 0.15f; // the mouse sensitivity while the wheel is open
-constexpr float MDW_POINTER_SCALE = 20.0f; // pointer units per degree of that (reduced) turn
-constexpr float MDW_TIMESCALE = 0.25f; // the game speed while the wheel is open
-
-static struct
-{
-	bool open;
-	int ring; // 0 weapons, 1 force powers (showPowers indexes)
-	float px, py; // the pointer, relative to the centre
-	int hover; // index in items[], -1 none
-	int items[MDW_MAX_ITEMS];
-	bool avail[MDW_MAX_ITEMS]; // carried / known (the others are shown faded and can't be picked)
-	int numItems;
-	vec3_t openAngles; // the view when it opened (usercmd angles), given back on close
-	vec3_t lastAngles;
-	int lastButtons;
-	float oldTimescale; // the timescale before the wheel slowed the game, 0: the wheel didn't change it
-	bool blockButtons; // attack / alt attack belong to the wheel (also the press that closed it, until let go)
-	qhandle_t panelShader, sliceShader;
-	sfxHandle_t clickSound;
-} mdWheel;
+		bool open;
+		int ring; // 0 weapons, 1 force powers (showPowers indexes)
+		float px, py; // the pointer, relative to the centre
+		int hover; // index in items[], -1 none
+		int items[MDW_MAX_ITEMS];
+		bool avail[MDW_MAX_ITEMS]; // carried / known (the others are shown faded and can't be picked)
+		int numItems;
+		vec3_t openAngles; // the view when it opened (usercmd angles), given back on close
+		vec3_t lastAngles;
+		int lastButtons;
+		float oldTimescale; // the timescale before the wheel slowed the game, 0: the wheel didn't change it
+		bool blockButtons; // attack / alt attack belong to the wheel (also the press that closed it, until let go)
+		qhandle_t panelShader, sliceShader;
+		sfxHandle_t clickSound;
+	} mdWheel;
 #else
-	i = cg.itemSelect - 1;
-	if (i < 0)
-	{
-		i = HI_NUM_HOLDABLE - 1;
-	}
-
-	const int smallIconSize = 22;
-	const int bigIconSize = 45;
-	const int pad = 16;
-
-	const int x = 320;
-	const int y = 410;
-
-	// Left side ICONS
-	// Work backwards from current icon
-	int holdX = x - (bigIconSize / 2 + pad + smallIconSize);
-
-	for (iconCnt = 0; iconCnt < sideLeftIconCnt; i--)
-	{
+		i = cg.itemSelect - 1;
 		if (i < 0)
 		{
 			i = HI_NUM_HOLDABLE - 1;
 		}
 
-		if (!(cg.snap->ps.stats[STAT_HOLDABLE_ITEMS] & 1 << i) || i == cg.itemSelect)
+		const int smallIconSize = 22;
+		const int bigIconSize = 45;
+		const int pad = 16;
+
+		const int x = 320;
+		const int y = 410;
+
+		// Left side ICONS
+		// Work backwards from current icon
+		int holdX = x - (bigIconSize / 2 + pad + smallIconSize);
+
+		for (iconCnt = 0; iconCnt < sideLeftIconCnt; i--)
 		{
-			continue;
+			if (i < 0)
+			{
+				i = HI_NUM_HOLDABLE - 1;
+			}
+
+			if (!(cg.snap->ps.stats[STAT_HOLDABLE_ITEMS] & 1 << i) || i == cg.itemSelect)
+			{
+				continue;
+			}
+
+			++iconCnt; // Good icon
+
+			if (!BG_IsItemSelectable(i))
+			{
+				continue;
+			}
+
+			if (cgs.media.invenIcons[i])
+			{
+				cgi_R_SetColor(NULL);
+				CG_DrawPic(holdX, y + 10, smallIconSize, smallIconSize, cgs.media.invenIcons[i]);
+
+				cgi_R_SetColor(colorTable[CT_ICON_BLUE]);
+
+				holdX -= smallIconSize + pad;
+			}
 		}
 
-		++iconCnt; // Good icon
-
-		if (!BG_IsItemSelectable(i))
-		{
-			continue;
-		}
-
-		if (cgs.media.invenIcons[i])
+		// Current Center Icon
+		if (VALID_ITEM_INDEX(cg.itemSelect) && cgs.media.invenIcons[cg.itemSelect] && BG_IsItemSelectable(cg.itemSelect))
 		{
 			cgi_R_SetColor(NULL);
-			CG_DrawPic(holdX, y + 10, smallIconSize, smallIconSize, cgs.media.invenIcons[i]);
-
+			CG_DrawPic(x - bigIconSize / 2.0f, y - (bigIconSize - smallIconSize) / 2.0f + 10, bigIconSize, bigIconSize,
+				cgs.media.invenIcons[cg.itemSelect]);
 			cgi_R_SetColor(colorTable[CT_ICON_BLUE]);
 
-			holdX -= smallIconSize + pad;
-		}
-	}
-
-	// Current Center Icon
-	if (VALID_ITEM_INDEX(cg.itemSelect) && cgs.media.invenIcons[cg.itemSelect] && BG_IsItemSelectable(cg.itemSelect))
-	{
-		cgi_R_SetColor(NULL);
-		CG_DrawPic(x - bigIconSize / 2.0f, y - (bigIconSize - smallIconSize) / 2.0f + 10, bigIconSize, bigIconSize,
-			cgs.media.invenIcons[cg.itemSelect]);
-		cgi_R_SetColor(colorTable[CT_ICON_BLUE]);
-
-		const int item = BG_GetItemIndexByTag(cg.itemSelect, IT_HOLDABLE);
-		if (item >= 0 && item < HI_NUM_HOLDABLE && bg_itemlist[item].classname)
-		{
-			vec4_t text_color = { .312f, .75f, .621f, 1.0f };
-			char text[1024] = { 0 };
-			char itemName[1024] = { 0 };
-
-			strcpy(itemName, CG_HoldableName(item));
-
-			if (trap->SE_GetStringTextString(va("MD_MP_GAME_%s", Q_strupr(itemName)), text, sizeof text)
-				|| trap->SE_GetStringTextString(va("MD_MENU_MP_%s", Q_strupr(itemName)), text, sizeof text))
+			const int item = BG_GetItemIndexByTag(cg.itemSelect, IT_HOLDABLE);
+			if (item >= 0 && item < HI_NUM_HOLDABLE && bg_itemlist[item].classname)
 			{
-				CG_DrawProportionalString(320, y + 45, text, UI_CENTER | UI_SMALLFONT, text_color);
-			}
-			else
-			{
-				CG_DrawProportionalString(320, y + 45, CG_HoldableName(item), UI_CENTER | UI_SMALLFONT,
-					text_color);
+				vec4_t text_color = { .312f, .75f, .621f, 1.0f };
+				char text[1024] = { 0 };
+				char itemName[1024] = { 0 };
+
+				strcpy(itemName, CG_HoldableName(item));
+
+				if (trap->SE_GetStringTextString(va("MD_MP_GAME_%s", Q_strupr(itemName)), text, sizeof text)
+					|| trap->SE_GetStringTextString(va("MD_MENU_MP_%s", Q_strupr(itemName)), text, sizeof text))
+				{
+					CG_DrawProportionalString(320, y + 45, text, UI_CENTER | UI_SMALLFONT, text_color);
+				}
+				else
+				{
+					CG_DrawProportionalString(320, y + 45, CG_HoldableName(item), UI_CENTER | UI_SMALLFONT,
+						text_color);
+				}
 			}
 		}
-	}
 
-	i = cg.itemSelect + 1;
-	if (i > HI_NUM_HOLDABLE - 1)
-	{
-		i = 0;
-	}
-
-	// Right side ICONS
-	// Work forwards from current icon
-	holdX = x + bigIconSize / 2 + pad;
-	for (iconCnt = 0; iconCnt < sideRightIconCnt; i++)
-	{
+		i = cg.itemSelect + 1;
 		if (i > HI_NUM_HOLDABLE - 1)
 		{
 			i = 0;
 		}
 
-		if (!(cg.snap->ps.stats[STAT_HOLDABLE_ITEMS] & 1 << i) || i == cg.itemSelect)
+		// Right side ICONS
+		// Work forwards from current icon
+		holdX = x + bigIconSize / 2 + pad;
+		for (iconCnt = 0; iconCnt < sideRightIconCnt; i++)
 		{
-			continue;
-		}
-
-		++iconCnt; // Good icon
-
-		if (!BG_IsItemSelectable(i))
-		{
-			continue;
-		}
-
-		if (cgs.media.invenIcons[i])
-		{
-			cgi_R_SetColor(NULL);
-			CG_DrawPic(holdX, y + 10, smallIconSize, smallIconSize, cgs.media.invenIcons[i]);
-
-			cgi_R_SetColor(colorTable[CT_ICON_BLUE]);
-
-			holdX += smallIconSize + pad;
-		}
-	}
-}
-
-/*
-===============
-CG_NextForcePower_f
-===============
-*/
-void CG_NextForcePower_f(void)
-{
-	usercmd_t cmd = { 0 };
-	if (!cg.snap)
-	{
-		return;
-	}
-
-	if (cg.predictedPlayerState.pm_type == PM_SPECTATOR)
-	{
-		return;
-	}
-
-	if (cg.snap->ps.stats[STAT_HEALTH] <= 0)
-	{
-		return;
-	}
-
-	const int original = trap->GetCurrentCmdNumber();
-	trap->GetUserCmd(original, &cmd);
-	if (cmd.buttons & BUTTON_USE || CG_NoUseableForce())
-	{
-		CG_NextInventory_f();
-		return;
-	}
-
-	if (cg.snap->ps.pm_flags & PMF_FOLLOW)
-	{
-		return;
-	}
-
-	if (cg.forceSelect != -1)
-	{
-		cg.snap->ps.fd.forcePowerSelected = cg.forceSelect;
-	}
-
-	bg_cycle_force(&cg.snap->ps, 1);
-
-	if (cg.snap->ps.fd.forcePowersKnown & 1 << cg.snap->ps.fd.forcePowerSelected)
-	{
-		cg.forceSelect = cg.snap->ps.fd.forcePowerSelected;
-		cg.forcepowerSelectTime = cg.time;
-	}
-}
-
-/*
-===============
-CG_PrevForcePower_f
-===============
-*/
-void CG_PrevForcePower_f(void)
-{
-	usercmd_t cmd = { 0 };
-	if (!cg.snap)
-	{
-		return;
-	}
-
-	if (cg.predictedPlayerState.pm_type == PM_SPECTATOR)
-	{
-		return;
-	}
-
-	if (cg.snap->ps.stats[STAT_HEALTH] <= 0)
-	{
-		return;
-	}
-
-	const int original = trap->GetCurrentCmdNumber();
-	trap->GetUserCmd(original, &cmd);
-	if (cmd.buttons & BUTTON_USE || CG_NoUseableForce())
-	{
-		CG_PrevInventory_f();
-		return;
-	}
-
-	if (cg.snap->ps.pm_flags & PMF_FOLLOW)
-	{
-		return;
-	}
-	if (cg.forceSelect != -1)
-	{
-		cg.snap->ps.fd.forcePowerSelected = cg.forceSelect;
-	}
-
-	bg_cycle_force(&cg.snap->ps, -1);
-
-	if (cg.snap->ps.fd.forcePowersKnown & 1 << cg.snap->ps.fd.forcePowerSelected)
-	{
-		cg.forceSelect = cg.snap->ps.fd.forcePowerSelected;
-		cg.forcepowerSelectTime = cg.time;
-	}
-}
-#endif
-
-static void CG_MDWheel_GetCmd(usercmd_t* cmd)
-{
-	memset(cmd, 0, sizeof * cmd);
-	cgi_GetUserCmd(cgi_GetCurrentCmdNumber(), cmd);
-}
-
-#ifdef SP_GAME
-static qboolean CG_MDWheel_CanOpen(void)
-{
-	const gentity_t* player = &g_entities[0];
-
-	if (!cg.snap || in_camera || !player->client || cg.snap->ps.viewEntity
-		|| cg.predictedPlayerState.stats[STAT_HEALTH] <= 0 || cg.predictedPlayerState.pm_type != PM_NORMAL
-		|| player->client->NPC_class == CLASS_ATST || player->client->NPC_class == CLASS_SBD
-		|| player->client->NPC_class == CLASS_DROIDEKA)
-	{
-		return qfalse;
-	}
-	return qtrue;
-}
-#else
-static qboolean CG_MDWheel_CanOpen(void)
-{
-	const int pmType = cg.predictedPlayerState.pm_type;
-	int botClass;
-
-	if (!cg.snap || cg.demoPlayback || cg.snap->ps.pm_flags & PMF_FOLLOW || cg.snap->ps.emplacedIndex
-		|| (pmType != PM_NORMAL && pmType != PM_JETPACK && pmType != PM_FLOAT)
-		|| cg.predictedPlayerState.stats[STAT_HEALTH] <= 0 || CG_InServerCamera() || CG_ViewEntityNum())
-	{
-		return qfalse;
-	}
-	botClass = cg_entities[cg.snap->ps.clientNum].currentState.botclass;
-	if (botClass == BCLASS_SBD || botClass == BCLASS_DROIDEKA || CG_InATST()
-		|| cg_entities[cg.snap->ps.clientNum].currentState.NPC_class == CLASS_ATST)
-	{
-		return qfalse;
-	}
-	return qtrue;
-}
-
-static void _CG_MouseEvent(const int x, const int y)
-{
-	cgDC.cursorx = cgs.cursorX;
-	cgDC.cursory = cgs.cursorY;
-	CG_MouseEvent(x, y);
-}
-
-static qboolean CG_IncomingConsoleCommand(void)
-{
-	//rww - let mod authors filter client console messages so they can cut them off if they want.
-	//return qtrue if the command is ok. Otherwise, you can set char 0 on the command str to 0 and return
-	//qfalse to not execute anything, or you can fill conCommand in with something valid and return 0
-	//in order to have that string executed in place. Some example code:
-	// the "Weapon Wheel" key's bind opens the radial wheel (cg_weapons.c), held while the key is down, unless
-	TCGIncomingConsoleCommand* icc = &cg.sharedBuffer.icc;
-	if (!Q_stricmp(icc->conCommand, "ui_openmenu ingameWeaponWheelMenu"))
-	{
-		Q_strncpyz(icc->conCommand, "md_wheel_open", sizeof icc->conCommand);
-		return qfalse;
-	}
-	return qtrue;
-}
-
-static void CG_GetOrigin(const int entID, vec3_t out)
-{
-	VectorCopy(cg_entities[entID].currentState.pos.trBase, out);
-}
-
-static void CG_GetAngles(const int entID, vec3_t out)
-{
-	VectorCopy(cg_entities[entID].currentState.apos.trBase, out);
-}
-
-static trajectory_t* CG_GetOriginTrajectory(const int entID)
-{
-	return &cg_entities[entID].nextState.pos;
-}
-
-static trajectory_t* CG_GetAngleTrajectory(const int entID)
-{
-	return &cg_entities[entID].nextState.apos;
-}
-
-static void _CG_ROFF_NotetrackCallback(const int entID, const char* notetrack)
-{
-	CG_ROFF_NotetrackCallback(&cg_entities[entID], notetrack);
-}
-
-static void CG_MapChange(void)
-{
-	// this may be called more than once for a given map change, as the server is going to attempt to send out
-	// multiple broadcasts in hopes that the client will receive one of them
-	cg.mMapChange = qtrue;
-}
-
-static void CG_AutomapInput(void)
-{
-	const autoMapInput_t* autoInput = &cg.sharedBuffer.autoMapInput;
-
-	memcpy(&cg_autoMapInput, autoInput, sizeof(autoMapInput_t));
-
-	{
-		if (cg_autoMapInput.yaw) cg_autoMapAngle[YAW] += cg_autoMapInput.yaw;
-		if (cg_autoMapInput.pitch) cg_autoMapAngle[PITCH] += cg_autoMapInput.pitch;
-		cg_autoMapInput.yaw = 0.0f;
-		cg_autoMapInput.pitch = 0.0f;
-	}
-}
-
-extern void CG_DrawDataPad(int page); // (cg_newDraw.c: SP's datapad)
-
-static void CG_FX_CameraShake(void)
-{
-	TCGCameraShake* data = &cg.sharedBuffer.cameraShake;
-	CG_DoCameraShake(data->mOrigin, data->mIntensity, data->mRadius, data->mTime);
-}
-
-/*
-============
-GetModuleAPI
-============
-*/
-
-cgameImport_t* trap = NULL;
-
-Q_EXPORT cgameExport_t* QDECL GetModuleAPI(const int apiVersion, cgameImport_t* import)
-{
-	static cgameExport_t cge = { 0 };
-	static cgameImport_t calls;
-
-	assert(import);
-	calls = *import; // our own copy of the engine's calls: the sounds go through cg_face.cpp
-	CG_FaceHookSounds(&calls);
-	trap = &calls;
-	Com_Printf = trap->Print;
-	Com_Error = trap->Error;
-
-	memset(&cge, 0, sizeof cge);
-
-	if (apiVersion != CGAME_API_VERSION)
-	{
-		trap->Print("Mismatched CGAME_API_VERSION: expected %i, got %i\n", CGAME_API_VERSION, apiVersion);
-		return NULL;
-	}
-
-	cge.Init = CG_Init;
-	cge.Shutdown = CG_Shutdown;
-	cge.ConsoleCommand = CG_ConsoleCommand;
-	cge.DrawActiveFrame = CG_DrawActiveFrame;
-	cge.CrosshairPlayer = CG_CrosshairPlayer;
-	cge.LastAttacker = CG_LastAttacker;
-	cge.KeyEvent = CG_KeyEvent;
-	cge.MouseEvent = _CG_MouseEvent;
-	cge.EventHandling = CG_EventHandling;
-	cge.PointContents = C_PointContents;
-	cge.GetLerpOrigin = C_GetLerpOrigin;
-	cge.GetLerpData = C_GetLerpData;
-	cge.Trace = C_Trace;
-	cge.G2Trace = C_G2Trace;
-	cge.G2Mark = C_G2Mark;
-	cge.RagCallback = CG_RagCallback;
-	cge.IncomingConsoleCommand = CG_IncomingConsoleCommand;
-	cge.NoUseableForce = CG_NoUseableForce;
-	cge.GetOrigin = CG_GetOrigin;
-	cge.GetAngles = CG_GetAngles;
-	cge.GetOriginTrajectory = CG_GetOriginTrajectory;
-	cge.GetAngleTrajectory = CG_GetAngleTrajectory;
-	cge.ROFF_NotetrackCallback = _CG_ROFF_NotetrackCallback;
-	cge.MapChange = CG_MapChange;
-	cge.AutomapInput = CG_AutomapInput;
-	cge.MiscEnt = CG_MiscEnt;
-	cge.CameraShake = CG_FX_CameraShake;
-	cge.DrawDataPad = CG_DrawDataPad;
-	cge.EffectMark = CG_EffectMark;
-
-	return &cge;
-}
-#endif
-
-// the guns a player can carry: always on the wheel, faded when he doesn't carry them (playerUsableWeapons without the
-// AT-ST's two guns); others (NPC / vehicle weapons) only while he has them
-static SHR_bool CG_MDWheel_PlayerWeapon(const int weapon)
-{
-#ifdef SP_GAME
-	return weapon > WP_NONE && weapon < WP_NUM_WEAPONS && playerUsableWeapons[weapon] && weapon != WP_ATST_MAIN
-		&& weapon != WP_ATST_SIDE;
-#else
-	return weapon >= FIRST_SELECTABLE_WEAPON && weapon <= LAST_SELECTABLE_WEAPON && weapon != WP_DROIDEKA
-		&& weapon != WP_BRYAR_OLD ? qtrue : qfalse;
-#endif
-}
-
-// the weapon ring by type (MD team 2026-10-29), clockwise from the top: 0 saber and melee, 1 pistols, 2 rifles,
-// 3 heavy weapons, 4 explosives
-static int CG_MDWheel_WeaponGroup(const int weapon)
-{
-	switch (weapon)
-	{
-	case WP_SABER:
-	case WP_MELEE:
-	case WP_STUN_BATON:
-	case WP_TUSKEN_STAFF:
-	case WP_NOGHRI_STICK:
-#ifdef SP_GAME
-	case WP_SCEPTER:
-		return 0;
-	case WP_BLASTER_PISTOL:
-	case WP_BRYAR_PISTOL:
-	case WP_DUAL_PISTOL:
-	case WP_DUAL_CLONEPISTOL:
-	case WP_CLONEPISTOL:
-	case WP_JAWA:
-#else
-		return 0;
-	case WP_BRYAR_PISTOL:
-	case WP_BRYAR_OLD:
-	case WP_CLONEPISTOL:
-#endif
-	case WP_REBELBLASTER:
-	case WP_REY:
-	case WP_JANGO:
-	case WP_WRIST_BLASTER: // (SP's wheel, 2026-12-15)
-#ifdef SP_GAME
-	case WP_SBD_BLASTER:
-#endif
-		return 1;
-	case WP_BLASTER:
-	case WP_DISRUPTOR:
-	case WP_BOWCASTER:
-	case WP_TUSKEN_RIFLE:
-	case WP_BATTLEDROID:
-	case WP_THEFIRSTORDER:
-	case WP_CLONECARBINE:
-	case WP_CLONERIFLE:
-	case WP_CLONECOMMANDO:
-	case WP_REBELRIFLE:
-	case WP_BOBA:
-		return 2;
-	case WP_THERMAL:
-	case WP_TRIP_MINE:
-	case WP_DET_PACK:
-		return 4;
-	default:
-		return 3; // repeater, DEMP2, flechette, rocket launcher, concussion, Z-6, NPC / vehicle guns
-	}
-}
-
-// the force ring (MD team 2026-10-29): neutral powers across the top, light side down the right, dark side down the
-// left (the sides as the icon colours and the showPowers groups). 0 neutral, 1 light, 2 dark
-static int CG_MDWheel_ForceSide(const int power)
-{
-	switch (power)
-	{
-	case FP_ABSORB:
-	case FP_HEAL:
-#ifndef SP_GAME
-	case FP_TEAM_HEAL:
-#endif
-	case FP_PROTECT:
-	case FP_TELEPATHY:
-	case FP_LIGHTNING_STRIKE:
-	case FP_BLAST:
-#ifdef SP_GAME
-	case FP_PROJECTION:
-	case FP_REPULSE:
-#else
-	case FP_BLINDING:
-	case FP_REPULSE:
-	case FP_PROJECTION:
-#endif
-		return 1;
-	case FP_DRAIN:
-	case FP_LIGHTNING:
-	case FP_RAGE:
-#ifndef SP_GAME
-	case FP_TEAM_FORCE:
-#endif
-	case FP_GRIP:
-	case FP_DESTRUCTION:
-	case FP_STASIS:
-	case FP_FEAR:
-	case FP_DEADLYSIGHT:
-#ifndef SP_GAME
-	case FP_INSANITY:
-#endif
-	case FP_DARK_STASIS:
-		return 2;
-	default:
-		return 0;
-	}
-}
-
-static void CG_MDWheel_AddItem(const int item, const SHR_bool avail)
-{
-	if (mdWheel.numItems < MDW_MAX_ITEMS)
-	{
-		mdWheel.avail[mdWheel.numItems] = avail;
-		mdWheel.items[mdWheel.numItems++] = item;
-	}
-}
-
-#ifdef SP_GAME
-// every slot in a fixed place: all player weapons / all selectable force powers (showPowers), carried / known or not.
-// Slot 0 is straight up, the others follow clockwise
-static void CG_MDWheel_BuildItems(void)
-{
-	const gentity_t* player = &g_entities[0];
-
-	mdWheel.numItems = 0;
-	if (mdWheel.ring == 0)
-	{
-		// by type; in a type in weapon order (the saber is weapon 1: first, straight up)
-		for (int group = 0; group <= 4; group++)
-		{
-			for (int weapon = WP_NONE + 1; weapon < WP_NUM_WEAPONS; weapon++)
+			if (i > HI_NUM_HOLDABLE - 1)
 			{
-				if (CG_MDWheel_WeaponGroup(weapon) != group)
-				{
-					continue;
-				}
-				const bool owned = player->client->ps.weapons[weapon] && playerUsableWeapons[weapon];
-				if (owned || CG_MDWheel_PlayerWeapon(weapon))
-				{
-					CG_MDWheel_AddItem(weapon, owned);
-				}
+				i = 0;
+			}
+
+			if (!(cg.snap->ps.stats[STAT_HOLDABLE_ITEMS] & 1 << i) || i == cg.itemSelect)
+			{
+				continue;
+			}
+
+			++iconCnt; // Good icon
+
+			if (!BG_IsItemSelectable(i))
+			{
+				continue;
+			}
+
+			if (cgs.media.invenIcons[i])
+			{
+				cgi_R_SetColor(NULL);
+				CG_DrawPic(holdX, y + 10, smallIconSize, smallIconSize, cgs.media.invenIcons[i]);
+
+				cgi_R_SetColor(colorTable[CT_ICON_BLUE]);
+
+				holdX += smallIconSize + pad;
 			}
 		}
-	}
-	else
-	{
-		int side[3][MAX_SHOWPOWERS] = {};
-		int count[3] = {};
-		for (int i = 0; i < MAX_SHOWPOWERS; i++)
-		{
-			const int s = CG_MDWheel_ForceSide(showPowers[i]);
-			side[s][count[s]++] = i;
 		}
-		// the middle neutral power straight up, the rest of them on to the right; the light side down the right; the
-		// dark side up the left (its first power at the top); the first neutral powers back to the top
-		const int mid = count[0] / 2;
-		for (int k = mid; k < count[0]; k++)
-		{
-			CG_MDWheel_AddItem(side[0][k], ForcePower_Valid(side[0][k]) ? true : false);
-		}
-		for (int k = 0; k < count[1]; k++)
-		{
-			CG_MDWheel_AddItem(side[1][k], ForcePower_Valid(side[1][k]) ? true : false);
-		}
-		for (int k = count[2] - 1; k >= 0; k--)
-		{
-			CG_MDWheel_AddItem(side[2][k], ForcePower_Valid(side[2][k]) ? true : false);
-		}
-		for (int k = 0; k < mid; k++)
-		{
-			CG_MDWheel_AddItem(side[0][k], ForcePower_Valid(side[0][k]) ? true : false);
-		}
-	}
-}
-#else
-// every slot in a fixed place: all player weapons / all selectable force powers, carried / known or not.
-// Slot 0 is straight up, the others follow clockwise
-static void CG_MDWheel_BuildItems(void)
-{
-	mdWheel.numItems = 0;
-	if (mdWheel.ring == 0)
-	{
-		// by type; in a type in SP's weapon order (the saber first: straight up)
-		for (int group = 0; group <= 4; group++)
-		{
-			for (int i = 0; i < (int)ARRAY_LEN(mdWheelWeaponOrder); i++)
-			{
-				if (CG_MDWheel_WeaponGroup(mdWheelWeaponOrder[i]) == group)
-				{
-					CG_MDWheel_AddWeapon(mdWheelWeaponOrder[i]);
-				}
-			}
-		}
-	}
-	else
-	{
-		int side[3][NUM_FORCE_POWERS] = { 0 };
-		int count[3] = { 0, 0, 0 };
-		for (int i = 0; i < (int)ARRAY_LEN(mdWheelForceOrder); i++)
-		{
-			const int fp = mdWheelForceOrder[i];
-			if (CG_MDWheel_ForceSlot(fp))
-			{
-				const int s = CG_MDWheel_ForceSide(fp);
-				side[s][count[s]++] = fp;
-			}
-		}
-		// the middle neutral power straight up, the rest of them on to the right; the light side down the right; the
-		// dark side up the left (its first power at the top); the first neutral powers back to the top
-		const int mid = count[0] / 2;
-		for (int k = mid; k < count[0]; k++)
-		{
-			CG_MDWheel_AddForce(side[0][k]);
-		}
-		for (int k = 0; k < count[1]; k++)
-		{
-			CG_MDWheel_AddForce(side[1][k]);
-		}
-		for (int k = count[2] - 1; k >= 0; k--)
-		{
-			CG_MDWheel_AddForce(side[2][k]);
-		}
-		for (int k = 0; k < mid; k++)
-		{
-			CG_MDWheel_AddForce(side[0][k]);
-		}
-	}
-}
-#endif
 
-static void CG_MDWheel_UpdateHover(void)
-{
-	mdWheel.hover = -1;
-	if (mdWheel.numItems <= 0 || mdWheel.px * mdWheel.px + mdWheel.py * mdWheel.py < MDW_DEADZONE * MDW_DEADZONE)
+	/*
+	===============
+	CG_NextForcePower_f
+	===============
+	*/
+	void CG_NextForcePower_f(void)
 	{
-		return;
-	}
-	// clockwise from straight up, item 0 at the top
-	float a = atan2f(mdWheel.px, -mdWheel.py);
-	if (a < 0.0f)
-	{
-		a += 2.0f * (float)(M_PI);
-	}
-	const float step = 2.0f * (float)(M_PI) / (float)(mdWheel.numItems);
-	mdWheel.hover = (int)((a + step * 0.5f) / step) % mdWheel.numItems;
-}
-
-static void CG_MDWheel_Close(const qboolean pick)
-{
-	if (!mdWheel.open)
-	{
-		return;
-	}
-#ifdef SP_GAME
-	mdWheel.open = false;
-#else
-	mdWheel.open = qfalse;
-#endif
-
-	if (pick && cg.snap && mdWheel.hover >= 0 && mdWheel.hover < mdWheel.numItems && mdWheel.avail[mdWheel.hover])
-	{
-		const int item = mdWheel.items[mdWheel.hover];
-#ifdef SP_GAME
-		if (mdWheel.ring == 0 && item > WP_NONE && item < WP_NUM_WEAPONS)
+		usercmd_t cmd = { 0 };
+		if (!cg.snap)
 		{
-			CG_ChangeWeapon(item);
+			return;
 		}
-		else if (ForcePower_Valid(item))
-		{
-			cg.forcepowerSelect = item;
-			SetForcePowerTime();
-		}
-	}
 
-	// the game speed back, unless something else (force speed, a cinematic skip) changed it meanwhile
-	if (mdWheel.oldTimescale > 0.0f && fabsf(g_timescale->value - MDW_TIMESCALE) < 0.001f)
-	{
-		cgi_Cvar_Set("timescale", va("%g", mdWheel.oldTimescale));
-	}
-	mdWheel.oldTimescale = 0.0f;
-
-	// the view where it was when the wheel opened
-	cgi_SetUserCmdAngles(mdWheel.openAngles[PITCH], mdWheel.openAngles[YAW], mdWheel.openAngles[ROLL]);
-#else
-		if (mdWheel.ring == 0)
+		if (cg.predictedPlayerState.pm_type == PM_SPECTATOR)
 		{
-			CG_MDWheel_PickWeapon(item);
+			return;
 		}
-		else if (cg.snap->ps.fd.forcePowersKnown & 1 << item)
+
+		if (cg.snap->ps.stats[STAT_HEALTH] <= 0)
 		{
-			cg.forceSelect = item;
+			return;
+		}
+
+		const int original = trap->GetCurrentCmdNumber();
+		trap->GetUserCmd(original, &cmd);
+		if (cmd.buttons & BUTTON_USE || CG_NoUseableForce())
+		{
+			CG_NextInventory_f();
+			return;
+		}
+
+		if (cg.snap->ps.pm_flags & PMF_FOLLOW)
+		{
+			return;
+		}
+
+		if (cg.forceSelect != -1)
+		{
+			cg.snap->ps.fd.forcePowerSelected = cg.forceSelect;
+		}
+
+		bg_cycle_force(&cg.snap->ps, 1);
+
+		if (cg.snap->ps.fd.forcePowersKnown & 1 << cg.snap->ps.fd.forcePowerSelected)
+		{
+			cg.forceSelect = cg.snap->ps.fd.forcePowerSelected;
 			cg.forcepowerSelectTime = cg.time;
 		}
 	}
 
-	// the view where it was when the wheel opened (as SP): the yaw here (the engine's forced view angle; it takes the
-	// world yaw), the pitch by the server (the client has no way to set it; g_active.c G_MDWheel_Move). Not when he
-	// died or became a spectator: the spawn / the camera sets his view
-	if (!mdWheel.fresh && cg.snap && cg.predictedPlayerState.stats[STAT_HEALTH] > 0
-		&& cg.predictedPlayerState.pm_type != PM_SPECTATOR && cg.predictedPlayerState.pm_type != PM_INTERMISSION)
+	/*
+	===============
+	CG_PrevForcePower_f
+	===============
+	*/
+	void CG_PrevForcePower_f(void)
 	{
-		vec3_t angles;
-
-		VectorCopy(cg.predictedPlayerState.viewangles, angles);
-		angles[YAW] = AngleNormalize360(SHORT2ANGLE(mdWheel.openAngles[YAW]) + SHORT2ANGLE(cg.snap->ps.delta_angles[YAW]));
-		trap->SetClientForceAngle(cg.time + 1000, angles);
-	}
-#endif
-}
-
-// a new level / a loaded game / the cgame closing: the wheel is gone, the game speed back
-void CG_MDWheel_Reset(void)
-{
-#ifdef SP_GAME
-	if (mdWheel.open && mdWheel.oldTimescale > 0.0f && g_timescale && fabsf(g_timescale->value - MDW_TIMESCALE) < 0.001f)
-	{
-		cgi_Cvar_Set("timescale", va("%g", mdWheel.oldTimescale));
-	}
-	mdWheel.open = false;
-	mdWheel.oldTimescale = 0.0f;
-	mdWheel.blockButtons = false;
-#else
-	mdWheel.open = qfalse;
-	mdWheel.fresh = qfalse;
-	mdWheel.blockButtons = qfalse;
-	mdWheel.forceLevelsKnown = qfalse;
-	mdWheel.forceLevelsAsked = 0;
-#endif
-	mdWheel.panelShader = 0; // registered again (a vid_restart can change the renderer's handles)
-}
-
-#ifdef SP_GAME
-static void CG_MDWheel_Open(const int ring)
-{
-#else
-static void CG_MDWheel_Open(const int holdKey, const int ring)
-{
-#endif
-	if (mdWheel.open || !CG_MDWheel_CanOpen())
-	{
-		return;
-	}
-#ifdef SP_GAME
-	mdWheel.ring = ring;
-#endif
-	if (!mdWheel.panelShader)
-	{
-		// the MD team's panel art and the slice shader (shaders/md_weaponwheel.shader, MD Claude pk3)
-		mdWheel.panelShader = cgi_R_RegisterShaderNoMip("gfx/menus/weaponwheel/WeaponWheelPanelRound");
-		mdWheel.sliceShader = cgi_R_RegisterShaderNoMip("gfx/menus/weaponwheel/slice");
-		mdWheel.clickSound = cgi_S_RegisterSound("sound/interface/button1.wav");
-	}
-
-#ifdef SP_GAME
-	usercmd_t cmd = {};
-	CG_MDWheel_GetCmd(&cmd);
-	for (int i = 0; i < 3; i++)
-	{
-		mdWheel.openAngles[i] = mdWheel.lastAngles[i] = SHORT2ANGLE(cmd.angles[i]);
-	}
-	mdWheel.lastButtons = cmd.buttons;
-	mdWheel.open = true;
-	mdWheel.blockButtons = true;
-	mdWheel.px = mdWheel.py = 0.0f;
-	mdWheel.hover = -1;
-
-	// slow the game down (not when force speed or a cinematic skip runs the timescale already) - only with
-	// "Slowmo Selection" (g_iconbackgroundslow) on in the User Interface menu
-	mdWheel.oldTimescale = 0.0f;
-	if (g_IconBackgroundSlow && g_IconBackgroundSlow->integer && fabsf(g_timescale->value - 1.0f) < 0.001f)
-	{
-		mdWheel.oldTimescale = g_timescale->value;
-		cgi_Cvar_Set("timescale", va("%g", MDW_TIMESCALE));
-	}
-}
-
-// +md_wheel / -md_wheel: held open, the pick on letting go
-void CG_MDWheel_Down_f(void)
-{
-	CG_MDWheel_Open(mdWheel.ring);
-#else
-	// his force levels: the server sends them when they change; a cgame started again (vid_restart) has missed them, so it
-	// asks (not more often: a dedicated server ignores a second client command within a second, sv_floodProtect)
-	if (!mdWheel.forceLevelsKnown && cg.time >= mdWheel.forceLevelsAsked)
-	{
-		trap->SendClientCommand("mdfplv");
-		mdWheel.forceLevelsAsked = cg.time + 3000;
-	}
-	// its angles / buttons from the move made this frame (CG_MDWheel_Frame): the last one without the wheel's bits, the
-	// server takes the pitch from the same move
-	mdWheel.fresh = qtrue;
-	mdWheel.open = qtrue;
-	mdWheel.ring = ring;
-	mdWheel.holdKey = holdKey;
-	mdWheel.px = mdWheel.py = 0.0f;
-	mdWheel.hover = -1;
-	mdWheel.blockButtons = qtrue;
-}
-
-// every wheel key holds the wheel open: it stays open only while the key is down, letting go takes the pick (DH
-// 2026-12-11: "nur offen bleiben wenn man die buttons presst"; before, the force wheel and the old wheel bind were
-// toggles). A wheel key pressed while the wheel is open already (another key opened it) does nothing; letting go of the
-// key that opened it takes the pick (CG_MDWheel_Frame watches it too: the "-" command doesn't come when a menu took the
-// key, and the old bind has no "-" command at all)
-
-// "+md_wheel" / "-md_wheel" (the Controls row "Weapon Wheel"; a key's +command passes its key number)
-void CG_MDWheel_Down_f(void)
-{
-	if (!mdWheel.open)
-	{
-		CG_MDWheel_Open(trap->Cmd_Argc() > 1 ? atoi(CG_Argv(1)) : -1, 0);
-	}
-#endif
-}
-
-void CG_MDWheel_Up_f(void)
-{
-	CG_MDWheel_Close(qtrue);
-}
-
-#ifdef SP_GAME
-// "md_wheel_menu [force]": the old wheel menus' binds ("uimenu ingameweaponwheelMenu" / "uimenu ingameforcewheelMenu",
-// the only ones the Controls menu can set) run this from the menus' onOpen. Held: the engine (cl_keys.cpp
-// CL_IsMDWheelBind) runs "-md_wheel" when that key is let go (DH 2026-12-11); an older engine doesn't, there a second
-// press takes the pick
-void CG_MDWheel_Menu_f()
-{
-	cgi_UI_MenuCloseAll(); // the UI lets go of the keys (and the pause) on the next key event
-	if (mdWheel.open)
-	{
-		CG_MDWheel_Close(qtrue);
-	}
-	else
-	{
-		CG_MDWheel_Open(!Q_stricmp(CG_Argv(1), "force") ? 1 : 0);
-	}
-}
-#endif
-
-// weapnext / weapprev (the mouse wheel) switch the rings while the wheel is open
-qboolean CG_MDWheel_SwitchRing(void)
-{
-	if (!mdWheel.open)
-	{
-		return qfalse;
-	}
-	mdWheel.ring ^= 1;
-	mdWheel.hover = -1;
-	cgi_S_StartLocalSound(mdWheel.clickSound, CHAN_LOCAL_SOUND);
-	return qtrue;
-}
-
-// the mouse sensitivity scale while the wheel is open (cg_view.cpp, cgi_SetUserCmdValue)
-float CG_MDWheel_SensitivityScale(void)
-{
-	return mdWheel.open ? MDW_SENSITIVITY : 1.0f;
-}
-
-#ifdef SP_GAME
-// the player's attack / alt attack are the wheel's (g_active.cpp ClientThink)
-qboolean CG_MDWheel_BlocksButtons()
-{
-	return mdWheel.blockButtons ? qtrue : qfalse;
-}
-#endif
-
-static void CG_MDWheel_ToggleOnPerson(const int weapon)
-{
-	// grenades / mines / det packs are never drawn on the body (as the old wheel)
-#ifdef SP_GAME
-	if (weapon <= WP_NONE || weapon == WP_MELEE || weapon == WP_SABER || weapon >= 64 ||
-		weapon == WP_THERMAL || weapon == WP_TRIP_MINE || weapon == WP_DET_PACK)
-	{
-		return;
-	}
-	const unsigned long long mask = strtoull(cg_holsterHide.string, nullptr, 16) ^ 1ull << weapon;
-	cgi_Cvar_Set("cg_holsterHide", mask ? va("%llx", mask) : "");
-#else
-	if (weapon <= WP_NONE || weapon == WP_MELEE || weapon == WP_SABER || weapon >= 32 ||
-		weapon == WP_THERMAL || weapon == WP_TRIP_MINE || weapon == WP_DET_PACK)
-	{
-		return;
-	}
-	const unsigned int mask = (unsigned int)strtoul(cg_holsterHide.string, NULL, 16) ^ 1u << weapon;
-	trap->Cvar_Set("cg_holsterHide", mask ? va("%x", mask) : "");
-#endif
-	cgi_Cvar_Update(&cg_holsterHide);
-	cgi_S_StartLocalSound(mdWheel.clickSound, CHAN_LOCAL_SOUND);
-}
-
-// every frame, before the usercmd values are sent (cg_view.cpp): the mouse turn moves the pointer, the attack buttons
-// pick / toggle On Person
-void CG_MDWheel_Frame(void)
-{
-	usercmd_t cmd = { 0 };
-
-	if (!mdWheel.open)
-	{
-		if (mdWheel.blockButtons)
+		usercmd_t cmd = { 0 };
+		if (!cg.snap)
 		{
-			// the attack press that closed the wheel doesn't fire: the buttons stay the wheel's until let go
-			CG_MDWheel_GetCmd(&cmd);
-			if (!(cmd.buttons & (BUTTON_ATTACK | BUTTON_ALT_ATTACK)))
-			{
-#ifdef SP_GAME
-				mdWheel.blockButtons = false;
-#else
-				mdWheel.blockButtons = qfalse;
-#endif
-			}
+			return;
 		}
-		return;
-	}
-	if (!CG_MDWheel_CanOpen())
-	{
-		CG_MDWheel_Close(qfalse);
-		return;
-	}
 
-	CG_MDWheel_GetCmd(&cmd);
-#ifdef SP_GAME
-	vec3_t angles = {};
-	for (int i = 0; i < 3; i++)
-	{
-		angles[i] = SHORT2ANGLE(cmd.angles[i]);
-	}
-	mdWheel.px -= AngleSubtract(angles[YAW], mdWheel.lastAngles[YAW]) * MDW_POINTER_SCALE;
-	mdWheel.py += AngleSubtract(angles[PITCH], mdWheel.lastAngles[PITCH]) * MDW_POINTER_SCALE;
-	VectorCopy(angles, mdWheel.lastAngles);
-#else
-	if (mdWheel.fresh)
-	{
-		mdWheel.fresh = qfalse;
-		for (int i = 0; i < 3; i++)
+		if (cg.predictedPlayerState.pm_type == PM_SPECTATOR)
 		{
-			mdWheel.openAngles[i] = mdWheel.lastAngles[i] = cmd.angles[i];
+			return;
 		}
-		mdWheel.lastButtons = cmd.buttons;
-	}
 
-	mdWheel.px -= AngleSubtract(SHORT2ANGLE(cmd.angles[YAW]), SHORT2ANGLE(mdWheel.lastAngles[YAW])) * MDW_POINTER_SCALE;
-	mdWheel.py += AngleSubtract(SHORT2ANGLE(cmd.angles[PITCH]), SHORT2ANGLE(mdWheel.lastAngles[PITCH])) * MDW_POINTER_SCALE;
-	for (int i = 0; i < 3; i++)
-	{
-		mdWheel.lastAngles[i] = cmd.angles[i];
-	}
-#endif
-	const float d = sqrtf(mdWheel.px * mdWheel.px + mdWheel.py * mdWheel.py);
-	if (d > MDW_POINTER_MAX)
-	{
-		mdWheel.px *= MDW_POINTER_MAX / d;
-		mdWheel.py *= MDW_POINTER_MAX / d;
-	}
-
-	CG_MDWheel_BuildItems();
-	CG_MDWheel_UpdateHover();
-
-#ifndef SP_GAME
-	// the wheel key let go: the pick (the "-" command doesn't come when a menu took the key, the old bind has none)
-	if (mdWheel.holdKey > 0 && !trap->Key_IsDown(mdWheel.holdKey))
-	{
-		CG_MDWheel_Close(qtrue);
-		return;
-	}
-#endif
-
-	const int pressed = cmd.buttons & ~mdWheel.lastButtons;
-	mdWheel.lastButtons = cmd.buttons;
-	if (pressed & BUTTON_ATTACK)
-	{
-		CG_MDWheel_Close(qtrue);
-	}
-#ifdef SP_GAME
-	else if (pressed & BUTTON_ALT_ATTACK && mdWheel.ring == 0 && mdWheel.hover >= 0 && mdWheel.avail[mdWheel.hover])
-	{
-#else
-	else if (pressed & BUTTON_ALT_ATTACK && mdWheel.ring == 0 && mdWheel.hover >= 0 && mdWheel.hover < mdWheel.numItems
-		&& mdWheel.avail[mdWheel.hover])
-	{
-#endif
-		CG_MDWheel_ToggleOnPerson(mdWheel.items[mdWheel.hover]);
-	}
-}
-
-#ifdef SP_GAME
-static const char* CG_MDWheel_WeaponName(const int weapon)
-{
-	static char text[256];
-	const gitem_t* item = cg_weapons[weapon].item;
-
-	if (!item || !item->classname)
-	{
-		return "";
-	}
-	if (cgi_SP_GetStringTextString(va("SP_INGAME_%s", item->classname), text, sizeof text))
-	{
-		return text;
-	}
-	return item->classname;
-}
-#else
-// the weapon's name as SP's wheel shows it: SP's string (sp_ingame.str, loaded in MP too) of SP's item for that weapon.
-// MP's own names (MD_MP_GAME) only where SP has none; the new guns' MP item names ("battledroid", "Westar_if") have no
-// string at all
-static const char* CG_MDWheel_WeaponName(const int weapon)
-{
-	static const char* spName[WP_NUM_WEAPONS] =
-	{
-		NULL, "WEAPON_STUN_BATON", "WEAPON_MELEE", "WEAPON_SABER", "WEAPON_BLASTER_PISTOL", "WEAPON_BLASTER",
-		"WEAPON_DISRUPTOR", "WEAPON_BOWCASTER", "WEAPON_REPEATER", "WEAPON_DEMP2", "WEAPON_FLECHETTE",
-		"WEAPON_ROCKET_LAUNCHER", "WEAPON_THERMAL", "WEAPON_TRIP_MINE", "WEAPON_DET_PACK", "WEAPON_CONCUSSION_RIFLE",
-		"WEAPON_BATTLEDROID", "WEAPON_THEFIRSTORDER", "WEAPON_CLONECARBINE", "WEAPON_REBELBLASTER", "WEAPON_CLONERIFLE",
-		"WEAPON_CLONECOMMANDO", "WEAPON_Z6ROTARYCANNON", "WEAPON_REBELRIFLE", "WEAPON_REY", "WEAPON_JANGO", "WEAPON_BOBA",
-		"WEAPON_CLONEPISTOL", NULL /* droideka */, "WEAPON_NOGHRI_STICK", "WEAPON_TUSKEN_RIFLE", "WEAPON_TUSKEN_STAFF",
-		"WEAPON_WRIST",
-		NULL /* the SBD's arm */, NULL, NULL, NULL /* AT-ST main */, NULL /* AT-ST side */
-	};
-	static char text[256];
-	char key[256] = { 0 };
-
-	if (weapon <= WP_NONE || weapon >= WP_NUM_WEAPONS || !cg_weapons[weapon].item)
-	{
-		return "";
-	}
-	if (spName[weapon] && (trap->SE_GetStringTextString(va("SP_INGAME_%s", spName[weapon]), text, sizeof text)
-		|| trap->SE_GetStringTextString(va("MD_MP_GAME_%s", spName[weapon]), text, sizeof text)))
-	{
-		return text;
-	}
-	Q_strncpyz(key, cg_weapons[weapon].item->classname, sizeof key);
-	if (trap->SE_GetStringTextString(va("MD_MP_GAME_%s", Q_strupr(key)), text, sizeof text))
-	{
-		return text;
-	}
-	return cg_weapons[weapon].item->classname;
-}
-#endif
-
-static void CG_MDWheel_CenterText(const float y, float scale, const vec4_t color, const char* text, const float ax)
-{
-	if (text && text[0])
-	{
-#ifndef SP_GAME
-		// long names are scaled down to stay inside the inner ring (menu font, as MD8 / SP, 2026-11-05)
-		const qhandle_t font = cgs.media.qhFontMenu ? cgs.media.qhFontMenu : MenuFontToHandle(FONT_SMALL);
-#endif
-		// long names are scaled down to stay inside the inner ring
-		const float maxWidth = 190.0f * ax;
-		const float originalScale = scale;
-#ifdef SP_GAME
-		float width = static_cast<float>(cgi_R_Font_StrLenPixels(text, cgs.media.qhFontMenu, scale));
-#else
-		float width = 0;
-
-		if (!cgs.media.qhFontMenu)
-		{// no albertus_bold: the small font at about the old size
-			scale *= 4.0f;
-		}
-		width = (float)trap->R_Font_StrLenPixels(text, font, scale);
-#endif
-		if (width > maxWidth)
+		if (cg.snap->ps.stats[STAT_HEALTH] <= 0)
 		{
-			scale *= maxWidth / width;
-#ifdef SP_GAME
-			width = static_cast<float>(cgi_R_Font_StrLenPixels(text, cgs.media.qhFontMenu, scale));
+			return;
 		}
 
-		// Move scaled-down text slightly lower to maintain visual centring.
-		const float scaleDifference = originalScale - scale;
-#else
-			width = (float)trap->R_Font_StrLenPixels(text, font, scale);
-		}
+		const int original = trap->GetCurrentCmdNumber();
+		trap->GetUserCmd(original, &cmd);
+		if (cmd.buttons & BUTTON_USE || CG_NoUseableForce())
 		{
-			// Move scaled-down text slightly lower to maintain visual centring.
-			const float scaleDifference = cgs.media.qhFontMenu ? originalScale - scale : 0.0f;
-#endif
-		const float adjustedY = y + (scaleDifference * 70.0f);
-
-#ifdef SP_GAME
-		cgi_R_Font_DrawString(static_cast<int>(320.0f - width * 0.5f), static_cast<int>(adjustedY), text, color,
-			cgs.media.qhFontMenu, -1, scale);
-#else
-			trap->R_Font_DrawString((int)(320.0f - width * 0.5f), (int)adjustedY, text, color, font, -1,
-				scale);
-		}
-#endif
-	}
-}
-
-// a point of the wheel (x right, y up, virtual 480-high units from the centre) in the slice scene
-static void CG_MDWheel_VertXY(polyVert_t* v, const float x, const float y, const vec4_t c)
-{
-#ifdef SP_GAME
-	constexpr float k = MDW_SCENE_DIST / MDW_PANEL;
-#else
-	const float k = MDW_SCENE_DIST / MDW_PANEL;
-#endif
-	v->xyz[0] = MDW_SCENE_DIST;
-	v->xyz[1] = -x * k;
-	v->xyz[2] = y * k;
-	v->st[0] = v->st[1] = 0.0f;
-	for (int i = 0; i < 4; i++)
-	{
-#ifdef SP_GAME
-		const float f = c[i] < 0.0f ? 0.0f : c[i] > 1.0f ? 1.0f : c[i];
-		v->modulate[i] = static_cast<byte>(f * 255.0f);
-#else
-		v->modulate[i] = (byte)(Com_Clamp(0.0f, 1.0f, c[i]) * 255.0f);
-#endif
-	}
-}
-
-// radius r at angle a (radians, clockwise from straight up)
-static void CG_MDWheel_Vert(polyVert_t* v, const float r, const float a, const vec4_t c)
-{
-	CG_MDWheel_VertXY(v, sinf(a) * r, cosf(a) * r, c);
-}
-
-// a ring sector from angle a0 to a1, radius r0 (colour c0) to r1 (c1): the colours blend across it
-static void CG_MDWheel_Sector(const float r0, const float r1, const float a0, const float a1, const vec4_t c0,
-	const vec4_t c1)
-{
-	const float maxStep = 1.0f * (float)(M_PI) / 180.0f; // 1 degree: smooth arcs
-	int steps = (int)(ceilf(fabsf(a1 - a0) / maxStep));
-	if (steps < 1)
-	{
-		steps = 1;
-	}
-	for (int s = 0; s < steps; s++)
-	{
-		polyVert_t v[4] = SHR_ZERO;
-		const float s0 = a0 + (a1 - a0) * (float)(s) / (float)(steps);
-		const float s1 = a0 + (a1 - a0) * (float)(s + 1) / (float)(steps);
-		CG_MDWheel_Vert(&v[0], r0, s0, c0);
-		CG_MDWheel_Vert(&v[1], r1, s0, c1);
-		CG_MDWheel_Vert(&v[2], r1, s1, c1);
-		CG_MDWheel_Vert(&v[3], r0, s1, c0);
-#ifdef SP_GAME
-		cgi_R_AddPolyToScene(mdWheel.sliceShader, 4, v);
-#else
-		trap->R_AddPolysToScene(mdWheel.sliceShader, 4, v, 1);
-#endif
-	}
-}
-
-// a straight line out from the centre at angle a, from r0 to r1, w wide
-static void CG_MDWheel_Spoke(const float a, const float r0, const float r1, const float w, const vec4_t c)
-{
-	polyVert_t v[4] = SHR_ZERO;
-	const float sx = sinf(a), sy = cosf(a);
-	const float tx = sy * w * 0.5f, ty = -sx * w * 0.5f; // across the line
-	CG_MDWheel_VertXY(&v[0], sx * r0 - tx, sy * r0 - ty, c);
-	CG_MDWheel_VertXY(&v[1], sx * r1 - tx, sy * r1 - ty, c);
-	CG_MDWheel_VertXY(&v[2], sx * r1 + tx, sy * r1 + ty, c);
-	CG_MDWheel_VertXY(&v[3], sx * r0 + tx, sy * r0 + ty, c);
-#ifdef SP_GAME
-	cgi_R_AddPolyToScene(mdWheel.sliceShader, 4, v);
-#else
-	trap->R_AddPolysToScene(mdWheel.sliceShader, 4, v, 1);
-#endif
-}
-
-// the colour c with no alpha
-static void CG_MDWheel_Clear(vec4_t out, const vec4_t c)
-{
-	out[0] = c[0];
-	out[1] = c[1];
-	out[2] = c[2];
-	out[3] = 0.0f;
-}
-
-// a line out from the centre with soft sides: a solid core w wide and f either side fading to nothing (no jagged edges)
-static void CG_MDWheel_SoftSpoke(const float a, const float r0, const float r1, const float w, const float f,
-	const vec4_t c)
-{
-	const float sx = sinf(a), sy = cosf(a);
-	const float nx = sy, ny = -sx; // across the line
-	vec4_t clear = { 0 };
-	CG_MDWheel_Clear(clear, c);
-	CG_MDWheel_Spoke(a, r0, r1, w, c);
-	for (int side = -1; side <= 1; side += 2)
-	{
-		polyVert_t v[4] = SHR_ZERO;
-		const float o0 = (float)(side) * w * 0.5f, o1 = (float)(side) * (w * 0.5f + f);
-		CG_MDWheel_VertXY(&v[0], sx * r0 + nx * o0, sy * r0 + ny * o0, c);
-		CG_MDWheel_VertXY(&v[1], sx * r1 + nx * o0, sy * r1 + ny * o0, c);
-		CG_MDWheel_VertXY(&v[2], sx * r1 + nx * o1, sy * r1 + ny * o1, clear);
-		CG_MDWheel_VertXY(&v[3], sx * r0 + nx * o1, sy * r0 + ny * o1, clear);
-#ifdef SP_GAME
-		cgi_R_AddPolyToScene(mdWheel.sliceShader, 4, v);
-#else
-		trap->R_AddPolysToScene(mdWheel.sliceShader, 4, v, 1);
-#endif
-	}
-}
-
-// a ring band from r0 to r1 with soft edges: f inside and outside fading to nothing
-static void CG_MDWheel_SoftArc(const float r0, const float r1, const float f, const float a0, const float a1,
-	const vec4_t c)
-{
-	vec4_t clear = { 0 };
-	CG_MDWheel_Clear(clear, c);
-	CG_MDWheel_Sector(r0, r1, a0, a1, c, c);
-	CG_MDWheel_Sector(r0 - f, r0, a0, a1, clear, c);
-	CG_MDWheel_Sector(r1, r1 + f, a0, a1, c, clear);
-}
-
-// slot n's slice (Outer Worlds style): a soft gradient getting stronger towards the rim, a brighter band along the rim,
-// and soft edges
-static void CG_MDWheel_Slice(const int n, const vec3_t rgb, const float alphaIn, const float alphaOut,
-	const float edgeAlpha)
-{
-#ifdef SP_GAME
-	constexpr float band = 14.0f; // the brighter band inside the rim
-#else
-	const float band = 14.0f; // the brighter band inside the rim
-#endif
-	const float step = 2.0f * (float)(M_PI) / (float)(mdWheel.numItems);
-	const float a0 = ((float)(n) - 0.5f) * step, a1 = ((float)(n) + 0.5f) * step;
-	vec4_t cIn = { 0 }, cOut = { 0 }, cBand = { 0 }, cEdge = { 0 };
-
-	VectorCopy(rgb, cIn);
-	VectorCopy(rgb, cOut);
-	VectorCopy(rgb, cBand);
-	VectorCopy(rgb, cEdge);
-	cIn[3] = alphaIn;
-	cOut[3] = alphaOut;
-	cBand[3] = alphaOut + (edgeAlpha - alphaOut) * 0.4f;
-	cEdge[3] = edgeAlpha;
-	CG_MDWheel_Sector(MDW_INNER, MDW_RIM - band, a0, a1, cIn, cOut);
-	CG_MDWheel_Sector(MDW_RIM - band, MDW_RIM, a0, a1, cOut, cBand);
-	if (edgeAlpha > 0.0f)
-	{
-		CG_MDWheel_SoftArc(MDW_RIM - 2.4f, MDW_RIM, 0.9f, a0, a1, cEdge); // along the rim
-		CG_MDWheel_SoftArc(MDW_INNER, MDW_INNER + 1.2f, 0.9f, a0, a1, cEdge); // the inner end
-		if (mdWheel.numItems > 1)
-		{
-			CG_MDWheel_SoftSpoke(a0, MDW_INNER, MDW_RIM, 1.2f, 0.9f, cEdge);
-			CG_MDWheel_SoftSpoke(a1, MDW_INNER, MDW_RIM, 1.2f, 0.9f, cEdge);
-		}
-	}
-}
-
-// the dividers and the slices, drawn as polygons in a small scene over the panel (square in pixels: round anywhere)
-static void CG_MDWheel_DrawSlices(const int current)
-{
-	// the panel's gold rim, #ab7e2e (MD team 2026-10-29)
-#ifdef SP_GAME
-	static constexpr vec3_t rim = { 171.0f / 255.0f, 126.0f / 255.0f, 46.0f / 255.0f };
-	static constexpr vec3_t greyRgb = { 0.62f, 0.62f, 0.62f };
-	static constexpr vec4_t divider = { 171.0f / 255.0f, 126.0f / 255.0f, 46.0f / 255.0f, 0.5f };
-#else
-	static const vec3_t rim = { 171.0f / 255.0f, 126.0f / 255.0f, 46.0f / 255.0f };
-	static const vec3_t greyRgb = { 0.62f, 0.62f, 0.62f };
-	static const vec4_t divider = { 171.0f / 255.0f, 126.0f / 255.0f, 46.0f / 255.0f, 0.5f };
-	refdef_t rd = { 0 };
-#endif
-
-	if (!mdWheel.sliceShader || mdWheel.numItems <= 0 || cgs.glconfig.vidHeight <= 0)
-	{
-		return;
-	}
-	cgi_R_ClearScene();
-	if (mdWheel.numItems > 1)
-	{
-		const float step = 2.0f * (float)(M_PI) / (float)(mdWheel.numItems);
-		for (int n = 0; n < mdWheel.numItems; n++)
-		{
-			CG_MDWheel_SoftSpoke(((float)(n) + 0.5f) * step, MDW_INNER, MDW_RIM, 0.7f, 0.8f, divider);
-		}
-	}
-	for (int n = 0; n < mdWheel.numItems; n++)
-	{
-		if (mdWheel.items[n] == current && mdWheel.avail[n] && n != mdWheel.hover)
-		{
-			CG_MDWheel_Slice(n, rim, 0.03f, 0.2f, 0.55f); // the one in hand: a fainter slice
-		}
-	}
-	if (mdWheel.hover >= 0 && mdWheel.hover < mdWheel.numItems)
-	{
-		if (mdWheel.avail[mdWheel.hover])
-		{
-			CG_MDWheel_Slice(mdWheel.hover, rim, 0.08f, 0.55f, 1.0f);
-		}
-		else
-		{
-			CG_MDWheel_Slice(mdWheel.hover, greyRgb, 0.03f, 0.2f, 0.45f); // can't be picked
-		}
-	}
-
-#ifdef SP_GAME
-	refdef_t rd = {};
-#else
-	memset(&rd, 0, sizeof rd);
-#endif
-	rd.rdflags = RDF_NOWORLDMODEL;
-	AxisClear(rd.viewaxis);
-	rd.fov_x = rd.fov_y = 90.0f;
-	rd.width = rd.height = (int)(2.0f * MDW_PANEL * (float)(cgs.glconfig.vidHeight) / 480.0f);
-	rd.x = (cgs.glconfig.vidWidth - rd.width) / 2;
-	rd.y = (cgs.glconfig.vidHeight - rd.height) / 2;
-	rd.time = cg.time;
-	cgi_R_RenderScene(&rd);
-}
-
-// a soft dark disc (radius r, centre x, y in wheel units, y up) over an icon
-static void CG_MDWheel_DarkDisc(const float x, const float y, const float r, const float alpha)
-{
-	const int steps = 32;
-	vec4_t dark = { 0.0f, 0.0f, 0.0f, 0.0f };
-	vec4_t clear = { 0.0f, 0.0f, 0.0f, 0.0f };
-	dark[3] = alpha;
-	for (int i = 0; i < steps; i++)
-	{
-		const float a0 = 2.0f * (float)(M_PI) * (float)(i) / (float)(steps), a1 = 2.0f * (float)(M_PI) * (float)(i + 1) / (float)(steps);
-		polyVert_t v[4] = SHR_ZERO;
-		// the solid middle
-		CG_MDWheel_VertXY(&v[0], x, y, dark);
-		CG_MDWheel_VertXY(&v[1], x + sinf(a0) * r * 0.85f, y + cosf(a0) * r * 0.85f, dark);
-		CG_MDWheel_VertXY(&v[2], x + sinf(a1) * r * 0.85f, y + cosf(a1) * r * 0.85f, dark);
-#ifdef SP_GAME
-		cgi_R_AddPolyToScene(mdWheel.sliceShader, 3, v);
-#else
-		trap->R_AddPolysToScene(mdWheel.sliceShader, 3, v, 1);
-#endif
-		// the soft edge
-		CG_MDWheel_VertXY(&v[0], x + sinf(a0) * r * 0.85f, y + cosf(a0) * r * 0.85f, dark);
-		CG_MDWheel_VertXY(&v[1], x + sinf(a0) * r * 1.05f, y + cosf(a0) * r * 1.05f, clear);
-		CG_MDWheel_VertXY(&v[2], x + sinf(a1) * r * 1.05f, y + cosf(a1) * r * 1.05f, clear);
-#ifdef SP_GAME
-		cgi_R_AddPolyToScene(mdWheel.sliceShader, 3, v);
-#else
-		trap->R_AddPolysToScene(mdWheel.sliceShader, 3, v, 1);
-#endif
-		CG_MDWheel_VertXY(&v[0], x + sinf(a0) * r * 0.85f, y + cosf(a0) * r * 0.85f, dark);
-		CG_MDWheel_VertXY(&v[1], x + sinf(a1) * r * 1.05f, y + cosf(a1) * r * 1.05f, clear);
-		CG_MDWheel_VertXY(&v[2], x + sinf(a1) * r * 0.85f, y + cosf(a1) * r * 0.85f, dark);
-#ifdef SP_GAME
-		cgi_R_AddPolyToScene(mdWheel.sliceShader, 3, v);
-	}
-}
-
-// a force power not known is drawn with its dimmed copy (gfx/menus/weaponwheel/off/<icon>, shaders/md_wheelicons.shader
-// in the Claude pk3: the same picture, but it takes the draw colour). Only when that shader is missing does the dark disc
-// below go over it: the disc is round and the icons' corners stuck out of it (white dots, Jace 2026-11-05)
-static SHR_bool CG_MDWheel_OffIcon(const int n)
-{
-	const int power = mdWheel.ring == 1 && n >= 0 && n < mdWheel.numItems ? showPowers[mdWheel.items[n]] : -1;
-	return power >= 0 && power < NUM_FORCE_POWERS && force_icons_off[power]
-		&& CG_ForcePowerIcon(power) == force_icons[power];
-}
-#else
-		trap->R_AddPolysToScene(mdWheel.sliceShader, 3, v, 1);
-	}
-}
-
-// a force power not known is drawn with its dimmed copy (gfx/menus/weaponwheel/off/<icon>, shaders/md_wheelicons.shader:
-// the same picture, but it takes the draw colour), as SP's wheel. Only when that shader is missing does the dark disc
-// below go over it: the disc is round and the icons' corners stuck out of it (white dots, Jace 2026-11-05)
-static SHR_bool CG_MDWheel_OffIcon(const int n)
-{
-	const int power = mdWheel.ring == 1 && n >= 0 && n < mdWheel.numItems ? mdWheel.items[n] : -1;
-	return power >= 0 && power < NUM_FORCE_POWERS && cg_forceIconsOff[power] ? qtrue : qfalse;
-}
-#endif
-
-// the force powers not known, greyed out as the weapons not carried: their icons' shaders ignore the draw colour (they
-// stayed bright), so a dark disc goes over each, drawn after the icons (Jace 2026-10-29)
-static void CG_MDWheel_GreyUnknownForce(const float iconSize)
-{
-	int dark = 0;
-	if (mdWheel.ring != 1 || !mdWheel.sliceShader || mdWheel.numItems <= 0 || cgs.glconfig.vidHeight <= 0)
-	{
-		return;
-	}
-	cgi_R_ClearScene();
-	for (int n = 0; n < mdWheel.numItems; n++)
-	{
-		if (mdWheel.avail[n] || CG_MDWheel_OffIcon(n))
-		{
-			continue;
-		}
-		const float a = 2.0f * (float)(M_PI) * (float)(n) / (float)(mdWheel.numItems);
-		const float size = n == mdWheel.hover ? iconSize * MDW_ICON_HOVER / MDW_ICON : iconSize;
-		CG_MDWheel_DarkDisc(sinf(a) * MDW_RADIUS, cosf(a) * MDW_RADIUS, size * 0.5f, 0.68f);
-		dark++;
-	}
-	if (!dark)
-	{
-		return;
-	}
-	refdef_t rd = SHR_ZERO;
-#ifndef SP_GAME
-	memset(&rd, 0, sizeof rd);
-#endif
-	rd.rdflags = RDF_NOWORLDMODEL;
-	AxisClear(rd.viewaxis);
-	rd.fov_x = rd.fov_y = 90.0f;
-	rd.width = rd.height = (int)(2.0f * MDW_PANEL * (float)(cgs.glconfig.vidHeight) / 480.0f);
-	rd.x = (cgs.glconfig.vidWidth - rd.width) / 2;
-	rd.y = (cgs.glconfig.vidHeight - rd.height) / 2;
-	rd.time = cg.time;
-	cgi_R_RenderScene(&rd);
-}
-
-#ifdef SP_GAME
-void CG_DrawMDWheel()
-{
-	static constexpr vec4_t dim = { 0.0f, 0.0f, 0.0f, 0.35f };
-	static constexpr vec4_t gold = { 0.875f, 0.718f, 0.121f, 1.0f };
-	static constexpr vec4_t white = { 1.0f, 1.0f, 1.0f, 1.0f };
-	static constexpr vec4_t grey = { 0.7f, 0.7f, 0.7f, 0.9f };
-	static constexpr vec4_t greyed = { 0.5f, 0.5f, 0.5f, 0.85f };
-
-	if (!mdWheel.open || !cg.snap)
-	{
-		return;
-	}
-#else
-void CG_DrawMDWheel(void)
-{
-	static vec4_t dim = { 0.0f, 0.0f, 0.0f, 0.35f };
-	static vec4_t gold = { 0.875f, 0.718f, 0.121f, 1.0f };
-	static vec4_t white = { 1.0f, 1.0f, 1.0f, 1.0f };
-	static vec4_t grey = { 0.7f, 0.7f, 0.7f, 0.9f };
-	static vec4_t greyed = { 0.5f, 0.5f, 0.5f, 0.85f };
-
-	// (CG_MDWheel_Frame closes it when he dies; a menu or the console over it doesn't, as SP)
-	if (!mdWheel.open || mdWheel.fresh)
-	{
-		return;
-	}
-
-	CG_MDWheel_BuildItems();
-	CG_MDWheel_UpdateHover();
-#endif
-
-	// the 640x480 screen is stretched to the window: squeeze x to keep the wheel round
-	const float ax = cgs.glconfig.vidWidth > 0 && cgs.glconfig.vidHeight > 0
-		? (float)(cgs.glconfig.vidHeight) * 640.0f / ((float)(cgs.glconfig.vidWidth) * 480.0f)
-		: 1.0f;
-#ifdef SP_GAME
-	constexpr float mx = 320.0f, my = 240.0f;
-	const unsigned long long hidden = strtoull(cg_holsterHide.string, nullptr, 16);
-	const int current = mdWheel.ring == 0 ? cg.weaponSelect : cg.forcepowerSelect;
-#else
-	const float mx = 320.0f, my = 240.0f;
-	const unsigned int hidden = (unsigned int)strtoul(cg_holsterHide.string, NULL, 16);
-	const int current = mdWheel.ring == 0 ? cg.weaponSelect : cg.forceSelect;
-#endif
-	// the icons get smaller when many share the ring
-	const float slotArc = mdWheel.numItems > 0
-		? 2.0f * (float)(M_PI) * MDW_RADIUS / (float)(mdWheel.numItems) : MDW_ICON;
-	const float iconSize = slotArc * 0.82f < MDW_ICON ? slotArc * 0.82f : MDW_ICON;
-
-	CG_FillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, dim);
-	cgi_R_SetColor(NULL);
-	CG_DrawPic(mx - MDW_ART_HALF * ax, my - MDW_ART_HALF, 2.0f * MDW_ART_HALF * ax, 2.0f * MDW_ART_HALF, mdWheel.panelShader);
-	CG_MDWheel_DrawSlices(current);
-
-	for (int n = 0; n < mdWheel.numItems; n++)
-	{
-		const int item = mdWheel.items[n];
-		const float a = 2.0f * (float)(M_PI) * (float)(n) / (float)(mdWheel.numItems);
-		const float size = n == mdWheel.hover ? iconSize * MDW_ICON_HOVER / MDW_ICON : iconSize;
-		const float x = mx + sinf(a) * MDW_RADIUS * ax, y = my - cosf(a) * MDW_RADIUS;
-		qhandle_t icon = 0;
-		vec4_t color = { 1.0f, 1.0f, 1.0f, 1.0f };
-
-		if (mdWheel.ring == 0)
-		{
-			CG_RegisterWeapon(item);
-#ifdef SP_GAME
-			const int ammoIndex = weaponData[item].ammoIndex;
-			const int perShot = weaponData[item].energyPerShot < weaponData[item].altEnergyPerShot
-				? weaponData[item].energyPerShot : weaponData[item].altEnergyPerShot;
-			const bool usable = !mdWheel.avail[n] || ammoIndex == AMMO_NONE || cg.snap->ps.ammo[ammoIndex] >= perShot;
-			icon = usable || !cg_weapons[item].weaponIconNoAmmo ? cg_weapons[item].weaponIcon : cg_weapons[item].weaponIconNoAmmo;
-#else
-			const qboolean usable = mdWheel.avail[n] && CG_WeaponSelectable(item) && CG_WeaponCheck(item);
-			icon = usable || !mdWheel.avail[n] ? cgs.media.weaponIcons[item] : cgs.media.weaponIcons_NA[item];
-#endif
-			if (!mdWheel.avail[n])
-			{
-				color[3] = 0.25f; // not carried
-			}
-			else if (!usable)
-			{
-				color[3] = 0.5f;
-			}
-			// MD 2026-11-06: no red tint on a weapon whose holster is off (the Holster text says it)
-		}
-		else
-		{
-#ifdef SP_GAME
-			icon = CG_ForcePowerIcon(showPowers[item]);
-#else
-			icon = cgs.media.forcePowerIcons[item];
-#endif
-			if (!mdWheel.avail[n])
-			{
-				// not known: faded as a weapon not carried, with the icon's dimmed copy (it takes the colour; the
-				// normal icon's shader ignores it)
-				if (CG_MDWheel_OffIcon(n))
-				{
-#ifdef SP_GAME
-					icon = force_icons_off[showPowers[item]];
-#else
-					icon = cg_forceIconsOff[item];
-#endif
-					color[0] = color[1] = color[2] = 0.6f;
-					color[3] = 0.45f;
-				}
-				else
-				{
-					color[0] = color[1] = color[2] = 0.45f;
-					color[3] = 0.4f;
-				}
-			}
+			CG_PrevInventory_f();
+			return;
 		}
 
-		if (icon)
+		if (cg.snap->ps.pm_flags & PMF_FOLLOW)
 		{
-			cgi_R_SetColor(color);
-			CG_DrawPic(x - size * 0.5f * ax, y - size * 0.5f, size * ax, size, icon);
+			return;
+		}
+		if (cg.forceSelect != -1)
+		{
+			cg.snap->ps.fd.forcePowerSelected = cg.forceSelect;
+		}
+
+		bg_cycle_force(&cg.snap->ps, -1);
+
+		if (cg.snap->ps.fd.forcePowersKnown & 1 << cg.snap->ps.fd.forcePowerSelected)
+		{
+			cg.forceSelect = cg.snap->ps.fd.forcePowerSelected;
+			cg.forcepowerSelectTime = cg.time;
 		}
 	}
-	cgi_R_SetColor(NULL);
-	CG_MDWheel_GreyUnknownForce(iconSize);
-
-	// the centre: ring name, the pointed item, its ammo / On Person (or why it can't be picked), the controls
-	CG_MDWheel_CenterText(my - 86.0f, 0.15f, gold, mdWheel.ring == 0 ? "WEAPONS" : "FORCE POWERS", ax);
-	if (mdWheel.numItems == 0)
-	{
-		CG_MDWheel_CenterText(my - 26.0f, 0.15f, grey, mdWheel.ring == 0 ? "No Weapons" : "No Force Powers", ax);
-	}
-	else if (mdWheel.hover >= 0)
-	{
-		const int item = mdWheel.items[mdWheel.hover];
-#ifdef SP_GAME
-		const bool avail = mdWheel.avail[mdWheel.hover];
-		if (mdWheel.ring == 0 && item > WP_NONE && item < WP_NUM_WEAPONS)
-		{
-#else
-		const qboolean avail = mdWheel.avail[mdWheel.hover];
-		if (mdWheel.ring == 0)
-		{
 #endif
-			CG_MDWheel_CenterText(my - 26.0f, 0.15f, avail ? white : greyed, CG_MDWheel_WeaponName(item), ax);
-			if (!avail)
-			{
-				CG_MDWheel_CenterText(my - 2.0f, 0.13f, greyed, "Not Carried", ax);
-			}
-			else
-			{
-				if (weaponData[item].ammoIndex != AMMO_NONE)
-				{
-					CG_MDWheel_CenterText(my - 2.0f, 0.13f, grey,
+
+	static void CG_MDWheel_GetCmd(usercmd_t * cmd)
+	{
+		memset(cmd, 0, sizeof * cmd);
+		cgi_GetUserCmd(cgi_GetCurrentCmdNumber(), cmd);
+	}
+
 #ifdef SP_GAME
-						va("Ammo: %d", cg.snap->ps.ammo[weaponData[item].ammoIndex]), ax);
-				}
-				if (item != WP_MELEE && item != WP_SABER && item != WP_THERMAL && item != WP_TRIP_MINE && item != WP_DET_PACK && item < 64)
-				{
-					CG_MDWheel_CenterText(my + 20.0f, 0.13f, grey,
-						hidden & 1ull << item ? "Holster: Disabled" : "Holster: Enabled", ax);
-				}
-			}
-		}
-		else if (mdWheel.ring == 1)
+	static qboolean CG_MDWheel_CanOpen(void)
+	{
+		const gentity_t* player = &g_entities[0];
+
+		if (!cg.snap || in_camera || !player->client || cg.snap->ps.viewEntity
+			|| cg.predictedPlayerState.stats[STAT_HEALTH] <= 0 || cg.predictedPlayerState.pm_type != PM_NORMAL
+			|| player->client->NPC_class == CLASS_ATST || player->client->NPC_class == CLASS_SBD
+			|| player->client->NPC_class == CLASS_DROIDEKA)
 		{
-			char text[256] = {};
-			if (!cgi_SP_GetStringTextString(CG_ForcePowerName(item), text, sizeof text))
-			{
-				Q_strncpyz(text, CG_ForcePowerName(item), sizeof text);
-			}
-			CG_MDWheel_CenterText(my - 26.0f, 0.15f, avail ? white : greyed, text, ax);
-#else
-						va("Ammo: %d", cg.predictedPlayerState.ammo[weaponData[item].ammoIndex]), ax);
-				}
-				// (the holster mask has 32 bits: the SBD's arm, weapon 32, has no On Person - CG_MDWheel_ToggleOnPerson)
-				if (item != WP_MELEE && item != WP_SABER && item != WP_THERMAL && item != WP_TRIP_MINE && item != WP_DET_PACK
-					&& item < 32)
-				{
-					CG_MDWheel_CenterText(my + 20.0f, 0.13f, grey,
-						hidden & 1u << item ? "Holster: Disabled" : "Holster: Enabled", ax);
-				}
-			}
+			return qfalse;
 		}
-		else
+		return qtrue;
+	}
+#else
+	static qboolean CG_MDWheel_CanOpen(void)
+	{
+		const int pmType = cg.predictedPlayerState.pm_type;
+		int botClass;
+
+		if (!cg.snap || cg.demoPlayback || cg.snap->ps.pm_flags & PMF_FOLLOW || cg.snap->ps.emplacedIndex
+			|| (pmType != PM_NORMAL && pmType != PM_JETPACK && pmType != PM_FLOAT)
+			|| cg.predictedPlayerState.stats[STAT_HEALTH] <= 0 || CG_InServerCamera() || CG_ViewEntityNum())
 		{
-			CG_MDWheel_CenterText(my - 26.0f, 0.15f, avail ? white : greyed, CG_MDWheel_ForceName(item), ax);
-#endif
-			if (!avail)
-			{
-				CG_MDWheel_CenterText(my - 2.0f, 0.13f, greyed, "Not Known", ax);
-			}
-			else {
-#ifdef SP_GAME
-				CG_MDWheel_CenterText(my - 2.0f, 0.13f, grey, va("Level: %d", player->client->ps.forcePowerLevel[showPowers[item]]), ax);
-#else
-				CG_MDWheel_CenterText(my - 2.0f, 0.13f, grey, va("Level: %d", CG_MDWheel_ForceLevel(item)), ax);
-#endif
-			}
+			return qfalse;
 		}
-	}
-	CG_MDWheel_CenterText(my + 56.0f, 0.11f, grey, mdWheel.ring == 0 ? "Mouse Wheel: Force Powers" : "Mouse Wheel: Weapons", ax);
-	if (mdWheel.ring == 0)
-	{
-		CG_MDWheel_CenterText(my + 70.0f, 0.11f, grey, "Alt Attack: Holster", ax);
-	}
-
-	// the pointer
-	CG_FillRect(mx + mdWheel.px * ax - 2.0f * ax, my + mdWheel.py - 2.0f, 4.0f * ax, 4.0f, white);
-}
-
-#ifndef SP_GAME
-qboolean ForcePower_Valid(const int index)
-{
-	if (index == FP_LEVITATION ||
-		index == FP_SABER_OFFENSE ||
-		index == FP_SABER_DEFENSE ||
-		index == FP_SABERTHROW)
-	{
-		return qfalse;
-	}
-
-	if (cg.snap->ps.fd.forcePowersKnown & 1 << index)
-	{
+		botClass = cg_entities[cg.snap->ps.clientNum].currentState.botclass;
+		if (botClass == BCLASS_SBD || botClass == BCLASS_DROIDEKA || CG_InATST()
+			|| cg_entities[cg.snap->ps.clientNum].currentState.NPC_class == CLASS_ATST)
+		{
+			return qfalse;
+		}
 		return qtrue;
 	}
 
-	return qfalse;
-}
-
-// the server command "mdfplv <one digit per force power>" (g_active.c G_MDWheel_SendForceLevels): his force levels, for
-// "Level: N" - the snapshots carry only levitation's, sight's and speed's
-void CG_MDWheel_ForceLevels_f(void)
-{
-	const char* levels = CG_Argv(1);
-
-	for (int i = 0; i < NUM_FORCE_POWERS; i++)
+	static void _CG_MouseEvent(const int x, const int y)
 	{
-		mdWheel.forceLevels[i] = levels[0] >= '0' && levels[0] <= '9' ? levels[0] - '0' : 0;
-		if (levels[0])
+		cgDC.cursorx = cgs.cursorX;
+		cgDC.cursory = cgs.cursorY;
+		CG_MouseEvent(x, y);
+	}
+
+	static qboolean CG_IncomingConsoleCommand(void)
+	{
+		//rww - let mod authors filter client console messages so they can cut them off if they want.
+		//return qtrue if the command is ok. Otherwise, you can set char 0 on the command str to 0 and return
+		//qfalse to not execute anything, or you can fill conCommand in with something valid and return 0
+		//in order to have that string executed in place. Some example code:
+		// the "Weapon Wheel" key's bind opens the radial wheel (cg_weapons.c), held while the key is down, unless
+		TCGIncomingConsoleCommand* icc = &cg.sharedBuffer.icc;
+		if (!Q_stricmp(icc->conCommand, "ui_openmenu ingameWeaponWheelMenu"))
 		{
-			levels++;
+			Q_strncpyz(icc->conCommand, "md_wheel_open", sizeof icc->conCommand);
+			return qfalse;
+		}
+		return qtrue;
+	}
+
+	static void CG_GetOrigin(const int entID, vec3_t out)
+	{
+		VectorCopy(cg_entities[entID].currentState.pos.trBase, out);
+	}
+
+	static void CG_GetAngles(const int entID, vec3_t out)
+	{
+		VectorCopy(cg_entities[entID].currentState.apos.trBase, out);
+	}
+
+	static trajectory_t* CG_GetOriginTrajectory(const int entID)
+	{
+		return &cg_entities[entID].nextState.pos;
+	}
+
+	static trajectory_t* CG_GetAngleTrajectory(const int entID)
+	{
+		return &cg_entities[entID].nextState.apos;
+	}
+
+	static void _CG_ROFF_NotetrackCallback(const int entID, const char* notetrack)
+	{
+		CG_ROFF_NotetrackCallback(&cg_entities[entID], notetrack);
+	}
+
+	static void CG_MapChange(void)
+	{
+		// this may be called more than once for a given map change, as the server is going to attempt to send out
+		// multiple broadcasts in hopes that the client will receive one of them
+		cg.mMapChange = qtrue;
+	}
+
+	static void CG_AutomapInput(void)
+	{
+		const autoMapInput_t* autoInput = &cg.sharedBuffer.autoMapInput;
+
+		memcpy(&cg_autoMapInput, autoInput, sizeof(autoMapInput_t));
+
+		{
+			if (cg_autoMapInput.yaw) cg_autoMapAngle[YAW] += cg_autoMapInput.yaw;
+			if (cg_autoMapInput.pitch) cg_autoMapAngle[PITCH] += cg_autoMapInput.pitch;
+			cg_autoMapInput.yaw = 0.0f;
+			cg_autoMapInput.pitch = 0.0f;
 		}
 	}
-	mdWheel.forceLevelsKnown = qtrue;
-}
 
-// a force power's level: the server's (above), else the snapshot's
-static int CG_MDWheel_ForceLevel(const int fp)
-{
-	if (fp < 0 || fp >= NUM_FORCE_POWERS)
-	{
-		return 0;
-	}
-	return mdWheel.forceLevelsKnown ? mdWheel.forceLevels[fp] : cg.predictedPlayerState.fd.forcePowerLevel[fp];
-}
+	extern void CG_DrawDataPad(int page); // (cg_newDraw.c: SP's datapad)
 
-// the same for the datapad (cg_newDraw.c): the level of one of the powers of the player he sees. known: qfalse when only the
-// snapshot's three are there yet - the server is asked then
-int CG_ForcePowerLevel(const int fp, qboolean* known)
-{
-	const qboolean own = cg.snap && cg.snap->ps.clientNum == cg.clientNum ? qtrue : qfalse;
+	static void CG_FX_CameraShake(void)
+	{
+		TCGCameraShake* data = &cg.sharedBuffer.cameraShake;
+		CG_DoCameraShake(data->mOrigin, data->mIntensity, data->mRadius, data->mTime);
+	}
 
-	if (own && !mdWheel.forceLevelsKnown && cg.time >= mdWheel.forceLevelsAsked)
-	{
-		trap->SendClientCommand("mdfplv");
-		mdWheel.forceLevelsAsked = cg.time + 3000;
-	}
-	if (known)
-	{
-		*known = own && mdWheel.forceLevelsKnown ? qtrue : qfalse;
-	}
-	if (own || !cg.snap || fp < 0 || fp >= NUM_FORCE_POWERS)
-	{
-		return CG_MDWheel_ForceLevel(fp);
-	}
-	return cg.snap->ps.fd.forcePowerLevel[fp];
-}
+	/*
+	============
+	GetModuleAPI
+	============
+	*/
 
-// a force power with a slot on the wheel: the passive ones are never selected (as ForcePower_Valid, cg_draw.c)
-static qboolean CG_MDWheel_ForceSlot(const int fp)
-{
-	return fp >= 0 && fp < NUM_FORCE_POWERS && fp != FP_LEVITATION && fp != FP_SABER_OFFENSE && fp != FP_SABER_DEFENSE
-		&& fp != FP_SABERTHROW ? qtrue : qfalse;
-}
+	cgameImport_t* trap = NULL;
 
-static void CG_MDWheel_AddWeapon(const int weapon)
-{
-	const qboolean owned = BG_HasWeapon(cg.predictedPlayerState.stats, weapon) ? qtrue : qfalse;
-	if (owned || CG_MDWheel_PlayerWeapon(weapon))
+	Q_EXPORT cgameExport_t* QDECL GetModuleAPI(const int apiVersion, cgameImport_t * import)
 	{
-		CG_MDWheel_AddItem(weapon, owned);
-	}
-}
+		static cgameExport_t cge = { 0 };
+		static cgameImport_t calls;
 
-static void CG_MDWheel_AddForce(const int fp)
-{
-	CG_MDWheel_AddItem(fp, cg.snap->ps.fd.forcePowersKnown & 1 << fp ? qtrue : qfalse);
-}
+		assert(import);
+		calls = *import; // our own copy of the engine's calls: the sounds go through cg_face.cpp
+		CG_FaceHookSounds(&calls);
+		trap = &calls;
+		Com_Printf = trap->Print;
+		Com_Error = trap->Error;
 
-// the wheel's state for the server, in every move from the next one on (cg_view.c, the weapon of SetUserCmdValue):
-// open, and whether attack / alt attack are the wheel's. The server and the prediction take it out of the move again
-// (bg_misc.c BG_MDWheel_UserCmd), so both drop the same presses; the server gives the view's pitch back when it closes
-int CG_MDWheel_CmdFlags(void)
-{
-	return (mdWheel.open ? MDWHEEL_CMD_OPEN : 0) | (mdWheel.blockButtons ? MDWHEEL_CMD_BUTTONS : 0);
-}
+		memset(&cge, 0, sizeof cge);
 
-static void CG_MDWheel_PickWeapon(const int num)
-{
-	// the checks of the weapon commands (CG_WeaponClean_f)
-	if (cg.snap->ps.pm_flags & PMF_STUCK_TO_WALL || cg.snap->ps.emplacedIndex
-		|| (cg.predictedPlayerState.ManualBlockingFlags & 1 << MBF_HOLDINGBLOCK) != 0
-		|| cg.snap->ps.BlasterAttackChainCount >= BLASTERMISHAPLEVEL_TWELVE)
-	{
-		return;
-	}
-	if (cg.snap->ps.weapon == WP_BRYAR_OLD && cg_entities[cg.snap->ps.clientNum].currentState.botclass != BCLASS_SBD)
-	{
-		return;
-	}
-	if (!CG_WeaponSelectable(num))
-	{
-		return;
-	}
-	cg.weaponSelectTime = cg.time;
-	if (cg.weaponSelect != num)
-	{
-		trap->S_MuteSound(cg.snap->ps.clientNum, CHAN_WEAPON);
-	}
-	cg.weaponSelect = num;
-}
+		if (apiVersion != CGAME_API_VERSION)
+		{
+			trap->Print("Mismatched CGAME_API_VERSION: expected %i, got %i\n", CGAME_API_VERSION, apiVersion);
+			return NULL;
+		}
 
-// "+md_forcewheel" / "-md_forcewheel" (the Controls row "Force Wheel", MP's own): the same on the force ring
-void CG_MDWheel_ForceDown_f(void)
-{
-	if (!mdWheel.open)
-	{
-		CG_MDWheel_Open(trap->Cmd_Argc() > 1 ? atoi(CG_Argv(1)) : -1, 1);
-	}
-}
+		cge.Init = CG_Init;
+		cge.Shutdown = CG_Shutdown;
+		cge.ConsoleCommand = CG_ConsoleCommand;
+		cge.DrawActiveFrame = CG_DrawActiveFrame;
+		cge.CrosshairPlayer = CG_CrosshairPlayer;
+		cge.LastAttacker = CG_LastAttacker;
+		cge.KeyEvent = CG_KeyEvent;
+		cge.MouseEvent = _CG_MouseEvent;
+		cge.EventHandling = CG_EventHandling;
+		cge.PointContents = C_PointContents;
+		cge.GetLerpOrigin = C_GetLerpOrigin;
+		cge.GetLerpData = C_GetLerpData;
+		cge.Trace = C_Trace;
+		cge.G2Trace = C_G2Trace;
+		cge.G2Mark = C_G2Mark;
+		cge.RagCallback = CG_RagCallback;
+		cge.IncomingConsoleCommand = CG_IncomingConsoleCommand;
+		cge.NoUseableForce = CG_NoUseableForce;
+		cge.GetOrigin = CG_GetOrigin;
+		cge.GetAngles = CG_GetAngles;
+		cge.GetOriginTrajectory = CG_GetOriginTrajectory;
+		cge.GetAngleTrajectory = CG_GetAngleTrajectory;
+		cge.ROFF_NotetrackCallback = _CG_ROFF_NotetrackCallback;
+		cge.MapChange = CG_MapChange;
+		cge.AutomapInput = CG_AutomapInput;
+		cge.MiscEnt = CG_MiscEnt;
+		cge.CameraShake = CG_FX_CameraShake;
+		cge.DrawDataPad = CG_DrawDataPad;
+		cge.EffectMark = CG_EffectMark;
 
-void CG_MDWheel_ForceUp_f(void)
-{
-	CG_MDWheel_Close(qtrue);
-}
-
-// "md_wheel_open": what an old "ui_openmenu ingameWeaponWheelMenu" bind is turned into (CG_IncomingConsoleCommand). Held
-// down, the key's auto-repeat runs it again: that does nothing. Only without a key to hold (typed in the console) a
-// second one takes the pick
-void CG_MDWheel_Open_f(void)
-{
-	if (!mdWheel.open)
-	{
-		CG_MDWheel_Open(trap->Key_GetKey("ui_openmenu ingameWeaponWheelMenu"), 0);
+		return &cge;
 	}
-	else if (mdWheel.holdKey <= 0)
+#endif
+
+	// the guns a player can carry: always on the wheel, faded when he doesn't carry them (playerUsableWeapons without the
+	// AT-ST's two guns); others (NPC / vehicle weapons) only while he has them
+	static SHR_bool CG_MDWheel_PlayerWeapon(const int weapon)
+	{
+#ifdef SP_GAME
+		return weapon > WP_NONE && weapon < WP_NUM_WEAPONS && playerUsableWeapons[weapon] && weapon != WP_ATST_MAIN
+			&& weapon != WP_ATST_SIDE;
+#else
+		return weapon >= FIRST_SELECTABLE_WEAPON && weapon <= LAST_SELECTABLE_WEAPON && weapon != WP_DROIDEKA
+			&& weapon != WP_BRYAR_OLD ? qtrue : qfalse;
+#endif
+	}
+
+	// the weapon ring by type (MD team 2026-10-29), clockwise from the top: 0 saber and melee, 1 pistols, 2 rifles,
+	// 3 heavy weapons, 4 explosives
+	static int CG_MDWheel_WeaponGroup(const int weapon)
+	{
+		switch (weapon)
+		{
+		case WP_SABER:
+		case WP_MELEE:
+		case WP_STUN_BATON:
+		case WP_TUSKEN_STAFF:
+		case WP_NOGHRI_STICK:
+#ifdef SP_GAME
+		case WP_SCEPTER:
+			return 0;
+		case WP_BLASTER_PISTOL:
+		case WP_BRYAR_PISTOL:
+		case WP_DUAL_PISTOL:
+		case WP_DUAL_CLONEPISTOL:
+		case WP_CLONEPISTOL:
+		case WP_JAWA:
+#else
+			return 0;
+		case WP_BRYAR_PISTOL:
+		case WP_BRYAR_OLD:
+		case WP_CLONEPISTOL:
+#endif
+		case WP_REBELBLASTER:
+		case WP_REY:
+		case WP_JANGO:
+		case WP_WRIST_BLASTER: // (SP's wheel, 2026-12-15)
+#ifdef SP_GAME
+		case WP_SBD_BLASTER:
+#endif
+			return 1;
+		case WP_BLASTER:
+		case WP_DISRUPTOR:
+		case WP_BOWCASTER:
+		case WP_TUSKEN_RIFLE:
+		case WP_BATTLEDROID:
+		case WP_THEFIRSTORDER:
+		case WP_CLONECARBINE:
+		case WP_CLONERIFLE:
+		case WP_CLONECOMMANDO:
+		case WP_REBELRIFLE:
+		case WP_BOBA:
+			return 2;
+		case WP_THERMAL:
+		case WP_TRIP_MINE:
+		case WP_DET_PACK:
+			return 4;
+		default:
+			return 3; // repeater, DEMP2, flechette, rocket launcher, concussion, Z-6, NPC / vehicle guns
+		}
+	}
+
+	// the force ring (MD team 2026-10-29): neutral powers across the top, light side down the right, dark side down the
+	// left (the sides as the icon colours and the showPowers groups). 0 neutral, 1 light, 2 dark
+	static int CG_MDWheel_ForceSide(const int power)
+	{
+		switch (power)
+		{
+		case FP_ABSORB:
+		case FP_HEAL:
+#ifndef SP_GAME
+		case FP_TEAM_HEAL:
+#endif
+		case FP_PROTECT:
+		case FP_TELEPATHY:
+		case FP_LIGHTNING_STRIKE:
+		case FP_BLAST:
+#ifdef SP_GAME
+		case FP_PROJECTION:
+		case FP_REPULSE:
+#else
+		case FP_BLINDING:
+		case FP_REPULSE:
+		case FP_PROJECTION:
+#endif
+			return 1;
+		case FP_DRAIN:
+		case FP_LIGHTNING:
+		case FP_RAGE:
+#ifndef SP_GAME
+		case FP_TEAM_FORCE:
+#endif
+		case FP_GRIP:
+		case FP_DESTRUCTION:
+		case FP_STASIS:
+		case FP_FEAR:
+		case FP_DEADLYSIGHT:
+#ifndef SP_GAME
+		case FP_INSANITY:
+#endif
+		case FP_DARK_STASIS:
+			return 2;
+		default:
+			return 0;
+		}
+	}
+
+	static void CG_MDWheel_AddItem(const int item, const SHR_bool avail)
+	{
+		if (mdWheel.numItems < MDW_MAX_ITEMS)
+		{
+			mdWheel.avail[mdWheel.numItems] = avail;
+			mdWheel.items[mdWheel.numItems++] = item;
+		}
+	}
+
+#ifdef SP_GAME
+	// every slot in a fixed place: all player weapons / all selectable force powers (showPowers), carried / known or not.
+	// Slot 0 is straight up, the others follow clockwise
+	static void CG_MDWheel_BuildItems(void)
+	{
+		const gentity_t* player = &g_entities[0];
+
+		mdWheel.numItems = 0;
+		if (mdWheel.ring == 0)
+		{
+			// by type; in a type in weapon order (the saber is weapon 1: first, straight up)
+			for (int group = 0; group <= 4; group++)
+			{
+				for (int weapon = WP_NONE + 1; weapon < WP_NUM_WEAPONS; weapon++)
+				{
+					if (CG_MDWheel_WeaponGroup(weapon) != group)
+					{
+						continue;
+					}
+					const bool owned = player->client->ps.weapons[weapon] && playerUsableWeapons[weapon];
+					if (owned || CG_MDWheel_PlayerWeapon(weapon))
+					{
+						CG_MDWheel_AddItem(weapon, owned);
+					}
+				}
+			}
+		}
+		else
+		{
+			int side[3][MAX_SHOWPOWERS] = {};
+			int count[3] = {};
+			for (int i = 0; i < MAX_SHOWPOWERS; i++)
+			{
+				const int s = CG_MDWheel_ForceSide(showPowers[i]);
+				side[s][count[s]++] = i;
+			}
+			// the middle neutral power straight up, the rest of them on to the right; the light side down the right; the
+			// dark side up the left (its first power at the top); the first neutral powers back to the top
+			const int mid = count[0] / 2;
+			for (int k = mid; k < count[0]; k++)
+			{
+				CG_MDWheel_AddItem(side[0][k], ForcePower_Valid(side[0][k]) ? true : false);
+			}
+			for (int k = 0; k < count[1]; k++)
+			{
+				CG_MDWheel_AddItem(side[1][k], ForcePower_Valid(side[1][k]) ? true : false);
+			}
+			for (int k = count[2] - 1; k >= 0; k--)
+			{
+				CG_MDWheel_AddItem(side[2][k], ForcePower_Valid(side[2][k]) ? true : false);
+			}
+			for (int k = 0; k < mid; k++)
+			{
+				CG_MDWheel_AddItem(side[0][k], ForcePower_Valid(side[0][k]) ? true : false);
+			}
+		}
+	}
+#else
+	// every slot in a fixed place: all player weapons / all selectable force powers, carried / known or not.
+	// Slot 0 is straight up, the others follow clockwise
+	static void CG_MDWheel_BuildItems(void)
+	{
+		mdWheel.numItems = 0;
+		if (mdWheel.ring == 0)
+		{
+			// by type; in a type in SP's weapon order (the saber first: straight up)
+			for (int group = 0; group <= 4; group++)
+			{
+				for (int i = 0; i < (int)ARRAY_LEN(mdWheelWeaponOrder); i++)
+				{
+					if (CG_MDWheel_WeaponGroup(mdWheelWeaponOrder[i]) == group)
+					{
+						CG_MDWheel_AddWeapon(mdWheelWeaponOrder[i]);
+					}
+				}
+			}
+		}
+		else
+		{
+			int side[3][NUM_FORCE_POWERS] = { 0 };
+			int count[3] = { 0, 0, 0 };
+			for (int i = 0; i < (int)ARRAY_LEN(mdWheelForceOrder); i++)
+			{
+				const int fp = mdWheelForceOrder[i];
+				if (CG_MDWheel_ForceSlot(fp))
+				{
+					const int s = CG_MDWheel_ForceSide(fp);
+					side[s][count[s]++] = fp;
+				}
+			}
+			// the middle neutral power straight up, the rest of them on to the right; the light side down the right; the
+			// dark side up the left (its first power at the top); the first neutral powers back to the top
+			const int mid = count[0] / 2;
+			for (int k = mid; k < count[0]; k++)
+			{
+				CG_MDWheel_AddForce(side[0][k]);
+			}
+			for (int k = 0; k < count[1]; k++)
+			{
+				CG_MDWheel_AddForce(side[1][k]);
+			}
+			for (int k = count[2] - 1; k >= 0; k--)
+			{
+				CG_MDWheel_AddForce(side[2][k]);
+			}
+			for (int k = 0; k < mid; k++)
+			{
+				CG_MDWheel_AddForce(side[0][k]);
+			}
+		}
+	}
+#endif
+
+	static void CG_MDWheel_UpdateHover(void)
+	{
+		mdWheel.hover = -1;
+		if (mdWheel.numItems <= 0 || mdWheel.px * mdWheel.px + mdWheel.py * mdWheel.py < MDW_DEADZONE * MDW_DEADZONE)
+		{
+			return;
+		}
+		// clockwise from straight up, item 0 at the top
+		float a = atan2f(mdWheel.px, -mdWheel.py);
+		if (a < 0.0f)
+		{
+			a += 2.0f * (float)(M_PI);
+		}
+		const float step = 2.0f * (float)(M_PI) / (float)(mdWheel.numItems);
+		mdWheel.hover = (int)((a + step * 0.5f) / step) % mdWheel.numItems;
+	}
+
+	static void CG_MDWheel_Close(const qboolean pick)
+	{
+		if (!mdWheel.open)
+		{
+			return;
+		}
+#ifdef SP_GAME
+		mdWheel.open = false;
+#else
+		mdWheel.open = qfalse;
+#endif
+
+		if (pick && cg.snap && mdWheel.hover >= 0 && mdWheel.hover < mdWheel.numItems && mdWheel.avail[mdWheel.hover])
+		{
+			const int item = mdWheel.items[mdWheel.hover];
+#ifdef SP_GAME
+			if (mdWheel.ring == 0 && item > WP_NONE && item < WP_NUM_WEAPONS)
+			{
+				CG_ChangeWeapon(item);
+			}
+			else if (ForcePower_Valid(item))
+			{
+				cg.forcepowerSelect = item;
+				SetForcePowerTime();
+			}
+		}
+
+		// the game speed back, unless something else (force speed, a cinematic skip) changed it meanwhile
+		if (mdWheel.oldTimescale > 0.0f && fabsf(g_timescale->value - MDW_TIMESCALE) < 0.001f)
+		{
+			cgi_Cvar_Set("timescale", va("%g", mdWheel.oldTimescale));
+		}
+		mdWheel.oldTimescale = 0.0f;
+
+		// the view where it was when the wheel opened
+		cgi_SetUserCmdAngles(mdWheel.openAngles[PITCH], mdWheel.openAngles[YAW], mdWheel.openAngles[ROLL]);
+#else
+			if (mdWheel.ring == 0)
+			{
+				CG_MDWheel_PickWeapon(item);
+			}
+			else if (cg.snap->ps.fd.forcePowersKnown & 1 << item)
+			{
+				cg.forceSelect = item;
+				cg.forcepowerSelectTime = cg.time;
+			}
+	}
+
+		// the view where it was when the wheel opened (as SP): the yaw here (the engine's forced view angle; it takes the
+		// world yaw), the pitch by the server (the client has no way to set it; g_active.c G_MDWheel_Move). Not when he
+		// died or became a spectator: the spawn / the camera sets his view
+		if (!mdWheel.fresh && cg.snap && cg.predictedPlayerState.stats[STAT_HEALTH] > 0
+			&& cg.predictedPlayerState.pm_type != PM_SPECTATOR && cg.predictedPlayerState.pm_type != PM_INTERMISSION)
+		{
+			vec3_t angles;
+
+			VectorCopy(cg.predictedPlayerState.viewangles, angles);
+			angles[YAW] = AngleNormalize360(SHORT2ANGLE(mdWheel.openAngles[YAW]) + SHORT2ANGLE(cg.snap->ps.delta_angles[YAW]));
+			trap->SetClientForceAngle(cg.time + 1000, angles);
+		}
+#endif
+	}
+
+	// a new level / a loaded game / the cgame closing: the wheel is gone, the game speed back
+	void CG_MDWheel_Reset(void)
+	{
+#ifdef SP_GAME
+		if (mdWheel.open && mdWheel.oldTimescale > 0.0f && g_timescale && fabsf(g_timescale->value - MDW_TIMESCALE) < 0.001f)
+		{
+			cgi_Cvar_Set("timescale", va("%g", mdWheel.oldTimescale));
+		}
+		mdWheel.open = false;
+		mdWheel.oldTimescale = 0.0f;
+		mdWheel.blockButtons = false;
+#else
+		mdWheel.open = qfalse;
+		mdWheel.fresh = qfalse;
+		mdWheel.blockButtons = qfalse;
+		mdWheel.forceLevelsKnown = qfalse;
+		mdWheel.forceLevelsAsked = 0;
+#endif
+		mdWheel.panelShader = 0; // registered again (a vid_restart can change the renderer's handles)
+	}
+
+#ifdef SP_GAME
+	static void CG_MDWheel_Open(const int ring)
+	{
+#else
+	static void CG_MDWheel_Open(const int holdKey, const int ring)
+	{
+#endif
+		if (mdWheel.open || !CG_MDWheel_CanOpen())
+		{
+			return;
+		}
+#ifdef SP_GAME
+		mdWheel.ring = ring;
+#endif
+		if (!mdWheel.panelShader)
+		{
+			// the MD team's panel art and the slice shader (shaders/md_weaponwheel.shader, MD Claude pk3)
+			mdWheel.panelShader = cgi_R_RegisterShaderNoMip("gfx/menus/weaponwheel/WeaponWheelPanelRound");
+			mdWheel.sliceShader = cgi_R_RegisterShaderNoMip("gfx/menus/weaponwheel/slice");
+			mdWheel.clickSound = cgi_S_RegisterSound("sound/interface/button1.wav");
+		}
+
+#ifdef SP_GAME
+		usercmd_t cmd = {};
+		CG_MDWheel_GetCmd(&cmd);
+		for (int i = 0; i < 3; i++)
+		{
+			mdWheel.openAngles[i] = mdWheel.lastAngles[i] = SHORT2ANGLE(cmd.angles[i]);
+		}
+		mdWheel.lastButtons = cmd.buttons;
+		mdWheel.open = true;
+		mdWheel.blockButtons = true;
+		mdWheel.px = mdWheel.py = 0.0f;
+		mdWheel.hover = -1;
+
+		// slow the game down (not when force speed or a cinematic skip runs the timescale already) - only with
+		// "Slowmo Selection" (g_iconbackgroundslow) on in the User Interface menu
+		mdWheel.oldTimescale = 0.0f;
+		if (g_IconBackgroundSlow && g_IconBackgroundSlow->integer && fabsf(g_timescale->value - 1.0f) < 0.001f)
+		{
+			mdWheel.oldTimescale = g_timescale->value;
+			cgi_Cvar_Set("timescale", va("%g", MDW_TIMESCALE));
+		}
+	}
+
+	// +md_wheel / -md_wheel: held open, the pick on letting go
+	void CG_MDWheel_Down_f(void)
+	{
+		CG_MDWheel_Open(mdWheel.ring);
+#else
+		// his force levels: the server sends them when they change; a cgame started again (vid_restart) has missed them, so it
+		// asks (not more often: a dedicated server ignores a second client command within a second, sv_floodProtect)
+		if (!mdWheel.forceLevelsKnown && cg.time >= mdWheel.forceLevelsAsked)
+		{
+			trap->SendClientCommand("mdfplv");
+			mdWheel.forceLevelsAsked = cg.time + 3000;
+		}
+		// its angles / buttons from the move made this frame (CG_MDWheel_Frame): the last one without the wheel's bits, the
+		// server takes the pitch from the same move
+		mdWheel.fresh = qtrue;
+		mdWheel.open = qtrue;
+		mdWheel.ring = ring;
+		mdWheel.holdKey = holdKey;
+		mdWheel.px = mdWheel.py = 0.0f;
+		mdWheel.hover = -1;
+		mdWheel.blockButtons = qtrue;
+	}
+
+	// every wheel key holds the wheel open: it stays open only while the key is down, letting go takes the pick (DH
+	// 2026-12-11: "nur offen bleiben wenn man die buttons presst"; before, the force wheel and the old wheel bind were
+	// toggles). A wheel key pressed while the wheel is open already (another key opened it) does nothing; letting go of the
+	// key that opened it takes the pick (CG_MDWheel_Frame watches it too: the "-" command doesn't come when a menu took the
+	// key, and the old bind has no "-" command at all)
+
+	// "+md_wheel" / "-md_wheel" (the Controls row "Weapon Wheel"; a key's +command passes its key number)
+	void CG_MDWheel_Down_f(void)
+	{
+		if (!mdWheel.open)
+		{
+			CG_MDWheel_Open(trap->Cmd_Argc() > 1 ? atoi(CG_Argv(1)) : -1, 0);
+		}
+#endif
+	}
+
+	void CG_MDWheel_Up_f(void)
 	{
 		CG_MDWheel_Close(qtrue);
 	}
-}
 
-static const char* CG_MDWheel_ForceName(const int fp)
-{
-	static char text[256];
-
-	if (!showPowersName[fp])
+#ifdef SP_GAME
+	// "md_wheel_menu [force]": the old wheel menus' binds ("uimenu ingameweaponwheelMenu" / "uimenu ingameforcewheelMenu",
+	// the only ones the Controls menu can set) run this from the menus' onOpen. Held: the engine (cl_keys.cpp
+	// CL_IsMDWheelBind) runs "-md_wheel" when that key is let go (DH 2026-12-11); an older engine doesn't, there a second
+	// press takes the pick
+	void CG_MDWheel_Menu_f()
 	{
-		return "";
-	}
-	if (trap->SE_GetStringTextString(va("MD_MP_GAME_%s", showPowersName[fp]), text, sizeof text)
-		|| trap->SE_GetStringTextString(va("SP_INGAME_%s", showPowersName[fp]), text, sizeof text)
-		|| trap->SE_GetStringTextString(showPowersName[fp], text, sizeof text)) // DARKSTASIS_NAME
-	{
-		return text;
-	}
-	return showPowersName[fp];
-}
-
-static long CG_CrateReadFile(const char* path, void** buffer)
-{
-	fileHandle_t f = 0;
-	const int len = trap->FS_Open(path, &f, FS_READ);
-	*buffer = NULL;
-	if (len <= 0 || !f)
-	{
-		if (f)
+		cgi_UI_MenuCloseAll(); // the UI lets go of the keys (and the pause) on the next key event
+		if (mdWheel.open)
 		{
-			trap->FS_Close(f);
+			CG_MDWheel_Close(qtrue);
 		}
-		return 0;
+		else
+		{
+			CG_MDWheel_Open(!Q_stricmp(CG_Argv(1), "force") ? 1 : 0);
+		}
 	}
-	*buffer = malloc(len);
-	if (*buffer)
-	{
-		trap->FS_Read(*buffer, len, f);
-	}
-	trap->FS_Close(f);
-	return *buffer ? len : 0;
-}
+#endif
 
-static const char* CG_CratesMap(void)
-{
-	return Info_ValueForKey(CG_ConfigString(CS_SERVERINFO), "mapname");
-}
+	// weapnext / weapprev (the mouse wheel) switch the rings while the wheel is open
+	qboolean CG_MDWheel_SwitchRing(void)
+	{
+		if (!mdWheel.open)
+		{
+			return qfalse;
+		}
+		mdWheel.ring ^= 1;
+		mdWheel.hover = -1;
+		cgi_S_StartLocalSound(mdWheel.clickSound, CHAN_LOCAL_SOUND);
+		return qtrue;
+	}
+
+	// the mouse sensitivity scale while the wheel is open (cg_view.cpp, cgi_SetUserCmdValue)
+	float CG_MDWheel_SensitivityScale(void)
+	{
+		return mdWheel.open ? MDW_SENSITIVITY : 1.0f;
+	}
+
+#ifdef SP_GAME
+	// the player's attack / alt attack are the wheel's (g_active.cpp ClientThink)
+	qboolean CG_MDWheel_BlocksButtons()
+	{
+		return mdWheel.blockButtons ? qtrue : qfalse;
+	}
+#endif
+
+	static void CG_MDWheel_ToggleOnPerson(const int weapon)
+	{
+		// grenades / mines / det packs are never drawn on the body (as the old wheel)
+#ifdef SP_GAME
+		if (weapon <= WP_NONE || weapon == WP_MELEE || weapon == WP_SABER || weapon >= 64 ||
+			weapon == WP_THERMAL || weapon == WP_TRIP_MINE || weapon == WP_DET_PACK)
+		{
+			return;
+		}
+		const unsigned long long mask = strtoull(cg_holsterHide.string, nullptr, 16) ^ 1ull << weapon;
+		cgi_Cvar_Set("cg_holsterHide", mask ? va("%llx", mask) : "");
+#else
+		if (weapon <= WP_NONE || weapon == WP_MELEE || weapon == WP_SABER || weapon >= 32 ||
+			weapon == WP_THERMAL || weapon == WP_TRIP_MINE || weapon == WP_DET_PACK)
+		{
+			return;
+		}
+		const unsigned int mask = (unsigned int)strtoul(cg_holsterHide.string, NULL, 16) ^ 1u << weapon;
+		trap->Cvar_Set("cg_holsterHide", mask ? va("%x", mask) : "");
+#endif
+		cgi_Cvar_Update(&cg_holsterHide);
+		cgi_S_StartLocalSound(mdWheel.clickSound, CHAN_LOCAL_SOUND);
+	}
+
+	// every frame, before the usercmd values are sent (cg_view.cpp): the mouse turn moves the pointer, the attack buttons
+	// pick / toggle On Person
+	void CG_MDWheel_Frame(void)
+	{
+		usercmd_t cmd = { 0 };
+
+		if (!mdWheel.open)
+		{
+			if (mdWheel.blockButtons)
+			{
+				// the attack press that closed the wheel doesn't fire: the buttons stay the wheel's until let go
+				CG_MDWheel_GetCmd(&cmd);
+				if (!(cmd.buttons & (BUTTON_ATTACK | BUTTON_ALT_ATTACK)))
+				{
+#ifdef SP_GAME
+					mdWheel.blockButtons = false;
+#else
+					mdWheel.blockButtons = qfalse;
+#endif
+				}
+			}
+			return;
+		}
+		if (!CG_MDWheel_CanOpen())
+		{
+			CG_MDWheel_Close(qfalse);
+			return;
+		}
+
+		CG_MDWheel_GetCmd(&cmd);
+#ifdef SP_GAME
+		vec3_t angles = {};
+		for (int i = 0; i < 3; i++)
+		{
+			angles[i] = SHORT2ANGLE(cmd.angles[i]);
+		}
+		mdWheel.px -= AngleSubtract(angles[YAW], mdWheel.lastAngles[YAW]) * MDW_POINTER_SCALE;
+		mdWheel.py += AngleSubtract(angles[PITCH], mdWheel.lastAngles[PITCH]) * MDW_POINTER_SCALE;
+		VectorCopy(angles, mdWheel.lastAngles);
+#else
+		if (mdWheel.fresh)
+		{
+			mdWheel.fresh = qfalse;
+			for (int i = 0; i < 3; i++)
+			{
+				mdWheel.openAngles[i] = mdWheel.lastAngles[i] = cmd.angles[i];
+			}
+			mdWheel.lastButtons = cmd.buttons;
+		}
+
+		mdWheel.px -= AngleSubtract(SHORT2ANGLE(cmd.angles[YAW]), SHORT2ANGLE(mdWheel.lastAngles[YAW])) * MDW_POINTER_SCALE;
+		mdWheel.py += AngleSubtract(SHORT2ANGLE(cmd.angles[PITCH]), SHORT2ANGLE(mdWheel.lastAngles[PITCH])) * MDW_POINTER_SCALE;
+		for (int i = 0; i < 3; i++)
+		{
+			mdWheel.lastAngles[i] = cmd.angles[i];
+		}
+#endif
+		const float d = sqrtf(mdWheel.px * mdWheel.px + mdWheel.py * mdWheel.py);
+		if (d > MDW_POINTER_MAX)
+		{
+			mdWheel.px *= MDW_POINTER_MAX / d;
+			mdWheel.py *= MDW_POINTER_MAX / d;
+		}
+
+		CG_MDWheel_BuildItems();
+		CG_MDWheel_UpdateHover();
+
+#ifndef SP_GAME
+		// the wheel key let go: the pick (the "-" command doesn't come when a menu took the key, the old bind has none)
+		if (mdWheel.holdKey > 0 && !trap->Key_IsDown(mdWheel.holdKey))
+		{
+			CG_MDWheel_Close(qtrue);
+			return;
+		}
+#endif
+
+		const int pressed = cmd.buttons & ~mdWheel.lastButtons;
+		mdWheel.lastButtons = cmd.buttons;
+		if (pressed & BUTTON_ATTACK)
+		{
+			CG_MDWheel_Close(qtrue);
+		}
+#ifdef SP_GAME
+		else if (pressed & BUTTON_ALT_ATTACK && mdWheel.ring == 0 && mdWheel.hover >= 0 && mdWheel.avail[mdWheel.hover])
+		{
+#else
+		else if (pressed & BUTTON_ALT_ATTACK && mdWheel.ring == 0 && mdWheel.hover >= 0 && mdWheel.hover < mdWheel.numItems
+			&& mdWheel.avail[mdWheel.hover])
+		{
+#endif
+			CG_MDWheel_ToggleOnPerson(mdWheel.items[mdWheel.hover]);
+		}
+		}
+
+#ifdef SP_GAME
+	static const char* CG_MDWheel_WeaponName(const int weapon)
+	{
+		static char text[256];
+		const gitem_t* item = cg_weapons[weapon].item;
+
+		if (!item || !item->classname)
+		{
+			return "";
+		}
+		if (cgi_SP_GetStringTextString(va("SP_INGAME_%s", item->classname), text, sizeof text))
+		{
+			return text;
+		}
+		return item->classname;
+	}
+#else
+	const char* CG_BryarNameKey(int weapon); // cg_weapons.c
+
+	// the weapon's name as SP's wheel shows it: SP's string (sp_ingame.str, loaded in MP too) of SP's item for that weapon.
+	// MP's own names (MD_MP_GAME) only where SP has none; the new guns' MP item names ("battledroid", "Westar_if") have no
+	// string at all
+	static const char* CG_MDWheel_WeaponName(const int weapon)
+	{
+		static const char* spName[WP_NUM_WEAPONS] =
+		{
+			NULL, "WEAPON_STUN_BATON", "WEAPON_MELEE", "WEAPON_SABER", "WEAPON_BLASTER_PISTOL", "WEAPON_BLASTER",
+			"WEAPON_DISRUPTOR", "WEAPON_BOWCASTER", "WEAPON_REPEATER", "WEAPON_DEMP2", "WEAPON_FLECHETTE",
+			"WEAPON_ROCKET_LAUNCHER", "WEAPON_THERMAL", "WEAPON_TRIP_MINE", "WEAPON_DET_PACK", "WEAPON_CONCUSSION_RIFLE",
+			"WEAPON_BATTLEDROID", "WEAPON_THEFIRSTORDER", "WEAPON_CLONECARBINE", "WEAPON_REBELBLASTER", "WEAPON_CLONERIFLE",
+			"WEAPON_CLONECOMMANDO", "WEAPON_Z6ROTARYCANNON", "WEAPON_REBELRIFLE", "WEAPON_REY", "WEAPON_JANGO", "WEAPON_BOBA",
+			"WEAPON_CLONEPISTOL", NULL /* droideka */, "WEAPON_NOGHRI_STICK", "WEAPON_TUSKEN_RIFLE", "WEAPON_TUSKEN_STAFF",
+			"WEAPON_WRIST",
+			NULL /* the SBD's arm */, NULL, NULL, NULL /* AT-ST main */, NULL /* AT-ST side */
+		};
+		static char text[256];
+		char key[256] = { 0 };
+
+		if (weapon <= WP_NONE || weapon >= WP_NUM_WEAPONS || !cg_weapons[weapon].item)
+		{
+			return "";
+		}
+		const char* bryar = CG_BryarNameKey(weapon); // Kyle Katarn's
+
+		if (bryar && (trap->SE_GetStringTextString(va("SP_INGAME_%s", bryar), text, sizeof text)
+			|| trap->SE_GetStringTextString(va("MD_MP_GAME_%s", bryar), text, sizeof text)))
+		{
+			return text;
+		}
+		if (spName[weapon] && (trap->SE_GetStringTextString(va("SP_INGAME_%s", spName[weapon]), text, sizeof text)
+			|| trap->SE_GetStringTextString(va("MD_MP_GAME_%s", spName[weapon]), text, sizeof text)))
+		{
+			return text;
+		}
+		Q_strncpyz(key, cg_weapons[weapon].item->classname, sizeof key);
+		if (trap->SE_GetStringTextString(va("MD_MP_GAME_%s", Q_strupr(key)), text, sizeof text))
+		{
+			return text;
+		}
+		return cg_weapons[weapon].item->classname;
+	}
+#endif
+
+	static void CG_MDWheel_CenterText(const float y, float scale, const vec4_t color, const char* text, const float ax)
+	{
+		if (text && text[0])
+		{
+#ifndef SP_GAME
+			// long names are scaled down to stay inside the inner ring (menu font, as MD8 / SP, 2026-11-05)
+			const qhandle_t font = cgs.media.qhFontMenu ? cgs.media.qhFontMenu : MenuFontToHandle(FONT_SMALL);
+#endif
+			// long names are scaled down to stay inside the inner ring
+			const float maxWidth = 190.0f * ax;
+			const float originalScale = scale;
+#ifdef SP_GAME
+			float width = static_cast<float>(cgi_R_Font_StrLenPixels(text, cgs.media.qhFontMenu, scale));
+#else
+			float width = 0;
+
+			if (!cgs.media.qhFontMenu)
+			{// no albertus_bold: the small font at about the old size
+				scale *= 4.0f;
+			}
+			width = (float)trap->R_Font_StrLenPixels(text, font, scale);
+#endif
+			if (width > maxWidth)
+			{
+				scale *= maxWidth / width;
+#ifdef SP_GAME
+				width = static_cast<float>(cgi_R_Font_StrLenPixels(text, cgs.media.qhFontMenu, scale));
+			}
+
+			// Move scaled-down text slightly lower to maintain visual centring.
+			const float scaleDifference = originalScale - scale;
+#else
+				width = (float)trap->R_Font_StrLenPixels(text, font, scale);
+		}
+			{
+				// Move scaled-down text slightly lower to maintain visual centring.
+				const float scaleDifference = cgs.media.qhFontMenu ? originalScale - scale : 0.0f;
+#endif
+				const float adjustedY = y + (scaleDifference * 70.0f);
+
+#ifdef SP_GAME
+				cgi_R_Font_DrawString(static_cast<int>(320.0f - width * 0.5f), static_cast<int>(adjustedY), text, color,
+					cgs.media.qhFontMenu, -1, scale);
+#else
+				trap->R_Font_DrawString((int)(320.0f - width * 0.5f), (int)adjustedY, text, color, font, -1,
+					scale);
+			}
+#endif
+	}
+	}
+
+	// a point of the wheel (x right, y up, virtual 480-high units from the centre) in the slice scene
+	static void CG_MDWheel_VertXY(polyVert_t * v, const float x, const float y, const vec4_t c)
+	{
+#ifdef SP_GAME
+		constexpr float k = MDW_SCENE_DIST / MDW_PANEL;
+#else
+		const float k = MDW_SCENE_DIST / MDW_PANEL;
+#endif
+		v->xyz[0] = MDW_SCENE_DIST;
+		v->xyz[1] = -x * k;
+		v->xyz[2] = y * k;
+		v->st[0] = v->st[1] = 0.0f;
+		for (int i = 0; i < 4; i++)
+		{
+#ifdef SP_GAME
+			const float f = c[i] < 0.0f ? 0.0f : c[i] > 1.0f ? 1.0f : c[i];
+			v->modulate[i] = static_cast<byte>(f * 255.0f);
+#else
+			v->modulate[i] = (byte)(Com_Clamp(0.0f, 1.0f, c[i]) * 255.0f);
+#endif
+		}
+	}
+
+	// radius r at angle a (radians, clockwise from straight up)
+	static void CG_MDWheel_Vert(polyVert_t * v, const float r, const float a, const vec4_t c)
+	{
+		CG_MDWheel_VertXY(v, sinf(a) * r, cosf(a) * r, c);
+	}
+
+	// a ring sector from angle a0 to a1, radius r0 (colour c0) to r1 (c1): the colours blend across it
+	static void CG_MDWheel_Sector(const float r0, const float r1, const float a0, const float a1, const vec4_t c0,
+		const vec4_t c1)
+	{
+		const float maxStep = 1.0f * (float)(M_PI) / 180.0f; // 1 degree: smooth arcs
+		int steps = (int)(ceilf(fabsf(a1 - a0) / maxStep));
+		if (steps < 1)
+		{
+			steps = 1;
+		}
+		for (int s = 0; s < steps; s++)
+		{
+			polyVert_t v[4] = SHR_ZERO;
+			const float s0 = a0 + (a1 - a0) * (float)(s) / (float)(steps);
+			const float s1 = a0 + (a1 - a0) * (float)(s + 1) / (float)(steps);
+			CG_MDWheel_Vert(&v[0], r0, s0, c0);
+			CG_MDWheel_Vert(&v[1], r1, s0, c1);
+			CG_MDWheel_Vert(&v[2], r1, s1, c1);
+			CG_MDWheel_Vert(&v[3], r0, s1, c0);
+#ifdef SP_GAME
+			cgi_R_AddPolyToScene(mdWheel.sliceShader, 4, v);
+#else
+			trap->R_AddPolysToScene(mdWheel.sliceShader, 4, v, 1);
+#endif
+		}
+	}
+
+	// a straight line out from the centre at angle a, from r0 to r1, w wide
+	static void CG_MDWheel_Spoke(const float a, const float r0, const float r1, const float w, const vec4_t c)
+	{
+		polyVert_t v[4] = SHR_ZERO;
+		const float sx = sinf(a), sy = cosf(a);
+		const float tx = sy * w * 0.5f, ty = -sx * w * 0.5f; // across the line
+		CG_MDWheel_VertXY(&v[0], sx * r0 - tx, sy * r0 - ty, c);
+		CG_MDWheel_VertXY(&v[1], sx * r1 - tx, sy * r1 - ty, c);
+		CG_MDWheel_VertXY(&v[2], sx * r1 + tx, sy * r1 + ty, c);
+		CG_MDWheel_VertXY(&v[3], sx * r0 + tx, sy * r0 + ty, c);
+#ifdef SP_GAME
+		cgi_R_AddPolyToScene(mdWheel.sliceShader, 4, v);
+#else
+		trap->R_AddPolysToScene(mdWheel.sliceShader, 4, v, 1);
+#endif
+	}
+
+	// the colour c with no alpha
+	static void CG_MDWheel_Clear(vec4_t out, const vec4_t c)
+	{
+		out[0] = c[0];
+		out[1] = c[1];
+		out[2] = c[2];
+		out[3] = 0.0f;
+	}
+
+	// a line out from the centre with soft sides: a solid core w wide and f either side fading to nothing (no jagged edges)
+	static void CG_MDWheel_SoftSpoke(const float a, const float r0, const float r1, const float w, const float f,
+		const vec4_t c)
+	{
+		const float sx = sinf(a), sy = cosf(a);
+		const float nx = sy, ny = -sx; // across the line
+		vec4_t clear = { 0 };
+		CG_MDWheel_Clear(clear, c);
+		CG_MDWheel_Spoke(a, r0, r1, w, c);
+		for (int side = -1; side <= 1; side += 2)
+		{
+			polyVert_t v[4] = SHR_ZERO;
+			const float o0 = (float)(side)*w * 0.5f, o1 = (float)(side) * (w * 0.5f + f);
+			CG_MDWheel_VertXY(&v[0], sx * r0 + nx * o0, sy * r0 + ny * o0, c);
+			CG_MDWheel_VertXY(&v[1], sx * r1 + nx * o0, sy * r1 + ny * o0, c);
+			CG_MDWheel_VertXY(&v[2], sx * r1 + nx * o1, sy * r1 + ny * o1, clear);
+			CG_MDWheel_VertXY(&v[3], sx * r0 + nx * o1, sy * r0 + ny * o1, clear);
+#ifdef SP_GAME
+			cgi_R_AddPolyToScene(mdWheel.sliceShader, 4, v);
+#else
+			trap->R_AddPolysToScene(mdWheel.sliceShader, 4, v, 1);
+#endif
+		}
+	}
+
+	// a ring band from r0 to r1 with soft edges: f inside and outside fading to nothing
+	static void CG_MDWheel_SoftArc(const float r0, const float r1, const float f, const float a0, const float a1,
+		const vec4_t c)
+	{
+		vec4_t clear = { 0 };
+		CG_MDWheel_Clear(clear, c);
+		CG_MDWheel_Sector(r0, r1, a0, a1, c, c);
+		CG_MDWheel_Sector(r0 - f, r0, a0, a1, clear, c);
+		CG_MDWheel_Sector(r1, r1 + f, a0, a1, c, clear);
+	}
+
+	// slot n's slice (Outer Worlds style): a soft gradient getting stronger towards the rim, a brighter band along the rim,
+	// and soft edges
+	static void CG_MDWheel_Slice(const int n, const vec3_t rgb, const float alphaIn, const float alphaOut,
+		const float edgeAlpha)
+	{
+#ifdef SP_GAME
+		constexpr float band = 14.0f; // the brighter band inside the rim
+#else
+		const float band = 14.0f; // the brighter band inside the rim
+#endif
+		const float step = 2.0f * (float)(M_PI) / (float)(mdWheel.numItems);
+		const float a0 = ((float)(n)-0.5f) * step, a1 = ((float)(n)+0.5f) * step;
+		vec4_t cIn = { 0 }, cOut = { 0 }, cBand = { 0 }, cEdge = { 0 };
+
+		VectorCopy(rgb, cIn);
+		VectorCopy(rgb, cOut);
+		VectorCopy(rgb, cBand);
+		VectorCopy(rgb, cEdge);
+		cIn[3] = alphaIn;
+		cOut[3] = alphaOut;
+		cBand[3] = alphaOut + (edgeAlpha - alphaOut) * 0.4f;
+		cEdge[3] = edgeAlpha;
+		CG_MDWheel_Sector(MDW_INNER, MDW_RIM - band, a0, a1, cIn, cOut);
+		CG_MDWheel_Sector(MDW_RIM - band, MDW_RIM, a0, a1, cOut, cBand);
+		if (edgeAlpha > 0.0f)
+		{
+			CG_MDWheel_SoftArc(MDW_RIM - 2.4f, MDW_RIM, 0.9f, a0, a1, cEdge); // along the rim
+			CG_MDWheel_SoftArc(MDW_INNER, MDW_INNER + 1.2f, 0.9f, a0, a1, cEdge); // the inner end
+			if (mdWheel.numItems > 1)
+			{
+				CG_MDWheel_SoftSpoke(a0, MDW_INNER, MDW_RIM, 1.2f, 0.9f, cEdge);
+				CG_MDWheel_SoftSpoke(a1, MDW_INNER, MDW_RIM, 1.2f, 0.9f, cEdge);
+			}
+		}
+	}
+
+	// the dividers and the slices, drawn as polygons in a small scene over the panel (square in pixels: round anywhere)
+	static void CG_MDWheel_DrawSlices(const int current)
+	{
+		// the panel's gold rim, #ab7e2e (MD team 2026-10-29)
+#ifdef SP_GAME
+		static constexpr vec3_t rim = { 171.0f / 255.0f, 126.0f / 255.0f, 46.0f / 255.0f };
+		static constexpr vec3_t greyRgb = { 0.62f, 0.62f, 0.62f };
+		static constexpr vec4_t divider = { 171.0f / 255.0f, 126.0f / 255.0f, 46.0f / 255.0f, 0.5f };
+#else
+		static const vec3_t rim = { 171.0f / 255.0f, 126.0f / 255.0f, 46.0f / 255.0f };
+		static const vec3_t greyRgb = { 0.62f, 0.62f, 0.62f };
+		static const vec4_t divider = { 171.0f / 255.0f, 126.0f / 255.0f, 46.0f / 255.0f, 0.5f };
+		refdef_t rd = { 0 };
+#endif
+
+		if (!mdWheel.sliceShader || mdWheel.numItems <= 0 || cgs.glconfig.vidHeight <= 0)
+		{
+			return;
+		}
+		cgi_R_ClearScene();
+		if (mdWheel.numItems > 1)
+		{
+			const float step = 2.0f * (float)(M_PI) / (float)(mdWheel.numItems);
+			for (int n = 0; n < mdWheel.numItems; n++)
+			{
+				CG_MDWheel_SoftSpoke(((float)(n)+0.5f) * step, MDW_INNER, MDW_RIM, 0.7f, 0.8f, divider);
+			}
+		}
+		for (int n = 0; n < mdWheel.numItems; n++)
+		{
+			if (mdWheel.items[n] == current && mdWheel.avail[n] && n != mdWheel.hover)
+			{
+				CG_MDWheel_Slice(n, rim, 0.03f, 0.2f, 0.55f); // the one in hand: a fainter slice
+			}
+		}
+		if (mdWheel.hover >= 0 && mdWheel.hover < mdWheel.numItems)
+		{
+			if (mdWheel.avail[mdWheel.hover])
+			{
+				CG_MDWheel_Slice(mdWheel.hover, rim, 0.08f, 0.55f, 1.0f);
+			}
+			else
+			{
+				CG_MDWheel_Slice(mdWheel.hover, greyRgb, 0.03f, 0.2f, 0.45f); // can't be picked
+			}
+		}
+
+#ifdef SP_GAME
+		refdef_t rd = {};
+#else
+		memset(&rd, 0, sizeof rd);
+#endif
+		rd.rdflags = RDF_NOWORLDMODEL;
+		AxisClear(rd.viewaxis);
+		rd.fov_x = rd.fov_y = 90.0f;
+		rd.width = rd.height = (int)(2.0f * MDW_PANEL * (float)(cgs.glconfig.vidHeight) / 480.0f);
+		rd.x = (cgs.glconfig.vidWidth - rd.width) / 2;
+		rd.y = (cgs.glconfig.vidHeight - rd.height) / 2;
+		rd.time = cg.time;
+		cgi_R_RenderScene(&rd);
+	}
+
+	// a soft dark disc (radius r, centre x, y in wheel units, y up) over an icon
+	static void CG_MDWheel_DarkDisc(const float x, const float y, const float r, const float alpha)
+	{
+		const int steps = 32;
+		vec4_t dark = { 0.0f, 0.0f, 0.0f, 0.0f };
+		vec4_t clear = { 0.0f, 0.0f, 0.0f, 0.0f };
+		dark[3] = alpha;
+		for (int i = 0; i < steps; i++)
+		{
+			const float a0 = 2.0f * (float)(M_PI) * (float)(i) / (float)(steps), a1 = 2.0f * (float)(M_PI) * (float)(i + 1) / (float)(steps);
+			polyVert_t v[4] = SHR_ZERO;
+			// the solid middle
+			CG_MDWheel_VertXY(&v[0], x, y, dark);
+			CG_MDWheel_VertXY(&v[1], x + sinf(a0) * r * 0.85f, y + cosf(a0) * r * 0.85f, dark);
+			CG_MDWheel_VertXY(&v[2], x + sinf(a1) * r * 0.85f, y + cosf(a1) * r * 0.85f, dark);
+#ifdef SP_GAME
+			cgi_R_AddPolyToScene(mdWheel.sliceShader, 3, v);
+#else
+			trap->R_AddPolysToScene(mdWheel.sliceShader, 3, v, 1);
+#endif
+			// the soft edge
+			CG_MDWheel_VertXY(&v[0], x + sinf(a0) * r * 0.85f, y + cosf(a0) * r * 0.85f, dark);
+			CG_MDWheel_VertXY(&v[1], x + sinf(a0) * r * 1.05f, y + cosf(a0) * r * 1.05f, clear);
+			CG_MDWheel_VertXY(&v[2], x + sinf(a1) * r * 1.05f, y + cosf(a1) * r * 1.05f, clear);
+#ifdef SP_GAME
+			cgi_R_AddPolyToScene(mdWheel.sliceShader, 3, v);
+#else
+			trap->R_AddPolysToScene(mdWheel.sliceShader, 3, v, 1);
+#endif
+			CG_MDWheel_VertXY(&v[0], x + sinf(a0) * r * 0.85f, y + cosf(a0) * r * 0.85f, dark);
+			CG_MDWheel_VertXY(&v[1], x + sinf(a1) * r * 1.05f, y + cosf(a1) * r * 1.05f, clear);
+			CG_MDWheel_VertXY(&v[2], x + sinf(a1) * r * 0.85f, y + cosf(a1) * r * 0.85f, dark);
+#ifdef SP_GAME
+			cgi_R_AddPolyToScene(mdWheel.sliceShader, 3, v);
+		}
+	}
+
+	// a force power not known is drawn with its dimmed copy (gfx/menus/weaponwheel/off/<icon>, shaders/md_wheelicons.shader
+	// in the Claude pk3: the same picture, but it takes the draw colour). Only when that shader is missing does the dark disc
+	// below go over it: the disc is round and the icons' corners stuck out of it (white dots, Jace 2026-11-05)
+	static SHR_bool CG_MDWheel_OffIcon(const int n)
+	{
+		const int power = mdWheel.ring == 1 && n >= 0 && n < mdWheel.numItems ? showPowers[mdWheel.items[n]] : -1;
+		return power >= 0 && power < NUM_FORCE_POWERS && force_icons_off[power]
+			&& CG_ForcePowerIcon(power) == force_icons[power];
+	}
+#else
+			trap->R_AddPolysToScene(mdWheel.sliceShader, 3, v, 1);
+	}
+	}
+
+	// a force power not known is drawn with its dimmed copy (gfx/menus/weaponwheel/off/<icon>, shaders/md_wheelicons.shader:
+	// the same picture, but it takes the draw colour), as SP's wheel. Only when that shader is missing does the dark disc
+	// below go over it: the disc is round and the icons' corners stuck out of it (white dots, Jace 2026-11-05)
+	static SHR_bool CG_MDWheel_OffIcon(const int n)
+	{
+		const int power = mdWheel.ring == 1 && n >= 0 && n < mdWheel.numItems ? mdWheel.items[n] : -1;
+		return power >= 0 && power < NUM_FORCE_POWERS && cg_forceIconsOff[power] ? qtrue : qfalse;
+	}
+#endif
+
+	// the force powers not known, greyed out as the weapons not carried: their icons' shaders ignore the draw colour (they
+	// stayed bright), so a dark disc goes over each, drawn after the icons (Jace 2026-10-29)
+	static void CG_MDWheel_GreyUnknownForce(const float iconSize)
+	{
+		int dark = 0;
+		if (mdWheel.ring != 1 || !mdWheel.sliceShader || mdWheel.numItems <= 0 || cgs.glconfig.vidHeight <= 0)
+		{
+			return;
+		}
+		cgi_R_ClearScene();
+		for (int n = 0; n < mdWheel.numItems; n++)
+		{
+			if (mdWheel.avail[n] || CG_MDWheel_OffIcon(n))
+			{
+				continue;
+			}
+			const float a = 2.0f * (float)(M_PI) * (float)(n) / (float)(mdWheel.numItems);
+			const float size = n == mdWheel.hover ? iconSize * MDW_ICON_HOVER / MDW_ICON : iconSize;
+			CG_MDWheel_DarkDisc(sinf(a) * MDW_RADIUS, cosf(a) * MDW_RADIUS, size * 0.5f, 0.68f);
+			dark++;
+		}
+		if (!dark)
+		{
+			return;
+		}
+		refdef_t rd = SHR_ZERO;
+#ifndef SP_GAME
+		memset(&rd, 0, sizeof rd);
+#endif
+		rd.rdflags = RDF_NOWORLDMODEL;
+		AxisClear(rd.viewaxis);
+		rd.fov_x = rd.fov_y = 90.0f;
+		rd.width = rd.height = (int)(2.0f * MDW_PANEL * (float)(cgs.glconfig.vidHeight) / 480.0f);
+		rd.x = (cgs.glconfig.vidWidth - rd.width) / 2;
+		rd.y = (cgs.glconfig.vidHeight - rd.height) / 2;
+		rd.time = cg.time;
+		cgi_R_RenderScene(&rd);
+	}
+
+#ifdef SP_GAME
+	void CG_DrawMDWheel()
+	{
+		static constexpr vec4_t dim = { 0.0f, 0.0f, 0.0f, 0.35f };
+		static constexpr vec4_t gold = { 0.875f, 0.718f, 0.121f, 1.0f };
+		static constexpr vec4_t white = { 1.0f, 1.0f, 1.0f, 1.0f };
+		static constexpr vec4_t grey = { 0.7f, 0.7f, 0.7f, 0.9f };
+		static constexpr vec4_t greyed = { 0.5f, 0.5f, 0.5f, 0.85f };
+
+		if (!mdWheel.open || !cg.snap)
+		{
+			return;
+		}
+#else
+	void CG_DrawMDWheel(void)
+	{
+		static vec4_t dim = { 0.0f, 0.0f, 0.0f, 0.35f };
+		static vec4_t gold = { 0.875f, 0.718f, 0.121f, 1.0f };
+		static vec4_t white = { 1.0f, 1.0f, 1.0f, 1.0f };
+		static vec4_t grey = { 0.7f, 0.7f, 0.7f, 0.9f };
+		static vec4_t greyed = { 0.5f, 0.5f, 0.5f, 0.85f };
+
+		// (CG_MDWheel_Frame closes it when he dies; a menu or the console over it doesn't, as SP)
+		if (!mdWheel.open || mdWheel.fresh)
+		{
+			return;
+		}
+
+		CG_MDWheel_BuildItems();
+		CG_MDWheel_UpdateHover();
+#endif
+
+		// the 640x480 screen is stretched to the window: squeeze x to keep the wheel round
+		const float ax = cgs.glconfig.vidWidth > 0 && cgs.glconfig.vidHeight > 0
+			? (float)(cgs.glconfig.vidHeight) * 640.0f / ((float)(cgs.glconfig.vidWidth) * 480.0f)
+			: 1.0f;
+#ifdef SP_GAME
+		constexpr float mx = 320.0f, my = 240.0f;
+		const unsigned long long hidden = strtoull(cg_holsterHide.string, nullptr, 16);
+		const int current = mdWheel.ring == 0 ? cg.weaponSelect : cg.forcepowerSelect;
+#else
+		const float mx = 320.0f, my = 240.0f;
+		const unsigned int hidden = (unsigned int)strtoul(cg_holsterHide.string, NULL, 16);
+		const int current = mdWheel.ring == 0 ? cg.weaponSelect : cg.forceSelect;
+#endif
+		// the icons get smaller when many share the ring
+		const float slotArc = mdWheel.numItems > 0
+			? 2.0f * (float)(M_PI)*MDW_RADIUS / (float)(mdWheel.numItems) : MDW_ICON;
+		const float iconSize = slotArc * 0.82f < MDW_ICON ? slotArc * 0.82f : MDW_ICON;
+
+		CG_FillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, dim);
+		cgi_R_SetColor(NULL);
+		CG_DrawPic(mx - MDW_ART_HALF * ax, my - MDW_ART_HALF, 2.0f * MDW_ART_HALF * ax, 2.0f * MDW_ART_HALF, mdWheel.panelShader);
+		CG_MDWheel_DrawSlices(current);
+
+		for (int n = 0; n < mdWheel.numItems; n++)
+		{
+			const int item = mdWheel.items[n];
+			const float a = 2.0f * (float)(M_PI) * (float)(n) / (float)(mdWheel.numItems);
+			const float size = n == mdWheel.hover ? iconSize * MDW_ICON_HOVER / MDW_ICON : iconSize;
+			const float x = mx + sinf(a) * MDW_RADIUS * ax, y = my - cosf(a) * MDW_RADIUS;
+			qhandle_t icon = 0;
+			vec4_t color = { 1.0f, 1.0f, 1.0f, 1.0f };
+
+			if (mdWheel.ring == 0)
+			{
+				CG_RegisterWeapon(item);
+#ifdef SP_GAME
+				const int ammoIndex = weaponData[item].ammoIndex;
+				const int perShot = weaponData[item].energyPerShot < weaponData[item].altEnergyPerShot
+					? weaponData[item].energyPerShot : weaponData[item].altEnergyPerShot;
+				const bool usable = !mdWheel.avail[n] || ammoIndex == AMMO_NONE || cg.snap->ps.ammo[ammoIndex] >= perShot;
+				icon = usable || !cg_weapons[item].weaponIconNoAmmo ? cg_weapons[item].weaponIcon : cg_weapons[item].weaponIconNoAmmo;
+#else
+				const qboolean usable = mdWheel.avail[n] && CG_WeaponSelectable(item) && CG_WeaponCheck(item);
+				icon = usable || !mdWheel.avail[n] ? cgs.media.weaponIcons[item] : cgs.media.weaponIcons_NA[item];
+#endif
+				if (!mdWheel.avail[n])
+				{
+					color[3] = 0.25f; // not carried
+				}
+				else if (!usable)
+				{
+					color[3] = 0.5f;
+				}
+				// MD 2026-11-06: no red tint on a weapon whose holster is off (the Holster text says it)
+			}
+			else
+			{
+#ifdef SP_GAME
+				icon = CG_ForcePowerIcon(showPowers[item]);
+#else
+				icon = cgs.media.forcePowerIcons[item];
+#endif
+				if (!mdWheel.avail[n])
+				{
+					// not known: faded as a weapon not carried, with the icon's dimmed copy (it takes the colour; the
+					// normal icon's shader ignores it)
+					if (CG_MDWheel_OffIcon(n))
+					{
+#ifdef SP_GAME
+						icon = force_icons_off[showPowers[item]];
+#else
+						icon = cg_forceIconsOff[item];
+#endif
+						color[0] = color[1] = color[2] = 0.6f;
+						color[3] = 0.45f;
+					}
+					else
+					{
+						color[0] = color[1] = color[2] = 0.45f;
+						color[3] = 0.4f;
+					}
+				}
+			}
+
+			if (icon)
+			{
+				cgi_R_SetColor(color);
+				CG_DrawPic(x - size * 0.5f * ax, y - size * 0.5f, size * ax, size, icon);
+			}
+		}
+		cgi_R_SetColor(NULL);
+		CG_MDWheel_GreyUnknownForce(iconSize);
+
+		// the centre: ring name, the pointed item, its ammo / On Person (or why it can't be picked), the controls
+		CG_MDWheel_CenterText(my - 86.0f, 0.15f, gold, mdWheel.ring == 0 ? "WEAPONS" : "FORCE POWERS", ax);
+		if (mdWheel.numItems == 0)
+		{
+			CG_MDWheel_CenterText(my - 26.0f, 0.15f, grey, mdWheel.ring == 0 ? "No Weapons" : "No Force Powers", ax);
+		}
+		else if (mdWheel.hover >= 0)
+		{
+			const int item = mdWheel.items[mdWheel.hover];
+#ifdef SP_GAME
+			const bool avail = mdWheel.avail[mdWheel.hover];
+			if (mdWheel.ring == 0 && item > WP_NONE && item < WP_NUM_WEAPONS)
+			{
+#else
+			const qboolean avail = mdWheel.avail[mdWheel.hover];
+			if (mdWheel.ring == 0)
+			{
+#endif
+				CG_MDWheel_CenterText(my - 26.0f, 0.15f, avail ? white : greyed, CG_MDWheel_WeaponName(item), ax);
+				if (!avail)
+				{
+					CG_MDWheel_CenterText(my - 2.0f, 0.13f, greyed, "Not Carried", ax);
+				}
+				else
+				{
+					if (weaponData[item].ammoIndex != AMMO_NONE)
+					{
+						CG_MDWheel_CenterText(my - 2.0f, 0.13f, grey,
+#ifdef SP_GAME
+							va("Ammo: %d", cg.snap->ps.ammo[weaponData[item].ammoIndex]), ax);
+					}
+					if (item != WP_MELEE && item != WP_SABER && item != WP_THERMAL && item != WP_TRIP_MINE && item != WP_DET_PACK && item < 64)
+					{
+						CG_MDWheel_CenterText(my + 20.0f, 0.13f, grey,
+							hidden & 1ull << item ? "Holster: Disabled" : "Holster: Enabled", ax);
+					}
+				}
+			}
+			else if (mdWheel.ring == 1)
+			{
+				char text[256] = {};
+				if (!cgi_SP_GetStringTextString(CG_ForcePowerName(item), text, sizeof text))
+				{
+					Q_strncpyz(text, CG_ForcePowerName(item), sizeof text);
+				}
+				CG_MDWheel_CenterText(my - 26.0f, 0.15f, avail ? white : greyed, text, ax);
+#else
+							va("Ammo: %d", cg.predictedPlayerState.ammo[weaponData[item].ammoIndex]), ax);
+			}
+					// (the holster mask has 32 bits: the SBD's arm, weapon 32, has no On Person - CG_MDWheel_ToggleOnPerson)
+					if (item != WP_MELEE && item != WP_SABER && item != WP_THERMAL && item != WP_TRIP_MINE && item != WP_DET_PACK
+						&& item < 32)
+					{
+						CG_MDWheel_CenterText(my + 20.0f, 0.13f, grey,
+							hidden & 1u << item ? "Holster: Disabled" : "Holster: Enabled", ax);
+					}
+			}
+		}
+			else
+			{
+				CG_MDWheel_CenterText(my - 26.0f, 0.15f, avail ? white : greyed, CG_MDWheel_ForceName(item), ax);
+#endif
+				if (!avail)
+				{
+					CG_MDWheel_CenterText(my - 2.0f, 0.13f, greyed, "Not Known", ax);
+				}
+				else {
+#ifdef SP_GAME
+					CG_MDWheel_CenterText(my - 2.0f, 0.13f, grey, va("Level: %d", player->client->ps.forcePowerLevel[showPowers[item]]), ax);
+#else
+					CG_MDWheel_CenterText(my - 2.0f, 0.13f, grey, va("Level: %d", CG_MDWheel_ForceLevel(item)), ax);
+#endif
+				}
+			}
+	}
+		CG_MDWheel_CenterText(my + 56.0f, 0.11f, grey, mdWheel.ring == 0 ? "Mouse Wheel: Force Powers" : "Mouse Wheel: Weapons", ax);
+		if (mdWheel.ring == 0)
+		{
+			CG_MDWheel_CenterText(my + 70.0f, 0.11f, grey, "Alt Attack: Holster", ax);
+		}
+
+		// the pointer
+		CG_FillRect(mx + mdWheel.px * ax - 2.0f * ax, my + mdWheel.py - 2.0f, 4.0f * ax, 4.0f, white);
+	}
+
+#ifndef SP_GAME
+	qboolean ForcePower_Valid(const int index)
+	{
+		if (index == FP_LEVITATION ||
+			index == FP_SABER_OFFENSE ||
+			index == FP_SABER_DEFENSE ||
+			index == FP_SABERTHROW)
+		{
+			return qfalse;
+		}
+
+		if (cg.snap->ps.fd.forcePowersKnown & 1 << index)
+		{
+			return qtrue;
+		}
+
+		return qfalse;
+	}
+
+	// the server command "mdfplv <one digit per force power>" (g_active.c G_MDWheel_SendForceLevels): his force levels, for
+	// "Level: N" - the snapshots carry only levitation's, sight's and speed's
+	void CG_MDWheel_ForceLevels_f(void)
+	{
+		const char* levels = CG_Argv(1);
+
+		for (int i = 0; i < NUM_FORCE_POWERS; i++)
+		{
+			mdWheel.forceLevels[i] = levels[0] >= '0' && levels[0] <= '9' ? levels[0] - '0' : 0;
+			if (levels[0])
+			{
+				levels++;
+			}
+		}
+		mdWheel.forceLevelsKnown = qtrue;
+	}
+
+	// a force power's level: the server's (above), else the snapshot's
+	static int CG_MDWheel_ForceLevel(const int fp)
+	{
+		if (fp < 0 || fp >= NUM_FORCE_POWERS)
+		{
+			return 0;
+		}
+		return mdWheel.forceLevelsKnown ? mdWheel.forceLevels[fp] : cg.predictedPlayerState.fd.forcePowerLevel[fp];
+	}
+
+	// the same for the datapad (cg_newDraw.c): the level of one of the powers of the player he sees. known: qfalse when only the
+	// snapshot's three are there yet - the server is asked then
+	int CG_ForcePowerLevel(const int fp, qboolean* known)
+	{
+		const qboolean own = cg.snap && cg.snap->ps.clientNum == cg.clientNum ? qtrue : qfalse;
+
+		if (own && !mdWheel.forceLevelsKnown && cg.time >= mdWheel.forceLevelsAsked)
+		{
+			trap->SendClientCommand("mdfplv");
+			mdWheel.forceLevelsAsked = cg.time + 3000;
+		}
+		if (known)
+		{
+			*known = own && mdWheel.forceLevelsKnown ? qtrue : qfalse;
+		}
+		if (own || !cg.snap || fp < 0 || fp >= NUM_FORCE_POWERS)
+		{
+			return CG_MDWheel_ForceLevel(fp);
+		}
+		return cg.snap->ps.fd.forcePowerLevel[fp];
+	}
+
+	// a force power with a slot on the wheel: the passive ones are never selected (as ForcePower_Valid, cg_draw.c)
+	static qboolean CG_MDWheel_ForceSlot(const int fp)
+	{
+		return fp >= 0 && fp < NUM_FORCE_POWERS && fp != FP_LEVITATION && fp != FP_SABER_OFFENSE && fp != FP_SABER_DEFENSE
+			&& fp != FP_SABERTHROW ? qtrue : qfalse;
+	}
+
+	static void CG_MDWheel_AddWeapon(const int weapon)
+	{
+		const qboolean owned = BG_HasWeapon(cg.predictedPlayerState.stats, weapon) ? qtrue : qfalse;
+		if (owned || CG_MDWheel_PlayerWeapon(weapon))
+		{
+			CG_MDWheel_AddItem(weapon, owned);
+		}
+	}
+
+	static void CG_MDWheel_AddForce(const int fp)
+	{
+		CG_MDWheel_AddItem(fp, cg.snap->ps.fd.forcePowersKnown & 1 << fp ? qtrue : qfalse);
+	}
+
+	// the wheel's state for the server, in every move from the next one on (cg_view.c, the weapon of SetUserCmdValue):
+	// open, and whether attack / alt attack are the wheel's. The server and the prediction take it out of the move again
+	// (bg_misc.c BG_MDWheel_UserCmd), so both drop the same presses; the server gives the view's pitch back when it closes
+	int CG_MDWheel_CmdFlags(void)
+	{
+		return (mdWheel.open ? MDWHEEL_CMD_OPEN : 0) | (mdWheel.blockButtons ? MDWHEEL_CMD_BUTTONS : 0);
+	}
+
+	static void CG_MDWheel_PickWeapon(const int num)
+	{
+		// the checks of the weapon commands (CG_WeaponClean_f)
+		if (cg.snap->ps.pm_flags & PMF_STUCK_TO_WALL || cg.snap->ps.emplacedIndex
+			|| (cg.predictedPlayerState.ManualBlockingFlags & 1 << MBF_HOLDINGBLOCK) != 0
+			|| cg.snap->ps.BlasterAttackChainCount >= BLASTERMISHAPLEVEL_TWELVE)
+		{
+			return;
+		}
+		if (cg.snap->ps.weapon == WP_BRYAR_OLD && cg_entities[cg.snap->ps.clientNum].currentState.botclass != BCLASS_SBD)
+		{
+			return;
+		}
+		if (!CG_WeaponSelectable(num))
+		{
+			return;
+		}
+		cg.weaponSelectTime = cg.time;
+		if (cg.weaponSelect != num)
+		{
+			trap->S_MuteSound(cg.snap->ps.clientNum, CHAN_WEAPON);
+		}
+		cg.weaponSelect = num;
+	}
+
+	// "+md_forcewheel" / "-md_forcewheel" (the Controls row "Force Wheel", MP's own): the same on the force ring
+	void CG_MDWheel_ForceDown_f(void)
+	{
+		if (!mdWheel.open)
+		{
+			CG_MDWheel_Open(trap->Cmd_Argc() > 1 ? atoi(CG_Argv(1)) : -1, 1);
+		}
+	}
+
+	void CG_MDWheel_ForceUp_f(void)
+	{
+		CG_MDWheel_Close(qtrue);
+	}
+
+	// "md_wheel_open": what an old "ui_openmenu ingameWeaponWheelMenu" bind is turned into (CG_IncomingConsoleCommand). Held
+	// down, the key's auto-repeat runs it again: that does nothing. Only without a key to hold (typed in the console) a
+	// second one takes the pick
+	void CG_MDWheel_Open_f(void)
+	{
+		if (!mdWheel.open)
+		{
+			CG_MDWheel_Open(trap->Key_GetKey("ui_openmenu ingameWeaponWheelMenu"), 0);
+		}
+		else if (mdWheel.holdKey <= 0)
+		{
+			CG_MDWheel_Close(qtrue);
+		}
+	}
+
+	static const char* CG_MDWheel_ForceName(const int fp)
+	{
+		static char text[256];
+
+		if (!showPowersName[fp])
+		{
+			return "";
+		}
+		if (trap->SE_GetStringTextString(va("MD_MP_GAME_%s", showPowersName[fp]), text, sizeof text)
+			|| trap->SE_GetStringTextString(va("SP_INGAME_%s", showPowersName[fp]), text, sizeof text)
+			|| trap->SE_GetStringTextString(showPowersName[fp], text, sizeof text)) // DARKSTASIS_NAME
+		{
+			return text;
+		}
+		return showPowersName[fp];
+	}
+
+	static long CG_CrateReadFile(const char* path, void** buffer)
+	{
+		fileHandle_t f = 0;
+		const int len = trap->FS_Open(path, &f, FS_READ);
+		*buffer = NULL;
+		if (len <= 0 || !f)
+		{
+			if (f)
+			{
+				trap->FS_Close(f);
+			}
+			return 0;
+		}
+		*buffer = malloc(len);
+		if (*buffer)
+		{
+			trap->FS_Read(*buffer, len, f);
+		}
+		trap->FS_Close(f);
+		return *buffer ? len : 0;
+	}
+
+	static const char* CG_CratesMap(void)
+	{
+		return Info_ValueForKey(CG_ConfigString(CS_SERVERINFO), "mapname");
+	}
 #endif

@@ -1127,7 +1127,7 @@ static void CG_ConfigStringModified(void)
 		CG_MapCratesUpdate();	// a big crate of the map's brushes became a thing (g_things.c), or the list began anew
 #endif
 	}
-}
+	}
 
 #ifndef SP_GAME
 //frees all ghoul2 stuff and npc stuff from a centity -rww
@@ -1321,6 +1321,47 @@ static void CG_RemoveChatEscapeChar(char* text) {
 
 #define MAX_STRINGED_SV_STRING 1024	// this is an quake-engine limit, not a StringEd limit
 
+// Missions: the prisoners saved and all of them (t2_rancor), from the server command "mobjnum" (game g_ICARUScb.c)
+static int cg_missionPrisoners[2];
+
+// an objective's text with that count in it ("You have saved %d of %d prisoners."): SP puts the numbers in. Without them (not
+// known yet) the text ends before
+void CG_MissionObjectiveNumbers(char* text, const int size)
+{
+	char full[1024];
+	int n = 0, k = 0;
+	char* p = strstr(text, "%d");
+
+	if (!p)
+	{
+		return;
+	}
+	if (cg_missionPrisoners[1] <= 0)
+	{
+		*p = 0;
+		while (p > text && (p[-1] == ' ' || p[-1] == '(' || p[-1] == ':' || p[-1] == '['))
+		{
+			*--p = 0;
+		}
+		return;
+	}
+	for (p = text; *p && n < (int)sizeof full - 16; p++)
+	{
+		if (p[0] == '%' && p[1] == 'd' && k < 2)
+		{
+			Com_sprintf(full + n, (int)sizeof full - n, "%i", cg_missionPrisoners[k++]);
+			n += (int)strlen(full + n);
+			p++;
+		}
+		else
+		{
+			full[n++] = *p;
+		}
+	}
+	full[n] = 0;
+	Q_strncpyz(text, full, size);
+}
+
 // "@@@<ref>" in a server print: tried as MP_SVGAME_<ref>, then MD_MENU_MP_<ref>, SP_INGAME_<ref>, then <ref> as the whole
 // key ("OBJECTIVES_<name>" for the mission objectives, "SP_INGAME_<name>"). A missing string comes back as "??..."
 static void CG_SVStringEdLookup(const char* ref, char* out, const int outSize)
@@ -1362,6 +1403,10 @@ static void CG_SVStringEdLookup(const char* ref, char* out, const int outSize)
 			out[0] = '\0';
 			return;
 		}
+	}
+	if (!Q_stricmpn(ref, "OBJECTIVES_", 11))
+	{
+		CG_MissionObjectiveNumbers(text, sizeof text);
 	}
 	Q_strncpyz(out, text, outSize);
 }
@@ -1433,7 +1478,7 @@ static void CG_CheckSVStringEdRef(char* buf, const char* str)
 	buf[b] = 0;
 }
 
-static void CG_BodyQueueCopy(centity_t* cent, int client_num, int knownWeapon)
+static void CG_BodyQueueCopy(centity_t * cent, int client_num, int knownWeapon)
 {
 	animation_t* anim = NULL;
 	float			anim_speed = 0.0f;
@@ -2201,6 +2246,7 @@ static void CG_MissionObjectivesToCvars(void)
 			{
 				Q_strncpyz(text, obj->name, sizeof text);
 			}
+			CG_MissionObjectiveNumbers(text, sizeof text);
 			trap->Cvar_Set(va("ui_mobj%i", ++line), va("%s%s", obj->state == 1 ? S_COLOR_WHITE "- " :
 				obj->state == 2 ? S_COLOR_GREEN "Done: " S_COLOR_WHITE : S_COLOR_RED "Failed: " S_COLOR_WHITE, text));
 		}
@@ -2277,6 +2323,14 @@ static void CG_MissionObjective_f(void)
 		trap->S_StartLocalSound(cgs.media.messageLitSound, CHAN_LOCAL_SOUND);
 	}
 	obj->state = state;
+	CG_MissionObjectivesToCvars();
+}
+
+// "mobjnum <saved> <all>": t2_rancor's prisoners
+static void CG_MissionObjectiveNumbers_f(void)
+{
+	cg_missionPrisoners[0] = atoi(CG_Argv(1));
+	cg_missionPrisoners[1] = atoi(CG_Argv(2));
 	CG_MissionObjectivesToCvars();
 }
 
@@ -2415,6 +2469,7 @@ static serverCommand_t	commands[] = {
 	{ "chat",				CG_Chat_f },
 	{ "mobj",				CG_MissionObjective_f },
 	{ "mobjclear",			CG_MissionObjectiveClear_f },
+	{ "mobjnum",			CG_MissionObjectiveNumbers_f },
 	{ "mcredits",			CG_MissionCredits_f },
 	{ "mdark",				CG_MissionDarkSide_f },
 	{ "mdweapon",			CG_MDScriptWeapon_f }, // a script switched my weapon (g_ICARUScb.c, 2026-12-12)

@@ -181,7 +181,7 @@ FX_DestructionProjectileThink
 ---------------------------
 */
 
-void FX_DestructionProjectileThink(centity_t* cent)
+void FX_DestructionProjectileThink(centity_t * cent)
 {
 #endif
 	vec3_t forward = { 0 };
@@ -222,7 +222,7 @@ void FX_DestructionHitPlayer(vec3_t origin, vec3_t normal, qboolean humanoid)
 FX_BlastProjectileThink
 ---------------------------
 */
-void FX_BlastProjectileThink(centity_t* cent, const weaponInfo_s* weapon)
+void FX_BlastProjectileThink(centity_t * cent, const weaponInfo_s * weapon)
 {
 	vec3_t forward = {};
 
@@ -261,7 +261,7 @@ void FX_BlastHitPlayer(vec3_t origin, vec3_t normal, qboolean humanoid)
 FX_BlastProjectileThink
 ---------------------------
 */
-void FX_StrikeProjectileThink(centity_t* cent, const weaponInfo_s* weapon)
+void FX_StrikeProjectileThink(centity_t * cent, const weaponInfo_s * weapon)
 {
 	vec3_t forward = {};
 

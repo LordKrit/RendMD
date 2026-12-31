@@ -307,6 +307,7 @@ float STEER_Stop(gentity_t* actor)
 	steerUser_t* su = &steerUsers[actor->s.number];
 	VectorClear(su->desiredVelocity);
 	VectorSubtract(su->steering, su->velocity, su->steering);
+	NAV_NetFlyStop(actor);
 	return 0.0f;
 }
 
@@ -907,6 +908,7 @@ qboolean NAV_GoToPos(gentity_t* actor, const vec3_t position, const float radius
 
 		if (NAV_NetGoTo(actor, NULL, position, pos, &slowing))
 		{
+			NAV_NetFlyToNext(actor);
 			STEER_Seek(actor, pos, slowing, 1.0f, 0.0f);
 			STEER_AvoidCollisions(actor, actor->client->leader);
 			return qtrue;
@@ -941,7 +943,10 @@ qboolean NAV_GoToPos(gentity_t* actor, const vec3_t position, const float radius
 	{
 		return qfalse;
 	}
-	dir[2] = 0.0f;
+	if (!STEER_Flies(actor)) // (who flies goes up and down too)
+	{
+		dir[2] = 0.0f;
+	}
 	if (VectorNormalize(dir) <= 0.0f)
 	{
 		return qfalse;

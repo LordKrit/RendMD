@@ -1146,7 +1146,7 @@ static qboolean BG_FileExists(const char* fileName)
 }
 
 // given a boltmatrix, return in vec a normalised vector for the axis requested in flags
-void BG_GiveMeVectorFromMatrix(mdxaBone_t* boltMatrix, int flags, vec3_t vec)
+void BG_GiveMeVectorFromMatrix(mdxaBone_t * boltMatrix, int flags, vec3_t vec)
 {
 	switch (flags)
 	{
@@ -3142,7 +3142,7 @@ float vectoyaw(const vec3_t vec)
 	return yaw;
 }
 
-qboolean BG_HasYsalamiri(const int gametype, const playerState_t* ps)
+qboolean BG_HasYsalamiri(const int gametype, const playerState_t * ps)
 {
 	if (gametype == GT_CTY &&
 		(ps->powerups[PW_REDFLAG] || ps->powerups[PW_BLUEFLAG]))
@@ -3158,7 +3158,7 @@ qboolean BG_HasYsalamiri(const int gametype, const playerState_t* ps)
 	return qfalse;
 }
 
-qboolean BG_CanUseFPNow(const int gametype, const playerState_t* ps, const int time, const forcePowers_t power)
+qboolean BG_CanUseFPNow(const int gametype, const playerState_t * ps, const int time, const forcePowers_t power)
 {
 	if (BG_HasYsalamiri(gametype, ps))
 	{
@@ -3258,7 +3258,7 @@ gitem_t* BG_FindItemForPowerup(const powerup_t pw)
 #ifdef _CGAME
 }
 #else
-}
+			}
 #endif
 
 /*
@@ -3349,7 +3349,7 @@ int BG_ProperForceIndex(const int power)
 	return -1;
 }
 
-void bg_cycle_force(playerState_t* ps, const int direction)
+void bg_cycle_force(playerState_t * ps, const int direction)
 {
 	int i = 0, x = 0;
 	int foundnext = -1;
@@ -3454,7 +3454,7 @@ qboolean BG_IsOutcastSPMap(const char* mapname)
 	return qfalse;
 }
 
-void BG_CycleInven(playerState_t* ps, const int direction)
+void BG_CycleInven(playerState_t * ps, const int direction)
 {
 	int dont_freeze = 0;
 
@@ -3539,7 +3539,7 @@ bgEntity_t* pm_entBot = NULL;
 // Missions (GT_SINGLE_PLAYER, 2026-11-30): as SP, the player takes a gun with the use key (touching it, holding use);
 // the saber and the Bryar pistol are still taken by walking over them (SP's exceptions). Asked by the server's
 // Touch_Item (players, not bots), the cgame's pickup prediction (not predicted) and its use icon.
-qboolean BG_ItemNeedsUse(const int gametype, const entityState_t* ent)
+qboolean BG_ItemNeedsUse(const int gametype, const entityState_t * ent)
 {
 	if (gametype != GT_SINGLE_PLAYER || !ent || ent->modelIndex < 1 || ent->modelIndex >= bg_numItems)
 	{
@@ -3550,10 +3550,10 @@ qboolean BG_ItemNeedsUse(const int gametype, const entityState_t* ent)
 #ifdef _CGAME
 }
 #else
-}
+		}
 #endif
 
-qboolean BG_CanItemBeGrabbed(const int gametype, const entityState_t* ent, const playerState_t* ps)
+qboolean BG_CanItemBeGrabbed(const int gametype, const entityState_t * ent, const playerState_t * ps)
 {
 	if (ent->modelIndex < 1 || ent->modelIndex >= bg_numItems)
 	{
@@ -3753,21 +3753,21 @@ qboolean BG_CanItemBeGrabbed(const int gametype, const entityState_t* ent, const
 		{
 			return qtrue;
 #endif
-			}
+		}
 
-			if (ps->ammo[item->giTag] >= ammoData[item->giTag].max) // checkme
-			{
-				return qfalse; // can't hold any more
-			}
+		if (ps->ammo[item->giTag] >= ammoData[item->giTag].max) // checkme
+		{
+			return qfalse; // can't hold any more
+		}
 
 #ifdef SP_GAME
-		}
-		else
+	}
+	else
+	{
+		if (ps->forcePower >= ammoData[item->giTag].max * 2)
 		{
-			if (ps->forcePower >= ammoData[item->giTag].max * 2)
-			{
-				return qfalse; // can't hold any more
-			}
+			return qfalse; // can't hold any more
+		}
 #else
 		if (pm_entBot &&
 			(pm_entBot->s.botclass == BCLASS_SBD ||
@@ -3903,7 +3903,7 @@ EvaluateTrajectory
 
 ================
 */
-void EvaluateTrajectory(const trajectory_t* tr, int at_time, vec3_t result)
+void EvaluateTrajectory(const trajectory_t * tr, int at_time, vec3_t result)
 {
 	float delta_time = 0.0f;
 	float phase = 0.0f;
@@ -4001,7 +4001,7 @@ EvaluateTrajectoryDelta
 Returns current speed at given time
 ================
 */
-void EvaluateTrajectoryDelta(const trajectory_t* tr, const int at_time, vec3_t result)
+void EvaluateTrajectoryDelta(const trajectory_t * tr, const int at_time, vec3_t result)
 {
 	float delta_time = 0.0f;
 	float phase = 0.0f;
@@ -4057,7 +4057,7 @@ AddEventToPlayerstate
 Handles the sequence numbers
 ===============
 */
-void AddEventToPlayerstate(const int new_event, const int event_parm, playerState_t* ps)
+void AddEventToPlayerstate(const int new_event, const int event_parm, playerState_t * ps)
 {
 	ps->events[ps->eventSequence & MAX_PS_EVENTS - 1] = new_event;
 	ps->eventParms[ps->eventSequence & MAX_PS_EVENTS - 1] = event_parm;
@@ -4072,7 +4072,7 @@ This is done after each set of usercmd_t on the server,
 and after local prediction on the client
 ========================
 */
-void PlayerStateToEntityState(playerState_t* ps, entityState_t* s)
+void PlayerStateToEntityState(playerState_t * ps, entityState_t * s)
 {
 	if (ps->pm_type == PM_INTERMISSION || ps->pm_type == PM_SPECTATOR)
 	{
@@ -4448,7 +4448,7 @@ Handles the sequence numbers
 ===============
 */
 
-void BG_AddPredictableEventToPlayerstate(const int new_event, const int event_parm, playerState_t* ps)
+void BG_AddPredictableEventToPlayerstate(const int new_event, const int event_parm, playerState_t * ps)
 {
 #ifdef _DEBUG
 	{
@@ -4483,7 +4483,7 @@ void BG_AddPredictableEventToPlayerstate(const int new_event, const int event_pa
 BG_TouchJumpPad
 ========================
 */
-void BG_TouchJumpPad(playerState_t* ps, const entityState_t* jumppad)
+void BG_TouchJumpPad(playerState_t * ps, const entityState_t * jumppad)
 {
 	// spectators don't use jump pads
 	if (ps->pm_type != PM_NORMAL && ps->pm_type != PM_JETPACK && ps->pm_type != PM_FLOAT)
@@ -4542,7 +4542,7 @@ by the cgame, cg_weapons.c CG_MDWheel_CmdFlags): taken out of the move before an
 taken out too: the press that picks doesn't fire (as SP's wheel, g_active.cpp ClientThink). Returns the bits.
 =================
 */
-int BG_MDWheel_UserCmd(usercmd_t* cmd)
+int BG_MDWheel_UserCmd(usercmd_t * cmd)
 {
 	const int flags = cmd->weapon & MDWHEEL_CMD_FLAGS;
 
@@ -4623,7 +4623,7 @@ typedef struct bgSkelCache_s
 } bgSkelCache_t;
 
 // read the first size bytes of a file; returns the number of bytes read (0 if missing)
-static int BG_ReadFileHead(const char* path, byte* buf, const int size)
+static int BG_ReadFileHead(const char* path, byte * buf, const int size)
 {
 	fileHandle_t f = NULL_FILE;
 	const int len = trap->FS_Open(path, &f, FS_READ);
@@ -4765,7 +4765,7 @@ qboolean BG_SkeletonGLAForPath(const char* path, char* glaOut, const int glaOutS
 	return qfalse;
 }
 
-static int BG_SkelCacheFind(const bgSkelCache_t* cache, const int num, const char* name)
+static int BG_SkelCacheFind(const bgSkelCache_t * cache, const int num, const char* name)
 {
 	for (int i = 0; i < num; i++)
 	{
@@ -4777,7 +4777,7 @@ static int BG_SkelCacheFind(const bgSkelCache_t* cache, const int num, const cha
 	return -1;
 }
 
-static void BG_SkelCacheAdd(bgSkelCache_t* cache, int* num, const char* name, const qboolean own)
+static void BG_SkelCacheAdd(bgSkelCache_t * cache, int* num, const char* name, const qboolean own)
 {
 	if (*num < BG_SKEL_CACHE_SIZE)
 	{
@@ -5014,7 +5014,7 @@ This is done after each set of usercmd_t on the server,
 and after local prediction on the client
 ========================
 */
-void BG_PlayerStateToEntityState(playerState_t* ps, entityState_t* s, const qboolean snap)
+void BG_PlayerStateToEntityState(playerState_t * ps, entityState_t * s, const qboolean snap)
 {
 	if (ps->pm_type == PM_INTERMISSION || ps->pm_type == PM_SPECTATOR)
 	{
@@ -5244,7 +5244,7 @@ This is done after each set of usercmd_t on the server,
 and after local prediction on the client
 ========================
 */
-void BG_PlayerStateToEntityStateExtraPolate(playerState_t* ps, entityState_t* s, const int time, const qboolean snap)
+void BG_PlayerStateToEntityStateExtraPolate(playerState_t * ps, entityState_t * s, const int time, const qboolean snap)
 {
 	if (ps->pm_type == PM_INTERMISSION || ps->pm_type == PM_SPECTATOR)
 	{
@@ -5661,7 +5661,7 @@ int BG_GetGametypeForString(const char* gametype)
 	return -1;
 }
 
-qboolean BG_IsUsingMediumWeap(const playerState_t* ps)
+qboolean BG_IsUsingMediumWeap(const playerState_t * ps)
 {
 	//checks to see if the player is using a "medium" class weapon, which prevent offensive Force powers, but not defensive ones.
 	assert(ps);
@@ -5685,7 +5685,7 @@ qboolean BG_IsUsingMediumWeap(const playerState_t* ps)
 	}
 }
 
-qboolean BG_IsUsingHeavyWeap(const playerState_t* ps)
+qboolean BG_IsUsingHeavyWeap(const playerState_t * ps)
 {
 	//checks to see if the player is using a "heavy" class weapon, which is too unweildy to be able to use offensive or defense Force powers.
 	assert(ps);

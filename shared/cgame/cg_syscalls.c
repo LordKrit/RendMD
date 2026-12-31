@@ -1067,7 +1067,7 @@ e_status trap_CIN_RunCinematic(const int handle)
 {
 	return static_cast<e_status>(Q_syscall(CG_CIN_RUNCINEMATIC, handle));
 #else
-void trap_R_GetBModelVerts(const int bmodelIndex, vec3_t* verts, vec3_t normal)
+void trap_R_GetBModelVerts(const int bmodelIndex, vec3_t * verts, vec3_t normal)
 {
 	Q_syscall(CG_R_GET_BMODEL_VERTS, bmodelIndex, verts, normal);
 }
@@ -1100,12 +1100,12 @@ void trap_FX_AddLine(vec3_t start, vec3_t end, const float size1, const float si
 		PASSFLOAT(alpha2), PASSFLOAT(alphaParm), sRGB, eRGB, PASSFLOAT(rgbParm), killTime, shader, flags);
 }
 
-void trap_GetGlconfig(glconfig_t* glconfig)
+void trap_GetGlconfig(glconfig_t * glconfig)
 {
 	Q_syscall(CG_GETGLCONFIG, glconfig);
 }
 
-void trap_GetGameState(gameState_t* gamestate)
+void trap_GetGameState(gameState_t * gamestate)
 {
 	Q_syscall(CG_GETGAMESTATE, gamestate);
 }
@@ -1115,12 +1115,12 @@ void trap_GetCurrentSnapshotNumber(int* snapshotNumber, int* serverTime)
 	Q_syscall(CG_GETCURRENTSNAPSHOTNUMBER, snapshotNumber, serverTime);
 }
 
-qboolean trap_GetSnapshot(const int snapshotNumber, snapshot_t* snapshot)
+qboolean trap_GetSnapshot(const int snapshotNumber, snapshot_t * snapshot)
 {
 	return Q_syscall(CG_GETSNAPSHOT, snapshotNumber, snapshot);
 }
 
-qboolean trap_GetDefaultState(const int entityIndex, entityState_t* state)
+qboolean trap_GetDefaultState(const int entityIndex, entityState_t * state)
 {
 	return Q_syscall(CG_GETDEFAULTSTATE, entityIndex, state);
 }
@@ -1135,7 +1135,7 @@ int trap_GetCurrentCmdNumber(void)
 	return Q_syscall(CG_GETCURRENTCMDNUMBER);
 }
 
-qboolean trap_GetUserCmd(const int cmdNumber, usercmd_t* ucmd)
+qboolean trap_GetUserCmd(const int cmdNumber, usercmd_t * ucmd)
 {
 	return Q_syscall(CG_GETUSERCMD, cmdNumber, ucmd);
 }
@@ -1198,7 +1198,7 @@ int trap_PC_FreeSource(const int handle)
 	return Q_syscall(CG_PC_FREE_SOURCE, handle);
 }
 
-int trap_PC_ReadToken(const int handle, pc_token_t* pc_token)
+int trap_PC_ReadToken(const int handle, pc_token_t * pc_token)
 {
 	return Q_syscall(CG_PC_READ_TOKEN, handle, pc_token);
 }
@@ -1223,7 +1223,7 @@ void trap_S_StopBackgroundTrack(void)
 	Q_syscall(CG_S_STOPBACKGROUNDTRACK);
 }
 
-int trap_RealTime(qtime_t* qtime)
+int trap_RealTime(qtime_t * qtime)
 {
 	return Q_syscall(CG_REAL_TIME, qtime);
 }
@@ -1319,7 +1319,7 @@ int cgi_UI_GetMenuInfo(char* menuFile, int* x, int* y, int* w, int* h)
 }
 
 int cgi_UI_GetMenuItemInfo(const char* menuFile, const char* itemName, int* x, int* y, int* w, int* h, vec4_t color,
-	qhandle_t* background)
+	qhandle_t * background)
 {
 	return Q_syscall(CG_UI_GETITEMINFO, menuFile, itemName, x, y, w, h, color, background);
 }
@@ -1349,7 +1349,7 @@ qboolean trap_GetEntityToken(char* buffer, const int buffer_size)
 	return Q_syscall(CG_GET_ENTITY_TOKEN, buffer, buffer_size);
 }
 
-qboolean trap_R_inPVS(const vec3_t p1, const vec3_t p2, byte* mask)
+qboolean trap_R_inPVS(const vec3_t p1, const vec3_t p2, byte * mask)
 {
 	return Q_syscall(CG_R_INPVS, p1, p2, mask);
 }
@@ -1396,12 +1396,12 @@ void trap_FX_Draw2DEffects(const float screenXScale, const float screenYScale)
 	Q_syscall(CG_FX_DRAW_2D_EFFECTS, PASSFLOAT(screenXScale), PASSFLOAT(screenYScale));
 }
 
-int trap_FX_InitSystem(refdef_t* refdef)
+int trap_FX_InitSystem(refdef_t * refdef)
 {
 	return Q_syscall(CG_FX_INIT_SYSTEM, refdef);
 }
 
-void trap_FX_SetRefDef(refdef_t* refdef)
+void trap_FX_SetRefDef(refdef_t * refdef)
 {
 	Q_syscall(CG_FX_SET_REFDEF, refdef);
 }
@@ -1416,27 +1416,27 @@ void trap_FX_AdjustTime(const int time)
 	Q_syscall(CG_FX_ADJUST_TIME, time);
 }
 
-void trap_FX_AddPoly(addpolyArgStruct_t* p)
+void trap_FX_AddPoly(addpolyArgStruct_t * p)
 {
 	Q_syscall(CG_FX_ADDPOLY, p);
 }
 
-void trap_FX_AddBezier(addbezierArgStruct_t* p)
+void trap_FX_AddBezier(addbezierArgStruct_t * p)
 {
 	Q_syscall(CG_FX_ADDBEZIER, p);
 }
 
-void trap_FX_AddPrimitive(const effectTrailArgStruct_t* p)
+void trap_FX_AddPrimitive(const effectTrailArgStruct_t * p)
 {
 	Q_syscall(CG_FX_ADDPRIMITIVE, p);
 }
 
-void trap_FX_AddSprite(addspriteArgStruct_t* p)
+void trap_FX_AddSprite(addspriteArgStruct_t * p)
 {
 	Q_syscall(CG_FX_ADDSPRITE, p);
 }
 
-void trap_FX_AddElectricity(addElectricityArgStruct_t* p)
+void trap_FX_AddElectricity(addElectricityArgStruct_t * p)
 {
 	Q_syscall(CG_FX_ADDELECTRICITY, p);
 }
@@ -1501,8 +1501,8 @@ qboolean trap_G2_HaveWeGhoul2Models(void* ghoul2)
 	return Q_syscall(CG_G2_HAVEWEGHOULMODELS, ghoul2);
 }
 
-qboolean trap_G2API_GetBoltMatrix(void* ghoul2, const int modelIndex, const int boltIndex, mdxaBone_t* matrix,
-	const vec3_t angles, const vec3_t position, const int frameNum, qhandle_t* modelList,
+qboolean trap_G2API_GetBoltMatrix(void* ghoul2, const int modelIndex, const int boltIndex, mdxaBone_t * matrix,
+	const vec3_t angles, const vec3_t position, const int frameNum, qhandle_t * modelList,
 	vec3_t scale)
 {
 	return Q_syscall(CG_G2_GETBOLT, ghoul2, modelIndex, boltIndex, matrix, angles, position, frameNum, modelList,
@@ -1510,16 +1510,16 @@ qboolean trap_G2API_GetBoltMatrix(void* ghoul2, const int modelIndex, const int 
 }
 
 qboolean trap_G2API_GetBoltMatrix_NoReconstruct(void* ghoul2, const int modelIndex, const int boltIndex,
-	mdxaBone_t* matrix, const vec3_t angles, const vec3_t position,
-	const int frameNum, qhandle_t* modelList, vec3_t scale)
+	mdxaBone_t * matrix, const vec3_t angles, const vec3_t position,
+	const int frameNum, qhandle_t * modelList, vec3_t scale)
 {
 	return Q_syscall(CG_G2_GETBOLT_NOREC, ghoul2, modelIndex, boltIndex, matrix, angles, position, frameNum,
 		modelList, scale);
 }
 
 qboolean trap_G2API_GetBoltMatrix_NoRecNoRot(void* ghoul2, const int modelIndex, const int boltIndex,
-	mdxaBone_t* matrix, const vec3_t angles, const vec3_t position,
-	const int frameNum, qhandle_t* modelList, vec3_t scale)
+	mdxaBone_t * matrix, const vec3_t angles, const vec3_t position,
+	const int frameNum, qhandle_t * modelList, vec3_t scale)
 {
 	return Q_syscall(CG_G2_GETBOLT_NOREC_NOROT, ghoul2, modelIndex, boltIndex, matrix, angles, position, frameNum,
 		modelList, scale);
@@ -1538,7 +1538,7 @@ qboolean trap_G2API_SetSkin(void* ghoul2, const int modelIndex, const qhandle_t 
 	return Q_syscall(CG_G2_SETSKIN, ghoul2, modelIndex, customSkin, renderSkin);
 }
 
-void trap_G2API_CollisionDetect(CollisionRecord_t* collRecMap, void* ghoul2, const vec3_t angles, const vec3_t position,
+void trap_G2API_CollisionDetect(CollisionRecord_t * collRecMap, void* ghoul2, const vec3_t angles, const vec3_t position,
 	const int frameNumber, const int entNum, const vec3_t rayStart, const vec3_t rayEnd,
 	const vec3_t scale, const int traceFlags, const int useLod, const float fRadius)
 {
@@ -1546,7 +1546,7 @@ void trap_G2API_CollisionDetect(CollisionRecord_t* collRecMap, void* ghoul2, con
 		traceFlags, useLod, PASSFLOAT(fRadius));
 }
 
-void trap_G2API_CollisionDetectCache(CollisionRecord_t* collRecMap, void* ghoul2, const vec3_t angles,
+void trap_G2API_CollisionDetectCache(CollisionRecord_t * collRecMap, void* ghoul2, const vec3_t angles,
 	const vec3_t position, const int frameNumber, const int entNum,
 	const vec3_t rayStart, const vec3_t rayEnd, const vec3_t scale,
 	const int traceFlags, const int useLod, const float fRadius)
@@ -1562,7 +1562,7 @@ void trap_G2API_CleanGhoul2Models(void** ghoul2Ptr)
 
 qboolean trap_G2API_SetBoneAngles(void* ghoul2, const int modelIndex, const char* boneName, const vec3_t angles,
 	const int flags, const int up, const int right, const int forward,
-	qhandle_t* modelList, const int blendTime, const int currentTime)
+	qhandle_t * modelList, const int blendTime, const int currentTime)
 {
 	return Q_syscall(CG_G2_ANGLEOVERRIDE, ghoul2, modelIndex, boneName, angles, flags, up, right, forward, modelList,
 		blendTime, currentTime);
@@ -1630,7 +1630,7 @@ int trap_G2API_GetNumGoreMarks(void* ghlInfo, const int modelIndex)
 	return Q_syscall(CG_G2_GETNUMGOREMARKS, ghlInfo, modelIndex);
 }
 
-void trap_G2API_AddSkinGore(void* ghlInfo, SSkinGoreData* gore)
+void trap_G2API_AddSkinGore(void* ghlInfo, SSkinGoreData * gore)
 {
 	Q_syscall(CG_G2_ADDSKINGORE, ghlInfo, gore);
 }
@@ -1701,12 +1701,12 @@ void trap_G2API_AbsurdSmoothing(void* ghoul2, const qboolean status)
 	Q_syscall(CG_G2_ABSURDSMOOTHING, ghoul2, status);
 }
 
-void trap_G2API_SetRagDoll(void* ghoul2, sharedRagDollParams_t* params)
+void trap_G2API_SetRagDoll(void* ghoul2, sharedRagDollParams_t * params)
 {
 	Q_syscall(CG_G2_SETRAGDOLL, ghoul2, params);
 }
 
-void trap_G2API_AnimateG2Models(void* ghoul2, const int time, sharedRagDollUpdateParams_t* params)
+void trap_G2API_AnimateG2Models(void* ghoul2, const int time, sharedRagDollUpdateParams_t * params)
 {
 	Q_syscall(CG_G2_ANIMATEG2MODELS, ghoul2, time, params);
 }
@@ -1743,12 +1743,12 @@ qboolean trap_G2API_RagForceSolve(void* ghoul2, const qboolean force)
 }
 
 qboolean trap_G2API_SetBoneIKState(void* ghoul2, const int time, const char* boneName, const int ikState,
-	sharedSetBoneIKStateParams_t* params)
+	sharedSetBoneIKStateParams_t * params)
 {
 	return Q_syscall(CG_G2_SETBONEIKSTATE, ghoul2, time, boneName, ikState, params);
 }
 
-qboolean trap_G2API_IKMove(void* ghoul2, const int time, sharedIKMoveParams_t* params)
+qboolean trap_G2API_IKMove(void* ghoul2, const int time, sharedIKMoveParams_t * params)
 {
 	return Q_syscall(CG_G2_IKMOVE, ghoul2, time, params);
 }
@@ -1818,14 +1818,14 @@ clipHandle_t CGSyscall_CM_TempModel(const vec3_t mins, const vec3_t maxs, const 
 	return trap_CM_TempBoxModel(mins, maxs);
 }
 
-void CGSyscall_CM_Trace(trace_t* results, const vec3_t start, const vec3_t end, const vec3_t mins, const vec3_t maxs,
+void CGSyscall_CM_Trace(trace_t * results, const vec3_t start, const vec3_t end, const vec3_t mins, const vec3_t maxs,
 	const clipHandle_t model, const int brushmask, const int capsule)
 {
 	if (capsule) trap_CM_CapsuleTrace(results, start, end, mins, maxs, model, brushmask);
 	else trap_CM_BoxTrace(results, start, end, mins, maxs, model, brushmask);
 }
 
-void CGSyscall_CM_TransformedTrace(trace_t* results, const vec3_t start, const vec3_t end, const vec3_t mins,
+void CGSyscall_CM_TransformedTrace(trace_t * results, const vec3_t start, const vec3_t end, const vec3_t mins,
 	const vec3_t maxs, const clipHandle_t model, const int brushmask,
 	const vec3_t origin, const vec3_t angles, const int capsule)
 {
@@ -1833,7 +1833,7 @@ void CGSyscall_CM_TransformedTrace(trace_t* results, const vec3_t start, const v
 	else trap_CM_TransformedBoxTrace(results, start, end, mins, maxs, model, brushmask, origin, angles);
 }
 
-void CGSyscall_R_AddPolysToScene(const qhandle_t hShader, const int numVerts, const polyVert_t* verts, int num)
+void CGSyscall_R_AddPolysToScene(const qhandle_t hShader, const int numVerts, const polyVert_t * verts, int num)
 {
 	trap_R_AddPolyToScene(hShader, numVerts, verts);
 }
@@ -1852,7 +1852,7 @@ void CGSyscall_FX_PlayEffectID(const int id, vec3_t org, vec3_t fwd, const int v
 	else trap_FX_PlayEffectID(id, org, fwd, vol, rad);
 }
 
-void CGSyscall_G2API_CollisionDetect(CollisionRecord_t* collRecMap, void* ghoul2, const vec3_t angles,
+void CGSyscall_G2API_CollisionDetect(CollisionRecord_t * collRecMap, void* ghoul2, const vec3_t angles,
 	const vec3_t position, const int frameNumber, const int entNum, vec3_t rayStart,
 	vec3_t rayEnd, vec3_t scale, const int traceFlags, const int useLod,
 	const float fRadius)

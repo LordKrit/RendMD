@@ -386,59 +386,59 @@ void CG_DrawStringExt(const int x, const int y, const char* string, const float*
 		{
 			color[0] = color[1] = color[2] = 0;
 #endif
-		color[3] = setColor[3];
+			color[3] = setColor[3];
 
-		cgi_R_SetColor(color);
+			cgi_R_SetColor(color);
 
+			s = string;
+			xx = x;
+
+			while (*s)
+			{
+				if (Q_IsColorString(s))
+				{
+					s += 2;
+					continue;
+				}
+
+				CG_DrawChar(xx + 2, y + 2, charWidth, charHeight, *s);
+				xx += charWidth;
+				s++;
+			}
+		}
+
+		// draw the colored text
 		s = string;
 		xx = x;
+
+		cgi_R_SetColor(setColor);
 
 		while (*s)
 		{
 			if (Q_IsColorString(s))
 			{
+				if (forceColor == qfalse)
+				{
+					memcpy(color, g_color_table[ColorIndex(*(s + 1))], sizeof(color));
+					color[3] = setColor[3];
+					cgi_R_SetColor(color);
+				}
+
 				s += 2;
 				continue;
 			}
 
-			CG_DrawChar(xx + 2, y + 2, charWidth, charHeight, *s);
+			CG_DrawChar(xx, y, charWidth, charHeight, *s);
 			xx += charWidth;
 			s++;
 		}
-	}
 
-	// draw the colored text
-	s = string;
-	xx = x;
-
-	cgi_R_SetColor(setColor);
-
-	while (*s)
-	{
-		if (Q_IsColorString(s))
-		{
-			if (forceColor == qfalse)
-			{
-				memcpy(color, g_color_table[ColorIndex(*(s + 1))], sizeof(color));
-				color[3] = setColor[3];
-				cgi_R_SetColor(color);
-			}
-
-			s += 2;
-			continue;
-		}
-
-		CG_DrawChar(xx, y, charWidth, charHeight, *s);
-		xx += charWidth;
-		s++;
-	}
-
-	cgi_R_SetColor(NULL);
+		cgi_R_SetColor(NULL);
 #ifdef SP_GAME
-}
-#else
 	}
+#else
 }
+	}
 
 void CG_DrawBigString(const int x, const int y, const char* s, const float alpha)
 {
@@ -508,8 +508,8 @@ static void CG_TileClearBox(const int x, const int y, const int w, const int h, 
 {
 	const float s1 = x / 64.0;
 	const float t1 = y / 64.0;
-	const float s2 = ((double)(x) + w) / 64.0;
-	const float t2 = ((double)(y) + h) / 64.0;
+	const float s2 = ((double)(x)+w) / 64.0;
+	const float t2 = ((double)(y)+h) / 64.0;
 	cgi_R_DrawStretchPic(x, y, w, h, s1, t1, s2, t2, hShader);
 }
 
@@ -581,7 +581,7 @@ float* CG_FadeColor(const int start_msec, const int total_msec)
 	// fade out
 	if (total_msec - t < FADE_TIME)
 	{
-		color[3] = ((double)(total_msec) - t) * 1.0 / FADE_TIME;
+		color[3] = ((double)(total_msec)-t) * 1.0 / FADE_TIME;
 	}
 	else
 	{

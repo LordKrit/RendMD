@@ -712,8 +712,10 @@ static	void R_LoadLightmaps(world_t* worldData, lump_t* l, lump_t* surfs)
 #endif /* REND2_RENDMD */
 }
 
+#ifdef REND2_RENDMD
 // maps made for RendMD with very many corners: one set of light, 56 bytes a corner in the buffers and 16 kept here, instead of 156 and 128
 static bool s_big;
+#endif /* REND2_RENDMD */
 
 static float FatPackU(float input, int lightmapnum)
 {
@@ -875,7 +877,7 @@ static shader_t* ShaderForShaderNum(const world_t* worldData, int shaderNum, con
 	if (s_retexName) shader = R_FindShader(s_retexName, lightmapNums, safeStyles, qtrue);
 	else
 #endif /* REND2_RENDMD */
-	shader = R_FindShader(dsh->shader, lightmapNums, safeStyles, qtrue);
+		shader = R_FindShader(dsh->shader, lightmapNums, safeStyles, qtrue);
 
 	// if the shader had errors, just use default shader
 	if (shader->defaultShader) {
@@ -3765,6 +3767,7 @@ static void R_RenderAllCubemaps()
 	}
 }
 
+#ifdef REND2_RENDMD
 static void R_RenderOneCubemap(int i, bool bounce)
 {
 	for (int j = 0; j < 6; j++)
@@ -3772,6 +3775,7 @@ static void R_RenderOneCubemap(int i, bool bounce)
 	R_AddConvolveCubemapCmd(&tr.cubemaps[i], tr.cubemaps[i].image ? i : i + 1000);
 	R_IssuePendingRenderCommands();
 }
+#endif /* REND2_RENDMD */
 
 static void R_LoadWeatherZones(world_t* worldData, lump_t* brushesLump, lump_t* sidesLump)
 {

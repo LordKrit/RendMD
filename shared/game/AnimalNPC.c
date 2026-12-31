@@ -349,7 +349,7 @@ static void ProcessMoveCommands(Vehicle_t* p_veh)
 	/********************************************************************************/
 	/*	END Here is where we move the vehicle (forward or back or whatever). END	*/
 	/********************************************************************************/
-}
+	}
 
 //MP RULE - ALL PROCESSORIENTCOMMANDS FUNCTIONS MUST BE BG-COMPATIBLE!!!
 //If you really need to violate this rule for SP, then use ifdefs.
@@ -358,7 +358,7 @@ static void ProcessMoveCommands(Vehicle_t* p_veh)
 //as a gentity, but the MP-compatible access restrictions are based
 //on the bgEntity structure in the MP codebase) -rww
 // ProcessOrientCommands the Vehicle.
-static void ProcessOrientCommands(Vehicle_t* p_veh)
+static void ProcessOrientCommands(Vehicle_t * p_veh)
 {
 	/********************************************************************************/
 	/*	BEGIN	Here is where make sure the vehicle is properly oriented.	BEGIN	*/
@@ -506,13 +506,13 @@ static void ProcessOrientCommands(Vehicle_t* p_veh)
 	/********************************************************************************/
 	/*	END	Here is where make sure the vehicle is properly oriented.	END			*/
 	/********************************************************************************/
-}
+	}
 #endif
 
 #ifndef _CGAME
 // This function makes sure that the vehicle is properly animated.
 
-static void AnimateVehicle(Vehicle_t* p_veh)
+static void AnimateVehicle(Vehicle_t * p_veh)
 {
 	animNumber_t Anim = BOTH_VT_IDLE;
 	int iFlags = SETANIM_FLAG_NORMAL, iBlend = 300;
@@ -689,12 +689,12 @@ static void AnimateVehicle(Vehicle_t* p_veh)
 		}
 	}
 	Vehicle_SetAnim(parent, SETANIM_LEGS, Anim, iFlags, iBlend);
-}
+	}
 
 //rwwFIXMEFIXME: This is all going to have to be predicted I think, or it will feel awful
 //and lagged
 // This function makes sure that the rider's in this vehicle are properly animated.
-static void AnimateRiders(Vehicle_t* p_veh)
+static void AnimateRiders(Vehicle_t * p_veh)
 {
 	animNumber_t Anim = BOTH_VT_IDLE;
 	int iFlags = 0, iBlend = 0;
@@ -753,187 +753,187 @@ static void AnimateRiders(Vehicle_t* p_veh)
 	// Percentage of maximum speed relative to current speed.
 
 	// Going in reverse...
-	{
-		const float fSpeedPercToMax = parent->client->ps.speed / p_veh->m_pVehicleInfo->speedMax;
-#endif
-#ifndef _CGAME
-		const SHR_bool HasWeapon = pilotPS->weapon != WP_NONE && pilotPS->weapon != WP_MELEE;
-		const SHR_bool Attacking = HasWeapon && !!(p_veh->m_ucmd.buttons & BUTTON_ATTACK);
-#endif
-#ifdef SP_GAME
-		bool Right = p_veh->m_ucmd.rightmove > 0;
-		bool Left = p_veh->m_ucmd.rightmove < 0;
-		const bool Turbo = fSpeedPercToMax > 0.0f && level.time < p_veh->m_iTurboTime;
-		const bool Walking = fSpeedPercToMax > 0.0f && (p_veh->m_ucmd.buttons & BUTTON_WALKING || fSpeedPercToMax <=
-			0.275f);
-#elif !defined(_CGAME)
-		qboolean Right = p_veh->m_ucmd.rightmove > 0;
-		qboolean Left = p_veh->m_ucmd.rightmove < 0;
-		const qboolean Turbo = fSpeedPercToMax > 0.0f && level.time < p_veh->m_iTurboTime;
-		const qboolean Walking = fSpeedPercToMax > 0.0f && (p_veh->m_ucmd.buttons & BUTTON_WALKING || fSpeedPercToMax <=
-			0.275f);
-#endif
-#ifndef _CGAME
-		const SHR_bool Running = fSpeedPercToMax > 0.275f;
-		EWeaponPose WeaponPose = WPOSE_NONE;
-
-		// Remove Crashing Flag
-		//----------------------
-		p_veh->m_ulFlags &= ~VEH_CRASHING;
-#endif
-
-#ifdef SP_GAME
-		// Put Away Saber When It Is Not Active
-		//--------------------------------------
-		if (HasWeapon &&
-			(p_veh->m_pPilot->s.number >= MAX_CLIENTS || cg.weaponSelectTime + 500 < cg.time) &&
-			(pilotPS->weapon == WP_SABER && (Turbo || !pilotPS->SaberActive())))
 		{
-			if (p_veh->m_pPilot->s.number < MAX_CLIENTS)
+			const float fSpeedPercToMax = parent->client->ps.speed / p_veh->m_pVehicleInfo->speedMax;
+#endif
+#ifndef _CGAME
+			const SHR_bool HasWeapon = pilotPS->weapon != WP_NONE && pilotPS->weapon != WP_MELEE;
+			const SHR_bool Attacking = HasWeapon && !!(p_veh->m_ucmd.buttons & BUTTON_ATTACK);
+#endif
+#ifdef SP_GAME
+			bool Right = p_veh->m_ucmd.rightmove > 0;
+			bool Left = p_veh->m_ucmd.rightmove < 0;
+			const bool Turbo = fSpeedPercToMax > 0.0f && level.time < p_veh->m_iTurboTime;
+			const bool Walking = fSpeedPercToMax > 0.0f && (p_veh->m_ucmd.buttons & BUTTON_WALKING || fSpeedPercToMax <=
+				0.275f);
+#elif !defined(_CGAME)
+			qboolean Right = p_veh->m_ucmd.rightmove > 0;
+			qboolean Left = p_veh->m_ucmd.rightmove < 0;
+			const qboolean Turbo = fSpeedPercToMax > 0.0f && level.time < p_veh->m_iTurboTime;
+			const qboolean Walking = fSpeedPercToMax > 0.0f && (p_veh->m_ucmd.buttons & BUTTON_WALKING || fSpeedPercToMax <=
+				0.275f);
+#endif
+#ifndef _CGAME
+			const SHR_bool Running = fSpeedPercToMax > 0.275f;
+			EWeaponPose WeaponPose = WPOSE_NONE;
+
+			// Remove Crashing Flag
+			//----------------------
+			p_veh->m_ulFlags &= ~VEH_CRASHING;
+#endif
+
+#ifdef SP_GAME
+			// Put Away Saber When It Is Not Active
+			//--------------------------------------
+			if (HasWeapon &&
+				(p_veh->m_pPilot->s.number >= MAX_CLIENTS || cg.weaponSelectTime + 500 < cg.time) &&
+				(pilotPS->weapon == WP_SABER && (Turbo || !pilotPS->SaberActive())))
 			{
-				CG_ChangeWeapon(WP_NONE);
+				if (p_veh->m_pPilot->s.number < MAX_CLIENTS)
+				{
+					CG_ChangeWeapon(WP_NONE);
+				}
+
+				p_veh->m_pPilot->client->ps.weapon = WP_NONE;
+				G_RemoveWeaponModels(p_veh->m_pPilot);
 			}
 
-			p_veh->m_pPilot->client->ps.weapon = WP_NONE;
-			G_RemoveWeaponModels(p_veh->m_pPilot);
-		}
-
-		// Don't Interrupt Attack Anims
-		//------------------------------
-		if (pilotPS->torsoAnim >= BOTH_VT_ATL_S && pilotPS->torsoAnim <= BOTH_VT_ATF_G)
-		{
-			float bodyCurrent = 0.0f;
-			int bodyEnd = 0;
-			if (!!gi.G2API_GetBoneAnimIndex(&p_veh->m_pPilot->ghoul2[p_veh->m_pPilot->playerModel],
-				p_veh->m_pPilot->rootBone, level.time, &bodyCurrent, nullptr, &bodyEnd,
-				nullptr, nullptr, nullptr))
+			// Don't Interrupt Attack Anims
+			//------------------------------
+			if (pilotPS->torsoAnim >= BOTH_VT_ATL_S && pilotPS->torsoAnim <= BOTH_VT_ATF_G)
 			{
-				if (bodyCurrent <= static_cast<float>(bodyEnd) - 1.5f)
+				float bodyCurrent = 0.0f;
+				int bodyEnd = 0;
+				if (!!gi.G2API_GetBoneAnimIndex(&p_veh->m_pPilot->ghoul2[p_veh->m_pPilot->playerModel],
+					p_veh->m_pPilot->rootBone, level.time, &bodyCurrent, nullptr, &bodyEnd,
+					nullptr, nullptr, nullptr))
 				{
-					return;
+					if (bodyCurrent <= static_cast<float>(bodyEnd) - 1.5f)
+					{
+						return;
+					}
 				}
 			}
-		}
 
-		// Compute The Weapon Pose
-		//--------------------------//PM_WeaponOkOnVehicle
-		if (pilotPS->weapon == WP_BLASTER_PISTOL ||
-			pilotPS->weapon == WP_BLASTER ||
-			pilotPS->weapon == WP_BRYAR_PISTOL ||
-			pilotPS->weapon == WP_BOWCASTER ||
-			pilotPS->weapon == WP_REPEATER ||
-			pilotPS->weapon == WP_DEMP2 ||
-			pilotPS->weapon == WP_FLECHETTE ||
-			//
-			pilotPS->weapon == WP_BATTLEDROID ||
-			pilotPS->weapon == WP_THEFIRSTORDER ||
-			pilotPS->weapon == WP_CLONECARBINE ||
-			pilotPS->weapon == WP_REBELBLASTER ||
-			pilotPS->weapon == WP_CLONERIFLE ||
-			pilotPS->weapon == WP_CLONECOMMANDO ||
-			pilotPS->weapon == WP_Z6_ROTARY_CANNON ||
-			pilotPS->weapon == WP_REBELRIFLE ||
-			pilotPS->weapon == WP_REY ||
-			pilotPS->weapon == WP_JANGO ||
-			pilotPS->weapon == WP_BOBA ||
-			pilotPS->weapon == WP_CLONEPISTOL ||
-			pilotPS->weapon == WP_DUAL_CLONEPISTOL ||
-			pilotPS->weapon == WP_DUAL_PISTOL)
-		{
+			// Compute The Weapon Pose
+			//--------------------------//PM_WeaponOkOnVehicle
+			if (pilotPS->weapon == WP_BLASTER_PISTOL ||
+				pilotPS->weapon == WP_BLASTER ||
+				pilotPS->weapon == WP_BRYAR_PISTOL ||
+				pilotPS->weapon == WP_BOWCASTER ||
+				pilotPS->weapon == WP_REPEATER ||
+				pilotPS->weapon == WP_DEMP2 ||
+				pilotPS->weapon == WP_FLECHETTE ||
+				//
+				pilotPS->weapon == WP_BATTLEDROID ||
+				pilotPS->weapon == WP_THEFIRSTORDER ||
+				pilotPS->weapon == WP_CLONECARBINE ||
+				pilotPS->weapon == WP_REBELBLASTER ||
+				pilotPS->weapon == WP_CLONERIFLE ||
+				pilotPS->weapon == WP_CLONECOMMANDO ||
+				pilotPS->weapon == WP_Z6_ROTARY_CANNON ||
+				pilotPS->weapon == WP_REBELRIFLE ||
+				pilotPS->weapon == WP_REY ||
+				pilotPS->weapon == WP_JANGO ||
+				pilotPS->weapon == WP_BOBA ||
+				pilotPS->weapon == WP_CLONEPISTOL ||
+				pilotPS->weapon == WP_DUAL_CLONEPISTOL ||
+				pilotPS->weapon == WP_DUAL_PISTOL)
+			{
 #elif !defined(_CGAME)
-		// Put Away Saber When It Is Not Active
-		//--------------------------------------
+			// Put Away Saber When It Is Not Active
+			//--------------------------------------
 
-		// Don't Interrupt Attack Anims
-		//------------------------------
-		if (pilotPS->weaponTime > 0)
-		{
-			return;
-		}
+			// Don't Interrupt Attack Anims
+			//------------------------------
+			if (pilotPS->weaponTime > 0)
+			{
+				return;
+			}
 
-		// Compute The Weapon Pose
-		//--------------------------
-		if (pilotPS->weapon == WP_BLASTER ||
-			pilotPS->weapon == WP_BATTLEDROID ||
-			pilotPS->weapon == WP_THEFIRSTORDER ||
-			pilotPS->weapon == WP_CLONECARBINE ||
-			pilotPS->weapon == WP_REBELBLASTER ||
-			pilotPS->weapon == WP_CLONERIFLE ||
-			pilotPS->weapon == WP_CLONECOMMANDO ||
-			pilotPS->weapon == WP_Z6_ROTARY_CANNON ||
-			pilotPS->weapon == WP_REBELRIFLE)
-		{
+			// Compute The Weapon Pose
+			//--------------------------
+			if (pilotPS->weapon == WP_BLASTER ||
+				pilotPS->weapon == WP_BATTLEDROID ||
+				pilotPS->weapon == WP_THEFIRSTORDER ||
+				pilotPS->weapon == WP_CLONECARBINE ||
+				pilotPS->weapon == WP_REBELBLASTER ||
+				pilotPS->weapon == WP_CLONERIFLE ||
+				pilotPS->weapon == WP_CLONECOMMANDO ||
+				pilotPS->weapon == WP_Z6_ROTARY_CANNON ||
+				pilotPS->weapon == WP_REBELRIFLE)
+			{
 #endif
 #ifndef _CGAME
-			WeaponPose = WPOSE_BLASTER;
-		}
-		else if (pilotPS->weapon == WP_SABER)
-		{
-			if (p_veh->m_ulFlags & VEH_SABERINLEFTHAND && pilotPS->torsoAnim == BOTH_VT_ATL_TO_R_S)
-			{
-				p_veh->m_ulFlags &= ~VEH_SABERINLEFTHAND;
+				WeaponPose = WPOSE_BLASTER;
 			}
-			if (!(p_veh->m_ulFlags & VEH_SABERINLEFTHAND) && pilotPS->torsoAnim == BOTH_VT_ATR_TO_L_S)
+			else if (pilotPS->weapon == WP_SABER)
 			{
-				p_veh->m_ulFlags |= VEH_SABERINLEFTHAND;
-			}
-			WeaponPose = p_veh->m_ulFlags & VEH_SABERINLEFTHAND ? WPOSE_SABERLEFT : WPOSE_SABERRIGHT;
-		}
-
-		if (Attacking && WeaponPose)
-		{
-			// Attack!
-			iBlend = 100;
-			iFlags = SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD | SETANIM_FLAG_RESTART;
-
-			if (Turbo)
-			{
-#endif
-#ifdef SP_GAME
-				Right = true;
-				Left = false;
-#elif !defined(_CGAME)
-				Right = qtrue;
-				Left = qfalse;
-#endif
-#ifndef _CGAME
-			}
-
-			// Auto Aiming
-			//===============================================
-			if (!Left && !Right) // Allow player strafe keys to override
-			{
-#endif
-
-#ifdef SP_GAME
-				if (p_veh->m_pPilot->enemy)
+				if (p_veh->m_ulFlags & VEH_SABERINLEFTHAND && pilotPS->torsoAnim == BOTH_VT_ATL_TO_R_S)
 				{
-					vec3_t toEnemy = {};
-					vec3_t actorRight = {};
+					p_veh->m_ulFlags &= ~VEH_SABERINLEFTHAND;
+				}
+				if (!(p_veh->m_ulFlags & VEH_SABERINLEFTHAND) && pilotPS->torsoAnim == BOTH_VT_ATR_TO_L_S)
+				{
+					p_veh->m_ulFlags |= VEH_SABERINLEFTHAND;
+				}
+				WeaponPose = p_veh->m_ulFlags & VEH_SABERINLEFTHAND ? WPOSE_SABERLEFT : WPOSE_SABERRIGHT;
+			}
 
-					VectorSubtract(p_veh->m_pPilot->currentOrigin, p_veh->m_pPilot->enemy->currentOrigin, toEnemy);
-					/*toEnemyDistance = */
-					VectorNormalize(toEnemy);
+			if (Attacking && WeaponPose)
+			{
+				// Attack!
+				iBlend = 100;
+				iFlags = SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD | SETANIM_FLAG_RESTART;
 
-					AngleVectors(p_veh->m_pParentEntity->currentAngles, nullptr, actorRight, nullptr);
-					const float actorRightDot = DotProduct(toEnemy, actorRight);
+				if (Turbo)
+				{
+#endif
+#ifdef SP_GAME
+					Right = true;
+					Left = false;
+#elif !defined(_CGAME)
+					Right = qtrue;
+					Left = qfalse;
+#endif
+#ifndef _CGAME
+				}
 
-					if (fabsf(actorRightDot) > 0.5f || pilotPS->weapon == WP_SABER)
+				// Auto Aiming
+				//===============================================
+				if (!Left && !Right) // Allow player strafe keys to override
+				{
+#endif
+
+#ifdef SP_GAME
+					if (p_veh->m_pPilot->enemy)
 					{
-						Left = actorRightDot > 0.0f;
-						Right = !Left;
+						vec3_t toEnemy = {};
+						vec3_t actorRight = {};
+
+						VectorSubtract(p_veh->m_pPilot->currentOrigin, p_veh->m_pPilot->enemy->currentOrigin, toEnemy);
+						/*toEnemyDistance = */
+						VectorNormalize(toEnemy);
+
+						AngleVectors(p_veh->m_pParentEntity->currentAngles, nullptr, actorRight, nullptr);
+						const float actorRightDot = DotProduct(toEnemy, actorRight);
+
+						if (fabsf(actorRightDot) > 0.5f || pilotPS->weapon == WP_SABER)
+						{
+							Left = actorRightDot > 0.0f;
+							Right = !Left;
+						}
+						else
+						{
+							Right = Left = false;
+						}
 					}
 					else
-					{
-						Right = Left = false;
-					}
-				}
-				else
 
-					if (pilotPS->weapon == WP_SABER && !Left && !Right)
-				{
+						if (pilotPS->weapon == WP_SABER && !Left && !Right)
+						{
 #elif !defined(_CGAME)
-				if (pilotPS->weapon == WP_SABER && !Left && !Right)
+					if (pilotPS->weapon == WP_SABER && !Left && !Right)
 					{
 #endif
 
@@ -941,139 +941,138 @@ static void AnimateRiders(Vehicle_t* p_veh)
 						Left = WeaponPose == WPOSE_SABERLEFT;
 						Right = !Left;
 					}
-			}
+						}
 
-			if (Left)
-			{
-				// Attack Left
-				switch (WeaponPose)
+				if (Left)
 				{
-				case WPOSE_BLASTER: Anim = BOTH_VT_ATL_G;
-					break;
-				case WPOSE_SABERLEFT: Anim = BOTH_VT_ATL_S;
-					break;
-				case WPOSE_SABERRIGHT: Anim = BOTH_VT_ATR_TO_L_S;
-					break;
-				default: assert(0);
+					// Attack Left
+					switch (WeaponPose)
+					{
+					case WPOSE_BLASTER: Anim = BOTH_VT_ATL_G;
+						break;
+					case WPOSE_SABERLEFT: Anim = BOTH_VT_ATL_S;
+						break;
+					case WPOSE_SABERRIGHT: Anim = BOTH_VT_ATR_TO_L_S;
+						break;
+					default: assert(0);
+					}
 				}
-			}
-			else if (Right)
-			{
-				// Attack Right
-				switch (WeaponPose)
+				else if (Right)
 				{
-				case WPOSE_BLASTER: Anim = BOTH_VT_ATR_G;
-					break;
-				case WPOSE_SABERLEFT: Anim = BOTH_VT_ATL_TO_R_S;
-					break;
-				case WPOSE_SABERRIGHT: Anim = BOTH_VT_ATR_S;
-					break;
-				default: assert(0);
-				}
-			}
-			else
-			{
-				// Attack Ahead
-				switch (WeaponPose)
-				{
-				case WPOSE_BLASTER: Anim = BOTH_VT_ATF_G;
-					break;
-				default: assert(0);
-				}
-			}
-		}
-		else if (Turbo)
-		{
-			// Kicked In Turbo
-			iBlend = 50;
-			iFlags = SETANIM_FLAG_OVERRIDE;
-			Anim = BOTH_VT_TURBO;
-		}
-		else
-		{
-			// No Special Moves
-			iBlend = 300;
-			iFlags = SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLDLESS;
-
-			if (WeaponPose == WPOSE_NONE)
-			{
-				if (Walking)
-				{
-					Anim = BOTH_VT_WALK_FWD;
-				}
-				else if (Running)
-				{
-					Anim = BOTH_VT_RUN_FWD;
+					// Attack Right
+					switch (WeaponPose)
+					{
+					case WPOSE_BLASTER: Anim = BOTH_VT_ATR_G;
+						break;
+					case WPOSE_SABERLEFT: Anim = BOTH_VT_ATL_TO_R_S;
+						break;
+					case WPOSE_SABERRIGHT: Anim = BOTH_VT_ATR_S;
+						break;
+					default: assert(0);
+					}
 				}
 				else
 				{
-					Anim = BOTH_VT_IDLE1; //(Q_irand(0,1)==0)?(BOTH_VT_IDLE):(BOTH_VT_IDLE1);
+					// Attack Ahead
+					switch (WeaponPose)
+					{
+					case WPOSE_BLASTER: Anim = BOTH_VT_ATF_G;
+						break;
+					default: assert(0);
+					}
 				}
+				}
+			else if (Turbo)
+			{
+				// Kicked In Turbo
+				iBlend = 50;
+				iFlags = SETANIM_FLAG_OVERRIDE;
+				Anim = BOTH_VT_TURBO;
 			}
 			else
 			{
-				switch (WeaponPose)
+				// No Special Moves
+				iBlend = 300;
+				iFlags = SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLDLESS;
+
+				if (WeaponPose == WPOSE_NONE)
 				{
-				case WPOSE_BLASTER: Anim = BOTH_VT_IDLE_G;
-					break;
-				case WPOSE_SABERLEFT: Anim = BOTH_VT_IDLE_SL;
-					break;
-				case WPOSE_SABERRIGHT: Anim = BOTH_VT_IDLE_SR;
-					break;
-				default: assert(0);
+					if (Walking)
+					{
+						Anim = BOTH_VT_WALK_FWD;
+					}
+					else if (Running)
+					{
+						Anim = BOTH_VT_RUN_FWD;
+					}
+					else
+					{
+						Anim = BOTH_VT_IDLE1; //(Q_irand(0,1)==0)?(BOTH_VT_IDLE):(BOTH_VT_IDLE1);
+					}
 				}
+				else
+				{
+					switch (WeaponPose)
+					{
+					case WPOSE_BLASTER: Anim = BOTH_VT_IDLE_G;
+						break;
+					case WPOSE_SABERLEFT: Anim = BOTH_VT_IDLE_SL;
+						break;
+					case WPOSE_SABERRIGHT: Anim = BOTH_VT_IDLE_SR;
+						break;
+					default: assert(0);
+					}
+				}
+			} // No Special Moves
 			}
-		} // No Special Moves
-	}
 
 	Vehicle_SetAnim(pilot, SETANIM_BOTH, Anim, iFlags, iBlend);
-}
+			}
 #else
-void AttachRidersGeneric(Vehicle_t* p_veh);
+						void AttachRidersGeneric(Vehicle_t * p_veh);
 #endif
 
-//on the client this function will only set up the process command funcs
-void G_SetAnimalVehicleFunctions(vehicleInfo_t* pVehInfo)
-{
+						//on the client this function will only set up the process command funcs
+						void G_SetAnimalVehicleFunctions(vehicleInfo_t * pVehInfo)
+						{
 #ifndef _CGAME
-	// Server‑side behaviour
-	pVehInfo->AnimateVehicle = AnimateVehicle;
-	pVehInfo->AnimateRiders = AnimateRiders;
-	pVehInfo->DeathUpdate = DeathUpdate;
-	pVehInfo->Update = Update;
+							// Server‑side behaviour
+							pVehInfo->AnimateVehicle = AnimateVehicle;
+							pVehInfo->AnimateRiders = AnimateRiders;
+							pVehInfo->DeathUpdate = DeathUpdate;
+							pVehInfo->Update = Update;
 #endif
 
-	// Shared (server + client)
-	pVehInfo->ProcessMoveCommands = ProcessMoveCommands;
-	pVehInfo->ProcessOrientCommands = ProcessOrientCommands;
+							// Shared (server + client)
+							pVehInfo->ProcessMoveCommands = ProcessMoveCommands;
+							pVehInfo->ProcessOrientCommands = ProcessOrientCommands;
 
 #ifdef _CGAME
-	pVehInfo->AttachRiders = AttachRidersGeneric;
+							pVehInfo->AttachRiders = AttachRidersGeneric;
 #endif
+						}
 
-}
-
-// Create/Allocate a new Animal Vehicle (initializing it as well).
-//this is a BG function too in MP so don't un-bg-compatibilify it -rww
-void G_CreateAnimalNPC(Vehicle_t** p_veh, const char* str_animal_type)
-{
+						// Create/Allocate a new Animal Vehicle (initializing it as well).
+						//this is a BG function too in MP so don't un-bg-compatibilify it -rww
+						void G_CreateAnimalNPC(Vehicle_t * *p_veh, const char* str_animal_type)
+						{
 #ifdef SP_GAME
-	*p_veh = static_cast<Vehicle_t*>(gi.Malloc(sizeof(Vehicle_t), TAG_G_ALLOC, qtrue));
+							* p_veh = static_cast<Vehicle_t*>(gi.Malloc(sizeof(Vehicle_t), TAG_G_ALLOC, qtrue));
 #else
 #ifdef _CGAME
-	if (!*p_veh)
-	{
-		//only allocate a new one if we really have to
-		*p_veh = (Vehicle_t*)BG_Alloc(sizeof(Vehicle_t));
-	}
+							if (!*p_veh)
+							{
+								//only allocate a new one if we really have to
+								*p_veh = (Vehicle_t*)BG_Alloc(sizeof(Vehicle_t));
+							}
 #else
-	// Allocate the Vehicle.
-	//these will remain on entities on the client once allocated because the pointer is
-	//never stomped. on the server, however, when an ent is freed, the entity struct is
-	//memset to 0, so this memory would be lost..
-	G_AllocateVehicleObject(p_veh);
+							// Allocate the Vehicle.
+							//these will remain on entities on the client once allocated because the pointer is
+							//never stomped. on the server, however, when an ent is freed, the entity struct is
+							//memset to 0, so this memory would be lost..
+							G_AllocateVehicleObject(p_veh);
 #endif
-	memset(*p_veh, 0, sizeof(Vehicle_t));
+							memset(*p_veh, 0, sizeof(Vehicle_t));
 #endif
-	(*p_veh)->m_pVehicleInfo = &g_vehicleInfo[BG_VehicleGetIndex(str_animal_type)];
-}
+							(*p_veh)->m_pVehicleInfo = &g_vehicleInfo[BG_VehicleGetIndex(str_animal_type)];
+						}

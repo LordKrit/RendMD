@@ -337,7 +337,7 @@ static void Cmd_Exec_f(void)
 #else
 		Com_Printf("exec%s <filename> : execute a script file%s\n", quiet ? "q" : "", quiet ? " without notification" : "");
 		return;
-	}
+}
 #endif
 	Q_strncpyz(filename, Cmd_Argv(1), sizeof(filename));
 	COM_DefaultExtension(filename, sizeof(filename), ".cfg");
@@ -792,7 +792,7 @@ void Cmd_AddCommand(const char* cmd_name, const xcommand_t function, const char*
 }
 
 #ifndef SP_GAME
-void Cmd_AddCommandList(const cmdList_t* cmdList)
+void Cmd_AddCommandList(const cmdList_t * cmdList)
 {
 	for (const cmdList_t* cmd = cmdList; cmd && cmd->name; cmd++)
 	{
@@ -802,7 +802,7 @@ void Cmd_AddCommandList(const cmdList_t* cmdList)
 	}
 }
 
-void Cmd_RemoveCommandList(const cmdList_t* cmdList)
+void Cmd_RemoveCommandList(const cmdList_t * cmdList)
 {
 	for (const cmdList_t* cmd = cmdList; cmd && cmd->name; cmd++)
 	{
@@ -904,7 +904,7 @@ Cmd_Print
 
 ============
 */
-void Cmd_Print(const cmd_function_t* cmd)
+void Cmd_Print(const cmd_function_t * cmd)
 {
 	Com_Printf(S_COLOR_GREY "Cmd " S_COLOR_WHITE "%s", cmd->name);
 
@@ -1034,7 +1034,7 @@ static void Cmd_List_f()
 
 using CmdFuncVector = std::vector<const cmd_function_t*>;
 
-bool CmdSort(const cmd_function_t* cmd1, const cmd_function_t* cmd2)
+bool CmdSort(const cmd_function_t * cmd1, const cmd_function_t * cmd2)
 {
 	return Q_stricmp(cmd1->name, cmd2->name) < 0;
 }

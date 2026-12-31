@@ -73,7 +73,6 @@ void RE_StretchRaw(const int x, const int y, const int w, const int h, int cols,
 		qglTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 		qglTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, glConfig.clampToEdgeAvailable ? GL_CLAMP_TO_EDGE : GL_CLAMP);
 		qglTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, glConfig.clampToEdgeAvailable ? GL_CLAMP_TO_EDGE : GL_CLAMP);
-
 	}
 	else
 	{
@@ -83,7 +82,6 @@ void RE_StretchRaw(const int x, const int y, const int w, const int h, int cols,
 			// it and don't try and do a texture compression
 
 			qglTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, cols, rows, GL_RGBA, GL_UNSIGNED_BYTE, data);
-
 		}
 	}
 

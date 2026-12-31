@@ -148,7 +148,7 @@ static void WP_BowcasterMainFire(gentity_t* ent)
 extern vec3_t forward, vright, up;
 
 //---------------------------------------------------------
-static void WP_BowcasterMainFire(gentity_t* ent)
+static void WP_BowcasterMainFire(gentity_t * ent)
 //---------------------------------------------------------
 {
 	// SAFETY: prevent NULL dereference (fixes C6011)
@@ -299,7 +299,7 @@ static void WP_BowcasterMainFire(gentity_t* ent)
 }
 
 //---------------------------------------------------------
-static void WP_BowcasterAltFire(gentity_t* ent)
+static void WP_BowcasterAltFire(gentity_t * ent)
 //---------------------------------------------------------
 {
 	vec3_t start = {};
@@ -349,7 +349,7 @@ BOWCASTER
 ======================================================================
 */
 
-static void WP_BowcasterAltFire(gentity_t* ent)
+static void WP_BowcasterAltFire(gentity_t * ent)
 {
 	const int damage = WP_MissionNPCShot(ent)
 		? WP_SPSkillDamage(BOWCASTER_NPC_DAMAGE_EASY, BOWCASTER_NPC_DAMAGE_NORMAL, BOWCASTER_NPC_DAMAGE_HARD)
@@ -397,11 +397,11 @@ static void WP_BowcasterAltFire(gentity_t* ent)
 
 	missile->flags |= FL_BOUNCE;
 	missile->bounceCount = 3;
-}
+	}
 #endif
 
 //---------------------------------------------------------
-void WP_FireBowcaster(gentity_t* ent, const qboolean alt_fire)
+void WP_FireBowcaster(gentity_t * ent, const qboolean alt_fire)
 //---------------------------------------------------------
 {
 	if (alt_fire)

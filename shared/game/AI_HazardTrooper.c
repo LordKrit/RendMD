@@ -2105,7 +2105,7 @@ static void Trooper_SmackAway(gentity_t* actor, gentity_t* target)
 			{
 				G_Throw(target, actorToTgt, 200.0f);
 			}
-		}
+}
 		return qtrue;
 	}
 	return qfalse;
@@ -2154,19 +2154,19 @@ static void Trooper_KneelDown(gentity_t* actor)
 		trooperKneelTime[actor->s.number] = level.time + Q_irand(3000, 6000);
 #endif
 	}
-}
+	}
 
 #ifdef SP_GAME
 ////////////////////////////////////////////////////////////////////////////////////////
 //
 ////////////////////////////////////////////////////////////////////////////////////////
-static void Trooper_StandUp(gentity_t* actor, const bool always = false)
+static void Trooper_StandUp(gentity_t * actor, const bool always = false)
 {
 	assert(actor && actor->NPC);
 	if (Trooper_Kneeling(actor) && (always || level.time > actor->NPC->kneelTime))
 	{
 #else
-static void Trooper_StandUp(gentity_t* actor, const qboolean always)
+static void Trooper_StandUp(gentity_t * actor, const qboolean always)
 {
 	if (Trooper_Kneeling(actor) && (always || level.time > trooperKneelTime[actor->s.number]))
 	{
@@ -2185,8 +2185,8 @@ static void Trooper_StandUp(gentity_t* actor, const qboolean always)
 ////////////////////////////////////////////////////////////////////////////////////////
 //
 ////////////////////////////////////////////////////////////////////////////////////////
-static int Trooper_CanHitTarget(gentity_t* actor, const gentity_t* target, c_troop& troop, float& MuzzleToTargetDistance,
-	CVec3& MuzzleToTarget)
+static int Trooper_CanHitTarget(gentity_t * actor, const gentity_t * target, c_troop & troop, float& MuzzleToTargetDistance,
+	CVec3 & MuzzleToTarget)
 {
 	trace_t tr = { qfalse };
 	CVec3 MuzzlePoint(actor->currentOrigin);
@@ -2208,7 +2208,7 @@ static int Trooper_CanHitTarget(gentity_t* actor, const gentity_t* target, c_tro
 		gi.trace(&tr, MuzzlePoint.v, nullptr, nullptr, troop.TargetVisablePosition().v, actor->s.number, MASK_SHOT,
 			static_cast<EG2_Collision>(0), 0);
 #else
-static int Trooper_CanHitTarget(gentity_t* actor, const gentity_t* target, const troop_t* troop,
+static int Trooper_CanHitTarget(gentity_t * actor, const gentity_t * target, const troop_t * troop,
 	float* MuzzleToTargetDistance, vec3_t muzzleToTarget)
 {
 	trace_t tr = { qfalse };
@@ -2244,7 +2244,7 @@ static int Trooper_CanHitTarget(gentity_t* actor, const gentity_t* target, const
 ////////////////////////////////////////////////////////////////////////////////////////
 // Run The Per Trooper Update
 ////////////////////////////////////////////////////////////////////////////////////////
-static void Trooper_Think(gentity_t* actor)
+static void Trooper_Think(gentity_t * actor)
 {
 	gentity_t* target = actor->NPC->troop ? mTroops[actor->NPC->troop].TrackingTarget() : nullptr;
 	if (target)
@@ -2255,7 +2255,7 @@ static void Trooper_Think(gentity_t* actor)
 		bool AtPos = STEER::Reached(actor, actor->pos1, 10.0f);
 #else
 // Run The Per Trooper Update
-static void Trooper_Think(gentity_t* actor)
+static void Trooper_Think(gentity_t * actor)
 {
 	troop_t* troop = Troop_Get(trooperTroop[actor->s.number]);
 	gentity_t* target = troop ? troop->target : NULL;
@@ -2270,89 +2270,89 @@ static void Trooper_Think(gentity_t* actor)
 
 	qboolean AtPos = STEER_Reached(actor, actor->pos1, 10.0f);
 #endif
-		int traceTgt = ENTITYNUM_NONE;
-		SHR_bool traced = qfalse;
-		SHR_bool inSmackAway = qfalse;
+	int traceTgt = ENTITYNUM_NONE;
+	SHR_bool traced = qfalse;
+	SHR_bool inSmackAway = qfalse;
 
-		float MuzzleToTargetDistance = 0.0f;
+	float MuzzleToTargetDistance = 0.0f;
 #ifdef SP_GAME
-		CVec3 MuzzleToTarget;
+	CVec3 MuzzleToTarget;
 
-		if (actor->NPC->combatPoint != -1)
+	if (actor->NPC->combatPoint != -1)
+	{
+		traceTgt = Trooper_CanHitTarget(actor, target, troop, MuzzleToTargetDistance, MuzzleToTarget);
+		traced = true;
+		if (traceTgt == target->s.number)
 		{
-			traceTgt = Trooper_CanHitTarget(actor, target, troop, MuzzleToTargetDistance, MuzzleToTarget);
-			traced = true;
-			if (traceTgt == target->s.number)
+			AtPos = true;
+		}
+	}
+
+	// Smack!
+	//-------
+	if (Trooper_UpdateSmackAway(actor, target))
+	{
+		traced = true;
+		AtPos = true;
+		inSmackAway = true;
+	}
+
+	// If There, Stop Moving
+	//-----------------------
+	STEER::Activate(actor);
+	{
+		const gentity_t* fleeFrom = troop.TooCloseToTroopMember(actor);
+
+		// If Too Close To The Leader, Get Out Of His Way
+		//------------------------------------------------
+		if (fleeFrom)
+		{
+			STEER::Flee(actor, fleeFrom->currentOrigin, 1.0f);
+			AtPos = false;
+		}
+
+		// If In Position, Stop Moving
+		//-----------------------------
+		if (AtPos)
+		{
+			NAV::ClearPath(actor);
+			STEER::Stop(actor);
+		}
+
+		// Otherwise, Try To Get To Position
+		//-----------------------------------
+		else
+		{
+			Trooper_StandUp(actor, true);
+
+			// If Close Enough, Persue Our Target Directly
+			//---------------------------------------------
+			bool moveSuccess = STEER::GoTo(NPC, actor->pos1, 10.0f, false);
+
+			// Otherwise
+			//-----------
+			if (!moveSuccess)
+			{
+				moveSuccess = NAV::GoTo(NPC, actor->pos1);
+			}
+
+			// If No Way To Get To Position, Stay Here
+			//-----------------------------------------
+			if (!moveSuccess || level.time - actor->lastMoveTime > 4000)
 			{
 				AtPos = true;
 			}
 		}
+	}
+	STEER::DeActivate(actor, &ucmd);
 
-		// Smack!
-		//-------
-		if (Trooper_UpdateSmackAway(actor, target))
+	// If There And Target Was Recently Visable
+	//------------------------------------------
+	if (AtPos && troop.TimeSinceSeenTarget() < 1500)
+	{
+		if (!traced)
 		{
-			traced = true;
-			AtPos = true;
-			inSmackAway = true;
-		}
-
-		// If There, Stop Moving
-		//-----------------------
-		STEER::Activate(actor);
-		{
-			const gentity_t* fleeFrom = troop.TooCloseToTroopMember(actor);
-
-			// If Too Close To The Leader, Get Out Of His Way
-			//------------------------------------------------
-			if (fleeFrom)
-			{
-				STEER::Flee(actor, fleeFrom->currentOrigin, 1.0f);
-				AtPos = false;
-			}
-
-			// If In Position, Stop Moving
-			//-----------------------------
-			if (AtPos)
-			{
-				NAV::ClearPath(actor);
-				STEER::Stop(actor);
-			}
-
-			// Otherwise, Try To Get To Position
-			//-----------------------------------
-			else
-			{
-				Trooper_StandUp(actor, true);
-
-				// If Close Enough, Persue Our Target Directly
-				//---------------------------------------------
-				bool moveSuccess = STEER::GoTo(NPC, actor->pos1, 10.0f, false);
-
-				// Otherwise
-				//-----------
-				if (!moveSuccess)
-				{
-					moveSuccess = NAV::GoTo(NPC, actor->pos1);
-				}
-
-				// If No Way To Get To Position, Stay Here
-				//-----------------------------------------
-				if (!moveSuccess || level.time - actor->lastMoveTime > 4000)
-				{
-					AtPos = true;
-				}
-			}
-		}
-		STEER::DeActivate(actor, &ucmd);
-
-		// If There And Target Was Recently Visable
-		//------------------------------------------
-		if (AtPos && troop.TimeSinceSeenTarget() < 1500)
-		{
-			if (!traced)
-			{
-				traceTgt = Trooper_CanHitTarget(actor, target, troop, MuzzleToTargetDistance, MuzzleToTarget);
+			traceTgt = Trooper_CanHitTarget(actor, target, troop, MuzzleToTargetDistance, MuzzleToTarget);
 #else
 	vec3_t MuzzleToTarget = { 0, 0, 0 };
 
@@ -2409,71 +2409,71 @@ static void Trooper_Think(gentity_t* actor)
 		{
 			traceTgt = Trooper_CanHitTarget(actor, target, troop, &MuzzleToTargetDistance, MuzzleToTarget);
 #endif
-			}
+		}
 
+		// Shoot!
+		//--------
+		if (traceTgt == target->s.number)
+		{
 			// Shoot!
-			//--------
-			if (traceTgt == target->s.number)
+			WeaponThink();
+		}
+		else if (!inSmackAway)
+		{
+			// Otherwise, If Kneeling, Get Up!
+			//---------------------------------
+			if (Trooper_Kneeling(actor))
 			{
-			// Shoot!
-				WeaponThink();
-			}
-			else if (!inSmackAway)
-			{
-				// Otherwise, If Kneeling, Get Up!
-				//---------------------------------
-				if (Trooper_Kneeling(actor))
-				{
 #ifdef SP_GAME
-					Trooper_StandUp(actor);
-				}
-
-				// If The Enemy Is Close Enough, Smack Him Away
-				//----------------------------------------------
-				else if (MuzzleToTargetDistance < 40.0f)
-				{
-					Trooper_SmackAway(actor, target);
-				}
-
-				// If We Would Have It A Friend, Ask Him To Kneel
-				//------------------------------------------------
-				else if (traceTgt != ENTITYNUM_NONE &&
-					traceTgt != ENTITYNUM_WORLD &&
-					g_entities[traceTgt].client &&
-					g_entities[traceTgt].NPC &&
-					g_entities[traceTgt].client->playerTeam == actor->client->playerTeam &&
-					NPC_IsTrooper(&g_entities[traceTgt]) &&
-					g_entities[traceTgt].resultspeed < 1.0f &&
-					!(g_entities[traceTgt].NPC->aiFlags & NPCAI_KNEEL))
-				{
-					Trooper_KneelDown(&g_entities[traceTgt]);
-				}
+				Trooper_StandUp(actor);
 			}
 
-			// Convert To Angles And Set That As Our Desired Look Direction
-			//--------------------------------------------------------------
-			if (MuzzleToTargetDistance > 100)
+			// If The Enemy Is Close Enough, Smack Him Away
+			//----------------------------------------------
+			else if (MuzzleToTargetDistance < 40.0f)
 			{
-				MuzzleToTarget.VecToAng();
-
-				NPCInfo->desiredYaw = MuzzleToTarget[YAW];
-				NPCInfo->desiredPitch = MuzzleToTarget[PITCH];
+				Trooper_SmackAway(actor, target);
 			}
-			else
+
+			// If We Would Have It A Friend, Ask Him To Kneel
+			//------------------------------------------------
+			else if (traceTgt != ENTITYNUM_NONE &&
+				traceTgt != ENTITYNUM_WORLD &&
+				g_entities[traceTgt].client &&
+				g_entities[traceTgt].NPC &&
+				g_entities[traceTgt].client->playerTeam == actor->client->playerTeam &&
+				NPC_IsTrooper(&g_entities[traceTgt]) &&
+				g_entities[traceTgt].resultspeed < 1.0f &&
+				!(g_entities[traceTgt].NPC->aiFlags & NPCAI_KNEEL))
 			{
-				MuzzleToTarget = troop.TargetVisablePosition();
-				MuzzleToTarget.v[2] -= 20.0f; // Aim Lower
-				MuzzleToTarget -= actor->currentOrigin;
-				MuzzleToTarget.SafeNorm();
-				MuzzleToTarget.VecToAng();
-
-				NPCInfo->desiredYaw = MuzzleToTarget[YAW];
-				NPCInfo->desiredPitch = MuzzleToTarget[PITCH];
+				Trooper_KneelDown(&g_entities[traceTgt]);
 			}
+		}
+
+		// Convert To Angles And Set That As Our Desired Look Direction
+		//--------------------------------------------------------------
+		if (MuzzleToTargetDistance > 100)
+		{
+			MuzzleToTarget.VecToAng();
+
+			NPCInfo->desiredYaw = MuzzleToTarget[YAW];
+			NPCInfo->desiredPitch = MuzzleToTarget[PITCH];
+		}
+		else
+		{
+			MuzzleToTarget = troop.TargetVisablePosition();
+			MuzzleToTarget.v[2] -= 20.0f; // Aim Lower
+			MuzzleToTarget -= actor->currentOrigin;
+			MuzzleToTarget.SafeNorm();
+			MuzzleToTarget.VecToAng();
+
+			NPCInfo->desiredYaw = MuzzleToTarget[YAW];
+			NPCInfo->desiredPitch = MuzzleToTarget[PITCH];
+		}
 #else
 				// Otherwise, If Kneeling, Get Up!
 				Trooper_StandUp(actor, qfalse);
-			}
+	}
 			else if (MuzzleToTargetDistance < 40.0f)
 			{
 				// If The Enemy Is Close Enough, Smack Him Away
@@ -2511,33 +2511,33 @@ static void Trooper_Think(gentity_t* actor)
 		NPCS.NPCInfo->desiredYaw = angles[YAW];
 		NPCS.NPCInfo->desiredPitch = angles[PITCH];
 #endif
-		}
-
-		NPC_UpdateFiringAngles(qtrue, qtrue);
-		NPC_UpdateAngles(qtrue, qtrue);
-
-		if (Trooper_Kneeling(actor))
-		{
-			SHR_ucmd.upmove = -127; // Set Crouch Height
-#ifdef SP_GAME
-		}
 	}
+
+	NPC_UpdateFiringAngles(qtrue, qtrue);
+	NPC_UpdateAngles(qtrue, qtrue);
+
+	if (Trooper_Kneeling(actor))
+	{
+		SHR_ucmd.upmove = -127; // Set Crouch Height
+#ifdef SP_GAME
+	}
+}
 	else
 	{
 		NPC_BSST_Default();
+		}
 	}
-}
 
-////////////////////////////////////////////////////////////////////////////////////////
-/*
--------------------------
-NPC_BehaviorSet_Trooper
--------------------------
-*/
-////////////////////////////////////////////////////////////////////////////////////////
-void NPC_BehaviorSet_Trooper(const int b_state)
-{
-	Trooper_UpdateTroop(NPC);
+	////////////////////////////////////////////////////////////////////////////////////////
+	/*
+	-------------------------
+	NPC_BehaviorSet_Trooper
+	-------------------------
+	*/
+	////////////////////////////////////////////////////////////////////////////////////////
+	void NPC_BehaviorSet_Trooper(const int b_state)
+	{
+		Trooper_UpdateTroop(NPC);
 #else
 	}
 }
@@ -2549,7 +2549,6 @@ void NPC_BehaviorSet_HazardTroop(const int b_state)
 	Trooper_UpdateTroop(NPCS.NPC);
 	switch (b_state)
 	{
-
 	case BS_INVESTIGATE:
 		NPC_BSST_Investigate();
 		break;
@@ -2608,7 +2607,7 @@ static void NPC_BehaviorSet_Trooper(const int b_state)
 ////////////////////////////////////////////////////////////////////////////////////////
 // IsTrooper - return true if you want a given actor to use trooper AI
 ////////////////////////////////////////////////////////////////////////////////////////
-bool NPC_IsTrooper(const gentity_t* actor)
+bool NPC_IsTrooper(const gentity_t * actor)
 {
 	return actor &&
 		actor->NPC &&
@@ -2616,7 +2615,7 @@ bool NPC_IsTrooper(const gentity_t* actor)
 		!!(actor->NPC->scriptFlags & SCF_NO_GROUPS);
 }
 
-void NPC_LeaveTroop(const gentity_t* actor)
+void NPC_LeaveTroop(const gentity_t * actor)
 {
 	assert(actor->NPC->troop);
 	const int wasInTroop = actor->NPC->troop;

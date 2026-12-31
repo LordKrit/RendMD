@@ -303,7 +303,6 @@ static void IT_ClassName(const char** hold_buf)
 	}
 
 	bg_itemlist[itemParms.itemNum].classname = G_NewString(token_str);
-
 }
 
 static void IT_WorldModel(const char** hold_buf)
@@ -771,7 +770,6 @@ static void IT_ParseParms(const char* buffer)
 	}
 
 	COM_EndParseSession();
-
 }
 
 void IT_LoadItemParms()

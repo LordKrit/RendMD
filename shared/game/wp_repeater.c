@@ -201,11 +201,11 @@ static void WP_RepeaterAltFire(gentity_t* ent)
 
 	// we don't want it to bounce forever
 	missile->bounceCount = 8;
-}
+	}
 
 //---------------------------------------------------------
 #ifdef SP_GAME
-void WP_FireRepeater(gentity_t* ent, const qboolean alt_fire)
+void WP_FireRepeater(gentity_t * ent, const qboolean alt_fire)
 {
 	vec3_t angs = {};
 
@@ -263,7 +263,7 @@ void WP_FireRepeater(gentity_t* ent, const qboolean alt_fire)
 	}
 }
 #else
-void WP_FireRepeater(gentity_t* ent, const qboolean alt_fire)
+void WP_FireRepeater(gentity_t * ent, const qboolean alt_fire)
 //---------------------------------------------------------
 {
 	vec3_t angs = { 0 };

@@ -116,10 +116,10 @@ static void WP_FlechetteMainFire(gentity_t* ent)
 #define SPW_FLECHETTE_NPC_CUT		0.75f	// an NPC's pellet: this much of it (wp_flechette.cpp)
 #define SPW_FLECHETTE_DAMAGE		15
 #define SPW_FLECHETTE_ALT_DAMAGE	20		// and its splash; the radius is the same (128)
-extern void G_StasisMissileThink(gentity_t* missile);
+extern void G_StasisMissileThink(gentity_t * missile);
 extern gentity_t* ent_list[MAX_GENTITIES];
 extern vec3_t forward, vright, up;
-extern void touch_NULL(gentity_t* ent, gentity_t* other, trace_t* trace);
+extern void touch_NULL(gentity_t * ent, gentity_t * other, trace_t * trace);
 
 /*
 ======================================================================
@@ -130,7 +130,7 @@ FLECHETTE
 */
 
 //---------------------------------------------------------
-static void WP_FlechetteMainFire(gentity_t* ent)
+static void WP_FlechetteMainFire(gentity_t * ent)
 //---------------------------------------------------------
 {
 	vec3_t angs = { 0 };
@@ -262,7 +262,7 @@ void prox_mine_think(gentity_t* ent)
 //---------------------------------------------------------
 {
 #else
-static void prox_mine_think(gentity_t* ent)
+static void prox_mine_think(gentity_t * ent)
 //---------------------------------------------------------
 {
 #endif
@@ -313,7 +313,7 @@ static void prox_mine_think(gentity_t* ent)
 
 #ifdef SP_GAME
 //---------------------------------------------------------
-void prox_mine_stick(gentity_t* self, gentity_t* other, const trace_t* trace)
+void prox_mine_stick(gentity_t * self, gentity_t * other, const trace_t * trace)
 //---------------------------------------------------------
 {
 	// turn us into a generic entity so we aren't running missile code
@@ -345,7 +345,7 @@ void prox_mine_stick(gentity_t* self, gentity_t* other, const trace_t* trace)
 }
 
 //----------------------------------------------
-void WP_flechette_alt_blow(gentity_t* ent)
+void WP_flechette_alt_blow(gentity_t * ent)
 //----------------------------------------------
 {
 	EvaluateTrajectory(&ent->s.pos, level.time, ent->currentOrigin);
@@ -357,10 +357,10 @@ void WP_flechette_alt_blow(gentity_t* ent)
 	G_FreeEntity(ent);
 }
 
-extern void G_StasisMissileThink(gentity_t* missile);
+extern void G_StasisMissileThink(gentity_t * missile);
 #endif
 //----------------------------------------------
-void wp_stasis_missile_blow(gentity_t* ent)
+void wp_stasis_missile_blow(gentity_t * ent)
 //----------------------------------------------
 {
 	// a missile held by Force Stasis, every frame (g_missile.cpp G_StasisMissile): touched it goes off, its time up
@@ -369,7 +369,7 @@ void wp_stasis_missile_blow(gentity_t* ent)
 }
 
 //------------------------------------------------------------------------------
-static void WP_CreateFlechetteBouncyThing(vec3_t start, vec3_t fwd, gentity_t* self)
+static void WP_CreateFlechetteBouncyThing(vec3_t start, vec3_t fwd, gentity_t * self)
 //------------------------------------------------------------------------------
 {
 #ifdef SP_GAME
@@ -439,7 +439,7 @@ static void WP_CreateFlechetteBouncyThing(vec3_t start, vec3_t fwd, gentity_t* s
 }
 
 //---------------------------------------------------------
-static void WP_FlechetteAltFire(gentity_t* self)
+static void WP_FlechetteAltFire(gentity_t * self)
 //---------------------------------------------------------
 {
 	vec3_t dir = { 0 }, start = { 0 }, angs = { 0 };
@@ -483,7 +483,7 @@ static void WP_FlechetteAltFire(gentity_t* self)
 }
 
 //---------------------------------------------------------
-void WP_FireFlechette(gentity_t* ent, const qboolean alt_fire)
+void WP_FireFlechette(gentity_t * ent, const qboolean alt_fire)
 //---------------------------------------------------------
 {
 	if (alt_fire)

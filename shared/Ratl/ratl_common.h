@@ -346,7 +346,7 @@ namespace ratl
 #ifndef SP_GAME
 		void printf(char* dest, const char* formatS, ...);
 #endif
-	}
+		}
 
 	////////////////////////////////////////////////////////////////////////////////////////
 	// The Raven Template Library Compile Assert
@@ -383,7 +383,7 @@ namespace ratl
 			return 1;
 		}
 #endif
-	};
+		};
 
 	////////////////////////////////////////////////////////////////////////////////////////
 	// The Raven Template Library Base Class
@@ -569,7 +569,7 @@ namespace ratl
 			}
 			return start;
 		}
-	};
+		};
 
 	////////////////////////////////////////////////////////////////////////////////////////
 	// Raven Standard Compare Class
@@ -953,7 +953,7 @@ namespace ratl
 						value));
 #endif
 			}
-		};
+			};
 
 		template<class T, int SIZE, class NODE>
 		struct object_semantics_node
@@ -1204,7 +1204,7 @@ namespace ratl
 				return p;
 			}
 		};
-	}
+		}
 
 	////////////////////////////////////////////////////////////////////////////////////////
 	// The Array Base Class, used for most containers
@@ -1376,4 +1376,4 @@ namespace ratl
 			return T::verify_alloc(p);
 		}
 	};
-}
+	}

@@ -57,7 +57,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include <qcommon/q_string.h>
 #include "bg_saga.h"
 #include "g_pazaak.h"
-//
+ //
 
 #define BOT_THINK_TIME (1000.0f / (float)bot_fps.integer)
 

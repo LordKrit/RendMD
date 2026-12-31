@@ -1832,7 +1832,7 @@ static void SV_Status_f()
 	}
 	Com_Printf("\n");
 #endif
-}
+	}
 
 #ifndef SP_GAME
 char* SV_ExpandNewlines(char* in);
@@ -2216,7 +2216,7 @@ static void SV_DumpUser_f()
 	Com_Printf("userinfo\n");
 	Com_Printf("--------\n");
 	Info_Print(cl->userinfo);
-}
+	}
 
 #ifndef SP_GAME
 /*
@@ -2229,7 +2229,7 @@ static void SV_KillServer_f(void)
 	SV_Shutdown("killserver");
 }
 
-void SV_WriteDemoMessage(client_t* cl, msg_t* msg, const int headerBytes)
+void SV_WriteDemoMessage(client_t * cl, msg_t * msg, const int headerBytes)
 {
 	int swlen = 0;
 
@@ -2245,7 +2245,7 @@ void SV_WriteDemoMessage(client_t* cl, msg_t* msg, const int headerBytes)
 	FS_Write(msg->data + headerBytes, len, cl->demo.demofile);
 }
 
-void SV_StopRecordDemo(client_t* cl)
+void SV_StopRecordDemo(client_t * cl)
 {
 	int len = 0;
 
@@ -2336,9 +2336,9 @@ void SV_DemoFilename(char* buf, const int bufSize)
 }
 
 // defined in sv_client.cpp
-extern void SV_CreateClientGameStateMessage(client_t* client, msg_t* msg);
+extern void SV_CreateClientGameStateMessage(client_t * client, msg_t * msg);
 
-void SV_RecordDemo(client_t* cl, char* demoName)
+void SV_RecordDemo(client_t * cl, char* demoName)
 {
 	char name[MAX_OSPATH];
 	std::vector<byte> bufData(MAX_MSGLEN); // heap, not stack (C6262)
@@ -2397,7 +2397,7 @@ void SV_RecordDemo(client_t* cl, char* demoName)
 	// the rest of the demo file will be copied from net messages
 }
 
-void SV_AutoRecordDemo(client_t* cl)
+void SV_AutoRecordDemo(client_t * cl)
 {
 	char demoName[MAX_OSPATH];
 	char demoFolderName[MAX_OSPATH];
@@ -2743,7 +2743,6 @@ void SV_AddOperatorCommands()
 	Cmd_AddCommand("save", SV_SaveGame_f);
 	Cmd_AddCommand("md_animstylereload", SV_AnimStyleReload_f); // MD_ANIMSTYLE_RELOAD_CMD
 	Cmd_AddCommand("wipe", SV_WipeGame_f);
-
 }
 #else
 /*
@@ -2804,5 +2803,4 @@ SV_RemoveOperatorCommands
 ==================
 */
 void SV_RemoveOperatorCommands()
-{
-}
+{}

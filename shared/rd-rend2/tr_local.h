@@ -459,6 +459,9 @@ typedef struct image_s {
 	imgType_t   type;
 	int			flags;
 
+	qboolean	fromFile;			// made from a file and nothing else: kept over a map load (R_DeleteTextures)
+	int			askedFlags;			// the flags it was asked for with (flags can differ: HDR, packed materials)
+
 	struct image_s* next;
 	struct image_s* poolNext;
 } image_t;
@@ -2005,7 +2008,6 @@ typedef struct
 	vec4_t          tangent;
 	vec3_t          lightdir;
 	vec4_t			vertexColors[MAXLIGHTMAPS];
-
 } srfVert_t;
 
 #ifdef _G2_GORE
@@ -3341,7 +3343,9 @@ float	R_FogFactor(float s, float t);
 void	R_InitImagesPool();
 void	R_InitImages(void);
 void	R_LoadHDRImage(const char* filename, byte** data, int* width, int* height);
-void	R_DeleteTextures(void);
+void	R_DeleteTextures(qboolean keepFileImages);
+void	R_DropKeptImages(void);
+void	R_KeptImagesFrame(void);
 int		R_SumOfUsedImages(void);
 void	R_InitSkins(void);
 skin_t* R_GetSkinByHandle(const qhandle_t hSkin);
@@ -3639,6 +3643,7 @@ GLSL
 
 void GLSL_InitSplashScreenShader();
 void GLSL_LoadGPUShaders();
+void GLSL_FinishLoading();
 void GLSL_ShutdownGPUShaders(void);
 void GLSL_VertexAttribsState(uint32_t stateBits, VertexArraysProperties* vertexArrays);
 void GLSL_VertexAttribPointers(const VertexArraysProperties* vertexArrays);
@@ -3812,6 +3817,7 @@ void RB_SurfaceGhoul(CRenderableSurface* surf);
 void RB_G2PrepareDrawSurfs(drawSurf_t* drawSurfs, int numDrawSurfs);
 void RB_G2FinishDrawSurfs();
 void R_ShutdownRenderJobs();
+bool R_GhoulRootBoneOffset(const trRefEntity_t* ent, vec3_t offset);
 void RB_TransformBones(const trRefEntity_t* ent, const trRefdef_t* refdef, int currentFrameNum, gpuFrame_t* frame);
 int RB_GetBoneUboOffset(CRenderableSurface* surf);
 int RB_GetPreviousBoneUboOffset(CRenderableSurface* surf);
