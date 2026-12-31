@@ -113,4 +113,6 @@ bool		R_OUT_Entity(const vec3_t p, trRefEntity_t* ent);
 void		R_OUT_Fill(vec4_t* o);
 void		R_OUT_Air(vec4_t* o, const vec3_t eye);
 void		RB_OUT_Bind();
+bool		R_AAA_BareSurface(const char* name);	// a face, a head or a hand by the name of the surface
+void		R_AAA_Surface(const char* name);		// the picture registered next is on this one, "" = nothing known
 bool		R_AAA_Material(shaderStage_t* stage, const char* diffuseName, int flags, int* defs);

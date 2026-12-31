@@ -208,8 +208,22 @@ static qhandle_t RE_RegisterIndividualSkin(const char* name, const qhandle_t hSk
 
 		Q_strncpyz(surf->name, surfName, sizeof(surf->name));
 
+#ifdef REND2_RENDMD
+		{	// tells the material code which part of the body this picture is on. One picture for the head and the clothes says nothing
+			bool only = true;
+			for (const char* l = text; only && l && *l; l = strchr(l, '\n') ? strchr(l, '\n') + 1 : nullptr)
+			{
+				char line[MAX_QPATH * 2]; Q_strncpyz(line, l, sizeof(line)); line[strcspn(line, "\r\n")] = 0;
+				if (char* c = strchr(line, ',')) { *c = 0; if (!Q_stricmp(c + 1, token) && !R_AAA_BareSurface(line)) only = false; }
+			}
+			R_AAA_Surface(only && R_AAA_BareSurface(surfName) ? surfName : "");
+		}
+#endif
 		if (gServerSkinHack)	surf->shader = R_FindServerShader(token, lightmapsNone, stylesDefault, qtrue);
 		else					surf->shader = R_FindShader(token, lightmapsNone, stylesDefault, qtrue);
+#ifdef REND2_RENDMD
+		R_AAA_Surface("");
+#endif
 		skin->numSurfaces++;
 	}
 

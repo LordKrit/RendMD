@@ -2,7 +2,7 @@
 #include "tr_film_rays.h"
 #include <unordered_map>
 #include <unordered_set>
-bool R_FILM_Skin(const CRenderableSurface* surf, const trRefEntity_t* ent, std::vector<float>& xyz, std::vector<float>& nrm, const float** st, const int** tris, int* numTris);	// tr_ghoul2.cpp
+bool R_FILM_Skin(const CRenderableSurface* surf, const trRefEntity_t* ent, std::vector<float>& xyz, std::vector<float>& nrm, std::vector<float>& uv, const float** st, const int** tris, int* numTris);	// tr_ghoul2.cpp
 
 static struct
 {
@@ -86,7 +86,7 @@ void R_FILM_Gather(const drawSurf_t* surfs, const int count)
 {
 	if (!s_rays.now || !(backEnd.viewParms.viewParmType == VPT_MAIN || (backEnd.viewParms.targetFbo && backEnd.viewParms.targetFbo->depthBuffer == 0 && backEnd.viewParms.viewParmType == VPT_POINT_SHADOWS)) || backEnd.refdef.rdflags & RDF_NOWORLDMODEL) return;
 	const int frame = backEndData->realFrameNumber; if (frame != s_rays.seenFrame) { s_rays.seenFrame = frame; s_rays.seen.clear(); s_rays.pos.clear(); s_rays.tri.clear(); }
-	static std::vector<float> xyz, nrm;
+	static std::vector<float> xyz, nrm, uv;
 	for (int i = 0; i < count; i++)
 	{
 		const surfaceType_t type = *surfs[i].surface; if (type != SF_MDX && type != SF_VBO_MDVMESH && type != SF_MDV) continue;
@@ -104,7 +104,7 @@ void R_FILM_Gather(const drawSurf_t* surfs, const int count)
 		if (type == SF_MDX)
 		{
 			const CRenderableSurface* rs = reinterpret_cast<const CRenderableSurface*>(surfs[i].surface); const float* st; const int* tr3; int n;
-			if (!R_FILM_Skin(rs, ent, xyz, nrm, &st, &tr3, &n)) continue;
+			if (!R_FILM_Skin(rs, ent, xyz, nrm, uv, &st, &tr3, &n)) continue;
 			for (int k = 0; k < n; k++) add(xyz.data(), nrm.data(), st, tr3[k * 3], tr3[k * 3 + 1], tr3[k * 3 + 2]);
 		}
 		else

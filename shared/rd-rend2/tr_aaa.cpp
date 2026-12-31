@@ -553,6 +553,17 @@ static int LeaveAlone(const char* path)
 	return most;
 }
 
+// "sidious3", "chance7", "ep1": the name of a picture does not always say that it is a face, the surface it is on does
+static char s_surface[MAX_QPATH];
+void R_AAA_Surface(const char* name) { Q_strncpyz(s_surface, name, sizeof(s_surface)); }
+bool R_AAA_BareSurface(const char* name)
+{
+	if (!Q_stristr(name, "head") && !Q_stristr(name, "_hand") && Q_stricmpn(name, "face", 4)) return false;
+	for (const char* w : { "hood", "hat", "helm", "mask", "hair", "cap", "cloth", "robe", "scarf", "collar", "veil", "wrap", "glove", "visor", "gear", "band", "eye", "teeth", "tongue", "mouth", "horn", "jewel" })
+		if (Q_stristr(name, w)) return false;
+	return true;
+}
+
 static void CharacterMaterial(shaderStage_t* stage, const char* base)
 {
 	const int leave = LeaveAlone(base);
@@ -576,6 +587,7 @@ static void CharacterMaterial(shaderStage_t* stage, const char* base)
 	else if (has("face head skin hand neck ear mouth teeth tongue lekku tentacle basic_hand")) kind = armoured && has("head hand") ? ARMOUR : SKIN;
 	else if (plates && has("torso body legs arm shoulder leg chest")) kind = ARMOUR;
 	else if (armoured && has("torso body legs arm shoulder pauldron leg chest") && !has("robe cape cloak skirt")) kind = LEATHER;
+	else if (s_surface[0] && !armoured && !has("robe cape cloak skirt cloth hood torso body legs")) kind = SKIN;
 
 	if (V(V_FACES) > 0.0f && !leave && !machine && !ownNormal && stage->skinParams[3] <= 0.0f)
 	{	// how light goes through it: lightall.glsl, AAAOrganic

@@ -6492,6 +6492,9 @@ struct mcR2Surf_t
 	int levels = 0;
 	int drawVerts = 0;
 	std::vector<int> edgeA, edgeB;
+#ifdef REND2_RENDMD
+	std::vector<int> drawIdx;	// the triangles as they are drawn, for the rays of the film mode
+#endif
 };
 
 // SJE: r_meshClothSubdiv: 0 = off, 1 = cloth triangles drawn split in four on a smooth curved patch, 2 = twice
@@ -6621,6 +6624,9 @@ static mcR2Surf_t* MC_R2Surface(const mdxmSurface_t* surface)
 	}
 
 	s.numIndexes = static_cast<int>(idx.size());
+#ifdef REND2_RENDMD
+	s.drawIdx.assign(idx.begin(), idx.end());
+#endif
 	s.ibo = R_CreateIBO(reinterpret_cast<byte*>(idx.data()), sizeof(glIndex_t) * s.numIndexes, VBO_USAGE_STATIC,
 		va("meshcloth_ibo_%d", (int)mcR2Surfs.size()));
 	s.ibo->cloth = true;
@@ -8133,8 +8139,24 @@ qboolean R_LoadMDXM(model_t* mod, void* buffer, const char* mod_name, qboolean& 
 		}
 
 		shader_t* sh = nullptr;
+#ifdef REND2_RENDMD
+		if (R_AAA_BareSurface(surfInfo->name) && surfInfo->shader[0])
+		{	// as in tr_skin.cpp: a face or a hand, if nothing else wears this picture
+			const auto* offs = reinterpret_cast<const mdxmHierarchyOffsets_t*>(reinterpret_cast<const byte*>(mdxm) + sizeof(mdxmHeader_t));
+			bool only = true;
+			for (int k = 0; only && k < mdxm->numSurfaces; k++)
+			{
+				const auto* other = reinterpret_cast<const mdxmSurfHierarchy_t*>(reinterpret_cast<const byte*>(offs) + offs->offsets[k]);
+				if (!Q_stricmp(other->shader, surfInfo->shader) && !R_AAA_BareSurface(other->name)) only = false;
+			}
+			R_AAA_Surface(only ? surfInfo->name : "");
+		}
+#endif
 		// get the shader name
 		sh = R_FindShader(surfInfo->shader, lightmapsNone, stylesDefault, qtrue);
+#ifdef REND2_RENDMD
+		R_AAA_Surface("");
+#endif
 		// insert it in the surface list
 		if (sh->defaultShader)
 		{
@@ -8763,13 +8785,36 @@ void G2_FastBonesReport_f(void)
 }
 #ifdef REND2_RENDMD
 // a surface of a character as it stands in this frame, in the world: for the rays of the film mode (tr_film_scene.inl)
-bool R_FILM_Skin(const CRenderableSurface* surf, const trRefEntity_t* ent, std::vector<float>& xyz, std::vector<float>& nrm, const float** st, const int** tris, int* numTris)
+bool R_FILM_Skin(const CRenderableSurface* surf, const trRefEntity_t* ent, std::vector<float>& xyz, std::vector<float>& nrm, std::vector<float>& uv, const float** st, const int** tris, int* numTris)
 {
 	const mdxmSurface_t* s = surf->surfaceData; const CBoneCache* bones = surf->boneCache;
 	if (!s || !bones || s->numVerts <= 0 || s->numTriangles <= 0) return false;
 	const int n = s->numVerts; const mdxmVertex_t* v = reinterpret_cast<const mdxmVertex_t*>(reinterpret_cast<const byte*>(s) + s->ofsVerts);
 	const int* refs = reinterpret_cast<const int*>(reinterpret_cast<const byte*>(s) + s->ofsBoneReferences);
 	*st = reinterpret_cast<const float*>(v + n); *tris = reinterpret_cast<const int*>(reinterpret_cast<const byte*>(s) + s->ofsTriangles); *numTris = s->numTriangles;
+	{	// robes and capes: exactly the triangles that are drawn. With their coarse ones the rays began under the surface and left black patches
+		const auto rs = mcR2Surfs.find(s);
+		if (rs != mcR2Surfs.end() && !rs->second.drawIdx.empty())
+			for (const mcR2Inst_t& in : mcR2Insts)
+			{
+				const size_t nd = static_cast<size_t>(rs->second.drawVerts);
+				if (in.key != bones || in.surface != s || !in.pendingOk || in.pending.size() < nd) continue;
+				xyz.resize(nd * 3); nrm.resize(nd * 3); uv.resize(nd * 2);
+				for (size_t i = 0; i < nd; i++)
+				{
+					const g2GoreVert_t& o = in.pending[i]; const float (*m)[4] = reinterpret_cast<const float(*)[4]>(bones->boneMatrices[o.bonerefs[0]]); vec4_t ln; R_VboUnpackTangent(ln, o.normal); vec3_t p, q;
+					for (int r = 0; r < 3; r++) { p[r] = m[r][0] * o.position[0] + m[r][1] * o.position[1] + m[r][2] * o.position[2] + m[r][3]; q[r] = m[r][0] * ln[0] + m[r][1] * ln[1] + m[r][2] * ln[2]; }
+					for (int r = 0; r < 3; r++)
+					{
+						xyz[i * 3 + r] = ent->e.origin[r] + ent->e.axis[0][r] * p[0] + ent->e.axis[1][r] * p[1] + ent->e.axis[2][r] * p[2];
+						nrm[i * 3 + r] = ent->e.axis[0][r] * q[0] + ent->e.axis[1][r] * q[1] + ent->e.axis[2][r] * q[2];
+					}
+					uv[i * 2] = o.texCoords[0]; uv[i * 2 + 1] = o.texCoords[1];
+				}
+				*st = uv.data(); *tris = rs->second.drawIdx.data(); *numTris = static_cast<int>(rs->second.drawIdx.size() / 3);
+				return true;
+			}
+	}
 	xyz.resize(static_cast<size_t>(n) * 3); nrm.resize(static_cast<size_t>(n) * 3);
 	const std::vector<g2GoreVert_t>* cloth = nullptr;	// robes and capes: where the wind has them
 	for (const mcR2Inst_t& in : mcR2Insts) if (in.key == bones && in.surface == s && static_cast<int>(in.pending.size()) >= n && in.pendingOk) { cloth = &in.pending; break; }

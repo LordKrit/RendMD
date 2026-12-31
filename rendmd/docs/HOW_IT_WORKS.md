@@ -43,3 +43,6 @@ Measured with `r_speeds 100` (time of each pass) and `r_speeds 1` (draws), befor
 - A map whose light is all in its corners (no light pages) came with pictures that were not linear: `R_LoadLightmaps` leaves early there. Such maps looked washed out until 31 December 2026.
 - `Q_max` and `Q_min` are macros: `Q_max(1.0f, VectorNormalize(v))` normalizes twice and always gives 1.
 - Software Vulkan (lavapipe) crashes when `GALLIUM_OVERRIDE_CPU_CAPS` or `LP_NATIVE_VECTOR_WIDTH=128` limits it. With 256 it traces rays under Wine, slowly, and the whole film mode can be tested without a graphics card.
+
+## Faces and hands whose picture has another name
+The material of a character's picture is guessed from its file name. "sidious3" or "chance7" say nothing, and such faces were given the threads of cloth. Now the surface counts as well: a picture that is only on heads or hands (`R_AAA_BareSurface`, by the .skin file or the model) is skin.
