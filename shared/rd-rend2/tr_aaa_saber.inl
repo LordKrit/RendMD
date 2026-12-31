@@ -94,7 +94,7 @@ bool R_AAA_SaberPicture(const shader_t* sh) { return SaberPicture(sh) || Q_stris
 bool R_AAA_HidePoly(const srfPoly_t* poly, const shader_t* sh)
 {
 	if (poly->numVerts < 3) return true;
-	return V(V_SABERTRAIL) <= 0.0f && s_active && V(V_SABER3D) > 0.0f && !(tr.refdef.rdflags & RDF_NOWORLDMODEL) && (Q_stristr(sh->name, "SFX_Sabers/saber_trail") || Q_stristr(sh->name, "effects/sabers/saber_trail") || Q_stristr(sh->name, "TFASabers/trail") || (Q_stristr(sh->name, "effects/sabers") && Q_stristr(sh->name, "Blur")));
+	return V(V_SABERTRAIL) <= 0.0f && R_AAA_SolidSaber(sh) && !(tr.refdef.rdflags & RDF_NOWORLDMODEL) && (Q_stristr(sh->name, "SFX_Sabers/saber_trail") || Q_stristr(sh->name, "effects/sabers/saber_trail") || Q_stristr(sh->name, "TFASabers/trail") || (Q_stristr(sh->name, "effects/sabers") && Q_stristr(sh->name, "Blur")));
 }
 
 static void Hue(const char* name, const byte* rgba, vec3_t out, bool* dark)
@@ -271,7 +271,7 @@ void R_AAA_Sabers(trRefdef_t* rd)
 	if (s_cubemapPass) { s_blades = 0; return; }
 	if (rd->rdflags & RDF_SKYBOXPORTAL) return;
 	s_blades = 0;
-	if (!s_active || V(V_SABER3D) <= 0.0f) return;
+	if (!s_active || (V(V_SABER3D) <= 0.0f && V(V_SABERDRAWN) <= 0.0f)) return;
 
 	const int now = rd->time, frame = backEndData->realFrameNumber;
 	const int force = static_cast<int>(V(V_SABERSTYLE));
@@ -284,6 +284,11 @@ void R_AAA_Sabers(trRefdef_t* rd)
 		if (e.reType != RT_LINE && e.reType != RT_SABER_GLOW && e.reType != RT_SPRITE) continue;
 		if ((e.renderfx & RF_THIRD_PERSON)) continue;	// seen in mirrors only
 		const shader_t* sh = R_GetShaderByHandle(e.customShader);
+		if (!R_AAA_SolidSaber(sh))
+		{	// a flat blade: as the game has it. But the opaque core of cg_saberSolidCore has the same name for every film, and belongs to the blade before it
+			if (lastCore && e.reType == RT_LINE && Q_stristr(sh->name, "solidcore") && Distance(e.origin, lastEnds[0]) < 0.01f && Distance(e.oldorigin, lastEnds[1]) < 0.01f) ent->rmdHidden = 1;
+			continue;
+		}
 		if (e.reType == RT_SPRITE)
 		{	// SJE's original trilogy blade: its glow is a row of round sprites from the hilt to the tip, the first one is at the hilt
 			if (!Q_stristr(sh->name, "effects/OTsabers/")) continue;

@@ -24,7 +24,7 @@ enum
 {
 	V_ON, V_SSR, V_SSRSTEPS, V_SSRDIST, V_CONTACT, V_EMISSIVE, V_SABER, V_SABERLIGHT, V_FILM, V_HERO, V_HEROFILL, V_BODY, V_TAA, V_BLOOM, V_MBLUR, V_DOF, V_DOFFOCUS,
 	V_FOG, V_SCATTER, V_EXPOSURE, V_CONTRAST, V_SATURATION, V_VIGNETTE, V_GRAIN, V_DEBUG, V_MATERIALS, V_MSAA,
-	V_ALLMAPS, V_SABER3D, V_SABERSTYLE, V_SABERWIDTH, V_SABERGLOW, V_SABERBLUR, V_SABERTRAIL, V_SABERSTROKE, V_SABERREACH, V_SABERSHADOWS, V_CLASH, V_FACES, V_HEAT, V_DUST, V_GLARE, V_PRESET, V_MAPFOG, V_MAPFOGCOLOR, V_COUNT
+	V_ALLMAPS, V_SABER3D, V_SABERDRAWN, V_SABERSTYLE, V_SABERWIDTH, V_SABERGLOW, V_SABERBLUR, V_SABERTRAIL, V_SABERSTROKE, V_SABERREACH, V_SABERSHADOWS, V_CLASH, V_FACES, V_HEAT, V_DUST, V_GLARE, V_PRESET, V_MAPFOG, V_MAPFOGCOLOR, V_COUNT
 };
 static struct { const char* name; const char* def; cvar_t* cv; } s_v[V_COUNT] = {
 	{ "rmd_enable", "1", nullptr },					// map load: the whole path
@@ -56,6 +56,7 @@ static struct { const char* name; const char* def; cvar_t* cv; } s_v[V_COUNT] = 
 	{ "rmd_msaa", "0", nullptr },				// map load: keep MSAA next to the temporal AA
 	{ "rmd_allMaps", "1", nullptr },			// map load: maps without data of their own as well, with the light they were made with
 	{ "rmd_3dSabers", "0", nullptr },			// blades as solid rods, 0 = the game's pictures
+	{ "rmd_3dSabersTV", "1", nullptr },		// the blades of the drawn series (The Clone Wars, Shadow Lord, Rebels) are solid rods even while rmd_3dSabers is 0
 	{ "rmd_saberStyle", "0", nullptr },		// 0 = the film chosen in the saber menu, 1 TPM .. 9 TROS, 10 BetterSabers, 11 TCW, 12 Shadow Lord, 13 TCW rough (Zinney), 14 Rebels
 	{ "rmd_saberWidth", "1", nullptr },
 	{ "rmd_saberGlow", "1", nullptr },
@@ -460,6 +461,14 @@ void R_AAA_Register()
 bool R_AAA() { return s_active; }
 bool R_AAA_Linear() { return s_active; }
 bool R_AAA_FlatSabers() { return s_active && V(V_SABER3D) <= 0.0f; }
+// The flat pictures of the drawn series end in a needle and have a thin halo; the shows have a thick rod with a round end and a wide
+// glow. So these three are drawn solid with rmd_3dSabers 0 as well. The Darksaber stays the picture the game has for it.
+bool R_AAA_DrawnSaber(const char* name)
+{
+	return (Q_stristr(name, "sabers_tcw/") || Q_stristr(name, "sabers_maul/") || Q_stristr(name, "sabers_rebels/")) && !Q_stristr(COM_SkipPath(const_cast<char*>(name)), "black");
+}
+// this blade, glow or streak belongs to a solid blade
+bool R_AAA_SolidSaber(const shader_t* sh) { return s_active && (V(V_SABER3D) > 0.0f || sh == tr.saberTrailShader || (sh->aaaDrawn && V(V_SABERDRAWN) > 0.0f)); }
 // Flat sabers look as they do in rend2: the pictures are added up as they were painted, go through rend2's tone curve and get its
 // dynamic glow. None of that is possible inside the scene in linear light (a hard edge around the glow, a grey blade), so they are
 // drawn to tr.bladeImage and tr.glowImage, hidden by what stands in front as usual, and fsFinal puts them on the finished picture.

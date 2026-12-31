@@ -18,6 +18,7 @@ ROWS=[ # text, cvar, default, choices, explanation
  ('Heat and embers','rmd_heat','0.6',[(OFF,0),('Light',.6),('Normal',1),('Strong',2)],'Shimmering air and glowing ash over lava.'),
  ('Desert dust','rmd_dust','1',[(OFF,0),('Light',.5),('Normal',1),('Heavy',1.7)],'Open maps: wind and sunlight in the dust, plumes behind speeders and feet.'),
  ('Vignette','rmd_vignette','0.25',[(OFF,0),('Light',.25),('Strong',.5)],'Darker corners.'),
+ ('TV series blades','rmd_3dSabersTV','1',[('Flat pictures',0),('As in 3D',1)],'Clone Wars, Rebels and Shadow Lord blades with 3D sabers off: as with 3D sabers on, or the flat pictures of the game.'),
  ('Blade style','rmd_saberStyle','0',[('From saber menu',0),('Ep. 1 Phantom Menace',1),('Ep. 2 Attack Of The Clones',2),('Ep. 3 Revenge Of The Sith',3),('Ep. 4 A New Hope',4),('Ep. 5 Empire Strikes Back',5),('Ep. 6 Return Of The Jedi',6),('Ep. 7 Force Awakens',7),('Ep. 8 Last Jedi',8),('Ep. 9 Rise Of Skywalker',9),('BetterSabers',10),('Clone Wars (Zinney)',11),('Clone Wars Rough (Zinney)',13),('Shadow Lord (Zinney)',12),('Rebels',14)],'Look of the solid 3D blades. The first choice follows the film picked in the saber menu.'),
  ('Blade width','rmd_saberWidth','1',[('Thin',.8),('Normal',1),('Wide',1.25)],'Width of the solid 3D blades.'),
  ('Blade glow','rmd_saberGlow','1',[('Soft',.6),('Normal',1),('Strong',1.5)],'Coloured glow around the solid 3D blades.'),

@@ -2,7 +2,7 @@
 
 RendMD is the film-look renderer of Movie Duels: traced light, natural materials, 3D sabers, air and dust, and open worlds with times of day. Since Update 9 of 25 December 2026 it is a normal part of the game: "RendMD" in the launcher and in Setup, `MovieDuels-rdsp-RendMD9` in single player and `MovieDuels-rdmp-RendMD9` in multiplayer.
 
-This repository is Build 18 of 30 December 2026 (`39837b5` of `MovieDuels-SJE-MP-Rend2-master`). The renderer of that build has everything that was newer here: `shared/rd-rend2` is the same in both. What this repository has on top is what the renderer needs from exe, game and sound for large maps, and the tools. All in all RendMD brings:
+This repository is Build 18 of 30 December 2026 (`39837b5` of `MovieDuels-SJE-MP-Rend2-master`). The renderer of that build has everything that was newer here: `shared/rd-rend2` is the same in both, but for the blades of the TV series (`rmd_3dSabersTV`). What this repository has on top is what the renderer needs from exe, game and sound for large maps, and the tools. All in all RendMD brings:
 
 - lamps of a room that go out (`rmd_roomLights`, `light_off.rmd`)
 - several places with fine light in one map (`light_vol.rmd`), ships and figures on every map
@@ -14,7 +14,7 @@ This repository is Build 18 of 30 December 2026 (`39837b5` of `MovieDuels-SJE-MP
 - beams of light through windows and openings (`shaft` in `scene.cfg`), and people who do not sink into the dark (`rmd_characterFill`); menu figures as bright as in rend2
 - 13 to 16 percent less time per frame on maps with baked light, measured with software OpenGL (`docs/HOW_IT_WORKS.md`, "What makes it fast")
 - a baker that traces twice and goes on where the two do not agree: no ragged patches or single bright pixels
-- twenty more rows for the Graphics page of the settings (`menu.py`)
+- twenty-one more rows for the Graphics page of the settings (`menu.py`)
 - the tools that give a map its light
 
 ## Where things are

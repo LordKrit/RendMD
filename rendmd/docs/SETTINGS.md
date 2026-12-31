@@ -37,6 +37,7 @@ Both looks leave solid 3D blades and saber shadows off, because those cost the m
 | `rmd_msaa` | 0 | map. MSAA as well as rmd_taa |
 | `rmd_allMaps` | 1 | map. Maps without own data too |
 | `rmd_3dSabers` | 0 | solid blades, 0 = the game's pictures |
+| `rmd_3dSabersTV` | 1 | The Clone Wars, Shadow Lord and Rebels blades (`sabers_tcw`, `sabers_maul`, `sabers_rebels`) stay solid while `rmd_3dSabers` is 0: same picture and light as with 1. 0 = the game's flat pictures. The Darksaber is always the picture |
 | `rmd_saberStyle` | 0 | 0 follows the saber menu, 1-9 the films, 10 BetterSabers, 11 Clone Wars, 12 Shadow Lord, 13 Clone Wars rough, 14 Rebels |
 | `rmd_saberWidth` | 1 |  |
 | `rmd_saberGlow` | 1 |  |
