@@ -60,7 +60,7 @@ static struct { const char* name; const char* def; cvar_t* cv; } s_v[V_COUNT] = 
 	{ "rmd_saberWidth", "1", nullptr },
 	{ "rmd_saberGlow", "1", nullptr },
 	{ "rmd_saberBlur", "1", nullptr },			// 1 = blurred along the swing like film
-	{ "rmd_saberTrail", "1", nullptr },		// the streak a swing leaves behind a solid blade: strength, 0 = none, 1 = normal, up to 2 = twice as strong
+	{ "rmd_saberTrail", "0", nullptr },		// a coloured streak behind the white swing of a solid blade: strength, 0 = none as in the films, up to 2
 	{ "rmd_saberStroke", "0", nullptr },		// 0 = as the blade was made (Zinney's blades have his strokes), 1 Zinney's Clone Wars stroke behind every blade, 2 his Shadow Lord stroke
 	{ "rmd_saberReach", "260", nullptr },		// how far a blade lights the room
 	{ "rmd_saberShadows", "0", nullptr },		// blades that throw real shadows, nearest first
@@ -375,6 +375,14 @@ static void LeaveFilm()
 	ri.Printf(PRINT_ALL, REND_LOOK_NAME ": the look Film is gone, now High\n");
 }
 
+// (2026-12-31) a swing is one white shape with a tight rim, as in the films. The coloured streak behind it goes off once, by itself
+static void FilmSwings()
+{
+	if (RMD_Cvar("rmd_saberFilmSwing", "0", CVAR_ARCHIVE)->integer) return;
+	ri.Cvar_Set("rmd_saberFilmSwing", "1");
+	ri.Cvar_Set("rmd_saberTrail", "0");
+}
+
 // A new version of a look: the file sets rmd_looks to a higher number than the saved settings have. Whoever plays with that look gets
 // its new values, once when the game starts. Custom keeps everything. (Version 2, 2026-12-25: sabers light the room.)
 static void NewLooks()
@@ -449,7 +457,7 @@ void R_AAA_Register()
 	const char* self = ri.Cvar_VariableString("cl_renderer");
 	const bool plain = self && self[0] && !Q_stristr(self, REND_LOOK_NAME) && s_v[V_ON].cv->integer < 2;
 	s_lookMine = !plain;
-	if (s_lookMine) { LeaveFilm(); NewLooks(); }
+	if (s_lookMine) { LeaveFilm(); NewLooks(); FilmSwings(); }
 	s_active = !plain && s_v[V_ON].cv->integer && s_map[0] && r_hdr->integer && r_depthPrepass->integer && (own || s_v[V_ALLMAPS].cv->integer);
 	s_history = 0;
 	s_vpFrame = s_jitterFrame = -1;
@@ -2835,7 +2843,7 @@ static bool DrawSolid(const float focus, const int cel)
 		U(p->p[7], st.g1 * b.glow, st.i1, st.g2 * b.glow, st.i2);
 		U(p->p[8], st.noise, (now % 100000) * 0.001f + b.track * 11.3f, b.nearHack ? 1.0f : 0.0f, halo * b.power * bright * 0.2f);
 		U(p->p[9], focus, s_height * 0.014f * dof, dof > 0.0f ? 1.6f : 0.0f, 0.0f);
-		U(p->p[10], 0.08f, static_cast<float>(b.stroke), static_cast<float>(cel), R_AAA_PaintedNow() * (FilmPainted() > 0.0f ? 3.0f : 1.0f));
+		U(p->p[10], 0.0f, static_cast<float>(b.stroke), static_cast<float>(cel), R_AAA_PaintedNow() * (FilmPainted() > 0.0f ? 3.0f : 1.0f));
 		any = true;
 		Draw();
 	}

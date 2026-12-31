@@ -31,7 +31,7 @@ ROWS=[ # text, cvar, default, choices, explanation
  ('Blade width','rmd_saberWidth','1',[('Thin',.8),('Normal',1),('Wide',1.25)],'Width of the solid 3D blades.'),
  ('Blade glow','rmd_saberGlow','1',[('Soft',.6),('Normal',1),('Strong',1.5)],'Coloured glow around the solid 3D blades.'),
  ('Blade blur','rmd_saberBlur','1',[(OFF,0),('Light',.5),('Film',1),('Long',2)],'Blur of a solid 3D blade along its swing.'),
- ('Swing trail','rmd_saberTrail','1',[(OFF,0),('Light',.5),('Normal',1),('Strong',2)],'The streak of light a swing leaves behind a solid 3D blade.'),
+ ('Swing trail','rmd_saberTrail','0',[(OFF,0),('Light',.5),('Normal',1),('Strong',2)],'A coloured streak behind the white swing of a solid 3D blade. The films have none.'),
  ('Swing stroke','rmd_saberStroke','0',[('As the blade was made',0),('Clone Wars (Zinney)',1),('Shadow Lord (Zinney)',2)],'A stroke drawn by Zinney behind every solid 3D blade.'),
  ('Blade light reach','rmd_saberReach','260',[('Near',260),('Normal',420),('Far',640)],'How far the light of a blade goes. Far costs frame rate.'),
  ('Clash flash','rmd_clash','1',[(OFF,0),('Soft',.6),('Normal',1),('Strong',1.5)],'Flash and light when blades meet.'),

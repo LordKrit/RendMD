@@ -621,7 +621,7 @@ bool R_AAA_PickShadows(trRefdef_t* rd)
 // p0 eye, units per pixel at distance 1   p1 base, radius   p2 direction, length   p3 p4 the same when the shutter opened, p3.w swept
 // p5 colour, brightness   p6 taper, tip length, soft edge, where the colour starts   p7 halo   p8 noise, time, over everything, halo strength   p9 lens: focus, max radius px, strength, dark
 static const char* const fsSaber = R"(
-uniform vec4 p5, p6, p7, p8, p9, p10;	// p10: how white a swing still is where the shutter opened, swing stroke (1 lord 2 tcw 3 rough), a blade of an animated series: 1 for the last picture step 2 for mirrors, what white is worth there
+uniform vec4 p5, p6, p7, p8, p9, p10;	// p10: free, swing stroke (1 lord 2 tcw 3 rough), a blade of an animated series: 1 for the last picture step 2 for mirrors, what white is worth there
 float N1(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(fract(sin(i * 127.1) * 43758.5453), fract(sin((i + 1.0) * 127.1) * 43758.5453), f); }
 float gSide = 0.0;
 float Rad(float s)
@@ -687,14 +687,11 @@ void main()
 			}
 		}
 	}
-	// film (2026-12-31, back again): everything the blade passed while the shutter was open is in the picture. fan: the rays it swept
-	// over, 1 at the blade as it is now, falling towards where the shutter opened
-	float fan = 0.0; bool blur = !drawn && p3.w > 0.5;
-	if (blur && x0 * x1 < 0.0)
-	{
-		float sg, tg, xg; Line(bu, du, rd, sg, tg, xg);
-		if (tg > 1.0 && sg > 0.0 && sg < L) fan = mix(p10.x, 1.0, u * u) * smoothstep(0.0, 0.8 * R, L - sg);
-	}
+	// film (2026-12-31, measured on Revenge of the Sith): all the blade passed while the shutter was open is one shape, white from edge
+	// to edge, with round corners at the tip and the same tight coloured rim all around. x0 and x1 have two signs where it passed, so
+	// bu du is the blade as it was when it came nearest to this ray. fan: 0 a blade at rest with the point of its style, 1 a swing
+	bool blur = !drawn && p3.w > 0.5; float fan = blur ? smoothstep(R, 5.0 * R, length(b + d * L - p3.xyz - p4.xyz * L)) : 0.0;
+	float xa0 = x0, xa1 = x1;
 	if (drawn) { s0 = s1; t0_ = t1; x0 = x1; bu = b; du = d; }
 	float s, t, x; Line(bu, du, rd, s, t, x); gSide = x < 0.0 ? 1.0 : 0.0;
 	float tn, hn = Near(bu, du, rd, tn);
@@ -719,17 +716,21 @@ void main()
 	}
 	hot = 1.0 - smoothstep(p6.w, 1.05, hn / max(r, 0.05));
 
-	// the core burns white all through the swing, only the rim of the fan has the colour
-	float thin = cov;
-	if (blur) cov = max(cov, fan * mix(sqrt(clamp(thin, 0.0, 1.0)), 1.0, 0.45) * smoothstep(0.0, 0.05, thin));
-
-	// halo, averaged over the shutter
-	vec2 g = vec2(0.0); float k = p8.x > 0.0 ? 0.75 + 0.5 * N1(s * 0.4 - p8.y * 33.0) : 1.0;
-	if (blur && p10.z < 0.5)
+	vec2 g; float k = p8.x > 0.0 ? 0.75 + 0.5 * N1(s * 0.4 - p8.y * 33.0) : 1.0;
+	if (blur)
 	{
-		float n = Noise(gl_FragCoord.xy), tt; const int M = 7;
-		for (int i = 0; i < M; i++) { float f = (float(i) + n) / float(M); g += Halo(Near(mix(p3.xyz, b, f), normalize(mix(p4.xyz, d, f)), rd, tt) - R); }
-		g /= float(M);
+		// distance to the edge of the shape, > 0 outside: inside both long sides and the tip, with round corners, rounder where the swing came from
+		float Rf = R * mix(1.0, p6.x, clamp(s / L, 0.0, 1.0)), way = length(b + d * L - p3.xyz - p4.xyz * L), end = clamp(s / max(px, 0.15) + 0.5, 0.0, 1.0);
+		bool in_ = xa0 * xa1 < 0.0, now = abs(xa1) < abs(xa0);
+		vec2 side = vec2(Rf) + abs(vec2(xa0, xa1)) * (in_ ? vec2(1.0) : now ? vec2(1.0, -1.0) : vec2(-1.0, 1.0)), C = vec2(Rf) + min(vec2(2.0, 0.6) * R, vec2(0.5, 0.3) * way);
+		vec2 q0 = C.x - vec2(side.x, L - s), q1 = C.y - vec2(side.y, L - s);
+		float sd = max(min(max(q0.x, q0.y), 0.0) + length(max(q0, 0.0)) - C.x, min(max(q1.x, q1.y), 0.0) + length(max(q1, 0.0)) - C.y);
+		if (s < 0.0) sd = max(sd, hn - Rf);
+		float still = t > 0.0 && r > 0.0 ? clamp((r - abs(x)) / soft * 0.5 + 0.5, 0.0, 1.0) * end : 0.0;
+		cov = mix(still, t > 0.0 ? clamp(0.5 - sd / soft * 0.5, 0.0, 1.0) * end : 0.0, fan);
+		hot = mix(hot, 1.0 - smoothstep(p6.w, 1.05, 1.0 + sd / Rf), fan);
+		float h = max(sd, 0.0);
+		g = mix(Halo(hn - R), vec2(max(p7.y, 1.5) * exp(-h / (0.95 * R)), 0.0) + Halo(h) * vec2(0.12, 0.45), fan);
 	}
 	else
 		g = Halo(hn - R);
@@ -755,10 +756,11 @@ void main()
 		o = vec4(p10.z > 1.5 ? pow(1.0 - exp(-x), vec3(2.2)) * p10.w : x, 0.0);
 		return;
 	}
-	hot *= blur ? mix(sqrt(clamp(thin, 0.0, 1.0)), 1.0, 0.9 * sqrt(fan)) : sqrt(clamp(cov, 0.0, 1.0));
+	hot *= sqrt(clamp(cov, 0.0, 1.0));
 	if (drawn) { if (stroke > cov) hot = 1.0; cov = max(cov, stroke * 0.92); }
 	vec3 white = mix(vec3(1.0), p5.rgb, 0.10), deep = pow(p5.rgb, vec3(1.7));
 	vec3 core = p9.w > 0.5 ? mix(vec3(1.6, 1.8, 2.1), vec3(0.0), hot) : mix(p5.rgb * 1.35 + 0.05, white, hot) * p5.w;
+	if (p9.w < 0.5) core *= mix(1.0, 0.5, fan);	// a wide white shape: as bright as a thin one it would drown its rim in the glow of the lens
 	cov *= vc;
 	float over = p9.w > 0.5 ? 1.0 : min(cov * 1.5, 1.0);	// the rod hides what is behind it
 	over = min(over, cov > 0.0 ? 1.0 : 0.0);

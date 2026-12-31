@@ -41,8 +41,8 @@ Both looks leave solid 3D blades and saber shadows off, because those cost the m
 | `rmd_saberStyle` | 0 | 0 follows the saber menu, 1-9 the films, 10 BetterSabers, 11 Clone Wars, 12 Shadow Lord, 13 Clone Wars rough, 14 Rebels. 11 to 14 are animated series: slim, a needle point, a tight halo laid over the finished picture, as the game's flat blades look. They look the same in dark and bright rooms, do not fog the air and light the room less than the film styles |
 | `rmd_saberWidth` | 1 |  |
 | `rmd_saberGlow` | 1 |  |
-| `rmd_saberBlur` | 1 | the white fan of a swing: everything the blade passed while the shutter was open (1/48 s), 2 = twice as long, 0 = a stiff blade. Only solid blades have it |
-| `rmd_saberTrail` | 1 | the coloured streak behind the white fan, 0-2 |
+| `rmd_saberBlur` | 1 | the white shape of a swing: everything the blade passed while the shutter was open (1/48 s), 2 = twice as long, 0 = a stiff blade. Only solid blades have it |
+| `rmd_saberTrail` | 0 | a coloured streak behind the white fan, 0-2. The films have none |
 | `rmd_saberStroke` | 0 | 0 the blade blurs like film (Clone Wars and Shadow Lord blades have Zinney's strokes), 1 Zinney's Clone Wars stroke behind every blade, 2 his Shadow Lord stroke |
 | `rmd_saberReach` | 260 | how far a blade lights the room |
 | `rmd_saberShadows` | 0 | blades with real shadows, 0-4 |
