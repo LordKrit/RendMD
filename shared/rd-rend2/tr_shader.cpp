@@ -4276,7 +4276,6 @@ static shader_t* FinishShader(void)
 	shader.aaaBlade = !shader.aaaKind && (shader.blackSaber || !Q_stricmpn(shader.name, "SFX_Sabers/", 11)
 		|| (!Q_stricmpn(shader.name, "gfx/effects/", 12) && Q_stristr(shader.name, "saber")
 			&& !Q_stristr(shader.name, "saberDamage") && !Q_stristr(shader.name, "saberslice")));
-	shader.aaaDrawn = shader.aaaBlade && R_AAA_DrawnSaber(shader.name);
 #endif /* REND2_RENDMD */
 	shader.noSsr = R_ShaderIsMatteGround(&shader); // r_ssr material mask (Jace 2026-11-04)
 

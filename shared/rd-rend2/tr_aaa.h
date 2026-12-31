@@ -39,8 +39,6 @@ float		R_AAA_TrailScale();			// how bright the streak behind a solid blade is (r
 float		R_AAA_PaintedScale();		// brings a picture to the screen as bright as it was painted, whatever the automatic brightness does
 bool		R_AAA_SaberPicture(const shader_t* sh);
 bool		R_AAA_FlatSabers();			// blades are the game's pictures (rmd_3dSabers 0)
-bool		R_AAA_DrawnSaber(const char* name);	// a blade of The Clone Wars, Shadow Lord or Rebels
-bool		R_AAA_SolidSaber(const shader_t* sh);	// belongs to a blade that is drawn as a solid rod
 bool		R_AAA_BladeLayer();			// ... and go on their own layer in this view, finished as rend2 does it
 void		R_AAA_BladeDrawn();
 void		R_AAA_Rend2Tone(float* exposure, float* white);	// how rend2 would show this scene

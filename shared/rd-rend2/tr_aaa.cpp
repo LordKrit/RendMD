@@ -24,7 +24,7 @@ enum
 {
 	V_ON, V_SSR, V_SSRSTEPS, V_SSRDIST, V_CONTACT, V_EMISSIVE, V_SABER, V_SABERLIGHT, V_FILM, V_HERO, V_HEROFILL, V_BODY, V_TAA, V_BLOOM, V_MBLUR, V_DOF, V_DOFFOCUS,
 	V_FOG, V_SCATTER, V_EXPOSURE, V_CONTRAST, V_SATURATION, V_VIGNETTE, V_GRAIN, V_DEBUG, V_MATERIALS, V_MSAA,
-	V_ALLMAPS, V_SABER3D, V_SABERDRAWN, V_SABERSTYLE, V_SABERWIDTH, V_SABERGLOW, V_SABERBLUR, V_SABERTRAIL, V_SABERSTROKE, V_SABERREACH, V_SABERSHADOWS, V_CLASH, V_FACES, V_HEAT, V_DUST, V_GLARE, V_PRESET, V_MAPFOG, V_MAPFOGCOLOR, V_COUNT
+	V_ALLMAPS, V_SABER3D, V_SABERSTYLE, V_SABERWIDTH, V_SABERGLOW, V_SABERBLUR, V_SABERTRAIL, V_SABERSTROKE, V_SABERREACH, V_SABERSHADOWS, V_CLASH, V_FACES, V_HEAT, V_DUST, V_GLARE, V_PRESET, V_MAPFOG, V_MAPFOGCOLOR, V_COUNT
 };
 static struct { const char* name; const char* def; cvar_t* cv; } s_v[V_COUNT] = {
 	{ "rmd_enable", "1", nullptr },					// map load: the whole path
@@ -56,7 +56,6 @@ static struct { const char* name; const char* def; cvar_t* cv; } s_v[V_COUNT] = 
 	{ "rmd_msaa", "0", nullptr },				// map load: keep MSAA next to the temporal AA
 	{ "rmd_allMaps", "1", nullptr },			// map load: maps without data of their own as well, with the light they were made with
 	{ "rmd_3dSabers", "0", nullptr },			// blades as solid rods, 0 = the game's pictures
-	{ "rmd_3dSabersTV", "1", nullptr },		// the blades of the drawn series (The Clone Wars, Shadow Lord, Rebels) are solid rods even while rmd_3dSabers is 0
 	{ "rmd_saberStyle", "0", nullptr },		// 0 = the film chosen in the saber menu, 1 TPM .. 9 TROS, 10 BetterSabers, 11 TCW, 12 Shadow Lord, 13 TCW rough (Zinney), 14 Rebels
 	{ "rmd_saberWidth", "1", nullptr },
 	{ "rmd_saberGlow", "1", nullptr },
@@ -461,14 +460,6 @@ void R_AAA_Register()
 bool R_AAA() { return s_active; }
 bool R_AAA_Linear() { return s_active; }
 bool R_AAA_FlatSabers() { return s_active && V(V_SABER3D) <= 0.0f; }
-// The flat pictures of the drawn series end in a needle and have a thin halo; the shows have a thick rod with a round end and a wide
-// glow. So these three are drawn solid with rmd_3dSabers 0 as well. The Darksaber stays the picture the game has for it.
-bool R_AAA_DrawnSaber(const char* name)
-{
-	return (Q_stristr(name, "sabers_tcw/") || Q_stristr(name, "sabers_maul/") || Q_stristr(name, "sabers_rebels/")) && !Q_stristr(COM_SkipPath(const_cast<char*>(name)), "black");
-}
-// this blade, glow or streak belongs to a solid blade
-bool R_AAA_SolidSaber(const shader_t* sh) { return s_active && (V(V_SABER3D) > 0.0f || sh == tr.saberTrailShader || (sh->aaaDrawn && V(V_SABERDRAWN) > 0.0f)); }
 // Flat sabers look as they do in rend2: the pictures are added up as they were painted, go through rend2's tone curve and get its
 // dynamic glow. None of that is possible inside the scene in linear light (a hard edge around the glow, a grey blade), so they are
 // drawn to tr.bladeImage and tr.glowImage, hidden by what stands in front as usual, and fsFinal puts them on the finished picture.
@@ -2268,6 +2259,7 @@ void main()
 	c += n * (p1.y * 0.05 * sqrt(max(l, 0.0)) * (1.0 - l) + 1.0 / 255.0);
 	if (p8.w > 0.0) c = Blades(c, w + p10.xy);
 	else if (p10.z > 0.0) c *= 1.0 - clamp(textureLod(t4, w, 0.0).a, 0.0, 1.0) * (1.0 - smoothstep(0.12, 0.60, max(c.r, max(c.g, c.b))));	// the black of the solid Darksaber, not its edge or a clash in front of it
+	if (p10.w > 0.0) c = 1.0 - (1.0 - clamp(c, 0.0, 1.0)) * exp(-textureLod(t4, w, 0.0).rgb);	// the blades of the animated series
 	o = vec4(c, 1.0);
 }
 )";
@@ -2557,6 +2549,7 @@ static void DrawHaze(FBO_t* srcFbo)
 			const dlight_t* d = backEnd.refdef.dlights + i;
 			if (!d->blade || nb >= 8) continue;
 			const blade_t& b = s_blade[d->blade - 1];
+			if (b.st->cel && !b.dark) continue;	// its halo is all there is
 			vec3_t tip; VectorMA(b.base, b.len, b.dir, tip);
 			VectorSet4(ba[nb], b.base[0], b.base[1], b.base[2], (b.dark ? 0.2f : 1.0f) * b.st->light * b.power * Com_Clamp(0.0f, 1.0f, b.len / 30.0f));
 			VectorSet4(bb[nb], tip[0], tip[1], tip[2], d->radius);
@@ -2667,15 +2660,14 @@ static bool ScreenBox(const vec3_t* pts, const int n, const float reach, int* bo
 
 static bool s_darkDrawn;	// a solid Darksaber is in the picture, its black is in the alpha of tr.bladeImage
 // the blades over a finished picture. focus > 0: seen through the lens as well
-static void DrawBlades(const GLuint target, const float focus)
+// the solid blades. cel 0: those that are light in the scene, 1: those of the animated series, into the layer for the last picture step,
+// 2: the same as light for what mirrors them
+static bool DrawSolid(const float focus, const int cel)
 {
-	const int embers = V(V_HEAT) > 0.0f ? Q_min(s_scene.embers, 96) : 0;
-	if (!s_blades && !embers)
-		return;
-	Target(target, 0, s_width, s_height);
 	const float* eye = backEnd.viewParms.ori.origin;
 	const int now = backEnd.refdef.time;
 	const float px = 2.0f / (fabsf(backEnd.viewParms.projectionMatrix[5]) * s_height), dof = focus > 0.0f ? Com_Clamp(0.1f, 3.0f, V(V_DOF)) : 0.0f;
+	bool any = false;
 	GL_State(GLS_DEPTHTEST_DISABLE | GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA);
 	const prog_t* p = Use(P_SABER);
 	GL_BindToTMU(tr.hdrDepthImage, 0);
@@ -2690,7 +2682,7 @@ static void DrawBlades(const GLuint target, const float focus)
 		vec3_t pts[4]; int bx[4];
 		VectorCopy(b.base, pts[0]); VectorMA(b.base, b.len, b.dir, pts[1]);
 		VectorCopy(b.wasBase, pts[2]); VectorMA(b.wasBase, b.len, b.wasDir, pts[3]);
-		if (b.dark || !ScreenBox(pts, 4, b.radius + 6.0f * st.g2 * b.glow, bx)) continue;
+		if (b.dark || st.cel != (cel != 0) || !ScreenBox(pts, 4, b.radius + 6.0f * st.g2 * b.glow, bx)) continue;
 		GL_SetViewportAndScissor(0, 0, s_width, s_height);
 		qglScissor(bx[0], bx[1], bx[2], bx[3]);
 		U(p->p[0], eye[0], eye[1], eye[2], px);
@@ -2699,16 +2691,29 @@ static void DrawBlades(const GLuint target, const float focus)
 		U(p->p[3], b.wasBase[0], b.wasBase[1], b.wasBase[2], b.swept ? 1.0f : 0.0f);
 		U(p->p[4], b.wasDir[0], b.wasDir[1], b.wasDir[2]);
 		U(p->p[5], b.color[0], b.color[1], b.color[2], bright * (0.75f + 0.25f * b.power));
-		U(p->p[6], st.taper, Q_min(st.tip * b.radius, b.len * 0.5f), st.soft, st.fringe);
+		U(p->p[6], st.taper, st.cel ? st.tip * b.len : Q_min(st.tip * b.radius, b.len * 0.5f), st.soft, st.fringe);
 		U(p->p[7], st.g1 * b.glow, st.i1, st.g2 * b.glow, st.i2);
-		U(p->p[8], st.noise, (now % 100000) * 0.001f + b.track * 11.3f, b.nearHack ? 1.0f : 0.0f, halo * b.power * bright * 0.2f * (b.dark ? 0.6f : 1.0f));
-		U(p->p[9], focus, s_height * 0.014f * dof, dof > 0.0f ? 1.6f : 0.0f, b.dark ? 1.0f : 0.0f);
-		const bool drawn = st.zinney && s_zinney[0];
-		const float fps = st.zinney == 3 && b.color[0] > 0.9f && b.color[1] < 0.1f ? 40.0f : 17.7f;	// as in his shaders
-		U(p->p[10], !drawn ? 0.0f : st.zinney == 1 ? 9.0f : 1.0f + static_cast<int>(now * 0.001f * fps + b.track * 3) % 8, static_cast<float>(b.stroke));
+		U(p->p[8], st.noise, (now % 100000) * 0.001f + b.track * 11.3f, b.nearHack ? 1.0f : 0.0f, halo * b.power * bright * 0.2f);
+		U(p->p[9], focus, s_height * 0.014f * dof, dof > 0.0f ? 1.6f : 0.0f, 0.0f);
+		U(p->p[10], 0.0f, static_cast<float>(b.stroke), static_cast<float>(cel), R_AAA_PaintedScale());
+		any = true;
 		Draw();
 	}
-	p = nullptr;
+	return any;
+}
+static void DrawBlades(const GLuint target, const float focus)
+{
+	const int embers = V(V_HEAT) > 0.0f ? Q_min(s_scene.embers, 96) : 0;
+	if (!s_blades && !embers)
+		return;
+	Target(target, 0, s_width, s_height);
+	const float* eye = backEnd.viewParms.ori.origin;
+	const int now = backEnd.refdef.time;
+	const float px = 2.0f / (fabsf(backEnd.viewParms.projectionMatrix[5]) * s_height), dof = focus > 0.0f ? Com_Clamp(0.1f, 3.0f, V(V_DOF)) : 0.0f;
+	GL_State(GLS_DEPTHTEST_DISABLE | GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA);
+	DrawSolid(focus, 0);
+	const float bright = Q_max(0.0f, V(V_SABER)), halo = Q_max(0.0f, V(V_SABERGLOW));
+	const prog_t* p = nullptr;
 	int darks = 0;
 	for (int i = 0; i < s_blades; i++) darks += s_blade[i].dark;
 	for (int i = 0; i < s_blades * (darks && tr.bladeImage ? 2 : 1); i++)
@@ -2971,6 +2976,18 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 		smaller();
 	}
 
+	bool cel = false;
+	for (int i = 0; i < s_blades; i++) cel |= s_blade[i].st->cel && !s_blade[i].dark;
+	cel = cel && full && tr.bladeImage;
+	if (cel && V(V_SSR) > 0.0f && V(V_SSRSTEPS) > 0.0f)
+	{	// the same for the blades of the animated series
+		Target(s_texDown, 0, s_width, s_height);
+		DrawSolid(0.0f, 2);
+		qglScissor(0, 0, s_width, s_height);
+		GL_State(GLS_DEPTHTEST_DISABLE);
+		smaller();
+	}
+
 	// motion blur and lens blur write between s_work and the source, the history stays clean
 	image_t* shown = cur;
 	const float ms = Com_Clamp(4.0f, 50.0f, static_cast<float>(backEnd.refdef.frameTime));
@@ -3023,6 +3040,20 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 			shown = s_work;
 		}
 		DrawBlades(shown->texnum, V(V_DOF) > 0.0f ? focus : 0.0f);
+		if (cel)
+		{
+			const vec4_t none = { 0.0f, 0.0f, 0.0f, 0.0f };
+			Target(tr.bladeImage->texnum, 0, s_width, s_height);
+			qglScissor(0, 0, s_width, s_height);
+			if (!s_darkDrawn) qglClearBufferfv(GL_COLOR, 0, none);
+			else
+			{	// only its alpha counts, it holds the black of the Darksaber
+				qglColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_FALSE); qglClearBufferfv(GL_COLOR, 0, none); qglColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+			}
+			cel = DrawSolid(V(V_DOF) > 0.0f ? focus : 0.0f, 1);
+			qglScissor(0, 0, s_width, s_height);
+			GL_State(GLS_DEPTHTEST_DISABLE);
+		}
 	}
 
 	if (flat && r_dynamicGlow->integer)
@@ -3097,8 +3128,8 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 	else
 	{
 		U(p->p[8], 0.0f);
-		U(p->p[10], 0.0f, 0.0f, s_darkDrawn && debug != 1 ? 1.0f : 0.0f);
-		if (s_darkDrawn && debug != 1) GL_BindToTMU(tr.bladeImage, 4);
+		U(p->p[10], 0.0f, 0.0f, s_darkDrawn && debug != 1 ? 1.0f : 0.0f, cel && debug != 1 ? 1.0f : 0.0f);
+		if ((s_darkDrawn || cel) && debug != 1) GL_BindToTMU(tr.bladeImage, 4);
 	}
 	GL_BindToTMU(debug == 1 ? tr.velocityImage : shown, 0);
 	Tex(1, s_texUp);

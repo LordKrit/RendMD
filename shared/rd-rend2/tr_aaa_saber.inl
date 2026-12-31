@@ -15,7 +15,9 @@ struct bladeStyle_t
 	float soft, fringe;		// width of the edge (part of the radius), where the colour starts (part of the radius)
 	float g1, i1, g2, i2;	// halo: tight reach and strength, wide reach and strength
 	float flicker, noise, light;
-	int zinney;				// 1 TCW, 2 TCW with rough edges, 3 Shadow Lord: outlines and swing strokes from Zinney's saber pack
+	int zinney;				// swing strokes from Zinney's saber pack: 1 TCW, 2 TCW with rough edges, 3 Shadow Lord
+	bool cel;				// (2026-12-31) an animated series: a needle point and a tight halo laid over the finished picture, as the game's flat
+							// blades look. tip = part of the length, g1 i1 g2 i2 = how dense the halo is at the edge of the blade, in units
 };
 static const bladeStyle_t s_styles[] = {
 	//  path                    sizes     game   radius taper tip   soft  fringe  g1    i1    g2    i2    flick  noise light
@@ -30,10 +32,10 @@ static const bladeStyle_t s_styles[] = {
 	{ "-",                      "TFA",    1.0f,  0.90f, 1.00f, 1.3f, 0.34f, 0.60f, 2.20f, 1.05f, 8.0f, 0.36f, 0.015f, 0.0f, 1.25f },	// 8 The Last Jedi: slimmer, softer
 	{ "-",                      "TFA",    1.0f,  1.00f, 0.97f, 3.2f, 0.16f, 0.76f, 1.50f, 1.50f, 7.5f, 0.42f, 0.015f, 0.0f, 1.35f },	// 9 The Rise of Skywalker: crisp again, a short point
 	{ "-",                      "",       1.0f,  1.00f, 1.00f, 4.0f, 0.10f, 0.80f, 1.10f, 1.50f, 5.0f, 0.34f, 0.015f, 0.0f, 1.00f },	// 10 BetterSabers
-	{ "sabers_tcw",             "CW",     0.85f, 1.20f, 1.00f, 2.0f, 0.06f, 0.95f, 1.90f, 1.05f, 4.2f, 0.42f, 0.000f, 0.0f, 1.10f, 1 },	// 11 The Clone Wars (Zinney)
-	{ "sabers_maul",            "Maul",   0.85f, 1.20f, 1.00f, 2.0f, 0.06f, 0.95f, 2.10f, 1.10f, 4.6f, 0.44f, 0.040f, 0.0f, 1.15f, 3 },	// 12 Maul: Shadow Lord (Zinney)
-	{ "-",                      "CW",     0.85f, 1.20f, 1.00f, 2.0f, 0.06f, 0.95f, 1.90f, 1.05f, 4.2f, 0.42f, 0.020f, 0.0f, 1.10f, 2 },	// 13 The Clone Wars with rough edges (Zinney)
-	{ "sabers_rebels",          "Rebels", 0.85f, 0.78f, 0.45f, 3.0f, 0.10f, 0.90f, 1.30f, 1.20f, 4.0f, 0.36f, 0.010f, 0.0f, 0.95f },	// 14 Rebels: slim, running to a point
+	{ "sabers_tcw",             "CW",     0.85f, 0.66f, 0.95f, .085f, 0.10f, 0.95f, 0.42f, 4.10f, 1.00f, 1.55f, 0.000f, 0.0f, 0.40f, 1, true },	// 11 The Clone Wars
+	{ "sabers_maul",            "Maul",   0.85f, 0.64f, 0.90f, .070f, 0.10f, 0.95f, 0.42f, 4.20f, 1.05f, 1.75f, 0.040f, 0.34f, 0.40f, 3, true },	// 12 Maul: Shadow Lord, its edge trembles
+	{ "-",                      "CW",     0.85f, 0.66f, 0.95f, .085f, 0.10f, 0.95f, 0.42f, 4.10f, 1.00f, 1.55f, 0.020f, 0.55f, 0.40f, 2, true },	// 13 The Clone Wars with rough edges
+	{ "sabers_rebels",          "Rebels", 0.85f, 0.51f, 0.58f, .055f, 0.10f, 0.95f, 0.43f, 2.40f, 1.13f, 4.60f, 0.010f, 0.0f, 0.40f, 0, true },	// 14 Rebels: slim, running to a point
 };
 static const int NUM_STYLES = static_cast<int>(sizeof(s_styles) / sizeof(s_styles[0]));
 static const bladeStyle_t s_kylo = { "unstable", "USB", 1.0f, 1.02f, 0.92f, 2.6f, 0.34f, 0.55f, 1.90f, 1.45f, 8.0f, 0.46f, 0.10f, 1.0f, 1.35f };
@@ -94,7 +96,7 @@ bool R_AAA_SaberPicture(const shader_t* sh) { return SaberPicture(sh) || Q_stris
 bool R_AAA_HidePoly(const srfPoly_t* poly, const shader_t* sh)
 {
 	if (poly->numVerts < 3) return true;
-	return V(V_SABERTRAIL) <= 0.0f && R_AAA_SolidSaber(sh) && !(tr.refdef.rdflags & RDF_NOWORLDMODEL) && (Q_stristr(sh->name, "SFX_Sabers/saber_trail") || Q_stristr(sh->name, "effects/sabers/saber_trail") || Q_stristr(sh->name, "TFASabers/trail") || (Q_stristr(sh->name, "effects/sabers") && Q_stristr(sh->name, "Blur")));
+	return V(V_SABERTRAIL) <= 0.0f && s_active && V(V_SABER3D) > 0.0f && !(tr.refdef.rdflags & RDF_NOWORLDMODEL) && (Q_stristr(sh->name, "SFX_Sabers/saber_trail") || Q_stristr(sh->name, "effects/sabers/saber_trail") || Q_stristr(sh->name, "TFASabers/trail") || (Q_stristr(sh->name, "effects/sabers") && Q_stristr(sh->name, "Blur")));
 }
 
 static void Hue(const char* name, const byte* rgba, vec3_t out, bool* dark)
@@ -108,6 +110,15 @@ static void Hue(const char* name, const byte* rgba, vec3_t out, bool* dark)
 	for (const auto& h : hue) if (Q_stristr(file, h.key)) { VectorCopy(h.c, out); return; }
 	const float top = Q_max(1.0f, static_cast<float>(Q_max(rgba[0], Q_max(rgba[1], rgba[2]))));
 	for (int i = 0; i < 3; i++) out[i] = powf(rgba[i] / top, 2.4f);
+}
+
+// the colours of the series' halo, from the game's own pictures of it (gfx/effects/sabers/*_glow2) and screenshots of the flat blades
+static void CelHue(vec3_t c)
+{
+	if (c[2] > 0.9f && c[0] > 0.3f && c[0] < 0.6f && c[1] < 0.1f) VectorSet(c, 0.55f, 0.10f, 1.0f);	// purple is pink there
+	else if (c[0] > 0.9f && c[1] < 0.05f && c[2] < 0.05f) VectorSet(c, 1.0f, 0.010f, 0.09f);
+	else if (c[2] > 0.9f && c[0] < 0.05f && c[1] < 0.3f) VectorSet(c, 0.012f, 0.29f, 1.0f);
+	else if (c[0] > 0.9f && c[1] > 0.5f && c[1] < 0.7f && c[2] < 0.1f) VectorSet(c, 1.0f, 0.76f, 0.02f);
 }
 
 static void SegmentGap(const blade_t& a, const blade_t& b, float* gap, vec3_t at)
@@ -271,7 +282,7 @@ void R_AAA_Sabers(trRefdef_t* rd)
 	if (s_cubemapPass) { s_blades = 0; return; }
 	if (rd->rdflags & RDF_SKYBOXPORTAL) return;
 	s_blades = 0;
-	if (!s_active || (V(V_SABER3D) <= 0.0f && V(V_SABERDRAWN) <= 0.0f)) return;
+	if (!s_active || V(V_SABER3D) <= 0.0f) return;
 
 	const int now = rd->time, frame = backEndData->realFrameNumber;
 	const int force = static_cast<int>(V(V_SABERSTYLE));
@@ -284,11 +295,6 @@ void R_AAA_Sabers(trRefdef_t* rd)
 		if (e.reType != RT_LINE && e.reType != RT_SABER_GLOW && e.reType != RT_SPRITE) continue;
 		if ((e.renderfx & RF_THIRD_PERSON)) continue;	// seen in mirrors only
 		const shader_t* sh = R_GetShaderByHandle(e.customShader);
-		if (!R_AAA_SolidSaber(sh))
-		{	// a flat blade: as the game has it. But the opaque core of cg_saberSolidCore has the same name for every film, and belongs to the blade before it
-			if (lastCore && e.reType == RT_LINE && Q_stristr(sh->name, "solidcore") && Distance(e.origin, lastEnds[0]) < 0.01f && Distance(e.oldorigin, lastEnds[1]) < 0.01f) ent->rmdHidden = 1;
-			continue;
-		}
 		if (e.reType == RT_SPRITE)
 		{	// SJE's original trilogy blade: its glow is a row of round sprites from the hilt to the tip, the first one is at the hilt
 			if (!Q_stristr(sh->name, "effects/OTsabers/")) continue;
@@ -346,6 +352,7 @@ void R_AAA_Sabers(trRefdef_t* rd)
 		b.radius = Com_Clamp(0.12f, 3.0f, e.radius / gameCore * 0.60f) * b.st->radius * Com_Clamp(0.1f, 4.0f, V(V_SABERWIDTH));
 		const trRefEntity_t* hueFrom = glow ? glow : ent;
 		Hue(R_GetShaderByHandle(hueFrom->e.customShader)->name, hueFrom->e.shaderRGBA, b.color, &b.dark);
+		if (b.st->cel && !b.dark) CelHue(b.color);
 		if (b.dark) b.radius = Com_Clamp(0.12f, 3.0f, e.radius) * Com_Clamp(0.1f, 4.0f, V(V_SABERWIDTH));	// a flat blade: as wide as the game's picture of it
 
 		// the same blade in the frames before
@@ -447,7 +454,10 @@ void R_AAA_Sabers(trRefdef_t* rd)
 			dlight_t* d = NewLight(rd);
 			if (!d) break;
 			VectorMA(b.base, 0.5f * b.len, b.dir, d->origin);
-			for (int j = 0; j < 3; j++) d->color[j] = b.color[j] * 0.92f + 0.08f;	// the white core lights as well
+			vec3_t hue; VectorCopy(b.color, hue);
+			if (b.st->cel && b.color[2] > 0.9f && b.color[0] > 0.3f && b.color[1] < 0.15f) VectorSet(hue, 0.75f, 0.03f, 1.0f);	// a purple blade of a series: pink, as the game lights with it
+			else if (b.st->cel && b.color[0] > 0.9f) hue[2] = Q_min(hue[2], 0.02f);
+			for (int j = 0; j < 3; j++) d->color[j] = hue[j] * 0.92f + 0.08f;	// the white core lights as well
 			d->radius = reach;
 			d->blade = i + 1;
 		}
@@ -563,21 +573,21 @@ bool R_AAA_PickShadows(trRefdef_t* rd)
 // p0 eye, units per pixel at distance 1   p1 base, radius   p2 direction, length   p3 p4 the same when the shutter opened, p3.w swept
 // p5 colour, brightness   p6 taper, tip length, soft edge, where the colour starts   p7 halo   p8 noise, time, over everything, halo strength   p9 lens: focus, max radius px, strength, dark
 static const char* const fsSaber = R"(
-uniform vec4 p5, p6, p7, p8, p9, p10;	// p10: outline frame + 1, swing stroke (1 lord 2 tcw 3 rough)
-float gSide = 1.0;
+uniform vec4 p5, p6, p7, p8, p9, p10;	// p10: free, swing stroke (1 lord 2 tcw 3 rough), a blade of an animated series: 1 for the last picture step 2 for mirrors, what white is worth there
 float N1(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(fract(sin(i * 127.1) * 43758.5453), fract(sin((i + 1.0) * 127.1) * 43758.5453), f); }
+float gSide = 0.0;
 float Rad(float s)
 {
 	float L = p2.w, x = L - s;
 	if (x <= 0.0 || s < 0.0) return 0.0;
-	if (p10.x > 0.5)
-	{	// drawn by hand, frame by frame
-		float a = texelFetch(t1, ivec2(int(p10.x) - 1, int(s / L * 255.0)), 0).r * 0.0; vec2 e = texture(t1, vec2((p10.x - 0.5) / 16.0, s / L * 0.996 + 0.002)).rg;
-		return p1.w * 2.008 * (gSide > 0.0 ? e.g : e.r);
-	}
 	float r = p1.w * mix(1.0, p6.x, s / L), t = min(x / p6.y, 1.0);
-	r *= mix(sqrt(max(1.0 - (1.0 - t) * (1.0 - t), 0.0)), t * (2.0 - t), clamp((p6.y / p1.w - 1.5) * 0.3, 0.0, 0.65));	// round, or drawn out to a point
-	if (p8.x > 0.0) r *= 1.0 + p8.x * 0.55 * (N1(s * 0.75 - p8.y * 46.0) * 0.6 + N1(s * 2.3 + p8.y * 71.0) * 0.4 - 0.42);
+	r *= mix(sqrt(max(1.0 - (1.0 - t) * (1.0 - t), 0.0)), t * (2.0 - t), p10.z > 0.5 ? 1.0 : clamp((p6.y / p1.w - 1.5) * 0.3, 0.0, 0.65));	// round, or drawn out to a point
+	if (p8.x > 0.0 && p10.z > 0.5)
+	{	// drawn anew 18 times a second, each side for itself
+		float f = floor(p8.y * 18.0) * 7.31 + gSide * 31.7;
+		r *= 1.0 + p8.x * 0.6 * (N1(s * 0.55 + f) * 0.5 + N1(s * 1.9 - f) * 0.5 - 0.5);
+	}
+	else if (p8.x > 0.0) r *= 1.0 + p8.x * 0.55 * (N1(s * 0.75 - p8.y * 46.0) * 0.6 + N1(s * 2.3 + p8.y * 71.0) * 0.4 - 0.42);
 	return r;
 }
 // ray against the axis: s along the blade (not cut at its ends), t along the ray, x signed distance
@@ -616,7 +626,7 @@ void main()
 		bu = mix(p3.xyz, b, u); du = normalize(mix(p4.xyz, d, u));
 	}
 	// a drawn style keeps its blade sharp and paints a stroke behind it
-	float stroke = 0.0, strokeGlow = 0.0; bool drawn = p10.y > 0.5, inked = p10.x > 0.5;
+	float stroke = 0.0, strokeGlow = 0.0; bool drawn = p10.y > 0.5;
 	if (drawn)
 	{
 		if (p3.w > 0.5)
@@ -638,8 +648,7 @@ void main()
 		if (tg > 1.0) trail = u * u * smoothstep(0.0, 2.0 * R, abs(x0)) * smoothstep(0.0, 0.35 * L, sg) * smoothstep(L, L - min(5.0 * R, 0.3 * L), sg);
 	}
 	s0 = s1; t0_ = t1; x0 = x1; bu = b; du = d;
-	gSide = x1;
-	float s, t, x; Line(bu, du, rd, s, t, x);
+	float s, t, x; Line(bu, du, rd, s, t, x); gSide = x < 0.0 ? 1.0 : 0.0;
 	float tn, hn = Near(bu, du, rd, tn);
 	if (tn < 1.0) discard;
 	float px = p0.w * max(tn, 1.0), lens = p9.z > 0.0 ? min(max(abs(tn - p9.x) - 10.0, 0.0) / tn * p9.z, 1.0) * p9.y * px : 0.0;
@@ -655,7 +664,6 @@ void main()
 		if (e < px * 0.5) cov *= 1.0;
 	}
 	// seen along its axis: the thickest slice
-	if (!inked)
 	{
 		float sb = L - min(p6.y, L * 0.5); vec3 v = b + d * sb - p0.xyz; float tb = dot(v, rd);
 		if (tb > 0.0) { float rb = Rad(sb), hb = length(v - rd * tb); float c = clamp((rb - hb) / soft * 0.5 + 0.5, 0.0, 1.0); if (c > cov) cov = c; }
@@ -677,6 +685,15 @@ void main()
 		if (z < 0.3) continue;
 		vec4 a = m0 * vec4(uv * 2.0 - 1.0, min(z, 0.999999) * 2.0 - 1.0, 1.0); float dist = z >= 0.999999 ? 1e6 : length(a.xyz / a.w - p0.xyz);
 		vc += w * smoothstep(-0.7, 0.5, dist - tn); vg += w * smoothstep(-4.0 - hn, 3.0, dist - tn);
+	}
+	if (p10.z > 0.5)
+	{	// how dense the light is, not how bright: the last picture step lets it cover what is behind it, so it looks the same in every room
+		float h = max(hn - p1.w * mix(1.0, p6.x, clamp(s / L, 0.0, 1.0)), 0.0), inner = exp(-h / p7.x), f = (p7.y * inner + p7.w * exp(-h / p7.z)) * (1.0 - smoothstep(4.0, 6.0, h / p7.z));
+		if (drawn) f = max(f, strokeGlow * 1.6);
+		f = max(f, trail * 1.2);
+		vec3 x = (p5.rgb * f + 0.12 * p7.y * inner) * (p8.w * vg) - log(1.0 - 0.997 * clamp(max(cov, stroke) * vc, 0.0, 1.0));
+		o = vec4(p10.z > 1.5 ? pow(1.0 - exp(-x), vec3(2.2)) * p10.w : x, 0.0);
+		return;
 	}
 	hot *= sqrt(clamp(cov, 0.0, 1.0));
 	if (drawn) { if (stroke > cov) hot = 1.0; cov = max(cov, stroke * 0.92); }

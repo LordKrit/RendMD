@@ -1012,9 +1012,6 @@ vec3 CalcDiffuse(
 // Solid sabers off: the lights of the game (sabers, shots) look as in rend2. There they are added to the finished colour of a
 // surface, not in linear light, where the same light would be far too strong in a dark room and lost in a bright one.
 bool FlatSabers() { return u_AAA0.x > 0.5 && u_AAA1.x < 0.0; }
-// a blade can be solid all the same (rmd_3dSabersTV): its light is worked out as with solid sabers and kept apart from the rest
-vec3 g_BladeLight = vec3(0.0), g_BladeDiffuse = vec3(0.0), g_BladeSpecular = vec3(0.0);
-float g_BladeRoughness = 0.5;
 vec3 Painted(vec3 c) { return pow(max(c, vec3(0.0)), vec3(0.4545455)); }
 // rend2's tone curve (tonemap.glsl) and the way back
 vec3 Rend2Curve(vec3 x) { return (0.22 * x * x + 0.03 * x + 0.002) / (0.22 * x * x + 0.30 * x + 0.06) - 0.01 / 0.30; }
@@ -1472,11 +1469,6 @@ vec3 CalcDynamicLightContribution(
 		float sqrLightDist = dot(L, L);
 
 #ifdef REND2_RENDMD
-		if (light.origin.w > 1.5 && flatSabers)
-		{
-			g_BladeLight += light.color * AAABladeLight(int(light.origin.w * 0.5) - 1, light, i, mod(light.origin.w, 2.0), position, N, vertexNormal, E, NE, g_BladeDiffuse, g_BladeSpecular, g_BladeRoughness);
-			continue;
-		}
 		if (light.origin.w > 1.5)
 		{
 			outColor += light.color * AAABladeLight(int(light.origin.w * 0.5) - 1, light, i, mod(light.origin.w, 2.0), position, N, vertexNormal, E, NE, diffuse, specular, roughness);
@@ -1545,13 +1537,6 @@ vec3 CalcDynamicLightContribution(
 		float attenuation = CalcLightAttenuation(light.radius * light.radius / sqrLightDist);
 		L /= sqrt(sqrLightDist);
 		float NL = clamp(dot(N, L), 0.0, 1.0);
-#ifdef REND2_RENDMD
-		if (light.origin.w > 1.5 && FlatSabers())
-		{
-			g_BladeLight += light.color * attenuation * NL;
-			continue;
-		}
-#endif /* REND2_RENDMD */
 		outLight += light.color * attenuation * NL;
 	}
 	return outLight;
@@ -2336,12 +2321,8 @@ void main()
 #else /* REND2_RENDMD */
 	vec3 gameLight = vec3(0.0);
 	if (FlatSabers())
-	{
-		g_BladeDiffuse = diffuse.rgb; g_BladeSpecular = specular.rgb; g_BladeRoughness = roughness;
 		gameLight = CalcDynamicLightContribution(iblRoughness, N, E, u_ViewOrigin, viewDir, NE, Painted(diffuse.rgb),
 			mix(specular.rgb, Painted(specular.rgb), smoothstep(0.08, 0.2, max(specular.r, max(specular.g, specular.b)))), vertexNormal);
-		out_Color.rgb += g_BladeLight;
-	}
 	else
 		out_Color.rgb += CalcDynamicLightContribution(roughness, N, E, u_ViewOrigin, viewDir, NE, diffuse.rgb, specular.rgb, vertexNormal);
 #endif /* REND2_RENDMD */
@@ -2398,7 +2379,7 @@ void main()
 #else /* REND2_RENDMD */
 	vec3 gameLight = CalcDynamicLightContribution(var_Position, var_Normal);
 	if (FlatSabers())
-		out_Color.rgb = GameLight(diffuse.rgb * (lightColor + g_BladeLight), gameLight * Painted(diffuse.rgb));
+		out_Color.rgb = GameLight(diffuse.rgb * lightColor, gameLight * Painted(diffuse.rgb));
 	else
 		out_Color.rgb = diffuse.rgb * (lightColor + gameLight);
 #endif /* REND2_RENDMD */

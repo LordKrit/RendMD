@@ -1160,7 +1160,6 @@ typedef struct shader_s {
 #ifdef REND2_RENDMD
 	int			aaaKind;				// r_aaa: 1 the plasma in the generator columns, 2 their glass, 3 the light strips down the pit
 	int			aaaLast;				// its last stage
-	bool		aaaDrawn;				// ... of a drawn series, see R_AAA_SolidSaber
 	bool		aaaBlade;				// a picture of a saber: blade, glow, trail, flare
 #endif /* REND2_RENDMD */
 	qboolean	noSsr;					// r_ssr material mask (Jace 2026-11-04): matte ground (grass, sand, mud...), never gets r_ssr reflections

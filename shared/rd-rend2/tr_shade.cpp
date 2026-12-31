@@ -1643,7 +1643,7 @@ static bool RB_SsrMaskBlend(const int stateBits, const shaderProgram_t* sp)
 // 3 = the black blade of the Darksaber, it covers and has a white edge
 static int RB_BladeLayer(const shader_t* shader, const int stateBits, const shaderProgram_t* sp)
 {
-	if (backEnd.depthFill || sp < tr.genericShader || sp >= tr.genericShader + GENERICDEF_COUNT || !R_AAA_BladeLayer() || (shader->aaaBlade && R_AAA_SolidSaber(shader)))
+	if (backEnd.depthFill || sp < tr.genericShader || sp >= tr.genericShader + GENERICDEF_COUNT || !R_AAA_BladeLayer())
 		return 0;
 	const int src = stateBits & GLS_SRCBLEND_BITS;
 	const int dst = stateBits & GLS_DSTBLEND_BITS;
@@ -2234,7 +2234,7 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 				enableTextures[0] = 9.0f;	// made for the screen: into linear light
 			else if (ssrMaskBlend && R_AAA() && backEnd.currentEntity->e.reType == RT_LINE && !R_AAA_SaberPicture(input->shader))
 				enableTextures[0] = -10.0f - R_AAA_PaintedScale();	// shots, beams: rmd_3dSabers and rmd_sabers are for sabers only
-			else if (input->shader->aaaBlade && !bladeLayer && !backEnd.depthFill && R_AAA() && R_AAA_SolidSaber(input->shader) && backEnd.currentEntity == &tr.worldEntity
+			else if (input->shader->aaaBlade && !bladeLayer && !backEnd.depthFill && R_AAA() && !R_AAA_FlatSabers() && backEnd.currentEntity == &tr.worldEntity
 				&& (stateBits & (GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS)) == (GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE))
 				enableTextures[0] = -10.0f - R_AAA_PaintedScale() * (input->shader == tr.saberTrailShader ? R_AAA_TrailScale() : 1.0f);	// the streaks behind solid blades have no layer of their own
 			else if (pStage->bundle[0].isVideoMap && R_AAA_Linear() && !backEnd.projection2D)
