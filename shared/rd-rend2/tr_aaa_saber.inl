@@ -57,13 +57,17 @@ struct bladeTrack_t
 	int seen; const shader_t* sh; vec3_t color; float radius; vec3_t edge;
 	bool trail; int trailTime, trailShown; float trailOn; byte trailRgb[3];	// the game last asked for a trail then, in this colour
 	int n; struct { int time; vec3_t base, dir; float len; } h[BLADE_PAST];
+	bool lit;				// was one of LIT_BLADES in the last picture
 };
 struct clash_t { vec3_t at, color; float power; int start, seen; };
 
-static const int MAX_BLADES_RMD = 8;
+// (2027-01-01) was 8 for everything: with more blades lit in a mission the last ones the game sends got neither a solid blade nor a swing
+// (Grievous and two of his guards are eight, the player's own is the first: his enemy went without until he switched it off)
+static const int MAX_BLADES_RMD = 32, MAX_TRACKS = 64;
+static const int LIT_BLADES = 8;		// so many light the room along their whole length (cameraBlock bladeA, bladeB), the nearest ones. The others have a round light
 static blade_t		s_blade[MAX_BLADES_RMD];
 static int			s_blades;
-static bladeTrack_t	s_track[16];
+static bladeTrack_t	s_track[MAX_TRACKS];
 static clash_t		s_clash[4];
 extern int			r_numpolys;
 
@@ -103,7 +107,7 @@ bool R_AAA_SaberPicture(const shader_t* sh) { return SaberPicture(sh) || Q_stris
 // the streaks the game paints behind a blade. They stay, but for those of the film styles, see FilmTrails (their corners are gone then)
 bool R_AAA_HidePoly(const srfPoly_t* poly, const shader_t* sh)
 {
-	if (poly->numVerts < 3) return true;
+	if (poly->numVerts < 3 || R_AAA_HideGore(sh)) return true;
 	// the black fan of a Darksaber is drawn here for every kind of blade, the game's own picture of it lags behind
 	if (s_active && !(tr.refdef.rdflags & RDF_NOWORLDMODEL) && Q_stristr(sh->name, "saber") && Q_stristr(COM_SkipPath(const_cast<char*>(sh->name)), "black") && (Q_stristr(sh->name, "Blur") || Q_stristr(sh->name, "trail"))) return true;
 	// (2026-12-31) the drawn styles: a few quads, one for each frame of the game, with kinks and steps where they meet. The swing is ours, see Swing
@@ -401,7 +405,7 @@ static int Follow(blade_t& b, const shader_t* sh, const trRefdef_t* rd)
 	const int now = rd->time, frame = backEndData->realFrameNumber;
 	// the same blade in the frames before
 	int best = -1; float bestD = 110.0f;
-	for (int t = 0; t < 16; t++)
+	for (int t = 0; t < MAX_TRACKS; t++)
 	{
 		const bladeTrack_t& k = s_track[t];
 		if (!k.n || k.seen >= frame || k.seen < frame - 3 || k.sh != sh) continue;
@@ -410,7 +414,7 @@ static int Follow(blade_t& b, const shader_t* sh, const trRefdef_t* rd)
 	}
 	if (best < 0)
 	{
-		for (int t = 0; t < 16; t++) if (best < 0 || s_track[t].seen < s_track[best].seen) best = t;
+		for (int t = 0; t < MAX_TRACKS; t++) if (best < 0 || s_track[t].seen < s_track[best].seen) best = t;
 		memset(&s_track[best], 0, sizeof(bladeTrack_t));
 		s_track[best].radius = b.radius;
 	}
@@ -567,11 +571,11 @@ static void FlatDrawn(const trRefdef_t* rd)
 }
 
 // the Darksaber as the game paints it (rmd_3dSabers 0): only its swing is ours
-static blade_t s_flatDark[4]; static int s_flatDarks;
+static blade_t s_flatDark[8]; static int s_flatDarks;
 static void FlatDarks(const trRefdef_t* rd)
 {
 	const shader_t* lastCore = nullptr; float lastRadius = -1.0f;
-	for (int i = 0; i < rd->num_entities && s_flatDarks < 4; i++)
+	for (int i = 0; i < rd->num_entities && s_flatDarks < 8; i++)
 	{
 		const refEntity_t& e = rd->entities[i].e;
 		if (e.reType != RT_LINE || (e.renderfx & RF_THIRD_PERSON)) continue;
@@ -643,6 +647,27 @@ const float* R_AAA_HoloBlade(const trRefEntity_t* ent)
 	if (!s_holoBlades || !ent || ent < s_holoFirst || ent >= s_holoFirst + s_holoBlades) return nullptr;
 	const float* t = s_holoBlade[ent - s_holoFirst];
 	return t[3] > 0.0f ? t : nullptr;
+}
+
+// More blades than can light the room along their length: the nearest to the eye come first in the list. One that did so in the picture
+// before keeps its place until another is clearly nearer, or the light would jump to and fro between two of them
+static void NearestFirst(const trRefdef_t* rd)
+{
+	float far_[MAX_BLADES_RMD]; int order[MAX_BLADES_RMD], to[MAX_BLADES_RMD];
+	for (int i = 0; i < s_blades; i++)
+	{
+		const blade_t& b = s_blade[i]; vec3_t mid; VectorMA(b.base, 0.5f * b.len, b.dir, mid);
+		order[i] = i; far_[i] = Distance(rd->vieworg, mid) * (s_track[b.track].lit ? 0.8f : 1.0f);
+	}
+	if (s_blades > LIT_BLADES)
+	{
+		std::stable_sort(order, order + s_blades, [&](const int a, const int b) { return far_[a] < far_[b]; });
+		static blade_t was[MAX_BLADES_RMD];
+		memcpy(was, s_blade, sizeof(was));
+		for (int i = 0; i < s_blades; i++) { s_blade[i] = was[order[i]]; to[order[i]] = i; }
+		for (int i = 0; i < s_swings; i++) s_swing[i].b = &s_blade[to[s_swing[i].b - s_blade]];
+	}
+	for (int i = 0; i < s_blades; i++) s_track[s_blade[i].track].lit = i < LIT_BLADES;
 }
 
 // front end, once the scene's things are known: find the blades
@@ -757,6 +782,7 @@ void R_AAA_Sabers(trRefdef_t* rd)
 		if (!mine) rd->dlights[keep++] = d;
 	}
 	rd->num_dlights = keep;
+	NearestFirst(rd);
 
 	const float reach = Com_Clamp(60.0f, 1200.0f, V(V_SABERREACH));
 	if (r_dynamiclight->integer)
@@ -772,6 +798,12 @@ void R_AAA_Sabers(trRefdef_t* rd)
 			for (int j = 0; j < 3; j++) d->color[j] = hue[j] * 0.92f + 0.08f;	// the white core lights as well
 			d->radius = reach;
 			d->blade = i + 1;
+			if (i >= LIT_BLADES)
+			{	// far off behind others: a round light, as the game has it
+				d->blade = 0; d->radius = 2.0f * b.len + 5.0f;
+				for (int j = 0; j < 3; j++) d->color[j] = hue[j] * 0.60f + 0.06f;
+				if (rd->num_dlights >= 24) break;	// leave some for shots and explosions
+			}
 		}
 
 	// fresh cuts in the walls glow: the two brightest light what is around them

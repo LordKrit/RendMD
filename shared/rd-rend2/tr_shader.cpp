@@ -5584,6 +5584,32 @@ static void CreateExternalShaders(void) {
 	stages[0].alphaGen = AGEN_IDENTITY;
 	stages[0].stateBits = GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE;
 	tr.saberTrailShader = FinishShader();
+
+	// the burns of force lightning
+	static byte picture[512 * 512 * 4]; image_t* burn[6] = {};
+	for (int i = 0; i < 6; i++)
+	{
+		const int size = 512; R_AAA_BurnPicture(i, size, picture);
+		burn[i] = R_CreateImage(va("*rendmd_burn%i", i), picture, size, size, IMGTYPE_COLORALPHA, IMGFLAG_MIPMAP | IMGFLAG_CLAMPTOEDGE | IMGFLAG_NO_COMPRESSION | IMGFLAG_NOLIGHTSCALE, 0);
+	}
+	for (int i = 0; i < 8; i++)
+	{
+		const bool ember = (i >= 3 && i < 6) || i == 7, body = i >= 6;
+		Com_Memset(&shader, 0, sizeof(shader));
+		Com_Memset(&stages, 0, sizeof(stages));
+		Com_sprintf(shader.name, sizeof(shader.name), "gfx/rendmd/%s%i", ember ? "ember" : "burn", i);
+		Com_Memcpy(shader.lightmapIndex, lightmapsNone, sizeof(shader.lightmapIndex));
+		shader.polygonOffset = qtrue;
+		shader.sort = ember ? SS_DECAL + 1 : SS_DECAL;
+		shader.cullType = body ? CT_FRONT_SIDED : CT_TWO_SIDED;
+		stages[0].bundle[0].image[0] = burn[body ? (ember ? 3 : 0) : i];
+		stages[0].active = qtrue;
+		stages[0].rgbGen = body || !ember ? CGEN_IDENTITY : CGEN_EXACT_VERTEX;
+		stages[0].alphaGen = body || ember ? AGEN_IDENTITY : AGEN_VERTEX;
+		stages[0].stateBits = ember ? GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE : GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA;
+		tr.burnShader[i] = FinishShader();
+		if (ember) tr.burnShader[i]->aaaKind = 4;	// hot, as the cuts of a saber are (generic.glsl)
+	}
 #endif /* REND2_RENDMD */
 }
 

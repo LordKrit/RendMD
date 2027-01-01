@@ -2829,6 +2829,7 @@ typedef struct trGlobals_s {
 	shader_t* shadowShader;
 	shader_t* distortionShader;
 #ifdef REND2_RENDMD
+	shader_t* burnShader[8];	// what lightning leaves (tr_aaa_burn.inl): 0-2 soot, 3-5 its embers, 6 soot and 7 embers on somebody's body
 	shader_t* saberTrailShader;	// the streak behind a solid blade (tr_aaa_saber.inl)
 #endif /* REND2_RENDMD */
 	shader_t* projectionShadowShader;

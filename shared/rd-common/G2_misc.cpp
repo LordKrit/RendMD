@@ -1600,8 +1600,15 @@ void G2_TransformModel(CGhoul2Info_v & ghoul2, const int frameNum, vec3_t scale,
 	// Work space for one surface. It was 3000 verts / 6000 indexes, but Ghoul2 surfaces load up to
 	// SHADER_MAX_VERTEXES (4000) verts, so a gore hit on a bigger surface wrote past the end.
 	// MAX_GORE_VERTS / MAX_GORE_INDECIES stay as they are (rend2 sizes its gore buffers from them).
+#ifdef REND2_RENDMD
+	// (2027-01-01) RendMD takes surfaces up to 65535 points (robes and faces of the newer models): saber cuts, shots and burns left
+	// no mark on any above 4000. What a single mark covers of it still has to fit into MAX_GORE_VERTS
+#define G2_GORE_WORK_VERTS (65536)
+#define G2_GORE_WORK_INDEXES (65536 * 6)
+#else
 #define G2_GORE_WORK_VERTS (SHADER_MAX_VERTEXES)
 #define G2_GORE_WORK_INDEXES (SHADER_MAX_INDEXES)
+#endif
 	static SVertexTemp GoreVerts[G2_GORE_WORK_VERTS];
 	static int GoreIndexCopy[G2_GORE_WORK_VERTS];
 	static int GoreTouch = 1;
@@ -1882,6 +1889,12 @@ void G2_TransformModel(CGhoul2Info_v & ghoul2, const int frameNum, vec3_t scale,
 	{
 		return;
 	}
+#ifdef REND2_RENDMD
+	if (newNumVerts > MAX_GORE_VERTS || newNumTris * 3 > MAX_GORE_INDECIES)
+	{
+		return;
+	}
+#endif
 
 	int newTag = 0;
 #ifdef SP_GAME

@@ -78,6 +78,8 @@ int			R_AAA_HoloIndex(const trRefEntity_t* ent);	// which one this is, -1 = draw
 const float*	R_AAA_HoloBlade(const trRefEntity_t* ent);	// colour and strength of a blade held by a hologram, null = not one
 void		R_AAA_HiltBolt(const class CGhoul2Info& g, int bolt, const mdxaBone_t& m);	// the game asked where the tag of a blade is
 bool		R_AAA_HidePoly(const srfPoly_t* poly, const shader_t* sh);
+bool		R_AAA_HideGore(const shader_t* sh);	// (2027-01-01) the small burn marks of the game, while tr_aaa_burn.inl makes its own
+void		R_AAA_BurnPicture(int kind, int size, byte* out);
 bool		R_AAA_PickShadows(trRefdef_t* rd);
 bool		R_AAA_Film();				// the rooms are lit like the film
 float		R_AAA_LightScale();			// strength of dynamic lights, 1 when the path is off

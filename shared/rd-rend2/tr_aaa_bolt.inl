@@ -21,17 +21,25 @@ struct strike_t
 	int key; const shader_t* sh;
 	vec3_t a, b, n; int hit;		// n: surface it hit. hit 0 nothing 1 world 2 somebody
 	vec3_t hue; float radius, chaos;
-	int born, seen, turn; uint32_t seed; int source; bool nearHack, tapered;
+	int born, seen, turn; uint32_t seed; int source; bool nearHack, tapered, burnt;
 };
+static void Burn(const vec3_t at, const vec3_t n, float size, float dark, int now);	// tr_aaa_burn.inl
+static bool BurnTrace(const vec3_t from, const vec3_t to, vec3_t at, vec3_t n);
+static void BurnAlong(const vec3_t from, const vec3_t tip, float size, float dark, int now);
+static void DrawBurns(trRefdef_t* rd);
+#ifdef REND2_SP
+static void BodyBurn(const trRefdef_t* rd, const vec3_t from, const vec3_t victim, int now);
+static void BodyBurns(const trRefdef_t* rd, int now);
+#endif
 struct boltBlade_t { vec3_t base, dir; float len; };
 static std::vector<boltBlade_t> s_boltBlades; static const boltBlade_t* s_boltBlade[8];	// a lit blade the one who is hit holds in front of himself: the bolts go there
 struct goal_t { vec3_t at, n; int hit; };
 struct ground_t { float x; vec3_t to, n; bool ok, lit; int from, until; };	// a side bolt that found the floor or something near
-struct channel_t { int born, life; uint32_t seed; vec3_t aim, n; int hit; bool first; ground_t g[2]; float c0; };	// one bolt of the films. It lives much longer than a strike of the game
+struct channel_t { int born, life; uint32_t seed; vec3_t aim, n; int hit; bool first; ground_t g[2]; float c0; int burnt; };	// one bolt of the films. It lives much longer than a strike of the game
 struct source_t	// a hand that throws lightning
 {
 	vec3_t at, hue; int seen, born, victimSeen; vec3_t victim, lastEnd; float floor, size, lit, radius; int turn;
-	goal_t goal[3]; int goals; channel_t ch[3]; int spark, flash, caught; vec3_t lastAt;
+	goal_t goal[3]; int goals; channel_t ch[3]; int spark, flash, caught; vec3_t lastAt; int burnt, scorched;
 };
 struct spark_t { vec3_t p, v, hue; int born; float life, floor, r; };
 static std::vector<spark_t> s_sparks; static uint32_t s_sparkSeed = 1;
@@ -303,8 +311,9 @@ void R_AAA_Bolts(trRefdef_t* rd)
 	if (rd->rdflags & RDF_NOWORLDMODEL) return;
 	if (s_cubemapPass || (rd->rdflags & RDF_SKYBOXPORTAL)) { s_rods = 0; return; }
 	s_rods = 0; s_boltSeg.clear(); s_boltStyle = static_cast<int>(Com_Clamp(1.0f, 3.0f, V(V_BOLTSTYLE)) + 0.5f); const bool film = s_boltStyle < 3; VectorCopy(rd->vieworg, s_boltEye);
-	if (!s_active || V(V_BOLTS) <= 0.0f) { s_strike.clear(); return; }
+	if (!s_active || V(V_BOLTS) <= 0.0f) { s_strike.clear(); DrawBurns(rd); return; }	// (wipes the marks)
 	const int now = rd->time;
+	DrawBurns(rd);
 	const int frame = Com_Clampi(0, 100, now - s_boltTime);
 	if (now < s_boltTime || now - s_boltTime > 1500) { s_strike.clear(); s_sparks.clear(); for (source_t& s : s_source) s.seen = s.victimSeen = -100000; }
 	s_boltTime = now;
@@ -418,7 +427,7 @@ void R_AAA_Bolts(trRefdef_t* rd)
 	}
 	const float t = (now % 1000000) * 0.001f;
 	float srcPower[8] = {}; vec3_t srcEnd[8] = {}; int srcHits[8] = {}; vec3_t loose[3] = {}; float looseP[3] = {}; vec3_t looseHue[3] = {};
-	for (const strike_t& s : s_strike)
+	for (strike_t& s : s_strike)
 	{
 		const source_t* const so = s.source >= 0 ? &s_source[s.source] : nullptr;
 		if (so && film) continue;	// those have bolts of their own, below
@@ -459,6 +468,7 @@ void R_AAA_Bolts(trRefdef_t* rd)
 				const strand_t st = { R * 0.55f, power * 0.8f, 1.1f, false, 2, glowing * 0.75f, s.n, 1, 0.0f };
 				Strand(from, to, h, st, s.hue, t, s.nearHack, 1);
 			}
+			if (so && !s.burnt) { s.burnt = true; BurnAlong(so->at, s.b, 9.0f + 7.0f * R01(BoltHash(s.seed, 62)), 0.8f, now); }
 			const vec3_t at = { s.b[0] + s.n[0] * 0.8f, s.b[1] + s.n[1] * 0.8f, s.b[2] + s.n[2] * 0.8f };
 			if (so) BoltSeg(at, at, R * 1.6f, R * 1.6f, power * 0.9f, power * 0.9f, s.hue, glowing * 1.5f, s.nearHack);
 		}
@@ -537,7 +547,7 @@ void R_AAA_Bolts(trRefdef_t* rd)
 				strand_t sg = { Q_max(0.12f, R * 0.62f), power * 0.9f, 1.2f, true, 1, glowing * 0.85f, nullptr, 1, 0.0f }; sg.c0 = out; sg.c1 = in; sg.calm = 0.6f;
 				Strand(o, g.to, ch.seed + 77, sg, so.hue, t, false, 1);
 				if (in < 1.0f) continue;
-				if (!g.lit) { g.lit = true; vec3_t back; VectorMA(g.to, 1.0f, g.n, back); Burst(back, g.n, 10 + static_cast<int>(14.0f * R01(BoltHash(ch.seed, 41))), 190.0f, g.n[2] > 0.7f ? g.to[2] : BoltFloor(back), so.hue, now); so.flash = now; }
+				if (!g.lit) { g.lit = true; BurnAlong(o, g.to, 6.0f + 5.0f * R01(BoltHash(ch.seed, 42)), 0.8f, now); vec3_t back; VectorMA(g.to, 1.0f, g.n, back); Burst(back, g.n, 10 + static_cast<int>(14.0f * R01(BoltHash(ch.seed, 41))), 190.0f, g.n[2] > 0.7f ? g.to[2] : BoltFloor(back), so.hue, now); so.flash = now; }
 				vec3_t u, v; MakeNormalVectors(g.n, u, v);
 				for (int i = 0; i < 2; i++)
 				{	// and runs on over it
@@ -549,6 +559,7 @@ void R_AAA_Bolts(trRefdef_t* rd)
 			}
 			if (ch.hit == 1 && c1 >= 1.0f)
 			{	// over the wall
+				if (now - ch.burnt > 90 || now < ch.burnt) { ch.burnt = now; BurnAlong(so.at, ch.aim, (big ? 13.0f : 9.0f) * (0.8f + 0.5f * R01(BoltHash(ch.seed, 43))), big ? 0.92f : 0.8f, now); }
 				vec3_t u, v; MakeNormalVectors(ch.n, u, v);
 				for (int i = 0; i < 3; i++)
 				{
@@ -617,6 +628,18 @@ void R_AAA_Bolts(trRefdef_t* rd)
 					const strand_t st = { 0.15f * size, p * 0.9f, 1.5f, true, 1, glowing * 0.8f, nullptr, 1, 0.0f };
 					if (R01(h) < 0.7f) Strand(so.at, s_source[o].at, h, st, so.hue, t, false, 1);
 				}
+#ifdef REND2_SP
+		if (sinceHit < 200 && rodTo[k] >= 1.0f && srcPower[k] > 0.0f && !s_catches[k] && !s_boltBlade[k] && (!so.caught || now < so.caught || now - so.caught > 900))
+		{	// it burns him, and the floor he stands on
+			if (now - so.burnt > 320 || now < so.burnt) { so.burnt = now; BodyBurn(rd, so.at, so.victim, now); }
+			if (now - so.scorched > 260 || now < so.scorched)
+			{
+				so.scorched = now; const uint32_t h = BoltHash(s_sparkSeed++, 55); const float an = R01(h) * 6.283f, far_ = 10.0f + 38.0f * R01(BoltHash(h, 1)); vec3_t a, b, at, n;
+				VectorSet(a, so.victim[0] + cosf(an) * far_, so.victim[1] + sinf(an) * far_, so.victim[2] - 4.0f); VectorCopy(a, b); b[2] -= 70.0f;
+				if (BurnTrace(a, b, at, n)) Burn(at, n, 4.5f + 4.5f * R01(BoltHash(h, 2)), 0.75f, now);
+			}
+		}
+#endif
 		const bool hitBody = sinceHit < 200 && rodTo[k] >= 1.0f && !s_catches[k] && (!so.caught || now < so.caught || now - so.caught > 900); const float pv = hitBody ? p : still;
 		if ((hitBody || (still > 0.45f)) && s_boltBlade[k])
 		{	// it crawls along the blade and jumps off it
@@ -653,6 +676,9 @@ void R_AAA_Bolts(trRefdef_t* rd)
 			Rod(rd, at, tip, 15000.0f * so.lit * light * burst, 260.0f, so.hue);
 		}
 	}
+#ifdef REND2_SP
+	BodyBurns(rd, now);
+#endif
 	if (!s_balls.empty())
 	{	// what he holds: a ball of light with arcs all over it, and some that jump off
 		vec3_t mid = {}; float sum = 0.0f; const vec3_t clock = { t, 0.0f, 0.0f };
@@ -688,7 +714,7 @@ void R_AAA_Bolts(trRefdef_t* rd)
 			const uint32_t h = BoltHash(seed, j); const float an = R01(h) * 6.283f, open = 0.10f + 1.25f * R01(BoltHash(h, 1)); vec3_t d, a, e, n;
 			for (int k = 0; k < 3; k++) d[k] = w.way[k] * cosf(open) + (rt[k] * cosf(an) + up[k] * sinf(an)) * sinf(open);
 			VectorMA(w.at, w.r * (0.25f + 0.55f * u), d, a); VectorMA(w.at, w.r * (0.80f + 0.25f * R01(BoltHash(h, 2))), d, e);
-			vec3_t wall; if (BoltTrace(w.at, e, wall, n)) { VectorCopy(wall, e); if (Distance(w.at, a) > Distance(w.at, e) - 4.0f) continue; }
+			vec3_t wall; if (BoltTrace(w.at, e, wall, n)) { VectorCopy(wall, e); if (u < 0.45f && j % 3 == 0) BurnAlong(w.at, e, 9.0f, 0.8f, now); if (Distance(w.at, a) > Distance(w.at, e) - 4.0f) continue; }
 			const strand_t st = { (0.16f + 0.30f * R01(BoltHash(h, 3)) * (0.5f + w.power)) * size, I * 1.15f, 1.2f, false, 2, glowing * 0.8f, nullptr, 1, 0.3f };
 			Strand(a, e, h, st, BALL_HUE, t, false, 1);
 		}

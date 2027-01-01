@@ -24,6 +24,7 @@ before including it.
 #include <cmath>
 #include <cstring>
 #include <cstdlib>
+#include <vector>
 
 #include "tr_grasscut_plant.h"
 
@@ -203,10 +204,18 @@ static void R_GrassCutMark(const float x, const float y, const float z, const fl
 }
 
 // A world surface with surface-sprite grass (map load): cuts in its box make the grass fizz (R_GrassCutOnGrass)
+// (2027-01-01) followed by its triangles (R_GrassCutAddGrassTriangle): the box of a slope or of a large piece of ground also
+// holds platforms, rooms and holes that have no grass
+static std::vector<float> grassCutTris;			// three corners each
+static int grassCutTriFirst[GRASSCUT_MAX_GRASS], grassCutTriCount[GRASSCUT_MAX_GRASS];
+static bool grassCutOpen = false;
 static void R_GrassCutAddGrassSurface(const float* mins, const float* maxs)
 {
+	grassCutOpen = grassCutNumGrass < GRASSCUT_MAX_GRASS;
 	if (grassCutNumGrass < GRASSCUT_MAX_GRASS)
 	{
+		grassCutTriFirst[grassCutNumGrass] = static_cast<int>(grassCutTris.size() / 9);
+		grassCutTriCount[grassCutNumGrass] = 0;
 		float* b = grassCutGrass[grassCutNumGrass++];
 		for (int k = 0; k < 3; k++)
 		{
@@ -214,6 +223,48 @@ static void R_GrassCutAddGrassSurface(const float* mins, const float* maxs)
 			b[k + 3] = maxs[k];
 		}
 	}
+}
+
+static void R_GrassCutAddGrassTriangle(const float* a, const float* b, const float* c)
+{
+	if (grassCutOpen)
+	{
+		grassCutTris.insert(grassCutTris.end(), a, a + 3);
+		grassCutTris.insert(grassCutTris.end(), b, b + 3);
+		grassCutTris.insert(grassCutTris.end(), c, c + 3);
+		grassCutTriCount[grassCutNumGrass - 1]++;
+	}
+}
+// seen from above, is p over (up to 64 units) or a little under this triangle, or at most 8 units beside it?
+static bool R_GrassCutOverTriangle(const float* t, const float* p)
+{
+	const float* a = t; const float* b = t + 3; const float* c = t + 6;
+	const float ux = b[0] - a[0], uy = b[1] - a[1], vx = c[0] - a[0], vy = c[1] - a[1], px = p[0] - a[0], py = p[1] - a[1];
+	const float area = ux * vy - uy * vx;
+	float z = 0.0f;
+	if (fabsf(area) > 0.01f)
+	{
+		const float s = (px * vy - py * vx) / area, r = (ux * py - uy * px) / area;
+		if (s >= 0.0f && r >= 0.0f && s + r <= 1.0f)
+		{
+			z = a[2] + s * (b[2] - a[2]) + r * (c[2] - a[2]);
+			return p[2] >= z - 16.0f && p[2] <= z + 64.0f;
+		}
+	}
+	for (int e = 0; e < 3; e++)
+	{	// beside it: the nearest place on an edge
+		const float* q = t + e * 3; const float* w = t + (e + 1) % 3 * 3;
+		const float dx = w[0] - q[0], dy = w[1] - q[1], len = dx * dx + dy * dy;
+		float f = len > 0.01f ? ((p[0] - q[0]) * dx + (p[1] - q[1]) * dy) / len : 0.0f;
+		f = f < 0.0f ? 0.0f : f > 1.0f ? 1.0f : f;
+		const float ox = p[0] - q[0] - dx * f, oy = p[1] - q[1] - dy * f;
+		z = q[2] + (w[2] - q[2]) * f;
+		if (ox * ox + oy * oy <= 64.0f && p[2] >= z - 16.0f && p[2] <= z + 64.0f)
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 // Is p in surface-sprite grass (over a grass surface, up to 64 units) or in a plant model?
@@ -225,7 +276,18 @@ static bool R_GrassCutOnGrass(const float* p)
 		if (p[0] >= b[0] - 8.0f && p[0] <= b[3] + 8.0f && p[1] >= b[1] - 8.0f && p[1] <= b[4] + 8.0f && p[2] >= b[2] - 16.0f
 			&& p[2] <= b[5] + 64.0f)
 		{
-			return true;
+			if (!grassCutTriCount[i])
+			{
+				return true;
+			}
+			const float* t = &grassCutTris[static_cast<size_t>(grassCutTriFirst[i]) * 9];
+			for (int k = 0; k < grassCutTriCount[i]; k++, t += 9)
+			{
+				if (R_GrassCutOverTriangle(t, p))
+				{
+					return true;
+				}
+			}
 		}
 	}
 	// plants (2026-12-12, MD team: "swinging close to vegetation, not touching it, cuts invisible plants"): a plant model
@@ -588,6 +650,7 @@ static void R_GrassCutLoadPlants(const char* text, const int length)
 	grassCutNumPlantBoxes = 0;
 	grassCutNumPlantHit = 0;
 	grassCutNumGrass = 0;
+	grassCutTris.clear();
 	char key[64] = "", classname[64] = "", model[128] = "";
 	float origin[3] = { 0.0f, 0.0f, 0.0f }, scale = 1.0f, scaleVec[3] = { 1.0f, 1.0f, 1.0f }, yaw = 0.0f;
 	bool haveScaleVec = false;

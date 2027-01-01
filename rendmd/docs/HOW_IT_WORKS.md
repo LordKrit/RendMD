@@ -7,6 +7,7 @@ Everything new sits behind `R_AAA()` (map runs in RendMD) and `R_OUT()` (open wo
 | `tr_aaa.cpp` | settings, `scene.cfg`, materials, loading `light.rmd`, characters, haze, temporal smoothing, bloom, blur, film curve |
 | `tr_aaa_saber.inl` | blades as rods drawn per pixel, styles, clashes, sparks, cooling cuts |
 | `tr_aaa_bolt.inl` | lightning: takes start and end of every `RT_ELECTRICITY` line, grows strands, forks and arcs there as rods drawn per pixel, and lights the room through free blade slots (`bladeB.w` below 0) |
+| `tr_aaa_burn.inl` | what lightning leaves: soot with branches and embers where a bolt touches the world (cut to the surfaces, `R_MarkFragments`), burns on whoever is hit (`G2API_AddSkinGore`). The pictures are made at start |
 | `tr_aaa_holo.inl` | holograms (the add-on's console command `holo`) as a picture over the finished shot |
 | `tr_outdoor.cpp` | open worlds: sun and sky, ranges and levels of detail, rooms, wind, places, actors, rides, dust |
 | `glsl/lightall.glsl`, `generic.glsl` | light and materials (`u_AAA0`), open worlds (`u_Out`), lava |

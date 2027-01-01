@@ -25,7 +25,7 @@ enum
 {
 	V_ON, V_SSR, V_SSRSTEPS, V_SSRDIST, V_CONTACT, V_EMISSIVE, V_SABER, V_SABERLIGHT, V_FILM, V_HERO, V_HEROFILL, V_BODY, V_TAA, V_BLOOM, V_MBLUR, V_DOF, V_DOFFOCUS,
 	V_FOG, V_SCATTER, V_EXPOSURE, V_CONTRAST, V_SATURATION, V_VIGNETTE, V_GRAIN, V_DEBUG, V_MATERIALS, V_MSAA,
-	V_ALLMAPS, V_SABER3D, V_SABERSTYLE, V_SABERWIDTH, V_SABERGLOW, V_SABERBLUR, V_SABERTRAIL, V_SABERSTROKE, V_SABERREACH, V_SABERSHADOWS, V_CLASH, V_FACES, V_HEAT, V_DUST, V_GLARE, V_PRESET, V_MAPFOG, V_MAPFOGCOLOR, V_FINE, V_BOLTS, V_BOLTSTYLE, V_BOLTSIZE, V_BOLTGLOW, V_BOLTLIGHT, V_BOLTSPARKS, V_COUNT
+	V_ALLMAPS, V_SABER3D, V_SABERSTYLE, V_SABERWIDTH, V_SABERGLOW, V_SABERBLUR, V_SABERTRAIL, V_SABERSTROKE, V_SABERREACH, V_SABERSHADOWS, V_CLASH, V_FACES, V_HEAT, V_DUST, V_GLARE, V_PRESET, V_MAPFOG, V_MAPFOGCOLOR, V_FINE, V_BOLTS, V_BOLTSTYLE, V_BOLTSIZE, V_BOLTGLOW, V_BOLTLIGHT, V_BOLTSPARKS, V_BOLTMARKS, V_BOLTMARKSTIME, V_COUNT
 };
 static struct { const char* name; const char* def; cvar_t* cv; } s_v[V_COUNT] = {
 	{ "rmd_enable", "1", nullptr },					// map load: the whole path
@@ -80,6 +80,8 @@ static struct { const char* name; const char* def; cvar_t* cv; } s_v[V_COUNT] = 
 	{ "rmd_lightningGlow", "1", nullptr },		// the coloured glow around them
 	{ "rmd_lightningLight", "1", nullptr },		// light they throw on the room
 	{ "rmd_lightningSparks", "1", nullptr },	// how many sparks fly where it hits
+	{ "rmd_lightningMarks", "1", nullptr },		// what it burns into walls, floors and people (tr_aaa_burn.inl): how dark, up to 2. 0 = the small random marks of the game
+	{ "rmd_lightningMarksTime", "45", nullptr },	// seconds they stay on walls and floors
 };
 static float V(const int i) { return s_v[i].cv ? s_v[i].cv->value : 0.0f; }
 
@@ -1393,6 +1395,7 @@ static float LensTarget()
 
 #include "tr_aaa_saber.inl"
 #include "tr_aaa_bolt.inl"
+#include "tr_aaa_burn.inl"
 #include "tr_aaa_holo.inl"
 
 /*

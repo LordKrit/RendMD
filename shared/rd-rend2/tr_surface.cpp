@@ -2442,9 +2442,32 @@ void R_GrassCutWorldPlants(const char* entities, const int length, const world_t
 		{
 			R_GrassCutAddPlantSurface(surf->cullinfo.bounds[0], surf->cullinfo.bounds[1], surf->shader->index);
 		}
-		if (surf->shader->numSurfaceSpriteStages > 0)
-		{	// surface-sprite grass: cuts over it fizz (R_GrassCutOnGrass)
+		// surface-sprite grass: cuts over it fizz (R_GrassCutOnGrass)
+		// (2027-01-01) only the sprites that are cut (RB_SurfaceSprites). The drops of rain on a metal floor and the glitter on
+		// water are surface sprites too ("effect", textures/system/rainsurf): a saber threw embers there and sounded like grass
+		bool grass = false;
+		for (int s = 0; s < MAX_SHADER_STAGES && surf->shader->numSurfaceSpriteStages > 0 && surf->shader->stages[s] && !grass; s++)
+		{
+			const surfaceSprite_t* ss = surf->shader->stages[s]->ss;
+			grass = ss && (ss->type == SURFSPRITE_VERTICAL || ss->type == SURFSPRITE_ORIENTED || ss->type == SURFSPRITE_FLATTENED)
+				&& ss->facing != SURFSPRITE_FACING_UP;
+		}
+		if (grass)
+		{
 			R_GrassCutAddGrassSurface(surf->cullinfo.bounds[0], surf->cullinfo.bounds[1]);
+			if (surf->data && (*surf->data == SF_FACE || *surf->data == SF_TRIANGLES || *surf->data == SF_GRID))
+			{
+				const srfBspSurface_t* bsp = reinterpret_cast<const srfBspSurface_t*>(surf->data);
+#ifdef REND2_RENDMD
+				const bool there = bsp->verts && !bsp->thin;
+#else
+				const bool there = bsp->verts != nullptr;
+#endif
+				for (int t = 0; there && bsp->indexes && t + 2 < bsp->numIndexes; t += 3)
+				{
+					R_GrassCutAddGrassTriangle(bsp->verts[bsp->indexes[t]].xyz, bsp->verts[bsp->indexes[t + 1]].xyz, bsp->verts[bsp->indexes[t + 2]].xyz);
+				}
+			}
 		}
 	}
 	R_GrassCutFinishPlantSurfaces();

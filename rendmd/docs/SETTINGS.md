@@ -55,6 +55,8 @@ Both looks leave solid 3D blades and saber shadows off, because those cost the m
 | `rmd_lightningGlow` | 1 | the coloured glow around them |
 | `rmd_lightningLight` | 1 | the light they throw on the room. 0 = none |
 | `rmd_lightningSparks` | 1 | sparks where it hits. 0 = none |
+| `rmd_lightningMarks` | 1 | what it burns into walls, floors and people, how dark (up to 2). 0 = the small random marks of the game |
+| `rmd_lightningMarksTime` | 45 | seconds the marks stay on walls and floors |
 | `rmd_faces` | 0 | map. Skin, eyes and hair |
 | `rmd_heat` | 0.6 | shimmer over lava and hot sand, embers |
 | `rmd_dust` | 1 | open worlds: wind, whirlwinds, plumes, 0-2 |

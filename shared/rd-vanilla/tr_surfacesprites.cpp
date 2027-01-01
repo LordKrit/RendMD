@@ -570,7 +570,10 @@ void R_GrassCutWorldPlants(const char* entities, const int length, const world_t
 		bool grass = false;	// surface-sprite grass: cuts over it fizz (R_GrassCutOnGrass)
 		for (int s = 0; s < surf->shader->numUnfoggedPasses && !grass; s++)
 		{
-			grass = surf->shader->stages[s].ss != nullptr;
+			// (2027-01-01) only the kinds that are cut: rain on a metal floor and glitter on water are surface sprites too ("effect")
+			const auto* ss = surf->shader->stages[s].ss;
+			grass = ss && (ss->surfaceSpriteType == SURFSPRITE_VERTICAL || ss->surfaceSpriteType == SURFSPRITE_ORIENTED
+				|| ss->surfaceSpriteType == SURFSPRITE_FLATTENED) && ss->facing != SURFSPRITE_FACING_UP;
 		}
 		if (!grass)
 		{
@@ -580,11 +583,24 @@ void R_GrassCutWorldPlants(const char* entities, const int length, const world_t
 		{
 			const srfTriangles_t* tri = reinterpret_cast<const srfTriangles_t*>(surf->data);
 			R_GrassCutAddGrassSurface(tri->bounds[0], tri->bounds[1]);
+			for (int t = 0; t + 2 < tri->numIndexes; t += 3)
+			{
+				R_GrassCutAddGrassTriangle(tri->verts[tri->indexes[t]].xyz, tri->verts[tri->indexes[t + 1]].xyz, tri->verts[tri->indexes[t + 2]].xyz);
+			}
 		}
 		else if (*surf->data == SF_GRID)
 		{
 			const srfGridMesh_t* grid = reinterpret_cast<const srfGridMesh_t*>(surf->data);
 			R_GrassCutAddGrassSurface(grid->meshBounds[0], grid->meshBounds[1]);
+			for (int y = 0; y + 1 < grid->height; y++)
+			{
+				for (int x = 0; x + 1 < grid->width; x++)
+				{
+					const drawVert_t* v = grid->verts + y * grid->width + x;
+					R_GrassCutAddGrassTriangle(v[0].xyz, v[1].xyz, v[grid->width].xyz);
+					R_GrassCutAddGrassTriangle(v[1].xyz, v[grid->width + 1].xyz, v[grid->width].xyz);
+				}
+			}
 		}
 		else if (*surf->data == SF_FACE)
 		{
@@ -596,6 +612,11 @@ void R_GrassCutWorldPlants(const char* entities, const int length, const world_t
 				AddPointToBounds(face->points[p], bounds[0], bounds[1]);
 			}
 			R_GrassCutAddGrassSurface(bounds[0], bounds[1]);
+			const unsigned* index = reinterpret_cast<const unsigned*>(reinterpret_cast<const byte*>(face) + face->ofsIndices);
+			for (int t = 0; t + 2 < face->numIndices; t += 3)
+			{
+				R_GrassCutAddGrassTriangle(face->points[index[t]], face->points[index[t + 1]], face->points[index[t + 2]]);
+			}
 		}
 	}
 	R_GrassCutFinishPlantSurfaces();

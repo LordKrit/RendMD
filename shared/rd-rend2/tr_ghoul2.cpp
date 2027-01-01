@@ -3501,6 +3501,9 @@ static void RenderSurfaces(CRenderSurface& RS, const trRefEntity_t* ent, int ent
 						{
 							gshader = R_GetShaderByHandle(goreShader);
 						}
+#ifdef REND2_RENDMD
+						if (R_AAA_HideGore(gshader)) continue;
+#endif
 						// Set fade on surf.
 												//Only if we have a fade time set, and let us fade on rgb if we want -rww
 						if ((*kcur).second.mDeleteTime && (*kcur).second.mFadeTime)
@@ -7698,7 +7701,11 @@ void RB_SurfaceGhoul(CRenderableSurface* surf)
 			{ //hack to fade out on RGB if desired (don't want to add more to CRenderableSurface) -rww
 				tess.fade = true;
 				lFade = Q_ftol(254.4f * (surf->fade - 2.0f));
+#ifdef REND2_RENDMD
+				// (2027-01-01) nobody fills in these colours here any more: once a mark had faded, the next one was as dark as its end from the start
+#else
 				if (lFade < tess.svars.colors[tess.firstIndex][0])
+#endif
 				{ //don't set it unless the fade is less than the current r value (to avoid brightening suddenly before we start fading)
 					tess.svars.colors[tess.firstIndex][0] =
 						tess.svars.colors[tess.firstIndex][1] =
