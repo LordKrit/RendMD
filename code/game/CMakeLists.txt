@@ -92,6 +92,8 @@ set(SPGameGameFiles
 	"${SharedDir}/game/g_usable.c"
 	"${SharedDir}/game/g_utils.c"
 	"${SharedDir}/game/g_weapon.c"
+	"${SPDir}/game/md_catch.cpp"
+	"${SPDir}/game/md_catch.h"
 	"${SPDir}/game/g_weaponLoad.cpp"
 	"${SharedDir}/game/g_pazaak.c"
 	"${SharedDir}/game/genericparser2.cpp"

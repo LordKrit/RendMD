@@ -42910,8 +42910,10 @@ static void PM_Friction(void)
 											}
 
 #ifdef SP_GAME
+											extern bool MD_Catch_Active(const gentity_t* self); // md_catch.cpp
 											static void PM_WeaponLightsaber(void)
 											{
+												if (MD_Catch_Active(pm->gent)) return; // lightning in his hands: Block doesn't light the saber now (md_catch.cpp)
 												// ----------------------------------------------------------------------
 												// Local state and precomputed flags
 												// ----------------------------------------------------------------------
@@ -54240,11 +54242,12 @@ static void PM_Friction(void)
 											}
 
 											extern qboolean WP_RepulseHoverHeld(const gentity_t * ent);
+											extern bool MD_Catch_YodaRepulse(const gentity_t* self); // md_catch.cpp
 											static void PM_RepulseHover(void)
 											{
 												// charging, or released and the blast has not gone off yet (he floats through the throw, wp_saber.cpp)
 												const qboolean charging = pm->ps->forcePowersActive & 1 << FP_REPULSE && pm->ps->repulseChargeStart ? qtrue : qfalse;
-												if (!(charging || WP_RepulseHoverHeld(pm->gent)) || pm->ps->stats[STAT_HEALTH] <= 0)
+												if (!(charging || WP_RepulseHoverHeld(pm->gent)) || pm->ps->stats[STAT_HEALTH] <= 0 || MD_Catch_YodaRepulse(pm->gent)) // (Yoda stays on his feet)
 												{
 													return;
 												}

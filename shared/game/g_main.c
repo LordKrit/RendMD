@@ -1227,6 +1227,7 @@ int giMapChecksum;
 SavedGameJustLoaded_e g_eSavedGameJustLoaded;
 qboolean g_qbLoadTransition = qfalse;
 extern void WP_RepulseClearPending();
+extern void MD_Catch_Clear(); // md_catch.cpp
 extern void G_FighterRoute_Load();
 
 void G_RagFallClear();
@@ -1259,6 +1260,7 @@ static void InitGame(const char* mapname, const char* spawntarget, const int che
 	srand(randomSeed);
 
 	G_InitCvars();
+	MD_Catch_Clear();
 	WP_RepulseClearPending(); // per-entity Repulse blasts / saber relights of the last level or game
 	G_RagFallClear(); // the knocked down who lay as ragdolls in the last level or game
 	G_EnforceUpdateSettings();

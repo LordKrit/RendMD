@@ -69,7 +69,7 @@ Both looks leave solid 3D blades and saber shadows off, because those cost the m
 | `rmd_rideAim` | 0 | 1: it follows what your own camera looks at, `rmd_rideFocus` (80) units ahead of it. 0: it looks where its nose points |
 | `rmd_rideFov`, `rmd_rideEye` | 45, 14 | width of that picture in degrees, how far the lens sits in front of the middle |
 
-The bolts end at whoever stands in the way. A game can also show lightning that somebody catches: an `RT_ELECTRICITY` entity with `saberLength` -7000 - energy (0 to 1) is a ball of it in his hands, -8000 - energy the shockwave he throws back. `shaderTime` is the radius, for the wave `shaderTexCoord[0]` how much of its time is over and `axis[0]` where it goes.
+The bolts end at whoever stands in the way. A game can also show lightning that somebody catches ([Catching lightning](LIGHTNING_CATCH.md)): an `RT_ELECTRICITY` entity with `saberLength` -7000 - energy (0 to 1) is a ball of it in his hands, -8000 - energy the shockwave he throws back. `shaderTime` is the radius, for the wave `shaderTexCoord[0]` how much of its time is over and `axis[0]` where it goes.
 
 RendMD needs `r_hdr 1` and `r_depthPrepass 1` (the defaults). Without them it stays off.
 

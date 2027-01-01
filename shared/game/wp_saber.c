@@ -135,6 +135,9 @@ extern int SaberDroid_PowerLevelForSaberAnim(const gentity_t* self);
 extern void G_StartMatrixEffect(const gentity_t* ent, int me_flags = 0, int length = 1000, float time_scale = 0.0f,
 	int spin_time = 0);
 extern int PM_AnimLength(const int index, const animNumber_t anim);
+#ifdef SP_GAME
+#include "../../code/game/md_catch.h"
+#endif
 extern void G_KnockOffVehicle(gentity_t* pRider, const gentity_t* self, qboolean bPull);
 extern qboolean G_OkayToLean(const playerState_t* ps, const usercmd_t* cmd, qboolean interruptOkay);
 extern void G_LimbTumble(gentity_t* limb, const gentity_t* by); // g_combat.cpp (g_limbPhysics)
@@ -35565,9 +35568,14 @@ return 1;
 				anim = BOTH_FORCE_REPULSE;
 			}
 			hold = 650;
+			const bool own_way = MD_Catch_YodaRepulse(self); // Yoda, as in the film: on his feet, a clip of his own (md_catch.cpp)
+			if (own_way)
+			{
+				anim = BOTH_FORCEREPULSE;
+			}
 
 			// floating (the charge lifted him): the whole body throws, he stays up until the blast (repulseHoverEnd)
-			int parts = self->client->ps.groundEntityNum == ENTITYNUM_NONE ? SETANIM_BOTH : SETANIM_TORSO;
+			int parts = own_way || self->client->ps.groundEntityNum == ENTITYNUM_NONE ? SETANIM_BOTH : SETANIM_TORSO;
 			if (!PM_InKnockDown(&self->client->ps))
 			{
 				if (self->client->ps.saberLockTime > level.time)
@@ -35586,9 +35594,10 @@ return 1;
 			// the blast at the throw frame, the saber back on when the throw anim is over
 			int throw_delay = 0, anim_length = 0;
 			const int anim_file = self->client->clientInfo.animFileIndex;
-			if (ValidAnimFileIndex(anim_file) && level.knownAnimFileSets[anim_file].animations[anim].numFrames > REPULSE_THROW_FRAME)
+			const int throw_frame = own_way ? 5 : REPULSE_THROW_FRAME;
+			if (ValidAnimFileIndex(anim_file) && level.knownAnimFileSets[anim_file].animations[anim].numFrames > throw_frame)
 			{
-				throw_delay = abs(level.knownAnimFileSets[anim_file].animations[anim].frameLerp) * REPULSE_THROW_FRAME;
+				throw_delay = abs(level.knownAnimFileSets[anim_file].animations[anim].frameLerp) * throw_frame;
 				anim_length = PM_AnimLength(anim_file, static_cast<animNumber_t>(anim));
 			}
 			if (self->client->ps.forcePowersActive & 1 << FP_SPEED)
@@ -35608,7 +35617,15 @@ return 1;
 			// he floats on through the throw and comes down a moment after the blast (never longer than 1.5 s)
 			repulseHoverEnd[self->s.number] = (throw_delay < 1325 ? repulseBlastTime[self->s.number] : level.time + 1325)
 				+ REPULSE_HOVER_AFTER_BLAST;
+			if (own_way)
+			{
+				repulseHoverEnd[self->s.number] = 0;
+			}
 			return;
+		}
+		if (MD_Catch_YodaRepulse(self))
+		{
+			MD_Catch_Recoil(self, 0.35f + 0.65f * charge_frac); // it pushes him back as well
 		}
 
 		//the blast: the push bubble, its sound and a shake
@@ -41501,6 +41518,7 @@ return 1;
 		{
 			return; // MP ysalamiri: force can't touch him
 		}
+		if (MD_Catch_Hit(traceEnt, self)) return; // he catches it with his hands (md_catch.cpp)
 		qboolean lightning_blocked = qfalse;
 		qboolean is_class_guard = qfalse;
 
@@ -41600,6 +41618,9 @@ return 1;
 					&& !PM_RunningAnim(traceEnt->client->ps.legsAnim)
 					&& InFOV(self->currentOrigin, traceEnt->currentOrigin, traceEnt->client->ps.viewangles, 20, 35))
 				{
+#ifdef SP_GAME
+					if (!MD_Catch_Lightning(traceEnt, self)) // (md_catch.cpp: he draws it in)
+#endif
 					if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
 					{
 						if (W_Animationstyletable(traceEnt).isGalenMarek == qtrue)
@@ -41622,7 +41643,7 @@ return 1;
 					traceEnt->client->ps.weaponTime = Q_irand(300, 600);
 					lightning_blocked = qtrue;
 
-					if (traceEnt->enemy
+					if (traceEnt->enemy && !MD_Catch_OwnPicture(traceEnt)
 						&& traceEnt->ghoul2.size())
 					{
 						if (traceEnt->handRBolt != -1)
@@ -41850,6 +41871,9 @@ return 1;
 					{
 						if (Manual_Hand_Block_Lightning_NPC(self, traceEnt, FP_LIGHTNING))
 						{
+#ifdef SP_GAME
+							if (!MD_Catch_Lightning(traceEnt, self)) // (md_catch.cpp: he draws it in)
+#endif
 							if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
 							{
 								if (W_Animationstyletable(traceEnt).isGalenMarek == qtrue)
@@ -41872,7 +41896,7 @@ return 1;
 							traceEnt->client->ps.weaponTime = Q_irand(300, 600);
 							lightning_blocked = qtrue;
 
-							if (traceEnt->ghoul2.size())
+							if (traceEnt->ghoul2.size() && !MD_Catch_OwnPicture(traceEnt))
 							{
 								if (traceEnt->handRBolt != -1)
 								{
@@ -42099,6 +42123,9 @@ return 1;
 						&& InFOV(self->currentOrigin, traceEnt->currentOrigin, traceEnt->client->ps.viewangles, 20, 35)
 						&& traceEnt->client->ps.forcePower > 20)
 					{
+#ifdef SP_GAME
+						if (!MD_Catch_Lightning(traceEnt, self)) // (md_catch.cpp: he draws it in)
+#endif
 						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
 						{
 							if (W_Animationstyletable(traceEnt).isGalenMarek == qtrue)
@@ -42121,7 +42148,7 @@ return 1;
 						traceEnt->client->ps.weaponTime = Q_irand(300, 600);
 						lightning_blocked = qtrue;
 
-						if (traceEnt->ghoul2.size())
+						if (traceEnt->ghoul2.size() && !MD_Catch_OwnPicture(traceEnt))
 						{
 							if (traceEnt->handRBolt != -1)
 							{
@@ -42325,6 +42352,7 @@ return 1;
 			{
 				return; // used unchecked below
 			}
+			if (MD_Catch_Hit(traceEnt, self)) return; // he catches it with his hands (md_catch.cpp)
 			// the TARGET's style: every anim these flags pick is the target's block anim (they came from the
 			// caster, so e.g. a Vader-style caster made every target block like Vader)
 			animFlags_t flags{};
@@ -42431,6 +42459,9 @@ return 1;
 						&& !PM_RunningAnim(traceEnt->client->ps.legsAnim)
 						&& InFOV(self->currentOrigin, traceEnt->currentOrigin, traceEnt->client->ps.viewangles, 20, 35))
 					{
+#ifdef SP_GAME
+						if (!MD_Catch_Lightning(traceEnt, self)) // (md_catch.cpp: he draws it in)
+#endif
 						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
 						{
 							if (W_Animationstyletable(traceEnt).isGalenMarek == qtrue)
@@ -42658,6 +42689,9 @@ return 1;
 							{
 								if (Manual_Hand_Block_Lightning_NPC(self, traceEnt, FP_LIGHTNING))
 								{
+#ifdef SP_GAME
+									if (!MD_Catch_Lightning(traceEnt, self)) // (md_catch.cpp: he draws it in)
+#endif
 									if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
 									{
 										if (W_Animationstyletable(traceEnt).isGalenMarek == qtrue)
@@ -42680,7 +42714,7 @@ return 1;
 									traceEnt->client->ps.weaponTime = Q_irand(300, 600);
 									lightning_blocked = qtrue;
 
-									if (traceEnt->ghoul2.size())
+									if (traceEnt->ghoul2.size() && !MD_Catch_OwnPicture(traceEnt))
 									{
 										if (traceEnt->handRBolt != -1)
 										{
@@ -43161,6 +43195,9 @@ return 1;
 								&& InFOV(self->currentOrigin, traceEnt->currentOrigin, traceEnt->client->ps.viewangles, 20, 35)
 								&& traceEnt->client->ps.forcePower > 20)
 							{
+#ifdef SP_GAME
+								if (!MD_Catch_Lightning(traceEnt, self)) // (md_catch.cpp: he draws it in)
+#endif
 								if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
 								{
 									if (W_Animationstyletable(traceEnt).isGalenMarek == qtrue)
@@ -43183,7 +43220,7 @@ return 1;
 								traceEnt->client->ps.weaponTime = Q_irand(300, 600);
 								lightning_blocked = qtrue;
 
-								if (traceEnt->ghoul2.size())
+								if (traceEnt->ghoul2.size() && !MD_Catch_OwnPicture(traceEnt))
 								{
 									if (traceEnt->handRBolt != -1)
 									{
@@ -43398,6 +43435,7 @@ return 1;
 
 		static void ForceLightningDamage_MD(gentity_t * self, gentity_t * traceEnt, vec3_t dir, const float dist, const float dot, vec3_t impact_point)
 		{
+			if (MD_Catch_Hit(traceEnt, self)) return; // he catches it with his hands (md_catch.cpp)
 			qboolean lightning_blocked = qfalse;
 			qboolean is_class_guard = qfalse;
 
@@ -43497,6 +43535,9 @@ return 1;
 						&& !PM_RunningAnim(traceEnt->client->ps.legsAnim)
 						&& InFOV(self->currentOrigin, traceEnt->currentOrigin, traceEnt->client->ps.viewangles, 20, 35))
 					{
+#ifdef SP_GAME
+						if (!MD_Catch_Lightning(traceEnt, self)) // (md_catch.cpp: he draws it in)
+#endif
 						if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
 						{
 							if (W_Animationstyletable(traceEnt).isGalenMarek == qtrue)
@@ -43715,6 +43756,9 @@ return 1;
 							{
 								if (Manual_Hand_Block_Lightning_NPC(self, traceEnt, FP_LIGHTNING))
 								{
+#ifdef SP_GAME
+									if (!MD_Catch_Lightning(traceEnt, self)) // (md_catch.cpp: he draws it in)
+#endif
 									if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
 									{
 										if (W_Animationstyletable(traceEnt).isGalenMarek == qtrue)
@@ -43737,7 +43781,7 @@ return 1;
 									traceEnt->client->ps.weaponTime = Q_irand(300, 600);
 									lightning_blocked = qtrue;
 
-									if (traceEnt->ghoul2.size())
+									if (traceEnt->ghoul2.size() && !MD_Catch_OwnPicture(traceEnt))
 									{
 										if (traceEnt->handRBolt != -1)
 										{
@@ -43971,6 +44015,9 @@ return 1;
 								&& InFOV(self->currentOrigin, traceEnt->currentOrigin, traceEnt->client->ps.viewangles, 20, 35)
 								&& traceEnt->client->ps.forcePower > 20)
 							{
+#ifdef SP_GAME
+								if (!MD_Catch_Lightning(traceEnt, self)) // (md_catch.cpp: he draws it in)
+#endif
 								if (g_ActivateAnimationStyle && g_ActivateAnimationStyle->integer == 1)
 								{
 									if (W_Animationstyletable(traceEnt).isGalenMarek == qtrue)
@@ -43993,7 +44040,7 @@ return 1;
 								traceEnt->client->ps.weaponTime = Q_irand(300, 600);
 								lightning_blocked = qtrue;
 
-								if (traceEnt->ghoul2.size())
+								if (traceEnt->ghoul2.size() && !MD_Catch_OwnPicture(traceEnt))
 								{
 									if (traceEnt->handRBolt != -1)
 									{
@@ -53122,17 +53169,18 @@ return 1;
 					self, FP_REPULSE, forcePowerNeeded[FP_REPULSE] + 30))
 				{
 					static qboolean registered = qfalse;
+					const int charge_anim = MD_Catch_YodaRepulse(self) ? BOTH_FORCEBARRIERIDLE : BOTH_FORCE_PROTECT_FAST;
 
 					if (self->client->ps.groundEntityNum == ENTITYNUM_NONE)
 					{
 						//still on ground, only set anim on torso
-						NPC_SetAnim(self, SETANIM_TORSO, BOTH_FORCE_PROTECT_FAST,
+						NPC_SetAnim(self, SETANIM_TORSO, charge_anim,
 							SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 					}
 					else
 					{
 						//in air, set on whole body
-						NPC_SetAnim(self, SETANIM_BOTH, BOTH_FORCE_PROTECT_FAST, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
+						NPC_SetAnim(self, SETANIM_BOTH, charge_anim, SETANIM_FLAG_OVERRIDE | SETANIM_FLAG_HOLD);
 					}
 
 					if (self->client->ps.torsoAnimTimer < 100)

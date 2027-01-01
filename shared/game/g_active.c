@@ -45,6 +45,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "game/statindex.h"
 #include "game/surfaceflags.h"
 #include "game/teams.h"
+#include "md_catch.h"
 #include "game/weapons.h"
 #include <qcommon/q_shared.h>
 #include <rd-common/mdx_format.h>
@@ -8381,7 +8382,7 @@ extern qboolean WP_SaberBlockMelee(gentity_t* blocker, gentity_t* attacker, vec3
 		overridAngles = PM_LockAngles(ent, ucmd) ? qtrue : overridAngles;
 		}
 	else if (ent->client->ps.forcePowersActive & 1 << FP_REPULSE && (ent->client->ps.torsoAnim ==
-		BOTH_FORCE_PROTECT_FAST || (ent->client->ps.torsoAnim == BOTH_FORCE_REPULSE || ent->client->ps.torsoAnim == BOTH_FORCE_REPULSE_GALEN)))
+		BOTH_FORCE_PROTECT_FAST || ent->client->ps.torsoAnim == BOTH_FORCEBARRIERIDLE || (ent->client->ps.torsoAnim == BOTH_FORCEREPULSE || ent->client->ps.torsoAnim == BOTH_FORCE_REPULSE || ent->client->ps.torsoAnim == BOTH_FORCE_REPULSE_GALEN)))
 		{
 			ucmd->rightmove = 0;
 			ucmd->upmove = 0;
@@ -8405,7 +8406,7 @@ extern qboolean WP_SaberBlockMelee(gentity_t* blocker, gentity_t* attacker, vec3
 		}
 		overridAngles = PM_LockAngles(ent, ucmd) ? qtrue : overridAngles;
 		}
-	else if ((ent->client->ps.torsoAnim == BOTH_FORCE_REPULSE || ent->client->ps.torsoAnim == BOTH_FORCE_REPULSE_GALEN))
+	else if ((ent->client->ps.torsoAnim == BOTH_FORCEREPULSE || ent->client->ps.torsoAnim == BOTH_FORCE_REPULSE || ent->client->ps.torsoAnim == BOTH_FORCE_REPULSE_GALEN))
 	{
 		ucmd->rightmove = 0;
 		ucmd->upmove = 0;
@@ -19269,6 +19270,7 @@ static void G_SwingVsPlayer(gentity_t* ent)
 
 							// the radial weapon wheel (cgame, cg_main.cpp) has the player's attack buttons while it is open (they pick / toggle
 							// On Person there), and the press that closed it doesn't fire
+							MD_Catch_Think(ent, ucmd); // catches lightning (md_catch.cpp)
 							if (clientNum == 0 && CG_MDWheel_BlocksButtons())
 							{
 								ucmd->buttons &= ~(BUTTON_ATTACK | BUTTON_ALT_ATTACK);

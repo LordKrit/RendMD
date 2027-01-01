@@ -62,6 +62,7 @@ constexpr auto CG_SWINGSPEED = 0.3f;
 #include <statindex.h>
 
 // saber-only light (DH 2026-10-27): cg_saberLightRadius / cg_saberLightIntensity scale only lightsaber light, on top of r_dlightRadius / r_dlightIntensity.
+#include "md_catch.h"
 // In rend2 with r_hdr 1 a light colour above 1 is cut back to 1, so cg_saberLightIntensity stops getting
 // brighter at about 1.5 there (the blade colour is already scaled to 0.66)
 extern vmCvar_t cg_saberLightClassic;
@@ -39184,6 +39185,7 @@ if (tr.fraction < 1.0f || Q_flrand(0.0f, 1.0f) > 0.94f || always_do)
 						cgs.model_draw, cent->currentState.modelScale);
 					gi.G2API_GiveMeVectorFromMatrix(boltMatrix, ORIGIN, cent->gent->client->renderInfo.handLPoint);
 				}
+				MD_Catch_Draw(cent); // lightning in his hands (md_catch.cpp)
 				if (cent->gent->footLBolt != -1)
 				{
 					//get the feet
