@@ -16,7 +16,7 @@ All in `rendmd/<map>/` inside a pk3, `<map>` without its folder (`maps/mp/ffa1.b
 | `film.cfg` | looks of the film mode, optional. `rendmd/film.cfg` is for every map | `film_save` or by hand, see FILM.md |
 | `outdoor.cfg` and others | open worlds | see OPEN_WORLDS.md |
 
-`rendmd/leave_alone.cfg` is for all maps: characters RendMD must not change. `all <word>`: nothing at all, `face <word>`: no new skin, eyes and hair. The word is looked for in the model's folder name. `bf2` and `vader_kenobi` are always left alone.
+`rendmd/leave_alone.cfg` is for all maps: characters RendMD must not change. `all <word>`: nothing at all, `face <word>`: no new skin, eyes and hair, `cloth <word>`: everything stays as it is but pictures named cape, robe, hood, cloak or cloth. The word is looked for in the model's folder name. `bf2` and `vader_kenobi` are always left alone.
 
 `gfx/rendmd/lava.png` (made by `lava.cpp`): red heat, green and blue direction of the flow, alpha ripples.
 

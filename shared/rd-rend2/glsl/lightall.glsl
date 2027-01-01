@@ -1363,7 +1363,7 @@ vec3 FineWeave(vec2 g, float foot)
 {	// woven threads, none like the other
 	float see = 1.0 - smoothstep(0.35, 0.95, foot * 2.0); if (see <= 0.0) return vec3(0.0, 0.0, 1.0);
 	g += (vec2(FineN(g * 0.13).z, FineN(g * 0.13 + 31.0).z) - 0.5) * 1.6; vec2 c = floor(g), f = fract(g) - 0.5; bool warp = mod(c.x + c.y, 2.0) < 0.5; float vary = 0.6 + 0.8 * FineH(warp ? vec2(c.x, 7.0) : vec2(c.y, 19.0));
-	return vec3((warp ? vec2(f.x * 1.5, f.y * 0.8) : vec2(f.x * 0.8, f.y * 1.5)) * see * 0.85 * vary, 1.0 - see * 0.40 * smoothstep(0.30, 0.52, max(abs(f.x), abs(f.y))));
+	return vec3((warp ? vec2(f.x * 1.5, f.y * 0.8) : vec2(f.x * 0.8, f.y * 1.5)) * see * 0.40 * vary, 1.0 - see * 0.18 * smoothstep(0.30, 0.52, max(abs(f.x), abs(f.y))));	// fainter: at 0.85 / 0.40 robes read as scales (Plagueis, 2026-12-31)
 }
 vec3 FineGrain(vec2 g, float foot, float ridge)
 {
@@ -1378,21 +1378,30 @@ vec3 FineSurface(vec3 N, vec3 n, vec4 tangent, vec2 uv, vec3 P, float kind, bool
 	if (!ownBumps && kind != 2.0)
 	{
 		vec2 o = px * 1.5; float lx = sqrt(dot(texture(u_DiffuseMap, uv + vec2(o.x, 0.0), 1.0).rgb, w)), ly = sqrt(dot(texture(u_DiffuseMap, uv + vec2(0.0, o.y), 1.0).rgb, w)), l1 = sqrt(dot(texture(u_DiffuseMap, uv, 1.0).rgb, w));
-		slope -= clamp(vec2(lx - l1, ly - l1) / (0.12 + 0.5 * far), -0.5, 0.5) * (kind == 4.0 ? 1.4 : kind == 1.0 ? 0.55 : 0.8);
+		slope -= clamp(vec2(lx - l1, ly - l1) / (0.12 + 0.5 * far), -0.5, 0.5) * (kind == 4.0 ? 1.4 : kind == 1.0 ? 0.22 : 0.8);	// skin: freckles and painted shading are colour, not bumps (orange specks, 2026-12-31)
 	}
+	// bare skin painted on a cloth picture (Ahsoka's shoulders, a Twi'lek's arms): no threads on it
+	vec3 tint = texture(u_DiffuseMap, uv, 1.0).rgb; float skinLike = 0.0;
+	if (kind == 4.0 && tint.r > 0.06) skinLike = smoothstep(0.30, 0.45, tint.g / tint.r) * (1.0 - smoothstep(0.82, 0.95, tint.g / tint.r)) * smoothstep(0.08, 0.22, (tint.r - tint.b) / tint.r) * step(tint.b, tint.g);
 	// threads and pores have a size of their own, however finely the picture lies on the body: units of the world in one texel here
 	vec2 dx = dFdx(uv * size), dy = dFdy(uv * size); vec3 px_ = dFdx(P), py_ = dFdy(P); float per = sqrt(length(cross(px_, py_)) / max(abs(dx.x * dy.y - dx.y * dy.x), 1e-9)), unit = max(length(px_), length(py_));
 	float wide = kind == 4.0 ? 0.125 : kind == 1.0 ? 0.075 : 0.14, F = log2(clamp(per / wide, 0.02, 60.0)), F0 = exp2(floor(F)), k = smoothstep(0.25, 0.75, fract(F)), foot = unit / wide;
 	vec2 g = uv * size * F0; vec3 fine = vec3(0.0, 0.0, 1.0);
 	if (foot < 0.8 && kind != 2.0)
 	{
-		if (kind == 4.0) fine = mix(FineWeave(g, foot), FineWeave(g * 2.0, foot), k); else if (kind != 5.0) { float r = kind == 6.0 ? 1.0 : 0.0; fine = mix(FineGrain(g, foot, r), FineGrain(g * 2.0, foot, r), k); }
+		if (kind == 4.0) { const mat2 slant = mat2(0.9659, 0.2588, -0.2588, 0.9659); vec2 q = slant * g + 5.0; fine = mix(FineWeave(q, foot), FineWeave(q * 2.0, foot), k); fine = mix(fine, vec3(0.0, 0.0, 1.0), skinLike); }
+		else if (kind == 1.0)
+		{	// pores: off the texel grid (turned and stretched), faint, and only close up. on the grid they read as a mesh over the face
+			const mat2 turn = mat2(0.8253, 0.5646, -0.5646, 0.8253); vec2 q = turn * g * 1.37 + 17.0;
+			fine = mix(FineGrain(q, foot * 1.8, 0.0), FineGrain(q * 2.0, foot * 1.8, 0.0), k); fine = vec3(fine.xy * 0.35, mix(1.0, fine.z, 0.35));
+		}
+		else if (kind != 5.0) { float r = kind == 6.0 ? 1.0 : 0.0; fine = mix(FineGrain(g, foot, r), FineGrain(g * 2.0, foot, r), k); }
 		slope += fine.xy;
 	}
 	vec2 big = uv * size * per;	// in units of the world
 	if (kind == 4.0)
 	{	// cloth is never even: slubs and rubbed places a hand wide and a finger wide
-		vec3 a = FineN(big * 0.55), b = FineN(big * vec2(3.2, 1.1) + 13.0); slope += b.xy * 0.05 + a.xy * 0.05;
+		vec3 a = FineN(big * 0.55), b = FineN(big * vec2(3.2, 1.1) + 13.0); slope += (b.xy * 0.05 + a.xy * 0.05) * (1.0 - skinLike);
 		shine = vec3(0.45 + 0.35 * d, 0.06 - 0.05 * d, fine.z * (1.0 + 0.16 * (a.z - 0.5) + 0.14 * (b.z - 0.5)));
 	}
 	else if (kind == 1.0) { float oil = FineN(big * 0.45 + 5.0).z - 0.5; shine.x = clamp(0.78 + 0.5 * d + 0.35 * oil, 0.2, 1.1) * fine.z; shine.y = -0.08 * d - 0.14 * oil; }
@@ -1417,7 +1426,8 @@ vec3 AAAOrganic(vec3 N, vec3 n, vec3 L, vec3 E, float NE, vec3 diffuse, vec3 spe
 		float NL = clamp(raw, 0.0, 1.0), NH = clamp(dot(N, H), 0.0, 1.0), VH = clamp(dot(E, H), 0.0, 1.0), LH = clamp(dot(L, H), 0.0, 1.0);
 		// a dull layer and a thin film of oil over it
 		vec3 f0 = max(specular, vec3(0.028));
-		shine = (CalcSpecular(f0, NH, max(NL, 0.001), NE, LH, VH, max(alpha, 0.16)) * 0.70 + CalcSpecular(f0, NH, max(NL, 0.001), NE, LH, VH, 0.085) * 0.22) * NL;
+		// two lobes as in AAA skin (UE dual lobe, Frostbite, Activision): a broad one and a softer one, both rough. the old sharp 0.085 oil lobe glinted on every pore: orange specks (2026-12-31)
+		shine = (CalcSpecular(f0, NH, max(NL, 0.001), NE, LH, VH, clamp(alpha * 0.75, 0.30, 0.60)) * 0.80 + CalcSpecular(f0, NH, max(NL, 0.001), NE, LH, VH, clamp(alpha * 1.55, 0.55, 1.0)) * 0.20) * NL;
 		// painted hair and beards share the picture with the face: no oil on them
 		shine *= mix(0.25, 1.0, smoothstep(0.03, 0.12, diffuse.r) * smoothstep(1.05, 1.30, diffuse.r / max(diffuse.b, 0.004)));
 		return diffuse * (d + through * vec3(1.0, 0.20, 0.10));

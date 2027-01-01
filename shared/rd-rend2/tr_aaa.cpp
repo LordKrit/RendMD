@@ -530,7 +530,7 @@ static image_t* FlatNormal()
 	return R_CreateImage("*rendmdFlatNormal", pic, 8, 8, IMGTYPE_NORMAL, IMGFLAG_NOLIGHTSCALE, 0);
 }
 
-// rendmd/leave_alone.cfg: 2 = this character is finished, 1 = no new skin for it
+// rendmd/leave_alone.cfg: 2 = this character is finished, 1 = no new skin for it, 3 = finished but for his cape and hood
 static int LeaveAlone(const char* path)
 {
 	static char word[64][32]; static int level[64], n = -1;
@@ -539,6 +539,7 @@ static int LeaveAlone(const char* path)
 		static const char* const always[] = { "bf2", "vader_kenobi" };
 		n = 0;
 		for (const char* w : always) { Q_strncpyz(word[n], w, 32); level[n++] = 2; }
+		Q_strncpyz(word[n], "plagueis", 32); level[n++] = 3;	// face, mask and armour stay as they were
 		void* buf = nullptr;
 		if (ri.FS_ReadFile("rendmd/leave_alone.cfg", &buf) > 0 && buf)
 		{
@@ -548,7 +549,7 @@ static int LeaveAlone(const char* path)
 			{
 				const char* t = COM_ParseExt(&p, qtrue);
 				if (!t[0]) break;
-				const int l = !Q_stricmp(t, "all") ? 2 : !Q_stricmp(t, "face") ? 1 : 0;
+				const int l = !Q_stricmp(t, "all") ? 2 : !Q_stricmp(t, "face") ? 1 : !Q_stricmp(t, "cloth") ? 3 : 0;
 				t = COM_ParseExt(&p, qfalse);
 				if (l && t[0]) { Q_strncpyz(word[n], t, 32); level[n++] = l; }
 			}
@@ -561,6 +562,11 @@ static int LeaveAlone(const char* path)
 	if (char* e = strchr(dir, '/')) *e = '\0';
 	int most = 0;
 	for (int i = 0; i < n; i++) if (Q_stristr(dir, word[i])) most = Q_max(most, level[i]);
+	if (most == 3)
+	{
+		const char* file = strrchr(path, '/'); most = 2;
+		for (const char* w : { "cape", "robe", "hood", "cloak", "cloth" }) if (Q_stristr(file ? file : path, w)) most = 1;
+	}
 	return most;
 }
 
