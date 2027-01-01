@@ -77,7 +77,7 @@ static qboolean	R_CullSurface(msurface_t* surf, int entityNum) {
 			return qfalse;
 		}
 
-		if (tr.viewParms.flags & (VPF_DEPTHSHADOW) && tr.viewParms.flags & (VPF_SHADOWCASCADES))
+		if (tr.viewParms.flags & (VPF_DEPTHSHADOW) && tr.viewParms.flags & (VPF_SHADOWCASCADES | VPF_FILMLAMP))	// (back faces are drawn there: without this no flat wall would be in it at all)
 		{
 			if (ct == CT_FRONT_SIDED)
 			{

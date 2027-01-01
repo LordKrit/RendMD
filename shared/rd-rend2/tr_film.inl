@@ -33,13 +33,13 @@ struct look_t
 	float stops, autoExp, contrast, saturation, shadow[3], light[3], grain, vignette, bars;
 	bool own;
 };
-struct lit_t { vec3_t at, ax[3], color; float ci, co, tanh, size, haze, reach, power; bool square, own; int layer; int fig; vec3_t fx[3]; float ftan, freach; };	// layer: its shadow map; fig: a second one, only the people in it and close to them; own: not a lamp of the map
+struct lit_t { vec3_t at, ax[3], color; float ci, co, tanh, size, haze, reach, power; bool square, own, hidden; float dim; int layer; int fig; vec3_t fx[3]; float ftan, freach; };	// layer: its shadow map; fig: a second one, only the people in it and close to them; own: not a lamp of the map; hidden: nothing to see at its place; dim: how much weaker it was made on people
 static struct
 {
-	bool shaders; std::vector<look_t> looks; int at; bool read, failed; cvar_t* on, * pick, * rays, * tune, * quality, * shadowSize, * res, * bars;
+	bool shaders; std::vector<look_t> looks; int at; bool read, failed; cvar_t* on, * pick, * rays, * tune, * quality, * shadowSize, * res, * bars, * blurNear, * blurFar;
 	GLuint a, b, shadow, noise, haze, streak[2], acc, work8; FBO_t* fbo[FILM_LAMPS * 2]; int size, w, h; bool attached;
 	lit_t lit[FILM_LAMPS]; int lits; vec3_t target; float yaw; int targetFrame; float dist;
-	bool map; float fig, around, grid;	// lit by the lamps of the map; how far the people stand apart; the light all round them; what the rays leave of the light grid's part
+	bool map; float fig, around, grid, front;	// lit by the lamps of the map; how far the people stand apart; the light all round them; what the rays leave of the light grid's part
 	// recording
 	int rec, sample, samples, frames, lastTime; double t0, fps, shutter, weight, len; char dir[64]; char keep[3][32]; int startReal; bool closed, saveNow; float lens[2];
 } s_film;
@@ -233,7 +233,7 @@ static void FilmSave_f()
 	}
 	ri.FS_WriteFile(va("rendmd/%s/film.cfg", s_map), s.c_str(), static_cast<int>(s.size())); ri.Printf(PRINT_ALL, "film: wrote rendmd/%s/film.cfg\n", s_map);
 }
-struct mapLamp_t { vec3_t at, n, color; float size; bool sun; };	// color: the light it gives at a distance of 1
+struct mapLamp_t { vec3_t at, n, color; float size; bool sun, hidden; };	// color: the light it gives at a distance of 1
 static std::vector<mapLamp_t> s_mapLamps; static char s_mapFor[64];
 static void FilmRegister()
 {
@@ -244,6 +244,8 @@ static void FilmRegister()
 	s_film.quality = RMD_Cvar("rmd_filmQuality", "2", CVAR_ARCHIVE);		// 1 fast, 2 normal, 3 slow: steps through the haze, samples of soft shadows
 	s_film.shadowSize = RMD_Cvar("rmd_filmShadowSize", "2048", CVAR_ARCHIVE);
 	s_film.bars = RMD_Cvar("rmd_filmBars", "0", CVAR_ARCHIVE);				// black bars above and below: 0 none, 1 as wide as the look wants them, or 2.39
+	s_film.blurNear = RMD_Cvar("rmd_filmBlurNear", "0", CVAR_ARCHIVE);		// depth of field in front of the figure
+	s_film.blurFar = RMD_Cvar("rmd_filmBlurFar", "1", CVAR_ARCHIVE);			// and behind it: 0 sharp, 1 as the look wants it, 2 twice as much
 	s_film.res = RMD_Cvar("rmd_filmShadows", "8", CVAR_ARCHIVE);			// how many lamps throw shadows
 	s_film.read = s_film.failed = false; s_mapLamps.clear(); s_mapFor[0] = 0; s_film.rec = 0; s_film.at = 0; s_film.grid = 1.0f;
 #ifdef FILM_LAMPS_OWN
@@ -351,7 +353,7 @@ static bool FilmSolid(const vec3_t p)
 static bool FilmStand(const trRefdef_t* rd, const lamp_t& p, const int i, const int n, const int layer)
 {
 	if (p.off || p.power <= 0.0f) return false;
-	lit_t& q = s_film.lit[n]; vec3_t to; const float t = (rd->time % 3600000) * 0.001f; memset(&q, 0, sizeof(q)); q.own = true; VectorCopy(p.at, q.at); VectorCopy(p.to, to);
+	lit_t& q = s_film.lit[n]; vec3_t to; const float t = (rd->time % 3600000) * 0.001f; memset(&q, 0, sizeof(q)); q.own = q.hidden = true; q.dim = 1.0f; VectorCopy(p.at, q.at); VectorCopy(p.to, to);
 #ifdef FILM_LAMPS_OWN
 	FilmOwnPlace(p, q.at, to);
 #endif
@@ -405,10 +407,12 @@ void R_FILM_Views(trRefdef_t* rd)
 }
 static float FilmFocal(const float fovx) { return 18.0f / tanf(DEG2RAD(fovx * 0.5f)); }	// mm, on a 36 mm wide picture
 static constexpr float MM_UNIT = 28.0f;		// a figure of 64 units is 1.80 m
+// a recording looks through a real lens. With only one side blurred, or another strength, that is done on each sample's picture instead
+static bool FilmTrueLens() { return FilmRec() && s_film.blurNear->value == 1.0f && s_film.blurFar->value == 1.0f; }
 // recording: the eye moves over the glass of the lens, what is in focus stays where it is
 static void FilmLensView(viewParms_t* vp)
 {
-	const look_t* l = FilmLook(); if (l->fstop <= 0.0f || !FilmRec()) return;
+	const look_t* l = FilmLook(); if (l->fstop <= 0.0f || !FilmTrueLens()) return;
 	const float focus = l->focus > 0.0f ? l->focus : s_film.dist; if (focus < 8.0f) return;
 	const float r = FilmFocal(vp->fovX) / (2.0f * l->fstop) / MM_UNIT, x = s_film.lens[0] * r / l->oval, y = s_film.lens[1] * r;
 	VectorMA(vp->ori.origin, -x, vp->ori.axis[1], vp->ori.origin); VectorMA(vp->ori.origin, y, vp->ori.axis[2], vp->ori.origin);	// x to the right, y up

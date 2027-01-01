@@ -7,7 +7,7 @@ static void FilmUniforms(const prog_t* p, const bool air)
 		const lit_t& q = s_film.lit[i];
 		VectorSet4(a[0][i], q.at[0], q.at[1], q.at[2], q.size); VectorSet4(a[1][i], q.ax[1][0], q.ax[1][1], q.ax[1][2], q.square ? 1.0f : 0.0f); VectorSet4(a[2][i], q.ax[0][0], q.ax[0][1], q.ax[0][2], q.co);
 		VectorSet4(a[3][i], q.color[0] * q.power, q.color[1] * q.power, q.color[2] * q.power, q.ci); VectorSet4(a[4][i], static_cast<float>(q.layer), q.tanh, q.haze, q.reach);
-		VectorSet4(a[5][i], q.fx[1][0], q.fx[1][1], q.fx[1][2], static_cast<float>(q.fig)); VectorSet4(a[6][i], q.fx[0][0], q.fx[0][1], q.fx[0][2], q.ftan); a[7][i][0] = q.freach; a[7][i][1] = q.own ? 1.0f : 0.0f;
+		VectorSet4(a[5][i], q.fx[1][0], q.fx[1][1], q.fx[1][2], static_cast<float>(q.fig)); VectorSet4(a[6][i], q.fx[0][0], q.fx[0][1], q.fx[0][2], q.ftan); a[7][i][0] = q.freach; a[7][i][1] = q.own ? 1.0f : 0.0f; a[7][i][2] = q.hidden ? -Com_Clamp(48.0f, 340.0f, q.size * 4.5f) : q.size * 1.4f + 10.0f; a[7][i][3] = 1.0f / Q_max(0.05f, q.dim);
 	}
 	static const char* const names[8] = { "la", "lu", "lf", "lk", "lz", "fu", "ff", "fz" };
 	if (s_film.lits) for (int k = 0; k < 8; k++) { const GLint l = Loc(p, names[k]); if (l >= 0) qglUniform4fv(l, s_film.lits, a[k][0]); }

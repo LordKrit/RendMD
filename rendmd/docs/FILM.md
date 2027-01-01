@@ -6,10 +6,12 @@
 - **Their shadows fall on the floor and the walls**, away from the lamp that makes them, sharp at the feet and soft further away. The map keeps its baked light, only this lamp's share is taken away.
 - **Beams** of these lamps in the air, with the shadows of the people in them.
 - **Rays** (`rmd_filmRays`) on graphics cards with ray tracing (NVIDIA RTX, AMD RX 6000 and later, Intel Arc): the light that comes back from walls, carpets and other people, darker floor where somebody stands close, mirrors that show the real room. OpenGL cannot do that, so a Vulkan device works beside it. Without such a card everything else works all the same.
-- **Lens and film**: depth of field with the oval blur of film lenses, glow, halation, grain, colour of shadows and lights. Black bars only if you want them (`rmd_filmBars`).
+- **Lens and film**: depth of field with the oval blur of film lenses behind the figure (`rmd_filmBlurFar`) and, if you want it, in front of it (`rmd_filmBlurNear`), glow, halation, grain, colour of shadows and lights. Black bars only if you want them (`rmd_filmBars`).
 - **Renders** (`film_still`, `film_render`): every picture is the mean of many samples with real motion blur and a real lens.
 
 ![The entrance of the Jedi Temple, without and with GI mode](img/gi_temple.jpg)
+
+![Duel of the Fates in GI mode: hangar and generator](img/gi_dotf.jpg)
 
 ## Quick start
 ```
@@ -28,8 +30,10 @@ python lamps.py scene.bin rendmd/<map>/lamps.cfg
 ```
 | line | |
 |---|---|
-| `lamp x y z  nx ny nz  size  r g b` | a square of that edge length that shines along n, brightness as in the baker's profile |
+| `lamp x y z  nx ny nz  size  r g b  [1]` | a square of that edge length that shines along n, brightness as in the baker's profile. 1 at the end: there is no lamp to see at this place, so the air round it does not glow |
 | `sun <yaw> <pitch>  r g b  [soft]` | the sun or the moon |
+
+`windows` in the profile (`[x,y,z, nx,ny,nz, size]`) are openings the sky shines through: people get a soft bright side towards them.
 
 A map without that file works too: its glowing surfaces are the lamps, as bright as the light grid says it is in front of them.
 
@@ -67,6 +71,8 @@ A map without that file works too: its glowing surfaces are the lamps, as bright
 | `rmd_film` | 0 | on, off. Works at once |
 | `rmd_filmLook` | | the look picked in the menu |
 | `rmd_filmBars` | 0 | black bars: 0 none, 1 as wide as the look says, or a number like 1.85 |
+| `rmd_filmBlurNear` | 0 | depth of field in front of the figure: 0 sharp, 1 as the look says, 2 twice as much |
+| `rmd_filmBlurFar` | 1 | the same behind it. Both 0: everything is sharp. Renders use a real lens when both are 1 |
 | `rmd_filmRays` | 1 | 0 never, 1 only for `film_still` and `film_render`, 2 always |
 | `rmd_filmQuality` | 2 | 1 fast, 3 best: steps through the haze, samples of soft shadows, rays for each point |
 | `rmd_filmShadows` | 8 | how many lamps throw shadows |

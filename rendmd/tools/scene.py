@@ -13,4 +13,5 @@ if 'haze' in C: o.append('haze %g %g %g %g'%tuple(C['haze']))
 if 'embers' in C: o.append('embers %g %g %g %g %g %g %g'%tuple(C['embers']))
 if 'sky_tint' in C: o.append('sky %g %g %g'%tuple(C['sky_tint']))
 if 'exposure' in C: o.append('exposure %g'%C['exposure'])
+o+=C.get('air',[])      # lines for scene.cfg as they are: vapor, mist, more shafts
 open(sys.argv[2],'w').write('\n'.join(o)+'\n')

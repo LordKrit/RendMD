@@ -13,6 +13,8 @@ ROWS=[ # text, cvar, default, choices, explanation
  ('GI look','rmd_filmLook','auto',LOOKS,'Colours, haze and lens of the GI mode. The light is always the map\'s own.'),
  ('GI ray tracing','rmd_filmRays','1',[(OFF,0),('Renders only',1),('Always',2)],'Light that bounces from walls to people and back, and mirrors. Graphics cards with ray tracing. Always is slow.'),
  ('GI quality','rmd_filmQuality','2',[('Fast',1),('Normal',2),('Best',3)],'Steps through the haze, samples of soft shadows, rays for each point.'),
+ ('GI blur nearby','rmd_filmBlurNear','0',[(OFF,0),('Light',.5),(ON,1),('Strong',2)],'Depth of field in front of the character: the floor and things near the camera go soft.'),
+ ('GI blur background','rmd_filmBlurFar','1',[(OFF,0),('Light',.5),(ON,1),('Strong',2)],'Depth of field behind the character. Both off: everything is sharp.'),
  ('GI black border','rmd_filmBars','0',[(OFF,0),(ON,1)],'Black bars above and below the picture as in the cinema, or the whole screen.'),
  ('Time of day','rmd_time','0',[('Day',0),('Sunset',1),('Night',2)],'Open worlds with day, sunset and night (Tatooine).'),
  ('Room lights','rmd_roomLights','1',[(OFF,0),('Low',.15),('Half',.4),(ON,1)],'Lamps of the room, for filming in the dark. Works at once, on maps made for it.'),

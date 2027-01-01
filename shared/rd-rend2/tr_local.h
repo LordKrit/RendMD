@@ -1850,6 +1850,7 @@ enum viewParmFlag_t {
 	VPF_NOCLEAR = 0x200,
 	VPF_FILMWORLD = 0x400,	// shadow map of the room, without people
 	VPF_FILMPEOPLE = 0x800,	// only people
+	VPF_FILMLAMP = 0x1000,	// any shadow map of a lamp of the film mode
 };
 using viewParmFlags_t = uint32_t;
 

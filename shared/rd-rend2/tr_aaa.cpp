@@ -2422,15 +2422,22 @@ void R_AAA_Rend2Tone(float* exposure, float* white)
 // stays as it is. Most of it comes from one side, or faces would look flat.
 void R_AAA_FillBody(trRefEntity_t* ent, vec3_t lightDir)
 {
-	const float want = Com_Clamp(0.0f, 2.0f, V(V_HEROFILL)) * (R_FILM_MapLight() ? 0.45f : 1.0f);
+	const float want = Com_Clamp(0.0f, 2.0f, V(V_HEROFILL));
 	if (!s_active || want <= 0.0f || !ent->e.ghoul2 || (tr.refdef.rdflags & RDF_NOWORLDMODEL)) return;
 	const float* a = ent->ambientLight, * d = ent->directedLight;
 	const auto lum = [](const float* c) { return 0.2126f * c[0] + 0.7152f * c[1] + 0.0722f * c[2]; };
-	const float have = lum(a) + 0.6f * lum(d), least = 255.0f * 0.42f * want * Q_min(R_AAA_PaintedScale(), 1.2f);
+	float have = lum(a) + 0.6f * lum(d); const float all = have;
+	const bool cube = R_FILM_MapLight() && ent->ambientCube[0][3] > 0.0f; const float* const see = tr.refdef.viewaxis[0];
+	if (cube)
+	{	// lit by the map: what counts is the side that is seen. In front of a bright stair that one can be black
+		have = 0.0f; for (int i = 0; i < 3; i++) have += see[i] * see[i] * lum(ent->ambientCube[i * 2 + (see[i] > 0.0f ? 1 : 0)]);
+		have += R_FILM_Front() + 0.6f * lum(d) * Q_max(0.0f, -DotProduct(lightDir, see));
+	}
+	const float least = 255.0f * 0.42f * want * Q_min(R_AAA_PaintedScale(), 1.2f);
 	const float add = least * expf(-1.4f * have / Q_max(0.01f, least));
 	if (add < 0.05f) return;
 	vec3_t tint = {};	// colour of the light that is there, half of it
-	for (int i = 0; i < 3; i++) tint[i] = have > 0.5f ? 0.5f + 0.5f * Com_Clamp(0.3f, 2.0f, (a[i] + 0.6f * d[i]) / have) : 1.0f;
+	for (int i = 0; i < 3; i++) tint[i] = all > 0.5f ? 0.5f + 0.5f * Com_Clamp(0.3f, 2.0f, (a[i] + 0.6f * d[i]) / all) : 1.0f;
 	vec3_t key = {}, dir = {};
 	VectorScale(tr.refdef.viewaxis[0], -0.55f, key);
 	VectorMA(key, 0.62f, tr.refdef.viewaxis[1], key);
@@ -2443,7 +2450,7 @@ void R_AAA_FillBody(trRefEntity_t* ent, vec3_t lightDir)
 	{
 		ent->directedLight[i] += side * tint[i];
 		ent->ambientLight[i] += 0.42f * add * tint[i];
-		for (int f = 0; f < 6; f++) ent->ambientCube[f][i] += (f == 5 ? 0.25f : 0.45f) * add * tint[i];
+		for (int f = 0; f < 6; f++) ent->ambientCube[f][i] += (f == 5 ? 0.25f : 0.45f) * add * tint[i] * (cube ? 0.5f + 1.1f * Q_max(0.0f, (f & 1 ? 1.0f : -1.0f) * see[f / 2]) : 1.0f);
 	}
 	VectorCopy(ent->lightDir, lightDir);
 }
@@ -3199,11 +3206,11 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 		shown = s_work;
 	}
 	static float focus = 0.0f;
-	if (film && !s_film.rec && FilmLook()->fstop > 0.0f)
+	if (film && !FilmTrueLens() && FilmLook()->fstop > 0.0f && (s_film.blurNear->value > 0.0f || s_film.blurFar->value > 0.0f))
 	{
 		const look_t* l = FilmLook(); const GLuint dst = shown == s_work ? srcFbo->colorImage[0]->texnum : s_work->texnum;
 		const float mm = FilmFocal(backEnd.viewParms.fovX), k = mm * mm / l->fstop / MM_UNIT / 36.0f * s_width * 0.5f;	// radius in pixels for distances in units
-		Target(dst, 0, s_width, s_height); p = Use(P_FDOF); U(p->p[0], ix, iy, backEnd.viewParms.projectionMatrix[14], backEnd.viewParms.projectionMatrix[10]); U(p->p[1], s_film.dist, k, s_height * 0.024f, l->oval); U(p->p[2], ix, iy, FilmSampleIndex());
+		Target(dst, 0, s_width, s_height); p = Use(P_FDOF); U(p->p[0], ix, iy, backEnd.viewParms.projectionMatrix[14], backEnd.viewParms.projectionMatrix[10]); U(p->p[1], s_film.dist, k, s_height * 0.024f, l->oval); U(p->p[2], ix, iy, FilmSampleIndex()); U(p->p[3], Com_Clamp(0.0f, 4.0f, s_film.blurNear->value), Com_Clamp(0.0f, 4.0f, s_film.blurFar->value));
 		GL_BindToTMU(shown, 0); GL_BindToTMU(tr.hdrDepthImage, 1); Tex(2, s_texDown); Draw();
 		shown = shown == s_work ? srcFbo->colorImage[0] : s_work;
 	}

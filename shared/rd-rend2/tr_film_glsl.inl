@@ -1,11 +1,12 @@
 // shaders of the film mode. t0 depth, t1 colour + roughness, t2 normal, metal, kind, t8 clouds, t9 the lamps' shadow maps
 static const char* const fsFilmCommon = R"(
 uniform mat4 m1; uniform sampler3D t8; uniform sampler2DArray t9; uniform vec4 p5, p6, p7, p8, p9;
-uniform vec4 la[8], lu[8], lf[8], lk[8], lz[8], fu[8], ff[8], fz[8];	// place, size | left axis, square | front axis, cos outer | colour * power, cos inner | shadow layer, tan, haze, reach | the people's shadow map: left axis, layer | front axis, tan | reach, 1: not a lamp of the map
+uniform vec4 la[8], lu[8], lf[8], lk[8], lz[8], fu[8], ff[8], fz[8];	// place, size | left axis, square | front axis, cos outer | colour * power, cos inner | shadow layer, tan, haze, reach | the people's shadow map: left axis, layer | front axis, tan | reach, 1: not a lamp of the map, how far the air round it does not glow (below 0: nothing to see there), how much stronger it is on the room
 const float PI = 3.14159265;
 vec3 Up(int i) { return cross(lf[i].xyz, lu[i].xyz); }
 float LampZf(float f, float d) { float n = 4.0; return 2.0 * n * f / (f + n - (d * 2.0 - 1.0) * (f - n)); }
-float LampZ(int i, float d) { return LampZf(lz[i].w, d); }
+float LampZe(float f, float d) { return d > 0.99999 ? 1e7 : LampZf(f, d); }	// nothing there: open, however far away the wall behind it is
+float LampZ(int i, float d) { return LampZe(lz[i].w, d); }
 float Cone(int i, float cs) { return lk[i].w > 1.5 ? clamp((cs - lf[i].w) * 1.02, 0.0, 1.0) : smoothstep(lf[i].w, max(lk[i].w, lf[i].w + 1e-4), cs); }
 vec3 At(vec2 u, float d) { vec4 q = m0 * vec4(u * 2.0 - 1.0, min(d, 0.999999) * 2.0 - 1.0, 1.0); return q.xyz / q.w; }
 float Hash(vec2 p, float k) { return fract(52.9829189 * fract(dot(p + k * 5.588238, vec2(0.06711056, 0.00583715)))); }
@@ -26,7 +27,7 @@ float ShadowIn(int i, vec3 U_, vec3 F, float layer, float tn, float far_, vec3 P
 	for (int k = 0; k < nb; k++)
 	{
 		float a = ang + float(k) * 2.3999632; vec2 o_ = c + vec2(cos(a), sin(a)) * sqrt((float(k) + 0.5) / float(nb)) * wide;
-		float z = LampZf(far_, textureLod(t9, vec3(o_ * 0.5 + 0.5, layer), 0.0).r), m = dn / min(nf + dot(ng, o_), -1e-3); if (dn >= 0.0 || m < zr * 0.7 || m > zr * 1.4) m = zr;
+		float z = LampZe(far_, textureLod(t9, vec3(o_ * 0.5 + 0.5, layer), 0.0).r), m = dn / min(nf + dot(ng, o_), -1e-3); if (dn >= 0.0 || m < zr * 0.7 || m > zr * 1.4) m = zr;
 		if (z < m - 0.35 - texel) { bz += z; bn += 1.0; }
 	}
 	if (bn < 0.5) return 1.0;
@@ -34,7 +35,7 @@ float ShadowIn(int i, vec3 U_, vec3 F, float layer, float tn, float far_, vec3 P
 	for (int k = 0; k < np; k++)
 	{
 		float a = ang * 1.7 + float(k) * 2.3999632; vec2 o_ = c + vec2(cos(a), sin(a)) * sqrt((float(k) + 0.5) / float(np)) * pen;
-		float z = LampZf(far_, textureLod(t9, vec3(o_ * 0.5 + 0.5, layer), 0.0).r), m = dn / min(nf + dot(ng, o_), -1e-3); if (dn >= 0.0 || m < zr * 0.7 || m > zr * 1.4) m = zr;
+		float z = LampZe(far_, textureLod(t9, vec3(o_ * 0.5 + 0.5, layer), 0.0).r), m = dn / min(nf + dot(ng, o_), -1e-3); if (dn >= 0.0 || m < zr * 0.7 || m > zr * 1.4) m = zr;
 		lit += step(m - 0.35 - texel, z);
 	}
 	return lit / float(np);
@@ -81,7 +82,7 @@ void main()
 		{
 			if (fz[i].y > 0.5) { more = 1.0; continue; }
 			vec3 L0 = la[i].xyz - P; float d2 = dot(L0, L0), di = sqrt(d2), ss = clamp(la[i].w / di, 0.0, 0.9), NL = dot(N, L0) / di, nl = NL >= ss ? NL : NL <= -ss ? 0.0 : (NL + ss) * (NL + ss) / (4.0 * ss);
-			float e = Luma(lk[i].rgb) * Cone(i, -dot(L0, lf[i].xyz) / di) * nl / max(d2, la[i].w * la[i].w * 0.5); if (e < 1e-5) continue; e *= Reaches(i, P, N); all += e; if (e < 1e-5 || fu[i].w < 0.0) continue;
+			float e = Luma(lk[i].rgb) * fz[i].w * Cone(i, -dot(L0, lf[i].xyz) / di) * nl / max(d2, la[i].w * la[i].w * 0.5); if (e < 1e-5) continue; e *= Reaches(i, P, N); all += e; if (e < 1e-5 || fu[i].w < 0.0) continue;
 			float th; lost += e * (1.0 - ShadowIn(i, fu[i].xyz, ff[i].xyz, fu[i].w, ff[i].w, fz[i].x, P, N, rnd, th));
 		}
 		o.a = 1.0 - clamp(p6.y * lost / max(all, 1e-5), 0.0, 0.94); if (more < 0.5) return; room = true;
@@ -103,15 +104,16 @@ void main()
 			if (lu[i].w > 0.5) { float rf = dot(R, lf[i].xyz); if (rf < -1e-3) { vec3 h = R * (dot(L0, lf[i].xyz) / rf) - L0; Lc += lu[i].xyz * clamp(dot(h, lu[i].xyz), -s, s) + Up(i) * clamp(dot(h, Up(i)), -s, s); } }
 			else { vec3 h = dot(L0, R) * R - L0; Lc += h * clamp(s / max(length(h), 1e-3), 0.0, 1.0); }
 			vec3 Ls = normalize(Lc), H = normalize(Ls + E); float ns = clamp(dot(N, Ls), 0.0, 1.0), nh = clamp(dot(N, H), 0.0, 1.0), vh = clamp(dot(E, H), 0.0, 1.0);
-			float a = kind == 3 ? 0.035 : rough, wid = clamp(a + ss * 0.5, a, 1.0), k = a / wid; k *= k;
+			float a = kind == 3 ? 0.035 : rough, edge = kind == 0 || kind == 3 ? 1.0 : mix(0.22, 1.0, smoothstep(0.06, 0.42, nv));	// lamps behind somebody: a soft rim, not a burnt one
+			float wid = clamp(a + ss * 0.5, a, 1.0), k = a / wid; k *= k;
 			vec3 F = f0 + (1.0 - f0) * pow(1.0 - vh, 5.0) * (kind == 0 ? 1.0 - a * 0.6 : 1.0);
-			vec3 spec = min(GGX(nh, a) * k * Vis(nv, max(ns, 1e-3), a) * F * ns * PI, vec3(24.0)), dif = diff * nl;
+			vec3 spec = min(GGX(nh, a) * k * Vis(nv, max(ns, 1e-3), a) * F * ns * PI, vec3(kind == 1 ? 5.0 : 24.0)) * edge, dif = diff * nl;
 			if (kind == 5) { float ca = 0.03, cw = ca + ss * 0.5, fr = 0.04 + 0.96 * pow(1.0 - vh, 5.0); spec += min(GGX(nh, ca) * (ca * ca / (cw * cw)) * Vis(nv, max(ns, 1e-3), ca) * fr * ns * PI, 16.0) * 0.55; }	// lacquer over the plate
 			if (kind == 1)
 			{	// skin: red goes further in than blue. soft terminator, warm edge of shadows, two layers of shine
 				vec3 w = vec3(0.34, 0.13, 0.07); vec3 v = clamp((vec3(max(NL, -1.0)) + w) / (1.0 + w), 0.0, 1.0); v = v * v * (3.0 - 2.0 * v) * 0.35 + v * 0.65;
 				vec3 s3 = pow(vec3(sh), vec3(0.80, 0.97, 1.05)); float tr = exp(-max(thick, 0.0) * 0.8) * (1.0 - sh) * clamp(-NL * 1.6 - 0.35, 0.0, 1.0);	// ears and nostrils against a lamp
-				float a2 = min(rough * 1.9, 1.0); spec = spec * 0.55 + min(GGX(nh, a2) * Vis(nv, max(ns, 1e-3), a2) * F * ns * PI, vec3(8.0)) * 0.35;
+				float a2 = min(rough * 1.9, 1.0); spec = spec * 0.55 + min(GGX(nh, a2) * Vis(nv, max(ns, 1e-3), a2) * F * ns * PI, vec3(3.0)) * 0.35 * edge;
 				c3 = diff * v * s3 + spec * sh + diff * vec3(1.0, 0.24, 0.10) * tr * 0.7;
 			}
 			else if (kind == 2)
@@ -153,8 +155,9 @@ void main()
 		{
 			if (lz[i].z <= 0.0) continue; vec3 Q = X - la[i].xyz; float z = dot(Q, lf[i].xyz); if (z < 1.0) continue; float d2 = dot(Q, Q), cs = z / sqrt(d2), cone = Cone(i, cs); if (cone <= 0.0) continue;
 			if (lz[i].x >= 0.0) { vec2 c = vec2(-dot(Q, lu[i].xyz), dot(Q, Up(i))) / (z * lz[i].y); if (LampZ(i, textureLod(t9, vec3(c * 0.5 + 0.5, lz[i].x), 0.0).r) < z) continue; }
-			if (fu[i].w >= 0.0) { float zf = dot(Q, ff[i].xyz); vec2 c = vec2(-dot(Q, fu[i].xyz), dot(Q, cross(ff[i].xyz, fu[i].xyz))) / (max(zf, 1.0) * ff[i].w); if (zf > 5.0 && max(abs(c.x), abs(c.y)) < 1.0 && LampZf(fz[i].x, textureLod(t9, vec3(c * 0.5 + 0.5, fu[i].w), 0.0).r) < zf) continue; }
-			float mu = dot(rd, -Q) / sqrt(d2); I += lk[i].rgb * (0.25 * cone * lz[i].z / max(d2, la[i].w * la[i].w + 400.0) * (0.72 * Phase(mu, p2.y) + 0.28 * Phase(mu, -0.25)));
+			if (fu[i].w >= 0.0) { float zf = dot(Q, ff[i].xyz); vec2 c = vec2(-dot(Q, fu[i].xyz), dot(Q, cross(ff[i].xyz, fu[i].xyz))) / (max(zf, 1.0) * ff[i].w); if (zf > 5.0 && max(abs(c.x), abs(c.y)) < 1.0 && LampZe(fz[i].x, textureLod(t9, vec3(c * 0.5 + 0.5, fu[i].w), 0.0).r) < zf) continue; }
+			float mu = dot(rd, -Q) / sqrt(d2), r2 = fz[i].z * fz[i].z, near_ = 1.0 / (d2 + r2); if (fz[i].z < 0.0) near_ *= d2 * near_;	// a ball of light in the air where no lamp is looks wrong: there it begins some way in front
+			I += lk[i].rgb * (0.25 * cone * lz[i].z * fz[i].w * near_ * (0.72 * Phase(mu, p2.y) + 0.28 * Phase(mu, -0.25)));
 		}
 		for (int i = 0; i < int(p3.w); i++)
 		{	// blades, shots and flames
@@ -250,7 +253,7 @@ void main()
 // oval lens blur. t0 picture t1 depth t2 smaller copies; p0 1/size, clip z; p1 focus, k in pixels, most pixels, oval; p2 1/size, sample
 static const char* const fsFilmDof = R"(
 float Z(vec2 u) { float d = textureLod(t1, u, 0.0).r; return d < 0.3 ? 30.0 : p0.z / (d * 2.0 - 1.0 + p0.w); }
-float Coc(float z) { return clamp(p1.y * (1.0 / p1.x - 1.0 / z), -p1.z, p1.z); }
+float Coc(float z) { float c = p1.y * (1.0 / p1.x - 1.0 / z); return clamp(c * (c < 0.0 ? p3.x : p3.y), -p1.z, p1.z); }	// p3 how much in front and behind
 void main()
 {
 	float coc = Coc(Z(uv)), ac = abs(coc), w = 1.0, ang = 0.3; vec3 sum = textureLod(t0, uv, 0.0).rgb;
@@ -293,7 +296,7 @@ void main()
 	vec3 c = Seen(uv);
 	if (p3.w > 0.0) { vec2 k = (uv - 0.5) * r2 * p3.w * 0.006; c.r = Seen(uv + k).r; c.b = Seen(uv - k).b; }
 	vec2 px = 1.0 / vec2(textureSize(t0, 0)); vec3 soft = (Seen(uv + vec2(px.x, 0.0)) + Seen(uv - vec2(px.x, 0.0)) + Seen(uv + vec2(0.0, px.y)) + Seen(uv - vec2(0.0, px.y))) * 0.25;
-	float le = Luma(c), ls = Luma(soft); c *= clamp(1.0 + p5.z * (le - ls) / (max(le, ls) + 0.02), 0.6, 1.5);	// what the smoothing over time took
+	float le = Luma(c), ls = Luma(soft), ct = (le - ls) / (max(le, ls) + 0.02); c *= 1.0 + p5.z * ct * (1.0 - smoothstep(0.12, 0.45, abs(ct)));	// what the smoothing over time took, but no bright and dark lines along the edge of a figure
 	vec3 b = textureLod(t1, uv, 0.0).rgb; c = mix(c, b, p3.x);
 	if (p3.y > 0.0) { vec3 h = max(textureLod(t3, uv, 3.4).rgb * 0.6 + textureLod(t3, uv, 4.6).rgb * 0.4 - 0.35 / p0.x, vec3(0.0)); c += Luma(h) * vec3(1.0, 0.22, 0.045) * p3.y * 0.34; }	// light that went through the film and came back
 	if (p3.z > 0.0) { vec3 s = textureLod(t4, uv, 0.0).rgb; c += mix(s, Luma(s) * vec3(0.45, 0.75, 1.25), 0.55) * p3.z; }
