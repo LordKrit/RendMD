@@ -49,7 +49,7 @@ struct blade_t
 	vec3_t edge;			// the way a flat blade's edge points
 	const bladeStyle_t* st; float radius, glow, power;
 	float dim;				// less than 1: in the hand of a hologram
-	int track;
+	int track; const shader_t* sh;
 };
 static const int BLADE_PAST = 80;	// places a blade remembers: 70 ms of trail even at 1000 fps
 struct bladeTrack_t
@@ -58,6 +58,7 @@ struct bladeTrack_t
 	bool trail; int trailTime, trailShown; float trailOn; byte trailRgb[3];	// the game last asked for a trail then, in this colour
 	int n; struct { int time; vec3_t base, dir; float len; } h[BLADE_PAST];
 	bool lit;				// was one of LIT_BLADES in the last picture
+	int order;				// its place in the game's list
 };
 struct clash_t { vec3_t at, color; float power; int start, seen; };
 
@@ -399,27 +400,69 @@ static bool FromHilt(const blade_t& b, vec3_t edge)
 	return false;
 }
 
-// the same blade in the frames before: where it was when the shutter opened, how it is turned
-static int Follow(blade_t& b, const shader_t* sh, const trRefdef_t* rd)
+// Which blade of the last picture is which blade of this one (2027-01-01). Each one took the nearest before: two blades of one colour in the
+// hands of one man cross all the time, the first then took the past of the second, and its swing was a white sheet from one hand to the
+// other. The game sends its blades in the same order in every picture, so the two lists are laid side by side, in their order, where that
+// costs least. What is left over (one goes on, one goes out) takes the nearest as before
+static void Match(blade_t* list, const int n)
 {
-	const int now = rd->time, frame = backEndData->realFrameNumber;
-	// the same blade in the frames before
-	int best = -1; float bestD = 110.0f;
-	for (int t = 0; t < MAX_TRACKS; t++)
+	static const float FAR_ = 110.0f;
+	const int frame = backEndData->realFrameNumber; int old[MAX_TRACKS], m = 0;
+	for (int t = 0; t < MAX_TRACKS; t++) if (s_track[t].n && s_track[t].seen < frame && s_track[t].seen >= frame - 3) old[m++] = t;
+	std::stable_sort(old, old + m, [](const int a, const int b) { return s_track[a].order < s_track[b].order; });
+	const auto cost = [&](const blade_t& b, const int t)
 	{
 		const bladeTrack_t& k = s_track[t];
-		if (!k.n || k.seen >= frame || k.seen < frame - 3 || k.sh != sh) continue;
-		const float d = Distance(k.h[0].base, b.base) + 0.35f * b.len * Distance(k.h[0].dir, b.dir) + 40.0f * Distance(k.color, b.color);
-		if (d < bestD) { bestD = d; best = t; }
-	}
-	if (best < 0)
+		return k.sh != b.sh ? 1e6f : Distance(k.h[0].base, b.base) + 0.35f * b.len * Distance(k.h[0].dir, b.dir) + 40.0f * Distance(k.color, b.color);
+	};
+	static float sum[MAX_BLADES_RMD + 1][MAX_TRACKS + 1];
+	for (int i = 0; i <= n; i++)
+		for (int j = 0; j <= m; j++)
+		{
+			if (!i || !j) { sum[i][j] = i * FAR_; continue; }
+			const float c = cost(list[i - 1], old[j - 1]);
+			sum[i][j] = Q_min(Q_min(sum[i - 1][j] + FAR_, sum[i][j - 1]), c < FAR_ ? sum[i - 1][j - 1] + c : 1e9f);
+		}
+	bool taken[MAX_TRACKS] = {};
+	for (int i = 0; i < n; i++) list[i].track = -1;
+	for (int i = n, j = m; i > 0 && j > 0;)
 	{
-		for (int t = 0; t < MAX_TRACKS; t++) if (best < 0 || s_track[t].seen < s_track[best].seen) best = t;
-		memset(&s_track[best], 0, sizeof(bladeTrack_t));
-		s_track[best].radius = b.radius;
+		if (sum[i][j] == sum[i][j - 1]) j--;
+		else if (sum[i][j] == sum[i - 1][j] + FAR_) i--;
+		else { list[i - 1].track = old[j - 1]; taken[old[j - 1]] = true; i--; j--; }
 	}
+	for (int i = 0; i < n; i++)
+	{
+		if (list[i].track >= 0) continue;
+		int best = -1; float bestD = FAR_;
+		for (int j = 0; j < m; j++)
+		{
+			if (taken[old[j]]) continue;
+			const float d = cost(list[i], old[j]);
+			if (d < bestD) { bestD = d; best = old[j]; }
+		}
+		if (best >= 0) taken[best] = true;
+		list[i].track = best;
+	}
+	for (int i = 0; i < n; i++)
+	{	// a new one
+		if (list[i].track < 0)
+		{
+			int t = -1;
+			for (int c = 0; c < MAX_TRACKS; c++) if (!taken[c] && (t < 0 || s_track[c].seen < s_track[t].seen)) t = c;
+			memset(&s_track[t], 0, sizeof(bladeTrack_t));
+			s_track[t].radius = list[i].radius; taken[t] = true; list[i].track = t;
+		}
+		s_track[list[i].track].order = i;
+	}
+}
+
+// the way it took: where it was when the shutter opened, how it is turned (after Match)
+static int Follow(blade_t& b, const trRefdef_t* rd)
+{
+	const int now = rd->time, frame = backEndData->realFrameNumber, best = b.track;
 	bladeTrack_t& k = s_track[best];
-	k.seen = frame; k.sh = sh; VectorCopy(b.color, k.color);
+	k.seen = frame; k.sh = b.sh; VectorCopy(b.color, k.color);
 	if (k.n && now < k.h[0].time) k.n = 0;	// a new game
 	if (!k.n || now > k.h[0].time)
 	{
@@ -429,7 +472,6 @@ static int Follow(blade_t& b, const shader_t* sh, const trRefdef_t* rd)
 		k.radius += (b.radius - k.radius) * 0.15f;	// the game jitters the thickness every frame
 	}
 	b.radius = k.radius;
-	b.track = best;
 
 	// where it was when the shutter opened (film: 1/48 s)
 	const int pick = static_cast<int>(V(V_SABERSTROKE));	// rmd_saberStroke (2026-12-29, RendMD): his strokes behind any blade
@@ -439,7 +481,7 @@ static int Follow(blade_t& b, const shader_t* sh, const trRefdef_t* rd)
 	VectorCopy(b.base, b.wasBase); VectorCopy(b.dir, b.wasDir);
 	for (int j = 1; j < k.n && shutter > 0.0f; j++)
 	{
-		if (k.h[j - 1].time - k.h[j].time > 120) break;
+		if (k.h[j - 1].time - k.h[j].time > 120 || Distance(k.h[j - 1].base, k.h[j].base) > 12.0f + 1.5f * (k.h[j - 1].time - k.h[j].time)) break;	// a pause, a jump
 		const float f = Com_Clamp(0.0f, 1.0f, (k.h[j - 1].time - when) / Q_max(1, k.h[j - 1].time - k.h[j].time));
 		for (int a = 0; a < 3; a++)
 		{
@@ -564,10 +606,10 @@ static void FlatDrawn(const trRefdef_t* rd)
 		b.glow = GlowSize(jka ? "" : b.st->sizes);
 		b.radius = Com_Clamp(0.12f, 3.0f, e.radius / (jka ? 1.0f : b.st->gameCore) * 0.60f) * b.st->radius;
 		CelHue(b.color);
-		Follow(b, sh, rd);
-		s_flatDrawns++;
-		Swing(b, rd->time);
+		b.sh = sh; s_flatDrawns++;
 	}
+	Match(s_flatDrawn, s_flatDrawns);
+	for (int i = 0; i < s_flatDrawns; i++) { Follow(s_flatDrawn[i], rd); Swing(s_flatDrawn[i], rd->time); }
 }
 
 // the Darksaber as the game paints it (rmd_3dSabers 0): only its swing is ours
@@ -587,9 +629,12 @@ static void FlatDarks(const trRefdef_t* rd)
 		VectorSubtract(e.origin, e.oldorigin, b.dir); b.len = VectorNormalize(b.dir); VectorCopy(e.oldorigin, b.base);
 		if (b.len < 4.0f) continue;
 		b.st = &s_styles[0]; b.dark = true; b.nearHack = (e.renderfx & RF_DEPTHHACK) != 0; b.glow = b.power = 1.0f; b.radius = Com_Clamp(0.12f, 3.0f, e.radius); VectorSet(b.color, 0.75f, 0.85f, 1.0f);
-		Follow(b, sh, rd);
-		if (b.swept) s_flatDarks++;
+		b.sh = sh; s_flatDarks++;
 	}
+	Match(s_flatDark, s_flatDarks);
+	int keep = 0;
+	for (int i = 0; i < s_flatDarks; i++) { Follow(s_flatDark[i], rd); if (s_flatDark[i].swept) { if (keep != i) s_flatDark[keep] = s_flatDark[i]; keep++; } }
+	s_flatDarks = keep;
 }
 
 // The blade in the hand of a hologram is a part of the picture that is sent: the colour of its lamp, see-through, no black core, a quick
@@ -749,13 +794,18 @@ void R_AAA_Sabers(trRefdef_t* rd)
 		if (b.st->cel && !b.dark) CelHue(b.color);
 		if (b.dark) b.radius = Com_Clamp(0.12f, 3.0f, e.radius) * Com_Clamp(0.1f, 4.0f, V(V_SABERWIDTH));	// a flat blade: as wide as the game's picture of it
 
-		const int best = Follow(b, sh, rd);
+		b.sh = sh; s_blades++;
+		glow = nullptr;
+	}
+	Match(s_blade, s_blades);
+	for (int i = 0; i < s_blades; i++)
+	{
+		blade_t& b = s_blade[i];
+		const int best = Follow(b, rd);
 		const float t = now * 0.001f + best * 3.7f;
 		const float wave = 0.5f * sinf(t * 71.0f) + 0.3f * sinf(t * 113.0f + 1.0f) + 0.2f * sinf(t * 173.0f + 2.0f);
 		b.power = 1.0f + b.st->flicker * wave; b.dim = 1.0f;
-		s_blades++;
 		if (b.st->cel && !b.dark) { Swing(b, now); b.swept = false; b.stroke = 0; }	// the blade itself stays sharp
-		glow = nullptr;
 	}
 	for (int i = 0; i < rd->num_entities; i++) if (rd->entities[i].rmdHidden == 2) rd->entities[i].rmdHidden = 0;
 	FilmTrails(rd);
