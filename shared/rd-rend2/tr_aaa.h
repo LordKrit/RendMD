@@ -64,6 +64,7 @@ void		R_FILM_Entity(trRefEntity_t* ent, const vec3_t point);	// ... with the lam
 bool		R_FILM_MapLight();
 float		R_FILM_Front();				// how much light of these lamps falls on the side of the last figure that the camera sees
 void		R_FILM_Gather(const struct drawSurf_s* surfs, int count);	// ... characters and things for its rays, tr_film_scene.inl
+void		R_FILM_Mark(const char* name);	// rmd_filmTimes: here a step begins, tr_film_time.inl
 bool		R_FILM_Buffers();			// ... the lit pass writes what they need to know
 bool		R_AAA_BakeEntity(const vec3_t point, trRefEntity_t* ent);
 void		R_AAA_Body(const vec3_t bounds, const vec4_t* spheres, int count);	// a character this frame

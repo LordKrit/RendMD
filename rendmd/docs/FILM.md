@@ -75,6 +75,7 @@ A map without that file works too: its glowing surfaces are the lamps, as bright
 | `rmd_filmBlurFar` | 1 | the same behind it. Both 0: everything is sharp. Renders use a real lens when both are 1 |
 | `rmd_filmRays` | 1 | 0 never, 1 only for `film_still` and `film_render`, 2 always |
 | `rmd_filmQuality` | 2 | 1 fast, 3 best: steps through the haze, samples of soft shadows, rays for each point |
+| `rmd_filmTimes` | 0 | 1 prints every two seconds what each step costs the graphics card, in milliseconds (shadows, picture, lamps, beams, blur...). Works with `rmd_film 0` too, to compare |
 | `rmd_filmShadows` | 8 | how many lamps throw shadows |
 | `rmd_filmShadowSize` | 2048 | width of their shadow maps; map load |
 | `rmd_filmTune` | 0 | for work on the shaders: reads `glsl/aaa_film*.glsl`, `film_look reload` reads them again |

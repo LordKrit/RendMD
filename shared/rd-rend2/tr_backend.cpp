@@ -4365,6 +4365,7 @@ static const void* RB_DrawSurfs(const void* data) {
 	RB_G2PrepareDrawSurfs(cmd->drawSurfs, cmd->numDrawSurfs);
 #ifdef REND2_RENDMD
 	R_FILM_Gather(cmd->drawSurfs, cmd->numDrawSurfs);
+	R_FILM_Mark(backEnd.viewParms.flags & VPF_FILMWORLD ? "room shadows" : backEnd.viewParms.flags & VPF_FILMPEOPLE ? "people's shadows" : backEnd.viewParms.flags & VPF_DEPTHSHADOW ? "other shadows" : "picture");
 #endif /* REND2_RENDMD */
 
 	// clear the z buffer, set the modelview, etc

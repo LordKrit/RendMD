@@ -1,9 +1,9 @@
 // shaders of the film mode. t0 depth, t1 colour + roughness, t2 normal, metal, kind, t8 clouds, t9 the lamps' shadow maps
 static const char* const fsFilmCommon = R"(
 uniform mat4 m1; uniform sampler3D t8; uniform sampler2DArray t9; uniform vec4 p5, p6, p7, p8, p9;
-uniform vec4 la[8], lu[8], lf[8], lk[8], lz[8], fu[8], ff[8], fz[8];	// place, size | left axis, square | front axis, cos outer | colour * power, cos inner | shadow layer, tan, haze, reach | the people's shadow map: left axis, layer | front axis, tan | reach, 1: not a lamp of the map, how far the air round it does not glow (below 0: nothing to see there), how much stronger it is on the room
+uniform vec4 la[8], lu[8], lf[8], lk[8], lz[8], fu[8], ff[8], fz[8], lv[8], fv[8];	// place, size | left axis, square | front axis, cos outer | colour * power, cos inner | shadow layer, tan, haze, reach | the people's shadow map: left axis, layer | front axis, tan | reach, 1: not a lamp of the map, how far the air round it does not glow (below 0: nothing to see there), how much stronger it is on the room | the third axes of both
 const float PI = 3.14159265;
-vec3 Up(int i) { return cross(lf[i].xyz, lu[i].xyz); }
+vec3 Up(int i) { return lv[i].xyz; }
 float LampZf(float f, float d) { float n = 4.0; return 2.0 * n * f / (f + n - (d * 2.0 - 1.0) * (f - n)); }
 float LampZe(float f, float d) { return d > 0.99999 ? 1e7 : LampZf(f, d); }	// nothing there: open, however far away the wall behind it is
 float LampZ(int i, float d) { return LampZe(lz[i].w, d); }
@@ -15,14 +15,14 @@ float Hash(vec2 p, float k) { return fract(52.9829189 * fract(dot(p + k * 5.5882
 // p0 eye, lamps; p1 1/size, sample, quality; p2 clip z scale and bias; p3 debug
 static const char* const fsFilmLight = R"(
 uniform sampler2D t5, t6;	// shadows traced by rays, 4 lamps each
-float ShadowIn(int i, vec3 U_, vec3 F, float layer, float tn, float far_, vec3 P, vec3 N, float rnd, out float thick)
+float ShadowIn(int i, vec3 U_, vec3 F, vec3 W, float layer, float tn, float far_, vec3 P, vec3 N, float rnd, bool weak, out float thick)
 {
 	thick = 0.0; if (layer < 0.0) return 1.0;
-	vec3 W = cross(F, U_), Q = P - la[i].xyz; float zr = dot(Q, F); if (zr < 5.0) return 1.0;
+	vec3 Q = P - la[i].xyz; float zr = dot(Q, F); if (zr < 5.0) return 1.0;
 	float texel = 2.0 * zr * tn / p4.x; Q += N * (texel * 1.2 + 0.12); zr = dot(Q, F);
 	vec2 c = vec2(-dot(Q, U_), dot(Q, W)) / (zr * tn); if (max(abs(c.x), abs(c.y)) > 1.0) return 1.0;
 	float dn = dot(N, Q); vec2 ng = vec2(-dot(N, U_), dot(N, W)) * tn; float nf = dot(N, F);	// depth of the surface's own plane along each ray of the lamp
-	int nb = p1.w > 2.5 ? 16 : p1.w > 1.5 ? 10 : 6, np = p1.w > 2.5 ? 28 : p1.w > 1.5 ? 18 : 10; float s = la[i].w, ang = rnd * 6.2831853;
+	int nb = p1.w > 2.5 ? 16 : p1.w > 1.5 ? 10 : 6, np = p1.w > 2.5 ? 28 : p1.w > 1.5 ? 18 : 10; if (weak) { nb = min(nb, 6); np = min(np, 8); } float s = la[i].w, ang = rnd * 6.2831853;
 	float wide = min(s / (tn * zr) * 1.6, 0.16), bz = 0.0, bn = 0.0;
 	for (int k = 0; k < nb; k++)
 	{
@@ -32,6 +32,7 @@ float ShadowIn(int i, vec3 U_, vec3 F, float layer, float tn, float far_, vec3 P
 	}
 	if (bn < 0.5) return 1.0;
 	bz /= bn; thick = zr - bz; float pen = clamp(s * (zr - bz) / (zr * bz * tn), 1.2 / p4.x * 2.0, 0.2), lit = 0.0;
+	if (bn > float(nb) - 0.5 && pen <= wide) return 0.0;	// dark all over a wider circle than the edge of this shadow
 	for (int k = 0; k < np; k++)
 	{
 		float a = ang * 1.7 + float(k) * 2.3999632; vec2 o_ = c + vec2(cos(a), sin(a)) * sqrt((float(k) + 0.5) / float(np)) * pen;
@@ -40,10 +41,10 @@ float ShadowIn(int i, vec3 U_, vec3 F, float layer, float tn, float far_, vec3 P
 	}
 	return lit / float(np);
 }
-float Shadow(int i, vec3 P, vec3 N, float rnd, out float thick)
+float Shadow(int i, vec3 P, vec3 N, float rnd, bool weak, out float thick)
 {
-	float a = ShadowIn(i, lu[i].xyz, lf[i].xyz, lz[i].x, lz[i].y, lz[i].w, P, N, rnd, thick); if (a <= 0.0 || fu[i].w < 0.0) return a;
-	float th, b = ShadowIn(i, fu[i].xyz, ff[i].xyz, fu[i].w, ff[i].w, fz[i].x, P, N, rnd, th); thick = max(thick, th); return a * b;
+	float a = ShadowIn(i, lu[i].xyz, lf[i].xyz, lv[i].xyz, lz[i].x, lz[i].y, lz[i].w, P, N, rnd, weak, thick); if (a <= 0.0 || fu[i].w < 0.0) return a;
+	float th, b = ShadowIn(i, fu[i].xyz, ff[i].xyz, fv[i].xyz, fu[i].w, ff[i].w, fz[i].x, P, N, rnd, weak, th); thick = max(thick, th); return a * b;
 }
 // does the lamp get to this spot of the room at all? a few looks at its shadow map
 float Reaches(int i, vec3 P, vec3 N)
@@ -77,25 +78,34 @@ void main()
 	if (dot(N, E) < 0.0) N = normalize(N - E * (dot(N, E) * 1.05));
 	bool room = false; if (p3.z > 0.5 && kind == 0 && p3.x < 6.5)
 	{	// the room is lit already. Only what the people keep from it is taken away: this lamp's share of the light there
-		float all = p6.x, lost = 0.0, more = 0.0;
+		float all = p6.x, lost = 0.0, more = 0.0, sh[8]; bool any_ = false;
 		for (int i = 0; i < int(p0.w); i++)
 		{
-			if (fz[i].y > 0.5) { more = 1.0; continue; }
+			// first only the question whether this is in the people's shadow map of the lamp at all
+			sh[i] = 1.0; if (fz[i].y > 0.5) { more = 1.0; continue; } if (fu[i].w < 0.0) continue;
+			vec3 Q = P - la[i].xyz; float zr = dot(Q, ff[i].xyz) * ff[i].w * 1.05; if (zr <= 0.0 || abs(dot(Q, fu[i].xyz)) > zr || abs(dot(Q, fv[i].xyz)) > zr) continue;
 			vec3 L0 = la[i].xyz - P; float d2 = dot(L0, L0), di = sqrt(d2), ss = clamp(la[i].w / di, 0.0, 0.9), NL = dot(N, L0) / di, nl = NL >= ss ? NL : NL <= -ss ? 0.0 : (NL + ss) * (NL + ss) / (4.0 * ss);
-			float e = Luma(lk[i].rgb) * fz[i].w * Cone(i, -dot(L0, lf[i].xyz) / di) * nl / max(d2, la[i].w * la[i].w * 0.5); if (e < 1e-5) continue; e *= Reaches(i, P, N); all += e; if (e < 1e-5 || fu[i].w < 0.0) continue;
-			float th; lost += e * (1.0 - ShadowIn(i, fu[i].xyz, ff[i].xyz, fu[i].w, ff[i].w, fz[i].x, P, N, rnd, th));
+			float e = Luma(lk[i].rgb) * fz[i].w * Cone(i, -dot(L0, lf[i].xyz) / di) * nl / max(d2, la[i].w * la[i].w * 0.5); if (e < 1e-5) continue;
+			float th; sh[i] = ShadowIn(i, fu[i].xyz, ff[i].xyz, fv[i].xyz, fu[i].w, ff[i].w, fz[i].x, P, N, rnd, false, th); any_ = any_ || sh[i] < 1.0;
+		}
+		// most of a room is in nobody's shadow: done. Only else it counts how much of each lamp gets here
+		if (any_) for (int i = 0; i < int(p0.w); i++)
+		{
+			if (fz[i].y > 0.5) continue; vec3 L0 = la[i].xyz - P; float d2 = dot(L0, L0), di = sqrt(d2), ss = clamp(la[i].w / di, 0.0, 0.9), NL = dot(N, L0) / di, nl = NL >= ss ? NL : NL <= -ss ? 0.0 : (NL + ss) * (NL + ss) / (4.0 * ss);
+			float e = Luma(lk[i].rgb) * fz[i].w * Cone(i, -dot(L0, lf[i].xyz) / di) * nl / max(d2, la[i].w * la[i].w * 0.5); if (e < 1e-5) continue; e *= Reaches(i, P, N); all += e; if (e >= 1e-5) lost += e * (1.0 - sh[i]);
 		}
 		o.a = 1.0 - clamp(p6.y * lost / max(all, 1e-5), 0.0, 0.94); if (more < 0.5) return; room = true;
 	}
 	if (kind == 6) kind = 0;
+	float top = 0.0; for (int i = 0; i < int(p0.w); i++) { vec3 q = la[i].xyz - P; float d2 = dot(q, q); top += Luma(lk[i].rgb) * Cone(i, -dot(q, lf[i].xyz) / sqrt(d2)) / max(d2, la[i].w * la[i].w * 0.5); }
 	for (int i = 0; i < int(p0.w); i++)
 	{
 		if (room && fz[i].y < 0.5) continue;
-		vec3 L0 = la[i].xyz - P; float d2 = dot(L0, L0), di = sqrt(d2); vec3 L = L0 / di; float cs = -dot(L, lf[i].xyz), cone = Cone(i, cs); if (cone <= 0.0) continue;
+		vec3 L0 = la[i].xyz - P; float d2 = dot(L0, L0), di = sqrt(d2); vec3 L = L0 / di; float cs = -dot(L, lf[i].xyz), cone = Cone(i, cs); float share = Luma(lk[i].rgb) * cone / (max(top, 1e-9) * max(d2, la[i].w * la[i].w * 0.5)); if (cone <= 0.0 || share < 0.003) continue;
 		float s = la[i].w, NL = dot(N, L), ss = clamp(s / di, 0.0, 0.9), back = kind == 1 || kind == 2 || kind == 4 ? 1.0 : 0.0;
 		// a big lamp still lights what already turns away from its middle
 		float nl = NL >= ss ? NL : NL <= -ss ? 0.0 : (NL + ss) * (NL + ss) / (4.0 * ss); if (nl <= 0.0 && NL < -0.35 - ss) continue;
-		float thick = 6.0, sh; if (p3.y > 0.5) { vec4 r = i < 4 ? texelFetch(t5, ip, 0) : texelFetch(t6, ip, 0); sh = r[i & 3]; } else sh = nl > 0.0 || back > 0.0 ? Shadow(i, P, NL < 0.0 ? -N : N, rnd, thick) : 0.0; if (p3.y < 0.5 && sh > 0.0 && nl > 0.0 && lz[i].x >= 0.0) sh *= Contact(P, N, L, rnd);
+		float thick = 6.0, sh; if (p3.y > 0.5) { vec4 r = i < 4 ? texelFetch(t5, ip, 0) : texelFetch(t6, ip, 0); sh = r[i & 3]; } else sh = nl > 0.0 || back > 0.0 ? Shadow(i, P, NL < 0.0 ? -N : N, rnd, share < 0.08, thick) : 0.0; if (p3.y < 0.5 && sh > 0.0 && nl > 0.0 && share > 0.05 && lz[i].x >= 0.0) sh *= Contact(P, N, L, rnd);
 		vec3 I = lk[i].rgb * (cone / max(d2, s * s * 0.5)), c3 = vec3(0.0);
 		if (sh > 0.0 || back > 0.0)
 		{
@@ -138,12 +148,19 @@ void main()
 // the air at half size. p0 eye, lamps; p1 1/size, sample, reach; p2 steps, forward, clouds, seconds; p3 density, floor, fall-off, blades; p4 shadow size; p5 own glow; p6 wind; lp/lc/lb blades: base + strength, tip + reach, colour
 static const char* const fsFilmHaze = R"(
 uniform vec4 lp[12], lc[12], lb[12];
-float Phase(float mu, float g) { float g2 = g * g; return (1.0 - g2) / pow(max(1.0 + g2 - 2.0 * g * mu, 1e-3), 1.5); }
+float Phase(float mu, float g) { float g2 = g * g, q = max(1.0 + g2 - 2.0 * g * mu, 1e-3); return (1.0 - g2) / (q * sqrt(q)); }
 void main()
 {
 	ivec2 ip = ivec2(gl_FragCoord.xy); float d = texelFetch(t0, ip * 2, 0).r; o = vec4(0.0, 0.0, 0.0, 1.0); if (d < 0.3) return;
 	vec3 v = At((vec2(ip * 2) + 0.5) * p1.xy, d) - p0.xyz, rd = normalize(v), E = p0.xyz; float len = min(length(v), p1.w), T = 1.0; vec3 S = vec3(0.0);
 	int K = int(p2.x); float n = Hash(gl_FragCoord.xy, p1.z), was = 0.0;
+	// the lamps this ray sees anything of: the most each can bring at its nearest point, and only if the ray comes in front of it
+	int use = 0; { float b[8], all = 0.0; for (int i = 0; i < int(p0.w); i++)
+	{
+		b[i] = 0.0; vec3 q = E - la[i].xyz; if (lz[i].z <= 0.0 || max(dot(q, lf[i].xyz), dot(q + rd * len, lf[i].xyz)) < 1.0) continue;
+		float t = clamp(-dot(q, rd), 0.0, len), d2 = dot(q + rd * t, q + rd * t), r2 = fz[i].z * fz[i].z, m = fz[i].z < 0.0 ? max(d2, r2) : d2; b[i] = Luma(lk[i].rgb) * lz[i].z * fz[i].w * (fz[i].z < 0.0 ? m / ((m + r2) * (m + r2)) : 1.0 / (m + r2)); all += b[i];
+	}
+	for (int i = 0; i < int(p0.w); i++) if (b[i] > all * 0.006) use |= 1 << i; }
 	for (int k = 0; k < K; k++)
 	{
 		float f = (float(k) + n) / float(K), t = len * f * mix(f, 1.0, 0.35), f1 = float(k + 1) / float(K), t1_ = len * f1 * mix(f1, 1.0, 0.35), dt = t1_ - was; was = t1_; vec3 X = E + rd * t;
@@ -153,9 +170,9 @@ void main()
 		vec3 I = p5.rgb;
 		for (int i = 0; i < int(p0.w); i++)
 		{
-			if (lz[i].z <= 0.0) continue; vec3 Q = X - la[i].xyz; float z = dot(Q, lf[i].xyz); if (z < 1.0) continue; float d2 = dot(Q, Q), cs = z / sqrt(d2), cone = Cone(i, cs); if (cone <= 0.0) continue;
+			if ((use >> i & 1) == 0) continue; vec3 Q = X - la[i].xyz; float z = dot(Q, lf[i].xyz); if (z < 1.0) continue; float d2 = dot(Q, Q), cs = z / sqrt(d2), cone = Cone(i, cs); if (cone <= 0.0) continue;
 			if (lz[i].x >= 0.0) { vec2 c = vec2(-dot(Q, lu[i].xyz), dot(Q, Up(i))) / (z * lz[i].y); if (LampZ(i, textureLod(t9, vec3(c * 0.5 + 0.5, lz[i].x), 0.0).r) < z) continue; }
-			if (fu[i].w >= 0.0) { float zf = dot(Q, ff[i].xyz); vec2 c = vec2(-dot(Q, fu[i].xyz), dot(Q, cross(ff[i].xyz, fu[i].xyz))) / (max(zf, 1.0) * ff[i].w); if (zf > 5.0 && max(abs(c.x), abs(c.y)) < 1.0 && LampZe(fz[i].x, textureLod(t9, vec3(c * 0.5 + 0.5, fu[i].w), 0.0).r) < zf) continue; }
+			if (fu[i].w >= 0.0) { float zf = dot(Q, ff[i].xyz); vec2 c = vec2(-dot(Q, fu[i].xyz), dot(Q, fv[i].xyz)) / (max(zf, 1.0) * ff[i].w); if (zf > 5.0 && max(abs(c.x), abs(c.y)) < 1.0 && LampZe(fz[i].x, textureLod(t9, vec3(c * 0.5 + 0.5, fu[i].w), 0.0).r) < zf) continue; }
 			float mu = dot(rd, -Q) / sqrt(d2), r2 = fz[i].z * fz[i].z, near_ = 1.0 / (d2 + r2); if (fz[i].z < 0.0) near_ *= d2 * near_;	// a ball of light in the air where no lamp is looks wrong: there it begins some way in front
 			I += lk[i].rgb * (0.25 * cone * lz[i].z * fz[i].w * near_ * (0.72 * Phase(mu, p2.y) + 0.28 * Phase(mu, -0.25)));
 		}
@@ -164,21 +181,32 @@ void main()
 			vec3 a = lp[i].xyz, ab = lc[i].xyz - a, q = X - a; q -= ab * clamp(dot(q, ab) / max(dot(ab, ab), 1e-3), 0.0, 1.0); float r2 = dot(q, q), h = r2 / (lc[i].w * lc[i].w); h = max(0.0, 1.0 - h * h);
 			I += lb[i].rgb * (lp[i].w * h * h / (r2 + 60.0));
 		}
-		float e = exp(-dens * dt); S += I * (T * (1.0 - e)); T *= e;
+		float e = exp(-dens * dt); S += I * (T * (1.0 - e)); T *= e; if (T < 0.004) break;
 	}
 	o = vec4(min(S, vec3(200.0)), T);
 }
 )";
 
-// the air over the picture. t0 depth t1 air; p0 1/size, clip z scale and bias
+// the air over the picture, in two steps: smoothed at half size (p1.x 1), then up to full size by depth. t0 depth t1 air; p0 1/size, clip z scale and bias
 static const char* const fsFilmAir = R"(
 float Z(float d) { return p0.z / (d * 2.0 - 1.0 + p0.w); }
 void main()
 {
-	ivec2 ip = ivec2(gl_FragCoord.xy), hp = ip / 2, mx = textureSize(t1, 0) - 1; float z = Z(max(texelFetch(t0, ip, 0).r, 0.3)), w = 0.0; vec4 s = vec4(0.0);
+	ivec2 ip = ivec2(gl_FragCoord.xy), mx = textureSize(t1, 0) - 1, fm = textureSize(t0, 0) - 1; float w = 0.0; vec4 s = vec4(0.0);
+	if (p1.x < 0.5)
+	{
+		float z = Z(max(texelFetch(t0, ip, 0).r, 0.3)); vec2 u = vec2(ip) * 0.5; ivec2 b = ivec2(u); vec2 f = (u - vec2(b)) * 0.8 + 0.1;
+		for (int i = 0; i < 4; i++)
+		{
+			ivec2 q = ivec2(i & 1, i >> 1), g = min(b + q, mx); float zq = Z(max(texelFetch(t0, min(g * 2, fm), 0).r, 0.3)), k = (q.x == 1 ? f.x : 1.0 - f.x) * (q.y == 1 ? f.y : 1.0 - f.y) * exp(-abs(zq - z) / (0.03 * z + 1.5)) + 1e-5;
+			s += texelFetch(t1, g, 0) * k; w += k;
+		}
+		o = s / w; return;
+	}
+	ivec2 hp = ip; float z = Z(max(texelFetch(t0, min(ip * 2, fm), 0).r, 0.3));
 	for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++)
 	{
-		ivec2 q = clamp(hp + ivec2(x, y), ivec2(0), mx); float zq = Z(max(texelFetch(t0, min(q * 2, textureSize(t0, 0) - 1), 0).r, 0.3)), k = exp(-abs(zq - z) / (0.03 * z + 1.5)) * exp(-0.28 * float(x * x + y * y)) + 1e-5;
+		ivec2 q = clamp(hp + ivec2(x, y), ivec2(0), mx); float zq = Z(max(texelFetch(t0, min(q * 2, fm), 0).r, 0.3)), k = exp(-abs(zq - z) / (0.03 * z + 1.5)) * exp(-0.28 * float(x * x + y * y)) + 1e-5;
 		s += texelFetch(t1, q, 0) * k; w += k;
 	}
 	o = s / w;
@@ -256,10 +284,11 @@ float Z(vec2 u) { float d = textureLod(t1, u, 0.0).r; return d < 0.3 ? 30.0 : p0
 float Coc(float z) { float c = p1.y * (1.0 / p1.x - 1.0 / z); return clamp(c * (c < 0.0 ? p3.x : p3.y), -p1.z, p1.z); }	// p3 how much in front and behind
 void main()
 {
-	float coc = Coc(Z(uv)), ac = abs(coc), w = 1.0, ang = 0.3; vec3 sum = textureLod(t0, uv, 0.0).rgb;
+	float coc = Coc(Z(uv)), ac = abs(coc), w = 1.0, ang = 0.3, most = p3.x > 0.0 ? p1.z : ac * 1.6; vec3 sum = textureLod(t0, uv, 0.0).rgb;
 	for (int i = 1; i <= 72; i++)
 	{
-		float r = sqrt((float(i) - 0.5) / 72.0) * p1.z; ang += 2.3999632; vec2 u = uv + vec2(cos(ang) / p1.w, sin(ang)) * r * p2.xy; float cs = Coc(Z(u)), reach = cs > coc ? min(abs(cs), ac * 1.6) : abs(cs);
+		float r = sqrt((float(i) - 0.5) / 72.0) * p1.z; if (r - 1.2 >= most) break;	// nothing further out reaches this point
+		ang += 2.3999632; vec2 u = uv + vec2(cos(ang) / p1.w, sin(ang)) * r * p2.xy; float cs = Coc(Z(u)), reach = cs > coc ? min(abs(cs), ac * 1.6) : abs(cs);
 		float k = smoothstep(r - 1.2, r + 0.6, reach); if (k <= 0.0) continue; vec3 s = textureLod(t0, u, 0.0).rgb; sum += s * k; w += k;
 	}
 	o = vec4(sum / w, 1.0);
@@ -285,7 +314,7 @@ static const char* const fsFilmGrade = R"(
 uniform sampler2D t5;
 const mat3 AIn = mat3(0.59719, 0.35458, 0.04823, 0.07600, 0.90834, 0.01566, 0.02840, 0.13383, 0.83777), AOut = mat3(1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276, 1.07602);
 vec3 Aces(vec3 c) { c = c * AIn; c = (c * (c + 0.0245786) - 0.000090537) / (c * (0.983729 * c + 0.4329510) + 0.238081); return clamp(c * AOut, 0.0, 1.0); }
-float R1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float R1(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float Grain(vec2 p, float s) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(R1(i + s), R1(i + vec2(1.0, 0.0) + s), f.x), mix(R1(i + vec2(0.0, 1.0) + s), R1(i + vec2(1.0) + s), f.x), f.y) - 0.5; }
 vec3 Seen(vec2 u) { return textureLod(t0, u, 0.0).rgb; }
 void main()

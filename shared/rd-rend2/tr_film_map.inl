@@ -92,11 +92,32 @@ static void FilmMapRead()
 	ri.Printf(PRINT_ALL, "film: %i glowing lamps found in the map\n", static_cast<int>(s_mapLamps.size()));
 }
 
-static struct { int lamp; float w; bool fresh; vec3_t at; } s_slot[FILM_LAMPS]; static int s_slotTurn, s_slotTime;
+static struct { int lamp; float w; bool fresh; vec3_t at; bool people; vec3_t fx[3]; float ftan, freach; } s_slot[FILM_LAMPS]; static int s_slotTurn, s_slotTime;
 static float FilmReach(const mapLamp_t& m, const vec3_t p)	// how bright it is there, as seen from the front
 {
 	if (m.sun) return FilmLum(m.color); vec3_t d; VectorSubtract(p, m.at, d); const float d2 = DotProduct(d, d), ce = DotProduct(d, m.n) / sqrtf(Q_max(d2, 1.0f));
 	return ce > 0.02f ? FilmLum(m.color) * ce / Q_max(d2, m.size * m.size * 1.4f) : 0.0f;
+}
+// doors, lifts, crates: has anything that is no person moved since the last frame? what comes into view counts as well
+static bool FilmMoved(const trRefdef_t* rd)
+{
+	static std::vector<uint64_t> was, now; now.clear();
+	for (int i = 0; i < rd->num_entities; i++)
+	{
+		const refEntity_t& e = rd->entities[i].e; if (e.reType != RT_MODEL || e.ghoul2 || e.renderfx & (RF_FIRST_PERSON | RF_NOSHADOW)) continue;
+		uint64_t h = 1469598103934665603ull; const auto mix = [&h](const void* p, const size_t n) { for (size_t k = 0; k < n; k++) h = (h ^ static_cast<const byte*>(p)[k]) * 1099511628211ull; };
+		mix(&e.hModel, sizeof(e.hModel)); mix(e.origin, sizeof(e.origin)); mix(e.axis, sizeof(e.axis)); now.push_back(h);
+	}
+	std::sort(now.begin(), now.end()); const bool moved = now != was; was.swap(now); return moved;
+}
+// FilmSeen is a walk through the map's tree. Lamps stand still, most people too: the answer is kept for places a unit wide
+static bool FilmSeenKept(const vec3_t a, const vec3_t b)
+{
+	struct kept_t { int p[6]; bool used, seen; }; static kept_t kept[4096]; static const world_t* world; if (world != tr.world) { world = tr.world; memset(kept, 0, sizeof(kept)); }
+	int p[6]; for (int i = 0; i < 3; i++) { p[i] = static_cast<int>(floorf(a[i])); p[i + 3] = static_cast<int>(floorf(b[i])); }
+	uint32_t h = 2166136261u; for (const int v : p) h = (h ^ static_cast<uint32_t>(v)) * 16777619u; kept_t& k = kept[(h ^ h >> 15) & 4095];
+	if (!k.used || memcmp(k.p, p, sizeof(p))) { memcpy(k.p, p, sizeof(p)); k.used = true; k.seen = FilmSeen(a, b); }
+	return k.seen;
 }
 static bool FilmView(const trRefdef_t* rd, const vec3_t at, const vec3_t* ax, const float tn, const float reach, const int layer, const int flags)
 {
@@ -131,7 +152,7 @@ static int FilmMapLamps(const trRefdef_t* rd, const look_t* l, int n)	// n: so m
 		if (s > 0.0008f) best.push_back({ s * (on ? 1.35f : 1.0f), i });
 	}
 	std::sort(best.begin(), best.end(), [](const auto& a, const auto& b) { return a.first > b.first; }); if (best.size() > 24) best.resize(24);
-	for (auto& b : best) { const mapLamp_t& m = s_mapLamps[b.second]; vec3_t a; if (m.sun) VectorMA(mid, -2600.0f, m.n, a); else VectorMA(m.at, 6.0f, m.n, a); if (!m.sun && !FilmSeen(mid, a)) b.first *= 0.12f; if (m.sun)
+	for (auto& b : best) { const mapLamp_t& m = s_mapLamps[b.second]; vec3_t a; if (m.sun) VectorMA(mid, -2600.0f, m.n, a); else VectorMA(m.at, 6.0f, m.n, a); if (!m.sun && !FilmSeenKept(mid, a)) b.first *= 0.12f; if (m.sun)
 		{	// in a closed room the sun is no lamp: from the figure or from a few steps beside it it has to be seen
 			int seen = 0; const float at[9][2] = { { 0, 0 }, { 140, 0 }, { -140, 0 }, { 0, 140 }, { 0, -140 }, { 420, 0 }, { -420, 0 }, { 0, 420 }, { 0, -420 } };
 			for (const auto& o : at) { vec3_t f = { mid[0] + o[0], mid[1] + o[1], mid[2] }; if (FilmSky(f, m.n)) seen++; }
@@ -147,7 +168,9 @@ static int FilmMapLamps(const trRefdef_t* rd, const look_t* l, int n)	// n: so m
 		for (int i = 0; i < slots; i++) { auto& q = s_slot[i]; if (q.w > 0.0f) continue; q.lamp = b.second; q.w = cut ? 1.0f : 0.001f; q.fresh = true; VectorClear(q.at); break; }
 	}
 
+	static int stir; if (FilmMoved(rd)) stir = FILM_LAMPS + 1; else if (stir > 0) stir--;	// once more for every lamp after it came to rest
 	const bool shut = FilmShut(rd->time); s_slotTurn = (s_slotTurn + 1) % FILM_LAMPS; const float hero = Com_Clamp(0.2f, 4.0f, V(V_HERO));
+	float total = 0.0f; for (const auto& q : s_slot) if (q.w > 0.0f && q.lamp >= 0 && q.lamp < count) total += q.w * FilmReach(s_mapLamps[q.lamp], mid);
 	for (int i = 0; i < FILM_LAMPS; i++)
 	{
 		auto& slot = s_slot[i]; if (slot.w <= 0.0f || slot.lamp >= count) continue;
@@ -167,9 +190,12 @@ static int FilmMapLamps(const trRefdef_t* rd, const look_t* l, int n)	// n: so m
 		}
 		FilmAxes(m.n, q.ax); q.tanh = tn; q.reach = reach; q.square = !m.sun; q.haze = l->beams / (hero * Q_max(0.01f, l->figures)); q.layer = i; q.fig = -1;
 		if (shut) continue;
-		if (slot.fresh || i == s_slotTurn) { if (FilmView(rd, q.at, q.ax, tn, reach, i, VPF_FILMWORLD)) slot.fresh = false; else { q.layer = -1; continue; } }	// the room stands still: one of these views each frame is enough, for doors
+		if (slot.fresh || i == s_slotTurn && (stir > 0 || (backEndData->realFrameNumber / FILM_LAMPS) % 8 == 0)) { if (FilmView(rd, q.at, q.ax, tn, reach, i, VPF_FILMWORLD)) slot.fresh = false; else { q.layer = -1; continue; } }	// the room stands still: drawn again only while doors or things move, one lamp each frame, and now and then to be sure
 		vec3_t to; VectorSubtract(mid, q.at, to); const float len = VectorNormalize(to);
-		if (people && len > 8.0f && FilmReach(m, mid) > 0.0f) { FilmAxes(to, q.fx); q.ftan = Com_Clamp(0.01f, 3.2f, s_film.fig / Q_max(len - s_film.fig * 0.3f, 16.0f)); q.freach = len + s_film.fig * 2.0f + 200.0f; q.fig = FILM_LAMPS + i; if (!FilmView(rd, q.at, q.fx, q.ftan, q.freach, q.fig, VPF_FILMPEOPLE)) q.fig = -1; }
+		// what a lamp brings decides about its picture of the people: next to nothing, none; little, a new one every other frame
+		const float share = slot.w * FilmReach(m, mid) / Q_max(total, 1e-9f); const bool had = slot.people; slot.people = false;
+		if (people && len > 8.0f && share > 0.015f && share < 0.10f && had && !s_film.rec && !cut && (backEndData->realFrameNumber + i) & 1) { for (int k = 0; k < 3; k++) VectorCopy(slot.fx[k], q.fx[k]); q.ftan = slot.ftan; q.freach = slot.freach; q.fig = FILM_LAMPS + i; slot.people = true; continue; }
+		if (people && len > 8.0f && share > (s_film.rec ? 0.0f : 0.015f)) { FilmAxes(to, q.fx); q.ftan = Com_Clamp(0.01f, 3.2f, s_film.fig / Q_max(len - s_film.fig * 0.3f, 16.0f)); q.freach = len + s_film.fig * 2.0f + 200.0f; q.fig = FILM_LAMPS + i; if (!FilmView(rd, q.at, q.fx, q.ftan, q.freach, q.fig, VPF_FILMPEOPLE)) q.fig = -1; else { slot.people = true; for (int k = 0; k < 3; k++) VectorCopy(q.fx[k], slot.fx[k]); slot.ftan = q.ftan; slot.freach = q.freach; } }
 	}
 	s_film.grid = n && R_FILM_Rays() ? 0.08f : 1.0f; return n;
 }
@@ -178,11 +204,11 @@ static int FilmMapLamps(const trRefdef_t* rd, const look_t* l, int n)	// n: so m
 void R_FILM_Entity(trRefEntity_t* ent, const vec3_t p)
 {
 	if (!s_film.map || !s_film.lits || ent->e.reType != RT_MODEL) return;
-	vec3_t sum = {}, eye; float front = 0.0f; VectorSubtract(tr.refdef.vieworg, p, eye); VectorNormalize(eye); const float own = ent->e.ghoul2 ? 1.0f : 1.0f / Com_Clamp(0.2f, 4.0f, V(V_HERO));
+	const timesCpu_t timed; vec3_t sum = {}, eye; float front = 0.0f; VectorSubtract(tr.refdef.vieworg, p, eye); VectorNormalize(eye); const float own = ent->e.ghoul2 ? 1.0f : 1.0f / Com_Clamp(0.2f, 4.0f, V(V_HERO));
 	for (int i = 0; i < s_film.lits; i++)
 	{
 		const lit_t& q = s_film.lit[i]; if (q.own) continue; vec3_t d; VectorSubtract(p, q.at, d); const float d2 = Q_max(1.0f, DotProduct(d, d)), cs = DotProduct(d, q.ax[0]) / sqrtf(d2); if (cs <= q.co) continue;
-		int seen = 0; for (int k = -1; k < 2; k++) { vec3_t a; VectorCopy(p, a); a[2] += 20.0f * k; vec3_t b; if (q.ci > 1.5f) VectorMA(q.at, 6.0f, q.ax[0], b); else VectorMA(q.at, 3400.0f, q.ax[0], b); seen += FilmSeen(a, b); }
+		int seen = 0; for (int k = -1; k < 2; k++) { vec3_t a; VectorCopy(p, a); a[2] += 20.0f * k; vec3_t b; if (q.ci > 1.5f) VectorMA(q.at, 6.0f, q.ax[0], b); else VectorMA(q.at, 3400.0f, q.ax[0], b); seen += FilmSeenKept(a, b); }
 		const float e = q.power / Q_max(d2, q.size * q.size * 0.5f) * (q.ci > 1.5f ? cs : Com_Clamp(0.0f, 1.0f, (cs - q.co) / (q.ci - q.co))) * seen / 3.0f * own; VectorMA(sum, e, q.color, sum); front += e * FilmLum(q.color) * Q_max(0.0f, -DotProduct(d, eye) / sqrtf(d2) * 0.8f + 0.2f);
 	}
 	s_film.front = 255.0f * front;	// how much of it falls on the side that the camera sees

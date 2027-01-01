@@ -2579,6 +2579,8 @@ static GLuint CompileOne(const GLenum type, const char* a, const char* b, const 
 	return s;
 }
 
+struct loc_t { GLuint id; const char* name; GLint at; };
+static std::vector<loc_t> s_locs;
 static bool LoadPrograms(const bool film = false)
 {
 	if (film && s_film.shaders) { s_film.shaders = false; if (s_film.tune->integer) for (int k = P_FILM; k < P_COUNT; k++) if (s_prog[k].id) { qglDeleteProgram(s_prog[k].id); s_prog[k].id = 0; } }
@@ -2587,6 +2589,7 @@ static bool LoadPrograms(const bool film = false)
 		prog_t& p = s_prog[k];
 		if (p.id)
 			continue;
+		s_locs.clear();	// a new program may get the number of an old one
 		char path[MAX_QPATH];
 		char* file = nullptr;
 		Com_sprintf(path, sizeof(path), "glsl/aaa_%s.glsl", p.name);	// a file replaces the built-in text (tuning)
@@ -2634,8 +2637,7 @@ static bool LoadPrograms(const bool film = false)
 // where a uniform is, asked once: the question makes a driver that works on its own thread stop and wait
 static GLint Loc(const prog_t* p, const char* name)
 {
-	struct loc_t { GLuint id; const char* name; GLint at; };
-	static std::vector<loc_t> known;
+	auto& known = s_locs;
 	for (const loc_t& l : known) if (l.id == p->id && l.name == name) return l.at;
 	if (known.size() > 200) known.clear();
 	known.push_back({ p->id, name, qglGetUniformLocation(p->id, name) });
@@ -3307,10 +3309,12 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 		DrawOpenAir(srcFbo, debug == 3);
 		if (debug != 3) { DrawDust(srcFbo); DrawRoomAir(srcFbo); }
 	}
+	R_FILM_Mark("air of the map");
 	if (debug != 3 && full && !(film && !s_film.map && FilmLook()->haze[0] > 0.0f))
 		DrawHaze(srcFbo);
 	if (film) { if (!FilmShut(backEnd.refdef.time)) FilmScene(srcFbo); s_bladeDrawn = false; }
 
+	R_FILM_Mark("smoothing and glow");
 	// temporal anti-aliasing
 	image_t* cur = s_taa[s_taaIndex], * hist = s_taa[s_taaIndex ^ 1];
 	{
@@ -3408,6 +3412,7 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 		smaller();
 	}
 
+	R_FILM_Mark("motion blur");
 	// motion blur and lens blur write between s_work and the source, the history stays clean
 	image_t* shown = cur;
 	const float ms = Com_Clamp(4.0f, 50.0f, static_cast<float>(backEnd.refdef.frameTime));
@@ -3429,7 +3434,7 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 		Draw();
 		shown = s_work;
 	}
-	static float focus = 0.0f;
+	static float focus = 0.0f; R_FILM_Mark("lens blur");
 	if (film && !FilmTrueLens() && FilmLook()->fstop > 0.0f && (s_film.blurNear->value > 0.0f || s_film.blurFar->value > 0.0f))
 	{
 		const look_t* l = FilmLook(); const GLuint dst = shown == s_work ? srcFbo->colorImage[0]->texnum : s_work->texnum;

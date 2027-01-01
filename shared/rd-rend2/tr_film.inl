@@ -33,11 +33,12 @@ struct look_t
 	float stops, autoExp, contrast, saturation, shadow[3], light[3], grain, vignette, bars;
 	bool own;
 };
+#include "tr_film_time.inl"
 struct lit_t { vec3_t at, ax[3], color; float ci, co, tanh, size, haze, reach, power; bool square, own, hidden; float dim; int layer; int fig; vec3_t fx[3]; float ftan, freach; };	// layer: its shadow map; fig: a second one, only the people in it and close to them; own: not a lamp of the map; hidden: nothing to see at its place; dim: how much weaker it was made on people
 static struct
 {
 	bool shaders; std::vector<look_t> looks; int at; bool read, failed; cvar_t* on, * pick, * rays, * tune, * quality, * shadowSize, * res, * bars, * blurNear, * blurFar;
-	GLuint a, b, shadow, noise, haze, streak[2], acc, work8; FBO_t* fbo[FILM_LAMPS * 2]; int size, w, h; bool attached;
+	GLuint a, b, shadow, noise, haze, haze2, streak[2], acc, work8; FBO_t* fbo[FILM_LAMPS * 2]; int size, w, h; bool attached;
 	lit_t lit[FILM_LAMPS]; int lits; vec3_t target; float yaw; int targetFrame; float dist;
 	bool map; float fig, around, grid, front;	// lit by the lamps of the map; how far the people stand apart; the light all round them; what the rays leave of the light grid's part
 	// recording
@@ -247,6 +248,7 @@ static void FilmRegister()
 	s_film.blurNear = RMD_Cvar("rmd_filmBlurNear", "0", CVAR_ARCHIVE);		// depth of field in front of the figure
 	s_film.blurFar = RMD_Cvar("rmd_filmBlurFar", "1", CVAR_ARCHIVE);			// and behind it: 0 sharp, 1 as the look wants it, 2 twice as much
 	s_film.res = RMD_Cvar("rmd_filmShadows", "8", CVAR_ARCHIVE);			// how many lamps throw shadows
+	s_times.on = RMD_Cvar("rmd_filmTimes", "0", 0);						// prints what each step costs the graphics card
 	s_film.read = s_film.failed = false; s_mapLamps.clear(); s_mapFor[0] = 0; s_film.rec = 0; s_film.at = 0; s_film.grid = 1.0f;
 #ifdef FILM_LAMPS_OWN
 	FilmOwnRegister();
@@ -267,8 +269,8 @@ static void FilmRegister()
 static void RaysDrop(bool contextLost); static void RaysBegin(int now);
 static void FilmDrop(const bool contextLost)
 {
-	RaysDrop(contextLost);
-	GLuint* t[] = { &s_film.a, &s_film.b, &s_film.shadow, &s_film.noise, &s_film.haze, &s_film.streak[0], &s_film.streak[1], &s_film.acc };
+	RaysDrop(contextLost); TimesDrop(contextLost);
+	GLuint* t[] = { &s_film.a, &s_film.b, &s_film.shadow, &s_film.noise, &s_film.haze, &s_film.haze2, &s_film.streak[0], &s_film.streak[1], &s_film.acc };
 	for (GLuint* x : t) { if (*x && !contextLost) qglDeleteTextures(1, x); *x = 0; }
 	memset(s_film.fbo, 0, sizeof(s_film.fbo)); s_film.attached = false; s_film.w = s_film.h = 0;
 }
@@ -278,7 +280,7 @@ static bool FilmTextures()
 	const int size = Com_Clampi(256, 4096, s_film.shadowSize->integer);
 	s_film.w = s_width; s_film.h = s_height; s_film.size = size;
 	s_film.a = MakeTex(s_width, s_height, 1, GL_RGBA8, GL_NEAREST); s_film.b = MakeTex(s_width, s_height, 1, GL_RGBA16, GL_NEAREST);
-	s_film.haze = MakeTex((s_width + 1) / 2, (s_height + 1) / 2, 1, GL_RGBA16F, GL_LINEAR);
+	for (GLuint* t : { &s_film.haze, &s_film.haze2 }) *t = MakeTex((s_width + 1) / 2, (s_height + 1) / 2, 1, GL_RGBA16F, GL_LINEAR);
 	for (GLuint& t : s_film.streak) t = MakeTex(s_width / 4, s_height / 4, 1, GL_RGBA16F, GL_LINEAR);
 	s_film.acc = MakeTex(s_width, s_height, 1, GL_RGBA32F, GL_NEAREST);
 	{	// clouds: smooth noise that repeats after 64 steps
@@ -376,7 +378,7 @@ void R_FILM_Views(trRefdef_t* rd)
 	const bool on = FilmOn() && s_texDown && tr.bladeImage && tr.ssrMaskImage && FilmTextures();
 	FilmAttach(on);
 	if (!on || s_film.failed) { s_film.lits = 0; s_film.map = false; VectorSet4(s_filmHouse, 1.0f, 1.0f, 0.0f, 0.0f); return; }
-	const look_t* l = FilmLook(); RaysBegin(rd->time); VectorSet4(s_filmHouse, l->house, l->houseSky, R_FILM_Rays() ? 2.0f : 1.0f, 0.0f);
+	const timesCpu_t timed; const look_t* l = FilmLook(); RaysBegin(rd->time); VectorSet4(s_filmHouse, l->house, l->houseSky, R_FILM_Rays() ? 2.0f : 1.0f, 0.0f);
 	{	// the figure the camera looks at: near the middle and near
 		float best = 1e9f; vec3_t at; VectorMA(rd->vieworg, 160.0f, rd->viewaxis[0], at); at[2] -= 24.0f; bool found = false;
 		for (int i = 0; i < rd->num_entities; i++)
