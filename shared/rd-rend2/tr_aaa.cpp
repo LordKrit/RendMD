@@ -14,6 +14,7 @@ Everything is a cvar (rmd_*), read live unless marked "map load".
 #include <vector>
 #include "tr_local.h"
 #include "tr_aaa.h"
+#include "q_jobs.h"
 #include "tr_weather.h"
 
 extern bool r_levelsSnap;
@@ -2400,11 +2401,11 @@ static const char* const fsShowMotion = "void main() { o = vec4(abs(texture(t0, 
 static int FilmSample() { return s_film.sample; }
 
 struct prog_t { const char* name; const char* const* text; GLuint id; GLint p[11], m0, lp, lc, lb, ms; };
-enum { P_TAA, P_DOWN, P_UP, P_FOG, P_TILE, P_BLUR, P_DOF, P_FINAL, P_COPY, P_MOTION, P_SABER, P_CLASH, P_SPARK, P_AIR, P_DARK, P_OPEN, P_ROOM, P_DUST, P_BLADE, P_THICK, P_FILM, P_FLIGHT = P_FILM, P_FHAZE, P_FAIR, P_FDOF, P_FSTREAK, P_FGRADE, P_FRESOLVE, P_FCLAMP, P_FPACK, P_FRAYBLUR, P_FRAYADD, P_FRAYPAST, P_COUNT };
+enum { P_TAA, P_DOWN, P_UP, P_FOG, P_TILE, P_BLUR, P_DOF, P_FINAL, P_COPY, P_MOTION, P_SABER, P_CLASH, P_SPARK, P_AIR, P_DARK, P_OPEN, P_ROOM, P_DUST, P_BLADE, P_THICK, P_SWING, P_FILM, P_FLIGHT = P_FILM, P_FHAZE, P_FAIR, P_FDOF, P_FSTREAK, P_FGRADE, P_FRESOLVE, P_FCLAMP, P_FPACK, P_FRAYBLUR, P_FRAYADD, P_FRAYPAST, P_COUNT };
 static prog_t s_prog[P_COUNT] = {
 	{ "taa", &fsTaa },{ "down", &fsDown },{ "up", &fsUp },{ "fog", &fsFog },{ "tile", &fsTile },
 	{ "blur", &fsBlur },{ "dof", &fsDof },{ "final", &fsFinal },{ "copy", &fsCopy },{ "motion", &fsShowMotion },
-	{ "saber", &fsSaber },{ "clash", &fsClash },{ "spark", &fsSpark },{ "air", &fsAir },{ "dark", &fsDark },{ "open", &fsOpen },{ "room", &fsRoom },{ "dust", &fsDust },{ "blade", &fsBlade },{ "thick", &fsThick },
+	{ "saber", &fsSaber },{ "clash", &fsClash },{ "spark", &fsSpark },{ "air", &fsAir },{ "dark", &fsDark },{ "open", &fsOpen },{ "room", &fsRoom },{ "dust", &fsDust },{ "blade", &fsBlade },{ "thick", &fsThick },{ "swing", &fsSwing },
 	{ "filmlight", &fsFilmLight },{ "filmhaze", &fsFilmHaze },{ "filmair", &fsFilmAir },{ "filmdof", &fsFilmDof },{ "filmstreak", &fsFilmStreak },{ "filmgrade", &fsFilmGrade },{ "filmresolve", &fsFilmResolve },{ "filmclamp", &fsFilmClamp },{ "filmpack", &fsFilmPack },{ "filmrayblur", &fsFilmRayBlur },{ "filmrayadd", &fsFilmRayAdd },{ "filmraypast", &fsFilmRayPast }
 };
 
@@ -2885,6 +2886,54 @@ static void DrawFlatDarks(const GLuint target, const bool mask)
 	qglScissor(0, 0, s_width, s_height);
 	GL_State(GLS_DEPTHTEST_DISABLE);
 }
+// the swings of the drawn styles. 1: over the finished picture, box = where that is in the target, 2: as light in the picture of the scene
+static void DrawSwings(const int mode, const int* box = nullptr)
+{
+	if (!s_swings) return;
+	const int whole[4] = { 0, 0, s_width, s_height }; if (!box) box = whole;
+	const prog_t* p = Use(P_SWING);
+	GL_State(GLS_DEPTHTEST_DISABLE | GLS_SRCBLEND_ONE | (mode == 1 ? GLS_DSTBLEND_ONE_MINUS_SRC_COLOR : GLS_DSTBLEND_ONE));
+	GL_BindToTMU(tr.hdrDepthImage, 0); qglUniformMatrix4fv(p->m0, 1, GL_FALSE, s_curInvVP);
+	const float* eye = backEnd.viewParms.ori.origin; const float* fwd = backEnd.viewParms.ori.axis[0];
+	const float px = 2.0f / (fabsf(backEnd.viewParms.projectionMatrix[5]) * s_height), halo = Q_max(0.0f, V(V_SABERGLOW)) * (V(V_SABER3D) > 0.0f ? Q_max(0.0f, V(V_SABER)) * 0.2f : 1.0f);
+	const auto place = [&](const vec3_t v, vec4_t to)
+		{
+			float c[4]; for (int r = 0; r < 4; r++) c[r] = s_curVP[r] * v[0] + s_curVP[4 + r] * v[1] + s_curVP[8 + r] * v[2] + s_curVP[12 + r];
+			if (c[3] < 3.0f) return false;
+			to[0] = (c[0] / c[3] * 0.5f + 0.5f) * s_width; to[1] = (c[1] / c[3] * 0.5f + 0.5f) * s_height; to[2] = 1.0f / c[3];
+			return true;
+		};
+	for (int i = 0; i < s_swings; i++)
+	{
+		const swing_t& w = s_swing[i]; const blade_t& b = *w.b; const bladeStyle_t& st = *b.st;
+		vec4_t out[SWING] = {}, in[SWING] = {}, foot = {}, tip = {}; vec3_t end; int n = 0;
+		VectorMA(b.base, b.len * 0.97f, b.dir, end);
+		if (!place(b.base, foot) || !place(end, tip)) continue;
+		float lo[2] = { 1e9f, 1e9f }, hi[2] = { -1e9f, -1e9f }, close = 0.0f;
+		for (; n < SWING && place(w.out[n], out[n]) && place(w.in[n], in[n]); n++)	// what is behind the eye is left out
+		{
+			out[n][3] = in[n][3] = w.age[n]; close = Q_max(close, Q_max(out[n][2], in[n][2]));
+			for (int a = 0; a < 2; a++) { lo[a] = Q_min(lo[a], Q_min(out[n][a], in[n][a])); hi[a] = Q_max(hi[a], Q_max(out[n][a], in[n][a])); }
+		}
+		if (n < 2) continue;
+		const float room = (6.0f * st.g2 * b.glow + 6.0f * b.radius) * close / px + 2.0f, sx = static_cast<float>(box[2]) / s_width, sy = static_cast<float>(box[3]) / s_height;
+		const int x0 = static_cast<int>(Com_Clamp(0.0f, box[2], (lo[0] - room) * sx)), x1 = static_cast<int>(Com_Clamp(0.0f, box[2], (hi[0] + room) * sx + 1.0f));
+		const int y0 = static_cast<int>(Com_Clamp(0.0f, box[3], (lo[1] - room) * sy)), y1 = static_cast<int>(Com_Clamp(0.0f, box[3], (hi[1] + room) * sy + 1.0f));
+		if (x1 <= x0 || y1 <= y0) continue;
+		GL_SetViewportAndScissor(box[0], box[1], box[2], box[3]); qglScissor(box[0] + x0, box[1] + y0, x1 - x0, y1 - y0);
+		qglUniform4fv(p->lp, SWING, out[0]); qglUniform4fv(p->lc, SWING, in[0]);
+		U(p->p[0], static_cast<float>(n), static_cast<float>(s_width), static_cast<float>(s_height), px);
+		U(p->p[1], foot[0], foot[1], foot[2], b.radius); U(p->p[2], tip[0], tip[1], tip[2], st.taper * 0.6f);
+		U(p->p[3], b.color[0], b.color[1], b.color[2], halo * b.power);
+		U(p->p[4], st.g1 * b.glow, st.i1, st.g2 * b.glow, st.i2);
+		U(p->p[5], static_cast<float>(mode), R_AAA_PaintedNow() * (FilmPainted() > 0.0f ? 3.0f : 1.0f), b.nearHack ? 1.0f : 0.0f, (backEnd.refdef.time % 100000) * 0.001f + b.track * 11.3f);
+		U(p->p[6], fwd[0], fwd[1], fwd[2], st.zinney == 3 ? 1.0f : st.zinney == 2 ? 0.7f : 0.0f);
+		U(p->p[7], eye[0], eye[1], eye[2]);
+		Draw();
+	}
+	GL_SetViewportAndScissor(box[0], box[1], box[2], box[3]); qglScissor(box[0], box[1], box[2], box[3]);
+	GL_State(GLS_DEPTHTEST_DISABLE);
+}
 static void DrawBlades(const GLuint target, const float focus)
 {
 	const int embers = V(V_HEAT) > 0.0f ? Q_min(s_scene.embers, 96) : 0;
@@ -3130,6 +3179,8 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 		qglScissor(0, 0, s_width, s_height);
 		GL_State(GLS_DEPTHTEST_DISABLE);
 	}
+	const bool swings = s_swings && full;
+	if (swings && film) { Target(s_texDown, 0, s_width, s_height); DrawSwings(2); }
 	const auto smaller = [&]()
 		{
 			p = Use(P_DOWN);
@@ -3181,12 +3232,13 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 		smaller();
 	}
 
-	if (cel && !film && V(V_SSR) > 0.0f && V(V_SSRSTEPS) > 0.0f)
+	if ((cel || swings) && !film && V(V_SSR) > 0.0f && V(V_SSRSTEPS) > 0.0f)
 	{	// the same for the blades of the animated series
 		Target(s_texDown, 0, s_width, s_height);
-		DrawSolid(0.0f, 2);
+		if (cel) DrawSolid(0.0f, 2);
 		qglScissor(0, 0, s_width, s_height);
 		GL_State(GLS_DEPTHTEST_DISABLE);
+		DrawSwings(2);
 		smaller();
 	}
 
@@ -3287,6 +3339,12 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 		}
 	}
 
+	if (swings && film)
+	{
+		if (shown == cur) { Target(s_work->texnum, 0, s_width, s_height); p = Use(P_COPY); U(p->p[0], 1.0f); GL_BindToTMU(cur, 0); Draw(); shown = s_work; }
+		Target(shown->texnum, 0, s_width, s_height); DrawSwings(2);
+	}
+
 	if (flat && r_dynamicGlow->integer)
 		RB_GlowChain(tr.bladeImage);
 
@@ -3372,6 +3430,11 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 	Tex(1, s_texUp);
 	GL_BindToTMU(autoExp ? tr.calcLevelsImage : tr.fixedLevelsImage, 2);
 	Draw();
+	if (swings && debug != 1)
+	{
+		const int all[4] = { 0, 0, s_width, s_height };
+		DrawSwings(1, smaa ? all : box);
+	}
 
 	if (smaa)
 	{

@@ -4230,6 +4230,9 @@ g2vec<CGhoul2Info>& DebugG2Info(int handle)
 							}
 			#endif// _DEBUG
 							G2ANIM(ghlInfo, "G2API_GetBoltMatrix");
+			#ifdef REND2_RENDMD
+							R_AAA_HiltBolt(*ghlInfo, bolt_index, *matrix);	// which way a flat blade faces
+			#endif
 
 			#ifdef SP_GAME
 							return qtrue;
