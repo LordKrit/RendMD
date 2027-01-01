@@ -67,6 +67,7 @@ void		R_FILM_Gather(const struct drawSurf_s* surfs, int count);	// ... character
 bool		R_FILM_Buffers();			// ... the lit pass writes what they need to know
 bool		R_AAA_BakeEntity(const vec3_t point, trRefEntity_t* ent);
 void		R_AAA_Body(const vec3_t bounds, const vec4_t* spheres, int count);	// a character this frame
+void		R_AAA_Bolts(trRefdef_t* rd);	// (2026-12-31) lightning: takes the place of the flat lines of the game
 void		R_AAA_Sabers(trRefdef_t* rd);	// finds the blades in the scene, replaces their pictures and light
 image_t* R_AAA_LavaImage();
 void		R_AAA_FindLava(const world_t* w);

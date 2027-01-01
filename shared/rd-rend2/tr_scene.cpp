@@ -530,6 +530,7 @@ void RE_BeginScene(const refdef_t* fd)
 	}
 #ifdef REND2_RENDMD
 	R_AAA_Sabers(&tr.refdef);
+	R_AAA_Bolts(&tr.refdef);
 #endif /* REND2_RENDMD */
 
 	if (fd->rdflags & RDF_SKYBOXPORTAL)

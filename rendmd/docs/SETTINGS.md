@@ -49,6 +49,12 @@ Both looks leave solid 3D blades and saber shadows off, because those cost the m
 | `rmd_mapFog` | 2.2 | how thin the map's own fog is over dark things |
 | `rmd_mapFogColor` | 1.6 | colour of that fog, 2.2 = exact, lower = paler |
 | `rmd_clash` | 1 | flash where blades meet |
+| `rmd_lightning` | 1 | force lightning and sparks as real 3D bolts that fork, hit and light the room. 0 = the game's flat lines |
+| `rmd_lightningStyle` | 1 | 1 Revenge of the Sith: a few violet blue bolts. 2 Return of the Jedi: fewer and thicker, cyan. 3 Battlefront II: a bundle of many, blue |
+| `rmd_lightningSize` | 1 | how thick the bolts are |
+| `rmd_lightningGlow` | 1 | the coloured glow around them |
+| `rmd_lightningLight` | 1 | the light they throw on the room. 0 = none |
+| `rmd_lightningSparks` | 1 | sparks where it hits. 0 = none |
 | `rmd_faces` | 0 | map. Skin, eyes and hair |
 | `rmd_heat` | 0.6 | shimmer over lava and hot sand, embers |
 | `rmd_dust` | 1 | open worlds: wind, whirlwinds, plumes, 0-2 |

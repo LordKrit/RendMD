@@ -236,7 +236,7 @@ endif()
 
 # RendMD renderer (rend_name.h): the same files with REND2_RENDMD and two more
 add_library(${MPRendLook} SHARED ${MPRend2Files}
-	"${SharedDir}/rd-rend2/tr_aaa.cpp" "${SharedDir}/rd-rend2/tr_aaa.h" "${SharedDir}/rd-rend2/rend_name.h" "${SharedDir}/rd-rend2/tr_aaa_saber.inl" "${SharedDir}/rd-rend2/tr_outdoor.cpp"
+	"${SharedDir}/rd-rend2/tr_aaa.cpp" "${SharedDir}/rd-rend2/tr_aaa.h" "${SharedDir}/rd-rend2/rend_name.h" "${SharedDir}/rd-rend2/tr_aaa_saber.inl" "${SharedDir}/rd-rend2/tr_aaa_bolt.inl" "${SharedDir}/rd-rend2/tr_outdoor.cpp"
 		"${SharedDir}/rd-rend2/tr_film.inl" "${SharedDir}/rd-rend2/tr_film_draw.inl" "${SharedDir}/rd-rend2/tr_film_glsl.inl" "${SharedDir}/rd-rend2/tr_film_scene.inl" "${SharedDir}/rd-rend2/tr_film_rays.cpp" "${SharedDir}/rd-rend2/tr_film_rays.h")
 
 if(NOT MSVC)

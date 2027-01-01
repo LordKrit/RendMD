@@ -1472,10 +1472,11 @@ float AAABladeShadow(vec3 P, vec3 n, vec3 A, vec3 B, vec3 mid, float reach, int 
 	return sum / 8.0;
 }
 #endif
+vec3 boltLight = vec3(0.0);	// light of lightning (reach below 0) when the other lights go through GameLight: that one ends at white, and a strong blue would lie on the floor as a flat patch
 // a lit saber: a rod of light from A to B (Karis 2013)
 vec3 AAABladeLight(int b, Light light, int id, float mapped, vec3 P, vec3 N, vec3 n, vec3 E, float NE, vec3 diffuse, vec3 specular, float roughness)
 {
-	vec3 A = u_AAABladeA[b].xyz, B = u_AAABladeB[b].xyz, a = A - P, c = B - P; float reach = u_AAABladeB[b].w;
+	vec3 A = u_AAABladeA[b].xyz, B = u_AAABladeB[b].xyz, a = A - P, c = B - P; float reach = abs(u_AAABladeB[b].w);
 	vec3 ab = B - A; float s = clamp(-dot(a, ab) / max(dot(ab, ab), 1e-3), 0.0, 1.0); vec3 near = a + ab * s;
 	float d = length(near), q = d / reach, w = clamp(1.0 - q * q * q * q, 0.0, 1.0); w *= w;
 	if (w <= 0.0) return vec3(0.0);
@@ -1542,6 +1543,11 @@ vec3 CalcDynamicLightContribution(
 #ifdef REND2_RENDMD
 		if (light.origin.w > 1.5)
 		{
+			if (flatSabers && u_AAABladeB[int(light.origin.w * 0.5) - 1].w < 0.0)
+			{
+				boltLight += light.color * AAABladeLight(int(light.origin.w * 0.5) - 1, light, i, mod(light.origin.w, 2.0), position, N, vertexNormal, E, NE, pow(max(diffuse, vec3(0.0)), vec3(2.2)), pow(max(specular, vec3(0.0)), vec3(2.2)), roughness);
+				continue;
+			}
 			outColor += light.color * AAABladeLight(int(light.origin.w * 0.5) - 1, light, i, mod(light.origin.w, 2.0), position, N, vertexNormal, E, NE, diffuse, specular, roughness);
 			continue;
 		}
@@ -2485,7 +2491,7 @@ void main()
 		out_FilmA = vec4(sqrt(clamp(filmBase, 0.0, 1.0)), iblRoughness);
 		out_FilmB = vec4(oct * 0.5 + 0.5, filmMetal > 0.05 ? 0.5 + 0.5 * clamp(filmMetal, 0.0, 1.0) : min(filmShine / 0.16, 0.5) * 0.99, (min(kind, 7.0) + 0.02 + 0.96 * clamp(AO, 0.0, 1.0)) / 8.0);
 	}
-	out_Color.rgb = GameLight(out_Color.rgb, gameLight);
+	out_Color.rgb = GameLight(out_Color.rgb, gameLight) + boltLight;
 #endif /* REND2_RENDMD */
 #else
 	lightColor = var_Color.rgb;

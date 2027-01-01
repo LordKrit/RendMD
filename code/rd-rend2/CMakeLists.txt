@@ -212,7 +212,7 @@ if(BuildSPRend2)
 	set(SPRend2DefinesPlain ${SPRend2Defines})
 	set(SPRend2Defines ${SPRend2Defines} "REND2_RENDMD")
 	add_sp_renderer_project(${SPRendLook} "SP ${RendLookName} Renderer" ${SPEngine} ${JKAInstallDir} ${JKASPClientComponent}
-		"${SharedDir}/rd-rend2/tr_aaa.cpp" "${SharedDir}/rd-rend2/tr_aaa.h" "${SharedDir}/rd-rend2/rend_name.h" "${SharedDir}/rd-rend2/tr_aaa_saber.inl" "${SharedDir}/rd-rend2/tr_outdoor.cpp"
+		"${SharedDir}/rd-rend2/tr_aaa.cpp" "${SharedDir}/rd-rend2/tr_aaa.h" "${SharedDir}/rd-rend2/rend_name.h" "${SharedDir}/rd-rend2/tr_aaa_saber.inl" "${SharedDir}/rd-rend2/tr_aaa_bolt.inl" "${SharedDir}/rd-rend2/tr_outdoor.cpp"
 		"${SharedDir}/rd-rend2/tr_film.inl" "${SharedDir}/rd-rend2/tr_film_draw.inl" "${SharedDir}/rd-rend2/tr_film_glsl.inl" "${SharedDir}/rd-rend2/tr_film_scene.inl" "${SharedDir}/rd-rend2/tr_film_rays.cpp" "${SharedDir}/rd-rend2/tr_film_rays.h")
 	set(SPRend2Defines ${SPRend2DefinesPlain})
 	add_dependencies(${SPRendLook} ${SPRend2})	# both use the generated glsl_shaders.cpp: one makes it, then the other
