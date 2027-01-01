@@ -6,6 +6,7 @@ Everything new sits behind `R_AAA()` (map runs in RendMD) and `R_OUT()` (open wo
 |---|---|
 | `tr_aaa.cpp` | settings, `scene.cfg`, materials, loading `light.rmd`, characters, haze, temporal smoothing, bloom, blur, film curve |
 | `tr_aaa_saber.inl` | blades as rods drawn per pixel, styles, clashes, sparks, cooling cuts |
+| `tr_aaa_holo.inl` | holograms (the add-on's console command `holo`) as a picture over the finished shot |
 | `tr_outdoor.cpp` | open worlds: sun and sky, ranges and levels of detail, rooms, wind, places, actors, rides, dust |
 | `glsl/lightall.glsl`, `generic.glsl` | light and materials (`u_AAA0`), open worlds (`u_Out`), lava |
 | `tr_bsp.cpp` | larger maps, 48 byte vertices for open worlds |
@@ -22,6 +23,9 @@ Path tracer on the bsp's own light pages: direct light, four bounces, final gath
 Measured with `r_speeds 100` (time of each pass) and `r_speeds 1` (draws), before and after each step, and the pictures compared pixel by pixel.
 - **Maps with baked light draw no sun shadow maps.** Walls and floors ignored them already; three passes over the whole map were drawn for nothing. They only made people and models in rooms half as bright.
 - **Darksaber:** its glow goes behind the blade and stays out of the bloom, the blade covers it and writes depth. Where the blade is black is kept in the alpha of `tr.bladeImage`; the last picture step takes haze, bloom and the lift of the film curve off there. The solid one (`rmd_3dSabers 1`, `fsDark`) has the outline of the game's own picture.
+- **Drawn saber styles** (Clone Wars, Shadow Lord, Rebels): a swing is one white crescent along the path the blade really took (`DrawSwings`, `fsSwing`: 16 places in 84 ms, a smooth curve through them), the same for solid blades and the game's pictures. The game's own `saberBlur` is hidden for them.
+- **The edge of a solid Darksaber** follows its hilt: `EdgeSide` looks for the shorter side of the emitter on the hilt's mesh, the point of the blade is on that side.
+- **Holograms:** of the add-on's ten drawings only the character's own skin is kept. It goes to attachment 6 of the scene (light on it, how bright the thing is, which hologram and how it faces the camera, how far away) and writes depth. `DrawHolos` blurs that small for edge and glow and lays it over the finished picture in two draws: what comes through him, then his light. Colours and edge widths are measured on the films. Solid and flat blades in front of him are left out. Not with MSAA: there the add-on's own shells are drawn.
 - **Saber shadows:** a side of a blade's shadow cube that has no part in what the camera sees is not drawn. Off on maps with mirrors or portals.
 - **Haze:** the half size light in the air carries its distance in alpha, so the way up to full size reads one picture instead of two, 25 times per pixel.
 - **Smoothing and the copy for the reflections are one pass** with two targets.

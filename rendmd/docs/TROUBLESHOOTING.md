@@ -12,6 +12,9 @@
 | Floors look wet | Roughness up: `materials`, kind `polished` in place of `lacquer`, or own `rough` |
 | Ripples on floors and metal | A painted reflection stage: `drop` |
 | The Darksaber is white or grey | A DLL from before 30 Dec 2026. Its glow was drawn over the blade and spread over it again with the glow of the whole picture. `BlackSaber` (`tr_shader.cpp`) finds its shaders by name (`black_glow`, `black_line`, `ot_saberBlackCore`, `saber_blade_black`), whatever blend their file asks for. Own blade pictures need `black` and one of `line`, `core`, `blade` in the name |
+| A dashed line in front of a swinging solid blade | A DLL from before the evening of 31 Dec 2026: a view ray nearly parallel to the blade gave false crossings in `fsSaber` and `fsDark` |
+| "R_LoadMDXM: ... has more than 4000 verts on a surface" | A DLL from before the evening of 31 Dec 2026. Now a Ghoul2 surface may have 65535 points; surfaces over 4000 get no cloth simulation and no saber marks. The classic renderer still stops at its old limit |
+| A face is dark or lit from the wrong side, in a hologram nearly black | The normals of its surface point inwards. In a .glm the triangles run the other way round than the normals: `cross(b-a, c-a)` times the normal is negative on a good surface |
 | A bright square on the floor under a saber | A DLL from before 25 Dec 2026, afternoon: the floor shaded itself in the side faces of the blade's shadow map. Fixed in `AAABladeShadow` (`lightall.glsl`) |
 | A surface stays without its material | The name is too long: the game cuts names at 63 letters, `rendmd/<folder>/textures/..._rmo` included. `materials.py` says so; use a shorter folder with `materials` |
 | Characters too dark or bright | `rmd_characterLight`. The `volume` box must reach where they stand |
