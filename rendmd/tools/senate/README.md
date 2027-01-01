@@ -12,7 +12,7 @@ A hall for 1,024 pods, made without Radiant and without q3map2. The map itself i
 | `things.py` | pods on their way (`rides.cfg`), pods one rides (`func_train`), camera droids, people, shaders, lamps, scene for `bake_city.cpp` |
 | `evenlight.py` | takes the grain out of light that is stored in corners |
 
-Order: `tex people things`, then `SITES=sites.txt bake_city scene.bin light.rmd 1.1`, `evenlight`, pack. Work folder is `/tmp/sen`.
+Order: `tex people things`, then `SITES=sites.txt bake_city scene.bin light.rmd 1.1`, `evenlight`, `facekey` (soft key light from the front for whoever stands at the Chancellor's place, strength .36), pack. Work folder is `/tmp/sen`.
 
 **Pods one can ride.** A `func_train` without surfaces of its own: collision is a brush model, the picture is its `model2`. Its way is cut into pieces of even speed, each a whole number of 50 ms long, so it starts and stops softly without a jolt. A climb must gain speed in very fine steps (about 2 units a second at once), or the engine loses the feet of whoever rides. A train that waits for its first use is not solid at its place, so let it begin (START_ON) at a waiting stop. A stop is a `path_corner` with a very long `wait`; the next corner lies half a unit *lower* (higher would catch the feet of whoever stands in it). `trigger_multiple` with USE_BUTTON at each stop sends it on.
 
