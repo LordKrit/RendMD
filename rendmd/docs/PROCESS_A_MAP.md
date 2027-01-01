@@ -82,6 +82,8 @@ What we learned from Duel of the Fates:
 
 Every pass follows the PBR guide in `tools/pbr`: the name of a texture picks a material of its catalogue (second column of the list), and the profile can name one: `"gate": "durastahl"`. Metal is 0 or 1, roughness comes from the catalogue. See [tools/pbr/README.md](../tools/pbr/README.md).
 
+**Real stone from a painted wall:** `stonework.py <root> <out> <texture>=<blocks|plaster>[:depth[:relief]] ...` makes `_n` and `_rmo` at twice the size of the picture. It finds the courses and the joints of the masonry, sinks them, gives every block its own slight tilt and tone of roughness, and adds the grain of stone. Use it after `materials.py` for the few walls that are seen from near (Qui-Gon's funeral: `naboo_brick1_2=blocks:.75:.6 theed_stone_01=plaster:1:.5`).
+
 `materials_duel_dotf.py` is the hand-tuned table for Duel of the Fates, as an example for a map that deserves the work.
 
 ## Special things
@@ -92,6 +94,12 @@ Every pass follows the PBR guide in `tools/pbr`: the name of a texture picks a m
 - **Two surfaces on the same spot of a light page** (common in old maps): `bake` averages them, so none turns black. On wide maps thin edges (steps) can get the light of a lit neighbour that way: bake with size 2 instead of 1.
 - **A room looks too dark although `stats` shows enough light:** a bright sky in the window closes the automatic exposure. Set `exposure` (0.4 to 1.1) and a darker `sky_tint`, no new bake needed.
 - **Maps lit by vertices only** work, prep and bake handle them.
+- **A far landscape round an old map:** the baker takes large patches for a sky box with sides over 5000 units, so a map with 120,000 units of land around it bakes like any other. Put the land into a leaf of its own beyond the old map, in the same area as the players, and set `distanceCull` in the worldspawn.
+- **Night:** the moon is the `sun` of the profile, in the direction of the moon in the sky and with the colours of moonlight (0.31 0.36 0.60), the sky about a quarter of that. Fires are `spots`. A look of the map's own in `rendmd/<map>/film.cfg` keeps the GI mode from lifting the night (`grade -1.0 ...`). `mist` in `air` lies in the valleys. Example: `tools/maps/duel_quigonfuneral.json`.
+- **Steel looks like tar:** some map shaders lay the same picture on twice (`filter` and then `GL_DST_COLOR GL_ZERO`), which squares its colour. Give the map a shader of its own with the picture once and point to it with `retex` (texture size 0 keeps the map's own fit). The picture stays the map's. Example: `tools/maps/duel_tradefed.json`, shaders in `RendMD_tradefed.pk3`.
+- **Lamps above a slatted ceiling light only the slats:** look for the lowest thing over the floor and put `area_lights` under it. What a polished floor throws back is a second row with `"up": 1`.
+- **Check gloss with `r_specularMapping 1`:** with 0 floors show no reflection at all, and surfaces without `_rmo` look matter than they are.
+- **Trees and ivy** go into `leaves`: lit in their corners, without blocking the light like a wall.
 - **Whole landscapes** are another path: [OPEN_WORLDS.md](OPEN_WORLDS.md).
 
 ## Problems

@@ -38,7 +38,7 @@ def retex(n,P):
     for q in RT:
         b=q[3:9] if len(q)>8 else None
         if q[0].lower()==n.lower() and(b is None or all(b[k]<=mid[k]<b[3+k] for k in range(3))): return q
-mats=[]; glows=[]; pics={}
+mats=[]; glows=[]; pics={}; leaf=[]     # leaves: lit in their corners, but the light passes (a card with a picture of leaves is no wall)
 for n,sf,cf in SH:
     s=scripts.get(n.lower(),''); base=None; glow=None; first=None; trans=False; gb=None
     head=s.split('{')[0].lower(); stages=re.findall(r'\{([^{}]*)\}',s)
@@ -60,7 +60,7 @@ for n,sf,cf in SH:
     e=[0,0,0]; miny=-1e9
     for k,v in C['emit'].items():
         if k in low: e=v if isinstance(v,list) else v['rgb']; miny=-1e9 if isinstance(v,list) else v.get('min_y',-1e9)
-    mats.append((alb,gi,int(skip or (trans and not any(e))),int(sky),int(two),e,miny)); 
+    leaf.append(any(k.lower() in low for k in C.get('leaves',[]))); mats.append((alb,gi,int(skip or leaf[-1] or (trans and not any(e))),int(sky),int(two),e,miny)); 
 # models: origins, movers
 ent=d[L[0][0]:sum(L[0])].decode('latin1'); E=[dict(re.findall(r'"([^"]*)"\s+"([^"]*)"',e)) for e in re.findall(r'\{[^}]*\}',ent)]
 off={};op=set()
@@ -101,7 +101,7 @@ for m in range(nm):
             gn=np.cross(b[:3]-a[:3],c[:3]-a[:3])
             if gn@(a[7:10]+b[7:10]+c[7:10])<0: b,c=c,b
             tri.append((np.concatenate([a,b,c]),mi,s,page,fl))
-        if page<0 and not mats[mi][2]:
+        if page<0 and (not mats[mi][2] or leaf[mi]):
             for k in range(x[4]): vrecv.append((x[3]+k,*P[k,:3],*P[k,7:10]))
 used={SH[t[1]][0] for t in tri}; json.dump(sorted({v for k,v in pics.items() if v and k in used}),open(out+'.pictures.json','w'),indent=0)
 f=open(out,'wb'); pages=L[14][1]//49152
@@ -127,7 +127,7 @@ for a in C.get('area_lights',[]):
     else:
         for i in range(a['nx']):
             for j in range(a['ny']):
-                A.append((a['grid_min'][0]+(a['grid_max'][0]-a['grid_min'][0])*(i+.5)/a['nx'],a['grid_min'][1]+(a['grid_max'][1]-a['grid_min'][1])*(j+.5)/a['ny'],a['grid_min'][2],0,0,-1,a['size']**2,*a['radiance']))
+                A.append((a['grid_min'][0]+(a['grid_max'][0]-a['grid_min'][0])*(i+.5)/a['nx'],a['grid_min'][1]+(a['grid_max'][1]-a['grid_min'][1])*(j+.5)/a['ny'],a['grid_min'][2],0,0,1 if a.get('up') else -1,a['size']**2,*a['radiance']))
 for x,y,z,nx,ny,nz,size,r,g,b in C.get('spots',[]):   # single lamps: place, direction they shine, edge length, light
     k=math.sqrt(nx*nx+ny*ny+nz*nz); A.append((x,y,z,nx/k,ny/k,nz/k,size**2,r,g,b))
 f.write(struct.pack('<i',len(A))); 

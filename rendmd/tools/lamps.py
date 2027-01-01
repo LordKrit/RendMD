@@ -18,7 +18,9 @@ def arr(n,t,w):
 _,nm,ng,nt,nv,pages=rd('6i'); M=[rd('3f4i3ff') for _ in range(nm)]; G=[arr(128*128,'<f4',3).mean(0) for _ in range(ng)]; T=arr(nt,'<f4',30).reshape(nt,3,10); I=arr(nt,'<i4',4); arr(nv,'<i4',1); arr(nv,'<f4',6)
 Z=[rd('13f') for _ in range(rd('i')[0])]; lampR,*sky=rd('4f'); sun=rd('7f'); A=[rd('10f') for _ in range(rd('i')[0])]
 out=[]      # flux, place, normal, area, light
-for x,y,z,nx,ny,nz,area,r,g,b_ in A: out.append((np.array([x,y,z]),np.array([nx,ny,nz]),area,np.array([r,g,b_]),1))
+UP=[a['grid_min'][2] for a in json.load(open(sys.argv[4])).get('area_lights',[]) if a.get('up')] if len(sys.argv)>4 else []     # light thrown back by the floor: nobody is lit by it from below
+for x,y,z,nx,ny,nz,area,r,g,b_ in A:
+  if not(nz>.99 and any(abs(z-u)<.1 for u in UP)): out.append((np.array([x,y,z]),np.array([nx,ny,nz]),area,np.array([r,g,b_]),1))
 W=json.load(open(sys.argv[4])).get('windows',[]) if len(sys.argv)>4 else []
 for w in W: q=np.array(w[3:6],float); out.append((np.array(w[:3],float),q/np.linalg.norm(q),w[6]**2,np.array(w[7:10] if len(w)>9 else sky,float),1))
 p=T[:,:,:3]; c=p.mean(1); cr=np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0]); ar=np.linalg.norm(cr,axis=1)/2; n=cr/np.maximum(ar*2,1e-9)[:,None]; L=np.zeros((nt,3))

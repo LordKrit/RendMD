@@ -90,7 +90,9 @@ def make(root,rel,out,k,seed,name=''):
     lit=smooth(.12,.5,blur(glow,1.0)); ro,me=k['rough'],k['metal']
     # light strips painted on a texture are flat: out of the picture before height is read from it
     base=np.where(lit>.05,blur(L*(1-lit),6)/np.maximum(blur(1-lit,6),.05),L)
-    s=min(W,H)/1024; med=blur(base,24*s); lo,hi=np.percentile(blur(base,3*s),[8,92]); t=smooth(lo,hi,blur(base,2.0*s)) if hi-lo>.035 else np.full_like(L,.5)
+    s=min(W,H)/1024
+    if k.get('smooth'): base=blur(base,k['smooth']*s)      # painted grain is colour, no relief: a flat sheet stays flat, its joints stay
+    med=blur(base,24*s); lo,hi=np.percentile(blur(base,3*s),[8,92]); t=smooth(lo,hi,blur(base,2.0*s)) if hi-lo>.035 else np.full_like(L,.5)
     sd=(blur((base-med)**2,24*s)**.5)+.02; fine=(base-blur(base,2.2*s))/sd; mid=(blur(base,1.2*s)-blur(base,9*s))/sd
     clo=nd.grey_closing(blur(base,.7),size=(max(3,int(13*s)|1),)*2,mode='wrap'); dark=np.clip((clo-blur(base,.7))/(sd*1.6+.02),0,1.5)  # thin and darker than both sides: a joint
     grain=noise(H,W,.8,seed*3+1)*.5+noise(H,W,2.2,seed*3+2)*.5

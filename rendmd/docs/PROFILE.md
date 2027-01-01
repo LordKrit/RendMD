@@ -11,8 +11,9 @@
 | `sun` | `yaw`, `pitch` towards the sun in degrees, `color`, `soft` width of the disc in degrees (soft edges of shadows). Leave out for none |
 | `emit` | surfaces that shine without a glow picture: `"part of shader name": [r,g,b]` or `{"rgb":[..],"min_y":5200}` to use it only north of a line |
 | `skip_shaders` | parts of names of surfaces that neither block nor give light: energy fields, glass, helpers |
+| `leaves` | parts of names of leaf cards (trees, ivy, grass): lit in their corners, but they do not block light |
 | `movers_open` | `targetname` of doors that count as open |
-| `area_lights` | lamps without a surface. Grid: `grid_min`, `grid_max`, `nx`, `ny`, `size`, `radiance`, shining down. Ring: `ring` [x,y], `radius`, `z`, `count`, `size`, `yaw0`, `down` 0-1, `radiance` |
+| `area_lights` | lamps without a surface. Grid: `grid_min`, `grid_max`, `nx`, `ny`, `size`, `radiance`, shining down (`"up": 1`: up, for light that a shiny floor throws at the ceiling; the GI mode leaves those out). Ring: `ring` [x,y], `radius`, `z`, `count`, `size`, `yaw0`, `down` 0-1, `radiance` |
 | `spots` | single lamps without a surface, for statues lit from below or a beam through a door: `[x, y, z, dirx, diry, dirz, edge length, r, g, b]` each |
 | `volume` | box and `step` of the light points for characters and haze. Cover where people walk, 64 units is fine, below 250,000 points |
 | `volumes` | further boxes like `volume`, for rooms far apart or that need finer steps. They end up in `light_vol.rmd` |
@@ -34,7 +35,7 @@
 ## Materials (needs `materials`)
 `materials`: `"part of texture path": "kind"` or an object with `kind` and own values. Kinds: `polished lacquer marble brick stone ground plaster panel satin metal pipe wood glass cloth other`. `materials_from`: name of a folder in `rendmd/` where the renderer looks when the map's own folder has no picture. Maps that share textures then need them once (the Jedi Temple maps use `jedi_temple`).
 
-Values: `rough` and `metal` as [dark parts, light parts], `bump`, `groove`, `wear`, `detail`.
+Values: `rough` and `metal` as [dark parts, light parts], `bump`, `groove`, `wear`, `detail`, `smooth` (pixels at 1024: painted grain finer than this is not read as relief or gloss; 3-5 for smooth sheet metal and polished floors).
 
 ## Other
 `comment`, `stats_z` [low, high]: heights that count for the statistics.

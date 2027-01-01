@@ -66,11 +66,12 @@ struct Lt{V p,n,L;float A,r;};vector<Lt>LT;
 static void lights(){for(auto&a:AL)LT.push_back({a.p,a.n,a.L,a.A,sqrtf(a.A)*.5f});
  map<array<int,8>,int>cell;vector<pair<array<int,8>,Lt>>acc; // patches: emissive area binned on a grid by facing
  for(auto&t:T){const Mat&m=M[t.mat];if((m.skip&&lum(m.e)<=0)||!(m.sky||m.glow>=0||lum(m.e)>0))continue;V e1=t.p[1]-t.p[0],e2=t.p[2]-t.p[0];float A=.5f*len(cross(e1,e2));if(A<.01f)continue;
-  float zc=(t.p[0].z+t.p[1].z+t.p[2].z)/3;(void)zc;float g=m.sky?192:(lum(m.e)>0?64:24);float st=m.sky?48:(lum(m.e)>0?12:4);float el=max(len(e1),max(len(e2),len(t.p[2]-t.p[1])));if(!m.sky&&lum(m.e)<=0&&(min(t.p[0].z,min(t.p[1].z,t.p[2].z))>LZ1||max(t.p[0].z,max(t.p[1].z,t.p[2].z))<LZ0))continue;
+  float zc=(t.p[0].z+t.p[1].z+t.p[2].z)/3;(void)zc;float g=m.sky?192:(lum(m.e)>0?64:24);float st=m.sky?48:(lum(m.e)>0?12:4);float el=max(len(e1),max(len(e2),len(t.p[2]-t.p[1])));if(m.sky&&el>5000){g=el*.5f;st=el/12;}	// a sky that is far away: larger pieces, there would be millions
+  if(!m.sky&&lum(m.e)<=0&&(min(t.p[0].z,min(t.p[1].z,t.p[2].z))>LZ1||max(t.p[0].z,max(t.p[1].z,t.p[2].z))<LZ0))continue;
   int k=min(400,max(1,(int)ceilf(el/st)));float dA=A/(k*k);
   for(int i=0;i<k;i++)for(int j=0;j<k;j++){float u=(i+.5f)/k,v=(j+.5f)/k;if(u+v>1){u=1-u;v=1-v;}V p=t.p[0]+e1*u+e2*v;if(p.z<LZ0||p.z>LZ1)continue;V L=emis(t,u,v,p);if(lum(L)<.02f)continue;
    array<int,8>q{(int)floorf(p.x/g),(int)floorf(p.y/g),(int)floorf(p.z/g),(int)lroundf(t.g.x*2),(int)lroundf(t.g.y*2),(int)lroundf(t.g.z*2),(int)g,0};auto it=cell.find(q);if(it==cell.end()){cell[q]=LT.size();LT.push_back({p*dA,t.g*dA,L*dA,dA,0});}else{Lt&l=LT[it->second];l.p+=p*dA;l.n+=t.g*dA;l.L+=L*dA;l.A+=dA;}}}
- for(size_t i=AL.size();i<LT.size();i++){Lt&l=LT[i];float q=1/l.A;l.p=l.p*q;l.L=l.L*q;l.n=norm(l.n);l.r=min(sqrtf(l.A)*.5f,40.f);}
+ for(size_t i=AL.size();i<LT.size();i++){Lt&l=LT[i];float q=1/l.A;l.p=l.p*q;l.L=l.L*q;l.n=norm(l.n);l.r=min(sqrtf(l.A)*.5f,l.A>1e7f?1e5f:40.f);}
  printf("light patches %zu\n",LT.size());}
 // ------------------------------------------------ receivers
 struct Rc{V p,n;int pg,x,y,tri;int of=-1;};   // of: a further surface on the same spot of the light pages (the map compiler lets equal ones share), index of the first
