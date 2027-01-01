@@ -65,6 +65,9 @@ Both looks leave solid 3D blades and saber shadows off, because those cost the m
 | `rmd_shadowFar` | 13000 | map. Open worlds: reach of sun shadows |
 | `rmd_roomLights` | 1 | lamps of a room: 0 out, 1 on, between = dimmed. At once, fades in a third of a second. Only on maps with `light_off.rmd`. Not kept, every map starts with 1. `exec lights_off`, `exec lights_on`, `bind <key> "toggle rmd_roomLights"` |
 | `rmd_actors` | 1 | open worlds: how far people and vehicles are seen, 0 none |
+| `rmd_rideView` | off | the picture of something on its way in `rides.cfg`, by its name (the camera droids of the Senate: `cam1` to `cam4`). Any other word: your own view |
+| `rmd_rideAim` | 0 | 1: it follows what your own camera looks at, `rmd_rideFocus` (80) units ahead of it. 0: it looks where its nose points |
+| `rmd_rideFov`, `rmd_rideEye` | 45, 14 | width of that picture in degrees, how far the lens sits in front of the middle |
 
 The bolts end at whoever stands in the way. A game can also show lightning that somebody catches: an `RT_ELECTRICITY` entity with `saberLength` -7000 - energy (0 to 1) is a ball of it in his hands, -8000 - energy the shockwave he throws back. `shaderTime` is the radius, for the wave `shaderTexCoord[0]` how much of its time is over and `axis[0]` where it goes.
 

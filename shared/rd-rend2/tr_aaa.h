@@ -100,6 +100,7 @@ void		R_OUT_LoadWorld(const char* map, int surfaces);
 const byte*	R_OUT_Sight(const viewParms_t* v);			// what is not behind walls (vis.rmd)
 void		R_OUT_Order(glIndex_t* index, int count, int corners);
 void		R_OUT_Actors(const refdef_t* fd);
+bool		R_OUT_RideView(const refdef_t* fd, refdef_t* to);
 void		R_OUT_FreeActors();
 void		R_OUT_Dust(const refdef_t* fd, const trRefEntity_t* ents, int count);
 int			R_OUT_DustLook(vec4_t* head, vec4_t* whirl, vec4_t* place, float* dense, int room, const vec3_t eye);

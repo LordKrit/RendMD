@@ -592,6 +592,9 @@ to handle mirrors,
 */
 void RE_RenderScene(const refdef_t* fd)
 {
+#ifdef REND2_RENDMD
+	refdef_t		seen;	// the picture of a camera droid instead of the player's (rmd_rideView)
+#endif /* REND2_RENDMD */
 	PROFILE_ZONE("R front end: RenderScene");
 	int				startTime = 0;
 
@@ -615,6 +618,7 @@ void RE_RenderScene(const refdef_t* fd)
 	}
 
 #ifdef REND2_RENDMD
+	if (tr.world && R_OUT_RideView(fd, &seen)) fd = &seen;
 	R_OUT_Actors(fd);
 #endif /* REND2_RENDMD */
 	RE_BeginScene(fd);

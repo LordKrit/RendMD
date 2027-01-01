@@ -697,7 +697,7 @@ struct cast_t {
 };
 struct actor_t { int cast; vec3_t at; float yaw, start, size; std::vector<float> way; float len; CGhoul2Info_v* g2; };
 static std::vector<cast_t> s_cast; static std::vector<actor_t> s_actors;
-static cvar_t* rmd_actors;
+static cvar_t* rmd_actors, * rmd_rideView, * rmd_rideAim, * rmd_rideFov, * rmd_rideFocus, * rmd_rideEye;
 
 #ifdef SP_GAME
 static void FreeActor(actor_t& a) { if (a.g2) { G2API_CleanGhoul2Models(*a.g2); operator delete(a.g2); a.g2 = nullptr; } }	// CleanGhoul2Models has run the destructor
@@ -763,6 +763,8 @@ static bool Dress(actor_t& a, const cast_t& c, const int time)
 static void LoadActors(const char* map)
 {
 	R_OUT_FreeActors();
+	rmd_rideView = RMD_Cvar("rmd_rideView", "", 0); rmd_rideAim = RMD_Cvar("rmd_rideAim", "0", 0);	// see R_OUT_RideView
+	rmd_rideFov = RMD_Cvar("rmd_rideFov", "45", 0); rmd_rideFocus = RMD_Cvar("rmd_rideFocus", "80", 0); rmd_rideEye = RMD_Cvar("rmd_rideEye", "14", 0);
 	rmd_actors = RMD_Cvar("rmd_actors", "1", CVAR_ARCHIVE);	// people, droids and animals of a map: 0 none, 1 = seen as far as the map says, 0.5 half that way
 	void* buf = nullptr;
 	if (ri.FS_ReadFile(va("rendmd/%s/actors.cfg", map), &buf) <= 0 || !buf) return;
@@ -846,10 +848,35 @@ static void LoadRides(const char* map)
 	ri.FS_FreeFile(buf);
 	ri.Printf(PRINT_ALL, REND_LOOK_NAME ": %d ships and vehicles on their way\n", static_cast<int>(s_rides.size()));
 }
+/* A look through the eyes of something on its way: rmd_rideView "<name of a ride>", "" = off. Made for the camera droids of the Senate.
+rmd_rideAim 0: where its nose points. 1: it follows what the player's own camera looks at (rmd_rideFocus units ahead of it, the figure itself) */
+static const ride_draw_t* s_aboard = nullptr;
+bool R_OUT_RideView(const refdef_t* fd, refdef_t* to)
+{
+	s_aboard = nullptr;
+	if (!rmd_rideView || !rmd_rideView->string[0] || s_rides.empty() || (fd->rdflags & (RDF_NOWORLDMODEL | RDF_SKYBOXPORTAL))) return false;
+	for (const ride_draw_t& d : s_rides)
+	{
+		if (Q_stricmp(d.r.name.c_str(), rmd_rideView->string)) continue;
+		float v[8]; Ride_At(d.r, fd->time * 0.001, v); *to = *fd;
+		vec3_t ang = { v[4], v[3], v[5] }, way;
+		if (rmd_rideAim->integer)
+		{
+			vec3_t at; VectorMA(fd->vieworg, rmd_rideFocus->value, fd->viewaxis[0], at); VectorSubtract(at, v, way);
+			if (VectorLength(way) > 24.0f) { vectoangles(way, ang); ang[2] = 0.0f; }
+		}
+		AnglesToAxis(ang, to->viewaxis); VectorMA(v, rmd_rideEye->value, to->viewaxis[0], to->vieworg);
+		const float wide = Com_Clamp(5.0f, 130.0f, rmd_rideFov->value);	// across; the height follows from the window
+		to->fov_x = wide; to->fov_y = RAD2DEG(atanf(tanf(DEG2RAD(wide * 0.5f)) * fd->height / Q_max(1, fd->width))) * 2.0f;
+		s_aboard = &d; return true;
+	}
+	return false;
+}
 static void AddRides(const refdef_t* fd, const float see)
 {
 	for (const ride_draw_t& d : s_rides)
 	{
+		if (&d == s_aboard) continue;	// nobody sees his own face
 		float v[8]; Ride_At(d.r, fd->time * 0.001, v);
 		if (DistanceSquared(v, fd->vieworg) > d.r.seen * d.r.seen * see * see) continue;
 		refEntity_t e; memset(&e, 0, sizeof(e));
