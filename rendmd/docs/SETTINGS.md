@@ -66,6 +66,8 @@ Both looks leave solid 3D blades and saber shadows off, because those cost the m
 | `rmd_roomLights` | 1 | lamps of a room: 0 out, 1 on, between = dimmed. At once, fades in a third of a second. Only on maps with `light_off.rmd`. Not kept, every map starts with 1. `exec lights_off`, `exec lights_on`, `bind <key> "toggle rmd_roomLights"` |
 | `rmd_actors` | 1 | open worlds: how far people and vehicles are seen, 0 none |
 
+The bolts end at whoever stands in the way. A game can also show lightning that somebody catches: an `RT_ELECTRICITY` entity with `saberLength` -7000 - energy (0 to 1) is a ball of it in his hands, -8000 - energy the shockwave he throws back. `shaderTime` is the radius, for the wave `shaderTexCoord[0]` how much of its time is over and `axis[0]` where it goes.
+
 RendMD needs `r_hdr 1` and `r_depthPrepass 1` (the defaults). Without them it stays off.
 
 **Slow?** In this order: `exec rmd_fast`, `rmd_reflectionSteps 8`, `rmd_saberShadows 0`, a smaller `r_shadowMapSize`. In open worlds also `rmd_shadowFar 6000`, `rmd_lod 0.7`, `rmd_actors 0.5`.
