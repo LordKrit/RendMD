@@ -31,11 +31,19 @@ struct channel_t { int born, life; uint32_t seed; vec3_t aim, n; int hit; bool f
 struct source_t	// a hand that throws lightning
 {
 	vec3_t at, hue; int seen, born, victimSeen; vec3_t victim, lastEnd; float floor, size, lit, radius; int turn;
-	goal_t goal[3]; int goals; channel_t ch[3]; int spark, flash; vec3_t lastAt;
+	goal_t goal[3]; int goals; channel_t ch[3]; int spark, flash, caught; vec3_t lastAt;
 };
 struct spark_t { vec3_t p, v, hue; int born; float life, floor, r; };
 static std::vector<spark_t> s_sparks; static uint32_t s_sparkSeed = 1;
 static std::vector<strike_t> s_strike;
+/*
+Lightning that somebody catches (Movie Duels, md_catch.cpp): the game marks the balls of it in his hands and the shockwave he throws back
+with an RT_ELECTRICITY whose saberLength is -7000 - energy or -8000 - energy (0 to 1). shaderTime is the radius, for a wave shaderTexCoord[0]
+how much of its time is over and axis[0] where it goes.
+*/
+struct ball_t { vec3_t at; float r, power; }; struct wave_t { vec3_t at, way; float r, power, over; };
+static std::vector<ball_t> s_balls; static std::vector<wave_t> s_waves; static vec3_t s_catch[8][2]; static int s_catches[8];
+static const vec3_t BALL_HUE = { 0.030f, 0.34f, 1.0f };
 static source_t s_source[8];
 static int s_boltTime; static int s_boltStyle;	// rmd_lightningStyle
 static const int STRIKE_STAYS = 90;	// ms a long strike goes on after the game dropped it
@@ -60,6 +68,14 @@ static void BoltSeg(const vec3_t a, const vec3_t b, const float ra, const float 
 	VectorSet4(s.b, b[0], b[1], b[2], rb);
 	VectorSet4(s.hue, hue[0], hue[1], hue[2], (1.1f + 2.4f * Q_max(ra, rb)) * glow);
 	VectorSet4(s.more, ia, ib, (nearHack ? 1.0f : 0.0f) + 2.0f * s_boltStyle, glow);
+	s_boltSeg.push_back(s);
+}
+
+// a ball of it (kind 1, b: time) or a wave (kind 2, b: where it goes)
+static void BoltOrb(const int kind, const vec3_t at, const float r, const vec3_t b, const float i, const float x, const float glow)
+{
+	if (static_cast<int>(s_boltSeg.size()) >= BOLT_MAX) return;
+	boltSeg_t s; VectorSet4(s.a, at[0], at[1], at[2], r); VectorSet4(s.b, b[0], b[1], b[2], r); VectorSet4(s.hue, BALL_HUE[0], BALL_HUE[1], BALL_HUE[2], (0.9f + 0.55f * r) * glow); VectorSet4(s.more, i, x, 8.0f * kind, glow);
 	s_boltSeg.push_back(s);
 }
 
@@ -294,7 +310,7 @@ void R_AAA_Bolts(trRefdef_t* rd)
 	s_boltTime = now;
 	const float size = Com_Clamp(0.2f, 4.0f, V(V_BOLTSIZE)), glowing = Com_Clamp(0.0f, 4.0f, V(V_BOLTGLOW)), light = Com_Clamp(0.0f, 4.0f, V(V_BOLTLIGHT));
 
-	s_boltBlades.clear();
+	s_boltBlades.clear(); s_balls.clear(); s_waves.clear();
 	for (int i = 0; i < rd->num_entities; i++)
 	{
 		const refEntity_t& e = rd->entities[i].e;
@@ -311,6 +327,12 @@ void R_AAA_Bolts(trRefdef_t* rd)
 		if (e.reType != RT_ELECTRICITY) continue;
 		if (e.renderfx & RF_THIRD_PERSON) continue;
 		ent->rmdHidden = 1;
+		if (e.saberLength <= -7000.0f)
+		{	// caught lightning
+			if (e.saberLength > -7999.0f) { ball_t b; VectorCopy(e.origin, b.at); b.r = e.shaderTime; b.power = -7000.0f - e.saberLength; if (b.r > 0.05f) s_balls.push_back(b); }
+			else { wave_t w; VectorCopy(e.origin, w.at); VectorCopy(e.axis[0], w.way); w.r = e.shaderTime; w.power = -8000.0f - e.saberLength; w.over = Com_Clamp(0.0f, 1.0f, e.shaderTexCoord[0]); if (w.r > 1.0f) s_waves.push_back(w); }
+			continue;
+		}
 		const shader_t* sh = R_GetShaderByHandle(e.customShader);
 		vec3_t way; VectorSubtract(e.oldorigin, e.origin, way);
 		const float len = VectorNormalize(way);
@@ -333,6 +355,14 @@ void R_AAA_Bolts(trRefdef_t* rd)
 			vec3_t at; VectorCopy(e.oldorigin, at);
 			s->hit = BoltHit(e.oldorigin, way, at, s->n);
 			VectorCopy(e.oldorigin, s->b);
+#ifdef REND2_SP
+			if (len > 80.0f && s->hit != 2)
+			{	// the game's line only ends at walls and goes through people. The bolts end at whoever is in the way (from a step before the hand, or it finds who throws it)
+				trace_t tr = {}; vec3_t from; VectorMA(e.origin, 24.0f, way, from);
+				ri.SV_Trace(&tr, from, nullptr, nullptr, e.oldorigin, ENTITYNUM_NONE, CONTENTS_SOLID | CONTENTS_BODY, G2_NOCOLLIDE, 0);
+				if (tr.fraction < 1.0f && !tr.startsolid && (tr.contents & CONTENTS_BODY)) { s->hit = 2; VectorCopy(tr.endpos, s->b); VectorCopy(tr.endpos, at); VectorCopy(tr.plane.normal, s->n); }
+			}
+#endif
 			if (len > 80.0f)
 			{	// thrown from a hand: which one
 				int best = -1, oldest = 0;
@@ -363,12 +393,22 @@ void R_AAA_Bolts(trRefdef_t* rd)
 
 	s_strike.erase(std::remove_if(s_strike.begin(), s_strike.end(), [&](const strike_t& s) { return now - s.seen > (s.source >= 0 ? STRIKE_STAYS : 45); }), s_strike.end());
 	bool after = !s_sparks.empty(); for (const source_t& so : s_source) after |= now - so.seen < 1300;
-	if (s_strike.empty() && !after) return;
+	if (s_strike.empty() && !after && s_balls.empty() && s_waves.empty()) return;
 
 	for (int k = 0; k < 8; k++)
 	{
-		s_boltBlade[k] = nullptr; const source_t& so = s_source[k];
+		s_boltBlade[k] = nullptr; s_catches[k] = 0; const source_t& so = s_source[k];
+		for (const ball_t& b : s_balls)
+		{	// somebody near the way of it catches it
+			if (!so.goals || now - so.seen > 1000 || s_catches[k] >= 2) break;
+			vec3_t way, d; VectorSubtract(so.goal[0].at, so.at, way); const float far_ = VectorNormalize(way); VectorSubtract(b.at, so.at, d); const float x = DotProduct(d, way); VectorMA(d, -x, way, d);
+			if (x > 26.0f && x < far_ + 50.0f && VectorLength(d) < 30.0f + 0.15f * x) VectorCopy(b.at, s_catch[k][s_catches[k]++]);
+		}
+		if (s_catches[k]) { s_source[k].caught = now; continue; }
 		if (now - so.victimSeen > 1300) continue;
+		for (const ball_t& b : s_balls)
+			if (s_catches[k] < 2 && fabsf(b.at[0] - so.victim[0]) < 42.0f && fabsf(b.at[1] - so.victim[1]) < 42.0f && fabsf(b.at[2] - so.victim[2]) < 52.0f) VectorCopy(b.at, s_catch[k][s_catches[k]++]);
+		if (s_catches[k]) { s_source[k].caught = now; continue; }
 		vec3_t to; VectorSubtract(so.at, so.victim, to); to[2] = 0.0f; VectorNormalize(to);
 		for (const boltBlade_t& b : s_boltBlades)
 		{
@@ -384,6 +424,7 @@ void R_AAA_Bolts(trRefdef_t* rd)
 		if (so && film) continue;	// those have bolts of their own, below
 		vec3_t a, way, tip; VectorCopy(so ? so->at : s.a, a); VectorCopy(s.b, tip);
 		const boltBlade_t* const blade = so && s.hit == 2 ? s_boltBlade[s.source] : nullptr;
+		const bool caught = so && s_catches[s.source]; if (caught) VectorCopy(s_catch[s.source][s.seed % s_catches[s.source]], tip);
 		if (blade) VectorMA(blade->base, blade->len * (0.12f + 0.80f * R01(BoltHash(s.seed, 61))), blade->dir, tip);
 		VectorSubtract(tip, a, way);
 		const float len = VectorNormalize(way), age = (now - s.born) * 0.001f, gone = (now - s.seen) / static_cast<float>(so ? STRIKE_STAYS : 45);
@@ -399,7 +440,7 @@ void R_AAA_Bolts(trRefdef_t* rd)
 		{
 			const uint32_t h = BoltHash(s.seed, 40 + k); vec3_t from, to; VectorCopy(a, from); VectorCopy(tip, to);
 			if (so) for (int j = 0; j < 3; j++) from[j] += R11(BoltHash(h, 5 + j)) * 1.7f;	// out of the fingers
-			const float off = blade ? 0.3f : s.hit == 2 ? 6.0f : s.hit ? 5.0f : len * 0.085f, an = R01(BoltHash(h, 1)) * 6.283f, rr = k ? off * (0.35f + 0.65f * R01(BoltHash(h, 2))) : 0.0f;
+			const float off = blade ? 0.3f : caught ? 1.0f : s.hit == 2 ? 6.0f : s.hit ? 5.0f : len * 0.085f, an = R01(BoltHash(h, 1)) * 6.283f, rr = k ? off * (0.35f + 0.65f * R01(BoltHash(h, 2))) : 0.0f;
 			if (s.hit == 1) { vec3_t u, v; MakeNormalVectors(s.n, u, v); VectorMA(to, rr * cosf(an), u, to); VectorMA(to, rr * sinf(an), v, to); }
 			else { VectorMA(to, rr * cosf(an), rt, to); VectorMA(to, rr * sinf(an) * (s.hit == 2 ? 2.0f : 1.0f), up, to); }
 			const float share = k == 0 ? 1.0f : k == 1 ? 0.62f : 0.42f;
@@ -407,7 +448,7 @@ void R_AAA_Bolts(trRefdef_t* rd)
 			if (so) { st.c1 = Com_Clamp(0.08f, 1.0f, (now - so->born + 12) / 110.0f); if (now - so->seen > 25) st.c0 = Com_Clamp(0.0f, 1.0f, (now - so->seen - 25) / 100.0f); }
 			Strand(from, to, h, st, s.hue, t, s.nearHack, so ? 0 : 1);
 		}
-		if (s.hit == 1 && len > 30.0f)
+		if (s.hit == 1 && len > 30.0f && !caught)
 		{	// it spreads over the wall
 			vec3_t u, v; MakeNormalVectors(s.n, u, v);
 			const uint32_t h0 = BoltHash(s.seed, 900 + (now - s.born) / 80);
@@ -456,7 +497,7 @@ void R_AAA_Bolts(trRefdef_t* rd)
 		const float R = Com_Clamp(0.12f, 1.0f, so.radius * 0.056f) * size; float head = 0.0f, foot = 1.0f;
 		for (int c = 0; c < count; c++)
 		{
-			channel_t& ch = so.ch[c]; const goal_t& goal = so.goal[c]; const boltBlade_t* const blade = goal.hit == 2 ? s_boltBlade[k] : nullptr;
+			channel_t& ch = so.ch[c]; goal_t goal = so.goal[c]; if (s_catches[k]) { goal.hit = 2; VectorCopy(s_catch[k][(c + k) % s_catches[k]], goal.at); } const boltBlade_t* const blade = goal.hit == 2 ? s_boltBlade[k] : nullptr;
 			if (!letGo && (ch.life <= 0 || now >= ch.born + ch.life))
 			{
 				ch.first = ch.life <= 0; ch.born = ch.first ? so.born + c * 30 : now; ch.seed = BoltHash(BoltHash(static_cast<uint32_t>(so.born), k * 8 + c), static_cast<uint32_t>(ch.born)); ch.life = 300 + static_cast<int>(300.0f * R01(BoltHash(ch.seed, 1)));
@@ -476,7 +517,8 @@ void R_AAA_Bolts(trRefdef_t* rd)
 			vec3_t want; VectorCopy(goal.at, want);
 			if (blade) { const float u = 0.56f + 0.22f * Waves(ch.seed + 5, t * 3.0f, 0.0f) * (c ? 1.5f : 1.0f); VectorMA(blade->base, blade->len * u, blade->dir, want); }
 			else if (goal.hit == 2) { want[2] = so.victim[2] + 15.0f * R11(BoltHash(ch.seed, 31)); want[0] += 4.0f * R11(BoltHash(ch.seed, 32)); want[1] += 4.0f * R11(BoltHash(ch.seed, 33)); }
-			const float pull = blade ? 1.0f : 1.0f - expf(-frame / 45.0f); for (int j = 0; j < 3; j++) ch.aim[j] += (want[j] - ch.aim[j]) * pull;
+			const bool caught = goal.hit == 2 && s_catches[k]; if (caught) VectorCopy(s_catch[k][(c + k) % s_catches[k]], want);	// into his hands
+			const float pull = blade || caught ? 1.0f : 1.0f - expf(-frame / 45.0f); for (int j = 0; j < 3; j++) ch.aim[j] += (want[j] - ch.aim[j]) * pull;
 			const float tear = Com_Clamp(0.0f, 1.0f, 1.0f - (ch.born + ch.life - now) / 150.0f), c0 = letGo ? Q_max(ch.c0, leave * leave * (3.0f - 2.0f * leave)) : tear * tear;
 			if (!letGo) ch.c0 = c0;
 			const float c1 = Com_Clamp(0.0f, 1.0f, (age + 10) / (ch.first ? 115.0f : 80.0f)); if (c0 >= 0.99f) continue;
@@ -527,11 +569,12 @@ void R_AAA_Bolts(trRefdef_t* rd)
 			rodFrom[k] = Q_min(foot, 0.9f); rodTo[k] = head;
 		}
 		// bits of him and of the blade
-		const bool there = so.goal[0].hit == 2 && now - so.victimSeen < 200;
+		const bool there = s_catches[k] || (so.goal[0].hit == 2 && now - so.victimSeen < 200);
 		if (there && !letGo && head >= 1.0f && now >= so.spark)
 		{
-			const uint32_t h = BoltHash(static_cast<uint32_t>(now), 17 + k); vec3_t n, at; VectorSubtract(so.at, so.victim, n); VectorNormalize(n);
+			const uint32_t h = BoltHash(static_cast<uint32_t>(now), 17 + k); vec3_t n, at; VectorSubtract(so.at, s_catches[k] ? s_catch[k][0] : so.victim, n); VectorNormalize(n);
 			if (s_boltBlade[k]) VectorMA(s_boltBlade[k]->base, s_boltBlade[k]->len * 0.56f, s_boltBlade[k]->dir, at);
+			else if (s_catches[k]) VectorMA(s_catch[k][h % s_catches[k]], 3.0f, n, at);
 			else { VectorMA(so.victim, 9.0f, n, at); at[2] = so.victim[2] - 14.0f + 32.0f * R01(h); }
 			Burst(at, n, 10 + static_cast<int>(34.0f * R01(BoltHash(h, 1)) * R01(BoltHash(h, 2))), 170.0f, so.floor, so.hue, now);
 			so.spark = now + 140 + static_cast<int>(420.0f * R01(BoltHash(h, 3))); so.flash = now;
@@ -553,7 +596,7 @@ void R_AAA_Bolts(trRefdef_t* rd)
 	}
 	for (int k = 0; k < 8; k++)
 	{
-		source_t& so = s_source[k]; const int sinceHit = now - so.victimSeen; const float still = film && sinceHit > 200 ? Com_Clamp(0.0f, 1.0f, 1.0f - (sinceHit - 200) / 850.0f) : 0.0f;
+		source_t& so = s_source[k]; const int sinceHit = now - so.victimSeen; const float still = film && sinceHit > 200 && (!so.caught || now < so.caught || now - so.caught > 3000) ? Com_Clamp(0.0f, 1.0f, 1.0f - (sinceHit - 200) / 850.0f) : 0.0f;
 		if (srcPower[k] <= 0.0f && still <= 0.0f) { so.lit = 0.0f; continue; }
 		const float p = Q_min(1.35f, srcPower[k] * 0.55f), hand = film ? Com_Clamp(0.0f, 1.0f, 1.0f - (now - so.seen - 40) / 90.0f) : 1.0f;
 		so.lit += (p - so.lit) * 0.5f;	// the room flickers less than the bolts
@@ -574,7 +617,7 @@ void R_AAA_Bolts(trRefdef_t* rd)
 					const strand_t st = { 0.15f * size, p * 0.9f, 1.5f, true, 1, glowing * 0.8f, nullptr, 1, 0.0f };
 					if (R01(h) < 0.7f) Strand(so.at, s_source[o].at, h, st, so.hue, t, false, 1);
 				}
-		const bool hitBody = sinceHit < 200 && rodTo[k] >= 1.0f; const float pv = hitBody ? p : still;
+		const bool hitBody = sinceHit < 200 && rodTo[k] >= 1.0f && !s_catches[k] && (!so.caught || now < so.caught || now - so.caught > 900); const float pv = hitBody ? p : still;
 		if ((hitBody || (still > 0.45f)) && s_boltBlade[k])
 		{	// it crawls along the blade and jumps off it
 			const boltBlade_t& b = *s_boltBlade[k]; vec3_t rt, up; MakeNormalVectors(b.dir, rt, up);
@@ -610,6 +653,48 @@ void R_AAA_Bolts(trRefdef_t* rd)
 			Rod(rd, at, tip, 15000.0f * so.lit * light * burst, 260.0f, so.hue);
 		}
 	}
+	if (!s_balls.empty())
+	{	// what he holds: a ball of light with arcs all over it, and some that jump off
+		vec3_t mid = {}; float sum = 0.0f; const vec3_t clock = { t, 0.0f, 0.0f };
+		for (size_t i = 0; i < s_balls.size(); i++)
+		{
+			const ball_t& b = s_balls[i]; const uint32_t seed = BoltHash(4711, static_cast<uint32_t>(i)); const float I = (0.70f + 0.35f * b.power) * (0.92f + 0.16f * R01(BoltHash(seed, static_cast<uint32_t>(now / 40)))), r = b.r * size * (1.0f + 0.05f * Waves(seed, t * 5.0f, 0.0f));
+			BoltOrb(1, b.at, r, clock, I, b.power, glowing);
+			const auto dir = [](const uint32_t h, vec3_t d) { const float z = R11(h), an = R01(BoltHash(h, 1)) * 6.283f, q = sqrtf(Q_max(0.0f, 1.0f - z * z)); VectorSet(d, q * cosf(an), q * sinf(an), z); };
+			for (int j = 0; j < 9; j++)
+			{
+				const float c = t * (j < 5 ? 8.0f : 6.0f) + j * 0.37f; const uint32_t h = BoltHash(seed + j * 131, static_cast<uint32_t>(c)); const float life = c - floorf(c); vec3_t d0, d1, a, e;
+				dir(h, d0); dir(BoltHash(h, 9), d1); VectorMA(b.at, r * 1.02f, d0, a);
+				if (j < 5) { for (int k = 0; k < 3; k++) d1[k] = d0[k] + 0.9f * d1[k]; VectorNormalize(d1); VectorMA(b.at, r * 1.10f, d1, e); }
+				else { for (int k = 0; k < 3; k++) d1[k] = d0[k] + 0.6f * d1[k]; VectorNormalize(d1); VectorMA(b.at, r + (3.0f + 9.0f * R01(BoltHash(h, 3))) * (0.5f + b.power), d1, e); }
+				const strand_t st = { Com_Clamp(0.05f, 0.20f, 0.035f * r + 0.03f) * size, I * (1.0f - 0.7f * life), 1.2f, j < 5, j < 5 ? 0 : 1, glowing * 0.6f, nullptr, 0, 0.0f };
+				Strand(a, e, h, st, BALL_HUE, t, false, 2);
+			}
+			const float w = (0.35f + b.power) * r; for (int k = 0; k < 3; k++) mid[k] += b.at[k] * w; sum += w;
+		}
+		if (light > 0.0f && r_dynamiclight->integer && sum > 0.0f)
+		{
+			VectorScale(mid, 1.0f / sum, mid); vec3_t up; VectorCopy(mid, up); up[2] += 3.0f;
+			Rod(rd, mid, up, Q_min(16000.0f, 1500.0f + 2100.0f * sum) * light * (0.9f + 0.2f * R01(BoltHash(77, static_cast<uint32_t>(now / 50)))), 300.0f, BALL_HUE);
+		}
+	}
+	for (const wave_t& w : s_waves)
+	{	// what he throws back: a shell that flies apart, torn by arcs
+		const float u = w.over, I = (1.0f - u) * (1.0f - u) * (0.65f + 0.6f * w.power); if (I < 0.01f) continue;
+		BoltOrb(2, w.at, w.r, w.way, I, u, glowing);
+		const uint32_t seed = BoltHash(static_cast<uint32_t>(static_cast<int>(w.at[0] * 7.0f + w.at[1] * 13.0f)), 5); vec3_t rt, up; MakeNormalVectors(w.way, rt, up);
+		for (int j = 0; j < 22 && u < 0.8f; j++)
+		{
+			const uint32_t h = BoltHash(seed, j); const float an = R01(h) * 6.283f, open = 0.10f + 1.25f * R01(BoltHash(h, 1)); vec3_t d, a, e, n;
+			for (int k = 0; k < 3; k++) d[k] = w.way[k] * cosf(open) + (rt[k] * cosf(an) + up[k] * sinf(an)) * sinf(open);
+			VectorMA(w.at, w.r * (0.25f + 0.55f * u), d, a); VectorMA(w.at, w.r * (0.80f + 0.25f * R01(BoltHash(h, 2))), d, e);
+			vec3_t wall; if (BoltTrace(w.at, e, wall, n)) { VectorCopy(wall, e); if (Distance(w.at, a) > Distance(w.at, e) - 4.0f) continue; }
+			const strand_t st = { (0.16f + 0.30f * R01(BoltHash(h, 3)) * (0.5f + w.power)) * size, I * 1.15f, 1.2f, false, 2, glowing * 0.8f, nullptr, 1, 0.3f };
+			Strand(a, e, h, st, BALL_HUE, t, false, 1);
+		}
+		static int burst = -1000; if (u < 0.12f && now - burst > 400) { burst = now; Burst(w.at, w.way, 40, 420.0f, BoltFloor(w.at), BALL_HUE, now); }
+		if (light > 0.0f && r_dynamiclight->integer) { vec3_t p, q; VectorMA(w.at, Q_min(30.0f, w.r * 0.2f), w.way, p); VectorMA(w.at, Q_min(120.0f, w.r * 0.6f), w.way, q); Rod(rd, p, q, 52000.0f * (0.4f + w.power) * (1.0f - u) * (1.0f - u) * light, 620.0f, BALL_HUE); }
+	}
 	DrawSparks(now);
 	for (int k = 0; k < 3 && light > 0.0f && r_dynamiclight->integer; k++)
 		if (looseP[k] > 0.05f) { vec3_t up; VectorCopy(loose[k], up); up[2] += 2.0f; Rod(rd, loose[k], up, 6000.0f * Q_min(1.0f, looseP[k] * 0.5f) * light, 150.0f, looseHue[k]); }
@@ -627,7 +712,11 @@ void main()
 {
 	int s = gl_VertexID / 6, c = gl_VertexID % 6; ivec2 at = ivec2((s % 256) * 4, s / 256);
 	A = texelFetch(t1, at, 0); B = texelFetch(t1, at + ivec2(1, 0), 0); C = texelFetch(t1, at + ivec2(2, 0), 0); D = texelFetch(t1, at + ivec2(3, 0), 0);
-	vec4 a = vp * vec4(A.xyz, 1.0), b = vp * vec4(B.xyz, 1.0); const float n = 2.0;
+	if (D.z > 15.0)
+	{	// a wave: the camera may be in it
+		vec2 q = vec2(c == 1 || c == 2 || c == 4 ? 1.0 : -1.0, c == 2 || c == 4 || c == 5 ? 1.0 : -1.0); gl_Position = vec4(q, 0.0, 1.0); uv = q * 0.5 + 0.5; return;
+	}
+	vec4 a = vp * vec4(A.xyz, 1.0), b = D.z > 7.0 ? a : vp * vec4(B.xyz, 1.0); const float n = 2.0;
 	gl_Position = vec4(2.0, 2.0, 2.0, 1.0); uv = vec2(0.0);
 	if (a.w < n && b.w < n) return;
 	if (a.w < n) a = mix(a, b, (n - a.w) / (b.w - a.w)); else if (b.w < n) b = mix(b, a, (n - b.w) / (a.w - b.w));
@@ -644,9 +733,57 @@ void main()
 static const char* const fsBolt = R"(
 flat in vec4 A, B, C, D;
 layout(location = 1) out vec4 o1;
+float Cell(vec3 p) { p = fract(p * 0.3183099 + vec3(0.11, 0.17, 0.13)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float Noise(vec3 p)
+{
+	vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(Cell(i), Cell(i + vec3(1, 0, 0)), f.x), mix(Cell(i + vec3(0, 1, 0)), Cell(i + vec3(1, 1, 0)), f.x), f.y),
+		mix(mix(Cell(i + vec3(0, 0, 1)), Cell(i + vec3(1, 0, 1)), f.x), mix(Cell(i + vec3(0, 1, 1)), Cell(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+// thin bright threads where the noise crosses its middle
+float Threads(vec3 p) { float n = Noise(p) * 0.65 + Noise(p * 2.3 + 5.0) * 0.35; return exp(-abs(n - 0.5) * 34.0); }
+void Orb(vec3 rd)
+{
+	vec3 w = p0.xyz - A.xyz; float R = A.w, b = dot(rd, w), h2 = max(dot(w, w) - b * b, 0.0), h = sqrt(h2), x = h / R, I = D.x, px = p0.w * max(-b, 1.0) / R;
+	float z = texelFetch(t0, clamp(ivec2(gl_FragCoord.xy), ivec2(0), textureSize(t0, 0) - 1), 0).r, there = 1e6;
+	if (z < 0.999999) { vec4 q = m0 * vec4(uv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0); there = length(q.xyz / q.w - p0.xyz); }
+	float in_ = sqrt(max(R * R - h2, 0.0));
+	if (D.z < 15.0)
+	{	// the ball
+		if (b > 0.0) discard;
+		float vis = smoothstep(-0.9 * R - 1.0, 0.25 * R, there + b), veil = smoothstep(-3.0 - R, 2.0, there + b), t = B.x;
+		vec3 n = (w + rd * (-b - in_)) / R;
+		float body = 1.0 - smoothstep(0.94 - px, 1.03 + px, x), rim = smoothstep(0.35, 0.97, x) * body, core = exp(-x * x * (9.0 - 4.0 * D.y));
+		float th = Threads(n * 2.6 + vec3(0.0, t * 1.7, t * 0.9)) + 0.6 * Threads(n.zxy * 4.1 - vec3(t * 2.3, 0.0, t * 1.1));
+		float y = max(h - R, 0.0) / C.w, edge = clamp(1.0 - y / 3.2, 0.0, 1.0), halo = (exp(-1.7 * y) * 0.9 + 0.25 / (1.0 + 3.0 * y * y)) * edge * edge * D.w * mix(0.12, 1.0, smoothstep(0.80, 1.06, x));
+		vec3 c = vec3(0.80, 1.0, 1.0) * core * 1.15 + vec3(0.015, 0.30, 0.78) * body * 0.30 + vec3(0.03, 0.55, 1.0) * rim * 0.42 + vec3(0.45, 0.92, 1.0) * th * body * (0.22 + 0.45 * x);
+		o = vec4((c * vis + vec3(0.030, 0.40, 1.0) * halo * 0.75 * veil) * I, 1.0);
+		o1 = vec4(C.rgb * (body * vis * 0.20 + core * vis * 0.5 + 0.12 * halo * veil) * I * 1.6 / (1.0 + 0.28 * R), 1.0);
+		return;
+	}
+	vec3 sum = vec3(0.0); float glow = 0.0, age = D.y;
+	float q0 = exp(-max(h - R, 0.0) / (2.0 + R * 0.02)) * (b < 0.0 ? 1.0 : 0.0);	// the edge of it against the air
+	if (h < R) for (int i = 0; i < 2; i++)
+	{
+		float t = -b + (i == 0 ? -in_ : in_); if (t < 2.0) continue;
+		vec3 n = (w + rd * t) / R; float vis = smoothstep(-4.0, 4.0, there - t) * smoothstep(4.0, 40.0, t), on = mix(0.14, 1.0, smoothstep(-0.35, 0.55, dot(n, B.xyz)));
+		float rim = pow(1.0 - abs(dot(n, rd)), 3.0), th = Threads(n * 3.4 + age * 1.3) + 0.5 * Threads(n.yzx * 7.0 - age * 2.0);
+		float m = (0.012 + rim * 0.70 + th * (0.05 + 0.40 * rim)) * on * vis;
+		sum = max(sum, mix(vec3(0.05, 0.50, 1.0), vec3(0.75, 1.0, 1.0), clamp(rim * 0.8 + th * 0.35, 0.0, 1.0)) * m); glow = max(glow, m);
+	}
+	else if (b < 0.0 && -b < there) { float on = mix(0.14, 1.0, smoothstep(-0.35, 0.55, dot((w - rd * b) / max(h, 1.0), B.xyz))); sum = vec3(0.10, 0.60, 1.0) * q0 * 0.55 * on; glow = q0 * 0.3 * on; }
+	if (there < 1e5)
+	{	// the ring where it runs over the floor and everything else
+		vec3 v = p0.xyz + rd * there - A.xyz; float far_ = length(v), d = far_ - R, on = mix(0.14, 1.0, smoothstep(-0.35, 0.55, dot(v / max(far_, 1.0), B.xyz)));
+		float ring = (exp(-abs(d) / (1.6 + R * 0.012)) + (d < 0.0 ? 0.14 * exp(d / (6.0 + R * 0.06)) : 0.0)) * on * smoothstep(10.0, 60.0, there);
+		ring *= 0.55 + 0.9 * Noise(v * 0.16 + age * 3.0); sum = max(sum, mix(vec3(0.04, 0.46, 1.0), vec3(0.8, 1.0, 1.0), clamp(ring * 0.8, 0.0, 1.0)) * ring * 0.9); glow = max(glow, ring * 0.5);
+	}
+	o = vec4(sum * I, 1.0); o1 = vec4(C.rgb * glow * I * 0.7, 1.0);
+}
 void main()
 {
 	vec4 f = m0 * vec4(uv * 2.0 - 1.0, 1.0, 1.0); vec3 rd = normalize(f.xyz / f.w - p0.xyz);
+	if (D.z > 7.0) { Orb(rd); return; }
 	vec3 u = B.xyz - A.xyz, w = p0.xyz - A.xyz; float a = dot(u, u), b = dot(u, rd), d = dot(u, w), e = dot(rd, w), den = a - b * b;
 	float s = den > 1e-5 ? clamp((d - b * e) / den, 0.0, 1.0) : 0.0, t = max(b * s - e, 0.0);
 	if (a > 1e-6) s = clamp((d + b * t) / a, 0.0, 1.0);	// the near end counts when the nearest place lies behind it
