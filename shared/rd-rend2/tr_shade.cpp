@@ -1877,6 +1877,13 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 				VectorScale(vertColor, backEnd.refdef.colorScale, vertColor);
 			}
 
+#ifdef REND2_RENDMD
+			if (const float* tint = R_AAA_HoloBlade(backEnd.currentEntity))
+			{	// the blade in the hand of a hologram: light of its lamp, as bright as it was painted
+				const float b = tint[3] * Q_max(baseColor[0], Q_max(baseColor[1], baseColor[2])), v = tint[3] * Q_max(vertColor[0], Q_max(vertColor[1], vertColor[2]));
+				for (int k = 0; k < 3; k++) { baseColor[k] = tint[k] * b; vertColor[k] = tint[k] * v; }
+			}
+#endif
 			if (backEnd.currentEntity && (backEnd.currentEntity->e.renderfx & RF_FORCE_ENT_ALPHA))
 			{
 				baseColor[3] = backEnd.currentEntity->e.shaderRGBA[3] / 255.0f;
@@ -1962,7 +1969,12 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 
 		const float parallaxBias = r_forceParallaxBias->value > 0.0f ? r_forceParallaxBias->value : pStage->parallaxBias;
 		uniformDataWriter.SetUniformFloat(UNIFORM_PARALLAXBIAS, parallaxBias);
+#ifdef REND2_RENDMD
+		static const vec4_t holoParams = { -1.0f, -1.0f, -1.0f, 0.0f };	// a hologram: no skin, no threads, see lightall.glsl
+		uniformDataWriter.SetUniformVec4(UNIFORM_SKINPARAMS, R_AAA() && backEnd.currentEntity && R_IsHologram(backEnd.currentEntity) ? holoParams : pStage->skinParams);
+#else
 		uniformDataWriter.SetUniformVec4(UNIFORM_SKINPARAMS, pStage->skinParams);
+#endif
 
 		AlphaTestType alphaTestType =
 			useAlphaTestGE192 ? ALPHA_TEST_GE192 : pStage->alphaTestType;

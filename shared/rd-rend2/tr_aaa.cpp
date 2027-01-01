@@ -2852,7 +2852,7 @@ static bool DrawSolid(const float focus, const int cel)
 		U(p->p[2], b.dir[0], b.dir[1], b.dir[2], b.len);
 		U(p->p[3], b.wasBase[0], b.wasBase[1], b.wasBase[2], b.swept ? 1.0f : 0.0f);
 		U(p->p[4], b.wasDir[0], b.wasDir[1], b.wasDir[2]);
-		U(p->p[5], b.color[0], b.color[1], b.color[2], bright * (0.75f + 0.25f * b.power));
+		U(p->p[5], b.color[0], b.color[1], b.color[2], bright * b.dim * (0.75f + 0.25f * b.power));
 		U(p->p[6], st.taper, st.cel ? st.tip * b.len : Q_min(st.tip * b.radius, b.len * 0.5f), st.soft, st.fringe);
 		U(p->p[7], st.g1 * b.glow, st.i1, st.g2 * b.glow, st.i2);
 		U(p->p[8], st.noise, (now % 100000) * 0.001f + b.track * 11.3f, b.nearHack ? 1.0f : 0.0f, halo * b.power * bright * 0.2f);

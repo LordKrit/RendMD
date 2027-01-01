@@ -2459,7 +2459,12 @@ void main()
 	out_Color.rgb += lightColor * reflectance * NL2;
   #endif
 #ifdef REND2_RENDMD
-	if (u_AAA0.x > 0.5)
+	bool holoDraw = u_SkinParams.w == 0.0 && u_SkinParams.x < -0.5;	// a hologram (tr_shade.cpp): its own lamp is all its light
+	if (u_AAA0.x > 0.5 && holoDraw)
+	{	// GI mode: keep the hologram's light as it is (dimmed with the map it turned into a dark, solid shape), and let more of the room through
+		out_Color.rgb *= 1.35;
+	}
+	else if (u_AAA0.x > 0.5)
 	{	// film mode: the map's own light is dimmed, the lamps come later (tr_film.inl)
 		if (u_FilmHouse.z > 1.5 && iblRoughness < 0.61) { out_Color.rgb -= filmEnv; FilmTraced = vec3(0.0); }	// the rays of the film mode bring the mirrors
 		out_Color.rgb = max(out_Color.rgb - FilmTraced - filmKeep, vec3(0.0)) * u_FilmHouse.x + FilmTraced + filmKeep;
@@ -2503,6 +2508,10 @@ void main()
 #endif
 
 	out_Color.a = diffuse.a;
+#ifdef REND2_RENDMD
+	if (u_AAA0.x > 0.5 && u_SkinParams.w == 0.0 && u_SkinParams.x < -0.5)
+		out_Color.a *= 0.62;	// a hologram in GI mode: more of the room shows through it (2026-12-31)
+#endif /* REND2_RENDMD */
 #if defined(USE_SKELETAL_ANIMATION)
 	if (((u_SliceMolten & 3) == 1 && gl_FrontFacing) || ((u_SliceMolten & 3) == 2 && !gl_FrontFacing))
 		out_Color = (u_SliceMolten & 8) != 0 ? SliceCapColor(out_Color.a, var_TexCoords.xy) : SliceMoltenColor(out_Color.a, var_TexCoords.xy);

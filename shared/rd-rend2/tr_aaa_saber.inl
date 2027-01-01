@@ -48,6 +48,7 @@ struct blade_t
 	vec3_t color; bool dark, nearHack;
 	vec3_t edge;			// the way a flat blade's edge points
 	const bladeStyle_t* st; float radius, glow, power;
+	float dim;				// less than 1: in the hand of a hologram
 	int track;
 };
 static const int BLADE_PAST = 80;	// places a blade remembers: 70 ms of trail even at 1000 fps
@@ -587,6 +588,59 @@ static void FlatDarks(const trRefdef_t* rd)
 	}
 }
 
+// The blade in the hand of a hologram is a part of the picture that is sent: the colour of its lamp, see-through, no black core, a quick
+// shimmer and now and then a drop with the transmission. In a table of its own, the game knows how large a trRefEntity_t is
+static vec4_t s_holoBlade[MAX_REFENTITIES + 1]; static int s_holoBlades; static const trRefEntity_t* s_holoFirst;
+static bool HoloTint(const trRefdef_t* rd, const vec3_t base, vec4_t tint)
+{
+	const trRefEntity_t* best = nullptr; float near_ = 72.0f;
+	for (int i = 0; i < rd->num_entities; i++)
+	{
+		const trRefEntity_t* e = &rd->entities[i];
+		if (e->e.reType != RT_MODEL || e->e.shaderRGBA[3] == 255 || !R_IsHologram(e)) continue;
+		const float d = Distance(e->e.origin, base);
+		if (d < near_) { near_ = d; best = e; }
+	}
+	if (!best) return false;
+	const byte* c = best->e.shaderRGBA; const float top = Q_max(c[0], Q_max(c[1], c[2])) / 255.0f, t = rd->time * 0.001f;
+	static const vec3_t pale = { 0.45f, 0.70f, 1.0f };
+	for (int a = 0; a < 3; a++) tint[a] = 0.2f + 0.8f * (top > 0.05f ? c[a] / 255.0f / top : pale[a]);
+	const float drop = sinf(floorf(t * 11.0f) * 12.9898f) * 43758.547f;
+	tint[3] = (0.35f + 0.40f * c[3] / 255.0f) * (0.94f + 0.06f * sinf(t * 83.0f)) * (drop - floorf(drop) > 0.93f ? 0.55f : 1.0f);
+	return true;
+}
+static void HoloBlades(const trRefdef_t* rd)
+{
+	s_holoBlades = 0; s_holoFirst = rd->entities;
+	bool any = false;
+	for (int i = 0; i < rd->num_entities && !any; i++) any = rd->entities[i].e.reType == RT_MODEL && rd->entities[i].e.shaderRGBA[3] < 255 && R_IsHologram(&rd->entities[i]);
+	if (!any) return;
+	for (int i = 0; i < Q_min(rd->num_entities, MAX_REFENTITIES); i++)
+	{
+		const refEntity_t& e = rd->entities[i].e; s_holoBlade[i][3] = 0.0f;
+		if (e.reType != RT_LINE && e.reType != RT_SABER_GLOW && e.reType != RT_SPRITE) continue;
+		if (!R_AAA_SaberPicture(R_GetShaderByHandle(e.customShader))) continue;
+		HoloTint(rd, e.reType == RT_LINE ? e.oldorigin : e.origin, s_holoBlade[i]);
+	}
+	s_holoBlades = Q_min(rd->num_entities, MAX_REFENTITIES);
+	for (int i = 0; i < s_blades; i++)
+	{
+		vec4_t t; if (!HoloTint(rd, s_blade[i].base, t)) continue;
+		blade_t& b = s_blade[i]; VectorCopy(t, b.color); if (b.dark) b.radius *= 0.62f; b.dark = false; b.power *= t[3]; b.dim = t[3]; b.glow *= 0.8f;
+	}
+	for (int i = 0; i < s_flatDrawns; i++)
+	{
+		vec4_t t; if (!HoloTint(rd, s_flatDrawn[i].base, t)) continue;
+		VectorCopy(t, s_flatDrawn[i].color); s_flatDrawn[i].power *= t[3];
+	}
+}
+const float* R_AAA_HoloBlade(const trRefEntity_t* ent)
+{
+	if (!s_holoBlades || !ent || ent < s_holoFirst || ent >= s_holoFirst + s_holoBlades) return nullptr;
+	const float* t = s_holoBlade[ent - s_holoFirst];
+	return t[3] > 0.0f ? t : nullptr;
+}
+
 // front end, once the scene's things are known: find the blades
 void R_AAA_Sabers(trRefdef_t* rd)
 {
@@ -594,10 +648,10 @@ void R_AAA_Sabers(trRefdef_t* rd)
 	if (rd->rdflags & RDF_NOWORLDMODEL) return;
 	if (s_cubemapPass) { s_blades = s_swings = 0; return; }
 	if (rd->rdflags & RDF_SKYBOXPORTAL) return;
-	s_blades = s_flatDarks = s_flatDrawns = s_swings = 0;
+	s_blades = s_flatDarks = s_flatDrawns = s_swings = s_holoBlades = 0;
 	if (!s_active) return;
 	RememberEye(rd);
-	if (V(V_SABER3D) <= 0.0f) { FlatDarks(rd); FlatDrawn(rd); return; }
+	if (V(V_SABER3D) <= 0.0f) { FlatDarks(rd); FlatDrawn(rd); HoloBlades(rd); return; }
 
 	const int now = rd->time;
 	const int force = static_cast<int>(V(V_SABERSTYLE));
@@ -669,13 +723,14 @@ void R_AAA_Sabers(trRefdef_t* rd)
 		const int best = Follow(b, sh, rd);
 		const float t = now * 0.001f + best * 3.7f;
 		const float wave = 0.5f * sinf(t * 71.0f) + 0.3f * sinf(t * 113.0f + 1.0f) + 0.2f * sinf(t * 173.0f + 2.0f);
-		b.power = 1.0f + b.st->flicker * wave;
+		b.power = 1.0f + b.st->flicker * wave; b.dim = 1.0f;
 		s_blades++;
 		if (b.st->cel && !b.dark) { Swing(b, now); b.swept = false; b.stroke = 0; }	// the blade itself stays sharp
 		glow = nullptr;
 	}
 	for (int i = 0; i < rd->num_entities; i++) if (rd->entities[i].rmdHidden == 2) rd->entities[i].rmdHidden = 0;
 	FilmTrails(rd);
+	HoloBlades(rd);
 
 	// the game's own light for these blades (one round light in the middle): out
 	int keep = 0;
