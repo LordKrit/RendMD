@@ -1386,6 +1386,7 @@ static float LensTarget()
 }
 
 #include "tr_aaa_saber.inl"
+#include "tr_aaa_holo.inl"
 
 /*
 ========================================================================
@@ -1607,7 +1608,8 @@ static void Target(const GLuint tex, const int level, const int w, const int h, 
 void R_AAA_InitFBOs()
 {
 	// the textures live outside tr.images: drop those of the last map
-	GLuint* old[] = { &s_texDown, &s_texUp, &s_texTile, &s_texAir, &s_texThick };
+	s_holoOn = s_holoOk = false; s_holos = 0;
+	GLuint* old[] = { &s_texDown, &s_texUp, &s_texTile, &s_texAir, &s_texThick, &s_texHolo, &s_texHoloSoft[0], &s_texHoloSoft[1] };
 	for (GLuint* t : old)
 	{
 		if (*t) qglDeleteTextures(1, t);
@@ -1623,6 +1625,12 @@ void R_AAA_InitFBOs()
 	s_texTile = MakeTex((s_width + 15) / 16, (s_height + 15) / 16, 1, GL_RGBA16F, GL_NEAREST);
 	s_texAir = MakeTex(s_width / 2, s_height / 2, 1, GL_RGBA16F, GL_LINEAR);
 	s_texThick = MakeTex(s_width / 2, s_height / 2, 1, GL_RGBA16F, GL_LINEAR);
+	s_holoOk = tr.renderFbo && !tr.msaaResolveFbo && tr.ssrMaskImage && tr.bladeImage;
+	if (s_holoOk)
+	{
+		s_texHolo = MakeTex(s_width, s_height, 1, GL_RGBA16F, GL_NEAREST);
+		for (GLuint& t : s_texHoloSoft) t = MakeTex(s_width / 4, s_height / 4, 1, GL_RGBA16F, GL_LINEAR);
+	}
 	const float black[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 	for (int i = 0; i < MIPS; i++)
 	{
@@ -2401,11 +2409,11 @@ static const char* const fsShowMotion = "void main() { o = vec4(abs(texture(t0, 
 static int FilmSample() { return s_film.sample; }
 
 struct prog_t { const char* name; const char* const* text; GLuint id; GLint p[11], m0, lp, lc, lb, ms; };
-enum { P_TAA, P_DOWN, P_UP, P_FOG, P_TILE, P_BLUR, P_DOF, P_FINAL, P_COPY, P_MOTION, P_SABER, P_CLASH, P_SPARK, P_AIR, P_DARK, P_OPEN, P_ROOM, P_DUST, P_BLADE, P_THICK, P_SWING, P_FILM, P_FLIGHT = P_FILM, P_FHAZE, P_FAIR, P_FDOF, P_FSTREAK, P_FGRADE, P_FRESOLVE, P_FCLAMP, P_FPACK, P_FRAYBLUR, P_FRAYADD, P_FRAYPAST, P_COUNT };
+enum { P_TAA, P_DOWN, P_UP, P_FOG, P_TILE, P_BLUR, P_DOF, P_FINAL, P_COPY, P_MOTION, P_SABER, P_CLASH, P_SPARK, P_AIR, P_DARK, P_OPEN, P_ROOM, P_DUST, P_BLADE, P_THICK, P_SWING, P_HOLO, P_FILM, P_FLIGHT = P_FILM, P_FHAZE, P_FAIR, P_FDOF, P_FSTREAK, P_FGRADE, P_FRESOLVE, P_FCLAMP, P_FPACK, P_FRAYBLUR, P_FRAYADD, P_FRAYPAST, P_COUNT };
 static prog_t s_prog[P_COUNT] = {
 	{ "taa", &fsTaa },{ "down", &fsDown },{ "up", &fsUp },{ "fog", &fsFog },{ "tile", &fsTile },
 	{ "blur", &fsBlur },{ "dof", &fsDof },{ "final", &fsFinal },{ "copy", &fsCopy },{ "motion", &fsShowMotion },
-	{ "saber", &fsSaber },{ "clash", &fsClash },{ "spark", &fsSpark },{ "air", &fsAir },{ "dark", &fsDark },{ "open", &fsOpen },{ "room", &fsRoom },{ "dust", &fsDust },{ "blade", &fsBlade },{ "thick", &fsThick },{ "swing", &fsSwing },
+	{ "saber", &fsSaber },{ "clash", &fsClash },{ "spark", &fsSpark },{ "air", &fsAir },{ "dark", &fsDark },{ "open", &fsOpen },{ "room", &fsRoom },{ "dust", &fsDust },{ "blade", &fsBlade },{ "thick", &fsThick },{ "swing", &fsSwing },{ "holo", &fsHolo },
 	{ "filmlight", &fsFilmLight },{ "filmhaze", &fsFilmHaze },{ "filmair", &fsFilmAir },{ "filmdof", &fsFilmDof },{ "filmstreak", &fsFilmStreak },{ "filmgrade", &fsFilmGrade },{ "filmresolve", &fsFilmResolve },{ "filmclamp", &fsFilmClamp },{ "filmpack", &fsFilmPack },{ "filmrayblur", &fsFilmRayBlur },{ "filmrayadd", &fsFilmRayAdd },{ "filmraypast", &fsFilmRayPast }
 };
 
@@ -2934,6 +2942,76 @@ static void DrawSwings(const int mode, const int* box = nullptr)
 	GL_SetViewportAndScissor(box[0], box[1], box[2], box[3]); qglScissor(box[0], box[1], box[2], box[3]);
 	GL_State(GLS_DEPTHTEST_DISABLE);
 }
+// the holograms, over the finished picture: first how much of the room comes through them, then their light
+static void DrawHolos(const int* box)
+{
+	if (!s_holos || !s_holoOn) return;
+	const prog_t* p = Use(P_HOLO); if (!p) return;
+	GLint window = 0; qglGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &window); FBO_t* const was = glState.currentFBO;
+	const float* eye = backEnd.viewParms.ori.origin; const float* fwd = backEnd.viewParms.ori.axis[0];
+	const float sy = fabsf(backEnd.viewParms.projectionMatrix[5]) * 0.5f * s_height, bx = static_cast<float>(box[2]) / s_width, by = static_cast<float>(box[3]) / s_height;
+	for (int i = 0; i < s_holos; i++)
+	{
+		const holo_t& h = s_holo[i]; vec3_t to; VectorSubtract(h.org, eye, to); const float far_ = DotProduct(to, fwd), unit = sy / Q_max(far_, 16.0f);
+		float lo[2] = { 1e9f, 1e9f }, hi[2] = { -1e9f, -1e9f }, at = 0.0f; bool all = far_ < 70.0f * h.size;
+		for (int k = 0; k < 8 && !all; k++)
+		{
+			const float v[3] = { h.org[0] + (k & 1 ? 50.0f : -50.0f) * h.size, h.org[1] + (k & 2 ? 50.0f : -50.0f) * h.size, h.org[2] + (k & 4 ? 56.0f : -34.0f) * h.size };
+			float c[4]; for (int r = 0; r < 4; r++) c[r] = s_curVP[r] * v[0] + s_curVP[4 + r] * v[1] + s_curVP[8 + r] * v[2] + s_curVP[12 + r];
+			if (c[3] < 4.0f) { all = true; break; }
+			for (int a = 0; a < 2; a++) { const float q = (c[a] / c[3] * 0.5f + 0.5f) * (a ? s_height : s_width); lo[a] = Q_min(lo[a], q); hi[a] = Q_max(hi[a], q); }
+		}
+		{	float c[4]; for (int r = 0; r < 4; r++) c[r] = s_curVP[r] * h.org[0] + s_curVP[4 + r] * h.org[1] + s_curVP[8 + r] * h.org[2] + s_curVP[12 + r]; at = (c[1] / Q_max(c[3], 1.0f) * 0.5f + 0.5f) * s_height; }
+		if (all) { lo[0] = lo[1] = 0.0f; hi[0] = static_cast<float>(s_width); hi[1] = static_cast<float>(s_height); }
+		const float room = (h.look == 2 ? 7.0f : 4.5f) * unit + 12.0f;
+		const int x0 = static_cast<int>(Com_Clamp(0.0f, box[2], (lo[0] - room) * bx)), x1 = static_cast<int>(Com_Clamp(0.0f, box[2], (hi[0] + room) * bx + 1.0f));
+		const int y0 = static_cast<int>(Com_Clamp(0.0f, box[3], (lo[1] - room) * by)), y1 = static_cast<int>(Com_Clamp(0.0f, box[3], (hi[1] + room) * by + 1.0f));
+		if (x1 <= x0 || y1 <= y0) continue;
+		// small and soft, for the edge and the glow
+		const int w4 = s_width / 4, h4 = s_height / 4; const float look = static_cast<float>(h.look), near_ = h.look == 2 ? 0.45f : 0.30f, wide = h.look == 2 ? 2.4f : 1.5f;
+		GL_State(GLS_DEPTHTEST_DISABLE);
+		for (int pass = 0; pass < 3; pass++)
+		{
+			Target(s_texHoloSoft[pass & 1], 0, w4, h4); Tex(0, pass ? s_texHoloSoft[(pass & 1) ^ 1] : s_texHolo); Tex(1, 0);
+			U(p->p[0], static_cast<float>(s_width), static_cast<float>(s_height), static_cast<float>(i), pass ? 3.0f : 2.0f);
+			const float a = Q_max(near_ * unit, 1.3f), b = Q_min(Q_max(wide * unit, 4.0f), s_height * 0.12f);
+			if (pass == 0) U(p->p[1], 0.0f, 0.0f, 0.0f, look);
+			else if (pass == 1) U(p->p[1], a / s_width, 0.0f, b / s_width, 0.0f);
+			else U(p->p[1], 0.0f, a / s_height, 0.0f, b / s_height);
+			Draw();
+		}
+		qglBindFramebuffer(GL_FRAMEBUFFER, window); glState.currentFBO = was;
+		Tex(0, s_texHolo); Tex(1, s_texHoloSoft[0]);
+		// the nearest solid blades that may cross him
+		for (int k = 0; k < 6; k++) U(p->p[5 + k], 0.0f, 0.0f, 0.0f, 0.0f);
+		for (int k = 0, n = 0; k < s_blades && n < 3; k++)
+		{
+			const blade_t& b = s_blade[k]; vec3_t mid, tip, to_; VectorMA(b.base, b.len * 0.5f, b.dir, mid); VectorMA(b.base, b.len, b.dir, tip); VectorSubtract(mid, eye, to_);
+			if (b.len < 1.0f || DotProduct(to_, fwd) > far_ + 50.0f) continue;
+			float q[2][4]; bool ok = true;
+			for (int e = 0; e < 2 && ok; e++)
+			{
+				const float* v = e ? tip : b.base; float c[4]; for (int r = 0; r < 4; r++) c[r] = s_curVP[r] * v[0] + s_curVP[4 + r] * v[1] + s_curVP[8 + r] * v[2] + s_curVP[12 + r];
+				if (c[3] < 2.0f) { ok = false; break; }
+				q[e][0] = (c[0] / c[3] * 0.5f + 0.5f) * s_width; q[e][1] = (c[1] / c[3] * 0.5f + 0.5f) * s_height; q[e][2] = Q_max(b.radius * sy / c[3], 1.0f); q[e][3] = Distance(v, eye);
+			}
+			if (!ok) continue;
+			U(p->p[5 + n * 2], q[0][0], q[0][1], q[1][0], q[1][1]); U(p->p[6 + n * 2], q[0][2], q[1][2], q[0][3], q[1][3]); n++;
+		}
+		const bool flatBlades = R_AAA_FlatSabers() && tr.bladeImage; U(p->p[4], flatBlades ? 1.0f : 0.0f); if (flatBlades) GL_BindToTMU(tr.bladeImage, 2);
+		GL_SetViewportAndScissor(box[0], box[1], box[2], box[3]); qglScissor(box[0] + x0, box[1] + y0, x1 - x0, y1 - y0);
+		U(p->p[1], h.tint[0], h.tint[1], h.tint[2], static_cast<float>(h.look)); U(p->p[2], unit, h.fade, at, h.solid ? 1.0f : 0.0f);
+		U(p->p[3], (backEnd.refdef.time % 100000) * 0.001f, h.own ? 1.0f : 0.0f, s_jitter[0], s_jitter[1]);
+		for (int pass = 0; pass < 2; pass++)
+		{
+			GL_State(GLS_DEPTHTEST_DISABLE | (pass ? GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE : GLS_SRCBLEND_ZERO | GLS_DSTBLEND_SRC_COLOR));
+			U(p->p[0], static_cast<float>(s_width), static_cast<float>(s_height), static_cast<float>(i), static_cast<float>(pass));
+			Draw();
+		}
+	}
+	GL_SetViewportAndScissor(box[0], box[1], box[2], box[3]); qglScissor(box[0], box[1], box[2], box[3]);
+	GL_State(GLS_DEPTHTEST_DISABLE); Tex(0, 0); Tex(1, 0);
+}
 static void DrawBlades(const GLuint target, const float focus)
 {
 	const int embers = V(V_HEAT) > 0.0f ? Q_min(s_scene.embers, 96) : 0;
@@ -3363,6 +3441,7 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 	if (film)
 	{
 		FilmGrade(shown->texnum, box, autoExp);
+		DrawHolos(box);
 		Tex(0, 0); Tex(1, 0); GLSL_BindProgram(&tr.textureColorShader[0]); s_taaIndex ^= 1; s_history++;
 		return true;
 	}
@@ -3430,6 +3509,11 @@ bool RB_AAA_PostProcess(FBO_t* srcFbo, vec4i_t box)
 	Tex(1, s_texUp);
 	GL_BindToTMU(autoExp ? tr.calcLevelsImage : tr.fixedLevelsImage, 2);
 	Draw();
+	if (s_holos && full && debug != 1)
+	{
+		const int all[4] = { 0, 0, s_width, s_height };
+		DrawHolos(smaa ? all : box);
+	}
 	if (swings && debug != 1)
 	{
 		const int all[4] = { 0, 0, s_width, s_height };

@@ -1683,6 +1683,8 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 	const int pshadowBits = RB_LightallPshadows(input);
 #endif /* REND2_RENDMD */
 
+#ifdef REND2_RENDMD
+#endif
 	for (int stage = 0; stage < MAX_SHADER_STAGES; stage++)
 	{
 		shaderStage_t* pStage = input->xstages[stage];
@@ -1697,6 +1699,8 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 		bool forceRefraction = false;
 		vec4_t disintegrationInfo{};
 
+#ifdef REND2_RENDMD
+#endif
 		if (!pStage)
 		{
 			break;
@@ -1818,6 +1822,11 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 #endif /* REND2_RENDMD */
 #ifdef REND2_RENDMD
 		const int bladeLayer = RB_BladeLayer(input->shader, stateBits, sp);
+		const int holoIndex = backEnd.depthFill || !R_AAA_HoloLayer() ? -1 : R_AAA_HoloIndex(backEnd.currentEntity);
+		if (holoIndex >= 0 && stage > 0)
+			continue;	// a hologram is the first picture of each thing, its shine and glow are made in the composite
+		if (holoIndex >= 0)
+			stateBits = (stateBits & GLS_POLYGON_OFFSET_FILL) | GLS_DEPTHMASK_TRUE;	// solid: what is see-through about it comes later
 #endif /* REND2_RENDMD */
 		uniformDataWriter.SetUniformFloat(UNIFORM_SSRNOREFLECT, ssrMaskBlend
 			? (stateBits & GLS_SRCBLEND_BITS) == GLS_SRCBLEND_SRC_ALPHA ? -2.0f : -1.0f
@@ -1970,7 +1979,7 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 		const float parallaxBias = r_forceParallaxBias->value > 0.0f ? r_forceParallaxBias->value : pStage->parallaxBias;
 		uniformDataWriter.SetUniformFloat(UNIFORM_PARALLAXBIAS, parallaxBias);
 #ifdef REND2_RENDMD
-		static const vec4_t holoParams = { -1.0f, -1.0f, -1.0f, 0.0f };	// a hologram: no skin, no threads, see lightall.glsl
+		const vec4_t holoParams = { holoIndex >= 0 && (pStage->stateBits & GLS_SRCBLEND_BITS) == GLS_SRCBLEND_SRC_ALPHA ? -3.0f : -1.0f, -2.0f - R_AAA_HoloIndex(backEnd.currentEntity), -1.0f, 0.0f };	// a hologram: no skin, no threads, see lightall.glsl
 		uniformDataWriter.SetUniformVec4(UNIFORM_SKINPARAMS, R_AAA() && backEnd.currentEntity && R_IsHologram(backEnd.currentEntity) ? holoParams : pStage->skinParams);
 #else
 		uniformDataWriter.SetUniformVec4(UNIFORM_SKINPARAMS, pStage->skinParams);
@@ -2243,7 +2252,7 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 				enableTextures[1] = picture && (picture->flags & IMGFLAG_SRGB) ? 1.0f : 2.0f;
 			}
 			if (R_IsHologram(backEnd.currentEntity) && R_AAA_Linear())
-				enableTextures[0] = 9.0f;	// made for the screen: into linear light
+				enableTextures[0] = 9.0f, enableTextures[1] = -1.0f - R_AAA_HoloIndex(backEnd.currentEntity);	// made for the screen: into linear light
 			else if (ssrMaskBlend && R_AAA() && backEnd.currentEntity->e.reType == RT_LINE && !R_AAA_SaberPicture(input->shader))
 				enableTextures[0] = -10.0f - R_AAA_PaintedNow();	// shots, beams: rmd_3dSabers and rmd_sabers are for sabers only
 			else if (input->shader->aaaBlade && !bladeLayer && !backEnd.depthFill && R_AAA() && !R_AAA_FlatSabers() && backEnd.currentEntity == &tr.worldEntity
@@ -2289,6 +2298,7 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 		item.renderState.ssrMaskBlend = ssrMaskBlend && !forceRefraction;
 #ifdef REND2_RENDMD
 		item.renderState.bladeLayer = forceRefraction ? 0 : bladeLayer;
+		item.renderState.holoLayer = holoIndex >= 0;
 #endif /* REND2_RENDMD */
 		item.renderState.glowStage = pStage->glow ? true : false;
 		item.renderState.depthRange = RB_GetDepthRange(backEnd.currentEntity, input->shader);

@@ -8191,20 +8191,20 @@ qboolean R_LoadMDXM(model_t* mod, void* buffer, const char* mod_name, qboolean& 
 			LL(surf->numBoneReferences);
 			LL(surf->ofsBoneReferences);
 
-			if (surf->numVerts > SHADER_MAX_VERTEXES) {
+			if (surf->numVerts > MDXM_MAX_SURFACE_VERTS) {
 				Com_Error(
 					ERR_DROP,
 					"R_LoadMDXM: %s has more than %i verts on a surface (%i)",
 					mod_name,
-					SHADER_MAX_VERTEXES,
+					MDXM_MAX_SURFACE_VERTS,
 					surf->numVerts);
 			}
-			if (surf->numTriangles * 3 > SHADER_MAX_INDEXES) {
+			if (surf->numTriangles > MDXM_MAX_SURFACE_TRIANGLES) {
 				Com_Error(
 					ERR_DROP,
 					"R_LoadMDXM: %s has more than %i triangles on a surface (%i)",
 					mod_name,
-					SHADER_MAX_INDEXES / 3,
+					MDXM_MAX_SURFACE_TRIANGLES,
 					surf->numTriangles);
 			}
 

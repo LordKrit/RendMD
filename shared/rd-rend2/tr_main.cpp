@@ -1539,6 +1539,10 @@ static void R_AddEntitySurface(const trRefdef_t* refdef, trRefEntity_t* ent, int
 	}
 
 	// simple generated models, like sprites and beams, are not culled
+#ifdef REND2_RENDMD
+	if (ent->rmdHidden == 3)
+		return;	// the shells and the coat of a hologram
+#endif
 	switch (ent->e.reType) {
 	case RT_PORTALSURFACE:
 		break;		// don't draw anything

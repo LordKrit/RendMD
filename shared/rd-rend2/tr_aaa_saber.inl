@@ -597,9 +597,11 @@ static bool HoloTint(const trRefdef_t* rd, const vec3_t base, vec4_t tint)
 	for (int i = 0; i < rd->num_entities; i++)
 	{
 		const trRefEntity_t* e = &rd->entities[i];
-		if (e->e.reType != RT_MODEL || e->e.shaderRGBA[3] == 255 || !R_IsHologram(e)) continue;
+		if (e->e.reType != RT_MODEL) continue;
+		const bool holo = R_IsHologram(e);
+		if (holo ? e->e.shaderRGBA[3] == 255 : !e->e.ghoul2) continue;
 		const float d = Distance(e->e.origin, base);
-		if (d < near_) { near_ = d; best = e; }
+		if (d < near_) { near_ = d; best = holo ? e : nullptr; }	// somebody of flesh is nearer: it is his
 	}
 	if (!best) return false;
 	const byte* c = best->e.shaderRGBA; const float top = Q_max(c[0], Q_max(c[1], c[2])) / 255.0f, t = rd->time * 0.001f;
@@ -609,8 +611,10 @@ static bool HoloTint(const trRefdef_t* rd, const vec3_t base, vec4_t tint)
 	tint[3] = (0.35f + 0.40f * c[3] / 255.0f) * (0.94f + 0.06f * sinf(t * 83.0f)) * (drop - floorf(drop) > 0.93f ? 0.55f : 1.0f);
 	return true;
 }
+static void FindHolos(const trRefdef_t* rd);
 static void HoloBlades(const trRefdef_t* rd)
 {
+	FindHolos(rd);
 	s_holoBlades = 0; s_holoFirst = rd->entities;
 	bool any = false;
 	for (int i = 0; i < rd->num_entities && !any; i++) any = rd->entities[i].e.reType == RT_MODEL && rd->entities[i].e.shaderRGBA[3] < 255 && R_IsHologram(&rd->entities[i]);

@@ -4277,6 +4277,7 @@ struct RenderState
 	bool noGlowWrite; // the draw leaves the glow attachment alone (additive weather, 2026-12-21)
 #ifdef REND2_RENDMD
 	int bladeLayer; // 0 the draw is not on the layer of the flat sabers, 1 a saber, 2 smoke and the like in front of one, 3 the Darksaber's black blade
+	bool holoLayer; // the body of a hologram: nothing of it goes into the scene, see DrawHolos in tr_aaa.cpp
 	uint32_t growSeq; // effect pictures that multiply the view: odd = the picture, the even number after it = its limit at white
 #endif /* REND2_RENDMD */
 };

@@ -715,6 +715,7 @@ static void GLSL_BindShaderInterface(shaderProgram_t* program)
 #ifdef REND2_RENDMD
 		"out_Blade",  // flat saber blades
 		"out_FilmA", "out_FilmB",  // film mode: colour + roughness; normal, metal, kind
+		"out_Holo",  // holograms: light, colour of the thing, which one and how it faces the camera
 #endif /* REND2_RENDMD */
 	};
 

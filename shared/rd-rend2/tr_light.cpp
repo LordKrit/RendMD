@@ -648,6 +648,7 @@ void R_SetupEntityLighting(const trRefdef_t* refdef, trRefEntity_t* ent)
 		const float power = VectorLength(ent->e.lightingOrigin), least = ent->e.renderfx & RF_MINLIGHT ? 0.33f : 0.04f;
 		const bool skin = !ent->e.customShader;
 		VectorNormalize2(ent->e.lightingOrigin, ent->lightDir);
+		R_AAA_HoloLight(ent, ent->lightDir);
 		for (i = 0; i < 3; i++)
 		{
 			ent->ambientLight[i] = 255.0f * (skin ? R_AAA_ToLinear(least) : least);

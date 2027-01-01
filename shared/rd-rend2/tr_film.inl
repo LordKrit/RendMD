@@ -324,13 +324,12 @@ static void FilmAttach(const bool on)
 	if (on == s_film.attached || !tr.renderFbo) return;
 	FBO_Bind(tr.renderFbo);
 	qglFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + 4, GL_TEXTURE_2D, on ? s_film.a : 0, 0); qglFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + 5, GL_TEXTURE_2D, on ? s_film.b : 0, 0);
-	const GLenum b[6] = { GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT0 + 1, GL_COLOR_ATTACHMENT0 + 2, GL_COLOR_ATTACHMENT0 + 3, GL_COLOR_ATTACHMENT0 + 4, GL_COLOR_ATTACHMENT0 + 5 };
-	qglDrawBuffers(on ? 6 : 4, b);
+	SceneTargets(on);
 	if (on && qglCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
 	{
 		ri.Printf(PRINT_WARNING, "film: material buffers refused, film mode off\n"); s_film.failed = true;
 		for (int i = 4; i < 6; i++) qglFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + i, GL_TEXTURE_2D, 0, 0);
-		qglDrawBuffers(4, b); FBO_Bind(nullptr); return;
+		SceneTargets(false); FBO_Bind(nullptr); return;
 	}
 	s_film.attached = on; FBO_Bind(nullptr);
 }

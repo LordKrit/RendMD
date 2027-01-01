@@ -70,6 +70,9 @@ void		R_AAA_Body(const vec3_t bounds, const vec4_t* spheres, int count);	// a ch
 void		R_AAA_Sabers(trRefdef_t* rd);	// finds the blades in the scene, replaces their pictures and light
 image_t* R_AAA_LavaImage();
 void		R_AAA_FindLava(const world_t* w);
+void		R_AAA_HoloLight(const trRefEntity_t* ent, vec3_t dir);	// where the lamp of a hologram is
+bool		R_AAA_HoloLayer();			// holograms are drawn to a picture of their own in this view, see DrawHolos
+int			R_AAA_HoloIndex(const trRefEntity_t* ent);	// which one this is, -1 = drawn into the scene
 const float*	R_AAA_HoloBlade(const trRefEntity_t* ent);	// colour and strength of a blade held by a hologram, null = not one
 void		R_AAA_HiltBolt(const class CGhoul2Info& g, int bolt, const mdxaBone_t& m);	// the game asked where the tag of a blade is
 bool		R_AAA_HidePoly(const srfPoly_t* poly, const shader_t* sh);

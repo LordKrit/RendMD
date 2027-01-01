@@ -621,6 +621,7 @@ out vec4 out_SsrMask;	// r_ssr material mask (Jace 2026-11-04)
 #ifdef REND2_RENDMD
 out vec4 out_FilmA;	// film mode (tr_film.inl): colour, roughness
 out vec4 out_FilmB;	// normal, metal or shine, kind and cavities
+out vec4 out_Holo;	// a hologram: light on it, how bright the thing itself is, which one + 0.9 x how it faces the camera, how far away (tr_aaa.cpp, DrawHolos)
 vec3 FilmTraced = vec3(0.0);	// what the reflection ray found: lit by this frame's lamps already
 #endif /* REND2_RENDMD */
 uniform float u_SsrNoReflect;
@@ -1658,6 +1659,7 @@ float FigureShadows(in vec3 position, in vec3 N, in float behind)
 }
 #endif
 
+float holoLight = -1.0, holoFace = 0.5;
 float luma(vec3 color)
 {
 	const vec3 weight = vec3(0.2126, 0.7152, 0.0722);
@@ -2459,6 +2461,13 @@ void main()
 	out_Color.rgb += lightColor * reflectance * NL2;
   #endif
 #ifdef REND2_RENDMD
+	holoFace = abs(dot(N, E));
+  #if defined(USE_LIGHT_VECTOR)
+	{
+		vec3 lamp = normalize(L); float from = dot(N, lamp);
+		holoLight = (0.06 + 0.94 * pow(clamp(from * 0.85 + 0.15, 0.0, 1.0), 1.2) + 0.25 * pow(clamp(dot(N, normalize(lamp + E)), 0.0, 1.0), 24.0)) * (AO < screenAO - 0.001 ? mix(1.0, AO, 0.8) : 1.0);	// not what the room behind him casts
+	}
+  #endif
 	bool holoDraw = u_SkinParams.w == 0.0 && u_SkinParams.x < -0.5;	// a hologram (tr_shade.cpp): its own lamp is all its light
 	if (u_AAA0.x > 0.5 && holoDraw)
 	{	// GI mode: keep the hologram's light as it is (dimmed with the map it turned into a dark, solid shape), and let more of the room through
@@ -2560,6 +2569,13 @@ void main()
 	if (u_AAA0.x > 0.5 && (any(isnan(out_Color)) || any(isinf(out_Color))))
 		out_Color = vec4(0.0, 0.0, 0.0, 1.0);
 	out_Glow = mix(vec4(0.0, 0.0, 0.0, out_Color.a), out_Color, u_EnableTextures.x > 7.5 && u_Out[0].x > 0.5 ? 0.0 : clamp(u_EnableTextures.x, 0.0, 1.0));
+	out_Holo = vec4(0.0);
+	if (u_SkinParams.w == 0.0 && u_SkinParams.y < -1.5)
+	{
+		if (u_SkinParams.x < -2.5 && diffuse.a < 0.5 * var_Color.a) discard;	// a picture with holes (hair)
+		float a = max(dot(diffuse.rgb, vec3(0.08, 0.58, 0.34)), 0.004);	// a blue picture: red is dark in it
+		out_Holo = vec4(holoLight < 0.0 ? min(luma(out_Color.rgb) / a, 1.0) : holoLight, a, -2.0 - u_SkinParams.y + 0.9 * clamp(holoFace, 0.0, 1.0), max(length(viewDir), 1.0));
+	}
 #endif /* REND2_RENDMD */
 	out_SsrMask = vec4(u_SsrNoReflect);
 }

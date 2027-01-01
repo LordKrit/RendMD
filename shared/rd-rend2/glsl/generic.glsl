@@ -846,6 +846,7 @@ out vec4 out_Glow;
 out vec4 out_SsrMask;	// r_ssr material mask (Jace 2026-11-04)
 #ifdef REND2_RENDMD
 out vec4 out_Blade;	// flat saber blades, see tr_aaa.cpp
+out vec4 out_Holo;	// holograms, see lightall.glsl
 #endif /* REND2_RENDMD */
 uniform float u_SsrNoReflect;
 
@@ -1234,6 +1235,7 @@ void main()
 #else /* REND2_RENDMD */
 	out_Glow = mix(vec4(0.0, 0.0, 0.0, color.a), color, clamp(u_EnableTextures.x, 0.0, 1.0));
 	out_Blade = vec4(0.0, 0.0, 0.0, color.a);
+	out_Holo = vec4(1.0, dot(color.rgb, vec3(0.2126, 0.7152, 0.0722)), -1.0 - u_EnableTextures.y + 0.5, u_EnableTextures.x > 8.5 && u_EnableTextures.y < -0.5 ? 64.0 : 0.0);
 	if (u_EnableTextures.x < -99.5)
 	{
 		float kind = -100.0 - u_EnableTextures.x;	// + 1 a glow stage, + 2 an sRGB picture

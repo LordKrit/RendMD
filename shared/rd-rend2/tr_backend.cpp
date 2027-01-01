@@ -1145,6 +1145,7 @@ static bool RB_FilterBlend(const uint32_t stateBits)
 static bool glowWriteOff = false; // the last draw item left the glow attachment's colour mask off
 #ifdef REND2_RENDMD
 static bool limitOn = false; // the last draw item was a limit at white (GL_MIN)
+static bool holoOn = false; // the last draw item went to the picture of the holograms
 #endif /* REND2_RENDMD */
 
 static void RB_SetRenderState(const RenderState& renderState)
@@ -1200,6 +1201,20 @@ static void RB_SetRenderState(const RenderState& renderState)
 	{
 		const GLboolean write = renderState.bladeLayer && !backEnd.depthFill && !(renderState.stateBits & (GLS_COLORMASK_BITS | GLS_COLORMASK_BUF1)) ? GL_TRUE : GL_FALSE;
 		qglColorMaski(3, write, write, write, renderState.bladeLayer == 3 ? write : GL_FALSE);	// alpha: where the black blade of the Darksaber is
+	}
+	if (R_AAA_HoloLayer() && glState.currentFBO && glState.currentFBO == tr.renderFbo)
+	{
+		const bool holo = renderState.holoLayer && !backEnd.depthFill;
+		const GLboolean to = holo ? GL_TRUE : GL_FALSE;
+		qglColorMaski(6, to, to, to, to);
+		if (holo)
+		{
+			for (int i = 0; i < 6; i++) qglColorMaski(i, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+			glowWriteOff = true;
+		}
+		else if (holoOn && !(renderState.stateBits & GLS_COLORMASK_BITS))
+			qglColorMaski(0, GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+		holoOn = holo;
 	}
 #endif /* REND2_RENDMD */
 	GL_DepthRange(
@@ -2867,6 +2882,10 @@ static void RB_RenderMainPass(drawSurf_t* drawSurfs, int numDrawSurfs)
 			{
 				qglColorMaski(i, GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE); qglClearBufferfv(GL_COLOR, i, zero); qglColorMaski(i, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
 			}
+		if (R_AAA_HoloLayer())
+		{
+			qglColorMaski(6, GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE); qglClearBufferfv(GL_COLOR, 6, zero); qglColorMaski(6, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+		}
 #endif /* REND2_RENDMD */
 	}
 
@@ -2877,6 +2896,8 @@ static void RB_RenderMainPass(drawSurf_t* drawSurfs, int numDrawSurfs)
 		qglColorMaski(2, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE); // sun, flares... never touch it
 #ifdef REND2_RENDMD
 		qglColorMaski(3, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+		if (holoOn) { qglColorMaski(0, GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE); holoOn = false; }
+		if (R_AAA_HoloLayer()) qglColorMaski(6, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
 		if (R_FILM_Buffers()) { qglColorMaski(4, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE); qglColorMaski(5, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE); }
 #endif /* REND2_RENDMD */
 	}
