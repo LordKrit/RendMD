@@ -126,6 +126,7 @@ namespace {
 		float			ring = 0.0f;		// 'ring D': second tether level - every point further down is tied rigidly to the nearest point D units (along the cloth) below the attached edge
 		float			armGap = 0.0f;	// SJE 'armgap G': arms keep G units more off this cloth, push it out in bigger steps, every substep (a cloak over the arms)
 		float			freeC = 0.0f;	// SJE 'free F': over 0 = a free cape (r_meshClothFree; see MC_CAPE_UMAX)
+		float			shoulder = 0.0f;	// 2027-01-02 'shoulder G': a cape that lies on both shoulders (see StepCape); G: how far it is drawn off them, units
 		bool			sheetC = false;	// 2026-12-22 'free 1' or 'free 2': the physical cape may take it (r_meshClothFree 6); 'free 2' counts for nothing else
 		bool			wornC = false;	// 2026-12-22 'free 3': as 'free 2', for cloth that goes round the body too (a kama, a poncho)
 		float			start = 0.0f;	// 2026-12-22 'start A': the physical cape: over A units/s^2 of its wearer's starts and stops go to the cloth too (0 = none)
@@ -406,6 +407,8 @@ namespace {
 		std::vector<float>	capeHoldP, capeHoldV;	// ... its points while the other cloth of the group does its step
 		const unsigned char* skipP = nullptr;	// ... and per point, 1 = left out of that step (set by Step only)
 		float				tailSide = 0.0f;		// SJE r_meshClothTailSide: the lee side of the last side wind (-1 .. +1; 0 = none yet)
+		std::vector<float>	shLift;					// 2027-01-02 'shoulder': how far each point of the cape's top is lifted over the shoulders and upper arms, units
+		int					shTime = 0;				// ... when
 		float				capeArm = 0.0f;			// SJE r_meshClothFree: this step's arm gap for a group with free cloth (MC_CAPE_ARM; 0 = the lines')
 		float				tailUse = 0.0f;			// ... the side the cape is pushed to now (-1 / +1; 0 = none)
 		float				tailFirst = 0.0f;		// ... the side it tried first
@@ -6489,6 +6492,7 @@ namespace {
 			}
 		}
 		for (int p = 0; p < g->numParticles; p++) mcCopy(&drawTarget[static_cast<size_t>(g->seedDraw[p]) * 3], &target[static_cast<size_t>(p) * 3]);
+		if (const mcCapeMesh_t* cm = CapeOn(g, prm)) if (cm->shoulder > 0.0f && !g->proxied) CapeShoulders(g, in, *cm, caps, ncaps, timeMs, target, drawTarget);	// 2027-01-02 'shoulder'
 		// SJE (2026-12-03): a "floor" above the body is not under it. The floor is the first solid surface straight
 		// down from the character's origin; hanging from a ledge (ledge grab, cutscenes) the origin is ON the ledge
 		// and the animation hangs the body below it, so the floor found was the ledge's top: the whole cape was
@@ -6559,7 +6563,7 @@ namespace {
 		mcCapsule_t* const useCaps = stepTo + MC_NEAR_CAPS; // MC_MAX_CAPS
 		int nuse = 0;
 		for (int c = 0; c < ncaps && nuse < MC_MAX_CAPS; c++) {
-			if (caps[c].hard == 2 && !g->proxied) continue;
+			if (caps[c].hard == 2 && !g->proxied && !(g->cape && g->cape->shoulder > 0.0f && CapeOn(g, prm))) continue;	// (2027-01-02 a cape with 'shoulder' lies on them)
 			useCaps[nuse] = caps[c];
 			nuse++;
 		}
@@ -7316,10 +7320,13 @@ namespace {
 		// pose (by a small gap), that triangle's corners are moved out along its normal, shared by how near each
 		// is. The simulation is not touched: nothing pulls against the attached edge, nothing can shake.
 		in->drawPushed.assign((size_t)g->numDraw, 0);
+		const mcCapeMesh_t* capeSh = CapeOn(g, prm);	// 2027-01-02 a cape with 'shoulder' was lifted over them before it was simulated (CapeShoulders)
+		if (capeSh && capeSh->shoulder > 0.0f && !g->proxied) { for (int p = 0; p < g->numParticles && p < (int)in->shLift.size(); p++) if (in->shLift[p] > 0.005f) in->drawPushed[g->seedDraw[p]] = (unsigned char)(2.0f + (std::min)(253.0f, in->shLift[p] * 250.0f)); }
+		else capeSh = nullptr;
 		// Not for cloth simulated on a grid ("proxy N"): its drawn points follow the grid and are not smoothed after this
 		// push, so each pushed triangle of the dense drawn mesh stood off on its own - boxy corners on both shoulders of
 		// the dense Vader, standing still, for 4 % fewer body points through the cape.
-		if (prm->shoulders && (prm->faceCol & 1) && !g->proxied && g->plateBuilt && !g->platePairs.empty()) {
+		if (!capeSh && prm->shoulders && (prm->faceCol & 1) && !g->proxied && g->plateBuilt && !g->platePairs.empty()) {
 			const float ls = in->linkScale > 1e-3f ? in->linkScale : 1.0f;
 			const size_t np = g->platePairs.size();
 			std::vector<float>& pw = in->scratchPlate;
@@ -7521,6 +7528,7 @@ int MC_LoadConfig(const char* text) {
 				d.wornC = f > 2.5f;
 				d.freeC = f > 1.5f ? 0.0f : Clamp01(f);
 			}
+			else if (!Q_stricmp(tok, "shoulder")) { d.shoulder = (float)atof(COM_ParseExt(&p, qfalse)); if (d.shoulder < 0.0f) d.shoulder = 0.0f; if (d.shoulder > 4.0f) d.shoulder = 4.0f; }
 			else if (!Q_stricmp(tok, "start")) { d.start = (float)atof(COM_ParseExt(&p, qfalse)); if (d.start < 0.0f) d.start = 0.0f; }
 			else if (!Q_stricmp(tok, "backstop")) { d.backstop = (float)atof(COM_ParseExt(&p, qfalse)); if (d.backstop < 0.0f) d.backstop = 0.0f; if (d.backstop > 20.0f) d.backstop = 20.0f; }	// SJE r_meshClothBackstop
 			else if (!Q_stricmp(tok, "spring")) {
@@ -8328,7 +8336,8 @@ void MC_Run(const mcRun_t* run, const void* surfacePtr, int timeMs,
 		const float* cn = &in->nrmLocal[static_cast<size_t>(p) * 3];
 		const float* sn = &in->skinNrm[(static_cast<size_t>(base) + i) * 3];
 		const float sgn = mcDot(cn, sn) < 0.0f ? -1.0f : 1.0f;
-		const float b = f < 0.25f ? f * 4.0f : 1.0f;		// fade in near the attached edge
+		float b = f < 0.25f ? f * 4.0f : 1.0f;		// fade in near the attached edge
+		if (p < (int)in->drawPushed.size() && in->drawPushed[p] > 1) b = (std::max)(b, (in->drawPushed[p] - 1) * (1.0f / 254.0f));	// (lifted over a shoulder: the lifted surface's own)
 		for (int k = 0; k < 3; k++) normal[i][k] = normal[i][k] * (1.0f - b) + cn[k] * sgn * b;
 		mcNorm(normal[i]);
 	}

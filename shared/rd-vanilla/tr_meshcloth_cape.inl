@@ -74,6 +74,17 @@ struct mcCapeK_t {
 	float	riseW = 60.0f;		// ... held there softly (1/s). A landing pose jerks the shoulders down: the cape would be left lying on the head
 	float	over = 1.0f;		// ... nor forward over the head: in front of its edge it stays under a plane that falls off at 45 degrees
 	float	dress = 11.0f;		// units: a cape that starts anew is laid over arms up to this far outside it (0: off)
+	float	shBack = 0.5f;		// 'shoulder': the top of the cape is moved out of a body shape by this much at most in a substep, units
+	float	shTurn = 0.1f;		// ... and always to the outer side of an arm
+	float	shDamp = 120.0f;		// 1/s: ... and goes with the shoulders' own motion
+	float	shBend = 50.0f;		// 1/s: ... bending stiffness (see 'bend')
+	float	shLen = 0.45f;		// ... down to this share of its length
+	float	shPlate = 1.8f, shArm = 2.4f;	// ... how much wider a shoulder and an upper arm in armour are than their shapes, units
+	float	shArmLen = 0.7f;	// ... this share of an upper arm counts
+	float	shMost = 5.0f;		// ... the top of the cape is lifted by this much at most, units
+	float	shNear = 2.0f;		// ... over an arm no further out from it than this
+	float	shLow = 0.6f;		// ... down to this share of its length (half of it in full)
+	float	shUp = 0.035f, shDown = 0.18f;	// s: ... it rises and comes down in this time
 	float	seed = 0.0f;		// (test bench: another sequence of eddies)
 };
 #ifdef MC_BENCH
@@ -103,6 +114,8 @@ struct mcCapeMesh_t {
 	std::vector<unsigned char>	round;		// ... per triangle: a part that goes round the body
 	float						width = 0.0f;		// the sheet's width in bind units
 	float						start = 0.0f;		// 'start A' of its lines (the lowest)
+	float						shoulder = 0.0f;	// 'shoulder G' of its lines: over 0 = it lies on both shoulders
+	float						face = 1.0f;		// ... which way its triangles look: 1 away from the wearer, -1 towards him
 	// 2026-12-23 a character with a cape from the shoulders and a robe ('free 3') has two of these: each has its own rules
 	std::shared_ptr<mcCapeMesh_t>	robe;			// the robe under this cape
 	std::vector<unsigned char>	maskAll;			// ... per particle: a point of either
@@ -123,6 +136,7 @@ static std::shared_ptr<mcCapeMesh_t> CapeMeshMake(const mcGroup_t* g, const int 
 		const int si = g->partSurf[p];
 		if (si < 0 || si >= (int)g->defs.size() || !wanted(g->defs[si])) continue;
 		if (g->defs[si]->start > 0.0f && (m->start <= 0.0f || g->defs[si]->start < m->start)) m->start = g->defs[si]->start;
+		if (g->defs[si]->shoulder > m->shoulder) m->shoulder = g->defs[si]->shoulder;
 		if (g->defs[si]->wornC) m->worn = true;
 		else if (worn && (g->wrap[p] || g->under[p])) continue;
 		m->mask[p] = 1;
@@ -140,6 +154,14 @@ static std::shared_ptr<mcCapeMesh_t> CapeMeshMake(const mcGroup_t* g, const int 
 		mcSub(&g->bindPos[(size_t)b * 3], &g->bindPos[(size_t)a * 3], e1); mcSub(&g->bindPos[(size_t)c * 3], &g->bindPos[(size_t)a * 3], e2);
 		mcCross(e1, e2, n);
 		for (int k = 0; k < 3; k++) mcAdd(&nb[(size_t)T[t + k] * 3], n, &nb[(size_t)T[t + k] * 3]);
+	}
+	if (m->shoulder > 0.0f) {
+		float top = 0.0f, sum = 0.0f;
+		int n = 0;
+		for (int p = 0; p < np; p++) if (m->mask[p] && g->freedom[p] <= 0.0f) { top += g->bindPos[(size_t)p * 3 + 2]; n++; }
+		top = n ? top / n - 6.0f : 0.0f;
+		for (int p = 0; p < np; p++) if (m->mask[p]) sum += mcDot(&nb[(size_t)p * 3], &g->bindPos[(size_t)p * 3]) - nb[(size_t)p * 3 + 2] * top;
+		m->face = sum < 0.0f ? -1.0f : 1.0f;
 	}
 	for (int p = 0; p < np; p++) mcNorm(&nb[(size_t)p * 3]);
 	std::vector<unsigned char> inner((size_t)np, 0);
@@ -437,6 +459,106 @@ static const mcCapeMesh_t* CapeOn(const mcGroup_t* g, const mcParams_t* prm) {
 	return prm->freeCape >= 5.5f && g->cape && !g->cape->pts.empty() ? g->cape.get() : nullptr;
 }
 
+// 2027-01-02 'shoulder'. The attached part of a cape goes with the spine; a raised arm came up through it, shoulder plate first, and
+// the free rows below hung from an edge that lay inside the arm. So the pose is set right before anything is simulated: the top of
+// the sheet is lifted over the shoulders and the upper arms, out along its own normal as far as it takes to lie on them, its
+// neighbours with it. It rises with the arm and comes back down slowly. (The plates' push on the drawn cloth, r_meshClothShoulders,
+// is not used with it: it moved single points from one picture to the next.)
+static void CapeShoulders(const mcGroup_t* g, mcInstance_t* in, const mcCapeMesh_t& m, const mcCapsule_t* caps, const int ncaps, const int timeMs,
+	std::vector<float>& target, std::vector<float>& drawTarget) {
+	const int np = g->numParticles;
+	const float fig = in->figScale;
+	const float most = CK.shMost * fig, near1 = CK.shNear * fig;
+	struct arm_t { vec3_t a, b; float r; };
+	arm_t A[8];
+	int na = 0;
+	for (int c = 0; c < ncaps && na < 8; c++) {
+		if (caps[c].hard != 2) continue;
+		mcCopy(caps[c].a, A[na].a); mcCopy(caps[c].b, A[na].b); A[na].r = caps[c].r + (CK.shPlate + m.shoulder) * fig; na++;
+		for (int q = 0; q < ncaps && na < 8; q++) if (caps[q].hard == 1) {
+			vec3_t d;
+			mcSub(caps[q].a, caps[c].b, d);
+			if (mcDot(d, d) > 0.25f * fig * fig) continue;
+			mcCopy(caps[q].a, A[na].a);
+			mcSub(caps[q].b, caps[q].a, d);
+			mcMA(caps[q].a, CK.shArmLen, d, A[na].b);	// (an arm straight up would carry the cape along to its elbow)
+			A[na].r = caps[q].r + (CK.shArm + m.shoulder) * fig; na++;
+		}
+	}
+	thread_local static std::vector<float> N, L, M, C;
+	N.assign((size_t)np * 3, 0.0f); L.assign((size_t)np, 0.0f);
+	const std::vector<int>& T = g->nrmTris.empty() ? g->tris : g->nrmTris;
+	for (size_t t = 0; t + 2 < T.size(); t += 3) {
+		const int a = T[t], b = T[t + 1], c = T[t + 2];
+		if (!m.mask[a] || !m.mask[b] || !m.mask[c]) continue;
+		vec3_t e1, e2, n;
+		mcSub(&target[(size_t)b * 3], &target[(size_t)a * 3], e1); mcSub(&target[(size_t)c * 3], &target[(size_t)a * 3], e2);
+		mcCross(e1, e2, n);
+		for (int k = 0; k < 3; k++) mcMA(&N[(size_t)T[t + k] * 3], m.face, n, &N[(size_t)T[t + k] * 3]);
+	}
+	for (int p = 0; p < np; p++) mcNorm(&N[(size_t)p * 3]);
+	for (int p = 0; p < np; p++) {
+		if (!m.mask[p] || g->rootS[p] > CK.shLow) continue;
+		const float* x = &target[(size_t)p * 3], * n = &N[(size_t)p * 3];
+		for (int c = 0; c < na; c++) {
+			vec3_t ab, mid, d;
+			mcSub(A[c].b, A[c].a, ab);
+			mcMA(A[c].a, 0.5f, ab, mid);
+			mcSub(x, mid, d);
+			const float R = A[c].r, far1 = 0.5f * mcLen(ab) + R + most;
+			if (mcDot(d, d) > far1 * far1) continue;
+			const float ll = (std::max)(1e-6f, mcDot(ab, ab));
+			auto room = [&](const float s) {	// how far the point lifted by s is off the shape
+				vec3_t y, q;
+				mcMA(x, s, n, y);
+				mcSub(y, A[c].a, q);
+				mcMA(q, -Clamp01(mcDot(q, ab) / ll), ab, q);
+				return mcLen(q) - R;
+			};
+			const int K = 10;
+			float s0 = 0.0f, r0 = room(0.0f), out = 0.0f;
+			bool in1 = r0 < 0.0f;
+			for (int i = 1; i <= K; i++) {
+				const float s1 = most * i / K, r1 = room(s1);
+				if (r1 < 0.0f && (in1 || s0 < near1)) { in1 = true; out = s1; }
+				else if (r1 >= 0.0f && r0 < 0.0f && in1) { out = s0 + (s1 - s0) * (-r0 / (r1 - r0)); break; }
+				s0 = s1; r0 = r1;
+			}
+			if (out > L[p]) L[p] = out;
+		}
+	}
+	// its neighbours go along
+	for (int turn = 0; turn < 5; turn++) {
+		M.assign((size_t)np, 0.0f); C.assign((size_t)np, 0.0f);
+		for (size_t l = 0; l < g->linkA.size(); l++) {
+			const int a = g->linkA[l], b = g->linkB[l];
+			if (g->linkBend[l] || !m.mask[a] || !m.mask[b]) continue;
+			M[a] += L[b]; M[b] += L[a]; C[a] += 1.0f; C[b] += 1.0f;
+		}
+		for (int p = 0; p < np; p++) if (C[p] > 0.0f) {
+			const float avg = M[p] / C[p];
+			L[p] = turn < 2 ? (std::max)(L[p], avg) : L[p] + (avg - L[p]) * 0.4f;
+		}
+	}
+	const int dt = timeMs - in->shTime;
+	const bool anew = (int)in->shLift.size() != np || dt < 0 || dt > 200;
+	if (anew) in->shLift.assign((size_t)np, 0.0f);
+	in->shTime = timeMs;
+	const float up = 1.0f - expf(-0.001f * dt / CK.shUp), down = 1.0f - expf(-0.001f * dt / CK.shDown);
+	for (int p = 0; p < np; p++) {
+		if (!m.mask[p]) continue;
+		const float w = Clamp01((CK.shLow - g->rootS[p]) / (0.5f * CK.shLow));
+		const float want = L[p] * w;
+		float& l = in->shLift[p];
+		l = anew ? want : l + (want - l) * (want > l ? up : down);
+		if (l > 1e-4f) mcMA(&target[(size_t)p * 3], l, &N[(size_t)p * 3], &target[(size_t)p * 3]);
+	}
+	for (int d = 0; d < g->numDraw; d++) {
+		const int p = g->drawIdx[(size_t)d * 4];
+		if (p >= 0 && m.mask[p] && in->shLift[p] > 1e-4f) mcMA(&drawTarget[(size_t)d * 3], in->shLift[p], &N[(size_t)p * 3], &drawTarget[(size_t)d * 3]);
+	}
+}
+
 // The wearer as a body in the stream: where he stands in the flow, which way it comes, and his wake
 struct mcCapeFlow_t {
 	vec3_t	c, d;			// his axis: a point on it and its direction
@@ -696,7 +818,7 @@ static void StepCape(const mcGroup_t* g, mcInstance_t* in, const mcCapeMesh_t& m
 
 	// ---- constants of the step
 	const float gv = prm->gravity * CK.grav;
-	const float bendTau = m.worn ? CK.wornTau : CK.bendTau, bendW = m.start > 0.0f ? CK.robeBend : m.worn ? CK.wornBend : CK.bend, bendRest = CK.bendRest;
+	const float bendTau = m.worn ? CK.wornTau : CK.bendTau, bendW = m.shoulder > 0.0f && !m.worn ? CK.shBend : m.start > 0.0f ? CK.robeBend : m.worn ? CK.wornBend : CK.bend, bendRest = CK.bendRest;
 	const float bendDamp = bendTau > 0.0f ? 1.0f - expf(-2.0f * h / bendTau) : 1.0f;	// (every other substep)
 	const float push = CK.squeeze * CK.squeeze * h * h / (1.0f + CK.squeeze * CK.squeeze * h * h);
 	const float riseS = CK.riseW * CK.riseW * h * h / (1.0f + CK.riseW * CK.riseW * h * h);
@@ -831,6 +953,18 @@ static void StepCape(const mcGroup_t* g, mcInstance_t* in, const mcCapeMesh_t& m
 				in->toolRows.push_back(over);
 			}
 		}
+		// 2027-01-02 'shoulder': the shoulders and the upper arms, over which a cape lies. Near its attached edge there is no doubt on
+		// which side of them it belongs: outside. Asked as for any other shape (as it lay a step ago) the top rows were thrown from
+		// one side of a swinging arm to the other, 10 units to and fro in every step.
+		bool under[MC_NEAR_CAPS];
+		for (int c = 0; c < ncaps; c++) {
+			under[c] = m.shoulder > 0.0f && caps[c].hard == 2;
+			if (m.shoulder > 0.0f && caps[c].hard == 1) for (int q = 0; q < ncaps && !under[c]; q++) if (caps[q].hard == 2) {
+				vec3_t d;
+				mcSub(caps[q].b, caps[c].a, d);
+				under[c] = mcDot(d, d) < 0.25f * fig * fig;	// (an upper arm begins where a shoulder ends)
+			}
+		}
 		auto toolSide = [&](const int r, const int surf) {
 			if (r >= 0) for (size_t k = 0; k + 1 < in->toolOver.size(); k += 2) if (in->toolOver[k] == (float)(r * 256 + surf)) return in->toolOver[k + 1];
 			return 0.0f;
@@ -909,6 +1043,15 @@ static void StepCape(const mcGroup_t* g, mcInstance_t* in, const mcCapeMesh_t& m
 						part = mcDot(off, k.side) > 0.3f ? 1.0f : CK.wornTool;
 					}
 					k.need = (std::min)(k.need, (std::max)(dA, part * K.r));
+				}
+				if (m.shoulder > 0.0f && !m.worn && rs < 0.5f && K.hard < 4) {
+					if (under[c0]) {
+						vec3_t e1, e2;
+						mcSub(&tgtTo[(size_t)b * 3], &tgtTo[(size_t)a * 3], e1); mcSub(&tgtTo[(size_t)c * 3], &tgtTo[(size_t)a * 3], e2);
+						mcCross(e1, e2, k.side);
+						if (mcNorm(k.side) > 1e-4f) mcScale(k.side, m.face, k.side);
+					}
+					k.back = CK.shBack;
 				}
 				if (rs < 0.35f) {
 					// near the attached edge the model may lie in the shape: no further out than the pose has it
@@ -1027,7 +1170,16 @@ static void StepCape(const mcGroup_t* g, mcInstance_t* in, const mcCapeMesh_t& m
 				o += 5;
 			}
 			if (k.dist <= 1e-3f && caps[k.cap].hard == 4 && !caps[k.cap].carried && CK.off > (m.worn ? 0.5f : 1.5f)) slipOff(k);
-			if (mcDot(k.side, k.side) > 0.5f && (mcDot(k.n, k.side) < 0.0f || (k.dist <= 1e-3f && mcDot(k.n, k.n) < 0.5f))) {
+			if (!m.worn && mcDot(k.side, k.side) > 0.5f) {
+				if (mcDot(k.n, k.side) < CK.shTurn || k.dist <= 1e-3f) {	// out on the outer side, square to the arm
+					vec3_t ax;
+					mcSub(caps[k.cap].b, caps[k.cap].a, ax);
+					if (mcNorm(ax) > 1e-3f) mcMA(k.side, -0.9f * mcDot(k.side, ax), ax, k.n); else mcCopy(k.side, k.n);
+					mcNorm(k.n);
+					k.wait = 0; k.wrong = 0;
+				}
+			}
+			else if (mcDot(k.side, k.side) > 0.5f && (mcDot(k.n, k.side) < 0.0f || (k.dist <= 1e-3f && mcDot(k.n, k.n) < 0.5f))) {
 				// worn cloth on the wrong side (a kama thrown up over the belt): the body lets it fall back - held by the contact it
 				// would stay up there -, a holstered gun presses it back
 				if (caps[k.cap].hard != 4) continue;
@@ -1098,6 +1250,14 @@ static void StepCape(const mcGroup_t* g, mcInstance_t* in, const mcCapeMesh_t& m
 			}
 			const float q = -bendDamp / b.den * 0.5f;
 			for (int j = 0; j < 4; j++) if (b.f[j] > 0.0f) mcMA(&V[(size_t)b.v[j] * 3], q * b.w[j], r, &V[(size_t)b.v[j] * 3]);
+		}
+		if (m.shoulder > 0.0f) for (int p : m.pts) {
+			// heavy lined wool lies still on the shoulders it hangs from: near them it goes with the pose
+			const float w = 1.0f - g->rootS[p] / CK.shLen;
+			if (w <= 0.0f) continue;
+			const size_t i = (size_t)p * 3;
+			const float q = 1.0f - expf(-h * CK.shDamp * w);
+			for (int k = 0; k < 3; k++) V[i + k] += ((tgtTo[i + k] - tgtFrom[i + k]) * (1.0f / MC_DT) - V[i + k]) * q;
 		}
 		for (int p : m.pts) {
 			const size_t i = (size_t)p * 3;
