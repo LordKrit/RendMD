@@ -65,7 +65,8 @@ static const faceMarks_t& FaceMarks(const mdxmHeader_t* h, const mdxaHeader_t* a
 	m.browZ = Com_Clamp(m.eyeZ + 0.28f * m.io, m.eyeZ + 0.40f * m.io, (m.archAt[0][2] + m.archAt[1][2]) * 0.5f);
 	m.age = 1.0f; m.seed = 0.0f; for (const char* c = h->name; *c; c++) m.seed += static_cast<float>(static_cast<unsigned char>(*c)); m.seed = fmodf(m.seed, 17.0f);
 	for (const char* w : { "maul", "plagueis", "gunray", "yoda" }) if (Q_stristr(h->name, w)) m.age = 0.8f;
-	for (const char* w : { "handmaiden", "olee", "padme", "amidala", "ahsoka", "leia", "luke", "jobal", "anakin", "obiwan_ep1" }) if (Q_stristr(h->name, w)) m.age = 0.5f;
+	for (const char* w : { "handmaiden", "olee", "ahsoka", "leia", "luke", "jobal", "anakin", "obiwan_ep1" }) if (Q_stristr(h->name, w)) m.age = 0.5f;
+	for (const char* w : { "padme", "amidala" }) if (Q_stristr(h->name, w)) m.age = 0.2f;	// a girl of fourteen has hardly any
 	m.there = true; return m;
 }
 static float FaceEase(const float v, const float a, const float b) { const float u = Com_Clamp(0.0f, 1.0f, (v - a) / (b - a)); return u * u * (3.0f - 2.0f * u); }
