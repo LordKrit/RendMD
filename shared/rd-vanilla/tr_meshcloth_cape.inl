@@ -74,17 +74,19 @@ struct mcCapeK_t {
 	float	riseW = 60.0f;		// ... held there softly (1/s). A landing pose jerks the shoulders down: the cape would be left lying on the head
 	float	over = 1.0f;		// ... nor forward over the head: in front of its edge it stays under a plane that falls off at 45 degrees
 	float	dress = 11.0f;		// units: a cape that starts anew is laid over arms up to this far outside it (0: off)
-	float	shBack = 0.5f;		// 'shoulder': the top of the cape is moved out of a body shape by this much at most in a substep, units
+	float	shBack = 0.15f;		// 'shoulder': the top of the cape is moved out of a body shape by this much at most in a substep, units
 	float	shTurn = 0.1f;		// ... and always to the outer side of an arm
 	float	shDamp = 120.0f;		// 1/s: ... and goes with the shoulders' own motion
 	float	shBend = 50.0f;		// 1/s: ... bending stiffness (see 'bend')
-	float	shLen = 0.45f;		// ... down to this share of its length
-	float	shPlate = 1.8f, shArm = 2.4f;	// ... how much wider a shoulder and an upper arm in armour are than their shapes, units
+	float	shLen = 0.8f;		// ... down to this share of its length
+	float	shPlate = 0.8f, shArm = 2.0f;	// ... how much wider a shoulder and an upper arm in armour are than their shapes, units
 	float	shArmLen = 0.7f;	// ... this share of an upper arm counts
 	float	shMost = 5.0f;		// ... the top of the cape is lifted by this much at most, units
 	float	shNear = 2.0f;		// ... over an arm no further out from it than this
 	float	shLow = 0.6f;		// ... down to this share of its length (half of it in full)
+	float	shNeck = 4.2f;		// ... but not its collar: nothing nearer to the neck's axis than this, all from 1.6 times as far on, units
 	float	shUp = 0.035f, shDown = 0.18f;	// s: ... it rises and comes down in this time
+	float	shSpin = 900.0f;	// degrees/s: a faster turn of his shoulders takes the cape along
 	float	seed = 0.0f;		// (test bench: another sequence of eddies)
 };
 #ifdef MC_BENCH
@@ -547,7 +549,9 @@ static void CapeShoulders(const mcGroup_t* g, mcInstance_t* in, const mcCapeMesh
 	const float up = 1.0f - expf(-0.001f * dt / CK.shUp), down = 1.0f - expf(-0.001f * dt / CK.shDown);
 	for (int p = 0; p < np; p++) {
 		if (!m.mask[p]) continue;
-		const float w = Clamp01((CK.shLow - g->rootS[p]) / (0.5f * CK.shLow));
+		// (the collar stays at the neck)
+		const float* bp = &g->bindPos[(size_t)p * 3];
+		const float w = Clamp01((CK.shLow - g->rootS[p]) / (0.5f * CK.shLow)) * Clamp01((sqrtf(bp[0] * bp[0] + bp[1] * bp[1]) - CK.shNeck) / (0.6f * CK.shNeck));
 		const float want = L[p] * w;
 		float& l = in->shLift[p];
 		l = anew ? want : l + (want - l) * (want > l ? up : down);
@@ -630,6 +634,43 @@ static void StepCape(const mcGroup_t* g, mcInstance_t* in, const mcCapeMesh_t& m
 	const mcCapsule_t* caps, int ncaps, const mcParams_t* prm, const mcCapsule_t* capsFrom, const std::vector<float>& otherFrom) {
 	CUHR0
 	const int np = g->numParticles;
+	// 2027-01-02 'shoulder': the game can turn him right round from one picture to the next (a flick of the mouse, a script). The
+	// cape stayed where it was, he turned through it, and it hung before his chest inside out from then on. What his shoulders turn
+	// in a step beyond CK.shSpin the cape turns with them: it, the pose it comes from and his shapes are turned first, then the step is made.
+	if (m.shoulder > 0.0f && !m.worn) {
+		vec3_t ca = { 0.0f, 0.0f, 0.0f }, cb = { 0.0f, 0.0f, 0.0f };
+		int n = 0;
+		for (int p = 0; p < np; p++) if (g->freedom[p] <= 0.0f && m.mask[p]) { mcAdd(ca, &tgtFrom[(size_t)p * 3], ca); mcAdd(cb, &tgtTo[(size_t)p * 3], cb); n++; }
+		float sn = 0.0f, cs = 0.0f;
+		if (n) {
+			mcScale(ca, 1.0f / n, ca); mcScale(cb, 1.0f / n, cb);
+			for (int p = 0; p < np; p++) if (g->freedom[p] <= 0.0f && m.mask[p]) {
+				vec3_t a, b, c;
+				mcSub(&tgtFrom[(size_t)p * 3], ca, a); mcSub(&tgtTo[(size_t)p * 3], cb, b);
+				mcMA(a, -mcDot(a, in->up), in->up, a); mcMA(b, -mcDot(b, in->up), in->up, b);
+				mcCross(a, b, c);
+				sn += mcDot(c, in->up); cs += mcDot(a, b);
+			}
+		}
+		const float turn = atan2f(sn, cs), most = CK.shSpin * 0.01745329f * MC_DT;
+		if (fabsf(turn) > most * 1.02f) {
+			const float ex = turn > 0.0f ? turn - most : turn + most, c1 = cosf(ex), s1 = sinf(ex);
+			auto spin = [&](float* v) {	// a direction
+				vec3_t c;
+				mcCross(in->up, v, c);
+				const float a = mcDot(in->up, v) * (1.0f - c1);
+				for (int k = 0; k < 3; k++) v[k] = v[k] * c1 + c[k] * s1 + in->up[k] * a;
+			};
+			auto spinAt = [&](float* x) { vec3_t d; mcSub(x, ca, d); spin(d); mcAdd(ca, d, x); };
+			std::vector<float> from = tgtFrom;
+			for (int p = 0; p < np; p++) if (m.mask[p]) { spinAt(&from[(size_t)p * 3]); spinAt(&in->p[(size_t)p * 3]); spinAt(&in->prev[(size_t)p * 3]); }
+			std::vector<mcCapsule_t> cf;
+			if (capsFrom) { cf.assign(capsFrom, capsFrom + ncaps); for (mcCapsule_t& c : cf) { spinAt(c.a); spinAt(c.b); } }
+			for (size_t o = 0; o + 4 < in->capeSide.size(); o += 5) spin(&in->capeSide[o + 1]);
+			StepCape(g, in, m, from, tgtTo, caps, ncaps, prm, capsFrom ? cf.data() : nullptr, otherFrom);
+			return;
+		}
+	}
 	// (further from the viewer fewer substeps do: nothing in here depends on their number but the last bit of stretch)
 	const int sub = (std::max)(1, (std::min)(32, (int)(CK.sub * (in->lod >= 2 ? 0.5f : in->lod == 1 ? 0.67f : 1.0f) + 0.5f)));
 	const float h = MC_DT / sub, ih = 1.0f / h;
