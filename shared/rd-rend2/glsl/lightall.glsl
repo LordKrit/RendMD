@@ -1406,6 +1406,13 @@ float s=mix(u_FaceFolds[2].w,u_FaceFolds[2].z,L)*.8+mix(u_FaceFolds[3].y,u_FaceF
 float m=mix(u_FaceFolds[3].y,u_FaceFolds[3].x,L)+n*.5;if(m>.004){vec2 A=vec2(u_FaceFolds[4].z+.07,u_FaceFolds[4].w+.05),B=vec2(u_FaceFolds[4].x+.12,u_FaceFolds[4].y-.03);float t=(A.y-p.y)/max(A.y-B.y,.05),q=clamp(t,0.,1.),x=mix(A.x,B.x,q)+.17*q*(1.-q),f=(ax-x)/.040,z=smoothstep(-.12,.15,t)*(1.-smoothstep(.80,1.22,t)),h=exp(-f*f);m=min(m,1.);g+=vec2(sg,.35)*m*z*h*2.*f*.014/.040;deep+=m*z*h*.9;}
 float all=front*see*u_FaceFolds[0].w;return vec3(g*all,min(deep,1.)*all);}
 #endif
+// smooth noise of a size in the world. steps of two with a soft change between: the size of a texel jumps from triangle to triangle,
+// and with it taken as it is every triangle had a pattern of its own (gloss in facets, Vader's helmet, 2027-01-02)
+vec3 FineBig(vec2 texel, vec2 stretch, float move, float per)
+{
+	float F = log2(clamp(per, 0.0005, 60.0)); vec2 q = texel * exp2(floor(F)) * stretch;
+	return mix(FineN(q + move), FineN(q * 2.0 + move), smoothstep(0.2, 0.8, fract(F)));
+}
 vec3 FineSurface(vec3 N, vec3 n, vec4 tangent, vec2 uv, vec3 P, float kind, bool ownBumps, out vec3 shine)
 {
 	shine = vec3(1.0, 0.0, 1.0); float much = u_FilmHouse.w; vec2 size = vec2(textureSize(u_DiffuseMap, 0)), slope = vec2(0.0), px = 1.0 / size; const vec3 w = vec3(0.2126, 0.7152, 0.0722);
@@ -1434,16 +1441,16 @@ vec3 FineSurface(vec3 N, vec3 n, vec4 tangent, vec2 uv, vec3 P, float kind, bool
 		else if (kind != 5.0) { float r = kind == 6.0 ? 1.0 : 0.0; fine = mix(FineGrain(g, foot, r), FineGrain(g * 2.0, foot, r), k); }
 		slope += fine.xy;
 	}
-	vec2 big = uv * size * per;	// in units of the world
+	vec2 big = uv * size;
 	if (kind == 4.0)
 	{	// cloth is never even: slubs and rubbed places a hand wide and a finger wide
-		vec3 a = FineN(big * 0.55), b = FineN(big * vec2(3.2, 1.1) + 13.0); slope += (b.xy * 0.05 + a.xy * 0.05) * (1.0 - skinLike);
+		vec3 a = FineBig(big, vec2(0.55), 0.0, per), b = FineBig(big, vec2(3.2, 1.1), 13.0, per); slope += (b.xy * 0.05 + a.xy * 0.05) * (1.0 - skinLike);
 		shine = vec3(0.45 + 0.35 * d, 0.06 - 0.05 * d, fine.z * (1.0 + 0.16 * (a.z - 0.5) + 0.14 * (b.z - 0.5)));
 	}
-	else if (kind == 1.0) { float oil = FineN(big * 0.45 + 5.0).z - 0.5; shine.x = clamp(0.78 + 0.5 * d + 0.35 * oil, 0.2, 1.1) * fine.z; shine.y = -0.08 * d - 0.14 * oil; }
+	else if (kind == 1.0) { float oil = FineBig(big, vec2(0.45), 5.0, per).z - 0.5; shine.x = clamp(0.78 + 0.5 * d + 0.35 * oil, 0.2, 1.1) * fine.z; shine.y = -0.08 * d - 0.14 * oil; }
 	else if (kind == 6.0 || kind == 5.0)
 	{
-		float rub = FineN(big * 0.30).z * 0.6 + FineN(big * vec2(0.15, 1.5)).z * 0.4 - 0.5; shine.x = clamp(0.85 + 0.6 * d, 0.25, 1.15) * (0.4 + 0.6 * fine.z); shine.y = -0.10 * d - rub * (kind == 6.0 ? 0.24 : 0.16);
+		float rub = FineBig(big, vec2(0.30), 0.0, per).z * 0.6 + FineBig(big, vec2(0.15, 1.5), 0.0, per).z * 0.4 - 0.5; shine.x = clamp(0.85 + 0.6 * d, 0.25, 1.15) * (0.4 + 0.6 * fine.z); shine.y = -0.10 * d - rub * (kind == 6.0 ? 0.24 : 0.16);
 	}
 	shine = mix(vec3(1.0, 0.0, 1.0), shine, much); slope *= much; if (dot(slope, slope) < 1e-8) return N;
 	vec3 T = normalize(tangent.xyz), B = cross(n, T) * tangent.w; return normalize(N + T * slope.x + B * slope.y);
@@ -1708,6 +1715,7 @@ float luma(vec3 color)
 }
 
 #ifdef REND2_RENDMD
+vec3 AAASmooth = vec3(0.0, 0.0, 0.0);	// the surface's own smooth direction, before its normal map
 vec3 AAAView = vec3(0.0, 0.0, 0.0);	// r_aaaDebug 4: red = traced, green = roughness, blue = brightness found
 
 #endif /* REND2_RENDMD */
@@ -1740,8 +1748,9 @@ vec3 CalcIBLContribution(
 		{
 			vec3 G = cross(dFdx(viewDir), dFdy(viewDir));	// the flat side of the surface, without its normal map
 			G *= sign(dot(G, E)) / max(length(G), 1e-12);
-			vec3 bumpR = reflect(-E, normalize(mix(G, N, 0.6)));
-			vec3 Rs = u_AAA1.y < 0.0 ? reflect(-E, G) : bumpR;	// nothing smooths the edges: neighbours have to agree on hit or miss
+			vec3 Gs = dot(AAASmooth, G) > 0.6 ? AAASmooth : G;	// rounded things: the smooth side, or every triangle shows in the mirror
+			vec3 bumpR = reflect(-E, normalize(mix(Gs, N, 0.6)));
+			vec3 Rs = u_AAA1.y < 0.0 ? reflect(-E, Gs) : bumpR;	// nothing smooths the edges: neighbours have to agree on hit or miss
 			float ja = AAANoise(5.0) * 6.2832, jr = u_AAA1.y < 0.0 ? 0.0 : roughness * roughness * 0.55 * sqrt(AAANoise(9.0));
 			vec3 jt = normalize(cross(Rs, abs(Rs.z) < 0.9 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0)));
 			Rs = normalize(Rs + (jt * cos(ja) + cross(Rs, jt) * sin(ja)) * jr);
@@ -2197,6 +2206,7 @@ void main()
 	N = CalcNormal(vertexNormal, var_Tangent, texCoords);
 	L /= sqrt(sqrLightDist);
 #ifdef REND2_RENDMD
+	AAASmooth = normalize(vertexNormal);
 	vec3 fineShine = vec3(1.0, 0.0, 1.0);
   #if defined(USE_LIGHT_VECTOR)
 	float fineKind = u_SkinParams.w >= 0.0 ? 0.0 : u_SkinParams.w < -0.95 ? floor(0.5 - u_SkinParams.w) : floor(0.5 - 10.0 * u_SkinParams.w);
@@ -2403,7 +2413,8 @@ void main()
 #endif
 #endif /* REND2_RENDMD */
 #ifdef REND2_RENDMD
-	specular.rgb *= mix(fineShine.x, 1.0, filmMetal); filmShine *= fineShine.x; roughness = clamp(roughness + fineShine.y, 0.04, 1.0); AO *= mix(1.0, fineShine.z, 0.5);
+	specular.rgb *= mix(fineShine.x, 1.0, filmMetal); filmShine *= fineShine.x; roughness = clamp(roughness + fineShine.y * smoothstep(0.09, 0.22, roughness), 0.04, 1.0);	// a mirror finish stays one
+	AO *= mix(1.0, fineShine.z, 0.5);
 #endif /* REND2_RENDMD */
 	ambientColor *= AO;
   #if defined(USE_SSAO) && (defined(USE_LIGHTMAP) || defined(USE_LIGHT_VERTEX))
