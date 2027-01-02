@@ -73,6 +73,7 @@ struct mcCapeK_t {
 	float	rise = 0.3f;		// the one limit that is no physics: the sheet flies no higher over its attached edge than this times its way out from it
 	float	riseW = 60.0f;		// ... held there softly (1/s). A landing pose jerks the shoulders down: the cape would be left lying on the head
 	float	over = 1.0f;		// ... nor forward over the head: in front of its edge it stays under a plane that falls off at 45 degrees
+	float	dress = 11.0f;		// units: a cape that starts anew is laid over arms up to this far outside it (0: off)
 	float	seed = 0.0f;		// (test bench: another sequence of eddies)
 };
 #ifdef MC_BENCH
@@ -544,6 +545,64 @@ static void StepCape(const mcGroup_t* g, mcInstance_t* in, const mcCapeMesh_t& m
 			// the air in and about the robe goes along too, or a clip that pulls the body down at 20 m/s opens it like a parachute
 			const float keep = CK.robeAir > 0.0f ? expf(-MC_DT / CK.robeAir) : 0.0f;
 			for (int k = 0; k < 3; k++) in->robeCarry[k] = (in->robeCarry[k] + kick[k]) * keep;
+		}
+	}
+	// 2027-01-01 a cape that starts anew (a spawn, a teleport, another model) lies where the skinning has it, and there an arm of the
+	// pose often sticks through it. The contacts keep every limb on the side they find it on: the arm stayed outside for good. So
+	// the sheet is laid over the arms first, level and away from the axis of his shoulders, as if he had just put it on. An arm held
+	// far out of it (a strike, a push) stays out.
+	if (in->capeDress) {
+		in->capeDress = false;
+		in->capeSide.clear();
+		vec3_t mid = { 0.0f, 0.0f, 0.0f };
+		int n = 0;
+		for (int p = 0; p < np; p++) if (g->freedom[p] <= 0.0f && m.mask[p]) { mcAdd(mid, &pinB[(size_t)p * 3], mid); n++; }
+		if (n && !m.worn && CK.dress > 0.0f) {
+			mcScale(mid, 1.0f / n, mid);
+			thread_local static std::vector<float> OUTW, OUTN;
+			OUTW.assign((size_t)np, 0.0f);
+			for (int p : m.pts) {
+				const float* x = &in->p[(size_t)p * 3];
+				vec3_t r;
+				mcSub(x, mid, r);
+				mcMA(r, -mcDot(r, in->up), in->up, r);
+				if (mcNorm(r) < 0.5f * fig) continue;
+				float most = 0.0f;
+				for (int c = 0; c < ncaps; c++) {
+					if (caps[c].hard != 1) continue;	// (arms and hands)
+					vec3_t far_;
+					mcMA(x, CK.dress * fig, r, far_);
+					float u, v, d2 = 0.0f;
+					ClosestSegSeg(x, far_, caps[c].a, caps[c].b, u, v);
+					vec3_t d;
+					for (int k = 0; k < 3; k++) { d[k] = x[k] + (far_[k] - x[k]) * u - caps[c].a[k] - (caps[c].b[k] - caps[c].a[k]) * v; d2 += d[k] * d[k]; }
+					// (the sheet's triangles are wider than an arm: a point that passes beside it has to make room too)
+					const float need = caps[c].r + 2.2f * fig;
+					if (d2 >= need * need || u >= 0.999f) continue;
+					most = (std::max)(most, u * CK.dress * fig + sqrtf(need * need - d2));
+				}
+				OUTW[p] = most;
+			}
+			// its neighbours go along, or the sheet is drawn to a tent over the arm
+			for (int turn = 0; turn < 3; turn++) {
+				OUTN = OUTW;
+				for (const mcCapeLink_t& k : m.links) {
+					if (m.live[k.a]) OUTN[k.a] = (std::max)(OUTN[k.a], 0.72f * OUTW[k.b]);
+					if (m.live[k.b]) OUTN[k.b] = (std::max)(OUTN[k.b], 0.72f * OUTW[k.a]);
+				}
+				OUTW.swap(OUTN);
+			}
+			for (int p : m.pts) {
+				if (OUTW[p] <= 0.0f) continue;
+				float* x = &in->p[(size_t)p * 3];
+				vec3_t r, mv;
+				mcSub(x, mid, r);
+				mcMA(r, -mcDot(r, in->up), in->up, r);
+				if (mcNorm(r) < 1e-3f) continue;
+				mcScale(r, OUTW[p], mv);
+				mcAdd(x, mv, x);
+				mcAdd(&in->prev[(size_t)p * 3], mv, &in->prev[(size_t)p * 3]);
+			}
 		}
 	}
 	for (int p : m.pts) {

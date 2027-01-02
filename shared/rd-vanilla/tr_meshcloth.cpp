@@ -329,6 +329,7 @@ namespace {
 		vec3_t				capeEdge = {};		// 'start': the speed of the physical cape's attached edge in its last step
 		vec3_t				robeCarry = {};		// ... and what the air about the robe has of such starts and stops, fading
 		bool				capeEdgeOn = false;
+		bool				capeDress = true;	// 2027-01-01 a cape that starts anew is laid outside the arms first (StepCape)
 		int					seenTime = 0, seenReal = 0;	// ... and the real time: at few pictures a second a step is longer
 		std::vector<float>	p, prev, target, targetPrev;	// 3 per particle, world
 		std::vector<float>	simTarget;		// animated pose at the simulation's own clock (it trails the frame by 'accum')
@@ -3900,6 +3901,7 @@ namespace {
 		in->originVel[0] = in->originVel[1] = in->originVel[2] = 0.0f;
 		in->originTime = time;
 		in->capeEdgeOn = false;
+		in->capeDress = true;
 		in->robeCarry[0] = in->robeCarry[1] = in->robeCarry[2] = 0.0f;
 		in->pinPrev.clear();
 		in->side[0] = 1.0f; in->side[1] = in->side[2] = 0.0f;
