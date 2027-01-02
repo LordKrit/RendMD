@@ -25,7 +25,7 @@ enum
 {
 	V_ON, V_SSR, V_SSRSTEPS, V_SSRDIST, V_CONTACT, V_EMISSIVE, V_SABER, V_SABERLIGHT, V_FILM, V_HERO, V_HEROFILL, V_BODY, V_TAA, V_BLOOM, V_MBLUR, V_DOF, V_DOFFOCUS,
 	V_FOG, V_SCATTER, V_EXPOSURE, V_CONTRAST, V_SATURATION, V_VIGNETTE, V_GRAIN, V_DEBUG, V_MATERIALS, V_MSAA,
-	V_ALLMAPS, V_SABER3D, V_SABERSTYLE, V_SABERWIDTH, V_SABERGLOW, V_SABERBLUR, V_SABERTRAIL, V_SABERSTROKE, V_SABERREACH, V_SABERSHADOWS, V_CLASH, V_FACES, V_HEAT, V_DUST, V_GLARE, V_PRESET, V_MAPFOG, V_MAPFOGCOLOR, V_FINE, V_BOLTS, V_BOLTSTYLE, V_BOLTSIZE, V_BOLTGLOW, V_BOLTLIGHT, V_BOLTSPARKS, V_BOLTMARKS, V_BOLTMARKSTIME, V_COUNT
+	V_ALLMAPS, V_SABER3D, V_SABERSTYLE, V_SABERWIDTH, V_SABERGLOW, V_SABERBLUR, V_SABERTRAIL, V_SABERSTROKE, V_SABERREACH, V_SABERSHADOWS, V_CLASH, V_FACES, V_HEAT, V_DUST, V_GLARE, V_PRESET, V_MAPFOG, V_MAPFOGCOLOR, V_FINE, V_BOLTS, V_BOLTSTYLE, V_BOLTSIZE, V_BOLTGLOW, V_BOLTLIGHT, V_BOLTSPARKS, V_BOLTMARKS, V_BOLTMARKSTIME, V_WRINKLES, V_COUNT
 };
 static struct { const char* name; const char* def; cvar_t* cv; } s_v[V_COUNT] = {
 	{ "rmd_enable", "1", nullptr },					// map load: the whole path
@@ -82,8 +82,10 @@ static struct { const char* name; const char* def; cvar_t* cv; } s_v[V_COUNT] = 
 	{ "rmd_lightningSparks", "1", nullptr },	// how many sparks fly where it hits
 	{ "rmd_lightningMarks", "1", nullptr },		// what it burns into walls, floors and people (tr_aaa_burn.inl): how dark, up to 2. 0 = the small random marks of the game
 	{ "rmd_lightningMarksTime", "45", nullptr },	// seconds they stay on walls and floors
+	{ "rmd_wrinkles", "1", nullptr },			// wrinkles that come and go with the expression, and the shadow of the lid on the eye (tr_aaa_face.inl): how deep, up to 2. 0 = none
 };
 static float V(const int i) { return s_v[i].cv ? s_v[i].cv->value : 0.0f; }
+float R_AAA_Wrinkles() { return Com_Clamp(0.0f, 2.0f, V(V_WRINKLES)); }
 
 static bool FilmOn(); static bool FilmTaa(); static bool FilmRec(); static float FilmBladeShutter(); static float FilmPainted(); static void FilmLensView(viewParms_t* vp); static int FilmSample(); static void FilmRegister(); static void FilmDrop(bool contextLost); static vec4_t s_filmHouse = { 1.0f, 1.0f, 0.0f, 0.0f };	// tr_film.inl
 FBO_t* FBO_Create(const char* name, int width, int height); void R_RotateForViewer(orientationr_t* ori, viewParms_t* viewParms); void R_SetupProjectionZ(viewParms_t* viewParms);
@@ -688,6 +690,13 @@ bool R_AAA_Material(shaderStage_t* stage, const char* diffuseName, const int fla
 			char base[MAX_QPATH];
 			COM_StripExtension(diffuseName, base, sizeof(base));
 			CharacterMaterial(stage, base);
+			if (stage->skinParams[3] <= 0.0f)
+			{	// for the wrinkles (tr_aaa_face.inl), also where everything else is left alone: 1 may be skin of a face, 3 an eye. Where on the head that is knows the shader
+				const char* file = COM_SkipPath(base); float face = 1.0f;
+				for (const char* w : { "hair", "hood", "helm", "mask", "cape", "robe", "cloth", "torso", "body", "legs", "boot", "glove", "arm", "teeth", "mouth", "tongue", "lash", "horn" }) if (Q_stristr(file, w)) face = 0.0f;
+				if (face > 0.0f && (Q_stristr(file, "eye") || Q_stristr(file, "iris")) && !Q_stristr(file, "brow")) face = 3.0f;
+				stage->skinParams[2] = face;
+			}
 			return true;
 		}
 		return false;

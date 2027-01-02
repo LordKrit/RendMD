@@ -115,6 +115,9 @@ out vec4 var_Color;
 // for the flat cap and the glowing seam in the fragment stage
 out vec3 var_SlicePos;
 out vec4 var_SliceD;
+#ifdef REND2_RENDMD
+out vec3 var_Rest;	// where this point lay when the model was made: wrinkles ride on the skin
+#endif
 #endif
 
 #if defined(PER_PIXEL_LIGHTING)
@@ -345,6 +348,9 @@ void main()
 	vec4 wsPosition = u_ModelMatrix * vec4(position, 1.0);
 #if defined(USE_SKELETAL_ANIMATION)
 	SliceClip(wsPosition.xyz);
+#ifdef REND2_RENDMD
+	var_Rest = attr_Position;
+#endif
 #endif
 
 #if defined(USE_TCGEN)
@@ -589,6 +595,9 @@ uniform vec4 u_NormalScale;
 uniform vec4 u_SpecularScale;
 uniform float u_ParallaxBias;
 uniform vec4 u_SkinParams;
+#if defined(REND2_RENDMD) && defined(USE_SKELETAL_ANIMATION)
+uniform vec4 u_FaceFolds[9];	// tr_aaa_face.inl: where the landmarks of this head lie and how much of each wrinkle there is
+#endif
 
 #if defined(PER_PIXEL_LIGHTING) && defined(USE_CUBEMAP)
 uniform vec4 u_CubeMapInfo;
@@ -603,6 +612,9 @@ in vec4 var_Color;
 #if defined(USE_SKELETAL_ANIMATION)
 in vec3 var_SlicePos;	// saber slice (SJE): see the vertex stage
 in vec4 var_SliceD;
+#ifdef REND2_RENDMD
+in vec3 var_Rest;
+#endif
 #endif
 
 #if defined(PER_PIXEL_LIGHTING)
@@ -1371,6 +1383,29 @@ vec3 FineGrain(vec2 g, float foot, float ridge)
 	float see = 1.0 - smoothstep(0.35, 0.95, foot * 1.4); if (see <= 0.0) return vec3(0.0, 0.0, 1.0);
 	vec3 a = FineN(g), b = FineN(g * 2.1 + 9.0); vec2 r = ridge > 0.5 ? (a.z > 0.5 ? -a.xy : a.xy) * 0.24 + b.xy * 0.12 : a.xy * 0.18 + b.xy * 0.10; return vec3(r * see, 1.0 - see * (ridge > 0.5 ? (0.5 - abs(a.z - 0.5)) * 0.6 : (1.0 - a.z) * 0.3));
 }
+#if defined(USE_SKELETAL_ANIMATION) && defined(USE_LIGHT_VECTOR)
+// ---------------------------------------------------------------- wrinkles that come and go with the expression. The same text as in Face9 Animator (model.js)
+float FoldHash(float n){return fract(sin(n*12.9898)*43758.5453);}
+// slope of the skin in the head's own axes (x, z) and how deep the folds lie
+vec3 FaceFolds(vec3 rest, float foot)
+{
+float io=u_FaceFolds[0].z;vec2 p=vec2(rest.x-u_FaceFolds[0].x,rest.z-u_FaceFolds[0].y)/io;float ax=abs(p.x),sg=p.x<0.?-1.:1.,L=smoothstep(-.10,.10,p.x),seed=u_FaceFolds[5].x;vec2 g=vec2(0.);float deep=0.;
+float front=1.-smoothstep(.45,.75,(rest.y-u_FaceFolds[3].w)/io);if(front<=0.)return vec3(0.);
+float see=1.-smoothstep(.030,.075,foot/io);if(see<=0.)return vec3(0.);
+// the forehead: lines across it, where the brow goes up
+float a=mix(mix(u_FaceFolds[1].z,u_FaceFolds[1].w,smoothstep(.18,.70,ax)),mix(u_FaceFolds[1].x,u_FaceFolds[1].y,smoothstep(.18,.70,ax)),L)*smoothstep(.07,.19,p.y)*(1.-smoothstep(.66,.95,p.y))*(1.-smoothstep(.58,.95,ax));
+if(a>.004){float z=p.y+.022*sin(p.x*5.3+seed)+.009*sin(p.x*13.+seed*2.)+.030*cos(p.x*2.6),u=(z-.10)/.135,i=floor(u),f=fract(u)-.5;f+=.10*(FoldHash(i+seed)-.5);float w=.55+.45*FoldHash(i*3.1+seed),b=w*(.75+.25*sin(p.x*(4.+3.*FoldHash(i+9.))+i*2.1)),h=exp(-f*f/.0145);g.y+=a*b*h*(2.*f/.0145)*.0062/.135;deep+=a*b*h;}
+// between the brows: two lines down, when they knit
+float k=u_FaceFolds[2].x;if(k>.004){float c=.105+.03*p.y+.008*sin(p.y*17.+seed),f=(ax-c)/.030,z=smoothstep(-.20,-.08,p.y)*(1.-smoothstep(.10,.30,p.y))*(.8+.2*sg*sin(seed)),h=exp(-f*f);g.x+=sg*k*z*h*2.*f*.011/.030;deep+=k*z*h*.9;
+float q=(p.y+.165)/.026,y=(1.-smoothstep(.07,.15,ax))*k*k,j=exp(-q*q);g.y+=y*j*2.*q*.009/.026;deep+=y*j*.7;}
+// on the nose, when he sneers
+float n=u_FaceFolds[2].y;if(n>.004){float u=(p.y+.50)/.075,f=fract(u)-.5,z=smoothstep(-.50,-.42,p.y)*(1.-smoothstep(-.28,-.20,p.y))*(1.-smoothstep(.07,.15,ax)),h=exp(-f*f/.03);g.y+=n*z*h*(2.*f/.03)*.0032/.075;deep+=n*z*h*.6;}
+// beside the eyes, when cheek and smile push up
+float s=mix(u_FaceFolds[2].w,u_FaceFolds[2].z,L)*.8+mix(u_FaceFolds[3].y,u_FaceFolds[3].x,L)*.45;if(s>.004){vec2 v=vec2(ax-.76,p.y-u_FaceFolds[3].z+.01);float R=length(v),t=atan(v.y,v.x),u=t/.34+.25+.06*sin(R*30.+seed),f=fract(u)-.5,z=smoothstep(.05,.11,R)*(1.-smoothstep(.20,.34,R))*(1.-smoothstep(.75,1.05,abs(t-.05))),h=exp(-f*f/.028);vec2 d=vec2(-v.y,v.x)/max(R*R,.0025);g+=vec2(sg,1.)*d*s*z*h*(2.*f/.028)*.0016/.34;deep+=s*z*h*.6;}
+// from the nose to the corner of the mouth
+float m=mix(u_FaceFolds[3].y,u_FaceFolds[3].x,L)+n*.5;if(m>.004){vec2 A=vec2(u_FaceFolds[4].z+.07,u_FaceFolds[4].w+.05),B=vec2(u_FaceFolds[4].x+.12,u_FaceFolds[4].y-.03);float t=(A.y-p.y)/max(A.y-B.y,.05),q=clamp(t,0.,1.),x=mix(A.x,B.x,q)+.17*q*(1.-q),f=(ax-x)/.040,z=smoothstep(-.12,.15,t)*(1.-smoothstep(.80,1.22,t)),h=exp(-f*f);m=min(m,1.);g+=vec2(sg,.35)*m*z*h*2.*f*.014/.040;deep+=m*z*h*.9;}
+float all=front*see*u_FaceFolds[0].w;return vec3(g*all,min(deep,1.)*all);}
+#endif
 vec3 FineSurface(vec3 N, vec3 n, vec4 tangent, vec2 uv, vec3 P, float kind, bool ownBumps, out vec3 shine)
 {
 	shine = vec3(1.0, 0.0, 1.0); float much = u_FilmHouse.w; vec2 size = vec2(textureSize(u_DiffuseMap, 0)), slope = vec2(0.0), px = 1.0 / size; const vec3 w = vec3(0.2126, 0.7152, 0.0722);
@@ -2170,6 +2205,24 @@ void main()
 		N = FineSurface(N, normalize(vertexNormal), var_Tangent, texCoords, AAAWorld, fineKind, fract(-10.0 * u_SkinParams.w) > 0.1 && fract(-10.0 * u_SkinParams.w) < 0.4 && u_SkinParams.w > -0.95, fineShine);
 		diffuse.rgb *= fineShine.z;
 	}
+    #if defined(USE_SKELETAL_ANIMATION)
+	float foldKind = u_SkinParams.w > 0.0 ? 1.0 : u_SkinParams.z;	// (CharacterMaterial)
+	if (u_AAA0.x > 0.5 && u_FaceFolds[0].w > 0.0 && foldKind == 1.0)
+	{
+		vec3 fold = FaceFolds(var_Rest, length(fwidth(AAAWorld)));
+		if (fold != vec3(0.0))
+		{
+			vec3 e = mat3(u_ModelMatrix) * (u_FaceFolds[6].xyz * fold.x + u_FaceFolds[8].xyz * fold.y); e /= max(length(u_ModelMatrix[0].xyz), 0.001);
+			N = normalize(N - (e - N * dot(e, N))); diffuse.rgb *= mix(vec3(1.0), vec3(0.66, 0.56, 0.52), clamp(fold.z, 0.0, 1.0)); fineShine.x *= 1.0 - 0.5 * clamp(fold.z, 0.0, 1.0);
+		}
+	}
+	else if (u_AAA0.x > 0.5 && u_FaceFolds[0].w > 0.0 && foldKind == 3.0)
+	{	// an eye lies under its lid: darker above and in the corners, and where the brow is low
+		vec3 from = AAAWorld - (u_ModelMatrix * vec4(u_FaceFolds[6].w, u_FaceFolds[7].w, u_FaceFolds[8].w, 1.0)).xyz, up = normalize(mat3(u_ModelMatrix) * u_FaceFolds[8].xyz), side = normalize(mat3(u_ModelMatrix) * u_FaceFolds[6].xyz);
+		float io = max(u_FaceFolds[5].y * length(u_ModelMatrix[0].xyz), 0.001), v = dot(from, up) / io, h = abs(abs(dot(from, side)) / io - 0.5), low = 0.025 * u_FaceFolds[2].x, on = clamp(u_FaceFolds[0].w * 1.2, 0.0, 1.0);
+		diffuse.rgb *= mix(1.0, 0.40, on * smoothstep(-0.030 - low, 0.065 - low, v)) * mix(1.0, 0.62, on * smoothstep(0.10, 0.20, h));
+	}
+    #endif
   #endif
 #endif /* REND2_RENDMD */
 #ifdef REND2_RENDMD

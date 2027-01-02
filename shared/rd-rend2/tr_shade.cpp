@@ -1981,6 +1981,12 @@ static void RB_IterateStagesGeneric(shaderCommands_t* input, const VertexArraysP
 #ifdef REND2_RENDMD
 		const vec4_t holoParams = { holoIndex >= 0 && (pStage->stateBits & GLS_SRCBLEND_BITS) == GLS_SRCBLEND_SRC_ALPHA ? -3.0f : -1.0f, -2.0f - R_AAA_HoloIndex(backEnd.currentEntity), -1.0f, 0.0f };	// a hologram: no skin, no threads, see lightall.glsl
 		uniformDataWriter.SetUniformVec4(UNIFORM_SKINPARAMS, R_AAA() && backEnd.currentEntity && R_IsHologram(backEnd.currentEntity) ? holoParams : pStage->skinParams);
+		if (glState.skeletalAnimation)
+		{	// the wrinkles of his face, how strong by rmd_wrinkles
+			static const vec4_t smooth[9] = {}; vec4_t folds[9]; const bool face = tr.faceFolds && R_AAA() && backEnd.currentEntity && !R_IsHologram(backEnd.currentEntity);
+			if (face) { Com_Memcpy(folds, tr.faceFolds, sizeof(folds)); folds[0][3] *= R_AAA_Wrinkles(); }
+			uniformDataWriter.SetUniformVec4(UNIFORM_FACEFOLDS, face ? folds[0] : smooth[0], 9);
+		}
 #else
 		uniformDataWriter.SetUniformVec4(UNIFORM_SKINPARAMS, pStage->skinParams);
 #endif

@@ -1380,6 +1380,10 @@ public:
 	int      uboOffset;
 	int	     uboPreviousOffset;
 	int	     uboGPUFrame;
+#ifdef REND2_RENDMD
+	float    faceFolds[9][4];	// tr_aaa_face.inl
+	bool     faceThere = false;
+#endif
 
 	CBoneCache(const model_t* amod, const mdxaHeader_t* aheader)
 		: frameSize(0)
@@ -4492,6 +4496,9 @@ bool R_GhoulRootBoneOffset(const trRefEntity_t* ent, vec3_t offset)
 	return true;
 }
 
+#ifdef REND2_RENDMD
+#include "tr_aaa_face.inl"
+#endif
 void RB_TransformBones(const trRefEntity_t* ent, const trRefdef_t* refdef, int currentFrameNum, gpuFrame_t* frame)
 {
 	if (!ent->e.ghoul2 || !G2API_HaveWeGhoul2Models(*((CGhoul2Info_v*)ent->e.ghoul2)))
@@ -4582,6 +4589,9 @@ void RB_TransformBones(const trRefEntity_t* ent, const trRefdef_t* refdef, int c
 				sizeof(mat3x4_t));
 		}
 		bc->uboOffset = -1;
+#ifdef REND2_RENDMD
+		bc->faceThere = R_AAA() && R_AAA_Wrinkles() > 0.0f && g2Info.currentModel && g2Info.currentModel->type == MOD_MDXM && FaceFolds(g2Info.currentModel->data.glm->header, g2Info.aHeader, bc->boneMatrices, bc->faceFolds);
+#endif
 
 		SkeletonBoneMatricesBlock bonesBlock = {};
 		Com_Memcpy(
@@ -4650,6 +4660,14 @@ int RB_GetBoneUboOffset(CRenderableSurface* surf)
 	else
 		return -1;
 }
+
+#ifdef REND2_RENDMD
+// how the skin of this face is folded now, nullptr: it has no bones that tell
+const float* RB_GetFaceFolds(const CRenderableSurface* surf)
+{
+	return surf->boneCache && surf->boneCache->faceThere ? surf->boneCache->faceFolds[0] : nullptr;
+}
+#endif
 
 int RB_GetPreviousBoneUboOffset(CRenderableSurface* surf)
 {

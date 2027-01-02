@@ -21,6 +21,7 @@ Both looks leave solid 3D blades and saber shadows off, because those cost the m
 | `rmd_characterFill` | 1 | the least light on people: in a dark room they keep a soft key light, as on a film set. 0 = none, 2 = a lot |
 | `rmd_characterShadows` | 0.8 | soft shadows of characters |
 | `rmd_characterDetail` | 1 | threads in cloth, pores in skin, grain in leather and uneven gloss, so that characters do not look like plastic. 0 = off |
+| `rmd_wrinkles` | 1 | wrinkles that come and go with the expression on heads with Face9 bones: lines on the forehead where a brow lifts, between the brows when they knit, beside the eyes and from nose to mouth with a smile; and the shadow of the lid on the eye. Up to 2. 0 = none |
 | `rmd_taa` | 0 | smooth edges over several frames |
 | `rmd_bloom` | 0.05 | glow around bright things |
 | `rmd_motionBlur` | 0 | 1 = the shutter is open the whole frame |

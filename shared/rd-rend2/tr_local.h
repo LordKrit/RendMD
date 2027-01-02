@@ -1686,6 +1686,7 @@ typedef enum
 	UNIFORM_BLOOMSTRENGTH,
 
 	UNIFORM_SKINPARAMS,
+	UNIFORM_FACEFOLDS,
 	UNIFORM_GRADE0,
 	UNIFORM_GRADE1,
 	UNIFORM_GRADE2,
@@ -2920,6 +2921,9 @@ typedef struct trGlobals_s {
 	long entityUboOffsets[REFENTITYNUM_WORLD + 1];
 	long previousEntityUboOffsets[REFENTITYNUM_WORLD + 1];
 	long animationBoneUboOffset;
+#ifdef REND2_RENDMD
+	const float* faceFolds;	// wrinkles of the face that is drawn, tr_aaa_face.inl
+#endif
 	long previousAnimationBoneUboOffset;
 
 	// -----------------------------------------
@@ -3825,6 +3829,9 @@ void R_ShutdownRenderJobs();
 bool R_GhoulRootBoneOffset(const trRefEntity_t* ent, vec3_t offset);
 void RB_TransformBones(const trRefEntity_t* ent, const trRefdef_t* refdef, int currentFrameNum, gpuFrame_t* frame);
 int RB_GetBoneUboOffset(CRenderableSurface* surf);
+#ifdef REND2_RENDMD
+const float* RB_GetFaceFolds(const CRenderableSurface* surf);
+#endif
 int RB_GetPreviousBoneUboOffset(CRenderableSurface* surf);
 /*
 Ghoul2 Insert End

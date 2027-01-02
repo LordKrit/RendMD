@@ -1839,6 +1839,9 @@ static void RB_SubmitDrawSurfsForDepthFill(
 				RB_BeginSurface(shader, 0, 0);
 				oldBoneCache = ((CRenderableSurface*)drawSurf->surface)->boneCache;
 				tr.animationBoneUboOffset = RB_GetBoneUboOffset((CRenderableSurface*)drawSurf->surface);
+#ifdef REND2_RENDMD
+				tr.faceFolds = RB_GetFaceFolds((CRenderableSurface*)drawSurf->surface);
+#endif
 				tr.previousAnimationBoneUboOffset = RB_GetPreviousBoneUboOffset((CRenderableSurface*)drawSurf->surface);
 			}
 		}
@@ -1927,6 +1930,9 @@ static void RB_SubmitDrawSurfs(
 				tess.dlightBits = dlighted;
 				oldBoneCache = ((CRenderableSurface*)drawSurf->surface)->boneCache;
 				tr.animationBoneUboOffset = RB_GetBoneUboOffset((CRenderableSurface*)drawSurf->surface);
+#ifdef REND2_RENDMD
+				tr.faceFolds = RB_GetFaceFolds((CRenderableSurface*)drawSurf->surface);
+#endif
 				tr.previousAnimationBoneUboOffset = RB_GetPreviousBoneUboOffset((CRenderableSurface*)drawSurf->surface);
 			}
 		}

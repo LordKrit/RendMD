@@ -154,6 +154,7 @@ static uniformInfo_t uniformsInfo[] =
 	{ "u_BloomStrength",		GLSL_FLOAT, 1 },
 
 	{ "u_SkinParams",			GLSL_VEC4, 1 },
+	{ "u_FaceFolds",			GLSL_VEC4, 9 },
 	{ "u_Grade0",				GLSL_VEC4, 1 },
 	{ "u_Grade1",				GLSL_VEC4, 1 },
 	{ "u_Grade2",				GLSL_VEC4, 1 },
